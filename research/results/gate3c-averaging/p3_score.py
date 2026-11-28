@@ -30,6 +30,17 @@ NCH, SCALE_AS, RADIUS = 8, 2.0, 0.7
 SNR_BINS = (10, 15, 25, 50, 200, math.inf)
 
 
+def noise_at(ch, x0, y0):
+    """The noise twin's term (amendment A3): the amplitude of the beam-fixed
+    Gaussian at the true position, by linear least squares on the same 9 x 9
+    cut as flux_at. A free centre on pure noise wanders (seen in A3)."""
+    ix, iy = round(x0), round(y0)
+    cut = restored_cut(ch["model"], ch["resid"], ix, iy, ch["beam"])
+    yy, xx = np.mgrid[iy - 4 : iy + 5, ix - 4 : ix + 5]
+    g = _gauss(xx, yy, *ch["beam"], x0, y0)
+    return float((g * cut).sum() / (g * g).sum())
+
+
 def stats(v):
     v = np.asarray(v)
     return (
@@ -76,7 +87,7 @@ def main(sky, noise, out, arms):
             "radius_deg": rad,
             "flux": comps[i]["flux"],
         }
-        r["truth"] = sum(comps[i]["flux"] + flux_at(ch, x, y) for ch in noise_ch)
+        r["truth"] = sum(comps[i]["flux"] + noise_at(ch, x, y) for ch in noise_ch)
         for k in names:
             r[k] = sum(flux_at(ch, x, y) for ch in chans[k])
         rows.append(r)

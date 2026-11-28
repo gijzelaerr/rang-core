@@ -306,3 +306,16 @@ weighs the long baselines, which decorrelate most, far less than Briggs 0.5 does
   residual MAD) sets the SNR bins. 760 points are drawn uniformly over the 3072² image (expected
   about 300 isolated ≥ 10σ within 0.7°), plus 4 Gaussians. Seeds as frozen (sky 20261281,
   noise 20261282).
+
+## A3. Amendment, 2026-11-28 (post hoc: after P3's first scoring was read)
+
+P3's first scoring gave every arm about 18 % scatter against the noise-matched truth. The noise
+term was uncorrelated with the arms' errors (r = 0.04) and had a robust spread of 5σ, against 1σ
+for G − S. The cause is a measurement fault: the free-centre fixed-beam fit (`flux_at`) on the
+noise-only twin image wanders off the source and returns nonsense amplitudes, up to 0.28 Jy.
+
+- **Fix (A3).** The twin's term is the beam-fixed Gaussian's amplitude at the true position, by
+  linear least squares on the same 9 × 9 cut (`noise_at`). The arms keep `flux_at`, as the gate's
+  scorer does.
+- **Reading.** The frozen P3 rule is read on the rescored numbers. The first scoring is kept as
+  `p3-score-v0.json`. Its reading (equal imagers) is not used, since its truth was broken.
