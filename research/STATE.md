@@ -24,6 +24,9 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+gate3c-averaging merged (2026-11-28, #7; research/gate3c-averaging.md, frozen d52de63c, A1-A4 post hoc). The averaging loss is explained: n channels averaged at their mean frequency scale each visibility by sin(n pi x)/(n sin pi x), growing as r^2; GeMClean's predictor matches its dirty images within 6e-4 (P2 met), but cleaning recovers 0.25-0.6 of it, so restored fluxes have no closed form (P2b not met). On E2-N at n = 2 the dirty-peak loss at the 1.707 deg half-width is 8.1 % (natural) and 11.7 % (Briggs 0.5). GeMClean now reports the predicted loss in -report.json and warns above 1 % at the half-width; opt-in -average-channels-max-loss (image.average_channels_max_loss, default null) picks the largest factor within a limit; byte-identical when unset. In simulation GeMClean and WSClean agree to 0.16-0.17 % at matched depth (P3 null holds), so E2-N's unaveraged 1.31 % is not reproduced and stays unattributed; gate 3c is still not met. Open: a default for the new option (owner), and a 14-17 h unaveraged E2-N rerun on nash with an unbinding cap.
+
+
 Release plan restructured (2026-11-28, owner's request; research/roadmap.md): one goal per release. v0.5.0 is UHF (done when the UHF gate #11 is read on D and H); v0.6.0 is all of MeerKAT (S band #18, DD facets #15, light curves #9 and #62, #7 gate 3c, #57, #59, #49, #61, F8 #64 with #1); v0.7.0 is scale and formats (#4, #5 stages on MSv4 stores, #8, #27); v0.8.0 is beyond the state of the art (#65 selfcal against CARACal, #24, #20, #44-#46). GitHub milestones v0.7.0 and v0.8.0 created, issues moved, v0.3.0 milestone closed. F8 opened as #64 (owner: option 2), F7 result posted for Landman on #1.
 
 
