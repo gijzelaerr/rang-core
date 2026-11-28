@@ -6,8 +6,12 @@
 # validation 21 -> 32, trainer 56 -> 72 (targets), 148 -> 180 (calibrators), tau 29 -> 40.
 source $(dirname $0)/common.sh
 [ -x $PY ] || { log "no venv"; exit 1; }
-[ -d $D/outputs/f3-20261110-01-fetch ] || { log "no F4-era copy"; exit 1; }
-[ -f $SIF ] || { log "no AOFlagger 3.5 image at $SIF"; exit 1; }
+[ -f $D/copy.done ] || { log "no F4-era copy (copy.done)"; exit 1; }
+if [ ! -f $SIF ]; then  # F5-F7's image went with their run roots: rebuild from the pinned Dockerfile
+  mkdir -p $O/images
+  job image 4 8 bash -c "docker build -q -t rang-aflag-aoflagger:3.5.0 tools/oracles/aoflagger && apptainer build $SIF docker-daemon://rang-aflag-aoflagger:3.5.0 && apptainer exec $SIF dpkg-query -W aoflagger libaoflagger0 python3-casacore python3-numpy liblua5.3-0 > $O/images/debs.txt" || exit 1
+  grep -q "^aoflagger	3.5.0-1kern1$" $O/images/debs.txt || { log "rebuilt image's aoflagger is not 3.5.0-1kern1 (a-flag-aoflagger.md pin)"; exit 1; }
+fi
 job build 8 16 env CARGO_BUILD_JOBS=8 $W/.venv/bin/maturin develop --release -q || exit 1
 job test 4 8 $PY -m pytest -q -p no:cacheprovider tests/test_f5_flag.py tests/test_f8_net.py || exit 1
 job sims-train 4 16 $PY examples/f2_simulate.py $D/outputs/f2-20261106-02-sim-train f2sim-1 f2sim-2 f2sim-3 || exit 1
