@@ -35,6 +35,8 @@ STRATEGY=$(dirname "$CONFIG")/firstpass_UHF.yaml
 STRATEGY_SHA=4c336933bd6c4ad2c075945394d76e270665ce301b8353b7974601e3a0459856
 export UG_BLOCK UG_0407_CAT=$HOME/rang-data/uhf/reference/ez63-vx81/fitted.PKS0407.UBand.wsclean.cat.txt
 MSDIR=$(dirname "$MS")
+# gate 4: CARACal's split of this block, if its arm has finished (ug_caracal.sh)
+CARMS=${CARMS:-$MSDIR/caracal/msdir/$(basename "$MS" .ms)-cal.ms}
 mkdir -p "$R/done"
 LOG=$R/chain-steps.log
 note() { echo "$(date -Is) $UG_BLOCK $*" | tee -a "$R/ug-chain.log"; }
@@ -93,6 +95,8 @@ casa-corr-prep 1 8 UG casa-corr-prep
 casa-applycal 4 64 UG casa-applycal
 rows-snap-casa 1 16 UG rows-snap casa CORRECTED_DATA FLAG MODEL_DATA $R/rows-casa.npy
 rows-score 1 4 UG rows-score
+caracal-snap 1 16 CSNAP
+caracal-score 1 4 CSCORE
 target-unit-on 1 4 ROWSA target-unit-on
 leakage-casa 8 48 UG leakage CORRECTED_DATA casa
 leak-score 1 2 UG leak-score
@@ -127,6 +131,10 @@ while read -r step slots mem kind rest; do
     RESTORE) cmd=("$PY" "$N/e2n_nash.py" e2_post restore "$MS" "$R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$N/e2n_nash.py" e2_post tricolour "$MS" "$R" "$INPUT" "$STRATEGY") ;;
     UG) set -- $rest; sub=$1; shift; cmd=("$PY" "$U/ug.py" "$sub" "$MS" "$R" "$@") ;;
+    CSNAP) if [ ! -d "$CARMS" ]; then note "no CARACal split at $CARMS: gate 4 not checked"; continue; fi
+           cmd=("$PY" "$U/ug.py" rows-snap "$CARMS" "$R" caracal CORRECTED_DATA FLAG MODEL_DATA "$R/rows-caracal.npy") ;;
+    CSCORE) if [ ! -e "$R/rows-caracal.npy" ]; then note "no CARACal rows: gate 4 not checked"; continue; fi
+            cmd=("$PY" "$U/ug.py" caracal-score "$MS" "$R" "$MSDIR/caracal") ;;
     SCORE3B) cmd=("$PY" "$N/e2n_nash.py" e2n_score3b "$R" "$MS") ;;
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$N/e2n_nash.py" e2_rows_a "$sub" "$MS" "$R" "$@") ;;
     NATIVE) cmd=("$PY" "$N/e2n_native_size.py" "$R/rang-run-moved/calibrate" "$R/casa/tables" "$R/native-size.json") ;;

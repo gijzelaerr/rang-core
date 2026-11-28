@@ -790,7 +790,69 @@ def reported(ms, r):
     return 0
 
 
-STEPS = {"model-row": model_row, "casa-model": casa_model, "c3-flag": c3_flag,
+def caracal_score(ms, r, caracal_dir):
+    """Gate 4 (E3's reading words, a0-acceptance.md 6.3; reported, no pass bar):
+    rang's calibrator rows (rows-rang.npy, rang's corrected data after the full
+    chain) against CARACal's (rows-caracal.npy: `rows-snap` on CARACal's split,
+    CORRECTED_DATA after its polcal apply), per 100 MHz bin. "comparable": flux
+    within 2 %, the other quality measures (3C 286's p, 1934-638's leakage)
+    within 20 %; chi is reported as a difference. Cost from the time files,
+    labelled: rang's run is the whole chain on every field, CARACal's arm the
+    calibrators only, so speed is not a like-for-like reading."""
+    r, cd = Path(r), Path(caracal_dir)
+    ra = np.load(r / "rows-rang.npy", allow_pickle=True).item()
+    ca = np.load(r / "rows-caracal.npy", allow_pickle=True).item()
+    out = {"edges_hz": EDGES, "words": {"flux": 0.02, "quality": 0.20}, "rows": {}}
+    for row in ("secondary", "parity", "leak_flux", "fcal_second"):
+        if row not in ra or row not in ca:
+            continue
+        a, c = arm_stokes(ra[row]), arm_stokes(ca[row])
+        bins = []
+        for b in range(len(EDGES) - 1):
+            scored = bool(min(a["frac"][b], c["frac"][b]) >= 0.1)
+            rec = {"lo_hz": EDGES[b], "hi_hz": EDGES[b + 1], "scored": scored,
+                   "frac_unflagged": [float(a["frac"][b]), float(c["frac"][b])],
+                   "I": [float(a["I"][b]), float(c["I"][b])],
+                   "p": [float(a["p"][b]), float(c["p"][b])],
+                   "chi_deg": [float(a["chi_deg"][b]), float(c["chi_deg"][b])],
+                   "dI_rel": float(a["I"][b] / c["I"][b] - 1),
+                   "dchi_deg": float((a["chi_deg"][b] - c["chi_deg"][b] + 90) % 180 - 90)}  # fmt: skip
+            ok = abs(rec["dI_rel"]) <= 0.02
+            if row == "parity":
+                rec["p_rel"] = float(a["p"][b] / c["p"][b] - 1)
+                ok = ok and abs(rec["p_rel"]) <= 0.20
+            if row == "fcal_second":
+                lk = [float(np.sqrt(x["Q"][b] ** 2 + x["U"][b] ** 2 + x["V"][b] ** 2) / x["I"][b])
+                      for x in (a, c)]  # fmt: skip
+                rec["leak"] = lk
+                rec["leak_rel"] = lk[0] / lk[1] - 1 if lk[1] else None
+                ok = ok and rec["leak_rel"] is not None and abs(rec["leak_rel"]) <= 0.20
+            rec["reading"] = (
+                ("comparable" if ok else "outside the words") if scored else None
+            )
+            bins.append(rec)
+        sc = [x for x in bins if x["scored"]]
+        out["rows"][row] = {"field": ra[row]["field"], "bins": bins, "bins_scored": len(sc),
+                            "max_abs_dI_rel": max((abs(x["dI_rel"]) for x in sc), default=None),
+                            "comparable_all": bool(sc) and all(x["reading"] == "comparable" for x in sc)}  # fmt: skip
+    cost = {}
+    files = [("rang_run", r / "time-run.txt")]
+    files += [(p.stem.replace("time-", ""), p) for p in sorted(cd.glob("time-*.txt"))]
+    for name, p in files:
+        if p.is_file():
+            lines = p.read_text().splitlines()
+            wall = [ln.split("):")[-1].strip() for ln in lines if "Elapsed (wall" in ln]
+            rss = [int(ln.split(":")[-1]) for ln in lines if "Maximum resident" in ln]
+            cost[name] = {"wall": wall[0] if wall else None,
+                          "peak_rss_gb": rss[0] / 1e6 if rss else None}  # fmt: skip
+    out["cost"] = cost
+    out["note"] = ("reported only (gate 4); CARACal's arm as the post hoc gate-4 amendments of "
+                   "uhf-gate.md; rang's run and CARACal's differ in scope")  # fmt: skip
+    write(r / "row-caracal.json", out)
+    return 0
+
+
+STEPS = {"caracal-score": caracal_score, "model-row": model_row, "casa-model": casa_model, "c3-flag": c3_flag,
          "c3-unit": c3_unit, "ws3c": ws3c, "score3c": score3c, "rows-snap": rows_snap,
          "rows-score": rows_score, "leakage": leakage, "leak-score": leak_score,
          "casa-prep-a": casa_prep_a, "casa-run-a": casa_run_a, "casa-prep-b": casa_prep_b,
