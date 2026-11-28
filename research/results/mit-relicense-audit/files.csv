@@ -188,7 +188,8 @@ python/rang/f3flag.py,882,a,-,-,-,0,-,-
 python/rang/f3net.py,111,a,-,-,-,0,-,-
 python/rang/f4flag.py,504,a,-,-,-,0,-,-
 python/rang/f5flag.py,830,a,-,-,-,0,-,-
-python/rang/f5net.py,267,a,-,-,-,0,-,-
+python/rang/f5net.py,312,a,-,-,-,0,-,-
+python/rang/f8net.py,308,a,-,-,-,0,-,-
 python/rang/flag_extend.py,247,c-src,CASA,LGPL-2.0-or-later,"casacore MSIter MSInterval::comp, BaseTabIter; CASA FlagDataHandler, FlagMSHandler",30,MSIter interval rules,-
 python/rang/flag_residual.py,167,a,-,-,-,0,-,-
 python/rang/flagdata.py,1145,c,-,-,CASA flagdata documentation and probes,0,-,-
