@@ -192,34 +192,6 @@ pub fn averaging_peak_at(uvw: &[f64], row_weight: &[f64], n: usize, dnu: f64, ra
     if den > 0.0 { num / den } else { 1.0 }
 }
 
-/// The predicted restored peak (`research/gate3c-averaging.md`, A1, HA′) of
-/// a point source at radius `radius` (radians) averaged over
-/// [`AVERAGING_AZIMUTHS`] azimuths, for `n` channels of width `dnu` averaged
-/// in an output channel at `nu` Hz, restored with a Gaussian beam of FWHM
-/// `major`, `minor` (radians) and position angle `pa` (radians from north
-/// towards east): `exp(−cᵀ Σ⁻¹ c / (8π²))`, `c = π (δν/ν) √((n² − 1)/3) (l, m)`
-/// (exact for n = 2, second order above).
-pub fn restored_peak_at(n: usize, dnu: f64, nu: f64, beam: (f64, f64, f64), radius: f64) -> f64 {
-    if n <= 1 {
-        return 1.0;
-    }
-    let (major, minor, pa) = beam;
-    let s = 1.0 / (2.0 * (2.0 * std::f64::consts::LN_2).sqrt());
-    let (a2, b2) = ((major * s).powi(2), (minor * s).powi(2));
-    let (e1, e2) = ((pa.sin(), pa.cos()), (pa.cos(), -pa.sin()));
-    let k = std::f64::consts::PI * dnu / nu * (((n * n) as f64 - 1.0) / 3.0).sqrt();
-    let mut sum = 0.0;
-    for j in 0..AVERAGING_AZIMUTHS {
-        let phi = 2.0 * std::f64::consts::PI * j as f64 / AVERAGING_AZIMUTHS as f64;
-        let (cl, cm) = (k * radius * phi.cos(), k * radius * phi.sin());
-        let p1 = cl * e1.0 + cm * e1.1;
-        let p2 = cl * e2.0 + cm * e2.1;
-        let q = p1 * p1 / a2 + p2 * p2 / b2;
-        sum += (-q / (8.0 * std::f64::consts::PI * std::f64::consts::PI)).exp();
-    }
-    sum / AVERAGING_AZIMUTHS as f64
-}
-
 /// Each row's summed Stokes I weight over the channels `keep` of `data`
 /// (0 for a flagged row).
 pub fn row_weights(data: &StokesI, keep: &[usize]) -> Vec<f64> {

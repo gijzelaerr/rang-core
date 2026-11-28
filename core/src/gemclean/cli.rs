@@ -1800,7 +1800,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
             "averaging",
             averaging
                 .as_ref()
-                .map_or("null".into(), |a| a.to_json(None, None)),
+                .map_or("null".into(), |a| a.to_json(None)),
         ),
     ]);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
@@ -1981,36 +1981,7 @@ impl AveragingCheck {
             .collect()
     }
 
-    /// The predicted restored-peak loss (A1, HA′) at each of
-    /// [`AVERAGING_RADII`], from each output channel's restoring beam
-    /// (`beams` FWHM in radians, position angle) at its central frequency,
-    /// the channels weighted by `weights`.
-    fn restored_losses(
-        &self,
-        beams: &[(f64, f64, f64)],
-        nu: &[f64],
-        weights: &[f64],
-    ) -> Vec<(f64, f64)> {
-        let total: f64 = weights.iter().sum();
-        AVERAGING_RADII
-            .iter()
-            .map(|&f| {
-                let r = f * self.half_width;
-                let p: f64 = beams
-                    .iter()
-                    .zip(nu)
-                    .zip(weights)
-                    .map(|((&b, &v), &w)| {
-                        w * spectral::restored_peak_at(self.used, self.native_width, v, b, r)
-                    })
-                    .sum::<f64>()
-                    / total;
-                (r, 1.0 - p)
-            })
-            .collect()
-    }
-
-    fn to_json(&self, imaging: Option<&[(f64, f64)]>, restored: Option<&[(f64, f64)]>) -> String {
+    fn to_json(&self, imaging: Option<&[(f64, f64)]>) -> String {
         let natural: Vec<String> = self
             .natural
             .iter()
@@ -2032,7 +2003,6 @@ impl AveragingCheck {
             ("half_width_deg", num(self.half_width.to_degrees())),
             ("natural_loss_at_half_width", arr(&natural)),
             ("imaging_loss", losses(imaging)),
-            ("restored_loss", losses(restored)),
         ])
     }
 }
@@ -2607,7 +2577,8 @@ fn run_channels(
         for (r, loss) in &losses {
             println!(
                 "averaging: {} channels, predicted dirty peak loss {:.2} % at {:.3} deg \
-                 (imaging weights)",
+                 (imaging weights; an upper bound on the restored-flux loss, which the \
+                 deconvolution partly recovers)",
                 a.used,
                 100.0 * loss,
                 r.to_degrees()
@@ -2654,28 +2625,8 @@ fn run_channels(
     } else {
         deconvolve_channels::<f64>(args, chans, &weights, &central, opts)?
     };
-    let averaging_json = match averaging {
-        Some(a) => {
-            let beams: Vec<(f64, f64, f64)> = out
-                .restoring
-                .iter()
-                .take(central.len())
-                .map(|b| (b.major * args.scale, b.minor * args.scale, b.pa))
-                .collect();
-            let restored = a.restored_losses(&beams, &central, &weights);
-            for (r, loss) in &restored {
-                println!(
-                    "averaging: {} channels, predicted restored peak loss {:.2} % at {:.3} deg \
-                     (restoring beams)",
-                    a.used,
-                    100.0 * loss,
-                    r.to_degrees()
-                );
-            }
-            a.to_json(averaging_imaging.as_deref(), Some(&restored))
-        }
-        None => "null".into(),
-    };
+    let averaging_json =
+        averaging.map_or("null".into(), |a| a.to_json(averaging_imaging.as_deref()));
     let scale_deg = args.scale.to_degrees();
     let prefix = &args.name;
     let t = Instant::now();

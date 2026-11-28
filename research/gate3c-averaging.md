@@ -168,7 +168,91 @@ All runs are on glacier through `heavy_lock.py`, at ≤ 8 slots / 24 GB. WSClean
 
 ## 5. Measured result
 
-(Filled in below, per part.)
+All on glacier unless named. Run root `D:/rang/outputs/20261128-gate3c-averaging`; archive
+[results/gate3c-averaging/](results/gate3c-averaging/).
+
+### 5.1 P1: E2-N, dirty-peak prediction against the archived A/U (measurement seen)
+
+E2-N field 3 extraction: 1,596,004 rows, 1,024 channels of 835,937.5 Hz, 64.9 % of XX samples
+flagged after apply. It ran read-only on nash at nice 19 / ionice -c3, taking 60 s and 2.2 GB RSS.
+Copied to D: in 44 s (487 MB). P1 itself took 131 s at 2 slots.
+
+| Bin (°) | n | measured A/U | predicted (Briggs) | predicted (natural) | met (±0.005) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 0-0.35 | 118 | 1.0046 | 0.9979 | 0.9984 | no |
+| 0.35-0.7 | 186 | 0.9931 | 0.9897 | 0.9924 | yes |
+| 0.7-1.0 | 120 | 0.9841 | 0.9750 | 0.9820 | no |
+| 1.0-1.4 | 71 | 0.9711 | 0.9328 | 0.9517 | no |
+| 1.4-2.5 | 25 | 0.9468 | 0.8868 | 0.9208 | no |
+
+- **Reading: partly explained** (frozen rule). The predicted loss exceeds half the measured loss,
+  but it is in fact about twice the measured loss.
+- Per channel the measured loss is 0.25-0.6 of the predicted loss in every bin beyond 0.7°.
+- At ≥ 50σ, m − p has median +0.64 % and scatter 0.75 % (n 92).
+- Inside 0.35° the measured A/U is above 1. A's channel 0 reads 1.033 there, where the
+  decorrelation is negligible. This is the depth difference between A (6 major cycles, stopped on
+  Threshold) and U (5, stopped on the component cap), and it is not averaging.
+
+### 5.2 P1′ (A1, post hoc): restored-beam predictor against the same A/U
+
+Also **partly explained**: 1.4-2.5° predicted 0.883, 1.0-1.4° 0.924. The predictor over-predicts
+as P1 did. It is not the explanation (`p1r.json`).
+
+### 5.3 P2: GeMClean's predictor against its own dirty images (unseen): **met**
+
+Noiseless ring sky, 64 points, 6144² × 2″, 907,200 rows × 32 channels of E2-N's width, dec −50.86°.
+Measured is the mean over 16 azimuths of the dirty pixel ratio. Predicted is GeMClean's own printed
+imaging-weight figure.
+
+| Ring | n = 2 measured | n = 2 predicted | n = 4 measured | n = 4 predicted |
+| --- | ---: | ---: | ---: | ---: |
+| 0.427° | 0.99281 | 0.99285 | 0.96562 | 0.96560 |
+| 0.853° | 0.97185 | 0.97177 | 0.87601 | 0.87543 |
+| 1.280° | 0.93773 | 0.93779 | 0.75984 | 0.76010 |
+| 1.706° | 0.89256 | 0.89256 | 0.64986 | 0.65013 |
+
+- Largest |Δ| is 6e-4 (tolerance 2e-3).
+- **The averaging loss in the dirty image is exactly HA's decorrelation:** sin(nπx)/(n sin πx) over
+  the imaging weights, with nothing else.
+- Each dirty run took 301-313 s at 8 threads with a peak of 32.5 GB. That is above this task's
+  booking of 22 GB; the 6144² dirty pass needs it.
+
+### 5.4 P2b (A1): noiseless clean, restored fluxes (unseen): **not met**
+
+3072² × 2″, n = 2 against n = 1, fixed-beam fluxes summed over 8 channels:
+
+| Ring | measured | p′ (restored) | p (dirty) |
+| --- | ---: | ---: | ---: |
+| 0.213° | 0.99939 | 0.99870 | 0.99816 |
+| 0.427° | 0.99756 | 0.99479 | 0.99266 |
+| 0.640° | 0.99446 | 0.98833 | 0.98357 |
+| 0.853° | 0.99025 | 0.97936 | 0.97101 |
+
+- The deconvolution recovers about two thirds of the dirty-peak loss: the measured restored loss is
+  0.34-0.38 of p's. On E2-N it was 0.25-0.6 (5.1).
+- Neither closed form predicts restored fluxes. The amount recovered depends on the clean: the
+  averaged arm needed 200,000 components and 4 major cycles, the unaveraged one 5,639 and 5.
+- **What ships:** GeMClean reports the dirty-peak loss, validated in P2, as an **upper bound** on
+  the restored-flux loss, and says so. The restored predictor of A1 is removed from the code. The
+  guard (`-average-channels-max-loss`) uses the natural-weight dirty-peak loss, which is
+  conservative.
+- Timings: clean n = 1 128 s (15.3 GB), n = 2 556 s (16.2 GB), 8 threads.
+
+### 5.5 Why the averaged path loses flux with radius (answer)
+
+- `-average-channels n` averages n native channels into one labelled with their mean frequency.
+- A source at offset (l, m) then has each visibility multiplied by D_n(x) = sin(nπx)/(n sin πx),
+  where x = (u l + v m + w(n−1)) δν / c. For n = 2 this is cos(πx), and it holds even for a group
+  with one flagged channel, since the phase is ±πx either way.
+- The dirty peak is the imaging-weight mean of D_n. That is exact to 6e-4 (P2). For E2-N's 2″ grid
+  it predicts a loss of 11 % at the 1.7° half-width (Briggs 0.5).
+- CLEAN with major cycles recovers a part of it that depends on the clean. E2-N's restored fluxes
+  lose about half the dirty figure: 5.3 % at 1.4-2.5°, 2.9 % at 1.0-1.4°.
+- The loss grows as r² and does not depend on frequency, because x is in metres.
+- WSClean has no averaging, so the gate sees all of it.
+- BDA bound (section 3), from E2-N's UVW: at ≤ 1 % loss at 1.7°, only 16 % of the visibilities
+  could be averaged by 2, saving 8 % of visibility memory. On a 4,096-channel set by 8, 14 % could
+  be, saving 13 %. Both are below the 25 % bar, so **BDA is not recommended.**
 
 ## A1. Amendment, 2026-11-28 (post hoc: written after P1 was read)
 

@@ -13,6 +13,7 @@ tolerance 3e-3) and, reported, `imaging_loss`.
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -46,8 +47,13 @@ def main(mode, sky, base, avg, out):
         ra = channel_set(lambda s: f"{avg}-{s}", NCH)
         n = rb[0]["model"].shape[0]
         ratios = []
+        # the scorer's edge margin: points too near the edge for the fit are not measured
+        margin = 4 + max(math.ceil(5 * ch["beam"][0]) for ch in rb + ra)
         for c in comps:
             x, y = float(n // 2 + c["dx"]), float(n // 2 + c["dy"])
+            if not (margin <= x < n - margin and margin <= y < n - margin):
+                ratios.append(float("nan"))
+                continue
             fb = sum(flux_at(ch, x, y) for ch in rb)
             fa = sum(flux_at(ch, x, y) for ch in ra)
             ratios.append(fa / fb)
@@ -55,16 +61,26 @@ def main(mode, sky, base, avg, out):
     rings = sorted({c["ring_arcsec"] for c in comps})
     rows = []
     for i, r in enumerate(rings):
-        v = [q for q, c in zip(ratios, comps, strict=True) if c["ring_arcsec"] == r]
+        v = [
+            q
+            for q, c in zip(ratios, comps, strict=True)
+            if c["ring_arcsec"] == r and q == q
+        ]
+        if not v:
+            rows.append({"ring_arcsec": r, "n": 0, "predicted": pred[i], "met": None})
+            continue
         m = float(np.mean(v))
         rows.append({"ring_arcsec": r, "n": len(v), "measured_mean": m,
                      "measured_min": float(np.min(v)), "measured_max": float(np.max(v)),
                      "predicted": pred[i], "predicted_dirty": pred_dirty[i],
                      "diff": m - pred[i], "met": abs(m - pred[i]) <= tol})  # fmt: skip
-    res = {"mode": mode, "tolerance": tol, "factor": rep["used"], "met": all(r["met"] for r in rows),
+    res = {"mode": mode, "tolerance": tol, "factor": rep["used"], "met": all(r["met"] for r in rows if r["met"] is not None),
            "rings": rows, "report": rep}  # fmt: skip
     Path(out).write_text(json.dumps(res, indent=1), encoding="utf-8")
     for r in rows:
+        if r["met"] is None:
+            print(f'{r["ring_arcsec"]:8.1f}" not measurable (edge)')
+            continue
         print(f"{r['ring_arcsec']:8.1f}\" meas {r['measured_mean']:.5f} pred {r['predicted']:.5f} "
               f"(dirty {r['predicted_dirty']:.5f}) diff {r['diff']:+.5f} {'met' if r['met'] else 'MISS'}")  # fmt: skip
     print("met" if res["met"] else "not met")
