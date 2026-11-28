@@ -24,6 +24,9 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+selfcal-io merged (2026-11-28, #49, #50; research/selfcal-io.md, frozen 1f704c4f). The selfcal input column is read once per stage (main read it 2 or 4 times), round 2 reads none of it, and the separate copy pass is gone: its write runs inside round 1's apply. Bit-identical to main on the E2 pilot at one and four chunks: gain stores, CORRECTED_DATA, CORRECTED_1GC, MODEL_DATA, FLAG and all 15 FITS. Exclusive on glacier, 8 threads: stage 609.5 to 585.0 s with one chunk (-4.0 %), 702.3 to 588.4 s with four (-16.2 %); solves 221.4 to 93.6 s at four chunks; peak memory unchanged. The copy's write is still 3.1-3.8 % of the stage on the pilot, above #49's 2 %; E2-N's share is not measured. Timing runs started early on the owner's word (owner away).
+
+
 MSv4 weights M5 merged (2026-11-28, #5; research/msv4-weights.md, criterion frozen 4a42e646 before code). On 13 cases with xradio 1.3.1 (deciding) and xarray-ms 0.5.14: weights bit-identical to the MSv2 WEIGHT_SPECTRUM for every data group (W1), sigma from SIGMA_SPECTRUM on xarray-ms and refused on xradio, which keeps none (W2), a complex solve in MSv2 row order bit-identical (W3), and the old base-weight reading changes the gains (W4). In the store's own row order gains differ by 1e-12 relative. Behaviour change: xradio's base group with CORRECTED_DATA now reads W, not 1/SIGMA^2. Calibrate, apply, image and selfcal on a store stay refused (C7). The Rust zarrs reader was not built: Partition.rows() takes 5-152 ms, and no dependency would go.
 
 
