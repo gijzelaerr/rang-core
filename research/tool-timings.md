@@ -2681,3 +2681,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | gemclean-memlimit: `rang-core selfcal`, D's config, default 8 GiB, B0 main / B1 branch (8 slots shared; host glacier) | E2 pilot held-out copy, 823,500 rows x 256 ch | 889 s / 963 s | 7.52 GiB (GeMClean) | byte-identical; `research/gemclean-memlimit.md` |
 | 2026-11-28 | gemclean-memlimit: gemclean round-1 argv, extension, F1-F4 and V1-V5 (8 slots shared; host glacier) | held-out / base pilot, 2048²-4096² | 39-194 s per image | 5.06-10.64 GiB | gate Q; R1 refusal 17 s |
 | 2026-11-28 | gemclean-memlimit: extension builds (`maturin develop --release`, 8 slots; host glacier) | repo | 229-297 s | – | three builds |
+| 2026-11-28 | gate3c-averaging: E2-N field-3 UVW/FLAG extraction, read-only, nice 19 / ionice -c3 (host nash) | 1,596,004 rows x 1,024 ch | 60 s (+44 s copy) | 2.2 GB | `research/gate3c-averaging.md` P1 |
+| 2026-11-28 | gate3c-averaging: P1 prediction (core imaging weights, 2 slots) | E2-N geometry | 131 s | ~17 GB | partly explained |
+| 2026-11-28 | gate3c-averaging: P2 gemclean dirty 6144² x 2", -average-channels 1/2/4 (8 threads) | 907,200 rows x 32 ch | 313 / 301 / 307 s | 32.5 GB | predictor met to 6e-4 |
+| 2026-11-28 | gate3c-averaging: P2b gemclean multiscale clean 3072², n 1/2 (8 threads) | 907,200 x 32 ch | 128 / 556 s | 15.3 / 16.2 GB | not met (restored) |
+| 2026-11-28 | gate3c-averaging: P3 gemclean G / Gdeep / twin dirty, 3072² multiscale, 8 ch joined (8 threads) | 907,200 x 64 ch | 456 / 614 / 55 s | 17.5 GB | G/W1 0.16 % |
+| 2026-11-28 | gate3c-averaging: P3 WSClean 3.7 W1 / W2 / Wdeep (`-j 8`, Docker in WSL, ext4 scratch) | 907,200 x 64 ch | 716 / 691 / 1,085 s | – | W1 = W2 |
+| 2026-11-28 | gate3c-averaging: simulations (bench simulator, 4 slots) | P2, P2b, P3, twin | 12 / 12 / 77 / 17 s | – | – |

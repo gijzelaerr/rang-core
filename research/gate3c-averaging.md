@@ -319,3 +319,69 @@ noise-only twin image wanders off the source and returns nonsense amplitudes, up
   scorer does.
 - **Reading.** The frozen P3 rule is read on the rescored numbers. The first scoring is kept as
   `p3-score-v0.json`. Its reading (equal imagers) is not used, since its truth was broken.
+
+### 5.6 P3: each imager against a noise-matched truth (unseen data; read after A3)
+
+Simulated sky: 764 components (760 points, 4 Gaussians), 64 dishes, 2 h, 64 channels over
+856-1,712 MHz, dec −50.86°. Imaged at 3072² × 2″ with E2-N's settings and no averaging.
+σ = 14.1 µJy (W1's MFS residual MAD). 282 isolated points ≥ 10σ within 0.7°.
+
+| Pair | median | robust scatter | 10-15σ | 15-25σ | 25-50σ | 50-200σ | > 200σ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 / truth | 0.9958 | 0.88 % | 1.93 | 1.07 | 0.53 | 0.56 | 0.08 |
+| G / truth | 0.9955 | 0.97 % | 1.97 | 1.18 | 0.68 | 0.55 | 0.10 |
+| W1 / W2 | 1.0000 | 0.00 % | – | – | – | – | – |
+| **G / W1** (as the gate) | 1.0001 | **0.16 %** | 0.18 | 0.14 | 0.44 | 0.06 | 0.01 |
+| Gdeep / Wdeep | 1.0000 | 0.18 % | 0.31 | 0.20 | 0.38 | 0.07 | 0.02 |
+| G / Wdeep (depths differ) | 0.9888 | **0.96 %** | 1.18 | 0.85 | 0.58 | 0.61 | 0.07 |
+| G / Gdeep (same imager) | 0.9886 | 0.91 % | 1.19 | 0.70 | 0.56 | 0.55 | 0.06 |
+
+- **Reading (frozen rule, on the A3 rescoring): HB holds, equal imagers.** s(G/T) / s(W1/T) =
+  1.10, within 1.2. Outcome: **null; the additive term is deconvolution disagreement, not a rang
+  defect.**
+- With matched settings, GeMClean and WSClean agree at 0.16 %. Both stop on threshold after 4 major
+  cycles, with 26,324 and 25,918 components. That is six times inside 3c's 1 %. WSClean is
+  bit-reproducible here (W1 = W2).
+- **What moves the row is depth, not the imager.** Changing only the depth of one arm (3σ/5σ
+  against 1σ/3σ) gives 0.91-0.96 % scatter and a 1.1 % median shift, whichever imager is deeper.
+  That is the same 1/SNR shape as E2-N's 1.31 %.
+- On E2-N both arms stopped on the 1,000,000-component cap: U after 5 major cycles, and WSClean at
+  3.22 Jy. Their depths were therefore not matched, and WSClean's own run-to-run play there was
+  0.66 %. The simulation does not reproduce E2-N's 1.31 % with matched depth. The remaining E2-N
+  excess is **attributed as most likely a depth mismatch from the cap** (named, not measured on
+  E2-N). Extended emission and direction-dependent effects, which the simulation lacks, are not
+  excluded.
+- Timings (glacier, 8 threads):
+  - GeMClean: twin dirty 55 s, G 456 s (17.5 GB peak), Gdeep 614 s (17.5 GB).
+  - WSClean 3.7 `-j 8`: W1 716 s, W2 691 s, Wdeep 1,085 s.
+  - Scoring: 32 s.
+
+### 5.7 Verdicts and what changes
+
+- **Averaging (HA): explained by the dirty predictor.** P2 is met to 6e-4. The restored loss is a
+  deconvolution-dependent fraction of it: 0.34-0.38 in P2b, 0.25-0.6 on E2-N. P1 reads "partly
+  explained" because its target was the restored loss.
+- **Fix:**
+  - GeMClean prints and reports the dirty-peak loss (`averaging` in `-report.json`), and warns
+    above 1 % at the half-width. E2-N's config would have warned: 6.9 % natural, 10.7 % Briggs at
+    1.7°.
+  - Opt-in `-average-channels-max-loss` / `image.average_channels_max_loss`. With 0.01, E2-N and
+    E2-A run unaveraged.
+  - Defaults are unchanged: `average_channels` is already 1. The guard's default (null) is left to
+    the owner.
+  - Cost of not averaging on E2-N (7.1): wall 1.11× (50,547 → 56,353 s) and peak RSS +11 GB
+    (61.3 → 72.4 GB). BDA would save at most 8-13 % of visibility memory (5.5), so it is not built.
+- **The unaveraged 1.31 % (HB): null for rang.** In the simulation, GeMClean and WSClean agree to
+  0.16 % at matched depth, and either imager moves by about 0.9 % with depth alone.
+  - Recommended E2-N rerun, not run here because the data and tables exist only as a 14-17 h
+    nash job: both arms unaveraged with a component cap that does not bind (`-niter` 10,000,000),
+    or both stopped on the same threshold, with WSClean run twice.
+  - Prediction for that rerun: scatter ≤ 1 %.
+- **No frozen verdict changes.** Gate 3c on E2-N stays not met.
+
+### 5.8 Byte identity (section 3)
+
+- **Setup.** Main checkout's installed gemclean against the branch's, option unset, on P2b's MS:
+  1024² × 2″, 4 joined channels, 2,000 iterations, `-average-channels` 1 and 2.
+- **Result.** All 50 FITS are byte-identical (`cmp`). The only additions are the printed lines and
+  the report's `averaging` key.
