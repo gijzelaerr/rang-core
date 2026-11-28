@@ -183,3 +183,79 @@ def test_capacity_arm_through_the_interpreter_matches_pytorch(tmp_path):
     z8 = f8net.interp_logits(scan, fl, f8net.graph(tmp_path / "c8.onnx"), 70, 1)
     k8 = f5.rust_logits(scan, fl, w, 70, 1)
     assert np.quantile(np.abs(z8 - k8), 0.999) <= 1e-4
+
+
+def _run(args):
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, *args], check=True, capture_output=True)
+
+
+def test_trainer_hidden_and_pairs_smoke(tmp_path):
+    pytest.importorskip("torch")
+    from pathlib import Path
+
+    rng = np.random.default_rng(0)
+    for role in ("train", "validation"):
+        d = tmp_path / "shards" / role
+        d.mkdir(parents=True)
+        for kind in ("real", "sim"):
+            x = rng.normal(0, 1, (4, 3, 256, 33)).astype(np.float16)
+            y = (rng.random((4, 3, 256)) < 0.1).astype(np.int8)
+            np.savez(d / f"{kind}.npz", x=x, y=y, kind=kind)
+    tw = tmp_path / "shards" / "train-twins"
+    tw.mkdir()
+    x2 = rng.normal(0, 1, (4, 3, 256, 33)).astype(np.float16)
+    np.savez(tw / "real.npz", x=x2, keep=np.array([True, True, False, True]))
+    script = str(Path(__file__).resolve().parents[1] / "examples" / "f5_train.py")
+    opts = ["--seed", "1", "--steps", "30", "--device", "cpu"]
+    _run(
+        [script, str(tmp_path / "shards"), str(tmp_path / "c"), *opts, "--hidden", "12"]
+    )
+    _run([script, str(tmp_path / "shards"), str(tmp_path / "p"), *opts, "--pairs"])
+    _run([script, str(tmp_path / "shards"), str(tmp_path / "q"), *opts, "--pairs"])
+    assert np.load(tmp_path / "c" / "weights.npz")["flat"].size == 6961
+    wp = np.load(tmp_path / "p" / "weights.npz")["flat"]
+    assert wp.size == 3201
+    assert np.array_equal(wp, np.load(tmp_path / "q" / "weights.npz")["flat"])
+
+
+def test_setpool_trainer_smoke_and_resume(tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from pathlib import Path
+
+    rng = np.random.default_rng(1)
+    nant = 18
+    p, q = np.triu_indices(nant, 1)
+    for role in ("train", "validation"):
+        d = tmp_path / "shards" / role
+        d.mkdir(parents=True)
+        for kind in ("real", "sim"):
+            nbl = len(p)
+            np.savez(
+                d / f"{kind}-0-c0.npz",
+                x=rng.normal(0, 1, (nbl, 4, 32, 17)).astype(np.float16),
+                y=(rng.random((nbl, 4, 32)) < 0.1).astype(np.int8),
+                e=rng.random((nbl, 4, 32)) > 0.05,
+                a1=p.astype(np.int64),
+                a2=q.astype(np.int64),
+                nant=nant,
+                kind=kind,
+                meta="{}",
+            )
+    script = str(
+        Path(__file__).resolve().parents[1] / "examples" / "f8_setpool_train.py"
+    )
+    opts = ["--seed", "2", "--steps", "24", "--device", "cpu"]
+    sh = str(tmp_path / "shards")
+    _run([script, sh, str(tmp_path / "a"), *opts])
+    _run([script, sh, str(tmp_path / "b"), *opts, "--stop-at", "12"])
+    _run([script, sh, str(tmp_path / "b"), *opts])
+    import json
+
+    ra = json.loads((tmp_path / "a" / "train.json").read_text())
+    rb = json.loads((tmp_path / "b" / "train.json").read_text())
+    assert ra["onnx_sha256"] == rb["onnx_sha256"]
+    assert ra["weights"] == f8net.weight_count()
