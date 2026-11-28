@@ -123,7 +123,11 @@ def cmd_run(out, arm, src):
     env = dict(os.environ)
     if src:
         env["PYTHONPATH"] = str(Path(src).resolve())
-    code = "import sys; from rang import core_cli; sys.exit(core_cli.dispatch(sys.argv[1:]))"
+    # dispatch returns the run state (a dict) on success, an int on failure
+    code = (
+        "import sys; from rang import core_cli; r = core_cli.dispatch(sys.argv[1:]); "
+        "sys.exit(r if isinstance(r, int) else 0)"
+    )
     argv = [sys.executable, "-c", code, "selfcal", str(q / "config.yaml"), str(q / "pilot.ms"),
             "--run-dir", str(q / "run")]  # fmt: skip
     probe = subprocess.run(

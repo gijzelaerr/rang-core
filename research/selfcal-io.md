@@ -1,6 +1,7 @@
 # selfcal-io: the input-column copy and the repeated averaged reads (#49, #50)
 
-Status, 2026-11-28: **identity met** on the pilot (section 4); exclusive timing **not run** (4.2). The note was
+Status, 2026-11-28: **identity met** on the pilot, also in the exclusive timing runs; timing recorded
+(section 4.2). The note was
 committed (1f704c4f) before the code (2cfac23d). Source:
 [dl0-profile.md](dl0-profile.md) section 2.2. Branch `selfcal-io`, host glacier.
 
@@ -127,19 +128,47 @@ Shared-host walls (not timing; the host ran another task): stage M1 715 s, B1 76
 655 s; solves M1 62 + 81 s, B1 95 + 61 s, MN 134 + 165 s, BN 87 + 46 s; the remainder outside images,
 predicts, solves and applies (main: the copy and the stores) M1 29.8 s, MN 49.3 s, branch 1.0-1.1 s.
 
-### 4.2 Timing
+### 4.2 Timing (exclusive, 2026-11-28 19:11-21:08, glacier)
 
-Not run. The exclusive runs (TMN, TBN, TM1, TB1 in that order, each prepared just before its run so
-that the page cache is in the same state for every arm) are scripted in `timing.sh` in the run root,
-which waits for 21:00. A coordinator message lifted the 21:00 rule; starting the runs early was
-refused by the session's permission check, so they were left for the coordinator or a later session.
-Only the shared walls of 4.1 exist. They show the structure, not a gain: main's remainder (the copy
-and the stores) of 30-49 s falls to 1 s; main's four-chunk solves (134, 165 s) take about twice its
-one-chunk solves (62, 81 s) and the branch's four-chunk solves (87, 46 s) do not; round 1's apply
-now carries the copy's write (B1 60 s against M1 29 s, BN 72 s against MN 37 s, on a shared host).
+**Provenance of the start (dated 2026-11-28):** this session's own early start was refused by its
+permission check. The coordinator then started the runs itself at 19:10 with `timing-now.sh` (this
+note's `timing.sh` without the 21:00 wait), saying the owner had asked for them in chat. This session
+did not see that request and only read the results. Each arm was prepared just before its run
+(shared, 1 slot) and run with `heavy_lock.py run --` (exclusive, waiting for an idle host),
+`RAYON_NUM_THREADS=8`. Archive [results/selfcal-io/timing](results/selfcal-io/timing) (`timing.log`,
+`timing-now.sh`, both compares, per arm config, summary, state, marker, `run.json`).
 
-**E2-N's 2 % is not measured here** (E2-N is on nash). By the structure: the separate copy pass (a
-read and a write of every row, about 5,530 s on E2-N under idle I/O) is gone; its read is replaced by
-round 1's apply reading the source once (and no longer reading the output column a second time), and
-its write moves into that apply. The write's share on E2-N was not measured (py-spy put the copy's
-time in `getcol`).
+Every arm's driver exited 1 although its stage finished (`selfcal: done`, state `done`): the driver
+passed `core_cli.dispatch`'s return value, the run state (a dict), to `sys.exit`, which prints it and
+exits 1. The same holds for the identity arms. It is a fault in the driver, not the run, and the timings
+stand. The driver now exits 0 on a returned state (post hoc).
+
+Identity again: TMN vs TBN and TM1 vs TB1 **identical** by all four items, with the same read counts as
+4.1.
+
+| Seconds | TM1 (main, 1 chunk) | TB1 (branch) | TMN (main, 4 chunks) | TBN (branch) |
+| --- | ---: | ---: | ---: | ---: |
+| selfcal stage | 609.5 | 585.0 (−4.0 %) | 702.3 | 588.4 (−16.2 %) |
+| separate copy and stores (stage less images, predicts, solves, applies) | 28.7 | 0.9 | 34.7 | 0.9 |
+| solve Sp; Sa | 53.7; 54.0 | 54.7; 35.0 | 111.4; 110.0 | 56.8; 36.8 |
+| apply round 1 (branch: with the copy's write); round 2 | 23.3; 22.9 | 41.7; 23.2 | 32.6; 32.6 | 54.8; 32.0 |
+| three images; two predicts | 340.7; 86.3 | 345.1; 84.4 | 302.1; 78.9 | 320.8; 86.2 |
+| peak RSS, rang-core process; process tree (GeMClean included) | 7.41; 7.61 GB | 7.29; 7.61 GB | 5.39; 7.61 GB | 5.42; 7.61 GB |
+
+Readings (pilot, 256 channels, so images are most of the stage):
+
+- **#50.** With four chunks the replay read every chunk twice: main's solves took 111 and 110 s, about
+  twice its one-chunk solves (54, 54 s). The branch's four-chunk solves take 57 and 37 s. Round 2
+  (Sa) no longer reads the input: 54 → 35 s with one chunk, 110 → 37 s with four. One averaged read
+  of the input per stage, as counted.
+- **#49.** The separate pass (29-35 s, 4.7-4.9 % of main's stage) is gone. Its write now runs inside
+  round 1's apply, which grows by 18.4 s (one chunk) and 22.2 s (four), so the net saving is 10-12 s.
+  Counted as part of the copy, that write is 3.1-3.8 % of the branch's stage on the pilot, **above the
+  issue's 2 %**. Without it, nothing of the copy is left. On E2-N, where the copy's time was in
+  `getcol` (reads), the read is what was removed. The write's share there is not measured.
+- Memory: rang-core's peak unchanged (7.29 against 7.41 GB, 5.42 against 5.39 GB). The scratch is
+  the averaged arrays: on the pilot 4 intervals x 1,830 baselines x 1,024 cells.
+
+**E2-N's 2 % is not measured here** (E2-N is on nash). Its copy was a read and a write of every row
+(about 5,530 s under idle I/O). The read is replaced by round 1's apply reading the source once (and
+no longer reading the output column a second time), and the write moves into that apply.
