@@ -385,3 +385,16 @@ Simulated sky: 764 components (760 points, 4 Gaussians), 64 dishes, 2 h, 64 chan
   1024² × 2″, 4 joined channels, 2,000 iterations, `-average-channels` 1 and 2.
 - **Result.** All 50 FITS are byte-identical (`cmp`). The only additions are the printed lines and
   the report's `averaging` key.
+
+## A4. Amendment, 2026-11-28 (post hoc: after P3 was read)
+
+P3 does not reproduce E2-N's 1.31 % at matched depth. On E2-N both arms stopped on the
+1,000,000-component cap. A4 tests that directly on P3's MS: GeMClean and WSClean with
+`-niter 13000` and otherwise G's and W1's settings. 13,000 is about half of the 26,324 and 25,918
+components G and W1 needed, so the cap binds in both. The arms are labelled Gcap and Wcap.
+
+- **Reading.** If s(Gcap/Wcap) ≥ 0.7 % (half of E2-N's 1.31 % or more), a binding cap is named as
+  sufficient to produce an E2-N-sized term. If it is below 0.35 %, the cap is not that cause in
+  this simulation. In between, the result is inconclusive.
+- **Stated beforehand.** The median shift with depth in P3 was 1.1 %, but E2-N's median is 1.0001,
+  and that weighs against depth.
