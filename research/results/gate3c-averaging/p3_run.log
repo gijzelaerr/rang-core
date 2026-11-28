@@ -1,0 +1,4 @@
+heavy_lock: waiting for windows pid 42548 since 2026-11-28T18:26:49+00:00: C:/Users/gijsm/Worktrees/rang/selfcal-io/.venv/Scripts/python.exe C:/Users/gijsm/Worktrees/rang/selfcal-io/research/results/selfcal-io/scripts/pilot.py run TM1 --out D:/rang/outputs/20261128-selfcal-io --src D:/rang/outputs/20261128-selfcal-io/oracle-src
+twin rc 0 55 s
+G rc 0 456 s
+Gdeep rc 0 614 s

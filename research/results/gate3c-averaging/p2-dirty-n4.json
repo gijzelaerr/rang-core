@@ -1,0 +1,109 @@
+{
+ "mode": "dirty",
+ "tolerance": 0.002,
+ "factor": 4,
+ "met": true,
+ "rings": [
+  {
+   "ring_arcsec": 1536.0,
+   "n": 16,
+   "measured_mean": 0.9656184636562632,
+   "measured_min": 0.9570105792377951,
+   "measured_max": 0.9745039635562328,
+   "predicted": 0.9656010520055879,
+   "predicted_dirty": 0.9656010520055879,
+   "diff": 1.741165067536965e-05,
+   "met": true
+  },
+  {
+   "ring_arcsec": 3072.0,
+   "n": 16,
+   "measured_mean": 0.8760147170502415,
+   "measured_min": 0.845499169475153,
+   "measured_max": 0.9052686090092597,
+   "predicted": 0.8754322397674441,
+   "predicted_dirty": 0.8754322397674441,
+   "diff": 0.0005824772827973668,
+   "met": true
+  },
+  {
+   "ring_arcsec": 4608.0,
+   "n": 16,
+   "measured_mean": 0.7598425885430712,
+   "measured_min": 0.7087028679882909,
+   "measured_max": 0.8085025189805822,
+   "predicted": 0.7601031246802823,
+   "predicted_dirty": 0.7601031246802823,
+   "diff": -0.00026053613721110924,
+   "met": true
+  },
+  {
+   "ring_arcsec": 6140.0,
+   "n": 16,
+   "measured_mean": 0.6498579169657541,
+   "measured_min": 0.5837860846166146,
+   "measured_max": 0.7109216834613253,
+   "predicted": 0.6501274361020623,
+   "predicted_dirty": 0.6501274361020623,
+   "diff": -0.0002695191363081273,
+   "met": true
+  }
+ ],
+ "report": {
+  "requested": 4,
+  "used": 4,
+  "max_loss": null,
+  "native_width_hz": 835937.5,
+  "half_width_deg": 1.7066666666666668,
+  "natural_loss_at_half_width": [
+   {
+    "factor": 4,
+    "loss": 0.23039545941488315
+   }
+  ],
+  "imaging_loss": [
+   {
+    "radius_deg": 0.4266666666666667,
+    "loss": 0.03439894799441212
+   },
+   {
+    "radius_deg": 0.8533333333333334,
+    "loss": 0.12456776023255589
+   },
+   {
+    "radius_deg": 1.28,
+    "loss": 0.2398968753197177
+   },
+   {
+    "radius_deg": 1.7066666666666668,
+    "loss": 0.34987256389793775
+   },
+   {
+    "radius_deg": 2.4135911464500825,
+    "loss": 0.4790959795826292
+   }
+  ],
+  "restored_loss": [
+   {
+    "radius_deg": 0.4266666666666667,
+    "loss": 0.022627438387539556
+   },
+   {
+    "radius_deg": 0.8533333333333334,
+    "loss": 0.0870751099109246
+   },
+   {
+    "radius_deg": 1.28,
+    "loss": 0.18397073429551658
+   },
+   {
+    "radius_deg": 1.7066666666666668,
+    "loss": 0.3004321623357714
+   },
+   {
+    "radius_deg": 2.4135911464500825,
+    "loss": 0.5014229383068879
+   }
+  ]
+ }
+}

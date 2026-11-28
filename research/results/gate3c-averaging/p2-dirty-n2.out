@@ -1,0 +1,15 @@
+averaging: 2 channels of 835.9 kHz, predicted peak loss 6.89 % at the image half-width (1.707 deg; natural weights)
+warning: -average-channels 2 loses 6.89 % of a point source's peak at the image half-width (1.707 deg): bandwidth decorrelation that an unaveraged image does not have (research/gate3c-averaging.md)
+averaging: 2 channels, predicted dirty peak loss 0.71 % at 0.427 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 2.82 % at 0.853 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 6.22 % at 1.280 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 10.74 % at 1.707 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 20.14 % at 2.414 deg (imaging weights)
+D:/rang/outputs/20261128-gate3c-averaging/p2/p2.ms: 907200 rows (DATA, field 0), 16 channels into 8 output channels, MF weighting, joined, 2.33 s read, 1.12 s weights
+averaging: 2 channels, predicted restored peak loss 0.47 % at 0.427 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 1.88 % at 0.853 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 4.17 % at 1.280 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 7.28 % at 1.707 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 13.97 % at 2.414 deg (restoring beams)
+joined: 0 components, 0 major cycles, 0 resyncs, stop Components; Q/Q0 1.0000e0
+wall 301.19 s

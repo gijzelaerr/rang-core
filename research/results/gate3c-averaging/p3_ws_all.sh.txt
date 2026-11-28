@@ -1,0 +1,6 @@
+#!/bin/sh
+D=$HOME/scratch/20261128-gate3c-averaging
+for a in "W1 3 5" "W2 3 5" "Wdeep 1 3"; do
+  set -- $a
+  s=$(date +%s); /usr/bin/time -v $D/ws_run.sh $1 $2 $3 > $D/$1.out 2>&1; echo "$1 rc $? $(( $(date +%s)-s )) s"
+done

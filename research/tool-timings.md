@@ -2681,6 +2681,16 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | gemclean-memlimit: `rang-core selfcal`, D's config, default 8 GiB, B0 main / B1 branch (8 slots shared; host glacier) | E2 pilot held-out copy, 823,500 rows x 256 ch | 889 s / 963 s | 7.52 GiB (GeMClean) | byte-identical; `research/gemclean-memlimit.md` |
 | 2026-11-28 | gemclean-memlimit: gemclean round-1 argv, extension, F1-F4 and V1-V5 (8 slots shared; host glacier) | held-out / base pilot, 2048²-4096² | 39-194 s per image | 5.06-10.64 GiB | gate Q; R1 refusal 17 s |
 | 2026-11-28 | gemclean-memlimit: extension builds (`maturin develop --release`, 8 slots; host glacier) | repo | 229-297 s | – | three builds |
+| 2026-11-28 | gate3c-averaging: E2-N field-3 UVW/FLAG extraction, read-only, nice 19 / ionice -c3 (host nash) | 1,596,004 rows x 1,024 ch | 60 s (+44 s copy) | 2.2 GB | `research/gate3c-averaging.md` P1 |
+| 2026-11-28 | gate3c-averaging: P1 prediction (core imaging weights, 2 slots) | E2-N geometry | 131 s | ~17 GB | partly explained |
+| 2026-11-28 | gate3c-averaging: P2 gemclean dirty 6144² x 2", -average-channels 1/2/4 (8 threads) | 907,200 rows x 32 ch | 313 / 301 / 307 s | 32.5 GB | predictor met to 6e-4 |
+| 2026-11-28 | gate3c-averaging: P2b gemclean multiscale clean 3072², n 1/2 (8 threads) | 907,200 x 32 ch | 128 / 556 s | 15.3 / 16.2 GB | not met (restored) |
+| 2026-11-28 | gate3c-averaging: P3 gemclean G / Gdeep / twin dirty, 3072² multiscale, 8 ch joined (8 threads) | 907,200 x 64 ch | 456 / 614 / 55 s | 17.5 GB | G/W1 0.16 % |
+| 2026-11-28 | gate3c-averaging: P3 WSClean 3.7 W1 / W2 / Wdeep (`-j 8`, Docker in WSL, ext4 scratch) | 907,200 x 64 ch | 716 / 691 / 1,085 s | – | W1 = W2 |
+| 2026-11-28 | gate3c-averaging: simulations (bench simulator, 4 slots) | P2, P2b, P3, twin | 12 / 12 / 77 / 17 s | – | – |
+| 2026-11-28 | gate3c-averaging: A4 gemclean Gcap / WSClean Wcap, -niter 13000 (8 threads / `-j 8`) | 907,200 x 64 ch, 3072² | 240 / 430 s | – | Gcap/Wcap 0.17 % |
+| 2026-11-28 | gate3c-averaging: guard runs, gemclean dirty 3072² -average-channels 4 with -average-channels-max-loss 0.01 / 0.02 (4 threads) | 907,200 x 32 ch | about 60 s each | – | used 1 / 2 |
+| 2026-11-28 | gate3c-averaging: E2-N half-width losses (core weights, 2 slots) | E2-N geometry | about 120 s | ~17 GB | n=2 8.1 % natural, 11.7 % Briggs |
 | 2026-11-28 | msv4-m5: copy of inputs (MSs and both writers' stores, 36 trees; 1 slot 2 GB; host glacier) | 1.1 GB | 584 s | – | most of it queued behind an exclusive job; `research/msv4-weights.md` |
 | 2026-11-28 | msv4-m5: run 01, W1-W4 (2 slots 4 GB, `RAYON_NUM_THREADS=2`; host glacier) | 13 cases x 2 writers, 5 `complex` solves each | 33 s | – | solve 0.41-0.48 s on the MS, 0.45-0.51 s from a store |
 | 2026-11-28 | msv4-m5: read-path probe (1 slot 2 GB; host glacier) | 24 stores, 12 KB-94 MB read | 10 s | – | `Partition.rows()` 5-152 ms, decode 64-92 % of it; `research/msv4-weights.md` section 8 |
