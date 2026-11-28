@@ -1,0 +1,251 @@
+# F8: a fast supervised RFI flagger for MeerKAT L band, seventh protocol (frozen)
+
+Issue #64 (milestone v0.6.0), after F7 ([f7-flagger.md](f7-flagger.md), outcome F for both
+classes). Branch `f8-flagger`. Owner, 2026-11-28: one more serious round, "squeeze every drop out
+of this lemon". The design is the coordinator's (brief of 2026-11-28); this note fixes it.
+
+**Status (2026-11-28): frozen before any F8 training step and before any held-out read.** Nothing
+here was chosen after an F8 number. Every later change is a dated amendment below the freeze line,
+labelled post hoc when it could have seen a result. Landman has not answered the T-or-AOFlagger
+question on #1 (last comment there is the owner's F7 result); the calibrator bar stays against T.
+
+## 0. Starting point
+
+F7's evidence, as read once on its held-out sets (f7-flagger.md, "F7 held-out outcome"):
+
+| Class | Failure | Measured | Bar |
+| --- | --- | ---: | ---: |
+| targets | G-drop k = 1, SARAO 1678312253 (29 antennas) scans 36 / 40 | 0.060 / 0.059 | 0.05 |
+| targets | R5, ESO137 chunk 7 (2.3-3.6 × the other chunks' strong native RFI) | 0.758 | 0.80 |
+| targets | R3, ESO137 chunk 17 (one integration, 11 strong cells) | 17.1 | 1.5 |
+| calibrators | R3, LUNO MAIN_7 (validation; T 1.2 %, A 16 % of eligible cells) | 8.11 | 1.5 |
+
+Readings that shape F8:
+
+- **The k = 1 change sits in the pooled planes** (F7 D8 on ESO137: freezing every pooled plane
+  takes the change from 0.054 to 0.002). A pooled antenna statistic over n_p baselines moves by
+  about 1.25 σ / n_p when one of them goes, about 1/√n_p of its own spread (D8's mechanism). The
+  ratio of the 29-antenna block to ESO137 (64 antennas) would then be √(63/28) ≈ 1.5, giving about
+  0.045-0.048 from ESO137's 0.029-0.032. The measured 0.060 is higher: the array medians (planes
+  12-13) lose 28 of 406 baselines (6.9 %) at k = 1 on 29 antennas against 63 of 2,016 (3.1 %) on
+  64, and F6/F7 trained without sub-arrays (F6 replaced F5's sub-array augmentation by 0-8
+  antenna dropout; F7's training arrays have 48-64 antennas). Both are F8 levers (sections 3, 4).
+- **Validation did not contain what the held-out read failed on**: no small array, no high-RFI
+  ESO137 chunk. F8 moves every set F7 read into development (section 2) so that the arms are
+  chosen on sets of those kinds.
+- **Cost has no headroom.** F7's C1 is 0.503 (q75 0.504) at 4 threads and 0.486 at 1; S needs q75
+  ≤ 0.5 at both. Any arm that adds work cannot reach S under the unchanged rule unless it removes
+  work elsewhere (section 6).
+- **On-disk state (checked 2026-11-28):** F5-F7's run roots on nash (`dl3-f5-20261119`,
+  `dl3-f6-20261120`, `f7-*`: shards, weights, the nash copy of the F4-era inputs, the reserved
+  LUNO fetch, the AOFlagger 3.5 image) are gone. Left: DL2's MSs and labels on nash
+  (`~/rang-data/outputs/dl2-data-20261119`, 2.8 TB + 54 GB), ESO137 on nash
+  (`~/rang-data/e2-a/ESO137`), E2-N's MS on nash (`~/rang-data/outputs/e2n-20261116/e2n.ms`), and
+  on glacier the F3/F4 LUNO fetches, F4's caches and f4sim-t (`D:/rang/outputs/f3-20261110-*`,
+  `f4-20261111-*`). F2's simulations are gone on both hosts; `examples/f2_simulate.py` rebuilds
+  them from their seeds (about 15 min). Every F8 arm, the reference included, is re-sharded.
+- **DL2's MSs carry no autocorrelations** (1573212012 scan 111: 46,284 rows, 0 with
+  ANTENNA1 = ANTENNA2), so antenna planes from each antenna's own autocorrelation (exactly
+  G-drop-invariant by construction) are not available without a new conversion; not an F8 arm.
+
+## 1. Hypotheses (one per arm; nothing else is claimed)
+
+- **S:** training on random sub-arrays (16 to N − 1 antennas) lowers G-drop at k = 1 on small
+  arrays to the bar without costing R1, R2, R5 or R3.
+- **P:** a consistency term between each training realisation and its one-antenna-dropped twin
+  lowers G-drop at k = 1 further than S alone.
+- **A (architecture):** a learned permutation-invariant pooling over each antenna's baselines,
+  replacing the hand-made per-antenna planes, keeps R1-R5 and lowers G-drop at small N.
+- **C (capacity):** a network with 2-3 × the weights lifts R5 on high-RFI chunks and R3 on
+  low-flag-rate calibrators at the same τ rule.
+- **D (data, P3 and P4):** more diverse SARAO blocks in training (low-flag-rate calibrator
+  observations, 1k channels, sub-arrays) bring LUNO MAIN_7's R3 to ≤ 1.5 and widen the envelope to
+  1k channels.
+
+A network that matches its teachers is a reimplementation (AGENTS.md); the claim, if any, is
+Landman's definition of success: one weights file per class for MeerKAT L band, faster than the
+Tricolour port, comparable flags. No novelty claim.
+
+## 2. Data and splits (fixed here, before any F8 data is read)
+
+| Role | Calibrators | Targets |
+| --- | --- | --- |
+| **Train** | F7's: the 85 calibrator scans of SARAO 1571938260, 1611426666, 1629213076, 1749428161; LUNO MAIN_1, 2, 4, 5, 6 and the reserved MAIN_8, 9, 10, 11, 13, 15 (D10, refetched); F2's simulations. **New (D):** E2-N's block 1735268787 (1,024 channels, 62 antennas; calibrator scans), the blocks of section 5's training slots | F7's: the 12 target scans of the four SARAO training blocks; ESO137 chunks 0, 2, 4, 6, 8, 14, 16; F2's simulations. **New (D):** 1735268787's middle three target scans; section 5's training slots |
+| **Validation** (F7's) | 1573212012 calibrator scans 1, 3, 5; LUNO MAIN_7; f2sim-v | 1573212012 target scans 111, 113, 115; ESO137 chunk 10; f2sim-v |
+| **Development, read by F7** (dated 2026-11-28; used like validation, never as held out) | none (F7's calibrators read no held-out set) | SARAO 1678312253 scans 36, 40, 44 (29 antennas); 1674958551 scans 31, 35, 39 (32 outer); 1579022459 scans 115, 117, 121; ESO137 chunks 1, 3, 5, 7, 9, 15, 17; f4sim-t target scans |
+| **Held out, read once** | LUNO **MAIN_0, 12, 14** (unread since F4); the **calibrator scans** of **1678312253**, **1674958551**, **1579022459** (never labelled, never read: DL2 labelled only their target scans, F7 H1); **f4sim-t calibrator scans**; **1735892129** calibrator scans (if confirmed, below); section 5's low-flag-rate calibrator slot | **1735892129** target scans 9, 13, 17 (1,024 channels, 62 antennas; labelled by DL2, read by no model; if confirmed, below); section 5's small-array and high-RFI target slots; **f8sim-t** target scans (new seeds, section 4) |
+
+Notes:
+
+- *Brief versus record.* The brief says every F7 held-out set is read. That holds for targets.
+  For calibrators F7 read none (outcome F on validation), so LUNO MAIN_0/12/14, the three blocks'
+  calibrator scans and f4sim-t's calibrator scans are still unread, checked 2026-11-28 against
+  `labels/rang/1678312253/` (scan036, scan040, scan044 only) and F6/F7's notes. They are F8's
+  calibrator held-out sets.
+- *1735892129* was kept out of F6 and F7 for DL6's other-channelisation test. F8 uses it as its 1k
+  held-out target block only if the coordinator confirms (section 9); without that, the 1k slot is
+  section 5's new 1k block and 1735892129 stays DL6's.
+- *1k channels.* A 1k scan's training and scoring window is channels 256-767 (the same
+  1070-1498 MHz as the 4k window, channels 1024-3071); the network is fully convolutional, so the
+  window's width (512 against 2,048 channels) changes nothing in its form. Teachers on
+  1735268787: DL2's runner and pins unchanged (`dl2_teach.py rang,aoflagger`), on training scans
+  only.
+- *Ignored:* ESO137 chunk 17 stays in development with its R3 reported; it decides nothing
+  (one integration, 11 strong cells).
+
+## 3. Arms (each defined here before any F8 training step)
+
+Common to every arm unless stated: N5's form (1×1 stem, five dilated 3×3 layers, head), hybrid
+positives, Landman's labels, balanced real batches (P1), 30,000 steps, Adam 1e-3, batch 32 windows
+of 256 channels, W4 off, τ by `f6_tau.py`'s rule (N5 only), seed 2 for screening. Shards are
+rebuilt on nash from the sources of section 0 with F6/F7's seeds.
+
+| Arm | What changes | Level / weights | Code |
+| --- | --- | --- | --- |
+| **B** (reference) | Targets: F7's frozen recipe (level 70, degree 1, eight dropout realisations per ESO137 training chunk). Calibrators: D10's recipe (level 20, the reserved LUNO groups) | 70 / 3,201 (targets), 20 / 3,201 (calibrators) | existing |
+| **S** (sub-arrays) | Per real training scan, realisation k is a uniform random sub-array of 16 to N − 1 live antennas when k is odd (F5's `subarray_draw` with lo 16, seed `SUBARRAY_SEED_F8` = 20268101 + realisation seed), F6's 0-8 dropout when k is even | as B | `f6_shards.py --subarrays` |
+| **P** (pairs) | S, plus a twin of every real training realisation with one more live antenna removed (seeded, 20268201 + realisation seed; same injection and labels on the shared baselines); loss BCE + λ · mean over shared non-ignored cells of \|σ(ℓ) − σ(ℓ′)\|, **λ = 1** fixed here | as B | `f8_pairs` shards, `f5_train.py --pairs` |
+| **A** (set pooling) | The pooled planes (F3's antenna and array medians 8-13, 2c's six, 2d's four) are removed; a per-baseline encoder φ (1×1 stem, two dilated 3×3 layers, 8 channels) runs on the per-baseline planes, a fixed masked mean over each antenna's other baselines (leave-self-out) and over the array pools φ, and the head ρ (N5's form) reads [φ_b, m_p + m_q, \|m_p − m_q\|, M, 1/√(n_p − 1) + 1/√(n_q − 1)]. Trained on S's sub-array draws, with all baselines of a 32-dump × 128-channel crop per step | per-baseline planes of level 70 / about 4,500 | `rang.f8net`, `f8_setpool_shards.py`, `f8_setpool_train.py` |
+| **C** (capacity) | B with 12 hidden channels instead of 8 | as B / 6,961 (2.17 ×) | `f5net` `hidden=12`, `f5_train.py --hidden` |
+| **D** (data) | The best of B, S, P on validation (section 7, step 2), retrained with the new training blocks of section 2 | as that arm | `f6_shards.py` block list |
+
+Arm A's ONNX form: φ and ρ are each a conv-only graph (Conv and Relu, NCHW), and the pooling
+between them is a fixed operation, not a graph node. The swap contract
+([dl1-contract.md](dl1-contract.md)) has one graph per weights file, so shipping A needs a dated
+contract amendment (two graphs in one file, the pooling named in the header). That is the
+coordinator's decision (section 9); A is trained and scored on validation either way, through the
+reference interpreter for both graphs and NumPy for the pooling.
+
+**Expected k = 1 move, written before any run.** For A, the pooled embedding of antenna p moves by
+(φ_pj − m_p) / (n_p − 1) when antenna j goes: on noise, a relative move of 1/(n_p − 1) of φ's
+spread for a single cell, against 1/√n_p for a median normalised by its own spread (D8). At
+n_p = 28 that is 0.036 against 0.19. Whether the head turns that into fewer flipped cells is what
+A's screen measures; the arm is not expected to be invariant, only less sensitive.
+
+## 4. Gates, teachers, cost rule: unchanged
+
+- **Teachers:** T as frozen (rang's port of the Tricolour-derived CARACal strategy; DL2's `rang`
+  labels on SARAO), A = AOFlagger 2.13 `firstpass_QUV` on SARAO, F4's cached A on LUNO and ESO137.
+  Teachers on new blocks: DL2's runner and pins.
+- **Gates and bars:** F6 2d and its amendments 2d-1 to 2d-5 as F7 applied them (R1, R1m, R2, R3
+  with 0.5 min(T, A) / T ≤ R3 ≤ 1.5, R4 calibrators, R5 ≥ 0.80, S1-S3, G-perm, G-drop 0.05 / 0.20
+  / 0.25 for k = 1 / 4 / 8 on every draw of every set, G-sub, G-chan reported, G-obs required for
+  shipping). **The calibrator R3 bar stays against the frozen T.**
+- **Real G-sub and G-obs on the held-out read:** the small-array slot block and the calibrator
+  scans of 1678312253 (29 antennas) and 1674958551 (32 outer) as real G-sub; 1579022459's
+  calibrator scans as G-obs for calibrators; the high-RFI slot block as G-obs for targets.
+- **1k channels:** if D trains on 1735268787, the 1k held-out block is a regular real set of the
+  class (every gate); otherwise it is G-chan, reported.
+- **Simulations for targets' S1-S3:** f4sim-t's target scans are read, so a new set **f8sim-t** is
+  built with F4's sim-test generator (`f2_simulate.py RUN f8sim-t`, F4's layout: start
+  2024-08-22T05:00, odd antennas) at seeds **20268401-05**, registered before it is built and
+  read once with the held-out sets. Calibrators keep f4sim-t's calibrator scans.
+- **Cost:** F7's D9b protocol unchanged (F5 section 10; exclusive on glacier; ESO137 chunk 0;
+  five alternating pairs at 4 and 1 threads; C1 beats when q75 ≤ 0.5 at both; C2 peak working
+  set). Timed on the implementation that would ship: the hand-written kernel for B, S, P, D; for
+  C and A the reference interpreter unless a kernel path exists by the time of timing.
+- **Decision rule:** F6 2d's (first that applies, per class): F on any quality gate or C1 worse
+  at either thread count; H all quality gates pass, C1 not "beats"; S all pass, C1 beats at 4 and
+  1, C2 not worse, P holds; S− as S except S2 or P. Shipping: S or S−, and G-obs passed.
+
+## 5. New SARAO blocks: selection rule (frozen 2026-11-28, before any catalogue read)
+
+Written before the catalogue is opened. The archive's search needs the owner's login, so the
+coordinator applies this rule to the catalogue metadata and issues the links; nothing below is
+chosen from flags, labels or visibilities.
+
+- **Eligible (dl-plan decision 6's rule, unchanged):** public and AVAILABLE in the SARAO archive;
+  L band (856-1712 MHz), `sdp_l0`, 1,024 or 4,096 channels, dumps of about 8 s; at least 2 h;
+  contains 1934-638 or 0408-65 and at least one target field; QA "Good"; not E2-N's 1735268787 (it
+  enters by section 2, not by this rule), not the observations behind LUNO, ESO137 or E2-A, not
+  one of DL2's nine blocks, and not proposal SCI-20220822-BD-01 (HD 142990: F7's 29- and
+  32-antenna development blocks).
+- **Slots and their metadata proxies** (catalogue metadata carries no flag rate, so classes are
+  assigned by metadata only; the proxies are stated as proxies):
+
+  | Slot | Role | Rule within the eligible blocks |
+  | --- | --- | --- |
+  | H-small | held out, targets and calibrators | fewest antennas, at most 40 |
+  | H-1k | held out, targets (only if 1735892129 is not confirmed, section 2) | 1,024 channels, antenna count nearest 64 |
+  | H-rfi | held out, targets (G-obs) | the most recent observation date (RFI occupancy at MeerKAT rises with satellite constellations; a proxy) |
+  | H-low | held out, calibrators | the oldest observation date among blocks whose calibrator scans total at least 20 min (a proxy for LUNO-like low occupancy) |
+  | T-sub ×2 | training (D) | the next two by fewest antennas, at most 48, after H-small |
+  | T-1k | training (D) | 1,024 channels, after H-1k, antenna count nearest 64 |
+  | T-low ×2 | training (D), calibrators | the next two by oldest date after H-low |
+
+- **Order and ties:** slots are filled in the table's order, each from the blocks not yet taken;
+  at most two blocks per calendar year across all slots; ties by the lowest capture block ID.
+- **Subset per block:** every calibrator scan and the middle three target scans (DL2's rule).
+- **Shortfall:** an empty slot is recorded with the reason and left empty; the rule is not
+  widened after the catalogue is seen. If no 1k block is AVAILABLE (DL2 found one), T-1k stays
+  empty and E2-N's block is F8's only 1k training data.
+- **Held-out blocks are fetched and converted, never labelled or read, before the freeze of
+  section 7;** their teachers run at the read with DL2's runner (`--heldout-read`), as F7 H1 did.
+
+## 6. Cost headroom (measured before the capacity arm's size was fixed)
+
+- **C's width is 12 hidden channels** (6,961 weights, 2.17 ×): the smallest width inside the
+  brief's 2-3 × range. It is fixed here and not changed by the measurement below.
+- **Headroom.** The cost rule needs C1 q75 ≤ 0.5; F7's level-70 N5 sits at 0.503 / 0.486 (4 / 1
+  threads). The five 3×3 layers cost 9 h² multiply-adds per cell each, so C's convolutions do
+  2.25 × B's. Unless its feature work shrinks, **C can reach H at best** under the unchanged rule,
+  never S; it is run as a capacity diagnostic and selected only if it is the only passing arm.
+- **A** drops the antenna and block passes and the six F3 medians (work), and adds phi (two 3×3
+  layers on all cells) and a pooling pass; its reachable outcome is read from the measurement.
+- **Measurement (before any training, untrained weights, as F6 2d-2):** `examples/f8_cost_split.py`
+  on ESO137 chunk 0 at 4 threads under the glacier lock: W3, the N5 kernel, the antenna pass, the
+  materialised planes, and the reference interpreter at widths 8, 12, 14. Recorded in section 10;
+  indicative unless exclusive. It names which arms can reach S; it changes no bar and no arm.
+
+## 7. Selection on validation, then one held-out read per class
+
+1. **Screens (seed 2, per class).**
+   - Targets: G-drop by `f7_gdrop_arms.py` on ESO137 chunk 10 and on 1678312253 scans 36, 40, 44,
+     every draw (20265301-03) at k = 1, 4, 8: worst ≤ **0.040 / 0.16 / 0.20** (F7's screen
+     margins); R5 on ESO137 chunk 7 ≥ **0.84**.
+   - Calibrators: R3 on LUNO MAIN_7 at the arm's τ ≤ **1.35** (F6 2d-3's margin) and G-drop on
+     MAIN_7 worst ≤ 0.040 / 0.16 / 0.20.
+2. **Complete validation scorer** (`f6_heldout.py` on validation and the development sets of
+   section 2, `f6_verdict.py`): every gate of section 4 on every validation and development set of
+   the class. An arm passes if the failed list is empty apart from S2 and cost (F6 2d-4's reading).
+   D is built on the best passing arm among B, S, P (fewest failed gates, then the lower worst
+   k = 1 G-drop on 1678312253); if none passes, D is built on S.
+3. **Choice among passing arms (dl-plan section 7): the cheapest** by section 6's measured
+   network cost at the arm's shape (B = S = P = D < A < C unless section 6 says otherwise), then
+   the fewest weights, then the lower worst k = 1 G-drop on the development blocks.
+4. **Seeds.** The chosen arm trains seeds 1 and 3 on the same shards; the median seed by
+   validation loss is selected (F5 section 9). It must itself pass steps 1-2; if it is not seed 2
+   and fails, the class is recorded F (no switch to another seed).
+5. **Cost**, exclusive on glacier (section 4), for the selected candidate.
+6. **Held-out read, once,** of that one candidate per class, on section 2's held-out sets, with T
+   and A computed at the read; the outcome is recorded whatever it is.
+7. **No arm passes step 2 for a class:** that class is F on validation; its held-out sets are not
+   read and stay for a later protocol.
+
+## 8. Hosts, runs and records
+
+- nash: shards, CPU training (memory-mapped shards, as F6/F7), scorers, every job through the main
+  checkout's `tools/heavy_lock.py` with bookings from `tool-timings.md`'s measured peaks plus 30 %,
+  under `nice -n 19 ionice -c3`, normal priority. Run root `nash:~/rang-data/outputs/f8-20261128/`.
+- glacier GPU (`~/.gpu/gpu_run.py`, owner rang; checkpoints every 15 min and at epoch ends): only
+  for an arm whose shards are small enough to copy (F7: nash → glacier 0.7 MB/s), decided per arm
+  by a measured copy rate and a 1,000-step timing on both hosts, recorded in section 10. glacier
+  CPU at most 8 slots / 24 GB. Copies to `D:/rang/outputs/20261128-f8`, removed after.
+- Every arm, seed, screen, failure and null is recorded in section 10; timings in
+  `tool-timings.md`; status in `outputs/status/f8-flagger.md`.
+
+## 9. For the coordinator (decisions open at the freeze)
+
+- Apply section 5's rule to the catalogue and issue links for the slots that fill.
+- Confirm or refuse 1735892129 as F8's 1k held-out target block (it ends its DL6 reservation).
+- Arm A needs a contract amendment to ship (two graphs per weights file); A is scored on validation
+  regardless.
+- Cost: section 6 says which arms can reach S under the unchanged rule.
+
+---
+
+*Frozen above this line on 2026-11-28. Amendments and measured results below.*
+
+## 10. Measured results
+
+None yet.
