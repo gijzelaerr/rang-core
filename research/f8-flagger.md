@@ -277,7 +277,7 @@ Nothing below is a training or held-out result; no F8 network has been trained.
   `aoflagger` deb is `3.5.0-1kern1` (the pin in a-flag-aoflagger.md); F2's simulations and the
   reserved LUNO fetch are rebuilt by the chain from their seeds and the public bucket.
 
-**Cost split (section 6; 2026-11-28 22:42-23:2x SAST, glacier, `heavy_lock` exclusive hold,
+**Cost split (section 6; 2026-11-28 22:42-22:44 SAST, glacier, `heavy_lock` exclusive hold,
 `RAYON_NUM_THREADS=4`, untrained weights, worktree build at bdf86c65; indicative: the
 glacier → nash copy (`tar | ssh`) ran beside it; record `results/f8/cost-split-eso0-t4.json`).**
 ESO137 chunk 0, 48,353 rows, 1,830 baselines, 25.3 M cells; medians of three:
