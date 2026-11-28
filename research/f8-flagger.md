@@ -248,4 +248,55 @@ chosen from flags, labels or visibilities.
 
 ## 10. Measured results
 
-None yet.
+Nothing below is a training or held-out result; no F8 network has been trained.
+
+**Pre-training checks (2026-11-28, after the freeze commit f6635900).**
+
+- *Code and tests* (bdf86c65, b05f87a9): `rang.f8net` (arm A's pooling, phi and rho exports, the
+  interpreter path for arms A and C), `f5net` widths (arm C), `f6_shards.py --subarrays`,
+  `--twins`, `--setpool`, `f5_train.py --hidden`, `--pairs`, `examples/f8_setpool_train.py`, and
+  method hooks (`runtime` in method.json) in `f6_tau.py`, `f5_heldout.py`, `f7_gdrop_arms.py`;
+  F7's read target sets readable as development (`--f8-development`, an allow-list of exactly the
+  sets of section 2; these blocks' calibrator scans keep the held-out guard).
+  `tests/test_f8_net.py`, 12 pass on glacier (torch 2.15.0 CPU): G-perm through the whole set-pool
+  path (Rust planes, both graphs in the interpreter, NumPy pooling) within 1e-4 for three seeded
+  relabellings; the pooling permutation-invariant to 2e-6 with baselines reordered; leave-self-out
+  (b's own phi never enters its m_p, m_q or counts; M includes b, as specified); **the k = 1 move
+  of m_p + m_q on noise is √2 / (n − 2) of phi's spread within a factor 0.6-1.6 at n = 16, 29,
+  58**, below 0.5 / √(n − 1) (section 3's expectation); PyTorch against the interpreter path within
+  1e-4 for A and for C at 12 channels; the interpreter at 8 channels against the hand-written
+  kernel within 1e-4 on 99.9 % of cells; trainer smokes (C has 6,961 weights; P's pairs
+  reproducible; A's trainer resumes to the same ONNX).
+- *Exports.* PyTorch 2.15's TorchScript exporter emits Identity nodes for initialisers, which the
+  contract's interpreter refuses; `f5net.strip_identity` rewires and removes them (exports from
+  older PyTorch have none, so F5-F7's files are unchanged).
+- *Data on nash.* The F4-era inputs and F4's flag caches are copied from glacier to
+  `nash:~/rang-data/outputs/f8-20261128/d/` (`tar | ssh`, 2.7-4.4 MB/s, against F7's 0.7 MB/s
+  with scp); ESO137 is linked from `~/rang-data/e2-a/ESO137`. The AOFlagger 3.5 image is rebuilt
+  by the chain from `tools/oracles/aoflagger/Dockerfile`, and the chain stops unless its
+  `aoflagger` deb is `3.5.0-1kern1` (the pin in a-flag-aoflagger.md); F2's simulations and the
+  reserved LUNO fetch are rebuilt by the chain from their seeds and the public bucket.
+
+**Cost split (section 6; 2026-11-28 22:42-23:2x SAST, glacier, `heavy_lock` exclusive hold,
+`RAYON_NUM_THREADS=4`, untrained weights, worktree build at bdf86c65; indicative: the
+glacier → nash copy (`tar | ssh`) ran beside it; record `results/f8/cost-split-eso0-t4.json`).**
+ESO137 chunk 0, 48,353 rows, 1,830 baselines, 25.3 M cells; medians of three:
+
+| Step | Wall (s) |
+| --- | ---: |
+| W3 | 0.47 |
+| N5 kernel, level 70, 8 channels (`f5flag_logits`) | 5.13 |
+| antenna and block pass alone (`f5flag_antenna`) | 3.05 |
+| interpreter, network only, on materialised planes: 8 / 12 / 14 channels | 2.02 / 3.51 / 4.45 (1.00 / 1.74 / 2.20 ×) |
+| materialised planes of every baseline, 15 chunks of 128 (each chunk repeats the antenna pass) | 44.2 |
+
+Readings (indicative; nothing here is a C1 measurement):
+- The antenna and block pass is about 60 % of the N5 kernel (3.05 of 5.13 s); the network and
+  the per-cell planes are the other 2.1 s.
+- **C** (12 channels) would add about 0.74 × 2.0 ≈ 1.5 s, about 1.3 × B's kernel: C1 about 0.65,
+  **H at best**, as section 6 expected.
+- **A** drops the antenna and block pass and adds phi (two of N5's five 3×3 layers on all cells,
+  about 0.8 s) and a pooling pass: about 3 s against 5.1 if both are written in the kernel, so A
+  is the one arm that could also buy cost headroom. Through the interpreter and NumPy (the
+  validation route) it is far slower (the planes alone take 44 s here), so A's C1 needs a kernel
+  path before any cost gate.
