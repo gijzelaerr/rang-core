@@ -512,6 +512,34 @@ copy of the fetched MS; tricolour 1.5.0's Stimela image was pulled from
 
   Gate 4 on D is read from r2 if it finishes, and stays "not checked" if it
   fails. It is reported only, as frozen.
+- **Post hoc, 2026-11-29 (amendment to the gate-4 arm; the coordinator's runs).
+  The CARACal arm on D is complete, so gate 4 on D is read, no longer "not
+  checked".** Only CARACal's configuration and run steps changed; no arithmetic
+  or tolerance. All in `D/caracal/`; each `run-rN.yml` header gives its change,
+  and the logs are in `attempt1/`:
+  - **r1:** failed in crosscal (above).
+  - **r2** (`run-r2.yml`: `prep.clearcal addmodel`, `-sw prep`): failed the same
+    way after 5:44:14 wall. CARACal's prep clearcal initialises only the fcal and
+    bpcal fields (`prep_worker.py`: `fields = fcal + bpcal`).
+  - **r3** (`run-r3.yml`): first CASA 5.8 `clearcal(addmodel=True)` over all
+    fields (`clearcal-r3.out`: 558,558 rows set to unity), then `-sw crosscal`.
+    - Crosscal completed: primary K, G, B and secondary K, G, F.
+    - Wall 6:08:37, mostly crystalball. Peak RSS was 245 GB, above the 160 GB
+      booking.
+    - Polcal then stopped. `otfcal.label_cal` was `1kgb`, the template's crosscal
+      label, but this crosscal writes `1gc1`.
+  - **r4** (`run-r4.yml`: `otfcal.label_cal 1gc1`, `-sw polcal`): rc 0 after
+    1:29:20 wall, peak RSS 9.7 GB. It wrote `1pcal.Kcrs`, `Xf`, `Df`, `Gpol1` and
+    the callib `1pcal.yml`.
+
+  `msdir/1752418159.ms` is an empty placeholder (`PLACEHOLDER-raw-ms.txt`) and is
+  removed at cleanup. **For H**, the arm needs both fixes from the start: a
+  clearcal with `addmodel` over all fields before crosscal (CARACal's own
+  `prep.clearcal` does not reach the secondary), and `polcal.otfcal.label_cal:
+  1gc1`. H has the same crystalball path and the same crosscal label. Both are
+  configuration only, so H's arm is not a code-patched oracle. They are labelled
+  hand steps in its sequence under section 6, and are written into H's `run.yml`
+  before H's arm starts.
 
 ### Smoke 8.3 again, on amendment 3's wheel (2026-11-27, nash; scores not read)
 
