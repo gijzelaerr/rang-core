@@ -29,7 +29,11 @@ def peak(uvw, w, n, dnu, r):
     acc = 0.0
     for k in range(16):
         phi = 2 * math.pi * k / 16
-        tau = uvw[:, 0] * r * math.cos(phi) + uvw[:, 1] * r * math.sin(phi) + uvw[:, 2] * nw
+        tau = (
+            uvw[:, 0] * r * math.cos(phi)
+            + uvw[:, 1] * r * math.sin(phi)
+            + uvw[:, 2] * nw
+        )
         acc += float((w * dn(n, tau * dnu / C)).sum() / w.sum())
     return acc / 16
 

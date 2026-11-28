@@ -23,7 +23,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "e2-acceptance-scripts"))
-from e1b_score import _gauss, _open, fit_psf_beam, restored_cut  # noqa: E402
+from e1b_score import _gauss, _open, fit_psf_beam, restored_cut
 from e2_score3c_a import channel_set, flux_at, inner, mad
 
 NCH, SCALE_AS, RADIUS = 8, 2.0, 0.7

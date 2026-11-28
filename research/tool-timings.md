@@ -2688,3 +2688,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | gate3c-averaging: P3 gemclean G / Gdeep / twin dirty, 3072² multiscale, 8 ch joined (8 threads) | 907,200 x 64 ch | 456 / 614 / 55 s | 17.5 GB | G/W1 0.16 % |
 | 2026-11-28 | gate3c-averaging: P3 WSClean 3.7 W1 / W2 / Wdeep (`-j 8`, Docker in WSL, ext4 scratch) | 907,200 x 64 ch | 716 / 691 / 1,085 s | – | W1 = W2 |
 | 2026-11-28 | gate3c-averaging: simulations (bench simulator, 4 slots) | P2, P2b, P3, twin | 12 / 12 / 77 / 17 s | – | – |
+| 2026-11-28 | gate3c-averaging: A4 gemclean Gcap / WSClean Wcap, -niter 13000 (8 threads / `-j 8`) | 907,200 x 64 ch, 3072² | 240 / 430 s | – | Gcap/Wcap 0.17 % |
+| 2026-11-28 | gate3c-averaging: guard runs, gemclean dirty 3072² -average-channels 4 with -average-channels-max-loss 0.01 / 0.02 (4 threads) | 907,200 x 32 ch | about 60 s each | – | used 1 / 2 |
+| 2026-11-28 | gate3c-averaging: E2-N half-width losses (core weights, 2 slots) | E2-N geometry | about 120 s | ~17 GB | n=2 8.1 % natural, 11.7 % Briggs |

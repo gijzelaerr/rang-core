@@ -340,17 +340,20 @@ Simulated sky: 764 components (760 points, 4 Gaussians), 64 dishes, 2 h, 64 chan
   1.10, within 1.2. Outcome: **null; the additive term is deconvolution disagreement, not a rang
   defect.**
 - With matched settings, GeMClean and WSClean agree at 0.16 %. Both stop on threshold after 4 major
-  cycles, with 26,324 and 25,918 components. That is six times inside 3c's 1 %. WSClean is
-  bit-reproducible here (W1 = W2).
-- **What moves the row is depth, not the imager.** Changing only the depth of one arm (3σ/5σ
-  against 1σ/3σ) gives 0.91-0.96 % scatter and a 1.1 % median shift, whichever imager is deeper.
-  That is the same 1/SNR shape as E2-N's 1.31 %.
+  cycles, with 26,324 and 25,918 components. That is six times inside 3c's 1 %. W1 and W2
+  give identical fitted fluxes; the FITS were not compared with `cmp`.
+- **Depth moves the row more than the imager does.** Changing only one arm's depth (3σ/5σ against
+  1σ/3σ) gives 0.91-0.96 % scatter, whichever imager is the deeper one.
+- Two points weigh against depth being E2-N's term:
+  - It shifts the median by 1.1 %, where E2-N's median is 1.0001.
+  - Its scatter × SNR is not flat (1.18, 0.85, 0.58, 0.61 % by bin), where E2-N's is flat at
+    about 0.3.
 - On E2-N both arms stopped on the 1,000,000-component cap: U after 5 major cycles, and WSClean at
   3.22 Jy. Their depths were therefore not matched, and WSClean's own run-to-run play there was
-  0.66 %. The simulation does not reproduce E2-N's 1.31 % with matched depth. The remaining E2-N
-  excess is **attributed as most likely a depth mismatch from the cap** (named, not measured on
-  E2-N). Extended emission and direction-dependent effects, which the simulation lacks, are not
-  excluded.
+  0.66 %. At matched depth the simulation does not reproduce E2-N's 1.31 %. By the frozen rule,
+  E2-N's excess is therefore **not attributed**. A depth mismatch from the cap is a hypothesis
+  (tested in A4). Extended emission and direction-dependent effects, which the simulation lacks,
+  are others.
 - Timings (glacier, 8 threads):
   - GeMClean: twin dirty 55 s, G 456 s (17.5 GB peak), Gdeep 614 s (17.5 GB).
   - WSClean 3.7 `-j 8`: W1 716 s, W2 691 s, Wdeep 1,085 s.
@@ -363,16 +366,24 @@ Simulated sky: 764 components (760 points, 4 Gaussians), 64 dishes, 2 h, 64 chan
   explained" because its target was the restored loss.
 - **Fix:**
   - GeMClean prints and reports the dirty-peak loss (`averaging` in `-report.json`), and warns
-    above 1 % at the half-width. E2-N's config would have warned: 6.9 % natural, 10.7 % Briggs at
-    1.7°.
-  - Opt-in `-average-channels-max-loss` / `image.average_channels_max_loss`. With 0.01, E2-N and
-    E2-A run unaveraged.
+    above 1 % at the half-width.
+  - E2-N's config would have warned. From E2-N's own UVW and FLAG (`e2n-halfwidth.json`), n = 2
+    at the 1.707° half-width loses 8.1 % with natural weights (the guard's figure) and 11.7 % with
+    Briggs 0.5.
+  - Opt-in `-average-channels-max-loss` / `image.average_channels_max_loss`.
+    - With 0.01, E2-N steps from 2 to 1.
+    - A 4,096-channel set has no E2-A UVW computed here. Using E2-N's geometry with a quarter of
+      its width as a proxy, n = 8 loses 9.9 % and n = 2 0.53 %, so the guard would step 8 to 2,
+      not to 1.
+    - Exercised on a synthetic MS: requested 4 at 0.01 gives 1, and at 0.02 gives 2. At 0.02 the
+      45 FITS are byte-identical to a plain `-average-channels 2` run.
   - Defaults are unchanged: `average_channels` is already 1. The guard's default (null) is left to
     the owner.
   - Cost of not averaging on E2-N (7.1): wall 1.11× (50,547 → 56,353 s) and peak RSS +11 GB
     (61.3 → 72.4 GB). BDA would save at most 8-13 % of visibility memory (5.5), so it is not built.
-- **The unaveraged 1.31 % (HB): null for rang.** In the simulation, GeMClean and WSClean agree to
-  0.16 % at matched depth, and either imager moves by about 0.9 % with depth alone.
+- **The unaveraged 1.31 % (HB): null in simulation.** GeMClean and WSClean agree to 0.16 % at
+  matched depth, and either imager moves by about 0.9 % with depth alone. E2-N's excess is not
+  reproduced and not attributed; see A4 for the cap.
   - Recommended E2-N rerun, not run here because the data and tables exist only as a 14-17 h
     nash job: both arms unaveraged with a component cap that does not bind (`-niter` 10,000,000),
     or both stopped on the same threshold, with WSClean run twice.
@@ -383,7 +394,8 @@ Simulated sky: 764 components (760 points, 4 Gaussians), 64 dishes, 2 h, 64 chan
 
 - **Setup.** Main checkout's installed gemclean against the branch's, option unset, on P2b's MS:
   1024² × 2″, 4 joined channels, 2,000 iterations, `-average-channels` 1 and 2.
-- **Result.** All 50 FITS are byte-identical (`cmp`). The only additions are the printed lines and
+- **Result.** All 50 FITS are byte-identical (`cmp`). Main's extension was built from main at an
+  unrecorded commit before `31a97557`. The only additions are the printed lines and
   the report's `averaging` key.
 
 ## A4. Amendment, 2026-11-28 (post hoc: after P3 was read)
@@ -398,3 +410,18 @@ components G and W1 needed, so the cap binds in both. The arms are labelled Gcap
   this simulation. In between, the result is inconclusive.
 - **Stated beforehand.** The median shift with depth in P3 was 1.1 %, but E2-N's median is 1.0001,
   and that weighs against depth.
+
+### A4 result
+
+- **Arms.** Gcap stopped on Components: 13,000 components, 2 major cycles, 240 s. Wcap stopped on
+  the iteration limit after 3 major cycles, 430 s.
+- **Result.** **s(Gcap/Wcap) = 0.17 %**, median 0.9997. By bin: 0.14, 0.15, 0.47, 0.07 and 0.01 %.
+  Both capped arms lose about 3.4 % of the flux against the full cleans (W1/Wcap median 1.031,
+  scatter 2.3 %), and they lose it equally.
+- **Reading (A4 rule): below 0.35 %, so a cap binding equally in both imagers is not the cause in
+  this simulation.**
+- **What stands.** E2-N's 1.31 % remains not attributed. The candidates left are those the
+  simulation lacks: extended emission, direction-dependent effects, real flags and weights. Also
+  left is a cap that binds at *different* depths: on E2-N, U and WSClean stopped at different
+  points.
+- Score `p3-score-a4.json`.

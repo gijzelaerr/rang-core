@@ -64,7 +64,7 @@ def main(mode, sky, base, avg, out):
         v = [
             q
             for q, c in zip(ratios, comps, strict=True)
-            if c["ring_arcsec"] == r and q == q
+            if c["ring_arcsec"] == r and not math.isnan(q)
         ]
         if not v:
             rows.append({"ring_arcsec": r, "n": 0, "predicted": pred[i], "met": None})

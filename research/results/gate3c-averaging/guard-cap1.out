@@ -1,0 +1,12 @@
+averaging: 4 channels of 835.9 kHz, predicted peak loss 8.08 % at the image half-width (0.853 deg; natural weights)
+averaging: 3 channels of 835.9 kHz, predicted peak loss 4.59 % at the image half-width (0.853 deg; natural weights)
+averaging: 2 channels of 835.9 kHz, predicted peak loss 1.81 % at the image half-width (0.853 deg; natural weights)
+averaging: -average-channels-max-loss 0.01: averaging 1 channels, not 4
+averaging: 1 channels, predicted dirty peak loss 0.00 % at 0.213 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 1 channels, predicted dirty peak loss 0.00 % at 0.427 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 1 channels, predicted dirty peak loss 0.00 % at 0.640 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 1 channels, predicted dirty peak loss 0.00 % at 0.853 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 1 channels, predicted dirty peak loss 0.00 % at 1.207 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+D:/rang/outputs/20261128-gate3c-averaging/guard/g.ms: 907200 rows (DATA, field 0), 32 channels into 8 output channels, MF weighting, joined, 2.20 s read, 0.89 s weights
+joined: 0 components, 0 major cycles, 0 resyncs, stop Components; Q/Q0 1.0000e0
+wall 47.99 s
