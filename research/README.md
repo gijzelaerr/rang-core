@@ -80,7 +80,7 @@ Each entry is one report and its verdict, newest first within a section.
 - [STATE.md](STATE.md): the current status and the log of recent work; [STATE-history.md](STATE-history.md) holds the entries before 2026-10-29.
 - [big-plan.md](big-plan.md): the plan, the standing decisions and the user items.
 - [finish-plan.md](finish-plan.md): the plan to finish GeMClean and rang-core at v0.2.0, in full polarisation; confirmed 2026-11-05, in execution.
-- [roadmap.md](roadmap.md): the releases after v0.2.0 (approved by the owner 2026-11-13); every item is a `roadmap` issue on gijzelaerr/rang-core.
+- [roadmap.md](roadmap.md): the releases after v0.2.0, one goal per release (restructured 2026-11-28; the plan of 2026-11-13 kept as history); every item is an issue on gijzelaerr/rang-core.
 - [Opportunities, 2026-11-13](opportunities-2026-11-13.md): opportunities for a novel contribution from the measured notes and the literature scan (proposed); filed as issues #22, #23, #24, #27 and #28.
 - [E2-A 3b diagnosis](e2a-3b-diag.md) (2026-11-17, post hoc tests on a subset and at full scale): part of the composite miss is rang's B time averaging of data and corrupted model apart (fixed behind `calibrate.bandpass_model_divided`; 3.16e-3 to 2.28e-3 at full scale), part the K estimators (subset); CASA's virtual model and weights cleared.
 - [E2-A 3b follow-up: K estimators](e2a-3b-k.md) (2026-11-17, protocol frozen before any test; simulated truth): rang's K is nearer truth (CASA's K1 error about 5×, K0 biased with no noise); at full scale CASA on rang's K agrees to 4.1e-5 (p95 4.0e-3), with its own K 2.24e-3; the subset's 1.1e-3 is one G1 solution CASA flags by `minsnr`; the synthetic's 5e-3 is the kernel's whole-cell flag rule.

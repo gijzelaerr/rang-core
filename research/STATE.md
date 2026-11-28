@@ -24,6 +24,9 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+Release plan restructured (2026-11-28, owner's request; research/roadmap.md): one goal per release. v0.5.0 is UHF (done when the UHF gate #11 is read on D and H); v0.6.0 is all of MeerKAT (S band #18, DD facets #15, light curves #9 and #62, #7 gate 3c, #57, #59, #49, #61, F8 #64 with #1); v0.7.0 is scale and formats (#4, #5 stages on MSv4 stores, #8, #27); v0.8.0 is beyond the state of the art (#65 selfcal against CARACal, #24, #20, #44-#46). GitHub milestones v0.7.0 and v0.8.0 created, issues moved, v0.3.0 milestone closed. F8 opened as #64 (owner: option 2), F7 result posted for Landman on #1.
+
+
 selfcal-io merged (2026-11-28, #49, #50; research/selfcal-io.md, frozen 1f704c4f). The selfcal input column is read once per stage (main read it 2 or 4 times), round 2 reads none of it, and the separate copy pass is gone: its write runs inside round 1's apply. Bit-identical to main on the E2 pilot at one and four chunks: gain stores, CORRECTED_DATA, CORRECTED_1GC, MODEL_DATA, FLAG and all 15 FITS. Exclusive on glacier, 8 threads: stage 609.5 to 585.0 s with one chunk (-4.0 %), 702.3 to 588.4 s with four (-16.2 %); solves 221.4 to 93.6 s at four chunks; peak memory unchanged. The copy's write is still 3.1-3.8 % of the stage on the pilot, above #49's 2 %; E2-N's share is not measured. Timing runs started early on the owner's word (owner away).
 
 
