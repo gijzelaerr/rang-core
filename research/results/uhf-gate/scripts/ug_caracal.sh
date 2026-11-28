@@ -32,6 +32,11 @@ REC=$W/research/results/uhf-s-fetch/$CB/ms-sha256.txt
 # 2026-11-27), in its own directory, with CARACal's documented crystalball switch
 # prep.clearcal {enable: true, addmodel: true} as a third recorded edit
 RETRY=${CARACAL_RETRY:-0}
+# CARACAL_FIXES=1 (the default on H): D's r3 and r4 fixes from the start (uhf-gate.md,
+# post hoc 2026-11-29): CASA clearcal(addmodel=True) over every field between the
+# flag worker and crosscal, and polcal.otfcal.label_cal 1gc1 (crosscal's label)
+FIXES=${CARACAL_FIXES:-0}
+[ "${UG_BLOCK:-}" = H ] && FIXES=${CARACAL_FIXES:-1}
 D=$RUN/$UG_BLOCK/caracal
 [ "$RETRY" = 1 ] && D=$RUN/$UG_BLOCK/caracal-retry
 mkdir -p "$D/msdir" "$D/input" "$D/output" "$D/done"
@@ -46,22 +51,24 @@ if [ ! -e "$D/done/copy" ]; then
   touch "$D/done/copy"
   note "copy equal to receipt"
 fi
-python3 - "$W/research/results/uhf-gate/$YML" "$D/run.yml" "$CB" "$RETRY" << 'EOF'
+python3 - "$W/research/results/uhf-gate/$YML" "$D/run.yml" "$CB" "$RETRY" "$FIXES" << 'EOF'
 import sys
-src, out, cb, retry = sys.argv[1:5]
+src, out, cb, retry, fixes = sys.argv[1:6]
 t = open(src, encoding="utf-8").read()
 edits = [("  dataid: ['']\n", f"  dataid: ['{cb}']\n"),
          ("  flag_mask:\n", "  flag_mask:\n    mask: ''\n")]
 if retry == "1":
     sw = "  specweights: {enable: true, mode: uniform}\n"
     edits.append((sw, "  clearcal: {enable: true, addmodel: true}\n" + sw))
+if fixes == "1":  # D's r4 (uhf-gate.md, post hoc 2026-11-29): crosscal writes 1gc1
+    edits.append(("    label_cal: 1kgb\n", "    label_cal: 1gc1\n"))
 for old, new in edits:
     assert t.count(old) == 1, old
     t = t.replace(old, new)
 open(out, "w", encoding="utf-8").write(t)
 EOF
 diff "$W/research/results/uhf-gate/$YML" "$D/run.yml" > "$D/run.yml.diff"
-[ "$(grep -c '^[<>]' "$D/run.yml.diff")" = $((3 + RETRY)) ] || { note "run.yml edits"; exit 2; }
+[ "$(grep -c '^[<>]' "$D/run.yml.diff")" = $((3 + RETRY + 2 * FIXES)) ] || { note "run.yml edits"; exit 2; }
 cp "$RUN/$UG_BLOCK/cfg/firstpass_UHF.yaml" "$D/input/firstpass_UHF.yaml"
 [ "$(sha256sum < "$D/input/firstpass_UHF.yaml" | cut -c1-64)" = "$STRATEGY_SHA" ] || { note "strategy hash"; exit 2; }
 sha256sum "$W/research/results/uhf-gate/$YML" "$D/run.yml" "$D/input/firstpass_UHF.yaml" > "$D/inputs-sha256.txt"
@@ -69,11 +76,30 @@ cd "$D" || exit 2
 note "start"
 t0=$(date +%s)
 NS=${CARACAL_SLOTS:-16}
-OMP_NUM_THREADS=$NS python3 "$LOCK" run --slots "$NS" --mem 160 -- \
-  nice -n 19 ionice -c3 /usr/bin/time -v -o "$D/time-caracal.txt" \
-  taskset -c "${CARACAL_CPUS:-20-35}" "$CAR/.venv/bin/caracal" -c run.yml -ct singularity -sid "$SID" \
-  --general-msdir msdir --general-input input --general-output output \
-  < /dev/null >> "$D/caracal-run.out" 2>&1
-rc=$?
+MEM=${CARACAL_MEM:-256}  # D r3 peaked at 245 GB (crystalball)
+car() {  # one CARACal call under the lock; $1 names its time file, the rest are caracal options
+  local tag=$1; shift
+  OMP_NUM_THREADS=$NS python3 "$LOCK" run --slots "$NS" --mem "$MEM" -- \
+    nice -n 19 ionice -c3 /usr/bin/time -v -o "$D/time-caracal$tag.txt" \
+    taskset -c "${CARACAL_CPUS:-20-35}" "$CAR/.venv/bin/caracal" -c run.yml -ct singularity -sid "$SID" \
+    --general-msdir msdir --general-input input --general-output output "$@" \
+    < /dev/null >> "$D/caracal-run$tag.out" 2>&1
+}
+if [ "$FIXES" = 1 ]; then
+  # D's r3 (post hoc 2026-11-29): CARACal's prep clearcal covers fcal and bpcal
+  # only, so after the flag worker CASA clearcal(addmodel=True) sets MODEL_DATA to
+  # unity on every field of the split, then CARACal resumes at crosscal
+  car -a -ew flag; rc=$?
+  if [ $rc = 0 ]; then
+    python3 "$LOCK" run --slots 2 --mem 8 -- nice -n 19 ionice -c3 \
+      /usr/bin/time -v -o "$D/time-clearcal.txt" apptainer exec --bind "$D/msdir:/msdir" \
+      "$SID/stimela_casa_1.7.1.sif" casa --nologger --nogui --log2term \
+      -c "clearcal(vis='/msdir/$CB-cal.ms', addmodel=True)" < /dev/null > "$D/clearcal.out" 2>&1
+    rc=$?
+  fi
+  [ $rc = 0 ] && { car -b -sw crosscal; rc=$?; }
+else
+  car "" ; rc=$?
+fi
 note "end rc=$rc $(( $(date +%s) - t0 ))s"
 exit $rc
