@@ -30,34 +30,35 @@ DILATIONS = (1, 2, 4, 8, 16)
 N5_PLANES = 33
 
 
-def weight_count(nplanes, stem):
+def weight_count(nplanes, stem, hidden=HIDDEN):
     n = 0
     cin = nplanes
     if stem:
-        n += nplanes * HIDDEN + HIDDEN
-        cin = HIDDEN
+        n += nplanes * hidden + hidden
+        cin = hidden
     for _ in DILATIONS:
-        n += 9 * cin * HIDDEN + HIDDEN
-        cin = HIDDEN
-    return n + HIDDEN + 1
+        n += 9 * cin * hidden + hidden
+        cin = hidden
+    return n + hidden + 1
 
 
-def init_arrays(seed, nplanes, stem):
+def init_arrays(seed, nplanes, stem, hidden=HIDDEN):
     """He-normal weights, zero biases, as NumPy arrays in the flat order's
-    shapes: [stem (cin, 8), b]?, [(W (3, 3, cin, 8), b)] * 5, (head (8, 1), b).
+    shapes: [stem (cin, h), b]?, [(W (3, 3, cin, h), b)] * 5, (head (h, 1), b),
+    h = `hidden` (8 for F3-F7; F8's capacity arm C, research/f8-flagger.md).
     Drawn from `numpy.random.default_rng(seed)` in that order (F3's order when
     `stem` is False, so `init_arrays(0, 15, False)` is F3's U3)."""
     rng = np.random.default_rng(seed)
     out = []
     cin = nplanes
     if stem:
-        w = rng.normal(0, math.sqrt(1.0 / cin), (cin, HIDDEN))
-        out.append((w.astype(np.float32), np.zeros(HIDDEN, np.float32)))
-        cin = HIDDEN
+        w = rng.normal(0, math.sqrt(1.0 / cin), (cin, hidden))
+        out.append((w.astype(np.float32), np.zeros(hidden, np.float32)))
+        cin = hidden
     for _ in DILATIONS:
-        w = rng.normal(0, math.sqrt(2.0 / (9 * cin)), (3, 3, cin, HIDDEN))
-        out.append((w.astype(np.float32), np.zeros(HIDDEN, np.float32)))
-        cin = HIDDEN
+        w = rng.normal(0, math.sqrt(2.0 / (9 * cin)), (3, 3, cin, hidden))
+        out.append((w.astype(np.float32), np.zeros(hidden, np.float32)))
+        cin = hidden
     head = rng.normal(0, math.sqrt(2.0 / cin), (cin, 1)).astype(np.float32)
     out.append((head, np.zeros(1, np.float32)))
     return out
@@ -69,10 +70,12 @@ def flat_from_arrays(arrays):
     ).astype(np.float32)
 
 
-def arrays_from_flat(flat, nplanes, stem):
+def arrays_from_flat(flat, nplanes, stem, hidden=HIDDEN):
     flat = np.asarray(flat, np.float32)
-    if flat.size != weight_count(nplanes, stem):
-        raise ValueError(f"{flat.size} weights, expected {weight_count(nplanes, stem)}")
+    if flat.size != weight_count(nplanes, stem, hidden):
+        raise ValueError(
+            f"{flat.size} weights, expected {weight_count(nplanes, stem, hidden)}"
+        )
     out, at, cin = [], 0, nplanes
 
     def take(shape):
@@ -83,32 +86,32 @@ def arrays_from_flat(flat, nplanes, stem):
         return a
 
     if stem:
-        out.append((take((cin, HIDDEN)), take((HIDDEN,))))
-        cin = HIDDEN
+        out.append((take((cin, hidden)), take((hidden,))))
+        cin = hidden
     for _ in DILATIONS:
-        out.append((take((3, 3, cin, HIDDEN)), take((HIDDEN,))))
-        cin = HIDDEN
+        out.append((take((3, 3, cin, hidden)), take((hidden,))))
+        cin = hidden
     out.append((take((cin, 1)), take((1,))))
     return out
 
 
-def build(nplanes, stem, arrays=None, seed=0):
+def build(nplanes, stem, arrays=None, seed=0, hidden=HIDDEN):
     """The torch module, with weights from `arrays` (flat order shapes) or
-    `init_arrays(seed, ...)`."""
+    `init_arrays(seed, ...)`; `hidden` channels (8 unless F8's arm C)."""
     import torch
     from torch import nn
 
     class Net(nn.Module):
         def __init__(self):
             super().__init__()
-            self.nplanes, self.has_stem = nplanes, stem
-            self.stem = nn.Conv2d(nplanes, HIDDEN, 1) if stem else None
-            cin = HIDDEN if stem else nplanes
+            self.nplanes, self.has_stem, self.hidden = nplanes, stem, hidden
+            self.stem = nn.Conv2d(nplanes, hidden, 1) if stem else None
+            cin = hidden if stem else nplanes
             self.convs = nn.ModuleList()
             for d in DILATIONS:
-                self.convs.append(nn.Conv2d(cin, HIDDEN, 3, padding=d, dilation=d))
-                cin = HIDDEN
-            self.head = nn.Conv2d(HIDDEN, 1, 1)
+                self.convs.append(nn.Conv2d(cin, hidden, 3, padding=d, dilation=d))
+                cin = hidden
+            self.head = nn.Conv2d(hidden, 1, 1)
 
         def forward(self, x):
             """Logits (N, nt, nc) of inputs (N, nt, nc, nplanes)."""
@@ -120,7 +123,10 @@ def build(nplanes, stem, arrays=None, seed=0):
             return self.head(h)[:, 0]
 
     net = Net()
-    load_arrays(net, arrays if arrays is not None else init_arrays(seed, nplanes, stem))
+    load_arrays(
+        net,
+        arrays if arrays is not None else init_arrays(seed, nplanes, stem, hidden),
+    )
     return net
 
 
@@ -215,6 +221,45 @@ SARAO_ACKNOWLEDGEMENT = (
 WEIGHTS_LICENCE = "CC-BY-4.0"  # owner, 2026-11-20 (research/f6-flagger.md, section 3)
 
 
+def strip_identity(model):
+    """Remove Identity nodes (newer PyTorch's TorchScript exporter emits them
+    for initialisers; the contract's interpreter runs Conv and Relu only), by
+    wiring each consumer, and the graph outputs, to the Identity's input."""
+    g = model.graph
+    alias = {}
+    keep = []
+    for n in g.node:
+        if n.op_type == "Identity":
+            alias[n.output[0]] = n.input[0]
+        else:
+            keep.append(n)
+    if not alias:
+        return model
+
+    def root(name):
+        while name in alias:
+            name = alias[name]
+        return name
+
+    for n in keep:
+        for i, name in enumerate(n.input):
+            n.input[i] = root(name)
+    out_names = {o.name for o in g.output}
+    for name in out_names & set(alias):
+        # an output produced by an Identity: rename its producer's output instead
+        src = root(name)
+        for n in keep:
+            for i, o in enumerate(n.output):
+                if o == src:
+                    n.output[i] = name
+            for i, x in enumerate(n.input):
+                if x == src:
+                    n.input[i] = name
+    del g.node[:]
+    g.node.extend(keep)
+    return model
+
+
 def export_onnx_nchw(net, path, header, opset=17):
     """The contract's form (research/dl1-contract.md; F6, research/f6-flagger.md):
     input `planes` (N, C, T, F), output `logits` (N, 1, T, F), Conv and Relu
@@ -256,7 +301,7 @@ def export_onnx_nchw(net, path, header, opset=17):
         dynamo=False,
         do_constant_folding=False,
     )
-    model = onnx.load(str(path))
+    model = strip_identity(onnx.load(str(path)))
     del model.metadata_props[:]
     entry = model.metadata_props.add()
     entry.key = "rang.learned"

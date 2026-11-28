@@ -37,6 +37,16 @@ def _module(name):
 
 SARAO_ROOT = None
 HELDOUT_READ = False
+# F8 (research/f8-flagger.md, section 2): the target sets F7 read once are F8's
+# development sets, read like validation with --f8-development; nothing else
+# changes (these blocks' calibrator scans stay held out).
+F8_DEVELOPMENT = False
+F8_DEV_SARAO = {
+    *(("1678312253", s) for s in (36, 40, 44)),
+    *(("1674958551", s) for s in (31, 35, 39)),
+    *(("1579022459", s) for s in (115, 117, 121)),
+}
+F8_DEV_ESO = {1, 3, 5, 7, 9, 15, 17}
 
 
 def sarao_entry(root, cbid, scan):
@@ -56,6 +66,8 @@ def load_eso_set(spec, heldout):
 
     chunk = int(spec.split(":")[1])
     if chunk in f4.ESO_RESERVED:
+        if F8_DEVELOPMENT and chunk in F8_DEV_ESO:
+            return f3.read_eso(chunk)
         if not (heldout and HELDOUT_READ):
             raise PermissionError(f"{spec} is held out; pass --heldout-read at scoring")
         return f3.read_eso(chunk)
@@ -67,7 +79,8 @@ def load_sarao_set(spec, heldout):
     e = sarao_entry(SARAO_ROOT, cbid, scan)
     if e["split"] == "train":
         raise PermissionError(f"{spec} is a training scan")
-    if e["split"] == "heldout" and not (heldout and HELDOUT_READ):
+    dev = F8_DEVELOPMENT and (cbid, int(scan)) in F8_DEV_SARAO
+    if e["split"] == "heldout" and not dev and not (heldout and HELDOUT_READ):
         raise PermissionError(f"{spec} is held out; pass --heldout-read at scoring")
     if e["split"] == "validation" and heldout:
         raise PermissionError(f"{spec} is validation; pass --validation")
@@ -127,8 +140,11 @@ def calibrated_arms(hd):
 
 
 def main():
-    global SARAO_ROOT, HELDOUT_READ
+    global SARAO_ROOT, HELDOUT_READ, F8_DEVELOPMENT
     argv = list(sys.argv[1:])
+    if "--f8-development" in argv:
+        F8_DEVELOPMENT = True
+        argv.remove("--f8-development")
     for flag in ("--sarao-root",):
         if flag in argv:
             i = argv.index(flag)

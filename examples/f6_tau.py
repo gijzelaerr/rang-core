@@ -47,18 +47,24 @@ VALIDATION_BLOCK = "1573212012"
 def median_seed(train_dir):
     vl = {}
     for d in sorted(Path(train_dir).glob("seed-*")):
+        if (d / "encoder.onnx").exists():  # F8 arm A writes train.json and ONNX
+            vl[d.name] = float(
+                json.loads((d / "train.json").read_text())["validation_loss"]
+            )
+            continue
         z = np.load(d / "weights.npz")
         vl[d.name] = float(json.loads(str(z["header"]))["validation_loss"])
     order = sorted(vl, key=lambda k: (vl[k], k))
     return order[len(order) // 2], vl
 
 
-def shard_hits(weights, nplanes, shards_dir):
+def shard_hits(weights, nplanes, shards_dir, hidden=8):
     import torch
 
     z = np.load(weights)
-    arrays = f5net.arrays_from_flat(np.asarray(z["flat"], np.float32), nplanes, True)
-    net = f5net.build(nplanes, True, arrays).eval()
+    flat = np.asarray(z["flat"], np.float32)
+    arrays = f5net.arrays_from_flat(flat, nplanes, True, hidden)
+    net = f5net.build(nplanes, True, arrays, hidden=hidden).eval()
     hits = np.zeros(len(GRID), np.int64)
     npos = 0
     parts = []
@@ -78,6 +84,41 @@ def shard_hits(weights, nplanes, shards_dir):
             hits += h
             npos += n
             parts.append({"shard": p.name, "positives": n})
+    return hits, npos, parts
+
+
+def setpool_hits(seed_dir, shards_dir):
+    """F8 arm A: positives' logits on the set-pool validation shards, full arrays."""
+    import torch
+    from rang import f8net
+
+    st = torch.load(Path(seed_dir) / "weights.pt", weights_only=True)
+    enc = f8net.build_encoder()
+    enc.load_state_dict(st["enc"])
+    head = f5net.build(f8net.HEAD_INPUTS, True)
+    head.load_state_dict(st["head"])
+    enc.eval()
+    head.eval()
+    hits = np.zeros(len(GRID), np.int64)
+    npos, parts = 0, []
+    with torch.no_grad():
+        for p in sorted(Path(shards_dir).glob("*-c[0-9].npz")):
+            s = np.load(p)
+            x = torch.from_numpy(np.asarray(s["x"], np.float32).transpose(0, 3, 1, 2))
+            lg = f8net.setpool_forward(
+                enc,
+                head,
+                x,
+                torch.from_numpy(s["a1"]),
+                torch.from_numpy(s["a2"]),
+                torch.from_numpy(np.asarray(s["e"], np.float32)),
+                int(s["nant"]),
+            ).numpy()
+            pos = s["y"] == 1
+            v = lg[pos]
+            hits += np.array([int((v > t).sum()) for t in GRID])
+            npos += int(pos.sum())
+            parts.append({"shard": p.name, "positives": int(pos.sum())})
     return hits, npos, parts
 
 
@@ -116,15 +157,48 @@ def main():
         seed = a.seed
     weights = a.train_dir / seed / "weights.npz"
     nplanes = f5.LEVEL_INPUTS[a.level]
-    w = np.asarray(np.load(weights)["flat"], np.float32)
-    hits, npos, parts = shard_hits(weights, nplanes, a.shards / a.klass / "validation")
+    vdir = a.shards / a.klass / "validation"
+    runtime, w = None, None  # F8 arms A and C (research/f8-flagger.md)
+    sdir = a.train_dir / seed
+    a.out.mkdir(parents=True, exist_ok=True)
+    if (sdir / "encoder.onnx").exists():
+        weights = sdir / "head.onnx"
+        runtime = {
+            "kind": "setpool",
+            "encoder": str(sdir / "encoder.onnx"),
+            "head": str(sdir / "head.onnx"),
+        }
+        hits, npos, parts = setpool_hits(sdir, vdir)
+    else:
+        z = np.load(weights)
+        hidden = int(json.loads(str(z["header"])).get("hidden", 8))
+        if hidden != 8:
+            arrays = f5net.arrays_from_flat(
+                np.asarray(z["flat"], np.float32), nplanes, True, hidden
+            )
+            net = f5net.build(nplanes, True, arrays, hidden=hidden)
+            onnx_path = a.out / f"n5-h{hidden}.onnx"
+            f5net.export_onnx_nchw(
+                net, onnx_path, {"note": "F8 arm C", "hidden": hidden}
+            )
+            runtime = {"kind": "interp", "onnx": str(onnx_path), "hidden": hidden}
+        else:
+            w = np.asarray(z["flat"], np.float32)
+        hits, npos, parts = shard_hits(weights, nplanes, vdir, hidden)
     added = np.zeros(len(GRID), np.int64)
     t_added = 0
     logits = []
     for spec_, scan, t_flag in real_scans(a.klass, a.sarao_root, a.flags_from):
         w3 = f3.w3_flags(scan)
         el = ~w3
-        logit, anom = f5.rust_logits_anomaly(scan, w3, w, a.level, a.degree)
+        if runtime:
+            from rang import f8net
+
+            rec = {"runtime": runtime, "level": a.level, "degree": a.degree}
+            logit = f8net.method_logits(rec, scan, w3)
+            anom = np.full_like(logit, -np.inf)  # no W4 for arms A and C
+        else:
+            logit, anom = f5.rust_logits_anomaly(scan, w3, w, a.level, a.degree)
         added += np.array([int(((logit > t) & el).sum()) for t in GRID])
         ta = int((t_flag & el).sum())
         t_added += ta
@@ -174,6 +248,8 @@ def main():
     (a.out / "tau.json").write_text(json.dumps(res, indent=1))
     keys = ("class", "weights", "weights_sha256", "level", "degree", "tau", "kappa")
     method = {k: res[k] for k in keys} | {"method": res["method"], "seed": seed}
+    if runtime:
+        method["runtime"] = runtime
     (a.out / "method.json").write_text(json.dumps(method, indent=1))
     print(json.dumps(method | {"recall": float(recall[g]), "added": int(added[g])}))
 

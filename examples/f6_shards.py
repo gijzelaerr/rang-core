@@ -47,6 +47,60 @@ REALISATIONS = {"train": 4, "validation": 2}
 SARAO_REALISATIONS = {"train": 2, "validation": 2}  # SARAO scans are many and large
 MAX_DUMPS = 32
 TRAIN_BLOCKS = ("1571938260", "1611426666", "1629213076", "1749428161")
+# F8 (research/f8-flagger.md, section 3): arm S's sub-arrays, arm P's twins.
+SUBARRAYS = False  # odd realisations of a real training scan: 16 to N - 1 antennas
+SUBARRAY_LO = 16
+SUBARRAY_SEED_F8 = 20268101
+TWINS = False  # every real training realisation gets a one-antenna-dropped twin
+TWIN_SEED = 20268201
+SETPOOL = False  # arm A: every baseline's per-baseline planes on channel crops
+SETPOOL_CROPS = 2
+SETPOOL_WIDTH = 128
+SETPOOL_SEED = 20268301
+
+
+def setpool_write(path, sc, flags, lab, x_of, seed, meta, kind):
+    """Arm A's shards: `x` (nbl, nt, W, 17) float16 per-baseline planes of every
+    baseline, `y` labels, `e` eligible cells, `a1`/`a2` antennas, on
+    SETPOOL_CROPS seeded channel crops of width SETPOOL_WIDTH."""
+    from rang import f8net
+
+    ix = f3.index(sc)
+    nbl, nc = len(ix["ubl"]), flags.shape[1]
+    rng = np.random.default_rng(SETPOOL_SEED + seed)
+    starts = rng.integers(0, nc - SETPOOL_WIDTH + 1, SETPOOL_CROPS)
+    allbl = np.arange(nbl, dtype=np.uint32)
+    y = f5s.to_planes(sc, allbl, lab, np.int8(-1))
+    e = f5s.to_planes(sc, allbl, ~flags, False)
+    pb = list(f8net.PER_BASELINE)
+    xs = [np.zeros((nbl, ix["nt"], SETPOOL_WIDTH, len(pb)), np.float16) for _ in starts]
+    for c0 in range(0, nbl, 128):
+        sel = allbl[c0 : c0 + 128]
+        xc = x_of(sel)[..., pb]
+        for k, s0 in enumerate(starts):
+            xs[k][sel] = xc[:, :, s0 : s0 + SETPOOL_WIDTH].astype(np.float16)
+    for k, s0 in enumerate(starts):
+        cut = slice(int(s0), int(s0) + SETPOOL_WIDTH)
+        out = path.with_name(f"{path.stem}-c{k}.npz")
+        tmp = out.with_suffix(".part")
+        with open(tmp, "wb") as fh:
+            np.savez(
+                fh,
+                x=xs[k],
+                y=y[:, :, cut],
+                e=e[:, :, cut],
+                a1=np.asarray(ix["ant1"], np.int64),
+                a2=np.asarray(ix["ant2"], np.int64),
+                nant=int(max(int(sc["nant"]), int(ix["ubl"].max()) + 1)),
+                kind=kind,
+                meta=json.dumps({**meta, "crop": int(s0)}),
+            )
+        os.replace(tmp, out)
+        out.with_suffix(".sha256").write_text(f5s.sha(out))
+    path.write_bytes(b"")  # done marker for the realisation (no planes)
+    path.with_suffix(".sha256").write_text(f5s.sha(path))
+
+
 VALIDATION_BLOCK = "1573212012"
 
 
@@ -76,6 +130,36 @@ def central_dumps(scan, n=MAX_DUMPS):
     if "teachers" in scan:
         out["teachers"] = {k: v[rows] for k, v in scan["teachers"].items()}
     return out, rows
+
+
+def subarray_or_dropout(scan, t_flag, a_flag, seed, k):
+    """F8 arm S: odd realisations are a uniform random sub-array (16 to N - 1 live
+    antennas, F5's draw); even ones F6's 0-8 dropout. Returns as `dropout`."""
+    if not (SUBARRAYS and k % 2 == 1):
+        return dropout(scan, t_flag, a_flag, seed)
+    live = f5.live_antennas(scan)
+    keep = f5.subarray_draw(scan, SUBARRAY_SEED_F8 + seed, lo=SUBARRAY_LO)
+    sub, rows = f5.subarray(scan, keep)
+    gone = [int(g) for g in np.setdiff1d(live, keep)]
+    return sub, t_flag[rows], a_flag[rows], gone
+
+
+def twin(sc, flags, data, sel, seed, level, degree):
+    """F8 arm P: the realisation with one more live antenna removed (seeded),
+    planes of the same selected baselines (zero where a baseline is gone) and
+    `keep` (nsel,) marking the baselines that remain."""
+    live = f5.live_antennas(sc)
+    j = int(np.random.default_rng(TWIN_SEED + seed).choice(live))
+    sub, rows = f5.subarray(sc, np.setdiff1d(live, [j]))
+    ix, ix2 = f3.index(sc), f3.index(sub)
+    pos = {(int(a), int(b)): i for i, (a, b) in enumerate(ix2["ubl"])}
+    want = [pos.get((int(ix["ant1"][b]), int(ix["ant2"][b])), -1) for b in sel]
+    keep = np.array([w >= 0 for w in want])
+    sel2 = np.array([w for w in want if w >= 0], np.uint32)
+    x2k = f5.rust_features(sub, flags[rows], sel2, level, degree, data[rows])
+    x2 = np.zeros((len(sel), ix["nt"], flags.shape[1], x2k.shape[-1]), np.float32)
+    x2[keep] = x2k
+    return x2, keep, j
 
 
 def dropout(scan, t_flag, a_flag, seed):
@@ -112,7 +196,9 @@ def realisations(name, scan, t_flag, a_flag, a, out, recs_dir, seed0, nreal, spe
             recs.append(json.loads(rec_path.read_text()))
             continue
         seed = seed0 + k
-        sc, tf, af, gone = dropout(scan, t_flag, a_flag, DROPOUT_SEED + seed - 20266000)
+        sc, tf, af, gone = subarray_or_dropout(
+            scan, t_flag, a_flag, DROPOUT_SEED + seed - 20266000, k
+        )
         w3 = f3.w3_flags(sc)
         sigma = f3.baseline_sigma(sc, ~w3)
         strong = f5.hybrid_strong(sc, w3, tf, af)
@@ -121,7 +207,11 @@ def realisations(name, scan, t_flag, a_flag, a, out, recs_dir, seed0, nreal, spe
         )
         elig = ~flags
         sel = f5s.select(rng, sc, elig)
-        x = f5.rust_features(sc, flags, sel, a.level, a.degree, data)
+        x = (
+            None
+            if SETPOOL
+            else f5.rust_features(sc, flags, sel, a.level, a.degree, data)
+        )
         y = f5s.to_planes(sc, sel, lab, np.int8(-1))
         native = (inj.amp == 0) & (inj.beta == 0)
         r = {
@@ -134,6 +224,34 @@ def realisations(name, scan, t_flag, a_flag, a, out, recs_dir, seed0, nreal, spe
             "negative": int((lab == 0).sum()),
             "eligible": int(elig.sum()),
         }
+        if TWINS:
+            x2, keep, j = twin(sc, flags, data, sel, seed, a.level, a.degree)
+            tdir = out.parent / f"{out.name}-twins"
+            tdir.mkdir(exist_ok=True)
+            tp = tdir / path.name
+            tmp = tp.with_suffix(".part")
+            with open(tmp, "wb") as fh:
+                np.savez(fh, x=x2.astype(np.float16), keep=keep, dropped=j)
+            os.replace(tmp, tp)
+            tp.with_suffix(".sha256").write_text(f5s.sha(tp))
+            r["twin_dropped"] = j
+        r["live"] = len(f5.live_antennas(sc))
+        if SETPOOL:
+            setpool_write(
+                path,
+                sc,
+                flags,
+                lab,
+                lambda b, sc=sc, flags=flags, data=data: f5.rust_features(
+                    sc, flags, b, a.level, a.degree, data
+                ),
+                seed,
+                {"set": spec_, "seed": seed},
+                "real",
+            )
+            rec_path.write_text(json.dumps(r))
+            recs.append(r)
+            continue
         f5s.write(path, x, y, "real", {"set": spec_, "seed": seed, "sel": sel.tolist()})
         rec_path.write_text(json.dumps(r))
         recs.append(r)
@@ -163,7 +281,14 @@ def main():
         help="F7 D10 (P3): the reserved LUNO groups' fetch (objects/ of "
         "f5-20261120-reserved-fetch), added to calibrator training; T and A computed as F4's",
     )
+    p.add_argument("--subarrays", action="store_true", help="F8 arm S")
+    p.add_argument("--twins", action="store_true", help="F8 arm P (training only)")
+    p.add_argument("--setpool", action="store_true", help="F8 arm A's shards")
     a = p.parse_args()
+    global SUBARRAYS, TWINS, SETPOOL
+    SETPOOL = a.setpool
+    SUBARRAYS = a.subarrays and a.role == "train"
+    TWINS = a.twins and a.role == "train"
     f5.use_data_root(a.data_root)
     if a.ao_sif:
         f5.AO_SIF = a.ao_sif
@@ -288,6 +413,20 @@ def main():
             )
             elig = ~flags
             sel = f5s.select(rng, scan, elig)
+            if SETPOOL:
+                setpool_write(
+                    path,
+                    scan,
+                    flags,
+                    lab,
+                    lambda b, scan=scan, flags=flags, data=data: f5.rust_features(
+                        scan, flags, b, a.level, a.degree, data
+                    ),
+                    sseed + j,
+                    {"scan": str(sc.path), "seed": sseed + j},
+                    "sim",
+                )
+                continue
             x = f5.rust_features(scan, flags, sel, a.level, a.degree, data)
             y = f5s.to_planes(scan, sel, lab, np.int8(-1))
             f5s.write(
