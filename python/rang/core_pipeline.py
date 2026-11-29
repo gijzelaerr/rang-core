@@ -49,9 +49,11 @@ on a data description other than 0.
 Autocorrelations are flagged and corrected but left out of the solve.
 
 An MSv4 store (`rang.msv4.is_store`, research/msv4-cli.md) takes the flag
-stage only (a weighted stage on a store is not built yet; the weights it
-will take are settled in research/msv4-weights.md, M5): the same run directory, with flag
-versions and the journal in `<store>.flagversions/` (`rang.msv4_flags`).
+stage and the calibrate stage with `complex` terms and a `unity` or `column`
+model (research/msv4-calibrate.md; weights by research/msv4-weights.md,
+rows in the store's order): the same run directory, with flag versions and
+the journal in `<store>.flagversions/` (`rang.msv4_flags`). apply, image and
+selfcal refuse a store.
 
 Memory (task W3, research/w3-chunking.md): `flag`, `calibrate` and `apply`
 read no visibility column whole. Chunk sizes follow from
@@ -439,6 +441,13 @@ def resolve_fields(tokens, config, info, where):
                 missing.append(f"role {token!r} has no fields (set fields.{token})")
             for member in members:
                 out.update(resolve_fields([member], config, info, where))
+        elif isinstance(token, int) and info.get("kind") == "msv4":
+            missing.append(
+                f"field id {token}: an MSv4 store takes all, roles and field names "
+                "(research/msv4-calibrate.md)"
+            )
+        elif isinstance(token, str) and token in info.get("field_aliases", {}):
+            out.add(info["field_aliases"][token])  # xradio's <name>_<id>
         elif isinstance(token, int):
             if 0 <= token < len(names):
                 out.add(token)
@@ -1119,21 +1128,45 @@ def is_store(path):
     return msv4.is_store(path)
 
 
+STORE_STAGES = ("flag", "calibrate")
+
+
 def refuse_store_stages(store, stages):
-    """Refused unless `stages` are the flag stage only."""
-    other = [s for s in stages if s != "flag"]
+    """Refused unless `stages` are within flag and calibrate."""
+    other = [s for s in stages if s not in STORE_STAGES]
     if other:
         raise Refused(
-            f"{store} is an MSv4 store: only the flag stage runs on one, not "
-            f"{', '.join(other)} (a weighted stage on a store is not built yet; "
-            "its weights are settled in research/msv4-weights.md, M5)"
+            f"{store} is an MSv4 store: only flag and calibrate run on one, not "
+            f"{', '.join(other)} (not built yet on a store; research/msv4-calibrate.md, "
+            "weights by research/msv4-weights.md, M5)"
         )
+
+
+def store_calibrate_problems(config):
+    """[message] for what calibrate cannot take on a store
+    (research/msv4-calibrate.md section 3), before anything reads it."""
+    cal, out = config["calibrate"], []
+    for section in core_config.CALIBRATE_SECTIONS:
+        for i, term in enumerate(cal[section]["terms"]):
+            if term["type"] != "complex":
+                out.append(
+                    f"calibrate.{section}.terms[{i}]: type {term['type']} runs through "
+                    "the CASA-style chain, which a store does not take (complex terms "
+                    "only)"
+                )
+    source = cal["model"]["source"]
+    if source not in ("unity", "column"):
+        out.append(
+            f"calibrate.model.source {source}: it writes MODEL_DATA, which is not "
+            "built for a store (unity or column only)"
+        )
+    return out
 
 
 def inspect_store(config, config_path, store, stages):
     """What the stages need to know of an MSv4 store, refusing (before
-    anything is written) a stage other than flag and whatever
-    `rang.msv4.prepare_flag` refuses."""
+    anything is written) a stage other than flag and calibrate and whatever
+    `rang.msv4.prepare_flag` or `rang.msv4.calibrate_info` refuses."""
     from . import msv4
 
     store = Path(store)
@@ -1143,24 +1176,45 @@ def inspect_store(config, config_path, store, stages):
             f"{store} is an MSv4 store: rang.msv4 needs the extra, "
             "pip install 'rang-core[msv4]' (Python 3.11+)"
         )
-    if "flag" not in stages:
+    if not set(stages) & set(STORE_STAGES):
         return {"kind": "msv4", "telescope": "", "nrows": 0, "cell": (1, 1)}
-    try:
-        plan = msv4.prepare_flag(store, config, config_path)
-    except (ValueError, KeyError, OSError) as exc:
-        raise Refused(f"{store}: {exc}") from exc
-    nrows = sum(len(p.cells()[0]) for p in plan["parts"])
-    cell = max(
-        ((len(p.frequency), len(p.polarization)) for p in plan["parts"]),
-        key=lambda c: c[0] * c[1],
-    )
-    return {
-        "kind": "msv4",
-        "telescope": plan["telescope"],
-        "nrows": int(nrows),
-        "cell": cell,
-        "partitions": [p.name for p in plan["parts"]],
-    }
+    out = {}
+    if "flag" in stages:
+        try:
+            plan = msv4.prepare_flag(store, config, config_path)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        nrows = sum(len(p.cells()[0]) for p in plan["parts"])
+        cell = max(
+            ((len(p.frequency), len(p.polarization)) for p in plan["parts"]),
+            key=lambda c: c[0] * c[1],
+        )
+        out = {
+            "kind": "msv4",
+            "telescope": plan["telescope"],
+            "nrows": int(nrows),
+            "cell": cell,
+            "partitions": [p.name for p in plan["parts"]],
+        }
+    if "calibrate" in stages:
+        problems = store_calibrate_problems(config)
+        if problems:
+            raise Refused(f"{store} is an MSv4 store: " + "; ".join(problems))
+        try:
+            info = msv4.calibrate_info(store, config)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        complex_fields(config, info)  # field tokens refused here (Refused)
+        for section in core_config.CALIBRATE_SECTIONS:
+            for term in config["calibrate"][section]["terms"]:
+                fields, rows = solve_rows(config, info, section, term)
+                if not len(rows):
+                    raise Refused(
+                        f"{store}: calibrate.{section}: no cross-correlation rows in "
+                        f"fields {[info['fields'][f] for f in fields]}"
+                    )
+        out = dict(info, **{k: v for k, v in out.items() if k == "telescope" and v})
+    return out
 
 
 def restore_before_store(store, entry):
@@ -1641,12 +1695,15 @@ def solve_partitions(
     model_column,
     max_cells=None,
     hard_cells=None,
+    spec_params=None,
 ):
     """`solve_partition` on each of `partitions` (row indices), as chunk
     tasks run by `executor` (research/chunk-task-api.md 1.2): the whole
     partitions and pass 1 of every chunked partition, then the replayed stop
     per partition, then pass 2. `source` is read when the executor runs
-    inline; workers read `ms`. Returns one result per partition, in order."""
+    inline; workers read `ms` (with `spec_params`, added to every task's
+    params, such as an MSv4 store's `msv4`). Returns one result per
+    partition, in order."""
     nchan, ncorr = info["cell"]
     nant = len(info["antennas"])
     read = (weights_mode, model_source, model_column)
@@ -1685,6 +1742,8 @@ def solve_partitions(
         for c, chunk in enumerate(chunks):
             _solve_specs(ms, first, {"term": name, "partition": p, "chunk": c}, info,
                          order, chunk, time_bin, freq_bin, term, read, 1)  # fmt: skip
+    for spec in first:
+        spec.params.update(spec_params or {})
     whole, totals = {}, {}
     for spec, partial in zip(first, executor.map(first, source)):
         p = spec.key["partition"]
@@ -1714,6 +1773,8 @@ def solve_partitions(
             _solve_specs(ms, second, {"term": name, "partition": p, "chunk": c},
                          info, order, chunk, time_bin, freq_bin, term, read, 2,
                          stops[p][0] + 1)  # fmt: skip
+    for spec in second:
+        spec.params.update(spec_params or {})
     for spec, partial in zip(second, executor.map(second, source)):
         p = spec.key["partition"]
         chunk = chunked[p][0][spec.key["chunk"]]
@@ -2330,14 +2391,23 @@ def stage_calibrate(ctx):
     cal = config["calibrate"]
     plan = core_chunks.budget(config, info)
     max_cells = (plan.cells("calibrate"), plan.cells("calibrate", capped=False))
-    restored = restore_before(ms, ctx["entry"])
+    store = ctx.get("store", False)
+    if store:  # research/msv4-calibrate.md: nothing is written into the store
+        restored = restore_before_store(ms, ctx["entry"])
+    else:
+        restored = restore_before(ms, ctx["entry"])
     out_dir = run.stage_dir("calibrate", fresh=True)
-    models = write_models(ctx)
+    models = None if store else write_models(ctx)
     source, model_column = cal["model"]["source"], cal["model"]["column"]
     if models is not None:
         source, model_column = "column", "MODEL_DATA"
     tables, chunking = [], []
-    reader = core_ms.open_table(ms)
+    if store:
+        from . import msv4
+
+        reader = msv4.StoreSource(ms)
+    else:
+        reader = core_ms.open_table(ms)
     try:
         with core_tasks.executor(config) as ex:
             for section in core_config.CALIBRATE_SECTIONS:
@@ -2368,6 +2438,9 @@ def stage_calibrate(ctx):
     }
     if models is not None:
         summary["flag_version"] = models["flag_version"]
+    if store:
+        summary["store"] = str(ms)
+        summary["row_order"] = "store (research/msv4-calibrate.md)"
     summary["chunking"] = {
         **plan.describe(),
         "partitions": chunking,
@@ -2375,6 +2448,13 @@ def stage_calibrate(ctx):
     }
     _write_json(out_dir / "summary.json", summary)
     return summary
+
+
+def stage_calibrate_store(ctx):
+    """`stage_calibrate` on an MSv4 store (research/msv4-calibrate.md): the
+    complex path fed the store's rows in its own order; nothing written to
+    the store."""
+    return stage_calibrate(dict(ctx, store=True))
 
 
 def _solve_term(
@@ -2408,6 +2488,11 @@ def _solve_term(
         source,
         model_column,
         *max_cells,
+        spec_params=(
+            {"msv4": {"partition": None, "data_group": "base"}}
+            if ctx.get("store")
+            else None
+        ),
     )
     for ((field, ddid, scan), idx), result in zip(groups, solved):
         solution, _, _, gain_time, gain_freq, chunked = result
@@ -3283,7 +3368,9 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
     if missing:
         raise Refused("; ".join(missing))
     functions = (
-        dict(STAGE_FUNCTIONS, flag=stage_flag_store) if store else STAGE_FUNCTIONS
+        dict(STAGE_FUNCTIONS, flag=stage_flag_store, calibrate=stage_calibrate_store)
+        if store
+        else STAGE_FUNCTIONS
     )
     run = RunDir(run_dir or default_run_dir(ms), ms)
     with run.locked():
