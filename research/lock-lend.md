@@ -155,6 +155,20 @@ Old waiters and old holds keep working as before:
 - **WSL holds see only the VM.** On glacier their host figure misses Windows
   load, while a Windows hold's figure includes WSL. Every fresh figure must
   fit, so the stricter one decides when both exist.
+- **Breakaway.** The Job Object allows breakaway
+  (`JOB_OBJECT_LIMIT_BREAKAWAY_OK`), so a child that asks to leave the job
+  still starts. Its CPU is then counted only by the host bound (B).
+- **Blind detection is a 20 s snapshot.** A short-lived `wsl.exe` or Docker
+  client can be missed; the host bound (B) still sees its work.
+- **Work done by servers outside the tree.** Compiles run by an sccache
+  server, or anything else handed to a daemon, are likewise seen only by (B).
+- **Holds taken outside `run`.** A hold taken with `acquire_shared` directly
+  (tests, or a script that imports the helper) has no meter. It never lends
+  and counts at its booking.
+- **The meter's own failure.** If the meter raises in the heartbeat thread,
+  measuring stops; the heartbeat never does, because a stale slot file would
+  drop the hold's booking from every count. If `Meter()` itself fails, the
+  job runs without a meter.
 - **Clocks.** Holds younger than the window are found from their slot file's
   `start` (UTC). A few seconds of skew between WSL and Windows does not
   matter at a 10-minute scale.

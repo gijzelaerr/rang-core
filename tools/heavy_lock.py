@@ -180,7 +180,6 @@ LEND_WINDOW_S = 600.0  # the sustained figure: peak over the last 10 min ...
 LEND_SPAN_S = 60.0  # ... of 1-minute means
 METER_EVERY_S = 20.0  # a hold's heartbeat and measurement interval
 METER_STALE_S = 90.0  # a measurement older than this is ignored
-HOST_CORES = os.cpu_count() or CAPACITY_SLOTS
 # A process tree containing one of these runs work the tree cannot see.
 BLIND_NAMES = frozenset(
     {"wsl.exe", "docker", "docker.exe", "podman", "podman.exe", "nerdctl"}
@@ -1240,7 +1239,12 @@ def run(
         )
         # A hold that may lend measures itself (research/lock-lend.md); a
         # --no-lend hold is left alone, so a timed job has no meter beside it.
-        meter = None if no_lend else Meter()
+        meter = None
+        if not no_lend:
+            try:
+                meter = Meter()
+            except Exception:  # noqa: BLE001  no meter, never a failed job
+                meter = None
         stop = threading.Event()
         beat = threading.Thread(
             target=_heartbeat, args=(hb, stop, METER_EVERY_S, meter, d), daemon=True

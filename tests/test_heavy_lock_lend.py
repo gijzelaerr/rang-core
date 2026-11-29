@@ -466,8 +466,14 @@ def test_race_several_borrowers_stay_within_the_cap(tmp_path, monkeypatch, capsy
     threads = [
         threading.Thread(target=waiter, args=(i,), daemon=True) for i in range(6)
     ]
-    for t in threads:
+    q = hl.queue_dir(d)
+    for i, t in enumerate(threads):
+        # Threads share a pid: one ticket at a time, with distinct times.
         t.start()
+        _wait_for(lambda i=i: len(list(q.glob("*.json"))) + len(got) > i)
+        seen = time.time_ns()
+        while time.time_ns() <= seen:
+            time.sleep(0.001)
     _wait_for(lambda: len(got) >= 2)
     time.sleep(1.0)  # 50 more polls each
     assert len(got) == 2
