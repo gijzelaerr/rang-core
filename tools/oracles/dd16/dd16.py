@@ -239,6 +239,7 @@ def write_models(d, model, ctx):
 
 def write_h5(path, gains, ctx):
     c = ctx["c"]
+    Path(path).unlink(missing_ok=True)  # a resumed step rewrites its h5
     return dd2.write_h5(path, gains, None, c, ctx["centres_t"], ctx["centres"])
 
 
