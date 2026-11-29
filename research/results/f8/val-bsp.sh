@@ -9,7 +9,11 @@ source $(dirname $0)/common.sh
 [ -f $D/copy.done ] || { log "no F4-era copy (copy.done)"; exit 1; }
 if [ ! -f $SIF ]; then  # F5-F7's image went with their run roots: rebuild from the pinned Dockerfile
   mkdir -p $O/images
-  job image 4 8 bash -c "docker build -q -t rang-aflag-aoflagger:3.5.0 tools/oracles/aoflagger && apptainer build $SIF docker-daemon://rang-aflag-aoflagger:3.5.0 && apptainer exec $SIF dpkg-query -W aoflagger libaoflagger0 python3-casacore python3-numpy liblua5.3-0 > $O/images/debs.txt" || exit 1
+  # glacier's original image (Id 383ec2a346bc, the a-flag-aoflagger.md pin), `docker save`d to
+  # $O/images/rang-aflag-aoflagger_3.5.0.tar on 2026-11-29; a rebuild from the Dockerfile otherwise
+  TAR=$O/images/rang-aflag-aoflagger_3.5.0.tar
+  SRC="docker-archive://$TAR"; [ -f $TAR ] || SRC="docker-daemon://rang-aflag-aoflagger:3.5.0"
+  job image 4 8 bash -c "{ [ -f $TAR ] || docker build -q -t rang-aflag-aoflagger:3.5.0 tools/oracles/aoflagger; } && apptainer build $SIF $SRC && apptainer exec $SIF dpkg-query -W aoflagger libaoflagger0 python3-casacore python3-numpy liblua5.3-0 > $O/images/debs.txt" || exit 1
   grep -q "^aoflagger	3.5.0-1kern1$" $O/images/debs.txt || { log "rebuilt image's aoflagger is not 3.5.0-1kern1 (a-flag-aoflagger.md pin)"; exit 1; }
 fi
 job build 8 16 env CARGO_BUILD_JOBS=8 $W/.venv/bin/maturin develop --release -q || exit 1
