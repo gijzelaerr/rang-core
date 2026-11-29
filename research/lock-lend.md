@@ -224,3 +224,15 @@ Result (2026-11-29, glacier, Python 3.14):
   So the CPU of children that had already exited was counted. `status`
   showed "sustained ~1.0 cores over 1 of 10 min" (window not yet full, so
   nothing lent). The sidecar was removed when the run ended.
+- **Real lend, end to end** (scratch script `e2e.py`, temporary lock
+  directory, 16 slots, inside a real 1-slot hold, 2026-11-29 10:01-10:13 UTC
+  on glacier). The new helper ran an idle
+  `run --slots 15 --mem 1 -- python -c "time.sleep(760)"`.
+  - **During the window.** A `run --slots 4` waiter kept waiting ("shared
+    jobs to fit") for 20 s, while the window was not yet full.
+  - **After 11 minutes.** A second `run --slots 4` started in 3.2 s ("head
+    of the queue, on lent CPU").
+  - **Slot files.** The borrower's slot file carried `"lend": false,
+    "borrow": 3`; the lender's carried `"lend": true`.
+  - **`status`.** It showed the lender as "sustained ~0.0 cores, lends 12"
+    (15 booked, effective 3).
