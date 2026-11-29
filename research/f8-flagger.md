@@ -368,3 +368,14 @@ step and before any F8 network output).**
    scan by `dl2_run.py` (mvftoms on the local RDB, no network) under a plan for 1735268787, then
    `dl2_teach.py rang,aoflagger` with DL2's pins, then a stage-1 manifest for `--extra-blocks`.
    Not yet run; it needs nash's CPU.
+
+*E2-N route built (2026-11-30, procedure; no visibility read):* `research/results/f8/e2n-dl2.sh`
+and `e2n_dl2.py`. DL2's dl2-data worktree and its venvs are gone from nash, so DL2's teacher pin is
+rebuilt as a detached worktree at its label commit 4bb29720 (`~/Worktrees/rang/dl2-pin`); the
+built `_core`'s sha256 is logged against the labels' pin `ce8d03ce…`, and the pin's T is checked
+flag for flag against DL2's stored label on 1573212012 scan 51 before any E2-N label is made (a
+difference stops the chain). E2-N's plan is DL2's (`dl2_plan.plan`) restricted to the 14 katdal
+scans its fetch holds (1, 3, 5, 9, 13, 15, 17, 19, 21, 23, 25, 29, 33, 35); conversion by DL2's
+`dl2_run.py` with katdal 0.23 (DL2's version, from `~/rang-data/uhf-s/venv`); labels by
+`dl2_teach.py rang,aoflagger` with DL2's images; the stage-1 manifest feeds
+`f6_shards.py --extra-blocks`. Arm D's own chain is written once step 2 names the arm it builds on.
