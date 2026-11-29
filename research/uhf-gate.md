@@ -559,7 +559,25 @@ Fresh MS copy equal to its receipt. Section 8.1's check gave section 4's
 verdicts again. The chain started 17:43:17 SAST with the run in one booking of
 32 slots and 128 GB (`RUN_SLOTS=32`, so `RAYON_NUM_THREADS=32` for the
 pipeline process, which runs the model step); `D/R/launch.txt` holds the
-commits and hashes.
+commits and hashes. `rang-core run` ended rc 0 at 20:24:58 SAST on 2026-11-29
+after 182,501 s (flag 4,890, calibrate 38,991, apply 2,991, image 28,105,
+selfcal 107,331 s; peak 67 GB); the post chain followed.
+
+### H: the run started beside D's post chain (2026-11-29, nash; coordinator's word)
+
+To use the host, H's `rang-core run` started at 20:51:50 SAST while D's post
+chain ran. That is H's run only: `ug_chain.sh run run`, 28 slots and 128 GB,
+`--no-lend`, wheel `5ea3a37d`. Section 8.1's check against H's MS gave section
+4's verdicts first: `uhf-heldout.yaml` "valid for flag, calibrate, apply,
+image, selfcal", `uhf-heldout-3c.yaml` "valid for image".
+
+**Section 2's order is kept.** No gated row of H is computed or read before
+D's rows are recorded, so the one fix that section 9 allows after D's read is
+still open. If that fix is taken, H's run is repeated with it. This is a
+scheduling change (post hoc, 2026-11-29), not a protocol change. H's post
+chain, which is where H's rows are read, starts only after D's rows are
+committed. H's CARACal arm waits for memory: crystalball peaked at 245 GB on D,
+and that does not fit beside H's run and D's 192 GB Tricolour step.
 
 ## For the coordinator
 
