@@ -1,0 +1,216 @@
+{
+ "case": "tsp1-held3",
+ "sigma_snap_jy": 5.65186988328377e-05,
+ "intervals": 450,
+ "sigma_meas_jy": {
+  "median": 7.169649360531426e-05,
+  "min": 7.067852476185126e-05,
+  "max": 7.25707401567379e-05,
+  "median_over_sigma_snap": 1.2685446601905521
+ },
+ "T2a": {
+  "max_over_sigma": 8.757186796456965e-11,
+  "pass": true
+ },
+ "T2b": {
+  "max_over_sigma": 2.4725589646957745e-06,
+  "pass": true
+ },
+ "T3a": {
+  "per_source": {
+   "A": -0.05751154456819323,
+   "B": 0.009055857292791295,
+   "C": -0.05343245353362357,
+   "D": 0.0630446991368778,
+   "E": 0.0895175344492938,
+   "F": -0.03356309391369644
+  },
+  "max_abs": 0.0895175344492938,
+  "pass": true,
+  "amended_bound": 0.1414213562373095,
+  "pass_amended": true,
+  "twin_bound": 0.01,
+  "pass_twin": false
+ },
+ "T3b": {
+  "per_source": {
+   "A": 1.3779027080946642,
+   "B": 1.228922421355226,
+   "C": 1.254523201921549,
+   "D": 1.2005546236842308,
+   "E": 1.3344701064370765,
+   "F": 1.2621205739284553
+  },
+  "pass": false
+ },
+ "sources": {
+  "A": {
+   "bias_over_sigma": -0.05751154456819323,
+   "chi2_reduced": 1.3779027080946642,
+   "bias_vs_injected_alone_over_sigma": null,
+   "intervals_alone": 0
+  },
+  "B": {
+   "bias_over_sigma": 0.009055857292791295,
+   "chi2_reduced": 1.228922421355226,
+   "bias_vs_injected_alone_over_sigma": null,
+   "intervals_alone": 0
+  },
+  "C": {
+   "bias_over_sigma": -0.05343245353362357,
+   "chi2_reduced": 1.254523201921549,
+   "bias_vs_injected_alone_over_sigma": null,
+   "intervals_alone": 0
+  },
+  "D": {
+   "bias_over_sigma": 0.0630446991368778,
+   "chi2_reduced": 1.2005546236842308,
+   "bias_vs_injected_alone_over_sigma": null,
+   "intervals_alone": 0
+  },
+  "E": {
+   "bias_over_sigma": 0.0895175344492938,
+   "chi2_reduced": 1.3344701064370765,
+   "bias_vs_injected_alone_over_sigma": 0.09908363593063071,
+   "intervals_alone": 426
+  },
+  "F": {
+   "bias_over_sigma": -0.03356309391369644,
+   "chi2_reduced": 1.2621205739284553,
+   "bias_vs_injected_alone_over_sigma": null,
+   "intervals_alone": 0
+  }
+ },
+ "T3c": {
+  "pass": true
+ },
+ "T3d": {
+  "pulses": [
+   {
+    "source": "A",
+    "start": 350,
+    "end": 351,
+    "peak_over_sigma": 7.8744819081848885,
+    "snr_meas": [
+     5.797086532808408
+    ],
+    "best_interval": 350,
+    "pass": true
+   },
+   {
+    "source": "A",
+    "start": 258,
+    "end": 259,
+    "peak_over_sigma": 21.973436424195267,
+    "snr_meas": [
+     17.44366071615844
+    ],
+    "best_interval": 258,
+    "pass": true
+   },
+   {
+    "source": "B",
+    "start": 323,
+    "end": 325,
+    "peak_over_sigma": 22.385135603788758,
+    "snr_meas": [
+     17.790654279059826,
+     15.666223355765867
+    ],
+    "best_interval": 323,
+    "pass": true
+   },
+   {
+    "source": "C",
+    "start": 118,
+    "end": 126,
+    "peak_over_sigma": 35.46685825529428,
+    "snr_meas": [
+     27.467093398746577,
+     27.12599524517445,
+     28.638708252588096,
+     28.527394495126185,
+     28.114021649205174,
+     28.98526100154629,
+     28.906789486366563,
+     27.653259009791824
+    ],
+    "best_interval": 123,
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 100,
+    "end": 104,
+    "peak_over_sigma": 23.20478932164247,
+    "snr_meas": [
+     13.915718815597419,
+     17.282669895939488,
+     18.644916422635003,
+     16.05099702010056
+    ],
+    "best_interval": 102,
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 250,
+    "end": 254,
+    "peak_over_sigma": 23.20478932164247,
+    "snr_meas": [
+     13.890626829153467,
+     16.89006594680442,
+     16.674966508179295,
+     19.181335371750123
+    ],
+    "best_interval": 253,
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 400,
+    "end": 404,
+    "peak_over_sigma": 23.20478932164247,
+    "snr_meas": [
+     14.425266012730548,
+     18.123680013922755,
+     17.187160090760187,
+     17.513580028092772
+    ],
+    "best_interval": 401,
+    "pass": true
+   }
+  ],
+  "pass": true
+ },
+ "T1": {
+  "max_relative": 1.7435075119428738e-07,
+  "median_relative": 4.1962723075730136e-08,
+  "worst_interval": 418,
+  "pass": true
+ },
+ "T2c": {
+  "max_over_sigma": 1.916026723061655e-06,
+  "pixels_equal_rang": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "pass": true
+ },
+ "gates": {
+  "T2a": true,
+  "T2b": true,
+  "T3a": true,
+  "T3b": false,
+  "T3c": true,
+  "T3d": true,
+  "T1": true,
+  "T2c": true
+ },
+ "all_pass": false,
+ "seconds": 202.65793329995358
+}
