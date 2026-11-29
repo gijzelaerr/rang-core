@@ -290,3 +290,37 @@ def test_which_per_baseline_planes_move_when_an_antenna_goes(level):
         assert 0.0 < f3_planes.max() < 0.25
     assert spectral.min() > 0.0
     assert move[32] == 0.0
+
+
+def test_a0_inputs_are_exactly_invariant_and_its_path_runs(tmp_path):
+    """Amendment F8-2: arm A0's phi inputs (planes 0-7 and the mask, level 20) are
+    bit-identical on the remaining baselines when an antenna goes, and A0's path
+    keeps G-perm."""
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from rang import f3flag as f3
+
+    pl = list(f8net.PLANE_SETS["A0"])
+    scan = _scan(nant=9)
+    fl = _flagged(scan)
+    sub, rows = f5.subarray(scan, np.arange(8))
+    ix, ix2 = f3.index(scan), f3.index(sub)
+    pos = {(int(a), int(b)): i for i, (a, b) in enumerate(ix2["ubl"])}
+    sel = [
+        b
+        for b in range(len(ix["ubl"]))
+        if (int(ix["ant1"][b]), int(ix["ant2"][b])) in pos
+    ]
+    sel2 = [pos[(int(ix["ant1"][b]), int(ix["ant2"][b]))] for b in sel]
+    x = f5.rust_features(scan, fl, np.array(sel, np.uint32), 20, 1)[..., pl]
+    y = f5.rust_features(sub, fl[rows], np.array(sel2, np.uint32), 20, 1)[..., pl]
+    assert np.array_equal(x, y)
+    enc = f8net.build_encoder(nin=len(pl), seed=3)
+    head = f5net.build(f8net.HEAD_INPUTS, True, seed=4)
+    f8net.export_encoder(enc, tmp_path / "e.onnx", {"note": "test"})
+    f5net.export_onnx_nchw(head, tmp_path / "h.onnx", {"note": "test"})
+    e, h = f8net.graph(tmp_path / "e.onnx"), f8net.graph(tmp_path / "h.onnx")
+    z0 = f8net.setpool_logits(scan, fl, e, h, level=20, degree=1, planes=pl)
+    s2, _ = f5.relabel(scan, 20265201)
+    z = f8net.setpool_logits(s2, fl, e, h, level=20, degree=1, planes=pl)
+    assert np.max(np.abs(z - z0)) <= 1e-4

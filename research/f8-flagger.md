@@ -336,3 +336,35 @@ seed is `SUBARRAY_SEED_F8 + (DROPOUT_SEED + realisation seed − 20266000)`, not
 realisation seed as section 3 says; the code's form is kept (it is a fixed, distinct seed per
 realisation) and recorded here. ESO137 chunk 17 is scored outside the verdict's sets
 (`val-score.sh`), as section 2 says.
+
+**Amendment F8-2 (2026-11-30 01:15 SAST; coordinator's decisions, relayed; before any F8 training
+step and before any F8 network output).**
+1. **1735892129 is F8's 1k held-out block**, confirmed: target scans 9, 13, 17 and its calibrator
+   scans (scored by F6 2d-1 (ii)'s rule). Its DL6 reservation ends (DL6 needs a passed stage first).
+2. **Arm A0 is added:** arm A with phi reading only F3's planes 0-7 and the mask at **level 20**
+   (9 inputs; `f8net.PLANE_SETS["A0"]`). These do not move when an antenna goes
+   (`test_a0_inputs_are_exactly_invariant_and_its_path_runs`: bit-identical on the remaining
+   baselines), so A0's only antenna-set dependence is the pooling. Everything else as A (seed 2,
+   sub-array draws in the trainer, screens, the complete scorer). Chains `val-a0.sh` (nash) and
+   `glacier-a0.sh` (its SARAO-free shard parts).
+3. **Section 7 step 3 is replaced:** no cost ranking of arms is fixed before validation numbers.
+   Arms pass or fail on validation as frozen (steps 1-2); among the passing arms of a class, the
+   one with the lowest measured cost is chosen (section 6's measurement or a later one at the arm's
+   shape, read the same way for every passing arm), then the fewest weights, then the lower worst
+   k = 1 G-drop on the development blocks.
+4. **A's contract amendment and kernel path** are built only if A or A0 is chosen in step 3; a
+   chosen A or A0 is timed for C1 on its kernel path before the held-out read.
+5. *Also built (procedure):* the R screens (`examples/f8_screen_r.py`, chain `screens-r.sh`: R5 on
+   ESO137 chunk 7 ≥ 0.84 with A by AOFlagger 3.5 as the scorer computes it, R3 on LUNO MAIN_7 ≤ 1.35
+   within its lower bound); arm D's block list (`f6_shards.py --extra-blocks ROOT`, a stage-1
+   manifest of the new blocks, appended after every F7 job so earlier seeds are unchanged); the 1k
+   window (`f5flag.sarao_window`: channels 256-767 of 1,024, the same 1070-1498 MHz as 1024-3071 of
+   4,096); f8sim-t registered (`f2flag_sim`, `simtruth.SEEDS`, seed0 20268401).
+6. *E2-N check (2026-11-30, nash):* `e2n.ms` is one MS of 14 scans (2,229,489 rows), 1,024
+   channels (856.0-1711.2 MHz), 62 antennas, no autocorrelations; fields J0408-6545, J1331+3030,
+   J1744-5144 (10 short scans), J1939-6342 and the target ASKAPJ1745 (scans 6, 8, 10). DL2's
+   teacher runner works on one MS per scan with a block manifest, so E2-N does not enter as it
+   is: its route is DL2's own, unchanged: the local MVF (`e2n-20261116/mvf`, 89 GB) converted per
+   scan by `dl2_run.py` (mvftoms on the local RDB, no network) under a plan for 1735268787, then
+   `dl2_teach.py rang,aoflagger` with DL2's pins, then a stage-1 manifest for `--extra-blocks`.
+   Not yet run; it needs nash's CPU.

@@ -755,6 +755,20 @@ def load_reserved(group, heldout=False):
 SARAO_CHANS = slice(
     1024, 3072
 )  # LUNO's window of the 4,096-channel L band, 1070-1498 MHz
+# F8 (research/f8-flagger.md, section 2): the same 1070-1498 MHz window of a
+# 1,024-channel L-band block.
+SARAO_CHANS_1K = slice(256, 768)
+
+
+def sarao_window(nchan):
+    """The training and scoring window of an L-band block with `nchan` channels."""
+    if nchan == 4096:
+        return SARAO_CHANS
+    if nchan == 1024:
+        return SARAO_CHANS_1K
+    raise ValueError(f"no F6-F8 window for {nchan} channels")
+
+
 SARAO_TEACHERS = {
     "T": "rang",
     "A": "aoflagger",
@@ -773,9 +787,7 @@ def _unpack_labels(path, nrow, nchan_all, ncorr, chans):
     return bits.any(-1) | frow[:, None]
 
 
-def load_sarao(
-    ms, klass, label_root=None, cbid=None, scan_name=None, chans=SARAO_CHANS
-):
+def load_sarao(ms, klass, label_root=None, cbid=None, scan_name=None, chans=None):
     """One SARAO scan (C's frozen MS) as F5's scan dict; with `label_root`, also
     the teachers' flags under scan["teachers"] ({"T", "A"}: (row, chan) bool in
     the dict's rows). Autocorrelations and FLAG_ROW rows are dropped, as for LUNO."""
@@ -786,6 +798,9 @@ def load_sarao(
     ms = Path(ms)
     if scan_name is not None and str(scan_name).isdigit():
         scan_name = f"scan{int(scan_name):03d}"  # C's manifest gives the number
+    if chans is None:  # F8: the window by the block's channel count
+        with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
+            chans = sarao_window(len(t.getcol("CHAN_FREQ")[0]))
     with core_ms.open_table(ms) as t:
         nrow = t.nrows
         a1 = np.asarray(t.getcol("ANTENNA1"), np.int32)

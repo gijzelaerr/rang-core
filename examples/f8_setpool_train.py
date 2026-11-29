@@ -48,6 +48,9 @@ def load(role_dir):
                 "a1": z["a1"],
                 "a2": z["a2"],
                 "nant": int(z["nant"]),
+                "planes": [int(v) for v in z["planes"]]
+                if "planes" in z
+                else list(f8net.PER_BASELINE),
             }
         )
     return out
@@ -92,7 +95,9 @@ def main():
     t0 = time.perf_counter()
     train, val = load(a.shards / "train"), load(a.shards / "validation")
     t_load = time.perf_counter() - t0
-    enc = f8net.build_encoder(seed=a.seed).to(a.device)
+    first = (train["real"] or train["sim"])[0]
+    planes = first["planes"]
+    enc = f8net.build_encoder(nin=len(planes), seed=a.seed).to(a.device)
     head = f5net.build(f8net.HEAD_INPUTS, True, seed=a.seed + 100).to(a.device)
     params = list(enc.parameters()) + list(head.parameters())
     opt = torch.optim.Adam(params, lr=RATE, betas=(0.9, 0.999), eps=1e-8)
@@ -182,7 +187,7 @@ def main():
         "seed": a.seed,
         "steps": a.steps,
         "validation_loss": vl,
-        "per_baseline_planes": list(f8net.PER_BASELINE),
+        "per_baseline_planes": planes,
     }
     f8net.export_encoder(enc.cpu(), a.out / "encoder.onnx", {**hdr, "graph": "phi"})
     f5net.export_onnx_nchw(head.cpu(), a.out / "head.onnx", {**hdr, "graph": "rho"})
@@ -195,7 +200,7 @@ def main():
     }
     rec = {
         **hdr,
-        "weights": f8net.weight_count(),
+        "weights": f8net.weight_count(nin=len(planes)),
         "curve": curve,
         "resumed_at": resumed,
         "load_seconds": t_load,

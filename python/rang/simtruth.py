@@ -162,6 +162,8 @@ SEEDS = {
             ("f3sim-t", 20263101),
             # Task F4 (research/f4-flagger.md): its held-out simulation test.
             ("f4sim-t", 20264101),
+            # Task F8 (research/f8-flagger.md): its held-out target simulations.
+            ("f8sim-t", 20268401),
         )
     },
     # Task TS-P1 (research/ts-p1.md): the light-curve simulations, built by

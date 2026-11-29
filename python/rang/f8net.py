@@ -41,6 +41,9 @@ EMBED = 8
 ENC_DILATIONS = (1, 2)
 PER_BASELINE = tuple(range(8)) + tuple(range(14, 22)) + (32,)
 NIN = len(PER_BASELINE)
+# Amendment F8-2 (research/f8-flagger.md): arm A0 reads only F3's planes 0-7 and the
+# mask at level 20, which do not move when an antenna goes (amendment F8-1's test).
+PLANE_SETS = {"A": PER_BASELINE, "A0": (*range(8), 32)}
 HEAD_INPUTS = 4 * EMBED + 1
 
 
@@ -268,7 +271,7 @@ def interp_logits(scan, flagged, net, level=70, degree=1, data=None, chunk=128):
 
 
 def setpool_logits(
-    scan, flagged, encoder, head, level=70, degree=1, data=None, chunk=128
+    scan, flagged, encoder, head, level=70, degree=1, data=None, chunk=128, planes=None
 ):
     """Arm A's logits (rows, chans): planes in Rust, phi and rho through the
     reference interpreter, the pooling in NumPy over every baseline."""
@@ -277,7 +280,7 @@ def setpool_logits(
     ix, elig = _cells(scan, flagged)
     nbl, nt, nc = elig.shape
     phi = np.zeros((nbl, EMBED, nt, nc), np.float32)
-    pb = list(PER_BASELINE)
+    pb = list(PER_BASELINE if planes is None else planes)
     for sel, x in _planes(scan, flagged, chunk, level, degree, data):
         u = np.ascontiguousarray(x[..., pb].transpose(0, 3, 1, 2))
         phi[sel] = learned.run_reference(encoder, u)
@@ -303,6 +306,13 @@ def method_logits(rec, scan, flagged, data=None):
         return interp_logits(scan, flagged, graph(rt["onnx"]), level, degree, data)
     if rt["kind"] == "setpool":
         return setpool_logits(
-            scan, flagged, graph(rt["encoder"]), graph(rt["head"]), level, degree, data
+            scan,
+            flagged,
+            graph(rt["encoder"]),
+            graph(rt["head"]),
+            level,
+            degree,
+            data,
+            planes=rt.get("planes"),
         )
     raise ValueError(f"unknown runtime {rt['kind']!r}")

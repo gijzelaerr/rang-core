@@ -4,6 +4,7 @@
 set -eu
 G=D:/rang/outputs/20261128-f8
 [ -f $G/glacier-f4era.done ] || { echo "glacier chain not done"; exit 1; }
+[ -f $G/glacier-a0.done ] || { echo "glacier-a0.sh not done"; exit 1; }
 cd $G && tar cf - */shards | C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes gijs@nash.ru.ac.za \
   'cd ~/rang-data/outputs/f8-20261128 && ionice -c3 tar xf - && echo copied'
 L=$(find */shards -type f | wc -l)

@@ -93,7 +93,8 @@ def setpool_hits(seed_dir, shards_dir):
     from rang import f8net
 
     st = torch.load(Path(seed_dir) / "weights.pt", weights_only=True)
-    enc = f8net.build_encoder()
+    nin = int(st["enc"]["stem.weight"].shape[1])
+    enc = f8net.build_encoder(nin=nin)
     enc.load_state_dict(st["enc"])
     head = f5net.build(f8net.HEAD_INPUTS, True)
     head.load_state_dict(st["head"])
@@ -167,6 +168,9 @@ def main():
             "kind": "setpool",
             "encoder": str(sdir / "encoder.onnx"),
             "head": str(sdir / "head.onnx"),
+            "planes": json.loads((sdir / "train.json").read_text())[
+                "per_baseline_planes"
+            ],
         }
         hits, npos, parts = setpool_hits(sdir, vdir)
     else:

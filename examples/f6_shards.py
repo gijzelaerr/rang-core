@@ -57,6 +57,7 @@ SETPOOL = False  # arm A: every baseline's per-baseline planes on channel crops
 SETPOOL_CROPS = 2
 SETPOOL_WIDTH = 128
 SETPOOL_SEED = 20268301
+SETPOOL_PLANES = "A"  # f8net.PLANE_SETS key (amendment F8-2: A0)
 
 
 def setpool_write(path, sc, flags, lab, x_of, seed, meta, kind):
@@ -72,7 +73,7 @@ def setpool_write(path, sc, flags, lab, x_of, seed, meta, kind):
     allbl = np.arange(nbl, dtype=np.uint32)
     y = f5s.to_planes(sc, allbl, lab, np.int8(-1))
     e = f5s.to_planes(sc, allbl, ~flags, False)
-    pb = list(f8net.PER_BASELINE)
+    pb = list(f8net.PLANE_SETS[SETPOOL_PLANES])
     xs = [np.zeros((nbl, ix["nt"], SETPOOL_WIDTH, len(pb)), np.float16) for _ in starts]
     for c0 in range(0, nbl, 128):
         sel = allbl[c0 : c0 + 128]
@@ -92,6 +93,7 @@ def setpool_write(path, sc, flags, lab, x_of, seed, meta, kind):
                 a1=np.asarray(ix["ant1"], np.int64),
                 a2=np.asarray(ix["ant2"], np.int64),
                 nant=int(max(int(sc["nant"]), int(ix["ubl"].max()) + 1)),
+                planes=np.asarray(pb, np.int64),
                 kind=kind,
                 meta=json.dumps({**meta, "crop": int(s0)}),
             )
@@ -284,9 +286,15 @@ def main():
     p.add_argument("--subarrays", action="store_true", help="F8 arm S")
     p.add_argument("--twins", action="store_true", help="F8 arm P (training only)")
     p.add_argument("--setpool", action="store_true", help="F8 arm A's shards")
+    p.add_argument(
+        "--extra-blocks", help="F8 arm D: run root with manifests/stage1.json"
+    )
+    p.add_argument("--setpool-planes", default="A", help="A or A0 (amendment F8-2)")
     a = p.parse_args()
     global SUBARRAYS, TWINS, SETPOOL
     SETPOOL = a.setpool
+    global SETPOOL_PLANES
+    SETPOOL_PLANES = a.setpool_planes
     SUBARRAYS = a.subarrays and a.role == "train"
     TWINS = a.twins and a.role == "train"
     f5.use_data_root(a.data_root)
@@ -318,6 +326,17 @@ def main():
         f5.RESERVED_FETCH = Path(a.reserved_luno)
         for g in f5.RESERVED_GROUPS:
             jobs.append(("reserved", g))
+    if a.extra_blocks:
+        # F8 arm D (research/f8-flagger.md, section 3): further training blocks, in a
+        # stage-1-format manifest of their own run root; appended after every F7 job (the
+        # reserved LUNO groups included) so every earlier job keeps its seed.
+        if a.role != "train":
+            raise SystemExit("--extra-blocks is for training only")
+        xroot = Path(a.extra_blocks)
+        m = json.loads((xroot / "manifests" / "stage1.json").read_text())
+        for e in sorted(m["entries"], key=lambda e: (e["cbid"], int(e["scan"]))):
+            if e["class"] == a.klass and e["split"] == "train":
+                jobs.append(("sarao", {**e, "_root": str(xroot)}))
     for i, (kind, item) in enumerate(jobs):
         s0 = seed + 1000 * i
         if kind == "reserved":
@@ -369,10 +388,11 @@ def main():
                     for k in range(SARAO_REALISATIONS[a.role])
                 ]
             else:
+                root = Path(e.get("_root", a.sarao_root))
                 scan = f5.load_sarao(
-                    Path(a.sarao_root) / e["ms"],
+                    root / e["ms"],
                     a.klass,
-                    Path(a.sarao_root) / "labels",
+                    root / "labels",
                     e["cbid"],
                     e["scan"],
                 )
