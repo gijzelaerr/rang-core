@@ -265,4 +265,11 @@ Not run.
 
 ## Amendments
 
-None.
+**A1, 2026-11-29, setup fix, before any arm was read.** The first `gates`
+run stopped in G4 b with a shape error: the matched copy `sub4.ms` kept the
+source subset's two-correlation `MODEL_DATA` (and the `MODEL_D*` columns),
+so WSClean's four-correlation predict could not be differenced against
+DATA. `step16_setup.sh` now removes every `MODEL_*` column from `sub4.ms`
+(WSClean creates its own); the existing copy was fixed the same way and
+`gates` rerun. G3 had already passed (relative predict differences
+2.2-2.8e-7). No measure, arm or reading changes.

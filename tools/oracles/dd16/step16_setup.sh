@@ -28,6 +28,8 @@ py "$(dirname "$0")/../dd4/to_four_corr.py" "$s/sub4.ms" --matched
 py - "$s/sub4.ms" CORRECTED_DATA <<'PY'
 import sys, casacore.tables as pt
 t = pt.table(sys.argv[1], readonly=False, ack=False)
+# the copy's two-correlation model columns (amendment A1): WSClean makes its own
+t.removecols([c for c in t.colnames() if c.startswith("MODEL_")])
 desc = t.getcoldesc("DATA"); desc["name"] = sys.argv[2]
 dm = t.getdminfo("DATA"); dm["NAME"] = "Tiled" + sys.argv[2]; dm["COLUMNS"] = [sys.argv[2]]
 dm["SPEC"].pop("HYPERCUBES", None)
