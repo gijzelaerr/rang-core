@@ -380,6 +380,16 @@ ENVIRONMENT = (
         "tools/heavy_lock.py",
     ),
     _v(
+        "RANG_HEAVY_LEND_MAX",
+        "0.25",
+        "process",
+        "fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the "
+        "lock on CPU the running holds booked but measurably leave idle (memory "
+        "is never lent; `run --no-lend` opts a job out); 0: no lending",
+        "lock-lend",
+        "tools/heavy_lock.py",
+    ),
+    _v(
         "RANG_ARCHIVE_OUTPUTS",
         "unset (`outputs/` of this checkout; a mangled UNC path is repaired)",
         "input",

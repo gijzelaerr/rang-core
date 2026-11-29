@@ -251,6 +251,7 @@ src/response.rs,827,a,-,-,-,0,-,-
 src/trend.rs,202,a,-,-,-,0,-,-
 src/tv.rs,142,a,-,-,-,0,-,-
 tests/conftest.py,72,a,-,-,-,0,-,-
+tests/data/heavy_lock_main_32c46fc3.py,1296,a,-,-,-,0,-,-
 tests/test_a1_simtruth.py,234,a,-,-,-,0,-,-
 tests/test_a3_casa_phase_weights.py,274,c-src,CASA,LGPL-2.0-or-later,divideCorrByModel in NumPy,27,divideCorrByModel reference,-
 tests/test_aflag.py,185,a,-,-,-,0,-,-
@@ -351,6 +352,7 @@ tests/test_g7_defaults.py,17,a,-,-,-,0,-,-
 tests/test_g8_gemclean.py,237,a,-,-,-,0,-,-
 tests/test_g8_identity.py,47,a,-,-,-,0,-,-
 tests/test_heavy_lock_backfill.py,350,a,-,-,-,0,-,-
+tests/test_heavy_lock_lend.py,602,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
@@ -423,7 +425,7 @@ tools/dl1_runtimes/src/lib.rs,224,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/main.rs,148,a,-,-,-,0,-,-
 tools/e2e/run.py,267,a,-,-,-,0,-,-
 tools/gain_hash_gate.py,200,a,-,-,-,0,-,-
-tools/heavy_lock.py,1296,a,-,-,-,0,-,-
+tools/heavy_lock.py,1860,a,-,-,-,0,-,-
 tools/oracles/aoflagger/build.sh,37,a,-,-,-,0,-,-
 tools/oracles/aoflagger/f3_aoflag.py,64,a,-,-,-,0,-,-
 tools/oracles/aoflagger/posthoc/probe11.py,42,a,-,-,-,0,-,-
