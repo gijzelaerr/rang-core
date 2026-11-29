@@ -67,7 +67,7 @@ against its oracle.
 | Issue | Item | Done when |
 | --- | --- | --- |
 | #18 | S band (research/sband-gate.md, frozen) | S0, S1 and the CARACal S arm read |
-| #15 | Direction-dependent calibration: facets below half power, then a real field | Measured against its oracle on a real field |
+| #15 | Direction-dependent calibration: facets below half power, then a real field | **Met 2026-11-30** (DD16, research/dd16-real.md): at oracle level on ESO 137-006 |
 | #9 | Light curves from residual snapshots | **Met 2026-11-29 under protocol 3** (research/ts-p1.md section 16); real-data control with a known variable moves to #62 |
 | #62 | Stokes V light curves (TRON IV burst as a real-data control) | Frozen and read |
 | #7 | Native data: gate 3c, if not met in v0.5.0 | Scatter within 1 % or a recorded limit |
