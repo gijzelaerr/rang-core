@@ -535,6 +535,7 @@ tools/oracles/strarray/fixture.py,143,a,-,-,-,0,-,-
 tools/oracles/ts-p1/t6_nash.sh,56,a,-,-,-,0,-,-
 tools/oracles/ts-p1/t6_run.py,148,a,-,-,-,0,-,-
 tools/oracles/ts-p1/wsclean_intervals.sh,33,a,-,-,-,0,-,-
+tools/oracles/ts-p1/fold_flagrow.sh,52,a,-,-,-,0,-,-
 tools/oracles/ts-p2/e2a_replay.py,179,a,-,-,-,0,-,-
 tools/oracles/ts-p2/split_scan10.sh,28,a,-,-,-,0,-,-
 tools/oracles/ts-p2/wsclean_dynspec.sh,38,a,-,-,-,0,-,-

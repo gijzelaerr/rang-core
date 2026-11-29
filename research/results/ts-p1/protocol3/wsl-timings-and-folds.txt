@@ -1,0 +1,30 @@
+## tsp1-held2-foldM
+copy_s 87
+folded_entries 4414748
+flag_row_rows 18242
+fold_s 0.32611918449401855
+## tsp1-held2-foldU
+copy_s 73
+folded_entries 4414748
+flag_row_rows 18242
+fold_s 1.83402419090271
+## tsp1-held3-foldM
+copy_s 108
+folded_entries 4415574
+flag_row_rows 18251
+fold_s 0.5069265365600586
+## tsp1-held3-foldU
+copy_s 418
+folded_entries 4415574
+flag_row_rows 18251
+fold_s 28.899004697799683
+## tsp1-held2-wscM
+650.42 279964 0
+## tsp1-held2-wscRaw
+670.52 280460 0
+## tsp1-held2-wscU
+675.64 280336 0
+## tsp1-held3-wscM
+660.12 273216 0
+## tsp1-held3-wscU
+407.74 272864 0
