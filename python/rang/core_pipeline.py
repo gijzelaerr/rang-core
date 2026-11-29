@@ -1128,18 +1128,36 @@ def is_store(path):
     return msv4.is_store(path)
 
 
-STORE_STAGES = ("flag", "calibrate")
+STORE_STAGES = ("flag", "calibrate", "apply")
 
 
 def refuse_store_stages(store, stages):
-    """Refused unless `stages` are within flag and calibrate."""
+    """Refused unless `stages` are within flag, calibrate and apply."""
     other = [s for s in stages if s not in STORE_STAGES]
     if other:
         raise Refused(
-            f"{store} is an MSv4 store: only flag and calibrate run on one, not "
-            f"{', '.join(other)} (not built yet on a store; research/msv4-calibrate.md, "
-            "weights by research/msv4-weights.md, M5)"
+            f"{store} is an MSv4 store: only flag, calibrate and apply run on one, "
+            f"not {', '.join(other)} (not built yet on a store; research/msv4-apply.md, "
+            "research/msv4-calibrate.md)"
         )
+
+
+def store_apply_problems(config):
+    """[message] for what apply cannot take on a store
+    (research/msv4-apply.md section 3)."""
+    cfg, out = config["apply"], []
+    if cfg["column"] != "CORRECTED_DATA":
+        out.append(
+            f"apply.column {cfg['column']}: a store's apply writes CORRECTED_DATA "
+            "(its corrected data group) only"
+        )
+    if cfg["parang"]:
+        out.append("apply.parang: not built for a store")
+    if cfg["reweight"]["mode"] != "off":
+        out.append(
+            f"apply.reweight.mode {cfg['reweight']['mode']}: not built for a store"
+        )
+    return out
 
 
 def store_calibrate_problems(config):
@@ -1196,8 +1214,10 @@ def inspect_store(config, config_path, store, stages):
             "cell": cell,
             "partitions": [p.name for p in plan["parts"]],
         }
-    if "calibrate" in stages:
+    if "calibrate" in stages or "apply" in stages:
         problems = store_calibrate_problems(config)
+        if "apply" in stages:
+            problems += store_apply_problems(config)
         if problems:
             raise Refused(f"{store} is an MSv4 store: " + "; ".join(problems))
         try:
@@ -2457,6 +2477,91 @@ def stage_calibrate_store(ctx):
     return stage_calibrate(dict(ctx, store=True))
 
 
+def stage_apply_store(ctx):
+    """The apply stage on an MSv4 store (research/msv4-apply.md), in
+    `stage_apply`'s order: the complex tables of this run's calibrate stage,
+    the flags the last attempt saved restored, `rang_original` if absent,
+    `rang_apply_<time>` saved and the journal opened, the `corrected` group
+    added where absent, then each table applied row chunk by row chunk into
+    the corrected variable and FLAG."""
+    from . import msv4, msv4_flags
+
+    config, info, store, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
+    cal = run.state["stages"].get("calibrate", {})
+    summary_path = run.path / "calibrate" / "summary.json"
+    if cal.get("status") != "done" or not summary_path.is_file():
+        raise StageFailed("apply needs the tables of a finished calibrate stage")
+    made = {
+        t["name"]: t
+        for t in json.loads(summary_path.read_text(encoding="utf-8"))["tables"]
+    }
+    targets = apply_targets(config, info, complex_fields(config, info))
+    for _, names, _ in targets:
+        for name in names:
+            if name not in made:
+                raise StageFailed(f"apply: calibrate wrote no table {name!r}")
+            if made[name].get("format") == "casa" or made[name]["type"] != "complex":
+                raise StageFailed(f"apply: table {name!r} is not complex")
+    restored = restore_before_store(store, ctx["entry"])
+    plan = core_chunks.budget(config, info)
+    if core_writeback.flags_unfinished(msv4_flags.read_journal(store)):
+        raise Refused(f"{store}: an unfinished write-back must be restored first")
+    saved = msv4_flags.backup_flags(
+        store, ORIGINAL, comment="rang: flags before the first write"
+    )
+    version = _version_name(store, "apply")
+    ctx["entry"]["flag_version"] = version
+    run.save()
+    applied = []
+    with (
+        core_tasks.executor(config) as ex,
+        msv4_flags.WriteSession(
+            store,
+            flag_backup=version,
+            stage="apply",
+            comment="rang: flags before apply",
+        ) as w,
+    ):
+        w.mark_flag_write()  # before the corrected group or FLAG is written
+        added = msv4.ensure_corrected(store)
+        source = msv4.StoreSource(store)
+        writer = msv4.StoreWriter(store, source)
+        for fields, names, _ in targets:
+            for k, name in enumerate(names):
+                table = made[name]
+                applied.append(
+                    msv4.apply_complex(
+                        source,
+                        writer,
+                        table["store"],
+                        name,
+                        (table["solint"], table["freqint"]),
+                        info,
+                        fields,
+                        input_column="DATA" if k == 0 else "CORRECTED_DATA",
+                        executor=ex,
+                        chunk_rows=plan.rows("apply"),
+                    )
+                )
+        executor_record = ex.describe()
+    summary = {
+        "chunking": {**plan.describe(), **executor_record},
+        "column": "CORRECTED_DATA",
+        "calwt_note": "a complex (general Jones) term does not scale weights, as CASA",
+        "parang": False,
+        "restored_before": restored,
+        "applied": applied,
+        "warnings": [],
+        "flag_version": version,
+        "rang_original_saved_now": saved,
+        "store": str(store),
+        "corrected_group_added": added,
+        "region_writes": writer.writes,
+    }
+    _write_json(run.stage_dir("apply", fresh=True) / "summary.json", summary)
+    return summary
+
+
 def _solve_term(
     ctx,
     reader,
@@ -3368,7 +3473,12 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
     if missing:
         raise Refused("; ".join(missing))
     functions = (
-        dict(STAGE_FUNCTIONS, flag=stage_flag_store, calibrate=stage_calibrate_store)
+        dict(
+            STAGE_FUNCTIONS,
+            flag=stage_flag_store,
+            calibrate=stage_calibrate_store,
+            apply=stage_apply_store,
+        )
         if store
         else STAGE_FUNCTIONS
     )

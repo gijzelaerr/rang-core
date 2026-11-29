@@ -116,7 +116,11 @@ def compare(ms, store, exact):
     rec["flag_equal"] = got_f.tobytes() == want_f.tobytes()
     rec["corrected_bit_identical"] = got_c.tobytes() == want_c.tobytes()
     scale = np.abs(want_c).reshape(len(want_c), -1).max(axis=1)
-    diff = np.abs(got_c.astype(np.complex128) - want_c).reshape(len(want_c), -1).max(axis=1)
+    diff = (
+        np.abs(got_c.astype(np.complex128) - want_c)
+        .reshape(len(want_c), -1)
+        .max(axis=1)
+    )
     with np.errstate(invalid="ignore", divide="ignore"):
         rel = np.where(scale > 0, diff / scale, np.where(diff > 0, np.inf, 0.0))
     rec["max_row_relative_difference"] = float(np.nanmax(rel)) if len(rel) else None
@@ -181,8 +185,11 @@ def measure(root, run):
         "work": str(work),
         "code": m8._commit(),
         "rang": rang.__file__,
-        "versions": {"numpy": np.__version__, "xarray": xarray.__version__,
-                     "zarr": zarr.__version__},  # fmt: skip
+        "versions": {
+            "numpy": np.__version__,
+            "xarray": xarray.__version__,
+            "zarr": zarr.__version__,
+        },  # fmt: skip
         "host": os.environ.get("COMPUTERNAME"),
         "tolerance": TOL,
         "configs": CONFIGS,
@@ -242,16 +249,22 @@ def measure(root, run):
             chain = store_cells(s1)
             # A3: what is written, versions, restore, forced rerun, read-back.
             after = files(s1)
-            had = "corrected" in msv4.open_processing_set(stores[arm]).tree[
-                msv4.open_processing_set(stores[arm]).names[0]
-            ].attrs["data_groups"]
+            had = (
+                "corrected"
+                in msv4.open_processing_set(stores[arm])
+                .tree[msv4.open_processing_set(stores[arm]).names[0]]
+                .attrs["data_groups"]
+            )
             changed = sorted(k for k in after if before.get(k) != after[k])
             lost = sorted(set(before) - set(after))
             allowed = []
             for k in changed:
                 parts = k.split("/")
-                corrected = len(parts) > 1 and parts[1] in ("VISIBILITY_CORRECTED", "FLAG")
-                meta = (k == "zarr.json" or (len(parts) == 2 and parts[1] == "zarr.json"))
+                corrected = len(parts) > 1 and parts[1] in (
+                    "VISIBILITY_CORRECTED",
+                    "FLAG",
+                )
+                meta = k == "zarr.json" or (len(parts) == 2 and parts[1] == "zarr.json")
                 allowed.append(corrected or (meta and not had))
             versions = Path(str(s1) + ".flagversions")
             listed = (versions / "FLAG_VERSION_LIST").read_text("utf-8")
@@ -277,7 +290,9 @@ def measure(root, run):
             arec["A3"] = {
                 "had_corrected_group": had,
                 "changed_files": len(changed),
-                "unexpected_changes": [k for k, ok in zip(changed, allowed) if not ok][:10],
+                "unexpected_changes": [k for k, ok in zip(changed, allowed) if not ok][
+                    :10
+                ],
                 "removed_files": lost[:10],
                 "versions_listed": [l.split(" : ")[0] for l in listed.splitlines()],
                 "journal_state": journal.get("state"),
@@ -305,7 +320,9 @@ def measure(root, run):
                     a2[cname] = {
                         "exit": code,
                         "holds": other is not None
-                        and all(a.tobytes() == b.tobytes() for a, b in zip(chain, other)),
+                        and all(
+                            a.tobytes() == b.tobytes() for a, b in zip(chain, other)
+                        ),
                     }
                 arec["A2"] = a2
             crec["arms"][arm] = arec
@@ -353,7 +370,10 @@ def outcome(result):
         a2 = all(
             v["holds"]
             for c in A2_CASES
-            for v in result["cases"][c]["arms"].get(arm, {}).get("A2", {"x": {"holds": False}}).values()
+            for v in result["cases"][c]["arms"]
+            .get(arm, {})
+            .get("A2", {"x": {"holds": False}})
+            .values()
         )
         ref = result["refusals"][arm]
         a3 = (
@@ -363,7 +383,14 @@ def outcome(result):
         )
         a4 = ok and all(r.get("A4", {}).get("holds") for r in recs)
         verdict = "pass" if a0 and a1 and a2 and a3 and a4 else "fail"
-        out[arm] = {"A0": a0, "A1": a1, "A2": a2, "A3": a3, "A4": a4, "verdict": verdict}
+        out[arm] = {
+            "A0": a0,
+            "A1": a1,
+            "A2": a2,
+            "A3": a3,
+            "A4": a4,
+            "verdict": verdict,
+        }
     return out
 
 

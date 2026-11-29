@@ -1007,7 +1007,7 @@ RESEARCH_TOP_LEVEL = {
 USER_COMMANDS = {
     "flag": "CONFIG MS: flag with the Tricolour port, writing FLAG (an MSv4 store too)",
     "calibrate": "CONFIG MS: solve the calibration terms, writing tables (an MSv4 store too: complex terms)",
-    "apply": "CONFIG MS: apply the complex solutions, writing CORRECTED_DATA",
+    "apply": "CONFIG MS: apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too)",
     "image": "CONFIG MS: image with gemclean",
     "selfcal": "CONFIG MS: self-calibrate in rounds (image, model, solve, apply)",
     "run": "CONFIG MS: the stages of run.stages in order, resuming",
@@ -1266,8 +1266,8 @@ def _configure_pipeline(name):
         p.add_argument("config", help="the configuration (rang-core config defaults)")
         p.add_argument(
             "ms",
-            help="the Measurement Set, written in place (flag, calibrate and run: or "
-            "an MSv4 store, flag and calibrate stages only)",
+            help="the Measurement Set, written in place (flag, calibrate, apply and "
+            "run: or an MSv4 store, those stages only)",
         )
         p.add_argument(
             "--run-dir",
