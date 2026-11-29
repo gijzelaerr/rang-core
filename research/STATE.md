@@ -24,6 +24,9 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+Galactic Centre tutorial merged (2026-11-29; docs/tutorials/galactic-centre.md, research/gc-mosaic-tutorial.md, examples/gc-mosaic/). Proposed recipe for remaking the Heywood et al. 2022 mosaic, plus a measured quicker first field: RCW 41 from public MMGPS-L block 1658556374 (16 ten-minute snapshots), 1GC and one 4,096^2 image per pointing, no self-calibration; rang-core run rc 0 in 8:40:56 on nash (7 slots; flag 1,807 s, calibrate 954, apply 1,271, image 27,099), peak 45.9 GiB; mosaic of the 14 contiguous pointings 6,849 x 7,840, robust sigma 42 uJy/beam; artefacts: spokes and southern ripples (no selfcal), one RFI streak. Archive research/results/gc-mosaic/rcw41/. Open: GC23 (1528480450) restage, then a frozen scoring note against the released mosaic.
+
+
 lock-lend merged (2026-11-29, owner's yes; research/lock-lend.md, note b16c5ee9 before code). heavy_lock lends measured idle CPU of shared holds, never memory. Each new shared hold meters its process tree every 20 s (reaped children included; Windows Job Object; WSL and Docker trees never lend); a lender's effective use is min(booked, ceil(peak + max(2, 0.25 peak))) on the peak of 1-min means over 10 min; borrowing needs booked memory to fit, the host's measured cores to fit, and stays within RANG_HEAVY_LEND_MAX x slots (default 0.25). Exclusive, --no-lend and old-format tickets never borrow; old holds count at their booking. 26 tests, compatibility checked against main's previous copy and nash's older copy (75fc1627). Live on glacier: a 4-slot run started on lent CPU in 3.2 s. Earlier the same morning: the GC RCW 41 run restarted at 7 slots after a 10 h wait for 16.
 
 
