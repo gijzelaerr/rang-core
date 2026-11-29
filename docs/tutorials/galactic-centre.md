@@ -277,6 +277,58 @@ The render took 16 s and 2 GB for the 10,121 × 10,527 mosaic with
 `--downsample 4`. Downsampling averages N×N pixels, which keeps the PNG to a
 manageable size.
 
+## A quicker first field: RCW 41 (measured, 2026-11-29)
+
+The Galactic Centre blocks sit in the archive's tape store and must be
+restaged first, which can take days. To try the recipe sooner, use a block
+that is online. SARAO **1658556374** is a public MMGPS-L block: 3 h 24 min,
+63 antennas, 16 ten-minute snapshots around the HII region RCW 41
+(l = 269-273°, b = −0.2 to +2.4°). Its configuration is
+`examples/gc-mosaic/rcw41.yaml`. It does 1GC and one image per pointing, with
+no self-calibration.
+
+```bash
+mvftoms.py -f -a --chanbin 8 -o rcw41.ms '<archive link>'
+rang-core config check examples/gc-mosaic/rcw41.yaml rcw41.ms
+rang-core run examples/gc-mosaic/rcw41.yaml rcw41.ms
+python examples/gc-mosaic/gc_mosaic.py mosaic rcw41-mosaic.fits \
+    rcw41.ms.rang-run/image/MSGPS_L_0[34]*/image-MFS-image.fits --frame galactic
+python examples/gc-mosaic/gc_mosaic.py render rcw41-mosaic.fits rcw41-mosaic.png
+```
+
+What the project measured on nash (36 cores, booked 7 slots, see below):
+
+| Step | Wall time | Peak memory |
+| --- | --- | --- |
+| Conversion, streamed from the archive (404 GB MVF to 88 GB MS) | 51 min | – |
+| Flag | 30 min | |
+| Calibrate (1GC) | 16 min | |
+| Apply | 21 min | |
+| Image, 16 pointings at 4,096² × 1.5″, multiscale, 4 channels | 7 h 32 min | |
+| Whole `rang-core run` | 8 h 41 min | 45.9 GiB |
+| Mosaic of 14 pointings (6,849 × 7,840) | 97 s | 3.5 GiB |
+| Render | 29 s | 5.3 GiB |
+
+The mosaic of the 14 contiguous pointings shows RCW 41, the shells and
+filaments around it, and a dense field of compact sources. Its robust noise
+over the whole mosaic is 42 µJy/beam, extended emission included. A
+radiometer estimate for one ten-minute snapshot with Briggs −0.5 weighting is
+of the same order, so the snapshots are near their thermal limit. That is an
+estimate, not a measured comparison. Two pointings (0523 and 0614) lie apart
+from the rest; leave them out of the mosaic, as the command above does.
+
+What to expect from so few steps:
+
+- **Spokes around the brighter compact sources and ripples in the southern
+  pointings.** These are calibration errors that self-calibration would
+  reduce. Add `selfcal` to `stages` for a deeper image.
+- **A thin diagonal streak in the north-east,** most likely RFI that the
+  calibrator strategy used here does not catch on targets.
+- **No primary-beam correction** in this mosaic. Step 4 adds it.
+
+The compact archive of this run (preview, logs, receipt) is in
+`research/results/gc-mosaic/rcw41/`.
+
 ## 7. All twenty pointings
 
 Repeat steps 1 to 4 per block (GCX15 has two blocks: convert both and give

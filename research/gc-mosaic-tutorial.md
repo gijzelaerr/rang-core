@@ -108,6 +108,25 @@ Steps:
   the page's clipboard; in the built-in browser that clipboard is isolated, so
   the item was read from the page.
 
+### Result, 2026-11-29 (coordinator)
+
+- `chain2.sh`'s run step waited about 10 h for 16 slots while nash had 12
+  free. It was stopped at 07:06 UTC (rc 143) and rerun by `chain3.sh` at
+  7 slots and 96 GB. Note: the configuration's `image.threads: 16` let
+  GeMClean use 16 threads inside a 7-slot booking.
+- `rang-core run` rc 0, wall 8:40:56, peak RSS 45.9 GiB. Stages: flag
+  1,807 s, calibrate 954 s, apply 1,271 s, image 27,099 s, for 16 images.
+- Mosaic of all 16 (12,821 × 8,874) and of the 14 contiguous pointings
+  (6,849 × 7,840, without 0523 and 0614): 124 s and 97 s. Renders: 53 s and
+  29 s. Robust sigma 42-44 µJy/beam.
+- Inspected by eye: RCW 41, the shells and filaments, and many compact
+  sources. Artefacts: spokes around bright sources, ripples in the southern
+  pointings (no self-calibration), and one diagonal RFI streak. Not checked:
+  per-pointing noise against a radiometer figure, and calibrator flux.
+- The preview was sent to the owner. The compact archive is in
+  `research/results/gc-mosaic/rcw41/`, and the tutorial has the
+  "quicker first field" section.
+
 ### Open items for the coordinator
 
 1. When `chain2.sh` finishes:

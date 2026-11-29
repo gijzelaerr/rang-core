@@ -1,0 +1,134 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "run",
+  "config.yaml",
+  "rcw41.ms"
+ ],
+ "stage": "run",
+ "verb": null,
+ "started_utc": "2026-11-29T07:06:12+00:00",
+ "commit": null,
+ "source": {
+  "checkout": null,
+  "distribution": "rang-core",
+  "version": "0.4.0",
+  "extension_sha256": "14513489b1a8594b0dbd7582529c7e794445435f27036ab029d0434d3beddce7"
+ },
+ "environment": {
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "executable": "/home/gijs/Build/tmp/20261128-gc-mosaic/rang-venv/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.4.0",
+  "extension": {
+   "path": "/home/gijs/Build/tmp/20261128-gc-mosaic/rang-venv/lib/python3.12/site-packages/rang/_core.abi3.so",
+   "sha256": "14513489b1a8594b0dbd7582529c7e794445435f27036ab029d0434d3beddce7"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "7",
+   "NUMBA_NUM_THREADS": null
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "7:96",
+   "RANG_HEAVY_LOCK_PID": null,
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "config.yaml",
+   "kind": "file",
+   "bytes": 2451,
+   "sha256": "19a2b12af6b09b735684fe5570950c6d7900a01de0b32de2e223463499cf6f9a"
+  },
+  {
+   "path": "rcw41.ms",
+   "kind": "directory",
+   "files": 79,
+   "bytes": 93906348428,
+   "listing_sha256": "94b5bd8ed94d59042869e0b57620978080ba3b5313ce03f0225bcb182de4f8b7"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "rcw41.ms",
+   "kind": "directory",
+   "files": 83,
+   "bytes": 185996488688,
+   "listing_sha256": "a13d12b5d03705ea80bdb32b5f8411ab7dbc302a0ab1ac5affeef1f377dfa21e",
+   "modified": true
+  },
+  {
+   "path": "rcw41.ms.flagversions",
+   "kind": "directory",
+   "files": 26,
+   "bytes": 2879944287,
+   "tree_sha256": "0fe5806ec3f082f80d430e3bd9d322cc4cc51d84873fa695f700637098b2745c"
+  },
+  {
+   "path": "/home/gijs/rang-data/gc-mosaic/rcw41/rcw41.ms.rang-run",
+   "kind": "directory",
+   "files": 617,
+   "bytes": 26849494281,
+   "tree_sha256": "e2e6db670d86f189cd201ad33f115fd1b1883804e8a9bff8d5b509b836a71203"
+  }
+ ],
+ "timings": {
+  "wall_seconds": 31142.794640131062,
+  "cpu_seconds": 9606.780357,
+  "peak_rss_mb": 47030.73828125
+ },
+ "exit": 0,
+ "verdict": null
+}

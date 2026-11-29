@@ -2684,3 +2684,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | gc-mosaic: katdal 0.24 `mvftoms.py -f -a --chanbin 8`, streamed from the archive (outside the lock, nice 19; host nash) | SARAO 1658556374, 404 GB MVF, 4,096 -> 512 ch | 3,040 s | – | MS 88 GB; `research/gc-mosaic-tutorial.md` |
 | 2026-11-28 | gc-mosaic: `maturin build --release` of the branch (8 slots; host nash) | repo | 384 s | 1.44 GiB | |
 | 2026-11-28 | gc-mosaic: `gc_mosaic.py render --downsample 4` (nice 19; host nash) | SARAO's released GC Stokes I mosaic, 10,121 x 10,527 | 16 s | 1.96 GiB | |
+| 2026-11-29 | gc-mosaic: `rang-core run` rcw41.yaml, flag + 1GC + 16 images (7 slots, 96 GB booked; GeMClean -j 16; host nash) | SARAO 1658556374, 88 GB MS, 512 ch | 31,256 s (flag 1,807, calibrate 954, apply 1,271, image 27,099) | 45.9 GiB | rc 0 |
+| 2026-11-29 | gc-mosaic: `gc_mosaic.py mosaic --frame galactic` (nice 19; host nash) | 16 images, 12,821 x 8,874 / 14 images, 6,849 x 7,840 | 124 s / 97 s | 4.8 / 3.5 GiB | |
+| 2026-11-29 | gc-mosaic: `gc_mosaic.py render` (nice 19; host nash) | the two mosaics above | 53 s / 29 s | 11.0 / 5.3 GiB | |
