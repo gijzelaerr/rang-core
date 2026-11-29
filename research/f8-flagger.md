@@ -318,3 +318,21 @@ shards exist: a 1,000-step timing on nash's CPU and on glacier's GPU, plus the m
 original (`docker save` of Id 383ec2a346bc, the pinned image) and the chain builds the SIF from
 that archive; the first attempt (a Dockerfile rebuild) failed on the docker socket after waiting
 in the lock (image.log).
+
+**Amendment F8-1 (2026-11-30 00:45 SAST; before any F8 training step; no network output read).**
+Measured on the synthetic scan (`tests/test_f8_net.py::test_which_per_baseline_planes_move_when_an_antenna_goes`,
+12 and 7 antennas, one antenna dropped): of arm A's phi inputs (`PER_BASELINE`), F3's planes 0-7
+do not move at level 20 and move only through the per-observation scale at level 70 (max 0.05 at
+12 antennas, 0.17 at 7, asinh units); **F4's spectral planes 14-21 move at both levels** (max
+0.06-0.39 at 12 antennas, up to 1.9 at 7: their normalisation pools over baselines, as F7 D2
+found); the mask never moves. So section 3's expected move for A holds for its pools, not for its
+inputs: A is not antenna-set-independent at its inputs. A stays as frozen (its shards are being
+built with this plane set) and the reading goes with its screen. A variant with exactly invariant
+inputs (planes 0-7 and the mask at level 20) is **not** added here; it is put to the coordinator.
+*Two further procedure notes (no result read):* (i) section 7's screens for R5 on ESO137 chunk 7
+(≥ 0.84) and R3 on LUNO MAIN_7 (≤ 1.35) are not yet in the chains (they run only G-drop); they are
+read from the complete scorer's per-set records before step 2's choice. (ii) Arm S's sub-array
+seed is `SUBARRAY_SEED_F8 + (DROPOUT_SEED + realisation seed − 20266000)`, not 20268101 + the
+realisation seed as section 3 says; the code's form is kept (it is a fixed, distinct seed per
+realisation) and recorded here. ESO137 chunk 17 is scored outside the verdict's sets
+(`val-score.sh`), as section 2 says.

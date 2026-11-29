@@ -5,7 +5,7 @@
 # carries a `runtime`). Bookings: A's shard jobs as B's (200 / 32 GB); trainers 12 slots, 72 GB
 # (A: one crop of every baseline per step, mapped shards; C: B's trainer peak 56 GB + 30 %).
 source $(dirname $0)/common.sh
-for f in build test sims-train sims-val fetch-reserved; do [ -f $O/$f.done ] || { log "val-ac: $f not done"; exit 1; }; done
+for f in build test sims-train sims-val fetch-reserved; do until [ -f $O/$f.done ]; do sleep 600; done; done  # val-bsp.sh makes them
 screen(){ a=$1; K=$2; R=$3
   if [ $K = target ]; then
     for s in eso:10 sarao:1678312253:36 sarao:1678312253:40 sarao:1678312253:44; do

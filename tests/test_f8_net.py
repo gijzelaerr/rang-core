@@ -259,3 +259,34 @@ def test_setpool_trainer_smoke_and_resume(tmp_path):
     rb = json.loads((tmp_path / "b" / "train.json").read_text())
     assert ra["onnx_sha256"] == rb["onnx_sha256"]
     assert ra["weights"] == f8net.weight_count()
+
+
+@pytest.mark.parametrize("level", [20, 70])
+def test_which_per_baseline_planes_move_when_an_antenna_goes(level):
+    """Arm A's phi inputs under one-antenna dropout (note, amendment F8-1): F3's
+    planes 0-7 do not move at level 20 and move only through the per-observation
+    scale at level 70; F4's spectral planes 14-21 move at both levels (their
+    normalisation pools over baselines); the mask never moves."""
+    from rang import f3flag as f3
+
+    scan = _scan(nant=12)
+    fl = _flagged(scan)
+    sub, rows = f5.subarray(scan, np.arange(11))
+    ix, ix2 = f3.index(scan), f3.index(sub)
+    pos = {(int(a), int(b)): i for i, (a, b) in enumerate(ix2["ubl"])}
+    sel = [
+        b
+        for b in range(len(ix["ubl"]))
+        if (int(ix["ant1"][b]), int(ix["ant2"][b])) in pos
+    ]
+    sel2 = [pos[(int(ix["ant1"][b]), int(ix["ant2"][b]))] for b in sel]
+    x = f5.rust_features(scan, fl, np.array(sel, np.uint32), level, 1)
+    y = f5.rust_features(sub, fl[rows], np.array(sel2, np.uint32), level, 1)
+    move = np.abs(x - y).max(axis=(0, 1, 2))
+    f3_planes, spectral = move[:8], move[14:22]
+    if level == 20:
+        assert f3_planes.max() == 0.0
+    else:
+        assert 0.0 < f3_planes.max() < 0.25
+    assert spectral.min() > 0.0
+    assert move[32] == 0.0
