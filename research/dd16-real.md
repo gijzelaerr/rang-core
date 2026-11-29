@@ -273,3 +273,11 @@ DATA. `step16_setup.sh` now removes every `MODEL_*` column from `sub4.ms`
 (WSClean creates its own); the existing copy was fixed the same way and
 `gates` rerun. G3 had already passed (relative predict differences
 2.2-2.8e-7). No measure, arm or reading changes.
+
+**A2, 2026-11-29, post hoc (after stage 1 at M₆ was scored, before M₁₂).**
+Section 6's m4 code check named the wrong model. DD7's `RM` is not the
+catalogue model: it is DD6's deep d0 clean composed over M₀ᶜ, DI0's cleaned
+model (DD4c), so its aperture ε is −0.381, −0.544, 0.000 in d1-d3. The
+catalogue model itself, DD7's `real/model0.npy`, gives ε = 0 exactly in
+every facet, so the aperture code is right. The check is read on
+`model0.npy`; RM's ε is reported. No measure or reading changes.
