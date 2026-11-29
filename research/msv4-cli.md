@@ -486,3 +486,5 @@ the name (the converter drops `field_id`), so the id comes from xradio's
 `_<FIELD_ID>` naming, gated by the writer and checked store-wide, and is
 checked against the MSv2 run's `field_id`; only c6x has ids other than 0.
 Run root `D:\rang\outputs\msv4-fields-20261125` (570 MB) kept until merge.
+
+Pointer (2026-11-30, post hoc, no change to this note's result): C7 is lifted for calibrate with `complex` terms by [msv4-calibrate.md](msv4-calibrate.md) (M8, pass); apply follows in [msv4-apply.md](msv4-apply.md).

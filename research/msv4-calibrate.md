@@ -3,7 +3,7 @@
 2026-11-29 (frozen 2026-11-30), branch `msv4-stages`, gijzelaerr/rang-core issue #5, the first
 stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
 (C7 lifted), each stage identical to the MSv2 path, with its own gate".
-Status: **frozen, not measured.** Sections 1 to 6 are frozen in the commit
+Status: **measured, pass** (section 7; run 01, 2026-11-30). Sections 1 to 6 are frozen in the commit
 that adds this note, before any code that runs on a store; later changes are
 dated and labelled post hoc. No performance or science claim: the step
 checks that the calibrate stage fed from a store gives the MSv2 stage's
@@ -203,6 +203,61 @@ row order), nor anything about chain terms, model writes, several windows,
 other writers, partly unwritten weights, `FLAG_ROW` (dropped by both
 writers, M4) or stores of production size (the largest here is c6x).
 
-## 7. Measured result
+## 7. Measured result (2026-11-30)
 
-Not measured.
+**Outcome under the frozen rule: pass** on the `xradio` arm; the `xms-auto`
+arm is **met** on every deciding measure. The store order is adopted as the
+row order of calibrate on a store; C7 is lifted for calibrate (section 3
+scope). Receipt [results/msv4-calibrate/receipt-01.json](results/msv4-calibrate/receipt-01.json),
+harness [msv4_calibrate.py](results/msv4-calibrate/msv4_calibrate.py), log
+`measure-01.log`, `copy.json` (36 trees, 1.1 GB, counts and bytes checked).
+Run root `D:ang\outputs61129-msv4-stages`, host glacier (Windows,
+shared), code `63c8901b`, the main checkout's `.venv` (xarray 2026.9.0,
+zarr 3.4.2) with `PYTHONPATH` at the worktree's `python/` (extension copied
+from the main checkout; `core/` and `src/` unchanged), heavy lock 4 slots
+8 GB `--no-lend`, `RAYON_NUM_THREADS=4`. One run (01), 1,115 s.
+
+| measure | xradio | xms-auto |
+| --- | --- | --- |
+| K0 kernel fed the store's order = store run, bit for bit | 130/130 solutions | 130/130 |
+| K1 against the MSv2 stage (1e-9, flags, iterations exact) | 134/134 partitions hold; 130/130 deciding bit-identical | holds on every deciding case |
+| K2 processes 2, `chunk_rows: 7` (c5, c6x) | bit-identical (up to 32 chunks) | bit-identical |
+| K3 nothing written; 5 refusals exit 2, no state; config check 0 | holds | holds |
+| K4 own weight (c11, c12), DATA as model (c11) | 4/4, 4/4, 2/2 differ | 2/2 differ (own weight n/a) |
+
+- **K1 is stronger than the rule asked:** every deciding solution of the
+  store run equals the MSv2 stage's bit for bit (max relative difference
+  0 on all four terms, the stop test firing on TB, TC and TD), so on these
+  cases calibrate on a store is identical to the MSv2 path, not merely
+  within 1e-9. M5's 1.7e-12 to 9e-12 in the store order is not seen here.
+  A possible reason (not tested): M5's solve took every row, the four
+  autocorrelations first in the MS's order, while the stage solves
+  cross-correlations only (`solve_rows`). The rule does not depend on it.
+- **c14 (reported):** xradio sorts channels ascending; after matching the
+  MSv2 bins by `gain_freq`, flags and iterations equal and gains within
+  2.1e-13 (TC) and 2.3e-14 or less (TA, TB, TD). On xms-auto the harness
+  sorted the MSv2 bins although xarray-ms keeps the MS's descending order,
+  so its c14 "misses" (gain_freq, flags, 31-171 relative) are the harness's
+  mapping, not the stage; TD (`freqint: inf`) is bit-identical there. Not
+  rerun (reported only).
+- **Refusal messages:** a G term (CASA-style chain), `setjy` (writes
+  MODEL_DATA), field id 0, c9 (partitions with different frequencies), and
+  `apply` (not built yet) each name their reason; every store and MS copy
+  hashes the same before and after.
+- **Cost (reported):** the store run takes the MSv2 run's time on the
+  fixture scans (c5 1.5 s against 1.4 s) and on c6x with xradio (25.1 s
+  against 25.4 s); xarray-ms's c6x 45.8 s. `chunk_rows: 7` on c6x: 402 s
+  (xradio, one zarr chunk per variable: each chunk task decodes the whole
+  partition's variable) and 227 s (xarray-ms, 2 to 20 time chunks), against
+  25-46 s unchunked. A store read per chunk task is the cost to cut before
+  production-size stores (the open Rust reader question, msv4-weights.md
+  section 8).
+- **Process note:** during run 01, for about two minutes while only inline
+  runs (c6x xradio `chunk_rows: 7`) were active, `python/rang/msv4.py` in the
+  worktree held uncommitted apply code (additions only); it was reverted
+  before any later process started, and the running process had imported
+  the committed module at its start. No spawned worker read it.
+
+**So:** calibrate with `complex` terms and a `unity` or `column` model runs on
+an MSv4 store, in the store's row order, and on these cases gives the MSv2
+stage's gains bit for bit. apply is next ([msv4-apply.md](msv4-apply.md)).

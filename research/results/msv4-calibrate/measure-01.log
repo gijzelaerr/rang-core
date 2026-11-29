@@ -1,0 +1,76 @@
+c1 msv2 cal: exit 0 in 1.606 s
+c1 xradio cal: exit 0 in 1.146 s
+c1 xms-auto cal: exit 0 in 1.183 s
+c2 msv2 cal: exit 0 in 0.966 s
+c2 xradio cal: exit 0 in 1.22 s
+c2 xms-auto cal: exit 0 in 2.832 s
+c3 msv2 cal: exit 0 in 0.937 s
+c3 xradio cal: exit 0 in 1.213 s
+c3 xms-auto cal: exit 0 in 1.182 s
+c4 msv2 cal: exit 0 in 1.146 s
+c4 xradio cal: exit 0 in 1.221 s
+c4 xms-auto cal: exit 0 in 1.272 s
+c5 msv2 cal: exit 0 in 1.423 s
+c5 xradio cal: exit 0 in 1.516 s
+c5 xradio cal-p2: exit 0 in 7.116 s
+c5 xradio cal-chunks: exit 0 in 21.788 s
+c5 xms-auto cal: exit 0 in 1.748 s
+c5 xms-auto cal-p2: exit 0 in 6.868 s
+c5 xms-auto cal-chunks: exit 0 in 16.455 s
+c6x msv2 cal: exit 0 in 25.418 s
+c6x xradio cal: exit 0 in 25.068 s
+c6x xradio cal-p2: exit 0 in 44.028 s
+c6x xradio cal-chunks: exit 0 in 402.471 s
+c6x xms-auto cal: exit 0 in 45.839 s
+c6x xms-auto cal-p2: exit 0 in 85.341 s
+c6x xms-auto cal-chunks: exit 0 in 226.86 s
+c8 msv2 cal: exit 0 in 20.975 s
+c8 xradio cal: exit 0 in 4.744 s
+c8 xms-auto cal: exit 0 in 1.989 s
+c11 msv2 cal: exit 0 in 1.357 s
+c11 msv2 cal-model: exit 0 in 0.728 s
+c11 xradio cal: exit 0 in 1.259 s
+c11 xradio cal-model: exit 0 in 0.701 s
+c11 xms-auto cal: exit 0 in 1.371 s
+c11 xms-auto cal-model: exit 0 in 0.938 s
+c12 msv2 cal: exit 0 in 1.226 s
+c12 xradio cal: exit 0 in 1.381 s
+c12 xms-auto cal: exit 0 in 2.41 s
+c13 msv2 cal: exit 0 in 4.142 s
+c13 xradio cal: exit 0 in 2.307 s
+c13 xms-auto cal: exit 0 in 2.816 s
+c14 msv2 cal: exit 0 in 2.312 s
+c14 xradio cal: exit 0 in 2.116 s
+c14 xms-auto cal: exit 0 in 4.1 s
+refuse xradio G term: exit 2 in 0.035 s
+refuse xradio setjy: exit 2 in 0.027 s
+refuse xradio field id: exit 2 in 0.12 s
+refuse xradio two windows (c9): exit 2 in 0.163 s
+refuse xradio apply: exit 2 in 0.015 s
+D:\rang\outputs\20261129-msv4-stages\runs-01\cal.yaml: valid for calibrate
+config check xradio: exit 0 in 0.044 s
+refuse xms-auto G term: exit 2 in 0.038 s
+refuse xms-auto setjy: exit 2 in 0.026 s
+refuse xms-auto field id: exit 2 in 0.097 s
+refuse xms-auto two windows (c9): exit 2 in 0.202 s
+refuse xms-auto apply: exit 2 in 0.027 s
+D:\rang\outputs\20261129-msv4-stages\runs-01\cal.yaml: valid for calibrate
+config check xms-auto: exit 0 in 0.054 s
+{
+ "xradio": {
+  "K0": true,
+  "K1": true,
+  "K2": true,
+  "K3": true,
+  "K4": true,
+  "verdict": "pass"
+ },
+ "xms-auto": {
+  "K0": true,
+  "K1": true,
+  "K2": true,
+  "K3": true,
+  "K4": true,
+  "verdict": "pass"
+ }
+}
