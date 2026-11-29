@@ -300,3 +300,21 @@ Readings (indicative; nothing here is a C1 measurement):
   is the one arm that could also buy cost headroom. Through the interpreter and NumPy (the
   validation route) it is far slower (the planes alone take 44 s here), so A's C1 needs a kernel
   path before any cost gate.
+
+**Host choice (2026-11-29 23:55 SAST; procedure, no result read).** The coordinator reports nash
+held by the UHF gate (44/44 slots) for about two more days. No F8 arm can train on glacier yet:
+every arm's training set includes SARAO scans, whose MSs (2.1 TB for the five blocks) and labels
+exist only on nash, and their shards need nash's CPU (F7: target train shards 165 GB peak). What
+needs no SARAO data moves to glacier now (`research/results/f8/glacier-f4era.sh`, at most 12
+slots / 36 GB under glacier's lock, run root `D:/rang/outputs/20261128-f8`): F2's simulations and
+the LUNO / ESO137 / simulation shards of arms B, S, P and A, with the same code, seeds and job order
+as nash's chain (F4-era jobs come first in `f6_shards.py`, so their seeds do not depend on the SARAO
+jobs; level 70's planes are pinned bit-identical on Linux and Windows). They are copied into nash's
+run root, where the done markers skip them. The reserved LUNO groups stay on nash (their seeds
+follow the SARAO jobs). Training host per arm is still decided as section 8 says, once the SARAO
+shards exist: a 1,000-step timing on nash's CPU and on glacier's GPU, plus the measured copy rate
+(glacier ← nash 2.7-4.4 MB/s today: F7's 46 GB target shards about 3-5 h, calibrator 154 GB about
+10-16 h). Also: nash has no docker access, so the AOFlagger 3.5 image goes to nash as glacier's
+original (`docker save` of Id 383ec2a346bc, the pinned image) and the chain builds the SIF from
+that archive; the first attempt (a Dockerfile rebuild) failed on the docker socket after waiting
+in the lock (image.log).
