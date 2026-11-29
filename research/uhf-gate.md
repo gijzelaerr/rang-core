@@ -579,6 +579,21 @@ chain, which is where H's rows are read, starts only after D's rows are
 committed. H's CARACal arm waits for memory: crystalball peaked at 245 GB on D,
 and that does not fit beside H's run and D's 192 GB Tricolour step.
 
+**H's CARACal arm (post hoc, 2026-11-29, configuration only; reported, gate 4).**
+`run.yml` is the frozen `caracal-uhf-heldout.yml` with the recorded edits
+(`H/caracal/run.yml.diff`, 6 lines):
+- `dataid` and `flag_mask.mask` as on D;
+- `polcal.otfcal.label_cal: 1gc1` (D's r4);
+- `crosscal.set_model.meerkat_crystalball_memory_fraction: 0.3`. CARACal's default
+  of 0.5 of nash's 503 GB set crystalball's chunking budget and gave D's 245 GB
+  peak; 0.3 caps it at 151 GB, so the arm's 192 GB booking is true. This changes
+  chunk sizes only, not the predict.
+
+D's r3 step runs between the flag worker and crosscal: CASA
+`clearcal(addmodel=True)` over every field. `ug_caracal.sh` with `UG_BLOCK=H`
+runs CARACal to the flag worker, then that clearcal, then CARACal from crosscal,
+booking 16 slots and 192 GB with `--no-lend`. It starts when D's post chain ends.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
