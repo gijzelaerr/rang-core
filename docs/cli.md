@@ -85,8 +85,8 @@ usage: rang-core [--receipt PATH | --no-receipt] [--no-pin-threads] COMMAND ...
 
 commands for a Measurement Set (each takes a config.yaml and an MS):
   flag            CONFIG MS: flag with the Tricolour port, writing FLAG (an MSv4 store too)
-  calibrate       CONFIG MS: solve the calibration terms, writing tables
-  apply           CONFIG MS: apply the complex solutions, writing CORRECTED_DATA
+  calibrate       CONFIG MS: solve the calibration terms, writing tables (an MSv4 store too: complex terms)
+  apply           CONFIG MS: apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too)
   image           CONFIG MS: image with gemclean
   selfcal         CONFIG MS: self-calibrate in rounds (image, model, solve, apply)
   run             CONFIG MS: the stages of run.stages in order, resuming
@@ -120,8 +120,8 @@ runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit
@@ -136,14 +136,15 @@ options:
 $ rang-core calibrate -h
 usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force] config ms
 
-solve the calibration terms, writing tables. Validates the configuration for
-the stages it runs first. A finished stage is skipped, or refused when its
-configuration changed, unless forced. A failed or stale one runs again.
+solve the calibration terms, writing tables (an MSv4 store too: complex
+terms). Validates the configuration for the stages it runs first. A finished
+stage is skipped, or refused when its configuration changed, unless forced. A
+failed or stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit
@@ -158,15 +159,15 @@ options:
 $ rang-core apply -h
 usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] config ms
 
-apply the complex solutions, writing CORRECTED_DATA. Validates the
-configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
+Validates the configuration for the stages it runs first. A finished stage is
+skipped, or refused when its configuration changed, unless forced. A failed or
+stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit
@@ -187,8 +188,8 @@ forced. A failed or stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit
@@ -210,8 +211,8 @@ runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit
@@ -232,8 +233,8 @@ configuration changed, unless forced. A failed or stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply and run: or an MSv4 store, those stages only)
 
 options:
   -h, --help         show this help message and exit

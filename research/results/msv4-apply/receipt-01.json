@@ -1,0 +1,1468 @@
+{
+ "note": "research/msv4-apply.md",
+ "root": "D:\\rang\\outputs\\20261129-msv4-stages",
+ "work": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01",
+ "code": "c3ca74411a5f29ac94395481e8a2f30033acd9ec",
+ "rang": "C:\\Users\\gijsm\\Worktrees\\rang\\msv4-stages\\python\\rang\\__init__.py",
+ "versions": {
+  "numpy": "2.5.4",
+  "xarray": "2026.9.0",
+  "zarr": "3.4.2"
+ },
+ "host": "GLACIER",
+ "tolerance": 1e-06,
+ "configs": {
+  "apply": "version: 1\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n",
+  "apply-p2": "version: 1\ndata: {processes: 2, threads: 2}\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n",
+  "apply-chunks": "version: 1\ndata: {chunk_rows: 7}\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n",
+  "refuse-column": "version: 1\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n  column: MODEL_DATA\n",
+  "refuse-parang": "version: 1\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n  parang: true\n",
+  "refuse-reweight": "version: 1\nrun: {stages: [calibrate, apply]}\ncalibrate:\n  primary:\n    field: [all]\n    terms:\n      - {type: complex, name: TA, solint: int, freqint: 256, max_iterations: 50, stop_criterion: 1.0e-7, stop_fraction: 0.99}\n      - {type: complex, name: TB, solint: inf, freqint: 64, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.9}\n      - {type: complex, name: TC, solint: 2, freqint: 16, max_iterations: 200, stop_criterion: 1.0e-5, stop_fraction: 0.95}\n      - {type: complex, name: TD, solint: int, freqint: inf, max_iterations: 100, stop_criterion: 1.0e-6, stop_fraction: 0.99}\napply:\n  targets: [{field: [all], tables: [TA, TB]}]\n  reweight: {mode: residual}\n"
+ },
+ "cases": {
+  "c1": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223300Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 13,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223304Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c2": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223309Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 13,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223313Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c3": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223317Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 13,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223321Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c4": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223326Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 13,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223329Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c5": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223336Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     },
+     "A2": {
+      "apply-p2": {
+       "exit": 0,
+       "holds": true
+      },
+      "apply-chunks": {
+       "exit": 0,
+       "holds": true
+      }
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 43,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223412Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     },
+     "A2": {
+      "apply-p2": {
+       "exit": 0,
+       "holds": true
+      },
+      "apply-chunks": {
+       "exit": 0,
+       "holds": true
+      }
+     }
+    }
+   }
+  },
+  "c6x": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 14,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T223524Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     },
+     "A2": {
+      "apply-p2": {
+       "exit": 0,
+       "holds": true
+      },
+      "apply-chunks": {
+       "exit": 0,
+       "holds": true
+      }
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 97,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T224735Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     },
+     "A2": {
+      "apply-p2": {
+       "exit": 0,
+       "holds": true
+      },
+      "apply-chunks": {
+       "exit": 0,
+       "holds": true
+      }
+     }
+    }
+   }
+  },
+  "c8": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225616Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 43,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225645Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c11": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": true,
+      "changed_files": 2,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225702Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": true,
+      "changed_files": 40,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225711Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c12": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": true,
+      "changed_files": 2,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225721Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": true,
+      "changed_files": 40,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225729Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c13": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225739Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 43,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225746Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  },
+  "c14": {
+   "msv2_exit": 0,
+   "arms": {
+    "xradio": {
+     "A0": {
+      "holds": false,
+      "error": "ValueError: TA partition TA_0: its bins (14 x 16) are not those of solint int, freqint 256 on these rows"
+     },
+     "A4": {
+      "holds": false,
+      "error": "ValueError: TA partition TA_0: its bins (14 x 16) are not those of solint int, freqint 256 on these rows"
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": false,
+      "max_row_relative_difference": 2.1015287637050442e-16,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 5,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225752Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    },
+    "xms-auto": {
+     "A0": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A4": {
+      "differs": true,
+      "holds": true
+     },
+     "A1": {
+      "mapping_failures": [],
+      "unmapped": 0,
+      "flag_equal": true,
+      "corrected_bit_identical": true,
+      "max_row_relative_difference": 0.0,
+      "within_tolerance": true,
+      "holds": true
+     },
+     "A3": {
+      "had_corrected_group": false,
+      "changed_files": 43,
+      "unexpected_changes": [],
+      "removed_files": [],
+      "versions_listed": [
+       "rang_original",
+       "rang_apply_20261129T225758Z"
+      ],
+      "journal_state": "closed",
+      "journal_written": [
+       "FLAG"
+      ],
+      "corrected_weight_is_W": true,
+      "forced_rerun_bit_identical": true,
+      "restore_original_flags": true,
+      "holds": true
+     }
+    }
+   }
+  }
+ },
+ "timings": [
+  {
+   "run": "c1 msv2",
+   "exit": 0,
+   "seconds": 1.621
+  },
+  {
+   "run": "c1 xradio chain",
+   "exit": 0,
+   "seconds": 1.406
+  },
+  {
+   "run": "c1 xradio rerun",
+   "exit": 0,
+   "seconds": 0.587
+  },
+  {
+   "run": "c1 xms-auto chain",
+   "exit": 0,
+   "seconds": 1.392
+  },
+  {
+   "run": "c1 xms-auto rerun",
+   "exit": 0,
+   "seconds": 0.629
+  },
+  {
+   "run": "c2 msv2",
+   "exit": 0,
+   "seconds": 1.224
+  },
+  {
+   "run": "c2 xradio chain",
+   "exit": 0,
+   "seconds": 1.236
+  },
+  {
+   "run": "c2 xradio rerun",
+   "exit": 0,
+   "seconds": 0.649
+  },
+  {
+   "run": "c2 xms-auto chain",
+   "exit": 0,
+   "seconds": 1.351
+  },
+  {
+   "run": "c2 xms-auto rerun",
+   "exit": 0,
+   "seconds": 0.65
+  },
+  {
+   "run": "c3 msv2",
+   "exit": 0,
+   "seconds": 1.148
+  },
+  {
+   "run": "c3 xradio chain",
+   "exit": 0,
+   "seconds": 1.242
+  },
+  {
+   "run": "c3 xradio rerun",
+   "exit": 0,
+   "seconds": 0.558
+  },
+  {
+   "run": "c3 xms-auto chain",
+   "exit": 0,
+   "seconds": 1.421
+  },
+  {
+   "run": "c3 xms-auto rerun",
+   "exit": 0,
+   "seconds": 0.65
+  },
+  {
+   "run": "c4 msv2",
+   "exit": 0,
+   "seconds": 1.249
+  },
+  {
+   "run": "c4 xradio chain",
+   "exit": 0,
+   "seconds": 1.42
+  },
+  {
+   "run": "c4 xradio rerun",
+   "exit": 0,
+   "seconds": 0.598
+  },
+  {
+   "run": "c4 xms-auto chain",
+   "exit": 0,
+   "seconds": 1.431
+  },
+  {
+   "run": "c4 xms-auto rerun",
+   "exit": 0,
+   "seconds": 0.765
+  },
+  {
+   "run": "c5 msv2",
+   "exit": 0,
+   "seconds": 1.817
+  },
+  {
+   "run": "c5 xradio chain",
+   "exit": 0,
+   "seconds": 1.775
+  },
+  {
+   "run": "c5 xradio rerun",
+   "exit": 0,
+   "seconds": 0.842
+  },
+  {
+   "run": "c5 xradio apply-p2",
+   "exit": 0,
+   "seconds": 9.451
+  },
+  {
+   "run": "c5 xradio apply-chunks",
+   "exit": 0,
+   "seconds": 19.7
+  },
+  {
+   "run": "c5 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.255
+  },
+  {
+   "run": "c5 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.187
+  },
+  {
+   "run": "c5 xms-auto apply-p2",
+   "exit": 0,
+   "seconds": 9.594
+  },
+  {
+   "run": "c5 xms-auto apply-chunks",
+   "exit": 0,
+   "seconds": 14.9
+  },
+  {
+   "run": "c6x msv2",
+   "exit": 0,
+   "seconds": 20.963
+  },
+  {
+   "run": "c6x xradio chain",
+   "exit": 0,
+   "seconds": 22.456
+  },
+  {
+   "run": "c6x xradio rerun",
+   "exit": 0,
+   "seconds": 3.098
+  },
+  {
+   "run": "c6x xradio apply-p2",
+   "exit": 0,
+   "seconds": 41.429
+  },
+  {
+   "run": "c6x xradio apply-chunks",
+   "exit": 0,
+   "seconds": 643.31
+  },
+  {
+   "run": "c6x xms-auto chain",
+   "exit": 0,
+   "seconds": 26.232
+  },
+  {
+   "run": "c6x xms-auto rerun",
+   "exit": 0,
+   "seconds": 5.592
+  },
+  {
+   "run": "c6x xms-auto apply-p2",
+   "exit": 0,
+   "seconds": 79.512
+  },
+  {
+   "run": "c6x xms-auto apply-chunks",
+   "exit": 0,
+   "seconds": 377.824
+  },
+  {
+   "run": "c8 msv2",
+   "exit": 0,
+   "seconds": 25.218
+  },
+  {
+   "run": "c8 xradio chain",
+   "exit": 0,
+   "seconds": 1.931
+  },
+  {
+   "run": "c8 xradio rerun",
+   "exit": 0,
+   "seconds": 1.296
+  },
+  {
+   "run": "c8 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.733
+  },
+  {
+   "run": "c8 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.416
+  },
+  {
+   "run": "c11 msv2",
+   "exit": 0,
+   "seconds": 2.14
+  },
+  {
+   "run": "c11 xradio chain",
+   "exit": 0,
+   "seconds": 2.548
+  },
+  {
+   "run": "c11 xradio rerun",
+   "exit": 0,
+   "seconds": 1.007
+  },
+  {
+   "run": "c11 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.625
+  },
+  {
+   "run": "c11 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.233
+  },
+  {
+   "run": "c12 msv2",
+   "exit": 0,
+   "seconds": 2.125
+  },
+  {
+   "run": "c12 xradio chain",
+   "exit": 0,
+   "seconds": 2.383
+  },
+  {
+   "run": "c12 xradio rerun",
+   "exit": 0,
+   "seconds": 1.16
+  },
+  {
+   "run": "c12 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.447
+  },
+  {
+   "run": "c12 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.509
+  },
+  {
+   "run": "c13 msv2",
+   "exit": 0,
+   "seconds": 1.864
+  },
+  {
+   "run": "c13 xradio chain",
+   "exit": 0,
+   "seconds": 2.497
+  },
+  {
+   "run": "c13 xradio rerun",
+   "exit": 0,
+   "seconds": 1.067
+  },
+  {
+   "run": "c13 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.086
+  },
+  {
+   "run": "c13 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.01
+  },
+  {
+   "run": "c14 msv2",
+   "exit": 0,
+   "seconds": 1.59
+  },
+  {
+   "run": "c14 xradio chain",
+   "exit": 0,
+   "seconds": 1.737
+  },
+  {
+   "run": "c14 xradio rerun",
+   "exit": 0,
+   "seconds": 0.792
+  },
+  {
+   "run": "c14 xms-auto chain",
+   "exit": 0,
+   "seconds": 2.098
+  },
+  {
+   "run": "c14 xms-auto rerun",
+   "exit": 0,
+   "seconds": 1.051
+  },
+  {
+   "run": "refuse xradio refuse-column",
+   "exit": 2,
+   "seconds": 0.021
+  },
+  {
+   "run": "refuse xradio refuse-parang",
+   "exit": 2,
+   "seconds": 0.02
+  },
+  {
+   "run": "refuse xradio refuse-reweight",
+   "exit": 2,
+   "seconds": 0.033
+  },
+  {
+   "run": "refuse xradio image",
+   "exit": 2,
+   "seconds": 0.019
+  },
+  {
+   "run": "refuse xms-auto refuse-column",
+   "exit": 2,
+   "seconds": 0.033
+  },
+  {
+   "run": "refuse xms-auto refuse-parang",
+   "exit": 2,
+   "seconds": 0.034
+  },
+  {
+   "run": "refuse xms-auto refuse-reweight",
+   "exit": 2,
+   "seconds": 0.024
+  },
+  {
+   "run": "refuse xms-auto image",
+   "exit": 2,
+   "seconds": 0.023
+  }
+ ],
+ "refusals": {
+  "xradio": {
+   "refuse-column": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xradio\\refuse-column.ps.zarr is an MSv4 store: apply.column MODEL_DATA: a store's apply writes CORRECTED_DATA (its corrected data group) only"
+   },
+   "refuse-parang": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "  apply.targets[0].tables: apply.parang with a complex table: P is applied with CASA tables only (rang.applycal)"
+   },
+   "refuse-reweight": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xradio\\refuse-reweight.ps.zarr is an MSv4 store: apply.reweight.mode residual: not built for a store"
+   },
+   "image": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xradio\\image.ps.zarr is an MSv4 store: only flag, calibrate and apply run on one, not image (not built yet on a store; research/msv4-apply.md, research/msv4-calibrate.md)"
+   }
+  },
+  "xms-auto": {
+   "refuse-column": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xms-auto\\refuse-column.ps.zarr is an MSv4 store: apply.column MODEL_DATA: a store's apply writes CORRECTED_DATA (its corrected data group) only"
+   },
+   "refuse-parang": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "  apply.targets[0].tables: apply.parang with a complex table: P is applied with CASA tables only (rang.applycal)"
+   },
+   "refuse-reweight": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xms-auto\\refuse-reweight.ps.zarr is an MSv4 store: apply.reweight.mode residual: not built for a store"
+   },
+   "image": {
+    "exit": 2,
+    "unchanged": true,
+    "no_state": true,
+    "message": "D:\\rang\\outputs\\20261129-msv4-stages\\apply-01\\refuse\\xms-auto\\image.ps.zarr is an MSv4 store: only flag, calibrate and apply run on one, not image (not built yet on a store; research/msv4-apply.md, research/msv4-calibrate.md)"
+   }
+  }
+ },
+ "seconds": 1509.23,
+ "outcome": {
+  "xradio": {
+   "A0": true,
+   "A1": true,
+   "A2": true,
+   "A3": true,
+   "A4": true,
+   "verdict": "pass"
+  },
+  "xms-auto": {
+   "A0": true,
+   "A1": true,
+   "A2": true,
+   "A3": true,
+   "A4": true,
+   "verdict": "pass"
+  }
+ }
+}

@@ -1,0 +1,161 @@
+c1 msv2: exit 0 in 1.621 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c1 xradio chain: exit 0 in 1.406 s
+c1 xradio rerun: exit 0 in 0.587 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c1 xms-auto chain: exit 0 in 1.392 s
+c1 xms-auto rerun: exit 0 in 0.629 s
+c2 msv2: exit 0 in 1.224 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c2 xradio chain: exit 0 in 1.236 s
+c2 xradio rerun: exit 0 in 0.649 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c2 xms-auto chain: exit 0 in 1.351 s
+c2 xms-auto rerun: exit 0 in 0.65 s
+c3 msv2: exit 0 in 1.148 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c3 xradio chain: exit 0 in 1.242 s
+c3 xradio rerun: exit 0 in 0.558 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c3 xms-auto chain: exit 0 in 1.421 s
+c3 xms-auto rerun: exit 0 in 0.65 s
+c4 msv2: exit 0 in 1.249 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c4 xradio chain: exit 0 in 1.42 s
+c4 xradio rerun: exit 0 in 0.598 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c4 xms-auto chain: exit 0 in 1.431 s
+c4 xms-auto rerun: exit 0 in 0.765 s
+c5 msv2: exit 0 in 1.817 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c5 xradio chain: exit 0 in 1.775 s
+c5 xradio rerun: exit 0 in 0.842 s
+c5 xradio apply-p2: exit 0 in 9.451 s
+c5 xradio apply-chunks: exit 0 in 19.7 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c5 xms-auto chain: exit 0 in 2.255 s
+c5 xms-auto rerun: exit 0 in 1.187 s
+c5 xms-auto apply-p2: exit 0 in 9.594 s
+c5 xms-auto apply-chunks: exit 0 in 14.9 s
+c6x msv2: exit 0 in 20.963 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c6x xradio chain: exit 0 in 22.456 s
+c6x xradio rerun: exit 0 in 3.098 s
+c6x xradio apply-p2: exit 0 in 41.429 s
+c6x xradio apply-chunks: exit 0 in 643.31 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c6x xms-auto chain: exit 0 in 26.232 s
+c6x xms-auto rerun: exit 0 in 5.592 s
+c6x xms-auto apply-p2: exit 0 in 79.512 s
+c6x xms-auto apply-chunks: exit 0 in 377.824 s
+c8 msv2: exit 0 in 25.218 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c8 xradio chain: exit 0 in 1.931 s
+c8 xradio rerun: exit 0 in 1.296 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c8 xms-auto chain: exit 0 in 2.733 s
+c8 xms-auto rerun: exit 0 in 1.416 s
+c11 msv2: exit 0 in 2.14 s
+c11 xradio chain: exit 0 in 2.548 s
+c11 xradio rerun: exit 0 in 1.007 s
+c11 xms-auto chain: exit 0 in 2.625 s
+c11 xms-auto rerun: exit 0 in 1.233 s
+c12 msv2: exit 0 in 2.125 s
+c12 xradio chain: exit 0 in 2.383 s
+c12 xradio rerun: exit 0 in 1.16 s
+c12 xms-auto chain: exit 0 in 2.447 s
+c12 xms-auto rerun: exit 0 in 1.509 s
+c13 msv2: exit 0 in 1.864 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c13 xradio chain: exit 0 in 2.497 s
+c13 xradio rerun: exit 0 in 1.067 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c13 xms-auto chain: exit 0 in 2.086 s
+c13 xms-auto rerun: exit 0 in 1.01 s
+c14 msv2: exit 0 in 1.59 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c14 xradio chain: exit 0 in 1.737 s
+c14 xradio rerun: exit 0 in 0.792 s
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+C:\Users\gijsm\Github\rang\.venv\Lib\site-packages\zarr\api\asynchronous.py:260: ZarrUserWarning: Consolidated metadata is currently not part in the Zarr format 3 specification. It may not be supported by other zarr implementations and may change in the future.
+  warnings.warn(
+c14 xms-auto chain: exit 0 in 2.098 s
+c14 xms-auto rerun: exit 0 in 1.051 s
+refuse xradio refuse-column: exit 2 in 0.021 s
+refuse xradio refuse-parang: exit 2 in 0.02 s
+refuse xradio refuse-reweight: exit 2 in 0.033 s
+refuse xradio image: exit 2 in 0.019 s
+refuse xms-auto refuse-column: exit 2 in 0.033 s
+refuse xms-auto refuse-parang: exit 2 in 0.034 s
+refuse xms-auto refuse-reweight: exit 2 in 0.024 s
+refuse xms-auto image: exit 2 in 0.023 s
+{
+ "xradio": {
+  "A0": true,
+  "A1": true,
+  "A2": true,
+  "A3": true,
+  "A4": true,
+  "verdict": "pass"
+ },
+ "xms-auto": {
+  "A0": true,
+  "A1": true,
+  "A2": true,
+  "A3": true,
+  "A4": true,
+  "verdict": "pass"
+ }
+}
