@@ -3,7 +3,8 @@
 Usage (worktree venv):
     python examples/ts_p1_sim.py CASE OUTDIR [--ntime N --nant N --nchan N]
 
-CASE is `tsp1-dev`, `tsp1-held`, `tsp1-held2` (protocol 2, research/ts-p1.md
+CASE is `tsp1-dev`, `tsp1-held`, `tsp1-held2` or `tsp1-held3` (protocol 2,
+and protocol 3's held-out set, 16.3; research/ts-p1.md
 13.1: flags, spectral unequal WEIGHT_SPECTRUM, CORRECTED_DATA, DATA =
 CORRECTED_DATA x 2 e^{0.7i}) or `tsp1-noise` (13.2: no transients). Writes OUTDIR/<case>.ms through rang's
 table writer: SIM-TARGET (field 3 of A1's FIELD table), one scan of 450
@@ -34,7 +35,16 @@ from rang import core_ms_write as tables
 from rang import simtruth as st
 from rang import simtruth_ms
 
-CASES = ("tsp1-dev", "tsp1-held", "tsp1-held2", "tsp1-noise", "tsp1-noise2")
+CASES = (
+    "tsp1-dev",
+    "tsp1-held",
+    "tsp1-held2",
+    "tsp1-held3",
+    "tsp1-noise",
+    "tsp1-noise2",
+)
+# Protocol 2 rules (13.1); tsp1-held3 is protocol 3's held-out set (16.3).
+PROTOCOL2 = ("tsp1-held2", "tsp1-held3")
 # Protocol 2 (research/ts-p1.md 13.1): DATA = CORRECTED_DATA x this gain.
 WRONG_COLUMN_GAIN = 2.0 * np.exp(0.7j)
 FLAG_ALL, FLAG_XX, FLAG_YY, FLAG_CHANNEL, FLAG_ROWS = 0.03, 0.02, 0.02, 10, 0.02
@@ -230,7 +240,7 @@ def generate(args):
     if ms.exists():
         raise SystemExit(f"{ms} exists; remove it first")
     unit = sigma_snap(d)
-    p2 = args.case == "tsp1-held2"
+    p2 = args.case in PROTOCOL2
     if args.case == "tsp1-dev":
         layout = DEV
     elif args.case in ("tsp1-noise", "tsp1-noise2"):
