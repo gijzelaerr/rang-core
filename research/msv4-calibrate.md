@@ -211,7 +211,7 @@ row order of calibrate on a store; C7 is lifted for calibrate (section 3
 scope). Receipt [results/msv4-calibrate/receipt-01.json](results/msv4-calibrate/receipt-01.json),
 harness [msv4_calibrate.py](results/msv4-calibrate/msv4_calibrate.py), log
 `measure-01.log`, `copy.json` (36 trees, 1.1 GB, counts and bytes checked).
-Run root `D:ang\outputs61129-msv4-stages`, host glacier (Windows,
+Run root `D:\rang\outputs\20261129-msv4-stages`, host glacier (Windows,
 shared), code `63c8901b`, the main checkout's `.venv` (xarray 2026.9.0,
 zarr 3.4.2) with `PYTHONPATH` at the worktree's `python/` (extension copied
 from the main checkout; `core/` and `src/` unchanged), heavy lock 4 slots
