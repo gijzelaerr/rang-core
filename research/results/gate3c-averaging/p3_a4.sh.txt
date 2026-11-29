@@ -1,0 +1,11 @@
+#!/bin/sh
+O=/mnt/d/rang/outputs/20261128-gate3c-averaging/p3
+D=$HOME/scratch/20261128-gate3c-averaging
+mkdir -p $D/Wcap && cp -r $O/p3.ms $D/
+s=$(date +%s)
+docker run --rm --network none --user $(id -u):$(id -g) --tmpfs /tmp -e HOME=/tmp -e OMP_NUM_THREADS=8 -v $D:/work:rw -w /work rang-wsclean-native:3.7 \
+  wsclean -name /work/Wcap/ws -size 3072 3072 -scale 2asec -weight briggs 0.5 -niter 13000 -mgain 0.9 -auto-threshold 3 -auto-mask 5 -multiscale \
+  -wgridder-accuracy 1e-4 -channels-out 8 -join-channels -fit-spectral-pol 2 -gridder wgridder -no-min-grid-resolution -no-update-model-required \
+  -data-column DATA -j 8 -temp-dir /tmp /work/p3.ms > $D/Wcap.out 2>&1
+echo "Wcap rc $? $(( $(date +%s)-s )) s"
+mkdir -p $O/ws/Wcap && cp $D/Wcap/*.fits $O/ws/Wcap/ && cp $D/Wcap.out $O/ws/ && rm -rf $D

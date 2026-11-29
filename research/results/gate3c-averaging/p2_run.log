@@ -1,0 +1,6 @@
+heavy_lock: waiting for windows pid 30060 since 2026-11-28T17:49:59+00:00: C:/Users/gijsm/Worktrees/rang/selfcal-io/.venv/Scripts/python.exe C:/Users/gijsm/Worktrees/rang/selfcal-io/research/results/selfcal-io/scripts/pilot.py run TBN --out D:/rang/outputs/20261128-selfcal-io
+p2 dirty n1 rc 0 313 s
+p2 dirty n2 rc 0 301 s
+p2 dirty n4 rc 0 307 s
+p2b clean n1 rc 0 128 s
+p2b clean n2 rc 0 556 s

@@ -1,0 +1,24 @@
+== Sat Nov 28 19:10:28 NST 2026 start
+19:11:06 prepared TMN 823500 rows 1830 baselines
+== Sat Nov 28 19:11:06 NST 2026 exclusive TMN
+19:22:50 run TMN rc 1 wall 703.6
+heavy_lock: waiting for head 01795885996489678900-windows-16312.json, which fits
+19:23:48 prepared TBN 823500 rows 1830 baselines
+== Sat Nov 28 19:23:48 NST 2026 exclusive TBN
+heavy_lock: waiting for shared jobs to fit
+19:59:49 run TBN rc 1 wall 589.7
+heavy_lock: waiting for head 01795888247434362000-windows-35636.json, which fits
+20:00:58 prepared TM1 823500 rows 1830 baselines
+== Sat Nov 28 20:00:58 NST 2026 exclusive TM1
+heavy_lock: waiting for shared jobs to fit
+20:37:00 run TM1 rc 1 wall 610.6
+heavy_lock: waiting for head 01795890041638950700-windows-33568.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01795890510731501200-windows-43812.json (no room to backfill)
+heavy_lock: waiting for head 01795890510731501200-windows-43812.json, which fits
+20:43:15 prepared TB1 823500 rows 1830 baselines
+== Sat Nov 28 20:43:15 NST 2026 exclusive TB1
+heavy_lock: waiting for shared jobs to fit
+21:05:42 run TB1 rc 1 wall 586.2
+21:07:08 compare TMN TBN identical True
+21:08:38 compare TM1 TB1 identical True
+== Sat Nov 28 21:08:40 NST 2026 done

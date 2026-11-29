@@ -1,39 +1,137 @@
 # Roadmap: releases after v0.2.0
 
-Status, 2026-11-13: **approved by the owner** ("i approve all of it", 2026-11-13),
-including the three open decisions as resolved in "Owner decisions" below. Nothing here is built unless a row says so. Each item is an issue
-on [gijzelaerr/rang-core](https://github.com/gijzelaerr/rang-core/issues?q=label%3Aroadmap),
-grouped into one GitHub milestone per release. This note replaces
-`roadmap-v030.md` (same day). The rules:
+Restructured 2026-11-28 at the owner's request ("restructure the release plan, make clear goals per
+release"). The plan approved on 2026-11-13 is kept below as history. Every item is an issue on
+[gijzelaerr/rang-core](https://github.com/gijzelaerr/rang-core/issues), with one GitHub milestone per release.
 
-- **No pre-releases and no fixed dates** (owner, 2026-11-11). A release ships
-  when its "done when" holds.
-- **Every claim follows `AGENTS.md`:** a proposal note, a frozen tolerance, an
-  oracle and a measurement. A null or failed result is recorded and can still
-  ship as a documented limit.
-- **Research runs ahead of releases.** Comparisons and measurements (#13, #23
-  step 1, #24 step 1) can run any time on shared slots. A release only decides
-  when their outcome ships.
-- **One theme per release**, so each release answers one question for users.
+## Rules
 
-## Releases
+- **No pre-releases, no point releases, no fixed dates** (owner, 2026-11-11 and 2026-11-21). A release
+  ships when its goal is met. What would take weeks more ships as a known limitation and moves to the
+  next release.
+- **One goal per release.** It is stated as the question it answers for users, with one "done when".
+  An item that does not serve the goal is not on that release's milestone.
+- **Every claim follows `AGENTS.md`:** a proposal note, a frozen tolerance, an oracle and a
+  measurement. A null or failed result is recorded and can ship as a documented limit.
+- **Research runs ahead of releases.** Measurements can run at any time on shared slots. A release
+  only decides when their outcome ships.
 
-| Release | Theme | Question it answers for users |
+## Releases at a glance
+
+| Release | Goal: the question it answers | Done when |
 | --- | --- | --- |
-| v0.2.0 | Parity | Does one command take an unseen MeerKAT L-band MS to a calibrated, full-polarisation image, each stage matching its oracle? |
-| v0.3.0 | Science grade on real data | Can I trust the images and polarisation on my own native data, and drive it from an agent? |
-| v0.4.0 | Deep learning (owner, 2026-11-19; was "Scale") | Which stages can a trained network speed up or approximate, and can I swap one in and retrain it for my telescope? |
-| v0.5.0 | Scale, and more of MeerKAT | Does it run on my cluster and on the newer formats? UHF, S band, time-domain products and the first direction-dependent piece |
-| v0.6.0 | Beyond the state of the art | Do any of the method proposals beat WSClean, QuartiCal and CARACal at matched cost? |
-| Later | Other telescopes | LOFAR, VLBI, beamformed pulsar and FRB search |
+| v0.2.0, v0.3.0, v0.4.0 | Parity; science grade on real data; deep learning | Released 2026-11-14, 2026-11-19, 2026-11-23 |
+| **v0.5.0** | **Can I calibrate and image a MeerKAT UHF track with rang, and how does it compare with CARACal and CASA?** | The UHF gate (#11) is read on D and H |
+| v0.6.0 | **Does rang handle all of MeerKAT: L, UHF and S band, wide fields, and time-domain products?** | S band is read; DD facets are measured on a real field; light curves pass their oracles; F8 is read |
+| v0.7.0 | **Does it run on my cluster and on MSv4 data directly?** | Multi-node output is identical to one node; calibrate and image run on MSv4 stores |
+| v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null |
+| Later | Other telescopes and instruments | Each needs its own data, oracle and owner decision |
 
-### v0.2.0: parity (tracking issue #2), released 2026-11-14
+## v0.5.0: UHF (milestone v0.5.0)
+
+**Goal.** A public MeerKAT UHF track goes through `rang-core run` end to end, with frozen tolerances
+against CARACal and CASA. Owner, 2026-11-26: the release waits for the UHF gate result, and the owner
+confirms before the tag and the PyPI upload.
+
+**Must have:**
+
+| Issue | Item | State, 2026-11-28 |
+| --- | --- | --- |
+| #11 | UHF gate on blocks D and H (research/uhf-gate.md) | D in self-calibration on nash; H after D; CARACal D arm, retry 3 running |
+
+**Already on main for v0.5.0:**
+
+| Issue | Item |
+| --- | --- |
+| #3 | Chunk tasks, multi-process on one node |
+| #5 | MSv4 reading, weights included (M5) |
+| #15 | Direction-dependent calibration, DD1-DD15, and the convention decision |
+| #58, #60 | Flagging inside the solver; the K solve fallback |
+| #48 | Noise-tracking weights for native data (opt-in) |
+| #34 | Self-calibration within 8 GB; GeMClean respects the memory limit |
+| #49, #50 | Self-calibration I/O, 4-16 % faster |
+| — | Parallel model prediction: 2.8 h for D's model step on nash, against about 77 h projected before |
+
+**Ships if ready before the gate result:**
+
+- #7 gate 3c, the flux loss from channel averaging (running on glacier);
+- the Galactic Centre tutorial with one RCW 41 mosaic.
+
+**Moves to v0.6.0 as known limitations:** everything else on the milestone, listed in the v0.6.0 table.
+
+## v0.6.0: all of MeerKAT (milestone v0.6.0)
+
+**Goal.** rang covers MeerKAT's three bands, wide fields and time-domain products on native data, each
+against its oracle.
+
+| Issue | Item | Done when |
+| --- | --- | --- |
+| #18 | S band (research/sband-gate.md, frozen) | S0, S1 and the CARACal S arm read |
+| #15 | Direction-dependent calibration: facets below half power, then a real field | Measured against its oracle on a real field |
+| #9 | Light curves from residual snapshots | Within tolerance of WSClean `-intervals-out` and an exact DFT |
+| #62 | Stokes V light curves (TRON IV burst as a real-data control) | Frozen and read |
+| #7 | Native data: gate 3c, if not met in v0.5.0 | Scatter within 1 % or a recorded limit |
+| #57 | GeMClean crash on a 10.6 h track | Reproduced and fixed, or a recorded limit |
+| #59 | MeerKAT known-RFI preset (LCP's bands) | Shipped, off by default |
+| #49 | Self-calibration copy share on E2-N | Measured on nash |
+| #61 | A compact UHF beam model | Owner decision on the CC BY-NC licence of derived products, then measured |
+| #64, #1 | F8 flagger (Landman) | Held-out data read once; ships only if it passes |
+
+## v0.7.0: scale and formats (milestone v0.7.0)
+
+**Goal.** The same results on a cluster as on one node, and the full chain on MSv4 data without
+converting it.
+
+| Issue | Item | Done when |
+| --- | --- | --- |
+| #4 | Multi-node executor, Slurm and PBS | Output identical to one node; strong scaling over 1-8 nodes measured against QuartiCal and `wsclean-mp` |
+| #5 | Calibrate, apply, image and selfcal on MSv4 stores (C7 lifted); the Rust zarrs reader if it pays | Each stage identical to the MSv2 path, with its own gate |
+| #8 | Open CASA tasks: tfcrop parity, the rang.tasks layer | Parity with CASA, or still refused |
+| #27 | Agentic tooling, piece 2: an agent benchmark from the frozen gates | The benchmark runs in CI or on a schedule |
+
+## v0.8.0: beyond the state of the art (milestone v0.8.0)
+
+**Goal.** A measured answer, at matched cost, to whether any part of rang beats WSClean, QuartiCal or
+CARACal. Nothing is promised.
+
+| Issue | Item | Done when |
+| --- | --- | --- |
+| #65 | Self-calibration against CARACal (QuartiCal plus WSClean): wall time and memory at matched quality | Read once, frozen first |
+| #24 | CLEAN against regularised and learned imagers on MeerKAT truth skies | Measured |
+| #20 | Method proposals from the literature digest | Each measured, or declined by the owner |
+| #44, #45, #46 | Learned stages: screenings, the learned selfcal loop, retraining for agents (#46 needs a passed stage, so it waits on F8) | Each measured or recorded null |
+
+## Later: other telescopes (milestone Later)
+
+| Issue | Item | Note |
+| --- | --- | --- |
+| #16 | LOFAR: DI ionospheric solve against DP3 DDECal | [v7-lofar-scope.md](v7-lofar-scope.md) |
+| #17 | VLBI: fringe fitting against CASA `fringefit` and AIPS FRING | [v6-vlbi-scope.md](v6-vlbi-scope.md) |
+| #19 | Beamformed time series: dedispersion, single pulse, folding | [v1-timeseries-scope.md](v1-timeseries-scope.md) |
+
+The rule stays: don't generalise beyond MeerKAT until a second telescope's data and oracle are in hand.
+
+## Why this order
+
+1. **Finish MeerKAT before scaling it.** v0.5.0 and v0.6.0 close the bands, the wide-field calibration
+   and the time-domain products that MeerKAT users ask for. The testers' requests (#57, #59) belong here.
+2. **Scale and formats next.** S band and DD calibration multiply data volume. A cluster path and native
+   MSv4 make that tractable, and they open collaboration with the RATT tools.
+3. **Claims last, measured early.** The record so far (gain-TV flagging, pointing, the learned flagger
+   F2-F7) is that promising ideas were null. v0.8.0's comparisons can start earlier on shared slots;
+   only measured winners ship.
+
+## History: the plan of 2026-11-13
+
+Kept for the record. Its v0.5.0 and v0.6.0 sections are replaced by the sections above.
+
+#### v0.2.0: parity (tracking issue #2), released 2026-11-14
 
 The owner released 0.2.0 with the finish line met in part (finish-plan.md, decision 25).
 - The known limitations are in `CHANGELOG.md` under 0.2.0.
 - What was not finished moves to v0.3.0, in the first rows of its table.
 
-### v0.3.0: science grade on real data
+#### v0.3.0: science grade on real data
 
 | Issue | Item | Size | Depends on |
 | --- | --- | --- | --- |
@@ -57,7 +155,7 @@ The owner released 0.2.0 with the finish line met in part (finish-plan.md, decis
 - tfcrop is at parity or still refused.
 - An agent can run the chain through MCP.
 
-### v0.3.1: carry-overs from v0.3.0 (released 2026-11-19)
+#### v0.3.1: carry-overs from v0.3.0 (released 2026-11-19)
 
 **Cancelled on the owner's word, 2026-11-19: there is no v0.3.1.** The GitHub milestone is deleted; #7 and
 #34 are on the v0.4.0 milestone, F5 is #40 there. The table is kept as the resume state of the stopped
@@ -75,7 +173,7 @@ Nothing was scored from the stopped runs.
 | — | The flag-state split in E2-A's and E2-B's 3b oracle scripts | not started | as in `research/e2n-followup.md` |
 | #34 | GeMClean's 9.3 GiB peak above the 8 GiB default | open | — |
 
-### v0.4.0: deep learning
+#### v0.4.0: deep learning
 
 Owner, 2026-11-19: "I want 0.4.0 to be focussed on deep learning"; and on the Scale items: "Move #3, #4, #5
 to v0.5.0 [...] #4 sounds potentially useful for 0.4.0 though, so include that there." The plan, its tasks
@@ -102,7 +200,7 @@ approved on 2026-11-13, kept for the record.
 
 Scoping note: [multi-node-scope.md](multi-node-scope.md).
 
-### v0.5.0: scale, and more of MeerKAT
+#### v0.5.0: scale, and more of MeerKAT
 
 | Issue | Item | Size | Depends on |
 | --- | --- | --- | --- |
@@ -124,7 +222,7 @@ Scoping note: [multi-node-scope.md](multi-node-scope.md).
 - P1 is within tolerance of WSClean `-intervals-out` and an exact DFT.
 - The first DD piece has been measured against its oracle.
 
-### v0.6.0: beyond the state of the art
+#### v0.6.0: beyond the state of the art
 
 | Issue | Item | Size | Depends on |
 | --- | --- | --- | --- |
@@ -141,7 +239,7 @@ Scoping note: [multi-node-scope.md](multi-node-scope.md).
 
 This is the release where a novelty claim can be made. Nothing is promised.
 
-### Later: other telescopes
+#### Later: other telescopes
 
 | Issue | Item | Note |
 | --- | --- | --- |
@@ -152,14 +250,14 @@ This is the release where a novelty claim can be made. Nothing is promised.
 The rule stays: don't generalise beyond MeerKAT until a second telescope's data
 and oracle are in hand.
 
-## Why this order
+#### Why this order (2026-11-13)
 
 1. **Trust before speed.** v0.2.0's own records list the known misses: native data untested, χ not claimed, selfcal model absorption, the polarisation join, the multiscale flux miss and the floor. A user hits those before they hit the limits of one node.
 2. **Scale before breadth.** UHF, S band and DD calibration multiply data volume, and DD calibration needs the cluster path. The multi-node and MSv4 work (Simon Perkins' question) also opens collaboration with the RATT tools.
 3. **Methods last, measured early.** The record (gain-TV flagging, pointing, F2, F3) is that promising ideas were null, so v0.6.0's comparisons start on shared slots long before it, and only measured winners ship.
 4. **Other telescopes after MeerKAT is complete.** Each needs its own data, oracle and owner decision.
 
-## Sizes
+#### Sizes
 
 - **S:** a day or two of agent time.
 - **M:** under a week.
@@ -167,13 +265,14 @@ and oracle are in hand.
 
 These are estimates, not measurements. The weekly API limit and the shared host bound the pace.
 
-## Notes and links
+#### Notes and links
 
 - Opportunities filed on 2026-11-13 by another session at the owner's request: #22, #23, #24, #27, #28, plus plans as comments on #6, #9, #10 and #13 ([opportunities-2026-11-13.md](opportunities-2026-11-13.md)). Its #21, #25 and #26 were closed as duplicates.
 - Issue #1 is the F2 flagger discussion with Landman. F4's target labels are an open owner decision, with three options:
   - a target-calibrated threshold for `s`;
   - labels without `s`;
   - Landman's expert labels.
+
 
 ## Owner decisions (2026-11-13)
 

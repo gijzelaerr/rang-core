@@ -9,6 +9,11 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `tools/heavy_lock.py` lends idle booked CPU: shared holds measure their own sustained use (peak of 1-minute
+  means over 10 minutes, reaped children included) and the host's, and a shared ticket whose booking does not
+  fit may start on the measured gap within a margin, the host's cores and an overbooking cap
+  (`RANG_HEAVY_LEND_MAX`, 0.25; 0 turns it off). Memory is never lent. `run --no-lend` for timing runs; holds
+  and waiters of older copies neither lend nor borrow (`research/lock-lend.md`).
 - GeMClean has `-memory-limit <GiB>` (#34): on the single-image path of one polarisation it estimates its
   own peak resident memory after the read and stops before the PSF pass, naming the figure, when the
   estimate is above the limit; other paths log that they are not checked. `image` and `selfcal` pass
