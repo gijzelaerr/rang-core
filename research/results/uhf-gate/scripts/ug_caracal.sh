@@ -62,13 +62,18 @@ if retry == "1":
     edits.append((sw, "  clearcal: {enable: true, addmodel: true}\n" + sw))
 if fixes == "1":  # D's r4 (uhf-gate.md, post hoc 2026-11-29): crosscal writes 1gc1
     edits.append(("    label_cal: 1kgb\n", "    label_cal: 1gc1\n"))
+    # post hoc 2026-11-29: crystalball's chunking budget, 0.5 of nash's 503 GB by
+    # default (D peaked at 245 GB), capped so that a 192 GB booking is true;
+    # chunk sizes only, the predict's arithmetic is the same
+    cb = "    meerkat_crystalball_skymodel: true\n"
+    edits.append((cb, cb + "    meerkat_crystalball_memory_fraction: 0.3\n"))
 for old, new in edits:
     assert t.count(old) == 1, old
     t = t.replace(old, new)
 open(out, "w", encoding="utf-8").write(t)
 EOF
 diff "$W/research/results/uhf-gate/$YML" "$D/run.yml" > "$D/run.yml.diff"
-[ "$(grep -c '^[<>]' "$D/run.yml.diff")" = $((3 + RETRY + 2 * FIXES)) ] || { note "run.yml edits"; exit 2; }
+[ "$(grep -c '^[<>]' "$D/run.yml.diff")" = $((3 + RETRY + 3 * FIXES)) ] || { note "run.yml edits"; exit 2; }
 cp "$RUN/$UG_BLOCK/cfg/firstpass_UHF.yaml" "$D/input/firstpass_UHF.yaml"
 [ "$(sha256sum < "$D/input/firstpass_UHF.yaml" | cut -c1-64)" = "$STRATEGY_SHA" ] || { note "strategy hash"; exit 2; }
 sha256sum "$W/research/results/uhf-gate/$YML" "$D/run.yml" "$D/input/firstpass_UHF.yaml" > "$D/inputs-sha256.txt"
@@ -76,7 +81,8 @@ cd "$D" || exit 2
 note "start"
 t0=$(date +%s)
 NS=${CARACAL_SLOTS:-16}
-MEM=${CARACAL_MEM:-256}  # D r3 peaked at 245 GB (crystalball)
+MEM=${CARACAL_MEM:-256}  # D r3 peaked at 245 GB (crystalball, memory fraction 0.5)
+[ "$FIXES" = 1 ] && MEM=${CARACAL_MEM:-192}  # memory fraction 0.3 of 503 GB = 151 GB
 car() {  # one CARACal call under the lock; $1 names its time file, the rest are caracal options
   local tag=$1; shift
   OMP_NUM_THREADS=$NS python3 "$LOCK" run --no-lend --slots "$NS" --mem "$MEM" -- \
