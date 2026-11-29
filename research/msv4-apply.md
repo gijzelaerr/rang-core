@@ -2,7 +2,7 @@
 
 2026-11-30, branch `msv4-stages`, gijzelaerr/rang-core issue #5, the second
 stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
-(C7 lifted)". Status: **frozen, not measured.** Sections 1 to 6 are frozen
+(C7 lifted)". Status: **measured, pass** (section 7; run 01, 2026-11-30). Sections 1 to 6 are frozen
 in the commit that adds this note, before any code that writes a store's
 corrected data; later changes are dated and labelled post hoc. No
 performance or science claim: the step checks that the apply stage on a
@@ -158,6 +158,54 @@ not say anything about image or selfcal on a store, parang, reweight, CASA
 tables, other writers, stores of production size, or the memory of the
 held partials at several processes.
 
-## 7. Measured result
+## 7. Measured result (2026-11-30)
 
-Not measured.
+**Outcome under the frozen rule: pass** on the xradio arm; the xms-auto arm
+is **met** on every deciding measure. C7 is lifted for apply (section 3
+scope). Receipt [results/msv4-apply/receipt-01.json](results/msv4-apply/receipt-01.json),
+harness [msv4_apply.py](results/msv4-apply/msv4_apply.py), log
+`measure-01.log`. Work tree `D:\rang\outputs\20261129-msv4-stages\apply-01`
+(fresh copies of M8's inputs), host glacier (shared), code `c3ca7441`, the
+main checkout's `.venv` with `PYTHONPATH` at the worktree's `python/`,
+heavy lock 4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`. One run (01),
+1,509 s.
+
+| measure | xradio | xms-auto |
+| --- | --- | --- |
+| A0 MSv2 run's tables applied on the store = MSv2 CORRECTED_DATA, FLAG | 10/10 bit for bit | 10/10 |
+| A1 store chain: FLAG exact, corrected within 1e-6 of the row max | 10/10, all bit-identical | 10/10, all bit-identical |
+| A2 processes 2, `chunk_rows: 7` (c5, c6x) | bit-identical | bit-identical |
+| A3 files written, versions, restore, forced rerun, read-back; refusals | holds | holds |
+| A4 TB conjugated changes the bytes | 10/10 | 10/10 |
+
+- **A1 is bit-identical**, not only within the tolerance: with M8's gains
+  equal to the MSv2 stage's bit for bit, the per-row apply gives the MSv2
+  `CORRECTED_DATA` exactly on every deciding case and both writers.
+- **A3:** on stores without a `corrected` group (8 of 10 cases) the changed
+  files are the new `VISIBILITY_CORRECTED` directory, `FLAG`'s chunks, the
+  partition `zarr.json` and the root `zarr.json` (xradio: 5 files on one
+  partition, 14 on c6x's four; xarray-ms 13 to 97, its arrays having 2 to
+  20 time chunks); on c11 and c12 (group present) only the corrected
+  variable's and FLAG's chunk files (2 on xradio, 40 on xarray-ms). No file
+  removed; `rang_original` and `rang_apply_<UTC>` listed, journal closed,
+  restoring `rang_original` gives the input FLAG files byte for byte, the
+  forced rerun gives the same bytes, and the added group reads back with W
+  as its weight.
+- **Refusals:** `apply.column: MODEL_DATA` and `apply.reweight.mode:
+  residual` by the store check; `apply.parang: true` is refused earlier by
+  the configuration check common to MSv2 (P only with CASA tables), so the
+  store's own parang refusal was not reached; `rang-core image` on a store.
+  Each exit 2, store unchanged.
+- **c14 (reported):** A1 within 2.1e-16 of the row max on xradio (channels
+  sorted by xradio; the store's bins differ in order from the MS's), bit
+  for bit on xarray-ms (it keeps the MS's channel order). A0 and A4 are not
+  measurable on xradio's c14: the MSv2 tables' frequency bins are in the
+  MS's descending order and `rang.msv4.apply_complex` refuses them (bins
+  not those of the store's rows), as it should.
+- **Cost (reported):** the chain on c5 1.8 s against 1.8 s on the MS; c6x
+  22.5 s (xradio) and 26.2 s (xarray-ms) against 21.0 s; at 2 processes
+  41.4 s; `chunk_rows: 7` 643 s (store reads per chunk task, as in M8).
+
+**So:** `rang-core run` with calibrate and apply on an MSv4 store writes the
+MSv2 stage's `CORRECTED_DATA` and `FLAG` into the store bit for bit on these
+cases. image and selfcal on a store are not built (gemclean reads MSv2).
