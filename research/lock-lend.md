@@ -1,8 +1,9 @@
 # Heavy-lock lending of idle booked CPU (2026-11-29)
 
-Status: **proposed** (this note, committed before the code); implementation
-and tests follow on branch `lock-lend`. Not on any live queue until the
-coordinator deploys it.
+Status: **implemented and unit-tested** on branch `lock-lend`. The note was
+committed first (`b16c5ee9`), before the code. Nothing is on a live queue
+until the coordinator deploys it; lending has not been measured on a real
+queue.
 
 ## The problem
 
@@ -158,7 +159,7 @@ Old waiters and old holds keep working as before:
   `start` (UTC). A few seconds of skew between WSL and Windows does not
   matter at a 10-minute scale.
 
-## Tests (planned)
+## Tests
 
 New file `tests/test_heavy_lock_lend.py`, on temporary lock directories only.
 
@@ -184,3 +185,28 @@ New file `tests/test_heavy_lock_lend.py`, on temporary lock directories only.
     crash;
   - the old `status` on the new files.
 - **Existing tests:** the lock tests stay unedited and must pass.
+
+Result (2026-11-29, glacier, Python 3.14):
+
+- `tests/test_heavy_lock_lend.py`: 25 passed, under `heavy_lock.py run
+  --slots 2 --mem 4`.
+- The existing lock tests (backfill, queue, nested, nice, wsl), unedited:
+  44 passed, 4 skipped (POSIX-only).
+- **Mutation check.** With the cap check replaced by `<= 999`, three tests
+  fail: the race, the cap, and the share bound.
+- The frozen copy is byte-identical to the main checkout's
+  `tools/heavy_lock.py` on glacier (blob `cd9c3bee`).
+- **End-to-end smoke** (scratch script, temporary lock directory, inside a
+  real 2-slot hold). The new helper ran
+  `run --slots 2 --mem 1 -- python -c <burner>`, where the burner starts a
+  fresh 2 s CPU-bound child after the last one exits. After 85 s the sidecar
+  read:
+
+  | Path | `tree_peak` | `host_peak` | `host_cores` |
+  | --- | --- | --- | --- |
+  | Windows (Job Object) | 0.987 | 4.35 (glacier's other load) | 16 |
+  | WSL (`/proc`) | 0.998 | 1.01 (the VM only) | 16 |
+
+  So the CPU of children that had already exited was counted. `status`
+  showed "sustained ~1.0 cores over 1 of 10 min" (window not yet full, so
+  nothing lent). The sidecar was removed when the run ended.
