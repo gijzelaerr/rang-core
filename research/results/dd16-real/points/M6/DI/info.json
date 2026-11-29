@@ -1,0 +1,25 @@
+{
+ "arm": "DI",
+ "point": "M6",
+ "model": "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-5\\next_model.npy",
+ "model_sha256": "3b73b9d0a95c524e1448d18d999d5c4e8e9bea65d4269c18842a1cf910a667de",
+ "seconds_predict": 24.120826700003818,
+ "solve": {
+  "iterations": 82,
+  "global_fraction": 0.9930678466076697,
+  "flagged": [
+   113
+  ],
+  "perdir_converged": [
+   0.996165191740413
+  ]
+ },
+ "seconds_solve": 7.664205899985973,
+ "seconds_second": 7.239800799987279,
+ "untrusted_share": [
+  0.01639344262295082
+ ],
+ "heldout": 0.24432749177959356,
+ "seconds_image": 6.883344799978659,
+ "seconds": 50.61216690001311
+}

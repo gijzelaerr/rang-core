@@ -10,7 +10,13 @@ them and before any DD16 measurement or real-data read. Later changes are
 dated amendments, committed before the reading they affect, and labelled
 post hoc where they follow a reading.
 
-Status: **proposed (frozen), not run.**
+Status: **measured 2026-11-29. Outcome by the frozen table: "at oracle
+level".** At M₁₂ the oracle converged (QuartiCal `conv_perc` 0.981, O2000
+not called). RW against O reads parity (ρ 0.994, 0.997 in d1, d2), and so
+do R against O and R against RW. DD against DI: "DD helps", q = 0.26. Flux
+against the catalogue: d1 agrees (ε +0.040, with section 6's caveat); d2
+differs (ε −0.324), carried by one RACS aperture that no arm recovers, DI
+and the oracle included. d3 (B_nom 0.361) is reported as uncalibrated.
 
 ## 1. Question and what is not claimed
 
@@ -261,7 +267,122 @@ decide nothing.
 
 ## 10. Measured result
 
-Not run.
+Run root `D:/rang/outputs/20261129-dd16/` (1.7 GB kept: models, gains and
+residuals per arm). Host glacier, shared with another task, under the main
+checkout's `heavy_lock.py`, every step `--no-lend`. Archive
+[results/dd16-real/](results/dd16-real/): `score-M6.json`, `score-M12.json`,
+the gates, `heldout.json`, `reuse.json`, per-cycle loop records, every arm's
+`info.json` and QuartiCal's `qc.json`, `times.log`, `tool-versions.txt`
+(WSClean 3.7 commit `4f395b28`, QuartiCal 0.2.7). The WSL copies were
+deleted at the end.
+
+**Gates, all pass.**
+- G0: the rebuilt loop PSF's peak equals DD13's; Ω = 13.41 px (145 + H
+  flagged).
+- G1: R-Q6's M₆ reproduced bitwise from its M₅ and cycle-5 gains with
+  `dd_facets.pinned_image_gains` (3,139 components).
+- G2: FLAG on both WSL copies equals rang's cell for cell (49.8 % of cells
+  flagged on the two-correlation copy: received flags, the 145 and H).
+- G3: WSClean's per-facet predict against rang's, 2.2-2.8e-7 relative.
+- G4: the facet image of DATA within 1.0e-7 of the peak; residual clause:
+  the rms of the difference is 0.09-0.12 % of rang's residual rms in d1-d3's
+  annuli.
+- G5: every h5 round trip exact. A1 (a setup fix) came before any arm read.
+
+**The loop R-K12.** Cycles 6-11 ran as frozen (the cycle-6 solve reused;
+five GS solves of 400-440 s, all at 500 iterations, global fraction
+0.969-0.985). The facet σ in d1-d3 fell from R-Q6's 0.31 mJy to 0.27 mJy.
+
+**Readings at M₁₂ (deciding).** rms in the 5-40 px annuli and field rms
+(mJy), dynamic range, restored-aperture ε over the non-pin apertures,
+held-out m5 against DI, convergence:
+
+| Arm | rms d1, d2, d3 | field rms | DR | ε_rest d1, d2, d3 | m5 / DI | convergence |
+| --- | --- | --- | --- | --- | --- | --- |
+| **R** (rang GS) | 1.594, 0.518, 0.472 | 0.282 | 4450 | +0.040, −0.324, −0.006 | 0.693 | 500 it., 0.974 (d0-d3 0.997, 0.978, 0.967, 0.956) |
+| **O** (QuartiCal + WSClean) | 1.604, 0.520, 0.472 | 0.282 | 4451 | +0.040, −0.324, −0.003 | 0.693 | 500 it., conv_perc 0.981 |
+| **RW** (R's gains, WSClean) | 1.594, 0.518, 0.473 | 0.282 | 4450 | +0.039, −0.324, −0.006 | 0.693 | - |
+| Rj (rang Jacobi) | 1.596, 0.519, 0.473 | 0.282 | 4450 | +0.040, −0.324, −0.007 | 0.693 | 500 it., 0.981 |
+| DI (one direction) | 9.175, 1.497, 0.758 | 0.433 | 3034 | +0.194, −0.366, −0.001 | 1 | 81 it., 0.991 |
+| Rx (d3 into d0; reported) | 1.612, 0.549, 0.603 | 0.260 | 4824 | +0.041, −0.318, +0.184 | 0.691 | 148 it., 0.992 |
+
+- **RW against O: parity** (ρ 0.994, 0.997). R against O: parity (0.994,
+  0.996). R against RW: parity (1.000, 0.999), so the two imagers agree.
+- **The oracle converged** (0.981 ≥ 0.90), so O2000 did not run.
+- **DD against DI: "DD helps"**, q = 0.260 (d1 0.17, d2 0.35).
+- **Catalogue:** d1 agrees (+0.040); **d2 differs** (−0.324); d3 is
+  uncalibrated and reported (−0.006).
+- **Outcome (frozen table): "At oracle level".** With the catalogue line,
+  the facet flux is right in d1 (with section 6's caveat) and not in d2, so
+  the claim is about the solve, not about d2's flux.
+- The m4 code check (A2) on `model0.npy`: ε = 0 in d1-d3. M₁₂'s model ε:
+  +0.040, −0.522, +0.146.
+
+**Stage 1 at M₆ (reported, decides nothing).** The same readings: RW
+against O parity (1.003, 0.993), R against O parity, q = 0.344 "DD helps",
+ε_rest d1 +0.033, d2 −0.261, d3 +0.156. QuartiCal converged at 398
+iterations (0.990); rang's GS did not reach 0.99 in 500 (0.973).
+
+### Reading the result (post hoc; changes no frozen reading)
+
+- **Rang's Jacobi update matches QuartiCal to every printed digit.** Rj's
+  converged fraction equals QuartiCal's `conv_perc` exactly at both
+  points: 0.9900811209439528 at 398 iterations (M₆) and
+  0.9809713463878748 at 500 (M₁₂). On real data at this size the DD1 port
+  reproduces QuartiCal's stopping exactly.
+- **On this model GS buys nothing.** GS and Jacobi residuals differ by
+  0.1-0.3 %. Jacobi converges further here (0.981 against 0.974 at 500
+  iterations) and its solve takes 115 s against GS's 361 s. DD10's case for
+  GS was d3's runaway under a poor model (DD9); with M₁₂ every arm is tame
+  (d3 |g| max 2.76).
+- **d2's catalogue miss is one source.** d2's brightest non-pin aperture
+  (RACS, 0.169 Jy apparent, pixel 1833, 1626) holds 0.026 Jy in M₁₂ and
+  0.034-0.042 Jy restored in every arm, DI and the oracle included; RM
+  already held 0.02 Jy there. d2's other three apertures hold 0.095 Jy in
+  the catalogue and 0.136 Jy restored. So the miss is not the calibration:
+  either that source is fainter at 1043 MHz than the RACS interpolation
+  says, or the loop's minor cycle never built it. DD16 does not tell which.
+- **"exclude" (Rx) against "report" (R).** Merging d3 into d0 raises the
+  d1-d2 rms by 1.1 % and 6.0 % and d3's by 28 %, and lowers the field rms
+  (0.260 against 0.282 mJy). It converges further (0.992 at 148
+  iterations). The default stays "report"; nothing here argues for a change.
+- **m5 (reported only):** every DD arm's held-out residual is 0.69 × DI's,
+  and the DD arms do not differ, as DD8 and DD9 found for this score.
+- **Host note:** rang's solves ran on about 14 cores while booked 6 slots
+  (`heavy_lock.py status`), so the solver or gridder does not take its
+  thread count from the booking.
+
+**Cost** (walls, lock waits excluded; glacier, shared):
+- setup (G0, G1) 351 s; WSL copies and G2 74 s; gates G3-G5 374 s.
+- Loop cycles 6-11: 478, 877, 901, 737, 629, 555 s (solves 400-440 s).
+- rang arms at M₁₂: R 818 s (solve 361 s, plus the one-longer solve), Rj
+  286 s (solve 115 s), DI 50 s, Rx 186 s. At M₆: R 765 s, Rj 239 s, DI 51 s.
+- QuartiCal, single-threaded: 2,491 s (M₆, 398 iterations, 8.3 GB peak)
+  and 2,751 s (M₁₂, 500 iterations, 8.4 GB). WSClean predicts 144 s and
+  254 s (2 threads), residual images 82-94 s (6 threads).
+- QuartiCal's solve took 7.6 × rang's GS wall and 24 × rang's Jacobi wall at
+  M₁₂, but on one core against rang's 6-14, so no per-core claim is made.
+
+## 11. For the coordinator
+
+- **#15's v0.6.0 done-when is met.** The facet DD path is measured against
+  QuartiCal 0.2.7 + WSClean 3.7 on a real field (ESO 137-006), and every
+  gate passes. Frozen outcome **"at oracle level"**: through WSClean's
+  imager, rang's solve is within 0.6 % of the oracle's in d1-d2's annuli;
+  rang's own imager is within 0.12 % of WSClean's. DD beats DI with
+  q = 0.26.
+- **Convention in the library:** `rang.dd_facets` (beam in the model,
+  rule Q with the pins kept, `LowBeamPlan` "report" by default, "exclude" as
+  an option; 8 tests). `solve_dd` is unchanged. No pipeline stage calls it
+  yet.
+- **Not settled:** d2's flux is 32 % below RACS, carried by one source that
+  no arm (DI and the oracle included) recovers. d1 agrees (+4 %), with the
+  caveat that its apertures sit on one extended source.
+- **Suggested:** an issue for the d2 source (its catalogue spectrum, or the
+  loop's minor cycle); a decision on whether GS stays the DD loop's solver
+  (Jacobi gives exact QuartiCal parity, is 3 × cheaper here and equal in
+  quality); heavy_lock thread accounting for rang solves (about 14 cores on
+  6 slots).
 
 ## Amendments
 

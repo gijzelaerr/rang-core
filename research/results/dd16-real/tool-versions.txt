@@ -1,0 +1,2 @@
+WSClean 3.7 (docker image rang-wsclean-native:3.7), commit 4f395b28abb5eb0ceacfa05f61e3ee49d154d001
+QuartiCal 0.2.7 (quartical-0.2.7.dist-info in ~/Build/tmp/20261123-dd15/venv-qc027)
