@@ -141,7 +141,8 @@ while read -r step slots mem kind rest; do
   esac
   t0=$(date +%s)
   echo "$(date -Is) START $step slots=$slots mem=$mem" >> "$LOG"
-  RAYON_NUM_THREADS=$slots OMP_NUM_THREADS=$slots python3 "$LOCK" run --slots "$slots" --mem "$mem" -- \
+  lend=""; case $kind in RUN|C3RUN) lend=--no-lend ;; esac  # timed gate rows (research/lock-lend.md)
+  RAYON_NUM_THREADS=$slots OMP_NUM_THREADS=$slots python3 "$LOCK" run $lend --slots "$slots" --mem "$mem" -- \
     nice -n 19 ionice -c3 /usr/bin/time -v -o "$R/time-$step.txt" \
     "$WPY" "$S/e2_diskguard.py" --path "$HOME" --min-free-gib "$FLOOR" --log "$R/chain-guard.jsonl" -- \
     "${cmd[@]}" < /dev/null >> "$R/chain.out" 2>&1

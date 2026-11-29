@@ -79,7 +79,7 @@ NS=${CARACAL_SLOTS:-16}
 MEM=${CARACAL_MEM:-256}  # D r3 peaked at 245 GB (crystalball)
 car() {  # one CARACal call under the lock; $1 names its time file, the rest are caracal options
   local tag=$1; shift
-  OMP_NUM_THREADS=$NS python3 "$LOCK" run --slots "$NS" --mem "$MEM" -- \
+  OMP_NUM_THREADS=$NS python3 "$LOCK" run --no-lend --slots "$NS" --mem "$MEM" -- \
     nice -n 19 ionice -c3 /usr/bin/time -v -o "$D/time-caracal$tag.txt" \
     taskset -c "${CARACAL_CPUS:-20-35}" "$CAR/.venv/bin/caracal" -c run.yml -ct singularity -sid "$SID" \
     --general-msdir msdir --general-input input --general-output output "$@" \
