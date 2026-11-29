@@ -1156,13 +1156,26 @@ times are shared-host figures (host glacier), recorded in
 
 - **Code.** Protocol frozen at `5c50e7e5`; code freeze `4add2388` (quick
   check PASS; the first run failed on `ruff format` alone, fixed before the
-  freeze commit). No product code changed. Every run used the freeze.
+  freeze commit). No lightcurve or kernel code changed; `rang.simtruth.SEEDS`
+  gained the `tsp1-held3` entry. Every run used the freeze.
 - **Run paths.** `D:\rang\outputs\20261129-ts-p1\` (MSes, `lc-<case>-<arm>\`,
   `score-*.json`, logs); WSClean and the folded copies in
   `~/Build/tmp/20261129-ts-p1` (WSL ext4). Compact archive:
   [results/ts-p1/protocol3/](results/ts-p1/protocol3/) (scores, receipts,
   counts, the held-out truth and positions, WSClean timings and fold logs).
 - **No dev attempt was repeated;** no amendment.
+- **Departures from 16.10, recorded:**
+  - `tsp1-held3` was generated, and its fold and WSClean runs started,
+    while the dev unfolded teeth run was being scored. No held-out output was
+    scored or looked at before dev was complete.
+  - `results/ts-p1/frcount_flagrow.py` was committed after the freeze; the
+    dev count ran from an identical scratch copy.
+  - `tsp1-held3.positions.csv` was written from the truth's `sources` by a
+    one-off line (name, RA, Dec in `repr`), the format of the archived
+    `tsp1-held2.positions.csv`; it is in the archive.
+  - Two simulation launches and one scoring launch stopped on path errors
+    (a missing `/usr/bin/time`, a relative venv path, a doubled UNC
+    backslash) before any data or comparison was made.
 
 **Facts and checks.**
 
@@ -1190,11 +1203,12 @@ readings stand.
 | T3c | all 450 equal | – | **all 450 equal** | – | equal |
 | T3d | 7 pulses, lowest S/N 11.0 | pass | **7 pulses, lowest S/N 6.9** | pass | as frozen |
 
-- **σ_meas** (arm M): median 1.086 σ_snap,k on dev, 1.123 on the held-out
-  set.
-- Arm U's χ² of 1.2-1.4 is expected, not a fault: σ_snap,k is the noise of
-  the inverse-variance (MS-weighted) mean, and the unit-weighted mean of
-  unequal-variance cells is noisier. Reported only, as 16.4 froze.
+- **σ_meas / σ_snap,k** (median over intervals): arm M 1.0004 on dev and
+  1.0023 held-out; arm U 1.128 and 1.133.
+- Arm U's χ² of 1.2-1.4 follows from that: (σ_meas,U / σ_snap,k)² is 1.273
+  on dev and 1.283 held-out, against U's median χ² over the six positions of 1.26 on both.
+  σ_snap,k is the noise of the MS-weighted mean, and the unit-weighted mean
+  of these unequal-variance cells is noisier. Reported only, as 16.4 froze.
 - Dev M reproduces protocol 2's `tsp1-held2` reading where they overlap
   (T3a E 0.036σ; the raw miss 0.194).
 
@@ -1209,9 +1223,10 @@ default. Protocol 2 stays **not met as frozen**. `tsp1-held3` is now spent.
 **What this shows and what it does not.** WSClean 3.7 still ignores
 FLAG_ROW; the comparison is like for like because the oracle is given
 FLAG_ROW through FLAG. On a real MS whose FLAG_ROW rows are not also flagged
-per cell, rang and WSClean still differ (the teeth checks). CASA's `split`
-sets both (the ts-p2 real track: 27,000 FLAG_ROW cross-correlation rows, raw
-T1 3.6e-7).
+per cell, rang and WSClean still differ (the teeth checks). The ts-p2 real
+track (a CASA `split` MS with 27,000 FLAG_ROW cross-correlation rows) met T1
+raw at 3.6e-7 and with FLAG_ROW ignored at 3.4e-7, which is consistent with
+those rows being flagged per cell too; the cells were not counted.
 
 **Recorded limits and probes (16.6-16.9).**
 - **T4** as 16.6: frozen 13.2 not met; 15.2 met once on a fresh draw; ESO137
@@ -1225,7 +1240,8 @@ T1 3.6e-7).
     1400 MHz), then J1611−5847 2.15°, J1600−5916 2.44°, B1630−59 2.66° and
     J1612−5805 2.84°; all beyond the L-band primary beam.
   - **Other classes not queried:** SIMBAD TAP and VizieR (VSX) both returned
-    the CDS "page unavailable" page on 2026-11-29.
+    the CDS "page unavailable" page on 2026-11-29, and SIMBAD again on a
+    retry later the same evening.
   - So there is no real-data control with a known variable on this field.
     It needs T7 (TRON ω Cen) or #62's TRON IV pointing, both behind the
     SARAO token (owner decision 2). **Recorded limit.**
