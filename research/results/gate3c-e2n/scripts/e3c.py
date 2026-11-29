@@ -385,6 +385,8 @@ def read(r, ms, out):
     }
     if sgw <= 0.01 and abs(mgw - 1) <= 0.005:
         outcome = "H-cap holds (compact row met with an unbinding cap; cap not separated from main's calibration and GeMClean)"
+    elif sgw <= 0.01:
+        outcome = "scatter met, median not (A0): compact row not met; H-cap holds for the scatter only"
     elif e <= 0.005:
         outcome = "H-play (above 1 %, but within WSClean's own play)"
     else:
@@ -409,8 +411,9 @@ def read(r, ms, out):
     bright = _bright(w1img, bmaj)
     near = []
     for x, y in keys:
-        ds = [math.hypot(x - bx, y - by) for bx, by in bright if (bx, by) != (x, y)]
-        near.append(min(ds))
+        ds = [math.hypot(x - bx, y - by) for bx, by in bright]
+        ds = [v for v in ds if v > 2 * bmaj]  # the source itself is not its neighbour
+        near.append(min(ds) if ds else math.inf)
     rad = [a[k]["radius_deg"] for k in keys]
     rec["strata"] = [
         _split("E: local background", bg, d_gw, d_ww, high_carries=True),
@@ -449,9 +452,10 @@ def read(r, ms, out):
         "W1": _stop(r / "ws-n-clean.out", True),
         "W2": _stop(r / "w2" / "ws-n-clean.out", True),
     }
-    rec["validity"] = {
-        "V2_cap_unbound": not any(v.get("cap_bound") for v in rec["stops"].values()),
-    }
+    unbound = not any(v.get("cap_bound") for v in rec["stops"].values())
+    rec["validity"] = {"V2_cap_unbound": unbound}
+    if not unbound:
+        rec["outcome"] = "cap bound at 1e7 (V2): H-cap not tested; " + rec["outcome"]
     write(out, rec)
     print(
         json.dumps(

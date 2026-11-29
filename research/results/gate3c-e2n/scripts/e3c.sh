@@ -93,6 +93,12 @@ print(json.dumps({"branch_head": head, "main_base": base, "code_diff_against_mai
 EOF
   mark wheel
 fi
+# oracle record: the SIF and WSClean's version inside it (section 2)
+if ! did oracle; then
+  SIF=$HOME/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif
+  { sha256sum "$SIF"; apptainer exec --containall "$SIF" sh -c 'wsclean --version; sha256sum $(command -v wsclean)'; }     > "$R/oracle.txt" 2>&1 || { note "oracle record failed"; exit 2; }
+  mark oracle
+fi
 # 2. own copy of the MS, its 9.1 FLAG hash, flags put back to the flag stage's output (dl0 2.2)
 did copy || { step copy 1 4 cp -a "$SRC/e2n.ms" "$SRC/e2n.ms.flagversions" "$R/" && mark copy; } || { note "copy failed"; exit 2; }
 did hash-copy || { step hash-copy 1 4 "$PY" "$F/fu_hash.py" "$MS" "$W/research/results/e2n/flaghash-input.json" "$R/copy-hash.json" && mark hash-copy; } \
@@ -153,6 +159,8 @@ if ! did clean; then
 fi
 # 9. scores and the reading
 did score-w1 || { step score-w1 1 24 "$PY" "$SC/e2_score3c_a.py" "$R/d-clean" "$R/ws-n" "$R/g3c-w1.json" && mark score-w1; } || exit 2
+# W2's root holds clean products only; the scorer's dirty block reads W1's dirty FITS
+for f in "$R"/ws-n/*-dirty-*-dirty.fits; do ln -sfn "$f" "$R/w2/ws-n/$(basename "$f")"; done
 did score-w2 || { step score-w2 1 24 "$PY" "$SC/e2_score3c_a.py" "$R/d-clean" "$R/w2/ws-n" "$R/g3c-w2.json" && mark score-w2; } || exit 2
 did read || { step read 1 32 $X read "$R" "$MS" "$R/reading.json" && mark read; } || exit 2
 status "finished: reading.json and s49.json written"

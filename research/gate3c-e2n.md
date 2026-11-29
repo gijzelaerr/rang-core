@@ -225,6 +225,24 @@ Reported beside the decision:
   - The compact archive goes to `results/gate3c-e2n/`: scores, stop records, the #49 json, argv
     diffs, the reading and timings. No FITS and no MS.
 
+## A0. Amendment, 2026-11-29 (before any run; nothing measured or seen)
+
+The chain was stopped while it waited for headroom, before its first step had run. These fixes were
+then made after a review of the frozen text and scripts:
+
+- **Missing outcome.** Section 3's table did not name s_GW ≤ 1.0 % with abs(m_GW − 1) > 0.5 %. It
+  reads "**scatter met, median not**": the compact row is not met, and H-cap holds for the scatter
+  only.
+- **V2 in the outcome.** If any clean arm is cap-bound, the outcome string is prefixed "cap bound at
+  1e7 (V2): H-cap not tested", as section 3 states.
+- **D1.** The bright set comes from W1's image and the sources from the mean image. So "excluding
+  itself" excludes bright points within 2 beam majors of the source, not only the same pixel.
+- **W2's score.** The scorer also reads the oracle's dirty FITS, and W2's root has none. W1's dirty
+  FITS are linked into it, which changes only the score's dirty block, a block this note does not
+  read.
+- **Oracle record.** A step records the SIF's sha256 and the WSClean version and binary sha256
+  inside it (`oracle.txt`), as section 2 promised.
+
 ## 7. Measured result
 
 Not yet run.
