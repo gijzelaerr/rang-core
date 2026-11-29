@@ -2681,6 +2681,12 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | gemclean-memlimit: `rang-core selfcal`, D's config, default 8 GiB, B0 main / B1 branch (8 slots shared; host glacier) | E2 pilot held-out copy, 823,500 rows x 256 ch | 889 s / 963 s | 7.52 GiB (GeMClean) | byte-identical; `research/gemclean-memlimit.md` |
 | 2026-11-28 | gemclean-memlimit: gemclean round-1 argv, extension, F1-F4 and V1-V5 (8 slots shared; host glacier) | held-out / base pilot, 2048²-4096² | 39-194 s per image | 5.06-10.64 GiB | gate Q; R1 refusal 17 s |
 | 2026-11-28 | gemclean-memlimit: extension builds (`maturin develop --release`, 8 slots; host glacier) | repo | 229-297 s | – | three builds |
+| 2026-11-28 | gc-mosaic: katdal 0.24 `mvftoms.py -f -a --chanbin 8`, streamed from the archive (outside the lock, nice 19; host nash) | SARAO 1658556374, 404 GB MVF, 4,096 -> 512 ch | 3,040 s | – | MS 88 GB; `research/gc-mosaic-tutorial.md` |
+| 2026-11-28 | gc-mosaic: `maturin build --release` of the branch (8 slots; host nash) | repo | 384 s | 1.44 GiB | |
+| 2026-11-28 | gc-mosaic: `gc_mosaic.py render --downsample 4` (nice 19; host nash) | SARAO's released GC Stokes I mosaic, 10,121 x 10,527 | 16 s | 1.96 GiB | |
+| 2026-11-29 | gc-mosaic: `rang-core run` rcw41.yaml, flag + 1GC + 16 images (7 slots, 96 GB booked; GeMClean -j 16; host nash) | SARAO 1658556374, 88 GB MS, 512 ch | 31,256 s (flag 1,807, calibrate 954, apply 1,271, image 27,099) | 45.9 GiB | rc 0 |
+| 2026-11-29 | gc-mosaic: `gc_mosaic.py mosaic --frame galactic` (nice 19; host nash) | 16 images, 12,821 x 8,874 / 14 images, 6,849 x 7,840 | 124 s / 97 s | 4.8 / 3.5 GiB | |
+| 2026-11-29 | gc-mosaic: `gc_mosaic.py render` (nice 19; host nash) | the two mosaics above | 53 s / 29 s | 11.0 / 5.3 GiB | |
 | 2026-11-28 | gate3c-averaging: E2-N field-3 UVW/FLAG extraction, read-only, nice 19 / ionice -c3 (host nash) | 1,596,004 rows x 1,024 ch | 60 s (+44 s copy) | 2.2 GB | `research/gate3c-averaging.md` P1 |
 | 2026-11-28 | gate3c-averaging: P1 prediction (core imaging weights, 2 slots) | E2-N geometry | 131 s | ~17 GB | partly explained |
 | 2026-11-28 | gate3c-averaging: P2 gemclean dirty 6144² x 2", -average-channels 1/2/4 (8 threads) | 907,200 rows x 32 ch | 313 / 301 / 307 s | 32.5 GB | predictor met to 6e-4 |
