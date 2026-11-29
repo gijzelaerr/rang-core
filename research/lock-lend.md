@@ -188,7 +188,7 @@ New file `tests/test_heavy_lock_lend.py`, on temporary lock directories only.
 
 Result (2026-11-29, glacier, Python 3.14):
 
-- `tests/test_heavy_lock_lend.py`: 25 passed, under `heavy_lock.py run
+- `tests/test_heavy_lock_lend.py`: 26 passed (after the heartbeat and breakaway fixes), under `heavy_lock.py run
   --slots 2 --mem 4`.
 - The existing lock tests (backfill, queue, nested, nice, wsl), unedited:
   44 passed, 4 skipped (POSIX-only).

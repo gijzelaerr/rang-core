@@ -352,7 +352,7 @@ tests/test_g7_defaults.py,17,a,-,-,-,0,-,-
 tests/test_g8_gemclean.py,237,a,-,-,-,0,-,-
 tests/test_g8_identity.py,47,a,-,-,-,0,-,-
 tests/test_heavy_lock_backfill.py,350,a,-,-,-,0,-,-
-tests/test_heavy_lock_lend.py,555,a,-,-,-,0,-,-
+tests/test_heavy_lock_lend.py,596,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
@@ -425,7 +425,7 @@ tools/dl1_runtimes/src/lib.rs,224,a,-,-,-,0,-,-
 tools/dl1_runtimes/src/main.rs,148,a,-,-,-,0,-,-
 tools/e2e/run.py,267,a,-,-,-,0,-,-
 tools/gain_hash_gate.py,200,a,-,-,-,0,-,-
-tools/heavy_lock.py,1815,a,-,-,-,0,-,-
+tools/heavy_lock.py,1856,a,-,-,-,0,-,-
 tools/oracles/aoflagger/build.sh,37,a,-,-,-,0,-,-
 tools/oracles/aoflagger/f3_aoflag.py,64,a,-,-,-,0,-,-
 tools/oracles/aoflagger/posthoc/probe11.py,42,a,-,-,-,0,-,-

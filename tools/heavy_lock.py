@@ -964,7 +964,38 @@ class _WinJob:
         self.h = k.CreateJobObjectW(None, None)
         if not self.h:
             raise OSError("CreateJobObjectW failed")
-        if not k.AssignProcessToJobObject(
+
+        class Basic(ctypes.Structure):
+            _fields_ = (
+                ("PerProcessUserTimeLimit", ctypes.c_longlong),
+                ("PerJobUserTimeLimit", ctypes.c_longlong),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            )
+
+        class Extended(ctypes.Structure):
+            _fields_ = (
+                ("Basic", Basic),
+                ("IoCounters", ctypes.c_ulonglong * 6),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            )
+
+        # JOB_OBJECT_LIMIT_BREAKAWAY_OK (an extended limit, class 9): a child
+        # that asks to leave the job (CREATE_BREAKAWAY_FROM_JOB) may, instead
+        # of failing to start; it is then not counted (the host figure still
+        # sees it). No other limit is set.
+        ext = Extended(Basic=Basic(LimitFlags=0x800))
+        if not k.SetInformationJobObject(
+            wintypes.HANDLE(self.h), 9, ctypes.byref(ext), ctypes.sizeof(ext)
+        ) or not k.AssignProcessToJobObject(
             wintypes.HANDLE(self.h), wintypes.HANDLE(k.GetCurrentProcess())
         ):
             k.CloseHandle(wintypes.HANDLE(self.h))
@@ -1111,16 +1142,26 @@ def _heartbeat(
     meter: Meter | None = None,
     d: Path | None = None,
 ) -> None:
-    if meter is not None:
-        meter.sample()
+    """Keep the hold's slot file fresh; measure it when ``meter`` is given.
+    A failing measurement stops measuring (its sidecar goes stale, so nothing
+    is lent), never the heartbeat: a stale slot file would drop the hold's
+    booking from every other waiter's count."""
+    try:
+        if meter is not None:
+            meter.sample()
+    except Exception:  # noqa: BLE001
+        meter = None
     while not stop.wait(every):
         try:
             os.utime(path)
         except OSError:
             return
         if meter is not None and d is not None:
-            meter.sample()
-            write_cpu(d, path, meter.record())
+            try:
+                meter.sample()
+                write_cpu(d, path, meter.record())
+            except Exception:  # noqa: BLE001
+                meter = None
 
 
 HELD_VAR = "RANG_HEAVY_LOCK_HELD"

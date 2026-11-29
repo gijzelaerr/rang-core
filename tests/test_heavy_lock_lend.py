@@ -356,7 +356,18 @@ METER_PROBE = r"""
 import importlib.util, json, subprocess, sys, time
 spec = importlib.util.spec_from_file_location("hl", sys.argv[1])
 hl = importlib.util.module_from_spec(spec); spec.loader.exec_module(hl)
+def breakaway():  # a child asking to leave its job (Windows only)
+    if sys.platform != "win32":
+        return None
+    try:
+        subprocess.run([sys.executable, "-c", "pass"], check=True,
+                       creationflags=0x01000000)  # CREATE_BREAKAWAY_FROM_JOB
+        return True
+    except OSError:
+        return False
+before = breakaway()
 m = hl.Meter()
+after = breakaway()
 t0 = m._tree_cpu()
 h0 = (hl._win_host_cpu() if sys.platform == "win32" else hl._proc_host_cpu())
 burn = "import time\nt=time.process_time()\nwhile time.process_time()-t<1.0: pass"
@@ -365,7 +376,8 @@ t1 = m._tree_cpu()
 h1 = (hl._win_host_cpu() if sys.platform == "win32" else hl._proc_host_cpu())
 print(json.dumps({"tree": None if t0 is None else t1 - t0,
                   "host": None if h0 is None else h1[0] - h0[0],
-                  "blind": m.blind, "ok": m.tree_ok}))
+                  "blind": m.blind, "ok": m.tree_ok,
+                  "breakaway": [before, after]}))
 """
 
 
@@ -386,6 +398,10 @@ def test_meter_counts_a_child_that_has_exited():
     assert got["ok"] and got["blind"] is None
     assert got["tree"] >= 0.8, got  # the child's 1 s, reaped before the read
     assert got["host"] >= 0.8, got
+    # The meter's Job Object allows breakaway: a child that asks for it still
+    # starts wherever it could start without the meter.
+    before, after = got["breakaway"]
+    assert after == before or after is True, got
 
 
 # --- files: sidecars, slot-file marks, status -----------------------------------
@@ -553,3 +569,28 @@ def test_cli_no_lend_and_the_variable(monkeypatch):
     assert seen["k"] == {"no_lend": True}
     hl.main(["run", "--slots", "2", "--", "x"])
     assert seen["k"] == {}
+
+
+def test_a_failing_meter_never_stops_the_heartbeat(tmp_path):
+    """A stale slot file would drop the hold's booking from every count."""
+
+    class Broken:
+        def sample(self, now=None):
+            raise RuntimeError("measurement failed")
+
+    d = tmp_path / "heavy"
+    hold = hl.acquire_shared(d, ["h"], 0.02, 1, 1.0)
+    past = time.time() - 100
+    os.utime(hold, (past, past))
+    stop = threading.Event()
+    beat = threading.Thread(
+        target=hl._heartbeat, args=(hold, stop, 0.02, Broken(), d), daemon=True
+    )
+    beat.start()
+    _wait_for(lambda: hold.stat().st_mtime > past + 50)
+    time.sleep(0.1)
+    assert beat.is_alive()
+    stop.set()
+    beat.join(timeout=5)
+    assert not (hl.cpu_dir(d) / hold.name).exists()
+    hl._unlink(hold)
