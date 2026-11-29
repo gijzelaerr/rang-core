@@ -230,9 +230,9 @@ from the main checkout; `core/` and `src/` unchanged), heavy lock 4 slots
   0 on all four terms, the stop test firing on TB, TC and TD), so on these
   cases calibrate on a store is identical to the MSv2 path, not merely
   within 1e-9. M5's 1.7e-12 to 9e-12 in the store order is not seen here.
-  A possible reason (not tested): M5's solve took every row, the four
-  autocorrelations first in the MS's order, while the stage solves
-  cross-correlations only (`solve_rows`). The rule does not depend on it.
+  Section 8 (post hoc) explains why and what it does not cover: these MSs'
+  cross rows meet each antenna's partners in the same order as the store's,
+  so the 1e-9 bound was not exercised by K1.
 - **c14 (reported):** xradio sorts channels ascending; after matching the
   MSv2 bins by `gain_freq`, flags and iterations equal and gains within
   2.1e-13 (TC) and 2.3e-14 or less (TA, TB, TD). On xms-auto the harness
@@ -261,3 +261,49 @@ from the main checkout; `core/` and `src/` unchanged), heavy lock 4 slots
 **So:** calibrate with `complex` terms and a `unity` or `column` model runs on
 an MSv4 store, in the store's row order, and on these cases gives the MSv2
 stage's gains bit for bit. apply is next ([msv4-apply.md](msv4-apply.md)).
+
+## 8. Post hoc checks (2026-11-30, after run 01; reported, no rule)
+
+Labelled post hoc: written after the result was seen; they change neither
+the frozen rule nor the outcome. Script
+[posthoc_checks.py](results/msv4-calibrate/posthoc_checks.py), receipts
+`posthoc-shuffle.json`, `posthoc-pads.json`, `posthoc-schema.json` beside it.
+
+- **Why K1 is bit-identical, and the order the bound is for.** Within a
+  time the MSs order cross rows (0,1), (0,2), (1,2), (0,3), ... and the
+  stores (0,1), (0,2), (0,3), (1,2), ...: each antenna meets its partners in
+  ascending order in both, so a solver that accumulates per antenna sums
+  the same terms in the same order. On c5, c8 and c6x (terms TA-TD), the
+  MSv2 kernel fed the MS's own order equals the store's (time, antenna1,
+  antenna2) order bit for bit on every solve (100 of 100); fed three seeded
+  random orders within each time (seeds 1-3), the gains differ by up to
+  8.9e-14 (c5), 5.6e-14 (c8) and 1.2e-11 (c6x, 16 antennas) relative, with
+  flags and iteration counts equal on all 300 shuffled solves. So an MS in
+  another baseline order would be within the frozen 1e-9 on these cases,
+  not bit-identical; "identical to the MSv2 path" holds for MSs whose
+  baselines run in ascending antenna order per antenna, as here
+  (MeerKAT's converted fixture and the c6x simulation). 141 s, 2 slots.
+- **A writer outside rang reads what rang wrote** (for M9; recorded here
+  with the other checks): xradio 1.3.1 (a fresh WSL venv from PyPI, with
+  s3fs and dask, removed afterwards) opens M9's chain outputs of c5, c6x and
+  c11 on both writers with `open_processing_set`, lists the `corrected`
+  group in every partition, and `check_datatree` reports the same issues as
+  on the input store (none, or xradio's own `pointing_xds` issue on its
+  c5 and c11 stores).
+- **M9's pads** (msv4-apply.md A1's clause): on c8 (4 pad cells per
+  writer) the corrected variable at the pads equals the base group's
+  values and FLAG at the pads is unchanged after the apply.
+
+## For the coordinator
+
+Branch `msv4-stages`: note `c95ce28e` (frozen before code), code `63c8901b`,
+result `fad26d4c`. **Pass** on both writers: calibrate with `complex` terms
+and a `unity` or `column` model runs on a store in the store's row order,
+130/130 deciding solutions bit-identical to the MSv2 stage, processes 2 and
+chunked runs bit-identical, nothing written to the store, refusals by name.
+Not identical for an MS whose baseline order differs per antenna (section 8:
+within 1.2e-11, below the frozen 1e-9). Open: chain terms (CASA tables,
+xradio keeps no sigma), a MODEL_DATA write into a store (setjy), field ids
+on a store, several windows, and the read cost per chunk task (`chunk_rows:
+7` on c6x 402 s against 25 s). The full local check is left to the
+coordinator's merge check.

@@ -206,6 +206,28 @@ heavy lock 4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`. One run (01),
   22.5 s (xradio) and 26.2 s (xarray-ms) against 21.0 s; at 2 processes
   41.4 s; `chunk_rows: 7` 643 s (store reads per chunk task, as in M8).
 
+- **Post hoc (2026-11-30, after run 01; reported):** A1's pad clause read
+  on c8 (corrected variable equals the base values and FLAG unchanged at
+  the 4 pad cells, both writers), and xradio 1.3.1 opens the chain outputs
+  of c5, c6x and c11 with the added `corrected` group and reports the input
+  store's schema issues unchanged (msv4-calibrate.md section 8).
+
 **So:** `rang-core run` with calibrate and apply on an MSv4 store writes the
 MSv2 stage's `CORRECTED_DATA` and `FLAG` into the store bit for bit on these
 cases. image and selfcal on a store are not built (gemclean reads MSv2).
+
+## For the coordinator
+
+Branch `msv4-stages`: note `e2495428` (frozen before code), code `c3ca7441`,
+result `2699a561`. **Pass** on both writers: `rang-core apply` (and `run`
+with calibrate and apply) on a store writes the MSv2 stage's
+`CORRECTED_DATA` and `FLAG` bit for bit on 10 cases, adds a `corrected`
+group (copy of the base values, consolidated metadata rewritten) where the
+store has none, keeps flag versions and a journal, and changes only those
+files. Not covered: a kill between the rename of `VISIBILITY_CORRECTED` and
+the metadata rewrite in `ensure_corrected` leaves the variable with no group
+naming it, and every later apply refuses until it is removed by hand (no
+kill test was frozen); the memory of held partials at several processes;
+parang, reweight, CASA tables. image and selfcal on a store are not built:
+gemclean reads MSv2 only, so they need a store reader in gemclean or a
+conversion step, each a decision with its own note.

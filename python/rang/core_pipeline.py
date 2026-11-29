@@ -52,7 +52,8 @@ An MSv4 store (`rang.msv4.is_store`, research/msv4-cli.md) takes the flag
 stage and the calibrate stage with `complex` terms and a `unity` or `column`
 model (research/msv4-calibrate.md; weights by research/msv4-weights.md,
 rows in the store's order): the same run directory, with flag versions and
-the journal in `<store>.flagversions/` (`rang.msv4_flags`). apply, image and
+the journal in `<store>.flagversions/` (`rang.msv4_flags`), and the apply
+stage into the store's `corrected` group (research/msv4-apply.md). image and
 selfcal refuse a store.
 
 Memory (task W3, research/w3-chunking.md): `flag`, `calibrate` and `apply`
