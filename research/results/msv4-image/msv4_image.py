@@ -142,6 +142,9 @@ def controls(root):
             )
             rec["permutation"] = bool(perm)
             rec["moved"] = int((s2m != np.arange(len(s2m))).sum()) if perm else None
+            # Section 4, I2: rows of each field in the same order in the MS
+            # and the store (c6x: the store is field-major, the MS time-major).
+            rec["field_order_same"] = bool(perm) and _field_order_same(ms, s2m)
             rec["channels_identity"] = bool(np.array_equal(chan, np.arange(len(chan))))
             dst = control_path(root, arm, case)
             if perm and not dst.exists():
@@ -150,6 +153,16 @@ def controls(root):
             out[f"{arm}/{case}"] = rec
             print(arm, case, rec, flush=True)
     (Path(root) / "controls.json").write_text(json.dumps(out, indent=1))
+
+
+def _field_order_same(ms, s2m):
+    import numpy as np
+    from rang import core_ms
+
+    with core_ms.open_table(ms) as t:
+        field = np.asarray(t.getcol("FIELD_ID"))
+    rows = field[s2m]
+    return all(np.all(np.diff(s2m[rows == f]) > 0) for f in np.unique(field))
 
 
 def _nrows(ms):
@@ -428,7 +441,7 @@ def measure(root, run):
                 result.setdefault("errors", {})[f"control/{key}"] = errc[-300:]
                 continue
             i1[key] = exact(ct, st)
-            if controls_rec[key]["moved"] == 0:
+            if controls_rec[key]["field_order_same"]:
                 i2[key]["no_row_moves"] = True
                 i2[key]["exact"] = exact(ms_t, st)
                 i2[key]["holds"] = i2[key]["exact"]["holds"]
@@ -533,7 +546,7 @@ def measure(root, run):
                 e = exact(ct, st)
                 t = (
                     exact(ms_t, st)
-                    if controls_rec[f"{arm}/{case}"]["moved"] == 0
+                    if controls_rec[f"{arm}/{case}"]["field_order_same"]
                     else tolerant(ms_t, st)
                 )
                 i4[key] = {"exact": e, "msv2": t, "holds": e["holds"] and t["holds"]}
