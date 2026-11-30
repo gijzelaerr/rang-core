@@ -80,18 +80,36 @@ def cmp_npy(s, b, name, rec):
         rec["pending"].append(name)
         return
     # rows-snap writes a pickled dict of arrays (our own file, so allow_pickle)
-    xa, xb = np.load(pa, allow_pickle=True), np.load(pb, allow_pickle=True)
-    if xa.dtype == object and xa.shape == () and isinstance(xa.item(), dict):
-        xa, xb = xa.item(), xb.item()
-        diffs = [f"{k}: only one side" for k in sorted(set(xa) ^ set(xb))]
-        for k in sorted(set(xa) & set(xb)):
-            ok, why = _arr_equal(xa[k], xb[k])
-            if not ok:
-                diffs.append(f"{k}: {why}")
-    else:
-        ok, why = _arr_equal(xa, xb)
-        diffs = [] if ok else [why]
-    rec["items"][name] = {"equal": not diffs, "diff": diffs}
+    diffs = _deep(np.load(pa, allow_pickle=True), np.load(pb, allow_pickle=True))
+    rec["items"][name] = {"equal": not diffs, "diff": diffs[:20]}
+
+
+def _deep(a, b, at=""):
+    """Exact equality through dicts, sequences and (object) arrays."""
+    if isinstance(a, np.ndarray) and a.dtype == object:
+        if a.shape == ():
+            return _deep(a.item(), b.item() if isinstance(b, np.ndarray) else b, at)
+        a = list(a)
+    if isinstance(b, np.ndarray) and b.dtype == object:
+        b = list(b) if b.shape else b.item()
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = [f"{at}.{k}: only one side" for k in sorted(set(a) ^ set(b), key=str)]
+        for k in sorted(set(a) & set(b), key=str):
+            out += _deep(a[k], b[k], f"{at}.{k}")
+        return out
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        if len(a) != len(b):
+            return [f"{at}: length {len(a)} != {len(b)}"]
+        out = []
+        for i, (x, y) in enumerate(zip(a, b)):
+            out += _deep(x, y, f"{at}[{i}]")
+        return out
+    if isinstance(a, (np.ndarray, np.generic)) or isinstance(b, (np.ndarray, np.generic)):
+        ok, why = _arr_equal(a, b)
+        return [] if ok else [f"{at}: {why}"]
+    if isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b):
+        return []
+    return [] if a == b else [f"{at}: {a!r} != {b!r}"]
 
 
 def cmp_tables(s, b, rec):
