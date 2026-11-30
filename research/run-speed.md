@@ -101,4 +101,28 @@ Listed only; each needs its own frozen measurement before it ships:
 
 ## 6. Measurements
 
-Pending.
+### 6.1 H1, the duplicate image (implemented; measured on D's own products)
+
+- **Change** (`python/rang/core_pipeline.py`): the `image` stage records
+  `selfcal_attempts_before`; selfcal round 1 copies the image stage's files
+  (`_image_stage_reuse`) when that stage finished after every other stage
+  that writes the MS, before any selfcal attempt, with the same GeMClean
+  binary and the same argv up to `-name` and `-data-column`, on the column
+  round 1 reads or the one selfcal's input column was copied from after this
+  run's apply, without a FITS mask or a written model, and every file still
+  has the SHA-256 the image stage recorded. Otherwise GeMClean runs as before.
+  The round's record gains `reused_from` and `reused_column`.
+- **Identity (rule 1).** On run D, `image/ILTJ153010/` and
+  `selfcal/ILTJ153010/round-1/` hold the same 45 FITS files and
+  `image-mask.json`, every SHA-256 equal (`image/summary.json` against
+  `selfcal/summary.json`, read 2026-11-30); only `image-report.json` differs
+  (its argv). The copy is those bytes, so round 1's products, and everything
+  after them, are those of main. `tests/test_run_speed_image_reuse.py`
+  (stand-in GeMClean; POSIX): reused on the first selfcal and on a rerun
+  (fused copy and complete copy), every file equal to the image stage's;
+  not reused after `--force image` following selfcal, with a different
+  round-1 threshold, an edited image file, or an apply finished after the
+  image stage. 43 selfcal tests pass on nash; CI green.
+- **Saving on D (rule 2).** One GeMClean run less: round 1's image was
+  28,587 s of selfcal's 107,331 s (the image stage itself, 28,105 s, stays).
+  The copy is 46 files, about 7 GB. Run total 182.5 ks → about 154 ks (-15.7 %).
