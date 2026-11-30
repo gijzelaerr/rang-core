@@ -617,3 +617,5 @@ core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
 tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
 tests/test_run_speed_pass_cache.py,93,a,-,-,-,0,-,-
+core/src/gemclean/replay.rs,214,a,-,-,-,0,-,-
+tests/test_gemclean_replay.py,90,a,-,-,-,0,-,-

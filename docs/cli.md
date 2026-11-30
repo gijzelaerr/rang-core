@@ -1352,6 +1352,11 @@ Model column (research/g6-predict.md; WSClean's options):
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
 
+Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
+  -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
+  -replay                   no visibilities: the positional argument is a -replay-dump
+                            directory, deconvolved with the image-domain beam as major cycle
+
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
                             weighted MFS images <name>-MFS-<kind>.fits (default 1)

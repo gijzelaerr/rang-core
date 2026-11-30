@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: MIT
+//! The minor-loop replay (research/speed-research.md 6.2, docs/agents/dev-fixtures.md).
+//!
+//! `-replay-dump DIR` writes, per output channel of a joined run, the dirty
+//! image and the `2n × 2n` PSF exactly as the deconvolution holds them (f64,
+//! gridder layout), with the channel's weight, central frequency and the beam
+//! settings in their FITS cards. `-replay` then deconvolves those images with
+//! no visibilities: the major cycle is [`ImageMeasurement`], whose residual is
+//! `dirty − B m` with the image-domain beam `B` of the dumped PSF. Gridding is
+//! out of the loop (3 % of an image on UHF run D), so a replay times the
+//! minor loop, the resync and the multiscale machinery of a real image.
+//! Its numbers are not those of the gridded run: the major cycle's residual
+//! is the beam's, not the visibilities'.
+
+use crate::clean_certified::Measurement;
+use crate::gemclean::Beam;
+use crate::gemclean::fits::{self, Card, Value, card};
+use std::path::{Path, PathBuf};
+
+/// A replay's major cycle: `r = d − B m`, `Q = mᵀ B m − 2 mᵀ d` (the
+/// visibility misfit up to the constant `yᴴ W y`, which no stopping rule
+/// needs: they use differences and ratios of differences).
+pub struct ImageMeasurement<'a> {
+    pub dirty: Vec<f64>,
+    pub beam: &'a Beam,
+}
+
+impl Measurement for ImageMeasurement<'_> {
+    fn side(&self) -> usize {
+        self.beam.n
+    }
+
+    fn residual(&self, model: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        if model.len() != self.dirty.len() {
+            return Err("model and dirty image differ in size".into());
+        }
+        let bm = self.beam.convolve(model);
+        let mut q = 0.0;
+        let r = self
+            .dirty
+            .iter()
+            .zip(&bm)
+            .zip(model)
+            .map(|((&d, &b), &m)| {
+                q += m * (b - 2.0 * d);
+                d - b
+            })
+            .collect();
+        Ok((r, q))
+    }
+
+    fn gram_apply(&self, x: &[f64]) -> Result<Vec<f64>, String> {
+        Ok(self.beam.convolve(x))
+    }
+}
+
+/// One dumped channel.
+pub struct Channel {
+    pub dirty: Vec<f64>,
+    pub psf2n: Vec<f64>,
+    pub weight: f64,
+    pub central: f64,
+    pub patch: usize,
+    pub columns: usize,
+    /// The theoretic beam in pixels (0: none), the same in every channel.
+    pub beam_pixels: f64,
+}
+
+fn dirty_path(dir: &Path, k: usize) -> PathBuf {
+    dir.join(format!("replay-{k:04}-dirty.fits"))
+}
+
+fn psf_path(dir: &Path, k: usize) -> PathBuf {
+    dir.join(format!("replay-{k:04}-psf2n.fits"))
+}
+
+/// Write channel `k`: the `n × n` dirty and the `2n × 2n` PSF, f64, in
+/// gridder layout (`[i * side + j]`, not FITS order).
+pub fn dump(dir: &Path, k: usize, n: usize, c: &Channel) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let cards: Vec<Card> = vec![
+        card(
+            "RPLAYOUT",
+            Value::Str("gridder".into()),
+            "[i * side + j], not FITS order",
+        ),
+        card("RPWEIGHT", Value::Float(c.weight), "joined channel weight"),
+        card(
+            "RPCENTRL",
+            Value::Float(c.central),
+            "central frequency (Hz)",
+        ),
+        card(
+            "RPPATCH",
+            Value::Int(c.patch as i64),
+            "beam patch half-width",
+        ),
+        card(
+            "RPCOLUMN",
+            Value::Int(c.columns as i64),
+            "beam band columns",
+        ),
+        card(
+            "RPBEAMPX",
+            Value::Float(c.beam_pixels),
+            "theoretic beam (pixels)",
+        ),
+    ];
+    fits::write(&dirty_path(dir, k), n, n, &c.dirty, -64, &cards)?;
+    fits::write(&psf_path(dir, k), 2 * n, 2 * n, &c.psf2n, -64, &cards)
+}
+
+fn value<T: std::str::FromStr>(
+    cards: &[(String, String)],
+    key: &str,
+    p: &Path,
+) -> Result<T, String> {
+    cards
+        .iter()
+        .find(|(k, _)| k == key)
+        .and_then(|(_, v)| v.parse().ok())
+        .ok_or(format!("{}: {key} missing", p.display()))
+}
+
+/// Read every dumped channel of `dir` (`replay-0000-*`, `replay-0001-*`, ...).
+pub fn load(dir: &Path) -> Result<Vec<Channel>, String> {
+    let mut out = Vec::new();
+    while dirty_path(dir, out.len()).exists() {
+        let k = out.len();
+        let (cards, dirty) = fits::read(&dirty_path(dir, k))?;
+        let p = psf_path(dir, k);
+        let (_, psf2n) = fits::read(&p)?;
+        let n = (dirty.len() as f64).sqrt() as usize;
+        if n * n != dirty.len() || psf2n.len() != 4 * n * n {
+            return Err(format!("{}: not n × n and 2n × 2n", p.display()));
+        }
+        let d = dirty_path(dir, k);
+        out.push(Channel {
+            dirty,
+            psf2n,
+            weight: value(&cards, "RPWEIGHT", &d)?,
+            central: value(&cards, "RPCENTRL", &d)?,
+            patch: value(&cards, "RPPATCH", &d)?,
+            columns: value(&cards, "RPCOLUMN", &d)?,
+            beam_pixels: value(&cards, "RPBEAMPX", &d)?,
+        });
+    }
+    if out.is_empty() {
+        return Err(format!("{}: no replay-0000-dirty.fits", dir.display()));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dump_and_load_round_trip_and_the_residual_is_dirty_minus_beam_model() {
+        let n = 16;
+        let m = 2 * n;
+        // A Gaussian PSF on the 2n grid centred on (n, n).
+        let psf2n: Vec<f64> = (0..m * m)
+            .map(|p| {
+                let (y, x) = ((p / m) as f64 - n as f64, (p % m) as f64 - n as f64);
+                (-(x * x + y * y) / 4.0).exp()
+            })
+            .collect();
+        let dirty: Vec<f64> = (0..n * n)
+            .map(|p| ((p * 7919) % 13) as f64 / 13.0)
+            .collect();
+        let c = Channel {
+            dirty: dirty.clone(),
+            psf2n: psf2n.clone(),
+            weight: 0.25,
+            central: 815e6,
+            patch: 6,
+            columns: n + 1,
+            beam_pixels: 2.5,
+        };
+        let dir = std::env::temp_dir().join(format!("rang-replay-test-{}", std::process::id()));
+        dump(&dir, 0, n, &c).unwrap();
+        dump(&dir, 1, n, &c).unwrap();
+        let got = load(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[1].dirty, dirty);
+        assert_eq!(got[1].psf2n, psf2n);
+        assert_eq!((got[1].weight, got[1].central), (0.25, 815e6));
+        assert_eq!(
+            (got[1].patch, got[1].columns, got[1].beam_pixels),
+            (6, n + 1, 2.5)
+        );
+
+        let beam = Beam::from_double_band(n, &psf2n, 6, n + 1).unwrap();
+        let im = ImageMeasurement {
+            dirty: dirty.clone(),
+            beam: &beam,
+        };
+        let (r0, q0) = im.residual(&vec![0.0; n * n]).unwrap();
+        assert_eq!((r0, q0), (dirty.clone(), 0.0));
+        let mut model = vec![0.0; n * n];
+        model[5 * n + 7] = 0.5;
+        let (r, q) = im.residual(&model).unwrap();
+        let bm = beam.convolve(&model);
+        for p in 0..n * n {
+            assert!((r[p] - (dirty[p] - bm[p])).abs() < 1e-12);
+        }
+        // Q = mᵀBm − 2 mᵀd for the single component.
+        let want = 0.5 * bm[5 * n + 7] - 2.0 * 0.5 * dirty[5 * n + 7];
+        assert!((q - want).abs() < 1e-12);
+        assert!(load(Path::new("no-such-replay-dir")).is_err());
+    }
+}

@@ -58,6 +58,7 @@ pub mod memlimit;
 pub mod memory;
 pub mod multiscale;
 pub mod predict;
+pub mod replay;
 pub mod scratch;
 pub mod sim;
 pub mod spectral;
