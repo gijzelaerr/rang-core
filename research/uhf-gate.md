@@ -648,6 +648,64 @@ D's r3 step runs between the flag worker and crosscal: CASA
 runs CARACal to the flag worker, then that clearcal, then CARACal from crosscal,
 booking 16 slots and 192 GB with `--no-lend`. It starts when D's post chain ends.
 
+### H: the run died on the user quota and was resumed (2026-11-30, nash; infrastructure, not a protocol change)
+
+**What happened (times SAST, nash clock).** nash's /home gives the account a
+10,240 GiB user block quota (`usrjquota`). The volume had 8.7 TB free, and the
+chain's disk guard read only that (`shutil.disk_usage`, floor 2,000 GiB), so it
+never saw the quota. Three writers reached the limit together:
+- amendment 4's two oracle copies (`cp -a` of D's and H's fetched MS, about
+  460 GB written by then);
+- H's apply writing CORRECTED_DATA;
+- the other tasks' data.
+
+Both copies failed at 13:39:16 (exit 1). At 13:44:01 H's `rang-core run`
+stopped in apply with `OSError: [Errno 122] Disk quota exceeded`, raised while
+it saved `state.json`, after 60,731 s (flag 7,761 s and calibrate 48,566 s were
+done; apply had started at 12:30:48). `ug_chain.sh` logged "H stopped at run
+rc=1". D's serial chain (ws3c-clean) and the A1 proof were not affected.
+
+**What was done (the coordinator's decisions, 2026-11-30).**
+- **Space.** The coordinator removed the MVF downloads of the four converted
+  blocks (about 1.5 TB; they can be downloaded again). The partial D oracle copy
+  (261 GiB) was deleted: there is no quota for a D copy, so D's rows come from
+  the serial chain (amendment 4 as written; a proposed amendment 5, D's oracle
+  rows from a D branch, was declined).
+- **H resumed** from apply on the same frozen wheel (5ea3a37d), configuration
+  and booking (28 slots, 128 GB, `--no-lend`). The call is `rang-core run` with
+  the same arguments: flag and calibrate are skipped as done with unchanged
+  hashes, and apply runs again as attempt 2 from its saved flag version
+  `rang_apply_20261130T103048Z`. The run's writeback record was intact (state
+  "open"); the failed write left an empty `rang-writeback.json.tmp`. The files
+  are `H/R/launch-resume.txt`, `run-resume.out`, `run-resume-timed.json` and
+  `time-run-resume.txt`.
+- **The disk guard** (`e2_diskguard.py`) now also reads the user's quota
+  headroom (`quota -w -u -f MOUNT`), with its own floor (`--min-quota-gib`,
+  default 100). It refuses or halts the same way as on the drive floor. It was
+  tested on nash: it refuses at start (flag and environment), and it halts
+  mid-write (rc 75 when headroom dropped under the floor during a 2 GiB write).
+  Every MS writer of the gate runs under it: the chains call it by path at each
+  step, the H resume and the oracle copy too.
+
+**Gate 1 on H is read with this label:** "infrastructure restart after EDQUOT
+(the account's quota was exhausted at 13:44:01 SAST on 2026-11-30, mid-apply);
+resumed by `rang-core run` with the same arguments; no hand step to the data".
+Both invocations' receipts and the timing of both parts are reported, and H's
+wall time is not a timing claim.
+
+**Scheduling of the oracle branch (amendment 4.5, bookings only).**
+- `ug_oracle.sh` takes `MEM_CAP` (A1 small: 8 GB; smoke2's largest step peaked
+  at 0.6 GB) and `MODEL_SLOTS` (casa-model 16 slots instead of 32; the predict is
+  bit-identical across thread counts, and `casa-model-check` checks bit for bit).
+- Every other step keeps `ug_chain.sh`'s slots and threads.
+- A1's first Tricolour waiter (192 GB, old cap, never started) was killed and
+  re-queued at 8 GB.
+- The H copy resumes with `rsync -a` under the guard (`oracle_copy.sh`), and
+  `oracle_go.sh H` starts H's branch once the copy equals its receipt
+  (`HOLD_SCORES=1`).
+- `oracle_equal.py` compares the branch's outputs with the serial chain's,
+  data for data. Its self-test (smoke2 against itself) found 142 items equal.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
