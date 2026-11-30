@@ -15,7 +15,7 @@ only; never run a stage on them in place.
 
 | Fixture | Content | Use |
 | --- | --- | --- |
-| `dev-smoke` | 1934-638 240 s of scan 1, 3C 286 120 s of scan 2, J1609+2641 scans 3 and 5, target 600 s of scan 4; 256 channels; flags before D's flag stage | before every push: flag, calibrate (with the lsm predict; no Df), apply (the target without F, Kcross, Xf), image 1,536² at 6″ with 2 channels out, one selfcal round (Sp); why: `CONFIGS` in `tools/dev_bench.py` |
+| `dev-smoke` | 1934-638 240 s of scan 1, 3C 286 120 s of scan 2, J1609+2641 scans 3 and 5, target 600 s of scan 4; 256 channels; flags before D's flag stage | before every push: flag, calibrate (with the lsm predict; the whole chain, Df included), apply (the target without F: `research/run-speed.md` section 8), image 1,536² at 6″ with 2 channels out, one selfcal round (Sp); why: `CONFIGS` in `tools/dev_bench.py` |
 | `dev-cal` | every calibrator scan (1, 2, 3, 5, 6, 8, 9, 10); 1,024 channels; flags before D's calibrate; **frozen MODEL_DATA** (D's lsm predict of 1934-638, averaged) | every calibrate change: K, G, B, Gsec, F, Gpol, Kcross, Xf, Df against `model.source: column` |
 | `dev-img-3k` | target scan 4; 1,024 channels; flags before D's selfcal; CORRECTED_DATA is D's CORRECTED_1GC (round 1's input) | image changes end to end: 3,072² at 3″, D's multiscale settings |
 | `dev-img-replay` | round 1's 8 dirty images and n × n PSFs, copied with their SHA-256 | minor-loop changes: `gemclean -replay <dump>` (section 4); the 2n-PSF dump itself is made once with `-replay-dump` |

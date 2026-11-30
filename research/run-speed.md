@@ -339,3 +339,187 @@ Both criteria sets pass on both images (S3 and the D cut): P2 meets its
 frozen tolerance. Peak RSS ran 0.9 GB over the 60 GB booked for the
 reference arm; the next D-size GeMClean booking should ask for 64 GB.
 
+## 8. v0.4.0 against main on dev-smoke, and Df back in dev-smoke (measured 2026-11-30, glacier)
+
+These are timings on a small cut (dev-smoke, 298,809 rows, 256 channels),
+not a full-size figure.
+
+- Archive: [results/run-speed/bench-040-vs-main/](results/run-speed/bench-040-vs-main/).
+- Scratch: `D:/rang/tmp/20261130-bench-040/`, removed after the hand-back.
+
+### 8.1 Df back in dev-smoke (`tools/dev_bench.py`, branch `dev-smoke-df`)
+
+- The smoke configuration now runs the whole calibrate chain, Df included
+  (df-gauge fixed its gauge). The target is applied with K, B, Kcross, Xf
+  and Df. F stays out (8.2).
+- Main 2dcc8e0b plus this tools-only change (c9ec2425), two runs on glacier
+  under a shared 6-slot hold, `--threads 6`:
+  - 248.2 s and 243.8 s; calibrate 79.0 s and 75.6 s;
+  - 0 differences between the runs over 635 hashed files.
+- Df flags 10.4 % of its solutions.
+- Applying K, B, Kcross, Xf and Df flags no further cells of J1609+2641 or
+  the target: 37.8 % before and after.
+- Kcross and Xf were never the problem. Both are pooled from J1331+3030 and
+  flag nothing new.
+
+### 8.2 F in the target apply: an open fault, not a fixture quirk
+
+With F in the target apply (gainfield J1609+2641), apply still flags 98.5 %
+of the target: main with Df in, against 98.6 % before the Df fix. The chain
+below comes from the kept MS and tables (`fprobe.py`,
+`fprobe-fullapply.txt`, `fullapply-*.json`).
+
+1. After the flag stage, J1609+2641 is 59.2 % flagged in scan 3 and 54.1 %
+   in scan 5.
+2. **Gsec does not converge on scan 3.** Its `converged_fraction` is 0.5
+   over the two intervals, after 50 iterations.
+   - Scan 3: 11 of 63 antennas flagged in both polarisations, 31 in at
+     least one.
+   - Scan 5: none flagged.
+3. K, B and Gsec are applied in calflag mode before Asec. Asec then takes
+   the secondary from 74.3 % to 87.2 % flagged:
+   - scan 3: 81.1 % → 94.5 %;
+   - scan 5: 67.4 % → 79.9 %.
+4. F is solved on what is left.
+   - Scan 3: it flags 57 of 63 antennas (62 in at least one
+     polarisation). The unflagged amplitudes have a median of 8.2.
+   - Scan 5: it flags 1 antenna, with a median amplitude of 1.47.
+5. Scans 3 and 5 bracket the target scan 4. Linear interpolation ORs the
+   flags of the two brackets (`caltable._interpolate`, after CASA's
+   CTTimeInterp1). So 62 of 63 antennas are flagged on the target, and so
+   are 98.5 % of its cells.
+
+Scan 3's data do not explain step 2:
+
+- **Amplitudes**, with the flag-stage flags: the XX median is 2.231 in
+  scan 3 and 2.210 in scan 5. The per-antenna medians span 1.85-2.70 and
+  1.81-2.71.
+- **Time coherence** per baseline, |Σ V| / Σ |V| over each 112 s scan:
+  median 0.999 in both scans; 10th percentile 0.998 and 0.997.
+- **Model:** MODEL_DATA is 1 + 0j in both scans.
+- **Averaging:** `calibrate.average_time: false` gives the same failure
+  (`main-noavg.json`), so this is not the Df gauge fault's averaging path:
+  - Gsec flags 42 antennas in at least one polarisation in scan 3 and 0 in
+    scan 5;
+  - F flags 58 and 1;
+  - the target is 98.5 % flagged.
+
+**Status.** This is a second fault, localised to Gsec's solve on J1609+2641
+scan 3. Its cause is not found.
+
+- The scan-3 data look as clean as scan 5's.
+- The fault shows on main and on v0.4.0 alike: v0.4.0's calibrate tables
+  are byte-identical to main's (8.3).
+- Whether D itself has it is unknown, because nash was off limits. To find
+  out:
+  - check D's `calibrate/summary.json` for Gsec's `converged_fraction` and
+    F's per-scan flags;
+  - solve Gsec on scan 3 alone, which separates a cold-start or
+    convergence fault from a data property.
+- Until then, dev-smoke applies the target without F.
+
+### 8.3 Release figure: v0.4.0 against main, whole pipeline on dev-smoke
+
+**Arms.**
+
+- v0.4.0 (6d6396ee), in a detached worktree.
+- Main 2dcc8e0b with the tools-only change c9ec2425.
+- Each arm's extension was built with `maturin develop --release` in its
+  own uv venv (Python 3.13.16). The two `uv pip freeze` lists differ only in
+  the editable path.
+
+**Configuration.** One configuration for both arms (`dev-smoke-nodf.yaml`);
+the YAML files the two arms wrote are identical.
+
+- It is 2dcc8e0b's dev-smoke configuration: Df dropped, and the target
+  applied without F, Kcross and Xf.
+- Both versions accept every option in it.
+- The 8.1 configuration cannot be used here. v0.4.0 has the Df gauge fault:
+  its calibrate failed with "Df wrote no solutions for field 0" after
+  1,096 s (`v040-dfprobe.json`).
+
+**Runs.**
+
+- Every run used one `tools/dev_bench.py` (2dcc8e0b's), on glacier, under
+  an **exclusive** heavy-lock hold, with `--threads 16`.
+- Order: v0.4.0, main, main, v0.4.0, from 22:00 to 22:37 local time.
+- The owner was away, so the daytime gate was lifted.
+
+Seconds, run 1 / run 2, and the change in the means:
+
+| stage | v0.4.0 | main | change |
+| --- | --- | --- | ---: |
+| flag | 35.2 / 35.0 | 34.4 / 34.8 | -1 % |
+| calibrate | 983.0 / 993.5 | 59.3 / 57.6 | -94 % (16.9×) |
+| apply | 20.7 / 20.6 | 25.3 / 21.1 | +12 % |
+| image | 62.5 / 64.8 | 52.7 / 38.6 | -28 % |
+| selfcal | 153.3 / 154.1 | 63.1 / 57.5 | -61 % |
+| stages | 1,254.7 / 1,268.0 | 234.8 / 209.6 | -82 % (5.7×) |
+| bench total (copy and hashing included) | 1,280.9 / 1,294.1 | 260.8 / 234.5 | -81 % (5.2×) |
+
+**Calibrate.**
+
+- The calibrate time is the lsm predict of 1934-638 (7,779 components).
+  v0.4.0 predicts directly; main uses P5's recurrence.
+- This is inferred, not profiled here. On nash,
+  `RANG_PREDICT_METHOD=direct` gave calibrate 1,208 s against 339 s
+  (`speed-research.md` section 6).
+- H2 and the antenna-parallel solve add to the saving.
+- Without calibrate, the other four stages take 273.1 s against 163.8 s
+  (1.67×).
+
+**Selfcal** (means of the two runs, v0.4.0 → main):
+
+| step | v0.4.0 (s) | main (s) | why |
+| --- | ---: | ---: | --- |
+| round-1 image | 64.4 | 0.06 | H1 reuses the image stage |
+| solve | 10.7 | 3.0 | |
+| model | 5.4 | 5.3 | |
+| apply | **4.6** | **12.0** | not explained (below) |
+| final image | 58.5 | 38.6 | H3b, P0, P2 |
+
+- **Selfcal apply is 2.6× slower on main**: 7.4 s more per round on this
+  cut. The cause is not explained here and needs a look before a D-size run.
+- **Image** run 1 on main (52.7 s) is slower than run 2 (38.6 s), with
+  byte-identical outputs.
+- **Repeatability.**
+  - Main × 2: 0 differences.
+  - v0.4.0 × 2: every FITS is equal. Only the two `image-report.json`
+    files differ, because v0.4.0's report keeps timing keys that `VOLATILE`
+    does not strip.
+
+**What differs, v0.4.0 against main.** 47 files differ (`t-main-1.json`;
+scores in `score-v040-vs-main.json`).
+
+- **Flag, calibrate and apply.** Every flag, every calibration table and
+  CORRECTED_DATA are byte-identical. Only MODEL_DATA (`table.f17_TSM1`)
+  differs, at P5's rounding level (the D check gave 9.2e-15). The JSON
+  reports differ in new keys.
+- **Image stage.** It reads identical data and stays within section 7's
+  tolerance:
+  - restored MFS max |Δ| is 4.1e-8 Jy, which is 3.9e-6 σ_MAD
+    (σ = 0.0107 Jy);
+  - MFS model flux is 9.31284011 against 9.31284009 Jy (2e-9);
+  - components are 313,354 in both, with 2 major cycles in both;
+  - the dirty images and PSFs are identical.
+- **Selfcal round 1.** H1 reuses the image stage, so its products are the
+  image stage's.
+  - The Sp gains differ by at most 7.8e-7 relative (median 9e-8, over 126
+    cells).
+  - The difference comes from P2's model rounding and P5's predict.
+- **Selfcal final image: outside section 7's tolerance.**
+  - The final dirty image differs by 9e-6 σ.
+  - The deconvolution amplifies this to a restored MFS max |Δ| of
+    0.082 Jy = 7.1 σ (bound 1 σ).
+  - Model flux: 5.345 against 4.958 Jy, -7.2 % (bound 0.1 %).
+  - Components: 294,321 against 288,663, -1.9 % (bound 2 %).
+  - Major cycles: 2 in both.
+- **Why the final image moves.** The clean runs into the noise:
+  `q_final/q0` is 0.978, with about 290k components. A 1e-6 change in its
+  input then moves which components it picks.
+  - The input change comes from P2 and P5. The 7 σ comes from a
+    deconvolution this sensitive.
+  - At these settings, a tolerance on the final image of a dev-smoke
+    selfcal is not meaningful. A smoke run that compares images across
+    versions needs a threshold above the noise.
+
