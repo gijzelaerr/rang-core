@@ -247,17 +247,23 @@ Listed only; each needs its own frozen measurement before it ships:
 
 - **What this covers.** H2 (the core's averaging sums: `cal_average_accumulate`
   present in the branch's extension, absent from main's; both calibrate and
-  selfcal average in time), P8 (where a replayed calibrate solve has more than
-  one chunk; whether dev-smoke's do is not logged, identity holds either way),
-  H3b and P0
+  selfcal average in time), H3b and P0
   (GeMClean multiscale on a joined 2-channel image). **Step 3** (antenna-
   parallel sums) switches on for intervals of at least 65,536 cells (an
   averaged interval of 1,953 baselines × 256 channels has 0.5 M); which of
   dev-smoke's solves took it is not logged, so its share of the timing is not
   separated; identity holds either way, and its unit test compares 1 and 4
-  threads bit for bit. P8 keeps the
-  first pass's arrays in `.npy` files beside the MS (removed after the solve),
-  not in memory; peak RSS is not reported on Windows.
+  threads bit for bit. **P8 is not exercised by dev-smoke:** every one of its
+  24 solve plans is one chunk (counted by wrapping `cal_chunks.plan`), also at
+  `data.memory_limit_gb` 1.5 (1.0 refuses: an interval needs 1.03 GiB), and a
+  `PassCache` is made only for a replay in more than one chunk. Its evidence is
+  `tests/test_run_speed_pass_cache.py`: a gain solve in one chunk per
+  solution interval, averaged and not, gives the same gains, flags, row
+  weights and iterations bit for bit with the cache as when every pass reads
+  its chunk, with cache hits counted. P8 keeps the first pass's arrays in
+  `.npy` files beside the MS (removed after the solve), so a D-size
+  calibrate needs that disk beside the MS, not memory. Peak RSS is not
+  reported on Windows.
 - **Not measured here.** Linux (nash): the user quota left no room for the
   dev-cal (43 GB) and dev-img-3k (34 GB) copies before the release; the H2
   identity against NumPy on Linux rests on `tests/test_run_speed_average.py`
