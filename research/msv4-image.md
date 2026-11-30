@@ -3,7 +3,7 @@
 2026-11-30, branch `msv4-image`, gijzelaerr/rang-core issue #5, the third
 stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
 (C7 lifted), each stage identical to the MSv2 path, with its own gate".
-Status: **measured, fail as frozen** (run 01, 2026-11-30: two nondeterministic report keys; every FITS holds; section Measured result). Sections 1 to 7 are frozen in the commit that
+Status: **measured, fail as frozen** (runs 01 and 02, 2026-11-30: report keys that vary between identical MSv2 runs; every FITS holds). Sections 1 to 7 are frozen in the commit that
 adds this note, before any code that reads a store for GeMClean; later
 changes are dated and labelled post hoc. No science claim. One performance
 decision (section 5, which reader) is made by a frozen rule. It builds on
@@ -385,16 +385,63 @@ stage in the MS's order (byte-identical where each field's rows keep their
 order, c6x), chunked and at two processes. Frozen outcome: fail, on two
 nondeterministic report keys. selfcal on a store is not built.
 
+## Run 02 (2026-11-30, under A2, read once)
+
+**Outcome under the frozen rule with A2's list: fail** (xradio fail,
+xms-auto not met), on one report key. Receipt
+[results/msv4-image/receipt-02.json](results/msv4-image/receipt-02.json),
+log `measure-02.log`; run root `run-02`, code `8106bf2b` (core as
+`2eee6f22`, the extension built from it), heavy lock 4 slots 8 GB
+`--no-lend`, `RAYON_NUM_THREADS=4`, 1,624 s of runs (03:02-03:30 UTC).
+
+- I0, I1, I2, I3, I6 and I7 hold on both writers, as in run 01 (I2's
+  largest 1.6e-6 of the peak; c6x byte-identical; chain, `chunk_rows: 7`
+  and processes 2 bit for bit; I5 from run 01 stands, code unchanged).
+- I4: 19/20 per writer. The miss, on both writers, is c5 `unitw`:
+  `memory_estimate.phase` differs between the store's run and the control
+  MS's run (I1's rule), and between the store's and the MSv2 stage's
+  (I2's), every FITS byte-identical, values within 3e-7. c6x `multiscale`,
+  run 01's other miss, holds in run 02.
+- So the frozen outcome stays fail; nothing the store reader feeds
+  GeMClean differs in either run. Not offered for merge under the rule.
+
+## Finding: two report keys of the MSv2 image stage are not deterministic
+
+Separate from the store reader (recorded 2026-11-30 from runs 01 and 02,
+the post hoc reruns and A2's dev reruns). On identical inputs the MSv2
+image stage writes byte-identical FITS but can write different values of:
+
+- **`memory_estimate.phase`**: the name of the phase with the largest
+  estimate (`gemclean/memlimit.rs`: an argmax over five phases, the first,
+  "read and weights", being the measured resident peak, the others built
+  on measured resident memory). When two phases are close, allocator and
+  timing noise in the measured resident memory picks the winner: 4
+  distinct values in 4 reruns on c5 `unitw`; it never varied in 5 reruns
+  on the dev MSs.
+- **The multiscale CLEAN diagnostics** `run.cycles[*].dq_predicted`,
+  `gap`, `gap_relative` and `run.max_abs_gap_relative`
+  (`gemclean/multiscale.rs`): the predicted misfit change sums a rayon
+  `par_iter().map().sum()`, whose reduction order follows the
+  work-stealing split, so the last bits change with thread scheduling (2
+  distinct sets in 4 reruns on c6x; none on the dev MSs). The value is
+  reported only; it takes no part in CLEAN's decisions, which is why the
+  images do not change. The single-scale path sums serially.
+
+Both are report-determinism issues, not image-determinism issues. A fix
+(an ordered reduction for `dot`; a tie-free or estimate-only phase
+choice, or leaving the phase out of byte comparisons) is a separate
+change for the coordinator.
+
 ## For the coordinator
 
 Branch `msv4-image`: note `cc0176c9` (frozen before code), A1 `b96963f6`
-(before any run), code `e8d42f06`, harness `00f8f991`, clippy `2eee6f22`.
-Reader P chosen by the frozen rule (zarrs equal on the xradio bench store,
-2.4 x faster on xarray-ms's). Gate run 01 **fails as frozen** on two report
-keys (`memory_estimate.phase`, multiscale gap diagnostics) that vary
-between reruns of the MSv2 stage itself; all FITS of every measure hold.
-Decide: accept the post hoc reading and merge, or widen the rerun list
-(frozen) and run 02. Open: selfcal on a store (model and corrected writes
-into a store, its own note); `write_model` on a store; the per-field store
-reopen cost; P's whole-chunk memory on one-chunk stores; the memory limit
-on a store. The full local check is left to the coordinator's merge check.
+(before any run), code `e8d42f06`, A2 `8106bf2b` (before run 02). Reader
+P chosen by the frozen rule. Run 01 and run 02 both **fail as frozen**,
+run 02 on one report key (`memory_estimate.phase` on c5 `unitw`), which
+varies between identical MSv2 runs (finding above); every image of every
+measure holds in both runs. Not offered for merge under the rule; an
+owner or coordinator ruling on that key is needed (or a determinism fix
+in gemclean's report, then a run 03). Open: selfcal and `write_model` on
+a store; the per-field store reopen cost; P's whole-chunk memory on
+one-chunk stores; the memory limit on a store. The full local check is
+left to the coordinator's merge check.
