@@ -62,13 +62,13 @@ def _wait_for(cond, timeout=20.0) -> None:
         time.sleep(0.05)
 
 
-def _start(tmp_path: Path, mode: str):
+def _start(tmp_path: Path, mode: str, nohup: bool = False):
     env = {k: v for k, v in os.environ.items() if not k.startswith("RANG_HEAVY")}
     env.update(RANG_HEAVY_LOCK=str(tmp_path / "heavy"), RANG_HEAVY_SLOTS="4",
                RANG_HEAVY_MEM_GB="8")  # fmt: skip
     out = tmp_path / "job"
     run = subprocess.Popen(
-        [sys.executable, str(HL), "run", "--slots", "1", "--mem", "1", "--poll",
+        ["nohup"] * nohup + [sys.executable, str(HL), "run", "--slots", "1", "--mem", "1", "--poll",
          "0.2", "--", sys.executable, "-c", JOB, str(out), mode],
         env=env, stderr=subprocess.PIPE, text=True,
     )  # fmt: skip
@@ -145,3 +145,21 @@ def test_a_clean_exit_releases_after_the_leftover_grace(tmp_path, capsys):
         assert "left running in process group" in capsys.readouterr().err
     finally:
         _cleanup(left)
+
+
+def test_an_ignored_sighup_stays_ignored(tmp_path):
+    """Under nohup a hangup must not reach the job, and must not count as a
+    first signal (which would turn the next SIGTERM into SIGKILL)."""
+    run, root, grand, slots = _start(tmp_path, "ignore", nohup=True)
+    try:
+        run.send_signal(signal.SIGHUP)
+        time.sleep(1.0)
+        assert run.poll() is None and _alive(root) and _alive(grand)
+        run.send_signal(signal.SIGTERM)  # the first: SIGTERM, which grand ignores
+        _wait_for(lambda: not _alive(root))
+        time.sleep(1.0)
+        assert _alive(grand) and run.poll() is None
+        assert len(list(slots.glob("*.json"))) == 1
+    finally:
+        _cleanup(run.pid, root, grand)
+        run.wait(timeout=20)

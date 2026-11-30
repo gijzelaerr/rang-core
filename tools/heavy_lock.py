@@ -1409,7 +1409,8 @@ def held_call(child: list[str], env: dict, leftover_s: float = LEFTOVER_S) -> in
     its whole process tree has stopped (2026-11-30, research/lock-lend.md).
 
     POSIX: the command gets its own process group. SIGTERM, SIGINT and
-    SIGHUP sent to ``run`` are forwarded to that group (a second one is sent
+    SIGHUP sent to ``run`` (those it does not ignore: under ``nohup`` SIGHUP
+    stays ignored) are forwarded to that group (a second one is sent
     as SIGKILL), and ``run`` returns, releasing the hold, only once the
     group is empty. If the command's root dies of a signal (the OOM killer,
     a ``kill`` of the root alone), the rest of its group gets SIGTERM and
@@ -1437,7 +1438,9 @@ def held_call(child: list[str], env: dict, leftover_s: float = LEFTOVER_S) -> in
     sigs = [getattr(signal, n) for n in FORWARDED if hasattr(signal, n)]
     old = {}
     if threading.current_thread() is threading.main_thread():
-        old = {sg: signal.signal(sg, forward) for sg in sigs}
+        for sg in sigs:  # a signal ignored here (nohup's SIGHUP) stays ignored
+            if signal.getsignal(sg) is not signal.SIG_IGN:
+                old[sg] = signal.signal(sg, forward)
     try:
         rc = p.wait()
         if rc < 0 and not got:  # the root alone was killed: stop the rest

@@ -365,7 +365,7 @@ Result, 2026-11-30:
 
 | Where | Tests | Result |
 | --- | --- | --- |
-| glacier WSL, Python 3.12 | `test_heavy_lock_lend_late.py`, `_lend`, `_backfill`, `_queue` | 54 passed, 2 skipped |
+| glacier WSL, Python 3.14 | `test_heavy_lock_lend_late.py`, `_lend`, `_backfill`, `_queue` | 54 passed, 2 skipped |
 | glacier Windows | all heavy-lock tests | 85 passed, 8 skipped (POSIX-only); 1 failed, `test_rang_core_warns_on_threads_above_the_hold`, because the worktree had no built extension; the quick check builds it and it passes there |
 
 ## A hold lasts as long as its job's tree (2026-11-30)
@@ -396,8 +396,9 @@ cause is how `run` ended:
 
 - The command starts in its own process group (`process_group=0`, or
   `start_new_session` before Python 3.11).
-- SIGTERM, SIGINT and SIGHUP sent to `run` are forwarded to that group. A
-  second signal is sent as SIGKILL.
+- SIGTERM, SIGINT and SIGHUP sent to `run` are forwarded to that group,
+  except a signal `run` already ignores (under `nohup`, SIGHUP). A second
+  signal is sent as SIGKILL.
 - `run` returns, and so releases the hold, only once the group is empty. A
   process that ignores SIGTERM therefore keeps the hold until it exits.
 - If the command's root dies of a signal (the OOM killer, a `kill` of the
@@ -428,8 +429,9 @@ on a temporary lock. The job is a root with one grandchild.
 | The grandchild ignores SIGTERM | the slot file stays while it lives; a second SIGTERM kills the group and releases |
 | SIGKILL of the root alone | the grandchild is stopped and the hold released |
 | A clean exit with a background `sleep` left | released after the grace, with a warning |
+| Under `nohup`, SIGHUP to `run` | ignored as before; the next SIGTERM is still sent as SIGTERM |
 
-On glacier WSL these passed in 3 of 3 repeats (13 passed, 1 skipped,
-together with the late-lending tests). With the fix, the WSL reproduction
+On glacier WSL (Python 3.14) the tree, late-lend, lend, nested and nice
+tests passed in 3 of 3 repeats: 57 passed, 1 skipped. With the fix, the WSL reproduction
 printed "keeping the hold until the job's process group ... has exited" and
 left no process.
