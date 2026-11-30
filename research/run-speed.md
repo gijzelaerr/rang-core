@@ -158,3 +158,23 @@ Listed only; each needs its own frozen measurement before it ships:
   Minor loop -45 %, wall -22 %. The resync (beam convolutions) is
   unchanged. D-like 6,144² images rebuilt far more (3,430 builds); their
   saving is not measured yet.
+
+## 7. Amendment, 2026-11-30, before any P2 measurement: the P2 tolerance
+
+P2 (speed-research P2): each multiscale shape is convolved on the smallest
+grid of 2, 3, 5 and 7 factors from `n + side/2 + 1` up to `2n`
+(`Convolver::compact`) instead of `2n`. Mathematically the same linear
+convolution; the FFT rounding differs (unit test: within 1e-12 of the
+peak on a 96² image), and a rounding change can flip a component pick, so
+it is judged by a tolerance, not rule 1. Frozen now, for every image of
+the measurement (S3 on glacier; the D imaging cut on nash), against
+`origin/main` built the same way and run with the same arguments:
+
+1. restored MFS image: max |Δ| at most one residual MAD sigma (the main
+   run's `residual_mad_sigma` of its report);
+2. MFS model: total flux within 0.1 % of main's;
+3. components and major cycles: within 2 % and equal;
+4. speed: the minor loop plus resync at least 10 % faster (rule 2).
+
+Oracle: main's 2n-grid convolution (the same code path, `Convolver::new`).
+
