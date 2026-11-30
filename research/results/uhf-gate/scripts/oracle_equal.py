@@ -104,7 +104,19 @@ def cmp_tables(s, b, rec):
                 diffs.append(f"rows {x.nrows} != {y.nrows}")
             else:
                 for c in ca:
-                    ok, why = _arr_equal(x.getcol(c), y.getcol(c))
+                    try:
+                        va = x.getcol(c)
+                    except OSError as e:  # an unfilled column (CASA's WEIGHT)
+                        va = f"unreadable: {e}"
+                    try:
+                        vb = y.getcol(c)
+                    except OSError as e:
+                        vb = f"unreadable: {e}"
+                    if isinstance(va, str) or isinstance(vb, str):
+                        if va != vb:
+                            diffs.append(f"{c}: {va} | {vb}")
+                        continue
+                    ok, why = _arr_equal(va, vb)
                     if not ok:
                         diffs.append(f"{c}: {why}")
         rec["items"][name] = {"equal": not diffs, "diff": diffs}
