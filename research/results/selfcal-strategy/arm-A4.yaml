@@ -12,6 +12,7 @@ fields:
   target: [ILTJ153010]
 data:
   weights: uniform
+  memory_limit_gb: 32  # amendment 2: gemclean -memory-limit and the chunk budget; the lock booking
 image:
   fields: [target]
   column: CORRECTED_DATA

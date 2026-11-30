@@ -208,6 +208,31 @@ fraction per 256-channel block, channel 0 up,
 **channels 768 to 1,791 (646.0 to 781.9 MHz), 0.97 % flagged**. The cut is
 made from it; nothing else changes.
 
+## Amendment 2 (2026-11-30 13:40 SAST, before any arm ran; not post hoc)
+
+- **Build:** branch commit `f630776f` (main `e5bda4e3` plus the options,
+  tests and docs). A first wheel at `90751014` was not used: CI found that
+  the P4 copy dropped the subtables' `table.lock`, which rang's writer opens;
+  fixed in `f630776f`. The later commit `b033b28e` is `cargo fmt` of a test
+  only. The wheel's SHA-256 is written to each arm's `provenance.txt` and
+  copied here before the read.
+- **The cut** (`cut/manifest.json`): 878,850 rows, channels 768 to 1,791,
+  58.2 GB. D no longer has WEIGHT_SPECTRUM (its post chain's `target-unit-on`
+  step renamed it away), so the cut has none; the arms use `weights:
+  uniform`, so nothing reads it.
+- **`data.memory_limit_gb: 32`** in every arm (the frozen file has the
+  default 8). Main's gemclean refuses an image whose estimated peak is above
+  it, which D's 0.4.0 build did not check; 32 GB is the lock booking.
+- **Booking:** `--slots 6 --mem 32` per arm, not 8 and 48, so the five arms
+  fit beside the UHF gate's jobs at once (coordinator, 2026-11-30: nash jobs
+  launch with `RANG_HEAVY_SLOTS=60`; memory honest). The arms also launch
+  with `RANG_HEAVY_MEM_GB=400`: the host has 503 GB and about 470 GB free,
+  while H books 128 GB and holds about 4. Each arm runs
+  `research/results/selfcal-strategy/arm.sh`, which records the provenance
+  and the configuration check before `rang-core run`.
+- **Source list:** written by `score.py sources` from D's final image before
+  any arm ran (`sources.json`).
+
 ## For the coordinator
 
 (Filled in at hand-back.)
