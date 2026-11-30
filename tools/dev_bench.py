@@ -50,7 +50,12 @@ CONFIGS = {
             "image.average_channels": 1,
             "image.channels_out": 4,
             "selfcal.rounds": 1,
+            # one term per round: D's first (phase) term
+            "selfcal.terms": [{"type": "Sp", "solint": 120}],
         },
+        # Df on 240 s of 1934-638 writes no solutions (main and branch alike,
+        # 2026-11-30, research/run-speed.md 6.5): the smoke run stops at Xf.
+        "drop": {"calibrate.polcal.terms": ["Df"]},
     },
     "dev-cal": {
         "stages": ["calibrate"],
@@ -96,6 +101,18 @@ def configure(name, d_cfg, out):
         for k in path:
             node = node[k]
         node[last] = copy.deepcopy(value)
+    for key, names in spec.get("drop", {}).items():
+        node = cfg
+        *path, last = key.split(".")
+        for k in path:
+            node = node[k]
+        node[last] = [t for t in node[last] if t.get("name") not in names]
+        # and from every apply target, with its aligned per-table lists
+        for target in cfg.get("apply", {}).get("targets", []):
+            keep = [i for i, t in enumerate(target["tables"]) if t not in names]
+            for k in ("tables", "gainfield", "interp"):
+                if k in target:
+                    target[k] = [target[k][i] for i in keep]
     cfg["run"]["stages"] = list(spec["stages"])
     path = out / f"{name}.yaml"
     path.write_text(
