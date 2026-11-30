@@ -24,6 +24,8 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-11-30, msv4-image merged (#5).** GeMClean images MSv4 stores written by xradio and xarray-ms (`research/msv4-image.md`). Runs 01 and 02 failed as frozen on report keys that vary between identical MSv2 runs while every FITS was identical. Amendment A3 (post hoc) summed the multiscale gap diagnostics in a fixed order and dropped `memory_estimate.phase` (a label on a measured-memory argmax, no decision) from `-report.json`. Run 03, read once, passes: largest difference from the MSv2 stage 1.6e-6 of the peak, I4 36/36 arms. The MSv2 FITS are byte-identical to the base. The coordinator accepts I5's one report miss, the removed key itself. Open: selfcal and write_model on a store, store reopen per field, whole-chunk memory in the Python reader, the memory limit on a store.
+
 lock-threads merged (2026-11-30, #67; research/lock-threads.md). heavy_lock run exports RAYON, OMP, MKL and OPENBLAS_NUM_THREADS equal to a shared hold's slots (an exclusive hold's: min(RANG_HEAVY_SLOTS, CPUs)) where the command leaves them unset, also through WSLENV; RANG_HEAVY_THREADS_SET records them; explicit thread settings above the hold are allowed with a warning; status marks CPU OVER (snapshot or sustained figure above 1.1 x slots + 0.5). The DD16 overuse came from rayon's global pool with RAYON_NUM_THREADS unset, no kernel change needed. rang.check sizes pytest workers to the hold. Measured on glacier: 1.96 cores at 2 slots. Running holds keep their old environment.
 
 
