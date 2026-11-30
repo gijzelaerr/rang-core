@@ -84,5 +84,22 @@ the weights that the solve uses are unchanged, as is every other term. The
 - **Related suites pass:** `test_e2_average_time.py`, `test_cal_pol.py`,
   `test_w3b_chainchunks.py`, `test_xf_avg_fix.py` and `test_calwt_terms.py`
   (61 passed, 2 skipped), including E2's NumPy-reference check of Df.
-- **dev-smoke with D's configuration on this branch:** see below.
-- **Quick check and gain-hash gate:** see below.
+- **dev-smoke with D's configuration on this branch** (`average_time: true`,
+  Df kept):
+  - Run: nash, 4 slots, the main e74c2919 extension with this branch's
+    Python; `~/Build/tmp/20261130-dev-fixtures/dfgauge/`.
+  - Gauge degenerate = True, npar 250.
+  - Median SNR 2,556 (10-90 %: 1,100-4,048), 10.4 % of solutions flagged.
+  - Calibrate passes: 391 s wall, 4.7 GB peak, against main's 366 s,
+    which stopped at Df.
+  - All 189 K..Xf table files under `calibrate/` have the same SHA-256 as
+    main's run on the same copy and configuration (`smoke/main-1`).
+    Only Df is new.
+- **Quick check** (Windows host): PASS in 939 s, gain-hash gate PASS.
+
+## For the gate
+
+D's and H's Df rows (the gate's 3b) were solved with this fault whenever
+`gauge_fixed` is false in their `calibrate/summary.json`. D's is false. The
+gate stays on its frozen build. A rerun of D's or H's calibrate on this
+branch would show how much Df, and what follows from it, moves.
