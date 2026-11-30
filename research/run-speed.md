@@ -188,3 +188,23 @@ Listed only; each needs its own frozen measurement before it ships:
   `average_time`) target it; the unneeded MODEL_DATA initialisation is a
   further candidate.
 
+### 6.4 Calibrate on the D cut: where the time goes (measured, main's code)
+
+- **Cut** (`cut/cut.ms`, `scripts/make_cut.py`): scans 1-5 of D, 195,300
+  rows (1934-638 and 3C 286 120 s each, J1609+2641 scans 3 and 5 whole,
+  target 300 s), all 4,096 channels, flags before D's flag stage; flagged
+  by `rang-core flag` first (1,230 s). Config `cut/cut-cheap.yaml`: D's with
+  `calibrate.model: {source: setjy, standard: Stevens-Reynolds 2016}` (a
+  point model: the lsm predict is P5, another task's) and image 2,048².
+- **Run**: `scripts/cal_prof.sh`, 6-slot hold (`RANG_HEAVY_SLOTS=60`),
+  py-spy at 2 Hz; 4,230 s wall at 1.43 cores (`cal-prof/time-calibrate.txt`).
+  Tables: K 7.7 min after the start, G 3.4, B 3.5, Gsec 13.0, F 22.1, Gpol
+  10.1, Kcross 3.5, Xf 3.3, Df 3.7.
+- **Profile** (`cal-prof/prof-calibrate.json`): `load_averaged` 76 % of the
+  wall; NumPy's weighted sums in `_load_averaged` about 58 % (self time of
+  its lines 412-447), the column reads 7 %, flag writes 7 %, `flag_rows`
+  6 %. The replay's counted pass loads 24.6 % and its solve pass 22.7 %
+  (the second load is what P8 removes). The solver kernels are under 2 %.
+- So calibrate, like the selfcal solve, is the averaging and the second
+  pass, not the solvers: H2 and P8 target both.
+
