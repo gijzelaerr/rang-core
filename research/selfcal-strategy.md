@@ -302,6 +302,16 @@ made from it; nothing else changes.
     smoke's MS copies are deleted after the smoke; its records are kept in
     `smoke-kept/`.
 
+- **Run log (engineering, 14:51 SAST).** The links were made at 14:40; the
+  run root is now 57 G. The second resume attempt failed in `import scipy`:
+  one corrupt bytecode cache in venv-run (`scipy/__pycache__/__init__.cpython-312.pyc`,
+  probably written while the quota was full). Every installed file of
+  venv-run and venv-tools still matches its wheel RECORD hash, and no other
+  `.pyc` was corrupt. That one cache was deleted. `sources.json` was written
+  at 14:41 with SHA-256
+  `cca14a9112a68086724c6408fb1fe41a2a00de71088a830359d2b75f59b8f1ee`: 30
+  sources out of 67 isolated within 1°, σ 21.7 µJy, the lowest at 28σ.
+
 ## For the coordinator
 
 (Filled in at hand-back.)
