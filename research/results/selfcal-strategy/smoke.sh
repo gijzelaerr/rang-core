@@ -25,9 +25,27 @@ print("smoke rows", int(keep.sum()))
 PY
 for a in A0 Ac; do
   mkdir -p "$S/$a"; cp -a "$S/base.ms" "$S/$a/cut.ms"
+done
+# Amendment 5: the arms' layout (DATA and CORRECTED_1GC linked to the base),
+# the base's hashes before and after, and the growth of the run per arm.
+"$B/venv-tools/bin/python" "$T/research/results/selfcal-strategy/share_inputs.py" link "$S/base.ms" "$S/A0/cut.ms" "$S/Ac/cut.ms"
+"$B/venv-tools/bin/python" "$T/research/results/selfcal-strategy/share_inputs.py" hash "$S/base.ms" "$S/hash-before.json"
+for a in A0 Ac; do du -sk "$S/$a" | cut -f1 > "$S/$a/du-before"; done
+for a in A0 Ac; do
   sed -e 's/size: \[3072, 3072\]/size: [512, 512]/' "$T/research/results/selfcal-strategy/arm-$a.yaml" > "$S/$a/cfg.yaml"
   (cd "$S/$a" && "$B/venv-run/bin/rang-core" run cfg.yaml cut.ms > run.out 2>&1)
+  du -sk "$S/$a" | cut -f1 > "$S/$a/du-after"
 done
+"$B/venv-tools/bin/python" "$T/research/results/selfcal-strategy/share_inputs.py" hash "$S/base.ms" "$S/hash-after.json"
+"$B/venv-tools/bin/python" - "$S" <<'PY'
+import json, sys
+from pathlib import Path
+s = Path(sys.argv[1])
+a, b = (json.loads((s / f"hash-{k}.json").read_text()) for k in ("before", "after"))
+for c in ("DATA", "CORRECTED_1GC"):
+    assert a[c]["sha256"] == b[c]["sha256"], f"shared {c} changed in the smoke"
+print("shared inputs unchanged")
+PY
 cd "$T"
 "$B/venv-run/bin/python" research/results/selfcal-strategy/score.py sources "$S/A0/cut.ms.rang-run/selfcal/ILTJ153010/final" "$S/sources.json"
-"$B/venv-run/bin/python" research/results/selfcal-strategy/score.py score "$S" "$S/score.json"
+"$B/venv-run/bin/python" research/results/selfcal-strategy/score.py score "$S" "$S/score.json"   --d-final "$HOME/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms.rang-run/selfcal/ILTJ153010/final"   --wsclean "$HOME/rang-data/outputs/uhf-gate-20261126/D/R/ws3c/ILTJ153010-clean-MFS-image.fits"

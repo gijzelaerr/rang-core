@@ -78,7 +78,8 @@ def wcs_of(h):
 
 
 def mfs(d, kind):
-    return s._open(Path(d) / f"image-MFS-{kind}.fits")
+    # _open returns (data, header, wcs); amendment 5: the scorer uses the first two.
+    return s._open(Path(d) / f"image-MFS-{kind}.fits")[:2]
 
 
 def sources(d_final, out):
@@ -290,7 +291,7 @@ def score(root, out, d_final=None, wsclean=None):
         if not p.is_file():
             m9[tag] = "missing"
             continue
-        o_img, oh = s._open(p)
+        o_img, oh, _ = s._open(p)
         wo = wcs_of(oh)
         offs = []
         for src in kept:

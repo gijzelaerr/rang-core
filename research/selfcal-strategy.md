@@ -271,6 +271,37 @@ made from it; nothing else changes.
   RANG_HEAVY_LEND_MAX=0.6` (coordinator, 2026-11-30). This replaces
   amendment 2's 60 and 400. The booking stays `--slots 6 --mem 32` per arm.
 
+## Amendment 5 (2026-11-30 13:56 SAST, before any arm ran; not post hoc)
+
+- **The scorer had not run before today.** The resume chain stopped at `score.py
+  sources`. The reused `_open` returns (data, header, WCS), and `score.py`
+  unpacked two. Fix: `mfs` returns the first two, and M9's `_open` unpacks
+  three. No rule, tolerance or measure changes. The smoke now passes
+  `--d-final` and `--wsclean`, so the M9 path also runs before any arm.
+- **Disk (coordinator, 2026-11-30).** nash reached gijs's 10 TB quota today,
+  and the UHF gate has the 1.58 TB left. This run root (326 G: the cut and
+  five 55 G copies) may grow by at most about 100 G, so the cap is 426 G.
+  - **Shared inputs.** Each arm's DATA and CORRECTED_1GC data files
+    (`table.f12_TSM0`, `table.f13_TSM0`, 27 G each; TiledColumnStMan, one
+    column each) are hard links to the cut's (`share_inputs.py link`). No arm
+    writes them: selfcal reads CORRECTED_1GC and writes MODEL_DATA and
+    CORRECTED_DATA. DATA stays because the build's writer reads its layout.
+    FLAG, WEIGHT, SIGMA and the subtables stay each arm's own.
+  - **Guard against a stray write.** The SHA-256 of both files is taken
+    before the arms (`shared-before.json`) and again before the read. If they
+    differ, every arm is "not run". The smoke runs the same layout and checks
+    its base's hashes after its two runs.
+  - **Effect on wall times.** The arms read the same inode, so concurrent
+    arms may share page cache. This applies to every arm alike; M6 is
+    indicative, as section 6 says.
+  - **How many arms run.** The smoke's growth per arm (the larger of A0 and
+    Ac), scaled by rows to the cut, gives a projected growth per arm.
+    `resume_chain.sh` queues as many arms as fit under the cap, in the order
+    A0, A3, A4, A6, Ac, and records this in `budget.txt`. Any arm held back is
+    queued after Thursday, and the single read waits for every arm. The
+    smoke's MS copies are deleted after the smoke; its records are kept in
+    `smoke-kept/`.
+
 ## For the coordinator
 
 (Filled in at hand-back.)
