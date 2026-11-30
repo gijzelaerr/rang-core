@@ -25,6 +25,9 @@ FLOOR=${FLOOR:-2000}
 # the run and casa-model steps hold the model predict, threaded by rayon in the
 # pipeline process (predict-par, amendment 3): RAYON_NUM_THREADS = these slots
 RUN_SLOTS=${RUN_SLOTS:-16}
+# Scheduling only (2026-11-30, the coordinator, amendment 4.5): PRIORITY=critical books
+# every step with --priority critical; TRI_MEM and MODEL_SLOTS rebook Tricolour and
+# casa-model (the predict is bit-identical across thread counts). Results unchanged.
 # scripts that put the worktree's python/ first (e1_run.py) need the frozen wheel's
 # extension there: the worktree's python/ is the wheel's source, so link its _core
 if ! ls "$W"/python/rang/_core*.so > /dev/null 2>&1; then
@@ -84,8 +87,8 @@ unit-on-a 1 4 POST
 leakage-rang 8 48 UG leakage RANG_CORRECTED_DATA rang
 unit-off-a 1 4 POST
 restore 1 8 RESTORE
-tricolour 16 192 TRICOLOUR
-casa-model $RUN_SLOTS 48 UG casa-model $CONFIG
+tricolour 16 ${TRI_MEM:-192} TRICOLOUR
+casa-model ${MODEL_SLOTS:-$RUN_SLOTS} 48 UG casa-model $CONFIG
 casa-prep-a 1 8 UG casa-prep-a
 casa-run-a 4 64 UG casa-run-a
 casa-prep-b 1 8 UG casa-prep-b
@@ -142,7 +145,7 @@ while read -r step slots mem kind rest; do
   t0=$(date +%s)
   echo "$(date -Is) START $step slots=$slots mem=$mem" >> "$LOG"
   lend=""; case $kind in RUN|C3RUN) lend=--no-lend ;; esac  # timed gate rows (research/lock-lend.md)
-  RAYON_NUM_THREADS=$slots OMP_NUM_THREADS=$slots python3 "$LOCK" run $lend --slots "$slots" --mem "$mem" -- \
+  RAYON_NUM_THREADS=$slots OMP_NUM_THREADS=$slots python3 "$LOCK" run $lend ${PRIORITY:+--priority $PRIORITY} --slots "$slots" --mem "$mem" -- \
     nice -n 19 ionice -c3 /usr/bin/time -v -o "$R/time-$step.txt" \
     "$WPY" "$S/e2_diskguard.py" --path "$HOME" --min-free-gib "$FLOOR" --log "$R/chain-guard.jsonl" -- \
     "${cmd[@]}" < /dev/null >> "$R/chain.out" 2>&1
