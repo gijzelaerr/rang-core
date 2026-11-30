@@ -510,17 +510,23 @@ fn peak_masked(
         return None;
     }
     let (lo, hi) = (border, n - border);
-    let mut best = (f64::NEG_INFINITY, usize::MAX);
-    for row in lo..hi {
-        for col in lo..hi {
-            let p = row * n + col;
-            let v = if negative { x[p].abs() } else { x[p] };
-            if mask[p] && v > best.0 {
-                best = (v, p);
+    // Rows in parallel, the first in raster order on ties, as the serial scan
+    // (research/run-speed.md).
+    let (_, p) = (lo..hi)
+        .into_par_iter()
+        .map(|row| {
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for col in lo..hi {
+                let p = row * n + col;
+                let v = if negative { x[p].abs() } else { x[p] };
+                if mask[p] && v > best.0 {
+                    best = (v, p);
+                }
             }
-        }
-    }
-    (best.1 != usize::MAX).then(|| (x[best.1], best.1))
+            best
+        })
+        .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
+    (p != usize::MAX).then(|| (x[p], p))
 }
 
 /// Pixels per chunk of [`ordered_dot`]: fixed, so the sum's order does not
@@ -715,6 +721,106 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
         }
     }
     (best, scratch[best])
+}
+
+/// Positions per task of [`subtract_and_max`]; the result does not depend
+/// on it (each value is updated alone, and the maximum is the first of the
+/// largest), so neither on the thread count.
+const SUB_CHUNK: usize = 8192;
+
+/// A pointer shared by the tasks of [`subtract_and_max`], each of which
+/// writes its own range of positions only.
+#[derive(Clone, Copy)]
+struct Shared(*mut f64);
+// SAFETY: the tasks write disjoint ranges (see `subtract_and_max`).
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
+/// One component's subtraction from every channel's selected values
+/// (`v_k[i] -= twice_k[p_i - c + half] * values_k`, as the per-channel loop
+/// did) fused with [`sub_max`] on the result: positions in tasks of
+/// [`SUB_CHUNK`], every channel per task, then the first of the largest.
+/// Bit for bit the per-channel loop and [`sub_max`] (research/run-speed.md):
+/// `sub_max` starts from position 0's signed value, which is at most its
+/// compared value, so its scan ends on the first of the largest unless
+/// position 0 is NaN.
+#[allow(clippy::too_many_arguments)]
+fn subtract_and_max(
+    vals: &mut [Vec<f64>],
+    twice: &[Vec<f64>],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    let np = pos_xy.len();
+    assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
+    let half = (n / 2) as isize;
+    let (mx, my) = centre;
+    let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+    let ptrs = &ptrs;
+    let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+        let lo = c * SUB_CHUNK;
+        let hi = lo + out.len();
+        for (k, ptr) in ptrs.iter().enumerate() {
+            // SAFETY: this task alone touches positions lo..hi of channel k,
+            // and every channel holds at least np >= hi values (asserted).
+            let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+            let t = &twice[k];
+            let ck = values[k];
+            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
+                let (px, py) = (x - mx + half, y - my + half);
+                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                    *val -= t[py as usize * n + px as usize] * ck;
+                }
+            }
+        }
+        let mut best = (f64::NEG_INFINITY, usize::MAX);
+        for (j, s) in out.iter_mut().enumerate() {
+            let i = lo + j;
+            let mut t = 0.0;
+            for (ptr, &ak) in ptrs.iter().zip(a) {
+                // SAFETY: as above; position i is this task's.
+                t += ak * unsafe { *ptr.0.add(i) };
+            }
+            *s = t;
+            let v = if negative { t.abs() } else { t };
+            if v > best.0 {
+                best = (v, i);
+            }
+        }
+        best
+    };
+    let scratch = &mut scratch[..np];
+    let (_, found) = if np <= 2 * SUB_CHUNK {
+        scratch
+            .chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .fold((f64::NEG_INFINITY, usize::MAX), first_largest)
+    } else {
+        scratch
+            .par_chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest)
+    };
+    if scratch[0].is_nan() || found == usize::MAX {
+        return (0, scratch[0]);
+    }
+    (found, scratch[found])
+}
+
+/// The larger of two (value, index) maxima, the lower index on ties.
+fn first_largest(a: (f64, usize), b: (f64, usize)) -> (f64, usize) {
+    if b.0 > a.0 || (b.0 == a.0 && b.1 < a.1) {
+        b
+    } else {
+        a
+    }
 }
 
 /// Multiscale deconvolution of `channels` (a measurement, the beam from its
@@ -1052,20 +1158,25 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The selected pixels (`findPeakPositions`).
                 let lo = border;
                 let hi = n.saturating_sub(border).max(lo);
-                let mut positions: Vec<usize> = Vec::new();
-                for row in lo..hi {
-                    for col in lo..hi {
-                        let p = row * n + col;
-                        let mut v = 0.0;
-                        for k in 0..kc {
-                            v += a[k] * conv[k][p];
-                        }
-                        let v = if run.negative { v.abs() } else { v };
-                        if v >= thr && run.mask_of(sel).is_none_or(|m| m[p]) {
-                            positions.push(p);
-                        }
-                    }
-                }
+                // Rows in parallel, joined in raster order (research/run-speed.md).
+                let mask = run.mask_of(sel);
+                let negative = run.negative;
+                let aw = &a[..];
+                let positions: Vec<usize> = (lo..hi)
+                    .into_par_iter()
+                    .flat_map_iter(|row| {
+                        let conv = &conv;
+                        (lo..hi).filter_map(move |col| {
+                            let p = row * n + col;
+                            let mut v = 0.0;
+                            for k in 0..kc {
+                                v += aw[k] * conv[k][p];
+                            }
+                            let v = if negative { v.abs() } else { v };
+                            (v >= thr && mask.is_none_or(|m| m[p])).then_some(p)
+                        })
+                    })
+                    .collect();
                 if positions.is_empty() {
                     end = MultiscaleEnd::Stalled;
                     minor_stop = MinorStop::PeakRule;
@@ -1082,7 +1193,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
                 let start_value = maxv.abs();
                 let twice = run.take_twice(sel)?;
-                let half = (n / 2) as isize;
                 let pos_xy: Vec<(isize, isize)> = positions
                     .iter()
                     .map(|&p| ((p % n) as isize, (p / n) as isize))
@@ -1099,16 +1209,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                         let c = values_ch[k];
                         sub_model[k][mc] += c;
                         abs_flux += a[k] * c.abs();
-                        let t = &twice[k];
-                        let v = &mut vals[k];
-                        v.par_iter_mut()
-                            .zip(pos_xy.par_iter())
-                            .for_each(|(val, &(x, y))| {
-                                let (px, py) = (x - mx + half, y - my + half);
-                                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                                    *val -= t[py as usize * n + px as usize] * c;
-                                }
-                            });
                     }
                     let mut integrated = 0.0;
                     for k in 0..kc {
@@ -1123,7 +1223,17 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
-                    (mc, maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
+                    (mc, maxv) = subtract_and_max(
+                        &mut vals,
+                        &twice,
+                        &pos_xy,
+                        (mx, my),
+                        n,
+                        &values_ch,
+                        &a,
+                        &mut scratch,
+                        run.negative,
+                    );
                     if ms.divergence_limit != 0.0 {
                         diverging = maxv.abs() > start_value * ms.divergence_limit;
                     }
@@ -1449,6 +1559,68 @@ impl Multiscale {
 mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
+
+    /// research/run-speed.md: the fused subtraction and maximum is bit for
+    /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
+    #[test]
+    fn subtract_and_max_is_the_loop_and_sub_max() {
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let n = 256;
+        let kc = 3;
+        let a = [0.2, 0.5, 0.3];
+        let twice: Vec<Vec<f64>> = (0..kc)
+            .map(|_| (0..n * n).map(|_| next()).collect())
+            .collect();
+        let half = (n / 2) as isize;
+        for &np in &[1usize, 7, 2 * SUB_CHUNK, 2 * SUB_CHUNK + 1, 50_000] {
+            for &negative in &[true, false] {
+                let pos_xy: Vec<(isize, isize)> = (0..np)
+                    .map(|i| ((i % n) as isize, ((i / n) % n) as isize))
+                    .collect();
+                // Rounded values make ties likely.
+                let vals0: Vec<Vec<f64>> = (0..kc)
+                    .map(|_| (0..np).map(|_| (next() * 8.0).round() / 8.0).collect())
+                    .collect();
+                for (values, centre) in [
+                    ([0.0, 0.0, 0.0], (3isize, 5isize)),
+                    ([0.25, -0.5, 0.125], (200, 17)),
+                ] {
+                    let mut want = vals0.clone();
+                    for k in 0..kc {
+                        for (v, &(x, y)) in want[k].iter_mut().zip(&pos_xy) {
+                            let (px, py) = (x - centre.0 + half, y - centre.1 + half);
+                            if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                                *v -= twice[k][py as usize * n + px as usize] * values[k];
+                            }
+                        }
+                    }
+                    let mut s1 = vec![0.0; np];
+                    let expect = sub_max(&want, &a, &mut s1, negative);
+                    let mut got = vals0.clone();
+                    let mut s2 = vec![0.0; np];
+                    let found = subtract_and_max(
+                        &mut got, &twice, &pos_xy, centre, n, &values, &a, &mut s2, negative,
+                    );
+                    assert_eq!(found.0, expect.0, "np {np} negative {negative}");
+                    assert_eq!(found.1.to_bits(), expect.1.to_bits());
+                    for k in 0..kc {
+                        assert!(
+                            got[k]
+                                .iter()
+                                .zip(&want[k])
+                                .all(|(x, y)| x.to_bits() == y.to_bits())
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn shapes_have_radlers_sides_and_unit_sum() {
