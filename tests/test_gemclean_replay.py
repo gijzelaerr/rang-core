@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: MIT
+"""The minor-loop replay (docs/agents/dev-fixtures.md): `-replay-dump` writes
+each joined channel's dirty image and 2n PSF as the deconvolution holds them,
+and `-replay` deconvolves that directory with no visibilities. On a small
+simulated MS: the dumped dirty is the run's dirty image, the replay cleans
+the same sources, and two replays are byte-identical."""
+
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "report_determinism", ROOT / "tests/test_gemclean_report_determinism.py"
+)
+rd = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rd)
+
+CLEAN = [
+    "-size", "128", "128", "-scale", "30asec", "-niter", "2000", "-mgain", "0.8",
+    "-auto-threshold", "1", "-channels-out", "2", "-join-channels",
+    "-fit-spectral-pol", "2", "-multiscale", "-j", "4",
+]  # fmt: skip
+
+
+def _gemclean(*args):
+    rd._gemclean()
+    run = subprocess.run(
+        [sys.executable, "-m", "rang.gemclean", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    return run.stdout
+
+
+def _fits(path):
+    from astropy.io import fits
+
+    return np.asarray(fits.getdata(path), np.float64).squeeze()
+
+
+def test_dump_then_replay(tmp_path):
+    pytest.importorskip("astropy")
+    ms = rd.make_ms(tmp_path / "sim.ms")
+    dump = tmp_path / "dump"
+    _gemclean(
+        "-name", str(tmp_path / "img"), *CLEAN, "-weight", "briggs", "0",
+        "-no-update-model-required", "-replay-dump", str(dump), str(ms),
+    )  # fmt: skip
+    for k in range(2):
+        dirty = _fits(dump / f"replay-{k:04d}-dirty.fits")
+        psf2n = _fits(dump / f"replay-{k:04d}-psf2n.fits")
+        assert dirty.shape == (128, 128) and psf2n.shape == (256, 256)
+        # The dump is in gridder layout; the run's FITS are transposed, f32.
+        run = _fits(tmp_path / f"img-{k:04d}-dirty.fits")
+        np.testing.assert_allclose(dirty.T, run, rtol=0, atol=1e-6 * np.abs(run).max())
+        assert psf2n[128, 128] == pytest.approx(psf2n.max())
+
+    outs = []
+    for r in range(2):
+        name = tmp_path / f"replay{r}"
+        text = _gemclean("-name", str(name), *CLEAN, "-replay", str(dump))
+        assert "gemclean replay: 2 channels of 128^2" in text
+        report = json.loads(Path(f"{name}-replay.json").read_text())
+        assert report["components"] > 0 and report["channels"] == 2
+        outs.append([Path(f"{name}-{k:04d}-model.fits").read_bytes() for k in range(2)])
+        residual = _fits(f"{name}-0000-residual.fits")
+        assert (
+            np.abs(residual).max()
+            < np.abs(_fits(dump / "replay-0000-dirty.fits")).max()
+        )
+    assert outs[0] == outs[1]
+
+
+def test_replay_refuses_an_empty_directory(tmp_path):
+    rd._gemclean()
+    run = subprocess.run(
+        [sys.executable, "-m", "rang.gemclean", "-name", str(tmp_path / "x"), *CLEAN,
+         "-replay", str(tmp_path)],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert run.returncode != 0
+    assert "no replay-0000-dirty.fits" in run.stdout + run.stderr
