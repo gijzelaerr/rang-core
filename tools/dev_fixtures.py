@@ -49,11 +49,25 @@ D_RUN = D_ROOT / "1752418159.ms.rang-run"
 OUT = Path.home() / "rang-data/dev-fixtures"
 
 # Columns copied row by row (small); the big ones are rewritten averaged.
-SMALL = (
-    "ANTENNA1 ANTENNA2 ARRAY_ID DATA_DESC_ID EXPOSURE FEED1 FEED2 FIELD_ID "
-    "FLAG_ROW INTERVAL OBSERVATION_ID PROCESSOR_ID SCAN_NUMBER STATE_ID TIME "
-    "TIME_CENTROID UVW"
-).split()
+SMALL = [
+    "ANTENNA1",
+    "ANTENNA2",
+    "ARRAY_ID",
+    "DATA_DESC_ID",
+    "EXPOSURE",
+    "FEED1",
+    "FEED2",
+    "FIELD_ID",
+    "FLAG_ROW",
+    "INTERVAL",
+    "OBSERVATION_ID",
+    "PROCESSOR_ID",
+    "SCAN_NUMBER",
+    "STATE_ID",
+    "TIME",
+    "TIME_CENTROID",
+    "UVW",
+]
 
 # D's scans (R/listobs.txt): 1, 10 J1939-6342 (fcal, bpcal); 2, 9 J1331+3030
 # (xcal); 3, 5, 6, 8 J1609+2641 (gcal); 4, 7 ILTJ153010 (target).
@@ -201,7 +215,7 @@ def build(name, source, out, rows_per_chunk=ROWS_PER_CHUNK):
             dst.removecols(c)
     dst.addrows(nrow)
     # copynorows empties the subtables too: copy them whole.
-    for kw, val in src.getkeywords().items():
+    for val in src.getkeywords().values():
         if isinstance(val, str) and val.startswith("Table: "):
             sub = Path(val[len("Table: ") :])
             target = ms_out / sub.name
