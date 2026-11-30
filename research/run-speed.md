@@ -404,7 +404,14 @@ Scan 3's data do not explain step 2:
   - F flags 58 and 1;
   - the target is 98.5 % flagged.
 
-**Status.** This is a second fault, localised to Gsec's solve on J1609+2641
+**Resolved 2026-11-30 (post hoc, [gsec-scan3.md](gsec-scan3.md)).** Not a
+rang fault: residual GSM-900 RFI (931-959 MHz) on baselines over 700 m,
+which dev-smoke's flag stage on 16x-averaged channels leaves and D's
+full-resolution flag stage removes. The "as clean as scan 5" checks below
+missed it (time coherence only). D is not affected. The text below is the
+status as first written.
+
+**Status (as first written).** This is a second fault, localised to Gsec's solve on J1609+2641
 scan 3. Its cause is not found.
 
 - The scan-3 data look as clean as scan 5's.
