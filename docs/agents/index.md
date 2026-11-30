@@ -19,6 +19,7 @@ anything on its own: work that changes the repository ends in a pull request
 | {doc}`use-the-mcp-server` | an agent with rang-core's MCP server and a user's MS | read-only answers, and runs or images only after the user confirmed a plan |
 | {doc}`retrain-a-stage` | an agent retraining a passed learned stage for a held-out configuration | a weights file with a new envelope, the stage's gates re-scored, receipts and a note |
 | {doc}`check-and-ci` | any agent session with a changed branch | a quick local check, a pushed branch with a green CI run, and the oracle gates left to one full check |
+| {doc}`dev-fixtures` | any session changing calibration, imaging or I/O code | two `bench.json` arms (main and branch) on a frozen cut of UHF run D within about an hour: stage times and output hashes |
 | {doc}`watch-a-job` | any session or person with a job in progress | a status read from the job's own files (`rang-core watch`, `tools/dev_status.py`): liveness, not progress |
 
 ```{toctree}
@@ -29,6 +30,7 @@ image-a-meerkat-ms
 propose-and-measure
 check-and-ci
 watch-a-job
+dev-fixtures
 retrain-a-stage
 use-the-mcp-server
 ```

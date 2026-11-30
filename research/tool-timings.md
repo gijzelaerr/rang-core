@@ -2740,3 +2740,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | run-speed H3a: gemclean S3 4,096², 4 ch joined, multiscale, `-nmiter 3 -j 6` (Windows host, shared 6 slots) | main 5191b699 / branch (30 GB cache) | 284.1 s / 222.0 s, 221.4 s | - | 25 FITS identical; minor 127.7 → 69.7 s |
 | 2026-11-30 | run-speed: D cut (scans 1-5, 195,300 rows, 4,096 ch) by TaQL from D's MS (nash, 2 lent slots) | python-casacore copy | 130 s | - | rows per scan 31,248 / 31,248 / 29,295 / 74,214 / 29,295 |
 | 2026-11-30 | run-speed: `rang-core flag` on the D cut (nash, 6 lent slots) | branch run-speed | 1,230 s | - | CARACal firstpass_UHF |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-smoke` (nash, 2 slots 12 GB shared, nice 19, ionice -c3) | UHF run D, 298,809 rows → 256 ch | 511 s (read 160 s) | 3.6 GB | 3.76 GB fixture; host overbooked, I/O at idle class |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-img-3k` (nash, as above) | D scan 4, 439,425 rows → 1,024 ch, DATA + CORRECTED_1GC | 2,487 s (read 900 s) | 4.4 GB | 36.3 GB fixture |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-cal` (nash, as above) | D calibrator scans, 558,558 rows → 1,024 ch, DATA + MODEL_DATA | 3,306 s (read 1,272 s) | 4.5 GB | 46.1 GB fixture |
+| 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
+| 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
+| 2026-11-30 | lock-lend-live: `tools/check_all.py --quick` (glacier, shared) | branch lock-lend-live | 1,305 s | - | PASS; gain-hash gate PASS |
