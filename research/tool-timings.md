@@ -2737,3 +2737,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | msv4-image gate run 02 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,624 s | - | fail as frozen on `memory_estimate.phase` (c5 unitw) |
 | 2026-11-30 | msv4-image gate run 03 after A3 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,640 s | - | pass (xradio), met (xms-auto); I5 re-read ~150 s |
 | 2026-11-30 | msv4-image: `tools/check_all.py --quick` after the gemclean report fix (glacier, shared) | branch msv4-image | 738 s | - | PASS; pytest 756 passed; gain-hash gate PASS |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-smoke` (nash, 2 slots 12 GB shared, nice 19, ionice -c3) | UHF run D, 298,809 rows → 256 ch | 511 s (read 160 s) | 3.6 GB | 3.76 GB fixture; host overbooked, I/O at idle class |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-img-3k` (nash, as above) | D scan 4, 439,425 rows → 1,024 ch, DATA + CORRECTED_1GC | 2,487 s (read 900 s) | 4.4 GB | 36.3 GB fixture |
+| 2026-11-30 | `tools/dev_fixtures.py build dev-cal` (nash, as above) | D calibrator scans, 558,558 rows → 1,024 ch, DATA + MODEL_DATA | 3,306 s (read 1,272 s) | 4.5 GB | 46.1 GB fixture |
+| 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
+| 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
