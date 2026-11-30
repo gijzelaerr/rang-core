@@ -48,7 +48,9 @@ CONFIGS = {
             "image.size": [1536, 1536],
             "image.scale": "6asec",
             "image.average_channels": 1,
-            "image.channels_out": 4,
+            # 4 output channels: the first (545-680 MHz) has no weighted
+            # visibilities after apply (main and branch alike, 2026-11-30)
+            "image.channels_out": 2,
             "selfcal.rounds": 1,
             # one term per round: D's first (phase) term
             "selfcal.terms": [{"type": "Sp", "solint": 120}],
@@ -56,6 +58,10 @@ CONFIGS = {
         # Df on 240 s of 1934-638 writes no solutions (main and branch alike,
         # 2026-11-30, research/run-speed.md 6.5): the smoke run stops at Xf.
         "drop": {"calibrate.polcal.terms": ["Df"]},
+        # applied without F and the cross-hand terms: with them, apply flags
+        # 98.6 % of the target (F from J1609+2641, 87 % flagged by the
+        # secondary's flagging step; main and branch alike, 2026-11-30)
+        "apply_drop": ["F", "Kcross", "Xf"],
     },
     "dev-cal": {
         "stages": ["calibrate"],
@@ -107,7 +113,11 @@ def configure(name, d_cfg, out):
         for k in path:
             node = node[k]
         node[last] = [t for t in node[last] if t.get("name") not in names]
-        # and from every apply target, with its aligned per-table lists
+    dropped = [n for names in spec.get("drop", {}).values() for n in names]
+    dropped += spec.get("apply_drop", [])
+    if dropped:
+        names = set(dropped)
+        # from every apply target, with its aligned per-table lists
         for target in cfg.get("apply", {}).get("targets", []):
             keep = [i for i, t in enumerate(target["tables"]) if t not in names]
             for k in ("tables", "gainfield", "interp"):
