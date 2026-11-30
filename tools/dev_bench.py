@@ -8,7 +8,8 @@ runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
 `<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
 through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
 its run directory, and of every file of the MS copy after the stage (the
-flag, apply and selfcal stages write there). `bench.json` also records the
+flag, apply and selfcal stages write there); a JSON report is hashed without
+its wall times, dates, hosts and time-stamped names (`VOLATILE`). `bench.json` also records the
 `RANG_*` environment and the extension's git commit, so two arms of one
 build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
 run (the other arm: main or a branch) and lists the differences.
@@ -30,6 +31,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -85,13 +87,40 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+# Keys of a stage's JSON reports that hold wall times, dates, hosts or
+# names made from the time (`flag_version`); hashed without them.
+VOLATILE = re.compile(
+    r"(seconds|_utc|elapsed|^(started|finished|created|date|host|pid)$|_version$)"
+)
+
+
+def _stable(value):
+    if isinstance(value, dict):
+        return {k: _stable(v) for k, v in value.items() if not VOLATILE.search(k)}
+    if isinstance(value, list):
+        return [_stable(v) for v in value]
+    return value
+
+
+def file_hash(path):
+    """SHA-256 of a file; of a JSON file, without its `VOLATILE` keys."""
+    if path.suffix == ".json":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return sha256_file(path)
+        text = json.dumps(_stable(data), sort_keys=True)
+        return hashlib.sha256(text.encode()).hexdigest()
+    return sha256_file(path)
+
+
 def tree_hashes(root):
     out = {}
     if not root.exists():
         return out
     for p in sorted(root.rglob("*")):
         if p.is_file() and p.name not in UNHASHED and not p.name.endswith(".log"):
-            out[str(p.relative_to(root)).replace(os.sep, "/")] = sha256_file(p)
+            out[str(p.relative_to(root)).replace(os.sep, "/")] = file_hash(p)
     return out
 
 
@@ -176,6 +205,8 @@ def compare(new, old):
         if was is None:
             diffs.append(f"{stage}: not in the expected run")
             continue
+        if rec["rc"] or was["rc"]:
+            diffs.append(f"{stage}: exit {was['rc']} -> {rec['rc']}")
         for key, where in (("sha256", stage), ("ms_sha256", f"{stage} ms")):
             a, b = rec.get(key, {}), was.get(key, {})
             for f in sorted(set(a) | set(b)):
@@ -277,7 +308,10 @@ def main(argv=None):
         print(f"{len(result['differences'])} differences from {a.expect}")
     (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
     if not a.keep:
-        shutil.rmtree(ms)
+        for path in (ms, ms.with_name(ms.name + ".flagversions")):
+            if path.exists():
+                writable(path)
+                shutil.rmtree(path)
     return 1 if any(r["rc"] for r in result["stages"].values()) else 0
 
 
