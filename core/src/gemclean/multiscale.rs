@@ -446,6 +446,47 @@ pub struct Multiscale {
     /// Scales dropped because the PSF convolved with them has no positive
     /// peak (issue #54): (scale in pixels, that peak).
     pub dropped: Vec<(f64, f64)>,
+    /// Where the minor loop and the resync spent their time.
+    pub split: Split,
+}
+
+/// Seconds by part of the minor loop and the resync (research/run-speed.md,
+/// speed-research P0). `convolver_builds` and `twice_builds` are also inside
+/// the parts that asked for them; the rest do not overlap.
+#[derive(Clone, Debug, Default)]
+pub struct Split {
+    /// Shape convolvers built (a forward FFT of the kernel on the 2n grid).
+    pub convolver_builds: f64,
+    /// Twice-convolved PSF sets built (two shape convolutions per channel).
+    pub twice_builds: f64,
+    /// The channel maps convolved with the selected scale.
+    pub map_convolutions: f64,
+    /// The selected-position scan.
+    pub positions: f64,
+    /// The components: subtractions and maxima (and the twice-PSF set).
+    pub components: f64,
+    /// The resync's shape convolutions of the new components.
+    pub resync_shape: f64,
+    /// The resync's beam convolutions.
+    pub resync_beam: f64,
+    /// `find_maxima` after each sub-minor loop and at each cycle start.
+    pub find_maxima: f64,
+}
+
+impl Split {
+    fn to_json(&self) -> String {
+        use super::json::*;
+        obj(&[
+            ("convolver_builds", num(self.convolver_builds)),
+            ("twice_builds", num(self.twice_builds)),
+            ("map_convolutions", num(self.map_convolutions)),
+            ("positions", num(self.positions)),
+            ("components", num(self.components)),
+            ("resync_shape", num(self.resync_shape)),
+            ("resync_beam", num(self.resync_beam)),
+            ("find_maxima", num(self.find_maxima)),
+        ])
+    }
 }
 
 fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
@@ -603,6 +644,7 @@ struct Run<'a> {
     use_masks: bool,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
+    split: Split,
 }
 
 impl Run<'_> {
@@ -612,10 +654,12 @@ impl Run<'_> {
             return Ok(x.to_vec());
         }
         if self.convolvers.reserve(s) {
+            let t = Instant::now();
             let sc = &self.scales[s];
             let kernel = embed_kernel(self.n, sc.kernel_side, &sc.kernel);
             self.convolvers.items[s] = Some(Convolver::new(self.n, &kernel)?);
             self.convolvers.built += 1;
+            self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
         self.convolutions += 1;
         Ok(self.convolvers.items[s]
@@ -636,6 +680,13 @@ impl Run<'_> {
 
     /// `FindActiveScaleConvolvedMaxima` on the integrated working map.
     fn find_maxima(&mut self, integrated: &[f64]) -> Result<(), String> {
+        let t = Instant::now();
+        let found = self.find_maxima_inner(integrated);
+        self.split.find_maxima += t.elapsed().as_secs_f64();
+        found
+    }
+
+    fn find_maxima_inner(&mut self, integrated: &[f64]) -> Result<(), String> {
         let n = self.n;
         for s in 0..self.scales.len() {
             if !self.scales[s].active {
@@ -683,6 +734,7 @@ impl Run<'_> {
     /// the PSF), taken out of the cache; [`Run::put_twice`] returns it.
     fn take_twice(&mut self, s: usize) -> Result<Vec<Vec<f64>>, String> {
         if self.twice.reserve(s) {
+            let t = Instant::now();
             let psfs: Vec<Vec<f64>> = self.psfs.iter().map(|p| p.to_vec()).collect();
             let mut out = Vec::with_capacity(psfs.len());
             for p in psfs {
@@ -690,6 +742,7 @@ impl Run<'_> {
                 out.push(self.convolve(s, &once)?);
             }
             self.twice.built += 1;
+            self.split.twice_builds += t.elapsed().as_secs_f64();
             return Ok(out);
         }
         Ok(self.twice.items[s].take().expect("held"))
@@ -994,6 +1047,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         track: false,
         use_masks: false,
         negative: ms.allow_negative,
+        split: Split::default(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -1141,10 +1195,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                 }
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
+                let t_maps = Instant::now();
                 let mut conv: Vec<Vec<f64>> = Vec::with_capacity(kc);
                 for map in &maps {
                     conv.push(run.convolve(sel, map)?);
                 }
+                run.split.map_convolutions += t_maps.elapsed().as_secs_f64();
+                let t_positions = Instant::now();
                 let bias = run.scales[sel].bias;
                 let gain_s = run.scales[sel].gain;
                 let sub_gain_level = sc_peak * (1.0 - ms.sub_minor_gain);
@@ -1183,6 +1240,8 @@ pub fn run_multiscale_masked<M: Measurement>(
                     break;
                 }
                 sub_minor_loops += 1;
+                run.split.positions += t_positions.elapsed().as_secs_f64();
+                let t_components = Instant::now();
                 let np = positions.len();
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
@@ -1239,6 +1298,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                     }
                 }
                 run.put_twice(sel, twice);
+                run.split.components += t_components.elapsed().as_secs_f64();
                 if run.track {
                     for (i, &p) in positions.iter().enumerate() {
                         if sub_model.iter().any(|m| m[i] != 0.0) {
@@ -1260,7 +1320,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                     for (i, &p) in positions.iter().enumerate() {
                         conv_buf[p] = sub_model[k][i];
                     }
+                    let t_shape = Instant::now();
                     let delta = run.convolve(sel, &conv_buf)?;
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
                     models[k]
                         .par_iter_mut()
                         .zip(delta.par_iter())
@@ -1270,7 +1332,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                         .zip(models_major[k].par_iter())
                         .map(|(m, b)| m - b)
                         .collect();
+                    let t_beam = Instant::now();
                     let bd = run.beams[k].convolve(&diff);
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
                     run.convolutions += 1;
                     maps[k]
                         .par_iter_mut()
@@ -1464,6 +1528,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolvers_built: run.convolvers.built,
         twice_built: run.twice.built,
         dropped,
+        split: run.split.clone(),
     })
 }
 
@@ -1527,6 +1592,7 @@ impl Multiscale {
             ("convolvers_built", self.convolvers_built.to_string()),
             ("twice_convolved_psfs_built", self.twice_built.to_string()),
             ("cache_bytes", (2 * cache_each(settings)).to_string()),
+            ("seconds", self.split.to_json()),
             ("scales", arr(&scales)),
         ];
         fields.extend(extra);
