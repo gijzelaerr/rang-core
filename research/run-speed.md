@@ -233,7 +233,9 @@ Listed only; each needs its own frozen measurement before it ships:
   every FITS (15 from `image`, 30 from `selfcal`) has the same SHA-256 in all
   four runs. The files that differ, between the two main runs as much as
   between main and branch, are the JSON reports with timings: `summary.json`
-  of each stage and `image-report.json` (P0 adds keys to it).
+  of each stage and `image-report.json` (P0 adds keys to it). Net of
+  timing, path and version keys, main-1 and branch-1 reports agree except
+  `gemclean` and `gemclean_sha256` (each arm's own binary).
 - **Speed (rule 2)**, seconds, main-1 / main-2 against branch-1 / branch-2:
 
   | stage | main | branch | |
