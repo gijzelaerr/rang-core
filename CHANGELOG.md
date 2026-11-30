@@ -155,10 +155,12 @@ Wednesday 2 December). The rows of H still open are finished after the release a
   components −1.9 %). The input gains differ by 7.8e-7 (the predict's rounding), and a final clean
   run to q_final/q0 0.978 with about 290,000 components amplifies it. Not judged better or worse
   (`research/run-speed.md` 8.3).
-- **Gsec does not converge on one scan of dev-smoke's secondary** (J1609+2641, scan 3: 31 of 63
-  antennas flagged; the data look as clean as scan 5's). Asec and F then flag that scan and, by
-  interpolation, 98.5 % of the target; 0.4.0 writes the same tables. Under investigation on D
-  (`research/run-speed.md` 8.2).
+- **On 16 × channel-averaged UHF data the CARACal flag strategy leaves GSM-900 RFI** (931-959 MHz)
+  on baselines over 700 m, where its static mask stops. On dev-smoke, a 256-channel cut of D, that
+  stops Gsec converging on one secondary scan, and F with interpolation then flags 98.5 % of the
+  target; with the mask on every baseline Gsec converges and the target is 22.1 % flagged. D at full
+  resolution is not affected: Gsec converged on all four secondary scans and F flagged no antenna
+  (`research/gsec-scan3.md`).
 - 0.4.0's limitations still hold (below), apart from those listed as fixed here.
 
 ### Issues
