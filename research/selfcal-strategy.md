@@ -198,6 +198,16 @@ gate's jobs are not touched. Run root
 `~/Build/tmp/20261130-selfcal-strategy/`. Timings go to
 [tool-timings.md](tool-timings.md) with the host.
 
+## Amendment 1 (2026-11-30 11:55 SAST, before any arm ran; not post hoc)
+
+The block of section 3, from `make_cut.py blocks` (nash, 3 min 18 s, flag
+values only; `outputs/20261130-selfcal-strategy/blocks.json`): flagged
+fraction per 256-channel block, channel 0 up,
+0.985, 0.072, 0.010, 0.010, 0.010, 0.009, 0.009, 0.039, 0.010, 0.008, 0.196,
+0.912, 0.526, 0.011, 0.275, 0.828. The window with the lowest fraction is
+**channels 768 to 1,791 (646.0 to 781.9 MHz), 0.97 % flagged**. The cut is
+made from it; nothing else changes.
+
 ## For the coordinator
 
 (Filled in at hand-back.)

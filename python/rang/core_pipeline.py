@@ -3278,10 +3278,12 @@ def gemclean_stop(log):
     return found
 
 
-def _selfcal_image(ctx, binary, column, field, where, k):
+def _selfcal_image(ctx, binary, column, field, where, k, start=None):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
-    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`."""
+    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
+    `start` (P6, research/selfcal-strategy.md): the prefix of the model
+    images gemclean starts from (`-start-model`)."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
@@ -3289,12 +3291,12 @@ def _selfcal_image(ctx, binary, column, field, where, k):
     unit = config["data"]["weights"] == "uniform"
     where.mkdir()
     prefix = where / img["name"]
-    argv = [
-        *binary.argv,
-        *gemclean_arguments(
-            img, column, field, prefix, ms, scans, unit, _memory_limit(config)
-        ),
-    ]
+    args = gemclean_arguments(
+        img, column, field, prefix, ms, scans, unit, _memory_limit(config)
+    )
+    if start is not None:
+        args[-1:-1] = ["-start-model", str(start)]
+    argv = [*binary.argv, *args]
     log = where / "gemclean.log"
     try:
         seconds = run_gemclean(binary, argv, log)
@@ -3302,7 +3304,7 @@ def _selfcal_image(ctx, binary, column, field, where, k):
         name = ctx["info"]["fields"][field]
         raise StageFailed(f"selfcal: field {name}: {exc}") from exc
     files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
-    return prefix, {
+    record = {
         "image": k,
         "column": column,
         "argv": argv,
@@ -3313,6 +3315,14 @@ def _selfcal_image(ctx, binary, column, field, where, k):
         "wall_seconds": seconds,
         "files": {p.name: _sha256_file(p) for p in files},
     }
+    # Only when set, so that a record without the options is unchanged.
+    if config["selfcal"].get("intermediate_nmiter") is not None:
+        record["nmiter"] = img["nmiter"]
+    if start is not None:
+        record["start_model"] = str(start)
+    if ctx.get("average_copy"):
+        record["ms"] = str(ms)
+    return prefix, record
 
 
 def _selfcal_model(ctx, field, prefix, chunk_rows):
@@ -3375,6 +3385,7 @@ def stage_selfcal(ctx):
         and sc["rounds"] >= 1
         and len(targets) > 0
         and source["copied_from"] != sc["model_column"]
+        and not sc["average_copy"]  # P4 reads the input column for its copy
     )
     mode = None
     if copy and not fused:
@@ -3389,6 +3400,11 @@ def stage_selfcal(ctx):
     if sc["average_time"]:
         # Issue #50: one averaged read of the input per stage (and solve).
         cache = cal_chunks.AverageCache(out_dir / "average-cache")
+    # P4 (research/selfcal-strategy.md): the rounds run on an averaged copy.
+    copy_ctx, copy_record = None, None
+    if sc["average_copy"]:
+        copy_ctx, copy_record = _selfcal_average_copy(ctx, targets, out_dir)
+    round_ctx = copy_ctx or ctx
     fields = []
     for field in targets:
         name = info["fields"][field]
@@ -3397,26 +3413,37 @@ def stage_selfcal(ctx):
         field_dir.mkdir()
         rounds = []
 
+        r_info = round_ctx["info"]
+        r_plan = plan if copy_ctx is None else copy_ctx["plan"]
+        r_rows = (
+            rows if copy_ctx is None else _selected_rows(r_info["rows"], [field], scans)
+        )
+        r_weights = weights if copy_ctx is None else "WEIGHT_SPECTRUM"
+        previous = None
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
             read_in = source["copied_from"] if pending else sc["input_column"]
             column = read_in if k == 1 else sc["output_column"]
-            prefix, imaged = _selfcal_image(ctx, binary, column, field, where, k)
-            model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
+            start_model = previous if sc["warm_start"] else None
+            prefix, imaged = _selfcal_image(
+                round_ctx, binary, column, field, where, k, start_model
+            )
+            previous = prefix
+            model = _selfcal_model(round_ctx, field, prefix, r_plan.rows("model"))
             term = selfcal_round_term(config, k)
             started = time.perf_counter()
             sol = cal_selfcal.solve(
-                ms,
+                round_ctx["ms"],
                 term,
-                rows=rows,
+                rows=r_rows,
                 field_id=field,
                 input_column=read_in,
                 model_column=sc["model_column"],
-                weight_column=weights,
+                weight_column=r_weights,
                 refant=refant,
                 minuvw_m=sc["minuvw_m"],
                 gain_clip=sc["gain_clip"],
-                budget=plan.selfcal(),
+                budget=r_plan.selfcal(),
                 **(
                     {"average_time": True, "average_cache": cache}
                     if sc["average_time"] and term["type"] in ("Sp", "Sa")
@@ -3435,15 +3462,24 @@ def stage_selfcal(ctx):
                     _write_json(marker, {**source, "copied_rows": int(rows)})
 
                 fuse = {"copy_to": source["column"], "on_copied": copied}
-            with writeback_session(ctx, "selfcal") as (w, written):
+            apply_ctx, apply_sol, a_plan = round_ctx, sol, r_plan
+            if copy_ctx is not None and k == sc["rounds"]:
+                # P4: the last round's gains on the full input column.
+                apply_ctx, a_plan = ctx, plan
+                apply_sol = _full_solution(sol, copy_record, info)
+            with writeback_session(apply_ctx, "selfcal") as (w, w_written):
                 applied = cal_selfcal.apply(
                     w,
-                    sol,
+                    apply_sol,
                     input_column=read_in,
                     output_column=sc["output_column"],
-                    chunk_rows=plan.rows("apply"),
+                    chunk_rows=a_plan.rows("apply"),
                     **fuse,
                 )
+            if apply_ctx is ctx:
+                written = w_written
+            else:
+                applied["ms"] = str(apply_ctx["ms"])
             if pending:
                 _write_json(marker, source)
                 pending, mode = False, "fused"
@@ -3467,6 +3503,7 @@ def stage_selfcal(ctx):
             field,
             field_dir / "final",
             sc["rounds"] + 1,
+            previous if sc["warm_start"] else None,
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}
@@ -3489,8 +3526,68 @@ def stage_selfcal(ctx):
         "fields": fields,
         **written,
     }
+    if copy_record is not None:
+        summary["average_copy"] = {
+            k: v for k, v in copy_record.items() if k != "rows_source"
+        }
     _write_json(out_dir / "summary.json", summary)
     return summary
+
+
+def _selfcal_average_copy(ctx, targets, out_dir):
+    """P4 (research/selfcal-strategy.md): the target rows of
+    `selfcal.input_column` averaged by `image.average_channels`, written to
+    `<stage dir>/average.ms` (`rang.selfcal_copy`), and the context the
+    rounds run in: that MS, its info and chunk plan, and the configuration
+    with `image.average_channels` 1 and `data.weights` as_is, so the copy's
+    WEIGHT_SPECTRUM (the unflagged count) weighs each averaged cell in the
+    images and the solve. Returns `(context, record)`; the record's
+    `rows_source` is the source row of each copy row."""
+    import copy as _copy
+
+    from . import selfcal_copy
+
+    config, info = ctx["config"], ctx["info"]
+    scans = config["data"]["scans"] or ()
+    rows = _selected_rows(info["rows"], list(targets), scans)
+    path = out_dir / "average.ms"
+    record = selfcal_copy.write(
+        ctx["ms"],
+        path,
+        rows,
+        config["selfcal"]["input_column"],
+        int(config["image"]["average_channels"]),
+        chunk_rows=core_chunks.budget(config, info).rows("rows"),
+    )
+    copy_config = _copy.deepcopy(config)
+    copy_config["image"]["average_channels"] = 1
+    copy_config["data"]["weights"] = "as_is"
+    copy_info = inspect_ms(path)
+    copy_ctx = {
+        **ctx,
+        "config": copy_config,
+        "ms": path,
+        "info": copy_info,
+        "plan": core_chunks.budget(copy_config, copy_info),
+        "original_saved_now": False,
+        "average_copy": True,
+    }
+    record["rows_source"] = rows
+    return copy_ctx, record
+
+
+def _full_solution(sol, copy_record, info):
+    """A solution solved on the averaged copy (P4) for the full MS: its rows
+    the source rows of the copy's, every channel in frequency bin 0 (the
+    configuration refuses a freqint other than inf)."""
+    import dataclasses
+
+    source_rows = np.asarray(copy_record["rows_source"], np.int64)
+    return dataclasses.replace(
+        sol,
+        rows=source_rows[np.asarray(sol.rows, np.int64)],
+        freq_bin=np.zeros(int(info["cell"][0]), np.asarray(sol.freq_bin).dtype),
+    )
 
 
 def _refused_stage(task):

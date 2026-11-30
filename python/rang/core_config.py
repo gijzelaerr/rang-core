@@ -787,6 +787,26 @@ SCHEMA = {
             "per image, the automatic mask's sigma where cleanmask_method is wsclean, "
             "the last repeating (CARACal's cleanmask_thr)",
         ),
+        # research/selfcal-strategy.md (P3, P4, P6): off by default.
+        "intermediate_nmiter": _k(
+            None,
+            "int?",
+            "major cycles of the round images (1 to rounds), not the final image "
+            "(P3, research/selfcal-strategy.md); null: image.nmiter",
+        ),
+        "average_copy": _k(
+            False,
+            "bool",
+            "the rounds image, predict, solve and apply on a copy of the target rows "
+            "averaged by image.average_channels; the last round's gains are applied "
+            "to the full input column for the final image (P4)",
+        ),
+        "warm_start": _k(
+            False,
+            "bool",
+            "round 2 on and the final image start from the previous image's model "
+            "(gemclean -start-model, multiscale only; P6)",
+        ),
     },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
@@ -1341,6 +1361,9 @@ def _selfcal_errors(sc):
         for i, v in enumerate(sc[key] or []):
             if _is_num(v) and v < 0:
                 errors.append((f"selfcal.{key}[{i}]", "must not be negative"))
+    nmiter = sc["intermediate_nmiter"]
+    if _is_int(nmiter) and nmiter < 1:
+        errors.append(("selfcal.intermediate_nmiter", "must be at least 1"))
     return errors
 
 
@@ -1367,6 +1390,9 @@ def selfcal_image_settings(config, k, field=None):
     unchanged (C5's images)."""
     sc = config["selfcal"]
     img = dict(config["image"])
+    # P3 (research/selfcal-strategy.md): the round images only.
+    if sc.get("intermediate_nmiter") is not None and k <= sc["rounds"]:
+        img["nmiter"] = int(sc["intermediate_nmiter"])
     cutoff = selfcal_image_index(sc["clean_cutoff"], k)
     if cutoff is not None:
         img["auto_threshold"] = float(cutoff)
@@ -1794,6 +1820,43 @@ def refusals(config, stages):
                     "",
                     "applies to Sp and Sa only; Sd (CARACal's Fslope) solves every "
                     "sample: set false or use Sp and Sa",
+                )
+            )
+        # research/selfcal-strategy.md (P4, P6).
+        if sc["average_copy"]:
+            for i, term in enumerate(sc["terms"]):
+                if str(term.get("freqint", "inf")) != "inf":
+                    out.append(
+                        Refusal(
+                            f"selfcal.terms[{i}].freqint",
+                            "",
+                            "average_copy applies the last round's gains to every "
+                            "channel of the input column: freqint must be inf",
+                        )
+                    )
+            if config["image"]["average_channels"] < 2:
+                out.append(
+                    Refusal(
+                        "selfcal.average_copy",
+                        "",
+                        "needs image.average_channels of 2 or more (the copy's factor)",
+                    )
+                )
+            if config["image"]["average_channels_max_loss"] is not None:
+                out.append(
+                    Refusal(
+                        "selfcal.average_copy",
+                        "",
+                        "averages by image.average_channels exactly; unset "
+                        "image.average_channels_max_loss",
+                    )
+                )
+        if sc["warm_start"] and not config["image"]["multiscale"]:
+            out.append(
+                Refusal(
+                    "selfcal.warm_start",
+                    "",
+                    "gemclean's -start-model is implemented for multiscale only",
                 )
             )
         out += _selfcal_image_refusals(config)
@@ -2275,7 +2338,12 @@ HASH_DEFAULTS = {
         "kcross_calwt": False,
         "df_calwt": False,
     },
-    "selfcal": {"average_time": False},
+    "selfcal": {
+        "average_time": False,
+        "intermediate_nmiter": None,
+        "average_copy": False,
+        "warm_start": False,
+    },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

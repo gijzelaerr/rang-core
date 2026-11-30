@@ -733,6 +733,27 @@ pub fn run_multiscale_masked<M: Measurement>(
     beam_pixels: f64,
     masking: Option<&super::mask::Masking>,
 ) -> Result<Multiscale, String> {
+    run_multiscale_from(channels, weights, fit, settings, ms, beam_pixels, masking, None)
+}
+
+/// [`run_multiscale_masked`] from a start model (`-start-model`,
+/// research/selfcal-strategy.md, P6; WSClean's `-continue`): one n × n
+/// model per channel, in the gridder's layout, is the initial model, so the
+/// first residual is the data minus it and new components add to it. The
+/// automatic mask is built from that residual as without one, and the
+/// `dirty` images returned are that first residual. `None` is
+/// [`run_multiscale_masked`] exactly.
+#[allow(clippy::too_many_arguments)]
+pub fn run_multiscale_from<M: Measurement>(
+    channels: &[(&M, &Beam, &[f64])],
+    weights: &[f64],
+    fit: Option<&PolynomialFit>,
+    settings: &Settings,
+    ms: &MultiscaleSettings,
+    beam_pixels: f64,
+    masking: Option<&super::mask::Masking>,
+    start_model: Option<&[Vec<f64>]>,
+) -> Result<Multiscale, String> {
     use super::mask;
     let start = Instant::now();
     let s = settings;
@@ -908,7 +929,21 @@ pub fn run_multiscale_masked<M: Measurement>(
     drop(psf_int);
     memory::mark("multiscale: scales");
     let mut timings = Timings::default();
-    let mut models = vec![vec![0.0; n * n]; kc];
+    let mut models = match start_model {
+        None => vec![vec![0.0; n * n]; kc],
+        Some(s) => {
+            if s.len() != kc || s.iter().any(|m| m.len() != n * n) {
+                return Err(format!(
+                    "-start-model: {} models for {kc} channels of {n}² pixels are needed",
+                    s.len()
+                ));
+            }
+            if s.iter().flatten().any(|v| !v.is_finite()) {
+                return Err("-start-model: the model has a value that is not finite".into());
+            }
+            s.to_vec()
+        }
+    };
     let t = Instant::now();
     let mut residuals = Vec::with_capacity(kc);
     let mut qs = Vec::with_capacity(kc);
@@ -2050,5 +2085,70 @@ mod tests {
         assert_eq!(far, 0);
         assert!(h.cycles.len() <= fin + 2);
         assert!((h.model.iter().sum::<f64>() - 1.0).abs() < 0.01);
+    }
+
+    /// `-start-model` (research/selfcal-strategy.md, P6): a zero start model
+    /// is a run without one, bit for bit; a run started from another run's
+    /// model begins from that run's residual (the measurement is exact), and
+    /// its model holds the start model plus what it adds.
+    #[test]
+    fn a_start_model_continues_from_its_residual() {
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        sky[20 * n + 22] = 1.0;
+        sky[40 * n + 30] = 0.4;
+        sky[33 * n + 45] = 0.2;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let settings = Settings {
+            threshold: 1e-3,
+            max_components: 5_000,
+            max_major: 2,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let ms = MultiscaleSettings {
+            scales: vec![0.0, 4.0],
+            ..MultiscaleSettings::default()
+        };
+        let channels = [(&m, &beam, &psf[..])];
+        let a = run_multiscale_masked(&channels, &[1.0], None, &settings, &ms, 1.0, None).unwrap();
+        let zero = vec![vec![0.0; n * n]];
+        let z = run_multiscale_from(&channels, &[1.0], None, &settings, &ms, 1.0, None, Some(&zero))
+            .unwrap();
+        assert_eq!(a.joined.model, z.joined.model);
+        assert_eq!(a.joined.residual, z.joined.residual);
+        let b = run_multiscale_from(
+            &channels,
+            &[1.0],
+            None,
+            &settings,
+            &ms,
+            1.0,
+            None,
+            Some(&a.joined.model),
+        )
+        .unwrap();
+        let peak = a.joined.dirty[0].iter().fold(0.0f64, |p, v| p.max(v.abs()));
+        let gap = b.joined.dirty[0]
+            .iter()
+            .zip(&a.joined.residual[0])
+            .fold(0.0f64, |g, (x, y)| g.max((x - y).abs()));
+        assert!(gap <= 1e-9 * peak, "first residual {gap} from the run's residual");
+        let before: f64 = a.joined.model[0].iter().sum();
+        let after: f64 = b.joined.model[0].iter().sum();
+        assert!((after - 1.6).abs() < (before - 1.6).abs() + 1e-12);
+        let bad = vec![vec![0.0; n * n - 1]];
+        assert!(
+            run_multiscale_from(&channels, &[1.0], None, &settings, &ms, 1.0, None, Some(&bad))
+                .is_err()
+        );
     }
 }

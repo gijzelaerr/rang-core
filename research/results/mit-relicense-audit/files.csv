@@ -604,3 +604,5 @@ tools/oracles/dd16/step16_predict.sh,19,a,-,-,-,0,-,-
 tools/oracles/dd16/step16_qc.sh,22,a,-,-,-,0,-,-
 tools/oracles/dd16/step16_image.sh,27,a,-,-,-,0,-,-
 tests/test_dd16.py,59,a,-,-,-,0,-,-
+python/rang/selfcal_copy.py,188,a,-,-,-,0,-,-
+tests/test_selfcal_strategy.py,217,a,-,-,-,0,-,-
