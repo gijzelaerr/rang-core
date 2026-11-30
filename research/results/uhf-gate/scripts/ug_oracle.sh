@@ -31,6 +31,8 @@ LOG=$R/chain-steps.log
 note() { echo "$(date -Is) $UG_BLOCK oracle $*" | tee -a "$R/ug-chain.log"; }
 did() { [ -e "$R/done/$1" ]; }
 source "$HOME/.rang-env.sh" > /dev/null 2>&1
+# the coordinator: 60 slots on nash until H's run ends (UG_HEAVY_SLOTS)
+export RANG_HEAVY_SLOTS=${UG_HEAVY_SLOTS:-$RANG_HEAVY_SLOTS}
 LEAK=1
 [ "$UG_BLOCK" = D ] && LEAK=0
 case $UG_BLOCK in
