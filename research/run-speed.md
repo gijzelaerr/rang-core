@@ -142,8 +142,7 @@ Listed only; each needs its own frozen measurement before it ships:
   convolver is 1.81 GB and one twice-PSF set 2.4 GB, so the old budget held
   one convolver and one set.
 - **Identity (rule 1).** S3 of the GeMClean benchmark
-  (`D:
-ang\data61102-gemclean-bench-sims\s3.ms`), 4,096² at 1″,
+  (`D:/rang/data/20261102-gemclean-bench-sims/s3.ms`), 4,096² at 1″,
   4 channels out joined, 2-term fit, multiscale, auto-mask 5, auto-threshold
   3, mgain 0.9, `-nmiter 3`, `-j 6`: all 25 FITS byte-identical between
   main (`5191b699`), the branch at its default budget (4 GB on that host)
