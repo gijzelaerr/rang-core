@@ -59,6 +59,8 @@ ROOT = HERE.parents[3]
 RES = ROOT / "research" / "results"
 
 BLOCK = os.environ.get("UG_BLOCK", "D")
+# the oracle branch on a second MS copy (amendment 4, ug_oracle.sh)
+ORACLE = os.environ.get("UG_ORACLE") == "1"
 FIELDS = {
     "D": {"fcal": "J1939-6342", "xcal": "J1331+3030", "gcal": "J1609+2641",
           "target": "ILTJ153010", "leak": None},
@@ -262,6 +264,13 @@ def casa_model(ms, r, config):
     t0 = time.perf_counter()
     receipt = calmodels.set_model(ms, [FIELDS["fcal"]], spec)
     seconds = time.perf_counter() - t0
+    if ORACLE and not (r / "model-row-rows.npy").is_file():
+        # the oracle branch (amendment 4) runs before the rang arm's model row
+        # exists; casa-model-check compares the rows later, before any CASA row
+        # of this branch is recorded
+        write(r / "casa-model.json", {"receipt": receipt, "seconds": seconds,
+                                      "check_pending": True})  # fmt: skip
+        return 0
     rows = np.load(r / "model-row-rows.npy")
     saved = np.load(r / "model-row-rang.npy")
     with core_ms.open_table(ms) as t:
@@ -269,6 +278,26 @@ def casa_model(ms, r, config):
     rec = {"receipt": receipt, "seconds": seconds, "rows_checked": len(rows),
            "equal_to_rang_run": bool(np.array_equal(now, saved)),
            "max_abs_diff": float(np.abs(now - saved).max())}  # fmt: skip
+    write(r / "casa-model.json", rec)
+    return 0 if rec["equal_to_rang_run"] else 3
+
+
+def casa_model_check(ms, r, live_r):
+    """The oracle branch's deferred check (amendment 4): its MODEL_DATA on the
+    model row's rows against rang's MODEL_DATA saved by the rang arm's model-row
+    step (LIVE_R/model-row-*.npy), bit for bit. The CASA solves never write the
+    fcal's model rows, so this holds for the column the solves read."""
+    from rang import core_ms
+
+    ms, r, live_r = Path(ms), Path(r), Path(live_r)
+    rows = np.load(live_r / "model-row-rows.npy")
+    saved = np.load(live_r / "model-row-rang.npy")
+    with core_ms.open_table(ms) as t:
+        now = np.stack([np.asarray(t.getcol("MODEL_DATA", int(x), 1))[0] for x in rows])
+    rec = json.loads((r / "casa-model.json").read_text())
+    rec.update(check_pending=False, rows_checked=len(rows), checked_against=str(live_r),
+               equal_to_rang_run=bool(np.array_equal(now, saved)),
+               max_abs_diff=float(np.abs(now - saved).max()))  # fmt: skip
     write(r / "casa-model.json", rec)
     return 0 if rec["equal_to_rang_run"] else 3
 
@@ -658,7 +687,8 @@ def casa_prep_a(ms, r):
     held = [c for c in P.ms_columns(ms) if c.startswith(("RANG_", "E2_", "UG_"))]
     if held or P.run_dir(Path(ms)).exists():
         raise SystemExit(f"restore has not run: {held}")
-    if not json.loads((Path(r) / "casa-model.json").read_text())["equal_to_rang_run"]:
+    cm = json.loads((Path(r) / "casa-model.json").read_text())
+    if not (cm.get("equal_to_rang_run") or (ORACLE and cm.get("check_pending"))):
         raise SystemExit("casa-model is not rang's model")
     _restore(ms, r, versions(r)[0], "prep-a")
     return 0
@@ -852,7 +882,118 @@ def caracal_score(ms, r, caracal_dir):
     return 0
 
 
-STEPS = {"caracal-score": caracal_score, "model-row": model_row, "casa-model": casa_model, "c3-flag": c3_flag,
+# --- the oracle branch (amendment 4) ---------------------------------------------------
+
+
+def oracle_prep(ms, r, stage, live_run, live_ms, live_r, input_json):
+    """Inputs of the oracle branch on the second MS copy `ms`, taken from the rang
+    arm without opening its MS or any of its tables: plain file copies of
+    finished stage directories and of finished flag versions (directories that
+    rang wrote and closed). Stage `a` (after rang's flag stage): the state, the
+    flag versions rang_original and calibrate's, columns-before.json, and gate
+    2a's hash of the copy (it must equal the conversion's). Stage `b` (after
+    apply): calibrate/, apply/, config.resolved.json and apply's flag version.
+    Stage `c` (after image): image/summary.json (the target's applycal and the
+    c3 argv source are not needed from it)."""
+    from rang.formats import flagversions
+
+    ms, r = Path(ms), Path(r)
+    live_run, live_ms, live_r = Path(live_run), Path(live_ms), Path(live_r)
+    out = r / "rang-run"
+    out.mkdir(parents=True, exist_ok=True)
+    if not (r / "rang-run-moved").exists():
+        (r / "rang-run-moved").symlink_to("rang-run")
+    st = json.loads((live_run / "state.json").read_text())
+    stages = st["stages"]
+    need = {"a": "flag", "b": "apply", "c": "image"}[stage]
+    if (stages.get(need) or {}).get("status") != "done":
+        raise SystemExit(f"rang's {need} stage is not done: {stages.get(need)}")
+    shutil.copy(live_run / "state.json", out / "state.json")
+    want = []
+    if stage == "a":
+        want = ["rang_original", stages["calibrate"]["flag_version"]]
+        shutil.copy(live_r / "columns-before.json", r / "columns-before.json")
+        shutil.copy(live_run / "config.resolved.json", out / "config.resolved.json")
+    elif stage == "b":
+        for d in ("calibrate", "apply"):
+            shutil.rmtree(out / d, ignore_errors=True)
+            shutil.copytree(live_run / d, out / d)
+        shutil.copy(live_run / "config.resolved.json", out / "config.resolved.json")
+        want = [stages["apply"]["flag_version"]]
+    else:
+        (out / "image").mkdir(exist_ok=True)
+        shutil.copy(live_run / "image" / "summary.json", out / "image" / "summary.json")
+    src, dst = flagversions.root(live_ms), flagversions.root(ms)
+    dst.mkdir(exist_ok=True)
+    comments = dict(flagversions.versions(live_ms))
+    copied = []
+    for v in want:
+        if flagversions.exists(ms, v):
+            continue
+        shutil.copytree(src / f"flags.{v}", dst / f"flags.{v}")
+        flagversions._list(dst, v, comments[v])
+        copied.append(v)
+    rec = {"stage": stage, "live_run": str(live_run), "versions_copied": copied}
+    if stage == "a":
+        got = P.flag_hash(ms)
+        inp = json.loads(Path(input_json).read_text())
+        ok = all(got[k] == inp[k] for k in ("flag_sha256", "flag_row_sha256", "rows"))
+        P.write(r / "g2a.json", {"hash": got, "input": inp, "met": ok,
+                                 "note": "the oracle copy as converted (amendment 4)"})  # fmt: skip
+        rec["copy_equals_conversion"] = ok
+        if not ok:
+            write(r / f"oracle-prep-{stage}.json", rec)
+            return 3
+    write(r / f"oracle-prep-{stage}.json", rec)
+    return 0
+
+
+def oracle_c3_argv(ms, r, template_summary):
+    """The target oracle's argv source before the rang arm's c3 run exists
+    (amendment 4): the c3 run's gemclean argv is the `*-3c.yaml` image block
+    and the target's FIELD id, nothing read from the visibilities. The template
+    is another c3 run's summary.json of the same image block (D's for H); only
+    `-field` is set to this MS's target id. `c3-argv-check` asserts equality
+    with the rang arm's own c3 argv (paths aside) before any target row is read."""
+    r = Path(r)
+    (entry,) = json.loads(Path(template_summary).read_text())["images"]
+    argv = list(entry["argv"])
+    fid = field_id(ms, FIELDS["target"])
+    argv[argv.index("-field") + 1] = str(fid)
+    d = r / "c3" / "rang-run" / "image"
+    d.mkdir(parents=True, exist_ok=True)
+    rec = {"images": [{"field": FIELDS["target"], "field_id": fid, "argv": argv,
+                       "oracle_template": str(template_summary)}]}  # fmt: skip
+    P.write(d / "summary.json", rec)
+    write(r / "oracle-c3-argv.json", rec)
+    return 0
+
+
+def _argv_core(argv):
+    """The gemclean argv without the paths (-name and the MS) and the program."""
+    a = list(argv)
+    a = a[a.index("rang.gemclean") + 1 :] if "rang.gemclean" in a else a
+    if "-name" in a:
+        del a[a.index("-name") : a.index("-name") + 2]
+    return a[:-1]
+
+
+def c3_argv_check(ms, r, live_r):
+    """The oracle branch's argv against the rang arm's c3 run (amendment 4)."""
+    r, live_r = Path(r), Path(live_r)
+    (o,) = json.loads((r / "c3" / "rang-run" / "image" / "summary.json").read_text())[
+        "images"
+    ]
+    (g,) = json.loads(
+        (live_r / "c3" / "rang-run" / "image" / "summary.json").read_text()
+    )["images"]
+    rec = {"oracle": _argv_core(o["argv"]), "rang": _argv_core(g["argv"])}
+    rec["equal"] = rec["oracle"] == rec["rang"] and o["field_id"] == g["field_id"]
+    write(r / "c3-argv-check.json", rec)
+    return 0 if rec["equal"] else 3
+
+
+STEPS = {"oracle-c3-argv": oracle_c3_argv, "c3-argv-check": c3_argv_check,"oracle-prep": oracle_prep, "caracal-score": caracal_score, "model-row": model_row, "casa-model": casa_model, "casa-model-check": casa_model_check, "c3-flag": c3_flag,
          "c3-unit": c3_unit, "ws3c": ws3c, "score3c": score3c, "rows-snap": rows_snap,
          "rows-score": rows_score, "leakage": leakage, "leak-score": leak_score,
          "casa-prep-a": casa_prep_a, "casa-run-a": casa_run_a, "casa-prep-b": casa_prep_b,
