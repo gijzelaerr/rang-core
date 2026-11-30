@@ -304,6 +304,39 @@ Exclusive holds have no slot file, so they cannot be named.
 `no-lend`, followed by the usual sustained figure ("over N of 10 min", then
 "lends N").
 
+### Live on nash (2026-11-30)
+
+**Steps.**
+
+- The branch's copy of `heavy_lock.py` (sha1 `36aa0d11`) is at
+  `~/Build/tmp/20261130-lock-lend-live/heavy_lock.py`. The late meter runs
+  from that file, so it must stay until H ends.
+- A dry run on a scratch lock came first (an old-copy `--no-lend` hold of
+  `sleep`):
+  - the meter ran at nice 19;
+  - the sidecar was written;
+  - `--off` restored `"lend": false`;
+  - the meter exited when the hold ended.
+- `lend 1790672` ran at **09:11:15 UTC**. The meter pid is 2282477. H was
+  not signalled.
+
+**Result at 09:23 UTC, once the window was full.** H read "lends late,
+sustained ~1.8 cores, lends 24" (sidecar `tree_peak` 1.786, `host_peak`
+11.6 of 36). With D's 7, that makes 31 booked slots lendable.
+
+**No ticket was admitted.** The new `decide`, run read-only on the live
+queue, gives the reasons:
+
+- **The head** (6 slots, 48 GB, past its drain limit) needs 48 GB, but only
+  36 GB are free at booked figures (284 of 320; H alone books 128 GB and
+  holds about 3 GB resident). Memory is never lent.
+- **The cap would stop it anyway.** Overbooking is already 6 of 11, and
+  6 + 6 = 12.
+- **Every later ticket waits** while the head drains.
+
+So CPU is no longer what blocks the queue: memory booking and the cap are.
+Lending was left on.
+
 ### Tests
 
 `tests/test_heavy_lock_lend_late.py`, on temporary lock directories:
