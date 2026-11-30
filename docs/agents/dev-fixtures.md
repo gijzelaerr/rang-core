@@ -91,3 +91,19 @@ seconds, the multiscale report). Pass the run's clean options (`-niter`,
 image size comes from the dump. A replay's numbers are not those of the
 gridded run, but two replays of one dump are byte-identical, so the models
 of main and a branch compare directly (`cmp` or SHA-256).
+
+The 2n dump of UHF run D's round 1 is not made yet (2026-11-30: nash's quota
+is kept for the UHF gate until the release). The recipe, from a build of
+this code, writes about 12 GB:
+
+```sh
+CLEAN="-mgain 0.9 -auto-threshold 3.0 -join-channels -fit-spectral-pol 2   -auto-mask 5.0 -multiscale -multiscale-cache-gb 24 -j 16"
+python -m rang.gemclean -name dump/dump -size 6144 6144 -scale 3asec   -weight briggs 0.5 -niter 1 -nmiter 1 $CLEAN -wgridder-accuracy 0.0001   -average-channels 4 -channels-out 8 -data-column CORRECTED_1GC -field 3   -unit-weights -no-update-model-required   -replay-dump ~/rang-data/dev-fixtures/dev-img-replay-2n <D>/1752418159.ms
+python -m rang.gemclean -name r1 -niter 1000000 -nmiter 1 $CLEAN   -replay ~/rang-data/dev-fixtures/dev-img-replay-2n
+```
+
+`CORRECTED_1GC` is round 1's input (D's selfcal moved it there). Check the
+dump against round 1's `image-NNNN-dirty.fits` (transposed, f32) before using
+it, and give it a `manifest.json` with the SHA-256 of every file; two replays
+of one major cycle (`-nmiter 1`) must give byte-identical models.
+
