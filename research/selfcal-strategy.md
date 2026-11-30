@@ -312,6 +312,26 @@ made from it; nothing else changes.
   `cca14a9112a68086724c6408fb1fe41a2a00de71088a830359d2b75f59b8f1ee`: 30
   sources out of 67 isolated within 1°, σ 21.7 µJy, the lowest at 28σ.
 
+## Amendment 6 (2026-11-30 16:30 SAST, before any arm ran; not post hoc)
+
+- **A build defect, found by the smoke.** In gemclean at `f630776f`, the
+  `-start-model` check (`cli.rs`) read `a.multiscale` before the parser had
+  set it, so every real `-start-model` call was refused. Smoke Ac failed in
+  round 2 with "-start-model needs -multiscale". Section 4's tests never went
+  through the parser. Fix `6a5fe95f`: the check reads the `-multiscale` flag,
+  and a test now goes through the parser. Quick check PASS; CI green.
+  **P6 (A6, Ac) cannot run on `f630776f`.** No arm has run, so the build
+  changes to a wheel at the fix (or later) before any arm, as section 2
+  allows. The old wheel stays on nash as the fallback.
+- **A second scorer bug.** `world_to_pixel_values` returns 0-d arrays, so
+  `round()` failed. They are now cast to float. Whether the scorer runs end
+  to end on the smoke output (A0 scored against itself) is still pending.
+- **Smoke: what was seen.** Run logs, `du` and hashes only; no image or
+  score of any arm was read. Smoke A0 ran its selfcal in 1,516 s. The shared
+  inputs' SHA-256 was unchanged after both smoke arms. Smoke A0 grew 19.4 G
+  for 296,856 rows, which projects to about 58 G per arm and about 330 G for
+  the root with five arms, under the 426 G cap.
+
 ## For the coordinator
 
 (Filled in at hand-back.)

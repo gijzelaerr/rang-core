@@ -182,7 +182,7 @@ def score(root, out, d_final=None, wsclean=None):
     margin = 12
     kept = []
     for src in srcs:
-        x, y = w0.world_to_pixel_values(src["ra_deg"], src["dec_deg"])
+        x, y = map(float, w0.world_to_pixel_values(src["ra_deg"], src["dec_deg"]))
         if not (
             margin <= x < h0["NAXIS1"] - margin and margin <= y < h0["NAXIS2"] - margin
         ):
