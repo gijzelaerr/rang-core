@@ -185,7 +185,7 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
-                            the available memory on Linux, at least 3.7; the same image)
+                            the available memory, at least 3.7; the same image)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -1927,7 +1927,7 @@ fn check_memory(
 
 /// `ms` with the multiscale cache budget set (research/run-speed.md): the
 /// `-multiscale-cache-gb` given, else the memory `-memory-limit` leaves
-/// above the resident memory now, else (Linux) half the available memory,
+/// above the resident memory now, else half the available memory,
 /// never under the fixed budget of before (twice
 /// [`multiscale::CACHE_BYTES`]); unchanged where neither is known.
 fn with_cache(ms: &MultiscaleSettings, memory_limit: Option<f64>) -> MultiscaleSettings {
@@ -1942,12 +1942,50 @@ fn with_cache(ms: &MultiscaleSettings, memory_limit: Option<f64>) -> MultiscaleS
     out
 }
 
-/// `MemAvailable` of `/proc/meminfo` in bytes (Linux; None elsewhere).
+/// The physical memory available now, in bytes: `MemAvailable` of
+/// `/proc/meminfo` on Linux, `ullAvailPhys` of `GlobalMemoryStatusEx` on
+/// Windows; None elsewhere.
 fn available_memory() -> Option<u64> {
-    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
-    let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
-    let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
-    Some(kb * 1024)
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        struct Status {
+            length: u32,
+            load: u32,
+            total_phys: u64,
+            avail_phys: u64,
+            total_page: u64,
+            avail_page: u64,
+            total_virtual: u64,
+            avail_virtual: u64,
+            avail_extended: u64,
+        }
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GlobalMemoryStatusEx(status: *mut Status) -> i32;
+        }
+        let mut st = Status {
+            length: std::mem::size_of::<Status>() as u32,
+            load: 0,
+            total_phys: 0,
+            avail_phys: 0,
+            total_page: 0,
+            avail_page: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended: 0,
+        };
+        // SAFETY: a buffer of the size its length field gives.
+        let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
+        (ok != 0).then_some(st.avail_phys)
+    }
+    #[cfg(not(windows))]
+    {
+        let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+        let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
+        let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+        Some(kb * 1024)
+    }
 }
 
 /// Resident bytes now and their peak so far (0 where the platform does not
