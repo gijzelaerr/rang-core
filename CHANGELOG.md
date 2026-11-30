@@ -159,8 +159,6 @@ Wednesday 2 December). The rows of H still open are finished after the release a
   antennas flagged; the data look as clean as scan 5's). Asec and F then flag that scan and, by
   interpolation, 98.5 % of the target; 0.4.0 writes the same tables. Under investigation on D
   (`research/run-speed.md` 8.2).
-- **Self-calibration apply** is 2.6 × slower than 0.4.0's on dev-smoke (4.6 → 12.0 s per round);
-  not yet looked at.
 - 0.4.0's limitations still hold (below), apart from those listed as fixed here.
 
 ### Issues
@@ -241,6 +239,9 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
   runs inside round 1's apply). Bit-identical on the E2 pilot at one and four chunks (gain stores,
   CORRECTED_DATA, CORRECTED_1GC, MODEL_DATA, FLAG, all 15 FITS). Stage 609.5 → 585.0 s with one chunk
   (−4.0 %), 702.3 → 588.4 s with four (−16.2 %); glacier, exclusive, 8 threads.
+- The copy now inside round 1's apply makes that step look 2.6 × slower than 0.4.0's on dev-smoke
+  (4.6 → 12.0 s); 0.4.0 copied in an untimed pass, and copy plus apply is 9 % faster
+  (`research/run-speed.md` 8.4).
 - Self-calibration round 1 takes the `image` stage's files when they are provably the same image
   (same GeMClean binary and argv up to `-name` and `-data-column`, same column, no mask or written
   model, every file's SHA-256 as recorded); the round's record gains `reused_from` and
