@@ -392,6 +392,51 @@ as `D/R-attempt1/`; D's MS is copied again from the fetched one and checked
 against its receipt before attempt 2, and the flag stage runs again as frozen.
 The CARACal arm on D is independent of rang's run and continues.
 
+## Amendment 4 (2026-11-30 ~13:00 SAST; scheduling, post hoc: after D's run and part of D's post chain, before any D or H row was read)
+
+The owner wants the release this week, so the chain's oracle steps run in
+parallel with the rang arm. Tolerances, rows, models, oracles, calls and the
+decision rule are unchanged.
+
+1. **The oracle branch** (`scripts/ug_oracle.sh`) runs the chain's oracle steps
+   on a second, receipt-verified copy of the block's MS
+   (`scripts/oracle_copy.sh`), beside the rang arm. The steps are Tricolour
+   3a, `casa-model`, section 7's CASA solves, `score3b`, CASA's applycal and
+   calibrator rows, J0408-6545's CASA leakage image, and the target oracle.
+   They are the same scripts and calls as in `ug_chain.sh`.
+   - **Inputs from the rang arm** are plain copies of finished files
+     (`ug.py oracle-prep`): `state.json`, `config.resolved.json`, the
+     `calibrate/`, `apply/` and `image/summary.json` outputs, and the flag
+     versions `rang_original` and calibrate's and apply's, each taken once its
+     stage reads "done".
+   - **The branch never opens the rang arm's MS or tables.**
+   - **The copy's FLAG and FLAG_ROW** equal the conversion's hashes (gate 2a
+     written by `oracle-prep a`). The serial chain reaches the same state
+     only after `restore`.
+2. **Checks deferred, each before its row is read.**
+   - `casa-model-check`: the branch's MODEL_DATA must equal, bit for bit, the
+     rang arm's MODEL_DATA saved by `model-row`. The serial chain does this
+     inside `casa-model`.
+   - `c3-argv-check`: the target oracle's argv, taken from a template c3
+     summary with the target's FIELD id (`oracle-c3-argv`), must equal the
+     rang arm's own c3 argv with the paths left aside.
+3. **Proof that the branch equals the serial chain.**
+   - **On A1:** the branch on a fresh copy of A1 small, with smoke 8.3's
+     (`smoke2/`) rang arm as its inputs. Its 3a, 3b, CASA calibrator rows,
+     leakage and target oracle must equal smoke2's serial outputs exactly.
+   - **On D:** the same comparison against D's serial chain, as D's rows land.
+   - A difference stops the branch on H.
+4. **Section 2's order holds for reading.**
+   - On H the branch holds `score3b` (`HOLD_SCORES=1`).
+   - Tricolour's step writes its comparison into `g3a.json` as it runs. That
+     file and the branch's `chain.out` on H are not opened until D's rows are
+     recorded; progress is read from `ug-chain.log` only.
+   - The one fix that section 9 allows after D's read is still open. If it is
+     taken, the affected H steps run again with it.
+5. **Bookings:** ug_chain.sh's bookings, under `RANG_HEAVY_SLOTS=60` on nash
+   until H's run ends (the coordinator); H's rang run itself is not touched.
+   The CARACal arm on H is not a gated row and runs after the release.
+
 ## Run log
 
 ### Smoke 8.3 (2026-11-26/27, nash, A1 small; scores not read)
