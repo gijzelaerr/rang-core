@@ -3,7 +3,7 @@
 2026-11-30, branch `msv4-image`, gijzelaerr/rang-core issue #5, the third
 stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
 (C7 lifted), each stage identical to the MSv2 path, with its own gate".
-Status: **measured, fail as frozen** (runs 01 and 02, 2026-11-30: report keys that vary between identical MSv2 runs; every FITS holds). Sections 1 to 7 are frozen in the commit that
+Status: **measured; run 03 passes** (2026-11-30, after A3's report-determinism fix; runs 01 and 02 failed as frozen on report keys that varied between identical MSv2 runs; I5's report clause differs from the base only by the key A3 removed). Sections 1 to 7 are frozen in the commit that
 adds this note, before any code that reads a store for GeMClean; later
 changes are dated and labelled post hoc. No science claim. One performance
 decision (section 5, which reader) is made by a frozen rule. It builds on
@@ -436,6 +436,33 @@ log `measure-02.log`; run root `run-02`, code `8106bf2b` (core as
 - So the frozen outcome stays fail; nothing the store reader feeds
   GeMClean differs in either run. Not offered for merge under the rule.
 
+## Run 03 (2026-11-30, after A3, read once)
+
+**Outcome under the frozen rule (A2's list, A3's code): pass on xradio,
+met on xms-auto.** Receipt
+[results/msv4-image/receipt-03.json](results/msv4-image/receipt-03.json),
+log `measure-03.log`; code `b6ec2f6c`, heavy lock 4 slots 8 GB
+`--no-lend`, `RAYON_NUM_THREADS=4`, host glacier (shared), 1,640 s of runs
+(04:17-04:45 UTC).
+
+- I0, I1, I2, I3, I4, I6 and I7 hold on both writers: I4 36/36 arms
+  (c5 `unitw` and c6x `multiscale` included), I2's largest 1.6e-6 of the
+  peak, c6x byte-identical, the chain, `chunk_rows: 7` and processes 2 bit
+  for bit, the store unchanged, six refusals exit 2.
+- **I5 re-read after A3** ([i5-03.json](results/msv4-image/i5-03.json)):
+  against the base `0f3b0cb8` extension every FITS is byte-identical on
+  all six runs (c5, c6x; default, IQUV, chan2join), and the reports are
+  equal except `memory_estimate.phase` on the two default runs (present in
+  the base report, absent in this branch's). That key was removed by A3 on
+  purpose; it is the only difference. Read strictly, I5's report clause
+  misses on it; the coordinator's acknowledgement of that schema change is
+  needed. The multiscale and unitw arms' FITS equal the base's too
+  (`fix-fits.json`).
+
+So: with the report made deterministic, image on a store passes its gate on
+every measure of run 03; the one open point is I5's report clause against
+a base that still writes the removed key.
+
 ## Finding: two report keys of the MSv2 image stage are not deterministic
 
 Separate from the store reader (recorded 2026-11-30 from runs 01 and 02,
@@ -465,14 +492,12 @@ change for the coordinator.
 
 ## For the coordinator
 
-Branch `msv4-image`: note `cc0176c9` (frozen before code), A1 `b96963f6`
-(before any run), code `e8d42f06`, A2 `8106bf2b` (before run 02). Reader
-P chosen by the frozen rule. Run 01 and run 02 both **fail as frozen**,
-run 02 on one report key (`memory_estimate.phase` on c5 `unitw`), which
-varies between identical MSv2 runs (finding above); every image of every
-measure holds in both runs. Not offered for merge under the rule; an
-owner or coordinator ruling on that key is needed (or a determinism fix
-in gemclean's report, then a run 03). Open: selfcal and `write_model` on
-a store; the per-field store reopen cost; P's whole-chunk memory on
-one-chunk stores; the memory limit on a store. The full local check is
-left to the coordinator's merge check.
+Branch `msv4-image`: note `cc0176c9` (frozen before code), A1 `b96963f6`,
+code `e8d42f06`, A2 `8106bf2b`, A3 and the gemclean fix `b6ec2f6c`. Reader
+P by the frozen rule. Runs 01 and 02 failed as frozen (recorded); run 03
+passes on both writers. I5 re-read after A3: FITS byte-identical to the
+base extension, reports differ only by the removed `memory_estimate.phase`;
+acknowledge that schema change. CHANGELOG has the store image and the
+report change. Open: selfcal and `write_model` on a store; the per-field
+store reopen cost; P's whole-chunk memory on one-chunk stores; the memory
+limit on a store. The full local check is the coordinator's.

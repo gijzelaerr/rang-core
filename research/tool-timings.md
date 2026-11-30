@@ -2732,3 +2732,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | msv4-image: `tools/check_all.py --quick` (4 slots shared, host glacier, shared with F8) | branch msv4-image | 1,002 s | - | PASS; pytest 744 passed, 69 skipped (an earlier run failed: clippy type_complexity, extension locked by the gate run, venv extras missing) |
 | 2026-11-30 | msv4-image A2: 5 reruns x 10 arms of the MSv2 image stage on dev MSs c10 and the 64-antenna g.ms (4 slots `--no-lend`, glacier, shared) | 100 runs (c9 refused) | ~25 min | - | every FITS identical; no key beyond section 2's list varies |
 | 2026-11-30 | msv4-image gate run 02 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,624 s | - | fail as frozen on `memory_estimate.phase` (c5 unitw) |
+| 2026-11-30 | msv4-image gate run 03 after A3 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,640 s | - | pass (xradio), met (xms-auto); I5 re-read ~150 s |
+| 2026-11-30 | msv4-image: `tools/check_all.py --quick` after the gemclean report fix (glacier, shared) | branch msv4-image | 738 s | - | PASS; pytest 756 passed; gain-hash gate PASS |
