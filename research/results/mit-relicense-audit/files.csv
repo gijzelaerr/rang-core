@@ -124,6 +124,8 @@ python/rang/cal_delay.py,625,c-src,CASA,LGPL-2.0-or-later,"KJones.cc, Calibrater
 python/rang/cal_fluxscale.py,441,c-src,CASA,GPL-2.0-or-later,"Calibrater::fluxscale, SolvableVisJones::fluxscale",0,fluxscale rules,-
 python/rang/cal_gain.py,1355,c-src,CASA,LGPL-2.0-or-later,"VisEquation collapse2, divideCorrByModel, SolveDataBuffer enforceAPonData",0,"solint, combine, uvrange, refant and SNR rules; calwt opt-in (calwt-terms)",-
 python/rang/cal_pol.py,1568,b-copyleft,casacore,LGPL-2.0-or-later,"casacore measures MCDirection.cc, MeasMath.cc, MeasTable.cc, MSDerivedValues.cc (parallactic_angle_casa; v030-fix notice: a translation of the steps and constants); XJones, VisEquation c-src",70,"parallactic_angle_casa (casacore measures, b); XJones and Xf calwt rules (c-src)",-
+research/results/df-gauge/d_weights.py,78,a,-,-,-,0,-,-
+research/results/df-gauge/df_debug.py,26,a,-,-,-,0,-,-
 python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
 python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
 python/rang/cal_stream.py,216,a,-,-,-,0,-,-
@@ -353,7 +355,9 @@ tests/test_g8_gemclean.py,237,a,-,-,-,0,-,-
 tests/test_g8_identity.py,47,a,-,-,-,0,-,-
 tests/test_heavy_lock_backfill.py,350,a,-,-,-,0,-,-
 tests/test_heavy_lock_lend.py,602,a,-,-,-,0,-,-
+tests/test_heavy_lock_lend_late.py,238,a,-,-,-,0,-,-
 tests/test_heavy_lock_threads.py,206,a,-,-,-,0,-,-
+tests/test_heavy_lock_tree.py,165,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
@@ -419,6 +423,9 @@ tools/check.py,22,a,-,-,-,0,-,-
 tools/check_all.py,416,a,-,-,-,0,-,-
 tools/cold_build_bench.py,191,a,-,-,-,0,-,-
 tools/core-j-suite.sh,72,a,-,-,-,0,-,-
+tools/dev_bench.py,326,a,-,-,-,0,-,-
+research/results/predict-recurrence/p5_time_devcal.py,96,a,-,-,-,0,-,-
+tools/dev_fixtures.py,449,a,-,-,-,0,-,-
 tools/dev_status.py,112,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/build.rs,12,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/src/lib.rs,41,a,-,-,-,0,-,-
@@ -605,3 +612,10 @@ tools/oracles/dd16/step16_qc.sh,22,a,-,-,-,0,-,-
 tools/oracles/dd16/step16_image.sh,27,a,-,-,-,0,-,-
 tests/test_dd16.py,59,a,-,-,-,0,-,-
 tests/test_run_speed_image_reuse.py,151,a,-,-,-,0,-,-
+core/src/cal/average.rs,325,a,-,-,-,0,-,-
+core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
+tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
+research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
+tests/test_run_speed_pass_cache.py,93,a,-,-,-,0,-,-
+core/src/gemclean/replay.rs,214,a,-,-,-,0,-,-
+tests/test_gemclean_replay.py,90,a,-,-,-,0,-,-

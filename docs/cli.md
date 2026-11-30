@@ -1352,6 +1352,11 @@ Model column (research/g6-predict.md; WSClean's options):
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
 
+Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
+  -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
+  -replay                   no visibilities: the positional argument is a -replay-dump
+                            directory, deconvolved with the image-domain beam as major cycle
+
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
                             weighted MFS images <name>-MFS-<kind>.fits (default 1)
@@ -1445,6 +1450,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
+| `RANG_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
@@ -1475,7 +1481,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_HEAVY_LOCK_PID` | unset | process | the hold's pid, set by `heavy_lock.py run` for its command and passed into WSL through `WSLENV`, so that `status` counts the hold's CPU inside WSL | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; rang's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_DRAIN_MIN` | 15 | process | minutes later tickets may backfill past a queue head that does not fit (a ticket's own `run --drain` wins); 0: strict first come, first served | `research/lock-backfill.md` | `tools/heavy_lock.py` |
-| `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a running hold's lending on late); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
 | `RANG_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/rang/check.py` |
 | `RANG_CORE_BACKEND` | unset | refused | the removed ctypes backend; anything but `extension` is refused | `research/p7-architecture.md` | `python/rang/core.py` |
 | `RANG_CORE_LIB` | unset | refused | the removed ctypes library; setting it is refused | `research/p7-architecture.md` | `python/rang/core.py` |

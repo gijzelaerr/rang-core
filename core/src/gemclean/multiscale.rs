@@ -446,8 +446,50 @@ pub struct Multiscale {
     /// Scales dropped because the PSF convolved with them has no positive
     /// peak (issue #54): (scale in pixels, that peak).
     pub dropped: Vec<(f64, f64)>,
+    /// Where the minor loop and the resync spent their time.
+    pub split: Split,
 }
 
+/// Seconds by part of the minor loop and the resync (research/run-speed.md,
+/// speed-research P0). `convolver_builds` and `twice_builds` are also inside
+/// the parts that asked for them; the rest do not overlap.
+#[derive(Clone, Debug, Default)]
+pub struct Split {
+    /// Shape convolvers built (a forward FFT of the kernel on the 2n grid).
+    pub convolver_builds: f64,
+    /// Twice-convolved PSF sets built (two shape convolutions per channel).
+    pub twice_builds: f64,
+    /// The channel maps convolved with the selected scale.
+    pub map_convolutions: f64,
+    /// The selected-position scan.
+    pub positions: f64,
+    /// The components: subtractions and maxima (and the twice-PSF set).
+    pub components: f64,
+    /// The resync's shape convolutions of the new components.
+    pub resync_shape: f64,
+    /// The resync's beam convolutions.
+    pub resync_beam: f64,
+    /// `find_maxima` after each sub-minor loop and at each cycle start.
+    pub find_maxima: f64,
+}
+
+impl Split {
+    fn to_json(&self) -> String {
+        use super::json::*;
+        obj(&[
+            ("convolver_builds", num(self.convolver_builds)),
+            ("twice_builds", num(self.twice_builds)),
+            ("map_convolutions", num(self.map_convolutions)),
+            ("positions", num(self.positions)),
+            ("components", num(self.components)),
+            ("resync_shape", num(self.resync_shape)),
+            ("resync_beam", num(self.resync_beam)),
+            ("find_maxima", num(self.find_maxima)),
+        ])
+    }
+}
+
+#[cfg(test)]
 fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
     let m = 2 * n;
     let h = (side / 2) as isize;
@@ -510,17 +552,23 @@ fn peak_masked(
         return None;
     }
     let (lo, hi) = (border, n - border);
-    let mut best = (f64::NEG_INFINITY, usize::MAX);
-    for row in lo..hi {
-        for col in lo..hi {
-            let p = row * n + col;
-            let v = if negative { x[p].abs() } else { x[p] };
-            if mask[p] && v > best.0 {
-                best = (v, p);
+    // Rows in parallel, the first in raster order on ties, as the serial scan
+    // (research/run-speed.md).
+    let (_, p) = (lo..hi)
+        .into_par_iter()
+        .map(|row| {
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for col in lo..hi {
+                let p = row * n + col;
+                let v = if negative { x[p].abs() } else { x[p] };
+                if mask[p] && v > best.0 {
+                    best = (v, p);
+                }
             }
-        }
-    }
-    (best.1 != usize::MAX).then(|| (x[best.1], best.1))
+            best
+        })
+        .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
+    (p != usize::MAX).then(|| (x[p], p))
 }
 
 /// Pixels per chunk of [`ordered_dot`]: fixed, so the sum's order does not
@@ -597,6 +645,7 @@ struct Run<'a> {
     use_masks: bool,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
+    split: Split,
 }
 
 impl Run<'_> {
@@ -606,10 +655,13 @@ impl Run<'_> {
             return Ok(x.to_vec());
         }
         if self.convolvers.reserve(s) {
+            let t = Instant::now();
             let sc = &self.scales[s];
-            let kernel = embed_kernel(self.n, sc.kernel_side, &sc.kernel);
-            self.convolvers.items[s] = Some(Convolver::new(self.n, &kernel)?);
+            // P2 (research/run-speed.md): the scale's own grid, not 2n.
+            self.convolvers.items[s] =
+                Some(Convolver::compact(self.n, sc.kernel_side, &sc.kernel)?);
             self.convolvers.built += 1;
+            self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
         self.convolutions += 1;
         Ok(self.convolvers.items[s]
@@ -630,6 +682,13 @@ impl Run<'_> {
 
     /// `FindActiveScaleConvolvedMaxima` on the integrated working map.
     fn find_maxima(&mut self, integrated: &[f64]) -> Result<(), String> {
+        let t = Instant::now();
+        let found = self.find_maxima_inner(integrated);
+        self.split.find_maxima += t.elapsed().as_secs_f64();
+        found
+    }
+
+    fn find_maxima_inner(&mut self, integrated: &[f64]) -> Result<(), String> {
         let n = self.n;
         for s in 0..self.scales.len() {
             if !self.scales[s].active {
@@ -677,6 +736,7 @@ impl Run<'_> {
     /// the PSF), taken out of the cache; [`Run::put_twice`] returns it.
     fn take_twice(&mut self, s: usize) -> Result<Vec<Vec<f64>>, String> {
         if self.twice.reserve(s) {
+            let t = Instant::now();
             let psfs: Vec<Vec<f64>> = self.psfs.iter().map(|p| p.to_vec()).collect();
             let mut out = Vec::with_capacity(psfs.len());
             for p in psfs {
@@ -684,6 +744,7 @@ impl Run<'_> {
                 out.push(self.convolve(s, &once)?);
             }
             self.twice.built += 1;
+            self.split.twice_builds += t.elapsed().as_secs_f64();
             return Ok(out);
         }
         Ok(self.twice.items[s].take().expect("held"))
@@ -715,6 +776,106 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
         }
     }
     (best, scratch[best])
+}
+
+/// Positions per task of [`subtract_and_max`]; the result does not depend
+/// on it (each value is updated alone, and the maximum is the first of the
+/// largest), so neither on the thread count.
+const SUB_CHUNK: usize = 8192;
+
+/// A pointer shared by the tasks of [`subtract_and_max`], each of which
+/// writes its own range of positions only.
+#[derive(Clone, Copy)]
+struct Shared(*mut f64);
+// SAFETY: the tasks write disjoint ranges (see `subtract_and_max`).
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
+/// One component's subtraction from every channel's selected values
+/// (`v_k[i] -= twice_k[p_i - c + half] * values_k`, as the per-channel loop
+/// did) fused with [`sub_max`] on the result: positions in tasks of
+/// [`SUB_CHUNK`], every channel per task, then the first of the largest.
+/// Bit for bit the per-channel loop and [`sub_max`] (research/run-speed.md):
+/// `sub_max` starts from position 0's signed value, which is at most its
+/// compared value, so its scan ends on the first of the largest unless
+/// position 0 is NaN.
+#[allow(clippy::too_many_arguments)]
+fn subtract_and_max(
+    vals: &mut [Vec<f64>],
+    twice: &[Vec<f64>],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    let np = pos_xy.len();
+    assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
+    let half = (n / 2) as isize;
+    let (mx, my) = centre;
+    let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+    let ptrs = &ptrs;
+    let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+        let lo = c * SUB_CHUNK;
+        let hi = lo + out.len();
+        for (k, ptr) in ptrs.iter().enumerate() {
+            // SAFETY: this task alone touches positions lo..hi of channel k,
+            // and every channel holds at least np >= hi values (asserted).
+            let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+            let t = &twice[k];
+            let ck = values[k];
+            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
+                let (px, py) = (x - mx + half, y - my + half);
+                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                    *val -= t[py as usize * n + px as usize] * ck;
+                }
+            }
+        }
+        let mut best = (f64::NEG_INFINITY, usize::MAX);
+        for (j, s) in out.iter_mut().enumerate() {
+            let i = lo + j;
+            let mut t = 0.0;
+            for (ptr, &ak) in ptrs.iter().zip(a) {
+                // SAFETY: as above; position i is this task's.
+                t += ak * unsafe { *ptr.0.add(i) };
+            }
+            *s = t;
+            let v = if negative { t.abs() } else { t };
+            if v > best.0 {
+                best = (v, i);
+            }
+        }
+        best
+    };
+    let scratch = &mut scratch[..np];
+    let (_, found) = if np <= 2 * SUB_CHUNK {
+        scratch
+            .chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .fold((f64::NEG_INFINITY, usize::MAX), first_largest)
+    } else {
+        scratch
+            .par_chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest)
+    };
+    if scratch[0].is_nan() || found == usize::MAX {
+        return (0, scratch[0]);
+    }
+    (found, scratch[found])
+}
+
+/// The larger of two (value, index) maxima, the lower index on ties.
+fn first_largest(a: (f64, usize), b: (f64, usize)) -> (f64, usize) {
+    if b.0 > a.0 || (b.0 == a.0 && b.1 < a.1) {
+        b
+    } else {
+        a
+    }
 }
 
 /// Multiscale deconvolution of `channels` (a measurement, the beam from its
@@ -888,6 +1049,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         track: false,
         use_masks: false,
         negative: ms.allow_negative,
+        split: Split::default(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -1035,10 +1197,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                 }
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
+                let t_maps = Instant::now();
                 let mut conv: Vec<Vec<f64>> = Vec::with_capacity(kc);
                 for map in &maps {
                     conv.push(run.convolve(sel, map)?);
                 }
+                run.split.map_convolutions += t_maps.elapsed().as_secs_f64();
+                let t_positions = Instant::now();
                 let bias = run.scales[sel].bias;
                 let gain_s = run.scales[sel].gain;
                 let sub_gain_level = sc_peak * (1.0 - ms.sub_minor_gain);
@@ -1052,26 +1217,33 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The selected pixels (`findPeakPositions`).
                 let lo = border;
                 let hi = n.saturating_sub(border).max(lo);
-                let mut positions: Vec<usize> = Vec::new();
-                for row in lo..hi {
-                    for col in lo..hi {
-                        let p = row * n + col;
-                        let mut v = 0.0;
-                        for k in 0..kc {
-                            v += a[k] * conv[k][p];
-                        }
-                        let v = if run.negative { v.abs() } else { v };
-                        if v >= thr && run.mask_of(sel).is_none_or(|m| m[p]) {
-                            positions.push(p);
-                        }
-                    }
-                }
+                // Rows in parallel, joined in raster order (research/run-speed.md).
+                let mask = run.mask_of(sel);
+                let negative = run.negative;
+                let aw = &a[..];
+                let positions: Vec<usize> = (lo..hi)
+                    .into_par_iter()
+                    .flat_map_iter(|row| {
+                        let conv = &conv;
+                        (lo..hi).filter_map(move |col| {
+                            let p = row * n + col;
+                            let mut v = 0.0;
+                            for k in 0..kc {
+                                v += aw[k] * conv[k][p];
+                            }
+                            let v = if negative { v.abs() } else { v };
+                            (v >= thr && mask.is_none_or(|m| m[p])).then_some(p)
+                        })
+                    })
+                    .collect();
                 if positions.is_empty() {
                     end = MultiscaleEnd::Stalled;
                     minor_stop = MinorStop::PeakRule;
                     break;
                 }
                 sub_minor_loops += 1;
+                run.split.positions += t_positions.elapsed().as_secs_f64();
+                let t_components = Instant::now();
                 let np = positions.len();
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
@@ -1082,7 +1254,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
                 let start_value = maxv.abs();
                 let twice = run.take_twice(sel)?;
-                let half = (n / 2) as isize;
                 let pos_xy: Vec<(isize, isize)> = positions
                     .iter()
                     .map(|&p| ((p % n) as isize, (p / n) as isize))
@@ -1099,16 +1270,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                         let c = values_ch[k];
                         sub_model[k][mc] += c;
                         abs_flux += a[k] * c.abs();
-                        let t = &twice[k];
-                        let v = &mut vals[k];
-                        v.par_iter_mut()
-                            .zip(pos_xy.par_iter())
-                            .for_each(|(val, &(x, y))| {
-                                let (px, py) = (x - mx + half, y - my + half);
-                                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                                    *val -= t[py as usize * n + px as usize] * c;
-                                }
-                            });
                     }
                     let mut integrated = 0.0;
                     for k in 0..kc {
@@ -1123,12 +1284,23 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
-                    (mc, maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
+                    (mc, maxv) = subtract_and_max(
+                        &mut vals,
+                        &twice,
+                        &pos_xy,
+                        (mx, my),
+                        n,
+                        &values_ch,
+                        &a,
+                        &mut scratch,
+                        run.negative,
+                    );
                     if ms.divergence_limit != 0.0 {
                         diverging = maxv.abs() > start_value * ms.divergence_limit;
                     }
                 }
                 run.put_twice(sel, twice);
+                run.split.components += t_components.elapsed().as_secs_f64();
                 if run.track {
                     for (i, &p) in positions.iter().enumerate() {
                         if sub_model.iter().any(|m| m[i] != 0.0) {
@@ -1150,7 +1322,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                     for (i, &p) in positions.iter().enumerate() {
                         conv_buf[p] = sub_model[k][i];
                     }
+                    let t_shape = Instant::now();
                     let delta = run.convolve(sel, &conv_buf)?;
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
                     models[k]
                         .par_iter_mut()
                         .zip(delta.par_iter())
@@ -1160,7 +1334,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                         .zip(models_major[k].par_iter())
                         .map(|(m, b)| m - b)
                         .collect();
+                    let t_beam = Instant::now();
                     let bd = run.beams[k].convolve(&diff);
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
                     run.convolutions += 1;
                     maps[k]
                         .par_iter_mut()
@@ -1354,6 +1530,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolvers_built: run.convolvers.built,
         twice_built: run.twice.built,
         dropped,
+        split: run.split.clone(),
     })
 }
 
@@ -1417,6 +1594,7 @@ impl Multiscale {
             ("convolvers_built", self.convolvers_built.to_string()),
             ("twice_convolved_psfs_built", self.twice_built.to_string()),
             ("cache_bytes", (2 * cache_each(settings)).to_string()),
+            ("seconds", self.split.to_json()),
             ("scales", arr(&scales)),
         ];
         fields.extend(extra);
@@ -1449,6 +1627,98 @@ impl Multiscale {
 mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
+
+    /// research/run-speed.md: the fused subtraction and maximum is bit for
+    /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
+    #[test]
+    fn subtract_and_max_is_the_loop_and_sub_max() {
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let n = 256;
+        let kc = 3;
+        let a = [0.2, 0.5, 0.3];
+        let twice: Vec<Vec<f64>> = (0..kc)
+            .map(|_| (0..n * n).map(|_| next()).collect())
+            .collect();
+        let half = (n / 2) as isize;
+        for &np in &[1usize, 7, 2 * SUB_CHUNK, 2 * SUB_CHUNK + 1, 50_000] {
+            for &negative in &[true, false] {
+                let pos_xy: Vec<(isize, isize)> = (0..np)
+                    .map(|i| ((i % n) as isize, ((i / n) % n) as isize))
+                    .collect();
+                // Rounded values make ties likely.
+                let vals0: Vec<Vec<f64>> = (0..kc)
+                    .map(|_| (0..np).map(|_| (next() * 8.0).round() / 8.0).collect())
+                    .collect();
+                for (values, centre) in [
+                    ([0.0, 0.0, 0.0], (3isize, 5isize)),
+                    ([0.25, -0.5, 0.125], (200, 17)),
+                ] {
+                    let mut want = vals0.clone();
+                    for k in 0..kc {
+                        for (v, &(x, y)) in want[k].iter_mut().zip(&pos_xy) {
+                            let (px, py) = (x - centre.0 + half, y - centre.1 + half);
+                            if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                                *v -= twice[k][py as usize * n + px as usize] * values[k];
+                            }
+                        }
+                    }
+                    let mut s1 = vec![0.0; np];
+                    let expect = sub_max(&want, &a, &mut s1, negative);
+                    let mut got = vals0.clone();
+                    let mut s2 = vec![0.0; np];
+                    let found = subtract_and_max(
+                        &mut got, &twice, &pos_xy, centre, n, &values, &a, &mut s2, negative,
+                    );
+                    assert_eq!(found.0, expect.0, "np {np} negative {negative}");
+                    assert_eq!(found.1.to_bits(), expect.1.to_bits());
+                    for k in 0..kc {
+                        assert!(
+                            got[k]
+                                .iter()
+                                .zip(&want[k])
+                                .all(|(x, y)| x.to_bits() == y.to_bits())
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// research/run-speed.md P2: a shape convolved on its compact grid is
+    /// the convolution on the 2n grid up to rounding.
+    #[test]
+    fn compact_grid_convolution_is_the_2n_one() {
+        let n = 96;
+        let mut state = 7u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let input: Vec<f64> = (0..n * n).map(|_| next()).collect();
+        for scale in [4.0, 20.0, 60.0, 150.0] {
+            let (side, kernel) = shape_function(scale, n, Shape::TaperedQuadratic);
+            let full = Convolver::new(n, &embed_kernel(n, side, &kernel))
+                .unwrap()
+                .apply(&input);
+            let compact = Convolver::compact(n, side, &kernel).unwrap();
+            assert!(compact.grid() <= 2 * n);
+            let got = compact.apply(&input);
+            let peak = full.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+            let err = full
+                .iter()
+                .zip(&got)
+                .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+            assert!(err <= 1e-12 * peak, "scale {scale}: {err} of {peak}");
+        }
+    }
 
     #[test]
     fn shapes_have_radlers_sides_and_unit_sum() {

@@ -33,6 +33,7 @@ use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
 use crate::gemclean::predict;
+use crate::gemclean::replay;
 use crate::gemclean::scratch::{self, TempFile};
 use crate::gemclean::spectral::{self, PolynomialFit};
 use crate::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
@@ -146,6 +147,11 @@ Model column (research/g6-predict.md; WSClean's options):
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
 
+Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
+  -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
+  -replay                   no visibilities: the positional argument is a -replay-dump
+                            directory, deconvolved with the image-domain beam as major cycle
+
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
                             weighted MFS images <name>-MFS-<kind>.fits (default 1)
@@ -216,6 +222,8 @@ Selection and masks (research/g4-masks.md; WSClean's options):
 
 struct Args {
     ms: PathBuf,
+    replay: bool,
+    replay_dump: Option<PathBuf>,
     name: String,
     size: usize,
     scale: f64,
@@ -329,6 +337,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     let mut reorder: Option<bool> = None;
     let mut a = Args {
         ms: PathBuf::new(),
+        replay: false,
+        replay_dump: None,
         name: "gemclean".into(),
         size: 0,
         scale: 0.0,
@@ -566,6 +576,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-unit-weights" => a.unit_weights = true,
             "-predict" => a.predict = true,
+            "-replay" => a.replay = true,
+            "-replay-dump" => a.replay_dump = Some(PathBuf::from(value(&mut i)?)),
             "-update-model-required" => a.update_model = true,
             "-no-update-model-required" => a.update_model = false,
             "-model-column" => a.model_column = value(&mut i)?,
@@ -1454,6 +1466,9 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     }
     if args.predict {
         return predict_only(&args, raw, wall);
+    }
+    if args.replay {
+        return run_replay(&args, wall);
     }
     if let (Some(limit), Some(why)) = (args.memory_limit, unestimated(&args)) {
         println!(
@@ -2388,6 +2403,18 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         // Only the active visibilities, sorted, from here on, as on the
         // polarisation path (research/gemclean-mem-32b.md, arm V1).
         let m = if args.plan_reuse { m.compacted()? } else { m };
+        if let Some(dir) = &args.replay_dump {
+            let channel = replay::Channel {
+                dirty: m.residual(&vec![0.0; n * n])?.0,
+                psf2n,
+                weight: weights[k],
+                central: central[k],
+                patch: args.patch,
+                columns,
+                beam_pixels: theoretic.map_or(0.0, |b| b / args.scale),
+            };
+            replay::dump(dir, k, n, &channel)?;
+        }
         measurements.push(m);
         memory::mark(&format!("channel {}: psf and beam", measurements.len() - 1));
     }
@@ -2560,6 +2587,131 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             multiscale: None,
         })
     }
+}
+
+/// `-replay`: deconvolve a `-replay-dump` directory with the image-domain
+/// beam as major cycle (`replay::ImageMeasurement`), with this run's clean
+/// options; writes `<name>-NNNN-{model,residual}.fits` (gridder layout, no
+/// WCS) and `<name>-replay.json`.
+fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
+    let t = Instant::now();
+    let chans = replay::load(&args.ms)?;
+    let n = (chans[0].dirty.len() as f64).sqrt() as usize;
+    if args.size != 0 && args.size != n {
+        return Err(format!("-size {} but the dump is {n} pixels", args.size));
+    }
+    let beams = chans
+        .iter()
+        .map(|c| Beam::from_double_band(n, &c.psf2n, c.patch, c.columns))
+        .collect::<Result<Vec<_>, _>>()?;
+    let psfs: Vec<Vec<f64>> = chans
+        .iter()
+        .map(|c| {
+            let mut psf = vec![0.0; n * n];
+            for i in 0..n {
+                for j in 0..n {
+                    psf[i * n + j] = c.psf2n[(i + n / 2) * 2 * n + j + n / 2];
+                }
+            }
+            psf
+        })
+        .collect();
+    let weights: Vec<f64> = chans.iter().map(|c| c.weight).collect();
+    let central: Vec<f64> = chans.iter().map(|c| c.central).collect();
+    let beam_pixels = chans[0].beam_pixels;
+    let measurements: Vec<replay::ImageMeasurement> = chans
+        .into_iter()
+        .zip(&beams)
+        .map(|(c, beam)| replay::ImageMeasurement {
+            dirty: c.dirty,
+            beam,
+        })
+        .collect();
+    let t_load = t.elapsed().as_secs_f64();
+    let settings = Settings {
+        gain: args.gain,
+        cycle_stop: args.cycle_stop,
+        major_fraction: args.mgain_misfit,
+        threshold: args.threshold,
+        auto_threshold: args.auto_threshold,
+        max_components: args.niter,
+        max_major: args.nmiter,
+        theta: args.theta,
+        drift: args.drift,
+        tau_min: args.tau_min,
+        resync_every: args.resync_every,
+        audit: args.audit,
+        level: args.simd.map(|l| l.min(kernels::level())),
+        tile: args.tile,
+        lazy_bounds: args.lazy_bounds,
+        stop_tolerance: args.stop_tolerance,
+    };
+    let masking = args.masking.is_active().then_some(&args.masking);
+    let fit = args
+        .fit_spectral_pol
+        .map(|terms| PolynomialFit::new(terms, central.clone(), weights.clone()));
+    let t = Instant::now();
+    let (joined, ms_json) = if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit);
+        let triples: Vec<(&replay::ImageMeasurement, &Beam, &[f64])> = measurements
+            .iter()
+            .zip(&beams)
+            .zip(&psfs)
+            .map(|((m, b), p)| (m, b, &p[..]))
+            .collect();
+        let r = multiscale::run_multiscale_masked(
+            &triples,
+            &weights,
+            fit.as_ref(),
+            &settings,
+            ms,
+            beam_pixels,
+            masking,
+        )?;
+        let theoretic = (beam_pixels > 0.0).then_some(beam_pixels * args.scale);
+        print_multiscale(&r, theoretic);
+        let json = r.to_json(ms, theoretic);
+        (r.joined, json)
+    } else {
+        let pairs: Vec<(&replay::ImageMeasurement, &Beam)> =
+            measurements.iter().zip(&beams).collect();
+        let j = if masking.is_some() {
+            run_joined_masked(&pairs, 1, &weights, 1.0, fit.as_ref(), &settings, masking)?
+        } else {
+            run_joined(&pairs, &weights, fit.as_ref(), &settings)?
+        };
+        (j, "null".into())
+    };
+    let t_clean = t.elapsed().as_secs_f64();
+    for (k, (model, residual)) in joined.model.iter().zip(&joined.residual).enumerate() {
+        let path = |kind: &str| PathBuf::from(format!("{}-{k:04}-{kind}.fits", args.name));
+        write_image(&path("model"), n, model, -64, &[], &[])?;
+        write_image(&path("residual"), n, residual, -64, &[], &[])?;
+    }
+    let o = &joined.integrated;
+    println!(
+        "gemclean replay: {} channels of {n}^2, {} components, {} cycles, stop {:?}, \
+         load {t_load:.1} s, clean {t_clean:.1} s",
+        weights.len(),
+        o.steps.len(),
+        o.cycles.len(),
+        o.stop
+    );
+    let json = obj(&[
+        ("dump", text(&args.ms.display().to_string())),
+        ("channels", weights.len().to_string()),
+        ("size", n.to_string()),
+        ("components", o.steps.len().to_string()),
+        ("cycles", o.cycles.len().to_string()),
+        ("stop", text(&format!("{:?}", o.stop))),
+        ("model_sum", num(joined.model.iter().flatten().sum())),
+        ("load_seconds", num(t_load)),
+        ("clean_seconds", num(t_clean)),
+        ("wall_seconds", num(wall.elapsed().as_secs_f64())),
+        ("multiscale", ms_json),
+    ]);
+    let path = format!("{}-replay.json", args.name);
+    std::fs::write(&path, json + "\n").map_err(|e| format!("{path}: {e}"))
 }
 
 /// The weighted mean of `images` with `weights` (WSClean's `MakeMFSImage`).

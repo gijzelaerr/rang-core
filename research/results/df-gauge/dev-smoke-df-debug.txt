@@ -1,0 +1,10 @@
+# dev-smoke Df, D configuration (average_time true), main e74c2919
+Df debug: input flags (1, 256, 63, 2) flagged frac 0.1015625 neq [0.0, 6506.0, 6880.0] npar [0.0, 252.0, 252.0] chi2 [0.0, 1235.4236951702187, 212677842.16126493] degenerate False minsnr 3.0
+Df debug: snr of unflagged [0.00013529939700323911, 0.11910516141444281, 0.24322335746921162, 0.3956412038282871, 0.46026144447698897] err finite 1.0 out flagged 1.0
+rang-core calibrate: failed: calibrate: Df wrote no solutions for field 0. A solution is flagged when its data are all flagged, too few baselines remain (minblperant) or its SNR is under minsnr: check calibrate.refant and the flags of that field
+# same MS, average_time false, main
+Df debug: input flags (1, 256, 63, 2) flagged frac 0.109375 neq [0.0, 193206.0, 209768.0] npar [0.0, 250.0, 250.0] chi2 [0.0, 27771.425146943147, 7342787561.972427] degenerate True minsnr 3.0
+Df debug: snr of unflagged [0.0, 2014.7445745158384, 3114.7897803243977, 4468.111960105191, 5349.5566552882065] err finite 1.0 out flagged 0.11315724206349206
+# fresh copy, average_time true, branch df-gauge 3d21b65b
+Df debug: input flags (1, 256, 63, 2) flagged frac 0.1015625 neq [0.0, 6506.0, 6880.0] npar [0.0, 250.0, 250.0] chi2 [0.0, 1235.5084724016488, 212812400.96157807] degenerate True minsnr 3.0
+Df debug: snr of unflagged [0.0, 1099.684154166242, 2556.1046163381598, 4047.5560767716374, 4932.715687145454] err finite 1.0 out flagged 0.10441468253968254

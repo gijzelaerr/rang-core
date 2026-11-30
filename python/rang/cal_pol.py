@@ -722,14 +722,16 @@ class _PolField:
             settings=dict(self.settings),
         )
 
-    def chunks(self, budget, *, per_channel, what, average=False):
+    def chunks(self, budget, *, per_channel, what, average=False, gauge_model=False):
         """`rang.cal_chunks.plan` of this field, and the chunk loader.
         `average` (task E2, `calibrate.average_time`): chunks of the rows
         averaged in time within each interval (`rang.cal_chunks.Average`),
         each chunk read in blocks of source rows prepared by `prepare` (the
         model rotated by P and the tables pre-applied per row) before the
         averaging; with P, no average holds two scans or more than
-        `cal_chunks.PSI_TOL_DEG` of P's angle (task xf-avg-fix)."""
+        `cal_chunks.PSI_TOL_DEG` of P's angle (task xf-avg-fix).
+        `gauge_model` (Df, research/df-gauge.md): the averaged chunks also
+        carry `cal_chunks.load_averaged`'s `gauge_model` and `gauge_flag`."""
         from . import cal_chunks
 
         if average:
@@ -756,8 +758,9 @@ class _PolField:
                 if len(chunks) == 1 and kept:
                     return dict(kept)
                 arr = cal_chunks.load_averaged(
-                    reader, self.rows, chunk, self.cells, self._prep, block, avg
-                )
+                    reader, self.rows, chunk, self.cells, self._prep, block, avg,
+                    gauge_model=gauge_model,
+                )  # fmt: skip
                 if len(chunks) == 1:
                     kept.update(arr)
                 return arr
@@ -787,7 +790,10 @@ def _refant_index(names, refant):
     ]
 
 
-def _chunked(ms, budget, *, per_channel, what, average_time=False, **load_options):
+def _chunked(
+    ms, budget, *, per_channel, what, average_time=False, gauge_model=False,
+    **load_options,
+):  # fmt: skip
     """`load`, or with `budget` (task W3b) the field's `_PolField` and its
     chunks: `(Loaded, None)` when the field is one chunk, else
     `(_PolField, (chunks, get))`. With `average_time` (task E2) always the
@@ -795,8 +801,9 @@ def _chunked(ms, budget, *, per_channel, what, average_time=False, **load_option
     if average_time:
         fld = _PolField(ms, **_load_defaults(load_options))
         chunks, get = fld.chunks(
-            budget, per_channel=per_channel, what=what, average=True
-        )
+            budget, per_channel=per_channel, what=what, average=True,
+            gauge_model=gauge_model,
+        )  # fmt: skip
         return fld, (chunks, get)
     if budget is None:
         return load(ms, **load_options), None
@@ -1444,11 +1451,12 @@ def df(
     of whole intervals or of channels of one interval, the gauge test over
     the whole field first (`rang.cal_chunks.gauge`). `average_time` (task
     E2) as `kcross`; the gauge test and `min_data_fraction` then see the
-    averaged cells."""
+    averaged cells, the gauge test the model averaged with one weight
+    shared by the correlations (research/df-gauge.md)."""
     ld, parts = _chunked(
         ms, budget, per_channel=True, what=f"Df field {field_id}",
         field_id=field_id, solved="Df", solint=solint, combine=combine,
-        average_time=average_time, **load_options,
+        average_time=average_time, gauge_model=average_time, **load_options,
     )  # fmt: skip
     if parts is None:
         sol = df_solve(ld, refant=refant, minsnr=minsnr, minblperant=minblperant)
@@ -1461,8 +1469,18 @@ def df(
         order = _flex_order(refants, fld.positions)
 
         def cells():
-            for _, c_ld in _each_chunk(fld, chunks, get):
-                yield c_ld.model, c_ld.flag | c_ld.flag_row[:, None, None]
+            # Averaged in time: the model averaged with one weight shared by
+            # the correlations (research/df-gauge.md).
+            with core_ms.open_table(fld.ms) as reader:
+                for c in chunks:
+                    arr = get(reader, c)
+                    c_ld = fld.chunk_loaded(c, arr)
+                    row = c_ld.flag_row[:, None, None]
+                    if "gauge_model" in arr:
+                        yield arr["gauge_model"], arr["gauge_flag"] | row
+                    else:
+                        yield c_ld.model, c_ld.flag | row
+                    del arr, c_ld
 
         degenerate, rho = cal_chunks.gauge(cells)
         _check_gauge(degenerate, rho)
