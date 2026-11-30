@@ -227,7 +227,7 @@ impl Convolver {
     /// nothing wraps into the `n × n` result. The same convolution as
     /// [`Convolver::new`] on the kernel embedded in `2n × 2n`, up to rounding.
     pub fn compact(n: usize, side: usize, values: &[f64]) -> Result<Convolver, String> {
-        if n == 0 || side == 0 || side % 2 == 0 || values.len() != side * side {
+        if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
             return Err("the kernel must be side × side with an odd side".into());
         }
         let h = side / 2;
@@ -506,7 +506,7 @@ fn smooth_at_least(at: usize) -> usize {
     loop {
         let mut r = m;
         for p in [2, 3, 5, 7] {
-            while r % p == 0 {
+            while r.is_multiple_of(p) {
                 r /= p;
             }
         }
