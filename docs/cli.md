@@ -1389,6 +1389,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory, at least 3.7; the same image)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels

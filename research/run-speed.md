@@ -126,3 +126,35 @@ Listed only; each needs its own frozen measurement before it ships:
 - **Saving on D (rule 2).** One GeMClean run less: round 1's image was
   28,587 s of selfcal's 107,331 s (the image stage itself, 28,105 s, stays).
   The copy is 46 files, about 7 GB. Run total 182.5 ks → about 154 ks (-15.7 %).
+
+### 6.2 H3a, the multiscale cache sized to memory (implemented; measured on S3)
+
+- **Change** (`core/src/gemclean/multiscale.rs`, `cli.rs`): the shape
+  convolvers and the twice-convolved PSF sets may hold
+  `-multiscale-cache-gb`, else the memory `-memory-limit` leaves above the
+  resident memory, else half the available physical memory (Linux
+  `MemAvailable`, Windows `GlobalMemoryStatusEx`), never under the old
+  2 + 2 GB; half each. A rebuilt convolver has the same bits (the code's
+  own note), so only the rebuild count changes. `cache_bytes` in the
+  report is now a measured key (`test_gemclean_report_determinism`).
+- **Why.** D's round-1 image (6,144², 8 channels, 10 scales) built 3,430
+  convolvers and 745 twice-PSF sets for 1,076 sub-minor loops: one
+  convolver is 1.81 GB and one twice-PSF set 2.4 GB, so the old budget held
+  one convolver and one set.
+- **Identity (rule 1).** S3 of the GeMClean benchmark
+  (`D:/rang/data/20261102-gemclean-bench-sims/s3.ms`), 4,096² at 1″,
+  4 channels out joined, 2-term fit, multiscale, auto-mask 5, auto-threshold
+  3, mgain 0.9, `-nmiter 3`, `-j 6`: all 25 FITS byte-identical between
+  main (`5191b699`), the branch at its default budget (4 GB on that host)
+  and the branch with `-multiscale-cache-gb 30`.
+- **Speed (rule 2)**, Windows host, shared 6-slot hold, one run each:
+
+  | arm | convolvers built | twice-PSF sets | minor (s) | resync (s) | clean total (s) | wall (s) |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | main | 172 | 7 | 127.7 | 92.1 | 253.1 | 284.1 |
+  | branch, 30 GB | 7 | 4 | 69.7 | 95.8 | 193.9 | 222.0 |
+  | branch, 30 GB (repeat) | 7 | 4 | 69.1 | 97.3 | 193.4 | 221.4 |
+
+  Minor loop -45 %, wall -22 %. The resync (beam convolutions) is
+  unchanged. D-like 6,144² images rebuilt far more (3,430 builds); their
+  saving is not measured yet.

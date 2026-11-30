@@ -2737,3 +2737,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | msv4-image gate run 02 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,624 s | - | fail as frozen on `memory_estimate.phase` (c5 unitw) |
 | 2026-11-30 | msv4-image gate run 03 after A3 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,640 s | - | pass (xradio), met (xms-auto); I5 re-read ~150 s |
 | 2026-11-30 | msv4-image: `tools/check_all.py --quick` after the gemclean report fix (glacier, shared) | branch msv4-image | 738 s | - | PASS; pytest 756 passed; gain-hash gate PASS |
+| 2026-11-30 | run-speed H3a: gemclean S3 4,096², 4 ch joined, multiscale, `-nmiter 3 -j 6` (Windows host, shared 6 slots) | main 5191b699 / branch (30 GB cache) | 284.1 s / 222.0 s, 221.4 s | - | 25 FITS identical; minor 127.7 → 69.7 s |
+| 2026-11-30 | run-speed: D cut (scans 1-5, 195,300 rows, 4,096 ch) by TaQL from D's MS (nash, 2 lent slots) | python-casacore copy | 130 s | - | rows per scan 31,248 / 31,248 / 29,295 / 74,214 / 29,295 |
+| 2026-11-30 | run-speed: `rang-core flag` on the D cut (nash, 6 lent slots) | branch run-speed | 1,230 s | - | CARACal firstpass_UHF |

@@ -32,7 +32,10 @@ MEASURED = re.compile(
     # The process's measured memory per phase: heap (its peak follows the
     # concurrent allocations of the worker threads), resident and swap (written
     # where the counting allocator runs, as on Linux; null on Windows).
-    r"^\.memory\.phases\[\d+\]\.(heap_end_bytes|heap_peak_bytes|rss_bytes|rss_peak_bytes|swap_bytes)$"
+    r"^\.memory\.phases\[\d+\]\.(heap_end_bytes|heap_peak_bytes|rss_bytes|rss_peak_bytes|swap_bytes)$|"
+    # The multiscale cache budget: the memory left above the resident memory
+    # (research/run-speed.md); it changes how often a convolver is rebuilt only.
+    r"^\.multiscale(\[\d+\])?\.cache_bytes$"
 )
 
 
