@@ -122,6 +122,12 @@ pub struct MultiscaleSettings {
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
     pub allow_negative: bool,
+    /// Bytes the shape convolvers and the twice-convolved PSFs may hold
+    /// together, half each (`-multiscale-cache-gb`, or set from the memory
+    /// left by `gemclean`, research/run-speed.md); None: [`CACHE_BYTES`]
+    /// each. A rebuilt convolver or PSF has the same bits, so this changes
+    /// no image, only how often they are rebuilt.
+    pub cache: Option<usize>,
 }
 
 impl Default for MultiscaleSettings {
@@ -136,6 +142,7 @@ impl Default for MultiscaleSettings {
             bias_reference: BiasReference::Theoretic,
             point_cap: None,
             allow_negative: true,
+            cache: None,
         }
     }
 }
@@ -356,6 +363,11 @@ struct Scale {
 /// twice-convolved PSFs. What does not fit is rebuilt when needed; a rebuilt
 /// convolver or PSF has the same bits, so the budget changes no image.
 pub const CACHE_BYTES: usize = 2_000_000_000;
+
+/// The bytes each of the two caches may hold under `ms`.
+pub fn cache_each(ms: &MultiscaleSettings) -> usize {
+    ms.cache.map_or(CACHE_BYTES, |total| total / 2)
+}
 
 /// A least-recently-used cache of per-scale values.
 struct Cache<T> {
@@ -868,8 +880,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         beams: channels.iter().map(|c| c.1).collect(),
         psfs: channels.iter().map(|c| c.2).collect(),
         scales,
-        convolvers: Cache::new(count, CACHE_BYTES / convolver_bytes),
-        twice: Cache::new(count, CACHE_BYTES / twice_bytes),
+        convolvers: Cache::new(count, cache_each(ms) / convolver_bytes),
+        twice: Cache::new(count, cache_each(ms) / twice_bytes),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1404,7 +1416,7 @@ impl Multiscale {
             ("convolutions", self.convolutions.to_string()),
             ("convolvers_built", self.convolvers_built.to_string()),
             ("twice_convolved_psfs_built", self.twice_built.to_string()),
-            ("cache_bytes", CACHE_BYTES.to_string()),
+            ("cache_bytes", (2 * cache_each(settings)).to_string()),
             ("scales", arr(&scales)),
         ];
         fields.extend(extra);
