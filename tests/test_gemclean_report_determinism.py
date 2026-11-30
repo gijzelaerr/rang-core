@@ -9,6 +9,8 @@ argmax over measured resident memory) is no longer in the report."""
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -94,10 +96,15 @@ def _flat(d, p=""):
 
 
 def _run(ms, out, multiscale=True):
-    core = _gemclean()
+    # Each run in its own process, as the image stage runs it: the report's
+    # `memory.buffers` is a process-wide record.
+    _gemclean()
     out.mkdir()
-    code = core.gemclean_main(
+    code = subprocess.run(
         [
+            sys.executable,
+            "-m",
+            "rang.gemclean",
             "-name",
             str(out / "img"),
             "-size",
@@ -121,8 +128,9 @@ def _run(ms, out, multiscale=True):
             "-memory-limit",
             "8",
             str(ms),
-        ]
-    )
+        ],
+        check=False,
+    ).returncode
     assert code == 0
     report = json.loads((out / "img-report.json").read_text(encoding="utf-8"))
     fits = {p.name: p.read_bytes() for p in sorted(out.glob("*.fits"))}

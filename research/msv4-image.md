@@ -459,6 +459,11 @@ log `measure-03.log`; code `b6ec2f6c`, heavy lock 4 slots 8 GB
   needed. The multiscale and unitw arms' FITS equal the base's too
   (`fix-fits.json`).
 
+- The determinism test first ran both runs in one process; on Linux CI the
+  report's `memory.buffers` (a process-wide record) then grew between them.
+  It now runs each gemclean in its own process, as the image stage and the
+  gate always do (test change only, after run 03).
+
 So: with the report made deterministic, image on a store passes its gate on
 every measure of run 03; the one open point is I5's report clause against
 a base that still writes the removed key.
