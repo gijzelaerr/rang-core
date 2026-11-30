@@ -87,41 +87,48 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-# Keys of a stage's JSON reports that hold wall times, dates, hosts or
-# names made from the time (`flag_version`); hashed without them.
+# Keys of a stage's JSON reports that hold wall times, dates, hosts, names
+# made from the time (`flag_version`) or measured memory; hashed without
+# them, and without the hashes of other JSON reports (`files`).
 VOLATILE = re.compile(
-    r"(seconds|_utc|elapsed|^(started|finished|created|date|host|pid)$|_version$)"
+    r"(seconds|_utc|elapsed|_bytes$|(^|_)(started|finished|created)$|^(date|host|pid)$"
+    r"|_version$|\.json$)"
 )
 
 
-def _stable(value):
+def _stable(value, out=None):
+    """`value` without `VOLATILE` keys, the arm's directory `out` (a str)
+    written as `<out>` in strings."""
     if isinstance(value, dict):
-        return {k: _stable(v) for k, v in value.items() if not VOLATILE.search(k)}
+        return {k: _stable(v, out) for k, v in value.items() if not VOLATILE.search(k)}
     if isinstance(value, list):
-        return [_stable(v) for v in value]
+        return [_stable(v, out) for v in value]
+    if out and isinstance(value, str):
+        return value.replace(out, "<out>")
     return value
 
 
-def file_hash(path):
-    """SHA-256 of a file; of a JSON file, without its `VOLATILE` keys."""
+def file_hash(path, out=None):
+    """SHA-256 of a file; of a JSON file, of `_stable` of it."""
     if path.suffix == ".json":
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (UnicodeDecodeError, ValueError):
             return sha256_file(path)
-        text = json.dumps(_stable(data), sort_keys=True)
+        text = json.dumps(_stable(data, out), sort_keys=True)
         return hashlib.sha256(text.encode()).hexdigest()
     return sha256_file(path)
 
 
-def tree_hashes(root):
-    out = {}
+def tree_hashes(root, out=None):
+    """`file_hash` of every file under `root`; `out` as in `_stable`."""
+    hashes = {}
     if not root.exists():
-        return out
+        return hashes
     for p in sorted(root.rglob("*")):
         if p.is_file() and p.name not in UNHASHED and not p.name.endswith(".log"):
-            out[str(p.relative_to(root)).replace(os.sep, "/")] = file_hash(p)
-    return out
+            hashes[str(p.relative_to(root)).replace(os.sep, "/")] = file_hash(p, out)
+    return hashes
 
 
 def configure(name, d_cfg, out):
@@ -290,7 +297,7 @@ def main(argv=None):
         rec = run_stage(
             a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
         )
-        rec["sha256"] = tree_hashes(run_dir / stage)
+        rec["sha256"] = tree_hashes(run_dir / stage, str(out))
         t1 = time.time()
         rec["ms_sha256"] = tree_hashes(ms)
         rec["hash_seconds"] = round(time.time() - t1, 1)

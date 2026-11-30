@@ -421,7 +421,7 @@ tools/check.py,22,a,-,-,-,0,-,-
 tools/check_all.py,416,a,-,-,-,0,-,-
 tools/cold_build_bench.py,191,a,-,-,-,0,-,-
 tools/core-j-suite.sh,72,a,-,-,-,0,-,-
-tools/dev_bench.py,319,a,-,-,-,0,-,-
+tools/dev_bench.py,326,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_time_devcal.py,96,a,-,-,-,0,-,-
 tools/dev_fixtures.py,449,a,-,-,-,0,-,-
 tools/dev_status.py,112,a,-,-,-,0,-,-
