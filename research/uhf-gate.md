@@ -446,6 +446,17 @@ decision rule are unchanged.
    finished after the release. The release notes say UHF is not yet validated
    (section 9: the gate is met only if every gated row on H is met).
 
+**Amendment 4.3, post hoc (2026-11-30 ~14:20 SAST, the coordinator's ruling; after A1's 3a, 3b,
+CASA rows and leakage were compared, before A1's target oracle comparison was
+read and before any D or H row).** "Equal" in the equality proofs means
+bit-equal for flags, calibration tables, MS columns and row records (paths
+aside). **WSClean images are equal when max |diff| ≤ 1e-6 of the image peak,
+and every derived row value agrees within 1e-3 of its tolerance.** The reason:
+on A1, WSClean (`-j 8`, wgridder) was not bit-reproducible run to run. Two
+runs of the same leakage call on the same copy differed by 1.4e-6 Jy on a
+9.23 Jy peak (1.5e-7 of the peak), as much as the branch differs from the
+serial chain. The leakage row's Q/I, U/I and V/I agree to about 1e-9 relative.
+
 ## Run log
 
 ### Smoke 8.3 (2026-11-26/27, nash, A1 small; scores not read)
