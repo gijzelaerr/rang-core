@@ -1,0 +1,162 @@
+{
+ "xradio/c1": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c1": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c2": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c2": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c3": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c3": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c4": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c4": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 18,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c5": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c5": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c6x": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 11760,
+  "field_order_same": true,
+  "channels_identity": true
+ },
+ "xms-auto/c6x": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 11760,
+  "field_order_same": true,
+  "channels_identity": true
+ },
+ "xradio/c8": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 120,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c8": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 120,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c11": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c11": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c12": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c12": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xradio/c13": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ },
+ "xms-auto/c13": {
+  "fails": [],
+  "unmapped": 0,
+  "permutation": true,
+  "moved": 126,
+  "field_order_same": false,
+  "channels_identity": true
+ }
+}

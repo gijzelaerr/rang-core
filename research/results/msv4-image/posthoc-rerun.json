@@ -1,0 +1,160 @@
+{
+ "c5/unitw": {
+  "distinct_runs": 4,
+  "values": [
+   {
+    "J1939-6342": {
+     ".memory_estimate.phase": "read and weights",
+     ".memory_estimate.phases[0].phase": "read and weights",
+     ".memory_estimate.phases[0].bytes": 87171072,
+     ".memory_estimate.phases[1].phase": "measurement",
+     ".memory_estimate.phases[1].bytes": 43732992,
+     ".memory_estimate.phases[2].phase": "psf 2n",
+     ".memory_estimate.phases[2].bytes": 71390925,
+     ".memory_estimate.phases[3].phase": "plan, beam and compaction",
+     ".memory_estimate.phases[3].bytes": 51257062,
+     ".memory_estimate.phases[4].phase": "major and minor cycles",
+     ".memory_estimate.phases[4].bytes": 65716147
+    }
+   },
+   {
+    "J1939-6342": {
+     ".memory_estimate.phase": "read and weights",
+     ".memory_estimate.phases[0].phase": "read and weights",
+     ".memory_estimate.phases[0].bytes": 87154688,
+     ".memory_estimate.phases[1].phase": "measurement",
+     ".memory_estimate.phases[1].bytes": 43687936,
+     ".memory_estimate.phases[2].phase": "psf 2n",
+     ".memory_estimate.phases[2].bytes": 71345869,
+     ".memory_estimate.phases[3].phase": "plan, beam and compaction",
+     ".memory_estimate.phases[3].bytes": 51212006,
+     ".memory_estimate.phases[4].phase": "major and minor cycles",
+     ".memory_estimate.phases[4].bytes": 65671091
+    }
+   },
+   {
+    "J1939-6342": {
+     ".memory_estimate.phase": "read and weights",
+     ".memory_estimate.phases[0].phase": "read and weights",
+     ".memory_estimate.phases[0].bytes": 87257088,
+     ".memory_estimate.phases[1].phase": "measurement",
+     ".memory_estimate.phases[1].bytes": 43790336,
+     ".memory_estimate.phases[2].phase": "psf 2n",
+     ".memory_estimate.phases[2].bytes": 71448269,
+     ".memory_estimate.phases[3].phase": "plan, beam and compaction",
+     ".memory_estimate.phases[3].bytes": 51314406,
+     ".memory_estimate.phases[4].phase": "major and minor cycles",
+     ".memory_estimate.phases[4].bytes": 65773491
+    }
+   },
+   {
+    "J1939-6342": {
+     ".memory_estimate.phase": "read and weights",
+     ".memory_estimate.phases[0].phase": "read and weights",
+     ".memory_estimate.phases[0].bytes": 87056384,
+     ".memory_estimate.phases[1].phase": "measurement",
+     ".memory_estimate.phases[1].bytes": 43585536,
+     ".memory_estimate.phases[2].phase": "psf 2n",
+     ".memory_estimate.phases[2].bytes": 71243469,
+     ".memory_estimate.phases[3].phase": "plan, beam and compaction",
+     ".memory_estimate.phases[3].bytes": 51109606,
+     ".memory_estimate.phases[4].phase": "major and minor cycles",
+     ".memory_estimate.phases[4].bytes": 65568691
+    }
+   }
+  ]
+ },
+ "c6x/multiscale": {
+  "distinct_runs": 2,
+  "values": [
+   {
+    "3C286-SIM": {
+     ".run.max_abs_gap_relative": 2.921343943553903e-05,
+     ".run.cycles[0].gap": 0.0019040649711898894,
+     ".run.cycles[0].gap_relative": 2.921343943553903e-05
+    },
+    "J1939-6342": {
+     ".run.max_abs_gap_relative": 7.237978267288468e-05,
+     ".run.cycles[0].gap": 0.004068689423449179,
+     ".run.cycles[0].gap_relative": 7.237978267288468e-05
+    },
+    "SIM-GCAL": {
+     ".run.max_abs_gap_relative": 4.904828108728824e-06,
+     ".run.cycles[0].gap": 2.3960148691271055e-05,
+     ".run.cycles[0].gap_relative": 4.904828108728824e-06
+    },
+    "SIM-TARGET": {
+     ".run.max_abs_gap_relative": 5.79568422840329e-07,
+     ".run.cycles[0].gap": 5.6070455751490444e-08,
+     ".run.cycles[0].gap_relative": 5.79568422840329e-07
+    }
+   },
+   {
+    "3C286-SIM": {
+     ".run.max_abs_gap_relative": 2.921343943553903e-05,
+     ".run.cycles[0].gap": 0.0019040649711898894,
+     ".run.cycles[0].gap_relative": 2.921343943553903e-05
+    },
+    "J1939-6342": {
+     ".run.max_abs_gap_relative": 7.237978267288468e-05,
+     ".run.cycles[0].gap": 0.004068689423449179,
+     ".run.cycles[0].gap_relative": 7.237978267288468e-05
+    },
+    "SIM-GCAL": {
+     ".run.max_abs_gap_relative": 4.904828108728824e-06,
+     ".run.cycles[0].gap": 2.3960148691271055e-05,
+     ".run.cycles[0].gap_relative": 4.904828108728824e-06
+    },
+    "SIM-TARGET": {
+     ".run.max_abs_gap_relative": 5.795684228358463e-07,
+     ".run.cycles[0].gap": 5.6070455751056764e-08,
+     ".run.cycles[0].gap_relative": 5.795684228358463e-07
+    }
+   },
+   {
+    "3C286-SIM": {
+     ".run.max_abs_gap_relative": 2.921343943553903e-05,
+     ".run.cycles[0].gap": 0.0019040649711898894,
+     ".run.cycles[0].gap_relative": 2.921343943553903e-05
+    },
+    "J1939-6342": {
+     ".run.max_abs_gap_relative": 7.237978267288468e-05,
+     ".run.cycles[0].gap": 0.004068689423449179,
+     ".run.cycles[0].gap_relative": 7.237978267288468e-05
+    },
+    "SIM-GCAL": {
+     ".run.max_abs_gap_relative": 4.904828108728824e-06,
+     ".run.cycles[0].gap": 2.3960148691271055e-05,
+     ".run.cycles[0].gap_relative": 4.904828108728824e-06
+    },
+    "SIM-TARGET": {
+     ".run.max_abs_gap_relative": 5.795684228358463e-07,
+     ".run.cycles[0].gap": 5.6070455751056764e-08,
+     ".run.cycles[0].gap_relative": 5.795684228358463e-07
+    }
+   },
+   {
+    "3C286-SIM": {
+     ".run.max_abs_gap_relative": 2.921343943553903e-05,
+     ".run.cycles[0].gap": 0.0019040649711898894,
+     ".run.cycles[0].gap_relative": 2.921343943553903e-05
+    },
+    "J1939-6342": {
+     ".run.max_abs_gap_relative": 7.237978267288468e-05,
+     ".run.cycles[0].gap": 0.004068689423449179,
+     ".run.cycles[0].gap_relative": 7.237978267288468e-05
+    },
+    "SIM-GCAL": {
+     ".run.max_abs_gap_relative": 4.904828108728824e-06,
+     ".run.cycles[0].gap": 2.3960148691271055e-05,
+     ".run.cycles[0].gap_relative": 4.904828108728824e-06
+    },
+    "SIM-TARGET": {
+     ".run.max_abs_gap_relative": 5.79568422840329e-07,
+     ".run.cycles[0].gap": 5.6070455751490444e-08,
+     ".run.cycles[0].gap_relative": 5.79568422840329e-07
+    }
+   }
+  ]
+ }
+}

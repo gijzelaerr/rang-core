@@ -3,7 +3,7 @@
 2026-11-30, branch `msv4-image`, gijzelaerr/rang-core issue #5, the third
 stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
 (C7 lifted), each stage identical to the MSv2 path, with its own gate".
-Status: **proposed** (frozen). Sections 1 to 7 are frozen in the commit that
+Status: **measured, fail as frozen** (run 01, 2026-11-30: two nondeterministic report keys; every FITS holds; section Measured result). Sections 1 to 7 are frozen in the commit that
 adds this note, before any code that reads a store for GeMClean; later
 changes are dated and labelled post hoc. No science claim. One performance
 decision (section 5, which reader) is made by a frozen rule. It builds on

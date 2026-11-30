@@ -1,0 +1,13 @@
+[package]
+name = "rang-zarrs-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+zarrs = { version = "=0.23.14", default-features = false, features = ["filesystem", "blosc", "zstd"] }
+num-complex = "0.4"
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
