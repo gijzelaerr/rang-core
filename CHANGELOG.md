@@ -38,7 +38,19 @@ Wednesday 2 December). The rows of H still open are finished after the release a
   `selfcal` on the E2 pilot peaks at 7.53 GiB instead of 9.30. GeMClean checks its own peak
   estimate (1.03-1.08 × the measured peak on 9 cases) against `data.memory_limit_gb` before the PSF
   pass and stops with the figure to raise it to.
-- **Faster runs**, each byte-identical to the slower path:
+- **Faster runs**: the whole pipeline 5.2 × faster than 0.4.0 on dev-smoke, a 256-channel cut of
+  UHF D (1,281 / 1,294 s against 261 / 235 s; calibrate 16.9 ×, image −28 %, selfcal −61 %; glacier,
+  exclusive, 16 threads, Df left out of both arms because 0.4.0 fails it). Flags, tables and
+  CORRECTED_DATA are byte-identical to 0.4.0's, the image within P2's tolerance; the self-calibrated
+  image is not (below, Known limitations). Full-size timings come with the next release. Byte-identical
+  to the slower path unless a tolerance is named:
+  - the sky-model predict by phase recurrence across channels: 4.5 × per term on one thread,
+    9.4 × at 8 threads on D's rows, within 1e-9 of the direct loop (measured 9.2e-15);
+  - GeMClean's multiscale shapes convolved on the smallest sufficient FFT grid (P2): on a 6,144² cut
+    of D minor loop + resync −32 %, wall −25 %, within its frozen tolerance (restored image 7.5e-9 Jy
+    against a 9.7e-5 Jy noise σ, model flux 6e-11, same components);
+  - time averaging for the gain solves in Rust, antenna-parallel solve sums and a disk cache of the
+    first replay pass: on dev-smoke calibrate −15 %, the self-calibration solve −68 %;
   - the component model step in parallel: 6.6 × at 16 threads; UHF D's model step 2.8 h on nash,
     against about 77 h projected before;
   - self-calibration reads its input column once and drops the copy pass: stage −4.0 % with one
@@ -87,6 +99,14 @@ Wednesday 2 December). The rows of H still open are finished after the release a
 - `-report.json` drops `memory_estimate.phase`.
 - `apply.reweight` (off by default): `clipped` is the default statistic, and `smooth` fills only short
   blocks.
+- Model visibilities from a component list (calibrate's model step, casa-model) change at rounding
+  level (within 1e-9; the phase recurrence above). `RANG_PREDICT_METHOD=direct` gives 0.4.0's values.
+- GeMClean multiscale images change at rounding level (P2, above); a component pick can flip, so a
+  clean run into the noise can end elsewhere (Known limitations).
+- Df under `calibrate.average_time` now detects an unpolarised calibrator's gauge when the XX and YY
+  weights differ (one shared weight in the gauge test). Before, the gauge stayed free: on UHF D Df's
+  median SNR was 11.5 with `gauge_fixed` false; on dev-smoke every Df solution was flagged and
+  calibrate stopped. Tables of the other terms are byte-identical (`research/df-gauge.md`).
 
 ### Measured, nothing shipped
 
@@ -129,8 +149,18 @@ Wednesday 2 December). The rows of H still open are finished after the release a
 - **No learned stage ships weights**; DL6's agent test still waits for a stage that passes ([#46](https://github.com/gijzelaerr/rang-core/issues/46)).
 - **GeMClean's memory check** covers the single-image path of one polarisation only; other paths log
   that they are not checked.
-- **Speed figures** above are from cuts and single runs; full-size timings come with the UHF gate's
-  H run and the next release.
+- **Speed figures** above are from cuts and single runs; full-size timings come with the next
+  release (the UHF gate's D and H runs used builds without this release's later speed-ups).
+- **Self-calibrated image on dev-smoke differs from 0.4.0's by 7.1 σ** (model flux −7.2 %,
+  components −1.9 %). The input gains differ by 7.8e-7 (the predict's rounding), and a final clean
+  run to q_final/q0 0.978 with about 290,000 components amplifies it. Not judged better or worse
+  (`research/run-speed.md` 8.3).
+- **Gsec does not converge on one scan of dev-smoke's secondary** (J1609+2641, scan 3: 31 of 63
+  antennas flagged; the data look as clean as scan 5's). Asec and F then flag that scan and, by
+  interpolation, 98.5 % of the target; 0.4.0 writes the same tables. Under investigation on D
+  (`research/run-speed.md` 8.2).
+- **Self-calibration apply** is 2.6 × slower than 0.4.0's on dev-smoke (4.6 → 12.0 s per round);
+  not yet looked at.
 - 0.4.0's limitations still hold (below), apart from those listed as fixed here.
 
 ### Issues
@@ -219,6 +249,17 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
 - `core.predict_components` (calibrate's and casa-model's component model step) runs in parallel over blocks
   of rows on rayon's pool (`RAYON_NUM_THREADS`, or the new `threads=` argument), bit for bit the
   single-threaded result at any thread count (`research/predict-par.md`).
+- The component predict runs by phase recurrence across channels (exact cos/sin every 64 channels):
+  4.5 × per term on one thread, 9.4 × at 8 threads on 2,000 of D's rows, within 1e-9 of the direct
+  loop (measured 9.2e-15). `RANG_PREDICT_METHOD=direct` keeps the old loop
+  (`research/speed-research.md`).
+- Time averaging for the gain solves (`calibrate.average_time`, selfcal) sums in the Rust core;
+  the solve sums run over antennas in parallel for intervals of at least 65,536 cells; a replay in more
+  than one chunk keeps its first pass's arrays in `.npy` files beside the MS (removed after the solve).
+  All byte-identical on dev-smoke: calibrate −15 %, the self-calibration solve −68 %, the bench −10 %
+  (glacier, 6 slots; `research/run-speed.md` 6.5).
+- Df's unpolarised-gauge test under `average_time` uses one weight for XX and YY
+  (`research/df-gauge.md`; Behaviour changes).
 - `calibrate.k_zero_start` (off by default): a K solved in chunks is now bit for bit the one-call K
   with the key on. The chunked replay traced the FFT start's stop only and gave the zero start the
   same iteration count, so delays differed by ~3e-6 ns and near-tie intervals could switch runs; both
@@ -291,6 +332,13 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
   25 FITS are byte-identical, convolvers built 172 → 7, minor loop 127.7 → 69.7 s (−45 %), wall 284.1
   → 222.0 s (−22 %); Windows, shared 6-slot hold, one run per arm (`research/run-speed.md` 6.2).
   `cache_bytes` in the report is a measured key.
+- Multiscale shapes are convolved on the smallest 2-3-5-7 grid from `n + side/2 + 1` up to `2n`
+  instead of `2n` (P2). Within its frozen tolerance on S3 (4,096²) and a 6,144² cut of D: restored
+  image within 7.5e-9 Jy, model flux within 6e-11, components and major cycles equal; minor loop
+  + resync −22 % and −32 %, wall −20 % and −25 % (`research/run-speed.md` 7).
+- `gemclean -replay-dump <dir>` also writes each channel's dirty image and 2n PSF (f64), and
+  `-replay` cleans from such a directory without visibilities, for A/B tests of the minor loop (additive;
+  `research/speed-research.md`).
 - `gemclean -j`, `image.threads` and `data.threads` left unset follow `RAYON_NUM_THREADS`, else all
   cores (#67, `research/lock-threads.md`).
 - GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
@@ -365,6 +413,9 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
   fit may start on the measured gap within a margin, the host's cores and an overbooking cap
   (`RANG_HEAVY_LEND_MAX`, 0.25; 0 turns it off). Memory is never lent. `run --no-lend` for timing runs; holds
   and waiters of older copies neither lend nor borrow (`research/lock-lend.md`).
+- `tools/heavy_lock.py lend <pid>` and `lend --off` turn lending on or off for a running hold (a
+  detached meter; memory is never lent). `run` keeps its hold until the job's process group is empty
+  and forwards signals to it, so a job's children no longer outlive its booking.
 - `rang-core spool submit | status | stop` (`rang.core_launch`): start the workers of the spool
   executor (`data.executor: spool`) as a Slurm job array (`sbatch --array`), a PBS Professional /
   OpenPBS array job (`qsub -J`), a Torque array job (`qsub -t`, untested) or local processes;
@@ -375,6 +426,10 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
 
 #### Project and documentation
 
+- Dev fixtures (`tools/dev_fixtures.py`, `tools/dev_bench.py`, `docs/agents/dev-fixtures.md`): frozen
+  cuts of UHF D (dev-smoke, dev-cal, dev-img-3k, dev-img-replay) that time a change on main and a
+  branch and hash every MS file after each stage; dev-smoke runs end to end in about 4 minutes on 6
+  threads, two main runs byte-identical over 635 files.
 - Verification (`AGENTS.md`, owner 2026-11-30): a frozen note, an oracle and a full-size run are for
   releases and scientific claims only. Speed-ups, I/O, memory, refactors and formats merge on the test
   suite plus byte-identical outputs (or a written tolerance) on a small cut, timed on that cut.
