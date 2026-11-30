@@ -268,6 +268,17 @@ byte (it does not where rows move), nor anything about selfcal on a store,
 model writes, several windows, stores of production size (the bench stores
 are synthetic), the memory limit on a store, or other writers.
 
+## Amendments
+
+- **A1 (2026-11-30, before any gate run; no result seen).** I0 named "the
+  weight-spectrum flag" as deciding. On c13 (WEIGHT only) the MS read takes
+  WEIGHT repeated over channels and sets the flag false, while the store
+  holds W per channel (msv4-weights.md W1: the same values), so the flag
+  differs by construction there; it is internal (`StokesI`), enters no
+  output, and the weights themselves stay deciding in I0. The flag is
+  reported, not deciding. Found while writing the harness, before the
+  extension with the store reader had been run on any case.
+
 ## Measured result
 
 Not yet run.
