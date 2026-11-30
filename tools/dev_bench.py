@@ -7,7 +7,11 @@ there (UHF gate run D's `uhf-dev.yaml` with the fixture's overrides below),
 runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
 `<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
 through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
-its run directory. `--expect OLD.json` compares those hashes with an earlier
+its run directory, and of every file of the MS copy after the stage (the
+flag, apply and selfcal stages write there); a JSON report is hashed without
+its wall times, dates, hosts and time-stamped names (`VOLATILE`). `bench.json` also records the
+`RANG_*` environment and the extension's git commit, so two arms of one
+build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
 run (the other arm: main or a branch) and lists the differences.
 
     python tools/dev_bench.py dev-cal --out ~/Build/tmp/<date>-<what>/main
@@ -27,6 +31,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -82,14 +87,48 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def tree_hashes(root):
-    out = {}
+# Keys of a stage's JSON reports that hold wall times, dates, hosts, names
+# made from the time (`flag_version`) or measured memory; hashed without
+# them, and without the hashes of other JSON reports (`files`).
+VOLATILE = re.compile(
+    r"(seconds|_utc|elapsed|_bytes$|(^|_)(started|finished|created)$|^(date|host|pid)$"
+    r"|_version$|\.json$)"
+)
+
+
+def _stable(value, out=None):
+    """`value` without `VOLATILE` keys, the arm's directory `out` (a str)
+    written as `<out>` in strings."""
+    if isinstance(value, dict):
+        return {k: _stable(v, out) for k, v in value.items() if not VOLATILE.search(k)}
+    if isinstance(value, list):
+        return [_stable(v, out) for v in value]
+    if out and isinstance(value, str):
+        return value.replace(out, "<out>")
+    return value
+
+
+def file_hash(path, out=None):
+    """SHA-256 of a file; of a JSON file, of `_stable` of it."""
+    if path.suffix == ".json":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return sha256_file(path)
+        text = json.dumps(_stable(data, out), sort_keys=True)
+        return hashlib.sha256(text.encode()).hexdigest()
+    return sha256_file(path)
+
+
+def tree_hashes(root, out=None):
+    """`file_hash` of every file under `root`; `out` as in `_stable`."""
+    hashes = {}
     if not root.exists():
-        return out
+        return hashes
     for p in sorted(root.rglob("*")):
         if p.is_file() and p.name not in UNHASHED and not p.name.endswith(".log"):
-            out[str(p.relative_to(root)).replace(os.sep, "/")] = sha256_file(p)
-    return out
+            hashes[str(p.relative_to(root)).replace(os.sep, "/")] = file_hash(p, out)
+    return hashes
 
 
 def configure(name, d_cfg, out):
@@ -173,13 +212,33 @@ def compare(new, old):
         if was is None:
             diffs.append(f"{stage}: not in the expected run")
             continue
-        a, b = rec["sha256"], was["sha256"]
-        for f in sorted(set(a) | set(b)):
-            if a.get(f) != b.get(f):
-                diffs.append(
-                    f"{stage}/{f}: {b.get(f, 'absent')[:12]} -> {a.get(f, 'absent')[:12]}"
-                )
+        if rec["rc"] or was["rc"]:
+            diffs.append(f"{stage}: exit {was['rc']} -> {rec['rc']}")
+        for key, where in (("sha256", stage), ("ms_sha256", f"{stage} ms")):
+            a, b = rec.get(key, {}), was.get(key, {})
+            for f in sorted(set(a) | set(b)):
+                if a.get(f) != b.get(f):
+                    diffs.append(
+                        f"{where}/{f}: {b.get(f, 'absent')[:12]} -> "
+                        f"{a.get(f, 'absent')[:12]}"
+                    )
     return diffs
+
+
+def _commit(rang_core):
+    """The git commit of the checkout `rang-core` was built in, if any."""
+    for parent in Path(rang_core).resolve().parents:
+        if (parent / ".git").exists():
+            return (
+                subprocess.run(
+                    ["git", "-C", str(parent), "describe", "--always", "--dirty"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                ).stdout.strip()
+                or None
+            )
+    return None
 
 
 def main(argv=None):
@@ -227,6 +286,8 @@ def main(argv=None):
         "threads": a.threads,
         "rang_core": a.rang_core,
         "rang_version": version or None,
+        "rang_commit": _commit(a.rang_core),
+        "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
         "config": str(config),
         "copy_seconds": round(copy_s, 1),
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -236,9 +297,14 @@ def main(argv=None):
         rec = run_stage(
             a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
         )
-        rec["sha256"] = tree_hashes(run_dir / stage)
+        rec["sha256"] = tree_hashes(run_dir / stage, str(out))
+        t1 = time.time()
+        rec["ms_sha256"] = tree_hashes(ms)
+        rec["hash_seconds"] = round(time.time() - t1, 1)
         result["stages"][stage] = rec
         print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
+        if not rec["sha256"]:
+            print(f"warning: {stage} wrote no file in {run_dir / stage}", flush=True)
         (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
         if rec["rc"]:
             break
@@ -249,7 +315,10 @@ def main(argv=None):
         print(f"{len(result['differences'])} differences from {a.expect}")
     (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
     if not a.keep:
-        shutil.rmtree(ms)
+        for path in (ms, ms.with_name(ms.name + ".flagversions")):
+            if path.exists():
+                writable(path)
+                shutil.rmtree(path)
     return 1 if any(r["rc"] for r in result["stages"].values()) else 0
 
 
