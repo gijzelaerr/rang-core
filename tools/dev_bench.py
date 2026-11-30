@@ -7,7 +7,10 @@ there (UHF gate run D's `uhf-dev.yaml` with the fixture's overrides below),
 runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
 `<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
 through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
-its run directory. `--expect OLD.json` compares those hashes with an earlier
+its run directory, and of every file of the MS copy after the stage (the
+flag, apply and selfcal stages write there). `bench.json` also records the
+`RANG_*` environment and the extension's git commit, so two arms of one
+build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
 run (the other arm: main or a branch) and lists the differences.
 
     python tools/dev_bench.py dev-cal --out ~/Build/tmp/<date>-<what>/main
@@ -146,13 +149,31 @@ def compare(new, old):
         if was is None:
             diffs.append(f"{stage}: not in the expected run")
             continue
-        a, b = rec["sha256"], was["sha256"]
-        for f in sorted(set(a) | set(b)):
-            if a.get(f) != b.get(f):
-                diffs.append(
-                    f"{stage}/{f}: {b.get(f, 'absent')[:12]} -> {a.get(f, 'absent')[:12]}"
-                )
+        for key, where in (("sha256", stage), ("ms_sha256", f"{stage} ms")):
+            a, b = rec.get(key, {}), was.get(key, {})
+            for f in sorted(set(a) | set(b)):
+                if a.get(f) != b.get(f):
+                    diffs.append(
+                        f"{where}/{f}: {b.get(f, 'absent')[:12]} -> "
+                        f"{a.get(f, 'absent')[:12]}"
+                    )
     return diffs
+
+
+def _commit(rang_core):
+    """The git commit of the checkout `rang-core` was built in, if any."""
+    for parent in Path(rang_core).resolve().parents:
+        if (parent / ".git").exists():
+            return (
+                subprocess.run(
+                    ["git", "-C", str(parent), "describe", "--always", "--dirty"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                ).stdout.strip()
+                or None
+            )
+    return None
 
 
 def main(argv=None):
@@ -200,6 +221,8 @@ def main(argv=None):
         "threads": a.threads,
         "rang_core": a.rang_core,
         "rang_version": version or None,
+        "rang_commit": _commit(a.rang_core),
+        "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
         "config": str(config),
         "copy_seconds": round(copy_s, 1),
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -210,8 +233,13 @@ def main(argv=None):
             a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
         )
         rec["sha256"] = tree_hashes(run_dir / stage)
+        t1 = time.time()
+        rec["ms_sha256"] = tree_hashes(ms)
+        rec["hash_seconds"] = round(time.time() - t1, 1)
         result["stages"][stage] = rec
         print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
+        if not rec["sha256"]:
+            print(f"warning: {stage} wrote no file in {run_dir / stage}", flush=True)
         (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
         if rec["rc"]:
             break
