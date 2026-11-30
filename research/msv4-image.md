@@ -279,6 +279,98 @@ are synthetic), the memory limit on a store, or other writers.
   reported, not deciding. Found while writing the harness, before the
   extension with the store reader had been run on any case.
 
-## Measured result
+## Measured result (2026-11-30)
 
-Not yet run.
+**Reader (section 5): P, Python through the extension.** Bench log
+[results/msv4-image/bench/bench-01.log](results/msv4-image/bench/bench-01.log)
+(generator, driver and R's source beside it), heavy lock 4 slots
+`--no-lend`, `RAYON_NUM_THREADS=4`, `BLOSC_NTHREADS=4`, host glacier
+(shared with F8), 3 interleaved rounds, medians:
+
+| bench store | P read | R read (zarrs) | R / P | image stage wall (P, 1024^2) | P share | P peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| xradio (one chunk per variable, blosc lz4) | 1.94 s | 1.94 s | 1.00 | 17.2 s | 11 % | 3.93 GB |
+| xarray-ms (451 zstd chunks read) | 4.83 s | 2.04 s | 0.42 | 21.1 s | 23 % | 1.03 GB |
+
+R built and ran on Windows (zarrs 0.23.14, MIT OR Apache-2.0, with
+`blosc-src` and `zstd-sys`; first build 70 s at 4 jobs, 4.2 MB binary;
+the same row checksum as P). R is at most 0.5 x P on the xarray-ms store
+only, so the rule gives P: no new crate, the store rules stay in
+`rang.msv4` only. Process note: P was built in the tree before this
+measurement, since section 5 measures P inside the image stage; the rule
+decided that it stays.
+
+**Gate: run 01, outcome under the frozen rule: fail** (xradio fail,
+xms-auto not met), on two report keys of I4; every FITS of every measure
+is as required. Receipt
+[results/msv4-image/receipt-01.json](results/msv4-image/receipt-01.json),
+harness [msv4_image.py](results/msv4-image/msv4_image.py), log
+`measure-01.log`, controls `controls.json`, I5
+[i5-01.json](results/msv4-image/i5-01.json), probe scripts and JSON in
+`probe/`. Run root `D:\rang\outputs\20261130-msv4-image\run-01`, code
+`e8d42f06` (harness `00f8f991`: I2's "no row moves" read per field, as
+section 4 names c6x, fixed before the run; `2eee6f22` only adds type
+aliases), worktree venv, heavy lock 4 slots 8 GB `--no-lend`,
+`RAYON_NUM_THREADS=4`; 1,678 s of runs (01:36-02:05 UTC).
+
+| measure | xradio | xms-auto |
+| --- | --- | --- |
+| I0 inputs, store against control MS (DATA, 10 cases; CORRECTED_DATA after the chain on c5, c6x, c11) | bit for bit | bit for bit |
+| I1 image stage, store against control MS: FITS bytes, report | 10/10 | 10/10 |
+| I2 store against the MSv2 stage | 10/10; c6x byte-identical; elsewhere largest 1.6e-6 of the peak (bound 3e-5), cards and CLEAN path equal | same |
+| I3 chain calibrate, apply, image (c5, c6x, c11); `chunk_rows: 7`, processes 2 (c5, c6x) | holds, bit for bit | holds |
+| I4 ten option arms on c5, c6x | 19/20: **c5 `unitw` misses** (report key `memory_estimate.phase`; FITS byte-identical; against the MSv2 stage within 3e-7) | 18/20: c5 `unitw` (same key); **c6x `multiscale` against the MSv2 stage** (four CLEAN diagnostics, `run.cycles[0].gap` and kin; FITS byte-identical) |
+| I5 MSv2 path unchanged (c5, c6x; default, IQUV, chan2join) against the base `0f3b0cb8` extension | holds | - |
+| I6 teeth: base group for corrected (c5, c11); own weight (c11, c12) | 4/4 and 2/2 differ | 2/2 differ |
+| I7 store unchanged by image (10 cases); 6 refusals exit 2, store unchanged, no image state; config check 0 | holds | holds |
+
+- **The two misses are report keys outside section 2's rerun list that
+  vary between reruns of the MSv2 stage itself** (post hoc, below). In
+  both, every FITS is byte-identical to the control MS's; the miss is not
+  in what the store reader feeds GeMClean.
+- **c14 (reported):** the MSv2 path refuses the MS (gemclean: channel
+  frequencies must be ascending), as it refuses the xarray-ms store, which
+  keeps the descending order; xradio's store, channels sorted, images. No
+  comparison is possible.
+- **Cost (reported):** the image stage on a store is slower on these small
+  cases: c5 4.1 s against 1.4 s on the MS, c6x 11.2 s (xradio) and 14.8 s
+  (xarray-ms) against 3.0 s; each field's gemclean opens the store and
+  builds its row index anew. The chain at `chunk_rows: 7` on c6x: 470 s
+  (xradio), 268 s (xarray-ms): M8's and M9's per-task store reads.
+- Reader P holds each decoded zarr chunk while it is read: on xradio's
+  one-chunk variables that is the whole variable (3.9 GB peak on the
+  1.1 GB bench store); GeMClean's MS path reads in chunks. Not measured
+  against the memory limit.
+
+**Post hoc (2026-11-30, after run 01; the rule and the outcome
+unchanged).** [posthoc_rerun.py](results/msv4-image/posthoc_rerun.py),
+[posthoc-rerun.json](results/msv4-image/posthoc-rerun.json): the MSv2
+image stage run four times on fresh copies of the same MS gives 4 distinct
+values of `memory_estimate.phase` on c5 `unitw` (the phase whose measured
+resident memory peaks) and 2 distinct sets of the multiscale CLEAN
+diagnostics on c6x. They belong with section 2's rerun list, which was
+taken from one default-arm rerun. With those keys left out every measure
+of run 01 holds on both writers; that reading is post hoc, not the frozen
+outcome.
+
+**So:** `rang-core run` images an MSv4 store (base or `corrected` group)
+through the extension's GeMClean, with the MSv2 path's Stokes and weight
+code, in the store's row order: images byte-identical to the MSv2 path on
+the same rows in the store's order, within 1.6e-6 of the peak of the MSv2
+stage in the MS's order (byte-identical where each field's rows keep their
+order, c6x), chunked and at two processes. Frozen outcome: fail, on two
+nondeterministic report keys. selfcal on a store is not built.
+
+## For the coordinator
+
+Branch `msv4-image`: note `cc0176c9` (frozen before code), A1 `b96963f6`
+(before any run), code `e8d42f06`, harness `00f8f991`, clippy `2eee6f22`.
+Reader P chosen by the frozen rule (zarrs equal on the xradio bench store,
+2.4 x faster on xarray-ms's). Gate run 01 **fails as frozen** on two report
+keys (`memory_estimate.phase`, multiscale gap diagnostics) that vary
+between reruns of the MSv2 stage itself; all FITS of every measure hold.
+Decide: accept the post hoc reading and merge, or widen the rerun list
+(frozen) and run 02. Open: selfcal on a store (model and corrected writes
+into a store, its own note); `write_model` on a store; the per-field store
+reopen cost; P's whole-chunk memory on one-chunk stores; the memory limit
+on a store. The full local check is left to the coordinator's merge check.
