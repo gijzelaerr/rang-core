@@ -183,6 +183,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory on Linux, at least 3.7; the same image)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -624,6 +627,14 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-multiscale-gain" => {
                 ms.sub_minor_gain = number(flag, value(&mut i)?)?;
+                ms_option = Some(flag);
+            }
+            "-multiscale-cache-gb" => {
+                let gib: f64 = number(flag, value(&mut i)?)?;
+                if !(gib > 0.0 && gib.is_finite()) {
+                    return Err("-multiscale-cache-gb must be positive".into());
+                }
+                ms.cache = Some((gib * memlimit::GIB) as usize);
                 ms_option = Some(flag);
             }
             "-multiscale-shape" => {
@@ -1099,6 +1110,7 @@ fn deconvolve<T: Real + Send + Sync>(
     drop(psf2n);
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit);
         let out = multiscale::run_multiscale_masked(
             &[(&measurement, &beam, &psf[..])],
             &[1.0],
@@ -1913,6 +1925,31 @@ fn check_memory(
     Ok(e.to_json(limit))
 }
 
+/// `ms` with the multiscale cache budget set (research/run-speed.md): the
+/// `-multiscale-cache-gb` given, else the memory `-memory-limit` leaves
+/// above the resident memory now, else (Linux) half the available memory,
+/// never under the fixed budget of before (twice
+/// [`multiscale::CACHE_BYTES`]); unchanged where neither is known.
+fn with_cache(ms: &MultiscaleSettings, memory_limit: Option<f64>) -> MultiscaleSettings {
+    let mut out = ms.clone();
+    if out.cache.is_none() {
+        let headroom = match memory_limit {
+            Some(gib) => Some(((gib * memlimit::GIB) as u64).saturating_sub(memlimit_resident().0)),
+            None => available_memory().map(|b| b / 2),
+        };
+        out.cache = headroom.map(|h| (h as usize).max(2 * multiscale::CACHE_BYTES));
+    }
+    out
+}
+
+/// `MemAvailable` of `/proc/meminfo` in bytes (Linux; None elsewhere).
+fn available_memory() -> Option<u64> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
+    let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kb * 1024)
+}
+
 /// Resident bytes now and their peak so far (0 where the platform does not
 /// say, which only lowers the estimate's measured part).
 fn memlimit_resident() -> (u64, u64) {
@@ -2339,6 +2376,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let beam_f = beams.iter().map(|b| b.f).collect();
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit);
         let beam_pixels = theoretic.map_or(0.0, |b| b / args.scale);
         let fit = args
             .fit_spectral_pol
