@@ -342,6 +342,42 @@ def test_polarisation_terms_equal_the_numpy_reference(pol_ms):
             assert np.allclose(got.d[ok], want.d[ok], atol=2e-6)
 
 
+def test_df_gauge_with_unequal_xx_yy_weights(pol_ms):
+    """research/df-gauge.md: an unpolarised model that varies in time,
+    averaged with each correlation's own weight (WEIGHT differs between XX
+    and YY here), gives averaged M_YY / M_XX that are not one value; Df's
+    gauge test now sees the model averaged with one shared weight, so the
+    free complex number of the leakages is still fixed."""
+    k = cal_delay.gaincal(pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0),
+                          weight_column="WEIGHT")  # fmt: skip
+    with core_ms.open_table(pol_ms) as t:
+        w = np.asarray(t.getcol("WEIGHT"))
+    assert np.any(w[:, 0] != w[:, 3])
+    nrow, nchan = cal_fluxscale._field_rows(pol_ms, 0, 0)
+    amp = (1.0 + 0.3 * np.sin(np.arange(nrow) * 0.37)).astype(np.float32)
+    model = np.zeros((nrow, nchan, 4), np.complex64)
+    model[..., 0] = model[..., 3] = amp[:, None]
+    kw = {"field_id": 0, "gaintable": [k[0]], "model": model, "combine": "scan",
+          "weight_column": "WEIGHT", "minblperant": 2, "minsnr": 0.0}  # fmt: skip
+    assert cal_pol.df(pol_ms, **kw)[1].gauge_fixed
+    for b in (None, budget(400)):
+        _, (chunks, get) = cal_pol._chunked(
+            pol_ms, b, per_channel=True, what="Df", average_time=True,
+            **{x: kw[x] for x in ("field_id", "gaintable", "model", "combine",
+                                  "weight_column")},
+            solved="Df",
+        )  # fmt: skip
+        with core_ms.open_table(pol_ms) as reader:
+            arr = [get(reader, c) for c in chunks]
+        # The solve's model, averaged per correlation, is not unpolarised ...
+        own = [(a["model"], a["flag"]) for a in arr]
+        assert not cal_chunks.gauge(lambda own=own: iter(own))[0]
+        _, got, _ = cal_pol.df(pol_ms, average_time=True, budget=b, **kw)
+        # ... but the gauge test's is, and the gauge is fixed.
+        assert got.gauge_fixed
+        assert np.isfinite(got.err[~got.flags]).all()
+
+
 # -- the memory plan ----------------------------------------------------------------
 
 
