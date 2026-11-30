@@ -8,6 +8,8 @@ Usage (from Windows or WSL, any Python 3.10+):
     python tools/heavy_lock.py run --priority critical ... -- <command>  # jump the queue
     python tools/heavy_lock.py run --drain 0 ... -- <command>        # no backfill past me
     python tools/heavy_lock.py run --slots 8 --no-lend -- <command>  # timed: no lending
+    python tools/heavy_lock.py lend <pid|slot file>  # a running hold lends from now
+    python tools/heavy_lock.py lend --off <pid|slot file>
     python tools/heavy_lock.py status
     python tools/heavy_lock.py break     # only after checking the owner is gone
 
@@ -131,10 +133,26 @@ system's cores; and the overbooking stays within ``RANG_HEAVY_LEND_MAX``
 gates: a head that fits or could borrow goes first, never past a critical
 head or a head past its drain limit. Exclusive tickets, ``--no-lend``
 tickets and tickets of older copies never borrow; exclusive, ``--no-lend``,
-borrowed and older holds never lend. A borrowed hold carries ``"borrow": N``
+borrowed and older holds never lend (until ``lend`` turns it on, below). A borrowed hold carries ``"borrow": N``
 in its slot file; ``status`` marks it and each lender's sustained figure.
 Without a fresh measurement nothing is lent, so holds and waiters of older
 copies keep their behaviour.
+
+Late lending (added 2026-11-30, research/lock-lend.md): ``lend <pid|slot
+file>`` makes a running shared hold that does not lend (``run --no-lend``, or
+a hold of an older copy) lend from now on; ``lend --off`` undoes it. It writes
+a flag ``heavy-lend/<slot file>`` (``"lend": true, "since": <UTC>``), which the
+new code reads in place of the slot file's ``"lend"``, so the flag survives a
+holder that rewrites its slot file. On POSIX it also rewrites the slot file
+atomically with ``"lend": true, "lend_late": <UTC>``, so that waiters of the
+previous copy, which read only the slot file, lend too (every heartbeat only
+touches the slot file's mtime). And it starts a detached meter (``_meter``,
+under ``nice 19`` and ``ionice -c3``) on the hold's pid, which writes the same
+``heavy-cpu`` sidecar as ``run``'s heartbeat and exits when the hold's process
+does. It needs ``/proc`` (Linux, WSL): a Windows Job Object cannot adopt a
+running tree. The usual rules hold: memory is never lent, nothing is lent
+before the meter covers ``LEND_WINDOW_S``, and the cap is ``RANG_HEAVY_LEND_MAX``.
+Borrowed holds and exclusive holds cannot lend late.
 
 Thread caps (added 2026-11-30, issue #67, research/lock-threads.md): DD16's
 rang solves used about 14 cores in a 6-slot hold, because rayon, OpenMP and
@@ -182,6 +200,7 @@ import os
 import platform
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -293,6 +312,12 @@ def mutex_dir(d: Path) -> Path:
 def cpu_dir(d: Path) -> Path:
     """Holds' own CPU measurements, one sidecar per slot file (same name)."""
     return d.parent / (d.name + "-cpu")
+
+
+def lend_dir(d: Path) -> Path:
+    """Late lending flags (``lend``), one per slot file (same name); a sibling
+    directory no older copy reads or sweeps (research/lock-lend.md)."""
+    return d.parent / (d.name + "-lend")
 
 
 def pid_alive(pid: int) -> bool:
@@ -515,6 +540,16 @@ def hold_age_s(hold: dict, now_s: float) -> float | None:
     return now_s - start.timestamp()
 
 
+def lends(hold: dict) -> bool:
+    """Whether the hold may lend: its late flag (``lend``, attached by
+    ``live_shared`` as ``_late``) when it has one, else its slot file's
+    ``"lend"``. The flag outlives a slot file rewritten without the mark."""
+    late = hold.get("_late")
+    if isinstance(late, dict):
+        return late.get("lend") is True
+    return hold.get("lend") is True
+
+
 def lender_use(hold: dict) -> int | None:
     """A lending hold's effective use (its sustained figure plus the margin,
     at most its booking), or None when the hold does not lend.
@@ -525,7 +560,7 @@ def lender_use(hold: dict) -> int | None:
     """
     booked = int(hold.get("slots") or 0)
     cpu = hold.get("_cpu")
-    if hold.get("lend") is not True or hold.get("borrow") or not isinstance(cpu, dict):
+    if not lends(hold) or hold.get("borrow") or not isinstance(cpu, dict):
         return None
     peak = cpu.get("tree_peak")
     if cpu.get("blind") or not isinstance(peak, (int, float)) or peak < 0:
@@ -683,9 +718,19 @@ def read_cpu(d: Path, slot_file: Path) -> dict | None:
     return info if isinstance(info, dict) else None
 
 
+def read_late(d: Path, slot_file: Path) -> dict | None:
+    """A hold's late lending flag (``lend``), or None: none or unreadable."""
+    try:
+        info = json.loads((lend_dir(d) / slot_file.name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return info if isinstance(info, dict) else None
+
+
 def live_shared(d: Path, stale_s: float = STALE_TICKET_S) -> list[dict]:
     """The live shared holds; each carries its fresh CPU measurement under
-    ``_cpu`` when it has one (in memory only, never written back)."""
+    ``_cpu`` and its late lending flag under ``_late`` when it has them (in
+    memory only, never written back)."""
     jobs: list[dict] = []
     sd = slots_dir(d)
     if not sd.exists():
@@ -701,18 +746,23 @@ def live_shared(d: Path, stale_s: float = STALE_TICKET_S) -> list[dict]:
         if dead or not _fresh(f, stale_s):
             _unlink(f, tries=1)
             _unlink(cpu_dir(d) / f.name, tries=1)
+            _unlink(lend_dir(d) / f.name, tries=1)
             continue
         live.add(f.name)
         cpu = read_cpu(d, f)
         if cpu is not None:
             info["_cpu"] = cpu
+        late = read_late(d, f)
+        if late is not None:
+            info["_late"] = late
         jobs.append(info)
-    cd = cpu_dir(d)
-    if cd.exists():  # sidecars of holds that are gone, and torn temporary files
-        for f in cd.iterdir():
-            name = f.name if f.suffix == ".json" else ""
-            if name not in live and not _fresh(f, stale_s):
-                _unlink(f, tries=1)
+    # Sidecars and flags of holds that are gone, and torn temporary files.
+    for cd in (cpu_dir(d), lend_dir(d)):
+        if cd.exists():
+            for f in cd.iterdir():
+                name = f.name if f.suffix == ".json" else ""
+                if name not in live and not _fresh(f, stale_s):
+                    _unlink(f, tries=1)
     return jobs
 
 
@@ -1075,15 +1125,18 @@ class Meter:
     (research/lock-lend.md). Every failure leaves a figure out (None), and a
     hold without its figures lends nothing."""
 
-    def __init__(self) -> None:
-        self.root = os.getpid()
+    def __init__(self, root: int | None = None) -> None:
+        # root: another process's tree (``lend``'s late meter, /proc only).
+        self.root = os.getpid() if root is None else root
         self.tree: list[tuple[float, float]] = []
         self.host: list[tuple[float, float]] = []
         self.cores = 0
         self.blind: str | None = None
         self.job: _WinJob | None = None
         self.tree_ok = True
-        if sys.platform == "win32":
+        if sys.platform == "win32" and root is not None:
+            self.tree_ok = False  # a Job Object cannot adopt a running tree
+        elif sys.platform == "win32":
             try:
                 self.job = _WinJob()
             except OSError:
@@ -1329,6 +1382,92 @@ def _child_env(slots: int, mem: float, threads: int | None = None) -> dict:
     return env
 
 
+LEFTOVER_S = 10.0  # after a clean exit, how long the hold waits for leftovers
+FORWARDED = ("SIGTERM", "SIGINT", "SIGHUP")
+
+
+def group_alive(pgid: int) -> bool:
+    """POSIX: whether any process is left in process group ``pgid``."""
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except OSError:
+        pass
+
+
+def held_call(child: list[str], env: dict, leftover_s: float = LEFTOVER_S) -> int:
+    """Run the held command and return its exit code, keeping the hold until
+    its whole process tree has stopped (2026-11-30, research/lock-lend.md).
+
+    POSIX: the command gets its own process group. SIGTERM, SIGINT and
+    SIGHUP sent to ``run`` are forwarded to that group (a second one is sent
+    as SIGKILL), and ``run`` returns, releasing the hold, only once the
+    group is empty. If the command's root dies of a signal (the OOM killer,
+    a ``kill`` of the root alone), the rest of its group gets SIGTERM and
+    the hold is kept until it has gone. After a clean exit, processes left
+    in the group get ``leftover_s`` to finish, then a warning and the
+    release. Before this, a ``kill`` of ``run`` ended it at once and left
+    the tree running outside any hold. ``kill -9`` of ``run`` itself cannot
+    be caught: stop the job with ``kill -- -<pgid>`` (the command's pid).
+    Windows keeps ``subprocess.call``: a killed ``run`` there still leaves
+    its tree running (the Job Object does not set kill-on-close, which would
+    also end servers a build leaves behind, such as sccache's)."""
+    if os.name != "posix":
+        return subprocess.call(child, env=env)
+    kw: dict = {"start_new_session": True}
+    if sys.version_info >= (3, 11):
+        kw = {"process_group": 0}
+    p = subprocess.Popen(child, env=env, **kw)
+    pgid = p.pid
+    got: list[int] = []
+
+    def forward(signum, frame) -> None:
+        got.append(signum)
+        _signal_group(pgid, signal.SIGKILL if len(got) > 1 else signum)
+
+    sigs = [getattr(signal, n) for n in FORWARDED if hasattr(signal, n)]
+    old = {}
+    if threading.current_thread() is threading.main_thread():
+        old = {sg: signal.signal(sg, forward) for sg in sigs}
+    try:
+        rc = p.wait()
+        if rc < 0 and not got:  # the root alone was killed: stop the rest
+            _signal_group(pgid, signal.SIGTERM)
+        deadline = time.monotonic() + leftover_s
+        noted = False
+        while group_alive(pgid):
+            if not got and rc >= 0 and time.monotonic() > deadline:
+                print(
+                    f"heavy_lock: releasing the hold; processes of the job are "
+                    f"left running in process group {pgid}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                break
+            if not noted and (got or rc < 0):
+                print(
+                    f"heavy_lock: keeping the hold until the job's process group "
+                    f"{pgid} has exited",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                noted = True
+            time.sleep(0.2)
+    finally:
+        for sg, h in old.items():
+            signal.signal(sg, h)
+    return rc
+
+
 def run(
     command: list[str],
     poll: float,
@@ -1365,7 +1504,7 @@ def run(
         )
         beat.start()
         try:
-            return subprocess.call(child, env=_child_env(slots, mem))
+            return held_call(child, env=_child_env(slots, mem))
         finally:
             stop.set()
             beat.join(timeout=5)
@@ -1379,11 +1518,221 @@ def run(
         fcntl.flock(wsl_lock, fcntl.LOCK_EX)
     acquire(d, command, poll, priority, drain_s)
     try:
-        return subprocess.call(child, env=_child_env(*want, exclusive_threads()))
+        return held_call(child, env=_child_env(*want, exclusive_threads()))
     finally:
         release(d)
         if wsl_lock is not None:
             wsl_lock.close()
+
+
+# --- late lending: `lend <pid|ticket>` (research/lock-lend.md, 2026-11-30) ----
+
+
+def _write_json(path: Path, info: dict) -> None:
+    """Replace ``path`` atomically (a temporary sibling no glob matches)."""
+    tmp = path.with_name(f"{path.name}.tmp{os.getpid()}")
+    tmp.write_text(json.dumps(info), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _running(pid: int) -> bool:
+    """``pid_alive``, a zombie (exited, not yet reaped) counting as gone."""
+    if pid <= 0 or not pid_alive(pid):
+        return False
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return True
+    return stat.rsplit(")", 1)[-1].split()[:1] != ["Z"]
+
+
+def find_hold(d: Path, ref: str) -> list[Path]:
+    """The slot files of shared holds matching ``ref``: a pid of this system,
+    or a slot file's name or stem (as the lock directory shows them)."""
+    sd = slots_dir(d)
+    if not sd.exists():
+        return []
+    hits = []
+    for f in sorted(sd.glob("*.json")):
+        if ref in (f.name, f.stem):
+            hits.append(f)
+            continue
+        if not ref.isdigit():
+            continue
+        try:
+            info = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if info.get("system") == system() and int(info.get("pid", -1)) == int(ref):
+            hits.append(f)
+    return hits
+
+
+def _meter_command(d: Path, name: str, every: float) -> list[str]:
+    cmd = [sys.executable, str(Path(__file__).resolve()), "_meter", name]
+    cmd += ["--every", f"{every:g}", "--dir", str(d)]
+    if sys.platform != "win32" and shutil.which("nice"):
+        pre = ["nice", "-n", "19"]
+        if shutil.which("ionice"):
+            pre += ["ionice", "-c3"]
+        cmd = pre + cmd
+    return cmd
+
+
+def lend_on(d: Path, ref: str, every: float = METER_EVERY_S) -> int:
+    """Make a running shared hold lend its measured idle CPU from now on.
+
+    Writes the late flag ``heavy-lend/<slot file>`` (``"lend": true``), marks
+    the slot file ``"lend": true, "lend_late": <UTC>`` for waiters of the
+    previous copy (which read only the slot file), and starts a detached meter
+    (``_meter``) on the hold's pid that writes the usual ``heavy-cpu`` sidecar
+    and exits with the hold. Memory is never lent; lending follows the usual
+    rules, so nothing is lent before the meter covers ``LEND_WINDOW_S``.
+    """
+    if not Path("/proc").is_dir():
+        print(
+            "heavy_lock lend: needs /proc to measure another process's tree "
+            "(Linux or WSL); a hold of this system cannot lend late",
+            file=sys.stderr,
+        )
+        return 2
+    hits = find_hold(d, ref)
+    if len(hits) != 1:
+        print(f"heavy_lock lend: {len(hits)} shared holds match {ref}", file=sys.stderr)
+        return 2
+    f = hits[0]
+    with _Mutex(d):
+        try:
+            info = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"heavy_lock lend: cannot read {f.name}: {e}", file=sys.stderr)
+            return 2
+        pid = int(info.get("pid", -1))
+        if info.get("system") != system() or not pid_alive(pid):
+            print(
+                f"heavy_lock lend: {f.name} is not a live hold of this system",
+                file=sys.stderr,
+            )
+            return 2
+        if info.get("borrow"):
+            print("heavy_lock lend: a hold that borrowed never lends", file=sys.stderr)
+            return 2
+        late = read_late(d, f)
+        if late is None and info.get("lend") is True:
+            print(f"heavy_lock lend: pid {pid} already lends (its own meter)")
+            return 0
+        meter_pid = int((late or {}).get("meter") or -1)
+        if late and late.get("lend") is True and _running(meter_pid):
+            print(
+                f"heavy_lock lend: pid {pid} already lends late "
+                f"(since {late.get('since')}, meter pid {meter_pid})"
+            )
+            return 0
+        since = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        lend_dir(d).mkdir(parents=True, exist_ok=True)
+        _write_json(lend_dir(d) / f.name, {"lend": True, "since": since, "pid": pid})
+        info["lend"] = True
+        info["lend_late"] = since
+        _write_json(f, info)
+        if not pid_alive(pid):  # it ended meanwhile: drop what was recreated
+            _unlink(f, tries=1)
+            _unlink(lend_dir(d) / f.name, tries=1)
+            print("heavy_lock lend: the hold ended", file=sys.stderr)
+            return 2
+        meter = subprocess.Popen(
+            _meter_command(d, f.name, every),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+        )
+    print(
+        f"heavy_lock lend: pid {pid} ({info.get('slots')} slots) lends from "
+        f"{since}; meter pid {meter.pid}; nothing is lent before its "
+        f"{LEND_WINDOW_S / 60:g} min window is full. Memory is never lent."
+    )
+    return 0
+
+
+def lend_off(d: Path, ref: str, timeout: float = 60.0) -> int:
+    """Undo ``lend``: the hold lends no more; borrowers already running stay."""
+    hits = find_hold(d, ref)
+    if len(hits) != 1:
+        print(
+            f"heavy_lock lend --off: {len(hits)} shared holds match {ref}",
+            file=sys.stderr,
+        )
+        return 2
+    f = hits[0]
+    with _Mutex(d):
+        late = read_late(d, f)
+        try:
+            info = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            info = None
+        if late is None and not (info and "lend_late" in info):
+            print(
+                f"heavy_lock lend --off: {f.name} was not lent with lend",
+                file=sys.stderr,
+            )
+            return 2
+        meter = int((late or {}).get("meter") or -1)
+        lend_dir(d).mkdir(parents=True, exist_ok=True)
+        off = {"lend": False, "pid": (late or {}).get("pid"), "meter": meter}
+        _write_json(lend_dir(d) / f.name, off)
+        if info is not None and "lend_late" in info and f.exists():
+            info["lend"] = False
+            info.pop("lend_late", None)
+            _write_json(f, info)
+    deadline = time.monotonic() + timeout
+    while _running(meter) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    gone = not _running(meter)
+    _unlink(cpu_dir(d) / f.name, tries=5)
+    if gone:  # the slot file's "lend": false rules from here
+        _unlink(lend_dir(d) / f.name, tries=5)
+    print(
+        f"heavy_lock lend --off: {f.name} lends no more"
+        + ("" if gone else f"; meter pid {meter} still running, its flag kept off")
+    )
+    return 0 if gone else 1
+
+
+def late_meter(d: Path, name: str, every: float = METER_EVERY_S) -> int:
+    """The detached meter ``lend`` starts: measure the hold's tree and the
+    host as ``run``'s heartbeat does, and stop when the hold ends or its flag
+    is turned off. Never touches the slot file."""
+    me = os.getpid()
+    slot, flag = slots_dir(d) / name, lend_dir(d) / name
+    try:
+        pid = int(json.loads(slot.read_text(encoding="utf-8"))["pid"])
+        late = read_late(d, slot)
+        if not late or late.get("lend") is not True:
+            return 1
+        other = int(late.get("meter") or -1)
+        if other != me and _running(other):
+            return 1  # another meter has it
+        late["meter"] = me
+        _write_json(flag, late)
+        meter = Meter(root=pid)
+        meter.sample()
+    except (OSError, ValueError, KeyError, TypeError):
+        return 1
+    try:
+        while True:
+            time.sleep(every)
+            if not slot.exists() or not _running(pid):
+                return 0
+            late = read_late(d, slot)
+            if not late or late.get("lend") is not True or late.get("meter") != me:
+                return 0
+            meter.sample()
+            write_cpu(d, slot, meter.record())
+    finally:
+        _unlink(cpu_dir(d) / name, tries=5)
+        if not slot.exists() or not _running(pid):
+            _unlink(flag, tries=5)
 
 
 SAMPLE_S = 2.0
@@ -1777,9 +2126,12 @@ def mem_note(booked_gb: float, rss_bytes: int | None) -> str:
 def lend_note(hold: dict) -> str:
     """The hold's lending state for ``status`` (research/lock-lend.md)."""
     parts: list[str] = []
+    late = hold.get("_late")
     if hold.get("borrow"):
         parts.append(f"borrowed {int(hold['borrow'])}")
-    elif hold.get("lend") is False:
+    elif isinstance(late, dict) and late.get("lend") is True:
+        parts.append(f"lends late, since {late.get('since') or '?'}")
+    elif not lends(hold):
         parts.append("no-lend")
     cpu = hold.get("_cpu")
     if isinstance(cpu, dict):
@@ -1980,8 +2332,27 @@ def main(argv: list[str] | None = None) -> int:
         "--sample", type=float, default=SAMPLE_S, help="seconds of CPU sampling"
     )
     sub.add_parser("break", help="remove the exclusive lock")
+    ln = sub.add_parser(
+        "lend",
+        help="make a running shared hold (pid or slot file) lend its measured idle "
+        "CPU from now on, through a detached meter; --off undoes it. Memory is "
+        "never lent",
+    )
+    ln.add_argument("hold", help="the hold's pid or slot file name")
+    ln.add_argument("--off", action="store_true", help="stop lending")
+    ln.add_argument(
+        "--every", type=float, default=METER_EVERY_S, help=argparse.SUPPRESS
+    )
+    me = sub.add_parser("_meter", help="internal: the detached meter lend starts")
+    me.add_argument("hold")
+    me.add_argument("--every", type=float, default=METER_EVERY_S)
+    me.add_argument("--dir", type=Path, default=None)
     a = p.parse_args(argv)
     d = lock_dir()
+    if a.action == "lend":
+        return lend_off(d, a.hold) if a.off else lend_on(d, a.hold, a.every)
+    if a.action == "_meter":
+        return late_meter(a.dir or d, a.hold, a.every)
     if a.action == "status":
         status(d, a.sample)
         return 0
