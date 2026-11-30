@@ -287,7 +287,7 @@ def test_refused_before_anything_is_written(
 def test_other_stages_and_two_windows_are_refused(store, tmp_path, capsys):
     s = _copy(store, tmp_path)
     config_path = _config(tmp_path / "c.yaml")
-    for stage in ("image", "selfcal"):  # apply: research/msv4-apply.md
+    for stage in ("image", "selfcal"):  # image: no image.size in this config
         with pytest.raises(SystemExit) as exc:
             _cli(stage, config_path, s)
         assert exc.value.code == 2

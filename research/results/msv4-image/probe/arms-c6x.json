@@ -1,0 +1,337 @@
+{
+ "c6x/scans": {
+  "rc": [
+   0,
+   0
+  ],
+  "seconds": [
+   2.834919999993872,
+   2.8539538999903016
+  ],
+  "fields": {
+   "3C286-SIM": {
+    "scans-dirty.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-image.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-model.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-psf.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-residual.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "report_keys_differing": [
+     ".argv[1]",
+     ".argv[27]",
+     ".memory_estimate.bytes",
+     ".memory_estimate.gib",
+     ".memory_estimate.inputs.resident",
+     ".memory_estimate.inputs.resident_peak",
+     ".memory_estimate.phases[0].bytes",
+     ".memory_estimate.phases[1].bytes",
+     ".memory_estimate.phases[2].bytes",
+     ".memory_estimate.phases[3].bytes",
+     ".memory_estimate.phases[4].bytes",
+     ".ms",
+     ".peak_memory_bytes",
+     ".run.correction_seconds_per_step",
+     ".run.cycles[0].seconds.correction",
+     ".run.cycles[0].seconds.major",
+     ".run.cycles[0].seconds.minor",
+     ".run.cycles[0].seconds.resync",
+     ".run.cycles[1].seconds.correction",
+     ".run.cycles[1].seconds.major",
+     ".run.cycles[1].seconds.minor",
+     ".run.cycles[1].seconds.resync",
+     ".run.seconds.correction",
+     ".run.seconds.initial_dirty",
+     ".run.seconds.major",
+     ".run.seconds.minor",
+     ".run.seconds.resync",
+     ".run.seconds.total",
+     ".seconds.beam_fft",
+     ".seconds.clean",
+     ".seconds.psf_2n",
+     ".seconds.read",
+     ".seconds.restore",
+     ".seconds.wall",
+     ".seconds.weights",
+     ".seconds.write"
+    ],
+    "clean_line": [
+     "565 components, 2 major cycles, 8 resyncs, stop Threshold; Q/Q0 9.2866e-1; tau min 0.502 median 0.764; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.03 s",
+     "565 components, 2 major cycles, 8 resyncs, stop Threshold; Q/Q0 9.2866e-1; tau min 0.502 median 0.764; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.03 s"
+    ]
+   },
+   "J1939-6342": {
+    "scans-dirty.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-image.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-model.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-psf.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-residual.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "report_keys_differing": [
+     ".argv[1]",
+     ".argv[27]",
+     ".memory_estimate.bytes",
+     ".memory_estimate.gib",
+     ".memory_estimate.inputs.resident",
+     ".memory_estimate.inputs.resident_peak",
+     ".memory_estimate.phases[0].bytes",
+     ".memory_estimate.phases[1].bytes",
+     ".memory_estimate.phases[2].bytes",
+     ".memory_estimate.phases[3].bytes",
+     ".memory_estimate.phases[4].bytes",
+     ".ms",
+     ".peak_memory_bytes",
+     ".run.correction_seconds_per_step",
+     ".run.cycles[0].seconds.correction",
+     ".run.cycles[0].seconds.major",
+     ".run.cycles[0].seconds.minor",
+     ".run.cycles[0].seconds.resync",
+     ".run.cycles[1].seconds.correction",
+     ".run.cycles[1].seconds.major",
+     ".run.cycles[1].seconds.minor",
+     ".run.cycles[1].seconds.resync",
+     ".run.cycles[2].seconds.correction",
+     ".run.cycles[2].seconds.major",
+     ".run.cycles[2].seconds.minor",
+     ".run.cycles[2].seconds.resync",
+     ".run.seconds.correction",
+     ".run.seconds.initial_dirty",
+     ".run.seconds.major",
+     ".run.seconds.minor",
+     ".run.seconds.resync",
+     ".run.seconds.total",
+     ".seconds.beam_fft",
+     ".seconds.clean",
+     ".seconds.psf_2n",
+     ".seconds.read",
+     ".seconds.restore",
+     ".seconds.wall",
+     ".seconds.weights",
+     ".seconds.write"
+    ],
+    "clean_line": [
+     "798 components, 3 major cycles, 17 resyncs, stop Threshold; Q/Q0 8.2097e-1; tau min 0.506 median 0.768; minor 0.00 s (corrections 0.000 s), resync 0.01 s, major 0.05 s",
+     "798 components, 3 major cycles, 17 resyncs, stop Threshold; Q/Q0 8.2097e-1; tau min 0.506 median 0.768; minor 0.01 s (corrections 0.000 s), resync 0.01 s, major 0.04 s"
+    ]
+   },
+   "SIM-GCAL": {
+    "scans-dirty.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-image.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-model.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-psf.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-residual.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "report_keys_differing": [
+     ".argv[1]",
+     ".argv[27]",
+     ".memory_estimate.bytes",
+     ".memory_estimate.gib",
+     ".memory_estimate.inputs.resident",
+     ".memory_estimate.inputs.resident_peak",
+     ".memory_estimate.phases[0].bytes",
+     ".memory_estimate.phases[1].bytes",
+     ".memory_estimate.phases[2].bytes",
+     ".memory_estimate.phases[3].bytes",
+     ".memory_estimate.phases[4].bytes",
+     ".ms",
+     ".peak_memory_bytes",
+     ".run.correction_seconds_per_step",
+     ".run.cycles[0].seconds.correction",
+     ".run.cycles[0].seconds.major",
+     ".run.cycles[0].seconds.minor",
+     ".run.cycles[0].seconds.resync",
+     ".run.cycles[1].seconds.correction",
+     ".run.cycles[1].seconds.major",
+     ".run.cycles[1].seconds.minor",
+     ".run.cycles[1].seconds.resync",
+     ".run.cycles[2].seconds.correction",
+     ".run.cycles[2].seconds.major",
+     ".run.cycles[2].seconds.minor",
+     ".run.cycles[2].seconds.resync",
+     ".run.seconds.correction",
+     ".run.seconds.initial_dirty",
+     ".run.seconds.major",
+     ".run.seconds.minor",
+     ".run.seconds.resync",
+     ".run.seconds.total",
+     ".seconds.beam_fft",
+     ".seconds.clean",
+     ".seconds.psf_2n",
+     ".seconds.read",
+     ".seconds.restore",
+     ".seconds.wall",
+     ".seconds.weights",
+     ".seconds.write"
+    ],
+    "clean_line": [
+     "729 components, 3 major cycles, 15 resyncs, stop Threshold; Q/Q0 8.4115e-1; tau min 0.501 median 0.771; minor 0.00 s (corrections 0.000 s), resync 0.01 s, major 0.03 s",
+     "729 components, 3 major cycles, 15 resyncs, stop Threshold; Q/Q0 8.4115e-1; tau min 0.501 median 0.771; minor 0.00 s (corrections 0.000 s), resync 0.01 s, major 0.03 s"
+    ]
+   },
+   "SIM-TARGET": {
+    "scans-dirty.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-image.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-model.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-psf.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "scans-residual.fits": {
+     "bytes_equal": true,
+     "values_equal": true,
+     "max_rel": 0.0,
+     "support_equal": true,
+     "cards": []
+    },
+    "report_keys_differing": [
+     ".argv[1]",
+     ".argv[27]",
+     ".memory_estimate.bytes",
+     ".memory_estimate.inputs.resident",
+     ".memory_estimate.inputs.resident_peak",
+     ".memory_estimate.phases[0].bytes",
+     ".memory_estimate.phases[1].bytes",
+     ".memory_estimate.phases[2].bytes",
+     ".memory_estimate.phases[3].bytes",
+     ".memory_estimate.phases[4].bytes",
+     ".ms",
+     ".peak_memory_bytes",
+     ".run.correction_seconds_per_step",
+     ".run.cycles[0].seconds.correction",
+     ".run.cycles[0].seconds.major",
+     ".run.cycles[0].seconds.minor",
+     ".run.cycles[0].seconds.resync",
+     ".run.cycles[1].seconds.correction",
+     ".run.cycles[1].seconds.major",
+     ".run.cycles[1].seconds.minor",
+     ".run.cycles[1].seconds.resync",
+     ".run.seconds.correction",
+     ".run.seconds.initial_dirty",
+     ".run.seconds.major",
+     ".run.seconds.minor",
+     ".run.seconds.resync",
+     ".run.seconds.total",
+     ".seconds.beam_fft",
+     ".seconds.clean",
+     ".seconds.psf_2n",
+     ".seconds.read",
+     ".seconds.restore",
+     ".seconds.wall",
+     ".seconds.weights",
+     ".seconds.write"
+    ],
+    "clean_line": [
+     "734 components, 2 major cycles, 10 resyncs, stop Threshold; Q/Q0 9.2038e-1; tau min 0.502 median 0.749; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.04 s",
+     "734 components, 2 major cycles, 10 resyncs, stop Threshold; Q/Q0 9.2038e-1; tau min 0.502 median 0.749; minor 0.00 s (corrections 0.000 s), resync 0.01 s, major 0.04 s"
+    ]
+   }
+  }
+ }
+}

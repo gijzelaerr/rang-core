@@ -10,10 +10,32 @@ options, output, files and exit codes (0, 2 on an error, 101 on a panic).
 SIGINT (and SIGBREAK on Windows) take their default action first, so Ctrl-C
 ends the run at once, as it ends the binary; Python would otherwise hold the
 signal until the imager returns.
+
+When the input is an MSv4 store (`rang.msv4.is_store`; research/msv4-image.md)
+GeMClean reads it through `rang.msv4.ImageSource`: the store's rows in the
+store's order, through the same Stokes and weight code as an MS. The store
+is read, never written (`-predict` and the model update are refused). A
+last line gives the time spent reading the store.
 """
 
 import signal
 import sys
+
+
+def _store_source(args):
+    """The `ImageSource` of the store the last argument names, or None when
+    it is not a store; exits 2, as gemclean does, when the store is refused."""
+    if not args:
+        return None
+    from rang import msv4
+
+    if not msv4.is_store(args[-1]):
+        return None
+    try:
+        return msv4.ImageSource(args[-1])
+    except (ValueError, KeyError, OSError, ImportError) as exc:
+        print(f"gemclean: {args[-1]}: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
 
 
 def main(argv=None):
@@ -24,9 +46,18 @@ def main(argv=None):
     from rang import _core
 
     args = sys.argv[1:] if argv is None else [str(a) for a in argv]
+    source = _store_source(args)
     sys.stdout.flush()
     sys.stderr.flush()
-    return _core.gemclean_main(args)
+    if source is None:
+        return _core.gemclean_main(args)
+    code = _core.gemclean_main_source(args, source)
+    print(
+        f"store reads: {source.calls} calls, {source.decoded} chunks decoded, "
+        f"{source.seconds:.3f} s",
+        flush=True,
+    )
+    return code
 
 
 if __name__ == "__main__":

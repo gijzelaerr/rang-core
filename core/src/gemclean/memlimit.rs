@@ -91,7 +91,10 @@ impl Estimate {
         self.bytes / GIB
     }
 
-    /// `memory_estimate` of the report.
+    /// `memory_estimate` of the report. The largest phase's name is not in
+    /// it: an argmax over measured resident memory, it changed between
+    /// identical runs (research/msv4-image.md, the report-determinism
+    /// finding); it stays in the log line and the refusal message.
     pub fn to_json(&self, limit_gib: f64) -> String {
         let phases: Vec<String> = self
             .phases
@@ -100,10 +103,9 @@ impl Estimate {
             .collect();
         let i = &self.inputs;
         format!(
-            "{{\"limit_gib\": {limit_gib}, \"bytes\": {:.0}, \"gib\": {:.4}, \"phase\": \"{}\", \"margin\": {MARGIN}, \"phases\": [{}], \"inputs\": {{\"n\": {}, \"real\": {}, \"kept_cells\": {}, \"uvw_bytes\": {}, \"weighted\": {}, \"grid_n\": {}, \"grid_2n\": {}, \"resident\": {}, \"resident_peak\": {}, \"threads\": {}}}}}",
+            "{{\"limit_gib\": {limit_gib}, \"bytes\": {:.0}, \"gib\": {:.4}, \"margin\": {MARGIN}, \"phases\": [{}], \"inputs\": {{\"n\": {}, \"real\": {}, \"kept_cells\": {}, \"uvw_bytes\": {}, \"weighted\": {}, \"grid_n\": {}, \"grid_2n\": {}, \"resident\": {}, \"resident_peak\": {}, \"threads\": {}}}}}",
             self.bytes,
             self.gib(),
-            self.phase,
             phases.join(", "),
             i.n,
             i.real,

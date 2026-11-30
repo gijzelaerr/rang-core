@@ -1,0 +1,4608 @@
+{
+ "run": "03",
+ "started": "2026-11-30T04:17:16Z",
+ "errors": {
+  "xradio/c14": [
+   1,
+   "03\\ms\\c14.ms | D:\\rang\\outputs\\20261130-msv4-image\\run-03\\ms\\c14.ms: 84 of 140 rows selected (field 0, DATA), 4096 channels 1711.7910-856.0000 MHz, 166816 visibilities weighted, weight sum 1089162.794935 (0.05 s read, 0.00 s weights) | gemclean: channel frequencies must be sorted in ascending order\n",
+   0,
+   "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c14.ps.zarr.rang-run/receipts/image-20261130T042014Z.rang-receipt.json\n"
+  ],
+  "xms-auto/c14": [
+   1,
+   "03\\ms\\c14.ms | D:\\rang\\outputs\\20261130-msv4-image\\run-03\\ms\\c14.ms: 84 of 140 rows selected (field 0, DATA), 4096 channels 1711.7910-856.0000 MHz, 166816 visibilities weighted, weight sum 1089162.794935 (0.05 s read, 0.00 s weights) | gemclean: channel frequencies must be sorted in ascending order\n",
+   1,
+   "auto\\c14.ps.zarr: 84 of 140 rows selected (field 0, DATA), 4096 channels 1711.7910-856.0000 MHz, 166816 visibilities weighted, weight sum 1089162.794935 (0.08 s read, 0.00 s weights) | gemclean: channel frequencies must be sorted in ascending order | store reads: 14 calls, 9 chunks decoded, 0.062 s\n"
+  ]
+ },
+ "I0": {
+  "xradio/c1": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c1": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c2": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c2": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c3": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c3": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c4": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c4": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 12,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c5": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c5": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c6x": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 1440,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "1": {
+     "differ": [],
+     "rows": 1920,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "2": {
+     "differ": [],
+     "rows": 2400,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "3": {
+     "differ": [],
+     "rows": 6720,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c6x": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 1440,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "1": {
+     "differ": [],
+     "rows": 1920,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "2": {
+     "differ": [],
+     "rows": 2400,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    },
+    "3": {
+     "differ": [],
+     "rows": 6720,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c8": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 81,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c8": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 81,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c11": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c11": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c12": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xms-auto/c12": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      true
+     ]
+    }
+   }
+  },
+  "xradio/c13": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      false
+     ]
+    }
+   }
+  },
+  "xms-auto/c13": {
+   "holds": true,
+   "fields": {
+    "0": {
+     "differ": [],
+     "rows": 84,
+     "weight_spectrum": [
+      true,
+      false
+     ]
+    }
+   }
+  }
+ },
+ "I1": {
+  "xradio/c1": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c1": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c2": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c2": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c3": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c3": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c4": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c4": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c5": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c5": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c6x": {
+   "fields": {
+    "3C286-SIM": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c6x": {
+   "fields": {
+    "3C286-SIM": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c8": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c8": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c11": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c11": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c12": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c12": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xradio/c13": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c13": {
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  }
+ },
+ "I2": {
+  "xradio/c1": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.979269170288055e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.606866033579937e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 5.801880180498813e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 7.741606240849422e-07,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.06559261464938734
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 7.979269170288055e-07
+  },
+  "xms-auto/c1": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.979269170288055e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.606866033579937e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 5.801880180498813e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 7.741606240849422e-07,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.06559261464938734
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 7.979269170288055e-07
+  },
+  "xradio/c2": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.855149082401233e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 1.1956115317848144e-06,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 9.96219446821258e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 1.5885036391029868e-06,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00011711308199728613
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 1.5885036391029868e-06
+  },
+  "xms-auto/c2": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.855149082401233e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 1.1956115317848144e-06,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 9.96219446821258e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 1.5885036391029868e-06,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00011711308199728613
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 1.5885036391029868e-06
+  },
+  "xradio/c3": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 1.0143259110094263e-06,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 9.276619412314947e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 2.146165456908968e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 1.112765885014257e-06,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.016505846662623093
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 1.112765885014257e-06
+  },
+  "xms-auto/c3": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 1.0143259110094263e-06,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 9.276619412314947e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 2.146165456908968e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 1.112765885014257e-06,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.016505846662623093
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 1.112765885014257e-06
+  },
+  "xradio/c4": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.076794513672473e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 4.6634727172225424e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 4.623230308344496e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 6.8333607775877e-07,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0031622077276831496
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 7.076794513672473e-07
+  },
+  "xms-auto/c4": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 7.076794513672473e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 4.6634727172225424e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 4.623230308344496e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 6.8333607775877e-07,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0031622077276831496
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 7.076794513672473e-07
+  },
+  "xradio/c5": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xms-auto/c5": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xradio/c6x": {
+   "fields": {
+    "3C286-SIM": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "SIM-GCAL": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "SIM-TARGET": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 0.0,
+   "no_row_moves": true,
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   }
+  },
+  "xms-auto/c6x": {
+   "fields": {
+    "3C286-SIM": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "SIM-GCAL": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    },
+    "SIM-TARGET": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 0.0,
+   "no_row_moves": true,
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   }
+  },
+  "xradio/c8": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.482343728259081e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.4587299935375637e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00031992931581484486
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.4587299935375637e-07
+  },
+  "xms-auto/c8": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.482343728259081e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.4587299935375637e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00031992931581484486
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.4587299935375637e-07
+  },
+  "xradio/c11": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xms-auto/c11": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xradio/c12": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xms-auto/c12": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.477906834828181e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.682250902040978e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.0008486098325565217
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.682250902040978e-07
+  },
+  "xradio/c13": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.2764918673958497e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.3842240188277405e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00040073481623334673
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.3842240188277405e-07
+  },
+  "xms-auto/c13": {
+   "fields": {
+    "J1939-6342": {
+     "fits": {
+      "image-dirty.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-image.fits": {
+       "max_rel": 5.2764918673958497e-08,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-model.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-psf.fits": {
+       "max_rel": 2.3842240188277405e-07,
+       "cards": [],
+       "support_equal": true
+      },
+      "image-residual.fits": {
+       "max_rel": 0.0,
+       "cards": [],
+       "support_equal": true
+      }
+     },
+     "report": {
+      "image-report.json": {
+       "misses": [],
+       "clean_path_differs": false,
+       "largest_other_float_rel": 0.00040073481623334673
+      }
+     }
+    }
+   },
+   "holds": true,
+   "clean_path_differs": false,
+   "worst": 2.3842240188277405e-07
+  }
+ },
+ "I7_unchanged": {
+  "xradio/c1": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c1.ps.zarr.rang-run/receipts/image-20261130T041718Z.rang-receipt.json\n"
+  },
+  "xms-auto/c1": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c1.ps.zarr.rang-run/receipts/image-20261130T041726Z.rang-receipt.json\n"
+  },
+  "xradio/c2": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c2.ps.zarr.rang-run/receipts/image-20261130T041732Z.rang-receipt.json\n"
+  },
+  "xms-auto/c2": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c2.ps.zarr.rang-run/receipts/image-20261130T041738Z.rang-receipt.json\n"
+  },
+  "xradio/c3": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c3.ps.zarr.rang-run/receipts/image-20261130T041745Z.rang-receipt.json\n"
+  },
+  "xms-auto/c3": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c3.ps.zarr.rang-run/receipts/image-20261130T041750Z.rang-receipt.json\n"
+  },
+  "xradio/c4": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.0 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c4.ps.zarr.rang-run/receipts/image-20261130T041757Z.rang-receipt.json\n"
+  },
+  "xms-auto/c4": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 1.9 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c4.ps.zarr.rang-run/receipts/image-20261130T041803Z.rang-receipt.json\n"
+  },
+  "xradio/c5": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c5.ps.zarr.rang-run/receipts/image-20261130T041810Z.rang-receipt.json\n"
+  },
+  "xms-auto/c5": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c5.ps.zarr.rang-run/receipts/image-20261130T041816Z.rang-receipt.json\n"
+  },
+  "xradio/c6x": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 8.7 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c6x.ps.zarr.rang-run/receipts/image-20261130T041825Z.rang-receipt.json\n"
+  },
+  "xms-auto/c6x": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "ang-core: image: running\nrang-core: image: done in 10.8 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c6x.ps.zarr.rang-run/receipts/image-20261130T041842Z.rang-receipt.json\n"
+  },
+  "xradio/c8": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c8.ps.zarr.rang-run/receipts/image-20261130T041907Z.rang-receipt.json\n"
+  },
+  "xms-auto/c8": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c8.ps.zarr.rang-run/receipts/image-20261130T041920Z.rang-receipt.json\n"
+  },
+  "xradio/c11": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c11.ps.zarr.rang-run/receipts/image-20261130T041933Z.rang-receipt.json\n"
+  },
+  "xms-auto/c11": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c11.ps.zarr.rang-run/receipts/image-20261130T041940Z.rang-receipt.json\n"
+  },
+  "xradio/c12": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c12.ps.zarr.rang-run/receipts/image-20261130T041947Z.rang-receipt.json\n"
+  },
+  "xms-auto/c12": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c12.ps.zarr.rang-run/receipts/image-20261130T041953Z.rang-receipt.json\n"
+  },
+  "xradio/c13": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c13.ps.zarr.rang-run/receipts/image-20261130T042001Z.rang-receipt.json\n"
+  },
+  "xms-auto/c13": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xms-auto/c13.ps.zarr.rang-run/receipts/image-20261130T042007Z.rang-receipt.json\n"
+  },
+  "xradio/c14": {
+   "rc": 0,
+   "unchanged": true,
+   "stderr": "rang-core: image: running\nrang-core: image: done in 2.1 s\nrang-core: receipt D:/rang/outputs/20261130-msv4-image/run-03/xradio/c14.ps.zarr.rang-run/receipts/image-20261130T042014Z.rang-receipt.json\n"
+  },
+  "xms-auto/c14": {
+   "rc": 1,
+   "unchanged": true,
+   "stderr": "816 visibilities weighted, weight sum 1089162.794935 (0.08 s read, 0.00 s weights) | gemclean: channel frequencies must be sorted in ascending order | store reads: 14 calls, 9 chunks decoded, 0.062 s\n"
+  }
+ },
+ "I3": {
+  "xradio/c5": {
+   "chain": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 84,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "chunk_rows_7": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "processes_2": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "holds": true
+  },
+  "xms-auto/c5": {
+   "chain": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 84,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "chunk_rows_7": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "processes_2": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "holds": true
+  },
+  "xradio/c6x": {
+   "chain": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 1440,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "1": {
+      "differ": [],
+      "rows": 1920,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "2": {
+      "differ": [],
+      "rows": 2400,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "3": {
+      "differ": [],
+      "rows": 6720,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "chunk_rows_7": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "processes_2": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "holds": true
+  },
+  "xms-auto/c6x": {
+   "chain": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 1440,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "1": {
+      "differ": [],
+      "rows": 1920,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "2": {
+      "differ": [],
+      "rows": 2400,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     },
+     "3": {
+      "differ": [],
+      "rows": 6720,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "chunk_rows_7": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "processes_2": {
+    "rc": 0,
+    "bit_identical": true,
+    "stderr": ""
+   },
+   "holds": true
+  },
+  "xradio/c11": {
+   "chain": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 84,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "holds": true
+  },
+  "xms-auto/c11": {
+   "chain": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "I0_corrected": {
+    "holds": true,
+    "fields": {
+     "0": {
+      "differ": [],
+      "rows": 84,
+      "weight_spectrum": [
+       true,
+       true
+      ]
+     }
+    }
+   },
+   "holds": true
+  }
+ },
+ "I6": {
+  "group": {
+   "xradio/c5": {
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   },
+   "xms-auto/c5": {
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   },
+   "xradio/c11": {
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   },
+   "xms-auto/c11": {
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   }
+  },
+  "weight": {
+   "xradio/c11": {
+    "own_weight": "WEIGHT",
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   },
+   "xradio/c12": {
+    "own_weight": "WEIGHT",
+    "fields": {
+     "J1939-6342": {
+      "rc": 0,
+      "differs": true
+     }
+    },
+    "holds": true
+   }
+  }
+ },
+ "I4": {
+  "xradio/c5/natural": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 6.089284375730524e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.384220466005427e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0003050682311468784
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.384220466005427e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/natural": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 6.089284375730524e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.384220466005427e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0003050682311468784
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.384220466005427e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/uniform": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 5.312864495709809e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.980279668251957e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 1.9497385923140645e-06
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.980279668251957e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/uniform": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 5.312864495709809e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.980279668251957e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 1.9497385923140645e-06
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.980279668251957e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/chan2join": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-0000-dirty.fits": {
+        "max_rel": 4.799916264686582e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-image.fits": {
+        "max_rel": 4.456743305515516e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-model.fits": {
+        "max_rel": 1.4771631318399117e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-psf.fits": {
+        "max_rel": 2.980280023534675e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-residual.fits": {
+        "max_rel": 5.409109302349687e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-image.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-psf.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-dirty.fits": {
+        "max_rel": 2.6826867700525936e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-image.fits": {
+        "max_rel": 2.2012668951361577e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-model.fits": {
+        "max_rel": 8.944377421242967e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-psf.fits": {
+        "max_rel": 1.192111369905244e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-residual.fits": {
+        "max_rel": 4.894349650748386e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0033554161865895467
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 5.409109302349687e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/chan2join": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-0000-dirty.fits": {
+        "max_rel": 4.799916264686582e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-image.fits": {
+        "max_rel": 4.456743305515516e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-model.fits": {
+        "max_rel": 1.4771631318399117e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-psf.fits": {
+        "max_rel": 2.980280023534675e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0000-residual.fits": {
+        "max_rel": 5.409109302349687e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-image.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-psf.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-0001-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-dirty.fits": {
+        "max_rel": 2.6826867700525936e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-image.fits": {
+        "max_rel": 2.2012668951361577e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-model.fits": {
+        "max_rel": 8.944377421242967e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-psf.fits": {
+        "max_rel": 1.192111369905244e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-MFS-residual.fits": {
+        "max_rel": 4.894349650748386e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0033554161865895467
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 5.409109302349687e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/avg2": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 3.2950588626982446e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 2.6190768601074156e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 1.3416527731068386e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.384223024036425e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 5.798693730916234e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.15738573590660407
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 5.798693730916234e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/avg2": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 3.2950588626982446e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 2.6190768601074156e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 1.3416527731068386e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.384223024036425e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 5.798693730916234e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.15738573590660407
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 5.798693730916234e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/iquv": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-I-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-image.fits": {
+        "max_rel": 1.0602445814610297e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-image.fits": {
+        "max_rel": 4.918530929247228e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-image.fits": {
+        "max_rel": 5.6266039337838745e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-image.fits": {
+        "max_rel": 9.388602912044188e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.00014580137351634793
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/iquv": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-I-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-image.fits": {
+        "max_rel": 1.0602445814610297e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-I-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-image.fits": {
+        "max_rel": 4.918530929247228e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-Q-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-image.fits": {
+        "max_rel": 5.6266039337838745e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-U-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-image.fits": {
+        "max_rel": 9.388602912044188e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-V-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.00014580137351634793
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/multiscale": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.031645200709153e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0004040777183206191
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/multiscale": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.031645200709153e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0004040777183206191
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/uvw": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.0022175064547819e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 3.576341997001952e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.00019380495427417894
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 3.576341997001952e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/uvw": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.0022175064547819e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 3.576341997001952e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.00019380495427417894
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 3.576341997001952e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/scans": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 5.477906834828181e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0008486098325565217
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/scans": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 5.477906834828181e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.682250902040978e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0008486098325565217
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.682250902040978e-07
+   },
+   "holds": true
+  },
+  "xradio/c5/unitw": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.0529341589741052e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 2.156673905039405e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.9802798458933055e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 1.6723884650684877e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0007682246147843138
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.9802798458933055e-07
+   },
+   "holds": true
+  },
+  "xms-auto/c5/unitw": {
+   "exact": {
+    "fields": {
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "J1939-6342": {
+      "fits": {
+       "image-dirty.fits": {
+        "max_rel": 0.0,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-image.fits": {
+        "max_rel": 1.0529341589741052e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-model.fits": {
+        "max_rel": 2.156673905039405e-08,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-psf.fits": {
+        "max_rel": 2.9802798458933055e-07,
+        "cards": [],
+        "support_equal": true
+       },
+       "image-residual.fits": {
+        "max_rel": 1.6723884650684877e-07,
+        "cards": [],
+        "support_equal": true
+       }
+      },
+      "report": {
+       "image-report.json": {
+        "misses": [],
+        "clean_path_differs": false,
+        "largest_other_float_rel": 0.0007682246147843138
+       }
+      }
+     }
+    },
+    "holds": true,
+    "clean_path_differs": false,
+    "worst": 2.9802798458933055e-07
+   },
+   "holds": true
+  },
+  "xradio/c6x/natural": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/natural": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/uniform": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/uniform": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/chan2join": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/chan2join": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 15,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/avg2": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/avg2": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/iquv": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/iquv": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 17,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/multiscale": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/multiscale": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/uvw": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/uvw": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/scans": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/scans": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xradio/c6x/unitw": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  },
+  "xms-auto/c6x/unitw": {
+   "exact": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "msv2": {
+    "fields": {
+     "3C286-SIM": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "J1939-6342": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-GCAL": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     },
+     "SIM-TARGET": {
+      "fits": 5,
+      "fits_differ": [],
+      "report_keys": {}
+     }
+    },
+    "holds": true
+   },
+   "holds": true
+  }
+ },
+ "I7_refusals": {
+  "xradio/write_model": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core image: refused\nD:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xradio\\write_model\\c5.ps.zarr is an MSv4 store: image.write_model: a MODEL_DATA write into a store is not built\n"
+  },
+  "xradio/gemclean_binary": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "-03\\refuse\\xradio\\gemclean_binary\\c5.ps.zarr is an MSv4 store: image.gemclean C:/Users/gijsm/Worktrees/rang/msv4-image/.venv/Scripts/python.exe: a gemclean binary reads MSv2 only; a store is imaged by the extension's (image.gemclean: auto)\n"
+  },
+  "xradio/column_model": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core image: refused\nimage.column: D:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xradio\\column_model\\c5.ps.zarr has no MODEL_DATA (a store keeps DATA)\n"
+  },
+  "xradio/selfcal": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core run: refused\nD:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xradio\\selfcal\\c5.ps.zarr is an MSv4 store: only flag, calibrate, apply and image run on one, not selfcal (not built yet on a store; research/msv4-image.md)\n"
+  },
+  "xradio/c9": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "s.zarr: D:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xradio\\c9\\c9.ps.zarr: partitions c9_0 and c9_1 have different frequencies (4 and 8 channels); a store is imaged in one spectral window, as the MSv2 path (split one window out first)\n"
+  },
+  "xradio/predict": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "gemclean: D:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xradio\\predict\\c5.ps.zarr: -predict and the model column update write an MS; on a store pass -no-update-model-required (research/msv4-image.md)\n"
+  },
+  "xradio/config_check": {
+   "rc": 0,
+   "stderr": ""
+  },
+  "xms-auto/write_model": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core image: refused\nD:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xms-auto\\write_model\\c5.ps.zarr is an MSv4 store: image.write_model: a MODEL_DATA write into a store is not built\n"
+  },
+  "xms-auto/gemclean_binary": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "3\\refuse\\xms-auto\\gemclean_binary\\c5.ps.zarr is an MSv4 store: image.gemclean C:/Users/gijsm/Worktrees/rang/msv4-image/.venv/Scripts/python.exe: a gemclean binary reads MSv2 only; a store is imaged by the extension's (image.gemclean: auto)\n"
+  },
+  "xms-auto/column_model": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core image: refused\nimage.column: D:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xms-auto\\column_model\\c5.ps.zarr has no MODEL_DATA (a store keeps DATA)\n"
+  },
+  "xms-auto/selfcal": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "rang-core run: refused\nD:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xms-auto\\selfcal\\c5.ps.zarr is an MSv4 store: only flag, calibrate, apply and image run on one, not selfcal (not built yet on a store; research/msv4-image.md)\n"
+  },
+  "xms-auto/c9": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "261130-msv4-image\\run-03\\refuse\\xms-auto\\c9\\c9.ps.zarr: partitions c9_partition_000 and c9_partition_001 have different frequencies (4 and 8 channels); a store is imaged in one spectral window, as the MSv2 path (split one window out first)\n"
+  },
+  "xms-auto/predict": {
+   "rc": 2,
+   "unchanged": true,
+   "no_image_state": true,
+   "stderr": "gemclean: D:\\rang\\outputs\\20261130-msv4-image\\run-03\\refuse\\xms-auto\\predict\\c5.ps.zarr: -predict and the model column update write an MS; on a store pass -no-update-model-required (research/msv4-image.md)\n"
+  },
+  "xms-auto/config_check": {
+   "rc": 0,
+   "stderr": ""
+  }
+ },
+ "timings": {
+  "ms/c1": 1.31,
+  "store/xradio/c1": 4.02,
+  "control/xradio/c1": 1.3,
+  "store/xms-auto/c1": 4.1,
+  "control/xms-auto/c1": 1.23,
+  "ms/c2": 1.21,
+  "store/xradio/c2": 4.05,
+  "control/xradio/c2": 1.22,
+  "store/xms-auto/c2": 4.04,
+  "control/xms-auto/c2": 1.26,
+  "ms/c3": 1.24,
+  "store/xradio/c3": 4.13,
+  "control/xradio/c3": 1.24,
+  "store/xms-auto/c3": 4.07,
+  "control/xms-auto/c3": 1.21,
+  "ms/c4": 1.21,
+  "store/xradio/c4": 4.03,
+  "control/xradio/c4": 1.21,
+  "store/xms-auto/c4": 3.94,
+  "control/xms-auto/c4": 1.23,
+  "ms/c5": 1.32,
+  "store/xradio/c5": 4.09,
+  "control/xradio/c5": 1.31,
+  "store/xms-auto/c5": 4.22,
+  "control/xms-auto/c5": 1.32,
+  "ms/c6x": 3.09,
+  "store/xradio/c6x": 10.91,
+  "control/xradio/c6x": 3.05,
+  "store/xms-auto/c6x": 13.32,
+  "control/xms-auto/c6x": 3.1,
+  "ms/c8": 4.88,
+  "store/xradio/c8": 4.29,
+  "control/xradio/c8": 4.81,
+  "store/xms-auto/c8": 4.14,
+  "control/xms-auto/c8": 4.82,
+  "ms/c11": 1.32,
+  "store/xradio/c11": 4.17,
+  "control/xradio/c11": 1.31,
+  "store/xms-auto/c11": 4.18,
+  "control/xms-auto/c11": 1.31,
+  "ms/c12": 1.31,
+  "store/xradio/c12": 4.2,
+  "control/xradio/c12": 1.32,
+  "store/xms-auto/c12": 4.26,
+  "control/xms-auto/c12": 1.33,
+  "ms/c13": 1.28,
+  "store/xradio/c13": 4.14,
+  "control/xradio/c13": 1.29,
+  "store/xms-auto/c13": 4.13,
+  "control/xms-auto/c13": 1.3,
+  "ms/c14": 1.18,
+  "store/xradio/c14": 4.27,
+  "store/xms-auto/c14": 3.97,
+  "chain/store/xradio/c5": 5.41,
+  "chain/control/xradio/c5": 2.32,
+  "chain/chunk_rows_7/xradio/c5": 19.76,
+  "chain/processes_2/xradio/c5": 10.18,
+  "chain/store/xms-auto/c5": 5.57,
+  "chain/control/xms-auto/c5": 2.27,
+  "chain/chunk_rows_7/xms-auto/c5": 13.86,
+  "chain/processes_2/xms-auto/c5": 10.24,
+  "chain/store/xradio/c6x": 28.72,
+  "chain/control/xradio/c6x": 18.37,
+  "chain/chunk_rows_7/xradio/c6x": 484.77,
+  "chain/processes_2/xradio/c6x": 40.84,
+  "chain/store/xms-auto/c6x": 31.98,
+  "chain/control/xms-auto/c6x": 17.79,
+  "chain/chunk_rows_7/xms-auto/c6x": 249.73,
+  "chain/processes_2/xms-auto/c6x": 64.42,
+  "chain/store/xradio/c11": 5.31,
+  "chain/control/xradio/c11": 2.22,
+  "chain/store/xms-auto/c11": 5.68,
+  "chain/control/xms-auto/c11": 2.21,
+  "opt/natural/ms/c5": 1.36,
+  "opt/natural/store/xradio/c5": 4.2,
+  "opt/natural/control/xradio/c5": 1.37,
+  "opt/natural/store/xms-auto/c5": 4.32,
+  "opt/natural/control/xms-auto/c5": 1.37,
+  "opt/uniform/ms/c5": 1.31,
+  "opt/uniform/store/xradio/c5": 4.22,
+  "opt/uniform/control/xradio/c5": 1.33,
+  "opt/uniform/store/xms-auto/c5": 4.17,
+  "opt/uniform/control/xms-auto/c5": 1.32,
+  "opt/chan2join/ms/c5": 1.49,
+  "opt/chan2join/store/xradio/c5": 4.35,
+  "opt/chan2join/control/xradio/c5": 1.49,
+  "opt/chan2join/store/xms-auto/c5": 4.44,
+  "opt/chan2join/control/xms-auto/c5": 1.48,
+  "opt/avg2/ms/c5": 1.32,
+  "opt/avg2/store/xradio/c5": 4.21,
+  "opt/avg2/control/xradio/c5": 1.32,
+  "opt/avg2/store/xms-auto/c5": 4.19,
+  "opt/avg2/control/xms-auto/c5": 1.32,
+  "opt/iquv/ms/c5": 1.87,
+  "opt/iquv/store/xradio/c5": 4.72,
+  "opt/iquv/control/xradio/c5": 1.85,
+  "opt/iquv/store/xms-auto/c5": 4.83,
+  "opt/iquv/control/xms-auto/c5": 1.75,
+  "opt/multiscale/ms/c5": 1.28,
+  "opt/multiscale/store/xradio/c5": 4.13,
+  "opt/multiscale/control/xradio/c5": 1.28,
+  "opt/multiscale/store/xms-auto/c5": 4.28,
+  "opt/multiscale/control/xms-auto/c5": 1.29,
+  "opt/uvw/ms/c5": 1.43,
+  "opt/uvw/store/xradio/c5": 4.36,
+  "opt/uvw/control/xradio/c5": 1.47,
+  "opt/uvw/store/xms-auto/c5": 4.42,
+  "opt/uvw/control/xms-auto/c5": 1.47,
+  "opt/scans/ms/c5": 1.34,
+  "opt/scans/store/xradio/c5": 4.24,
+  "opt/scans/control/xradio/c5": 1.34,
+  "opt/scans/store/xms-auto/c5": 4.21,
+  "opt/scans/control/xms-auto/c5": 1.34,
+  "opt/unitw/ms/c5": 1.31,
+  "opt/unitw/store/xradio/c5": 4.13,
+  "opt/unitw/control/xradio/c5": 1.29,
+  "opt/unitw/store/xms-auto/c5": 4.16,
+  "opt/unitw/control/xms-auto/c5": 1.29,
+  "opt/natural/ms/c6x": 3.21,
+  "opt/natural/store/xradio/c6x": 11.26,
+  "opt/natural/control/xradio/c6x": 3.01,
+  "opt/natural/store/xms-auto/c6x": 13.6,
+  "opt/natural/control/xms-auto/c6x": 3.08,
+  "opt/uniform/ms/c6x": 3.02,
+  "opt/uniform/store/xradio/c6x": 10.96,
+  "opt/uniform/control/xradio/c6x": 2.99,
+  "opt/uniform/store/xms-auto/c6x": 13.78,
+  "opt/uniform/control/xms-auto/c6x": 3.0,
+  "opt/chan2join/ms/c6x": 3.8,
+  "opt/chan2join/store/xradio/c6x": 11.81,
+  "opt/chan2join/control/xradio/c6x": 3.8,
+  "opt/chan2join/store/xms-auto/c6x": 14.23,
+  "opt/chan2join/control/xms-auto/c6x": 3.79,
+  "opt/avg2/ms/c6x": 2.92,
+  "opt/avg2/store/xradio/c6x": 10.92,
+  "opt/avg2/control/xradio/c6x": 2.86,
+  "opt/avg2/store/xms-auto/c6x": 13.41,
+  "opt/avg2/control/xms-auto/c6x": 2.75,
+  "opt/iquv/ms/c6x": 6.11,
+  "opt/iquv/store/xradio/c6x": 14.32,
+  "opt/iquv/control/xradio/c6x": 6.12,
+  "opt/iquv/store/xms-auto/c6x": 19.09,
+  "opt/iquv/control/xms-auto/c6x": 6.09,
+  "opt/multiscale/ms/c6x": 2.84,
+  "opt/multiscale/store/xradio/c6x": 10.95,
+  "opt/multiscale/control/xradio/c6x": 2.85,
+  "opt/multiscale/store/xms-auto/c6x": 13.31,
+  "opt/multiscale/control/xms-auto/c6x": 2.9,
+  "opt/uvw/ms/c6x": 2.81,
+  "opt/uvw/store/xradio/c6x": 11.15,
+  "opt/uvw/control/xradio/c6x": 2.85,
+  "opt/uvw/store/xms-auto/c6x": 13.42,
+  "opt/uvw/control/xms-auto/c6x": 2.87,
+  "opt/scans/ms/c6x": 2.71,
+  "opt/scans/store/xradio/c6x": 10.65,
+  "opt/scans/control/xradio/c6x": 2.73,
+  "opt/scans/store/xms-auto/c6x": 13.28,
+  "opt/scans/control/xms-auto/c6x": 2.66,
+  "opt/unitw/ms/c6x": 2.87,
+  "opt/unitw/store/xradio/c6x": 10.87,
+  "opt/unitw/control/xradio/c6x": 2.84,
+  "opt/unitw/store/xms-auto/c6x": 13.22,
+  "opt/unitw/control/xms-auto/c6x": 2.81,
+  "refuse/xradio/write_model": 1.86,
+  "refuse/xradio/gemclean_binary": 1.87,
+  "refuse/xradio/column_model": 1.9,
+  "refuse/xradio/selfcal": 0.48,
+  "refuse/xradio/c9": 1.87,
+  "check/xradio": 1.92,
+  "refuse/xms-auto/write_model": 1.87,
+  "refuse/xms-auto/gemclean_binary": 1.87,
+  "refuse/xms-auto/column_model": 1.91,
+  "refuse/xms-auto/selfcal": 0.48,
+  "refuse/xms-auto/c9": 1.92,
+  "check/xms-auto": 1.91
+ },
+ "finished": "2026-11-30T04:45:23Z",
+ "outcome": {
+  "xradio": {
+   "I0": true,
+   "I1": true,
+   "I2": true,
+   "I3": true,
+   "I4": true,
+   "I6": true,
+   "I7": true,
+   "outcome": "pass",
+   "note": "I5 is read by `i5`"
+  },
+  "xms-auto": {
+   "I0": true,
+   "I1": true,
+   "I2": true,
+   "I3": true,
+   "I4": true,
+   "I6": true,
+   "I7": true,
+   "outcome": "met",
+   "note": "I5 is read by `i5`"
+  }
+ }
+}

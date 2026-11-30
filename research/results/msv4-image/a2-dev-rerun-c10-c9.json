@@ -1,0 +1,497 @@
+{
+ "N": 5,
+ "cases": {
+  "dev-c10/default": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/natural": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/uniform": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/chan2join": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.psf_and_beams",
+    ".seconds.read",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/avg2": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/iquv": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".ms",
+    ".peak_memory_bytes",
+    ".runs[*].correction_seconds_per_step",
+    ".runs[*].cycles[*].seconds.correction",
+    ".runs[*].cycles[*].seconds.major",
+    ".runs[*].cycles[*].seconds.minor",
+    ".runs[*].cycles[*].seconds.resync",
+    ".runs[*].seconds.correction",
+    ".runs[*].seconds.initial_dirty",
+    ".runs[*].seconds.major",
+    ".runs[*].seconds.minor",
+    ".runs[*].seconds.resync",
+    ".runs[*].seconds.total",
+    ".seconds.psf_and_beams",
+    ".seconds.read",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/multiscale": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/uvw": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/scans": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c10/unitw": {
+   "rc": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "fits_identical": true,
+   "varying": [
+    ".argv[*]",
+    ".memory_estimate.bytes",
+    ".memory_estimate.gib",
+    ".memory_estimate.inputs.resident",
+    ".memory_estimate.inputs.resident_peak",
+    ".memory_estimate.phases[*].bytes",
+    ".ms",
+    ".peak_memory_bytes",
+    ".run.correction_seconds_per_step",
+    ".run.cycles[*].seconds.correction",
+    ".run.cycles[*].seconds.major",
+    ".run.cycles[*].seconds.minor",
+    ".run.cycles[*].seconds.resync",
+    ".run.seconds.correction",
+    ".run.seconds.initial_dirty",
+    ".run.seconds.major",
+    ".run.seconds.minor",
+    ".run.seconds.resync",
+    ".run.seconds.total",
+    ".seconds.beam_fft",
+    ".seconds.clean",
+    ".seconds.psf_2n",
+    ".seconds.read",
+    ".seconds.restore",
+    ".seconds.wall",
+    ".seconds.weights",
+    ".seconds.write"
+   ]
+  },
+  "dev-c9/default": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/natural": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/uniform": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/chan2join": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/avg2": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/iquv": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/multiscale": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/uvw": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/scans": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  "dev-c9/unitw": {
+   "rc": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  }
+ },
+ "excluded": [
+  ".argv[*]",
+  ".memory_estimate.bytes",
+  ".memory_estimate.gib",
+  ".memory_estimate.inputs.resident",
+  ".memory_estimate.inputs.resident_peak",
+  ".memory_estimate.phases[*].bytes",
+  ".ms",
+  ".peak_memory_bytes",
+  ".run.correction_seconds_per_step",
+  ".run.cycles[*].seconds.correction",
+  ".run.cycles[*].seconds.major",
+  ".run.cycles[*].seconds.minor",
+  ".run.cycles[*].seconds.resync",
+  ".run.seconds.correction",
+  ".run.seconds.initial_dirty",
+  ".run.seconds.major",
+  ".run.seconds.minor",
+  ".run.seconds.resync",
+  ".run.seconds.total",
+  ".runs[*].correction_seconds_per_step",
+  ".runs[*].cycles[*].seconds.correction",
+  ".runs[*].cycles[*].seconds.major",
+  ".runs[*].cycles[*].seconds.minor",
+  ".runs[*].cycles[*].seconds.resync",
+  ".runs[*].seconds.correction",
+  ".runs[*].seconds.initial_dirty",
+  ".runs[*].seconds.major",
+  ".runs[*].seconds.minor",
+  ".runs[*].seconds.resync",
+  ".runs[*].seconds.total",
+  ".seconds.beam_fft",
+  ".seconds.clean",
+  ".seconds.psf_2n",
+  ".seconds.psf_and_beams",
+  ".seconds.read",
+  ".seconds.restore",
+  ".seconds.wall",
+  ".seconds.weights",
+  ".seconds.write"
+ ]
+}

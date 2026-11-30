@@ -511,6 +511,30 @@ fn peak_masked(
     (best.1 != usize::MAX).then(|| (x[best.1], best.1))
 }
 
+/// Pixels per chunk of [`ordered_dot`]: fixed, so the sum's order does not
+/// depend on the thread count or on rayon's work split.
+const DOT_CHUNK: usize = 4096;
+
+/// `Σ (m − b)(r + w)` in a fixed order: each chunk of [`DOT_CHUNK`] pixels
+/// summed serially (in parallel over chunks), the chunk sums added in index
+/// order. rayon's `sum` follows its work split, so the reported predicted
+/// misfit change varied between identical runs (research/msv4-image.md, the
+/// report-determinism finding).
+fn ordered_dot(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    let parts: Vec<f64> = (0..m.len().div_ceil(DOT_CHUNK))
+        .into_par_iter()
+        .map(|c| {
+            let (lo, hi) = (c * DOT_CHUNK, ((c + 1) * DOT_CHUNK).min(m.len()));
+            let mut s = 0.0;
+            for i in lo..hi {
+                s += (m[i] - b[i]) * (r[i] + w[i]);
+            }
+            s
+        })
+        .collect();
+    parts.iter().sum()
+}
+
 /// `Σ_d k(d) psf(c − d)` at the centre `c = (n/2, n/2)`, the PSF periodic on
 /// the `n × n` image (radler's circular convolution, at one pixel).
 fn circular_peak(psf: &[f64], n: usize, kernel: &[f64], side: usize) -> f64 {
@@ -1189,15 +1213,11 @@ pub fn run_multiscale_masked<M: Measurement>(
         }
         ct.minor = minor_start.elapsed().as_secs_f64() - ct.resync;
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
-        // The predicted misfit change, exact for the image-domain beams.
+        // The predicted misfit change, exact for the image-domain beams, as
+        // an ordered sum (`ordered_dot`). Reported only; CLEAN does not use it.
         let mut predicted = 0.0;
         for k in 0..kc {
-            let dot: f64 = models[k]
-                .par_iter()
-                .zip(models_major[k].par_iter())
-                .zip(residuals[k].par_iter().zip(maps[k].par_iter()))
-                .map(|((m, b), (r, w))| (m - b) * (r + w))
-                .sum();
+            let dot = ordered_dot(&models[k], &models_major[k], &residuals[k], &maps[k]);
             predicted -= 0.5 * a[k] * dot;
         }
         let tm = Instant::now();
