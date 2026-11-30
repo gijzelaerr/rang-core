@@ -208,3 +208,55 @@ Listed only; each needs its own frozen measurement before it ships:
 - So calibrate, like the selfcal solve, is the averaging and the second
   pass, not the solvers: H2 and P8 target both.
 
+
+### 6.5 H2, step 3, P8, H3b and P0 on dev-smoke (measured 2026-11-30, glacier)
+
+- **Arms.** `origin/main` e74c2919 (worktree `run-speed-base`) against this
+  branch at 1df0782d (main merged, 4aecf1ae), each extension built
+  `maturin develop --release` in its own venv. `tools/dev_bench.py dev-smoke`
+  from this branch for both arms, on glacier (Windows, 16 threads) under a
+  shared 6-slot hold, `--threads 6`, in the order branch-1, main-1, main-2,
+  branch-2. Fixture copied from nash (`column_sha256` as its manifest; the
+  manifest's `ms` pointed at the copy, D's `cfg/` and lsm catalogue copied to
+  `D:/rang/tmp/20261130-run-speed/Dcfg`). Results:
+  [results/run-speed/dev-smoke-glacier/](results/run-speed/dev-smoke-glacier/).
+- **dev-smoke as merged did not run, on main either**, so `dev_bench` changed
+  its smoke config (a16ffe21, 1df0782d; the fixture's purpose, not the code
+  under test): one selfcal term for its one round (D has two: refused by the
+  config check); Df dropped (no solutions on 240 s of 1934-638); the target
+  applied without F, Kcross and Xf (with them apply flagged 98.6 % of the
+  target, because the secondary's flagging left J1609+2641 87 % flagged) and
+  imaged at 2 joined channels out (at 4 and 2, with F, output channel 0 had no
+  weighted visibilities). A first pass that stopped at Df still gave K..Xf
+  byte-identical between main ×2 and the branch.
+- **Identity (rule 1): pass.** Every table file (189 under `calibrate/`) and
+  every FITS (15 from `image`, 30 from `selfcal`) has the same SHA-256 in all
+  four runs. The files that differ, between the two main runs as much as
+  between main and branch, are the JSON reports with timings: `summary.json`
+  of each stage and `image-report.json` (P0 adds keys to it).
+- **Speed (rule 2)**, seconds, main-1 / main-2 against branch-1 / branch-2:
+
+  | stage | main | branch | |
+  | --- | --- | --- | ---: |
+  | calibrate | 103.3 / 103.3 | 91.5 / 84.7 | -15 % |
+  | selfcal solve (round 1) | 10.9 / 11.0 | 3.6 / 3.5 | -68 % |
+  | image (GeMClean wall) | 59.7 / 60.8 | 50.9 / 50.9 | -16 % |
+  | selfcal stage | 91.1 / 90.4 | 80.7 / 79.5 | -12 % |
+  | flag + apply | 86.8 / 86.0 | 87.7 / 87.3 | (unchanged code) |
+  | whole bench | 346.0 / 344.1 | 315.7 / 306.0 | -10 % |
+
+- **What this covers.** H2 (the core's averaging sums: `cal_average_accumulate`
+  present in the branch's extension, absent from main's; both calibrate and
+  selfcal average in time), P8 (calibrate's replayed solves), H3b and P0
+  (GeMClean multiscale on a joined 2-channel image). **Step 3** (antenna-
+  parallel sums) switches on only for intervals of at least 65,536 cells:
+  dev-smoke's averaged solves stay under it, so it is covered by its unit test
+  (1 against 4 threads, bit for bit) and not by this timing. P8 keeps the
+  first pass's arrays in `.npy` files beside the MS (removed after the solve),
+  not in memory; peak RSS is not reported on Windows.
+- **Not measured here.** Linux (nash): the user quota left no room for the
+  dev-cal (43 GB) and dev-img-3k (34 GB) copies before the release; the H2
+  identity against NumPy on Linux rests on `tests/test_run_speed_average.py`
+  in CI. Small cut, 256 channels: D's 4,096-channel solves average 16 times
+  more cells per row, so the shares in 6.3 and 6.4 are the guide to the saving
+  there, not these percentages.
