@@ -56,20 +56,38 @@ instruction; contributors can skip it. Task procedures for agents are in
 
 ### Claims
 
-- A change that claims a scientific or performance gain brings, before it is
-  merged: a proposal note in `research/` (hypothesis, data, settings, decision
-  rule) committed before the code that tests it; a frozen tolerance; an oracle
-  (the upstream tool or reference path the result is checked against); and the
-  measurement, with its run paths, seeds and receipts. Later changes to the
-  protocol are dated and labelled post hoc. `research/f3-flagger.md` is a
-  worked example.
+- Full verification is for two things only: **releases** (the release gates,
+  e.g. the UHF gate for v0.5.0) and **scientific work** (a claim that results
+  get better: image or calibration quality, flagging accuracy, or a published
+  comparison with a state-of-the-art tool). These bring, before they are merged:
+  - a proposal note in `research/` (hypothesis, data, settings, decision rule),
+    committed before the code that tests it;
+  - a frozen tolerance;
+  - an oracle: the upstream tool or reference path the result is checked
+    against;
+  - the measurement, with its run paths, seeds and receipts.
+
+  Later changes to the protocol are dated and labelled post hoc.
+  `research/f3-flagger.md` is a worked example.
+- Everything else, including speed-ups, I/O, memory, refactors and new
+  formats, merges on ordinary checks:
+  - the test suite and the gain-hash gate;
+  - for a change that should not alter results, byte-identical outputs on
+    fixtures or a small cut, or agreement within a tolerance written in the
+    pull request;
+  - for a speed-up, a timing on a small cut, labelled as such.
+
+  No frozen note and no full-size run. Iterate on cuts that run in an hour or
+  two, and merge piece by piece. Full-size timings are collected at the next
+  release gate.
 - Novelty must target demonstrably higher calibration/imaging quality at
   comparable cost, or comparable quality with materially lower runtime/resource
   use than a relevant state-of-the-art method. Wins against weak baselines and
   software reimplementations alone do not establish novelty. Record matched
   accuracy/cost comparisons and negative results.
-- Validate numerical correctness before claiming performance or scientific
-  improvements.
+- Validate numerical correctness before claiming a performance or scientific
+  improvement; for a speed-up, byte-identity or the written tolerance is that
+  validation.
 - Share a host through `tools/heavy_lock.py` (the main checkout's copy): builds,
   tests, the full check and campaigns as shared jobs,
   `run --slots N --mem G -- <command>` with honest thread and memory figures;

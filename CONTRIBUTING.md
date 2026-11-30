@@ -11,7 +11,10 @@ alike, contributes through pull requests. The working rules for both are in
 1. **Open an issue or a draft pull request first** for anything larger than a
    fix, so the owner can say whether it fits `research/vision.md`.
 2. **Branch** from current `main` (or fork). One topic per pull request.
-3. **For a scientific or performance claim, freeze a proposal note first:**
+3. **For scientific work (a claim that results get better), freeze a proposal
+   note first.** Speed-ups, I/O, memory and refactors need none: byte-identical
+   outputs on fixtures (or a tolerance written in the pull request) plus the
+   tests are enough (`AGENTS.md`, "Claims"). For scientific work,
    commit `research/<id>-<name>.md` with the hypothesis, data, oracle, frozen
    tolerances and the decision rule before the code that tests it. The
    measurement, its seeds, run paths and receipts go in the same note under
