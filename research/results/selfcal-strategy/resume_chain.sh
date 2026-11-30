@@ -18,7 +18,7 @@ R=$HOME/rang-data/outputs/20261130-selfcal-strategy
 D=$HOME/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms.rang-run/selfcal/ILTJ153010/final
 PY=$B/venv-tools/bin/python
 SH=$T/research/results/selfcal-strategy
-grep -q f630776f "$B/wheel/source-commit.txt"
+git -C "$T" merge-base --is-ancestor 6a5fe95f "$(cat "$B/wheel/source-commit.txt")"  # amendment 7 (was f630776f)
 h=$("$B/venv-run/bin/gemclean" -h 2>&1 || true)
 grep -q start-model <<<"$h"
 test ! -f "$B/venv-run.ready"

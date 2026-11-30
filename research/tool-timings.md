@@ -2741,3 +2741,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | selfcal-strategy `make_cut.py build` (nash, 1 slot, shared) | 878,850 rows × 1,024 native channels, 58.2 GB written | 1,167 s | 14.6 GB | read D over LVM /home while other jobs ran |
 | 2026-11-30 | `tools/wheel/build.py` at 90751014 (nash, 4 slots, `CARGO_BUILD_JOBS=4`, shared) | branch selfcal-strategy | 385 s | - | maturin 381.5 s; not used (P4 copy bug, amendment 2) |
 | 2026-11-30 | `cp -a` of the cut, five arm copies (nash, nice 19, ionice -c3, no lock) | 58.2 GB each | 64-257 s each | - | 723 s for all five |
+| 2026-11-30 | selfcal-strategy smoke A0: `rang-core run` selfcal (f630776f; nash, in a 6-slot 32 GB hold, shared) | 296,856 rows (first 10 min of each target scan) × 1,024 channels, 512² | 1,516 s | - | +19.4 GB on disk per arm |
+| 2026-11-30 | selfcal-strategy smoke A0 + Ac (Ac failed in round 2, the -start-model defect) (nash, shared) | as above | 2,427 s | 23.7 GB | amendment 6 |
+| 2026-11-30 | `tools/wheel/build.py` at f630776f (nash, shared) | branch selfcal-strategy | 395 s | 1.8 GB | used for nothing: superseded by amendment 7 |
+| 2026-11-30 | selfcal-strategy: `tools/check_all.py --quick` at 6a5fe95f (Windows host, shared) | branch selfcal-strategy | 906 s | - | PASS; pytest 614 passed |

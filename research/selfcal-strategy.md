@@ -332,6 +332,20 @@ made from it; nothing else changes.
   for 296,856 rows, which projects to about 58 G per arm and about 330 G for
   the root with five arms, under the 426 G cap.
 
+## Amendment 7 (2026-11-30 16:45 SAST, before any arm ran; not post hoc)
+
+- **Build (coordinator, 2026-11-30: option a).** All five arms run on one
+  new wheel, built by `rebuild_chain.sh` from the nash tree's HEAD: this
+  amendment's commit, which descends from the `-start-model` fix `6a5fe95f`
+  and from `b3e7bd80`. Its commit and SHA-256 are written to each arm's
+  `provenance.txt`, and copied here before the read. The f630776f wheel and
+  venv are kept as `wheel-f630776f` and `venv-run-f630776f`. The source list
+  is written again from the same D image by the same rule; it is
+  deterministic, and its hash is compared with cca14a91. Then come the
+  smoke, the budget and the arms (`resume_chain.sh`, amendment 5).
+- **Not on main:** main's gemclean has no `-start-model` (P6 is on this
+  branch only), so the parser fix has no separate branch.
+
 ## For the coordinator
 
 (Filled in at hand-back.)
