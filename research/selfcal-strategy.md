@@ -1,0 +1,203 @@
+# Self-calibration strategy on D: shallow, averaged and warm-started rounds (P3, P4, P6)
+
+Branch `selfcal-strategy` from main `e5bda4e3`, 2026-11-30. The proposals are
+P3, P4 and P6 of [speed-research.md](speed-research.md) (section 2, section 5).
+Owner decision, 2026-11-30: "yes, test all three on D". Each becomes a default
+only if it passes the frozen rule below; a default changes only on the
+coordinator's merge.
+
+**Status: protocol, frozen before any code that tests it and before any arm
+ran.** What was read before the freeze: run D's own records (state.json,
+selfcal/summary.json, the round-1 report and log; read for speed-research.md),
+the names of D's flag versions and the files in D's run tree. No image, gain or
+flag value of D was read for this note. Changes after this commit are dated
+amendments at the end, labelled post hoc for anything they could have seen.
+Nothing here is measured.
+
+## 1. Hypotheses
+
+The selfcal stage on D took 105 ks of 182.5 ks: round 1 43.4 ks, round 2
+38.4 ks, the final image 23.7 ks (speed-research.md 1.1, [M]). Each proposal
+claims a lower selfcal wall at a final image of the same quality:
+
+- **P3, shallow intermediate images.** The images of rounds 1 to `rounds`
+  (here 1 and 2) stop after **2 major cycles**; the final image is unchanged
+  (deep, to `auto_threshold` 3σ). Mask and threshold are not changed, so only
+  the depth changes. (The owner's words allow 2 to 3; 2 is tested as the
+  stronger change. A pass at 2 is not a test of 3, and the reverse.)
+- **P4, an averaged copy for the rounds.** The target rows of the input column
+  are written once, averaged by `image.average_channels` (4: here 1,024 → 256
+  channels), to a copy in the run directory. Every round's image, model, solve
+  and apply runs on the copy. The last round's solution is then applied to the
+  full-resolution input column, and the final image is made from it as now.
+- **P6, warm start.** Round 2's image and the final image start from the
+  previous image's model (WSClean's `-continue`): the first residual is the
+  data minus that model, and new components add to it.
+
+## 2. Arms
+
+| Arm | P3 | P4 | P6 |
+| --- | --- | --- | --- |
+| **A0 baseline** | off | off | off |
+| **A3** | on | off | off |
+| **A4** | off | on | off |
+| **A6** | off | off | on |
+| **Ac combined** | on | on | on |
+
+Each is a config option, default off (section 4). Every arm runs the same
+build, the same cut, the same configuration apart from its option keys, and
+the same lock booking.
+
+**Build.** One Linux wheel built on nash by `tools/wheel/build.py` from the
+branch tip that holds all three options (main `e5bda4e3` plus this branch);
+its commit and SHA-256 go in a dated amendment before any arm runs. The
+baseline is that build with the options off. If a `run-speed` change lands on
+main during the test, the build does not change. An engineering test shows the
+options off leave the selfcal argv, the gemclean argv and the stage outputs as
+main's (section 4).
+
+## 3. Data: the cut of D
+
+A full D selfcal is about 30 h per arm, so a representative cut of D is used,
+made once by `research/results/selfcal-strategy/make_cut.py` (python-casacore,
+public PyPI; D read only) into
+`nash:~/rang-data/outputs/20261130-selfcal-strategy/cut/`:
+
+- **Rows:** every row of the target ILTJ153010 (FIELD_ID 3; both target scans,
+  MS scans 4 and 7, the full time span; all 63 antennas; 878,850 rows, as D's
+  solve record).
+- **Channels: a native sub-band, not an average**, so P4's 4× average is the
+  same factor as on D. 1,024 contiguous native channels (132.8 kHz), the block
+  starting at a multiple of 256 with the lowest flagged fraction of the target
+  rows in flag version `rang_selfcal_20261128T123304Z`; ties go to the lower
+  start. The block is chosen by the script's `blocks` step and recorded in an
+  amendment before the cut is used. Flags are data, not an outcome of any arm.
+- **Columns:** DATA (D's DATA, the slice), CORRECTED_1GC (D's CORRECTED_1GC,
+  the slice: the 1GC-corrected data D's selfcal solved), FLAG and FLAG_ROW from
+  `rang_selfcal_20261128T123304Z` (the flags before D's selfcal stage),
+  WEIGHT_SPECTRUM, WEIGHT and SIGMA as D has them (unused: `weights: uniform`);
+  every subtable, with SPECTRAL_WINDOW cut to the block. The SHA-256 of each
+  written column goes in the cut's manifest.
+- **Each arm runs on its own copy** of the cut, since selfcal writes columns.
+
+**Configuration** (`research/results/selfcal-strategy/arm-*.yaml`): D's frozen
+`uhf-dev.yaml` with `run.stages: [selfcal]` (the cut already holds
+CORRECTED_1GC; selfcal's input column is used as it is), its `fields`, `data`,
+`image` and `selfcal` sections, and one change for cost: **`image.size`
+3,072² at 3″** (2.56°, 1.6 times the primary-beam FWHM at 816 MHz; the
+scorer's 1.0° radius is inside it). Everything else is D's: Briggs 0.5,
+`average_channels` 4, 8 joined output channels, 2-term fit, `mgain` 0.9,
+auto-mask 5σ, auto-threshold 3σ, multiscale, two rounds (Sp then Sa, solint
+120 s, `average_time`).
+
+**What the cut does not represent.** Fewer channels mean lower S/N per image
+and fewer components; the smaller image leaves sources beyond 1.28° out of the
+model in every arm alike. Wall times on the cut are not D's; they are reported
+with the saving fraction, which is what transfers. The decision is relative to
+A0 on the same cut.
+
+## 4. Implementation (default off, engineering tests only)
+
+- **P3:** `selfcal.intermediate_nmiter` (int or null, default null): the
+  images of rounds 1 to `rounds` get gemclean's `-nmiter` at this value (the
+  image section's own `nmiter` when null); the final image keeps the image
+  section's. Arms A3 and Ac set 2.
+- **P4:** `selfcal.average_copy` (bool, default false): the copy of section 1,
+  written by rang's own table writer: per correlation the unit-weight mean of
+  the unflagged channels in each group of `image.average_channels` (a group
+  with none unflagged is flagged and holds the plain mean), WEIGHT_SPECTRUM the
+  number of unflagged channels, WEIGHT its channel mean, SIGMA 1/√WEIGHT, the
+  frequency the group mean and the width the group sum (the dev-fixtures
+  convention, `tools/dev_fixtures.py`). The rounds image the copy with
+  `average_channels` 1 and its WEIGHT_SPECTRUM (not `-unit-weights`), and the
+  solve weighs by it, so the averaged cells weigh as gemclean's own average of
+  unit weights does. Refused unless every term's `freqint` is `inf` (the
+  gains must apply to the full channels unchanged).
+- **P6:** `selfcal.warm_start` (bool, default false): round 2 and the final
+  image pass gemclean a new `-start-model <prefix>` (the previous image's
+  model FITS, one per output channel, the same grid checked). In gemclean the
+  start model is the initial model of the multiscale loop, so the first
+  residual is computed from it; the automatic mask is built afresh from that
+  residual (the start model's pixels are not added to it), and the `dirty`
+  images written are that first residual. Refused without `image.multiscale`.
+  In Ac, the final image starts from round 2's model made on the copy (same
+  grid and output channels).
+- Tests: each option off gives the argv and records of main; each option on
+  gives its argv; the averaged copy matches the numpy average of the same
+  rows; gemclean with a zero start model equals a run without one; a start
+  model equal to a previous run's model gives a first residual equal to that
+  run's final residual within the gridder's accuracy.
+
+## 5. Metrics
+
+All on the cut, each arm against **A0**, from the arms' own files, by
+`research/results/selfcal-strategy/score.py` (committed before any arm is
+read; it reuses `e2_score3c_a.py`'s `mad`, `inner`, `radius_deg`, `flux_at`
+and `e2_rows_a.py`'s `offsource`).
+
+**Source list, fixed before any arm exists.** From D's own final selfcal image
+(`selfcal/ILTJ153010/final/image-MFS-image.fits`, 6,144², full band): peaks of
+the MFS image at ≥ 10σ (σ = 1.4826 MAD of its MFS residual over the inner
+two-thirds), local maxima over 2 beam widths, isolated (no other candidate
+within 5 beam majors), within 1.0° of the phase centre; the **brightest 30**.
+The list (RA, Dec, D's flux) is written to `sources.json` before any arm runs.
+D's image sets positions and the list only; its full-band fluxes are not
+compared with the sub-band arms. A listed source below 10σ in A0's final MFS
+image (σ as above, A0's residual) is dropped from every arm's comparison; if
+fewer than 10 remain, the flux and position rows are "not checked".
+
+Per arm, the final image against A0's final image:
+
+| # | Measure | Tolerance | Gated |
+| --- | --- | --- | --- |
+| M1 | off-source rms of the final MFS restored image within 1.0° (`offsource`: sources above 5σ of the mean of the two images, dilated 2 beams, excluded) | arm ≤ **1.05 ×** A0 | yes |
+| M2 | dynamic range: peak within 1.0° / M1's rms | arm ≥ **0.95 ×** A0 | yes |
+| M3 | flux of the listed sources, the sum over the 8 output channels of `flux_at` (restored-cut fit), ratio arm / A0 | median within **1 %** of 1, robust scatter (1.4826 MAD) ≤ **1 %** | yes |
+| M4 | position of the listed sources: the flux-weighted centroid of the restored MFS image in the 3 × 3 pixels about the peak; offset arm − A0 | median ≤ **0.1 pixel** (0.3″), every source ≤ **0.5 pixel** | yes |
+| M5 | gains of the last round (Sa, `round-2/gains.qc`), arm against A0, every antenna and solution interval both arms solved | phase: median \|Δφ\| ≤ **1°**, p95 ≤ **3°**; amplitude: median \|Δ\|g\|\|/\|g\| ≤ **1 %**, p95 ≤ **3 %** | yes |
+| M6 | wall time per part: each image, model, solve, apply, the copy (P4) and the stage total, from summary.json and the stage receipt | – | reported |
+| M7 | selfcal's own row of the UHF gate: the final image's off-source rms over image 1's | – | reported |
+| M8 | round 1's gains (Sp) arm against A0, as M5 | – | reported (for A4 it is the averaging's own effect: same image settings) |
+| M9 | the listed sources' positions in A0's final image against D's WSClean 3.7 image of CORRECTED_1GC (`R/ws3c/`, if complete) and D's final image | – | reported (the oracle sanity row) |
+| M10 | components and major cycles per image | – | reported |
+
+## 6. Decision rule
+
+- **Validity first.** P3 (A3, Ac) is **not tested** if A0's intermediate
+  images (rounds 1 and 2) stop at 2 major cycles or fewer on the cut. P4 is not
+  tested if the copy's factor is not 4. P6 is not tested if gemclean did not
+  load the start model (its report says so). A failed run is "not run" with
+  its reason, never a pass.
+- **Quality.** An arm **passes** when M1 to M5 are all met. Any miss is a
+  **fail**, recorded with the rows.
+- **Saving.** A passing single arm is proposed as a default only when its
+  selfcal stage wall (M6) is at least **10 %** below A0's. A pass without that
+  saving is "pass, no measured saving" and is not proposed. Wall times on a
+  shared host are indicative (equal bookings, one run each).
+- **Single against combined.** Each single option is decided by its own arm.
+  Ac decides only whether the passing options may be on together: if Ac
+  passes, the passing singles are proposed together; if Ac fails, each passing
+  single is proposed alone, with the note that the combination failed. Ac's
+  pass never rescues a failed single.
+- **Read once.** The arms are scored once, after every arm has finished or
+  failed. There is no retuning against these results; a changed option (for
+  example `intermediate_nmiter` 3) is a new protocol by amendment and a new
+  arm, labelled post hoc.
+- The oracle rows (M9) and D's CARACal arm under `D/caracal/` (no selfcal) are
+  read only, as a check that A0 sits at oracle level; they decide nothing.
+
+## 7. Runs
+
+On nash (36 cores, 503 GB), each arm one shared hold through the main
+checkout's `tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 ionice
+-c3 ...`, `RAYON_NUM_THREADS` 8 from the hold; the same booking for every
+arm. The UHF gate's H run holds 28 slots until about 2 December, so the arms
+queue for what is free. Nothing under `uhf-gate-20261126` is written, and the
+gate's jobs are not touched. Run root
+`~/rang-data/outputs/20261130-selfcal-strategy/`; the build and venvs in
+`~/Build/tmp/20261130-selfcal-strategy/`. Timings go to
+[tool-timings.md](tool-timings.md) with the host.
+
+## For the coordinator
+
+(Filled in at hand-back.)
