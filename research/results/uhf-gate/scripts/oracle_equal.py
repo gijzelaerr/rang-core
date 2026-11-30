@@ -100,8 +100,8 @@ def cmp_tables(s, b, rec):
             ca, cb = list(x.colnames()), list(y.colnames())
             if ca != cb:
                 diffs.append(f"columns {ca} != {cb}")
-            elif x.nrows() != y.nrows():
-                diffs.append(f"rows {x.nrows()} != {y.nrows()}")
+            elif x.nrows != y.nrows:
+                diffs.append(f"rows {x.nrows} != {y.nrows}")
             else:
                 for c in ca:
                     ok, why = _arr_equal(x.getcol(c), y.getcol(c))
