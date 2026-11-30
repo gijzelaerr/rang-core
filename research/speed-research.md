@@ -261,6 +261,71 @@ Rules:
 - **`dev-img-replay` needs a GeMClean entry that starts from FITS dirty and PSF images.** It needs no visibilities: the measurement trait already has the image-domain beam (`Beam::convolve`), so a `Measurement` whose residual is `dirty − B m` is exact for that beam. Effort: 1-2 days.
 - **P0 counters**, so that every fixture run shows where its time went.
 
+### 6.3 First end-to-end runs on nash (2026-11-30, measured)
+
+- **Runs.**
+  - Host: nash, a 4-slot 16 GB shared hold, `--threads 4`, nice 19 and
+    ionice -c3.
+  - Build: origin/main e74c2919 plus the dev_bench changes of branch
+    `dev-bench` (extension unchanged).
+  - Arms, in order: main-1, direct-1, main-2, direct-2. "direct" is
+    `RANG_PREDICT_METHOD=direct`; main uses P5's recurrence.
+  - Records: `results/dev-fixtures/dev-smoke-nash/<arm>.json`, with the
+    configuration (`dev-smoke.yaml`). The first attempt, stopped at Df,
+    is in `attempt1-*.json`.
+- **dev-smoke as merged did not run.**
+  - It failed first on the config check (two selfcal terms for one round),
+    then at Df ("no solutions" on 240 s of 1934-638).
+  - The run-speed task hit the same failures, and its config fix is taken
+    here unchanged: one selfcal term, Df dropped, the target applied
+    without F, Kcross and Xf, and 2 channels out.
+  - Df's failure is a real fault, not a short-cut artefact: under
+    `average_time`, unequal XX and YY weights defeat Df's gauge test.
+    Branch `df-gauge`, `research/df-gauge.md`. With that fix, dev-smoke
+    solves Df on D's own configuration.
+- **dev_bench now hashes what it should** (branch `dev-bench`):
+  - every file of the MS copy after each stage (about 30 s per stage at
+    this size);
+  - JSON reports without wall times, dates, hosts, measured memory, the
+    arm's own directory or other reports' hashes;
+  - the `RANG_*` environment and the build's commit, recorded with the
+    hashes.
+  - Before these changes, main against main differed in `flag/summary.json`
+    alone, and the apply and selfcal outputs in the MS were not compared.
+- **Identity.**
+  - main-1 against main-2, and direct-1 against direct-2: **no
+    difference**. Every table, FITS, report and MS file is the same. These
+    comparisons were re-hashed with the final `dev_bench`; the `differences`
+    inside each arm's JSON came from an earlier normalisation.
+  - direct against main: only the MS's MODEL_DATA storage file
+    (`table.f17_TSM1`) differs. Every calibration table, every FITS
+    (image and selfcal), every gains.qc file and every report is
+    byte-identical. P5's differences of about 1e-15 do not reach any
+    product on this cut.
+- **Stage walls**, seconds, main-1 / main-2 against direct-1 / direct-2:
+
+  | stage | main (recurrence) | direct | |
+  | --- | --- | --- | ---: |
+  | flag | 169.4 / 170.5 | 176.6 / 172.4 | |
+  | calibrate (lsm predict of 1934-638, 7,779 components, 256 ch) | 339.2 / 349.4 | 1,207.8 / 1,229.2 | -72 % |
+  | apply | 57.5 / 60.3 | 60.4 / 64.1 | |
+  | image | 236.0 / 234.0 | 238.0 / 246.9 | |
+  | selfcal | 312.4 / 347.9 | 317.7 / 313.5 | |
+  | whole bench (with copy and hashing) | 1,256 / 1,332 | 2,196 / 2,214 | |
+
+  Calibrate's difference is the predict: about 870 s of 4-thread predict
+  removed per run on 240 s of 1934-638.
+- **P5 on D's own rows** (`results/predict-recurrence/p5-check-D-2000rows.json`;
+  nash, 8 threads):
+  - 2,000 rows × 4,096 channels × 7,779 components;
+  - scaled error 9.2e-15, against the frozen 1e-9;
+  - predict 242.4 s direct against 25.9 s recurrence (9.4×).
+- **Not done (nash's quota is held for the UHF gate until the release):**
+  - The dev-cal predict timing. `results/predict-recurrence/p5_time_devcal.py`
+    is ready; dev-smoke's calibrate above is the labelled stand-in.
+  - D's 2n replay dump. The recipe is in `docs/agents/dev-fixtures.md`
+    section 4 (branch `psf-dump`).
+
 ## 7. Hardware: what glacier's GPU could take over
 
 | Work | On GPU? | Why | CPU-path tolerance |

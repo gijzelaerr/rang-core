@@ -58,6 +58,10 @@ flags the solutions.
     averaging is per interval and P-angle group, which is shorter, but
     the effect has the same cause.
 
+The Df lines behind the dev-smoke numbers (gauge, npar, SNR percentiles)
+are in `results/df-gauge/dev-smoke-df-debug.txt`. They were printed by
+`results/df-gauge/df_debug.py`, a wrapper around `cal_pol._df_finish`.
+
 ## The fix
 
 `cal_chunks.load_averaged(..., gauge_model=True)` also accumulates the

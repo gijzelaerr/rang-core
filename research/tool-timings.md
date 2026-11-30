@@ -2746,3 +2746,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
 | 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
 | 2026-11-30 | lock-lend-live: `tools/check_all.py --quick` (glacier, shared) | branch lock-lend-live | 1,305 s | - | PASS; gain-hash gate PASS |
+| 2026-11-30 | `tools/dev_bench.py dev-smoke`, main e74c2919 (P5 recurrence), 2 runs (nash, 4 slots 16 GB shared, --threads 4, nice 19) | dev-smoke, run-speed's smoke config | 1,256 s; 1,332 s (flag 169/171, calibrate 339/349, apply 58/60, image 236/234, selfcal 312/348) | 5.4 GB | includes ~135 s of MS hashing; main-1 = main-2 byte for byte |
+| 2026-11-30 | same, `RANG_PREDICT_METHOD=direct`, 2 runs (nash, as above) | dev-smoke | 2,196 s; 2,214 s (calibrate 1,208/1,229) | 5.4 GB | only MODEL_DATA differs from main; every table and FITS identical |
+| 2026-11-30 | `tools/dev_bench.py dev-smoke` as merged, first attempt (nash, as above) | dev-smoke | flag 169 s, calibrate 366 s (recurrence) / 1,206 s (direct), then Df "no solutions" | 4.4 GB | led to research/df-gauge.md |
+| 2026-11-30 | `research/results/df-gauge/d_weights.py` (nash, 8 slots 16 GB shared) | D, J1939-6342 scan 1, 148,428 rows, every 16th channel, lsm predict | 300 s | 13.1 GB | read only |
+| 2026-11-30 | dev-smoke flag + calibrate with D's config on branch df-gauge (nash, 4 slots) | dev-smoke, average_time true, Df kept | flag 170 s, calibrate 391 s | 4.7 GB | Df gauge fixed, median SNR 2,556 |
