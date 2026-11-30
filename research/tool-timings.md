@@ -2745,3 +2745,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | `tools/dev_fixtures.py build dev-cal` (nash, as above) | D calibrator scans, 558,558 rows → 1,024 ch, DATA + MODEL_DATA | 3,306 s (read 1,272 s) | 4.5 GB | 46.1 GB fixture |
 | 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
 | 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
+| 2026-11-30 | lock-lend-live: `tools/check_all.py --quick` (glacier, shared) | branch lock-lend-live | 1,305 s | - | PASS; gain-hash gate PASS |

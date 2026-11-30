@@ -406,7 +406,8 @@ ENVIRONMENT = (
         "process",
         "fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the "
         "lock on CPU the running holds booked but measurably leave idle (memory "
-        "is never lent; `run --no-lend` opts a job out); 0: no lending",
+        "is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a "
+        "running hold's lending on late); 0: no lending",
         "lock-lend",
         "tools/heavy_lock.py",
     ),
