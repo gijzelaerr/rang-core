@@ -245,6 +245,32 @@ made from it; nothing else changes.
   then `score.py` on them, before it marks the build ready for the arms. A
   failure stops the arms before they start.
 
+## Amendment 4 (2026-11-30 13:40 SAST, before any arm ran; not post hoc)
+
+- **Times.** Amendment 3's "14:20" and the status file's "14:45" and
+  "15:25" were not SAST: amendment 3 was committed at 11:44 SAST (a02992aa).
+  The git commit times are the record; times from here on are nash's `date`.
+- **The build chain stopped at its help check.** `build_chain.sh` built the
+  wheel from `f630776f` (`wheel/source-commit.txt`; SHA-256
+  `d4b7c2307df2967c5b2a2ea77a41f16ab9dac6b271b27e35be9dc7310c2d5636`,
+  `rang_core-0.4.0-cp310-abi3-manylinux_2_35_x86_64.whl`, 12:46) and made
+  venv-run. It then stopped at `gemclean -h | grep -q start-model`, because
+  gemclean prints its help to stderr. The smoke did not run and no arm was
+  queued. The wheel and venv-run are kept as built, so the build is unchanged.
+  `resume_chain.sh` does the remaining steps under one hold: the source list,
+  the smoke, `venv-run.ready`, then the five arms queued.
+- **Correction to amendment 2: `sources.json` was not written.** `score.py
+  sources` failed on import: `e1b_score.py` puts the tree's `python/` first on
+  the path, and on nash that copy has no built `_core`. The fix is to the
+  environment only, with no code change. The wheel's `_core.abi3.so` is copied
+  into the nash tree's `python/rang/`, where it is git-ignored; the tree's
+  `python/` equals `f630776f`'s. `resume_chain.sh` writes `sources.json` from
+  D's final image before the smoke and before any arm, with its time and
+  SHA-256 in `sources.sha256`; both are copied here before the read.
+- **Lock environment:** `RANG_HEAVY_SLOTS=44 RANG_HEAVY_MEM_GB=320
+  RANG_HEAVY_LEND_MAX=0.6` (coordinator, 2026-11-30). This replaces
+  amendment 2's 60 and 400. The booking stays `--slots 6 --mem 32` per arm.
+
 ## For the coordinator
 
 (Filled in at hand-back.)
