@@ -295,10 +295,15 @@ Rules:
 - **Identity.**
   - main-1 against main-2, and direct-1 against direct-2: **no
     difference**. Every table, FITS, report and MS file is the same. These
-    comparisons were re-hashed with the final `dev_bench`; the `differences`
-    inside each arm's JSON came from an earlier normalisation.
-  - direct against main: only the MS's MODEL_DATA storage file
-    (`table.f17_TSM1`) differs. Every calibration table, every FITS
+    comparisons were re-hashed with the final `dev_bench`, on run
+    directories since deleted. The `differences` inside each arm's JSON came
+    from an earlier normalisation that still counted paths and timings in
+    the JSON reports. The committed JSONs confirm the result for every
+    non-JSON file and every MS file: 603 entries per arm, equal within each
+    method. Between methods only `table.f17_TSM1` differs, inferred to be
+    MODEL_DATA's storage; the run did not map it to a column.
+  - direct against main: only one MS storage file (`table.f17_TSM1`,
+    MODEL_DATA's by inference) differs. Every calibration table, every FITS
     (image and selfcal), every gains.qc file and every report is
     byte-identical. P5's differences of about 1e-15 do not reach any
     product on this cut.
