@@ -1,0 +1,273 @@
+# MSv4 image: GeMClean reads a store (M10)
+
+2026-11-30, branch `msv4-image`, gijzelaerr/rang-core issue #5, the third
+stage of v0.7.0's row "calibrate, apply, image and selfcal on MSv4 stores
+(C7 lifted), each stage identical to the MSv2 path, with its own gate".
+Status: **proposed** (frozen). Sections 1 to 7 are frozen in the commit that
+adds this note, before any code that reads a store for GeMClean; later
+changes are dated and labelled post hoc. No science claim. One performance
+decision (section 5, which reader) is made by a frozen rule. It builds on
+calibrate ([msv4-calibrate.md](msv4-calibrate.md), M8) and apply
+([msv4-apply.md](msv4-apply.md), M9) on a store.
+
+## 1. The step
+
+The image stage (`stage_image`) runs GeMClean (`python -m rang.gemclean`,
+the extension's `gemclean_main`, or a gemclean binary) on an MS: GeMClean
+reads the MS itself (`gemclean::input::read_ms_sink`: the selected rows'
+UVW, the data column, FLAG, WEIGHT_SPECTRUM or WEIGHT, FLAG_ROW; CHAN_FREQ,
+CHAN_WIDTH, CORR_TYPE and the field's PHASE_DIR from the subtables) and
+forms Stokes and weights per row chunk. On a store the stage is refused
+(C7). This step gives GeMClean a store reader, so that `rang-core run`
+images a store's `base` group, or its `corrected` group after apply,
+without converting it.
+
+## 2. Probe before the freeze (2026-11-30)
+
+MSv2 side only; no store was read for imaging and no reader code exists.
+Scripts and receipts in `D:\rang\outputs\20261130-msv4-image\probe\`
+(`permute_ms.py`, `order_probe.py`, `arms_probe.py`, `arms/*.json`;
+archived with the receipt). Image stage on an MS copy, `fields: [all]`,
+`size: [256, 256]`, `scale: 20asec` (c6x `10asec`), `threads: 4`, otherwise
+the stage's defaults (Briggs 0, `auto_threshold: 3`, accuracy 1e-4 single).
+
+- **Reruns are exact.** Two copies of c5 imaged give byte-identical FITS
+  (dirty, psf, model, residual, restored). The report differs only in
+  `argv` and `ms` (paths), every key holding `seconds`
+  (`seconds.*`, `run.seconds.*`, `run.cycles[*].seconds.*`,
+  `run.correction_seconds_per_step`), `peak_memory_bytes` and
+  `memory_estimate.{bytes, gib, inputs.resident, inputs.resident_peak,
+  phases[*].bytes}` (measured process memory).
+- **Row order changes the bytes.** The stores are sorted by (time,
+  antenna1, antenna2) and hold no MSv2 row number (msv4-calibrate.md
+  section 2); within a time the fixture MSs order cross rows (0,1), (0,2),
+  (1,2), (0,3), ... The same MS with its rows rewritten in (TIME, ANTENNA1,
+  ANTENNA2) order by rang's table writer (126 of 140 rows move on c5, 120
+  of 136 on c8, 0 of 12,480 on c6x) gives other bytes: the gridder keeps
+  row order within a tile (`wgridder::layout`) and sums in that order. On
+  c1, c5, c8, c11, c13 and 10 option arms (below) the largest
+  |difference| / max |image| over all FITS is 2.8e-6 (c1, IQUV), PSFs
+  2.5e-7 to 1.3e-6, restored images up to 5.6e-7; FITS cards that differ:
+  `BMAJ`, `BMIN`, `BPA`, `WSCIMGWG`; component counts, major cycles, stop
+  reasons and the nonzero support of every model equal in every probed run
+  (the probe script's own last-line comparison was wrong for IQUV, where
+  the per-polarisation summary line is not last; the reports agree). On
+  c6x (rows already in that order) every FITS and report is identical.
+- Option arms that ran: Briggs 0 (default), natural, uniform,
+  `channels_out: 2` with `join_channels`, `average_channels: 2`, `pol: IQUV`
+  with `join_polarizations` and `extra_args: [-reorder]`, `multiscale`,
+  `minuvw_m`/`maxuvw_m` (c5 35-65 m, c6x 300-3000 m), `data.scans` (c5
+  [9], c6x [1, 2, 3, 4, 6, 8]), `data.weights: uniform`. `minuvw_m: 100`
+  selects nothing on the fixture (baselines 29-74 m) and was replaced.
+- Stores: xradio keeps one chunk per variable (blosc lz4, no shuffle);
+  xarray-ms 0.5-0.7 MB zstd chunks (c5 VISIBILITY `[4, 5, 2048, 2]`). On
+  c6x xradio's partitions have 120 baselines (no autocorrelations: the MS
+  has none), xarray-ms's 136 (autocorrelation cells all pads).
+- `zarrs` 0.23.14 (MIT OR Apache-2.0) reads zarr v3 with blosc and zstd
+  through the C libraries `blosc-src` and `zstd-sys`; not yet built here.
+
+## 3. The piece built here (frozen scope)
+
+**Stages on a store:** flag, calibrate, apply and now image (`rang-core
+image CONFIG STORE`, `rang-core run` with stages within `[flag, calibrate,
+apply, image]`). selfcal stays refused, naming this note.
+
+**GeMClean's input becomes a source.** Under `read_ms_sink`, `band`,
+`channel_widths` and `selected_rows` the MS's main table and subtables are
+read through one interface: rows (`nrows`, a column's cells for rows
+`start..start + count`, whether a column exists) and the band (`CHAN_FREQ`,
+`CHAN_WIDTH`, `CORR_TYPE` of a data description, `PHASE_DIR` of a field,
+the number of fields). The MS implements it with the present reads; the
+row mask, the weight-spectrum rule, the chunk loop and the Stokes and
+weight arithmetic (`stokes_cell`, `stokes::cell`) are one code for both.
+The MS path's outputs do not change (measure I5).
+
+**The store's rows** are calibrate's (`rang.msv4.StoreSource`): the
+partitions in `ProcessingSet.names` order, each in `Partition.rows()`
+order, pads dropped. Per row: `FIELD_ID` and `SCAN_NUMBER` as
+`rang.msv4.calibrate_info` gives them, `DATA_DESC_ID` 0, `ANTENNA1`,
+`ANTENNA2`, `UVW`, `FLAG_ROW` false; `DATA` from the base group,
+`CORRECTED_DATA` and `MODEL_DATA` from their groups (absent column when the
+group is absent), `FLAG` and `WEIGHT_SPECTRUM` (W, msv4-weights.md) from
+the base group. The band: the first partition's frequencies, its
+`channel_width` attribute per channel, the correlation codes, one spectral
+window and correlation setup over every partition (as M8; c9 refused), the
+`FIELD_PHASE_CENTER_DIRECTION` of the field's partition (radians). Reads
+follow the zarr chunk grid along time, so each chunk of a variable is
+decoded once per pass.
+
+**Which reader feeds it** is decided by section 5 before it is built in
+the tree: (P) the store read in Python by `rang.msv4` and handed to the
+extension's GeMClean through the source interface, or (R) the same rows
+read in Rust with the `zarrs` crate. Whichever is chosen, the store rules
+(W, pads, field ids, uint8 FLAG) stay as `rang.msv4` defines them.
+
+**What image takes on a store** (refused, exit 2, before anything is
+written, otherwise): `image.write_model: false` (a MODEL_DATA write into a
+store is not built); with reader P, `image.gemclean: auto` (a gemclean
+binary given by path reads MSv2 only); gemclean's `-predict` and
+`-update-model` on a store refused by gemclean. `image.column` `auto`
+(`CORRECTED_DATA` after this run's apply, else `DATA`), `DATA`,
+`CORRECTED_DATA` or `MODEL_DATA`, refused when the group is absent. The
+stage writes nothing into the store. Run directory `<store>.rang-run`.
+
+**Not built:** selfcal on a store; a model write into a store; several
+windows; polarisations other than XX, XY, YX, YY on a store (M8's rule);
+object storage. `-memory-limit` runs on a store, but its estimate was
+calibrated on MS reads (gemclean-memlimit.md) and is not checked here. A
+field split over several partitions is read in partition order, which may
+not be time order; not measured (no such case). No new `RANG_*` variable.
+
+## 4. Oracle and cases (frozen)
+
+**Run root** `D:\rang\outputs\20261130-msv4-image`. Inputs copied first
+(`inputs/ms/<case>.ms`, `inputs/ps/<arm>/<case>.ps.zarr`, file counts and
+bytes checked); every run works on a fresh copy of what it writes.
+
+| case | MS | stores |
+| --- | --- | --- |
+| c1 to c5 | `msv4-20261116/fixture/outer_scans/` scans 1, 4, 5, 8, 9 | `msv4-20261116/ps/<arm>/` |
+| c8, c11, c12, c13, c14 | `msv4-20261116/ms/` | same root |
+| c6x, c9 | `msv4-next-20261125/ms-src/` | `msv4-next-20261125/ps/<arm>/<case>-before.ps.zarr` |
+
+Deciding cases c1 to c5, c6x, c8, c11, c12, c13 (as M8, M9); c14 reported;
+c9 a refusal. Arms `xradio` (xradio 1.3.1, **deciding**) and `xms-auto`
+(xarray-ms 0.5.14, reported, read by the same rule).
+
+**Configurations.** `image.yaml`: section 2's (stages `[image]`).
+`chain.yaml`: M9's `apply.yaml` (M8's terms TA to TD on `[all]`, model
+unity, `apply.targets` TA then TB) with stages `[calibrate, apply, image]`
+and section 2's image block (the image reads `CORRECTED_DATA`, the store's
+`corrected` group). Option arms: the ten of section 2, on c5 and c6x.
+
+**The control MS.** For each case and arm, the MS copy rewritten by rang's
+table writer (`core_ms_write`) with its main-table rows in the store's row
+order: the MS row of each store row by M5's mapping (`msv4_m3m2._pick`),
+in `StoreSource` order. Subtables unchanged.
+
+**Measures:**
+
+- **I0, inputs exact (deciding):** GeMClean's input read from the store
+  (the Stokes I rows: UVW, frequencies, visibilities, weights, row flags,
+  phase centre, total rows; channel widths; the weight-spectrum flag) equals
+  the same read from the control MS bit for bit, for `DATA` on every case
+  and `CORRECTED_DATA` after the chain on c5, c6x, c11. Read through a
+  function of the extension that returns the arrays `read_ms` forms.
+- **I1, exact control (deciding):** `rang-core image image.yaml STORE`
+  against `rang-core image image.yaml CONTROL_MS`: every FITS of every field
+  (dirty, psf, model, residual, restored) byte-identical; each
+  `-report.json` equal after dropping the keys of section 2's rerun list
+  (`argv`, `ms`, keys holding `seconds`, `peak_memory_bytes`, the five
+  `memory_estimate` keys).
+- **I2, against the MSv2 stage (deciding):** `rang-core image image.yaml
+  STORE` against the same on the MS copy itself (MSv2 order).
+  Named in advance as not bit-identical where the MS's row order differs
+  from the store's (section 2); there:
+  - per FITS: |difference| <= **3e-5** x max |MSv2 image| over the image
+    (ten times the probe's largest 2.8e-6); the nonzero support of each
+    model image equal; header cards equal except `BMAJ`, `BMIN`, `BPA`
+    (relative 1e-6) and `WSCIMGWG` (relative 1e-12);
+  - per report, after the rerun list: every string, integer and boolean
+    equal (components, major cycles, stop reasons, rows, visibilities
+    weighted, per cycle); `weight_sum` relative 1e-12; beam axes and angle
+    relative 1e-6; other floats reported (largest relative difference), no
+    rule.
+  Where no row moves (c6x and any case whose control MS equals the MS row
+  for row) I2 is I1's rule: byte-identical.
+  A differing component count, major-cycle count or stop reason is its own
+  outcome ("CLEAN path differs"), not a tolerance miss.
+- **I3, the chain, chunks, processes (deciding):** on c5, c6x, c11:
+  `rang-core run chain.yaml STORE` against `rang-core run chain.yaml
+  CONTROL_MS`: images byte-identical and reports equal as I1 (the gains and
+  CORRECTED_DATA are equal by M8's K0 and M9's A1). On c5 and c6x, the
+  store chain with `data: {chunk_rows: 7}` and with `data: {processes: 2,
+  threads: 2}` gives the default store chain's FITS byte for byte.
+- **I4, options (deciding):** on c5 and c6x, each option arm of section 2:
+  I1's rule (store against control MS) and I2's rule (store against the
+  MS).
+- **I5, the MSv2 path unchanged (deciding):** after the change, the image
+  stage on c5 and c6x MS copies (`image.yaml`, and the IQUV and chan2join
+  arms) gives the FITS of the same runs with an extension built from this
+  branch's base `0f3b0cb8` (built and kept before any code change) byte
+  for byte, and reports equal as I1. The Rust and Python test suites pass.
+- **I6, teeth (deciding for validity):** (a) after the chain on c5 and
+  c11, the store's image read from the base group instead of `corrected`
+  gives other FITS bytes than the control MS's CORRECTED_DATA image;
+  (b) on xradio c11 and c12, the store read with the base group's own
+  weight variable (1/SIGMA^2) instead of W gives other FITS bytes than
+  I1's. If either does not hold, I0 and I1 are void on those cases.
+- **I7, nothing written, refusals (deciding):** every file of a store has
+  the same sha256 before and after `rang-core image image.yaml STORE`. Each
+  of these exits 2, leaves the store unchanged and writes no image stage
+  state: `image.write_model: true`; `image.gemclean` set to a binary's path
+  (reader P only); c9's store; `image.column: MODEL_DATA` on a store
+  without a `model` group; `rang-core run` with selfcal on a store;
+  `python -m rang.gemclean -predict ... STORE`. `rang-core config check
+  image.yaml STORE` exits 0 on c5.
+- **Reported, no rule:** c14 (xradio sorts channels; the control cannot
+  reorder channels: store against MS, I2's numbers); the xms-auto arm;
+  wall seconds; peak memory.
+
+## 5. The reader (frozen rule)
+
+**Bench stores (synthetic, labelled so).** c5's two stores (xradio,
+xms-auto) tiled 60 times along time (840 times x 10 baselines x 4,096
+channels x 4 correlations: VISIBILITY 1.1 GB, WEIGHT 0.55 GB, FLAG 0.14
+GB uncompressed), times shifted by whole scan lengths, every variable
+otherwise repeated, each writer's codecs and chunk shapes as on c5 (xradio
+one chunk per variable, blosc lz4; xarray-ms its c5 chunk shapes, zstd 0),
+written with zarr 3.4.2 into `bench/`. Not used by the gate.
+
+**Measure.** The seconds spent reading GeMClean's input from a bench store
+in GeMClean's own request pattern (the default image stage's read of
+`DATA`, field 0; every row, every column it reads, in its row chunks):
+(P) inside the image stage, the Python source's cumulative read time, which
+it reports in the gemclean log; (R) an out-of-tree program
+(`~/Build/tmp/20261130-rang-zarrs`, zarrs 0.23.14 with its `blosc` and
+`zstd` features) that reads the same variables over the same time ranges
+and assembles the same row-major cells (pads dropped) into memory. Each 3
+times, median; heavy lock 4 slots `--no-lend`, `RAYON_NUM_THREADS=4`, blosc
+threads 4. Also reported: the image stage's wall on the bench stores with
+reader P and `size: [1024, 1024]`, scale 20asec, otherwise section 2's
+block; the peak memory of both; R's build (crates added, C libraries,
+build time, extension size).
+
+**Rule.** R is built into the tree, in place of P, only if all hold:
+R builds and runs on this host (Windows, MSVC); on both bench stores R's
+median read time is at most **0.5** x P's; and on both, P's read time is at
+least **10 %** of the image stage's wall. Otherwise P is built (no new
+crate). The choice and its numbers are recorded here; R's prototype stays
+outside the tree. If R is chosen, sections 3 and 4 apply to it unchanged
+and the work stops after the choice for a new note on its store rules.
+
+## 6. Decision rule (frozen)
+
+- **Pass:** I0, I1, I2, I3, I4, I5 and I7 hold on every measured case of
+  the `xradio` arm and I6 holds: image on a store (section 3 scope) is
+  offered for merge, C7 lifted for image.
+- **CLEAN path differs:** I0, I1, I3, I5, I6, I7 hold, and I2 or I4's MSv2
+  comparison misses only by a CLEAN path outcome. The reader is right; the
+  store's row order changes a CLEAN decision on that case. Not offered; an
+  owner ruling on the row order is needed.
+- **Fail:** any other miss (I0, I1, I3, I5, I7, or I2/I4 beyond the
+  tolerance), or I6 does not hold. Not offered.
+- `xms-auto` is read the same way and reported as met or not met.
+- Runs are numbered from 01 and all recorded; a bug found by a run may be
+  fixed and the run repeated; the rule is read on the last run of the final
+  code. A changed case, measure or tolerance is post hoc.
+
+## 7. What a pass says, and what it does not
+
+A pass says: on xradio 1.3.1 stores of these cases, `rang-core run` images
+a store's `DATA`, or its `corrected` group after calibrate and apply on the
+store, and gives the images the MSv2 path gives on the same rows in the
+store's order bit for bit (chunked and at two processes), and the MSv2
+stage's images within 3e-5 of the peak with the same CLEAN path in the MS's
+own order. It does not say that a store image equals the MSv2 image byte for
+byte (it does not where rows move), nor anything about selfcal on a store,
+model writes, several windows, stores of production size (the bench stores
+are synthetic), the memory limit on a store, or other writers.
+
+## Measured result
+
+Not yet run.
