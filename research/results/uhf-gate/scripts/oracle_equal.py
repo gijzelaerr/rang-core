@@ -97,6 +97,8 @@ def _deep(a, b, at=""):
         for k in sorted(set(a) & set(b), key=str):
             out += _deep(a[k], b[k], f"{at}.{k}")
         return out
+    if isinstance(a, str) and isinstance(b, str) and "/" in a and "/" in b:
+        return []  # paths (the two MS copies)
     if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         if len(a) != len(b):
             return [f"{at}: length {len(a)} != {len(b)}"]
@@ -167,8 +169,21 @@ def cmp_fits(s, b, sub, pattern, rec):
         if not fb.is_file():
             rec["pending"].append(name)
             continue
-        ok, why = _arr_equal(fits.getdata(fa), fits.getdata(fb))
-        rec["items"][name] = {"equal": ok, "diff": [why] if why else []}
+        xa, xb = fits.getdata(fa), fits.getdata(fb)
+        ok, why = _arr_equal(xa, xb)
+        item = {"equal": ok, "diff": [why] if why else []}
+        if not ok and xa.shape == xb.shape:
+            # WSClean is not bit-reproducible run to run (measured on A1 on
+            # 2026-11-30: 1.5e-7 of the peak between two runs of one call), so
+            # an image difference is reported against the peak, not hidden
+            peak = float(np.nanmax(np.abs(xa)))
+            diff = float(np.nanmax(np.abs(xa.astype(float) - xb.astype(float))))
+            item["max_diff_over_peak"] = diff / peak if peak else None
+        rec["items"][name] = item
+    rels = [v.get("max_diff_over_peak") for k, v in rec["items"].items()
+            if k.startswith(f"{sub}/") and v.get("max_diff_over_peak") is not None]  # fmt: skip
+    if rels:
+        rec.setdefault("fits_max_diff_over_peak", {})[sub] = max(rels)
 
 
 def main(argv):
@@ -195,7 +210,8 @@ def main(argv):
     rec["differ"] = sorted(k for k, v in rec["items"].items() if not v["equal"])
     rec["equal"] = rec["compared"] > 0 and not rec["differ"]
     out.write_text(json.dumps(rec, indent=1) + "\n")
-    print(json.dumps({k: rec[k] for k in ("compared", "differ", "pending", "equal")}))
+    keys = ("compared", "differ", "pending", "equal", "fits_max_diff_over_peak")
+    print(json.dumps({k: rec[k] for k in keys if k in rec}))
     return 0 if not rec["differ"] else 3
 
 
