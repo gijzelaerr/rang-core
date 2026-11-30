@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: MIT
+"""uhf-gate amendment 4.3: the oracle branch's outputs against the serial chain's,
+data for data (not file hashes: FITS headers and table keywords carry dates and
+paths). Compares, for every item present in both result dirs:
+- g3a.json, g3b.json, casa-applycal-result.json, target-applycal-result.json:
+  every field, recursively, except strings holding paths and timing fields;
+- casa/tables/*: every column of every CASA calibration table, exact;
+- rows-casa.npy: exact (NaN equal to NaN);
+- leakage/casa-*.fits and oracle-c3/*.fits: pixel arrays, exact.
+Items missing on either side are listed as "pending", never as equal.
+    python oracle_equal.py SERIAL_R BRANCH_R OUT.json [--only 3a|3b|rows|leak|target]
+Exit 0 when every compared item is equal, 3 on any difference."""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+SKIP_KEYS = {"seconds", "wall", "elapsed", "started", "finished", "time", "date", "argv"}
+
+
+def _strip(x):
+    if isinstance(x, dict):
+        return {k: _strip(v) for k, v in x.items() if k not in SKIP_KEYS}
+    if isinstance(x, list):
+        return [_strip(v) for v in x]
+    if isinstance(x, str) and "/" in x:
+        return "<path>"
+    if isinstance(x, float) and math.isnan(x):
+        return "<nan>"
+    return x
+
+
+def _diff(a, b, at=""):
+    if type(a) is not type(b):
+        return [f"{at}: type {type(a).__name__} != {type(b).__name__}"]
+    if isinstance(a, dict):
+        out = [f"{at}.{k}: only one side" for k in sorted(set(a) ^ set(b))]
+        for k in sorted(set(a) & set(b)):
+            out += _diff(a[k], b[k], f"{at}.{k}")
+        return out
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return [f"{at}: length {len(a)} != {len(b)}"]
+        out = []
+        for i, (x, y) in enumerate(zip(a, b)):
+            out += _diff(x, y, f"{at}[{i}]")
+        return out
+    return [] if a == b else [f"{at}: {a!r} != {b!r}"]
+
+
+def _arr_equal(a, b):
+    a, b = np.asarray(a), np.asarray(b)
+    if a.shape != b.shape or a.dtype != b.dtype:
+        return False, f"shape/dtype {a.shape} {a.dtype} != {b.shape} {b.dtype}"
+    if a.dtype.kind in "fc":
+        ok = np.array_equal(a, b, equal_nan=True)
+    else:
+        ok = np.array_equal(a, b)
+    if ok:
+        return True, ""
+    d = np.abs(a.astype(np.complex128) - b.astype(np.complex128))
+    return False, f"max |diff| {np.nanmax(d):.3e}, cells differ {int(np.sum(d > 0))}"
+
+
+def cmp_json(s, b, name, rec):
+    pa, pb = s / name, b / name
+    if not (pa.is_file() and pb.is_file()):
+        rec["pending"].append(name)
+        return
+    d = _diff(_strip(json.loads(pa.read_text())), _strip(json.loads(pb.read_text())))
+    rec["items"][name] = {"equal": not d, "diff": d[:20]}
+
+
+def cmp_npy(s, b, name, rec):
+    pa, pb = s / name, b / name
+    if not (pa.is_file() and pb.is_file()):
+        rec["pending"].append(name)
+        return
+    ok, why = _arr_equal(np.load(pa), np.load(pb))
+    rec["items"][name] = {"equal": ok, "diff": [why] if why else []}
+
+
+def cmp_tables(s, b, rec):
+    from rang import core_ms
+
+    ta, tb = s / "casa" / "tables", b / "casa" / "tables"
+    if not (ta.is_dir() and tb.is_dir()):
+        rec["pending"].append("casa/tables")
+        return
+    for t in sorted(p.name for p in ta.iterdir() if p.is_dir()):
+        name = f"casa/tables/{t}"
+        if not (tb / t).is_dir():
+            rec["pending"].append(name)
+            continue
+        diffs = []
+        with core_ms.open_table(ta / t) as x, core_ms.open_table(tb / t) as y:
+            ca, cb = list(x.colnames()), list(y.colnames())
+            if ca != cb:
+                diffs.append(f"columns {ca} != {cb}")
+            elif x.nrows() != y.nrows():
+                diffs.append(f"rows {x.nrows()} != {y.nrows()}")
+            else:
+                for c in ca:
+                    ok, why = _arr_equal(x.getcol(c), y.getcol(c))
+                    if not ok:
+                        diffs.append(f"{c}: {why}")
+        rec["items"][name] = {"equal": not diffs, "diff": diffs}
+
+
+def cmp_fits(s, b, sub, pattern, rec):
+    from astropy.io import fits
+
+    da, db = s / sub, b / sub
+    files = sorted(da.glob(pattern)) if da.is_dir() else []
+    if not files:
+        rec["pending"].append(f"{sub}/{pattern}")
+        return
+    for fa in files:
+        name = f"{sub}/{fa.name}"
+        fb = db / fa.name
+        if not fb.is_file():
+            rec["pending"].append(name)
+            continue
+        ok, why = _arr_equal(fits.getdata(fa), fits.getdata(fb))
+        rec["items"][name] = {"equal": ok, "diff": [why] if why else []}
+
+
+def main(argv):
+    s, b, out = Path(argv[1]), Path(argv[2]), Path(argv[3])
+    only = argv[argv.index("--only") + 1] if "--only" in argv else None
+    rec = {"serial": str(s), "branch": str(b), "items": {}, "pending": []}
+    groups = {
+        "3a": lambda: cmp_json(s, b, "g3a.json", rec),
+        "3b": lambda: (cmp_json(s, b, "g3b.json", rec), cmp_tables(s, b, rec)),
+        "rows": lambda: (cmp_json(s, b, "casa-applycal-result.json", rec),
+                         cmp_npy(s, b, "rows-casa.npy", rec)),  # fmt: skip
+        "leak": lambda: cmp_fits(s, b, "leakage", "casa-*.fits", rec),
+        "target": lambda: (cmp_json(s, b, "target-applycal-result.json", rec),
+                           cmp_fits(s, b, "oracle-c3", "*.fits", rec)),  # fmt: skip
+    }
+    for g, f in groups.items():
+        if only in (None, g):
+            f()
+    rec["compared"] = len(rec["items"])
+    rec["differ"] = sorted(k for k, v in rec["items"].items() if not v["equal"])
+    rec["equal"] = rec["compared"] > 0 and not rec["differ"]
+    out.write_text(json.dumps(rec, indent=1) + "\n")
+    print(json.dumps({k: rec[k] for k in ("compared", "differ", "pending", "equal")}))
+    return 0 if not rec["differ"] else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
