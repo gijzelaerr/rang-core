@@ -1,0 +1,3 @@
+rang-core: calibrate: running
+rang-core: receipt D:/rang/tmp/20261130-bench-040/v040-dfprobe/run/receipts/calibrate-20261130T191824Z.rang-receipt.json
+rang-core calibrate: failed: calibrate: Df wrote no solutions for field 0. A solution is flagged when its data are all flagged, too few baselines remain (minblperant) or its SNR is under minsnr: check calibrate.refant and the flags of that field
