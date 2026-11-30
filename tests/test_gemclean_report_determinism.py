@@ -28,7 +28,10 @@ NANT, NCHAN, NINT = 8, 8, 12
 MEASURED = re.compile(
     r"^\.argv|^\.ms$|seconds|^\.peak_memory_bytes$|"
     r"^\.memory_estimate\.(bytes|gib|inputs\.resident|inputs\.resident_peak|"
-    r"phases\[\d+\]\.bytes)$"
+    r"phases\[\d+\]\.bytes)$|"
+    # The process's measured resident and swapped memory per phase (written
+    # where the counting allocator runs, as on Linux; null on Windows).
+    r"^\.memory\.phases\[\d+\]\.(rss_bytes|rss_peak_bytes|swap_bytes)$"
 )
 
 

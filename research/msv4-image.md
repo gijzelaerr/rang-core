@@ -462,7 +462,11 @@ log `measure-03.log`; code `b6ec2f6c`, heavy lock 4 slots 8 GB
 - The determinism test first ran both runs in one process; on Linux CI the
   report's `memory.buffers` (a process-wide record) then grew between them.
   It now runs each gemclean in its own process, as the image stage and the
-  gate always do (test change only, after run 03).
+  gate always do (test change only, after run 03). On Linux the report's
+  `memory.phases[*]` also carries the measured `rss_bytes`,
+  `rss_peak_bytes` and `swap_bytes` (the counting allocator; `memory` is
+  null in the Windows builds the gate ran on), which the test treats as
+  measured, like `peak_memory_bytes`.
 
 So: with the report made deterministic, image on a store passes its gate on
 every measure of run 03; the one open point is I5's report clause against
