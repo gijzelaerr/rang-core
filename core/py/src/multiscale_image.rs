@@ -137,6 +137,7 @@ pub fn multiscale_image<'py>(
         bias_reference: BiasReference::Theoretic,
         point_cap: None,
         allow_negative: true,
+        cache: None,
     };
     let masking = Masking {
         fits: Some(mask.iter().map(|&v| v != 0).collect()),

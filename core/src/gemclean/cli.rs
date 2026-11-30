@@ -29,6 +29,7 @@ use crate::gemclean::json::{arr, num, obj, opt, text};
 use crate::gemclean::kernels::{self, Level};
 use crate::gemclean::mask::{self, AutoMask, Masking};
 use crate::gemclean::measure::GridMeasurement;
+use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
 use crate::gemclean::predict;
@@ -92,7 +93,8 @@ const USAGE: &str = "usage: gemclean [options] <ms>
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
                             flags still applied (rang's own; not -weight uniform)
-  -j <threads>              worker threads (default: all cores)
+  -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
+                            sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
   -no-wgridding             disable the w-term
   -single                   grid in single precision (the default when the accuracy is 1e-5 or
@@ -130,6 +132,10 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -no-restore               do not write the restored image
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
+  -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
+                            above GiB (rang-core passes data.memory_limit_gb); estimated on the
+                            single-image path of one polarisation only, elsewhere not checked
+                            (research/gemclean-memlimit.md)
 
 Model column (research/g6-predict.md; WSClean's options):
   -update-model-required    after imaging, predict the model images just written into the
@@ -149,7 +155,13 @@ Channels (research/g3-spectral.md; WSClean's options):
                             component's channel values (needs -join-channels)
   -channel-range <s> <e>    image the channels s to e - 1 (ascending frequency)
   -average-channels <n>     average n adjacent channels before imaging (rang's own:
-                            Stokes I weighted means, the weights summed)
+                            Stokes I weighted means, the weights summed); prints the
+                            predicted peak loss of the bandwidth decorrelation this adds
+                            (research/gate3c-averaging.md) and warns above 1 % at the
+                            image half-width
+  -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
+                            to -average-channels whose predicted peak loss at the image
+                            half-width (natural weights) is at most f (rang's own)
   -mf-weighting             one weight grid for all output channels (the default
                             with -join-channels)
   -no-mf-weighting          weights per output channel (the default without it)
@@ -171,6 +183,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory, at least 3.7; the same image)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -242,11 +257,15 @@ struct Args {
     lazy_bounds: bool,
     stop_tolerance: f64,
     memory_report: bool,
+    /// `-memory-limit` in GiB (research/gemclean-memlimit.md).
+    memory_limit: Option<f64>,
     channels_out: usize,
     join_channels: bool,
     fit_spectral_pol: Option<usize>,
     channel_range: Option<(usize, usize)>,
     average_channels: usize,
+    /// `-average-channels-max-loss` (research/gate3c-averaging.md).
+    average_channels_max_loss: Option<f64>,
     mf_weighting: Option<bool>,
     pols: Vec<Pol>,
     join_pols: bool,
@@ -354,11 +373,13 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         lazy_bounds: true,
         stop_tolerance: 0.0,
         memory_report: false,
+        memory_limit: None,
         channels_out: 1,
         join_channels: false,
         fit_spectral_pol: None,
         channel_range: None,
         average_channels: 1,
+        average_channels_max_loss: None,
         mf_weighting: None,
         pols: vec![Pol::I],
         join_pols: false,
@@ -487,6 +508,15 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-no-restore" => a.restore = false,
             "-memory-report" => a.memory_report = true,
+            "-memory-limit" => {
+                let v: f64 = number(flag, value(&mut i)?)?;
+                if !(v > 0.0 && v.is_finite()) {
+                    return Err(format!(
+                        "-memory-limit: {v} is not a positive number of GiB"
+                    ));
+                }
+                a.memory_limit = Some(v);
+            }
             "-tile" => a.tile = number(flag, value(&mut i)?)?,
             "-eager-tiles" => a.lazy_bounds = false,
             "-single" => precision = Some(true),
@@ -512,6 +542,9 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 a.channel_range = Some((start, end));
             }
             "-average-channels" => a.average_channels = number(flag, value(&mut i)?)?,
+            "-average-channels-max-loss" => {
+                a.average_channels_max_loss = Some(number(flag, value(&mut i)?)?)
+            }
             "-mf-weighting" => a.mf_weighting = Some(true),
             "-no-mf-weighting" => a.mf_weighting = Some(false),
             "-pol" => a.pols = stokes::parse_list(&value(&mut i)?)?,
@@ -594,6 +627,14 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-multiscale-gain" => {
                 ms.sub_minor_gain = number(flag, value(&mut i)?)?;
+                ms_option = Some(flag);
+            }
+            "-multiscale-cache-gb" => {
+                let gib: f64 = number(flag, value(&mut i)?)?;
+                if !(gib > 0.0 && gib.is_finite()) {
+                    return Err("-multiscale-cache-gb must be positive".into());
+                }
+                ms.cache = Some((gib * memlimit::GIB) as usize);
                 ms_option = Some(flag);
             }
             "-multiscale-shape" => {
@@ -692,6 +733,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     }
     if a.channels_out == 0 || a.average_channels == 0 {
         return Err("-channels-out and -average-channels must be at least 1".into());
+    }
+    if let Some(f) = a.average_channels_max_loss
+        && !(f > 0.0 && f < 1.0)
+    {
+        return Err("-average-channels-max-loss must be above 0 and below 1".into());
     }
     if let Some(terms) = a.fit_spectral_pol {
         if terms == 0 {
@@ -1064,6 +1110,7 @@ fn deconvolve<T: Real + Send + Sync>(
     drop(psf2n);
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit);
         let out = multiscale::run_multiscale_masked(
             &[(&measurement, &beam, &psf[..])],
             &[1.0],
@@ -1392,19 +1439,32 @@ fn spill_path(args: &Args, run: usize) -> PathBuf {
     }
 }
 
-fn run_parsed(args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
+fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
     for w in temp_warnings(&args) {
         println!("warning: {w}");
     }
+    // A store read through the extension (research/msv4-image.md) is not
+    // written: the model column needs an MS.
+    if input::is_source(&args.ms) && (args.predict || args.update_model) {
+        return Err(format!(
+            "{}: -predict and the model column update write an MS; on a store \
+             pass -no-update-model-required (research/msv4-image.md)",
+            args.ms.display()
+        ));
+    }
     if args.predict {
         return predict_only(&args, raw, wall);
+    }
+    if let (Some(limit), Some(why)) = (args.memory_limit, unestimated(&args)) {
+        println!(
+            "memory limit: no estimate for this path ({why}); -memory-limit {limit} GiB not checked"
+        );
     }
     let n = args.size;
     let column = match &args.data_column {
         Some(c) => c.clone(),
         None => {
-            let main = crate::ms::Table::open(&args.ms).map_err(|e| e.to_string())?;
-            if main.column("CORRECTED_DATA").is_ok() {
+            if input::has_column(&args.ms, "CORRECTED_DATA")? {
                 "CORRECTED_DATA".into()
             } else {
                 "DATA".into()
@@ -1430,6 +1490,12 @@ fn run_parsed(args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
         ..Selection::default()
     };
     if args.pols.len() > 1 {
+        if args.average_channels > 1 {
+            println!(
+                "averaging: the predicted decorrelation loss and -average-channels-max-loss \
+                 are not checked with several polarisations"
+            );
+        }
         return run_polarizations(&args, raw, &selection, &column, wall);
     }
     let mut data = input::read_ms(&args.ms, &selection)?;
@@ -1443,12 +1509,28 @@ fn run_parsed(args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
             return Err("CHAN_WIDTH and CHAN_FREQ differ in length".into());
         }
     }
+    let averaging = if args.average_channels > 1 {
+        let check = averaging_check(&data, &widths, &args)?;
+        args.average_channels = check.used;
+        Some(check)
+    } else {
+        None
+    };
     if spectral {
         (data, widths) = select_and_average(data, widths, &args)?;
     }
     if args.channels_out > 1 {
         let t_read = t.elapsed().as_secs_f64();
-        return run_channels(&args, raw, data, &widths, &column, wall, t_read);
+        return run_channels(
+            &args,
+            raw,
+            data,
+            &widths,
+            &column,
+            wall,
+            t_read,
+            averaging.as_ref(),
+        );
     }
     let t_read = t.elapsed().as_secs_f64();
     memory::mark("read");
@@ -1521,6 +1603,12 @@ fn run_parsed(args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
         flip_w: true,
         do_wgridding: args.wgridding,
         ..Options::default()
+    };
+    let memory_estimate = match args.memory_limit {
+        Some(limit) if unestimated(&args).is_none() => {
+            check_memory(&args, limit, &opts, &uvw, &freq, &vis, &wgt, weights.count)?
+        }
+        _ => "null".to_string(),
     };
     let cleaned = if args.single {
         deconvolve::<f32>(&args, uvw, &freq, vis, wgt, opts)?
@@ -1727,11 +1815,200 @@ fn run_parsed(args: Args, raw: &[String], wall: Instant) -> Result<(), String> {
             "peak_memory_bytes",
             gemclean::peak_memory_bytes().map_or("null".into(), |b| b.to_string()),
         ),
+        ("memory_estimate", memory_estimate),
         ("memory", memory_json),
+        (
+            "averaging",
+            averaging
+                .as_ref()
+                .map_or("null".into(), |a| a.to_json(None)),
+        ),
     ]);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
     println!("wall {:.2} s", wall.elapsed().as_secs_f64());
     Ok(())
+}
+
+/// Why `-memory-limit` is not checked on this run's path, or `None` on the
+/// estimated one: one polarisation, one output channel, no channel selection
+/// or averaging, the Hogbom clean with plan reuse and no masks, the floor or
+/// the certified rule (research/gemclean-memlimit.md, section 2).
+fn unestimated(args: &Args) -> Option<&'static str> {
+    if args.pols.len() > 1 {
+        Some("several polarisations")
+    } else if args.channels_out > 1 {
+        Some("-channels-out above 1")
+    } else if args.channel_range.is_some() || args.average_channels > 1 {
+        Some("-channel-range or -average-channels")
+    } else if args.multiscale.is_some() {
+        Some("-multiscale")
+    } else if args.gram_operator.is_some() {
+        Some("-gram-operator")
+    } else if !args.plan_reuse {
+        Some("-no-plan-reuse")
+    } else if matches!(args.cycle_stop, CycleStop::Certified { .. }) {
+        Some("-stop-rule certified")
+    } else if args.floor_iterations > 0 {
+        Some("-floor-iterations")
+    } else if args.masking.is_active() {
+        Some("a mask")
+    } else {
+        None
+    }
+}
+
+/// `-memory-limit` on the estimated path (research/gemclean-memlimit.md):
+/// the estimate from the kept rows (`vis`, `wgt`, `uvw`), the weighted cells
+/// and the gridder's plans of the 2n PSF and the n residual passes, printed;
+/// an error naming it when it is above `limit` GiB. Returns the report's
+/// `memory_estimate`. Reads the arrays only.
+#[allow(clippy::too_many_arguments)]
+fn check_memory(
+    args: &Args,
+    limit: f64,
+    opts: &Options,
+    uvw: &[f64],
+    freq: &[f64],
+    vis: &[Complex<f32>],
+    wgt: &[f64],
+    weighted: u64,
+) -> Result<String, String> {
+    let n = args.size;
+    let at = |side: usize, wgridding: bool| Options {
+        nx: side,
+        ny: side,
+        pixsize_x: args.scale,
+        pixsize_y: args.scale,
+        epsilon: args.epsilon,
+        do_wgridding: wgridding,
+        ..*opts
+    };
+    let footprint = |o: &Options| {
+        if args.single {
+            crate::wgridder::gridding_footprint::<f32>(o, uvw, freq, wgt, 1)
+        } else {
+            crate::wgridder::gridding_footprint::<f64>(o, uvw, freq, wgt, 1)
+        }
+    };
+    let (_, grid_n) = footprint(&at(n, args.wgridding))?;
+    let (_, grid_2n) = footprint(&at(2 * n, args.wgridding && !args.beam_no_w))?;
+    let (resident, resident_peak) = memlimit_resident();
+    let real = if args.single { 4 } else { 8 };
+    let inputs = memlimit::Inputs {
+        n,
+        real,
+        kept_cells: vis.len(),
+        uvw_bytes: std::mem::size_of_val(uvw),
+        weighted: weighted as usize,
+        grid_n,
+        grid_2n,
+        resident,
+        resident_peak,
+        threads: rayon::current_num_threads(),
+    };
+    let e = memlimit::estimate(&inputs, memlimit::fixed(real));
+    let phases: Vec<String> = e
+        .phases
+        .iter()
+        .map(|(p, b)| format!("{p} {:.2}", b / memlimit::GIB))
+        .collect();
+    println!(
+        "memory estimate: {:.2} GiB ({}, x{} margin) against -memory-limit {limit} GiB; GiB by phase: {}",
+        e.gib(),
+        e.phase,
+        memlimit::MARGIN,
+        phases.join(", ")
+    );
+    if let Some(msg) = memlimit::refusal(&e, limit) {
+        return Err(msg);
+    }
+    Ok(e.to_json(limit))
+}
+
+/// `ms` with the multiscale cache budget set (research/run-speed.md): the
+/// `-multiscale-cache-gb` given, else the memory `-memory-limit` leaves
+/// above the resident memory now, else half the available memory,
+/// never under the fixed budget of before (twice
+/// [`multiscale::CACHE_BYTES`]); unchanged where neither is known.
+fn with_cache(ms: &MultiscaleSettings, memory_limit: Option<f64>) -> MultiscaleSettings {
+    let mut out = ms.clone();
+    if out.cache.is_none() {
+        let headroom = match memory_limit {
+            Some(gib) => Some(((gib * memlimit::GIB) as u64).saturating_sub(memlimit_resident().0)),
+            None => available_memory().map(|b| b / 2),
+        };
+        out.cache = headroom.map(|h| (h as usize).max(2 * multiscale::CACHE_BYTES));
+    }
+    out
+}
+
+/// The physical memory available now, in bytes: `MemAvailable` of
+/// `/proc/meminfo` on Linux, `ullAvailPhys` of `GlobalMemoryStatusEx` on
+/// Windows; None elsewhere.
+fn available_memory() -> Option<u64> {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        struct Status {
+            length: u32,
+            load: u32,
+            total_phys: u64,
+            avail_phys: u64,
+            total_page: u64,
+            avail_page: u64,
+            total_virtual: u64,
+            avail_virtual: u64,
+            avail_extended: u64,
+        }
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GlobalMemoryStatusEx(status: *mut Status) -> i32;
+        }
+        let mut st = Status {
+            length: std::mem::size_of::<Status>() as u32,
+            load: 0,
+            total_phys: 0,
+            avail_phys: 0,
+            total_page: 0,
+            avail_page: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended: 0,
+        };
+        // SAFETY: a buffer of the size its length field gives.
+        let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
+        (ok != 0).then_some(st.avail_phys)
+    }
+    #[cfg(not(windows))]
+    {
+        let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+        let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
+        let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+        Some(kb * 1024)
+    }
+}
+
+/// Resident bytes now and their peak so far (0 where the platform does not
+/// say, which only lowers the estimate's measured part).
+fn memlimit_resident() -> (u64, u64) {
+    #[cfg(windows)]
+    {
+        memory::windows_memory().map_or((0, 0), |m| (m.working_set, m.peak_working_set))
+    }
+    #[cfg(not(windows))]
+    {
+        let kb = |key: &str| -> u64 {
+            std::fs::read_to_string("/proc/self/status")
+                .ok()
+                .and_then(|s| {
+                    s.lines()
+                        .find(|l| l.starts_with(key))
+                        .and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())
+                })
+                .map_or(0, |k| k * 1024)
+        };
+        (kb("VmRSS:"), kb("VmHWM:"))
+    }
 }
 
 /// `-channel-range` (on the channels in ascending frequency), then
@@ -1747,6 +2024,132 @@ fn select_and_average(
     let a = args.average_channels;
     let widths = widths.chunks(a).map(|c| c.iter().sum()).collect();
     Ok((spectral::average_channels(data, a), widths))
+}
+
+/// The bandwidth decorrelation that `-average-channels` adds
+/// (research/gate3c-averaging.md): the factor asked for and used, the native
+/// channel width, the image half-width and the predicted peak loss there with
+/// natural weights for each factor tried.
+struct AveragingCheck {
+    requested: usize,
+    used: usize,
+    max_loss: Option<f64>,
+    native_width: f64,
+    half_width: f64,
+    natural: Vec<(usize, f64)>,
+}
+
+/// Radii of the imaging-weight prediction, in image half-widths (the last
+/// one the half-diagonal).
+const AVERAGING_RADII: [f64; 5] = [0.25, 0.5, 0.75, 1.0, std::f64::consts::SQRT_2];
+
+impl AveragingCheck {
+    /// The predicted peak loss at each of [`AVERAGING_RADII`] (radians, loss)
+    /// with the imaging weights of the output channels, all channels' rows
+    /// together.
+    fn imaging_losses(&self, chans: &[ChannelData]) -> Vec<(f64, f64)> {
+        let mut uvw = Vec::new();
+        let mut w = Vec::new();
+        for c in chans {
+            let m = c.freq.len();
+            uvw.extend_from_slice(&c.uvw);
+            w.extend((0..c.rows).map(|r| c.wgt[r * m..(r + 1) * m].iter().sum::<f64>()));
+        }
+        AVERAGING_RADII
+            .iter()
+            .map(|&f| {
+                let r = f * self.half_width;
+                let p = spectral::averaging_peak_at(&uvw, &w, self.used, self.native_width, r);
+                (r, 1.0 - p)
+            })
+            .collect()
+    }
+
+    fn to_json(&self, imaging: Option<&[(f64, f64)]>) -> String {
+        let natural: Vec<String> = self
+            .natural
+            .iter()
+            .map(|(n, l)| obj(&[("factor", n.to_string()), ("loss", num(*l))]))
+            .collect();
+        let losses = |x: Option<&[(f64, f64)]>| {
+            x.map_or("null".into(), |v| {
+                arr(&v
+                    .iter()
+                    .map(|(r, l)| obj(&[("radius_deg", num(r.to_degrees())), ("loss", num(*l))]))
+                    .collect::<Vec<_>>())
+            })
+        };
+        obj(&[
+            ("requested", self.requested.to_string()),
+            ("used", self.used.to_string()),
+            ("max_loss", self.max_loss.map_or("null".into(), num)),
+            ("native_width_hz", num(self.native_width)),
+            ("half_width_deg", num(self.half_width.to_degrees())),
+            ("natural_loss_at_half_width", arr(&natural)),
+            ("imaging_loss", losses(imaging)),
+        ])
+    }
+}
+
+/// `-average-channels` above 1: the predicted peak loss at the image
+/// half-width with natural weights, on the channels `-channel-range` keeps;
+/// with `-average-channels-max-loss f`, the largest factor up to the one asked
+/// for whose loss is at most f (1 when none is). Prints what it found and
+/// warns when the factor used loses more than 1 %.
+fn averaging_check(
+    data: &input::StokesI,
+    widths: &[f64],
+    args: &Args,
+) -> Result<AveragingCheck, String> {
+    let keep = spectral::channel_groups(&data.freq, args.channel_range, 1)?.remove(0);
+    let native_width = keep.iter().map(|&k| widths[k].abs()).sum::<f64>() / keep.len() as f64;
+    let half_width = 0.5 * args.size as f64 * args.scale;
+    let w = spectral::row_weights(data, &keep);
+    let requested = args.average_channels;
+    let mut natural = Vec::new();
+    let mut used = requested;
+    for n in (2..=requested).rev() {
+        let loss = 1.0 - spectral::averaging_peak_at(&data.uvw, &w, n, native_width, half_width);
+        natural.push((n, loss));
+        used = n;
+        match args.average_channels_max_loss {
+            Some(f) if loss > f => used = n - 1,
+            _ => break,
+        }
+    }
+    let deg = half_width.to_degrees();
+    for (n, loss) in &natural {
+        println!(
+            "averaging: {n} channels of {:.1} kHz, predicted peak loss {:.2} % at the image \
+             half-width ({deg:.3} deg; natural weights)",
+            native_width / 1e3,
+            100.0 * loss
+        );
+    }
+    if used != requested {
+        println!(
+            "averaging: -average-channels-max-loss {}: averaging {used} channels, not {requested}",
+            args.average_channels_max_loss.unwrap_or(0.0)
+        );
+    }
+    if let Some((_, loss)) = natural.iter().find(|(n, _)| *n == used)
+        && *loss > 0.01
+    {
+        println!(
+            "warning: -average-channels {used} loses {:.2} % of a point source's peak at the \
+             image half-width ({deg:.3} deg): bandwidth decorrelation that an unaveraged \
+             image does not have (research/gate3c-averaging.md)",
+            100.0 * loss
+        );
+    }
+    Ok(AveragingCheck {
+        requested,
+        used,
+        max_loss: args.average_channels_max_loss,
+        native_width,
+        half_width,
+        natural,
+    })
 }
 
 /// One output channel: its data, weights and header counters.
@@ -2011,6 +2414,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let beam_f = beams.iter().map(|b| b.f).collect();
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit);
         let beam_pixels = theoretic.map_or(0.0, |b| b / args.scale);
         let fit = args
             .fit_spectral_pol
@@ -2232,6 +2636,7 @@ type ChannelMeta = (Vec<usize>, f64, f64, u64, f64, f64, usize);
 
 /// More than one output channel: split, deconvolve (joined or one by one),
 /// write each channel and the MFS images, as WSClean names them.
+#[allow(clippy::too_many_arguments)]
 fn run_channels(
     args: &Args,
     raw: &[String],
@@ -2240,6 +2645,7 @@ fn run_channels(
     column: &str,
     wall: Instant,
     t_read: f64,
+    averaging: Option<&AveragingCheck>,
 ) -> Result<(), String> {
     let n = args.size;
     let mf = args.mf_weighting.unwrap_or(args.join_channels);
@@ -2251,6 +2657,20 @@ fn run_channels(
     let chans = split_channels(data, widths, args, mf)?;
     let t_weights = t.elapsed().as_secs_f64();
     memory::mark("weights");
+    let averaging_imaging = averaging.map(|a| {
+        let losses = a.imaging_losses(&chans);
+        for (r, loss) in &losses {
+            println!(
+                "averaging: {} channels, predicted dirty peak loss {:.2} % at {:.3} deg \
+                 (imaging weights; an upper bound on the restored-flux loss, which the \
+                 deconvolution partly recovers)",
+                a.used,
+                100.0 * loss,
+                r.to_degrees()
+            );
+        }
+        losses
+    });
     let weights: Vec<f64> = chans.iter().map(|c| c.total).collect();
     let central: Vec<f64> = chans.iter().map(ChannelData::central).collect();
     let meta: Vec<ChannelMeta> = chans
@@ -2290,6 +2710,8 @@ fn run_channels(
     } else {
         deconvolve_channels::<f64>(args, chans, &weights, &central, opts)?
     };
+    let averaging_json =
+        averaging.map_or("null".into(), |a| a.to_json(averaging_imaging.as_deref()));
     let scale_deg = args.scale.to_degrees();
     let prefix = &args.name;
     let t = Instant::now();
@@ -2474,6 +2896,7 @@ fn run_channels(
         ),
         ("reference_frequency_hz", opt(out.reference_frequency)),
         ("average_channels", args.average_channels.to_string()),
+        ("averaging", averaging_json),
         (
             "channel_range",
             args.channel_range
@@ -3838,7 +4261,7 @@ fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String
 }
 
 fn data_rows_total(ms: &Path) -> Option<u64> {
-    crate::ms::Table::open(ms).ok().map(|t| t.nrows)
+    input::rows_total(ms)
 }
 
 /// Run gemclean with `args` (without the program name); returns the exit

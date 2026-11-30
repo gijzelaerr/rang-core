@@ -1,0 +1,139 @@
+xradio/c1 I0 True I1 True I2 True I7 True
+xms-auto/c1 I0 True I1 True I2 True I7 True
+xradio/c2 I0 True I1 True I2 True I7 True
+xms-auto/c2 I0 True I1 True I2 True I7 True
+xradio/c3 I0 True I1 True I2 True I7 True
+xms-auto/c3 I0 True I1 True I2 True I7 True
+xradio/c4 I0 True I1 True I2 True I7 True
+xms-auto/c4 I0 True I1 True I2 True I7 True
+xradio/c5 I0 True I1 True I2 True I7 True
+xms-auto/c5 I0 True I1 True I2 True I7 True
+xradio/c6x I0 True I1 True I2 True I7 True
+xms-auto/c6x I0 True I1 True I2 True I7 True
+xradio/c8 I0 True I1 True I2 True I7 True
+xms-auto/c8 I0 True I1 True I2 True I7 True
+xradio/c11 I0 True I1 True I2 True I7 True
+xms-auto/c11 I0 True I1 True I2 True I7 True
+xradio/c12 I0 True I1 True I2 True I7 True
+xms-auto/c12 I0 True I1 True I2 True I7 True
+xradio/c13 I0 True I1 True I2 True I7 True
+xms-auto/c13 I0 True I1 True I2 True I7 True
+xradio/c5 I3 True
+D:\rang\outputs\20261130-msv4-image\run-02\chain\xradio\c5.ps.zarr: 84 of 140 rows selected (field 0, CORRECTED_DATA), 4096 channels 856.0000-1711.7910 MHz, 166768 visibilities weighted, weight sum 1165337.851857 (0.05 s read, 0.00 s weights)
+memory estimate: 0.31 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.30, measurement 0.18, psf 2n 0.21, plan, beam and compaction 0.19, major and minor cycles 0.20
+beam: peak 0.999984264374, patch ±64, f 6.0563e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 921.892" × 263.302" PA -84.82° (16384 pixels fitted); PSF 0.02 s, FFT 0.00 s
+gemclean cycle 1: peak 5.1107e0, threshold 3.0921e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0107e0, threshold 2.3342e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.2703e0, threshold 2.1249e0, 13 components so far, 0.1 s
+gemclean cycle 4: peak 2.1091e0, threshold 2.0415e0, 14 components so far, 0.1 s
+14 components, 4 major cycles, 5 resyncs, stop Threshold; Q/Q0 3.9360e-1; tau min 0.649 median 0.910; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.07 s
+wall 0.20 s
+xms-auto/c5 I3 True
+D:\rang\outputs\20261130-msv4-image\run-02\chain\xms-auto\c5.ps.zarr: 84 of 140 rows selected (field 0, CORRECTED_DATA), 4096 channels 856.0000-1711.7910 MHz, 166768 visibilities weighted, weight sum 1165337.851857 (0.07 s read, 0.00 s weights)
+memory estimate: 0.31 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.30, measurement 0.16, psf 2n 0.19, plan, beam and compaction 0.17, major and minor cycles 0.18
+beam: peak 0.999984264374, patch ±64, f 6.0563e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 921.892" × 263.302" PA -84.82° (16384 pixels fitted); PSF 0.02 s, FFT 0.00 s
+gemclean cycle 1: peak 5.1107e0, threshold 3.0921e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0107e0, threshold 2.3342e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.2703e0, threshold 2.1249e0, 13 components so far, 0.1 s
+gemclean cycle 4: peak 2.1091e0, threshold 2.0415e0, 14 components so far, 0.1 s
+14 components, 4 major cycles, 5 resyncs, stop Threshold; Q/Q0 3.9360e-1; tau min 0.649 median 0.910; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.07 s
+wall 0.22 s
+xradio/c6x I3 True
+xms-auto/c6x I3 True
+xradio/c11 I3 True
+D:\rang\outputs\20261130-msv4-image\run-02\chain\xradio\c11.ps.zarr: 84 of 140 rows selected (field 0, CORRECTED_DATA), 4096 channels 856.0000-1711.7910 MHz, 166768 visibilities weighted, weight sum 1165337.851857 (0.05 s read, 0.00 s weights)
+memory estimate: 0.34 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.33, measurement 0.16, psf 2n 0.19, plan, beam and compaction 0.17, major and minor cycles 0.18
+beam: peak 0.999984264374, patch ±64, f 6.0563e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 921.892" × 263.302" PA -84.82° (16384 pixels fitted); PSF 0.02 s, FFT 0.00 s
+gemclean cycle 1: peak 5.1107e0, threshold 3.0921e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0107e0, threshold 2.3342e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.2703e0, threshold 2.1249e0, 13 components so far, 0.1 s
+gemclean cycle 4: peak 2.1091e0, threshold 2.0415e0, 14 components so far, 0.1 s
+14 components, 4 major cycles, 5 resyncs, stop Threshold; Q/Q0 3.9360e-1; tau min 0.649 median 0.910; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.07 s
+wall 0.20 s
+xms-auto/c11 I3 True
+D:\rang\outputs\20261130-msv4-image\run-02\chain\xms-auto\c11.ps.zarr: 84 of 140 rows selected (field 0, CORRECTED_DATA), 4096 channels 856.0000-1711.7910 MHz, 166768 visibilities weighted, weight sum 1165337.851857 (0.09 s read, 0.00 s weights)
+memory estimate: 0.34 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.33, measurement 0.15, psf 2n 0.18, plan, beam and compaction 0.16, major and minor cycles 0.18
+beam: peak 0.999984264374, patch ±64, f 6.0563e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 921.892" × 263.302" PA -84.82° (16384 pixels fitted); PSF 0.03 s, FFT 0.00 s
+gemclean cycle 1: peak 5.1107e0, threshold 3.0921e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0107e0, threshold 2.3342e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.2703e0, threshold 2.1249e0, 13 components so far, 0.1 s
+gemclean cycle 4: peak 2.1091e0, threshold 2.0415e0, 14 components so far, 0.1 s
+14 components, 4 major cycles, 5 resyncs, stop Threshold; Q/Q0 3.9360e-1; tau min 0.649 median 0.910; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.06 s
+wall 0.24 s
+D:\rang\outputs\20261130-msv4-image\run-02\xradio\c11.ps.zarr: 84 of 140 rows selected (field 0, DATA), 4096 channels 856.0000-1711.7910 MHz, 166816 visibilities weighted, weight sum 1166372.748644 (0.06 s read, 0.00 s weights)
+memory estimate: 0.34 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.33, measurement 0.16, psf 2n 0.19, plan, beam and compaction 0.17, major and minor cycles 0.18
+beam: peak 0.999984383583, patch ±64, f 6.0562e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 921.886" × 263.298" PA -84.82° (16384 pixels fitted); PSF 0.03 s, FFT 0.00 s
+gemclean cycle 1: peak 5.1105e0, threshold 3.0921e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0105e0, threshold 2.3344e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.2702e0, threshold 2.1251e0, 13 components so far, 0.1 s
+gemclean cycle 4: peak 2.1091e0, threshold 2.0412e0, 14 components so far, 0.1 s
+14 components, 4 major cycles, 5 resyncs, stop Threshold; Q/Q0 3.9361e-1; tau min 0.649 median 0.910; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.07 s
+wall 0.22 s
+D:\rang\outputs\20261130-msv4-image\run-02\xradio\c12.ps.zarr: 84 of 140 rows selected (field 0, DATA), 4096 channels 856.0000-1711.7910 MHz, 166816 visibilities weighted, weight sum 1391627.558127 (0.07 s read, 0.00 s weights)
+memory estimate: 0.34 GiB (read and weights, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 0.33, measurement 0.17, psf 2n 0.20, plan, beam and compaction 0.18, major and minor cycles 0.19
+beam: peak 0.999983966351, patch ±64, f 5.8990e-1 outside the patch; 257 of 257 spectrum columns, -0.00e0 left out; restoring beam 941.940" × 269.183" PA -84.36° (16384 pixels fitted); PSF 0.03 s, FFT 0.00 s
+gemclean cycle 1: peak 5.2745e0, threshold 3.1717e0, 7 components so far, 0.0 s
+gemclean cycle 2: peak 3.0855e0, threshold 2.4102e0, 11 components so far, 0.0 s
+gemclean cycle 3: peak 2.3231e0, threshold 2.1957e0, 13 components so far, 0.1 s
+13 components, 3 major cycles, 4 resyncs, stop Threshold; Q/Q0 4.1356e-1; tau min 0.656 median 0.902; minor 0.00 s (corrections 0.000 s), resync 0.00 s, major 0.05 s
+wall 0.20 s
+xradio/c5/natural I4 True True
+xms-auto/c5/natural I4 True True
+xradio/c5/uniform I4 True True
+xms-auto/c5/uniform I4 True True
+xradio/c5/chan2join I4 True True
+xms-auto/c5/chan2join I4 True True
+xradio/c5/avg2 I4 True True
+xms-auto/c5/avg2 I4 True True
+xradio/c5/iquv I4 True True
+xms-auto/c5/iquv I4 True True
+xradio/c5/multiscale I4 True True
+xms-auto/c5/multiscale I4 True True
+xradio/c5/uvw I4 True True
+xms-auto/c5/uvw I4 True True
+xradio/c5/scans I4 True True
+xms-auto/c5/scans I4 True True
+xradio/c5/unitw I4 False False
+xms-auto/c5/unitw I4 False False
+xradio/c6x/natural I4 True True
+xms-auto/c6x/natural I4 True True
+xradio/c6x/uniform I4 True True
+xms-auto/c6x/uniform I4 True True
+xradio/c6x/chan2join I4 True True
+xms-auto/c6x/chan2join I4 True True
+xradio/c6x/avg2 I4 True True
+xms-auto/c6x/avg2 I4 True True
+xradio/c6x/iquv I4 True True
+xms-auto/c6x/iquv I4 True True
+xradio/c6x/multiscale I4 True True
+xms-auto/c6x/multiscale I4 True True
+xradio/c6x/uvw I4 True True
+xms-auto/c6x/uvw I4 True True
+xradio/c6x/scans I4 True True
+xms-auto/c6x/scans I4 True True
+xradio/c6x/unitw I4 True True
+xms-auto/c6x/unitw I4 True True
+{
+ "xradio": {
+  "I0": true,
+  "I1": true,
+  "I2": true,
+  "I3": true,
+  "I4": false,
+  "I6": true,
+  "I7": true,
+  "outcome": "fail",
+  "note": "I5 is read by `i5`"
+ },
+ "xms-auto": {
+  "I0": true,
+  "I1": true,
+  "I2": true,
+  "I3": true,
+  "I4": false,
+  "I6": true,
+  "I7": true,
+  "outcome": "not met",
+  "note": "I5 is read by `i5`"
+ }
+}

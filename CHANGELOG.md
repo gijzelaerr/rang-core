@@ -9,6 +9,26 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang-core image` and `run` take an MSv4 store (#5, `research/msv4-image.md`): GeMClean reads the store's
+  base or `corrected` group through `rang.msv4.ImageSource` and the extension, in the store's row order, with
+  the MSv2 path's Stokes and weight code; the store is not written (`write_model`, `-predict`, a gemclean
+  binary by path and selfcal are refused on a store).
+- GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
+  `memory_estimate` figures, the per-phase heap, resident and swap figures of `memory`): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
+  resident memory that changed between identical runs; it drives no decision and stays in the log line and the
+  refusal message), and multiscale CLEAN's reported `dq_predicted`, `gap` and `gap_relative` are summed in a
+  fixed order (rayon's `sum` followed its work split). Images are unchanged.
+- `tools/heavy_lock.py` lends idle booked CPU: shared holds measure their own sustained use (peak of 1-minute
+  means over 10 minutes, reaped children included) and the host's, and a shared ticket whose booking does not
+  fit may start on the measured gap within a margin, the host's cores and an overbooking cap
+  (`RANG_HEAVY_LEND_MAX`, 0.25; 0 turns it off). Memory is never lent. `run --no-lend` for timing runs; holds
+  and waiters of older copies neither lend nor borrow (`research/lock-lend.md`).
+- GeMClean has `-memory-limit <GiB>` (#34): on the single-image path of one polarisation it estimates its
+  own peak resident memory after the read and stops before the PSF pass, naming the figure, when the
+  estimate is above the limit; other paths log that they are not checked. `image` and `selfcal` pass
+  `data.memory_limit_gb` (default 8). Images are unchanged when the limit is not binding.
+  **Behaviour change:** a run whose estimate is above the limit, default included, now fails with the
+  figure to raise `data.memory_limit_gb` to (`research/gemclean-memlimit.md`).
 - `core.predict_components` (calibrate's and casa-model's component model step) runs in parallel over blocks
   of rows on rayon's pool (`RAYON_NUM_THREADS`, or the new `threads=` argument), bit for bit the
   single-threaded result at any thread count (`research/predict-par.md`).

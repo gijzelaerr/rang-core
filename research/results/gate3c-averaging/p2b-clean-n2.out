@@ -1,0 +1,33 @@
+averaging: 2 channels of 835.9 kHz, predicted peak loss 1.81 % at the image half-width (0.853 deg; natural weights)
+warning: -average-channels 2 loses 1.81 % of a point source's peak at the image half-width (0.853 deg): bandwidth decorrelation that an unaveraged image does not have (research/gate3c-averaging.md)
+averaging: 2 channels, predicted dirty peak loss 0.18 % at 0.213 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 0.73 % at 0.427 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 1.64 % at 0.640 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 2.90 % at 0.853 deg (imaging weights)
+averaging: 2 channels, predicted dirty peak loss 5.70 % at 1.207 deg (imaging weights)
+D:/rang/outputs/20261128-gate3c-averaging/p2b/p2b.ms: 907200 rows (DATA, field 0), 16 channels into 8 output channels, MF weighting, joined, 2.19 s read, 0.51 s weights
+gemclean cycle 1: peak 1.0070e-1, threshold 3.2499e-2, 2112 components so far, 26.8 s
+gemclean cycle 2: peak 4.3301e-3, threshold 1.4232e-3, 7901 components so far, 121.4 s
+gemclean cycle 3: peak 4.4379e-4, threshold 1.3303e-4, 152018 components so far, 450.6 s
+gemclean cycle 4: peak 7.9144e-4, threshold 1.0000e-4, 200000 components so far, 520.7 s
+multiscale: theoretic beam 6.1327" (3.0663 pixels), 8 scales, 452 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.100000, kernel peak 5.064259e-2, 197720 components, 63.935666 Jy
+multiscale: scale 12 px, bias factor 1.6667, psf peak 0.416009, gain 0.240379, kernel peak 1.856367e-2, 0 components, 0.000000 Jy
+multiscale: scale 25 px, bias factor 2.7778, psf peak 0.245311, gain 0.407646, kernel peak 5.909607e-3, 1746 components, 0.127678 Jy
+multiscale: scale 49 px, bias factor 4.6296, psf peak 0.111387, gain 0.897772, kernel peak 1.694305e-3, 506 components, -0.075810 Jy
+multiscale: scale 98 px, bias factor 7.7160, psf peak 0.033509, gain 2.984295, kernel peak 4.391770e-4, 28 components, 0.003380 Jy
+multiscale: scale 196 px, bias factor 12.8601, psf peak 0.007425, gain 13.467515, kernel peak 1.139326e-4, 0 components, 0.000000 Jy
+multiscale: scale 392 px, bias factor 21.4335, psf peak 0.001260, gain 79.374091, kernel peak 2.902520e-5, 0 components, 0.000000 Jy
+multiscale: scale 785 px, bias factor 35.7225, psf peak 0.000143, gain 698.269585, kernel peak 7.326901e-6, 0 components, 0.000000 Jy
+auto-mask: major iteration 1, sigma 6.499860e-3 Jy, threshold 3.249930e-2 Jy; continued in the mask at gain 0.9000, threshold 3.249930e-2 Jy
+auto-mask: major iteration 2, sigma 2.846357e-4 Jy, threshold 1.423179e-3 Jy; continued in the mask at gain 0.9000, threshold 1.423179e-3 Jy
+auto-mask: major iteration 3, sigma 2.660593e-5 Jy, threshold 1.330296e-4 Jy; continued in the mask at gain 0.9000, threshold 1.330296e-4 Jy
+auto-mask: major iteration 4, sigma 6.406261e-6 Jy, threshold 1.000000e-4 Jy
+auto-mask: threshold reached in major iteration 4
+averaging: 2 channels, predicted restored peak loss 0.13 % at 0.213 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 0.52 % at 0.427 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 1.17 % at 0.640 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 2.06 % at 0.853 deg (restoring beams)
+averaging: 2 channels, predicted restored peak loss 4.08 % at 1.207 deg (restoring beams)
+joined: 200000 components, 4 major cycles, 0 resyncs, stop Threshold; Q/Q0 7.7489e-6
+wall 554.99 s

@@ -122,6 +122,12 @@ pub struct MultiscaleSettings {
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
     pub allow_negative: bool,
+    /// Bytes the shape convolvers and the twice-convolved PSFs may hold
+    /// together, half each (`-multiscale-cache-gb`, or set from the memory
+    /// left by `gemclean`, research/run-speed.md); None: [`CACHE_BYTES`]
+    /// each. A rebuilt convolver or PSF has the same bits, so this changes
+    /// no image, only how often they are rebuilt.
+    pub cache: Option<usize>,
 }
 
 impl Default for MultiscaleSettings {
@@ -136,6 +142,7 @@ impl Default for MultiscaleSettings {
             bias_reference: BiasReference::Theoretic,
             point_cap: None,
             allow_negative: true,
+            cache: None,
         }
     }
 }
@@ -357,6 +364,11 @@ struct Scale {
 /// convolver or PSF has the same bits, so the budget changes no image.
 pub const CACHE_BYTES: usize = 2_000_000_000;
 
+/// The bytes each of the two caches may hold under `ms`.
+pub fn cache_each(ms: &MultiscaleSettings) -> usize {
+    ms.cache.map_or(CACHE_BYTES, |total| total / 2)
+}
+
 /// A least-recently-used cache of per-scale values.
 struct Cache<T> {
     items: Vec<Option<T>>,
@@ -509,6 +521,30 @@ fn peak_masked(
         }
     }
     (best.1 != usize::MAX).then(|| (x[best.1], best.1))
+}
+
+/// Pixels per chunk of [`ordered_dot`]: fixed, so the sum's order does not
+/// depend on the thread count or on rayon's work split.
+const DOT_CHUNK: usize = 4096;
+
+/// `Σ (m − b)(r + w)` in a fixed order: each chunk of [`DOT_CHUNK`] pixels
+/// summed serially (in parallel over chunks), the chunk sums added in index
+/// order. rayon's `sum` follows its work split, so the reported predicted
+/// misfit change varied between identical runs (research/msv4-image.md, the
+/// report-determinism finding).
+fn ordered_dot(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    let parts: Vec<f64> = (0..m.len().div_ceil(DOT_CHUNK))
+        .into_par_iter()
+        .map(|c| {
+            let (lo, hi) = (c * DOT_CHUNK, ((c + 1) * DOT_CHUNK).min(m.len()));
+            let mut s = 0.0;
+            for i in lo..hi {
+                s += (m[i] - b[i]) * (r[i] + w[i]);
+            }
+            s
+        })
+        .collect();
+    parts.iter().sum()
 }
 
 /// `Σ_d k(d) psf(c − d)` at the centre `c = (n/2, n/2)`, the PSF periodic on
@@ -844,8 +880,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         beams: channels.iter().map(|c| c.1).collect(),
         psfs: channels.iter().map(|c| c.2).collect(),
         scales,
-        convolvers: Cache::new(count, CACHE_BYTES / convolver_bytes),
-        twice: Cache::new(count, CACHE_BYTES / twice_bytes),
+        convolvers: Cache::new(count, cache_each(ms) / convolver_bytes),
+        twice: Cache::new(count, cache_each(ms) / twice_bytes),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1189,15 +1225,11 @@ pub fn run_multiscale_masked<M: Measurement>(
         }
         ct.minor = minor_start.elapsed().as_secs_f64() - ct.resync;
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
-        // The predicted misfit change, exact for the image-domain beams.
+        // The predicted misfit change, exact for the image-domain beams, as
+        // an ordered sum (`ordered_dot`). Reported only; CLEAN does not use it.
         let mut predicted = 0.0;
         for k in 0..kc {
-            let dot: f64 = models[k]
-                .par_iter()
-                .zip(models_major[k].par_iter())
-                .zip(residuals[k].par_iter().zip(maps[k].par_iter()))
-                .map(|((m, b), (r, w))| (m - b) * (r + w))
-                .sum();
+            let dot = ordered_dot(&models[k], &models_major[k], &residuals[k], &maps[k]);
             predicted -= 0.5 * a[k] * dot;
         }
         let tm = Instant::now();
@@ -1384,7 +1416,7 @@ impl Multiscale {
             ("convolutions", self.convolutions.to_string()),
             ("convolvers_built", self.convolvers_built.to_string()),
             ("twice_convolved_psfs_built", self.twice_built.to_string()),
-            ("cache_bytes", CACHE_BYTES.to_string()),
+            ("cache_bytes", (2 * cache_each(settings)).to_string()),
             ("scales", arr(&scales)),
         ];
         fields.extend(extra);

@@ -1,0 +1,1 @@
+config.yaml: valid for flag, calibrate, apply, image

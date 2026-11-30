@@ -49,9 +49,14 @@ on a data description other than 0.
 Autocorrelations are flagged and corrected but left out of the solve.
 
 An MSv4 store (`rang.msv4.is_store`, research/msv4-cli.md) takes the flag
-stage only (no weighted stage takes MSv4 input until the base weights are
-settled, research/msv4-interop.md M5): the same run directory, with flag
-versions and the journal in `<store>.flagversions/` (`rang.msv4_flags`).
+stage and the calibrate stage with `complex` terms and a `unity` or `column`
+model (research/msv4-calibrate.md; weights by research/msv4-weights.md,
+rows in the store's order): the same run directory, with flag versions and
+the journal in `<store>.flagversions/` (`rang.msv4_flags`), the apply
+stage into the store's `corrected` group (research/msv4-apply.md), and the
+image stage, GeMClean reading the store through `rang.msv4.ImageSource` in
+the store's row order and writing nothing into it (research/msv4-image.md).
+selfcal refuses a store.
 
 Memory (task W3, research/w3-chunking.md): `flag`, `calibrate` and `apply`
 read no visibility column whole. Chunk sizes follow from
@@ -79,6 +84,7 @@ import numpy as np
 
 from . import (
     cal_chain,
+    cal_chunks,
     cal_gain,
     cal_refant,
     core,
@@ -438,6 +444,13 @@ def resolve_fields(tokens, config, info, where):
                 missing.append(f"role {token!r} has no fields (set fields.{token})")
             for member in members:
                 out.update(resolve_fields([member], config, info, where))
+        elif isinstance(token, int) and info.get("kind") == "msv4":
+            missing.append(
+                f"field id {token}: an MSv4 store takes all, roles and field names "
+                "(research/msv4-calibrate.md)"
+            )
+        elif isinstance(token, str) and token in info.get("field_aliases", {}):
+            out.add(info["field_aliases"][token])  # xradio's <name>_<id>
         elif isinstance(token, int):
             if 0 <= token < len(names):
                 out.add(token)
@@ -594,6 +607,15 @@ def _polcal_problems(config, info):
         return out
     if pm["source"] == "column" and pm["column"] not in info["columns"]:
         out.append(f"calibrate.polcal.model.column: {info['ms']} has no {pm['column']}")
+    if pm["source"] == "pb2013":
+        for field, name in polcal_models(config, info):
+            try:
+                calmodels.pb2013_xcal(name, info.get("chan_freq"))
+            except ValueError as err:
+                out.append(
+                    f"calibrate.polcal.model: field {info['fields'][field]!r}: {err}"
+                )
+        return out
     for field, name in polcal_models(config, info):
         key = calmodels.NRAO_XCAL_ALIASES.get(name, name)
         if key not in calmodels.NRAO_XCAL:
@@ -1018,6 +1040,27 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def booking_warnings(config, environ=None):
+    """Explicit thread settings above the heavy-lock hold this process runs
+    in (`RANG_HEAVY_LOCK_HELD`, issue #67). They run as asked; the lock's
+    `status` shows such a hold CPU OVER. Left null, the thread settings follow
+    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots."""
+    environ = os.environ if environ is None else environ
+    try:
+        slots = int(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0])
+    except ValueError:
+        return []
+    out = []
+    for section in ("image", "data"):
+        value = (config.get(section) or {}).get("threads")
+        if isinstance(value, int) and value > slots:
+            out.append(
+                f"{section}.threads: {value} exceeds the heavy-lock hold's "
+                f"{slots} slots (RANG_HEAVY_LOCK_HELD); runs as asked"
+            )
+    return out
+
+
 def check_config(config_path, ms=None, stages=None, all_stages=False):
     """`rang-core config check`: (resolved config, stages, [scope warning]).
 
@@ -1045,7 +1088,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
         if missing:
             raise Refused("; ".join(missing))
         warnings = list(scope_warnings(info))
-    return config, stages, warnings
+    return config, stages, warnings + booking_warnings(config)
 
 
 def _resolve_path(value, config_path):
@@ -1109,21 +1152,77 @@ def is_store(path):
     return msv4.is_store(path)
 
 
+STORE_STAGES = ("flag", "calibrate", "apply", "image")
+
+
 def refuse_store_stages(store, stages):
-    """Refused unless `stages` are the flag stage only."""
-    other = [s for s in stages if s != "flag"]
+    """Refused unless `stages` are within flag, calibrate, apply and image."""
+    other = [s for s in stages if s not in STORE_STAGES]
     if other:
         raise Refused(
-            f"{store} is an MSv4 store: only the flag stage runs on one, not "
-            f"{', '.join(other)} (no weighted stage takes MSv4 input until the "
-            "base weights are settled: research/msv4-interop.md, M5)"
+            f"{store} is an MSv4 store: only flag, calibrate, apply and image run on "
+            f"one, not {', '.join(other)} (not built yet on a store; "
+            "research/msv4-image.md)"
         )
+
+
+def store_image_problems(config):
+    """[message] for what image cannot take on a store
+    (research/msv4-image.md section 3)."""
+    img, out = config["image"], []
+    if img["write_model"]:
+        out.append("image.write_model: a MODEL_DATA write into a store is not built")
+    if img["gemclean"] != "auto":
+        out.append(
+            f"image.gemclean {img['gemclean']}: a gemclean binary reads MSv2 only; "
+            "a store is imaged by the extension's (image.gemclean: auto)"
+        )
+    return out
+
+
+def store_apply_problems(config):
+    """[message] for what apply cannot take on a store
+    (research/msv4-apply.md section 3)."""
+    cfg, out = config["apply"], []
+    if cfg["column"] != "CORRECTED_DATA":
+        out.append(
+            f"apply.column {cfg['column']}: a store's apply writes CORRECTED_DATA "
+            "(its corrected data group) only"
+        )
+    if cfg["parang"]:
+        out.append("apply.parang: not built for a store")
+    if cfg["reweight"]["mode"] != "off":
+        out.append(
+            f"apply.reweight.mode {cfg['reweight']['mode']}: not built for a store"
+        )
+    return out
+
+
+def store_calibrate_problems(config):
+    """[message] for what calibrate cannot take on a store
+    (research/msv4-calibrate.md section 3), before anything reads it."""
+    cal, out = config["calibrate"], []
+    for section in core_config.CALIBRATE_SECTIONS:
+        for i, term in enumerate(cal[section]["terms"]):
+            if term["type"] != "complex":
+                out.append(
+                    f"calibrate.{section}.terms[{i}]: type {term['type']} runs through "
+                    "the CASA-style chain, which a store does not take (complex terms "
+                    "only)"
+                )
+    source = cal["model"]["source"]
+    if source not in ("unity", "column"):
+        out.append(
+            f"calibrate.model.source {source}: it writes MODEL_DATA, which is not "
+            "built for a store (unity or column only)"
+        )
+    return out
 
 
 def inspect_store(config, config_path, store, stages):
     """What the stages need to know of an MSv4 store, refusing (before
-    anything is written) a stage other than flag and whatever
-    `rang.msv4.prepare_flag` refuses."""
+    anything is written) a stage other than flag and calibrate and whatever
+    `rang.msv4.prepare_flag` or `rang.msv4.calibrate_info` refuses."""
     from . import msv4
 
     store = Path(store)
@@ -1133,24 +1232,76 @@ def inspect_store(config, config_path, store, stages):
             f"{store} is an MSv4 store: rang.msv4 needs the extra, "
             "pip install 'rang-core[msv4]' (Python 3.11+)"
         )
-    if "flag" not in stages:
+    if not set(stages) & set(STORE_STAGES):
         return {"kind": "msv4", "telescope": "", "nrows": 0, "cell": (1, 1)}
-    try:
-        plan = msv4.prepare_flag(store, config, config_path)
-    except (ValueError, KeyError, OSError) as exc:
-        raise Refused(f"{store}: {exc}") from exc
-    nrows = sum(len(p.cells()[0]) for p in plan["parts"])
-    cell = max(
-        ((len(p.frequency), len(p.polarization)) for p in plan["parts"]),
-        key=lambda c: c[0] * c[1],
-    )
-    return {
-        "kind": "msv4",
-        "telescope": plan["telescope"],
-        "nrows": int(nrows),
-        "cell": cell,
-        "partitions": [p.name for p in plan["parts"]],
-    }
+    if "image" in stages:
+        problems = store_image_problems(config)
+        if problems:
+            raise Refused(f"{store} is an MSv4 store: " + "; ".join(problems))
+    out = {}
+    if "flag" in stages:
+        try:
+            plan = msv4.prepare_flag(store, config, config_path)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        nrows = sum(len(p.cells()[0]) for p in plan["parts"])
+        cell = max(
+            ((len(p.frequency), len(p.polarization)) for p in plan["parts"]),
+            key=lambda c: c[0] * c[1],
+        )
+        out = {
+            "kind": "msv4",
+            "telescope": plan["telescope"],
+            "nrows": int(nrows),
+            "cell": cell,
+            "partitions": [p.name for p in plan["parts"]],
+        }
+    if "calibrate" in stages or "apply" in stages:
+        problems = store_calibrate_problems(config)
+        if "apply" in stages:
+            problems += store_apply_problems(config)
+        if problems:
+            raise Refused(f"{store} is an MSv4 store: " + "; ".join(problems))
+        try:
+            info = msv4.calibrate_info(store, config)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        complex_fields(config, info)  # field tokens refused here (Refused)
+        for section in core_config.CALIBRATE_SECTIONS:
+            for term in config["calibrate"][section]["terms"]:
+                fields, rows = solve_rows(config, info, section, term)
+                if not len(rows):
+                    raise Refused(
+                        f"{store}: calibrate.{section}: no cross-correlation rows in "
+                        f"fields {[info['fields'][f] for f in fields]}"
+                    )
+        out = dict(info, **{k: v for k, v in out.items() if k == "telescope" and v})
+    if "image" in stages:
+        try:
+            info = msv4.image_info(store, config)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        problems = _store_image_column(config, info, stages)
+        problems += _selection_problems(
+            config, info, [("image.fields", config["image"]["fields"], "image")]
+        )
+        if problems:
+            raise Refused("\n".join(problems))
+        out = dict(info, **{k: v for k, v in out.items() if k != "columns"})
+    return out
+
+
+def _store_image_column(config, info, stages):
+    """image.column on a store: its data group present (CORRECTED_DATA also
+    when this run's apply adds it)."""
+    column = config["image"]["column"]
+    if column == "auto":
+        return []
+    have = set(info["columns"]) | ({"CORRECTED_DATA"} if "apply" in stages else set())
+    if column not in have:
+        kept = ", ".join(info["columns"])
+        return [f"image.column: {info['ms']} has no {column} (a store keeps {kept})"]
+    return []
 
 
 def restore_before_store(store, entry):
@@ -1631,12 +1782,15 @@ def solve_partitions(
     model_column,
     max_cells=None,
     hard_cells=None,
+    spec_params=None,
 ):
     """`solve_partition` on each of `partitions` (row indices), as chunk
     tasks run by `executor` (research/chunk-task-api.md 1.2): the whole
     partitions and pass 1 of every chunked partition, then the replayed stop
     per partition, then pass 2. `source` is read when the executor runs
-    inline; workers read `ms`. Returns one result per partition, in order."""
+    inline; workers read `ms` (with `spec_params`, added to every task's
+    params, such as an MSv4 store's `msv4`). Returns one result per
+    partition, in order."""
     nchan, ncorr = info["cell"]
     nant = len(info["antennas"])
     read = (weights_mode, model_source, model_column)
@@ -1675,6 +1829,8 @@ def solve_partitions(
         for c, chunk in enumerate(chunks):
             _solve_specs(ms, first, {"term": name, "partition": p, "chunk": c}, info,
                          order, chunk, time_bin, freq_bin, term, read, 1)  # fmt: skip
+    for spec in first:
+        spec.params.update(spec_params or {})
     whole, totals = {}, {}
     for spec, partial in zip(first, executor.map(first, source)):
         p = spec.key["partition"]
@@ -1704,6 +1860,8 @@ def solve_partitions(
             _solve_specs(ms, second, {"term": name, "partition": p, "chunk": c},
                          info, order, chunk, time_bin, freq_bin, term, read, 2,
                          stops[p][0] + 1)  # fmt: skip
+    for spec in second:
+        spec.params.update(spec_params or {})
     for spec, partial in zip(second, executor.map(second, source)):
         p = spec.key["partition"]
         chunk = chunked[p][0][spec.key["chunk"]]
@@ -1783,7 +1941,10 @@ def write_models(ctx):
             # (Gpol, KCROSS, Xf), one field at a time.
             records = []
             for field, name in polcal:
-                spec = calmodels.caracal_xcal(name)
+                if config["calibrate"]["polcal"]["model"]["source"] == "pb2013":
+                    spec = calmodels.pb2013_xcal(name, info.get("chan_freq"))
+                else:
+                    spec = calmodels.caracal_xcal(name)
                 receipt = calmodels.set_model(
                     ms, [field], spec, session=w, chunk_rows=plan.rows("model")
                 )
@@ -1816,10 +1977,11 @@ def polcal_fields(config, info):
 
 
 def polcal_models(config, info):
-    """[(field id, NRAO_XCAL name)] written by calibrate for
-    `calibrate.polcal.model.source: nrao` (task C6w), else []."""
+    """[(field id, model name)] written by calibrate for
+    `calibrate.polcal.model.source: nrao` (task C6w) or `pb2013`
+    (research/sband-gate.md), else []."""
     pm = config["calibrate"]["polcal"]["model"]
-    if pm["source"] != "nrao":
+    if pm["source"] not in ("nrao", "pb2013"):
         return []
     return [(f, pm["name"] or info["fields"][f]) for f in polcal_fields(config, info)]
 
@@ -1997,7 +2159,7 @@ def polcal_terms(config, info, types, primary_model):
     cal = config["calibrate"]
     block = cal["polcal"]
     pm = block["model"]
-    pol_column = "MODEL_DATA" if pm["source"] == "nrao" else pm["column"]
+    pol_column = "MODEL_DATA" if pm["source"] in ("nrao", "pb2013") else pm["column"]
     angle = block["feed_angle_rotation"]
     receptor = None if angle is None else float(np.deg2rad(angle))
     primary_fields = set()
@@ -2316,14 +2478,23 @@ def stage_calibrate(ctx):
     cal = config["calibrate"]
     plan = core_chunks.budget(config, info)
     max_cells = (plan.cells("calibrate"), plan.cells("calibrate", capped=False))
-    restored = restore_before(ms, ctx["entry"])
+    store = ctx.get("store", False)
+    if store:  # research/msv4-calibrate.md: nothing is written into the store
+        restored = restore_before_store(ms, ctx["entry"])
+    else:
+        restored = restore_before(ms, ctx["entry"])
     out_dir = run.stage_dir("calibrate", fresh=True)
-    models = write_models(ctx)
+    models = None if store else write_models(ctx)
     source, model_column = cal["model"]["source"], cal["model"]["column"]
     if models is not None:
         source, model_column = "column", "MODEL_DATA"
     tables, chunking = [], []
-    reader = core_ms.open_table(ms)
+    if store:
+        from . import msv4
+
+        reader = msv4.StoreSource(ms)
+    else:
+        reader = core_ms.open_table(ms)
     try:
         with core_tasks.executor(config) as ex:
             for section in core_config.CALIBRATE_SECTIONS:
@@ -2354,12 +2525,107 @@ def stage_calibrate(ctx):
     }
     if models is not None:
         summary["flag_version"] = models["flag_version"]
+    if store:
+        summary["store"] = str(ms)
+        summary["row_order"] = "store (research/msv4-calibrate.md)"
     summary["chunking"] = {
         **plan.describe(),
         "partitions": chunking,
         **executor_record,
     }
     _write_json(out_dir / "summary.json", summary)
+    return summary
+
+
+def stage_calibrate_store(ctx):
+    """`stage_calibrate` on an MSv4 store (research/msv4-calibrate.md): the
+    complex path fed the store's rows in its own order; nothing written to
+    the store."""
+    return stage_calibrate(dict(ctx, store=True))
+
+
+def stage_apply_store(ctx):
+    """The apply stage on an MSv4 store (research/msv4-apply.md), in
+    `stage_apply`'s order: the complex tables of this run's calibrate stage,
+    the flags the last attempt saved restored, `rang_original` if absent,
+    `rang_apply_<time>` saved and the journal opened, the `corrected` group
+    added where absent, then each table applied row chunk by row chunk into
+    the corrected variable and FLAG."""
+    from . import msv4, msv4_flags
+
+    config, info, store, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
+    cal = run.state["stages"].get("calibrate", {})
+    summary_path = run.path / "calibrate" / "summary.json"
+    if cal.get("status") != "done" or not summary_path.is_file():
+        raise StageFailed("apply needs the tables of a finished calibrate stage")
+    made = {
+        t["name"]: t
+        for t in json.loads(summary_path.read_text(encoding="utf-8"))["tables"]
+    }
+    targets = apply_targets(config, info, complex_fields(config, info))
+    for _, names, _ in targets:
+        for name in names:
+            if name not in made:
+                raise StageFailed(f"apply: calibrate wrote no table {name!r}")
+            if made[name].get("format") == "casa" or made[name]["type"] != "complex":
+                raise StageFailed(f"apply: table {name!r} is not complex")
+    restored = restore_before_store(store, ctx["entry"])
+    plan = core_chunks.budget(config, info)
+    if core_writeback.flags_unfinished(msv4_flags.read_journal(store)):
+        raise Refused(f"{store}: an unfinished write-back must be restored first")
+    saved = msv4_flags.backup_flags(
+        store, ORIGINAL, comment="rang: flags before the first write"
+    )
+    version = _version_name(store, "apply")
+    ctx["entry"]["flag_version"] = version
+    run.save()
+    applied = []
+    with (
+        core_tasks.executor(config) as ex,
+        msv4_flags.WriteSession(
+            store,
+            flag_backup=version,
+            stage="apply",
+            comment="rang: flags before apply",
+        ) as w,
+    ):
+        w.mark_flag_write()  # before the corrected group or FLAG is written
+        added = msv4.ensure_corrected(store)
+        source = msv4.StoreSource(store)
+        writer = msv4.StoreWriter(store, source)
+        for fields, names, _ in targets:
+            for k, name in enumerate(names):
+                table = made[name]
+                applied.append(
+                    msv4.apply_complex(
+                        source,
+                        writer,
+                        table["store"],
+                        name,
+                        (table["solint"], table["freqint"]),
+                        info,
+                        fields,
+                        input_column="DATA" if k == 0 else "CORRECTED_DATA",
+                        executor=ex,
+                        chunk_rows=plan.rows("apply"),
+                    )
+                )
+        executor_record = ex.describe()
+    summary = {
+        "chunking": {**plan.describe(), **executor_record},
+        "column": "CORRECTED_DATA",
+        "calwt_note": "a complex (general Jones) term does not scale weights, as CASA",
+        "parang": False,
+        "restored_before": restored,
+        "applied": applied,
+        "warnings": [],
+        "flag_version": version,
+        "rang_original_saved_now": saved,
+        "store": str(store),
+        "corrected_group_added": added,
+        "region_writes": writer.writes,
+    }
+    _write_json(run.stage_dir("apply", fresh=True) / "summary.json", summary)
     return summary
 
 
@@ -2394,6 +2660,11 @@ def _solve_term(
         source,
         model_column,
         *max_cells,
+        spec_params=(
+            {"msv4": {"partition": None, "data_group": "base"}}
+            if ctx.get("store")
+            else None
+        ),
     )
     for ((field, ddid, scan), idx), result in zip(groups, solved):
         solution, _, _, gain_time, gain_freq, chunked = result
@@ -2625,7 +2896,20 @@ def _safe(name):
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
 
 
-def gemclean_arguments(img, column, field_id, prefix, ms, scans=(), unit_weights=False):
+def gemclean_arguments(
+    img,
+    column,
+    field_id,
+    prefix,
+    ms,
+    scans=(),
+    unit_weights=False,
+    memory_limit_gb=None,
+):
+    """gemclean's argv for `img` (an image section). `memory_limit_gb`
+    (`data.memory_limit_gb`, passed by `image` and `selfcal`) becomes
+    `-memory-limit`: gemclean checks its own estimated peak against it
+    before the PSF pass (issue #34, research/gemclean-memlimit.md)."""
     args = ["-name", str(prefix), "-size", *[str(v) for v in img["size"]]]
     args += ["-scale", img["scale"], "-weight", img["weight"]]
     if img["weight"] == "briggs":
@@ -2644,6 +2928,11 @@ def gemclean_arguments(img, column, field_id, prefix, ms, scans=(), unit_weights
     args += ["-wgridder-accuracy", repr(float(img["wgridder_accuracy"]))]
     if img["average_channels"] > 1:
         args += ["-average-channels", str(img["average_channels"])]
+        if img["average_channels_max_loss"] is not None:
+            args += [
+                "-average-channels-max-loss",
+                repr(float(img["average_channels_max_loss"])),
+            ]
     if img["channels_out"] > 1:
         args += ["-channels-out", str(img["channels_out"])]
     if img["join_channels"]:
@@ -2694,8 +2983,17 @@ def gemclean_arguments(img, column, field_id, prefix, ms, scans=(), unit_weights
     # gemclean never writes the MS itself here: MODEL_DATA, when asked for,
     # goes through WriteBack after it (task G6, research/g6-predict.md).
     args.append("-no-update-model-required")
+    if memory_limit_gb is not None:
+        args += ["-memory-limit", f"{float(memory_limit_gb):g}"]
     args += list(img["extra_args"])
     return [*args, str(ms)]
+
+
+def _memory_limit(config):
+    """The GiB gemclean may use: `data.memory_limit_gb` whole (gemclean runs
+    alone; the chunk tasks of `data.processes` do not run beside it)."""
+    limit = config["data"].get("memory_limit_gb")
+    return core_chunks.DEFAULT_LIMIT_GB if limit is None else float(limit)
 
 
 def _extra_flag(extra, flag, count=0):
@@ -2721,6 +3019,19 @@ def _gridder_single(img, extra):
     return float(img["wgridder_accuracy"]) >= 1e-5
 
 
+def _average_channels_used(img, prefix):
+    """The averaging factor gemclean used for `prefix`: its report's
+    `averaging.used` when `average_channels_max_loss` may have lowered it
+    (research/gate3c-averaging.md), else `image.average_channels`."""
+    if img["average_channels"] > 1 and img.get("average_channels_max_loss") is not None:
+        try:
+            rep = json.loads(Path(f"{prefix}-report.json").read_text(encoding="utf-8"))
+            return int(rep["averaging"]["used"])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return img["average_channels"]
+
+
 def write_model(img, ms, field_id, prefix, scans=()):
     """MODEL_DATA from the model images gemclean wrote for `field_id`
     (task G6): the binary's predictor, written through WriteBack."""
@@ -2732,7 +3043,7 @@ def write_model(img, ms, field_id, prefix, scans=()):
         field_id,
         channels_out=img["channels_out"],
         channel_range=None if rng is None else (int(rng[0]), int(rng[1])),
-        average_channels=img["average_channels"],
+        average_channels=_average_channels_used(img, prefix),
         epsilon=float(img["wgridder_accuracy"]),
         wgridding=_extra_flag(extra, "-no-wgridding") is None,
         single=_gridder_single(img, extra),
@@ -2749,7 +3060,14 @@ def stage_image(ctx):
     if column == "auto":
         applied = run.state["stages"].get("apply", {}).get("status") == "done"
         column = "CORRECTED_DATA" if applied else "DATA"
-    if column not in core_writeback.layout(ms)["columns"]:  # apply may add it
+    store = info.get("kind") == "msv4"
+    if store:  # research/msv4-image.md: the store's data groups
+        from . import msv4
+
+        columns = msv4.store_columns(msv4.StoreSource(ms))
+    else:
+        columns = core_writeback.layout(ms)["columns"]
+    if column not in columns:  # apply may add it
         raise StageFailed(f"image.column: {ms} has no {column}")
     out_dir = run.stage_dir("image", fresh=True)
     images = []
@@ -2762,7 +3080,9 @@ def stage_image(ctx):
         unit = config["data"]["weights"] == "uniform"
         argv = [
             *binary.argv,
-            *gemclean_arguments(img, column, field, prefix, ms, scans, unit),
+            *gemclean_arguments(
+                img, column, field, prefix, ms, scans, unit, _memory_limit(config)
+            ),
         ]
         log = field_dir / "gemclean.log"
         started = time.perf_counter()
@@ -2800,7 +3120,14 @@ def stage_image(ctx):
         "gemclean_sha256": _sha256_file(binary.path),
         "column": column,
         "images": images,
+        # research/run-speed.md H1: selfcal round 1 takes these images only
+        # when no selfcal attempt had written the MS before they were made.
+        "selfcal_attempts_before": int(
+            run.state["stages"].get("selfcal", {}).get("attempts", 0)
+        ),
     }
+    if store:
+        summary["row_order"] = "store (research/msv4-image.md)"
     _write_json(out_dir / "summary.json", summary)
     return summary
 
@@ -2838,7 +3165,13 @@ def _selfcal_input(ctx):
     C5), decided before anything is written: after this run's apply
     (finished since the last copy, or never copied) `apply.column` is to be
     copied into it; otherwise an existing column is used as it is (raises
-    when there is none). Returns `(copy, record)`."""
+    when there is none). Returns `(copy, record)`.
+
+    Issue #49 (research/selfcal-io.md): the copy is made inside round 1's
+    apply, which records the rows copied so far in the marker
+    (`copied_rows`); a marker of this apply with `copied_rows` is a copy
+    to finish from that row (`record["resume_from"]`), the source's rows
+    past it being untouched."""
     config, ms, run = ctx["config"], ctx["ms"], ctx["run"]
     source = config["apply"]["column"]
     target = config["selfcal"]["input_column"]
@@ -2849,6 +3182,21 @@ def _selfcal_input(ctx):
     if marker.is_file():
         copied = json.loads(marker.read_text(encoding="utf-8"))
     stamp = apply_entry.get("finished")
+    if (
+        copied is not None
+        and "copied_rows" in copied
+        and apply_entry.get("status") == "done"
+        and copied.get("apply_finished") == stamp
+        and copied.get("column") == target
+        and copied.get("copied_from") == source
+    ):
+        if target not in columns or source not in columns:
+            raise StageFailed(
+                f"selfcal: the copy of {source} into {target} was interrupted and "
+                f"{ms} lacks one of them; run apply again (`--force apply`)"
+            )
+        record = {"column": target, "copied_from": source, "apply_finished": stamp}
+        return True, {**record, "resume_from": int(copied["copied_rows"])}
     fresh = apply_entry.get("status") == "done" and (
         target not in columns
         or copied is None
@@ -2873,12 +3221,20 @@ def _selfcal_input(ctx):
     return False, {"column": target, "previous_copy": copied}
 
 
-def _copy_column(w, source, target):
-    """`target` := `source` in every row, in chunks (task C5)."""
+def _copy_column(w, source, target, first=0):
+    """`target` := `source` in every row from row `first` on, in chunks
+    (task C5; `first`, issue #49: an interrupted copy finished)."""
 
     def init(start, n):
         return np.asarray(w.read(source, start, n), np.complex64)
 
+    if first:
+        w.ensure_column(target, init=None)
+        for start, n in w.chunks():
+            lo = max(start, first)
+            if lo < start + n:
+                w.write(target, lo, init(lo, start + n - lo))
+        return
     if not w.ensure_column(target, init=init):
         for start, n in w.chunks():
             w.write(target, start, init(start, n))
@@ -2927,10 +3283,77 @@ def gemclean_stop(log):
     return found
 
 
-def _selfcal_image(ctx, binary, column, field, where, k):
+def _without(argv, flag, values=1):
+    """`argv` without `flag` and the `values` arguments after it."""
+    out, skip = [], 0
+    for a in argv:
+        if skip:
+            skip -= 1
+        elif a == flag:
+            skip = values
+        else:
+            out.append(a)
+    return out
+
+
+def _image_stage_reuse(ctx, field, argv, column, same_column):
+    """The `image` stage's images of `field` when they are what selfcal's
+    image with `argv` would make (research/run-speed.md H1), else None:
+    `(field directory, image record, column it imaged)`. They are when the
+    image stage of this run directory finished after every other stage
+    that writes the MS except selfcal, before any selfcal attempt, with the
+    same GeMClean binary and argv up to `-name` and `-data-column`, on
+    `column` or a column that `same_column` says holds the same values,
+    no FITS mask and no model written, and its files still have the
+    digests it recorded."""
+    run = ctx["run"]
+    stages = run.state["stages"]
+    entry = stages.get("image", {})
+    if entry.get("status") != "done":
+        return None
+    path = run.path / "image" / "summary.json"
+    if not path.is_file():
+        return None
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("selfcal_attempts_before") != 0:
+        return None
+    started = entry.get("started") or ""
+    for stage, other in stages.items():
+        if stage in ("image", "selfcal"):
+            continue
+        if not other.get("finished") or other["finished"] > started:
+            return None
+    imaged = summary.get("column")
+    if not (imaged == column or same_column(imaged)):
+        return None
+    record = next((r for r in summary["images"] if r["field_id"] == field), None)
+    if record is None or record.get("model") is not None:
+        return None
+    if "-fits-mask" in argv or "-fits-mask" in record["argv"]:
+        return None
+
+    def key(a):
+        return _without(_without(a, "-name"), "-data-column")
+
+    if key(record["argv"]) != key(argv):
+        return None
+    where = Path(record["argv"][record["argv"].index("-name") + 1]).parent
+    for name, digest in record["files"].items():
+        p = where / name
+        if not p.is_file() or _sha256_file(p) != digest:
+            return None
+    if not (where / "gemclean.log").is_file():
+        return None
+    return where, record, imaged
+
+
+def _selfcal_image(ctx, binary, column, field, where, k, same_column=None):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
-    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`."""
+    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
+    `same_column(name)` (image 1 only, research/run-speed.md H1): whether
+    column `name` holds what `column` holds; the `image` stage's images are
+    then copied instead of made again when `_image_stage_reuse` allows."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
@@ -2940,9 +3363,37 @@ def _selfcal_image(ctx, binary, column, field, where, k):
     prefix = where / img["name"]
     argv = [
         *binary.argv,
-        *gemclean_arguments(img, column, field, prefix, ms, scans, unit),
+        *gemclean_arguments(
+            img, column, field, prefix, ms, scans, unit, _memory_limit(config)
+        ),
     ]
     log = where / "gemclean.log"
+    found = None
+    if same_column is not None:
+        found = _image_stage_reuse(ctx, field, argv, column, same_column)
+    if found is not None:
+        started = time.perf_counter()
+        source, record, imaged = found
+        old = Path(record["argv"][record["argv"].index("-name") + 1]).name
+        for name in record["files"]:
+            if not name.startswith(old):
+                raise StageFailed(f"selfcal: image file {name} lacks prefix {old}")
+            shutil.copyfile(source / name, where / (prefix.name + name[len(old) :]))
+        shutil.copyfile(source / "gemclean.log", log)
+        files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
+        return prefix, {
+            "image": k,
+            "column": column,
+            "argv": argv,
+            "auto_threshold": img["auto_threshold"],
+            "auto_mask": img["auto_mask"],
+            "fits_mask": img["fits_mask"],
+            "clean": gemclean_stop(log),
+            "wall_seconds": time.perf_counter() - started,
+            "reused_from": str(source),
+            "reused_column": imaged,
+            "files": {p.name: _sha256_file(p) for p in files},
+        }
     try:
         seconds = run_gemclean(binary, argv, log)
     except StageFailed as exc:
@@ -2977,7 +3428,7 @@ def _selfcal_model(ctx, field, prefix, chunk_rows):
         column=config["selfcal"]["model_column"],
         channels_out=img["channels_out"],
         channel_range=None if rng is None else (int(rng[0]), int(rng[1])),
-        average_channels=img["average_channels"],
+        average_channels=_average_channels_used(img, prefix),
         epsilon=float(img["wgridder_accuracy"]),
         wgridding=_extra_flag(extra, "-no-wgridding") is None,
         single=_gridder_single(img, extra),
@@ -3008,16 +3459,52 @@ def stage_selfcal(ctx):
     weights = weight_column(info, config["data"]["weights"])
     plan = core_chunks.budget(config, info)
     copy, source = _selfcal_input(ctx)
+    resume = source.pop("resume_from", None)
     restored = restore_before(ms, ctx["entry"])
     out_dir = run.stage_dir("selfcal", fresh=True)
+    marker = run.path / "selfcal-input.json"
     written = {}
-    if copy:
+    targets = resolve_fields(img["fields"], config, info, "image.fields")
+    # Issue #49 (research/selfcal-io.md): the copy is made by round 1's
+    # apply, which reads the source anyway; until then the source is read.
+    fused = (
+        copy
+        and resume is None
+        and sc["rounds"] >= 1
+        and len(targets) > 0
+        and source["copied_from"] != sc["model_column"]
+    )
+    mode = None
+    if copy and not fused:
+        started = time.perf_counter()
         with writeback_session(ctx, "selfcal") as (w, written):
-            _copy_column(w, source["copied_from"], source["column"])
-        _write_json(run.path / "selfcal-input.json", source)
-    source["copied_now"] = copy
+            _copy_column(w, source["copied_from"], source["column"], resume or 0)
+        _write_json(marker, source)
+        mode = "resumed" if resume is not None else "separate"
+        source["copy_seconds"] = time.perf_counter() - started
+    pending = fused
+    apply_stamp = run.state["stages"].get("apply", {}).get("finished")
+    previous = source.get("previous_copy") or {}
+
+    def same_input(name):
+        # research/run-speed.md H1: the input column is a copy of `name`
+        # made from this run's last apply (now, or complete before).
+        if copy:
+            return name == source["copied_from"]
+        return (
+            name == previous.get("copied_from")
+            and previous.get("column") == sc["input_column"]
+            and apply_stamp is not None
+            and previous.get("apply_finished") == apply_stamp
+            and "copied_rows" not in previous
+        )
+
+    cache = None
+    if sc["average_time"]:
+        # Issue #50: one averaged read of the input per stage (and solve).
+        cache = cal_chunks.AverageCache(out_dir / "average-cache")
     fields = []
-    for field in resolve_fields(img["fields"], config, info, "image.fields"):
+    for field in targets:
         name = info["fields"][field]
         rows = _selected_rows(info["rows"], [field], scans)
         field_dir = out_dir / _safe(name)
@@ -3026,8 +3513,12 @@ def stage_selfcal(ctx):
 
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
-            column = sc["input_column"] if k == 1 else sc["output_column"]
-            prefix, imaged = _selfcal_image(ctx, binary, column, field, where, k)
+            read_in = source["copied_from"] if pending else sc["input_column"]
+            column = read_in if k == 1 else sc["output_column"]
+            prefix, imaged = _selfcal_image(
+                ctx, binary, column, field, where, k,
+                same_column=same_input if k == 1 else None,
+            )  # fmt: skip
             model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
             term = selfcal_round_term(config, k)
             started = time.perf_counter()
@@ -3036,28 +3527,44 @@ def stage_selfcal(ctx):
                 term,
                 rows=rows,
                 field_id=field,
-                input_column=sc["input_column"],
+                input_column=read_in,
                 model_column=sc["model_column"],
                 weight_column=weights,
                 refant=refant,
                 minuvw_m=sc["minuvw_m"],
                 gain_clip=sc["gain_clip"],
                 budget=plan.selfcal(),
-                **({"average_time": True} if sc["average_time"] else {}),
+                **(
+                    {"average_time": True, "average_cache": cache}
+                    if sc["average_time"] and term["type"] in ("Sp", "Sa")
+                    else {}
+                ),
             )
             solved = sol.summary()
             solved["wall_seconds"] = time.perf_counter() - started
             store = where / "gains.qc"
             cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
             started = time.perf_counter()
+            fuse = {}
+            if pending:
+
+                def copied(rows):
+                    _write_json(marker, {**source, "copied_rows": int(rows)})
+
+                fuse = {"copy_to": source["column"], "on_copied": copied}
             with writeback_session(ctx, "selfcal") as (w, written):
                 applied = cal_selfcal.apply(
                     w,
                     sol,
-                    input_column=sc["input_column"],
+                    input_column=read_in,
                     output_column=sc["output_column"],
                     chunk_rows=plan.rows("apply"),
+                    **fuse,
                 )
+            if pending:
+                _write_json(marker, source)
+                pending, mode = False, "fused"
+                applied["copied_to"] = source["column"]
             applied["wall_seconds"] = time.perf_counter() - started
             rounds.append(
                 {
@@ -3081,6 +3588,10 @@ def stage_selfcal(ctx):
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}
         )
+    if cache is not None:
+        cache.close()
+    source["copied_now"] = copy
+    source["copy"] = mode
     summary = {
         "gemclean": str(binary),
         "gemclean_sha256": _sha256_file(binary.path),
@@ -3155,14 +3666,24 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
     if missing:
         raise Refused("; ".join(missing))
     functions = (
-        dict(STAGE_FUNCTIONS, flag=stage_flag_store) if store else STAGE_FUNCTIONS
+        dict(
+            STAGE_FUNCTIONS,
+            flag=stage_flag_store,
+            calibrate=stage_calibrate_store,
+            apply=stage_apply_store,
+        )
+        if store
+        else STAGE_FUNCTIONS
     )
     run = RunDir(run_dir or default_run_dir(ms), ms)
     with run.locked():
         state = run.state
         state["config_path"] = str(Path(config_path).resolve())
         state["telescope"] = info["telescope"]
-        for text in [] if store else scope_warnings(info):
+        for text in [
+            *([] if store else scope_warnings(info)),
+            *booking_warnings(config),
+        ]:
             log(f"rang-core: warning: {text}")
         conflicts = []
         for stage in stages:  # before anything runs

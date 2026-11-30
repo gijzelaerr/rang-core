@@ -11,6 +11,11 @@ post hoc amendments 9.1 and 9.2: **met** on the held-out simulation (section
 spent: it was scored on two grids, so any later change to the code needs
 `tsp1-held2`. The real-data arms are deferred.
 
+**2026-11-29: protocol 3 (section 16) met on the held-out `tsp1-held3`,** with
+FLAG_ROW folded into WSClean's FLAG (like for like): T1 1.7e-7 of the peak,
+T2a-c ≤ 3.1e-6 σ, at `--weights ms` and the unit default. Protocol 2 stays not
+met as frozen. No known variable in the ESO137 field (psrcat, 1.5°).
+
 **2026-11-17: T6 met on the shared host nash** (amendment 15.8, section 15.9).
 rang's median wall time is 1.04 x WSClean's and its peak memory 1.07 x.
 
@@ -1011,3 +1016,248 @@ workstation's.
 - **Not comparable.** These are host nash figures, not comparable with
   10.5's or 14.4's workstation figures.
 - **The input can go.** T6 no longer needs `tsp1-held2.ms` on D:.
+
+## 16. Protocol 3: FLAG_ROW on both sides (frozen 2026-11-29, before any run)
+
+Written for v0.6.0's done-when for #9 ([roadmap.md](roadmap.md): "within
+tolerance of WSClean `-intervals-out` and an exact DFT"). Nothing here is
+built or measured at this commit. Protocol 2's verdict (14.1, 15.6: **not met,
+oracle mismatch: FLAG_ROW**) stays as written; this protocol does not
+re-score `tsp1-held2` as a held-out set.
+
+### 16.1 What is open and what this protocol does with each
+
+| Item | State before this protocol | Here |
+| --- | --- | --- |
+| T1, T2c on MSes with FLAG_ROW | not met in protocol 2 only through WSClean 3.7 ignoring FLAG_ROW (15.6: raw 0.194 and 0.51σ; FLAG_ROW ignored 3.7e-7 and 5.0e-6 σ) | a like-for-like comparison on a fresh held-out set (16.2-16.5) |
+| T4 expectation | frozen 13.2 not met; amendment 15.2 (post hoc) met on the fresh draw `tsp1-noise2` | not run again; 16.6 records what stays open |
+| A known variable in the ESO137 field | open (scope note 7, section 8 here) | probed; 16.7 |
+| P2 dynamic spectra | met on `tsp2-held`; real track D1, D2, D4 met, D3 not met as frozen; control-referenced C3, C4 met (ts-p2 10.4, ts-p3 9.3-9.5) | not rerun; 16.8 |
+| #62 Stokes V | stub `research/proposals/stokes-v-lightcurve-tron4.md` | not scoped further; 16.9 |
+
+### 16.2 Like for like
+
+- **rang** reads the MS untouched and honours FLAG_ROW, as now (section 15:
+  the coordinator kept that rule). No product code changes in this protocol.
+- **WSClean** gets an ext4 copy in which every cell of a FLAG_ROW row is also
+  set in FLAG: FLAG[r, :, :] |= FLAG_ROW[r]. FLAG_ROW itself is left as it
+  is. This hands the MS definition to a reader that reads only FLAG. It is
+  done by python-casacore in `rang-o-casa:6.7.6.14` on the copy, never by
+  rang code (`tools/oracles/ts-p1/fold_flagrow.sh`, the pattern of
+  `tools/oracles/ts-p3/unit_copy.sh`).
+- **Fact registered before any image:** the fold script prints the number of
+  cells it newly flags. It must be above zero and equal the count of
+  unflagged cells in FLAG_ROW rows, read from the D: MS by a separate Python
+  count. If it is zero, the comparison has no teeth and the run stops.
+
+### 16.3 Data
+
+- **Development: `tsp1-held2` regenerated** by `examples/ts_p1_sim.py` at
+  the code freeze, in `D:\rang\outputs\20261129-ts-p1`. It was read twice in
+  protocol 2 and is development data here. **Check:** its `truth.json`
+  equals the archived `D:\rang\outputs\ts-p1-20261116\tsp1-held2.truth.json`
+  value for value; if not, the run stops.
+- **Held-out: `tsp1-held3`.** As `tsp1-held2` in every rule of 13.1 (FLAG_ROW
+  on 2 % of rows with their cells unflagged, cell flags, spectral unequal
+  WEIGHT_SPECTRUM, CORRECTED_DATA, DATA = CORRECTED_DATA × 2e^{0.7i}, the
+  layout rule; 2048² at 2″), with seeds 20261651-57 in the order jones
+  (unused), sky, noise, layout, rfi (unused), flags, weights. It is generated
+  after the code freeze (named in 16.10) and read once.
+
+### 16.4 Arms and gates
+
+Each run: `rang-core lightcurve MS --field 3 --positions <case>.positions.csv
+--size 2048 --scale 2asec --out ...`; WSClean by
+`tools/oracles/ts-p1/wsclean_intervals.sh` (2048², 2″, `-intervals-out 450`,
+the flags of section 5) on the folded ext4 copy. The scorer is
+`examples/ts_p1_measure.py`, its bounds unchanged.
+
+| Arm | rang | WSClean copy | Gated | Reported |
+| --- | --- | --- | --- | --- |
+| M | `--weights ms` (protocol 2's reading) | folded | T1, T2a, T2b, T2c, T3a (3/√N, 9.2), T3b, T3c, T3d, as 14.1 | σ_meas |
+| U | default (`unit`, ts-p4) | folded, and WEIGHT_SPECTRUM := 1 | T1, T2a, T2b, T2c | T3a-d |
+
+- σ in every bound is the truth's σ_snap,k (13.1). On arm U it is only a
+  scale for the parity bounds (as ts-p4 3); T3 on U is reported, because the
+  truth's σ is computed for MS weights.
+- **Teeth checks** (reported; each must show the difference it is meant to
+  show, or the reading is void):
+  - dev only: WSClean on the **unfolded** copy against arm M reproduces
+    protocol 2's raw miss, T1 above 1e-2 of the peak;
+  - dev and held-out: the scorer's `--flag-row-ignored` comparison (rang
+    with FLAG_ROW ignored) against arm M's folded WSClean run is above the T1
+    bound.
+
+### 16.5 Decision rule
+
+- **Met under protocol 3 (FLAG_ROW folded into the oracle's FLAG):** every
+  gate of arms M and U passes on `tsp1-held3`, after passing on dev, with the
+  fact of 16.2 and both teeth checks as registered.
+- **Fails on dev:** an oracle-script fault is fixed and rerun on dev, each
+  attempt logged in 16.10. A fault in rang's product code is not fixed here:
+  it is recorded, and the held-out set is not run.
+- **Not met:** any gate fails on `tsp1-held3`. The gate and numbers are
+  recorded; no bound changes; a retry needs a new seed and a dated amendment.
+- The label is always "under protocol 3"; protocol 2 stays not met as frozen.
+
+### 16.6 T4: what stays open (no run)
+
+T4 as frozen in 13.2 is not met (+3.7 Poisson σ). Amendment 15.2 is post hoc
+(its pixel-grid correction was judged from `tsp1-noise`) and was then met on
+`tsp1-noise2`, drawn after it: +1.35 σ, no candidate at 7σ. T4 is not in the
+roadmap's done-when wording. Not done, and recorded as open: the scope
+note's T4 on **ESO137's u-v coverage and flags**. Real flags change the PSF
+from interval to interval while 15.2 takes Λ from interval 0 only, and with
+the product's unit weights the image correlation equals the PSF only when the
+noise is equal in every cell. A run needs a protocol that settles both, and
+the channel averaging of the 4,096-channel flags, before any count.
+
+### 16.7 A known variable in the ESO137 field
+
+Recorded in 16.10 from the probes of 2026-11-29: the ATNF pulsar catalogue
+cone search, with Vela as the control query, and the CDS services (SIMBAD,
+VizieR) for other classes. A real-data control with a known variable needs
+another field (T7, TRON ω Cen; or #62's TRON IV pointing), both behind the
+SARAO token (owner decision 2 of the scope note).
+
+### 16.8 P2
+
+Not rerun. P2 is met as frozen on `tsp2-held`. On the real track every
+parity gate is met; D3 (bias against the expected value) is not met as
+frozen, and its control-referenced form is met (ts-p3 C3, C4). D3's miss is
+the residual's own mean at the positions, set by the deep model and the
+weights: a limit of the real track, recorded, not a product fault.
+
+### 16.9 #62
+
+Its stub already holds the tolerances (P2's D1, D2 for Stokes V against
+WSClean `-pol V`) and the data need (the SARAO token). One point carries
+over from this protocol: a Stokes V parity run on an MS with FLAG_ROW rows
+needs the same fold on WSClean's copy.
+
+### 16.10 Order, bookings, measured result
+
+1. This section (commit).
+2. Code: `tsp1-held3` in `ts_p1_sim.py` and `rang.simtruth.SEEDS`;
+   `fold_flagrow.sh`; quick check PASS; commit = the code freeze.
+3. Dev (`tsp1-held2`): generate, truth check, arms M and U, the unfolded
+   teeth run, scoring.
+4. `tsp1-held3` once: generate, arms M and U, scoring.
+
+Bookings under the main checkout's `tools/heavy_lock.py`, at most 8 slots
+and 24 GB: simulation 4 slots, 8 GB; each lightcurve 4 slots, 8 GB,
+`--no-lend`; each WSClean `-j 4`, 4 slots, 8 GB, `--no-lend`, run from
+Windows through `wsl.exe` inside the Windows lock; copies and folds 2 slots,
+8 GB. WSClean's copies on WSL ext4 under `~/Build/tmp/20261129-ts-p1`. Wall
+times are shared-host figures (host glacier), recorded in
+[tool-timings.md](tool-timings.md), not gated.
+
+### 16.11 Measured result, 2026-11-29
+
+- **Code.** Protocol frozen at `5c50e7e5`; code freeze `4add2388` (quick
+  check PASS; the first run failed on `ruff format` alone, fixed before the
+  freeze commit). No lightcurve or kernel code changed; `rang.simtruth.SEEDS`
+  gained the `tsp1-held3` entry. Every run used the freeze.
+- **Run paths.** `D:\rang\outputs\20261129-ts-p1\` (MSes, `lc-<case>-<arm>\`,
+  `score-*.json`, logs); WSClean and the folded copies in
+  `~/Build/tmp/20261129-ts-p1` (WSL ext4). Compact archive:
+  [results/ts-p1/protocol3/](results/ts-p1/protocol3/) (scores, receipts,
+  counts, the held-out truth and positions, WSClean timings and fold logs).
+- **No dev attempt was repeated;** no amendment.
+- **Departures from 16.10, recorded:**
+  - `tsp1-held3` was generated, and its fold and WSClean runs started,
+    while the dev unfolded teeth run was being scored. No held-out output was
+    scored or looked at before dev was complete.
+  - `results/ts-p1/frcount_flagrow.py` was committed after the freeze; the
+    dev count ran from an identical scratch copy.
+  - `tsp1-held3.positions.csv` was written from the truth's `sources` by a
+    one-off line (name, RA, Dec in `repr`), the format of the archived
+    `tsp1-held2.positions.csv`; it is in the archive.
+  - Two simulation launches and one scoring launch stopped on path errors
+    (a missing `/usr/bin/time`, a relative venv path, a doubled UNC
+    backslash) before any data or comparison was made.
+
+**Facts and checks.**
+
+| Check | tsp1-held2 (dev) | tsp1-held3 (held-out) |
+| --- | --- | --- |
+| truth.json equals the archived copy | equal, value for value | – (new) |
+| FLAG_ROW rows | 18,242 | 18,251 |
+| entries folded by `fold_flagrow.sh` / counted on D: (`results/ts-p1/frcount_flagrow.py`) | 4,414,748 / 4,414,748 | 4,415,574 / 4,415,574 |
+| teeth: WSClean **unfolded** against arm M (T1, T2c) | 0.194 of the peak, 0.51σ (protocol 2: 0.194, 0.51σ) | not run (dev only) |
+| teeth: rang with FLAG_ROW ignored against folded WSClean, arm M (T1, T2c) | 0.196, 0.51σ | 0.156, 0.53σ |
+
+Both teeth checks show the difference they are meant to show, so the
+readings stand.
+
+**Gates** (σ = σ_snap,k of the truth; T1 relative to the WSClean peak).
+
+| Gate | Dev M | Dev U | **Held-out M** | **Held-out U** | Bound |
+| --- | --- | --- | --- | --- | --- |
+| T1 | 3.5e-7 (median 6.0e-8) | 3.2e-7 | **1.5e-7** (median 4.3e-8) | **1.7e-7** (median 4.2e-8) | 1e-5 |
+| T2a | 6.5e-11 σ | 5.5e-11 σ | **7.7e-11 σ** | **8.8e-11 σ** | 1e-3 σ |
+| T2b | 4.2e-6 σ | 4.2e-6 σ | **2.4e-6 σ** | **2.5e-6 σ** | 1e-3 σ |
+| T2c | 5.1e-6 σ | 4.0e-6 σ | **3.1e-6 σ**; WCS pixels equal rang's | **1.9e-6 σ**; pixels equal | 1e-3 σ |
+| T3a (max \|bias\|) | 0.036σ (E) | reported 0.048σ | **0.086σ** (D) | reported 0.090σ | 0.141σ (M) |
+| T3b | pass | reported 1.24-1.29 | **0.93-1.02** | reported 1.20-1.38 | [0.8, 1.2] (M) |
+| T3c | all 450 equal | – | **all 450 equal** | – | equal |
+| T3d | 7 pulses, lowest S/N 11.0 | pass | **7 pulses, lowest S/N 6.9** | pass | as frozen |
+
+- **σ_meas / σ_snap,k** (median over intervals): arm M 1.0004 on dev and
+  1.0023 held-out; arm U 1.128 and 1.133.
+- Arm U's χ² of 1.2-1.4 follows from that: (σ_meas,U / σ_snap,k)² is 1.273
+  on dev and 1.283 held-out, against U's median χ² over the six positions of 1.26 on both.
+  σ_snap,k is the noise of the MS-weighted mean, and the unit-weighted mean
+  of these unequal-variance cells is noisier. Reported only, as 16.4 froze.
+- Dev M reproduces protocol 2's `tsp1-held2` reading where they overlap
+  (T3a E 0.036σ; the raw miss 0.194).
+
+**Outcome (16.5).** **Met under protocol 3 (FLAG_ROW folded into the
+oracle's FLAG)** on `tsp1-held3`, read once, for both arms. rang's snapshots
+match WSClean 3.7 `-intervals-out` to 1.7e-7 of the peak; its DFT fluxes
+match the exact NumPy DFT to 9e-11 σ and the WSClean pixel to 3.1e-6 σ. This
+holds on an MS with cell flags, FLAG_ROW rows, spectral unequal weights and
+CORRECTED_DATA, at the old (`--weights ms`) and the current (`unit`)
+default. Protocol 2 stays **not met as frozen**. `tsp1-held3` is now spent.
+
+**What this shows and what it does not.** WSClean 3.7 still ignores
+FLAG_ROW; the comparison is like for like because the oracle is given
+FLAG_ROW through FLAG. On a real MS whose FLAG_ROW rows are not also flagged
+per cell, rang and WSClean still differ (the teeth checks). The ts-p2 real
+track (a CASA `split` MS with 27,000 FLAG_ROW cross-correlation rows) met T1
+raw at 3.6e-7 and with FLAG_ROW ignored at 3.4e-7, which is consistent with
+those rows being flagged per cell too; the cells were not counted.
+
+**Recorded limits and probes (16.6-16.9).**
+- **T4** as 16.6: frozen 13.2 not met; 15.2 met once on a fresh draw; ESO137
+  coverage not run.
+- **A known variable in the ESO137 field** (phase centre RA 243.79583°,
+  Dec −60.90583°, from `e2a.ms` FIELD, opened read-only):
+  - ATNF pulsar catalogue v2.6.1, cone 1.5°: **no catalogued pulsar.** The
+    same query at Vela returns B0833−45, so the form works (the scope note's
+    probe failed on its control too).
+  - Cone 3°: five pulsars, the nearest 2.03° away (J1627−5936, 1.6 mJy at
+    1400 MHz), then J1611−5847 2.15°, J1600−5916 2.44°, B1630−59 2.66° and
+    J1612−5805 2.84°; all beyond the L-band primary beam.
+  - **Other classes not queried:** SIMBAD TAP and VizieR (VSX) both returned
+    the CDS "page unavailable" page on 2026-11-29, and SIMBAD again on a
+    retry later the same evening.
+  - So there is no real-data control with a known variable on this field.
+    It needs T7 (TRON ω Cen) or #62's TRON IV pointing, both behind the
+    SARAO token (owner decision 2). **Recorded limit.**
+- **P2** as 16.8: met on simulation; real-track parity met; D3 a recorded
+  limit of the residual.
+- **#62** as 16.9: no new scope; a Stokes V parity run on FLAG_ROW data needs
+  the same fold.
+
+**For the coordinator.**
+- The roadmap's done-when for #9 ("within tolerance of WSClean
+  `-intervals-out` and an exact DFT") now has a passing held-out reading on
+  an MS carrying FLAG_ROW: met under protocol 3. Whether that, with protocol
+  2 recorded as not met as frozen, closes #9's v0.6.0 row is your call.
+- Left open, each named above: T4 on ESO137 coverage, a real known variable
+  (SARAO token), SIMBAD and VizieR when CDS is back.
+- The full local check and `wheels` are left to the merge check; no product
+  code changed.
+- Data: `D:\rang\outputs\20261129-ts-p1` (two 8.5 GB MSes) and the WSL
+  scratch are deleted after scoring.

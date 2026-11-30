@@ -1,0 +1,9 @@
+rang-core: flag: running
+rang-core: flag: done in 1807.1 s
+rang-core: calibrate: running
+rang-core: calibrate: done in 953.6 s
+rang-core: apply: running
+rang-core: apply: done in 1271.0 s
+rang-core: image: running
+rang-core: image: done in 27098.9 s
+rang-core: receipt /home/gijs/rang-data/gc-mosaic/rcw41/rcw41.ms.rang-run/receipts/run-20261129T070612Z.rang-receipt.json

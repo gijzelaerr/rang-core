@@ -13,11 +13,19 @@ Opens an xradio processing set (an xarray DataTree, a Zarr store by default,
   xarray-ms 0.5.14 carries an MSv2 `FLAG_ROW` into the store (the note's
   M3, case c10), so OR `FLAG_ROW` into `FLAG` before converting;
 - `DATA` complex64, `FLAG` bool, `WEIGHT_SPECTRUM` float32, each
-  `(row, channel, corr)`, from the data group's correlated data, flag and
-  weight; `UVW` float64 `(row, 3)`. A uint8 `FLAG` (xarray-ms writes one) is
+  `(row, channel, corr)`, from the data group's correlated data and flag,
+  and the partition's W (below); `UVW` float64 `(row, 3)`. A uint8 `FLAG` (xarray-ms writes one) is
   read as bool when every value read is 0 or 1, and refused otherwise (the
   note's section 9);
 - `FIELD_NAME`, `SCAN_NAME`: the per-time names, per row.
+
+Weights (research/msv4-weights.md, M5): every data group takes W, the MSv2
+`WEIGHT_SPECTRUM` (else `WEIGHT` repeated), as ra-ng's MSv2 path weights
+every column with it. W is the one weight variable all groups name; where
+they differ, only on an xradio partition with a `corrected` group, that
+group's weight (xradio puts `1/SIGMA^2` in the base group's when the MS has
+`CORRECTED_DATA`); otherwise refused when read. Sigma is the
+`SIGMA_SPECTRUM` variable (xarray-ms keeps one; xradio none, refused).
 
 Rows are time-major in `baseline_id` order. A `(time, baseline)` cell whose
 `UVW` and `VISIBILITY` are all NaN is a pad (xradio and xarray-ms fill
@@ -170,6 +178,60 @@ class Partition:
             ) from exc
         self.field_name = self._per_time("field_name")
         self.scan_name = self._per_time("scan_name")
+        self._weights_rule(node, groups)
+
+    def _weights_rule(self, node, groups):
+        """W and sigma of the partition (research/msv4-weights.md section 3):
+        `weight_variable`, `sigma_variable` (None when refused, the reason in
+        `weight_refusal`, `sigma_refusal`)."""
+        names = {g: groups[g].get("weight") for g in groups}
+        used = sorted({v for v in names.values() if v is not None})
+        writer = (node.attrs.get("creator") or {}).get("software_name")
+        self.weight_variable, self.weight_refusal = None, None
+        if len(used) == 1:
+            self.weight_variable = used[0]
+        elif writer == "xradio" and names.get("corrected") in self.ds:
+            self.weight_variable = names["corrected"]
+        else:
+            self.weight_refusal = (
+                f"{self.name}: data groups name weights {names} (writer "
+                f"{writer!r}); W is known only when they name one, or for an "
+                "xradio partition with a 'corrected' group "
+                "(research/msv4-weights.md)"
+            )
+        if self.weight_variable is not None:
+            var = self.ds[self.weight_variable]
+            if tuple(var.dims) != GRID or var.dtype != np.float32:
+                self.weight_refusal = (
+                    f"{self.name}: {self.weight_variable} is {var.dtype} over "
+                    f"{var.dims}, not float32 over {GRID}"
+                )
+                self.weight_variable = None
+        self.sigma_variable, self.sigma_refusal = None, None
+        sigma = self.ds.get("SIGMA_SPECTRUM")
+        if sigma is None:
+            self.sigma_refusal = (
+                f"{self.name}: the store keeps no sigma (no SIGMA_SPECTRUM; "
+                f"writer {writer!r}); a weight from sigma cannot be read "
+                "(research/msv4-weights.md)"
+            )
+        elif tuple(sigma.dims) != GRID or sigma.dtype != np.float32:
+            self.sigma_refusal = (
+                f"{self.name}: SIGMA_SPECTRUM is {sigma.dtype} over {sigma.dims}, "
+                f"not float32 over {GRID}"
+            )
+        else:
+            self.sigma_variable = "SIGMA_SPECTRUM"
+
+    def _weight(self):
+        if self.weight_variable is None:
+            raise ValueError(self.weight_refusal)
+        return self.weight_variable
+
+    def _sigma(self):
+        if self.sigma_variable is None:
+            raise ValueError(self.sigma_refusal)
+        return self.sigma_variable
 
     def _per_time(self, coord):
         if coord not in self.ds.coords:
@@ -250,8 +312,11 @@ class Partition:
         stop = len(self.time) if stop is None else stop
         part = self.ds.isel(time=slice(start, stop))
         values = {
-            role: np.asarray(part[var].values) for role, var in self.variables.items()
+            role: np.asarray(part[var].values)
+            for role, var in self.variables.items()
+            if role != "weight"
         }
+        values["weight"] = np.asarray(part[self._weight()].values)
         values["flag"] = self._flag_as_bool(values["flag"])
         vis = values["correlated_data"]
         ntime, nbl, nchan, ncorr = vis.shape
@@ -288,21 +353,37 @@ class RowSource:
     """A chunk task's reader of one partition: `getcol_rows(name, rows,
     chans)` for the rows `Partition.rows()` yields (indices in its order).
     `DATA`, `CORRECTED_DATA` and `MODEL_DATA` read the data group's
-    correlated data, `FLAG` its flag (bool; uint8 under the M1 rule)."""
+    correlated data, `FLAG` its flag (bool; uint8 under the M1 rule),
+    `WEIGHT_SPECTRUM` the partition's W, `SIGMA_SPECTRUM` its sigma and
+    `FLAG_ROW` false (research/msv4-weights.md); `WEIGHT` and `SIGMA` are
+    refused (the spectral variables stand for them on a store). `cells`
+    gives the rows of another group's partition (`StoreSource`: every group
+    takes the base group's rows)."""
 
-    def __init__(self, partition):
+    def __init__(self, partition, cells=None):
         self.partition = partition
-        self.ti, self.bi = partition.cells()
+        self.ti, self.bi = partition.cells() if cells is None else cells
 
     def getcol_rows(self, name, rows, chans=None):
         part = self.partition
+        rows = np.asarray(rows, np.int64)
+        if name == "FLAG_ROW":
+            return np.zeros(len(rows), bool)
         if name in COLUMN_GROUPS:
             var = part.variables["correlated_data"]
         elif name == "FLAG":
             var = part.variables["flag"]
+        elif name == "WEIGHT_SPECTRUM":
+            var = part._weight()
+        elif name == "SIGMA_SPECTRUM":
+            var = part._sigma()
+        elif name in ("WEIGHT", "SIGMA"):
+            raise ValueError(
+                f"{part.name}: a store has no per-row {name}; read "
+                f"{name}_SPECTRUM (research/msv4-weights.md)"
+            )
         else:
             raise ValueError(f"{part.name}: the MSv4 row source has no column {name}")
-        rows = np.asarray(rows, np.int64)
         ti, bi = self.ti[rows], self.bi[rows]
         t0, t1 = int(ti.min()), int(ti.max()) + 1
         block = np.asarray(part.ds[var].isel(time=slice(t0, t1)).values)
@@ -315,8 +396,469 @@ class RowSource:
 
 
 def row_source(store, partition, data_group="base"):
-    """The `RowSource` of `partition` in the store at `store` (a worker's)."""
+    """The `RowSource` of `partition` in the store at `store` (a worker's);
+    with `partition` None the `StoreSource` of every partition (calibrate's
+    chunk tasks, research/msv4-calibrate.md)."""
+    if partition is None:
+        return StoreSource(store)
     return RowSource(open_processing_set(store).partition(partition, data_group))
+
+
+# -- calibrate on a store (research/msv4-calibrate.md) -----------------------------
+
+CALIBRATE_POLARIZATION = ("XX", "XY", "YX", "YY")
+
+
+class StoreSource:
+    """The rows of every partition of a store as one table: partitions in
+    `ProcessingSet.names` order, each in `Partition.rows()` order (pads
+    dropped). `getcol_rows(name, rows, chans)` reads any rows: `DATA` from
+    the base data group, `MODEL_DATA` and `CORRECTED_DATA` from the `model`
+    and `corrected` groups (per column, research/msv4-calibrate.md section
+    3), `FLAG`, `WEIGHT_SPECTRUM` (W) and `SIGMA_SPECTRUM` from the base
+    group, `FLAG_ROW` false."""
+
+    def __init__(self, store):
+        if isinstance(store, ProcessingSet):
+            self.ps = store
+        else:
+            self.ps = open_processing_set(store)
+        if self.ps.refused:
+            raise ValueError(f"{self.ps.source}: partitions refused: {self.ps.refused}")
+        self.names = list(self.ps.names)
+        self.base = [self.ps.partition(n) for n in self.names]
+        self.cells = [p.cells() for p in self.base]
+        sizes = [len(c[0]) for c in self.cells]
+        self.offsets = np.concatenate([[0], np.cumsum(sizes)]).astype(np.int64)
+        self._sources = {}
+
+    @property
+    def nrows(self):
+        return int(self.offsets[-1])
+
+    def source(self, k, group="base"):
+        """The `RowSource` of partition `k` in data group `group`."""
+        key = (k, group)
+        if key not in self._sources:
+            if group == "base":
+                part = self.base[k]
+            else:
+                part = self.ps.partition(self.names[k], group)
+            self._sources[key] = RowSource(part, self.cells[k])
+        return self._sources[key]
+
+    def getcol(self, name, start, n):
+        """Rows `start` to `start + n` (the apply tasks' reader)."""
+        return self.getcol_rows(name, np.arange(int(start), int(start) + int(n)))
+
+    def getcol_rows(self, name, rows, chans=None):
+        rows = np.asarray(rows, np.int64)
+        if not len(rows):
+            raise ValueError("no rows")
+        if rows.min() < 0 or rows.max() >= self.nrows:
+            raise IndexError(f"rows outside 0..{self.nrows - 1}")
+        group = COLUMN_GROUPS.get(name, "base")
+        which = np.searchsorted(self.offsets, rows, side="right") - 1
+        if name in ("ANTENNA1", "ANTENNA2"):
+            out = np.empty(len(rows), np.int32)
+            for k in np.unique(which):
+                sel = np.flatnonzero(which == k)
+                part = self.base[int(k)]
+                ants = part.antenna1 if name == "ANTENNA1" else part.antenna2
+                out[sel] = ants[self.cells[int(k)][1][rows[sel] - self.offsets[k]]]
+            return out
+        out = None
+        for k in np.unique(which):
+            sel = np.flatnonzero(which == k)
+            values = self.source(int(k), group).getcol_rows(
+                name, rows[sel] - self.offsets[k], chans
+            )
+            if out is None:
+                out = np.empty((len(rows), *values.shape[1:]), values.dtype)
+            out[sel] = values
+        return out
+
+    def close(self):
+        self._sources.clear()
+
+
+def _scan_number(part, scan):
+    try:
+        return int(str(scan))
+    except ValueError:
+        raise ValueError(
+            f"{part.name}: scan name {scan!r} is not an integer; calibrate on a "
+            "store takes integer scan names (research/msv4-calibrate.md)"
+        ) from None
+
+
+def _store_rows(source):
+    """The field list, field map, stored field names, {stored name: id} and
+    per row `ANTENNA1`, `ANTENNA2`, `TIME`, `FIELD_ID`, `SCAN_NUMBER`,
+    `DATA_DESC_ID` of a `StoreSource` (calibrate_info's rule, shared with
+    the image stage, research/msv4-image.md section 3)."""
+    parts = source.base
+    fmap = field_map(parts)
+    stored = []
+    for part in parts:
+        for f in part.field_name:
+            if str(f) not in stored:
+                stored.append(str(f))
+    fmap = {s: fmap.get(s, (s, None)) for s in stored}
+    if all(fid is not None for _, fid in fmap.values()):
+        fields = [""] * (max(fid for _, fid in fmap.values()) + 1)
+        for name, fid in fmap.values():
+            fields[fid] = name
+        ids = {s: fid for s, (_, fid) in fmap.items()}
+    else:
+        fields = []
+        for s in stored:
+            if fmap[s][0] not in fields:
+                fields.append(fmap[s][0])
+        ids = {s: fields.index(fmap[s][0]) for s in stored}
+    columns = {
+        k: [] for k in ("ANTENNA1", "ANTENNA2", "TIME", "FIELD_ID", "SCAN_NUMBER")
+    }
+    for part, (ti, bi) in zip(parts, source.cells):
+        columns["ANTENNA1"].append(part.antenna1[bi])
+        columns["ANTENNA2"].append(part.antenna2[bi])
+        columns["TIME"].append(part.time[ti])
+        fid = np.asarray([ids[str(f)] for f in part.field_name], np.int32)
+        columns["FIELD_ID"].append(fid[ti])
+        scans = np.asarray([_scan_number(part, s) for s in part.scan_name], np.int32)
+        columns["SCAN_NUMBER"].append(scans[ti])
+    rows = {k: np.concatenate(v) for k, v in columns.items()}
+    rows["ANTENNA1"] = rows["ANTENNA1"].astype(np.int32)
+    rows["ANTENNA2"] = rows["ANTENNA2"].astype(np.int32)
+    rows["TIME"] = rows["TIME"].astype(np.float64)
+    rows["DATA_DESC_ID"] = np.zeros(len(rows["TIME"]), np.int32)
+    return fields, fmap, stored, ids, rows
+
+
+def calibrate_info(store, config):
+    """`inspect_ms`'s info for calibrate on a store
+    (research/msv4-calibrate.md section 3): one window and correlation
+    setup over every partition, W readable (unless `data.weights:
+    uniform`), the model column's data group present; per row `ANTENNA1`,
+    `ANTENNA2`, `TIME`, `FIELD_ID` (the MSv2 id where `field_map` gives
+    one for every field, else the index of first appearance),
+    `DATA_DESC_ID` 0 and `SCAN_NUMBER`. `field_aliases` maps a stored
+    name that is not the MSv2 name (xradio's `<name>_<id>`) to its id.
+    Raises ValueError for what a store cannot take."""
+    source = StoreSource(store)
+    parts, names = source.base, source.names
+    if not names:
+        raise ValueError(f"{store}: no visibility partition")
+    first = parts[0]
+    for part in parts:
+        if part.polarization != CALIBRATE_POLARIZATION:
+            raise ValueError(
+                f"{part.name}: polarizations {list(part.polarization)}; calibrate "
+                f"takes {list(CALIBRATE_POLARIZATION)}"
+            )
+        if part.antenna_names != first.antenna_names:
+            raise ValueError(f"{part.name}: antenna names differ from {first.name}'s")
+        if not np.array_equal(part.frequency, first.frequency):
+            raise ValueError(
+                f"{store}: partitions {first.name} and {part.name} have different "
+                f"frequencies ({len(first.frequency)} and {len(part.frequency)} "
+                "channels); calibrate takes one spectral window, as the MSv2 path "
+                "(split one window out first)"
+            )
+        if config["data"]["weights"] != "uniform" and part.weight_variable is None:
+            raise ValueError(part.weight_refusal)
+    model = config["calibrate"]["model"]
+    if model["source"] == "column":
+        column = model["column"]
+        if column not in COLUMN_GROUPS or column == "DATA":
+            raise ValueError(
+                f"calibrate.model.column {column!r}: a store takes MODEL_DATA or "
+                "CORRECTED_DATA"
+            )
+        for n in names:
+            source.ps.partition(n, COLUMN_GROUPS[column])  # refused when absent
+    fields, fmap, stored, ids, rows = _store_rows(source)
+    meta = first.metadata()
+    return {
+        "kind": "msv4",
+        "ms": Path(store),
+        "nrows": source.nrows,
+        "cell": (len(first.frequency), len(first.polarization)),
+        "ddid": 0,
+        "ddids": [0],
+        "chan_freq": meta["chan_freq"],
+        "chan_width": meta["chan_width"],
+        "corr_type": meta["corr_type"],
+        "antenna_position": meta["antenna_position"],
+        "antennas": list(first.antenna_names),
+        "fields": fields,
+        "field_aliases": {s: ids[s] for s in stored if s != fmap[s][0]},
+        "field_ids_in_use": sorted({int(v) for v in np.unique(rows["FIELD_ID"])}),
+        "scans": sorted({int(v) for v in np.unique(rows["SCAN_NUMBER"])}),
+        "weight_spectrum": True,
+        "telescope": telescope(source.ps),
+        "partitions": names,
+        "rows": rows,
+    }
+
+
+# -- image on a store (research/msv4-image.md) -------------------------------------
+
+_DTYPE_CODES = {
+    np.dtype("int32"): "i4",
+    np.dtype("float64"): "f8",
+    np.dtype("float32"): "f4",
+    np.dtype("complex64"): "c8",
+    np.dtype("bool"): "b1",
+}
+IMAGE_COLUMNS = ("DATA", "CORRECTED_DATA", "MODEL_DATA")
+_ROW_COLUMNS = (
+    "FIELD_ID",
+    "SCAN_NUMBER",
+    "DATA_DESC_ID",
+    "ANTENNA1",
+    "ANTENNA2",
+    "TIME",
+    "UVW",
+    "FLAG",
+    "FLAG_ROW",
+)
+
+
+def _one_setup(source, weights=True):
+    """calibrate_info's checks over every partition: XX, XY, YX, YY, equal
+    antenna names, one window; W readable when `weights`."""
+    parts = source.base
+    first = parts[0]
+    for part in parts:
+        if part.polarization != CALIBRATE_POLARIZATION:
+            raise ValueError(
+                f"{part.name}: polarizations {list(part.polarization)}; a store "
+                f"takes {list(CALIBRATE_POLARIZATION)}"
+            )
+        if part.antenna_names != first.antenna_names:
+            raise ValueError(f"{part.name}: antenna names differ from {first.name}'s")
+        if not np.array_equal(part.frequency, first.frequency):
+            raise ValueError(
+                f"{source.ps.source}: partitions {first.name} and {part.name} have "
+                f"different frequencies ({len(first.frequency)} and "
+                f"{len(part.frequency)} channels); a store is imaged in one spectral "
+                "window, as the MSv2 path (split one window out first)"
+            )
+        if weights and part.weight_variable is None:
+            raise ValueError(part.weight_refusal)
+
+
+def store_columns(source):
+    """The MSv2 data columns a store holds: DATA, and CORRECTED_DATA and
+    MODEL_DATA where every partition has the `corrected` and `model` group."""
+    out = ["DATA"]
+    for column in ("CORRECTED_DATA", "MODEL_DATA"):
+        group = COLUMN_GROUPS[column]
+        if all(group in source.ps.tree[n].attrs["data_groups"] for n in source.names):
+            out.append(column)
+    return out
+
+
+def image_info(store, config):
+    """What the image stage needs of a store (research/msv4-image.md
+    section 3): calibrate_info's field list, rows and band, and the columns
+    the store holds; refused (ValueError) as calibrate_info refuses."""
+    source = StoreSource(store)
+    if not source.names:
+        raise ValueError(f"{store}: no visibility partition")
+    _one_setup(source, weights=config["data"]["weights"] != "uniform")
+    fields, fmap, stored, ids, rows = _store_rows(source)
+    first = source.base[0]
+    meta = first.metadata()
+    return {
+        "kind": "msv4",
+        "ms": Path(store),
+        "nrows": source.nrows,
+        "cell": (len(first.frequency), len(first.polarization)),
+        "ddid": 0,
+        "ddids": [0],
+        "chan_freq": meta["chan_freq"],
+        "chan_width": meta["chan_width"],
+        "corr_type": meta["corr_type"],
+        "antenna_position": meta["antenna_position"],
+        "antennas": list(first.antenna_names),
+        "fields": fields,
+        "field_aliases": {s: ids[s] for s in stored if s != fmap[s][0]},
+        "field_ids_in_use": sorted({int(v) for v in np.unique(rows["FIELD_ID"])}),
+        "scans": sorted({int(v) for v in np.unique(rows["SCAN_NUMBER"])}),
+        "weight_spectrum": True,
+        "telescope": telescope(source.ps),
+        "partitions": list(source.names),
+        "columns": store_columns(source),
+        "rows": rows,
+    }
+
+
+class ImageSource:
+    """GeMClean's input from a store (research/msv4-image.md section 3), the
+    object `rang._core.gemclean_main_source` reads: the rows of
+    `StoreSource` (partitions in order, pads dropped) as an MS main table
+    (`nrows`, `has_column`, `read(name, start, count)` -> (dtype code, the
+    cells' bytes in row order)) and the band (`band(ddid)`, `nfields`,
+    `phase_dir(field)`). FIELD_ID and SCAN_NUMBER are calibrate_info's;
+    DATA, CORRECTED_DATA and MODEL_DATA read the base, corrected and model
+    groups' correlated data; FLAG, WEIGHT_SPECTRUM (W) and UVW the base
+    group's; FLAG_ROW is false. The heavy variables are decoded per zarr
+    time chunk, each chunk once while the reads move forward; `seconds`,
+    `calls` and `decoded` count the reads.
+
+    `weight_variable` and `data_groups` replace W and a column's group
+    (the note's teeth, I6); None keeps the rule."""
+
+    def __init__(self, store, weight_variable=None, data_groups=None):
+        self.source = StoreSource(store)
+        if not self.source.names:
+            raise ValueError(f"{store}: no visibility partition")
+        _one_setup(self.source, weights=False)
+        self.fields, _, _, self.ids, self.rows = _store_rows(self.source)
+        meta = self.source.base[0].metadata()
+        self.freq = [float(f) for f in meta["chan_freq"]]
+        self.width = [float(w) for w in meta["chan_width"]]
+        self.corr = [int(c) for c in meta["corr_type"]]
+        self.columns = store_columns(self.source)
+        self.groups = dict(COLUMN_GROUPS)
+        self.groups.update(data_groups or {})
+        self.weight_override = weight_variable
+        self.seconds = 0.0
+        self.calls = 0
+        self.decoded = 0
+        self._blocks = {}
+
+    def nrows(self):
+        return self.source.nrows
+
+    def nfields(self):
+        return len(self.fields)
+
+    def band(self, ddid):
+        if int(ddid) != 0:
+            raise ValueError(f"data description {ddid}: a store has one (0)")
+        return self.freq, self.width, self.corr
+
+    def phase_dir(self, field):
+        """FIELD_PHASE_CENTER_DIRECTION of `field` (radians), from the first
+        partition holding it."""
+        field = int(field)
+        for part in self.source.base:
+            for stored in dict.fromkeys(str(f) for f in part.field_name):
+                if self.ids.get(stored) != field:
+                    continue
+                group = part.node.attrs["data_groups"]["base"]
+                # xarray-ms names the node from the root, xradio from the partition.
+                name = group.get("field_and_source", "field_and_source_base_xds")
+                var = part.node[name.rsplit("/", 1)[-1]].ds[
+                    "FIELD_PHASE_CENTER_DIRECTION"
+                ]
+                units = var.attrs.get("units")
+                if units not in ("rad", ["rad", "rad"]):
+                    raise ValueError(f"{part.name}: phase centre in {units!r}, not rad")
+                if tuple(var.dims) != ("field_name", "sky_dir_label"):
+                    raise ValueError(
+                        f"{part.name}: FIELD_PHASE_CENTER_DIRECTION over {var.dims}; "
+                        "a moving phase centre is not read"
+                    )
+                value = np.asarray(var.sel(field_name=stored).values, np.float64)
+                return float(value[0]), float(value[1])
+        raise ValueError(f"field {field} has no rows in the store")
+
+    def has_column(self, name):
+        if name in IMAGE_COLUMNS:
+            return name in self.columns
+        if name == "WEIGHT_SPECTRUM":
+            return self.weight_override is not None or all(
+                p.weight_variable is not None for p in self.source.base
+            )
+        return name in _ROW_COLUMNS
+
+    def read(self, name, start, count):
+        started = _time.perf_counter()
+        try:
+            values = np.ascontiguousarray(self._read(str(name), int(start), int(count)))
+        finally:
+            self.seconds += _time.perf_counter() - started
+            self.calls += 1
+        return _DTYPE_CODES[values.dtype], values.tobytes()
+
+    def _read(self, name, start, n):
+        if start < 0 or n < 0 or start + n > self.nrows():
+            raise IndexError(f"rows {start}..{start + n} outside 0..{self.nrows()}")
+        if name in self.rows:
+            return self.rows[name][start : start + n]
+        if name == "FLAG_ROW":
+            return np.zeros(n, bool)
+        rows = np.arange(start, start + n, dtype=np.int64)
+        offsets = self.source.offsets
+        which = np.searchsorted(offsets, rows, side="right") - 1
+        out = None
+        for k in np.unique(which):
+            sel = np.flatnonzero(which == k)
+            values = self._partition(int(k), name, rows[sel] - offsets[k])
+            if out is None:
+                out = np.empty((n, *values.shape[1:]), values.dtype)
+            out[sel] = values
+        return out
+
+    def _variable(self, k, name):
+        """(partition, variable) of column `name` in partition `k`."""
+        base = self.source.base[k]
+        if name in IMAGE_COLUMNS:
+            if name not in self.columns:
+                raise ValueError(f"{self.source.ps.source}: the store has no {name}")
+            group = self.groups[name]
+            if group == "base":
+                return base, base.variables["correlated_data"]
+            part = self.source.ps.partition(self.source.names[k], group)
+            return part, part.variables["correlated_data"]
+        if name == "FLAG":
+            return base, base.variables["flag"]
+        if name == "UVW":
+            return base, base.variables["uvw"]
+        if name == "WEIGHT_SPECTRUM":
+            return base, self.weight_override or base._weight()
+        if name == "WEIGHT" and base.weight_variable is None:
+            raise ValueError(base.weight_refusal)
+        if name in ("WEIGHT", "SIGMA"):
+            raise ValueError(
+                f"{base.name}: a store has no per-row {name}; read {name}_SPECTRUM "
+                "(research/msv4-weights.md)"
+            )
+        raise ValueError(f"{base.name}: the store source has no column {name}")
+
+    def _partition(self, k, name, local):
+        part, var = self._variable(k, name)
+        ti, bi = self.source.cells[k]
+        ti, bi = ti[local], bi[local]
+        array = part.ds[var]
+        ntime = int(array.shape[0])
+        chunks = array.encoding.get("chunks") or array.shape
+        step = int(chunks[0]) or ntime
+        out = None
+        for c in np.unique(ti // step):
+            sel = np.flatnonzero(ti // step == c)
+            block = self._block(k, part, var, int(c), step, ntime, name == "FLAG")
+            values = block[ti[sel] - int(c) * step, bi[sel]]
+            if out is None:
+                out = np.empty((len(local), *values.shape[1:]), values.dtype)
+            out[sel] = values
+        return out
+
+    def _block(self, k, part, var, c, step, ntime, flag):
+        key = (k, part.data_group, var)
+        held = self._blocks.get(key)
+        if held is None or held[0] != c:
+            t0, t1 = c * step, min((c + 1) * step, ntime)
+            block = np.asarray(part.ds[var].isel(time=slice(t0, t1)).values)
+            if flag:
+                block = part._flag_as_bool(block)
+            self._blocks[key] = held = (c, block)
+            self.decoded += 1
+        return held[1]
 
 
 def _strategy(config, config_path):
@@ -655,3 +1197,247 @@ def _write_flags(zarr, store, part, ti, bi, new):
     record["flagged_cells"] = int(sum(int(new[int(r)].sum()) for r in rows))
     record["flag_sha256"] = digest.hexdigest()
     return record
+
+
+# -- apply on a store (research/msv4-apply.md) -------------------------------------
+
+CORRECTED_VARIABLE = "VISIBILITY_CORRECTED"
+
+
+def flag_variable(ps, name):
+    """The flag variable every data group of partition `name` names; refused
+    when they name different ones (research/msv4-apply.md section 3)."""
+    groups = ps.tree[name].attrs["data_groups"]
+    used = {g.get("flag") for g in groups.values()}
+    if len(used) != 1:
+        raise ValueError(
+            f"{name}: data groups name flag variables {sorted(map(str, used))}; apply "
+            "on a store takes one shared flag variable"
+        )
+    return used.pop()
+
+
+def ensure_corrected(store):
+    """Add the `corrected` data group where a partition has none, with the
+    base group's values (as the MSv2 stage adds CORRECTED_DATA from DATA):
+    the base correlated data variable's directory copied byte for byte to
+    `VISIBILITY_CORRECTED`, the group in the partition's `data_groups`
+    (weight W), then the root's consolidated metadata rewritten. Returns
+    the names of the partitions it added the group to."""
+    import shutil
+    from datetime import datetime, timezone
+
+    import zarr
+
+    store = Path(store)
+    ps = open_processing_set(store)
+    added = []
+    for name in ps.names:
+        groups = ps.tree[name].attrs["data_groups"]
+        if "corrected" in groups:
+            continue
+        part = ps.partition(name)
+        if part.weight_variable is None:
+            raise ValueError(part.weight_refusal)
+        target = store / name / CORRECTED_VARIABLE
+        if target.exists():
+            raise ValueError(
+                f"{name}: {CORRECTED_VARIABLE} exists but no data group names it"
+            )
+        source = store / name / part.variables["correlated_data"]
+        tmp = store / name / f".{CORRECTED_VARIABLE}.rang-partial"
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(source, tmp)
+        tmp.rename(target)
+        base = groups["base"]
+        group = {
+            "correlated_data": CORRECTED_VARIABLE,
+            "flag": base["flag"],
+            "weight": part.weight_variable,
+            "uvw": base["uvw"],
+            "description": "Data group written by ra-ng's apply stage "
+            "(research/msv4-apply.md), initialised with the base group's values",
+            "date": datetime.now(timezone.utc).isoformat(),
+        }
+        if "field_and_source" in base:
+            group["field_and_source"] = base["field_and_source"]
+        node = zarr.open_group(store=str(store / name), mode="r+")
+        node.attrs["data_groups"] = {
+            **dict(node.attrs["data_groups"]),
+            "corrected": group,
+        }
+        added.append(name)
+    if added:
+        zarr.consolidate_metadata(str(store))
+    return added
+
+
+class StoreWriter:
+    """Writes rows of a `StoreSource`'s table into the store: the corrected
+    variable and the flag variable of each partition, into the regions
+    holding the rows (read-modify-write over their time range; pads and
+    other rows keep their stored values; the stored dtype is kept)."""
+
+    def __init__(self, store, source):
+        import zarr
+
+        self.store = Path(store)
+        self.source = source
+        self.arrays = []
+        for k, name in enumerate(source.names):
+            corrected = source.source(k, "corrected").partition.variables
+            flag = flag_variable(source.ps, name)
+            self.arrays.append(
+                {
+                    "CORRECTED_DATA": zarr.open_array(
+                        store=str(self.store / name / corrected["correlated_data"]),
+                        mode="r+",
+                    ),
+                    "FLAG": zarr.open_array(
+                        store=str(self.store / name / flag), mode="r+"
+                    ),
+                }
+            )
+        self.writes = 0
+
+    def write(self, start, values):
+        """`values`: {"CORRECTED_DATA": (n, chan, corr), "FLAG": ...} for
+        rows `start` to `start + n` of the table."""
+        n = len(next(iter(values.values())))
+        rows = np.arange(start, start + n, dtype=np.int64)
+        offsets = self.source.offsets
+        which = np.searchsorted(offsets, rows, side="right") - 1
+        for k in np.unique(which):
+            sel = np.flatnonzero(which == k)
+            ti, bi = self.source.cells[int(k)]
+            local = rows[sel] - offsets[k]
+            t, b = ti[local], bi[local]
+            t0, t1 = int(t.min()), int(t.max()) + 1
+            for column, array in self.arrays[int(k)].items():
+                block = np.asarray(array[t0:t1])
+                block[t - t0, b] = values[column][sel].astype(block.dtype)
+                array[t0:t1] = block
+                self.writes += 1
+
+
+def _qc_key(part, fields):
+    """(store field id, scan, ddid) of a gain-store partition, by its
+    FIELD_NAME on the store's field list (research/msv4-apply.md)."""
+    name = str(part.attrs["FIELD_NAME"])
+    hits = [i for i, f in enumerate(fields) if f == name]
+    if len(hits) != 1:
+        raise ValueError(
+            f"gain partition {part.name}: field {name!r} is {len(hits)} store fields"
+        )
+    return hits[0], int(part.attrs["SCAN_NUMBER"]), int(part.attrs["DATA_DESC_ID"])
+
+
+def apply_complex(source, writer, table_store, term, solints, info, fields,
+                  input_column="DATA", executor=None, chunk_rows=None,
+                  threads=0):  # fmt: skip
+    """`applycal.apply_complex` on a store: the `complex` gains of `term`
+    applied to the rows of `fields` (store field ids) and the scans they
+    were solved on, on their own bins, reading `input_column` and writing
+    the corrected variable and FLAG through `writer` row chunk by row
+    chunk (research/msv4-apply.md). Inline tasks are written as each
+    partial arrives; with worker processes a term's partials are held and
+    written after its map. Returns a summary."""
+    from . import core_tasks
+    from .core_pipeline import solution_grid
+    from .formats import quartical_store
+
+    rows_meta = info["rows"]
+    nrows, nchan = int(info["nrows"]), int(info["cell"][0])
+    by_key = {}
+    for p in quartical_store.read_term(table_store, term):
+        if p.type != "complex":
+            raise ValueError(
+                f"{table_store}: partition {p.name} is {p.type}, not complex"
+            )
+        by_key[_qc_key(p, info["fields"])] = p
+    solved = sorted({k[0] for k in by_key})
+    missing = [info["fields"][f] for f in fields if f not in solved]
+    if missing:
+        raise ValueError(
+            f"term {term!r} was not solved on {missing}; a complex term is applied "
+            "only where it was solved (research/c4b-apply-ms.md)"
+        )
+    solint, freqint = solints
+    row_bin = np.full(nrows, -1, np.int64)
+    row_part = np.full(nrows, -1, np.int64)
+    grids, partitions = [], []
+    for key, p in by_key.items():
+        fid, scan, ddid = key
+        if fid not in fields:
+            continue
+        rows = np.flatnonzero(
+            (rows_meta["FIELD_ID"] == fid)
+            & (rows_meta["SCAN_NUMBER"] == scan)
+            & (rows_meta["DATA_DESC_ID"] == ddid)
+        )
+        if not len(rows):
+            continue
+        order = rows[np.argsort(rows_meta["TIME"][rows], kind="stable")]
+        tb, fb, gt, gf = solution_grid(
+            rows_meta["TIME"][order], nchan, info["chan_freq"], solint, freqint
+        )
+        stored_t = np.asarray(p["gain_time"], float)
+        stored_f = np.asarray(p["gain_freq"], float)
+        if not (np.array_equal(gt, stored_t) and np.array_equal(gf, stored_f)):
+            raise ValueError(
+                f"{term} partition {p.name}: its bins ({len(stored_t)} x {len(stored_f)}) "
+                f"are not those of solint {solint}, freqint {freqint} on these rows"
+            )
+        row_bin[order] = tb
+        row_part[order] = len(grids)
+        gains = p.gains_2x2()[:, :, :, 0]
+        valid = (np.asarray(p["gain_flags"])[:, :, :, 0] == 0) & np.isfinite(gains).all(
+            axis=(-1, -2)
+        )
+        grids.append((gains, valid, fb))
+        partitions.append(
+            {
+                "partition": p.name,
+                "field": info["fields"][fid],
+                "scan": scan,
+                "rows": len(rows),
+                "valid_fraction": float(valid.mean()),
+            }
+        )
+    step = nrows if not chunk_rows else max(1, int(chunk_rows))
+    chunks = [(s, min(step, nrows - s)) for s in range(0, nrows, step)]
+    specs = core_tasks.plan_apply(
+        str(writer.store), chunks, row_part, row_bin, grids, input_column,
+        "CORRECTED_DATA", threads,
+    )  # fmt: skip
+    for spec in specs:
+        spec.params["msv4"] = {"partition": None, "data_group": "base"}
+    executor = executor or core_tasks.INLINE
+    before = after = 0
+    held = []
+
+    def put(part):
+        writer.write(
+            part["start"], {"CORRECTED_DATA": part["out"], "FLAG": part["flag"]}
+        )
+
+    for part in executor.map(specs, source):
+        before += part["before"]
+        after += part["after"]
+        if executor.inline:
+            put(part)
+        else:  # workers may still read FLAG: write after the map
+            held.append(part)
+    for part in held:
+        put(part)
+    return {
+        "term": term,
+        "store": str(table_store),
+        "fields": [info["fields"][f] for f in fields],
+        "input_column": input_column,
+        "partitions": partitions,
+        "chunks": len(specs),
+        "held_until_map_end": len(held),
+        "cells_flagged_before": before,
+        "cells_flagged_after": after,
+    }

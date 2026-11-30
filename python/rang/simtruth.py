@@ -210,6 +210,17 @@ SEEDS = {
         "flags": 20261626,
         "weights": 20261627,
     },
+    # TS-P1 protocol 3 (research/ts-p1.md 16.3): the held-out set with
+    # FLAG_ROW folded into WSClean's FLAG; keys as tsp1-held2.
+    "tsp1-held3": {
+        "jones": 20261651,
+        "sky": 20261652,
+        "noise": 20261653,
+        "layout": 20261654,
+        "rfi": 20261655,
+        "flags": 20261656,
+        "weights": 20261657,
+    },
 }
 
 # Task C6: the versions whose parallactic angle is CASA's frame and whose

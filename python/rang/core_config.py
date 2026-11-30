@@ -154,7 +154,9 @@ SCHEMA = {
             8.0,
             "float",
             "peak resident memory a stage may use, GiB; flag, calibrate and apply "
-            "chunk by time and row to stay within it (research/w3-chunking.md)",
+            "chunk by time and row to stay within it (research/w3-chunking.md); "
+            "gemclean (image, selfcal) refuses when its estimate is above it "
+            "(research/gemclean-memlimit.md)",
         ),
         "chunk_rows": _k(
             None,
@@ -193,7 +195,8 @@ SCHEMA = {
             None,
             "int?",
             "the rayon threads the processes share when processes > 1 (null: "
-            "RAYON_NUM_THREADS, else the CPU count)",
+            "RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's "
+            "slots, else the CPU count)",
         ),
     },
     "flag": {
@@ -483,14 +486,16 @@ SCHEMA = {
                     "choice",
                     "the model Gpol, KCROSS and Xf solve against: nrao, CARACal's "
                     "nrao_xcal.yml (3C286, 3C138; rang.calmodels.NRAO_XCAL) written "
-                    "to MODEL_DATA on their fields; column: an existing column",
-                    ("nrao", "column"),
+                    "to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) "
+                    "for 3C286 at 1.45-3.75 GHz (S band; rang.calmodels.PB2013_XCAL); "
+                    "column: an existing column",
+                    ("nrao", "pb2013", "column"),
                 ),
                 "name": _k(
                     None,
                     "str?",
-                    "nrao: 3C286, 3C138 or an alias such as J1331+3030 (null: the "
-                    "field's name)",
+                    "nrao: 3C286, 3C138 or an alias such as J1331+3030; pb2013: "
+                    "3C286 or an alias (null: the field's name)",
                 ),
                 "column": _k("MODEL_DATA", "column", "the model column for column"),
             },
@@ -625,7 +630,10 @@ SCHEMA = {
         ),
         "nmiter": _k(None, "int?", "maximum major cycles (null: gemclean's 20)"),
         "threads": _k(
-            None, "int?", "worker threads (null: gemclean's default, all cores)"
+            None,
+            "int?",
+            "worker threads (null: gemclean's default, RAYON_NUM_THREADS, which "
+            "tools/heavy_lock.py run sets to the hold's slots, else all cores)",
         ),
         "wgridder_accuracy": _k(
             1e-4,
@@ -640,6 +648,13 @@ SCHEMA = {
         ),
         "average_channels": _k(
             1, "int", "adjacent channels averaged before imaging (rang's own)"
+        ),
+        "average_channels_max_loss": _k(
+            None,
+            "float?",
+            "average fewer channels when the predicted peak loss at the image "
+            "half-width is above this fraction (research/gate3c-averaging.md; "
+            "null: average_channels as given, with a warning above 1 %)",
         ),
         "auto_mask": _k(
             None,
@@ -1481,6 +1496,19 @@ def refusals(config, stages):
         _chain_refusals(config, out)
         _solver_flag_refusals(config, no)
         name = cal["polcal"]["model"]["name"]
+        if cal["polcal"]["model"]["source"] == "pb2013" and name is not None:
+            from . import calmodels
+
+            key = calmodels.NRAO_XCAL_ALIASES.get(name, name)
+            if key not in calmodels.PB2013_XCAL:
+                out.append(
+                    Refusal(
+                        "calibrate.polcal.model.name",
+                        "",
+                        f"no pb2013 model for {name!r}; have "
+                        f"{sorted(calmodels.PB2013_XCAL)} and its aliases",
+                    )
+                )
         if cal["polcal"]["model"]["source"] == "nrao" and name is not None:
             from . import calmodels
 
@@ -1607,6 +1635,13 @@ def refusals(config, stages):
         for key in ("channels_out", "average_channels"):
             if img[key] < 1:
                 out.append(Refusal(f"image.{key}", "", "must be at least 1"))
+        loss = img["average_channels_max_loss"]
+        if loss is not None and not 0 < loss < 1:
+            out.append(
+                Refusal(
+                    "image.average_channels_max_loss", "", "must be above 0 and below 1"
+                )
+            )
         if img["fit_spectral_pol"] is not None and (
             img["fit_spectral_pol"] < 1
             or not img["join_channels"]

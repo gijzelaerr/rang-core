@@ -39,8 +39,12 @@ skips these files when it compares two suites.
 
 Before NumPy, SciPy or JAX is imported, the CLI caps the BLAS and XLA thread
 pools as `tests/conftest.py` does (an explicit environment setting wins;
-`--no-pin-threads` or `RANG_PIN_THREADS=0` turns the caps off). The Rust
-core's `RAYON_NUM_THREADS` is left alone and recorded.
+`--no-pin-threads` or `RANG_PIN_THREADS=0` turns the caps off; a value
+`tools/heavy_lock.py run` exported, listed in `RANG_HEAVY_THREADS_SET`, is a
+ceiling and still capped). The Rust core's `RAYON_NUM_THREADS` is left alone
+and recorded: under the heavy lock it is the hold's slots, and every rayon
+pool sized by default (solves, applies, predicts, GeMClean without `-j`)
+follows it; unset, rayon uses every core.
 
 The legacy forms still work under `research`: `rang-core research injections
 RUN PREPARED ...` (the verb `run` is implied), `rang-core research
@@ -107,12 +111,26 @@ THREAD_CAPS = {
 THREAD_VARIABLES = (*THREAD_CAPS, "RAYON_NUM_THREADS", "NUMBA_NUM_THREADS")
 
 
-def pin_threads(environ=None):
-    """Apply THREAD_CAPS where unset; return the names this call set."""
+def lock_set_threads(environ=None):
+    """`{name: value}` that `tools/heavy_lock.py run` exported
+    (`RANG_HEAVY_THREADS_SET`, issue #67) and the environment still carries."""
     environ = os.environ if environ is None else environ
+    out = {}
+    for item in environ.get("RANG_HEAVY_THREADS_SET", "").split(","):
+        name, _, value = item.partition("=")
+        if value and environ.get(name) == value:
+            out[name] = value
+    return out
+
+
+def pin_threads(environ=None):
+    """Apply THREAD_CAPS where unset, or where the value is the heavy lock's
+    ceiling rather than an explicit setting; return the names this call set."""
+    environ = os.environ if environ is None else environ
+    ceiling = lock_set_threads(environ)
     pinned = []
     for name, value in THREAD_CAPS.items():
-        if name not in environ:
+        if name not in environ or name in ceiling:
             environ[name] = value
             pinned.append(name)
     return pinned
@@ -1006,9 +1024,9 @@ RESEARCH_TOP_LEVEL = {
 # The commands for a user's own Measurement Set (task W2).
 USER_COMMANDS = {
     "flag": "CONFIG MS: flag with the Tricolour port, writing FLAG (an MSv4 store too)",
-    "calibrate": "CONFIG MS: solve the calibration terms, writing tables",
-    "apply": "CONFIG MS: apply the complex solutions, writing CORRECTED_DATA",
-    "image": "CONFIG MS: image with gemclean",
+    "calibrate": "CONFIG MS: solve the calibration terms, writing tables (an MSv4 store too: complex terms)",
+    "apply": "CONFIG MS: apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too)",
+    "image": "CONFIG MS: image with gemclean (an MSv4 store too, read only)",
     "selfcal": "CONFIG MS: self-calibrate in rounds (image, model, solve, apply)",
     "run": "CONFIG MS: the stages of run.stages in order, resuming",
 }
@@ -1266,8 +1284,8 @@ def _configure_pipeline(name):
         p.add_argument("config", help="the configuration (rang-core config defaults)")
         p.add_argument(
             "ms",
-            help="the Measurement Set, written in place (flag and run: or an MSv4 "
-            "store, flag stage only)",
+            help="the Measurement Set, written in place (flag, calibrate, apply, image "
+            "and run: or an MSv4 store, those stages only)",
         )
         p.add_argument(
             "--run-dir",

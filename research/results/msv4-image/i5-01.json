@@ -1,0 +1,161 @@
+{
+ "run": "01",
+ "base_tree": "D:/rang/outputs/20261130-msv4-image/base",
+ "base_import": "D:\\rang\\outputs\\20261130-msv4-image\\base\\python\\rang\\__init__.py D:\\rang\\outputs\\20261130-msv4-image\\base\\python\\rang\\_core.pyd",
+ "cases": {
+  "c5/default": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.38,
+    1.33
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c5/chan2join": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.5,
+    1.29
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c5/iquv": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.81,
+    1.61
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c6x/default": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    3.14,
+    2.43
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c6x/chan2join": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    3.9,
+    3.25
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c6x/iquv": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    6.45,
+    5.71
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  }
+ },
+ "holds": true
+}

@@ -1,0 +1,181 @@
+{
+ "run": "03",
+ "base_tree": "D:/rang/outputs/20261130-msv4-image/base",
+ "base_import": "D:\\rang\\outputs\\20261130-msv4-image\\base\\python\\rang\\__init__.py D:\\rang\\outputs\\20261130-msv4-image\\base\\python\\rang\\_core.pyd",
+ "cases": {
+  "c5/default": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.32,
+    1.1
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {
+      "image-report.json": [
+       ".memory_estimate.phase"
+      ]
+     }
+    }
+   },
+   "holds": false
+  },
+  "c5/chan2join": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.47,
+    1.24
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c5/iquv": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    1.86,
+    1.61
+   ],
+   "fields": {
+    "J1939-6342": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c6x/default": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    3.11,
+    2.4
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {
+      "image-report.json": [
+       ".memory_estimate.phase"
+      ]
+     }
+    },
+    "J1939-6342": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {
+      "image-report.json": [
+       ".memory_estimate.phase"
+      ]
+     }
+    },
+    "SIM-GCAL": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {
+      "image-report.json": [
+       ".memory_estimate.phase"
+      ]
+     }
+    },
+    "SIM-TARGET": {
+     "fits": 5,
+     "fits_differ": [],
+     "report_keys": {
+      "image-report.json": [
+       ".memory_estimate.phase"
+      ]
+     }
+    }
+   },
+   "holds": false
+  },
+  "c6x/chan2join": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    3.93,
+    3.26
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 15,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  },
+  "c6x/iquv": {
+   "rc": [
+    0,
+    0
+   ],
+   "seconds": [
+    6.81,
+    6.25
+   ],
+   "fields": {
+    "3C286-SIM": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "J1939-6342": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-GCAL": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    },
+    "SIM-TARGET": {
+     "fits": 17,
+     "fits_differ": [],
+     "report_keys": {}
+    }
+   },
+   "holds": true
+  }
+ },
+ "holds": false
+}

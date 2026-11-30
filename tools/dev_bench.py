@@ -1,0 +1,230 @@
+# SPDX-License-Identifier: MIT
+"""Time the pipeline stages on a dev fixture and write JSON.
+
+docs/agents/dev-fixtures.md. The fixture (tools/dev_fixtures.py) is read
+only; this copies its MS into `--out`, writes the fixture's configuration
+there (UHF gate run D's `uhf-dev.yaml` with the fixture's overrides below),
+runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
+`<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
+through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
+its run directory. `--expect OLD.json` compares those hashes with an earlier
+run (the other arm: main or a branch) and lists the differences.
+
+    python tools/dev_bench.py dev-cal --out ~/Build/tmp/<date>-<what>/main
+    python tools/dev_bench.py dev-cal --out ... --expect .../main/bench.json
+
+Run it under the heavy lock with honest figures, for example on nash:
+`python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19
+ionice -c3 <venv>/bin/python tools/dev_bench.py dev-cal --threads 8 ...`.
+`rang-core` is the one on PATH or `--rang-core`; its Python needs PyYAML.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import os
+import platform
+import shutil
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+FIXTURES = Path.home() / "rang-data/dev-fixtures"
+D_CFG = Path.home() / "rang-data/outputs/uhf-gate-20261126/D/cfg"
+
+# Overrides of D's uhf-dev.yaml per fixture, and the stages run.
+CONFIGS = {
+    "dev-smoke": {
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 4,
+            "selfcal.rounds": 1,
+        },
+    },
+    "dev-cal": {
+        "stages": ["calibrate"],
+        "set": {"calibrate.model": {"source": "column", "column": "MODEL_DATA"}},
+    },
+    "dev-img-3k": {
+        "stages": ["image"],
+        "set": {"image.size": [3072, 3072], "image.average_channels": 1},
+    },
+}
+
+# Files whose bytes change from run to run whatever the code does.
+UNHASHED = {"table.lock", "state.json", "receipt.json"}
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 22), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def tree_hashes(root):
+    out = {}
+    if not root.exists():
+        return out
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.name not in UNHASHED and not p.name.endswith(".log"):
+            out[str(p.relative_to(root)).replace(os.sep, "/")] = sha256_file(p)
+    return out
+
+
+def configure(name, d_cfg, out):
+    import yaml
+
+    spec = CONFIGS[name]
+    cfg = yaml.safe_load((d_cfg / "uhf-dev.yaml").read_text())
+    cfg["flag"]["strategy"] = str(d_cfg / cfg["flag"]["strategy"])
+    for key, value in spec["set"].items():
+        node = cfg
+        *path, last = key.split(".")
+        for k in path:
+            node = node[k]
+        node[last] = copy.deepcopy(value)
+    cfg["run"]["stages"] = list(spec["stages"])
+    path = out / f"{name}.yaml"
+    path.write_text(
+        f"# tools/dev_bench.py: {d_cfg / 'uhf-dev.yaml'} with {spec['set']}\n"
+        + yaml.safe_dump(cfg, sort_keys=False)
+    )
+    return path, spec["stages"]
+
+
+def writable(path):
+    for root, dirs, files in os.walk(path):
+        for n in dirs + files:
+            p = os.path.join(root, n)
+            os.chmod(p, os.stat(p).st_mode | stat.S_IWUSR)
+    os.chmod(path, os.stat(path).st_mode | stat.S_IWUSR)
+
+
+def run_stage(rang_core, stage, config, ms, run_dir, log, env):
+    cmd = [rang_core, stage, str(config), str(ms), "--run-dir", str(run_dir)]
+    timev = Path("/usr/bin/time")
+    tfile = log.with_suffix(".time")
+    if timev.exists():
+        cmd = [str(timev), "-v", "-o", str(tfile), *cmd]
+    t0 = time.time()
+    with open(log, "w") as f:
+        rc = subprocess.run(
+            cmd, stdout=f, stderr=subprocess.STDOUT, env=env, check=False
+        ).returncode
+    wall = time.time() - t0
+    rss = None
+    if tfile.exists():
+        for line in tfile.read_text().splitlines():
+            if "Maximum resident set size" in line:
+                rss = int(line.split(":")[1]) / 1048576  # kB -> GB
+    return {"rc": rc, "seconds": round(wall, 1), "max_rss_gb": rss and round(rss, 2)}
+
+
+def _python_of(rang_core):
+    """The Python beside a venv's rang-core, else this one."""
+    for name in ("python", "python.exe"):
+        cand = Path(rang_core).parent / name
+        if cand.exists():
+            return str(cand)
+    return sys.executable
+
+
+def compare(new, old):
+    diffs = []
+    for stage, rec in new["stages"].items():
+        was = old.get("stages", {}).get(stage)
+        if was is None:
+            diffs.append(f"{stage}: not in the expected run")
+            continue
+        a, b = rec["sha256"], was["sha256"]
+        for f in sorted(set(a) | set(b)):
+            if a.get(f) != b.get(f):
+                diffs.append(
+                    f"{stage}/{f}: {b.get(f, 'absent')[:12]} -> {a.get(f, 'absent')[:12]}"
+                )
+    return diffs
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("fixture", choices=sorted(CONFIGS))
+    p.add_argument(
+        "--out", required=True, help="a new directory for the copy and results"
+    )
+    p.add_argument("--fixtures", default=str(FIXTURES))
+    p.add_argument("--d-cfg", default=str(D_CFG), help="run D's cfg directory")
+    p.add_argument("--rang-core", default=shutil.which("rang-core") or "rang-core")
+    p.add_argument("--threads", type=int, help="RAYON_NUM_THREADS and OMP_NUM_THREADS")
+    p.add_argument("--stages", nargs="+", help="a subset of the fixture's stages")
+    p.add_argument("--expect", help="an earlier bench.json to compare hashes with")
+    p.add_argument("--keep", action="store_true", help="keep the MS copy")
+    a = p.parse_args(argv)
+
+    fdir = Path(a.fixtures) / a.fixture
+    manifest = json.loads((fdir / "manifest.json").read_text())
+    out = Path(a.out).expanduser()
+    out.mkdir(parents=True, exist_ok=False)
+    t0 = time.time()
+    ms = out / f"{a.fixture}.ms"
+    shutil.copytree(manifest["ms"], ms, symlinks=True)
+    writable(ms)
+    copy_s = time.time() - t0
+    config, stages = configure(a.fixture, Path(a.d_cfg), out)
+    stages = a.stages or stages
+    env = dict(os.environ)
+    if a.threads:
+        env["RAYON_NUM_THREADS"] = env["OMP_NUM_THREADS"] = str(a.threads)
+    run_dir = out / "run"
+    version = subprocess.run(
+        [_python_of(a.rang_core), "-c", "import rang; print(rang.__version__)"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    result = {
+        "schema": "rang.dev-bench",
+        "fixture": a.fixture,
+        "fixture_manifest": str(fdir / "manifest.json"),
+        "fixture_column_sha256": manifest.get("column_sha256"),
+        "host": platform.node(),
+        "threads": a.threads,
+        "rang_core": a.rang_core,
+        "rang_version": version or None,
+        "config": str(config),
+        "copy_seconds": round(copy_s, 1),
+        "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "stages": {},
+    }
+    for stage in stages:
+        rec = run_stage(
+            a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
+        )
+        rec["sha256"] = tree_hashes(run_dir / stage)
+        result["stages"][stage] = rec
+        print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
+        (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
+        if rec["rc"]:
+            break
+    result["total_seconds"] = round(time.time() - t0, 1)
+    if a.expect:
+        result["expect"] = a.expect
+        result["differences"] = compare(result, json.loads(Path(a.expect).read_text()))
+        print(f"{len(result['differences'])} differences from {a.expect}")
+    (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
+    if not a.keep:
+        shutil.rmtree(ms)
+    return 1 if any(r["rc"] for r in result["stages"].values()) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

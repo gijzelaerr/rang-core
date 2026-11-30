@@ -85,9 +85,9 @@ usage: rang-core [--receipt PATH | --no-receipt] [--no-pin-threads] COMMAND ...
 
 commands for a Measurement Set (each takes a config.yaml and an MS):
   flag            CONFIG MS: flag with the Tricolour port, writing FLAG (an MSv4 store too)
-  calibrate       CONFIG MS: solve the calibration terms, writing tables
-  apply           CONFIG MS: apply the complex solutions, writing CORRECTED_DATA
-  image           CONFIG MS: image with gemclean
+  calibrate       CONFIG MS: solve the calibration terms, writing tables (an MSv4 store too: complex terms)
+  apply           CONFIG MS: apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too)
+  image           CONFIG MS: image with gemclean (an MSv4 store too, read only)
   selfcal         CONFIG MS: self-calibrate in rounds (image, model, solve, apply)
   run             CONFIG MS: the stages of run.stages in order, resuming
 
@@ -120,8 +120,9 @@ runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -136,14 +137,16 @@ options:
 $ rang-core calibrate -h
 usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force] config ms
 
-solve the calibration terms, writing tables. Validates the configuration for
-the stages it runs first. A finished stage is skipped, or refused when its
-configuration changed, unless forced. A failed or stale one runs again.
+solve the calibration terms, writing tables (an MSv4 store too: complex
+terms). Validates the configuration for the stages it runs first. A finished
+stage is skipped, or refused when its configuration changed, unless forced. A
+failed or stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -158,15 +161,16 @@ options:
 $ rang-core apply -h
 usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] config ms
 
-apply the complex solutions, writing CORRECTED_DATA. Validates the
-configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
+Validates the configuration for the stages it runs first. A finished stage is
+skipped, or refused when its configuration changed, unless forced. A failed or
+stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -181,14 +185,16 @@ options:
 $ rang-core image -h
 usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] config ms
 
-image with gemclean. Validates the configuration for the stages it runs first.
-A finished stage is skipped, or refused when its configuration changed, unless
-forced. A failed or stale one runs again.
+image with gemclean (an MSv4 store too, read only). Validates the
+configuration for the stages it runs first. A finished stage is skipped, or
+refused when its configuration changed, unless forced. A failed or stale one
+runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -210,8 +216,9 @@ runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -232,8 +239,9 @@ configuration changed, unless forced. A failed or stale one runs again.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
-  ms                 the Measurement Set, written in place (flag and run: or
-                     an MSv4 store, flag stage only)
+  ms                 the Measurement Set, written in place (flag, calibrate,
+                     apply, image and run: or an MSv4 store, those stages
+                     only)
 
 options:
   -h, --help         show this help message and exit
@@ -275,13 +283,13 @@ fields:
 data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
-  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md)
+  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
   executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md)
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
   spool_wait_s: 600.0  # executor spool: seconds to wait with no live worker before failing
   processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for); each plans its chunks under memory_limit_gb / processes; results do not depend on it
-  threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, else the CPU count)
+  threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
   strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)
@@ -352,8 +360,8 @@ calibrate:
     field: ["xcal"]  # fields of the polarisation solves
     terms: []  # Gpol, KCROSS, Xf on xcal; Df with field: fcal
     model:
-      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, CARACal's nrao_xcal.yml (3C286, 3C138; rang.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; column: an existing column
-      name: null  # nrao: 3C286, 3C138 or an alias such as J1331+3030 (null: the field's name)
+      source: nrao  # the model Gpol, KCROSS and Xf solve against: nrao, CARACal's nrao_xcal.yml (3C286, 3C138; rang.calmodels.NRAO_XCAL) written to MODEL_DATA on their fields; pb2013, Perley and Butler (2013) for 3C286 at 1.45-3.75 GHz (S band; rang.calmodels.PB2013_XCAL); column: an existing column
+      name: null  # nrao: 3C286, 3C138 or an alias such as J1331+3030; pb2013: 3C286 or an alias (null: the field's name)
       column: MODEL_DATA  # the model column for column
     frame: casa  # the parallactic-angle frame (rang.cal_pol; C6's provisional owner decision 1): casa, CASA's parang=True; rang, geodetic and ICRS north
     feed_angle_rotation: null  # degrees: the RECEPTOR_ANGLE of both receptors of every antenna used for P, in memory (CARACal writes it into FEED; MeerKAT: -90); null: FEED's
@@ -397,13 +405,14 @@ image:
   gain: null  # loop gain (null: gemclean's 0.1)
   mgain: null  # major-cycle gain (null: gemclean's measured rule)
   nmiter: null  # maximum major cycles (null: gemclean's 20)
-  threads: null  # worker threads (null: gemclean's default, all cores)
+  threads: null  # worker threads (null: gemclean's default, RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else all cores)
   wgridder_accuracy: 0.0001  # gridder accuracy (single precision at 1e-5 or coarser; task G7)
   extra_args: []  # more gemclean options, passed as given
   channels_out: 1  # output channels
   join_channels: false  # join the output channels
   fit_spectral_pol: null  # terms of the polynomial fit across joined channels
   average_channels: 1  # adjacent channels averaged before imaging (rang's own)
+  average_channels_max_loss: null  # average fewer channels when the predicted peak loss at the image half-width is above this fraction (research/gate3c-averaging.md; null: average_channels as given, with a warning above 1 %)
   auto_mask: null  # radler's automatic mask at this many sigma (WSClean's -auto-mask; needs mgain)
   abs_auto_mask: null  # the automatic mask at this many Jy (-abs-auto-mask)
   auto_mask_nmiter: null  # major cycles after the mask is made (null: WSClean's 2)
@@ -1290,7 +1299,8 @@ gemclean: usage: gemclean [options] <ms>
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
                             flags still applied (rang's own; not -weight uniform)
-  -j <threads>              worker threads (default: all cores)
+  -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
+                            sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
   -no-wgridding             disable the w-term
   -single                   grid in single precision (the default when the accuracy is 1e-5 or
@@ -1328,6 +1338,10 @@ gemclean: usage: gemclean [options] <ms>
   -no-restore               do not write the restored image
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
+  -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
+                            above GiB (rang-core passes data.memory_limit_gb); estimated on the
+                            single-image path of one polarisation only, elsewhere not checked
+                            (research/gemclean-memlimit.md)
 
 Model column (research/g6-predict.md; WSClean's options):
   -update-model-required    after imaging, predict the model images just written into the
@@ -1347,7 +1361,13 @@ Channels (research/g3-spectral.md; WSClean's options):
                             component's channel values (needs -join-channels)
   -channel-range <s> <e>    image the channels s to e - 1 (ascending frequency)
   -average-channels <n>     average n adjacent channels before imaging (rang's own:
-                            Stokes I weighted means, the weights summed)
+                            Stokes I weighted means, the weights summed); prints the
+                            predicted peak loss of the bandwidth decorrelation this adds
+                            (research/gate3c-averaging.md) and warns above 1 % at the
+                            image half-width
+  -average-channels-max-loss <f>  average fewer channels when needed: the largest factor up
+                            to -average-channels whose predicted peak loss at the image
+                            half-width (natural weights) is at most f (rang's own)
   -mf-weighting             one weight grid for all output channels (the default
                             with -join-channels)
   -no-mf-weighting          weights per output channel (the default without it)
@@ -1369,6 +1389,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory, at least 3.7; the same image)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -1422,6 +1445,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
+| `RANG_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
@@ -1450,7 +1474,9 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_HEAVY_NICE` | unset (no change of priority) | process | POSIX only: `heavy_lock.py run` starts its command under `nice -n N`, with `ionice -c3` at 19; for hosts shared with other people (nash) | `research/nash-host.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_HELD` | unset | process | `<slots>:<mem GB>`, set by `heavy_lock.py run` for its command; a nested `run` or check inside it does not queue again | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_PID` | unset | process | the hold's pid, set by `heavy_lock.py run` for its command and passed into WSL through `WSLENV`, so that `status` counts the hold's CPU inside WSL | `research/speedup-tools.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; rang's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_DRAIN_MIN` | 15 | process | minutes later tickets may backfill past a queue head that does not fit (a ticket's own `run --drain` wins); 0: strict first come, first served | `research/lock-backfill.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a running hold's lending on late); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
 | `RANG_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/rang/check.py` |
 | `RANG_CORE_BACKEND` | unset | refused | the removed ctypes backend; anything but `extension` is refused | `research/p7-architecture.md` | `python/rang/core.py` |
 | `RANG_CORE_LIB` | unset | refused | the removed ctypes library; setting it is refused | `research/p7-architecture.md` | `python/rang/core.py` |

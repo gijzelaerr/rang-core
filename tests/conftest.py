@@ -5,7 +5,8 @@ symlink-or-skip fixture.
 The caps keep one pytest process from oversubscribing a shared host
 (research/p10-tests.md): with NumPy/SciPy's OpenBLAS and XLA's CPU pools at
 their defaults a full run held 145 threads and spent 7-9 cores spinning.
-They are defaults; an explicit environment setting wins. They must be set
+They are defaults; an explicit environment setting wins (one exported by
+`tools/heavy_lock.py run` is a ceiling, not an explicit setting). They must be set
 before NumPy, SciPy or JAX create their pools: no installed pytest plugin
 imports them, and pytest imports this file before any test module.
 """
@@ -15,8 +16,16 @@ import os
 
 import pytest
 
+# Values `heavy_lock.py run` exported (RANG_HEAVY_THREADS_SET, issue #67) are
+# the hold's ceiling, not an explicit setting: the caps still apply under them.
+_lock_set = dict(
+    item.partition("=")[::2]
+    for item in os.environ.get("RANG_HEAVY_THREADS_SET", "").split(",")
+    if "=" in item
+)
 for _name in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
-    os.environ.setdefault(_name, "1")
+    if _name not in os.environ or os.environ[_name] == _lock_set.get(_name):
+        os.environ[_name] = "1"
 if "XLA_FLAGS" not in os.environ:
     os.environ["XLA_FLAGS"] = (
         "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"

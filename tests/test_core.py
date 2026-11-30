@@ -242,3 +242,38 @@ def test_predict_components_is_bitwise_the_same_at_any_thread_count():
         got, got_spec = core.predict_components(*args, spectra=True, threads=threads)
         assert got.view(np.uint64).tobytes() == want.view(np.uint64).tobytes()
         assert got_spec.tobytes() == spec.tobytes()
+
+
+def test_predict_recurrence_within_its_tolerance_of_direct(monkeypatch):
+    # speed-research P5: the default phase recurrence against
+    # RANG_PREDICT_METHOD=direct on MeerKAT UHF's 4,096-channel grid; the
+    # tolerance is max |dV| / (sum of each component's peak |S(nu)|) < 1e-9.
+    rng = np.random.default_rng(5)
+    nrow, nsrc = 9, 13
+    freq = 544e6 + 132_812.5 * np.arange(4096)
+    args = (
+        rng.uniform(-8000, 8000, (nrow, 3)),
+        freq,
+        rng.uniform(-0.05, 0.05, (nsrc, 2)),
+        rng.integers(0, 2, nsrc),
+        rng.uniform(-0.5, 2.0, nsrc),
+        rng.uniform(-1.0, 0.5, (nsrc, 2)),
+        np.zeros(nsrc, bool),
+        rng.uniform(5e8, 1.5e9, nsrc),
+        np.column_stack(
+            [
+                rng.uniform(0, 1e-4, nsrc),
+                rng.uniform(0, 1e-4, nsrc),
+                rng.uniform(0, 3, nsrc),
+            ]
+        ),
+    )
+    monkeypatch.delenv("RANG_PREDICT_METHOD", raising=False)
+    rec, spec = core.predict_components(*args, spectra=True)
+    monkeypatch.setenv("RANG_PREDICT_METHOD", "direct")
+    direct = core.predict_components(*args)
+    error = np.abs(rec - direct).max() / np.abs(spec).max(axis=1).sum()
+    assert 0 < error < 1e-11
+    monkeypatch.setenv("RANG_PREDICT_METHOD", "fast")
+    with pytest.raises(RuntimeError):
+        core.predict_components(*args)

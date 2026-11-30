@@ -1,0 +1,15 @@
+{
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-4\\next_model.npy": "1fed43e10e4b15dcc8c43683a2409910d4c59301b0c70fdd332883788db049c6",
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-5\\gains.npz": "b1b8ee74c7caebc5a8e13007e85fd4638c81f9a59d2d00310512de055411a7d3",
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-5\\next_model.npy": "3b73b9d0a95c524e1448d18d999d5c4e8e9bea65d4269c18842a1cf910a667de",
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-5\\info.json": "289d4a2850cb3c131a091ab2fab843d27d5bfb622bd9cf06b3405a6da1b1ad25",
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-6\\gains.npz": "f6cf377f889071b3b23ca1833a88bb8d289776381aba3471e18dfeb905410290",
+ "D:\\rang\\outputs\\dd11-20261126\\loop\\R-Q6\\cycle-6\\info.json": "b98520b40629a537db6a3cf73674e9a36a00505033843dac36aa5302cc9f6d60",
+ "D:\\rang\\outputs\\dd13-20261127\\psf\\real.json": "f9bf88b6832298e6678263953a0df408fb02d03400d83dc7a150a92340a91661",
+ "D:\\rang\\outputs\\dd7-20261125\\models\\RM.npy": "d4b84533d1f6dab32c7064ebed719f78d573c0b5bfe9a7d62d979fc73e14a417",
+ "D:\\rang\\outputs\\dd7-20261125\\real\\facets.reg": "cd449b858ffb5b97dc05be187d6622f0496cab1e4679b3503bb0e3d68a4073d1",
+ "D:\\rang\\outputs\\dd7-20261125\\real\\header.json": "33e8193c0eedf65189705104cb05148c754dfd4592007703a9610f34b93296d9",
+ "D:\\rang\\outputs\\dd7-20261125\\real\\setup.json": "d3a73cd44fdd1a3e2d25a215b0c86828e4d3cca22876b3c42d2f78c874ec4036",
+ "C:\\Users\\gijsm\\Worktrees\\rang\\dd16-real\\research\\results\\dd4-eso137\\catalogue-selection.json": "8ad90abd12bb02bf90e6a96a6fec7095fc78c89d5aa524e9481fdcccb23458e1",
+ "subms": "D:\\rang\\outputs\\dd7-20261125\\real\\sub.ms"
+}

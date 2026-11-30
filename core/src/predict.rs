@@ -163,6 +163,171 @@ fn sources(c: &Components) -> Vec<Source> {
         .collect()
 }
 
+/// How the phase `exp(i 2 pi nu (u l + v m + w n) / c)` is evaluated across
+/// the channels of one row and component.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    /// `cos` and `sin` at every channel: the africanus loop, bit for bit.
+    Direct,
+    /// `cos` and `sin` at the first channel of every `SEGMENT` channels, then
+    /// `z(nu + dnu) = z(nu) exp(i phi dnu)` across the segment
+    /// (research/speed-research.md P5), within `RECURRENCE_TOLERANCE` of
+    /// `Direct`.
+    Recurrence,
+}
+
+impl Method {
+    /// `RANG_PREDICT_METHOD`: `direct` selects `Direct`; unset, empty or
+    /// `recurrence` selects `Recurrence`.
+    pub fn from_env() -> Result<Self, &'static str> {
+        match std::env::var("RANG_PREDICT_METHOD").as_deref() {
+            Err(_) | Ok("") | Ok("recurrence") => Ok(Method::Recurrence),
+            Ok("direct") => Ok(Method::Direct),
+            Ok(_) => Err("RANG_PREDICT_METHOD must be direct or recurrence"),
+        }
+    }
+}
+
+/// Channels per recurrence segment. Each segment starts from a direct
+/// `cos`/`sin`, so rounding grows over at most `SEGMENT - 1` complex products,
+/// and segments start at fixed channel indices, so the result does not depend
+/// on blocks or threads.
+pub const SEGMENT: usize = 64;
+
+/// Interleaved recurrence chains per segment (`SEGMENT` is a multiple).
+const LANES: usize = 4;
+
+/// The tolerance of `Recurrence` against `Direct`:
+/// `max |V_rec - V_dir| / sum_s max_nu |S_s(nu)|` over a prediction. The
+/// rounding bound is about `SEGMENT` complex products of a few ulp each,
+/// near 1e-14.
+pub const RECURRENCE_TOLERANCE: f64 = 1e-9;
+
+/// The phase error, in radians, a segment may take from channels that are not
+/// exactly evenly spaced (`|phi| * max_j |nu_j - nu_a - (j - a) dnu|`); a
+/// segment above it is evaluated directly for that row and component.
+pub const PHASE_SLACK: f64 = 1e-11;
+
+/// One fixed channel segment: its channels, the even step `dnu` between its
+/// first and last channel, and the largest departure from that grid.
+struct Segment {
+    start: usize,
+    end: usize,
+    step: f64,
+    departure: f64,
+}
+
+fn segments(frequency: &[f64]) -> Vec<Segment> {
+    (0..frequency.len())
+        .step_by(SEGMENT)
+        .map(|start| {
+            let end = (start + SEGMENT).min(frequency.len());
+            let step = if end - start > 1 {
+                (frequency[end - 1] - frequency[start]) / (end - 1 - start) as f64
+            } else {
+                0.0
+            };
+            let departure = (start..end)
+                .map(|j| (frequency[j] - (frequency[start] + (j - start) as f64 * step)).abs())
+                .fold(0.0, f64::max);
+            Segment {
+                start,
+                end,
+                step,
+                departure,
+            }
+        })
+        .collect()
+}
+
+/// `predict_block` with the phase by channel recurrence (`Method::Recurrence`).
+fn predict_block_recurrence(
+    uvw: &[f64],
+    frequency: &[f64],
+    scaled_freq: &[f64],
+    spectrum: &[f64],
+    sources: &[Source],
+    segs: &[Segment],
+    out: &mut [f64],
+) {
+    let nchan = frequency.len();
+    out.fill(0.0);
+    for (s, src) in sources.iter().enumerate() {
+        let spec = &spectrum[s * nchan..(s + 1) * nchan];
+        for (r, row) in out.chunks_exact_mut(2 * nchan).enumerate() {
+            let (u, v, w) = (uvw[3 * r], uvw[3 * r + 1], uvw[3 * r + 2]);
+            let real_phase = TWO_PI_OVER_C * (u * src.l + v * src.m + w * src.n);
+            let (u1, v1) = match src.kind {
+                Kind::Point => (0.0, 0.0),
+                Kind::Gaussian => ((u * src.em - v * src.el) * src.er, u * src.el + v * src.em),
+            };
+            for seg in segs {
+                let (a, b) = (seg.start, seg.end);
+                let row = &mut row[2 * a..2 * b];
+                let (nu, sp, sf) = (&frequency[a..b], &spec[a..b], &scaled_freq[a..b]);
+                if real_phase.abs() * seg.departure > PHASE_SLACK {
+                    // Uneven channels: this segment as `Direct`.
+                    for (j, out) in row.chunks_exact_mut(2).enumerate() {
+                        let p = real_phase * nu[j];
+                        let mut amp = sp[j];
+                        if src.kind == Kind::Gaussian {
+                            let (fu1, fv1) = (u1 * sf[j], v1 * sf[j]);
+                            amp *= (-(fu1 * fu1 + fv1 * fv1)).exp();
+                        }
+                        out[0] += p.cos() * amp;
+                        out[1] += p.sin() * amp;
+                    }
+                    continue;
+                }
+                // LANES independent chains (channels j, j + 1, ...), each
+                // stepping LANES channels, so the products pipeline.
+                let (si, sr) = (real_phase * seg.step).sin_cos();
+                let (s4i, s4r) = (real_phase * seg.step * LANES as f64).sin_cos();
+                let (mut zr, mut zi) = ([0.0; LANES], [0.0; LANES]);
+                (zi[0], zr[0]) = (real_phase * nu[0]).sin_cos();
+                for k in 1..LANES {
+                    zr[k] = zr[k - 1] * sr - zi[k - 1] * si;
+                    zi[k] = zr[k - 1] * si + zi[k - 1] * sr;
+                }
+                let mut amp_buf = [0.0; SEGMENT];
+                let amp: &[f64] = match src.kind {
+                    Kind::Point => sp,
+                    Kind::Gaussian => {
+                        for ((x, &s), &f) in amp_buf.iter_mut().zip(sp).zip(sf) {
+                            let (fu1, fv1) = (u1 * f, v1 * f);
+                            *x = s * (-(fu1 * fu1 + fv1 * fv1)).exp();
+                        }
+                        &amp_buf[..b - a]
+                    }
+                };
+                let full = (b - a) / LANES * LANES;
+                for (out, x) in row[..2 * full]
+                    .chunks_exact_mut(2 * LANES)
+                    .zip(amp[..full].chunks_exact(LANES))
+                {
+                    let out: &mut [f64; 2 * LANES] = out.try_into().unwrap();
+                    let x: &[f64; LANES] = x.try_into().unwrap();
+                    for k in 0..LANES {
+                        out[2 * k] += zr[k] * x[k];
+                        out[2 * k + 1] += zi[k] * x[k];
+                        let r = zr[k] * s4r - zi[k] * s4i;
+                        zi[k] = zr[k] * s4i + zi[k] * s4r;
+                        zr[k] = r;
+                    }
+                }
+                for (k, (out, &x)) in row[2 * full..]
+                    .chunks_exact_mut(2)
+                    .zip(&amp[full..])
+                    .enumerate()
+                {
+                    out[0] += zr[k] * x;
+                    out[1] += zi[k] * x;
+                }
+            }
+        }
+    }
+}
+
 /// The single-threaded loop nest (component outer, row inner, channel
 /// innermost) over one block of rows, into `out` as interleaved re, im.
 fn predict_block(
@@ -218,16 +383,18 @@ fn predict_block(
 
 /// `wsclean_predict` into `vis`, (nrow, nchan) interleaved re, im, in blocks
 /// of `block_rows` rows on `threads` threads (0: rayon's global pool,
-/// `RAYON_NUM_THREADS`). Every visibility gets its components' terms in
-/// component order from the expressions of the single-threaded loop, so the
-/// result is bit for bit the same at any thread count and block size.
-/// Returns the (nsrc, nchan) spectra.
-pub fn predict_into_blocks(
+/// `RAYON_NUM_THREADS`), the phase by `method`. Every visibility gets its
+/// components' terms in component order, and recurrence segments start at
+/// fixed channels, so the result is bit for bit the same at any thread count
+/// and block size; `Method::Direct` is bit for bit the single-threaded
+/// africanus loop. Returns the (nsrc, nchan) spectra.
+pub fn predict_into_method(
     uvw: &[f64],
     frequency: &[f64],
     c: &Components,
     threads: usize,
     block_rows: usize,
+    method: Method,
     vis: &mut [f64],
 ) -> Result<Vec<f64>, &'static str> {
     use rayon::prelude::*;
@@ -250,11 +417,23 @@ pub fn predict_into_blocks(
     let gauss_scale = fwhminv * 2.0_f64.sqrt() * std::f64::consts::PI / LIGHTSPEED;
     let scaled_freq: Vec<f64> = frequency.iter().map(|f| f * gauss_scale).collect();
     let sources = sources(c);
+    let segs = segments(frequency);
     let run = |vis: &mut [f64]| {
         vis.par_chunks_mut(2 * nchan * block_rows)
             .zip(uvw.par_chunks(3 * block_rows))
-            .for_each(|(out, uvw)| {
-                predict_block(uvw, frequency, &scaled_freq, &spectrum, &sources, out)
+            .for_each(|(out, uvw)| match method {
+                Method::Direct => {
+                    predict_block(uvw, frequency, &scaled_freq, &spectrum, &sources, out)
+                }
+                Method::Recurrence => predict_block_recurrence(
+                    uvw,
+                    frequency,
+                    &scaled_freq,
+                    &spectrum,
+                    &sources,
+                    &segs,
+                    out,
+                ),
             })
     };
     if threads == 0 {
@@ -267,6 +446,20 @@ pub fn predict_into_blocks(
             .install(|| run(vis));
     }
     Ok(spectrum)
+}
+
+/// `predict_into_method` with the method of `RANG_PREDICT_METHOD`
+/// (`Method::from_env`; by default `Recurrence`).
+pub fn predict_into_blocks(
+    uvw: &[f64],
+    frequency: &[f64],
+    c: &Components,
+    threads: usize,
+    block_rows: usize,
+    vis: &mut [f64],
+) -> Result<Vec<f64>, &'static str> {
+    let method = Method::from_env()?;
+    predict_into_method(uvw, frequency, c, threads, block_rows, method, vis)
 }
 
 /// `predict_into_blocks` with `BLOCK_ROWS`.
@@ -449,35 +642,129 @@ mod tests {
             .collect()
     }
 
+    /// `max |a - b| / sum_s max_nu |S_s(nu)|`, the recurrence's error measure.
+    fn scaled_error(a: &[f64], b: &[f64], spectrum: &[f64], nchan: usize) -> f64 {
+        let scale: f64 = spectrum
+            .chunks(nchan.max(1))
+            .map(|s| s.iter().fold(0.0_f64, |m, x| m.max(x.abs())))
+            .sum();
+        let diff = a
+            .chunks_exact(2)
+            .zip(b.chunks_exact(2))
+            .map(|(x, y)| (x[0] - y[0]).hypot(x[1] - y[1]))
+            .fold(0.0, f64::max);
+        if scale == 0.0 { diff } else { diff / scale }
+    }
+
+    fn interleaved(vis: &[C64]) -> Vec<f64> {
+        vis.iter().flat_map(|z| [z.re, z.im]).collect()
+    }
+
+    // Rows below, at and not a multiple of the block, mixed kinds, both
+    // spectrum kinds, ncoeff 1 to 3, channels below, at and above a segment,
+    // and the empty cases.
+    const SHAPES: [(u64, usize, usize, usize, usize); 8] = [
+        (1, 37, 19, 11, 2),
+        (2, 5, 64, 9, 1),
+        (3, 8, 7, 23, 3),
+        (4, 101, 33, 6, 2),
+        (5, 0, 16, 4, 1),
+        (6, 12, 0, 4, 1),
+        (7, 9, 16, 0, 1),
+        (8, 11, 300, 7, 2),
+    ];
+
     #[test]
     fn parallel_blocks_equal_the_single_threaded_loop_bit_for_bit() {
-        // Shapes: rows below, at and not a multiple of the block, mixed kinds,
-        // both spectrum kinds, ncoeff 1 to 3, and the empty cases.
-        let shapes = [
-            (1, 37, 19, 11, 2),
-            (2, 5, 64, 9, 1),
-            (3, 8, 7, 23, 3),
-            (4, 101, 33, 6, 2),
-            (5, 0, 16, 4, 1),
-            (6, 12, 0, 4, 1),
-            (7, 9, 16, 0, 1),
-        ];
-        for (seed, nrow, nchan, nsrc, ncoeff) in shapes {
+        for (seed, nrow, nchan, nsrc, ncoeff) in SHAPES {
             let case = Case::new(seed, nrow, nchan, nsrc, ncoeff);
             let c = case.components();
             let want = bits(&reference(&case.uvw, &case.freq, &c).unwrap());
             for threads in [1, 2, 8, 16] {
                 for block in [1, 3, BLOCK_ROWS, 13, 256] {
                     let mut vis = vec![f64::NAN; 2 * nrow * nchan];
-                    let spec =
-                        predict_into_blocks(&case.uvw, &case.freq, &c, threads, block, &mut vis)
-                            .unwrap();
+                    let spec = predict_into_method(
+                        &case.uvw,
+                        &case.freq,
+                        &c,
+                        threads,
+                        block,
+                        Method::Direct,
+                        &mut vis,
+                    )
+                    .unwrap();
                     let got: Vec<u64> = vis.iter().map(|x| x.to_bits()).collect();
                     assert_eq!(got, want, "seed {seed} threads {threads} block {block}");
                     assert_eq!(spec, spectra(&c, &case.freq).unwrap());
                 }
             }
-            assert_eq!(bits(&predict(&case.uvw, &case.freq, &c).unwrap()), want);
+        }
+    }
+
+    #[test]
+    fn recurrence_is_the_same_at_any_block_and_thread_count_and_within_tolerance() {
+        for (seed, nrow, nchan, nsrc, ncoeff) in SHAPES {
+            let case = Case::new(seed, nrow, nchan, nsrc, ncoeff);
+            let c = case.components();
+            let direct = interleaved(&reference(&case.uvw, &case.freq, &c).unwrap());
+            let mut first: Option<Vec<u64>> = None;
+            for threads in [1, 2, 8] {
+                for block in [1, 3, BLOCK_ROWS, 13, 256] {
+                    let mut vis = vec![f64::NAN; 2 * nrow * nchan];
+                    let spec = predict_into_method(
+                        &case.uvw,
+                        &case.freq,
+                        &c,
+                        threads,
+                        block,
+                        Method::Recurrence,
+                        &mut vis,
+                    )
+                    .unwrap();
+                    let got: Vec<u64> = vis.iter().map(|x| x.to_bits()).collect();
+                    match &first {
+                        None => first = Some(got),
+                        Some(f) => {
+                            assert_eq!(&got, f, "seed {seed} threads {threads} block {block}")
+                        }
+                    }
+                    let e = scaled_error(&vis, &direct, &spec, nchan);
+                    assert!(e < 1e-11, "seed {seed}: {e:e}");
+                }
+            }
+        }
+    }
+
+    /// The UHF shape: MeerKAT's 4,096 channels of 132.8125 kHz from 544 MHz,
+    /// baselines to 8 km and components to 3 degrees from the centre; then a
+    /// grid with one uneven channel per segment, which those segments must
+    /// evaluate directly.
+    #[test]
+    fn recurrence_on_the_uhf_grid_and_an_uneven_grid() {
+        let mut case = Case::new(11, 40, 4096, 25, 2);
+        case.freq = (0..4096).map(|k| 544e6 + k as f64 * 132_812.5).collect();
+        let mut g = Rng(99);
+        case.lm = (0..2 * 25).map(|_| g.range(-0.05, 0.05)).collect();
+        let mut vis = vec![0.0; 2 * 40 * 4096];
+        let mut uneven = case.freq.clone();
+        for k in (5..4096).step_by(SEGMENT) {
+            uneven[k] += 1.0; // 1 Hz: a phase error up to 1e-5 rad if ignored
+        }
+        for (what, freq) in [("even", &case.freq), ("uneven", &uneven)] {
+            let c = case.components();
+            let direct = interleaved(&reference(&case.uvw, freq, &c).unwrap());
+            let spec = predict_into_method(
+                &case.uvw,
+                freq,
+                &c,
+                0,
+                BLOCK_ROWS,
+                Method::Recurrence,
+                &mut vis,
+            )
+            .unwrap();
+            let e = scaled_error(&vis, &direct, &spec, 4096);
+            assert!(e < 1e-11, "{what} grid: {e:e}");
         }
     }
 
@@ -495,7 +782,8 @@ mod tests {
     /// Timing at the UHF model's shape (point components, ordinary
     /// polynomials, 4,096 channels): `cargo test --release -p rang-core
     /// predict::tests::bench -- --ignored --nocapture`, with
-    /// `PREDICT_PAR_BENCH=rows,nsrc,threads,...` to change the shape.
+    /// `PREDICT_PAR_BENCH=rows,nsrc,threads,...` to change the shape. Times
+    /// both methods at each thread count and prints the recurrence's error.
     #[test]
     #[ignore]
     fn bench() {
@@ -503,33 +791,33 @@ mod tests {
         let v: Vec<usize> = spec.split(',').map(|x| x.trim().parse().unwrap()).collect();
         let (nrow, nsrc, nchan) = (v[0], v[1], 4096);
         let mut case = Case::new(42, nrow, nchan, nsrc, 2);
+        case.freq = (0..nchan).map(|k| 544e6 + k as f64 * 132_812.5).collect();
         case.kind.iter_mut().for_each(|k| *k = Kind::Point);
         case.log_poly.iter_mut().for_each(|x| *x = false);
         let c = case.components();
         let terms = (nrow * nchan * nsrc) as f64;
-        // PREDICT_PAR_BENCH_OLD=0 skips the old loop and the bitwise check.
-        let old = std::env::var("PREDICT_PAR_BENCH_OLD").map_or(true, |x| x != "0");
-        let want = old.then(|| {
-            let t = std::time::Instant::now();
-            let want = reference(&case.uvw, &case.freq, &c).unwrap();
-            let dt = t.elapsed().as_secs_f64();
-            println!("old 1 thread: {dt:.2} s, {:.2} ns/term", dt * 1e9 / terms);
-            bits(&want)
-        });
         for &threads in &v[2..] {
-            let mut vis = vec![0.0; 2 * nrow * nchan];
-            let t = std::time::Instant::now();
-            predict_into(&case.uvw, &case.freq, &c, threads, &mut vis).unwrap();
-            let dt = t.elapsed().as_secs_f64();
-            let same = want
-                .as_ref()
-                .map(|w| vis.iter().map(|x| x.to_bits()).collect::<Vec<_>>() == *w);
+            let mut out = Vec::new();
+            for method in [Method::Direct, Method::Recurrence] {
+                let mut vis = vec![0.0; 2 * nrow * nchan];
+                let t = std::time::Instant::now();
+                let spec = predict_into_method(
+                    &case.uvw, &case.freq, &c, threads, BLOCK_ROWS, method, &mut vis,
+                )
+                .unwrap();
+                let dt = t.elapsed().as_secs_f64();
+                println!(
+                    "{method:?} {threads} threads: {dt:.3} s, {:.3} ns/term, {:.3} ns/term x threads",
+                    dt * 1e9 / terms,
+                    dt * 1e9 * threads as f64 / terms
+                );
+                out.push((vis, spec, dt));
+            }
             println!(
-                "new {threads} threads: {dt:.2} s, {:.2} ns/term, {:.2} ns/term x threads, bitwise {same:?}",
-                dt * 1e9 / terms,
-                dt * 1e9 * threads as f64 / terms
+                "speed-up {:.1}x, scaled error {:e}",
+                out[0].2 / out[1].2,
+                scaled_error(&out[1].0, &out[0].0, &out[1].1, nchan)
             );
-            assert_ne!(same, Some(false));
         }
     }
 

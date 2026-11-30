@@ -1,0 +1,18 @@
+{
+ "xradio": {
+  "c8-scan9-gaps_0": {
+   "pad_cells": 4,
+   "corrected_at_pads_equals_base": true,
+   "flag_at_pads_unchanged": true,
+   "rows_flag_changed": true
+  }
+ },
+ "xms-auto": {
+  "c8-scan9-gaps_partition_000": {
+   "pad_cells": 4,
+   "corrected_at_pads_equals_base": true,
+   "flag_at_pads_unchanged": true,
+   "rows_flag_changed": true
+  }
+ }
+}

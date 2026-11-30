@@ -1,0 +1,11 @@
+{
+ "bitwise": true,
+ "components": 3139,
+ "max_abs_diff": 0.0,
+ "hogbom": {
+  "sigma": 0.0003309623960908765,
+  "stop": 0.0016548119804543824,
+  "n": 3139
+ },
+ "pass": true
+}
