@@ -728,6 +728,28 @@ wall time is not a timing claim.
   - H's branch runs at `PRIORITY=critical` with `TRI_MEM=96`. It is started by
     `h_branch_wait.sh` (in `~/Build/tmp/20261126-uhf-gate`) once the H copy
     equals its receipt.
+- **casa-model under the rang arm's build (2026-11-30 21:11 SAST, the
+  coordinator's word; scheduling only).**
+  - **What was wrong.** Both chains ran `ug.py casa-model` under the worktree
+    `.venv`, which carries the original frozen wheel (`_core` 95887df1, the same
+    as `wheel-venv`). That build has a single-threaded predict. The rang arm's
+    MODEL_DATA was written by amendment 3's wheel2 (5ea3a37d, `_core` 0e2884db,
+    threaded predict).
+  - **Effect.** H's branch casa-model had run 11,568 s at about 1 core, about
+    77 h projected (`bench_predict.py`). It was stopped; that run is not a
+    result.
+  - **Change.** casa-model now runs under `$WPY` (wheel2, step kind `UGW`) in
+    `ug_chain.sh` and `ug_oracle.sh`. It is the same build that wrote the rang
+    arm's model. casa-model-check, and the comparison inside the serial
+    casa-model, still require bit-equality with the rang arm's saved rows.
+  - **Restarts.** H's branch casa-model restarted at 21:11:24 (16 slots, about
+    14 cores).
+  - **D's driver** was stopped while qc-avg ran. `d_driver_swap.sh` (in
+    `~/Build/tmp/20261126-uhf-gate`) waits for qc-avg to end, records its exit
+    status, and relaunches the driver with the same environment.
+
+**H's branch Tricolour (3a, not read):** 1:42:40 compute (7,681 s with queue),
+peak RSS 49.9 GB against a 96 GB booking, about 31 cores used on 16 booked.
 
 **A1 proof result (amendment 4.3, read 2026-11-30 ~14:20 SAST).**
 - **Bit-equal:** 3a (`g3a.json`); 3b (`g3b.json` and all 11 CASA tables);
