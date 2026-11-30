@@ -733,7 +733,16 @@ pub fn run_multiscale_masked<M: Measurement>(
     beam_pixels: f64,
     masking: Option<&super::mask::Masking>,
 ) -> Result<Multiscale, String> {
-    run_multiscale_from(channels, weights, fit, settings, ms, beam_pixels, masking, None)
+    run_multiscale_from(
+        channels,
+        weights,
+        fit,
+        settings,
+        ms,
+        beam_pixels,
+        masking,
+        None,
+    )
 }
 
 /// [`run_multiscale_masked`] from a start model (`-start-model`,
@@ -2121,8 +2130,17 @@ mod tests {
         let channels = [(&m, &beam, &psf[..])];
         let a = run_multiscale_masked(&channels, &[1.0], None, &settings, &ms, 1.0, None).unwrap();
         let zero = vec![vec![0.0; n * n]];
-        let z = run_multiscale_from(&channels, &[1.0], None, &settings, &ms, 1.0, None, Some(&zero))
-            .unwrap();
+        let z = run_multiscale_from(
+            &channels,
+            &[1.0],
+            None,
+            &settings,
+            &ms,
+            1.0,
+            None,
+            Some(&zero),
+        )
+        .unwrap();
         assert_eq!(a.joined.model, z.joined.model);
         assert_eq!(a.joined.residual, z.joined.residual);
         let b = run_multiscale_from(
@@ -2141,14 +2159,26 @@ mod tests {
             .iter()
             .zip(&a.joined.residual[0])
             .fold(0.0f64, |g, (x, y)| g.max((x - y).abs()));
-        assert!(gap <= 1e-9 * peak, "first residual {gap} from the run's residual");
+        assert!(
+            gap <= 1e-9 * peak,
+            "first residual {gap} from the run's residual"
+        );
         let before: f64 = a.joined.model[0].iter().sum();
         let after: f64 = b.joined.model[0].iter().sum();
         assert!((after - 1.6).abs() < (before - 1.6).abs() + 1e-12);
         let bad = vec![vec![0.0; n * n - 1]];
         assert!(
-            run_multiscale_from(&channels, &[1.0], None, &settings, &ms, 1.0, None, Some(&bad))
-                .is_err()
+            run_multiscale_from(
+                &channels,
+                &[1.0],
+                None,
+                &settings,
+                &ms,
+                1.0,
+                None,
+                Some(&bad)
+            )
+            .is_err()
         );
     }
 }
