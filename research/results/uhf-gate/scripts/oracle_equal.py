@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-SKIP_KEYS = {"seconds", "wall", "elapsed", "started", "finished", "time", "date", "argv"}
+SKIP_KEYS = {"seconds", "wall", "elapsed", "started", "finished", "time", "date"}
 
 
 def _strip(x):
@@ -79,8 +79,19 @@ def cmp_npy(s, b, name, rec):
     if not (pa.is_file() and pb.is_file()):
         rec["pending"].append(name)
         return
-    ok, why = _arr_equal(np.load(pa), np.load(pb))
-    rec["items"][name] = {"equal": ok, "diff": [why] if why else []}
+    # rows-snap writes a pickled dict of arrays (our own file, so allow_pickle)
+    xa, xb = np.load(pa, allow_pickle=True), np.load(pb, allow_pickle=True)
+    if xa.dtype == object and xa.shape == () and isinstance(xa.item(), dict):
+        xa, xb = xa.item(), xb.item()
+        diffs = [f"{k}: only one side" for k in sorted(set(xa) ^ set(xb))]
+        for k in sorted(set(xa) & set(xb)):
+            ok, why = _arr_equal(xa[k], xb[k])
+            if not ok:
+                diffs.append(f"{k}: {why}")
+    else:
+        ok, why = _arr_equal(xa, xb)
+        diffs = [] if ok else [why]
+    rec["items"][name] = {"equal": not diffs, "diff": diffs}
 
 
 def cmp_tables(s, b, rec):
@@ -147,11 +158,15 @@ def main(argv):
     groups = {
         "3a": lambda: cmp_json(s, b, "g3a.json", rec),
         "3b": lambda: (cmp_json(s, b, "g3b.json", rec), cmp_tables(s, b, rec)),
-        "rows": lambda: (cmp_json(s, b, "casa-applycal-result.json", rec),
-                         cmp_npy(s, b, "rows-casa.npy", rec)),  # fmt: skip
+        "rows": lambda: (
+            cmp_json(s, b, "casa-applycal-result.json", rec),
+            cmp_npy(s, b, "rows-casa.npy", rec),
+        ),
         "leak": lambda: cmp_fits(s, b, "leakage", "casa-*.fits", rec),
-        "target": lambda: (cmp_json(s, b, "target-applycal-result.json", rec),
-                           cmp_fits(s, b, "oracle-c3", "*.fits", rec)),  # fmt: skip
+        "target": lambda: (
+            cmp_json(s, b, "target-applycal-result.json", rec),
+            cmp_fits(s, b, "oracle-c3", "*.fits", rec),
+        ),
     }
     for g, f in groups.items():
         if only in (None, g):
