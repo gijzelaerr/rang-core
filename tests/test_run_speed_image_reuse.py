@@ -101,7 +101,7 @@ def test_round_one_reuses_the_image_stage(tmp_path):
     one = field["rounds"][0]["image"]
     assert one["reused_from"].endswith(str(Path("image") / "TGT"))
     assert one["reused_column"] == "CORRECTED_DATA"
-    assert one["column"] == "CORRECTED_1GC"
+    assert one["column"] == "CORRECTED_DATA"  # round 1 reads it (the fused copy)
     assert one["clean"]["components"] == 12
     image = json.loads((run.path / "image" / "summary.json").read_text())
     (rec,) = image["images"]
@@ -112,7 +112,8 @@ def test_round_one_reuses_the_image_stage(tmp_path):
     core_cli.dispatch(["selfcal", str(config), str(ms), "--force"])
     assert len(runs.read_text().split()) == 5
     (field,) = selfcal_summary(run)["fields"]
-    assert "reused_from" in field["rounds"][0]["image"]
+    one = field["rounds"][0]["image"]
+    assert one["column"] == "CORRECTED_1GC" and "reused_from" in one
 
     # The image stage made again after selfcal wrote CORRECTED_DATA: not taken.
     core_cli.dispatch(["image", str(config), str(ms), "--force"])
