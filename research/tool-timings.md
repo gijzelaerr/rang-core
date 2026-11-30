@@ -2762,3 +2762,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
 | 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
 | 2026-11-30 | lock-lend-live: `tools/check_all.py --quick` (glacier, shared) | branch lock-lend-live | 1,305 s | - | PASS; gain-hash gate PASS |
+| 2026-11-30 | uhf-gate H: `rang-core run uhf-heldout.yaml` part 1 (host nash, 28 slots 128 GB `--no-lend`, lent from 09:11 UTC, nice 19; wheel 5ea3a37d) | 1726220298.ms | 60,731 s, rc 1 (flag 7,761, calibrate 48,566, apply 4,393 s until it died) | - | died on EDQUOT (user quota 10,240 GiB) at 13:44:01 SAST; resumed from apply (uhf-gate.md run log); indicative, shared host |
+| 2026-11-30 | uhf-gate amendment 4: `cp -a` of D's and H's fetched MS for the oracle branch (host nash, 1 slot each, together) | 269 GB, 390 GB | 9,366 s each, both failed on the quota at 229 and 230 GB | - | about 50 MB/s each; disk at 100 % util, mq-deadline ignores ionice -c3 |
+| 2026-11-30 | uhf-gate: A1 oracle branch `oracle-prep-a` (host nash, 1 slot) | A1 small copy | 5,607 s with lock wait | - | copy equals conversion (g2a) |
