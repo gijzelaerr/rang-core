@@ -227,12 +227,15 @@ def test_solve_complex(golden):
     _check(golden, "solve", solve(*solve_case()))
 
 
-def test_predict_components(golden):
+def test_predict_components(golden, monkeypatch):
+    # The archive is the africanus loop (RANG_PREDICT_METHOD=direct); the
+    # default channel recurrence (speed-research P5) agrees with it within
+    # 1e-9 of the summed component flux.
     rng = np.random.default_rng(4)
     uvw = rng.uniform(-2000, 2000, (12, 3))
     freq = np.linspace(1.0e9, 1.4e9, 5)
     arcmin = math.pi / 10800
-    vis, spec = core.predict_components(
+    args = (
         uvw,
         freq,
         np.array([[1.0, -2.0], [0.5, 0.25]]) * arcmin,
@@ -242,9 +245,14 @@ def test_predict_components(golden):
         np.ones(2, bool),
         np.full(2, 1.284e9),
         np.array([[0.0, 0.0, 0.0], [3 * arcmin, 2 * arcmin, 0.3]]),
-        spectra=True,
     )
+    monkeypatch.setenv("RANG_PREDICT_METHOD", "direct")
+    vis, spec = core.predict_components(*args, spectra=True)
     _check(golden, "predict", [vis, spec])
+    monkeypatch.delenv("RANG_PREDICT_METHOD")
+    rec = core.predict_components(*args)
+    scale = np.abs(spec).max(axis=1).sum()
+    assert np.abs(rec - vis).max() <= 1e-9 * scale
 
 
 def _memcpyed_chunk(payload, blocksize):
