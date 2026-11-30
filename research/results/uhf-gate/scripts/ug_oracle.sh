@@ -57,7 +57,7 @@ stage_done() {  # wait until the rang arm's stage $1 is done (state.json only)
 STEPS="
 oracle-prep-a 1 8 PREP a flag
 tricolour 16 ${TRI_MEM:-128} TRICOLOUR
-casa-model ${MODEL_SLOTS:-32} 48 UG casa-model $CONFIG
+casa-model ${MODEL_SLOTS:-32} 48 UGW casa-model $CONFIG
 oracle-prep-b 1 8 PREP b apply
 casa-prep-a 1 8 UG casa-prep-a
 casa-run-a 4 64 UG casa-run-a
@@ -85,6 +85,7 @@ while read -r step slots mem kind rest; do
           cmd=("$PY" "$U/ug.py" oracle-prep "$OMS" "$R" "$1" "$(live_run)" "$LIVE_MS" "$LIVE_R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$N/e2n_nash.py" e2_post tricolour "$OMS" "$R" "$INPUT" "$STRATEGY") ;;
     UG) set -- $rest; sub=$1; shift; cmd=("$PY" "$U/ug.py" "$sub" "$OMS" "$R" "$@") ;;
+    UGW) set -- $rest; sub=$1; shift; cmd=("$WPY" "$U/ug.py" "$sub" "$OMS" "$R" "$@") ;;  # casa-model: the rang arm's own (threaded) build
     SCORE3B) if [ "$HOLD" = 1 ]; then note "score3b held (section 2: after D's rows)"; continue; fi
              cmd=("$PY" "$N/e2n_nash.py" e2n_score3b "$R" "$OMS") ;;
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$N/e2n_nash.py" e2_rows_a "$sub" "$OMS" "$R" "$@") ;;

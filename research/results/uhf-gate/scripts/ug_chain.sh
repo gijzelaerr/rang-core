@@ -88,7 +88,7 @@ leakage-rang 8 48 UG leakage RANG_CORRECTED_DATA rang
 unit-off-a 1 4 POST
 restore 1 8 RESTORE
 tricolour 16 ${TRI_MEM:-192} TRICOLOUR
-casa-model ${MODEL_SLOTS:-$RUN_SLOTS} 48 UG casa-model $CONFIG
+casa-model ${MODEL_SLOTS:-$RUN_SLOTS} 48 UGW casa-model $CONFIG
 casa-prep-a 1 8 UG casa-prep-a
 casa-run-a 4 64 UG casa-run-a
 casa-prep-b 1 8 UG casa-prep-b
@@ -134,6 +134,7 @@ while read -r step slots mem kind rest; do
     RESTORE) cmd=("$PY" "$N/e2n_nash.py" e2_post restore "$MS" "$R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$N/e2n_nash.py" e2_post tricolour "$MS" "$R" "$INPUT" "$STRATEGY") ;;
     UG) set -- $rest; sub=$1; shift; cmd=("$PY" "$U/ug.py" "$sub" "$MS" "$R" "$@") ;;
+    UGW) set -- $rest; sub=$1; shift; cmd=("$WPY" "$U/ug.py" "$sub" "$MS" "$R" "$@") ;;  # casa-model: the rang arm's own (threaded) build
     CSNAP) if [ ! -d "$CARMS" ]; then note "no CARACal split at $CARMS: gate 4 not checked"; continue; fi
            cmd=("$PY" "$U/ug.py" rows-snap "$CARMS" "$R" caracal CORRECTED_DATA FLAG MODEL_DATA "$R/rows-caracal.npy") ;;
     CSCORE) if [ ! -e "$R/rows-caracal.npy" ]; then note "no CARACal rows: gate 4 not checked"; continue; fi
