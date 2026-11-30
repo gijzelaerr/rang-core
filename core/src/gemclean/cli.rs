@@ -759,7 +759,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         );
     }
     if a.start_model.is_some()
-        && (a.multiscale.is_none() || a.predict || a.pols != [Pol::I] || a.join_pols)
+        // a.multiscale is only set below; ms_on is the flag (amendment 6)
+        && (!ms_on || a.predict || a.pols != [Pol::I] || a.join_pols)
     {
         return Err(
             "-start-model needs -multiscale, Stokes I and no -predict (research/selfcal-strategy.md)"
@@ -4562,6 +4563,31 @@ mod tests {
             assert_eq!(parse(&line).unwrap().stop_tolerance, 0.0, "{line}");
             let line = format!("{base} {other} x.ms");
             assert_eq!(parse(&line).unwrap().stop_tolerance, 0.0, "{line}");
+        }
+    }
+
+    #[test]
+    fn start_model_through_the_parser() {
+        // research/selfcal-strategy.md amendment 6: the check ran before
+        // a.multiscale was set, so every real -start-model was refused.
+        let parse = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw)
+        };
+        let a = parse("-size 64 64 -scale 2asec -multiscale -start-model r1/image x.ms").unwrap();
+        assert_eq!(a.start_model.as_deref(), Some("r1/image"));
+        assert!(a.multiscale.is_some());
+        for line in [
+            "-size 64 64 -scale 2asec -start-model r1/image x.ms",
+            "-size 64 64 -scale 2asec -multiscale -predict -start-model r1/image x.ms",
+            "-size 64 64 -scale 2asec -multiscale -pol Q -start-model r1/image x.ms",
+        ] {
+            assert!(
+                parse(line)
+                    .err()
+                    .is_some_and(|e| e.contains("-start-model needs")),
+                "{line}"
+            );
         }
     }
 
