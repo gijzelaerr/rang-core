@@ -24,6 +24,9 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+lock-threads merged (2026-11-30, #67; research/lock-threads.md). heavy_lock run exports RAYON, OMP, MKL and OPENBLAS_NUM_THREADS equal to a shared hold's slots (an exclusive hold's: min(RANG_HEAVY_SLOTS, CPUs)) where the command leaves them unset, also through WSLENV; RANG_HEAVY_THREADS_SET records them; explicit thread settings above the hold are allowed with a warning; status marks CPU OVER (snapshot or sustained figure above 1.1 x slots + 0.5). The DD16 overuse came from rayon's global pool with RAYON_NUM_THREADS unset, no kernel change needed. rang.check sizes pytest workers to the hold. Measured on glacier: 1.96 cores at 2 slots. Running holds keep their old environment.
+
+
 msv4-stages merged (2026-11-30, #5, v0.7.0; research/msv4-calibrate.md frozen c95ce28e, research/msv4-apply.md frozen e2495428). calibrate and apply run on MSv4 stores. Calibrate (M8): the store's own row order, with an exact control and a 1e-9 tolerance; on 10 cases with xradio deciding and xarray-ms reported, all 130 deciding solutions are bit-identical to the MSv2 stage (flags, iterations), also at processes 2 and chunk_rows 7. Apply (M9): writes CORRECTED_DATA and FLAG into the store's corrected group per chunk with flag versions; bit-identical to the MSv2 stage on 10/10 cases for both writers. Still refused on a store: chain terms (xradio keeps no sigma), setjy, several windows, parang, reweight, image and selfcal (gemclean reads MSv2 only: a store reader or a conversion step, each with its own note). Known gaps: a kill inside ensure_corrected leaves an orphan variable; chunk tasks re-read the store (402 s against 25 s at chunk_rows 7).
 
 
