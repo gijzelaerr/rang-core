@@ -57,13 +57,12 @@ CONFIGS = {
             # one term per round: D's first (phase) term
             "selfcal.terms": [{"type": "Sp", "solint": 120}],
         },
-        # Df on 240 s of 1934-638 writes no solutions (main and branch alike,
-        # 2026-11-30, research/run-speed.md 6.5): the smoke run stops at Xf.
-        "drop": {"calibrate.polcal.terms": ["Df"]},
-        # applied without F and the cross-hand terms: with them, apply flags
-        # 98.6 % of the target (F from J1609+2641, 87 % flagged by the
-        # secondary's flagging step; main and branch alike, 2026-11-30)
-        "apply_drop": ["F", "Kcross", "Xf"],
+        # The whole calibrate chain, Df included (df-gauge fixed its gauge).
+        # The target is applied without F: Gsec does not converge on
+        # J1609+2641's scan 3, Asec then leaves 5.5 % of that scan, F flags
+        # 57 of 63 antennas there, and linear interpolation flags 98.5 % of
+        # the target (research/run-speed.md section 8; main and v0.4.0).
+        "apply_drop": ["F"],
     },
     "dev-cal": {
         "stages": ["calibrate"],
