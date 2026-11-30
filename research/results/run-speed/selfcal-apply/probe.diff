@@ -1,0 +1,12 @@
+diff --git a/python/rang/core_pipeline.py b/python/rang/core_pipeline.py
+index bf2ec531..322e7106 100644
+--- a/python/rang/core_pipeline.py
++++ b/python/rang/core_pipeline.py
+@@ -3473,6 +3473,7 @@ def stage_selfcal(ctx):
+         and sc["rounds"] >= 1
+         and len(targets) > 0
+         and source["copied_from"] != sc["model_column"]
++        and not os.environ.get("RANG_PROBE_SEPARATE_COPY")
+     )
+     mode = None
+     if copy and not fused:

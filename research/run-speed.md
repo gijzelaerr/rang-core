@@ -475,11 +475,13 @@ Seconds, run 1 / run 2, and the change in the means:
 | round-1 image | 64.4 | 0.06 | H1 reuses the image stage |
 | solve | 10.7 | 3.0 | |
 | model | 5.4 | 5.3 | |
-| apply | **4.6** | **12.0** | not explained (below) |
+| apply | **4.6** | **12.0** | the copy's write moved into it (8.4) |
 | final image | 58.5 | 38.6 | H3b, P0, P2 |
 
 - **Selfcal apply is 2.6× slower on main**: 7.4 s more per round on this
   cut. The cause is not explained here and needs a look before a D-size run.
+  *Post hoc, 2026-11-30: explained in 8.4. The copy pass moved into this
+  apply (#49); it is not a regression.*
 - **Image** run 1 on main (52.7 s) is slower than run 2 (38.6 s), with
   byte-identical outputs.
 - **Repeatability.**
@@ -523,3 +525,52 @@ scores in `score-v040-vs-main.json`).
     selfcal is not meaningful. A smoke run that compares images across
     versions needs a threshold above the noise.
 
+### 8.4 Selfcal apply on main: the copy moved into it (measured 2026-11-30, glacier)
+
+**Question.** Section 8.3 has selfcal apply at 4.6 s in v0.4.0 and 12.0 s on
+main. Is that a regression?
+
+**Cause.** No: #49 (`research/selfcal-io.md`) moved the input-column copy
+into round 1's apply.
+
+- dev-smoke runs `selfcal.rounds: 1`, so 8.3's "per round" figure is round 1.
+  Round 1 is the round that carries the copy.
+- v0.4.0 copied CORRECTED_DATA to CORRECTED_1GC in a separate pass before
+  round 1. That pass was outside every step timing.
+- 8.3's arithmetic already pointed this way. The stage time not covered by
+  the steps is about 10.1 s in v0.4.0 (153.7 s against 143.6 s) and about
+  1.3 s on main (60.3 s against 59.0 s).
+- `git diff v0.4.0 origin/main` on the apply path (`cal_selfcal.apply`,
+  `cal_apply`, `core_writeback`): the only change in the apply loop is the
+  fused copy (`copy_to`) and the in-place output.
+
+**Probe.** One switch on main c7dcb0fd, local and not committed
+(`probe.diff`): `RANG_PROBE_SEPARATE_COPY=1` restores the separate copy pass.
+
+- Both arms ran from the same worktree sources, the same extension and
+  `tools/dev_bench.py dev-smoke` (c7dcb0fd's, so Df is back).
+- Every run was exclusive, with `--threads 16`, in the order fused, separate,
+  fused, separate, from 23:20 to 23:37.
+
+| arm | copy (s) | apply (s) | copy + apply (s) | selfcal stage (s) |
+| --- | ---: | ---: | ---: | ---: |
+| fused (main) | in apply | 13.3 / 12.3 | 13.3 / 12.3 | 40.8 / 39.2 |
+| separate (v0.4.0's order) | 9.3 / 9.1 | 4.9 / 4.7 | 14.2 / 13.8 | 41.2 / 40.3 |
+
+- **Separate apply.** At 4.8 s it is v0.4.0's 4.6 s.
+- **Fused apply.** At 12.8 s it is 8.3's 12.0 s.
+- **Copy plus apply.** Fused is 1.2 s (9 %) shorter than separate.
+- **Identity.** The two arms give byte-identical MS columns, tables, gain
+  stores and FITS. The only file that differs is `selfcal/summary.json`,
+  through `input.copy` and `copied_to`. Fused × 2 gives 0 differences.
+
+**Side note, not acted on.** The fused copy's write adds about 8 s to an
+apply that reads, corrects and writes the same 1.2 GB in place in 4.8 s.
+
+- The copy writes a column the apply has just added to the MS (CORRECTED_1GC).
+- Writing a fresh column on glacier's D: seems to cost more than
+  overwriting one in place.
+- A pre-sized column could save some of those 8 s. This is untested.
+
+Archive: `research/results/run-speed/selfcal-apply/` (`summary.json`,
+`fused-1.json`, `sep-1.json`, `drive.sh`, `probe.diff`, `steps.log`).
