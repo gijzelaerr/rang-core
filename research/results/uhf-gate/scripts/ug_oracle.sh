@@ -31,8 +31,6 @@ LOG=$R/chain-steps.log
 note() { echo "$(date -Is) $UG_BLOCK oracle $*" | tee -a "$R/ug-chain.log"; }
 did() { [ -e "$R/done/$1" ]; }
 source "$HOME/.rang-env.sh" > /dev/null 2>&1
-# the coordinator: 60 slots on nash until H's run ends (UG_HEAVY_SLOTS)
-export RANG_HEAVY_SLOTS=${UG_HEAVY_SLOTS:-$RANG_HEAVY_SLOTS}
 LEAK=1
 [ "$UG_BLOCK" = D ] && LEAK=0
 case $UG_BLOCK in
@@ -50,7 +48,7 @@ stage_done() {  # wait until the rang arm's stage $1 is done (state.json only)
 # step slots GB kind args  (bookings: ug_chain.sh's, from D's measured time-*.txt)
 STEPS="
 oracle-prep-a 1 8 PREP a flag
-tricolour 16 192 TRICOLOUR
+tricolour 16 ${TRI_MEM:-128} TRICOLOUR
 casa-model 32 48 UG casa-model $CONFIG
 oracle-prep-b 1 8 PREP b apply
 casa-prep-a 1 8 UG casa-prep-a

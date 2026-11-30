@@ -433,9 +433,18 @@ decision rule are unchanged.
      recorded; progress is read from `ug-chain.log` only.
    - The one fix that section 9 allows after D's read is still open. If it is
      taken, the affected H steps run again with it.
-5. **Bookings:** ug_chain.sh's bookings, under `RANG_HEAVY_SLOTS=60` on nash
-   until H's run ends (the coordinator); H's rang run itself is not touched.
-   The CARACal arm on H is not a gated row and runs after the release.
+5. **Bookings:** `ug_chain.sh`'s bookings under nash's 44 slots, except
+   Tricolour at 128 GB instead of 192 GB. One H target scan is about 52 GB of
+   complex64 visibilities; memory is the host's bottleneck, so this is an
+   estimate, kept tight on purpose. H's rang run itself is not touched; from
+   09:11 UTC on 2026-11-30 it lends its idle CPU (the coordinator), so its
+   wall time is indicative (section 8). The CARACal arm on H is not a gated
+   row and runs after the release.
+6. **The owner's decision (2026-11-30): "v0.5.0 Thursday, UHF partial".** The
+   release reads D's rows, H's 3a and 3b, and whatever CASA-side H rows land in
+   time. Every other H row is listed as pending, with its reason, and is
+   finished after the release. The release notes say UHF is not yet validated
+   (section 9: the gate is met only if every gated row on H is met).
 
 ## Run log
 
