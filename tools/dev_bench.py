@@ -45,8 +45,8 @@ CONFIGS = {
             "image.size": [1536, 1536],
             "image.scale": "6asec",
             "image.average_channels": 1,
-            # 4 output channels: the first (545-680 MHz) has no weighted
-            # visibilities after apply (main and branch alike, 2026-11-30)
+            # joined channels kept, two of them (with F applied, output
+            # channel 0 had no weighted visibilities at 4 and at 2)
             "image.channels_out": 2,
             "selfcal.rounds": 1,
             # one term per round: D's first (phase) term
