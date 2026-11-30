@@ -489,6 +489,7 @@ impl Split {
     }
 }
 
+#[cfg(test)]
 fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
     let m = 2 * n;
     let h = (side / 2) as isize;
@@ -656,8 +657,9 @@ impl Run<'_> {
         if self.convolvers.reserve(s) {
             let t = Instant::now();
             let sc = &self.scales[s];
-            let kernel = embed_kernel(self.n, sc.kernel_side, &sc.kernel);
-            self.convolvers.items[s] = Some(Convolver::new(self.n, &kernel)?);
+            // P2 (research/run-speed.md): the scale's own grid, not 2n.
+            self.convolvers.items[s] =
+                Some(Convolver::compact(self.n, sc.kernel_side, &sc.kernel)?);
             self.convolvers.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
@@ -1685,6 +1687,36 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// research/run-speed.md P2: a shape convolved on its compact grid is
+    /// the convolution on the 2n grid up to rounding.
+    #[test]
+    fn compact_grid_convolution_is_the_2n_one() {
+        let n = 96;
+        let mut state = 7u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let input: Vec<f64> = (0..n * n).map(|_| next()).collect();
+        for scale in [4.0, 20.0, 60.0, 150.0] {
+            let (side, kernel) = shape_function(scale, n, Shape::TaperedQuadratic);
+            let full = Convolver::new(n, &embed_kernel(n, side, &kernel))
+                .unwrap()
+                .apply(&input);
+            let compact = Convolver::compact(n, side, &kernel).unwrap();
+            assert!(compact.grid() <= 2 * n);
+            let got = compact.apply(&input);
+            let peak = full.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+            let err = full
+                .iter()
+                .zip(&got)
+                .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+            assert!(err <= 1e-12 * peak, "scale {scale}: {err} of {peak}");
         }
     }
 

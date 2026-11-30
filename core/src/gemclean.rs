@@ -181,6 +181,9 @@ type ConvolverWork = (Vec<C64>, Vec<C64>);
 /// ([`Convolver::with_band`]). Work space is kept between calls.
 pub struct Convolver {
     n: usize,
+    /// The grid side: `2n`, or for a compact kernel the smaller grid of
+    /// [`Convolver::compact`].
+    m: usize,
     /// The kernel's half spectrum, `[kx][ky]`, `keep × m`.
     spectrum: Vec<C64>,
     /// Half-spectrum columns kept, the lowest `kx`, at most `m/2 + 1`.
@@ -208,6 +211,58 @@ impl Convolver {
         if n == 0 || kernel.len() != m * m {
             return Err("the kernel must be 2n × 2n".into());
         }
+        // Shift the centre to index 0: row r holds kernel[(r + n) % m][(· + n) % m].
+        Convolver::on_grid(
+            n,
+            m,
+            |r, x| kernel[((r + n) % m) * m + (x + n) % m],
+            columns,
+        )
+    }
+
+    /// The linear convolution with a `side × side` kernel `values` (odd
+    /// side, centred) on the smallest grid of 2, 3, 5 and 7 factors from
+    /// `n + side / 2 + 1` up to `2n` (research/run-speed.md P2, as WSClean
+    /// pads by a factor, not to `2n`): offsets reach at most `side / 2`, so
+    /// nothing wraps into the `n × n` result. The same convolution as
+    /// [`Convolver::new`] on the kernel embedded in `2n × 2n`, up to rounding.
+    pub fn compact(n: usize, side: usize, values: &[f64]) -> Result<Convolver, String> {
+        if n == 0 || side == 0 || side % 2 == 0 || values.len() != side * side {
+            return Err("the kernel must be side × side with an odd side".into());
+        }
+        let h = side / 2;
+        let m = smooth_at_least(n + h + 1).min(2 * n);
+        let value = move |r: usize, x: usize| -> f64 {
+            // Grid index to offset: 0..=h, then -(m - r).
+            let off = |i: usize| -> Option<usize> {
+                if i <= h {
+                    Some(h + i)
+                } else if m - i <= h {
+                    Some(h - (m - i))
+                } else {
+                    None
+                }
+            };
+            match (off(r), off(x)) {
+                (Some(ky), Some(kx)) => values[ky * side + kx],
+                _ => 0.0,
+            }
+        };
+        Convolver::on_grid(n, m, value, m / 2 + 1)
+    }
+
+    /// The grid side this convolver transforms on.
+    pub fn grid(&self) -> usize {
+        self.m
+    }
+
+    fn on_grid<F>(n: usize, m: usize, kernel: F, columns: usize) -> Result<Convolver, String>
+    where
+        F: Fn(usize, usize) -> f64 + Sync,
+    {
+        if n == 0 || m < n {
+            return Err("the grid must hold the image".into());
+        }
         let mut planner = FftPlanner::new();
         let forward = planner.plan_fft_forward(m);
         let inverse = planner.plan_fft_inverse(m);
@@ -217,6 +272,7 @@ impl Convolver {
         let half = m / 2 + 1;
         let mut c = Convolver {
             n,
+            m,
             spectrum: Vec::new(),
             keep: half,
             dropped_rms: 0.0,
@@ -226,15 +282,8 @@ impl Convolver {
             buffers: std::sync::Mutex::new(ConvolverBuffers::default()),
             work: Pool::new(),
         };
-        // Shift the centre to index 0: row r holds kernel[(r + n) % m][(· + n) % m].
         let mut rows = vec![ZERO; m * half];
-        c.forward_rows(
-            m,
-            |r, x| kernel[((r + n) % m) * m + (x + n) % m],
-            m,
-            &mut rows,
-            &mut vec![false; m],
-        );
+        c.forward_rows(m, kernel, m, &mut rows, &mut vec![false; m]);
         let mut spectrum = vec![ZERO; half * m];
         transpose_into(&rows, half, m, half, &mut spectrum, m);
         drop(rows);
@@ -274,7 +323,7 @@ impl Convolver {
     ) where
         F: Fn(usize, usize) -> f64 + Sync,
     {
-        let m = 2 * self.n;
+        let m = self.m;
         let keep = self.keep;
         out[..rows * keep]
             .par_chunks_mut(2 * keep)
@@ -316,7 +365,7 @@ impl Convolver {
     }
 
     fn lease(&self) -> Lease<'_, ConvolverWork> {
-        let m = 2 * self.n;
+        let m = self.m;
         self.work.lease(|| {
             (
                 vec![ZERO; (m + COLUMN_PAD) * COLUMN_BLOCK],
@@ -355,7 +404,7 @@ impl Convolver {
         buffers: &mut ConvolverBuffers,
     ) {
         let n = self.n;
-        let m = 2 * n;
+        let m = self.m;
         let half = m / 2 + 1;
         let keep = self.keep;
         assert_eq!(input.len(), n * n, "input must be n × n");
@@ -448,6 +497,23 @@ impl Convolver {
                     }
                 },
             );
+    }
+}
+
+/// The smallest `m >= at` with no prime factor above 7 (a fast FFT size).
+fn smooth_at_least(at: usize) -> usize {
+    let mut m = at.max(1);
+    loop {
+        let mut r = m;
+        for p in [2, 3, 5, 7] {
+            while r % p == 0 {
+                r /= p;
+            }
+        }
+        if r == 1 {
+            return m;
+        }
+        m += 1;
     }
 }
 
