@@ -279,6 +279,30 @@ are synthetic), the memory limit on a store, or other writers.
   reported, not deciding. Found while writing the harness, before the
   extension with the store reader had been run on any case.
 
+- **A2 (2026-11-30, after run 01, before run 02; the coordinator's ruling:
+  run 02, no merge on run 01's post hoc reading).** The report keys left
+  out of I1, I2 and I4's report comparisons are defined by a rule, not by
+  name: a key (indices as `[*]`) is left out only if it takes at least two
+  values across **N = 5** reruns of the MSv2 image stage on the same MS,
+  with every FITS of those reruns byte-identical, for some option arm
+  (default and the ten of I4) on a dev MS that is not a run 02 case. Dev
+  MSs: `msv4-20261116/ms/c10-flag-row.ms` (fixture scan 9 with FLAG_ROW,
+  4 antennas), `msv4-next-20261125/ms-src/c9.ms` (refused by the MSv2
+  stage, two windows: no reading), and the 64-antenna simulation
+  `20261128-gate3c-averaging/guard/g.ms` (907,200 rows; option values as
+  c6x's), each copied fresh per rerun. Measured (heavy lock 4 slots
+  `--no-lend`, `RAYON_NUM_THREADS=4`; script
+  [dev_rerun.py](results/msv4-image/dev_rerun.py), receipts
+  `a2-dev-rerun-c10-c9.json`, `a2-dev-rerun-g.json`): every FITS
+  byte-identical in all 100 reruns; the keys that vary are exactly those
+  section 2's list names (`argv`, `ms`, keys holding `seconds`, including
+  the multi-polarisation `runs[*]` forms, `peak_memory_bytes`, the five
+  `memory_estimate` keys). **The measured list adds nothing**: neither
+  `memory_estimate.phase` nor the multiscale CLEAN diagnostics varied on
+  the dev MSs, so both stay deciding in run 02. The harness's exclusion
+  pattern already equals the list; run 02 runs it unchanged and is read
+  once.
+
 ## Measured result (2026-11-30)
 
 **Reader (section 5): P, Python through the extension.** Bench log
