@@ -79,9 +79,16 @@ changed until you `--force` it. The single stages (`rang-core flag`,
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what
 flag, calibrate and apply hold; they read in chunks within it.
-`RAYON_NUM_THREADS` sets the core's threads, `image.threads` GeMClean's. On a
-host shared with other heavy jobs, run under `tools/heavy_lock.py` from a
-checkout ({doc}`../contributing`).
+`RAYON_NUM_THREADS` sets the core's threads, `image.threads` GeMClean's;
+`image.threads` and `data.threads` left null follow `RAYON_NUM_THREADS`, and
+with it unset every core is used. On a host shared with other heavy jobs, run
+under `tools/heavy_lock.py` from a checkout ({doc}`../contributing`):
+`heavy_lock.py run --slots N` sets `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`,
+`MKL_NUM_THREADS` and `OPENBLAS_NUM_THREADS` to N where the environment leaves
+them unset (an exclusive run gets what the lock books, the host's cores), so
+the defaults stay within the booking. An explicit `image.threads` above N
+still runs, with a warning at start, and `heavy_lock.py status` marks the hold
+CPU OVER.
 
 ## 5. What it writes
 

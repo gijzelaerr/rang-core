@@ -93,7 +93,8 @@ const USAGE: &str = "usage: gemclean [options] <ms>
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
                             flags still applied (rang's own; not -weight uniform)
-  -j <threads>              worker threads (default: all cores)
+  -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
+                            sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
   -no-wgridding             disable the w-term
   -single                   grid in single precision (the default when the accuracy is 1e-5 or

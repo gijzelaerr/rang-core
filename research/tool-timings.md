@@ -2719,3 +2719,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-29 | dd16: rang arms (predict, `solve_dd` + one-longer solve, rang facet residual image, m5), 6 slots 16 GB `--no-lend`, glacier shared | same | M6: R 765 s (solve 362), Rj 239 (92), DI 51 (8); M12: R 818 (361), Rj 286 (115), DI 50 (8), Rx 186 (65) | – | |
 | 2026-11-29 | dd16: WSClean 3.7 corrupted facet predict + facet residual image (`-j 6`), 6 slots 12 GB, glacier | same | M6 RW 88 s, O 82 s; M12 RW 82 s, O 94 s | – | |
 | 2026-11-29 | dd16: `tools/check_all.py --quick` (host glacier, 4 slots shared), two runs | branch dd16-real | 1,171 s (cold worktree: Rust build, extension; FAIL on ruff format of two new files); 96 s (lock wait excluded) | – | FAIL, then PASS (28 passed, 3 skipped on the touched tests) |
+| 2026-11-30 | lock-threads: `tools/check_all.py --quick` (glacier, 4 slots shared, cold worktree) | branch lock-threads | 1,251 s (lock wait excluded) | – | FAIL: stale docs/cli.md and an exact WSLENV assertion; both fixed |
+| 2026-11-30 | lock-threads: lock, CLI and core tests plus the new file, pytest -n 2, 2 slots 4 GB, glacier | same | 25.9 s; 21.5 s with the thread variables set by hand | – | 132 passed, 4 skipped |
+| 2026-11-30 | lock-threads: quick check's test set, pytest -n 4, 4 slots 8 GB, glacier | same | 118.5 s | – | 1 failed (docs/cli.md), fixed |

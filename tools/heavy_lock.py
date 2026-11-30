@@ -136,6 +136,32 @@ in its slot file; ``status`` marks it and each lender's sustained figure.
 Without a fresh measurement nothing is lent, so holds and waiters of older
 copies keep their behaviour.
 
+Thread caps (added 2026-11-30, issue #67, research/lock-threads.md): DD16's
+rang solves used about 14 cores in a 6-slot hold, because rayon, OpenMP and
+BLAS size their pools by the host's cores. ``run`` now exports
+``RAYON_NUM_THREADS``, ``OMP_NUM_THREADS``, ``MKL_NUM_THREADS`` and
+``OPENBLAS_NUM_THREADS`` to its command, each equal to ``--slots`` for a shared
+hold and to ``min(RANG_HEAVY_SLOTS, CPU count)`` (the whole of what the lock
+books: the host's 16 cores on glacier) for an exclusive one. A variable the
+command's environment already sets, even to a higher value, is kept. The
+names and values the lock set are listed in ``RANG_HEAVY_THREADS_SET``
+(``NAME=VALUE,...``): rang's own BLAS caps (``rang-core``'s ``pin_threads``,
+``tests/conftest.py``, both 1 thread) treat a listed value as a ceiling, not as
+an explicit setting, and still apply, and a run below this one (a test that
+clears ``RANG_HEAVY_LOCK_HELD``) replaces them with its own figure. From
+Windows the lock-set names and the marker also go into ``WSLENV``, so a
+``wsl.exe`` command is capped too. What then follows them by default: every
+rayon pool the core builds without an explicit size (the solves, applies,
+predicts, flaggers and gridders at ``threads`` 0), GeMClean without ``-j``,
+``image.threads`` and ``data.threads`` left null, and pytest-xdist workers in
+``rang.check`` (at most the hold's slots, with the rayon threads shared
+between them). An explicit figure (``-j 16``, ``image.threads: 16``) still
+wins. ``run`` prints a warning at start when an inherited thread variable,
+``-j N`` or a ``threads=N`` override in the command exceeds the hold, and
+``status`` marks a hold ``CPU OVER`` when its tree's snapshot, or the lend
+meter's sustained figure, exceeds its slots by more than ``OVER_TOLERANCE``
+(``slots`` x 1.1 + 0.5 cores); the last line counts such holds.
+
 Other Linux hosts (added 2026-11-16, research/nash-host.md): off Windows and
 WSL the lock directory defaults to ``~/rang-data/locks/heavy`` (the data area
 that stands in for ``D:\\rang``), not ``/mnt/d``. ``RANG_HEAVY_NICE=N`` (POSIX
@@ -154,6 +180,7 @@ import json
 import math
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -1199,19 +1226,105 @@ def nested_note(who: str, slots: int, mem: float, environ=None) -> bool:
 
 
 PID_VAR = "RANG_HEAVY_LOCK_PID"
+# Thread pools capped to the booking (issue #67, research/lock-threads.md).
+THREAD_VARS = (
+    "RAYON_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+)
+THREADS_SET_VAR = "RANG_HEAVY_THREADS_SET"
 
 
-def _child_env(slots: int, mem: float) -> dict:
+def lock_set(environ=None) -> dict[str, str]:
+    """``{name: value}`` the lock exported (``RANG_HEAVY_THREADS_SET``) and
+    the environment still carries unchanged."""
+    env = os.environ if environ is None else environ
+    out = {}
+    for item in env.get(THREADS_SET_VAR, "").split(","):
+        name, _, value = item.partition("=")
+        if name in THREAD_VARS and value and env.get(name) == value:
+            out[name] = value
+    return out
+
+
+def exclusive_threads() -> int:
+    """Threads an exclusive hold's command gets: what the lock books."""
+    return max(1, min(CAPACITY_SLOTS, os.cpu_count() or CAPACITY_SLOTS))
+
+
+def cap_threads(env: dict, threads: int) -> list[str]:
+    """Set each of THREAD_VARS to ``threads`` in ``env`` where it is unset
+    (or set by an outer lock), list them in THREADS_SET_VAR; return the names."""
+    outer = lock_set(env)
+    names = []
+    for name in THREAD_VARS:
+        if not env.get(name, "").strip() or name in outer:
+            env[name] = str(int(threads))
+            names.append(name)
+    kept = {n: v for n, v in outer.items() if n not in names}
+    pairs = [f"{n}={env[n]}" for n in names] + [f"{n}={v}" for n, v in kept.items()]
+    if pairs:
+        env[THREADS_SET_VAR] = ",".join(pairs)
+    else:
+        env.pop(THREADS_SET_VAR, None)
+    return names
+
+
+_THREADS_ARG = re.compile(r"^(?:--?)?(?:[\w-]+\.)*threads=(\d+)$")
+
+
+def over_booking(command: list[str], threads: int, environ=None) -> list[str]:
+    """Cheap start-time checks: thread settings above the hold's ``threads``
+    (inherited variables, ``-j N``, ``-jN``, ``threads=N`` overrides)."""
+    env = os.environ if environ is None else environ
+    mine = lock_set(env)
+    found = []
+    for name in THREAD_VARS:
+        value = env.get(name, "").strip()
+        if name not in mine and value.isdigit() and int(value) > threads:
+            found.append(f"{name}={value}")
+    for i, arg in enumerate(command):
+        n = None
+        follows = command[i + 1] if i + 1 < len(command) else ""
+        if arg in ("-j", "-threads", "--threads") and follows.isdigit():
+            n = int(follows)
+        elif arg.startswith("-j") and arg[2:].isdigit():
+            n = int(arg[2:])
+        else:
+            m = _THREADS_ARG.match(arg)
+            n = int(m.group(1)) if m else None
+        if n is not None and n > threads:
+            found.append(f"{arg} {n}" if arg.lstrip("-") in ("j", "threads") else arg)
+    return found
+
+
+def warn_over(command: list[str], threads: int, environ=None) -> None:
+    found = over_booking(command, threads, environ)
+    if found:
+        print(
+            f"heavy_lock: warning: {', '.join(found)} exceeds the hold's "
+            f"{threads} threads; it runs as asked, and `status` will show it "
+            "CPU OVER",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
+def _child_env(slots: int, mem: float, threads: int | None = None) -> dict:
     env = dict(os.environ)
     env[HELD_VAR] = f"{slots}:{mem:g}"
+    capped = cap_threads(env, slots if threads is None else threads)
     # The hold's pid, for `status` to find its processes inside WSL (a hold
     # launched through wsl.exe shows ~0 cores on the Windows side). WSLENV
     # carries it, and only it, across into WSL.
     env[PID_VAR] = str(os.getpid())
     if sys.platform == "win32":
         names = [v for v in env.get("WSLENV", "").split(":") if v]
-        if not any(v.split("/")[0] == PID_VAR for v in names):
-            names.append(PID_VAR)
+        extra = [PID_VAR, *capped, *([THREADS_SET_VAR] if capped else [])]
+        for var in extra:
+            if not any(v.split("/")[0] == var for v in names):
+                names.append(var)
         env["WSLENV"] = ":".join(names)
     return env
 
@@ -1232,6 +1345,7 @@ def run(
     child = niced(command)
     if nested_note("heavy_lock", *want):
         return subprocess.call(child)
+    warn_over(command, exclusive_threads() if slots is None else slots)
     d = lock_dir()
     if slots is not None:
         hb = acquire_shared(
@@ -1265,7 +1379,7 @@ def run(
         fcntl.flock(wsl_lock, fcntl.LOCK_EX)
     acquire(d, command, poll, priority, drain_s)
     try:
-        return subprocess.call(child, env=_child_env(*want))
+        return subprocess.call(child, env=_child_env(*want, exclusive_threads()))
     finally:
         release(d)
         if wsl_lock is not None:
@@ -1274,6 +1388,8 @@ def run(
 
 SAMPLE_S = 2.0
 IDLE_PER_SLOT = 0.05  # cores per booked slot below which a hold is IDLE
+# (factor, cores): a hold above factor x slots + cores is CPU OVER (issue #67).
+OVER_TOLERANCE = (1.1, 0.5)
 
 
 def _win_parents() -> dict[int, int]:
@@ -1625,11 +1741,28 @@ def wsl_hold_cores(
     return used / seconds
 
 
+def cpu_over(slots: int, cores: float | None) -> bool:
+    """Whether ``cores`` exceeds the booked ``slots`` beyond OVER_TOLERANCE."""
+    if cores is None or slots <= 0:
+        return False
+    return cores > OVER_TOLERANCE[0] * slots + OVER_TOLERANCE[1]
+
+
+def sustained_over(hold: dict) -> bool:
+    """The lend meter's sustained figure (``_cpu`` tree_peak) is CPU OVER."""
+    cpu = hold.get("_cpu")
+    peak = cpu.get("tree_peak") if isinstance(cpu, dict) else None
+    if not isinstance(peak, (int, float)):
+        return False
+    return cpu_over(int(hold.get("slots") or 0), float(peak))
+
+
 def use_note(slots: int, cores: float | None) -> str:
     if cores is None:
         return "use n/a"
     idle = " IDLE" if cores < IDLE_PER_SLOT * slots else ""
-    return f"using ~{cores:.1f} cores{idle}"
+    over = " CPU OVER" if cpu_over(slots, cores) else ""
+    return f"using ~{cores:.1f} cores{idle}{over}"
 
 
 def mem_note(booked_gb: float, rss_bytes: int | None) -> str:
@@ -1653,14 +1786,17 @@ def lend_note(hold: dict) -> str:
         peak = cpu.get("tree_peak")
         covered = float(cpu.get("tree_covered_s") or 0)
         use = lender_use(hold)
+        over = " CPU OVER" if sustained_over(hold) else ""
         if cpu.get("blind"):
+            if isinstance(peak, (int, float)) and over:
+                parts.append(f"sustained ~{peak:.1f} cores{over}")
             parts.append(f"not lending: {cpu['blind']}")
         elif use is not None:
             booked = int(hold.get("slots") or 0)
-            parts.append(f"sustained ~{peak:.1f} cores, lends {booked - use}")
+            parts.append(f"sustained ~{peak:.1f} cores{over}, lends {booked - use}")
         elif isinstance(peak, (int, float)):
             parts.append(
-                f"sustained ~{peak:.1f} cores over {covered / 60:.0f} of "
+                f"sustained ~{peak:.1f} cores{over} over {covered / 60:.0f} of "
                 f"{LEND_WINDOW_S / 60:g} min"
             )
     return "".join(", " + p for p in parts)
@@ -1775,6 +1911,14 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
         and res[int(j["pid"])] / 1e9 > booked_gb(j)
     )
     over_note = f", {over} OVER their booking" if over else ""
+    slots_of = {
+        id(j): CAPACITY_SLOTS if j is owner else int(j.get("slots") or 0) for j in every
+    }
+    cpu_n = sum(
+        1 for j in every if cpu_over(slots_of[id(j)], total(j)) or sustained_over(j)
+    )
+    if cpu_n:
+        over_note += f", {cpu_n} CPU OVER their slots"
     if any("lend" in j or "_cpu" in j for j in shared):
         cap = math.floor(lend_fraction() * CAPACITY_SLOTS)
         base = max([CAPACITY_SLOTS, *(int(j.get("slots") or 0) for j in shared)])

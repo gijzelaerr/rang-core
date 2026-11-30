@@ -1028,6 +1028,27 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def booking_warnings(config, environ=None):
+    """Explicit thread settings above the heavy-lock hold this process runs
+    in (`RANG_HEAVY_LOCK_HELD`, issue #67). They run as asked; the lock's
+    `status` shows such a hold CPU OVER. Left null, the thread settings follow
+    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots."""
+    environ = os.environ if environ is None else environ
+    try:
+        slots = int(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0])
+    except ValueError:
+        return []
+    out = []
+    for section in ("image", "data"):
+        value = (config.get(section) or {}).get("threads")
+        if isinstance(value, int) and value > slots:
+            out.append(
+                f"{section}.threads: {value} exceeds the heavy-lock hold's "
+                f"{slots} slots (RANG_HEAVY_LOCK_HELD); runs as asked"
+            )
+    return out
+
+
 def check_config(config_path, ms=None, stages=None, all_stages=False):
     """`rang-core config check`: (resolved config, stages, [scope warning]).
 
@@ -1055,7 +1076,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
         if missing:
             raise Refused("; ".join(missing))
         warnings = list(scope_warnings(info))
-    return config, stages, warnings
+    return config, stages, warnings + booking_warnings(config)
 
 
 def _resolve_path(value, config_path):
@@ -3290,7 +3311,10 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
         state = run.state
         state["config_path"] = str(Path(config_path).resolve())
         state["telescope"] = info["telescope"]
-        for text in [] if store else scope_warnings(info):
+        for text in [
+            *([] if store else scope_warnings(info)),
+            *booking_warnings(config),
+        ]:
             log(f"rang-core: warning: {text}")
         conflicts = []
         for stage in stages:  # before anything runs

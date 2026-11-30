@@ -107,3 +107,14 @@ prints its real use next to its booking, marks a hold IDLE when it uses under
 cores`; holds of the other system (WSL seen from Windows and back) show
 `n/a`. It only reports: it never stops or releases a hold, so ask the owner of
 an IDLE hold before doing anything about it.
+
+`run` caps the job's thread pools to the booking (issue #67): it exports
+`RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and
+`OPENBLAS_NUM_THREADS` equal to `--slots` (an exclusive run: what the lock
+books, the host's cores) unless the command's environment sets them, and lists
+what it set in `RANG_HEAVY_THREADS_SET`. rang's defaults follow them: rayon
+pools without an explicit size, GeMClean without `-j`, `image.threads` and
+`data.threads` left null, and `rang.check`'s pytest workers. An explicit value
+above the booking (`-j 16`, `image.threads: 16`) still runs; `run` and
+`rang-core run` warn at start, and `status` marks the hold `CPU OVER` when its
+snapshot or the lend meter's sustained figure exceeds 1.1 x slots + 0.5 cores.
