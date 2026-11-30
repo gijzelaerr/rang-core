@@ -9,6 +9,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang-core image` and `run` take an MSv4 store (#5, `research/msv4-image.md`): GeMClean reads the store's
+  base or `corrected` group through `rang.msv4.ImageSource` and the extension, in the store's row order, with
+  the MSv2 path's Stokes and weight code; the store is not written (`write_model`, `-predict`, a gemclean
+  binary by path and selfcal are refused on a store).
+- GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
+  `memory_estimate` figures): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
+  resident memory that changed between identical runs; it drives no decision and stays in the log line and the
+  refusal message), and multiscale CLEAN's reported `dq_predicted`, `gap` and `gap_relative` are summed in a
+  fixed order (rayon's `sum` followed its work split). Images are unchanged.
 - `tools/heavy_lock.py` lends idle booked CPU: shared holds measure their own sustained use (peak of 1-minute
   means over 10 minutes, reaped children included) and the host's, and a shared ticket whose booking does not
   fit may start on the measured gap within a margin, the host's cores and an overbooking cap

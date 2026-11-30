@@ -1,0 +1,44 @@
+{
+ "c5/default": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ },
+ "c5/multiscale": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ },
+ "c5/unitw": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ },
+ "c6x/default": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ },
+ "c6x/multiscale": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ },
+ "c6x/unitw": {
+  "rc": [
+   0,
+   0
+  ],
+  "fits_identical": true
+ }
+}

@@ -303,6 +303,37 @@ are synthetic), the memory limit on a store, or other writers.
   pattern already equals the list; run 02 runs it unchanged and is read
   once.
 
+- **A3 (2026-11-30, after run 02, before run 03; post hoc: written after
+  runs 01 and 02 were seen; the coordinator's ruling: fix the cause, then
+  run 03, leave the gate alone).** GeMClean's code changed after run 02,
+  for the report-determinism finding below, in two places:
+  - the multiscale predicted misfit change (`dq_predicted`, hence `gap`,
+    `gap_relative`, `max_abs_gap_relative`) is summed in a fixed order
+    (`multiscale.rs` `ordered_dot`: fixed 4,096-pixel chunks summed in
+    parallel, the chunk sums added in index order) instead of rayon's
+    `sum`, whose order followed the work split. The value is reported only;
+    CLEAN does not use it;
+  - `memory_estimate.phase` is removed from `-report.json`: per
+    `memlimit.rs` it is the name of the largest phase estimate, an argmax
+    over measured resident memory, and it drives no decision (the
+    `-memory-limit` refusal compares `bytes`); it stays in the log line and
+    in the refusal message. No reader of the key exists in the repository
+    (Python, watch, the MCP server, docs, tests, notebooks); CHANGELOG
+    records the removal.
+  Checks of the change (receipts beside the harness): the MSv2 image stage
+  on c5 and c6x (default, multiscale, unitw) gives FITS byte-identical to
+  the base `0f3b0cb8` extension (`fix_fits.py`, `fix-fits.json`), so
+  CLEAN's decisions are unchanged; the multiscale tests and the gain-hash
+  gate pass in the quick check; a new test
+  (`tests/test_gemclean_report_determinism.py`) runs a small simulated MS
+  twice, multiscale and single scale, and requires byte-identical FITS and
+  reports equal outside the measured keys (passed 5 times of 5).
+  **Unchanged:** the cases, every tolerance and decision rule, and A2's
+  rule and list. The gate's report comparison no longer sees
+  `memory_estimate.phase` because the key no longer exists in the report,
+  not because the list grew. Run 03 runs the same harness on all cases and
+  is read once; a fail is recorded and not retried.
+
 ## Measured result (2026-11-30)
 
 **Reader (section 5): P, Python through the extension.** Bench log
