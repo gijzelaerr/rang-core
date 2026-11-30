@@ -611,4 +611,4 @@ tests/test_dd16.py,59,a,-,-,-,0,-,-
 tests/test_run_speed_image_reuse.py,151,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
 core/src/gemclean/replay.rs,214,a,-,-,-,0,-,-
-tests/test_gemclean_replay.py,87,a,-,-,-,0,-,-
+tests/test_gemclean_replay.py,90,a,-,-,-,0,-,-
