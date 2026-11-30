@@ -178,3 +178,23 @@ the measurement (S3 on glacier; the D imaging cut on nash), against
 
 Oracle: main's 2n-grid convolution (the same code path, `Convolver::new`).
 
+### 7.1 P2 on S3 (glacier, shared 6-slot hold, one run each)
+
+S3, 4,096² at 1″, 4 channels out joined, 2-term fit, multiscale, auto-mask
+5, auto-threshold 3, mgain 0.9, `-nmiter 3 -j 6 -multiscale-cache-gb 30`;
+reference: the branch before P2 (H3a, H3b; its FITS equal main's,
+section 6.2). `D:/rang/tmp/20261130-run-speed/s3-p2/`.
+
+| criterion | reference | P2 | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 | ≤ 2.41e-5 (σ_MAD) | pass |
+| MFS model flux (Jy) | 7.8572175675 | 7.8572175651 | ±0.1 % | pass (3e-10) |
+| components, major cycles | 22,900, 3 | 22,900, 3 | ±2 %, equal | pass |
+| minor + resync (s) | 174.0 | 134.9 | ≤ 156.6 | pass (-22 %) |
+| minor (s) | 72.7 | 45.3 | | -38 % |
+| wall (s) | 235.6 | 188.2 | | -20 % |
+
+The FITS are not byte-identical (as expected: rounding); the largest image
+difference is 3e-4 of the residual noise. The D imaging cut at 6,144² is
+the second measurement (pending).
+
