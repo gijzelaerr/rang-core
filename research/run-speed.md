@@ -158,3 +158,33 @@ Listed only; each needs its own frozen measurement before it ships:
   Minor loop -45 %, wall -22 %. The resync (beam convolutions) is
   unchanged. D-like 6,144² images rebuilt far more (3,430 builds); their
   saving is not measured yet.
+
+### 6.3 Selfcal on the D imaging cut: where the time goes (measured, main's code)
+
+- **Cut** (`nash:~/rang-data/outputs/20261130-run-speed/imgcut/img.ms`,
+  `scripts/make_imgcut.py`): target scan 4, its first 300 s, all 63
+  antennas and 4,096 channels; 74,214 rows; DATA = D's CORRECTED_1GC, FLAG
+  as D had it before selfcal. Config `imgcut/img.yaml` = D's
+  `cfg/uhf-dev.yaml` with image 2,048² and `image.column`,
+  `selfcal.input_column` DATA. Run under a 4-slot lent hold, py-spy at 5 Hz
+  (`ab-img/prof-selfcal.json`), branch code at H1 (main's solve path).
+- **Image stage** 1,024 s (17 min). **Selfcal** 3,641 s:
+
+  | round | image | model | solve | apply |
+  | --- | ---: | ---: | ---: | ---: |
+  | 1 | 0.8 (H1 reuse) | 266.7 | 479.5 | 256.1 |
+  | 2 | 981.7 | 244.9 | 282.7 | 123.3 |
+  | final | 951.2 | | | |
+
+- **Profile** (share of the selfcal wall): GeMClean 53.9 %; the solves
+  21.5 %, of which `load_averaged` 20.6 % and the solver kernel 0.8 %.
+  Inside `load_averaged`, NumPy's weighted sums (`_load_averaged` lines
+  414-434, what H2 moves to the core) are about 16 % and reading the
+  columns (`Table.getcol`) about 6.5 %. The model is 13.7 %: the predict
+  5.1 %, filling MODEL_DATA before it is overwritten
+  (`WriteBack.ensure_column` → `write_model_data.init`) 4.7 %, writing 4.2 %.
+- So on D the 10.7 ks selfcal solve is the averaging, not the solver: H2
+  (and the antenna-parallel kernel, which matters only without
+  `average_time`) target it; the unneeded MODEL_DATA initialisation is a
+  further candidate.
+
