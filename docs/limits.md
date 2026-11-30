@@ -21,8 +21,9 @@ limit, not solved (below).
 
 ## Scope
 
-- **MeerKAT L band; UHF: UHF-PENDING (validated by the UHF gate on block H,
-  or the misses by row of {gh}`research/uhf-gate.md` section 5).** S band is
+- **MeerKAT L band; UHF not yet validated.** The UHF gate
+  ({gh}`research/uhf-gate.md`) is read in part: UHF-PENDING (rows read on D
+  and H, met or missed; the rows of H still open are reported on issue #11). S band is
   not validated (its gate is frozen, {gh}`research/sband-gate.md`). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
   page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,

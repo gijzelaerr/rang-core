@@ -14,8 +14,8 @@ pip install rang-core
 The current release is **0.5.0** (2026-12-03). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md).
-0.5.0 adds MeerKAT UHF (UHF-PENDING: validated, or run with the misses by
-row of the UHF gate) and calibrate, apply and image on MSv4 stores; 0.4.0
+0.5.0 adds MeerKAT UHF runs (not yet validated: the UHF gate is read in
+part, issue #11) and calibrate, apply and image on MSv4 stores; 0.4.0
 (2026-11-22) added the contract for learned stages ({doc}`learned`), with no
 weights shipped; 0.3.0 (2026-11-19) added native-data runs, the MSv4 read path and the MCP server. 0.2.0 (2026-11-14) was the first with the user chain (`rang-core run`,
 `flag`, `calibrate`, `apply`, `image`, `selfcal`, `config`) and `gemclean`;

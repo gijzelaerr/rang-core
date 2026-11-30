@@ -3,8 +3,8 @@
 Drafted 2026-11-30 on branch `release-050` from origin/main `e5bda4e3`. The GitHub release body is
 the `## 0.5.0` section of `CHANGELOG.md` (the `release` job of `.github/workflows/wheels.yml`
 extracts it at the tag), so this note holds only what the tag needs and the CHANGELOG does not:
-the two UHF wordings, the places they go, the issue moves and the tag commands. The owner confirms
-the tag and the PyPI upload (2026-11-26); the release waits for the UHF gate's reading on H (#11).
+the UHF wording, the places its rows go, the issue moves and the tag commands. The owner confirms
+the tag and the PyPI upload (2026-11-26). Owner, 2026-11-30: it ships on Thursday with the UHF gate read in part (#11).
 
 **rang-core 0.5.0 (2026-12-03, planned)**: `pip install rang-core==0.5.0`
 
@@ -24,52 +24,25 @@ shipped: F7 ([f7-flagger.md](f7-flagger.md)), flags at the gain solve
 ([solver-flags.md](solver-flags.md), [solver-flags-2.md](solver-flags-2.md)), gate 3c on native data
 ([gate3c-averaging.md](gate3c-averaging.md)).
 
-## 2. The UHF wording (fill in when H's rows are read)
+## 2. The UHF wording (owner decision, 2026-11-30)
 
-The marker `UHF-PENDING` stands where the outcome goes. `grep -rn UHF-PENDING CHANGELOG.md docs/`
-lists every place; none may remain at the tag. On 2026-11-30 they are:
+0.5.0 ships on Thursday 3 December with the UHF gate read in part. The wording is **"UHF not yet
+validated"**, followed by the rows read on D and H with their values, met or missed. The rows of H
+still open go under Known limitations; they are finished after the release and reported on #11
+(not a v0.6.0 item). The uhf-gate session hands over the frozen row list by Wednesday 2 December
+18:00 SAST; until then the marker `UHF-PENDING` holds each place. `grep -rn UHF-PENDING CHANGELOG.md
+docs/` lists them; none may remain at the tag:
 
-| File | Place |
-| --- | --- |
-| `CHANGELOG.md` | 0.5.0 intro paragraph (bold sentence) |
-| `CHANGELOG.md` | Highlights, the MeerKAT UHF bullet (last sentence) |
-| `CHANGELOG.md` | Known limitations, first bullet |
-| `CHANGELOG.md` | Issues table, row #11 |
-| `docs/limits.md` | Scope, first bullet |
-| `docs/installation.md` | the release summary sentence |
+| File | Place | Fill with |
+| --- | --- | --- |
+| `CHANGELOG.md` | 0.5.0 intro paragraph | drop the parenthesis with the marker |
+| `CHANGELOG.md` | Known limitations, first bullet | one line per row read, `row (block): value against tolerance, met or missed`, D then H; then the names of H's open rows |
+| `CHANGELOG.md` | Issues table, row #11 | drop the marker |
+| `docs/limits.md` | Scope, first bullet | "N of M gated rows read on H, K met; D: ..." in one sentence |
 
-Section 9 of [uhf-gate.md](uhf-gate.md): the gate is met only if every gated row on H is met; D's
-rows are read and reported; "not checked" is never met.
-
-### Outcome A: every gated row on H met
-
-- CHANGELOG intro: "**UHF validated**: every gated row of the UHF gate is met on the held-out block
-  H (`research/uhf-gate.md` section 5); D's rows are reported there too."
-- Highlights bullet: "UHF validated on H; D's rows: <met count> of <rows> (any D miss and its
-  amendment named)."
-- Known limitations, first bullet: replace with the reported-not-gated rows that matter to users:
-  "3C 286's p and χ at UHF are reported, not a transfer (one scan per block, no ionospheric RM
-  correction); PKS 0408−65's flux against either model is reported, not gated (the models are
-  unvalidated below 843 MHz and differ by up to 2.6 %)."
-- Issues row #11: "closed <date>: UHF validated on H".
-- `docs/limits.md`: "**MeerKAT L band and UHF.** UHF is validated by the UHF gate on block H
-  ({gh}`research/uhf-gate.md`)."
-- `docs/installation.md`: "0.5.0 adds MeerKAT UHF, validated against CASA and CARACal, and ..."
-
-### Outcome B: one or more gated rows on H missed
-
-- CHANGELOG intro: "**UHF runs, not validated**: on the held-out block H, <n> of <m> gated rows are
-  met; the misses are listed under Known limitations."
-- Highlights bullet: "UHF gate on H: <n> of <m> rows met (misses under Known limitations)."
-- Known limitations, first bullet: "**UHF gate on H, not met as frozen**" followed by one line per
-  missed row, from the template below: row, measure, value, tolerance, and the cause where known.
-- Issues row #11: "progressed: <n> of <m> rows on H; misses to v0.6.0" (or kept open on v0.5.0 if
-  the owner holds the release for a fix; a fix found on H is tested on H's reserve or labelled
-  "seen", section 9).
-- `docs/limits.md`: "**MeerKAT L band; UHF runs but is not validated**: on block H the UHF gate
-  misses <rows> ({gh}`research/uhf-gate.md`)."
-- `docs/installation.md`: "0.5.0 adds MeerKAT UHF runs (not validated: <n> of <m> gate rows on H)
-  and ..."
+Section 9 of [uhf-gate.md](uhf-gate.md) still decides the gate: met only if every gated row on H is
+met; "not checked" is never met. A row is listed as met or missed only once its value is committed
+on `uhf-gate`.
 
 ### Row template (gated rows of uhf-gate.md section 5; D and H unless marked)
 
@@ -95,7 +68,8 @@ rows are read and reported; "not checked" is never met.
 
 Open on the v0.5.0 milestone on 2026-11-30: #3, #7, #11, #48. Proposed:
 
-- **#11**: close if outcome A; else as outcome B says.
+- **#11**: stays open on v0.5.0 at the tag (owner, 2026-11-30): H's open rows are finished after the
+  release and reported there. Close it when every row is read; do not move it to v0.6.0.
 - **#3** (chunk tasks): close as done (identity exact, 1.65 × / 1.38 × at 8 processes); criterion 6
   was a wording miss the coordinator accepted at the merge. Or move to v0.7.0 with #4.
 - **#7** (native data, gate 3c): move to v0.6.0; roadmap's v0.6.0 table already lists it.

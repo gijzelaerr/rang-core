@@ -14,9 +14,10 @@ the release notes are the section of this file for that version.
 0.5.0's question: can I calibrate and image a MeerKAT UHF track with rang, and how does it compare
 with CARACal and CASA (`research/roadmap.md`, issue [#11](https://github.com/gijzelaerr/rang-core/issues/11))?
 `rang-core run` takes two public UHF tracks end to end (D 1752418159, H 1726220298); the gate is
-frozen in `research/uhf-gate.md` before any UHF visibility was read. **UHF-PENDING: the gate's
-reading on H goes here (section 9: "UHF validated" only if every gated row on H is met; otherwise
-the misses by row).** Alongside: calibrate, apply and image on MSv4 stores, the testers' list
+frozen in `research/uhf-gate.md` before any UHF visibility was read. **UHF not yet validated**: the
+gate is read in part. The rows read on D and H, with their values, are listed under Known
+limitations, met or missed (UHF-PENDING: the frozen row list from the uhf-gate session,
+Wednesday 2 December). The rows of H still open are finished after the release and reported on #11. Alongside: calibrate, apply and image on MSv4 stores, the testers' list
 (#57-#60, #48), self-calibration within 8 GB, and the first speed-ups of a full run.
 
 ### Highlights
@@ -25,7 +26,7 @@ the misses by row).** Alongside: calibrate, apply and image on MSv4 stores, the 
   544-1088 MHz, L, S), PKS 0408−65 as CARACal models it (setjy standard `caracal`), and a frozen
   gate against CASA 6.7.6, Tricolour 0.2.1, WSClean 3.7, QuartiCal 0.2.7 and CARACal. Block D:
   `rang-core run` rc 0 in 182,501 s on nash (flag 4,890, calibrate 38,991, apply 2,991, image
-  28,105, selfcal 107,331 s; peak 67 GB). UHF-PENDING: H's rows.
+  28,105, selfcal 107,331 s; peak 67 GB). UHF not yet validated (below).
 - **MSv4 stores ([#5](https://github.com/gijzelaerr/rang-core/issues/5))**, written by xradio 1.3.1 or
   xarray-ms 0.5.14, without conversion:
   - `flag`: bit-identical to the converted MS on 9 cases, with flag versions;
@@ -105,7 +106,14 @@ the misses by row).** Alongside: calibrate, apply and image on MSv4 stores, the 
 
 ### Known limitations
 
-- **UHF-PENDING: the UHF gate on H** (the misses by row, or none).
+- **UHF not yet validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**. Rows read so
+  far, against `research/uhf-gate.md` section 5 (UHF-PENDING: one line per row, `row (block): value
+  against tolerance, met or missed`):
+  - D: UHF-PENDING
+  - H: UHF-PENDING
+
+  Still open on H: UHF-PENDING (row names). They are finished after this release and reported on
+  #11; the gate is met only if every gated row on H is met (section 9).
 - **MSv4 stores**: `calibrate` takes complex terms only, with a unity or column model (no K, B, F,
   polarisation terms or setjy on a store); `selfcal`, `write_model` and GeMClean's memory limit
   are refused or unchecked on a store; chunk tasks re-read the store (402 s against 25 s at
@@ -135,7 +143,7 @@ issues on the v0.5.0 milestone. Open issues are moved at the tag, as each outcom
 | 3 | Chunk task API, multi-process on one node | done: identity exact; calibrate 1.65 ×, apply 1.38 × at 8 processes; criterion 6 (wording) not passed as frozen | [chunk-task-api-1b.md](https://github.com/gijzelaerr/rang-core/blob/main/research/chunk-task-api-1b.md) |
 | 7 | Native MeerKAT data (E2-N) | progressed: CASA chain rerun, 3b within tolerance; gate 3c explained, not met; to v0.6.0 | [gate3c-averaging.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gate3c-averaging.md) |
 | 9 | Light curves from residual snapshots | closed 2026-11-29: met under protocol 3 | [ts-p1.md](https://github.com/gijzelaerr/rang-core/blob/main/research/ts-p1.md) |
-| 11 | UHF band | UHF-PENDING: H's reading | [uhf-gate.md](https://github.com/gijzelaerr/rang-core/blob/main/research/uhf-gate.md) |
+| 11 | UHF band | not yet validated: rows read on D and H in Known limitations (UHF-PENDING); the rest of H after the release, reported here | [uhf-gate.md](https://github.com/gijzelaerr/rang-core/blob/main/research/uhf-gate.md) |
 | 34 | Self-cal memory | closed 2026-11-28: default selfcal 7.53 GiB; GeMClean memory limit | [gemclean-memlimit.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean-memlimit.md) |
 | 48 | Native L0 weights | `clipped` statistic shipped, off by default (5 % worse at Briggs −0.5 on the target) | [weights-48.md](https://github.com/gijzelaerr/rang-core/blob/main/research/weights-48.md) |
 | 50 | One averaged read for Sp and Sa | closed 2026-11-28: selfcal reads its input once | [selfcal-io.md](https://github.com/gijzelaerr/rang-core/blob/main/research/selfcal-io.md) |
@@ -185,8 +193,8 @@ milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #5
 - `rang-core flag CONFIG STORE` (and `rang-core run` with `run.stages: [flag]`) on an MSv4
   processing set: the flag stage through `rang.msv4.flag` with the MSv2 command's run directory,
   flag versions (`<store>.flagversions/`, byte copies of each partition's flag variable;
-  `rang.msv4_flags.restore_flags`) and write-back journal. Other stages refuse a store (M5)
-  (#5, `research/msv4-cli.md`).
+  `rang.msv4_flags.restore_flags`) and write-back journal. Other stages refused a store at that merge; calibrate, apply and image now take one
+  (above) (#5, `research/msv4-cli.md`).
 - On an xradio 1.3.1 store `flag.fields` takes the MSv2 field name (`J1939-6342`), the stored
   `<name>_<FIELD_ID>` (`J1939-6342_0`) staying an alias, and the flag summary's groups report the
   MSv2 `field`, `field_id` and `store_field`, so the run directory equals the MSv2 run's on both
