@@ -51,7 +51,7 @@ These are [M], from `image-report.json` and `gemclean.log`:
   - 10 scales, not 8: 0, 10, 20, 40, 81, 162, 323, 646, 1,293 and 2,585 px. The last two take **0 components**.
   - 1,076 sub-minor loops for 472,250 components, so 439 components per loop.
   - **32,821 convolutions**, **3,430 scale convolvers built** and **745 twice-convolved PSF sets built** for 10 scales.
-- **Cycle ends** (from the log): 1,973 s, 10,365 s, 16,745 s, 22,380 s and 27,124 s. Cycles 3 to 5, which add 428k of the 472k components, take 16.8 ks of 27.1 ks.
+- **Cycle ends** (from the log): 1,973 s, 10,365 s, 16,745 s, 22,380 s and 27,124 s. Cycles 3 to 5, which add 430k of the 472k components, take 16.8 ks of 27.1 ks.
 
 ### 1.3 Calibrate: solver time or I/O?
 
@@ -61,7 +61,7 @@ These are [M]: the table mtimes, with the CPU rate from `chain-guard.jsonl`
 | window | cores | what (from the code, see below) |
 | --- | ---: | --- |
 | 19:05-19:30 | 1.0 | MODEL_DATA column set-up (ensure_column fills every row) [E] |
-| 19:30-21:50 | **32** | lsm prediction of 1934-638, 7,779 components (brute-force f64 DFT) |
+| 19:30-21:50 | **32** | lsm prediction of 1934-638, 7,779 components (brute-force f64 DFT) [E: inferred from timing and code; the stage has no per-step timer] |
 | 21:50-22:50 | 1.0 | K |
 | -23:50 | 1.1 | G |
 | -00:51 | 1.1 | B |
@@ -86,7 +86,8 @@ preparation. The evidence is in the code (traced 2026-11-30):
 - **Everything around the kernel is serial:**
   - Reads go through rang's Rust reader (`core/src/ms.rs:2158` `read_rows`), which has no rayon and is called once per chunk.
   - Preparation is single-threaded NumPy, per chunk and per pass. `_Field.prepare` (`cal_gain.py:789-837`) and `_kernel` (`cal_gain.py:380-448`) do dtype and contiguous copies, an argsort reorder of all four arrays and the minblperant mask.
-- **Passes per step:**
+- **D's path.** D ran with `calibrate.average_time` and `average_freq` on (`cfg/uhf-dev.yaml`). Each chunk is read at full resolution (4,096 channels) and averaged in serial NumPy (`cal_chunks.py` `load_averaged`, ~279-459; `cal_gain.frequency_averaged`, `:865`), except for per-channel terms (B, Xf, Df), which `average_freq` refuses (`cal_gain.py:977-978`). The kernel then sees averaged rows, which makes the arithmetic even smaller relative to the read.
+- **Passes per step** ([E]: the default code path, as traced; not confirmed for D's averaged path, where each step's pass count needs P0-style timers):
   - The chunked replay's pass 1 always runs `max_iterations` (`cal_chunks.py:711`, `STOP_OFF = 2.0` at `:48`). Pass 2 then re-reads every chunk (`:736`).
   - B adds a whole-row weight pass (`cal_chunks.py:184-210`).
   - Df makes three gauge passes, then the solve pass (`cal_chunks.py:789-847`, `cal_pol.py:1463-1482`).
@@ -94,8 +95,9 @@ preparation. The evidence is in the code (traced 2026-11-30):
 - **K, G and Gsec** are parallel only over solution intervals (`diag.rs:54-57`, `delay.rs:53`). There the kernel may matter too, so one py-spy profile of a chunk decides.
 - **The lsm prediction** is a per-component, per-row, per-channel `sin`/`cos` in f64, with no channel recurrence (`core/src/predict.rs:168-217`). It is parallel over blocks of 8 rows.
 - **The selfcal solve:**
-  - 14 iterations in 10.7 ks [M] means about 760 s per iteration-equivalent. That is a data-volume cost, not arithmetic.
-  - The streamed path (`cal_stream.py:151-186`) re-reads a scratch file on every iteration through one `BufReader` (`core/src/cal/diag_stream.rs:158-172`), with per-block parallelism only (`:249`). Whether D took that path is in `settings.streamed` of the solve record, still to be checked.
+  - The record [M] gives 14 iterations, `time_bins` 4 (2 per scan), `freq_bins` 1 and 878,850 rows in 10.7 ks. With one chunk, 10.7 ks is about 760 s per iteration. If the replay applied (several chunks), the cost is 50 + 15 sweeps, about 165 s per sweep. Either way it is a data-volume cost, not arithmetic.
+  - **Only 4 solution intervals.** The kernel's parallel axis is the interval (`diag.rs:777-784`), so this solve can use at most 4 cores whatever the thread count.
+  - The streamed path (`cal_stream.py:151-186`) re-reads a scratch file on every iteration through one `BufReader` (`core/src/cal/diag_stream.rs:158-172`), with per-block parallelism only (`:249`). The solve record has no `streamed` key (checked 2026-11-30), so that path is not shown to have run.
 - **Parallel knobs:**
   - The defaults are `data.processes = 1`, `memory_limit_gb = 8` and `chunk_rows = null` (`core_config.py:153-198`).
   - `processes > 1` reaches only the replayed solves and separate fields. It does not reach single-field Df, Xf, Kcross, F or the selfcal solve (`cal_chain.py:676-677`, `cal_chunks.py:646-655`).
@@ -111,10 +113,10 @@ volume.
   - A linear convolution with a K-pixel kernel needs only n + K − 1. The useful kernels here are 13 to 649 px, so a grid of about 6,912² would do: **3.2× fewer FFT points** [E].
   - WSClean pads by 1.1 (`-multiscale-convolution-padding`).
 - **The per-scale caches hold one item each.**
-  - `CACHE_BYTES = 2e9` (multiscale.rs:358). One scale convolver's spectrum is about 6,145 × 12,288 × 16 B = 1.2 GB, so `Cache::new(count, 2e9 / 1.2e9)` keeps 1.
+  - `CACHE_BYTES = 2e9` (multiscale.rs:358). The code budgets a convolver at `3·n·(n+1)·16` B = 1.81 GB and a twice-PSF set at `kc·n²·8` B (multiscale.rs:863-864), so `Cache::new(count, 2e9 / 1.81e9)` keeps 1 convolver.
   - One twice-convolved PSF set is 8 channels × 6,144² × 8 B = 2.4 GB, so capacity is `max(1, 0)` = 1.
   - The loop switches scale between sub-minor loops, so the LRU thrashes: 3,430 convolver builds and 745 twice-PSF builds [M].
-  - Each twice-PSF build is 16 scale convolutions. That accounts for 745 × 16 = 11,920 of the 32,821 convolutions (36 %) [M, by the counter's definition].
+  - Each twice-PSF build is 16 scale convolutions. That accounts for **at most** 745 × 16 = 11,920 of the 32,821 convolutions (36 %); the counter skips scale 0, whose twice-PSF is the PSF itself. The 3,430 convolver builds come on top: each is a forward FFT of the kernel on the 2n grid, and none is in the 32,821 count.
   - The code says it outright (multiscale.rs:356-357): "a rebuilt convolver or PSF has the same bits, so the budget changes no image". **A larger budget is byte-identical.**
 - **Per sub-minor loop:**
   - 8 scale convolutions of the channel maps;
@@ -139,7 +141,7 @@ Scoring is **saving on D** (after H1, 3 images; [E] unless marked) divided by
 | --- | --- | ---: | --- | --- | --- | --- |
 | P0 | Split timers in the multiscale report: twice-PSF builds, convolver builds, position scan, inner loop, resync convolutions, beam convolutions | 0 (it sizes P1-P4) | ½ day | none | B (report keys only) | v0.6.0 |
 | **P1** | **Size the multiscale cache to memory, not 2 GB**: hold all scale spectra and twice-PSF sets (+~36 GB in f64 on D, against 68.6 GB peak; nash has 503 GB). Budget from `memory_limit` or free RAM, and refuse below the old figure | 11-26 ks (15-35 % of minor + resync; 36 % of convolutions are twice-PSF rebuilds) | ½-1 day | none | **B** | v0.6.0 **→ run-speed** (H3) |
-| **P2** | **Scale convolutions on an n + K grid** (an FFT-friendly size, or WSClean's 1.1 padding), keeping the 2n grid only for the beam. Keep the scale spectrum as real f64 (the shapes are even and real), so 4× less cache | 20-35 ks (about 75 % of convolutions are scale convolutions, at 3.2× fewer points) | 2-3 days | rounding only (linear convolution is unchanged; ~1e-15 relative per convolution) | **T**: images within 1e-6 of peak against main, component list equal up to the first divergence, reported | v0.6.0 |
+| **P2** | **Scale convolutions on an n + K grid** (an FFT-friendly size, or WSClean's 1.1 padding), keeping the 2n grid only for the beam. Keep the scale spectrum as real f64 (the shapes are even and real), so 4× less cache | 20-35 ks (about 75 % of convolutions are scale convolutions, at 3.2× fewer points) | 2-3 days | rounding only (linear convolution is unchanged; ~1e-15 relative per convolution) | **T**: max \|Δ\|/peak against main, the bound frozen from a pilot on dev-img-replay (a rounding change can flip a pick, so 1e-6 is only a starting guess); the first divergent component reported | v0.6.0 |
 | **P3** | **Shallow intermediate selfcal images.** Rounds before the last stop at cycle 2-3, using a higher auto-threshold (5-6σ) and auto-mask (8-10σ), as CARACal (cleanmask 10, 6σ) and MIGHTEE (6σ mask) do. Only the final image goes to 3σ | 20-34 ks (round-1 cycles 3-5 are 16.8 ks [M]) | 1 day (config) plus the gate | medium: a shallower model, so more unmodelled flux in the solve (phase-only at 120 s, 63 antennas: low) | **G**: final image of shallow-arm against deep-arm on D (flux of the 3c and target rows, residual rms, the uhf-gate rows), then H once | v0.6.0 |
 | **P4** | **Selfcal on an averaged target copy.** After 1GC apply, write the target once at the imaging channel width (4,096 → 1,024, the `average_channels 4` the imager already applies), with the time average selfcal already uses. Solve, model, apply and image then read 4× less | 15-22 ks (solve 21.9 ks → ~6 ks; model 5.2 → 1.4; apply 2.9 → 0.8; reads 0.6 × 3 → 0.5) | 3-5 days | low (the imager averages the same channels; the solve sees averaged channels; gate3c-rerun showed averaging is a config difference against oracles) | **T** for the solve (gains within 1e-4 rad of the unaveraged solve on D); **G** for the selfcal rows | v0.6.0 |
 | **P5** | **lsm prediction by channel recurrence**: e^{iφ(ν+Δν)} = e^{iφ(ν)}·e^{iφΔν}, re-anchored every 64 channels. Alternatively, image-plane prediction through `wgridder::dirty2vis` (already used by `gemclean/predict.rs:291-333`) for catalogues above ~1,000 components | 7-8 ks wall (2.3 h at 32 cores → ~15 min) and ~70 core-hours freed | 1-2 days | none (recurrence) to low (degridding, ε 1e-6) | **T**: MODEL_DATA within 1e-9 relative of the DFT (recurrence); the gate's model row (uhf-gate 3) for dirty2vis | v0.6.0 |
@@ -170,6 +172,20 @@ from 50.7 h to roughly 15-20 h. Adding P6, P9, P10 and P11 would bring it to
 2. **P5**, then **P2**: small code with a tolerance gate.
 3. **P3** and **P4** together in one selfcal-strategy proposal with one gate on D and H. They change results, so they need the owner's decision on the quality rows.
 4. **P8** within run-speed H2; then **P9**, **P10**, **P11** and **P12** for v0.7.0, each re-ranked on the profile that P0 gives after steps 1-3.
+
+## 2.2 How the others make deconvolution fast, and what fits GeMClean
+
+| Method | Where its speed comes from | Fits GeMClean? |
+| --- | --- | --- |
+| **WSClean/radler multiscale** (Offringa & Smirnov 2017) | a Clark-style sub-minor loop on the pixel set within (1 − g) of the peak, with one PSF subtraction per sub-minor loop; cost O(N_i·N_p + N_m·N_s·N_p·log N_p). The paper reports 223 s against CASA's 3,480 s for 100k iterations at 2,048². Scale convolutions are padded by 1.1, not 2 | GeMClean already follows radler's loop. It departs on two costs: the 2n padding (P2), and an exact 2n beam resync per sub-minor loop where radler subtracts with the n × n PSF. Keep the exact resync and cut its cost (P10) |
+| **WSClean parallel deconvolution** | subimages of 1,024-4,096 px deconvolved concurrently and joined along Dijkstra minimum-flux paths recomputed every major cycle; made for 15k² LOFAR images once IDG moved the bottleneck to deconvolution. The docs give no speed-up figure | yes (P11): GeMClean's sub-minor loop is per image, so subimages are a driver around it; the exact resync stays global per major cycle |
+| **DDFacet SSD / SSD2** (Tasse et al. 2018) | islands deconvolved independently with local operators, in parallel; SSDGA (a genetic algorithm) per island | the island idea is P11 with another cut; GA per island is a method change, not a speed fix |
+| **DDFacet HMP** | a Hogbom-like multiscale with a basis; its minor loop is serial | no gain for GeMClean |
+| **pfb-imaging** (Bester et al. 2024) | gridding (ducc0) separated from deconvolution in image space; bands in parallel (`--nworkers`) × threads; cost scales with image size, not data volume | the image-space split is dev-img-replay's idea. Bands in parallel fits GeMClean's per-channel convolutions (8 channels, now run one after another inside each convolution's threads) |
+| **uSARA / AIRI / R2D2** | few major cycles; R2D2 is a learned series of networks | not a speed win now: uSARA costs 210-481 CPU-h against WSClean's 7-58 on ASKAP 5,500², and R2D2 has no MeerKAT runtime |
+| **GPU CLEAN** | no GPU minor loop in WSClean or radler; ska-sdp-func runs Hogbom and multiscale on cupy (no figures) | P12: GeMClean's cost is large dense FFTs, the best case for a GPU |
+
+**When gridding starts to matter (Q2).** Gridding is 891 s of a 28.6 ks image (3 %) [M], so even a free gridder saves 3 % now, and #12 found GPU gridding no faster on this card. Estimated [E]: after P1 + P2 + P7, minor plus resync fall to about 8-12 ks per image, and gridding plus read (1.5 ks) become 11-16 %. After P11 or P12 they become 25-40 %. That is the point to revisit wgridder ε and threads, BDA, and IDG-style GPU gridding.
 
 ## 3. Calibration: what near all-core speed needs
 
@@ -223,8 +239,8 @@ once. Today one D run is 50.7 h, and one image alone is 7.8 h.
 
 | Fixture | Content | Size [E] | Wall today [E] | Wall after P1, P2, P5, H2 [E] | Use |
 | --- | --- | ---: | ---: | ---: | --- |
-| **dev-cal** | D's calibrator scans only (1934 2 scans, 3C 286, gain cal all scans), 1,024 channels averaged | ~560k rows × 1,024 ch, ~18 GB/column | ~2.5-3 h (I/O-bound chain + model) | 20-40 min | every calibrate change: K…Df tables, B for pure speed |
-| **dev-img-replay** | Round 1's 8 dirty images and 2n PSFs (FITS, ~12 GB f64), deconvolved with the image-domain beam as the major cycle (gridding out of the loop; it is 3 %) | 12 GB | 1 cycle ≈ 33 min (cycle 1 = 1,973 s [M]) | 1 cycle ≈ 10-15 min | every minor-loop change (P0-P2, P7, P10-P12): component list and model, B or T |
+| **dev-cal** | D's calibrator scans only (1934 2 scans, 3C 286, gain cal all scans), 1,024 channels averaged, **with a frozen MODEL_DATA** written once (the DFT alone would take ~2.3 h at 8 slots) | ~560k rows × 1,024 ch, ~18 GB/column | ~3-4 h at 8 slots (I/O-bound chain) | 20-40 min at 8 slots | every calibrate change: K…Df tables, B for pure speed |
+| **dev-img-replay** | Round 1's 8 dirty images and 2n PSFs (~12 GB f64; the run wrote only n × n `-psf.fits`, so a one-off GeMClean run with a dump option makes them), deconvolved with the image-domain beam as the major cycle (gridding out of the loop; it is 3 %) | 12 GB | 1 cycle ≈ 33 min (cycle 1 = 1,973 s [M]) | 1 cycle ≈ 10-15 min | every minor-loop change (P0-P2, P7, P10-P12): component list and model, B or T |
 | **dev-img-3k** | target scan 4 only, 1,024 ch, image 3,072² at 3″ (2.56°, beyond UHF FWHM ~1.7°), D's multiscale settings | ~440k rows, ~14 GB/column | ~2-3 h (n² log n per convolution ~4.5× smaller, fewer components) | 30-45 min | end-to-end image and selfcal changes |
 | **dev-smoke** | 1934 one scan, gain cal 2 scans, target 20 min; 256 channels; image 1,536² at 6″; 1 selfcal round | ~150k rows × 256 ch, ~1.2 GB/column | 15-30 min | 5-10 min | before every push; full pipeline incl. pol chain |
 | **D**, **H** | the gate blocks | 750 GB | 50.7 h | 15-20 h | the final measurement, read once for H |
@@ -279,8 +295,6 @@ Gridding:
 - Arras et al. 2021, ducc0 wgridder: https://arxiv.org/abs/2010.10122
 - Ye et al. 2022, improved w-stacking: https://arxiv.org/abs/2101.11172
 - Veenboer & Romein, IDG on GPUs: https://users.astron.nl/romein/papers/ASCOM-20/paper.pdf
-- CUDA 3D degridding: https://arxiv.org/abs/2102.12739
-- Pigi: https://arxiv.org/abs/2502.17789
 - WSClean BDA: https://wsclean.readthedocs.io/en/latest/baseline_dependent_averaging.html
 - Wijnholds et al. 2018: https://arxiv.org/abs/1802.09321
 - Atemkeng et al. 2018: https://arxiv.org/abs/1803.02569
@@ -312,6 +326,24 @@ Test data practice:
 
 ## 9. Open checks (cheap, before the proposals are frozen)
 
-- **Whether D's selfcal solves took the streamed path**: `settings.streamed` in the solve record. If they did, P4 and P8 gain more.
+- **The chain steps' pass counts on D's averaged path**: needs per-step timers (the calibrate part of P0).
 - **The convolution versus inner-loop split** (P0). The P1 and P2 savings are ranges until then.
 - **One py-spy profile of a K and a G chunk on dev-cal**, which settles solver against preparation for the interval-parallel terms.
+
+## 10. For the coordinator
+
+- **Pass to `run-speed` now:**
+  - P0 (split timers);
+  - P1 (cache budget): the cache holds one convolver and one twice-PSF set, the code says a larger budget is byte-identical, and this may be the largest single share of H3;
+  - P8 (replay pass 1 at `max_iterations`, full-resolution reads before NumPy averaging, Df's extra passes);
+  - the 4-interval ceiling of the selfcal solve.
+- **The profile in the brief, corrected:**
+  - D's total is 50.7 h (state.json); the "59 h" counts the final image twice;
+  - multiscale ran 10 scales up to 2,585 px, not 8 up to 649, and the two largest took 0 components (P7);
+  - the 32-core window in calibrate is the lsm DFT by inference [E].
+- **Owner decisions:** P3 (shallow intermediate selfcal), P4 (selfcal on a 1,024-channel copy) and P6 (warm start) change results. Each needs the owner's yes on the quality rows, then one gate on D and then H.
+- **Next, with no owner decision needed:**
+  - make the dev fixtures (6.1), with a frozen MODEL_DATA for dev-cal and a 2n-PSF dump for dev-img-replay;
+  - P5 (channel recurrence for the lsm predict);
+  - P2 (n + K padding).
+- **Nothing was run**, so there is no tool-timings row. Every read on nash was read-only.
