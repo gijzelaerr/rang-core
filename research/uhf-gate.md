@@ -716,6 +716,31 @@ wall time is not a timing claim.
   (`HOLD_SCORES=1`).
 - `oracle_equal.py` compares the branch's outputs with the serial chain's,
   data for data. Its self-test (smoke2 against itself) found 142 items equal.
+- **D's chain at critical priority (2026-11-30 14:32 SAST, the coordinator's
+  word; scheduling only).** D's chain is the release's critical path.
+  - The driver (pid 9168) and its c3-unit-off waiter, which had not started,
+    were stopped. `ug_chain.sh` was relaunched with the same environment plus
+    `PRIORITY=critical`, `MODEL_SLOTS=16` and `TRI_MEM=64`. The `done/` markers
+    skip the finished steps; c3-unit-off ran once, rc 0.
+  - Tricolour is booked from DL2's measured peak of 9.5 GB at 4-8 workers
+    (2026-11-20, 140 MeerKAT scans), scaled to 16 workers with about a 3×
+    margin: 64 GB for D, and 96 GB for H's branch (H's scans are about 52 GB).
+  - H's branch runs at `PRIORITY=critical` with `TRI_MEM=96`. It is started by
+    `h_branch_wait.sh` (in `~/Build/tmp/20261126-uhf-gate`) once the H copy
+    equals its receipt.
+
+**A1 proof result (amendment 4.3, read 2026-11-30 ~14:20 SAST).**
+- **Bit-equal:** 3a (`g3a.json`); 3b (`g3b.json` and all 11 CASA tables);
+  `casa-model-check` (MODEL_DATA, max diff 0); `casa-applycal-result.json`,
+  `rows-casa.npy` and `target-applycal-result.json`.
+- **Leakage images (81 FITS):** max |diff| 1.5e-7 of the peak, met under the
+  post-hoc rule.
+- **Target oracle images:** dirty, psf and model are within 4.5e-7 of the
+  peak; residual 2.4e-6 and restored image 6.5e-6. **Not met** under the rule.
+- **Reading (the coordinator):** the branch is proven for 3a, 3b, the CASA rows
+  and leakage, which are the release rows. It is not proven for the target
+  oracle, so H's target oracle comes from H's serial chain after the release.
+  The rule is unchanged.
 
 ## For the coordinator
 
