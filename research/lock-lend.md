@@ -337,6 +337,13 @@ queue, gives the reasons:
 So CPU is no longer what blocks the queue: memory booking and the cap are.
 Lending was left on.
 
+**09:29 UTC: the head started, but not on lent CPU.** The head (pid 2262838,
+`scripts/cal_prof.sh`, 6 slots, 48 GB) started without a `borrow` mark and
+logged no "on lent CPU" line. Its waiter runs with `RANG_HEAVY_SLOTS=60`,
+not nash's 44. So once a 12 GB hold ended, it judged itself to fit by
+booking. The lock is now at 54 of 44 slots, 320 of 320 GB. This is a
+misconfigured job, not lending.
+
 ### Tests
 
 `tests/test_heavy_lock_lend_late.py`, on temporary lock directories:
