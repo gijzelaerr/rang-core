@@ -45,7 +45,12 @@ fixture's configuration there (D's `cfg/uhf-dev.yaml` with the overrides in
 `CONFIGS`; the lsm catalogue and the CARACal strategy are read from D's
 directory, not committed), runs each stage with `rang-core <stage>`, and
 writes `bench.json`: per stage the exit code, wall time, peak RSS and the
-SHA-256 of every file the stage wrote. `--expect` lists the files whose hashes
+SHA-256 of every file the stage wrote, and of every file of the MS copy after
+the stage (flag, apply and selfcal write there). JSON reports are hashed
+without their wall times, dates, hosts and time-stamped names, so main
+against main gives `differences: []`; `bench.json` also records the `RANG_*`
+environment (an arm such as `RANG_PREDICT_METHOD=direct`) and the build's
+commit. `--expect` lists the files whose hashes
 differ from the other arm; `--stages` runs a subset; `--keep` keeps the MS
 copy. The copy is deleted at the end otherwise.
 
