@@ -331,7 +331,10 @@ class Average:
         return src, loc[src]
 
 
-def load_averaged(reader, rows, chunk, names, prepare, block_rows, average, cache=None):
+def load_averaged(
+    reader, rows, chunk, names, prepare, block_rows, average, cache=None,
+    gauge_model=False,
+):  # fmt: skip
     """The time-averaged arrays of `chunk` (a chunk of `average`'s rows):
     the source rows of its averaged rows are read in blocks of
     `block_rows` whole rows, prepared by `prepare` (pre-applies and P, per
@@ -344,10 +347,24 @@ def load_averaged(reader, rows, chunk, names, prepare, block_rows, average, cach
     (`prepare`'s per-row weight sums for the solution times).
 
     `cache` (an `AverageCache`, issue #50, research/selfcal-io.md): the
-    same arrays, read from the source rows fewer times."""
+    same arrays, read from the source rows fewer times.
+
+    `gauge_model` (research/df-gauge.md): also `gauge_model` and
+    `gauge_flag`, the model averaged with one weight shared by the four
+    correlations of a cell (the mean of the XX and YY weights where both
+    are used, else 0), for Df's gauge test only: averaged with each
+    correlation's own weight, an unpolarised model's `M_YY / M_XX` is no
+    longer one value where the XX and YY weights differ, and the test
+    missed the free complex number of the leakages. The data, the model
+    and the weights returned for the solve are unchanged."""
     if cache is not None:
+        if gauge_model:
+            raise ValueError("gauge_model is not served by an AverageCache")
         return cache.load(reader, rows, chunk, names, prepare, block_rows, average)
-    return _load_averaged(reader, rows, chunk, names, prepare, block_rows, average)
+    return _load_averaged(
+        reader, rows, chunk, names, prepare, block_rows, average,
+        gauge_model=gauge_model,
+    )  # fmt: skip
 
 
 def _block_digest(cols, names):
@@ -365,7 +382,7 @@ def _block_digest(cols, names):
 
 def _load_averaged(
     reader, rows, chunk, names, prepare, block_rows, average, *, data_column=None,
-    expect=None, digest=None, reads=None,
+    expect=None, digest=None, reads=None, gauge_model=False,
 ):  # fmt: skip
     """`load_averaged` without a cache. `data_column` (issue #50): that
     column is not read nor averaged (the returned `data` is None).
@@ -377,6 +394,7 @@ def _load_averaged(
     nloc = len(chunk.pos)
     chans = chunk.chans
     sw = swd = swm = None
+    sg = swg = None
     row_w = np.zeros(len(src))
     step = max(1, int(block_rows))
     with_data = data_column is None
@@ -415,6 +433,12 @@ def _load_averaged(
         if with_data:
             wd = w * np.where(used, data, 0).astype(np.complex128)
         wm = w * np.where(used, model, 0).astype(np.complex128)
+        if gauge_model:
+            both = used[..., 0] & used[..., 3]
+            wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[
+                ..., None
+            ] * np.ones(w.shape[-1])
+            wgm = wg * model.astype(np.complex128)
         del used, data, model, weights
         if sw is None:
             shape = (nloc, *w.shape[1:])
@@ -422,6 +446,9 @@ def _load_averaged(
             if with_data:
                 swd = np.zeros(shape, np.complex128)
             swm = np.zeros(shape, np.complex128)
+            if gauge_model:
+                sg = np.zeros(shape)
+                swg = np.zeros(shape, np.complex128)
         here = loc[b : b + len(part)]
         order = np.argsort(here, kind="stable")
         sorted_loc = here[order]
@@ -432,6 +459,10 @@ def _load_averaged(
             swd[targets] += np.add.reduceat(wd[order], starts, axis=0)
             del wd
         swm[targets] += np.add.reduceat(wm[order], starts, axis=0)
+        if gauge_model:
+            sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
+            swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
+            del wg, wgm
         del w, wm
     if sw is None:  # no source rows: cannot happen for a planned chunk
         raise ValueError("an averaged chunk without source rows")
@@ -456,6 +487,11 @@ def _load_averaged(
     }
     if digest is not None:
         out["digests"] = digests
+    if gauge_model:
+        gk = sg > 0
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out["gauge_model"] = np.where(gk, swg / np.where(gk, sg, 1.0), 0)
+        out["gauge_flag"] = ~gk
     return out
 
 
