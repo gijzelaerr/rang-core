@@ -3120,6 +3120,11 @@ def stage_image(ctx):
         "gemclean_sha256": _sha256_file(binary.path),
         "column": column,
         "images": images,
+        # research/run-speed.md H1: selfcal round 1 takes these images only
+        # when no selfcal attempt had written the MS before they were made.
+        "selfcal_attempts_before": int(
+            run.state["stages"].get("selfcal", {}).get("attempts", 0)
+        ),
     }
     if store:
         summary["row_order"] = "store (research/msv4-image.md)"
@@ -3278,10 +3283,77 @@ def gemclean_stop(log):
     return found
 
 
-def _selfcal_image(ctx, binary, column, field, where, k):
+def _without(argv, flag, values=1):
+    """`argv` without `flag` and the `values` arguments after it."""
+    out, skip = [], 0
+    for a in argv:
+        if skip:
+            skip -= 1
+        elif a == flag:
+            skip = values
+        else:
+            out.append(a)
+    return out
+
+
+def _image_stage_reuse(ctx, field, argv, column, same_column):
+    """The `image` stage's images of `field` when they are what selfcal's
+    image with `argv` would make (research/run-speed.md H1), else None:
+    `(field directory, image record, column it imaged)`. They are when the
+    image stage of this run directory finished after every other stage
+    that writes the MS except selfcal, before any selfcal attempt, with the
+    same GeMClean binary and argv up to `-name` and `-data-column`, on
+    `column` or a column that `same_column` says holds the same values,
+    no FITS mask and no model written, and its files still have the
+    digests it recorded."""
+    run = ctx["run"]
+    stages = run.state["stages"]
+    entry = stages.get("image", {})
+    if entry.get("status") != "done":
+        return None
+    path = run.path / "image" / "summary.json"
+    if not path.is_file():
+        return None
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("selfcal_attempts_before") != 0:
+        return None
+    started = entry.get("started") or ""
+    for stage, other in stages.items():
+        if stage in ("image", "selfcal"):
+            continue
+        if not other.get("finished") or other["finished"] > started:
+            return None
+    imaged = summary.get("column")
+    if not (imaged == column or same_column(imaged)):
+        return None
+    record = next((r for r in summary["images"] if r["field_id"] == field), None)
+    if record is None or record.get("model") is not None:
+        return None
+    if "-fits-mask" in argv or "-fits-mask" in record["argv"]:
+        return None
+
+    def key(a):
+        return _without(_without(a, "-name"), "-data-column")
+
+    if key(record["argv"]) != key(argv):
+        return None
+    where = Path(record["argv"][record["argv"].index("-name") + 1]).parent
+    for name, digest in record["files"].items():
+        p = where / name
+        if not p.is_file() or _sha256_file(p) != digest:
+            return None
+    if not (where / "gemclean.log").is_file():
+        return None
+    return where, record, imaged
+
+
+def _selfcal_image(ctx, binary, column, field, where, k, same_column=None):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
-    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`."""
+    (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
+    `same_column(name)` (image 1 only, research/run-speed.md H1): whether
+    column `name` holds what `column` holds; the `image` stage's images are
+    then copied instead of made again when `_image_stage_reuse` allows."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
@@ -3296,6 +3368,32 @@ def _selfcal_image(ctx, binary, column, field, where, k):
         ),
     ]
     log = where / "gemclean.log"
+    found = None
+    if same_column is not None:
+        found = _image_stage_reuse(ctx, field, argv, column, same_column)
+    if found is not None:
+        started = time.perf_counter()
+        source, record, imaged = found
+        old = Path(record["argv"][record["argv"].index("-name") + 1]).name
+        for name in record["files"]:
+            if not name.startswith(old):
+                raise StageFailed(f"selfcal: image file {name} lacks prefix {old}")
+            shutil.copyfile(source / name, where / (prefix.name + name[len(old) :]))
+        shutil.copyfile(source / "gemclean.log", log)
+        files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
+        return prefix, {
+            "image": k,
+            "column": column,
+            "argv": argv,
+            "auto_threshold": img["auto_threshold"],
+            "auto_mask": img["auto_mask"],
+            "fits_mask": img["fits_mask"],
+            "clean": gemclean_stop(log),
+            "wall_seconds": time.perf_counter() - started,
+            "reused_from": str(source),
+            "reused_column": imaged,
+            "files": {p.name: _sha256_file(p) for p in files},
+        }
     try:
         seconds = run_gemclean(binary, argv, log)
     except StageFailed as exc:
@@ -3385,6 +3483,22 @@ def stage_selfcal(ctx):
         mode = "resumed" if resume is not None else "separate"
         source["copy_seconds"] = time.perf_counter() - started
     pending = fused
+    apply_stamp = run.state["stages"].get("apply", {}).get("finished")
+    previous = source.get("previous_copy") or {}
+
+    def same_input(name):
+        # research/run-speed.md H1: the input column is a copy of `name`
+        # made from this run's last apply (now, or complete before).
+        if copy:
+            return name == source["copied_from"]
+        return (
+            name == previous.get("copied_from")
+            and previous.get("column") == sc["input_column"]
+            and apply_stamp is not None
+            and previous.get("apply_finished") == apply_stamp
+            and "copied_rows" not in previous
+        )
+
     cache = None
     if sc["average_time"]:
         # Issue #50: one averaged read of the input per stage (and solve).
@@ -3401,7 +3515,10 @@ def stage_selfcal(ctx):
             where = field_dir / f"round-{k}"
             read_in = source["copied_from"] if pending else sc["input_column"]
             column = read_in if k == 1 else sc["output_column"]
-            prefix, imaged = _selfcal_image(ctx, binary, column, field, where, k)
+            prefix, imaged = _selfcal_image(
+                ctx, binary, column, field, where, k,
+                same_column=same_input if k == 1 else None,
+            )  # fmt: skip
             model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
             term = selfcal_round_term(config, k)
             started = time.perf_counter()
