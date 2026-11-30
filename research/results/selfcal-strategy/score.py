@@ -194,7 +194,8 @@ def score(root, out, d_final=None, wsclean=None):
     rec = {"tolerances": TOL, "sources_listed": len(srcs), "sources_kept": len(kept),
            "a0_sigma_jy": sigma0, "arms": {}}  # fmt: skip
     rec["validity"] = {
-        "P3": all(c and c["major_cycles"] > 2 for c in clean0[:-1]),
+        # P3 changes something when either round image ran past 2 cycles (amendment 3).
+        "P3": any(c and c["major_cycles"] > 2 for c in clean0[:-1]),
         "a0_round_major_cycles": [c and c["major_cycles"] for c in clean0],
     }
     for arm in ARMS:

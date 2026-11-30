@@ -233,6 +233,18 @@ made from it; nothing else changes.
 - **Source list:** written by `score.py sources` from D's final image before
   any arm ran (`sources.json`).
 
+## Amendment 3 (2026-11-30 14:20 SAST, before any arm ran; not post hoc)
+
+- **P3's validity rule, made exact.** Section 6's "stop at 2 major cycles or
+  fewer" means: P3 is **not tested** only when **both** of A0's round images
+  stop within 2 major cycles (then `intermediate_nmiter` 2 changes nothing).
+  If either ran longer, P3 changed that image and is tested. `score.py` now
+  reads it so (it had required both).
+- **Smoke before the arms** (engineering, not read): the build chain runs A0
+  and Ac on the first 10 minutes of each target scan of the cut at 512² and
+  then `score.py` on them, before it marks the build ready for the arms. A
+  failure stops the arms before they start.
+
 ## For the coordinator
 
 (Filled in at hand-back.)
