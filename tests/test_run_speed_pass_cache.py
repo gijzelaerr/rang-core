@@ -7,7 +7,6 @@ bit those of reading every chunk twice; the scratch directory is removed."""
 import numpy as np
 import pytest
 from rang import cal_chunks, cal_gain, cal_selfcal, core_ms, core_ms_write
-
 from test_selfcal_memory import awkward_ms
 
 pytestmark = pytest.mark.skipif(
