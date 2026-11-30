@@ -16,7 +16,10 @@ O=$RUN/$B/oracle
 L=$RUN/logs/copy.log
 mkdir -p "$O"
 /usr/bin/time -v -o "$RUN/logs/copy-$B-oracle.time" python3 "$LOCK" run --slots 1 --mem 4 -- \
-  nice -n 19 ionice -c3 rsync -a "$HOME/rang-data/uhf-s/ms/$CB.ms" "$O/" \
+  nice -n 19 ionice -c3 "$HOME/Build/tmp/20261126-uhf-gate/wheel2-venv/bin/python" \
+  "$HOME/Worktrees/rang/uhf-gate/research/results/e2-acceptance-scripts/e2_diskguard.py" \
+  --path "$HOME" --min-free-gib 2000 --log "$RUN/logs/copy-$B-oracle-guard.jsonl" -- \
+  rsync -a "$HOME/rang-data/uhf-s/ms/$CB.ms" "$O/" \
   2>> "$RUN/logs/copy-$B-oracle.err" || { echo "$(date -Is) copy $B oracle failed" >> "$L"; exit 2; }
 if (cd "$O" && /usr/bin/time -v -o "$RUN/logs/hash-$B-oracle.time" python3 "$LOCK" run --slots 1 --mem 4 -- \
   nice -n 19 ionice -c3 sha256sum -c --quiet "$REC" > "$RUN/logs/hash-$B-oracle.out" 2>&1); then

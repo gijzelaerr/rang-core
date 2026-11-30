@@ -22,6 +22,12 @@ go() {  # block MS-id live-run-dir config hold
     setsid nohup bash "$U/ug_oracle.sh" > "$RUN/$b/oracle/R/oracle.out" 2>&1 < /dev/null &
   echo "$(date -Is) $b oracle branch started"
 }
-go D 1752418159 "$RUN/D/R/rang-run" "$RUN/D/cfg/uhf-dev.yaml" 0
-go H 1726220298 "$RUN/H/1726220298.ms.rang-run" "$RUN/H/cfg/uhf-heldout.yaml" 1
+# blocks as arguments (default H only: on 2026-11-30 the coordinator declined the
+# D copy for lack of quota; D's rows come from the serial chain)
+for b in "${@:-H}"; do
+  case $b in
+    D) go D 1752418159 "$RUN/D/R/rang-run" "$RUN/D/cfg/uhf-dev.yaml" 0 ;;
+    H) go H 1726220298 "$RUN/H/1726220298.ms.rang-run" "$RUN/H/cfg/uhf-heldout.yaml" 1 ;;
+  esac
+done
 wait
