@@ -104,10 +104,12 @@ def _deep(a, b, at=""):
         for i, (x, y) in enumerate(zip(a, b)):
             out += _deep(x, y, f"{at}[{i}]")
         return out
-    if isinstance(a, (np.ndarray, np.generic)) or isinstance(b, (np.ndarray, np.generic)):
+    arrays = (np.ndarray, np.generic)
+    if isinstance(a, arrays) or isinstance(b, arrays):
         ok, why = _arr_equal(a, b)
         return [] if ok else [f"{at}: {why}"]
-    if isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b):
+    both_nan = isinstance(a, float) and isinstance(b, float) and a != a and b != b
+    if both_nan:
         return []
     return [] if a == b else [f"{at}: {a!r} != {b!r}"]
 
