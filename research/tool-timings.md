@@ -2746,3 +2746,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | `tools/dev_fixtures.py replay-images` (nash, 1 slot) | D selfcal round 1, 8 dirty + 8 PSF FITS | 24 s | 0.04 GB | 2.6 GB |
 | 2026-11-30 | maturin develop --release, origin/main e5bda4e3 (nash, 8 slots 16 GB shared) | dev-fixtures worktree | 380 s | 1.5 GB | for the main arm of tools/dev_bench.py |
 | 2026-11-30 | lock-lend-live: `tools/check_all.py --quick` (glacier, shared) | branch lock-lend-live | 1,305 s | - | PASS; gain-hash gate PASS |
+| 2026-11-30 | run-speed: `tools/dev_bench.py dev-smoke`, origin/main e74c2919 (glacier, 6 slots shared, `--threads 6`), 2 runs | dev-smoke (298,809 rows, 256 ch): flag, calibrate (no Df), apply, image 1,536², selfcal 1 round | 346.0 s, 344.1 s | - | calibrate 103.3 s ×2; research/run-speed.md 6.5 |
+| 2026-11-30 | run-speed: the same on branch run-speed 1df0782d (H2, step 3, P8, H3b, P0) | as above | 315.7 s, 306.0 s | - | every table and FITS byte-identical to main; calibrate 91.5, 84.7 s |
+| 2026-11-30 | run-speed: `tools/check_all.py --quick` (glacier, 8 slots shared) | branch run-speed 4aecf1ae | 1,086 s | - | PASS; gain-hash gate PASS |
+| 2026-11-30 | copy dev-smoke nash → glacier (ssh tar) | 3.6 GB | ~1,300 s | - | ~2.8 MB/s |
+| 2026-11-30 | run-speed P2 D cut: gemclean reference d49144cc (nash, 8 slots lent, `-j 8`) | imgcut, 74,214 rows, 1,024 ch → 8 out, 6,144² multiscale, 2 major cycles | 5,578 s | 60.9 GB | minor 2,148 s, resync 1,613 s |
+| 2026-11-30 | run-speed P2 D cut: gemclean P2 791a580d (nash, as above) | as above | 4,210 s | 56.2 GB | minor 1,172 s, resync 1,379 s; within the frozen tolerance (research/run-speed.md 7.2) |

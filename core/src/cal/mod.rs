@@ -15,8 +15,11 @@
 //! intervals too large to hold (issue #34, `research/selfcal-memory.md`).
 //! `diag_dd` solves the direction-dependent `diag_complex` term, one gain
 //! per facet direction (task DD1, `research/dd1-facet-gains.md`).
+//! `average` holds the weighted sums of the time pre-averaging
+//! (`research/run-speed.md` H2).
 
 pub mod apply;
+pub mod average;
 pub mod bandpass;
 pub mod crosshand;
 pub mod delay;

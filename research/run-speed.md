@@ -158,3 +158,184 @@ Listed only; each needs its own frozen measurement before it ships:
   Minor loop -45 %, wall -22 %. The resync (beam convolutions) is
   unchanged. D-like 6,144² images rebuilt far more (3,430 builds); their
   saving is not measured yet.
+
+### 6.3 Selfcal on the D imaging cut: where the time goes (measured, main's code)
+
+- **Cut** (`nash:~/rang-data/outputs/20261130-run-speed/imgcut/img.ms`,
+  `scripts/make_imgcut.py`): target scan 4, its first 300 s, all 63
+  antennas and 4,096 channels; 74,214 rows; DATA = D's CORRECTED_1GC, FLAG
+  as D had it before selfcal. Config `imgcut/img.yaml` = D's
+  `cfg/uhf-dev.yaml` with image 2,048² and `image.column`,
+  `selfcal.input_column` DATA. Run under a 4-slot lent hold, py-spy at 5 Hz
+  (`ab-img/prof-selfcal.json`), branch code at H1 (main's solve path).
+- **Image stage** 1,024 s (17 min). **Selfcal** 3,641 s:
+
+  | round | image | model | solve | apply |
+  | --- | ---: | ---: | ---: | ---: |
+  | 1 | 0.8 (H1 reuse) | 266.7 | 479.5 | 256.1 |
+  | 2 | 981.7 | 244.9 | 282.7 | 123.3 |
+  | final | 951.2 | | | |
+
+- **Profile** (share of the selfcal wall): GeMClean 53.9 %; the solves
+  21.5 %, of which `load_averaged` 20.6 % and the solver kernel 0.8 %.
+  Inside `load_averaged`, NumPy's weighted sums (`_load_averaged` lines
+  414-434, what H2 moves to the core) are about 16 % and reading the
+  columns (`Table.getcol`) about 6.5 %. The model is 13.7 %: the predict
+  5.1 %, filling MODEL_DATA before it is overwritten
+  (`WriteBack.ensure_column` → `write_model_data.init`) 4.7 %, writing 4.2 %.
+- So on D the 10.7 ks selfcal solve is the averaging, not the solver: H2
+  (and the antenna-parallel kernel, which matters only without
+  `average_time`) target it; the unneeded MODEL_DATA initialisation is a
+  further candidate.
+
+### 6.4 Calibrate on the D cut: where the time goes (measured, main's code)
+
+- **Cut** (`cut/cut.ms`, `scripts/make_cut.py`): scans 1-5 of D, 195,300
+  rows (1934-638 and 3C 286 120 s each, J1609+2641 scans 3 and 5 whole,
+  target 300 s), all 4,096 channels, flags before D's flag stage; flagged
+  by `rang-core flag` first (1,230 s). Config `cut/cut-cheap.yaml`: D's with
+  `calibrate.model: {source: setjy, standard: Stevens-Reynolds 2016}` (a
+  point model: the lsm predict is P5, another task's) and image 2,048².
+- **Run**: `scripts/cal_prof.sh`, 6-slot hold (`RANG_HEAVY_SLOTS=60`),
+  py-spy at 2 Hz; 4,230 s wall at 1.43 cores (`cal-prof/time-calibrate.txt`).
+  Tables: K 7.7 min after the start, G 3.4, B 3.5, Gsec 13.0, F 22.1, Gpol
+  10.1, Kcross 3.5, Xf 3.3, Df 3.7.
+- **Profile** (`cal-prof/prof-calibrate.json`): `load_averaged` 76 % of the
+  wall; NumPy's weighted sums in `_load_averaged` about 58 % (self time of
+  its lines 412-447), the column reads 7 %, flag writes 7 %, `flag_rows`
+  6 %. The replay's counted pass loads 24.6 % and its solve pass 22.7 %
+  (the second load is what P8 removes). The solver kernels are under 2 %.
+- So calibrate, like the selfcal solve, is the averaging and the second
+  pass, not the solvers: H2 and P8 target both.
+
+
+### 6.5 H2, step 3, P8, H3b and P0 on dev-smoke (measured 2026-11-30, glacier)
+
+- **Arms.** `origin/main` e74c2919 (worktree `run-speed-base`) against this
+  branch at 1df0782d (main merged, 4aecf1ae), each extension built
+  `maturin develop --release` in its own venv. `tools/dev_bench.py dev-smoke`
+  from this branch for both arms, on glacier (Windows, 16 threads) under a
+  shared 6-slot hold, `--threads 6`, in the order branch-1, main-1, main-2,
+  branch-2. Fixture copied from nash (`column_sha256` as its manifest; the
+  manifest's `ms` pointed at the copy, D's `cfg/` and lsm catalogue copied to
+  `D:/rang/tmp/20261130-run-speed/Dcfg`). Results:
+  [results/run-speed/dev-smoke-glacier/](results/run-speed/dev-smoke-glacier/).
+- **dev-smoke as merged did not run, on main either**, so `dev_bench` changed
+  its smoke config (a16ffe21, 1df0782d; the fixture's purpose, not the code
+  under test): one selfcal term for its one round (D has two: refused by the
+  config check); Df dropped (no solutions on 240 s of 1934-638); the target
+  applied without F, Kcross and Xf (with them apply flagged 98.6 % of the
+  target, because the secondary's flagging left J1609+2641 87 % flagged) and
+  imaged at 2 joined channels out (at 4 and 2, with F, output channel 0 had no
+  weighted visibilities). A first pass that stopped at Df still gave K..Xf
+  byte-identical between main ×2 and the branch.
+- **Identity (rule 1): pass.** Every table file (189 under `calibrate/`) and
+  every FITS (15 from `image`, 30 from `selfcal`) has the same SHA-256 in all
+  four runs. The files that differ, between the two main runs as much as
+  between main and branch, are the JSON reports with timings: `summary.json`
+  of each stage and `image-report.json` (P0 adds keys to it). Net of
+  timing, path and version keys, main-1 and branch-1 reports agree except
+  `gemclean` and `gemclean_sha256` (each arm's own binary).
+- **Speed (rule 2)**, seconds, main-1 / main-2 against branch-1 / branch-2:
+
+  | stage | main | branch | |
+  | --- | --- | --- | ---: |
+  | calibrate | 103.3 / 103.3 | 91.5 / 84.7 | -15 % |
+  | selfcal solve (round 1) | 10.9 / 11.0 | 3.6 / 3.5 | -68 % |
+  | image (GeMClean wall) | 59.7 / 60.8 | 50.9 / 50.9 | -16 % |
+  | selfcal stage | 91.1 / 90.4 | 80.7 / 79.5 | -12 % |
+  | flag + apply | 86.8 / 86.0 | 87.7 / 87.3 | (unchanged code) |
+  | whole bench | 346.0 / 344.1 | 315.7 / 306.0 | -10 % |
+
+- **What this covers.** H2 (the core's averaging sums: `cal_average_accumulate`
+  present in the branch's extension, absent from main's; both calibrate and
+  selfcal average in time), H3b and P0
+  (GeMClean multiscale on a joined 2-channel image). **Step 3** (antenna-
+  parallel sums) switches on for intervals of at least 65,536 cells (an
+  averaged interval of 1,953 baselines × 256 channels has 0.5 M); which of
+  dev-smoke's solves took it is not logged, so its share of the timing is not
+  separated; identity holds either way, and its unit test compares 1 and 4
+  threads bit for bit. **P8 is not exercised by dev-smoke:** every one of its
+  24 solve plans is one chunk (counted by wrapping `cal_chunks.plan`), also at
+  `data.memory_limit_gb` 1.5 (1.0 refuses: an interval needs 1.03 GiB), and a
+  `PassCache` is made only for a replay in more than one chunk. Its evidence is
+  `tests/test_run_speed_pass_cache.py`: a gain solve in one chunk per
+  solution interval, averaged and not, gives the same gains, flags, row
+  weights and iterations bit for bit with the cache as when every pass reads
+  its chunk, with cache hits counted. P8 keeps the first pass's arrays in
+  `.npy` files beside the MS (removed after the solve), so a D-size
+  calibrate needs that disk beside the MS, not memory. Peak RSS is not
+  reported on Windows.
+- **Not measured here.** Linux (nash): the user quota left no room for the
+  dev-cal (43 GB) and dev-img-3k (34 GB) copies before the release; the H2
+  identity against NumPy on Linux rests on `tests/test_run_speed_average.py`
+  in CI. Small cut, 256 channels: D's 4,096-channel solves average 16 times
+  more cells per row, so the shares in 6.3 and 6.4 are the guide to the saving
+  there, not these percentages.
+
+## 7. Amendment, 2026-11-30, before any P2 measurement: the P2 tolerance
+
+P2 (speed-research P2): each multiscale shape is convolved on the smallest
+grid of 2, 3, 5 and 7 factors from `n + side/2 + 1` up to `2n`
+(`Convolver::compact`) instead of `2n`. Mathematically the same linear
+convolution; the FFT rounding differs (unit test: within 1e-12 of the
+peak on a 96² image), and a rounding change can flip a component pick, so
+it is judged by a tolerance, not rule 1. Frozen now, for every image of
+the measurement (S3 on glacier; the D imaging cut on nash), against
+`origin/main` built the same way and run with the same arguments:
+
+1. restored MFS image: max |Δ| at most one residual MAD sigma (the main
+   run's `residual_mad_sigma` of its report);
+2. MFS model: total flux within 0.1 % of main's;
+3. components and major cycles: within 2 % and equal;
+4. speed: the minor loop plus resync at least 10 % faster (rule 2).
+
+Oracle: main's 2n-grid convolution (the same code path, `Convolver::new`).
+
+### 7.1 P2 on S3 (glacier, shared 6-slot hold, one run each)
+
+S3, 4,096² at 1″, 4 channels out joined, 2-term fit, multiscale, auto-mask
+5, auto-threshold 3, mgain 0.9, `-nmiter 3 -j 6 -multiscale-cache-gb 30`;
+reference: the branch before P2 (H3a, H3b; its FITS equal main's,
+section 6.2). `D:/rang/tmp/20261130-run-speed/s3-p2/`.
+
+| criterion | reference | P2 | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 | ≤ 2.41e-5 (σ_MAD) | pass |
+| MFS model flux (Jy) | 7.8572175675 | 7.8572175651 | ±0.1 % | pass (3e-10) |
+| components, major cycles | 22,900, 3 | 22,900, 3 | ±2 %, equal | pass |
+| minor + resync (s) | 174.0 | 134.9 | ≤ 156.6 | pass (-22 %) |
+| minor (s) | 72.7 | 45.3 | | -38 % |
+| wall (s) | 235.6 | 188.2 | | -20 % |
+
+The FITS are not byte-identical (as expected: rounding); the largest image
+difference is 3e-4 of the residual noise. The D imaging cut at 6,144² is
+the second measurement (7.2).
+
+### 7.2 P2 on the D imaging cut (nash, 8-slot lent hold, one run each)
+
+The imaging cut of 6.3 (`imgcut/img.ms`, 74,214 rows, 1,024 channels read),
+D's image settings: 6,144² at 3″, 8 channels out from 1,024 (4 averaged),
+joined, 2-term fit, multiscale, briggs 0.5, auto-mask 5, auto-threshold 3,
+mgain 0.9, `-nmiter 2 -j 8 -multiscale-cache-gb 16`
+(`scripts/p2_nash.sh`; `-j 16` in the first version, lowered to 8 so the
+job fitted the lock's lent slots). Reference: the branch before P2
+(`run-speed-gem`, d49144cc: H3a, H3b, P0), against `run-speed-p2` 791a580d.
+Scored by `p2_score.py` against section 7, frozen before this run;
+[results/run-speed/p2-dcut/](results/run-speed/p2-dcut/).
+
+| criterion | reference | P2 | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 | ≤ 9.71e-5 (σ_MAD) | pass |
+| MFS model flux (Jy) | 5.0342452316 | 5.0342452313 | ±0.1 % | pass (6e-11) |
+| components, major cycles | 7,715, 2 | 7,715, 2 | ±2 %, equal | pass |
+| minor + resync (s) | 3,761 | 2,552 | ≤ 3,385 | pass (-32 %) |
+| minor (s) | 2,148 | 1,172 | | -45 % |
+| resync (s) | 1,613 | 1,379 | | -14 % |
+| wall (s) | 5,578 | 4,210 | | -25 % |
+| peak RSS (GB) | 60.9 | 56.2 | | |
+
+Both criteria sets pass on both images (S3 and the D cut): P2 meets its
+frozen tolerance. Peak RSS ran 0.9 GB over the 60 GB booked for the
+reference arm; the next D-size GeMClean booking should ask for 64 GB.
+
