@@ -12,6 +12,11 @@
 #   LIVE_RUN=<rang arm run dir> LIVE_R=<rang arm result dir> CONFIG=... INPUT=...
 #   C3TEMPLATE=<a c3 summary.json> HOLD_SCORES=1 nohup bash ug_oracle.sh &
 # HOLD_SCORES=1 (H): no score is computed (score3b waits for D's rows, section 2).
+# Scheduling only (2026-11-30, amendment 4.5): MEM_CAP=<GB> caps every booking
+# (A1 small peaks under 1 GB); MODEL_SLOTS (default 32) books casa-model, whose
+# predict is bit-identical across thread counts and is checked bit for bit by
+# casa-model-check. Every other step keeps ug_chain.sh's slots and threads.
+# LIVE_RUN falls back to LIVE_R/rang-run once the serial chain has moved it.
 set -u
 W=$(cd "$(dirname "$0")/../../../.." && pwd)
 U=$W/research/results/uhf-gate/scripts
@@ -39,8 +44,11 @@ case $UG_BLOCK in
   A1) export E2N_FCAL=J1939-6342 E2N_XCAL=3C286-SIM E2N_GCAL=SIM-GCAL E2N_TARGET=SIM-TARGET E2N_LEAK=SIM-GCAL ;;
   *) note "UG_BLOCK $UG_BLOCK"; exit 2 ;;
 esac
+live_run() {  # the rang arm's run dir, live or as moved by the serial chain
+  if [ -e "$LIVE_RUN/state.json" ]; then echo "$LIVE_RUN"; else echo "$LIVE_R/rang-run"; fi
+}
 stage_done() {  # wait until the rang arm's stage $1 is done (state.json only)
-  until python3 -c "import json,sys; s=json.load(open('$LIVE_RUN/state.json'))['stages']; sys.exit(0 if (s.get('$1') or {}).get('status') == 'done' else 1)" 2> /dev/null; do
+  until python3 -c "import json,sys; s=json.load(open('$(live_run)/state.json'))['stages']; sys.exit(0 if (s.get('$1') or {}).get('status') == 'done' else 1)" 2> /dev/null; do
     sleep 300
   done
 }
@@ -49,7 +57,7 @@ stage_done() {  # wait until the rang arm's stage $1 is done (state.json only)
 STEPS="
 oracle-prep-a 1 8 PREP a flag
 tricolour 16 ${TRI_MEM:-128} TRICOLOUR
-casa-model 32 48 UG casa-model $CONFIG
+casa-model ${MODEL_SLOTS:-32} 48 UG casa-model $CONFIG
 oracle-prep-b 1 8 PREP b apply
 casa-prep-a 1 8 UG casa-prep-a
 casa-run-a 4 64 UG casa-run-a
@@ -74,13 +82,14 @@ while read -r step slots mem kind rest; do
     PREP) set -- $rest
           note "waiting for rang's $2 stage"
           stage_done "$2"
-          cmd=("$PY" "$U/ug.py" oracle-prep "$OMS" "$R" "$1" "$LIVE_RUN" "$LIVE_MS" "$LIVE_R" "$INPUT") ;;
+          cmd=("$PY" "$U/ug.py" oracle-prep "$OMS" "$R" "$1" "$(live_run)" "$LIVE_MS" "$LIVE_R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$N/e2n_nash.py" e2_post tricolour "$OMS" "$R" "$INPUT" "$STRATEGY") ;;
     UG) set -- $rest; sub=$1; shift; cmd=("$PY" "$U/ug.py" "$sub" "$OMS" "$R" "$@") ;;
     SCORE3B) if [ "$HOLD" = 1 ]; then note "score3b held (section 2: after D's rows)"; continue; fi
              cmd=("$PY" "$N/e2n_nash.py" e2n_score3b "$R" "$OMS") ;;
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$N/e2n_nash.py" e2_rows_a "$sub" "$OMS" "$R" "$@") ;;
   esac
+  [ -n "${MEM_CAP:-}" ] && [ "$mem" -gt "$MEM_CAP" ] && mem=$MEM_CAP
   t0=$(date +%s)
   echo "$(date -Is) START $step slots=$slots mem=$mem" >> "$LOG"
   RAYON_NUM_THREADS=$slots OMP_NUM_THREADS=$slots python3 "$LOCK" run --slots "$slots" --mem "$mem" -- \
