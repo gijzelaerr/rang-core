@@ -178,6 +178,12 @@ fn read(table: &Table, name: &str, start: u64, count: u64) -> Result<ColumnData,
         .map_err(|e| format!("{}: {e}", table.path.display()))
 }
 
+/// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of a source's data description.
+pub type SourceBand = (Vec<f64>, Vec<f64>, Vec<i32>);
+
+/// `CHAN_FREQ`, `CORR_TYPE` and the phase centre of a selection.
+type Spectral = (Vec<f64>, Vec<i32>, (f64, f64));
+
 /// GeMClean's input from something other than an MS (research/msv4-image.md):
 /// a main table of rows and the band, as the MS's main table and its
 /// DATA_DESCRIPTION, SPECTRAL_WINDOW, POLARIZATION and FIELD subtables give
@@ -192,7 +198,7 @@ pub trait RowSource: Send + Sync {
     /// [`Table::read_column`] returns them.
     fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String>;
     /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of data description `ddid`.
-    fn band(&self, ddid: i32) -> Result<(Vec<f64>, Vec<f64>, Vec<i32>), String>;
+    fn band(&self, ddid: i32) -> Result<SourceBand, String>;
     /// Rows of the FIELD table.
     fn nfields(&self) -> Result<u64, String>;
     /// The first two values of `PHASE_DIR` of `field`, radians.
@@ -311,11 +317,7 @@ pub fn rows_total(path: &Path) -> Option<u64> {
 
 /// `CHAN_FREQ`, `CORR_TYPE` and the field's `PHASE_DIR` of a selection: from
 /// the MS's subtables, or from the source.
-fn spectral(
-    path: &Path,
-    main: &Main,
-    sel: &Selection,
-) -> Result<(Vec<f64>, Vec<i32>, (f64, f64)), String> {
+fn spectral(path: &Path, main: &Main, sel: &Selection) -> Result<Spectral, String> {
     if let Main::Source(s, _) = main {
         let (freq, _, correlations) = s.band(sel.data_desc)?;
         let nfields = s.nfields()?;

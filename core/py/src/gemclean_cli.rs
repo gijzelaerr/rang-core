@@ -11,7 +11,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
-use rang_core::gemclean::input::{self, RowSource, Selection};
+use rang_core::gemclean::input::{self, RowSource, Selection, SourceBand};
 use rang_core::ms::{ColumnData, DataType};
 use std::io::Write;
 use std::path::Path;
@@ -89,7 +89,7 @@ impl RowSource for PySource {
         })
     }
 
-    fn band(&self, ddid: i32) -> Result<(Vec<f64>, Vec<f64>, Vec<i32>), String> {
+    fn band(&self, ddid: i32) -> Result<SourceBand, String> {
         Python::attach(|py| self.0.bind(py).call_method1("band", (ddid,))?.extract())
             .map_err(py_err)
     }
