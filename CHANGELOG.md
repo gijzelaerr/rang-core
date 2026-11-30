@@ -14,7 +14,7 @@ the release notes are the section of this file for that version.
   the MSv2 path's Stokes and weight code; the store is not written (`write_model`, `-predict`, a gemclean
   binary by path and selfcal are refused on a store).
 - GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
-  `memory_estimate` figures, the per-phase resident and swap figures of `memory`): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
+  `memory_estimate` figures, the per-phase heap, resident and swap figures of `memory`): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
   resident memory that changed between identical runs; it drives no decision and stays in the log line and the
   refusal message), and multiscale CLEAN's reported `dq_predicted`, `gap` and `gap_relative` are summed in a
   fixed order (rayon's `sum` followed its work split). Images are unchanged.

@@ -29,9 +29,10 @@ MEASURED = re.compile(
     r"^\.argv|^\.ms$|seconds|^\.peak_memory_bytes$|"
     r"^\.memory_estimate\.(bytes|gib|inputs\.resident|inputs\.resident_peak|"
     r"phases\[\d+\]\.bytes)$|"
-    # The process's measured resident and swapped memory per phase (written
+    # The process's measured memory per phase: heap (its peak follows the
+    # concurrent allocations of the worker threads), resident and swap (written
     # where the counting allocator runs, as on Linux; null on Windows).
-    r"^\.memory\.phases\[\d+\]\.(rss_bytes|rss_peak_bytes|swap_bytes)$"
+    r"^\.memory\.phases\[\d+\]\.(heap_end_bytes|heap_peak_bytes|rss_bytes|rss_peak_bytes|swap_bytes)$"
 )
 
 
