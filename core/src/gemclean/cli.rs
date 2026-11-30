@@ -1430,6 +1430,15 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     for w in temp_warnings(&args) {
         println!("warning: {w}");
     }
+    // A store read through the extension (research/msv4-image.md) is not
+    // written: the model column needs an MS.
+    if input::is_source(&args.ms) && (args.predict || args.update_model) {
+        return Err(format!(
+            "{}: -predict and the model column update write an MS; on a store \
+             pass -no-update-model-required (research/msv4-image.md)",
+            args.ms.display()
+        ));
+    }
     if args.predict {
         return predict_only(&args, raw, wall);
     }
@@ -1442,8 +1451,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     let column = match &args.data_column {
         Some(c) => c.clone(),
         None => {
-            let main = crate::ms::Table::open(&args.ms).map_err(|e| e.to_string())?;
-            if main.column("CORRECTED_DATA").is_ok() {
+            if input::has_column(&args.ms, "CORRECTED_DATA")? {
                 "CORRECTED_DATA".into()
             } else {
                 "DATA".into()
@@ -4176,7 +4184,7 @@ fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String
 }
 
 fn data_rows_total(ms: &Path) -> Option<u64> {
-    crate::ms::Table::open(ms).ok().map(|t| t.nrows)
+    input::rows_total(ms)
 }
 
 /// Run gemclean with `args` (without the program name); returns the exit

@@ -251,8 +251,8 @@ def test_other_stages_and_bad_configs_are_refused_before_writing(tmp_path, m05):
     store = _store(tmp_path, m05)
     config_path = _config(tmp_path / "c.yaml")
     config = core_config.validate_file(config_path, ["flag"])
-    with pytest.raises(core_pipeline.Refused, match="msv4-apply"):
-        core_pipeline.execute(config, config_path, store, ["flag", "image"])
+    with pytest.raises(core_pipeline.Refused, match="msv4-image"):
+        core_pipeline.execute(config, config_path, store, ["flag", "selfcal"])
     for stage in ("calibrate", "apply", "image", "selfcal"):  # two windows: m05
         with pytest.raises(SystemExit) as exc:
             _cli(stage, config_path, store)

@@ -30,7 +30,8 @@ use crate::ms::{ColumnData, DataType, Table};
 use crate::weights::{UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 pub const SPEED_OF_LIGHT: f64 = 299_792_458.0;
 
@@ -177,6 +178,191 @@ fn read(table: &Table, name: &str, start: u64, count: u64) -> Result<ColumnData,
         .map_err(|e| format!("{}: {e}", table.path.display()))
 }
 
+/// GeMClean's input from something other than an MS (research/msv4-image.md):
+/// a main table of rows and the band, as the MS's main table and its
+/// DATA_DESCRIPTION, SPECTRAL_WINDOW, POLARIZATION and FIELD subtables give
+/// them. The reads, the row mask, the chunk loop and the Stokes arithmetic
+/// below are the same code for both.
+pub trait RowSource: Send + Sync {
+    /// Rows of the main table.
+    fn nrows(&self) -> Result<u64, String>;
+    /// Whether the main table has a column `name`.
+    fn has_column(&self, name: &str) -> bool;
+    /// Rows `start..start + count` of column `name`, cells in row order as
+    /// [`Table::read_column`] returns them.
+    fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String>;
+    /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of data description `ddid`.
+    fn band(&self, ddid: i32) -> Result<(Vec<f64>, Vec<f64>, Vec<i32>), String>;
+    /// Rows of the FIELD table.
+    fn nfields(&self) -> Result<u64, String>;
+    /// The first two values of `PHASE_DIR` of `field`, radians.
+    fn phase_dir(&self, field: i32) -> Result<(f64, f64), String>;
+}
+
+type Registered = Vec<(PathBuf, Arc<dyn RowSource>)>;
+
+static SOURCES: Mutex<Registered> = Mutex::new(Vec::new());
+
+/// Read `path` through `source` until the guard is dropped (the extension's
+/// `gemclean_main_source`, research/msv4-image.md). Every function of this
+/// module given `path` then reads the source, not the file system.
+pub fn register_source(path: &Path, source: Arc<dyn RowSource>) -> SourceGuard {
+    let mut all = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|(p, _)| p != path);
+    all.push((path.to_path_buf(), source));
+    SourceGuard(path.to_path_buf())
+}
+
+/// Removes its path's registration when dropped.
+pub struct SourceGuard(PathBuf);
+
+impl Drop for SourceGuard {
+    fn drop(&mut self) {
+        let mut all = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
+        all.retain(|(p, _)| p != &self.0);
+    }
+}
+
+fn source_for(path: &Path) -> Option<Arc<dyn RowSource>> {
+    let all = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
+    all.iter().find(|(p, _)| p == path).map(|(_, s)| s.clone())
+}
+
+/// True when `path` is read through a registered source.
+pub fn is_source(path: &Path) -> bool {
+    source_for(path).is_some()
+}
+
+/// The main table of an input: an MS's, or a source's.
+enum Opened {
+    Table(Table),
+    Source(Arc<dyn RowSource>, u64),
+}
+
+/// [`Opened`] borrowed, as the reads take it.
+enum Main<'a> {
+    Table(&'a Table),
+    Source(&'a dyn RowSource, u64),
+}
+
+impl Opened {
+    fn open(path: &Path) -> Result<Opened, String> {
+        match source_for(path) {
+            Some(s) => {
+                let n = s.nrows()?;
+                Ok(Opened::Source(s, n))
+            }
+            None => Table::open(path)
+                .map(Opened::Table)
+                .map_err(|e| format!("{}: {e}", path.display())),
+        }
+    }
+
+    fn main(&self) -> Main<'_> {
+        match self {
+            Opened::Table(t) => Main::Table(t),
+            Opened::Source(s, n) => Main::Source(s.as_ref(), *n),
+        }
+    }
+}
+
+impl Main<'_> {
+    fn nrows(&self) -> u64 {
+        match self {
+            Main::Table(t) => t.nrows,
+            Main::Source(_, n) => *n,
+        }
+    }
+
+    fn has(&self, name: &str) -> bool {
+        match self {
+            Main::Table(t) => t.column(name).is_ok(),
+            Main::Source(s, _) => s.has_column(name),
+        }
+    }
+
+    fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String> {
+        match self {
+            Main::Table(t) => read(t, name, start, count),
+            Main::Source(s, _) => s.read(name, start, count),
+        }
+    }
+}
+
+/// Whether the input at `path` has a main-table column `name` (an MS is
+/// opened with [`Table::open`], its error as that gives it).
+pub fn has_column(path: &Path, name: &str) -> Result<bool, String> {
+    match source_for(path) {
+        Some(s) => Ok(s.has_column(name)),
+        None => Ok(Table::open(path)
+            .map_err(|e| e.to_string())?
+            .column(name)
+            .is_ok()),
+    }
+}
+
+/// The rows of the input's main table, or None when it cannot be opened.
+pub fn rows_total(path: &Path) -> Option<u64> {
+    match source_for(path) {
+        Some(s) => s.nrows().ok(),
+        None => Table::open(path).ok().map(|t| t.nrows),
+    }
+}
+
+/// `CHAN_FREQ`, `CORR_TYPE` and the field's `PHASE_DIR` of a selection: from
+/// the MS's subtables, or from the source.
+fn spectral(
+    path: &Path,
+    main: &Main,
+    sel: &Selection,
+) -> Result<(Vec<f64>, Vec<i32>, (f64, f64)), String> {
+    if let Main::Source(s, _) = main {
+        let (freq, _, correlations) = s.band(sel.data_desc)?;
+        let nfields = s.nfields()?;
+        if sel.field < 0 || sel.field as u64 >= nfields {
+            return err(format!(
+                "field {} does not exist ({} fields)",
+                sel.field, nfields
+            ));
+        }
+        let dir = s.phase_dir(sel.field)?;
+        return Ok((freq, correlations, dir));
+    }
+    // Data description -> spectral window and polarisation.
+    let (spw, pol) = match Table::open(path.join("DATA_DESCRIPTION")) {
+        Ok(dd) if dd.nrows > sel.data_desc as u64 => {
+            let row = sel.data_desc as u64;
+            (
+                ints(
+                    &read(&dd, "SPECTRAL_WINDOW_ID", row, 1)?,
+                    "SPECTRAL_WINDOW_ID",
+                )?[0],
+                ints(&read(&dd, "POLARIZATION_ID", row, 1)?, "POLARIZATION_ID")?[0],
+            )
+        }
+        _ => (sel.data_desc, 0),
+    };
+    let spw_table = Table::open(path.join("SPECTRAL_WINDOW")).map_err(|e| e.to_string())?;
+    let freq = doubles(&read(&spw_table, "CHAN_FREQ", spw as u64, 1)?, "CHAN_FREQ")?;
+    let pol_table = Table::open(path.join("POLARIZATION")).map_err(|e| e.to_string())?;
+    let correlations = ints(&read(&pol_table, "CORR_TYPE", pol as u64, 1)?, "CORR_TYPE")?;
+    let field_table = Table::open(path.join("FIELD")).map_err(|e| e.to_string())?;
+    if sel.field < 0 || sel.field as u64 >= field_table.nrows {
+        return err(format!(
+            "field {} does not exist ({} fields)",
+            sel.field, field_table.nrows
+        ));
+    }
+    let dir = doubles(
+        &read(&field_table, "PHASE_DIR", sel.field as u64, 1)?,
+        "PHASE_DIR",
+    )?;
+    if dir.len() < 2 {
+        return err("PHASE_DIR has fewer than two values");
+    }
+    Ok((freq, correlations, (dir[0], dir[1])))
+}
+
 /// Indices of the two parallel hands among the correlations (XX and YY, or
 /// RR and LL), or one index for a Stokes I column.
 fn parallel_hands(corr: &[i32]) -> Result<(usize, usize), String> {
@@ -229,18 +415,22 @@ pub fn row_mask(
     start: u64,
     count: u64,
 ) -> Result<Vec<bool>, String> {
-    let field = ints(&read(main, "FIELD_ID", start, count)?, "FIELD_ID")?;
-    let ant1 = ints(&read(main, "ANTENNA1", start, count)?, "ANTENNA1")?;
-    let ant2 = ints(&read(main, "ANTENNA2", start, count)?, "ANTENNA2")?;
-    let ddid = ints(&read(main, "DATA_DESC_ID", start, count)?, "DATA_DESC_ID")?;
+    mask_rows(&Main::Table(main), sel, start, count)
+}
+
+fn mask_rows(main: &Main, sel: &Selection, start: u64, count: u64) -> Result<Vec<bool>, String> {
+    let field = ints(&main.read("FIELD_ID", start, count)?, "FIELD_ID")?;
+    let ant1 = ints(&main.read("ANTENNA1", start, count)?, "ANTENNA1")?;
+    let ant2 = ints(&main.read("ANTENNA2", start, count)?, "ANTENNA2")?;
+    let ddid = ints(&main.read("DATA_DESC_ID", start, count)?, "DATA_DESC_ID")?;
     let scan = if sel.scans.is_empty() {
         Vec::new()
     } else {
-        ints(&read(main, "SCAN_NUMBER", start, count)?, "SCAN_NUMBER")?
+        ints(&main.read("SCAN_NUMBER", start, count)?, "SCAN_NUMBER")?
     };
     let cut = sel.min_uvw_m != 0.0 || sel.max_uvw_m != 0.0;
     let uvw = if cut {
-        doubles(&read(main, "UVW", start, count)?, "UVW")?
+        doubles(&main.read("UVW", start, count)?, "UVW")?
     } else {
         Vec::new()
     };
@@ -272,54 +462,27 @@ pub struct Band {
 }
 
 pub fn band(path: &Path, sel: &Selection) -> Result<Band, String> {
-    let main = Table::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let (spw, pol) = match Table::open(path.join("DATA_DESCRIPTION")) {
-        Ok(dd) if dd.nrows > sel.data_desc as u64 => {
-            let row = sel.data_desc as u64;
-            (
-                ints(
-                    &read(&dd, "SPECTRAL_WINDOW_ID", row, 1)?,
-                    "SPECTRAL_WINDOW_ID",
-                )?[0],
-                ints(&read(&dd, "POLARIZATION_ID", row, 1)?, "POLARIZATION_ID")?[0],
-            )
-        }
-        _ => (sel.data_desc, 0),
-    };
-    let spw_table = Table::open(path.join("SPECTRAL_WINDOW")).map_err(|e| e.to_string())?;
-    let freq = doubles(&read(&spw_table, "CHAN_FREQ", spw as u64, 1)?, "CHAN_FREQ")?;
-    let pol_table = Table::open(path.join("POLARIZATION")).map_err(|e| e.to_string())?;
-    let correlations = ints(&read(&pol_table, "CORR_TYPE", pol as u64, 1)?, "CORR_TYPE")?;
-    let field_table = Table::open(path.join("FIELD")).map_err(|e| e.to_string())?;
-    if sel.field < 0 || sel.field as u64 >= field_table.nrows {
-        return err(format!(
-            "field {} does not exist ({} fields)",
-            sel.field, field_table.nrows
-        ));
-    }
-    let dir = doubles(
-        &read(&field_table, "PHASE_DIR", sel.field as u64, 1)?,
-        "PHASE_DIR",
-    )?;
-    if dir.len() < 2 {
-        return err("PHASE_DIR has fewer than two values");
-    }
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let (freq, correlations, phase_dir) = spectral(path, &main, sel)?;
     Ok(Band {
         freq,
         correlations,
-        phase_dir: (dir[0], dir[1]),
-        rows_total: main.nrows,
+        phase_dir,
+        rows_total: main.nrows(),
     })
 }
 
 /// The rows of `path` the selection takes, in row order.
 pub fn selected_rows(path: &Path, sel: &Selection) -> Result<Vec<u64>, String> {
-    let main = Table::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let nrows = main.nrows();
     let mut rows = Vec::new();
     let mut start = 0;
-    while start < main.nrows {
-        let count = sel.chunk_rows.max(1).min(main.nrows - start);
-        let keep = row_mask(&main, sel, start, count)?;
+    while start < nrows {
+        let count = sel.chunk_rows.max(1).min(nrows - start);
+        let keep = mask_rows(&main, sel, start, count)?;
         rows.extend((0..count).filter(|&i| keep[i as usize]).map(|i| start + i));
         start += count;
     }
@@ -353,39 +516,10 @@ fn read_ms_sink(
     sel: &Selection,
     mut sink: Option<ChunkSink>,
 ) -> Result<StokesI, String> {
-    let main = Table::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    // Data description -> spectral window and polarisation.
-    let (spw, pol) = match Table::open(path.join("DATA_DESCRIPTION")) {
-        Ok(dd) if dd.nrows > sel.data_desc as u64 => {
-            let row = sel.data_desc as u64;
-            (
-                ints(
-                    &read(&dd, "SPECTRAL_WINDOW_ID", row, 1)?,
-                    "SPECTRAL_WINDOW_ID",
-                )?[0],
-                ints(&read(&dd, "POLARIZATION_ID", row, 1)?, "POLARIZATION_ID")?[0],
-            )
-        }
-        _ => (sel.data_desc, 0),
-    };
-    let spw_table = Table::open(path.join("SPECTRAL_WINDOW")).map_err(|e| e.to_string())?;
-    let freq = doubles(&read(&spw_table, "CHAN_FREQ", spw as u64, 1)?, "CHAN_FREQ")?;
-    let pol_table = Table::open(path.join("POLARIZATION")).map_err(|e| e.to_string())?;
-    let correlations = ints(&read(&pol_table, "CORR_TYPE", pol as u64, 1)?, "CORR_TYPE")?;
-    let field_table = Table::open(path.join("FIELD")).map_err(|e| e.to_string())?;
-    if sel.field < 0 || sel.field as u64 >= field_table.nrows {
-        return err(format!(
-            "field {} does not exist ({} fields)",
-            sel.field, field_table.nrows
-        ));
-    }
-    let dir = doubles(
-        &read(&field_table, "PHASE_DIR", sel.field as u64, 1)?,
-        "PHASE_DIR",
-    )?;
-    if dir.len() < 2 {
-        return err("PHASE_DIR has fewer than two values");
-    }
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let nrows = main.nrows();
+    let (freq, correlations, dir) = spectral(path, &main, sel)?;
     let pol = sel.polarization;
     let (a, b, direct) = match pol {
         Pol::I => {
@@ -399,9 +533,10 @@ fn read_ms_sink(
     // WSClean's rule (`OpenWeightSpectrumColumn`: `isDefined(0)`): the
     // column is used when row 0 holds a cell of the data's shape; a declared
     // column whose cells were never written falls back to WEIGHT (task W6).
-    let weight_spectrum = main.column("WEIGHT_SPECTRUM").is_ok()
-        && main.nrows > 0
-        && read(&main, "WEIGHT_SPECTRUM", 0, 1)
+    let weight_spectrum = main.has("WEIGHT_SPECTRUM")
+        && nrows > 0
+        && main
+            .read("WEIGHT_SPECTRUM", 0, 1)
             .is_ok_and(|d| d.dtype == Some(DataType::Float) && d.bytes.len() == nchan * ncorr * 4);
     let mut out = StokesI {
         uvw: Vec::new(),
@@ -409,12 +544,12 @@ fn read_ms_sink(
         vis: Vec::new(),
         weight: Vec::new(),
         flag_row: Vec::new(),
-        phase_dir: (dir[0], dir[1]),
-        rows_total: main.nrows,
+        phase_dir: dir,
+        rows_total: nrows,
         correlations,
         weight_spectrum,
     };
-    let selected = |start: u64, count: u64| row_mask(&main, sel, start, count);
+    let selected = |start: u64, count: u64| mask_rows(&main, sel, start, count);
     // At most `chunk_rows` rows, and at most about 256 MB of complex cells
     // per chunk: a chunk holds its cells several times over (the column's
     // bytes, the decoded values, flags and weights), so 20,000 rows of 4,096
@@ -430,8 +565,8 @@ fn read_ms_sink(
     if sink.is_none() {
         let mut rows = 0usize;
         let mut start = 0;
-        while start < main.nrows {
-            let count = step.min(main.nrows - start);
+        while start < nrows {
+            let count = step.min(nrows - start);
             rows += selected(start, count)?.iter().filter(|&&k| k).count();
             start += count;
         }
@@ -441,26 +576,26 @@ fn read_ms_sink(
         out.weight.reserve_exact(rows * nchan);
     }
     let mut start = 0;
-    while start < main.nrows {
-        let count = step.min(main.nrows - start);
+    while start < nrows {
+        let count = step.min(nrows - start);
         let keep = selected(start, count)?;
         if keep.iter().any(|&k| k) {
-            let flag_row = bools(&read(&main, "FLAG_ROW", start, count)?, "FLAG_ROW")?;
-            let uvw = doubles(&read(&main, "UVW", start, count)?, "UVW")?;
+            let flag_row = bools(&main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
+            let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
             let data = complex_f32(
-                &read(&main, &sel.data_column, start, count)?,
+                &main.read(&sel.data_column, start, count)?,
                 &sel.data_column,
             )?;
-            let flag = bools(&read(&main, "FLAG", start, count)?, "FLAG")?;
+            let flag = bools(&main.read("FLAG", start, count)?, "FLAG")?;
             let weights = if sel.unit_weights {
                 vec![1.0f32; count as usize * nchan * ncorr]
             } else if weight_spectrum {
                 floats(
-                    &read(&main, "WEIGHT_SPECTRUM", start, count)?,
+                    &main.read("WEIGHT_SPECTRUM", start, count)?,
                     "WEIGHT_SPECTRUM",
                 )?
             } else {
-                let w = floats(&read(&main, "WEIGHT", start, count)?, "WEIGHT")?;
+                let w = floats(&main.read("WEIGHT", start, count)?, "WEIGHT")?;
                 let mut full = Vec::with_capacity(count as usize * nchan * ncorr);
                 for row in w.chunks_exact(ncorr) {
                     for _ in 0..nchan {
@@ -527,6 +662,9 @@ fn read_ms_sink(
 /// order of `CHAN_FREQ` (WSClean's channel widths, for the band edges of an
 /// output channel).
 pub fn channel_widths(path: &Path, sel: &Selection) -> Result<Vec<f64>, String> {
+    if let Some(s) = source_for(path) {
+        return Ok(s.band(sel.data_desc)?.1.iter().map(|w| w.abs()).collect());
+    }
     let spw = match Table::open(path.join("DATA_DESCRIPTION")) {
         Ok(dd) if dd.nrows > sel.data_desc as u64 => ints(
             &read(&dd, "SPECTRAL_WINDOW_ID", sel.data_desc as u64, 1)?,

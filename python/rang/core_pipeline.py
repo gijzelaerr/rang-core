@@ -52,9 +52,11 @@ An MSv4 store (`rang.msv4.is_store`, research/msv4-cli.md) takes the flag
 stage and the calibrate stage with `complex` terms and a `unity` or `column`
 model (research/msv4-calibrate.md; weights by research/msv4-weights.md,
 rows in the store's order): the same run directory, with flag versions and
-the journal in `<store>.flagversions/` (`rang.msv4_flags`), and the apply
-stage into the store's `corrected` group (research/msv4-apply.md). image and
-selfcal refuse a store.
+the journal in `<store>.flagversions/` (`rang.msv4_flags`), the apply
+stage into the store's `corrected` group (research/msv4-apply.md), and the
+image stage, GeMClean reading the store through `rang.msv4.ImageSource` in
+the store's row order and writing nothing into it (research/msv4-image.md).
+selfcal refuses a store.
 
 Memory (task W3, research/w3-chunking.md): `flag`, `calibrate` and `apply`
 read no visibility column whole. Chunk sizes follow from
@@ -1129,18 +1131,32 @@ def is_store(path):
     return msv4.is_store(path)
 
 
-STORE_STAGES = ("flag", "calibrate", "apply")
+STORE_STAGES = ("flag", "calibrate", "apply", "image")
 
 
 def refuse_store_stages(store, stages):
-    """Refused unless `stages` are within flag, calibrate and apply."""
+    """Refused unless `stages` are within flag, calibrate, apply and image."""
     other = [s for s in stages if s not in STORE_STAGES]
     if other:
         raise Refused(
-            f"{store} is an MSv4 store: only flag, calibrate and apply run on one, "
-            f"not {', '.join(other)} (not built yet on a store; research/msv4-apply.md, "
-            "research/msv4-calibrate.md)"
+            f"{store} is an MSv4 store: only flag, calibrate, apply and image run on "
+            f"one, not {', '.join(other)} (not built yet on a store; "
+            "research/msv4-image.md)"
         )
+
+
+def store_image_problems(config):
+    """[message] for what image cannot take on a store
+    (research/msv4-image.md section 3)."""
+    img, out = config["image"], []
+    if img["write_model"]:
+        out.append("image.write_model: a MODEL_DATA write into a store is not built")
+    if img["gemclean"] != "auto":
+        out.append(
+            f"image.gemclean {img['gemclean']}: a gemclean binary reads MSv2 only; "
+            "a store is imaged by the extension's (image.gemclean: auto)"
+        )
+    return out
 
 
 def store_apply_problems(config):
@@ -1197,6 +1213,10 @@ def inspect_store(config, config_path, store, stages):
         )
     if not set(stages) & set(STORE_STAGES):
         return {"kind": "msv4", "telescope": "", "nrows": 0, "cell": (1, 1)}
+    if "image" in stages:
+        problems = store_image_problems(config)
+        if problems:
+            raise Refused(f"{store} is an MSv4 store: " + "; ".join(problems))
     out = {}
     if "flag" in stages:
         try:
@@ -1235,7 +1255,32 @@ def inspect_store(config, config_path, store, stages):
                         f"fields {[info['fields'][f] for f in fields]}"
                     )
         out = dict(info, **{k: v for k, v in out.items() if k == "telescope" and v})
+    if "image" in stages:
+        try:
+            info = msv4.image_info(store, config)
+        except (ValueError, KeyError, OSError) as exc:
+            raise Refused(f"{store}: {exc}") from exc
+        problems = _store_image_column(config, info, stages)
+        problems += _selection_problems(
+            config, info, [("image.fields", config["image"]["fields"], "image")]
+        )
+        if problems:
+            raise Refused("\n".join(problems))
+        out = dict(info, **{k: v for k, v in out.items() if k != "columns"})
     return out
+
+
+def _store_image_column(config, info, stages):
+    """image.column on a store: its data group present (CORRECTED_DATA also
+    when this run's apply adds it)."""
+    column = config["image"]["column"]
+    if column == "auto":
+        return []
+    have = set(info["columns"]) | ({"CORRECTED_DATA"} if "apply" in stages else set())
+    if column not in have:
+        kept = ", ".join(info["columns"])
+        return [f"image.column: {info['ms']} has no {column} (a store keeps {kept})"]
+    return []
 
 
 def restore_before_store(store, entry):
@@ -2994,7 +3039,14 @@ def stage_image(ctx):
     if column == "auto":
         applied = run.state["stages"].get("apply", {}).get("status") == "done"
         column = "CORRECTED_DATA" if applied else "DATA"
-    if column not in core_writeback.layout(ms)["columns"]:  # apply may add it
+    store = info.get("kind") == "msv4"
+    if store:  # research/msv4-image.md: the store's data groups
+        from . import msv4
+
+        columns = msv4.store_columns(msv4.StoreSource(ms))
+    else:
+        columns = core_writeback.layout(ms)["columns"]
+    if column not in columns:  # apply may add it
         raise StageFailed(f"image.column: {ms} has no {column}")
     out_dir = run.stage_dir("image", fresh=True)
     images = []
@@ -3048,6 +3100,8 @@ def stage_image(ctx):
         "column": column,
         "images": images,
     }
+    if store:
+        summary["row_order"] = "store (research/msv4-image.md)"
     _write_json(out_dir / "summary.json", summary)
     return summary
 
