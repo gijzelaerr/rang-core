@@ -353,7 +353,9 @@ tests/test_g8_gemclean.py,237,a,-,-,-,0,-,-
 tests/test_g8_identity.py,47,a,-,-,-,0,-,-
 tests/test_heavy_lock_backfill.py,350,a,-,-,-,0,-,-
 tests/test_heavy_lock_lend.py,602,a,-,-,-,0,-,-
+tests/test_heavy_lock_lend_late.py,238,a,-,-,-,0,-,-
 tests/test_heavy_lock_threads.py,206,a,-,-,-,0,-,-
+tests/test_heavy_lock_tree.py,165,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
@@ -419,6 +421,8 @@ tools/check.py,22,a,-,-,-,0,-,-
 tools/check_all.py,416,a,-,-,-,0,-,-
 tools/cold_build_bench.py,191,a,-,-,-,0,-,-
 tools/core-j-suite.sh,72,a,-,-,-,0,-,-
+tools/dev_bench.py,230,a,-,-,-,0,-,-
+tools/dev_fixtures.py,449,a,-,-,-,0,-,-
 tools/dev_status.py,112,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/build.rs,12,a,-,-,-,0,-,-
 tools/dl1_runtimes/burn/src/lib.rs,41,a,-,-,-,0,-,-
@@ -608,3 +612,4 @@ tests/test_run_speed_image_reuse.py,151,a,-,-,-,0,-,-
 core/src/cal/average.rs,325,a,-,-,-,0,-,-
 core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
 tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
+research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-

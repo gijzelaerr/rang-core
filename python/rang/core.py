@@ -139,6 +139,16 @@ ENVIRONMENT = (
         "-",
     ),
     _v(
+        "RANG_PREDICT_METHOD",
+        "unset (recurrence)",
+        "speed",
+        "`direct` evaluates the component predict's phase with sin and cos at "
+        "every channel (the africanus loop, bit for bit); the default "
+        "recurrence agrees within 1e-9 of the summed component flux",
+        "speed-research",
+        "core/src/predict.rs",
+    ),
+    _v(
         "RANG_GEMCLEAN_SIMD",
         "unset (the best the CPU has)",
         "speed",
@@ -396,7 +406,8 @@ ENVIRONMENT = (
         "process",
         "fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the "
         "lock on CPU the running holds booked but measurably leave idle (memory "
-        "is never lent; `run --no-lend` opts a job out); 0: no lending",
+        "is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a "
+        "running hold's lending on late); 0: no lending",
         "lock-lend",
         "tools/heavy_lock.py",
     ),
