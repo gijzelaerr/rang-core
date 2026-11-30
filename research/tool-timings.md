@@ -2737,3 +2737,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | msv4-image gate run 02 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,624 s | - | fail as frozen on `memory_estimate.phase` (c5 unitw) |
 | 2026-11-30 | msv4-image gate run 03 after A3 (4 slots 8 GB `--no-lend`, `RAYON_NUM_THREADS=4`, glacier, shared) | as run 01 | 1,640 s | - | pass (xradio), met (xms-auto); I5 re-read ~150 s |
 | 2026-11-30 | msv4-image: `tools/check_all.py --quick` after the gemclean report fix (glacier, shared) | branch msv4-image | 738 s | - | PASS; pytest 756 passed; gain-hash gate PASS |
+| 2026-11-30 | selfcal-strategy `make_cut.py blocks` (python-casacore 3.8.1; nash, 1 slot, shared) | D target rows' FLAG, flag version before selfcal | 198 s | 1.1 GB | chose channels 768-1,791 |
+| 2026-11-30 | selfcal-strategy `make_cut.py build` (nash, 1 slot, shared) | 878,850 rows × 1,024 native channels, 58.2 GB written | 1,167 s | 14.6 GB | read D over LVM /home while other jobs ran |
+| 2026-11-30 | `tools/wheel/build.py` at 90751014 (nash, 4 slots, `CARGO_BUILD_JOBS=4`, shared) | branch selfcal-strategy | 385 s | - | maturin 381.5 s; not used (P4 copy bug, amendment 2) |
+| 2026-11-30 | `cp -a` of the cut, five arm copies (nash, nice 19, ionice -c3, no lock) | 58.2 GB each | 64-257 s each | - | 723 s for all five |
