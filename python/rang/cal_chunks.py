@@ -503,6 +503,39 @@ def _load_averaged(
     return out
 
 
+class PassCache:
+    """Scratch files that give the second pass of a replayed solve
+    (`replayed`) the arrays its first pass loaded, instead of reading and
+    preparing the chunk again (research/run-speed.md P8): the arrays as
+    loaded, so the solve is bit for bit the same. In a hidden directory
+    beside the MS (as `rang.cal_stream`), removed by `close()`."""
+
+    def __init__(self, ms):
+        import tempfile
+
+        where = Path(ms).resolve().parent
+        self.directory = Path(tempfile.mkdtemp(prefix=".rang-pass-", dir=where))
+        self._files = {}
+
+    def put(self, key, arrays):
+        files = {}
+        for name, value in arrays.items():
+            path = self.directory / f"{len(self._files)}-{name}.npy"
+            np.save(path, np.asarray(value), allow_pickle=False)
+            files[name] = path
+        self._files[key] = files
+
+    def get(self, key):
+        files = self._files.get(key)
+        if files is None:
+            return None
+        return {n: np.load(f, allow_pickle=False) for n, f in files.items()}
+
+    def close(self):
+        self._files = {}
+        shutil.rmtree(self.directory, ignore_errors=True)
+
+
 class AverageCache:
     """Scratch files that let the time-averaged solves of one
     self-calibration stage, whose input column does not change, read the
