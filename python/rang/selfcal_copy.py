@@ -164,7 +164,7 @@ def write(ms, out, rows, column, factor, chunk_rows=None):
         target = out / name
         if target.exists():
             shutil.rmtree(target)
-        shutil.copytree(ms / name, target, ignore=shutil.ignore_patterns("table.lock"))
+        shutil.copytree(ms / name, target)
     with core_ms_write.open_table(out / "SPECTRAL_WINDOW", readonly=False) as sw:
         f2 = np.array([freq[a:b].mean() for a, b in spans])
         w2 = np.array([width[a:b].sum() for a, b in spans])

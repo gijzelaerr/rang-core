@@ -451,6 +451,9 @@ selfcal:
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
   cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean, the last repeating (CARACal's cleanmask_thr)
+  intermediate_nmiter: null  # major cycles of the round images (1 to rounds), not the final image (P3, research/selfcal-strategy.md); null: image.nmiter
+  average_copy: false  # the rounds image, predict, solve and apply on a copy of the target rows averaged by image.average_channels; the last round's gains are applied to the full input column for the final image (P4)
+  warm_start: false  # round 2 on and the final image start from the previous image's model (gemclean -start-model, multiscale only; P6)
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
@@ -1351,6 +1354,10 @@ Model column (research/g6-predict.md; WSClean's options):
                             -channels-out n, <name>-0000-model.fits ...) into the model column
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
+  -start-model <name>       start the multiscale loop from <name>-model.fits (with
+                            -channels-out n, <name>-0000-model.fits ...) on this image's grid,
+                            as WSClean's -continue: the first residual is the data minus it
+                            (research/selfcal-strategy.md, P6); -multiscale only
 
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
