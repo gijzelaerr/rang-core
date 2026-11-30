@@ -282,7 +282,7 @@ data:
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
   spool_wait_s: 600.0  # executor spool: seconds to wait with no live worker before failing
   processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for); each plans its chunks under memory_limit_gb / processes; results do not depend on it
-  threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, else the CPU count)
+  threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
   strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)
@@ -398,7 +398,7 @@ image:
   gain: null  # loop gain (null: gemclean's 0.1)
   mgain: null  # major-cycle gain (null: gemclean's measured rule)
   nmiter: null  # maximum major cycles (null: gemclean's 20)
-  threads: null  # worker threads (null: gemclean's default, all cores)
+  threads: null  # worker threads (null: gemclean's default, RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else all cores)
   wgridder_accuracy: 0.0001  # gridder accuracy (single precision at 1e-5 or coarser; task G7)
   extra_args: []  # more gemclean options, passed as given
   channels_out: 1  # output channels
@@ -1292,7 +1292,8 @@ gemclean: usage: gemclean [options] <ms>
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
                             flags still applied (rang's own; not -weight uniform)
-  -j <threads>              worker threads (default: all cores)
+  -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
+                            sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
   -no-wgridding             disable the w-term
   -single                   grid in single precision (the default when the accuracy is 1e-5 or
@@ -1462,6 +1463,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_HEAVY_NICE` | unset (no change of priority) | process | POSIX only: `heavy_lock.py run` starts its command under `nice -n N`, with `ionice -c3` at 19; for hosts shared with other people (nash) | `research/nash-host.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_HELD` | unset | process | `<slots>:<mem GB>`, set by `heavy_lock.py run` for its command; a nested `run` or check inside it does not queue again | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LOCK_PID` | unset | process | the hold's pid, set by `heavy_lock.py run` for its command and passed into WSL through `WSLENV`, so that `status` counts the hold's CPU inside WSL | `research/speedup-tools.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; rang's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_DRAIN_MIN` | 15 | process | minutes later tickets may backfill past a queue head that does not fit (a ticket's own `run --drain` wins); 0: strict first come, first served | `research/lock-backfill.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
 | `RANG_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/rang/check.py` |

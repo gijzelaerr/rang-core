@@ -2725,3 +2725,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | msv4-stages: `tools/check_all.py --quick` (4 slots shared, host glacier, shared with f8-flagger) | branch msv4-stages | 1,432 s | – | PASS; pytest 526 passed, 55 skipped |
 | 2026-11-30 | msv4-stages post hoc: within-time shuffle of the MSv2 kernel (2 slots 4 GB, `RAYON_NUM_THREADS=2`; host glacier) | c5, c8, c6x, 400 solves | 141 s | – | `research/msv4-calibrate.md` section 8 |
 | 2026-11-30 | msv4-stages post hoc: xradio 1.3.1 `check_datatree` on M9 chain outputs (WSL, nice 19) | 12 stores | 4 s | – | venv set-up (uv, xradio, s3fs, dask) not timed; venv removed |
+| 2026-11-30 | lock-threads: `tools/check_all.py --quick` (glacier, 4 slots shared, cold worktree) | branch lock-threads | 1,251 s (lock wait excluded) | – | FAIL: stale docs/cli.md and an exact WSLENV assertion; both fixed |
+| 2026-11-30 | lock-threads: lock, CLI and core tests plus the new file, pytest -n 2, 2 slots 4 GB, glacier | same | 25.9 s; 21.5 s with the thread variables set by hand | – | 132 passed, 4 skipped |
+| 2026-11-30 | lock-threads: quick check's test set, pytest -n 4, 4 slots 8 GB, glacier | same | 118.5 s | – | 1 failed (docs/cli.md), fixed |

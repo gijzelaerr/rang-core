@@ -30,10 +30,11 @@ wall time. `--fail-fast` stops after the first failing step (by default
 every step runs).
 
 Two speed-ups keep the coverage (research/check-speed.md): pytest runs on
-PYTEST_WORKERS processes when pytest-xdist (the `test` extra) is
-installed, and `ext-build` does not rerun `maturin develop` when a stamp in
-the venv, written after its last successful run, records the same inputs
-(every tracked or untracked-unignored file of the crates, the lock files,
+PYTEST_WORKERS processes (inside a heavy-lock hold at most its slots,
+sharing its `RAYON_NUM_THREADS`, issue #67) when pytest-xdist (the `test`
+extra) is installed, and `ext-build` does not rerun `maturin develop` when
+a stamp in the venv, written after its last successful run, records the
+same inputs (every tracked or untracked-unignored file of the crates, the lock files,
 `.cargo/` and the package metadata, the toolchain's `rustc -vV`, the
 argument list, the interpreter and the CARGO*, RUST*, PYO3_*, MATURIN*
 variables) and the same installed extension and `rang-core` metadata.
@@ -73,6 +74,49 @@ TOOLCHAIN = "1.93"
 CARGO = ["cargo", f"+{TOOLCHAIN}"]
 GPU_TARGET = "feature-gpu"
 PYTEST_WORKERS = max(1, min(8, os.cpu_count() or 1))
+
+
+def held_slots(environ=None):
+    """The slots of the heavy-lock hold this process runs in
+    (`RANG_HEAVY_LOCK_HELD`, `<slots>:<mem GB>`), or None."""
+    environ = os.environ if environ is None else environ
+    try:
+        return max(1, int(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0]))
+    except ValueError:
+        return None
+
+
+def pytest_workers(environ=None):
+    """PYTEST_WORKERS, at most the hold's slots inside a heavy-lock hold
+    (issue #67): eight workers in a 4-slot check used about eight cores."""
+    slots = held_slots(environ)
+    return PYTEST_WORKERS if slots is None else min(PYTEST_WORKERS, slots)
+
+
+def pytest_env(workers, environ=None):
+    """The pytest step's extra environment: under a `RAYON_NUM_THREADS` the
+    heavy lock exported (`RANG_HEAVY_THREADS_SET`), each of `workers`
+    processes gets its share of the hold's slots; otherwise nothing."""
+    environ = os.environ if environ is None else environ
+    slots = held_slots(environ)
+    ceiling = dict(
+        item.partition("=")[::2]
+        for item in environ.get("RANG_HEAVY_THREADS_SET", "").split(",")
+        if "=" in item
+    )
+    rayon = environ.get("RAYON_NUM_THREADS")
+    if slots is None or workers <= 1 or rayon is None:
+        return {}
+    if ceiling.get("RAYON_NUM_THREADS") != rayon:
+        return {}  # set by hand: it wins
+    share = str(max(1, slots // workers))
+    pairs = [f"{n}={v}" for n, v in ceiling.items() if n != "RAYON_NUM_THREADS"]
+    return {
+        "RAYON_NUM_THREADS": share,
+        "RANG_HEAVY_THREADS_SET": ",".join([*pairs, f"RAYON_NUM_THREADS={share}"]),
+    }
+
+
 PYTEST_LABEL = "bash -c set -o pipefail; .venv/bin/python -m pytest -q 2>&1 | tail -2"
 ARCHIVE_ENV = "RANG_ARCHIVE_OUTPUTS"
 # The development host's archive: the WSL checkout's outputs (CONTRIBUTING.md).
@@ -124,13 +168,16 @@ def steps(python=None, pytest_paths=None):
     # and tests twice, about 590 s warm (research/check-speed.md).
     gpu_target = {"CARGO_TARGET_DIR": str(Path("core") / "target" / GPU_TARGET)}
     pytest = [py, "-m", "pytest", "-q"]
+    pytest_extra = {}
     if importlib.util.find_spec("xdist") is not None:
         # pytest-xdist (the `test` extra, research/check-speed.md): the same
-        # tests on PYTEST_WORKERS processes; without it the suite runs serially.
-        workers = PYTEST_WORKERS
+        # tests on PYTEST_WORKERS processes (at most a heavy-lock hold's
+        # slots); without it the suite runs serially.
+        workers = pytest_workers()
         if pytest_paths:
             workers = max(1, min(workers, len(pytest_paths)))
         pytest += ["-n", str(workers)]
+        pytest_extra = pytest_env(workers)
     if pytest_paths:
         pytest += list(pytest_paths)
     # The cheap steps (fmt, ruff, `git diff --check`) run first, so a lint
@@ -224,7 +271,7 @@ def steps(python=None, pytest_paths=None):
             {},
             " ".join([*clippy, *ext, "--", "-D", "warnings"]),
         ),
-        ("pytest", "python", "tail2", pytest, {}, PYTEST_LABEL),
+        ("pytest", "python", "tail2", pytest, pytest_extra, PYTEST_LABEL),
         # Task C2a: the archived `complex` solves gate every C-stream merge
         # (research/c2a-gain.md; C1 section 4, rule 2).
         (

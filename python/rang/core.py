@@ -371,6 +371,17 @@ ENVIRONMENT = (
         "tools/heavy_lock.py",
     ),
     _v(
+        "RANG_HEAVY_THREADS_SET",
+        "unset",
+        "process",
+        "`NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) "
+        "`heavy_lock.py run` exported at the hold's slots because the command's "
+        "environment left them unset; rang's BLAS caps treat these values as a "
+        "ceiling, not an explicit setting",
+        "lock-threads",
+        "tools/heavy_lock.py",
+    ),
+    _v(
         "RANG_HEAVY_DRAIN_MIN",
         "15",
         "process",

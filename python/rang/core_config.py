@@ -195,7 +195,8 @@ SCHEMA = {
             None,
             "int?",
             "the rayon threads the processes share when processes > 1 (null: "
-            "RAYON_NUM_THREADS, else the CPU count)",
+            "RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's "
+            "slots, else the CPU count)",
         ),
     },
     "flag": {
@@ -629,7 +630,10 @@ SCHEMA = {
         ),
         "nmiter": _k(None, "int?", "maximum major cycles (null: gemclean's 20)"),
         "threads": _k(
-            None, "int?", "worker threads (null: gemclean's default, all cores)"
+            None,
+            "int?",
+            "worker threads (null: gemclean's default, RAYON_NUM_THREADS, which "
+            "tools/heavy_lock.py run sets to the hold's slots, else all cores)",
         ),
         "wgridder_accuracy": _k(
             1e-4,
