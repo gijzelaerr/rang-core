@@ -302,5 +302,32 @@ section 6.2). `D:/rang/tmp/20261130-run-speed/s3-p2/`.
 
 The FITS are not byte-identical (as expected: rounding); the largest image
 difference is 3e-4 of the residual noise. The D imaging cut at 6,144² is
-the second measurement (pending).
+the second measurement (7.2).
+
+### 7.2 P2 on the D imaging cut (nash, 8-slot lent hold, one run each)
+
+The imaging cut of 6.3 (`imgcut/img.ms`, 74,214 rows, 1,024 channels read),
+D's image settings: 6,144² at 3″, 8 channels out from 1,024 (4 averaged),
+joined, 2-term fit, multiscale, briggs 0.5, auto-mask 5, auto-threshold 3,
+mgain 0.9, `-nmiter 2 -j 8 -multiscale-cache-gb 16`
+(`scripts/p2_nash.sh`; `-j 16` in the first version, lowered to 8 so the
+job fitted the lock's lent slots). Reference: the branch before P2
+(`run-speed-gem`, d49144cc: H3a, H3b, P0), against `run-speed-p2` 791a580d.
+Scored by `p2_score.py` against section 7, frozen before this run;
+[results/run-speed/p2-dcut/](results/run-speed/p2-dcut/).
+
+| criterion | reference | P2 | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 | ≤ 9.71e-5 (σ_MAD) | pass |
+| MFS model flux (Jy) | 5.0342452316 | 5.0342452313 | ±0.1 % | pass (6e-11) |
+| components, major cycles | 7,715, 2 | 7,715, 2 | ±2 %, equal | pass |
+| minor + resync (s) | 3,761 | 2,552 | ≤ 3,385 | pass (-32 %) |
+| minor (s) | 2,148 | 1,172 | | -45 % |
+| resync (s) | 1,613 | 1,379 | | -14 % |
+| wall (s) | 5,578 | 4,210 | | -25 % |
+| peak RSS (GB) | 60.9 | 56.2 | | |
+
+Both criteria sets pass on both images (S3 and the D cut): P2 meets its
+frozen tolerance. Peak RSS ran 0.9 GB over the 60 GB booked for the
+reference arm; the next D-size GeMClean booking should ask for 64 GB.
 

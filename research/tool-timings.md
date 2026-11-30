@@ -2750,3 +2750,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-30 | run-speed: the same on branch run-speed 1df0782d (H2, step 3, P8, H3b, P0) | as above | 315.7 s, 306.0 s | - | every table and FITS byte-identical to main; calibrate 91.5, 84.7 s |
 | 2026-11-30 | run-speed: `tools/check_all.py --quick` (glacier, 8 slots shared) | branch run-speed 4aecf1ae | 1,086 s | - | PASS; gain-hash gate PASS |
 | 2026-11-30 | copy dev-smoke nash → glacier (ssh tar) | 3.6 GB | ~1,300 s | - | ~2.8 MB/s |
+| 2026-11-30 | run-speed P2 D cut: gemclean reference d49144cc (nash, 8 slots lent, `-j 8`) | imgcut, 74,214 rows, 1,024 ch → 8 out, 6,144² multiscale, 2 major cycles | 5,578 s | 60.9 GB | minor 2,148 s, resync 1,613 s |
+| 2026-11-30 | run-speed P2 D cut: gemclean P2 791a580d (nash, as above) | as above | 4,210 s | 56.2 GB | minor 1,172 s, resync 1,379 s; within the frozen tolerance (research/run-speed.md 7.2) |
