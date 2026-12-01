@@ -2808,3 +2808,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | conv-channel-parallel: S3 replay 3 cycles -j 16, peak working set, main/branch × def/fourier (glacier, shared 16) | S3 dump | – | 13.70, 15.07, 14.72, 15.97 GB | research/conv-channel-parallel.md 2 |
 | 2026-12-02 | conv-channel-parallel: gemclean `-replay` joined Högbom, -nmiter 2, main and branch (glacier, shared 8) | S3 dump | clean 12.2 s each | – | FITS byte-identical; research/conv-channel-parallel.md 4.3 |
 | 2026-12-02 | conv-channel-parallel: `tools/check_all.py --quick` (glacier, shared 4) | branch | 926 s | – | FAIL: the new venv lacked ruff and scipy (set-up, not code); Rust steps, gain-hash gate PASS; rerun below |
+| 2026-12-02 | conv-channel-parallel: `tools/check_all.py --quick` rerun after installing the full extras (glacier, shared 4) | branch | 323 s | – | PASS |
