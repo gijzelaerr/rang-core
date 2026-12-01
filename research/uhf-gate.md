@@ -808,6 +808,14 @@ to [results/uhf-gate/D-rows/](results/uhf-gate/D-rows/). No amendment is
 recorded; the one fix that section 9 allows waits for the owner's word (the
 coordinator, 2026-12-01).
 
+**Owner decision, 2026-12-01 ~14:40 SAST: no fix amendment.** The one fix
+that section 9 allows is not used. H's rows are read as frozen, on the frozen
+wheel, and D's misses stand as read. The post hoc diagnosis of D's 3b misses is
+`research/uhf-3b-diag.md` on main (K estimator definition absorbed by B; Xf
+tail in GSM-900 and gap-filled channels; composites from per-scan B against
+`combine='scan'` and differing gap fills); no code fix was found that would
+plausibly meet the composites.
+
 | Gate | Reading | Tolerance | Outcome |
 | --- | --- | --- | --- |
 | Secondary (J1609+2641), 5 bins | max \|ΔI\| 0.639 %, max \|Δp\| 0.011 point; \|Δχ\| 4.7°, 1.4°, 15.9°, 5.2°, 28.7° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | **not met** (χ, every bin) |
