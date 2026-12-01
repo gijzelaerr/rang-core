@@ -3440,6 +3440,31 @@ def _selfcal_model(ctx, field, prefix, chunk_rows):
     return model
 
 
+def _selfcal_model_rows(ctx, field, prefix, rows):
+    """The model of the images at `prefix` for the solve of `rows`, predicted
+    in memory inside the solve (P9, research/p9-selfcal-io.md): a
+    `core_model.ModelRows` with `_selfcal_model`'s predictor settings, or
+    None when a channel has no model image (the column path is taken)."""
+    config = ctx["config"]
+    img = config["image"]
+    extra = [str(a) for a in img["extra_args"]]
+    rng = _extra_flag(extra, "-channel-range", 2)
+    model = core_model.ModelRows(
+        ctx["ms"],
+        prefix,
+        field,
+        rows,
+        channels_out=img["channels_out"],
+        channel_range=None if rng is None else (int(rng[0]), int(rng[1])),
+        average_channels=_average_channels_used(img, prefix),
+        epsilon=float(img["wgridder_accuracy"]),
+        wgridding=_extra_flag(extra, "-no-wgridding") is None,
+        single=_gridder_single(img, extra),
+        scans=list(config["data"]["scans"]) or None,
+    )
+    return model if model.complete else None
+
+
 def stage_selfcal(ctx):
     """CARACal's self-calibration rounds (task C5, research/c5-selfcal.md)
     on every field of `image.fields`: round k images (the input column in
@@ -3519,7 +3544,16 @@ def stage_selfcal(ctx):
                 ctx, binary, column, field, where, k,
                 same_column=same_input if k == 1 else None,
             )  # fmt: skip
-            model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
+            memory = None
+            if not sc["write_model"]:
+                started = time.perf_counter()
+                memory = _selfcal_model_rows(ctx, field, prefix, rows)
+                setup = time.perf_counter() - started
+            if memory is None:
+                model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
+                if not sc["write_model"]:
+                    model["in_memory"] = False
+                    model["why_column"] = "a channel without a model image"
             term = selfcal_round_term(config, k)
             started = time.perf_counter()
             sol = cal_selfcal.solve(
@@ -3539,9 +3573,14 @@ def stage_selfcal(ctx):
                     if sc["average_time"] and term["type"] in ("Sp", "Sa")
                     else {}
                 ),
+                model=memory,
             )
             solved = sol.summary()
             solved["wall_seconds"] = time.perf_counter() - started
+            if memory is not None:
+                model = memory.summary()
+                model["setup_seconds"] = setup
+                memory = None  # its kept block (up to 1 GiB) goes
             store = where / "gains.qc"
             cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
             started = time.perf_counter()
