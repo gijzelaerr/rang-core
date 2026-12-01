@@ -56,8 +56,8 @@
 use super::joined::Joined;
 use super::spectral::PolynomialFit;
 use super::{
-    Beam, Convolver, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings, StopReason, Timings,
-    Work, effective_threshold, kernels, memory,
+    Beam, Convolver, ConvolverBuffers, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings,
+    StopReason, Timings, Work, effective_threshold, kernels, memory,
 };
 use crate::clean::CleanStep;
 use crate::clean_certified::Measurement;
@@ -655,13 +655,48 @@ struct Run<'a> {
     /// The shapes' real half spectra on the `2n` grid
     /// (`-multiscale-fourier-resync`, research/p10-fourier-minor.md).
     shape2n: Cache<Vec<f64>>,
+    /// One per channel: the work space of its shape and beam convolutions,
+    /// which run for all channels at once (research/conv-channel-parallel.md).
+    lanes: Vec<Lane>,
+}
+
+/// A channel's own convolution work space: the FFT rows and an `n × n`
+/// image, all zero between uses, that is the input and the output of its
+/// in-place convolutions (made on first use).
+#[derive(Default)]
+struct Lane {
+    work: ConvolverBuffers,
+    buf: Vec<f64>,
+}
+
+impl Lane {
+    /// The zeroed `n × n` image, made on first use.
+    fn buf(&mut self, n: usize) -> &mut [f64] {
+        if self.buf.len() != n * n {
+            self.buf = vec![0.0; n * n];
+        }
+        &mut self.buf
+    }
 }
 
 impl Run<'_> {
     /// The shape of scale `s` convolved with `x` (linear; scale 0: `x`).
     fn convolve(&mut self, s: usize, x: &[f64]) -> Result<Vec<f64>, String> {
-        if self.scales[s].scale == 0.0 {
+        if !self.ensure_convolver(s)? {
             return Ok(x.to_vec());
+        }
+        self.convolutions += 1;
+        Ok(self.convolvers.items[s]
+            .as_ref()
+            .expect("made above")
+            .apply(x))
+    }
+
+    /// Make scale `s`'s shape convolver (and mark it used); false for scale 0,
+    /// which has none. Counts no convolution.
+    fn ensure_convolver(&mut self, s: usize) -> Result<bool, String> {
+        if self.scales[s].scale == 0.0 {
+            return Ok(false);
         }
         if self.convolvers.reserve(s) {
             let t = Instant::now();
@@ -672,11 +707,36 @@ impl Run<'_> {
             self.convolvers.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
-        self.convolutions += 1;
-        Ok(self.convolvers.items[s]
-            .as_ref()
-            .expect("made above")
-            .apply(x))
+        Ok(true)
+    }
+
+    /// Every channel's map convolved with the shape of scale `s` (scale 0: a
+    /// copy), the channels at once, each in its own work space: the values
+    /// of [`Run::convolve`] per map.
+    fn convolve_maps(&mut self, s: usize, maps: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, String> {
+        let shaped = self.ensure_convolver(s)?;
+        let conv = if shaped {
+            self.convolvers.items[s].as_ref()
+        } else {
+            None
+        };
+        let n = self.n;
+        let out = maps
+            .par_iter()
+            .zip(self.lanes.par_iter_mut())
+            .map(|(map, lane)| match conv {
+                None => map.clone(),
+                Some(c) => {
+                    let mut out = vec![0.0; n * n];
+                    c.apply_into_with(map, &mut out, &mut lane.work);
+                    out
+                }
+            })
+            .collect();
+        if shaped {
+            self.convolutions += maps.len() as u64;
+        }
+        Ok(out)
     }
 
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
@@ -746,11 +806,31 @@ impl Run<'_> {
     fn take_twice(&mut self, s: usize) -> Result<Vec<Vec<f64>>, String> {
         if self.twice.reserve(s) {
             let t = Instant::now();
-            let psfs: Vec<Vec<f64>> = self.psfs.iter().map(|p| p.to_vec()).collect();
-            let mut out = Vec::with_capacity(psfs.len());
-            for p in psfs {
-                let once = self.convolve(s, &p)?;
-                out.push(self.convolve(s, &once)?);
+            // Both convolutions of each channel's PSF, the channels at once
+            // (research/conv-channel-parallel.md).
+            let shaped = self.ensure_convolver(s)?;
+            let conv = if shaped {
+                self.convolvers.items[s].as_ref()
+            } else {
+                None
+            };
+            let n = self.n;
+            let out: Vec<Vec<f64>> = self
+                .psfs
+                .par_iter()
+                .zip(self.lanes.par_iter_mut())
+                .map(|(p, lane)| match conv {
+                    None => p.to_vec(),
+                    Some(c) => {
+                        let mut once = vec![0.0; n * n];
+                        c.apply_into_with(p, &mut once, &mut lane.work);
+                        c.apply_in_place_with(&mut once, &mut lane.work, None);
+                        once
+                    }
+                })
+                .collect();
+            if shaped {
+                self.convolutions += 2 * out.len() as u64;
             }
             self.twice.built += 1;
             self.split.twice_builds += t.elapsed().as_secs_f64();
@@ -1090,6 +1170,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         negative: ms.allow_negative,
         split: Split::default(),
         shape2n: Cache::new(count, cache_each(ms) / (2 * n * (n + 1) * 8)),
+        lanes: (0..kc).map(|_| Lane::default()).collect(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -1143,17 +1224,10 @@ pub fn run_multiscale_masked<M: Measurement>(
     let mut cycles: Vec<Cycle> = Vec::new();
     let mut end = MultiscaleEnd::Normal;
     let mut sub_minor_loops = 0usize;
-    let mut conv_buf = vec![0.0; n * n];
     let mut values_ch = vec![0.0; kc];
     let fourier = ms.fourier_resync;
-    // The Fourier resync's beam output, and per scale the cycle's components
-    // (pixels, then per pixel one value per channel) for the model at the
-    // cycle's end.
-    let mut bd_buf = if fourier {
-        vec![0.0; n * n]
-    } else {
-        Vec::new()
-    };
+    // Per scale the cycle's components (pixels, then per pixel one value per
+    // channel) for the Fourier resync's model at the cycle's end.
     let mut pending: Vec<(Vec<usize>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); count];
     let stop = loop {
         let index = cycles.len() + 1;
@@ -1248,10 +1322,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
                 let t_maps = Instant::now();
-                let mut conv: Vec<Vec<f64>> = Vec::with_capacity(kc);
-                for map in &maps {
-                    conv.push(run.convolve(sel, map)?);
-                }
+                let conv = run.convolve_maps(sel, &maps)?;
                 run.split.map_convolutions += t_maps.elapsed().as_secs_f64();
                 let t_positions = Instant::now();
                 let bias = run.scales[sel].bias;
@@ -1382,55 +1453,97 @@ pub fn run_multiscale_masked<M: Measurement>(
                             vals_p.extend(sub_model.iter().map(|m| m[i]));
                         }
                     }
-                    for k in 0..kc {
-                        for (i, &p) in positions.iter().enumerate() {
-                            conv_buf[p] = sub_model[k][i];
-                        }
-                        let t_beam = Instant::now();
-                        if shaped {
-                            let spectrum = run.shape2n.items[sel].as_deref().expect("made above");
-                            run.beams[k].convolve_shaped_into(&conv_buf, spectrum, &mut bd_buf);
-                        } else {
-                            run.beams[k].convolve_into(&conv_buf, &mut bd_buf);
-                        }
-                        run.split.resync_beam += t_beam.elapsed().as_secs_f64();
-                        run.convolutions += 1;
-                        for &p in &positions {
-                            conv_buf[p] = 0.0;
-                        }
-                        maps[k]
-                            .par_iter_mut()
-                            .zip(bd_buf.par_iter())
-                            .for_each(|(w, b)| *w -= b);
-                    }
+                    // The channels at once, each in its own lane, whose
+                    // image is zero outside the scatter
+                    // (research/conv-channel-parallel.md).
+                    let t_beam = Instant::now();
+                    let spectrum = if shaped {
+                        Some(run.shape2n.items[sel].as_deref().expect("made above"))
+                    } else {
+                        None
+                    };
+                    let (beams, positions, sub_model) = (&run.beams, &positions, &sub_model);
+                    maps.par_iter_mut()
+                        .zip(run.lanes.par_iter_mut())
+                        .enumerate()
+                        .for_each(|(k, (map, lane))| {
+                            let buf = lane.buf(n);
+                            for (i, &p) in positions.iter().enumerate() {
+                                buf[p] = sub_model[k][i];
+                            }
+                            beams[k].convolve_in_place_with(
+                                &mut lane.buf,
+                                spectrum,
+                                &mut lane.work,
+                            );
+                            map.par_iter_mut()
+                                .zip(lane.buf.par_iter_mut())
+                                .for_each(|(w, b)| {
+                                    *w -= *b;
+                                    *b = 0.0;
+                                });
+                        });
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
                 } else {
-                    for k in 0..kc {
-                        conv_buf.fill(0.0);
-                        for (i, &p) in positions.iter().enumerate() {
-                            conv_buf[p] = sub_model[k][i];
-                        }
-                        let t_shape = Instant::now();
-                        let delta = run.convolve(sel, &conv_buf)?;
-                        run.split.resync_shape += t_shape.elapsed().as_secs_f64();
-                        models[k]
-                            .par_iter_mut()
-                            .zip(delta.par_iter())
-                            .for_each(|(m, d)| *m += d);
-                        let diff: Vec<f64> = models[k]
-                            .par_iter()
-                            .zip(models_major[k].par_iter())
-                            .map(|(m, b)| m - b)
-                            .collect();
-                        let t_beam = Instant::now();
-                        let bd = run.beams[k].convolve(&diff);
-                        run.split.resync_beam += t_beam.elapsed().as_secs_f64();
-                        run.convolutions += 1;
-                        maps[k]
-                            .par_iter_mut()
-                            .zip(residuals[k].par_iter())
-                            .zip(bd.par_iter())
-                            .for_each(|((w, r), b)| *w = r - b);
+                    // Two passes over the channels, each with the channels at
+                    // once in their own lanes (research/conv-channel-parallel.md):
+                    // the components convolved with the shape join the model;
+                    // then the map is the residual less the beam convolved with
+                    // the cycle's model change. Each lane's image is zero
+                    // before and after.
+                    let t_shape = Instant::now();
+                    let shaped = run.ensure_convolver(sel)?;
+                    let conv = if shaped {
+                        run.convolvers.items[sel].as_ref()
+                    } else {
+                        None
+                    };
+                    let (positions, sub_model) = (&positions, &sub_model);
+                    models
+                        .par_iter_mut()
+                        .zip(run.lanes.par_iter_mut())
+                        .enumerate()
+                        .for_each(|(k, (model, lane))| {
+                            let buf = lane.buf(n);
+                            for (i, &p) in positions.iter().enumerate() {
+                                buf[p] = sub_model[k][i];
+                            }
+                            if let Some(c) = conv {
+                                c.apply_in_place_with(&mut lane.buf, &mut lane.work, None);
+                            }
+                            model
+                                .par_iter_mut()
+                                .zip(lane.buf.par_iter())
+                                .for_each(|(m, d)| *m += d);
+                        });
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
+                    if shaped {
+                        run.convolutions += kc as u64;
                     }
+                    let t_beam = Instant::now();
+                    let (beams, models, models_major, residuals) =
+                        (&run.beams, &models, &models_major, &residuals);
+                    maps.par_iter_mut()
+                        .zip(run.lanes.par_iter_mut())
+                        .enumerate()
+                        .for_each(|(k, (map, lane))| {
+                            lane.buf
+                                .par_iter_mut()
+                                .zip(models[k].par_iter())
+                                .zip(models_major[k].par_iter())
+                                .for_each(|((d, m), b)| *d = m - b);
+                            beams[k].convolve_in_place_with(&mut lane.buf, None, &mut lane.work);
+                            map.par_iter_mut()
+                                .zip(residuals[k].par_iter())
+                                .zip(lane.buf.par_iter_mut())
+                                .for_each(|((w, r), b)| {
+                                    *w = r - *b;
+                                    *b = 0.0;
+                                });
+                        });
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
                 }
                 work_int = integrate(&maps, &a);
                 ct.resync += tr.elapsed().as_secs_f64();
@@ -1495,26 +1608,38 @@ pub fn run_multiscale_masked<M: Measurement>(
                 if pix.is_empty() {
                     continue;
                 }
-                for k in 0..kc {
-                    if run.scales[sc].scale == 0.0 {
+                if !run.ensure_convolver(sc)? {
+                    for (k, model) in models.iter_mut().enumerate() {
                         for (j, &p) in pix.iter().enumerate() {
-                            models[k][p] += vals_p[j * kc + k];
+                            model[p] += vals_p[j * kc + k];
                         }
-                        continue;
                     }
-                    for (j, &p) in pix.iter().enumerate() {
-                        conv_buf[p] += vals_p[j * kc + k];
-                    }
+                } else {
+                    // The channels at once, each in its own lane
+                    // (research/conv-channel-parallel.md).
                     let t_shape = Instant::now();
-                    let delta = run.convolve(sc, &conv_buf)?;
-                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
-                    for &p in pix.iter() {
-                        conv_buf[p] = 0.0;
-                    }
-                    models[k]
+                    let conv = run.convolvers.items[sc].as_ref().expect("made above");
+                    let (pix, vals_p) = (&*pix, &*vals_p);
+                    models
                         .par_iter_mut()
-                        .zip(delta.par_iter())
-                        .for_each(|(m, d)| *m += d);
+                        .zip(run.lanes.par_iter_mut())
+                        .enumerate()
+                        .for_each(|(k, (model, lane))| {
+                            let buf = lane.buf(n);
+                            for (j, &p) in pix.iter().enumerate() {
+                                buf[p] += vals_p[j * kc + k];
+                            }
+                            conv.apply_in_place_with(&mut lane.buf, &mut lane.work, None);
+                            model
+                                .par_iter_mut()
+                                .zip(lane.buf.par_iter_mut())
+                                .for_each(|(m, d)| {
+                                    *m += *d;
+                                    *d = 0.0;
+                                });
+                        });
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
                 }
                 pix.clear();
                 vals_p.clear();
@@ -2636,5 +2761,83 @@ mod tests {
         let err =
             run_multiscale(&channels, &[1.0, 0.7], None, &settings, &gaussian, 1.0).unwrap_err();
         assert!(err.contains("tapered-quadratic"), "{err}");
+    }
+
+    /// research/conv-channel-parallel.md: the channels' convolutions run at
+    /// once, so the thread count must not change a bit. Three channels (two
+    /// sharing a beam, so no beam lock may be taken), both resync paths, one
+    /// thread against four.
+    #[test]
+    fn channels_at_once_give_the_same_bits_on_any_thread_count() {
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.1 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        let skies = [
+            sky.clone(),
+            sky.iter().map(|v| 0.8 * v).collect::<Vec<f64>>(),
+            sky.iter().map(|v| 0.6 * v).collect::<Vec<f64>>(),
+        ];
+        let ms_m: Vec<_> = skies.iter().map(|s| measurement(n, s)).collect();
+        let psf2n = ms_m[0].psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let beam2 = Beam::from_double(n, &psf2n, 8).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let beams = [&beam, &beam2, &beam];
+        let channels: Vec<_> = ms_m
+            .iter()
+            .zip(beams)
+            .map(|(m, b)| (m, b, &psf[..]))
+            .collect();
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        for fourier in [false, true] {
+            let run = |threads: usize| {
+                let ms = MultiscaleSettings {
+                    scales: vec![0.0, 4.0, 8.0],
+                    fourier_resync: fourier,
+                    ..MultiscaleSettings::default()
+                };
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap()
+                    .install(|| {
+                        run_multiscale(&channels, &[1.0, 0.7, 0.5], None, &settings, &ms, 1.0)
+                            .unwrap()
+                    })
+            };
+            let (a, b) = (run(1), run(4));
+            assert!(a.scales.iter().skip(1).any(|s| s.components > 0));
+            assert_eq!(a.convolutions, b.convolutions);
+            assert_eq!(
+                a.joined.integrated.steps.len(),
+                b.joined.integrated.steps.len()
+            );
+            let bits = |r: &Multiscale| -> Vec<u64> {
+                r.joined
+                    .model
+                    .iter()
+                    .chain(&r.joined.residual)
+                    .flatten()
+                    .map(|v| v.to_bits())
+                    .collect()
+            };
+            assert!(bits(&a) == bits(&b), "fourier {fourier}");
+        }
     }
 }

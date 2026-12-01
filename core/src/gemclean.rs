@@ -464,10 +464,38 @@ impl Convolver {
         factor: Option<&[f64]>,
     ) {
         let n = self.n;
-        let m = self.m;
-        let keep = self.keep;
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
+        self.spectral_pass(input, buffers, factor);
+        self.rows_to_image(&buffers.rows, out);
+    }
+
+    /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
+    /// in place: `buf` is the input and receives the result, the same values
+    /// as with a separate output (the forward pass reads all of `buf` before
+    /// the last pass writes it). For per-channel convolutions run at once
+    /// (research/conv-channel-parallel.md): each channel brings its own `buf`
+    /// and `buffers`, and no lock is taken.
+    pub(crate) fn apply_in_place_with(
+        &self,
+        buf: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+        factor: Option<&[f64]>,
+    ) {
+        assert_eq!(buf.len(), self.n * self.n, "input must be n × n");
+        if let Some(f) = factor {
+            assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
+        }
+        self.spectral_pass(buf, buffers, factor);
+        self.rows_to_image(&buffers.rows, buf);
+    }
+
+    /// The forward row pass and the column pass of a convolution of `input`;
+    /// [`Convolver::rows_to_image`] finishes it from `buffers.rows`.
+    fn spectral_pass(&self, input: &[f64], buffers: &mut ConvolverBuffers, factor: Option<&[f64]>) {
+        let n = self.n;
+        let m = self.m;
+        let keep = self.keep;
         let ConvolverBuffers { rows, nonzero } = buffers;
         rows.resize(n * keep, ZERO);
         nonzero.resize(n, false);
@@ -532,7 +560,6 @@ impl Convolver {
                     }
                 },
             );
-        self.rows_to_image(rows, out);
     }
 
     /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
@@ -943,6 +970,19 @@ impl Beam {
     /// [`Beam::convolve`] into `out`.
     pub fn convolve_into(&self, x: &[f64], out: &mut [f64]) {
         self.convolver.apply_into(x, out)
+    }
+
+    /// `B buf` (with `shape`, `B (S buf)`, as [`Beam::convolve_shaped_into`])
+    /// in place, in the caller's work space: the same values as
+    /// [`Beam::convolve_into`], without this beam's lock, so channels that
+    /// share a beam may convolve at once (research/conv-channel-parallel.md).
+    pub(crate) fn convolve_in_place_with(
+        &self,
+        buf: &mut [f64],
+        shape: Option<&[f64]>,
+        buffers: &mut ConvolverBuffers,
+    ) {
+        self.convolver.apply_in_place_with(buf, buffers, shape)
     }
 
     /// The gather key of pixel `q`: the exterior index of `b(x_p − x_q)` is
