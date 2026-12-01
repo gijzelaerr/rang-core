@@ -84,6 +84,10 @@ the threads and work stealing splits them between channels and FFT rows):
   default path and 14.72 → 15.97 GB with the Fourier resync. The replay
   pays more because its major cycle (`dirty − B m`) also fills the beams'
   own work spaces (4 × 0.27 GB at S3), which a gridded run does not.
+  `-memory-limit` sizes the multiscale cache from the headroom at the start
+  (`with_cache` in cli.rs) with no itemised reserve for the loop's working
+  images; the lane images are not in it, as the temporaries they replace
+  were not.
 
 `find_maxima` (per active scale, on the integrated map) is unchanged and is
 now the largest serial part of the loop (section 4).
@@ -198,6 +202,17 @@ stage times, image-report timings and differences in
   minor loop in the sub-minor components (the same code), with two channels
   only. Whole bench 222.3 / 222.6 s main, 216.9 / 220.0 s branch.
 
+### 4.3 The joined Högbom path (shared convolver code)
+
+The convolver changes (the split of `apply_core`, work spaces that only
+grow) are shared with the non-multiscale joined path, whose resync passes
+one `conv_work` to convolvers in turn. One main/branch pair on the S3 dump
+without `-multiscale` (`-niter 20000 -nmiter 2 -mgain 0.9 -auto-threshold 3
+-join-channels -fit-spectral-pol 2 -j 8`, shared hold,
+[results/conv-channel-parallel/hogbom.sh](results/conv-channel-parallel/hogbom.sh)):
+7,702 components, 2 cycles, 8.8 s of resync in each; the eight FITS
+byte-identical (SHA-256 of the concatenation `7605d7f9726702d3…` in both).
+
 ## 5. Outcome and for the coordinator
 
 - **Merge on the ordinary checks:** byte-identical on S3 (32 replays, both
@@ -205,8 +220,10 @@ stage times, image-report timings and differences in
   `summary.json` files differ, as for any build change); new unit tests for
   thread-count invariance and the combined convolution forms. Default on, no
   option.
-- **Speed (cuts, glacier):** S3 cycle-1 minor + resync at `-j 16` 0.71× on
-  the default path (12.4-16.0 → 9.8-10.5 s) and 0.87× with
+- **Speed (cuts, glacier):** S3 cycle-1 minor + resync at `-j 16` about
+  0.75× on the default path (0.71× over the two recorded pairs, one with
+  main's 16.0 s outlier; the three pairs of the final build give 0.65, 0.71
+  and 0.79×; 12.4-16.0 → 9.3-10.5 s) and 0.87× with
   `-multiscale-fourier-resync` (8.7-9.0 → 7.7 s); 0.79× / 0.90× at `-j 8`,
   0.84× / 0.96× at `-j 4`; whole 3-cycle S3 run 0.84× / 0.90×. dev-smoke's
   image stage: resync −20 % / −12 %, stage time within spread.

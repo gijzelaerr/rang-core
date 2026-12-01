@@ -465,15 +465,21 @@ pub struct Split {
     pub convolver_builds: f64,
     /// Twice-convolved PSF sets built (two shape convolutions per channel).
     pub twice_builds: f64,
-    /// The channel maps convolved with the selected scale.
+    /// The channel maps convolved with the selected scale (all channels at
+    /// once since research/conv-channel-parallel.md: wall time).
     pub map_convolutions: f64,
     /// The selected-position scan.
     pub positions: f64,
     /// The components: subtractions and maxima (and the twice-PSF set).
     pub components: f64,
-    /// The resync's shape convolutions of the new components.
+    /// The resync's shape convolutions of the new components, with the model
+    /// update they make (all channels at once, wall time;
+    /// research/conv-channel-parallel.md; before it, the convolutions only).
     pub resync_shape: f64,
-    /// The resync's beam convolutions.
+    /// The resync's beam convolutions, with the map update (and on the
+    /// default path the model-change pass) they make (all channels at once,
+    /// wall time; research/conv-channel-parallel.md; before it, the
+    /// convolutions only).
     pub resync_beam: f64,
     /// `find_maxima` after each sub-minor loop and at each cycle start.
     pub find_maxima: f64,
