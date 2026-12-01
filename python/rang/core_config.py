@@ -750,6 +750,15 @@ SCHEMA = {
             "column; false: predicted in memory inside the solve, the same "
             "solutions, model_column not written (P9, research/p9-selfcal-io.md)",
         ),
+        "apply_in_imager": _k(
+            False,
+            "bool",
+            "rounds before the last write FLAG only, not output_column; the next "
+            "round's image reads input_column with the round's gains applied by "
+            "GeMClean's reader, the same values (P9 apply half, "
+            "research/p9-selfcal-io.md section 6); false: every round writes "
+            "output_column",
+        ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),
         "refant": _k(
             None,
@@ -2285,7 +2294,7 @@ HASH_DEFAULTS = {
         "df_calwt": False,
     },
     # P9: the in-memory model at its default leaves selfcal's hash.
-    "selfcal": {"average_time": False, "write_model": False},
+    "selfcal": {"average_time": False, "write_model": False, "apply_in_imager": False},
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

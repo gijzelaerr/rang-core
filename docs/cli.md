@@ -444,6 +444,7 @@ selfcal:
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
+  apply_in_imager: false  # rounds before the last write FLAG only, not output_column; the next round's image reads input_column with the round's gains applied by GeMClean's reader, the same values (P9 apply half, research/p9-selfcal-io.md section 6); false: every round writes output_column
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)
@@ -1295,6 +1296,10 @@ gemclean: usage: gemclean [options] <ms>
   -tau-min <t>              resync when the weak-greedy certificate falls below t (default 0.5)
   -resync-every <k>         resync after k components (default 2000)
   -data-column <name>       default CORRECTED_DATA if present, else DATA
+  -apply-diagonal-gains <file>
+                            correct every selected row by a self-calibration round's
+                            diagonal gains as it is read (a sidecar the pipeline writes;
+                            research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
   -scans <list>             only the rows of these scans, comma-separated (rang's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
