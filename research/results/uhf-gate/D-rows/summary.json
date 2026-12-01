@@ -19,9 +19,9 @@
  },
  {
   "gate": "2a after final-restore",
-  "reading": "-",
+  "reading": "FLAG, FLAG_ROW hashes",
   "tolerance": "equal",
-  "met": null
+  "met": true
  },
  {
   "gate": "2b casacore",
@@ -132,22 +132,22 @@
   "met": true
  },
  {
-  "gate": "Target compact",
-  "reading": "-",
-  "tolerance": "median 1 %, scatter 1.5 %",
-  "met": null
+  "gate": "Target compact (inner 1.0 deg)",
+  "reading": "n 68, median 1.0006, robust scatter 0.75 %",
+  "tolerance": "within 1 %, <= 1.5 %",
+  "met": true
  },
  {
   "gate": "Target noise, dynamic range",
-  "reading": "-",
-  "tolerance": "rms <= 1.2 x, peak/rms >= 0.8 x",
-  "met": null
+  "reading": "rms 0.998 x, peak/rms 1.002 x",
+  "tolerance": "<= 1.2 x; >= 0.8 x",
+  "met": true
  },
  {
   "gate": "Self-calibration rms",
-  "reading": "-",
+  "reading": "after/before 0.953",
   "tolerance": "<= 1.02",
-  "met": null
+  "met": true
  },
  {
   "gate": "Self-calibration gains vs QuartiCal (averaged form, labelled)",

@@ -843,6 +843,42 @@ CARACal's split, CORRECTED_DATA.
 once gate 4 was read; nothing later in D's chain reads it. Its text provenance
 (logs, configurations; 7.3 MB) is kept in `D/caracal-provenance` on nash.
 
+### D's rows, part 3, and D recorded (read 2026-12-01 21:20 SAST, nash)
+
+D's serial chain ended with `final-restore` rc 0 at 21:14:01 SAST; every step
+was rc 0. The full table is [results/uhf-gate/D-rows/summary.md](results/uhf-gate/D-rows/summary.md),
+from `ug_summary.py`. The last rows:
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 2a after final-restore | FLAG, FLAG_ROW hashes | equal | met |
+| Target compact (inner 1.0°) | n 68, median 1.0006, robust scatter 0.75 % | within 1 %, ≤ 1.5 % | met |
+| Target noise, dynamic range | rms 0.998 ×, peak/rms 1.002 × | ≤ 1.2 ×; ≥ 0.8 × | met |
+| Self-calibration rms | after/before 0.953 | ≤ 1.02 | met |
+
+**Reported (not gated).** CASA `fluxscale` J1609+2641 5.291 ± 0.005 Jy at
+815.9 MHz; rang's fluxscale record is empty. Flag fractions 14.8 % → 31.3 %
+after the flag stage. Stage times: flag 4,890, calibrate 38,991, apply 2,991,
+image 28,105, selfcal 107,331 s. Native size is in `native-size.json`.
+
+**D's verdict, all gated rows (section 9: D is read and reported; H decides
+the gate).**
+- **Met:**
+  - gate 1, 2a (all three), 2b casacore, casa-ro, wsclean and daskms, 2c;
+  - 3a (0 cells), 3b KCROSS, Df and Gpol;
+  - 3c compact, 3C 286 parity;
+  - target compact, target noise and dynamic range;
+  - self-calibration rms and gains, the model row.
+- **Not met:**
+  - 2b applycal (class C);
+  - 3b K, 3b Xf (p95), the fcal K G B and gcal K F B class-B composites;
+  - 3c dirty L∞;
+  - the secondary (χ, on an unpolarised source).
+- **No amendment (the owner, 2026-12-01).** The one fix that section 9 allows
+  is not taken. H's rows are read with the configuration frozen here, and
+  **D's rows are recorded as of this commit.** Section 2's order is met: H's
+  rows may be read from here on.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
