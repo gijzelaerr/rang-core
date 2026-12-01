@@ -145,9 +145,11 @@ def tree_hashes(root, out=None):
 
 
 def configure(name, d_cfg, out, extra=None):
+    """Write the fixture's configuration into `out`; `extra` adds overrides
+    (`--set`, after the fixture's own) for one arm."""
     import yaml
 
-    spec = CONFIGS[name]
+    spec = dict(CONFIGS[name])
     cfg = yaml.safe_load((d_cfg / "uhf-dev.yaml").read_text())
     cfg["flag"]["strategy"] = str(d_cfg / cfg["flag"]["strategy"])
     sets = {**spec["set"], **(extra or {})}
@@ -274,7 +276,7 @@ def main(argv=None):
         default=[],
         metavar="KEY=VALUE",
         help="a further configuration override (VALUE is YAML), e.g. "
-        "selfcal.write_model=true; recorded in bench.json",
+        "selfcal.write_model=true or image.extra_args='[\"-multiscale-fourier-resync\"]'; recorded in bench.json",
     )
     a = p.parse_args(argv)
     import yaml

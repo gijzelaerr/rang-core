@@ -192,6 +192,10 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
                             the available memory, at least 3.7; the same image)
+  -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
+                            and the shape's spectra, the model built once per major
+                            cycle (research/p10-fourier-minor.md; the same image up to
+                            rounding; tapered-quadratic only; default off)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -647,6 +651,10 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("-multiscale-cache-gb must be positive".into());
                 }
                 ms.cache = Some((gib * memlimit::GIB) as usize);
+                ms_option = Some(flag);
+            }
+            "-multiscale-fourier-resync" => {
+                ms.fourier_resync = true;
                 ms_option = Some(flag);
             }
             "-multiscale-shape" => {

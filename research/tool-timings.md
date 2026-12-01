@@ -2779,3 +2779,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | p9-selfcal-io `dev_bench.py dev-smoke` (glacier, heavy lock exclusive, `--threads 16`), main / branch default, selfcal stage | dev-smoke copy, 1 round (Sp) | main 38.7, 39.7 s; branch 36.8, 36.1 s (whole bench ~3.8 min per arm) | n/a (Windows) | research/p9-selfcal-io.md 4.2; byte-identical but MODEL_DATA |
 | 2026-12-01 | p9-selfcal-io `dev_bench.py dev-smoke-2r` (glacier, exclusive, `--threads 16`), main / branch default, selfcal stage | dev-smoke copy, 2 rounds (Sp, Sa) | main 60.9, 57.6 s; branch 49.4, 50.0 s | n/a (Windows) | research/p9-selfcal-io.md 4.2 |
 | 2026-12-01 | p9-selfcal-io `colhash.py` main-table column hashes, 3 MS copies (glacier, heavy lock 2 slots 4 GB) | dev-smoke / dev-smoke-2r copies | < 1 min each | < 1 GB | research/p9-selfcal-io.md 4.1 |
+| 2026-12-01 | P10 `p10_bench 4096 4 3` (glacier, exclusive, 16 threads) | synthetic, 4 channels, 4 scales | 33 s | – | research/p10-fourier-minor.md 5.1 |
+| 2026-12-01 | P10 `p10_bench 6144 8 2` (glacier, exclusive, 16 threads) | synthetic, 8 channels, 4 scales | 141 s | 28.5 GB (lock meter) | 5.1 |
+| 2026-12-01 | P10 `p10_bench diag` 4096 691 px / 6144 86 and 691 px (glacier, shared 16 slots) | one channel, direct sums at 6 pixels | about 1-3 min each | – | 5.2 |
+| 2026-12-01 | P10 gemclean S3 4,096² ×4 ch, `-j 16`, main / off ×2 / on ×2 (glacier, exclusive) | s3.ms | 133.3 / 127.0, 126.6 / 94.4, 94.6 s (report wall) | 16.6 / 16.6 / 17.5 GB | 5.3; minor + resync 97.4 / 93.6, 93.2 / 61.1, 60.9 s |
+| 2026-12-01 | P10 `dev_bench.py dev-smoke` main / off ×2 / on ×2 (glacier, exclusive, 16 threads) | dev-smoke fixture copy | about 3.7 min per arm (stages 35 + 62 + 21 + 41-50 + 38-41 s) | – | 5.4 |
+| 2026-12-01 | P10 maturin develop --release, p10-base and branch venvs (glacier, shared 8 slots) | – | about 6-8 min each | – | |
+| 2026-12-01 | P10 selfcal-final control: gemclean dev-smoke final image off / on on one kept MS (glacier, shared 16 slots) | 1,536², 2 ch | about 20 s each | – | 5.4 |
