@@ -1,7 +1,8 @@
 # P9: self-calibration without the MODEL_DATA and CORRECTED_DATA round trips
 
 Status, 2026-12-01: model half **implemented and measured, identity met** (section 4); sections 1-3 were
-committed (a5df9405) before the code (7270db00). Apply half proposed, not started.
+committed (a5df9405) before the code (7270db00). Apply half: proposed in section 6
+(branch `p9-apply`), committed before its code.
 Engineering change, no scientific claim (AGENTS.md, Claims): it merges on the tests and on
 byte-identical products on the dev fixtures. Source: [speed-research.md](speed-research.md) P9
 (sections 1.1, 1.3, 2, 4), [run-speed.md](run-speed.md) 6.3 and 8.4, [selfcal-io.md](selfcal-io.md).
@@ -178,3 +179,70 @@ Seconds, two runs each, M = main, B = branch default (C, one run, matches M).
   restores the old behaviour. Flip the default to `true` if users rely on MODEL_DATA.
 - Apply half: separate task (GeMClean reader applies the previous round's gains), about
   1.45 ks on D [E]; re-rank it against P10-P12 before starting.
+
+## 6. Apply half: proposal (2026-12-01, branch `p9-apply`, before the code)
+
+### 6.1 What changes
+
+New key `selfcal.apply_in_imager` (bool, default **false**: today's path, unchanged). With it
+true, a round that is not the last does not write `selfcal.output_column`:
+
+- **The apply of round k < rounds** still runs, but only for FLAG: it computes the cells the
+  kernel would flag (`cal_apply.apply_jones`'s rule: any flagged correlation of the cell, or
+  either antenna's gain invalid, singular or not finite, flags all four) and ORs them into FLAG
+  as today. It reads FLAG, ANTENNA1 and ANTENNA2 and writes FLAG; it neither reads the input
+  column (unless round 1 carries #49's copy, which it still makes, with the same marker) nor
+  reads or writes the output column. `ensure_column(output_column)` stays where it is, so the
+  MS's columns and storage files are the same as today's. The flags-only rule is taken from the
+  Rust kernel itself (`apply_jones` on one synthetic cell per time bin, frequency bin and
+  antenna), not re-derived.
+- **The image of round k + 1** reads `selfcal.input_column` with round k's gains applied by
+  GeMClean's reader: new GeMClean option `-apply-diagonal-gains <file>`, a sidecar written by
+  the pipeline next to round k's `gains.qc` holding exactly what `cal_selfcal.apply` passes to
+  the kernel: `gains_2x2()` (complex128, the identity where invalid), `valid()`, the time bin
+  of every MS row (-1 outside the solution's rows) and the frequency bin of every channel.
+  The reader applies them with the same Rust code (`cal::apply`, `G_p^-1 V G_q^-H` in float64
+  from the column's complex64, cast back to complex64), on the chunk's four correlations at
+  full resolution, before Stokes I is formed and before any channel selection or averaging:
+  the values the column would have held. It refuses a selected row without a bin, an MS
+  without four correlations and a registered row source (MSv4 store).
+- The last round's apply, the final image and the round's solve are unchanged; the solves of
+  rounds 2 and later read the input column, as today.
+
+DI only: one diagonal term per round, the previous round's (a round's term replaces the one
+before; terms do not accumulate, as today). WSClean's `-apply-facet-solutions` is the DD
+analogue; nothing DD here.
+
+### 6.2 Identity rule (written before measuring)
+
+The option on against off, the same build:
+
+- **identical**: every FITS of every round and of the final image, every `gains.qc`, every
+  calibration table and every MS column (CORRECTED_DATA, CORRECTED_1GC, FLAG, FLAG_ROW,
+  MODEL_DATA, DATA, WEIGHT_SPECTRUM, ...) after the stage, and every MS file;
+- **different by design**: `selfcal/summary.json` (the round-k+1 image's `argv` and its
+  `column`, the apply record of round k: `output_written: false`, its wall time), GeMClean's
+  `-report.json` of the images of rounds 2 and later (`argv`, `data_column`), their
+  `gemclean.log`'s first line (the command), and the new sidecar files
+  (`round-k/gains.diag`).
+- With one round (dev-smoke) nothing changes: `differences: []`.
+- The default (`false`) against main: `differences: []` on dev-smoke and dev-smoke-2r.
+
+If an image differs, the branch is not offered as identical; a tolerance would be written
+here, dated, before any further run.
+
+### 6.3 Arms, go/no-go
+
+- Fixture `dev-smoke` (glacier copy `D:/rang/tmp/20261130-run-speed/fixtures`, read only,
+  D's cfg beside it). Arms: **M** origin/main; **O** this branch, default; **A** this branch,
+  `--set selfcal.apply_in_imager=true`. dev-smoke (one round): M, A. dev-smoke-2r (Sp, Sa):
+  M, O, A, the first runs `--keep` and their main-table columns hashed (`colhash.py`).
+  Second runs of O and A on dev-smoke-2r for timing. Every arm exclusive under the heavy lock,
+  `--threads 16`.
+- **Go** when identity holds as 6.2 says and, on dev-smoke-2r, A's round-1 apply time saved
+  minus A's added round-2 image time (both from the summaries, two runs each) is positive and
+  larger than the spread between each arm's two runs. Otherwise a recorded null: the branch
+  keeps the note and timings only.
+- D, estimated [E]: one intermediate apply's write, about 1.45 ks, less the reader's apply in
+  round 2's image (GeMClean reads the column several times when it joins polarisations or
+  reorders; each read applies the gains again).
