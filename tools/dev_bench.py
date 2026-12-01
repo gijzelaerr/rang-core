@@ -64,6 +64,20 @@ CONFIGS = {
         # the target (research/run-speed.md section 8; main and v0.4.0).
         "apply_drop": ["F"],
     },
+    # dev-smoke with D's own two selfcal rounds (Sp then Sa), so that round
+    # 2's kept average and an image of round 1's output run
+    # (research/p9-selfcal-io.md): the same fixture.
+    "dev-smoke-2r": {
+        "fixture": "dev-smoke",
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 2,
+        },
+        "apply_drop": ["F"],
+    },
     "dev-cal": {
         "stages": ["calibrate"],
         "set": {"calibrate.model": {"source": "column", "column": "MODEL_DATA"}},
@@ -130,13 +144,14 @@ def tree_hashes(root, out=None):
     return hashes
 
 
-def configure(name, d_cfg, out):
+def configure(name, d_cfg, out, extra=None):
     import yaml
 
     spec = CONFIGS[name]
     cfg = yaml.safe_load((d_cfg / "uhf-dev.yaml").read_text())
     cfg["flag"]["strategy"] = str(d_cfg / cfg["flag"]["strategy"])
-    for key, value in spec["set"].items():
+    sets = {**spec["set"], **(extra or {})}
+    for key, value in sets.items():
         node = cfg
         *path, last = key.split(".")
         for k in path:
@@ -161,7 +176,7 @@ def configure(name, d_cfg, out):
     cfg["run"]["stages"] = list(spec["stages"])
     path = out / f"{name}.yaml"
     path.write_text(
-        f"# tools/dev_bench.py: {d_cfg / 'uhf-dev.yaml'} with {spec['set']}\n"
+        f"# tools/dev_bench.py: {d_cfg / 'uhf-dev.yaml'} with {sets}\n"
         + yaml.safe_dump(cfg, sort_keys=False)
     )
     return path, spec["stages"]
@@ -253,9 +268,23 @@ def main(argv=None):
     p.add_argument("--stages", nargs="+", help="a subset of the fixture's stages")
     p.add_argument("--expect", help="an earlier bench.json to compare hashes with")
     p.add_argument("--keep", action="store_true", help="keep the MS copy")
+    p.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="a further configuration override (VALUE is YAML), e.g. "
+        "selfcal.write_model=true; recorded in bench.json",
+    )
     a = p.parse_args(argv)
+    import yaml
 
-    fdir = Path(a.fixtures) / a.fixture
+    extra = {}
+    for item in a.set:
+        key, _, value = item.partition("=")
+        extra[key] = yaml.safe_load(value)
+
+    fdir = Path(a.fixtures) / CONFIGS[a.fixture].get("fixture", a.fixture)
     manifest = json.loads((fdir / "manifest.json").read_text())
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=False)
@@ -264,7 +293,7 @@ def main(argv=None):
     shutil.copytree(manifest["ms"], ms, symlinks=True)
     writable(ms)
     copy_s = time.time() - t0
-    config, stages = configure(a.fixture, Path(a.d_cfg), out)
+    config, stages = configure(a.fixture, Path(a.d_cfg), out, extra)
     stages = a.stages or stages
     env = dict(os.environ)
     if a.threads:
@@ -288,6 +317,7 @@ def main(argv=None):
         "rang_commit": _commit(a.rang_core),
         "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
         "config": str(config),
+        "set": extra,
         "copy_seconds": round(copy_s, 1),
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "stages": {},
