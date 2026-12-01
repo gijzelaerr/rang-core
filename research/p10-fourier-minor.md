@@ -155,4 +155,49 @@ dev-img-replay does not exist and nash is held for the UHF release gate.
 
 ## 5. Measurements
 
-(none yet)
+### 5.1 The go/no-go micro-bench (2026-12-01, before any wiring)
+
+`p10_bench <n> <channels> <reps>` (`core/src/bin/p10_bench.rs`), glacier,
+heavy lock exclusive, `RAYON_NUM_THREADS=16` (the hold's), 17:35-17:38
+local; one warm-up loop, then 3 (4,096²) or 2 (6,144²) timed. Synthetic
+`2n` PSFs (an elliptical Gaussian plus 1e-3 uniform noise, one per channel),
+uniform-noise residuals, 300 components per loop at uniform positions
+inside the border with per-channel values, S3's automatic scales. Outputs
+`D:/rang/tmp/20261201-p10/bench{4096,6144}.txt` (deleted with the scratch;
+the figures are copied here).
+
+Seconds per sub-minor loop, all channels, everything included (scatter,
+convolutions, the `n × n` passes, the integrated map):
+
+| scale (side) | 4,096², 4 ch: today | Fourier | ratio | 6,144², 8 ch: today | Fourier | ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (1) | 0.649 | 0.304 | 0.469 | 3.093 | 1.471 | 0.476 |
+| 21.6 (23) | 0.682 | 0.332 | 0.487 | 3.213 | 1.615 | 0.503 |
+| 86.4 (89) | 0.695 | 0.332 | 0.478 | 3.403 | 1.639 | 0.482 |
+| 691 (693) | 0.691 | 0.329 | 0.477 | 3.280 | 1.567 | 0.478 |
+
+- One compact shape convolution (a model build per scale and channel at the
+  cycle's end): 0.040-0.042 s at 4,096², 0.091-0.112 s at 6,144².
+- A shape's real `2n` spectrum: 0.26 s to build at 4,096², 0.89-0.97 s at
+  6,144² (once per scale while cached); its imaginary part at most 1.1e-15 of
+  the real part's peak.
+- **find_maxima form (b)** (one forward `2n` FFT of the integrated map, an
+  inverse per scale) against (a) (a compact convolution per scale), 3 scales:
+  0.374 against 0.111 s at 4,096² (3.38×), 0.959 against 0.268 s at 6,144²
+  (3.58×). Parity 1.5e-15 and 3.4e-15 of the peak. **(b) is not wired**: the
+  `2n` transforms cost more than the compact pairs they would replace.
+
+**Projection** (section 3's rule, the worst ratio): S3, 89.6 s of resync ×
+(1 − 0.487) = 46.0 s, less the model builds (3 cycles × 4 channels × at most
+7 shapes × 0.042 s ≤ 3.5 s), at least 42.5 s of 134.9 s: **31 %**. The D cut,
+1,379 × (1 − 0.503) = 685 s, less at most 2 × 8 × 8 × 0.112 = 14 s: 671 of
+2,552 s, **26 %**. Both above the 10 % bar: **go**. (Section 1's split was
+measured at `-j 6` and `-j 8`, the ratios at `-j 16`.)
+
+**Operator parity (criterion 4.1)**, max |Δ| over the maps' change / its peak,
+per scale: scale 0 exactly 0 (both arms are the same `2n` convolution of the
+same image); 21.6 px 4.0e-14 (4,096²) and 4.0e-14 (6,144²); 86.4 px 3.7e-13
+and 4.6e-13: **within 1e-12**. **691 px: 9.7e-12 and 1.26e-11, over the
+frozen 1e-12** (outcome as frozen: fail at the largest scale). The unit test
+`fourier_resync_is_the_beam_after_the_shape` (n = 96, scales up to 41 px, a
+whole and a band-limited beam) passes at 1e-12.

@@ -404,9 +404,67 @@ impl Convolver {
         out: &mut [f64],
         buffers: &mut ConvolverBuffers,
     ) {
+        self.apply_core(input, out, buffers, None);
+    }
+
+    /// [`Convolver::apply_into`] with the kernel's spectrum times the real
+    /// `factor` (a second kernel's half spectrum on this grid, `[kx][ky]`,
+    /// at least `keep × m` values; [`Convolver::real_spectrum`]): the
+    /// convolution with both kernels in one FFT pair
+    /// (research/p10-fourier-minor.md).
+    pub fn apply_scaled_into(&self, input: &[f64], factor: &[f64], out: &mut [f64]) {
+        assert!(
+            factor.len() >= self.keep * self.m,
+            "factor must be keep × m"
+        );
+        let mut guard = self.buffers.lock().expect("no panic while convolving");
+        self.apply_core(input, out, &mut guard, Some(factor));
+    }
+
+    /// The real part of the half spectrum, `[kx][ky]`, all `n + 1` columns,
+    /// of a `side × side` kernel (odd side, centred) on the `2n` grid, for
+    /// [`Convolver::apply_scaled_into`] with a `2n` convolver (the beam's);
+    /// and the largest magnitude of the imaginary part left out. An even
+    /// kernel (radler's shapes) has a real spectrum, so that part is rounding.
+    pub fn real_spectrum(n: usize, side: usize, values: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
+            return Err("the kernel must be side × side with an odd side".into());
+        }
+        let h = side / 2;
+        if h >= n {
+            return Err("the kernel must be narrower than the image".into());
+        }
+        let m = 2 * n;
+        let value = move |r: usize, x: usize| -> f64 {
+            // Grid index to offset, as in `compact`.
+            let off = |i: usize| -> Option<usize> {
+                if i <= h {
+                    Some(h + i)
+                } else if m - i <= h {
+                    Some(h - (m - i))
+                } else {
+                    None
+                }
+            };
+            match (off(r), off(x)) {
+                (Some(ky), Some(kx)) => values[ky * side + kx],
+                _ => 0.0,
+            }
+        };
+        let c = Convolver::on_grid(n, m, value, m / 2 + 1)?;
+        let im = c.spectrum.iter().fold(0.0_f64, |a, v| a.max(v.im.abs()));
+        Ok((c.spectrum.iter().map(|v| v.re).collect(), im))
+    }
+
+    fn apply_core(
+        &self,
+        input: &[f64],
+        out: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+        factor: Option<&[f64]>,
+    ) {
         let n = self.n;
         let m = self.m;
-        let half = m / 2 + 1;
         let keep = self.keep;
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
@@ -450,8 +508,18 @@ impl Convolver {
                         col[n..].fill(ZERO);
                         forward.process_with_scratch(col, s);
                         let spec = &spectrum[(c0 + c) * m..(c0 + c + 1) * m];
-                        for (v, k) in col.iter_mut().zip(spec) {
-                            *v *= k * scale;
+                        match factor {
+                            None => {
+                                for (v, k) in col.iter_mut().zip(spec) {
+                                    *v *= k * scale;
+                                }
+                            }
+                            Some(f) => {
+                                let f = &f[(c0 + c) * m..(c0 + c + 1) * m];
+                                for ((v, k), g) in col.iter_mut().zip(spec).zip(f) {
+                                    *v *= k * (g * scale);
+                                }
+                            }
                         }
                         inverse.process_with_scratch(col, s);
                     }
@@ -464,6 +532,17 @@ impl Convolver {
                     }
                 },
             );
+        self.rows_to_image(rows, out);
+    }
+
+    /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
+    /// of the column-inverted half spectra) to the `n × n` image.
+    fn rows_to_image(&self, rows: &[C64], out: &mut [f64]) {
+        let n = self.n;
+        let m = self.m;
+        let half = m / 2 + 1;
+        let keep = self.keep;
+        let inverse = &self.inverse;
         rows.par_chunks(2 * keep)
             .zip(out.par_chunks_mut(2 * n))
             .for_each_init(
@@ -498,6 +577,59 @@ impl Convolver {
                     }
                 },
             );
+    }
+
+    /// The forward half of a convolution: the half spectrum of the `n × n`
+    /// `input` on this grid, `[kx][ky]`, `keep × m` (research/p10-fourier-minor.md,
+    /// find_maxima form (b)). [`Convolver::inverse_scaled`] takes it back.
+    pub fn spectrum_of(&self, input: &[f64]) -> Vec<C64> {
+        let (n, m, keep) = (self.n, self.m, self.keep);
+        assert_eq!(input.len(), n * n, "input must be n × n");
+        let mut rows = vec![ZERO; n * keep];
+        let mut nonzero = vec![false; n];
+        self.forward_rows(n, |y, x| input[y * n + x], n, &mut rows, &mut nonzero);
+        let mut spec = vec![ZERO; keep * m];
+        transpose_into(&rows, keep, n, keep, &mut spec, m);
+        drop(rows);
+        let forward = &self.forward;
+        let scratch = self.scratch;
+        spec.par_chunks_mut(m).for_each_init(
+            || vec![ZERO; scratch],
+            |s, col| forward.process_with_scratch(col, s),
+        );
+        spec
+    }
+
+    /// The inverse half: the `n × n` image of the half spectrum `spec`
+    /// ([`Convolver::spectrum_of`]) times the real `factor` (`keep × m` at
+    /// least), not times this convolver's own kernel.
+    pub fn inverse_scaled(&self, spec: &[C64], factor: &[f64], out: &mut [f64]) {
+        let (n, m, keep) = (self.n, self.m, self.keep);
+        assert_eq!(spec.len(), keep * m, "spec must be keep × m");
+        assert!(factor.len() >= keep * m, "factor must be keep × m");
+        assert_eq!(out.len(), n * n, "output must be n × n");
+        let scale = 1.0 / (m * m) as f64;
+        let mut rows = vec![ZERO; n * keep];
+        let shared = SyncPtr(rows.as_mut_ptr());
+        let inverse = &self.inverse;
+        (0..keep).into_par_iter().for_each_init(
+            || (vec![ZERO; m], vec![ZERO; self.scratch]),
+            |(col, s), c| {
+                for ((v, z), g) in col
+                    .iter_mut()
+                    .zip(&spec[c * m..(c + 1) * m])
+                    .zip(&factor[c * m..(c + 1) * m])
+                {
+                    *v = z * (g * scale);
+                }
+                inverse.process_with_scratch(col, s);
+                for (r, v) in col.iter().take(n).enumerate() {
+                    // SAFETY: column c of `rows` is this task's alone.
+                    unsafe { *shared.get().wrapping_add(r * keep + c) = *v };
+                }
+            },
+        );
+        self.rows_to_image(&rows, out);
     }
 }
 
@@ -797,6 +929,20 @@ impl Beam {
     /// `B x` for an `n × n` image (one FFT pair on the `2n` grid).
     pub fn convolve(&self, x: &[f64]) -> Vec<f64> {
         self.convolver.apply(x)
+    }
+
+    /// `B (S x)` for an `n × n` image `x` and a shape `S` given by its real
+    /// `2n` half spectrum ([`Convolver::real_spectrum`]), in one FFT pair on
+    /// the `2n` grid (research/p10-fourier-minor.md): `convolve` of the
+    /// shape's linear convolution with `x`, up to rounding, when that lies
+    /// inside the image.
+    pub fn convolve_shaped_into(&self, x: &[f64], shape: &[f64], out: &mut [f64]) {
+        self.convolver.apply_scaled_into(x, shape, out)
+    }
+
+    /// [`Beam::convolve`] into `out`.
+    pub fn convolve_into(&self, x: &[f64], out: &mut [f64]) {
+        self.convolver.apply_into(x, out)
     }
 
     /// The gather key of pixel `q`: the exterior index of `b(x_p − x_q)` is

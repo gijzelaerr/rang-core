@@ -23,6 +23,7 @@ core/src/aipsio.rs,815,c-src,casacore,LGPL-2.0-or-later,"AipsIO.cc, TypeIO.cc, R
 core/src/bin/gemclean.rs,26,a,-,-,-,0,-,-
 core/src/bin/gram_solver_bench.rs,904,a,-,-,-,0,-,-
 core/src/bin/gridder_gram_bench.rs,580,a,-,-,-,0,-,-
+core/src/bin/p10_bench.rs,296,a,-,-,-,0,-,-
 core/src/blosc.rs,723,b-permissive,c-blosc,BSD-3-Clause,"c-blosc 1.21.6 blosc_d, shuffle-sse2.c (notice missing)",150,"blosc_d decompression, SSE2 unshuffle",-
 core/src/cal/apply.rs,1785,b-copyleft,CASA,LGPL-2.0-or-later,"RIorAParray.cc trackPhase (fragment); rest c-src from Jones.cc, VisCal.cc, CTPatchedInterp.cc, CTTimeInterp1.cc, casacore Interpolate1D",30,"trackPhase (RIorAParray, b); calwt_scale (CASA calcWtScale, calwt-terms, c-src); interpolation rules (c-src)",-
 core/src/cal/bandpass.rs,163,b-copyleft,CASA,LGPL-2.0-or-later,casa6 9269a52 StandardVisCal.cc BJones::fillChanGapArray,90,fill_gap_array (BJones::fillChanGapArray),-

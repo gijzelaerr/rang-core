@@ -130,10 +130,13 @@ def tree_hashes(root, out=None):
     return hashes
 
 
-def configure(name, d_cfg, out):
+def configure(name, d_cfg, out, extra=None):
+    """Write the fixture's configuration into `out`; `extra` adds overrides
+    (`--set`, after the fixture's own) for one arm."""
     import yaml
 
-    spec = CONFIGS[name]
+    spec = dict(CONFIGS[name])
+    spec["set"] = {**spec["set"], **(extra or {})}
     cfg = yaml.safe_load((d_cfg / "uhf-dev.yaml").read_text())
     cfg["flag"]["strategy"] = str(d_cfg / cfg["flag"]["strategy"])
     for key, value in spec["set"].items():
@@ -253,7 +256,21 @@ def main(argv=None):
     p.add_argument("--stages", nargs="+", help="a subset of the fixture's stages")
     p.add_argument("--expect", help="an earlier bench.json to compare hashes with")
     p.add_argument("--keep", action="store_true", help="keep the MS copy")
+    p.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=JSON",
+        help="one more configuration override for this arm, e.g. "
+        "image.extra_args='[\"-multiscale-fourier-resync\"]' (repeatable)",
+    )
     a = p.parse_args(argv)
+    extra = {}
+    for item in a.set:
+        key, sep, value = item.partition("=")
+        if not sep:
+            p.error(f"--set {item}: KEY=JSON expected")
+        extra[key] = json.loads(value)
 
     fdir = Path(a.fixtures) / a.fixture
     manifest = json.loads((fdir / "manifest.json").read_text())
@@ -264,7 +281,7 @@ def main(argv=None):
     shutil.copytree(manifest["ms"], ms, symlinks=True)
     writable(ms)
     copy_s = time.time() - t0
-    config, stages = configure(a.fixture, Path(a.d_cfg), out)
+    config, stages = configure(a.fixture, Path(a.d_cfg), out, extra)
     stages = a.stages or stages
     env = dict(os.environ)
     if a.threads:
@@ -288,6 +305,7 @@ def main(argv=None):
         "rang_commit": _commit(a.rang_core),
         "env": {k: v for k, v in sorted(env.items()) if k.startswith("RANG_")},
         "config": str(config),
+        "set": extra,
         "copy_seconds": round(copy_s, 1),
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "stages": {},
