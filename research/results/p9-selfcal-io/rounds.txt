@@ -1,0 +1,10 @@
+M-dev-smoke-1: stage 38.7 final 16.7 | r1 img 0.1 model 5.44 solve 3.07 (predict 0.00) apply 12.08 diffs None
+M-dev-smoke-2: stage 39.7 final 16.1 | r1 img 0.1 model 5.45 solve 3.06 (predict 0.00) apply 13.68 diffs []
+C-dev-smoke-1: stage 40.2 final 18.1 | r1 img 0.1 model 5.46 solve 3.04 (predict 0.00) apply 12.15 diffs []
+B-dev-smoke-1: stage 36.8 final 17.3 | r1 img 0.1 model 0.14 solve 4.47 (predict 1.71) apply 13.39 diffs ['selfcal/summary.json: d5ad9541bfa3 -> 3ddad08f13e5', 'selfcal ms/table.f17_TSM1: df020f016164 -> 265c841677a3']
+B-dev-smoke-2: stage 36.1 final 17.6 | r1 img 0.1 model 0.14 solve 4.22 (predict 1.61) apply 12.67 diffs ['selfcal/summary.json: d5ad9541bfa3 -> 3ddad08f13e5', 'selfcal ms/table.f17_TSM1: df020f016164 -> 265c841677a3']
+M-dev-smoke-2r-1: stage 60.9 final 5.3 | r1 img 0.1 model 5.87 solve 3.46 (predict 0.00) apply 13.38 | r2 img 17.1 model 5.78 solve 3.21 (predict 0.00) apply 5.05 diffs None
+M-dev-smoke-2r-2: stage 57.6 final 5.1 | r1 img 0.1 model 5.43 solve 2.99 (predict 0.00) apply 12.20 | r2 img 17.0 model 5.47 solve 3.09 (predict 0.00) apply 4.68 diffs []
+C-dev-smoke-2r-1: stage 58.8 final 5.2 | r1 img 0.1 model 5.71 solve 3.08 (predict 0.00) apply 12.57 | r2 img 16.7 model 5.73 solve 3.23 (predict 0.00) apply 4.85 diffs []
+B-dev-smoke-2r-1: stage 49.4 final 5.1 | r1 img 0.1 model 0.14 solve 4.26 (predict 1.62) apply 12.55 | r2 img 16.4 model 0.14 solve 4.15 (predict 1.65) apply 4.88 diffs ['selfcal/summary.json: 3db652b4bf97 -> 703cad87f5fa', 'selfcal ms/table.f17_TSM1: a067edca8fca -> 265c841677a3']
+B-dev-smoke-2r-2: stage 50.0 final 5.1 | r1 img 0.1 model 0.14 solve 4.22 (predict 1.61) apply 12.41 | r2 img 17.2 model 0.14 solve 4.25 (predict 1.67) apply 4.76 diffs ['selfcal/summary.json: 3db652b4bf97 -> 703cad87f5fa', 'selfcal ms/table.f17_TSM1: a067edca8fca -> 265c841677a3']

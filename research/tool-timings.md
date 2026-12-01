@@ -2772,3 +2772,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | uhf-3b-diag `comp4.py` / `comp5.py` composite variants, 5 fcal + 2 gcal times (nash, heavy lock 2 slots 8 GB) | same | 60 s / 82 s | 4.4 / 4.0 GB | research/uhf-3b-diag.md section 4 |
 | 2026-12-01 | uhf-3b-diag `xfchain.py`, 1 xcal time (nash, heavy lock 2 slots 8 GB) | same | 6 s | 1.4 GB | |
 | 2026-12-01 | uhf-3b-diag `kleft.py` (tables only; nash, nice 19 / ionice c3, unlocked) | D both arms' K, G, B | 21 s | 1.3 GB | research/uhf-3b-diag.md section 4 |
+| 2026-12-01 | p9-selfcal-io `dev_bench.py dev-smoke` (glacier, heavy lock exclusive, `--threads 16`), main / branch default, selfcal stage | dev-smoke copy, 1 round (Sp) | main 38.7, 39.7 s; branch 36.8, 36.1 s (whole bench ~3.8 min per arm) | n/a (Windows) | research/p9-selfcal-io.md 4.2; byte-identical but MODEL_DATA |
+| 2026-12-01 | p9-selfcal-io `dev_bench.py dev-smoke-2r` (glacier, exclusive, `--threads 16`), main / branch default, selfcal stage | dev-smoke copy, 2 rounds (Sp, Sa) | main 60.9, 57.6 s; branch 49.4, 50.0 s | n/a (Windows) | research/p9-selfcal-io.md 4.2 |
+| 2026-12-01 | p9-selfcal-io `colhash.py` main-table column hashes, 3 MS copies (glacier, heavy lock 2 slots 4 GB) | dev-smoke / dev-smoke-2r copies | < 1 min each | < 1 GB | research/p9-selfcal-io.md 4.1 |

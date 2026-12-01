@@ -1,6 +1,7 @@
 # P9: self-calibration without the MODEL_DATA and CORRECTED_DATA round trips
 
-Status, 2026-12-01: **proposed** (this section and sections 1-3 are committed before the code).
+Status, 2026-12-01: model half **implemented and measured, identity met** (section 4); sections 1-3 were
+committed (a5df9405) before the code (7270db00). Apply half proposed, not started.
 Engineering change, no scientific claim (AGENTS.md, Claims): it merges on the tests and on
 byte-identical products on the dev fixtures. Source: [speed-research.md](speed-research.md) P9
 (sections 1.1, 1.3, 2, 4), [run-speed.md](run-speed.md) 6.3 and 8.4, [selfcal-io.md](selfcal-io.md).
@@ -76,3 +77,76 @@ in `tools/dev_bench.py`'s comparison) apart from the summary's new keys.
   branch is not offered.
 - Timing: the selfcal stage and its model and solve steps, M and B, two runs each,
   exclusive on glacier (labelled as a timing on a small cut; no threshold).
+
+## 4. Measured result (2026-12-01, glacier)
+
+Code: `7270db00` (model half), `656c2eec` (`dev_bench` gains `dev-smoke-2r` and `--set`).
+Arm M ran origin/main `7e17b1be`'s `python/rang` (`scripts/rang-core.bat`, PYTHONPATH) with
+the branch's extension (no Rust change on the branch). Every arm exclusive under the heavy lock,
+`--threads 16`, in the order of `scripts/drive.sh`, 15:20-16:17; first runs `--keep` for the
+column check. Archive [results/p9-selfcal-io](results/p9-selfcal-io): per arm `bench.json`,
+the configuration and the selfcal summary; `colhash-1r.json`, `colhash-2r.json`
+(`scripts/colhash.py`, SHA-256 of each main-table column over all rows), `rounds.txt`
+(`scripts/rounds.py`), `steps.log`.
+
+### 4.1 Identity
+
+| comparison | dev-smoke (1 round, Sp) | dev-smoke-2r (Sp, Sa) |
+| --- | --- | --- |
+| M vs C (`write_model: true`), `dev_bench` hashes | `differences: []` | `differences: []` |
+| C vs B (default), `dev_bench` hashes | `selfcal/summary.json`, `table.f17_TSM1` | the same two |
+| main-table columns, M vs C | 25 of 25 equal | 25 of 25 equal |
+| main-table columns, C vs B | 24 equal; MODEL_DATA differs | 24 equal; MODEL_DATA differs |
+| second runs, B-2 and M-2 against M-1 | B: the same two files; M: none | the same |
+
+- Every calibration table, gain store (`gains.qc`), FITS of every round and of the final image,
+  every other report and every MS file other than MODEL_DATA's storage file are byte-identical
+  across all arms. CORRECTED_DATA, CORRECTED_1GC, FLAG, FLAG_ROW, WEIGHT_SPECTRUM, DATA are
+  equal column by column.
+- The one MS file that differs is MODEL_DATA's: it is the only column whose bytes differ. (The
+  storage file is tied to the column through this, not through the data-manager table: rang's
+  reader does not expose `dminfo`.) In B it holds what the calibrate stage left, the same
+  bytes in both fixtures (`265c8416...`), as section 2 expected.
+- `selfcal/summary.json` differs by its model record (`in_memory`, blocks, predict time) and
+  the solves' `reads`, which no longer list MODEL_DATA. No flag version or journal entry
+  differs.
+- **Identity: met** under section 3's rule, one and two rounds. The default is `false` (in
+  memory) as committed.
+
+### 4.2 Timing (a small cut: 148,428 target rows x 256 channels, one predict block)
+
+Seconds, two runs each, M = main, B = branch default (C, one run, matches M).
+
+| | M | B | |
+| --- | ---: | ---: | ---: |
+| dev-smoke selfcal stage | 38.7 / 39.7 | 36.8 / 36.1 | -7.0 % |
+| dev-smoke-2r selfcal stage | 60.9 / 57.6 | 49.4 / 50.0 | -16.1 % |
+| model + solve per round (mean of all six rounds) | 8.72 | 4.40 | -50 % |
+| of which model step | 5.43-5.87 | 0.14 (images read, centre checked) | |
+| of which solve | 2.99-3.46 | 4.15-4.47 (predict 1.61-1.71 inside) | |
+
+- Per round, the MODEL_DATA fill, write and read-back (about 4.3 s) are gone; the predict
+  (1.6 s, 30 % of main's model step) moved into the solve. Applies and images are unchanged.
+- **D, estimated [E]:** run-speed 6.3 puts D's model step at predict 36 %, initial fill 34 %,
+  write 30 % (5.1, 4.7, 4.2 % of the selfcal wall). Removing fill and write is about
+  0.64 x 5.2 ks = 3.3 ks of D's two model steps, plus each solve's MODEL_DATA read
+  (1.2 GB per pass on this cut, 115 GB on D per round). Not measured on D.
+- **Memory:** the solve now holds one predict block (`gemclean_block_rows`: 2^27 cells,
+  1 GiB of complex64 at any channel count, plus the extension's transient copy) besides its
+  chunk, which `plan.selfcal()` does not count. The model step held the same block before,
+  outside the solve. Peak RSS is not recorded on Windows (`dev_bench` uses `/usr/bin/time`).
+
+### 4.3 Limits and next
+
+- The target's MODEL_DATA no longer holds the last round's model after selfcal. A user who
+  wants it sets `selfcal.write_model: true` (WSClean writes it by default; CARACal reads it).
+- A solve whose chunks hold only some channels (per-channel terms under a tight budget)
+  predicts each block once per channel chunk; the summary's `blocks_predicted` shows it. D's
+  Sp and Sa use one frequency bin and whole-row chunks, so each block is predicted once per
+  solve (asserted in the tests, also with the replay's two passes).
+- With the round-1 apply's new flags, round 2 reads the input again in every arm (the #50
+  digest fallback, `reads`: CORRECTED_1GC 148,428 rows in round 2): unchanged by P9.
+- **Apply half: not started.** It needs GeMClean's reader to apply diagonal gains from the
+  previous round's store (Rust, `core/src/gemclean`) and saves only the intermediate rounds'
+  CORRECTED_DATA writes (the last round still writes it, and round 1's apply carries #49's
+  CORRECTED_1GC copy): on D about one apply of 1.45 ks. Proposed as a separate merge.
