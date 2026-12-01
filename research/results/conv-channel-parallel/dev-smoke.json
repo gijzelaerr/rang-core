@@ -1,0 +1,325 @@
+{
+ "branch-1": {
+  "stages": {
+   "flag": 35.3,
+   "calibrate": 62.6,
+   "apply": 21.9,
+   "image": 38.0,
+   "selfcal": 34.5
+  },
+  "total": 216.9,
+  "commit": "v0.4.0-696-g8b9f0dea-dirty",
+  "set": {},
+  "differences": [
+   "image/summary.json: 98b1cbad798d -> 49641cf14886",
+   "selfcal/summary.json: 893836c6dfa7 -> ed25f1bc54b9"
+  ],
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1329996,
+     "minor": 21.5390813,
+     "correction": 0.0,
+     "resync": 3.6315323000000004,
+     "major": 3.1433055000000003,
+     "total": 29.7278028
+    },
+    "wall": 36.5654509,
+    "peak_gb": 2.491199488
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0365369,
+     "minor": 3.2552845,
+     "correction": 0.0,
+     "resync": 2.1054725999999997,
+     "major": 2.8385607999999998,
+     "total": 9.514388
+    },
+    "wall": 16.4252744,
+    "peak_gb": 2.400600064
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1329996,
+     "minor": 21.5390813,
+     "correction": 0.0,
+     "resync": 3.6315323000000004,
+     "major": 3.1433055000000003,
+     "total": 29.7278028
+    },
+    "wall": 36.5654509,
+    "peak_gb": 2.491199488
+   }
+  }
+ },
+ "branch-2": {
+  "stages": {
+   "flag": 34.9,
+   "calibrate": 63.5,
+   "apply": 22.1,
+   "image": 40.1,
+   "selfcal": 34.3
+  },
+  "total": 220.0,
+  "commit": "v0.4.0-696-g8b9f0dea-dirty",
+  "set": {},
+  "differences": [
+   "image/summary.json: 98b1cbad798d -> 49641cf14886",
+   "selfcal/summary.json: 893836c6dfa7 -> ed25f1bc54b9"
+  ],
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1497792,
+     "minor": 23.505471699999998,
+     "correction": 0.0,
+     "resync": 3.6406746,
+     "major": 3.1960337,
+     "total": 31.769137
+    },
+    "wall": 38.7132432,
+    "peak_gb": 2.48674304
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0187255,
+     "minor": 3.1785319000000003,
+     "correction": 0.0,
+     "resync": 2.1068162,
+     "major": 2.7966277,
+     "total": 9.3791439
+    },
+    "wall": 16.0959972,
+    "peak_gb": 2.398932992
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1497792,
+     "minor": 23.505471699999998,
+     "correction": 0.0,
+     "resync": 3.6406746,
+     "major": 3.1960337,
+     "total": 31.769137
+    },
+    "wall": 38.7132432,
+    "peak_gb": 2.48674304
+   }
+  }
+ },
+ "branch-fou": {
+  "stages": {
+   "flag": 34.7,
+   "calibrate": 63.1,
+   "apply": 22.0,
+   "image": 36.2,
+   "selfcal": 33.1
+  },
+  "total": 214.0,
+  "commit": "v0.4.0-696-g8b9f0dea-dirty",
+  "set": {
+   "image.extra_args": [
+    "-multiscale-fourier-resync"
+   ]
+  },
+  "differences": [
+   "image/summary.json: db8c5edbc1f2 -> 595ecb10c471",
+   "selfcal/summary.json: 703b4cbcc657 -> aaafa9a25378"
+  ],
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1647401,
+     "minor": 21.287703099999998,
+     "correction": 0.0,
+     "resync": 2.0266119,
+     "major": 3.1340968,
+     "total": 27.8897089
+    },
+    "wall": 34.7976677,
+    "peak_gb": 2.569056256
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0227187,
+     "minor": 3.1324849,
+     "correction": 0.0,
+     "resync": 1.2337555,
+     "major": 2.8877642999999997,
+     "total": 8.5523582
+    },
+    "wall": 15.1440417,
+    "peak_gb": 2.514644992
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1647401,
+     "minor": 21.287703099999998,
+     "correction": 0.0,
+     "resync": 2.0266119,
+     "major": 3.1340968,
+     "total": 27.8897089
+    },
+    "wall": 34.7976677,
+    "peak_gb": 2.569056256
+   }
+  }
+ },
+ "main-1": {
+  "stages": {
+   "flag": 36.1,
+   "calibrate": 64.9,
+   "apply": 21.9,
+   "image": 39.4,
+   "selfcal": 34.3
+  },
+  "total": 222.3,
+  "commit": "v0.4.0-694-gbb247d68",
+  "set": {},
+  "differences": null,
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1309227,
+     "minor": 22.052173800000002,
+     "correction": 0.0,
+     "resync": 4.5388704,
+     "major": 3.0962956,
+     "total": 31.0985326
+    },
+    "wall": 37.9592332,
+    "peak_gb": 2.472124416
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0169454,
+     "minor": 3.0001873999999997,
+     "correction": 0.0,
+     "resync": 2.5276614000000004,
+     "major": 2.7221504999999997,
+     "total": 9.5429186
+    },
+    "wall": 16.1614527,
+    "peak_gb": 2.380750848
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1309227,
+     "minor": 22.052173800000002,
+     "correction": 0.0,
+     "resync": 4.5388704,
+     "major": 3.0962956,
+     "total": 31.0985326
+    },
+    "wall": 37.9592332,
+    "peak_gb": 2.472124416
+   }
+  }
+ },
+ "main-2": {
+  "stages": {
+   "flag": 35.4,
+   "calibrate": 63.8,
+   "apply": 22.0,
+   "image": 39.8,
+   "selfcal": 35.5
+  },
+  "total": 222.6,
+  "commit": "v0.4.0-694-gbb247d68",
+  "set": {},
+  "differences": [],
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1395837,
+     "minor": 22.065607500000002,
+     "correction": 0.0,
+     "resync": 4.606184600000001,
+     "major": 3.1193375,
+     "total": 31.2117943
+    },
+    "wall": 38.1421384,
+    "peak_gb": 2.466942976
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0093003,
+     "minor": 3.005159800000001,
+     "correction": 0.0,
+     "resync": 2.5669795999999994,
+     "major": 2.7246724,
+     "total": 9.5805505
+    },
+    "wall": 16.1983435,
+    "peak_gb": 2.378674176
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1395837,
+     "minor": 22.065607500000002,
+     "correction": 0.0,
+     "resync": 4.606184600000001,
+     "major": 3.1193375,
+     "total": 31.2117943
+    },
+    "wall": 38.1421384,
+    "peak_gb": 2.466942976
+   }
+  }
+ },
+ "main-fou": {
+  "stages": {
+   "flag": 34.8,
+   "calibrate": 62.8,
+   "apply": 21.9,
+   "image": 37.9,
+   "selfcal": 33.4
+  },
+  "total": 215.9,
+  "commit": "v0.4.0-694-gbb247d68",
+  "set": {
+   "image.extra_args": [
+    "-multiscale-fourier-resync"
+   ]
+  },
+  "differences": null,
+  "image_reports": {
+   "image/ILTJ153010/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1366873,
+     "minor": 22.8675355,
+     "correction": 0.0,
+     "resync": 2.3014080999999993,
+     "major": 3.1052553,
+     "total": 29.6863807
+    },
+    "wall": 36.5903622,
+    "peak_gb": 2.56530432
+   },
+   "selfcal/ILTJ153010/final/image-report.json": {
+    "run": {
+     "initial_dirty": 1.0144916,
+     "minor": 3.0588004000000004,
+     "correction": 0.0,
+     "resync": 1.4012649999999995,
+     "major": 2.7979890999999997,
+     "total": 8.5528532
+    },
+    "wall": 15.157784,
+    "peak_gb": 2.516250624
+   },
+   "selfcal/ILTJ153010/round-1/image-report.json": {
+    "run": {
+     "initial_dirty": 1.1366873,
+     "minor": 22.8675355,
+     "correction": 0.0,
+     "resync": 2.3014080999999993,
+     "major": 3.1052553,
+     "total": 29.6863807
+    },
+    "wall": 36.5903622,
+    "peak_gb": 2.56530432
+   }
+  }
+ }
+}
