@@ -6,7 +6,10 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 ([run-speed.md](run-speed.md) sections 6.2 and 7) and the P12 null
 ([p12-gpu-conv.md](p12-gpu-conv.md)).
 
-**Status: proposed (2026-12-01).** This note is committed before any code.
+**Status: implemented and measured (2026-12-01); every criterion of section 4
+passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
+reading of 5.2.** The option stays off by default. Originally: proposed, this
+note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
 default path must stay byte-identical; the option itself merges on the tests and
@@ -201,3 +204,118 @@ and 4.6e-13: **within 1e-12**. **691 px: 9.7e-12 and 1.26e-11, over the
 frozen 1e-12** (outcome as frozen: fail at the largest scale). The unit test
 `fourier_resync_is_the_beam_after_the_shape` (n = 96, scales up to 41 px, a
 whole and a band-limited beam) passes at 1e-12.
+
+### 5.2 Amendment (2026-12-01, post hoc: written after 5.1): the 691 px parity
+
+The bench measured each arm's increment as `residual − map`, i.e.
+`r − (r − B S C)`, with `r` uniform noise of magnitude 0.5 and an increment
+whose peak at the 691 px scale is 5e-6: recovering it costs about 1e-16 × 0.5,
+which is 1e-11 of that peak in either arm. The 9.7e-12 and 1.26e-11 measure
+that subtraction, not the operator. `p10_bench diag <n> <scale>` (added after
+5.1) forms both increments directly (one channel, the same kind of beam and
+components) and compares them with a compensated (Neumaier) direct sum
+`Σ_c Σ_e C(c) S(e) B(p − c − e)` at six pixels (the largest arm difference,
+the increment's peak, four others):
+
+| n, scale | max \|today − Fourier\| / peak | today − direct (largest, of the peak) | Fourier − direct |
+| --- | ---: | ---: | ---: |
+| 4,096, 691 px | 8.6e-16 | 8.6e-16 | 5.2e-16 |
+| 6,144, 86.4 px | 1.2e-15 | 9.7e-16 | 4.9e-16 |
+| 6,144, 691 px | 2.2e-15 | 2.4e-15 | 3.6e-16 |
+
+So the operator meets 1e-12 at every scale with three orders of magnitude to
+spare, and the Fourier resync is no less accurate than today's path against
+the direct sum. Criterion 4.1 as frozen (the bench's figure) failed at the
+691 px scale; the reading here is post hoc and is reported as such.
+
+### 5.3 S3 end to end (2026-12-01, glacier, exclusive, `-j 16`)
+
+S3 at section 4.2's settings (`-multiscale-cache-gb 30`), driver
+`D:/rang/tmp/20261201-p10/s3.sh`, 17:47-17:59 local, in the order main,
+off1, on1, off2, on2. `main` is `origin/main` 7e17b1be (worktree
+`p10-base`), `off` and `on` this branch at 9a5b2bee, each extension built
+`maturin develop --release` in its own venv. Scores by
+[results/p10-fourier-minor/p10_score.py](results/p10-fourier-minor/p10_score.py)
+(run-speed's `p2_score.py`); hashes, splits and argv in
+[results/p10-fourier-minor/s3-hashes.json](results/p10-fourier-minor/s3-hashes.json).
+
+- **Criterion 4.3, default path:** all 25 FITS of `main`, `off1` and `off2`
+  byte-identical (SHA-256). **Pass.**
+- `on1` and `on2` byte-identical to each other (deterministic).
+
+| criterion | off (1 / 2) | on (1 / 2) | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 (both pairs) | ≤ 2.41e-5 (σ_MAD) | pass |
+| MFS model flux, relative | | 1.3e-9 | ±0.1 % | pass |
+| components, major cycles | 22,900, 3 | 22,900, 3 | ±2 %, equal | pass |
+| minor + resync (s) | 93.6 / 93.2 | 61.1 / 60.9 | ≤ 0.9 × off | pass (−35 %) |
+| minor (s) | 28.6 / 28.5 | 28.4 / 28.3 | | |
+| resync (s) | 64.9 / 64.7 | 32.7 / 32.5 | | −50 % |
+| wall (s) | 127.0 / 126.6 | 94.4 / 94.6 | | −25 % |
+| peak RSS (GB) | 16.56 | 17.50 | | +0.94 (the shape spectra) |
+
+P0 split (s, off1 against on1): resync shape 8.3 → 0.6 (now the per-cycle
+model builds), resync beam 31.7 → 24.3 (the beam pair with a sparse input
+and the shape factor), the resync's other passes (resync − shape − beam)
+24.9 → 7.8; map convolutions, components and find_maxima unchanged (9.9 /
+9.7, 5.7 / 5.7, 13.1 / 12.9); convolver builds 0.4 → 1.1 (the `2n`
+spectra); convolutions counted 1,059 → 911. **S3: every criterion of
+section 4 passes.**
+
+### 5.4 dev-smoke (2026-12-01, glacier, exclusive, `--threads 16`)
+
+`tools/dev_bench.py dev-smoke` (this branch's, with its new `--set`), the
+fixture copied from `D:/rang/tmp/20261130-run-speed/fixtures` with D's
+`cfg/` (driver `D:/rang/tmp/20261201-p10/smoke.sh`), whole fixture (flag,
+calibrate, apply, image, selfcal), 18:00-18:20 local, in the order main,
+off, on, off2, on2; `on` with `--set image.extra_args='["-multiscale-fourier-resync"]'`,
+which the image stage and selfcal's images both pass to GeMClean.
+`bench.json` of every arm and the scores:
+[results/p10-fourier-minor/](results/p10-fourier-minor/).
+
+- **Criterion 4.3:** `off` against `main`: 2 differences, both
+  `summary.json` (the arm's venv path and the GeMClean binary's SHA-256);
+  every table, gain store and FITS byte-identical. **Pass.** `off2` against
+  `off` and `on2` against `on`: no differences (deterministic).
+- **Criterion 4.2, image stage** (1,536², 2 channels out, 315,684
+  components, 107 sub-minor loops, 2 major cycles): restored MFS max |Δ|
+  3.1e-8 against σ_MAD 1.08e-2, model flux 3.0e-11 relative, components and
+  cycles equal. **Pass.**
+- Timing (reported; criterion 4.4 is S3's): image-stage minor + resync 27.5 /
+  29.4 s off, 30.9 / 26.8 s on; resync 4.76 → 2.46 s (−48 %), but this image
+  spends its minor loop in the sub-minor components (20.8-26.6 s, the same
+  code in both arms), whose run-to-run spread (±2 s) is larger than the
+  saving. Whole bench (flag to selfcal) within run-to-run spread.
+- **Outside the frozen scope, observed:** the selfcal stage's final image
+  (after one Sp round on the image stage's model) differs more: its model
+  flux is 0.192 Jy off and 0.217 Jy on (13 %), restored MFS max |Δ| 7.2e-4
+  against σ_MAD 6.2e-3 (within), components 27,782 and 27,792. The round's
+  phase gains differ by at most 7.6e-7 relative (4.4e-5 degrees), the
+  propagation of the image stage's 3e-11 model change. So a 1e-6 change in
+  the gains moves this final image's total model flux by 13 %: the final
+  image of dev-smoke cleans to 3σ in a field whose model flux (0.2 Jy, against
+  8.6 Jy for the image stage) is mostly noise components of both signs, and
+  its sum is not stable to rounding. No control (another rounding-only
+  change on main) was run; it is the next check if the coordinator wants to
+  separate this from P10.
+
+## 6. Outcome and for the coordinator
+
+- **P10 passes as an option** (`-multiscale-fourier-resync`, GeMClean's
+  flag; in the pipeline through `image.extra_args`): on S3, minor + resync
+  −35 % (93.4 → 61.0 s), resync −50 %, wall −25 %, peak RSS +0.94 GB, image
+  within 3e-4 σ of the default path; the default path is byte-identical
+  (S3's 25 FITS, dev-smoke's whole fixture). The micro-bench projects 26 % of
+  minor + resync for the D cut at 6,144² with 8 channels (not run end to end:
+  no 2n replay dump, nash held for the gate).
+- **Not wired:** find_maxima from the integrated spectrum (form (b)), 3.4-3.6×
+  slower than P2's compact convolutions; the map convolutions stay compact.
+  After P2, the brief's "one inverse FFT per active scale" no longer pays.
+- **Parity:** the frozen bench figure failed at the 691 px scale (9.7e-12,
+  1.26e-11 > 1e-12); 5.2 shows it was the bench's subtraction, and both arms
+  agree with a compensated direct sum to 2.4e-15 of the peak (post hoc).
+- **Default on?** Not decided here. Before it is: a D-size run (a replay or
+  the D imaging cut on nash after the gate), and the selfcal sensitivity of
+  5.4 checked with a rounding-only control on main.
+- Merge: the branch's commits (proposal 2a497b1c, code, results).
+

@@ -2772,3 +2772,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | uhf-3b-diag `comp4.py` / `comp5.py` composite variants, 5 fcal + 2 gcal times (nash, heavy lock 2 slots 8 GB) | same | 60 s / 82 s | 4.4 / 4.0 GB | research/uhf-3b-diag.md section 4 |
 | 2026-12-01 | uhf-3b-diag `xfchain.py`, 1 xcal time (nash, heavy lock 2 slots 8 GB) | same | 6 s | 1.4 GB | |
 | 2026-12-01 | uhf-3b-diag `kleft.py` (tables only; nash, nice 19 / ionice c3, unlocked) | D both arms' K, G, B | 21 s | 1.3 GB | research/uhf-3b-diag.md section 4 |
+| 2026-12-01 | P10 `p10_bench 4096 4 3` (glacier, exclusive, 16 threads) | synthetic, 4 channels, 4 scales | 33 s | – | research/p10-fourier-minor.md 5.1 |
+| 2026-12-01 | P10 `p10_bench 6144 8 2` (glacier, exclusive, 16 threads) | synthetic, 8 channels, 4 scales | 141 s | 28.5 GB (lock meter) | 5.1 |
+| 2026-12-01 | P10 `p10_bench diag` 4096 691 px / 6144 86 and 691 px (glacier, shared 16 slots) | one channel, direct sums at 6 pixels | about 1-3 min each | – | 5.2 |
+| 2026-12-01 | P10 gemclean S3 4,096² ×4 ch, `-j 16`, main / off ×2 / on ×2 (glacier, exclusive) | s3.ms | 133.3 / 127.0, 126.6 / 94.4, 94.6 s (report wall) | 16.6 / 16.6 / 17.5 GB | 5.3; minor + resync 97.4 / 93.6, 93.2 / 61.1, 60.9 s |
+| 2026-12-01 | P10 `dev_bench.py dev-smoke` main / off ×2 / on ×2 (glacier, exclusive, 16 threads) | dev-smoke fixture copy | about 3.7 min per arm (stages 35 + 62 + 21 + 41-50 + 38-41 s) | – | 5.4 |
+| 2026-12-01 | P10 maturin develop --release, p10-base and branch venvs (glacier, shared 8 slots) | – | about 6-8 min each | – | |
