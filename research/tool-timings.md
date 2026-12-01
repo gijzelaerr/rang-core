@@ -2771,3 +2771,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | uhf-3b-diag `comp3.py` scorer composite per time, fcal 19 times / gcal 8 times (nash, heavy lock 2 slots 8 GB, `RAYON_NUM_THREADS=2`) | D 1752418159.ms metadata + both arms' tables | 108 s / 48 s | 2.4 GB | reproduces g3b's fcal composite exactly |
 | 2026-12-01 | uhf-3b-diag `comp4.py` / `comp5.py` composite variants, 5 fcal + 2 gcal times (nash, heavy lock 2 slots 8 GB) | same | 60 s / 82 s | 4.4 / 4.0 GB | research/uhf-3b-diag.md section 4 |
 | 2026-12-01 | uhf-3b-diag `xfchain.py`, 1 xcal time (nash, heavy lock 2 slots 8 GB) | same | 6 s | 1.4 GB | |
+| 2026-12-01 | uhf-3b-diag `kleft.py` (tables only; nash, nice 19 / ionice c3, unlocked) | D both arms' K, G, B | 21 s | 1.3 GB | research/uhf-3b-diag.md section 4 |

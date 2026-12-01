@@ -29,6 +29,9 @@ r = va[..., 1].astype(complex) / vb[..., 1].astype(complex)
 ok = ~fa[..., 1] & ~fb[..., 1]
 z = np.where(ok, r / np.abs(r), np.nan)
 chain = np.degrees(np.angle(np.nanmedian(z.real, 0) + 1j * np.nanmedian(z.imag, 0)))
+coh = np.nanmean(z, 0)                                   # coherent mean over baselines
+coh_phase, coh_amp = np.degrees(np.angle(coh)), np.abs(coh)  # amp 1 = every baseline the same
+bl_abs = np.nanmedian(np.degrees(np.abs(np.angle(z))), 0)   # per-baseline |phase| median
 nu, pr, pc = np.load("xf.npy")
 dxf = (pr - pc + 180) % 360 - 180
 okc = np.isfinite(dxf) & np.isfinite(chain)
@@ -37,6 +40,8 @@ for lab, sel in (("all", okc), ("925-962", okc & (nu > 925e6) & (nu < 962e6)), (
     a, b = dxf[sel], chain[sel]
     s1 = np.degrees(np.abs(np.angle(np.exp(1j * np.radians(a + b))))); s2 = np.degrees(np.abs(np.angle(np.exp(1j * np.radians(a - b)))))
     res[lab] = {"n": int(sel.sum()), "median_abs_dXf": float(np.median(np.abs(a))), "median_abs_chain": float(np.median(np.abs(b))),
-                "median_abs(dXf+chain)": float(np.median(s1)), "median_abs(dXf-chain)": float(np.median(s2))}
+                "median_abs(dXf+chain)": float(np.median(s1)), "median_abs(dXf-chain)": float(np.median(s2)),
+                "median_abs_coherent_phase": float(np.median(np.abs(coh_phase[sel]))), "median_coherence": float(np.median(coh_amp[sel])),
+                "median_per_baseline_abs_phase": float(np.median(bl_abs[sel])), "p95_per_baseline_abs_phase": float(np.percentile(bl_abs[sel], 95))}
     print(lab, res[lab])
 json.dump(res, open("xfchain.json", "w"), indent=1)
