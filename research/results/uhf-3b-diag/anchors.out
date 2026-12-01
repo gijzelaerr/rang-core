@@ -1,0 +1,58 @@
+== 540-585 MHz
+   rang s1: all-flagged runs [(0, 243, np.float64(544.0), np.float64(576.27))]
+   rang s2: all-flagged runs [(0, 245, np.float64(544.0), np.float64(576.54))]
+   casa: all-flagged runs [(0, 236, np.float64(544.0), np.float64(575.34))]
+   rang s1: partly flagged channels n 13 [(244, np.float64(576.41), 66), (245, np.float64(576.54), 82), (246, np.float64(576.67), 88), (247, np.float64(576.8), 106), (248, np.float64(576.94), 108), (249, np.float64(577.07), 110), (250, np.float64(577.2), 118), (251, np.float64(577.34), 118), (252, np.float64(577.47), 122), (253, np.float64(577.6), 124), (254, np.float64(577.73), 124), (255, np.float64(577.87), 124)]
+   rang s2: partly flagged channels n 15 [(246, np.float64(576.67), 76), (247, np.float64(576.8), 80), (248, np.float64(576.94), 90), (249, np.float64(577.07), 112), (250, np.float64(577.2), 114), (251, np.float64(577.34), 116), (252, np.float64(577.47), 118), (253, np.float64(577.6), 122), (254, np.float64(577.73), 124), (255, np.float64(577.87), 124), (256, np.float64(578.0), 124), (257, np.float64(578.13), 124)]
+   casa: partly flagged channels n 15 [(237, np.float64(575.48), 68), (238, np.float64(575.61), 90), (239, np.float64(575.74), 104), (240, np.float64(575.88), 108), (241, np.float64(576.01), 112), (242, np.float64(576.14), 114), (243, np.float64(576.27), 116), (244, np.float64(576.41), 120), (245, np.float64(576.54), 122), (246, np.float64(576.67), 122), (247, np.float64(576.8), 124), (248, np.float64(576.94), 124)]
+   unflagged rang-s1-only cells 0, casa-only 912
+     casa-only ant 0 ch 237 575.48 pol 0 casa SNR 80.5 |B| 0.837
+     casa-only ant 0 ch 237 575.48 pol 1 casa SNR 59.4 |B| 0.806
+     casa-only ant 0 ch 238 575.61 pol 0 casa SNR 116.8 |B| 0.855
+     casa-only ant 0 ch 238 575.61 pol 1 casa SNR 101.0 |B| 0.822
+     casa-only ant 0 ch 239 575.74 pol 0 casa SNR 117.9 |B| 0.851
+     casa-only ant 0 ch 239 575.74 pol 1 casa SNR 113.7 |B| 0.822
+     casa-only ant 0 ch 240 575.88 pol 0 casa SNR 122.9 |B| 0.854
+     casa-only ant 0 ch 240 575.88 pol 1 casa SNR 118.0 |B| 0.823
+== 918-970 MHz
+   rang s1: all-flagged runs [(2867, 3147, np.float64(924.77), np.float64(961.96))]
+   rang s2: all-flagged runs [(2870, 3191, np.float64(925.17), np.float64(967.8))]
+   casa: all-flagged runs [(2872, 3146, np.float64(925.44), np.float64(961.83))]
+   rang s1: partly flagged channels n 61 [(2853, np.float64(922.91), 124), (2854, np.float64(923.05), 124), (2855, np.float64(923.18), 116), (2856, np.float64(923.31), 106), (2857, np.float64(923.45), 100), (2858, np.float64(923.58), 82), (2859, np.float64(923.71), 72), (2860, np.float64(923.84), 64), (2861, np.float64(923.98), 58), (2862, np.float64(924.11), 58), (2863, np.float64(924.24), 32), (2864, np.float64(924.38), 26)]
+   rang s2: partly flagged channels n 40 [(2846, np.float64(921.98), 122), (2847, np.float64(922.12), 122), (2848, np.float64(922.25), 122), (2849, np.float64(922.38), 122), (2850, np.float64(922.52), 122), (2851, np.float64(922.65), 122), (2852, np.float64(922.78), 118), (2853, np.float64(922.91), 114), (2854, np.float64(923.05), 112), (2855, np.float64(923.18), 104), (2856, np.float64(923.31), 100), (2857, np.float64(923.45), 92)]
+   casa: partly flagged channels n 62 [(2853, np.float64(922.91), 124), (2854, np.float64(923.05), 124), (2855, np.float64(923.18), 124), (2856, np.float64(923.31), 124), (2857, np.float64(923.45), 120), (2858, np.float64(923.58), 112), (2859, np.float64(923.71), 96), (2860, np.float64(923.84), 82), (2861, np.float64(923.98), 78), (2862, np.float64(924.11), 76), (2863, np.float64(924.24), 74), (2864, np.float64(924.38), 68)]
+   unflagged rang-s1-only cells 0, casa-only 716
+     casa-only ant 1 ch 2856 923.31 pol 0 casa SNR 256.2 |B| 0.920
+     casa-only ant 1 ch 2856 923.31 pol 1 casa SNR 326.6 |B| 0.924
+     casa-only ant 1 ch 2857 923.45 pol 0 casa SNR 247.4 |B| 0.916
+     casa-only ant 1 ch 2857 923.45 pol 1 casa SNR 317.4 |B| 0.925
+     casa-only ant 1 ch 2858 923.58 pol 0 casa SNR 251.5 |B| 0.915
+     casa-only ant 1 ch 2858 923.58 pol 1 casa SNR 325.7 |B| 0.925
+     casa-only ant 1 ch 2859 923.71 pol 0 casa SNR 231.4 |B| 0.915
+     casa-only ant 1 ch 2859 923.71 pol 1 casa SNR 299.5 |B| 0.924
+== 1040-1090 MHz
+   rang s1: all-flagged runs [(3891, 4095, np.float64(1060.77), np.float64(1087.87))]
+   rang s2: all-flagged runs [(3891, 4095, np.float64(1060.77), np.float64(1087.87))]
+   casa: all-flagged runs [(3891, 4095, np.float64(1060.77), np.float64(1087.87))]
+   rang s1: partly flagged channels n 17 [(3735, np.float64(1040.05), 76), (3736, np.float64(1040.19), 56), (3737, np.float64(1040.32), 48), (3738, np.float64(1040.45), 42), (3739, np.float64(1040.59), 42), (3740, np.float64(1040.72), 42), (3741, np.float64(1040.85), 42), (3742, np.float64(1040.98), 42), (3743, np.float64(1041.12), 42), (3744, np.float64(1041.25), 42), (3745, np.float64(1041.38), 42), (3746, np.float64(1041.52), 42)]
+   rang s2: partly flagged channels n 0 []
+   casa: partly flagged channels n 0 []
+   unflagged rang-s1-only cells 0, casa-only 1152
+     casa-only ant 2 ch 3735 1040.05 pol 0 casa SNR 496.3 |B| 0.688
+     casa-only ant 2 ch 3735 1040.05 pol 1 casa SNR 416.7 |B| 0.627
+     casa-only ant 2 ch 3736 1040.19 pol 0 casa SNR 510.4 |B| 0.687
+     casa-only ant 2 ch 3736 1040.19 pol 1 casa SNR 415.8 |B| 0.625
+     casa-only ant 2 ch 3737 1040.32 pol 0 casa SNR 510.9 |B| 0.684
+     casa-only ant 2 ch 3737 1040.32 pol 1 casa SNR 416.4 |B| 0.623
+     casa-only ant 2 ch 3738 1040.45 pol 0 casa SNR 511.9 |B| 0.682
+     casa-only ant 2 ch 3738 1040.45 pol 1 casa SNR 417.3 |B| 0.621
+B s1 vs casa max: ant 16 ch 3150 962.36 MHz pol 0 rel 2.004 rang 0.931-0.052j snr 171.5 | casa -0.925+0.075j snr 119.0 | rang s2 1.000+0.000j flag True
+B s1 vs casa max: ant 16 ch 3149 962.23 MHz pol 0 rel 2.003 rang 0.930-0.054j snr 150.3 | casa -0.926+0.077j snr 116.5 | rang s2 1.000+0.000j flag True
+B s1 vs casa max: ant 36 ch 3149 962.23 MHz pol 1 rel 2.003 rang 0.890-0.077j snr 137.4 | casa -0.888+0.073j snr 124.1 | rang s2 1.000+0.000j flag True
+B s1 vs casa max: ant 16 ch 3148 962.09 MHz pol 0 rel 2.003 rang 0.933-0.055j snr 197.4 | casa -0.929+0.078j snr 207.0 | rang s2 1.000+0.000j flag True
+B s1 vs casa max: ant 40 ch 3149 962.23 MHz pol 0 rel 2.002 rang 0.883-0.062j snr 172.8 | casa -0.879+0.083j snr 147.9 | rang s2 1.000+0.000j flag True
+B s1 vs casa max: ant 40 ch 3149 962.23 MHz pol 1 rel 2.002 rang 0.874-0.014j snr 226.0 | casa -0.871+0.022j snr 185.0 | rang s2 1.000+0.000j flag True
+flags differ s1 vs casa: 4134 by band: {'544-580': 912, '580-925': 416, '925-962': 92, '962-1050': 2714, '1050-1088': 0}
+  of which rang flags & casa not: 4134  casa flags & rang not: 0
+  rang flagged where casa unflagged: casa SNR median 241.12380981445312
+  casa flagged where rang unflagged: rang SNR median None

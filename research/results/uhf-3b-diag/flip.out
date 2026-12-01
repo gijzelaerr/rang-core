@@ -1,0 +1,74 @@
+ch 2860: rang s1 vs casa: unflagged both  64, |dphase|>90 deg:   0, median |dphase|    0.56; flagged rang s1 62 s2 62 casa 44
+ch 2861: rang s1 vs casa: unflagged both  58, |dphase|>90 deg:   0, median |dphase|    0.51; flagged rang s1 68 s2 66 casa 48
+ch 2862: rang s1 vs casa: unflagged both  58, |dphase|>90 deg:   0, median |dphase|    0.55; flagged rang s1 68 s2 70 casa 50
+ch 2863: rang s1 vs casa: unflagged both  32, |dphase|>90 deg:   0, median |dphase|    0.51; flagged rang s1 94 s2 86 casa 52
+ch 2864: rang s1 vs casa: unflagged both  26, |dphase|>90 deg:   0, median |dphase|    0.45; flagged rang s1 100 s2 96 casa 58
+ch 2865: rang s1 vs casa: unflagged both  26, |dphase|>90 deg:   0, median |dphase|    0.52; flagged rang s1 100 s2 96 casa 62
+ch 2866: rang s1 vs casa: unflagged both  26, |dphase|>90 deg:   0, median |dphase|    0.57; flagged rang s1 100 s2 104 casa 62
+ch 2867: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 104 casa 64
+ch 2868: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 104 casa 88
+ch 2869: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 108 casa 102
+ch 2870: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 102
+ch 2871: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 108
+ch 2872: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 2873: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 2874: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 3144: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 3145: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 3146: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 126
+ch 3147: rang s1 vs casa: unflagged both   0, |dphase|>90 deg:   0, median |dphase|     nan; flagged rang s1 126 s2 126 casa 100
+ch 3148: rang s1 vs casa: unflagged both  22, |dphase|>90 deg:  22, median |dphase|  178.81; flagged rang s1 104 s2 126 casa 96
+ch 3149: rang s1 vs casa: unflagged both  26, |dphase|>90 deg:  26, median |dphase|  178.78; flagged rang s1 100 s2 126 casa 90
+ch 3150: rang s1 vs casa: unflagged both  26, |dphase|>90 deg:  26, median |dphase|  178.75; flagged rang s1 100 s2 126 casa 90
+ch 3151: rang s1 vs casa: unflagged both  40, |dphase|>90 deg:   0, median |dphase|    0.54; flagged rang s1 86 s2 126 casa 84
+ch 3152: rang s1 vs casa: unflagged both  40, |dphase|>90 deg:   0, median |dphase|    0.47; flagged rang s1 86 s2 126 casa 78
+ch 3153: rang s1 vs casa: unflagged both  50, |dphase|>90 deg:   0, median |dphase|    0.65; flagged rang s1 76 s2 126 casa 72
+ch 3154: rang s1 vs casa: unflagged both  62, |dphase|>90 deg:   0, median |dphase|    0.72; flagged rang s1 64 s2 126 casa 60
+ch 3155: rang s1 vs casa: unflagged both  66, |dphase|>90 deg:   0, median |dphase|    0.85; flagged rang s1 60 s2 126 casa 56
+ch 3170: rang s1 vs casa: unflagged both  96, |dphase|>90 deg:   0, median |dphase|    0.83; flagged rang s1 30 s2 126 casa 28
+ch 3195: rang s1 vs casa: unflagged both 126, |dphase|>90 deg:   0, median |dphase|    0.78; flagged rang s1 0 s2 96 casa 0
+ch 3220: rang s1 vs casa: unflagged both 126, |dphase|>90 deg:   0, median |dphase|    0.83; flagged rang s1 0 s2 0 casa 0
+ant 16 pol 0
+   ch 3140: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3147: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa -0.926+0.081j 
+   ch 3148: rang s1 0.933-0.055j   s2 1.000+0.000jF  casa -0.929+0.078j 
+   ch 3149: rang s1 0.930-0.054j   s2 1.000+0.000jF  casa -0.926+0.077j 
+   ch 3150: rang s1 0.931-0.052j   s2 1.000+0.000jF  casa -0.925+0.075j 
+   ch 3151: rang s1 0.930-0.090j   s2 1.000+0.000jF  casa 0.928-0.076j 
+   ch 3160: rang s1 0.931-0.090j   s2 1.000+0.000jF  casa 0.931-0.075j 
+   ch 3170: rang s1 0.932-0.093j   s2 1.000+0.000jF  casa 0.933-0.077j 
+   ch 3190: rang s1 0.938-0.082j   s2 1.000+0.000jF  casa 0.937-0.068j 
+   ch 3200: rang s1 0.946-0.078j   s2 0.942-0.062j   casa 0.943-0.063j 
+ant 40 pol 0
+   ch 3140: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3147: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa -0.883+0.082j 
+   ch 3148: rang s1 0.882-0.063j   s2 1.000+0.000jF  casa -0.880+0.082j 
+   ch 3149: rang s1 0.883-0.062j   s2 1.000+0.000jF  casa -0.879+0.083j 
+   ch 3150: rang s1 0.887-0.060j   s2 1.000+0.000jF  casa -0.884+0.080j 
+   ch 3151: rang s1 0.880-0.093j   s2 1.000+0.000jF  casa 0.881-0.080j 
+   ch 3160: rang s1 0.883-0.097j   s2 1.000+0.000jF  casa 0.886-0.087j 
+   ch 3170: rang s1 0.881-0.098j   s2 1.000+0.000jF  casa 0.886-0.085j 
+   ch 3190: rang s1 0.885-0.089j   s2 1.000+0.000jF  casa 0.890-0.075j 
+   ch 3200: rang s1 0.887-0.082j   s2 0.897-0.064j   casa 0.894-0.065j 
+ant 21 pol 0
+   ch 3140: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3147: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3148: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3149: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3150: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3151: rang s1 0.905+0.000j   s2 1.000+0.000jF  casa 0.902+0.000j 
+   ch 3160: rang s1 0.906+0.000j   s2 1.000+0.000jF  casa 0.907+0.000j 
+   ch 3170: rang s1 0.915+0.000j   s2 1.000+0.000jF  casa 0.915+0.000j 
+   ch 3190: rang s1 0.922+0.000j   s2 1.000+0.000jF  casa 0.923+0.000j 
+   ch 3200: rang s1 0.928+0.000j   s2 1.000+0.000jF  casa 0.929+0.000j 
+ant 5 pol 0
+   ch 3140: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3147: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3148: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3149: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3150: rang s1 1.000+0.000jF  s2 1.000+0.000jF  casa 1.000+0.000jF
+   ch 3151: rang s1 1.000-0.021jF  s2 1.000+0.000jF  casa -1.000-0.003jF
+   ch 3160: rang s1 1.000-0.030jF  s2 1.000+0.000jF  casa -1.000-0.001jF
+   ch 3170: rang s1 0.999-0.035jF  s2 1.000+0.000jF  casa -1.000+0.002jF
+   ch 3190: rang s1 0.919-0.073j   s2 1.000+0.000jF  casa 0.921-0.041j 
+   ch 3200: rang s1 0.921-0.060j   s2 1.000+0.000jF  casa 0.923-0.028j 

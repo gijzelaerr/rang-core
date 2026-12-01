@@ -1,0 +1,12 @@
+pol 0: corr(scan1, scan10) 0.951; common offset (median over antennas) s1 +0.0138 s10 +0.0127; |d - offset| median 0.0087 p95 0.0334; |scan1 - scan10| of d median 0.0033
+pol 1: corr(scan1, scan10) 0.947; common offset (median over antennas) s1 +0.0037 s10 +0.0048; |d - offset| median 0.0105 p95 0.0388; |scan1 - scan10| of d median 0.0025
+all, offset removed per scan and pol: median 0.009506095 p95 0.038672086 n 248
+rang B times 5259135436.533 5259149130.157
+  gcal t frac +0.346 scan 3 median 0.00259 p95 0.0513
+  gcal t frac +0.351 scan 3 median 0.00255 p95 0.0513
+  gcal t frac +0.489 scan 5 median 0.00177 p95 0.0524
+  gcal t frac +0.494 scan 5 median 0.00177 p95 0.0524
+  gcal t frac +0.796 scan 6 median 0.00332 p95 0.0582
+  gcal t frac +0.801 scan 6 median 0.00335 p95 0.0583
+  gcal t frac +0.939 scan 8 median 0.00417 p95 0.0623
+  gcal t frac +0.944 scan 8 median 0.00421 p95 0.0624
