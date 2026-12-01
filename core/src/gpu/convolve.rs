@@ -522,7 +522,7 @@ impl Engine {
         let grid = m * m * 2 * self.precision.bytes();
         plan(m).is_some()
             && (m * m) < u32::MAX as usize
-            && grid as u64 <= self.ctx.limits.max_storage_buffer_binding_size as u64
+            && grid as u64 <= self.ctx.limits.max_storage_buffer_binding_size
             && grid as u64 <= self.ctx.limits.max_buffer_size
     }
 
