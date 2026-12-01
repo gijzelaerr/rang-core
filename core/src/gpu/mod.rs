@@ -23,6 +23,7 @@
 //! driver's compiler forms.
 
 mod context;
+pub mod convolve;
 pub mod ffi;
 mod fft;
 mod invert;

@@ -257,6 +257,19 @@ impl Convolver {
         self.m
     }
 
+    /// The kernel's half spectrum `[kx][ky]` (`keep × m`, unscaled) and
+    /// `keep`, for the GPU path (research/p12-gpu-conv.md).
+    pub fn half_spectrum(&self) -> (&[[f64; 2]], usize) {
+        // SAFETY: Complex<f64> is repr(C), two f64.
+        let flat = unsafe {
+            std::slice::from_raw_parts(
+                self.spectrum.as_ptr().cast::<[f64; 2]>(),
+                self.spectrum.len(),
+            )
+        };
+        (flat, self.keep)
+    }
+
     fn on_grid<F>(n: usize, m: usize, kernel: F, columns: usize) -> Result<Convolver, String>
     where
         F: Fn(usize, usize) -> f64 + Sync,
@@ -756,6 +769,11 @@ impl Beam {
     /// Spectrum columns the resyncs transform, and their number without the band limit.
     pub fn columns(&self) -> (usize, usize) {
         self.convolver.columns()
+    }
+
+    /// The resync convolver (for the GPU path, research/p12-gpu-conv.md).
+    pub fn convolver(&self) -> &Convolver {
+        &self.convolver
     }
 
     /// Bytes held, by buffer (for the memory report).

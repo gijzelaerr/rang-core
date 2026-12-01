@@ -299,6 +299,15 @@ pub(crate) struct Sources {
     pub(crate) project: String,
 }
 
+/// The `real`/`cplx` aliases and `cmul` for one precision.
+pub(crate) fn common(precision: Precision) -> String {
+    let real = match precision {
+        Precision::F64 => "f64",
+        Precision::F32 => "f32",
+    };
+    COMMON.replace("REAL_TYPE", real)
+}
+
 pub(crate) fn sources(precision: Precision) -> Sources {
     let (real, sincos) = match precision {
         Precision::F64 => ("f64", SINCOS_F64),

@@ -16,6 +16,11 @@ name = "gemclean"
 path = "src/bin/gemclean.rs"
 
 [[bin]]
+name = "gpu_conv_bench"
+path = "src/bin/gpu_conv_bench.rs"
+required-features = ["gpu"]
+
+[[bin]]
 name = "gridder_gram_bench"
 path = "src/bin/gridder_gram_bench.rs"
 
