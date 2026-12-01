@@ -121,15 +121,15 @@
  },
  {
   "gate": "Secondary",
-  "reading": "-",
+  "reading": "5 bins scored; max |dI| 0.639 %, max |dp| 0.011 point, max |dchi| 28.691 deg",
   "tolerance": "I 1 %, |dp| 0.1 point, |dchi| 1 deg",
-  "met": null
+  "met": false
  },
  {
   "gate": "3C 286 parity",
-  "reading": "-",
+  "reading": "5 bins scored; max |dI| 0.184 %, max |dp| 0.005 point, max |dchi| 0.050 deg",
   "tolerance": "|dp| 0.1 point, |dchi| 0.5 deg",
-  "met": null
+  "met": true
  },
  {
   "gate": "Target compact",
