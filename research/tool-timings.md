@@ -2786,3 +2786,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | P10 `dev_bench.py dev-smoke` main / off ×2 / on ×2 (glacier, exclusive, 16 threads) | dev-smoke fixture copy | about 3.7 min per arm (stages 35 + 62 + 21 + 41-50 + 38-41 s) | – | 5.4 |
 | 2026-12-01 | P10 maturin develop --release, p10-base and branch venvs (glacier, shared 8 slots) | – | about 6-8 min each | – | |
 | 2026-12-01 | P10 selfcal-final control: gemclean dev-smoke final image off / on on one kept MS (glacier, shared 16 slots) | 1,536², 2 ch | about 20 s each | – | 5.4 |
+| 2026-12-01 | p9-apply quick check (`tools/check_all.py --quick`, glacier, its own 4-slot hold) | branch p9-apply | 1,013 s | n/a | first run red on ruff format and one new test, fixed |
+| 2026-12-01 | p9-apply `dev_bench.py dev-smoke-2r` (glacier, heavy lock exclusive, `--threads 16`), main / branch default / `apply_in_imager`, selfcal stage | dev-smoke copy, 2 rounds (Sp, Sa) | main 48.8 s; default 48.8, 49.3 s; option 47.8, 48.6 s (whole bench ~4 min per arm) | n/a (Windows) | research/p9-selfcal-io.md 6.4; round-1 apply 12.3 -> 11.1 s |
+| 2026-12-01 | p9-apply `dev_bench.py dev-smoke` (glacier, exclusive, `--threads 16`), main / `apply_in_imager` | dev-smoke copy, 1 round | ~3.7 min per arm | n/a (Windows) | identical but the build's identity |
+| 2026-12-01 | p9-apply `colhash.py`, 3 dev-smoke-2r MS copies (glacier, heavy lock 2 slots 4 GB) | M, O, A copies | < 2 min | < 1 GB | 25 of 25 columns equal |

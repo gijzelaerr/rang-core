@@ -2,7 +2,8 @@
 
 Status, 2026-12-01: model half **implemented and measured, identity met** (section 4); sections 1-3 were
 committed (a5df9405) before the code (7270db00). Apply half: proposed in section 6
-(branch `p9-apply`), committed before its code.
+(a4c3e1c1, before the code 4c0f48a8), **implemented and measured, identity met, a small go**
+(6.4): off by default.
 Engineering change, no scientific claim (AGENTS.md, Claims): it merges on the tests and on
 byte-identical products on the dev fixtures. Source: [speed-research.md](speed-research.md) P9
 (sections 1.1, 1.3, 2, 4), [run-speed.md](run-speed.md) 6.3 and 8.4, [selfcal-io.md](selfcal-io.md).
@@ -246,3 +247,62 @@ here, dated, before any further run.
 - D, estimated [E]: one intermediate apply's write, about 1.45 ks, less the reader's apply in
   round 2's image (GeMClean reads the column several times when it joins polarisations or
   reorders; each read applies the gains again).
+
+### 6.4 Measured (2026-12-01, glacier)
+
+Code `4c0f48a8`. Arm M ran origin/main `c2784a7e`'s `python/rang` and its own `_core.pyd`
+(copied from the main checkout, built after that commit's last core change), O and A this
+branch's `.venv`. Every arm exclusive under the heavy lock (host otherwise idle), `--threads 16`,
+20:27-20:55, in the order of `scripts/drive.sh`. Archive
+[results/p9-selfcal-io/apply](results/p9-selfcal-io/apply): per arm `bench.json` and the
+selfcal summary, `colhash-2r.json`, `steps.log`, the scripts.
+
+Identity, against 6.2:
+
+| comparison | `dev_bench` differences | beyond them |
+| --- | --- | --- |
+| dev-smoke-2r, O (default) vs M | `image/summary.json`, `selfcal/summary.json` | only the build: interpreter path, `gemclean_sha256`, the raw hash of each `-report.json` (which holds argv) |
+| dev-smoke-2r, A (option) vs O | `round-1/gains.diag` (new), `round-2/image-report.json`, `selfcal/summary.json` | summary: round 1's `output_written: false`, round 2's image column CORRECTED_1GC, its argv and `gains_applied`; every FITS hash equal |
+| dev-smoke-2r, main-table columns M, O, A | | 25 of 25 equal (CORRECTED_DATA, CORRECTED_1GC, FLAG, ...) |
+| dev-smoke (1 round), A vs M | the two summaries | only the build, as above |
+| second runs O-2, A-2 against their first | `[]` | |
+
+No MS file differs between any arms. **Identity: met** as 6.2 wrote it; no tolerance needed.
+The tests show the same on several chunks, flagged and singular gains (`tests/test_p9_selfcal_apply.py`:
+the kernel's flags, the flags-only apply plain and fused with #49's copy, GeMClean's images from
+the reader equal to the column's byte for byte, the stage's FITS, stores and columns).
+
+Timing (seconds, two runs each; a small cut, 148,428 target rows x 256 channels):
+
+| | O (default) | A (`apply_in_imager`) | difference of means |
+| --- | ---: | ---: | ---: |
+| round-1 apply | 12.44 / 12.23 | 11.05 / 11.09 | -1.27 |
+| round-2 image | 16.17 / 16.82 | 16.40 / 17.08 | +0.25 (within run scatter 0.65) |
+| apply + image | 28.61 / 29.05 | 27.45 / 28.17 | -1.02 (spread 0.44 / 0.72) |
+| selfcal stage | 48.8 / 49.3 | 47.8 / 48.6 | -0.85 (-1.7 %) |
+
+Main's one run: 48.8 s, round-1 apply 12.26. **Go/no-go: go**, by 6.3's rule (1.02 s saved,
+more than either arm's spread), but small: on this cut round 1's apply is mostly #49's copy into
+CORRECTED_1GC, which stays; only the CORRECTED_DATA write (1.2 GB) goes, about 10 % of the apply.
+
+- **D, estimated [E], revised down:** with D's two rounds the intermediate apply is round 1's,
+  which carries the copy. What goes is one write of the output column (115 GB on D), not the
+  whole apply: on this cut's proportion about 0.15 ks of round 1's 1.46 ks, up to about half of
+  it (0.7 ks) if D's apply is bound by its writes. The 1.45 ks of the proposal was the whole
+  apply and does not hold. The reader's apply in round 2's image is lost in the image's scatter
+  here; on D it is repeated per polarisation read (one with Stokes I).
+- With three or more rounds every further intermediate round saves its whole column write
+  (no copy then), and the flags-only apply reads no visibilities at all.
+- The final round's CORRECTED_DATA and the target's FLAG are as before. After a run with the
+  option, CORRECTED_DATA of the selected rows is written only by the last round (as before, it
+  ends as the last round's correction); a run stopped between rounds leaves it holding the input
+  rather than an earlier round's correction.
+
+### 6.5 For the coordinator
+
+- Merge `p9-apply` (off by default): identity met on dev-smoke and dev-smoke-2r, tests green;
+  the default path's only change is `apply_jones`'s refactor into shared helpers (same
+  arithmetic; the gain-hash gate and the apply tests pass). The full local check (oracles,
+  archives) is left to the merge check.
+- Whether to make `apply_in_imager` the default: it saves little on D's two rounds (0.15-0.7 ks
+  [E]); a D-size apply timing would settle it. It ranks below P10 and P11.
