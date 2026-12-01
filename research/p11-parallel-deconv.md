@@ -318,18 +318,45 @@ the same dump, labelled post hoc:
 
 - **Threads to the boxes that have work.** The first row gives the frozen
   1,024 arm's four active boxes the 12 idle threads: 3.2×, with the same
-  components (the runs are deterministic in the thread count). The gain is
-  from skipping empty sky, which favours S3: its sources fill a quarter of
-  the image. A real MeerKAT field fills the primary beam.
+  components (the runs are deterministic in the thread count). Part of the
+  gain is skipping empty sky, which favours S3 (its sources fill a quarter of
+  the image; a real MeerKAT field fills the primary beam). The other part is
+  that the serial loop does not use 16 threads well (7.3): the same four boxes
+  take 6.1-7.8 s at `-j 1` and 3.6-4.5 s at `-j 4`, so concurrency fills cores
+  that the serial loop leaves idle.
 - **A later cycle.** Cycle 3 (made by a serial `-nmiter 2` replay, whose
   residuals became a new dump; level 2.708e-4, the final threshold, 63,051
   components, 37 loops) is 65 s of S3's minor + resync against cycle 1's
   14 s, so it, not cycle 1, decides a whole run. There most boxes work (15 of
   16), loops per box fall to 29-32 of 37, and the frozen form (`-j 1` per
   box) reaches 2.54× at `maxsize` 1,024 and 1.83× at 2,048. Components fall
-  5-6 % (each box stops on its own peaks; within the sanity factor). Cycle 3
-  cleans the image-domain residual of a replay to 3σ: mostly noise
-  components, which is where subimages help most.
+  5-6 % (each box stops on its own peaks; within the sanity factor).
+  Caveat: without `-auto-mask`, cycle 3 cleans noise to 3σ across the whole
+  image (63,051 components), the best case for spreading work over boxes;
+  production runs use `-auto-mask 5`. Cycle 2 was not measured, so there is
+  no whole-run figure.
+
+### 7.3 Serial thread scaling (post hoc, 2026-12-01, glacier, exclusive)
+
+The serial cycle-1 replay of 7.1 at `-j 1, 4, 8, 16`
+([results/p11-parallel-deconv/scaling.sh](results/p11-parallel-deconv/scaling.sh)),
+2,057 components in each:
+
+| `-j` | minor + resync (s) | minor | resync | resync beam convolutions | find_maxima |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 34.47 | 11.73 | 22.74 | 17.09 | 10.00 |
+| 4 | 17.11 | 6.10 | 11.01 | 6.36 | 4.36 |
+| 8 | 13.06 | 4.86 | 8.20 | 3.81 | 3.12 |
+| 16 | 12.41 | 4.71 | 7.70 | 3.25 | 2.91 |
+
+16 threads give 2.8× over one, and 8 to 16 threads 5 %. The minor loop is far
+from using the host. The convolutions run one channel after another (the
+`for k in 0..kc` loops of `run_multiscale_masked`), each over all threads at
+a size where the threads no longer pay. Running the 4 (on D: 8) channels'
+convolutions concurrently (speed-research 2.2, the pfb-imaging row) would use
+those cores with no change to the arithmetic, so byte-identical, and is a
+smaller change than P11. (The `-j 16` figure, 12.41 s, is 10 % below 7.1's
+13.88-14.39 s; the spread between sessions on this host.)
 
 These do not change 7.1's outcome. They say that a work-aware thread
 scheduler and the cost over all cycles, not cycle 1, decide whether P11 can
@@ -340,12 +367,29 @@ written before it is run), which is the coordinator's call (section 8).
 
 - Stage 0 as frozen is a **null** (S0 1.08-1.10 at `maxsize` 2,048, 1.86 at
   1,024, cycle 1 of S3). No driver code was written.
-- Post hoc, the method looks viable at `maxsize` 1,024 (3.2× on cycle 1 with
-  threads moved to active boxes; 2.5× on cycle 3 without), but only with a
-  work-aware scheduler, and S3's geometry (sources in a quarter of the image)
-  flatters it. To reopen: an amendment that freezes a stage 0 over all cycles
-  with that scheduler, on S3 and a real-field cut (dev-img-3k or a glacier-
-  size crop of dev-img-replay once nash is free), before any driver code.
+- It is a null of the frozen test, not of the method: the test (cycle 1 only,
+  a fixed thread share per box) covered 14 s of a run whose cycle 3 alone is
+  65 s, and left 12 threads idle at `maxsize` 1,024.
+- Post hoc, `maxsize` 1,024 gives 3.2× on cycle 1 with threads moved to the
+  active boxes and 2.5× on cycle 3 without, but S3's geometry (sources in a
+  quarter of the image) and cycle 3's noise cleaning without auto-mask
+  flatter it, and cycle 2 is unmeasured.
+- 7.3: the serial loop gains only 2.8× from 16 threads (5 % from 8 to 16).
+  Rank first a byte-identical change, the channels' convolutions run
+  concurrently, which takes part of what subimages take; then re-test P11
+  on top of it.
+- To reopen P11: an amendment that freezes a stage 0 over all cycles, with a
+  work-aware scheduler and auto-mask, on S3 and unseen data (S1 and S2 on
+  glacier, `D:/rang/data/20261102-gemclean-bench-sims/`; a real-field cut,
+  dev-img-3k or a crop of dev-img-replay once nash is free), before any
+  driver code.
+- Receipts: `stage0.sh`, `scaling.sh`, `scales.txt`, the four `split-*.json`
+  and the scores are in [results/p11-parallel-deconv/](results/p11-parallel-deconv/);
+  `stage0-scores.json` holds run 2 of the frozen arms (run 1 is in 7.1's
+  table). The cycle-3 dump is the serial `-nmiter 2` replay's residual files
+  with the cycle-1 dump's cards and `2n` PSFs; the `par1024a` arm is
+  `par1024`'s boxes 5, 6, 9, 10 at `-j 4`. The scratch (dumps, 2.6 GB each)
+  is deleted; the dump is remade in 45 s by `stage0.sh dump`.
 - Licence: radler is LGPL-3.0-only; the splitter here is written from the
   algorithm (a monotone dynamic-programming path), not from radler's code.
 - The only code change is `-replay`'s JSON `timings` key (dev tool output).

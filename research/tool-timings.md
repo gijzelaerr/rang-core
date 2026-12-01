@@ -2793,3 +2793,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | P11 4 crop replays at once, 2,560², -j 4 each (glacier, exclusive) | S3 dump crops | 19.6 s, 18.1 s | – | p11 7 |
 | 2026-12-01 | P11 16 crop replays at once, 1,536², -j 1 each (glacier, exclusive) | S3 dump crops | 14.4 s, 14.7 s | – | p11 7 |
 | 2026-12-01 | P11 post hoc: serial -nmiter 2 (shared 16), cycle-3 serial (exclusive), cycle-3 crops 2×2 and 4×4 (exclusive) | S3 dump | 40 s; 70 s; 41.4 s; 32.3 s | – | p11 7.2 |
+| 2026-12-01 | P11 post hoc: serial cycle-1 replay at -j 1, 4, 8, 16 (glacier, exclusive) | S3 dump | 526 s with lock wait; minor + resync 34.5, 17.1, 13.1, 12.4 s | – | p11 7.3 |
+| 2026-12-01 | P11 `tools/check_all.py --quick` (glacier, shared 4 slots) | branch | 1,043 s | – | FAIL: research index entry missing; fixed |
