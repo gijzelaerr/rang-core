@@ -2527,4 +2527,114 @@ mod tests {
         assert!(h.cycles.len() <= fin + 2);
         assert!((h.model.iter().sum::<f64>() - 1.0).abs() < 0.01);
     }
+
+    /// research/p10-fourier-minor.md: a joined two-channel multiscale run with
+    /// `fourier_resync` is the default run up to rounding (the same components,
+    /// models and residuals within 1e-9 of their peaks), with and without the
+    /// automatic mask; a Gaussian shape is refused.
+    #[test]
+    fn the_fourier_resync_run_is_the_default_run() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.1 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        let skies = [
+            sky.clone(),
+            sky.iter().map(|v| 0.8 * v).collect::<Vec<f64>>(),
+        ];
+        let ms_m: Vec<_> = skies.iter().map(|s| measurement(n, s)).collect();
+        let psf2n = ms_m[0].psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let channels: Vec<_> = ms_m.iter().map(|m| (m, &beam, &psf[..])).collect();
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let auto = Masking {
+            fits: None,
+            auto: Some(AutoMask {
+                sigma: None,
+                absolute: Some(0.05),
+                nmiter: 2,
+            }),
+        };
+        for masking in [None, Some(&auto)] {
+            let run = |fourier: bool| {
+                let ms = MultiscaleSettings {
+                    scales: vec![0.0, 4.0, 8.0],
+                    fourier_resync: fourier,
+                    ..MultiscaleSettings::default()
+                };
+                let mut s = settings;
+                if masking.is_some() {
+                    s.auto_threshold = None;
+                }
+                run_multiscale_masked(&channels, &[1.0, 0.7], None, &s, &ms, 1.0, masking).unwrap()
+            };
+            let (a, b) = (run(false), run(true));
+            assert_eq!(
+                a.joined.integrated.cycles.len(),
+                b.joined.integrated.cycles.len()
+            );
+            assert!(a.scales.iter().skip(1).any(|s| s.components > 0));
+            if masking.is_none() {
+                // The same picks: models and residuals equal up to rounding.
+                assert_eq!(
+                    a.joined.integrated.steps.len(),
+                    b.joined.integrated.steps.len()
+                );
+                for (x, y) in a
+                    .joined
+                    .model
+                    .iter()
+                    .chain(&a.joined.residual)
+                    .zip(b.joined.model.iter().chain(&b.joined.residual))
+                {
+                    let peak = x.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+                    let err = x
+                        .iter()
+                        .zip(y)
+                        .fold(0.0f64, |m, (p, q)| m.max((p - q).abs()));
+                    assert!(err <= 1e-9 * peak, "{err} of {peak}");
+                }
+            } else {
+                // With the auto-mask a sub-minor loop's end is a tie by
+                // construction (the value left at the picked pixel against
+                // (1 − sub-minor gain) of the loop's peak), which rounding
+                // decides: here a pick flips in cycle 3. P2's end-to-end
+                // criteria (research/run-speed.md 7) instead.
+                let (ca, cb) = (
+                    a.joined.integrated.steps.len(),
+                    b.joined.integrated.steps.len(),
+                );
+                assert!(ca.abs_diff(cb) * 50 <= ca, "{ca} against {cb}");
+                let fa: f64 = a.joined.integrated.model.iter().sum();
+                let fb: f64 = b.joined.integrated.model.iter().sum();
+                assert!((fa - fb).abs() <= 1e-3 * fa.abs(), "{fa} against {fb}");
+            }
+        }
+        let gaussian = MultiscaleSettings {
+            scales: vec![0.0, 4.0],
+            shape: Shape::Gaussian,
+            fourier_resync: true,
+            ..MultiscaleSettings::default()
+        };
+        let err =
+            run_multiscale(&channels, &[1.0, 0.7], None, &settings, &gaussian, 1.0).unwrap_err();
+        assert!(err.contains("tapered-quadratic"), "{err}");
+    }
 }

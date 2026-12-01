@@ -2778,3 +2778,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | P10 gemclean S3 4,096² ×4 ch, `-j 16`, main / off ×2 / on ×2 (glacier, exclusive) | s3.ms | 133.3 / 127.0, 126.6 / 94.4, 94.6 s (report wall) | 16.6 / 16.6 / 17.5 GB | 5.3; minor + resync 97.4 / 93.6, 93.2 / 61.1, 60.9 s |
 | 2026-12-01 | P10 `dev_bench.py dev-smoke` main / off ×2 / on ×2 (glacier, exclusive, 16 threads) | dev-smoke fixture copy | about 3.7 min per arm (stages 35 + 62 + 21 + 41-50 + 38-41 s) | – | 5.4 |
 | 2026-12-01 | P10 maturin develop --release, p10-base and branch venvs (glacier, shared 8 slots) | – | about 6-8 min each | – | |
+| 2026-12-01 | P10 selfcal-final control: gemclean dev-smoke final image off / on on one kept MS (glacier, shared 16 slots) | 1,536², 2 ch | about 20 s each | – | 5.4 |

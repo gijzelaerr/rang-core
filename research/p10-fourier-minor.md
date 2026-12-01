@@ -58,7 +58,10 @@ default; `MultiscaleSettings::fourier_resync`):
   origin of the `2n` grid, is transformed once; the tapered quadratic is even,
   so its spectrum is real and is kept as `f64` (`(n + 1) × 2n`: 134 MB at 4,096²,
   302 MB at 6,144²), in an LRU cache under the same `-multiscale-cache-gb`
-  budget as the other caches (a rebuilt spectrum has the same bits). Scale 0
+  budget as the other caches (a rebuilt spectrum has the same bits).
+  *As built (post hoc):* a third cache of the same size as each of the other
+  two (`cache_each`), on top of the two the report's `cache_bytes` counts, so
+  with the option the caches may hold up to 1.5 × `-multiscale-cache-gb`. Scale 0
   needs none.
 - **Resync per channel:** the components of the loop scattered into an `n × n`
   image (zero elsewhere), one `2n` FFT pair with the beam's half spectrum times
@@ -242,6 +245,9 @@ off1, on1, off2, on2. `main` is `origin/main` 7e17b1be (worktree
 - **Criterion 4.3, default path:** all 25 FITS of `main`, `off1` and `off2`
   byte-identical (SHA-256). **Pass.**
 - `on1` and `on2` byte-identical to each other (deterministic).
+- `main`'s minor + resync (97.4 s) ran while the dev-smoke fixture was being
+  copied on the same disk; the same code as `off` (93.6 / 93.2 s), not a
+  branch speed-up.
 
 | criterion | off (1 / 2) | on (1 / 2) | frozen bound | |
 | --- | ---: | ---: | --- | --- |
@@ -291,13 +297,39 @@ which the image stage and selfcal's images both pass to GeMClean.
   flux is 0.192 Jy off and 0.217 Jy on (13 %), restored MFS max |Δ| 7.2e-4
   against σ_MAD 6.2e-3 (within), components 27,782 and 27,792. The round's
   phase gains differ by at most 7.6e-7 relative (4.4e-5 degrees), the
-  propagation of the image stage's 3e-11 model change. So a 1e-6 change in
-  the gains moves this final image's total model flux by 13 %: the final
-  image of dev-smoke cleans to 3σ in a field whose model flux (0.2 Jy, against
-  8.6 Jy for the image stage) is mostly noise components of both signs, and
-  its sum is not stable to rounding. No control (another rounding-only
-  change on main) was run; it is the next check if the coordinator wants to
-  separate this from P10.
+  propagation of the image stage's 3e-11 model change.
+
+  **Control** (after review, the same evening): dev-smoke's `off` arm rerun
+  with `--keep` (every hash as `off`), then the selfcal stage's final
+  GeMClean command (its `argv` from `selfcal/summary.json`, `-j 16`) run
+  twice on that kept MS, without and with the option: model flux
+  0.191974661327386 and 0.191974661327387 Jy (4e-15 relative), restored MFS
+  max |Δ| 0 (in the f32 FITS), 27,782 components each
+  ([results](results/p10-fourier-minor/dev-smoke-selfcal-final-control.json)).
+  On the same data the option changes this image by rounding only; the 13 %
+  comes from the selfcal gains (7.6e-7 apart) that the image stage's
+  rounding-level model change produced. This final model (0.2 Jy, against
+  8.6 Jy for the image stage) is mostly components of both signs in noise,
+  and its sum is not stable to a 1e-6 change in the data; any rounding-level
+  change upstream should do the same (not tested on main).
+
+### 5.5 Tests
+
+- `fourier_resync_is_the_beam_after_the_shape` (operator, n = 96, scales up
+  to 41 px, whole and band-limited beams; form (b) too): within 1e-12 of the
+  peak.
+- `the_fourier_resync_run_is_the_default_run` (added after review): a joined
+  two-channel multiscale run (64², scales 0, 4, 8 px), option on against off.
+  Without a mask: the same 2,473 picks, models and residuals within 1e-9 of
+  their peaks. With the automatic mask: the same 748 components and 4
+  cycles, but the picks differ from step 301 (cycle 3), so the test applies
+  P2's criteria there (components within 2 %, model flux within 0.1 %). The
+  cause is radler's sub-minor stop: after a pick at the loop's peak pixel at
+  scale 0, the value left there is (1 − 0.2) of the peak, the loop's own
+  threshold `(1 − sub_minor_gain) × peak`, so `maxv > thr` is a tie that
+  rounding decides (off: 0.00319034 continues the loop; on: the loop ends).
+  Any rounding change to the multiscale path can flip such ties. A Gaussian
+  shape with the option is refused.
 
 ## 6. Outcome and for the coordinator
 
@@ -315,7 +347,12 @@ which the image stage and selfcal's images both pass to GeMClean.
   1.26e-11 > 1e-12); 5.2 shows it was the bench's subtraction, and both arms
   agree with a compensated direct sum to 2.4e-15 of the peak (post hoc).
 - **Default on?** Not decided here. Before it is: a D-size run (a replay or
-  the D imaging cut on nash after the gate), and the selfcal sensitivity of
-  5.4 checked with a rounding-only control on main.
+  the D imaging cut on nash after the gate). dev-smoke's selfcal final image
+  moves 13 % in model flux under a rounding-level upstream change (5.4: the
+  option alone changes it by 4e-15); worth an issue of its own, not a P10
+  blocker.
+- **Checks run:** `tools/check_all.py --quick` (gain-hash gate included) and
+  the targeted tests; the full oracle check is left to the coordinator's
+  merge check.
 - Merge: the branch's commits (proposal 2a497b1c, code, results).
 
