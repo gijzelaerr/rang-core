@@ -6,9 +6,11 @@ on glacier (Windows, 16 threads, 63 GB, RTX 4070 Ti unused). Task P11 of
 WSClean parallel-deconvolution and DDFacet SSD rows), after P2
 ([run-speed.md](run-speed.md) 7) and P10 ([p10-fourier-minor.md](p10-fourier-minor.md)).
 
-**Status: proposed. This note is committed before any code that tests it.**
-Later changes are dated amendments, labelled post hoc for results they could
-have seen.
+**Status: stage 0 measured 2026-12-01: null as frozen (section 7.1; S0 1.86
+at best, rule ≥ 2.0); post hoc arms in 7.2 reach 2.5-3.2× under a design
+change, not tested by a frozen rule.** Originally: proposed, this note
+committed before any code that tests it (cde4485f). Later changes are dated
+amendments, labelled post hoc for results they could have seen.
 
 **Validation class G** (AGENTS.md "Claims"): parallel deconvolution changes the
 algorithm (which components are taken, near the cuts and elsewhere), so it is
@@ -262,4 +264,88 @@ times in [tool-timings.md](tool-timings.md). Scratch in
 
 ## 7. Measurements
 
-(None yet.)
+### 7.1 Stage 0 as frozen (2026-12-01, 21:45-22:05, glacier, exclusive hold)
+
+Build: this branch at the note's commit plus one change outside the kernels,
+`-replay`'s JSON now carries the run's `timings` (initial, minor, resync,
+major, total), so that minor + resync is read rather than inferred. Dump:
+S3 with section 5.1's settings, `-niter 1 -nmiter 1 -j 8`, 4 channels of
+4,096² and their `2n` PSFs (beam 5.4005 px, patch 64, whole beam). Scales
+frozen from the dump run and passed to every arm: 0, 21.6, 43.2, 86.4, 172.8,
+345.6, 691.3, 1,382.5 px (`D:/rang/tmp/20261201-p11/scales.txt`, the
+automatic list's exact doubles). Driver `D:/rang/tmp/20261201-p11/stage0.sh`,
+splitter and scorer
+[results/p11-parallel-deconv/stage0.py](results/p11-parallel-deconv/stage0.py),
+scores [results/p11-parallel-deconv/stage0-scores.json](results/p11-parallel-deconv/stage0-scores.json).
+
+Serial `-replay -nmiter 1 -j 16` (no auto-mask, `-auto-threshold 3`, `-mgain
+0.9`): cycle-1 peak 1.0195e-1, threshold 1.6040e-3, so `L` = 1.0195e-2 (from
+the 5-digit log; the crops' own components then match the serial count to
++0.1 %); 2,057 components, 13 sub-minor loops; minor + resync 14.39 s and
+13.88 s (two runs).
+
+Cuts (S3's sources lie in the central 2,048² of the 4,096² image, so the
+paths run along the corridor's outer edges where the image is empty):
+`maxsize` 2,048: vertical path in columns 1,551-1,908, horizontal in rows
+1,995-2,323 (corridor 1,536-2,560); `maxsize` 1,024: 16 regions, every path
+inside its corridor.
+
+| arm | boxes, threads | T_par (s), run 1 / 2 | **S0** run 1 / 2 | components / serial | sub-minor loops, largest box / serial |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `maxsize` 2,048 | 4 × 2,560², `-j 4` | 13.36 / 12.59 | **1.08 / 1.10** | 1.000 (2,058) | 12 / 13 |
+| `maxsize` 1,024 | 16 × 1,536², `-j 1` | 7.75 / 7.47 | **1.86 / 1.86** | 1.001 (2,060) | 13 / 13 |
+
+**Outcome as frozen: null.** Neither arm reaches S0 ≥ 2.0 on cycle 1 (the
+better arm 1.86). By section 4's rule no driver is written.
+
+Why: every box makes as many sub-minor loops as the whole image (12-13
+against 13; a loop's depth is set by the global level, not by the box's
+sources), so each box's cost is its FFT size at its thread share; one
+2,560² box at 4 threads costs about what the 4,096² image costs at 16
+threads. At `maxsize` 1,024 only 4 of the 16 boxes held any component; the
+other 12 finished in 2.5 s and left their threads idle.
+
+### 7.2 Post hoc arms (written after 7.1; not deciding)
+
+Two questions the frozen test could not answer, measured the same evening on
+the same dump, labelled post hoc:
+
+| arm | serial minor + resync (s) | T_par (s) | S0 | components / serial | loops, largest box / serial |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cycle 1, `maxsize` 1,024, only the 4 boxes with components, `-j 4` each | 14.39 | 4.53 | **3.18** | 1.001 | 13 / 13 |
+| cycle 3, `maxsize` 2,048, `-j 4` per box | 65.35 | 35.68 | 1.83 | 0.951 | 29 / 37 |
+| cycle 3, `maxsize` 1,024, `-j 1` per box | 65.35 | 25.68 | 2.54 | 0.940 | 32 / 37 |
+
+- **Threads to the boxes that have work.** The first row gives the frozen
+  1,024 arm's four active boxes the 12 idle threads: 3.2×, with the same
+  components (the runs are deterministic in the thread count). The gain is
+  from skipping empty sky, which favours S3: its sources fill a quarter of
+  the image. A real MeerKAT field fills the primary beam.
+- **A later cycle.** Cycle 3 (made by a serial `-nmiter 2` replay, whose
+  residuals became a new dump; level 2.708e-4, the final threshold, 63,051
+  components, 37 loops) is 65 s of S3's minor + resync against cycle 1's
+  14 s, so it, not cycle 1, decides a whole run. There most boxes work (15 of
+  16), loops per box fall to 29-32 of 37, and the frozen form (`-j 1` per
+  box) reaches 2.54× at `maxsize` 1,024 and 1.83× at 2,048. Components fall
+  5-6 % (each box stops on its own peaks; within the sanity factor). Cycle 3
+  cleans the image-domain residual of a replay to 3σ: mostly noise
+  components, which is where subimages help most.
+
+These do not change 7.1's outcome. They say that a work-aware thread
+scheduler and the cost over all cycles, not cycle 1, decide whether P11 can
+reach 2-3×; a stage 0 that tests that needs a dated amendment (its rule
+written before it is run), which is the coordinator's call (section 8).
+
+## 8. For the coordinator
+
+- Stage 0 as frozen is a **null** (S0 1.08-1.10 at `maxsize` 2,048, 1.86 at
+  1,024, cycle 1 of S3). No driver code was written.
+- Post hoc, the method looks viable at `maxsize` 1,024 (3.2× on cycle 1 with
+  threads moved to active boxes; 2.5× on cycle 3 without), but only with a
+  work-aware scheduler, and S3's geometry (sources in a quarter of the image)
+  flatters it. To reopen: an amendment that freezes a stage 0 over all cycles
+  with that scheduler, on S3 and a real-field cut (dev-img-3k or a glacier-
+  size crop of dev-img-replay once nash is free), before any driver code.
+- Licence: radler is LGPL-3.0-only; the splitter here is written from the
+  algorithm (a monotone dynamic-programming path), not from radler's code.
+- The only code change is `-replay`'s JSON `timings` key (dev tool output).

@@ -2786,3 +2786,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | P10 `dev_bench.py dev-smoke` main / off ×2 / on ×2 (glacier, exclusive, 16 threads) | dev-smoke fixture copy | about 3.7 min per arm (stages 35 + 62 + 21 + 41-50 + 38-41 s) | – | 5.4 |
 | 2026-12-01 | P10 maturin develop --release, p10-base and branch venvs (glacier, shared 8 slots) | – | about 6-8 min each | – | |
 | 2026-12-01 | P10 selfcal-final control: gemclean dev-smoke final image off / on on one kept MS (glacier, shared 16 slots) | 1,536², 2 ch | about 20 s each | – | 5.4 |
+| 2026-12-01 | P11 cargo build --release --bin gemclean, worktree (glacier, shared 8 slots) | – | 300 s cold, 248 s after a cli.rs edit | – | |
+| 2026-12-01 | P11 gemclean S3 `-replay-dump` (-niter 1, -j 8, glacier shared 8 slots) | S3 4,096² × 4 | 44.6 s | – | dump 2.6 GB |
+| 2026-12-01 | P11 stage0.py split (glacier, shared 4 slots) | S3 dump | 7-10 s per maxsize | – | |
+| 2026-12-01 | P11 gemclean `-replay -nmiter 1` serial, cycle 1 (glacier, exclusive, -j 16) | S3 dump | 23.9 s, 21.7 s (clean 18.5 s) | – | p11 7 |
+| 2026-12-01 | P11 4 crop replays at once, 2,560², -j 4 each (glacier, exclusive) | S3 dump crops | 19.6 s, 18.1 s | – | p11 7 |
+| 2026-12-01 | P11 16 crop replays at once, 1,536², -j 1 each (glacier, exclusive) | S3 dump crops | 14.4 s, 14.7 s | – | p11 7 |
+| 2026-12-01 | P11 post hoc: serial -nmiter 2 (shared 16), cycle-3 serial (exclusive), cycle-3 crops 2×2 and 4×4 (exclusive) | S3 dump | 40 s; 70 s; 41.4 s; 32.3 s | – | p11 7.2 |
