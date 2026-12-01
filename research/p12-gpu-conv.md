@@ -133,7 +133,9 @@ f64 figures below are run 4's (its two passes agree within 10 %).
 **Operator parity (criterion 3.1).** f64: every GPU convolution within
 2.2e-15 of the CPU output's peak (bound 1e-12): **pass**, for one-image,
 pair and two-kernel calls; also in the unit tests
-(`gpu::convolve::tests`, n = 48-78, grids with radices 2 to 16). f32:
+(`gpu::convolve::tests`, n = 48-78, grids with radices 2 to 16, 11 and
+13 included; all 10 GPU-module tests pass on the card, release build with
+the feature, 2026-12-01; `core-clippy-gpu` clean under rustc 1.93). f32:
 2.5e-7 to 4.3e-7 of the peak, reported only.
 
 **The GPU alongside the CPU.** A design where the GPU does not replace
