@@ -35,8 +35,9 @@ research/c2e-calibrate.md), `apply` (the complex terms on their own
 solution bins, `rang.applycal.apply_complex`, or the CASA tables through
 `rang.applycal.applycal`, into CORRECTED_DATA with FLAG OR'd; tasks W2b and
 C2e), `image` (`gemclean` on a data column) and `selfcal` (task C5,
-research/c5-selfcal.md: CARACal's rounds of image, model into MODEL_DATA,
-solve and apply, one Sp, Sa or Sd term per round through
+research/c5-selfcal.md: CARACal's rounds of image, model (predicted inside
+the solve, or into MODEL_DATA with `selfcal.write_model`; P9), solve and
+apply, one Sp, Sa or Sd term per round through
 `rang.cal_selfcal`, then a final image).
 
 Data a stage cannot run on (task W4, research/w4-unsupported.md) is refused
@@ -3468,9 +3469,11 @@ def _selfcal_model_rows(ctx, field, prefix, rows):
 def stage_selfcal(ctx):
     """CARACal's self-calibration rounds (task C5, research/c5-selfcal.md)
     on every field of `image.fields`: round k images (the input column in
-    round 1, the output column after), predicts the model images into
-    `selfcal.model_column` (`core_model.write_model_data`), solves round
-    k's term on the input column against it (`rang.cal_selfcal.solve`,
+    round 1, the output column after), predicts the model images inside
+    the solve (`core_model.ModelRows`, P9, research/p9-selfcal-io.md; with
+    `selfcal.write_model` into `selfcal.model_column` through
+    `core_model.write_model_data`), solves round k's term on the input
+    column against it (`rang.cal_selfcal.solve`,
     chunked within `data.memory_limit_gb`) and writes the output column
     from the input column corrected by it; a final image of the output
     column follows. Solutions are written as QuartiCal gain stores."""
@@ -3579,7 +3582,8 @@ def stage_selfcal(ctx):
             solved["wall_seconds"] = time.perf_counter() - started
             if memory is not None:
                 model = memory.summary()
-                model["setup_seconds"] = setup
+                # the model step's own time; its predict is in the solve's
+                model["wall_seconds"] = setup
                 memory = None  # its kept block (up to 1 GiB) goes
             store = where / "gains.qc"
             cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)

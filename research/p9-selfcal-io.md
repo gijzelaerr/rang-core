@@ -108,8 +108,14 @@ the configuration and the selfcal summary; `colhash-1r.json`, `colhash-2r.json`
   reader does not expose `dminfo`.) In B it holds what the calibrate stage left, the same
   bytes in both fixtures (`265c8416...`), as section 2 expected.
 - `selfcal/summary.json` differs by its model record (`in_memory`, blocks, predict time) and
-  the solves' `reads`, which no longer list MODEL_DATA. No flag version or journal entry
-  differs.
+  the solves' `reads`, which no longer list MODEL_DATA.
+- Not compared: `<ms>.flagversions` (beside the MS, outside `dev_bench`'s hashes; the copies
+  are deleted). By the code, the column path's model session saves no flag version
+  (`rang_original` exists by then) and the last journal is the apply's in both paths; the
+  journal's times differ in any two runs.
+- The fixture's target is one predict block (148,428 rows < 524,288), so identity across
+  several blocks rests on the tests (`tests/test_p9_selfcal_model.py`, blocks of 7 and 11
+  rows, one and several chunks, the replay, Sd).
 - **Identity: met** under section 3's rule, one and two rounds. The default is `false` (in
   memory) as committed.
 
@@ -127,10 +133,11 @@ Seconds, two runs each, M = main, B = branch default (C, one run, matches M).
 
 - Per round, the MODEL_DATA fill, write and read-back (about 4.3 s) are gone; the predict
   (1.6 s, 30 % of main's model step) moved into the solve. Applies and images are unchanged.
-- **D, estimated [E]:** run-speed 6.3 puts D's model step at predict 36 %, initial fill 34 %,
-  write 30 % (5.1, 4.7, 4.2 % of the selfcal wall). Removing fill and write is about
-  0.64 x 5.2 ks = 3.3 ks of D's two model steps, plus each solve's MODEL_DATA read
-  (1.2 GB per pass on this cut, 115 GB on D per round). Not measured on D.
+- **D, estimated [E]:** on this cut, as on D, MODEL_DATA exists before selfcal, and the
+  predict is 1.65 of the model step's 5.45 s (30 %). The same share on D's 5.2 ks of model
+  steps leaves about 1.6 ks of predict and removes about 3.6 ks, plus each solve's
+  MODEL_DATA read (1.2 GB per pass on this cut, 115 GB per round on D). Not measured on D.
+  (Run-speed 6.3's imaging cut, where the column was added, has 36 % predict.)
 - **Memory:** the solve now holds one predict block (`gemclean_block_rows`: 2^27 cells,
   1 GiB of complex64 at any channel count, plus the extension's transient copy) besides its
   chunk, which `plan.selfcal()` does not count. The model step held the same block before,
@@ -145,8 +152,29 @@ Seconds, two runs each, M = main, B = branch default (C, one run, matches M).
   Sp and Sa use one frequency bin and whole-row chunks, so each block is predicted once per
   solve (asserted in the tests, also with the replay's two passes).
 - With the round-1 apply's new flags, round 2 reads the input again in every arm (the #50
-  digest fallback, `reads`: CORRECTED_1GC 148,428 rows in round 2): unchanged by P9.
+  digest fallback, `reads`: CORRECTED_1GC 148,428 rows in round 2): unchanged by P9. But the
+  failed kept-average attempt has already read FLAG and predicted the model of the rows it
+  covered before the full read. With one predict block (this cut) that costs nothing; on D
+  (about 27 blocks of 32,768 rows) those blocks are predicted twice in round 2.
+  `blocks_predicted` against `blocks` in the summary shows it.
 - **Apply half: not started.** It needs GeMClean's reader to apply diagonal gains from the
   previous round's store (Rust, `core/src/gemclean`) and saves only the intermediate rounds'
   CORRECTED_DATA writes (the last round still writes it, and round 1's apply carries #49's
-  CORRECTED_1GC copy): on D about one apply of 1.45 ks. Proposed as a separate merge.
+  CORRECTED_1GC copy): on D about one apply, 1.45 ks [E]. Proposed as a separate merge.
+- Post hoc (2026-12-01, after the runs): the in-memory model record's `setup_seconds` is
+  renamed `wall_seconds` (the model step's own time), which `examples/check_selfcal_arms.py`
+  sums; `examples/check_c5b.py`, which reads the last round's MODEL_DATA, sets
+  `write_model: true`. The archived summaries have the old name; no hash is affected
+  (`dev_bench` drops keys with `seconds`).
+
+## 5. For the coordinator
+
+- Merge `p9-selfcal-io` (model half): tests and CI green, identity met on dev-smoke one and
+  two rounds. The full local check (oracles, archives) is left to the merge check: the
+  change touches `cal_gain`, `cal_chunks` and `core_model`'s refactor only on the selfcal
+  path, and the calibrate path's model-column read is unchanged.
+- **Owner decision:** the default is in memory, so after selfcal the target's MODEL_DATA
+  keeps what it held before (not the last round's model). `selfcal.write_model: true`
+  restores the old behaviour. Flip the default to `true` if users rely on MODEL_DATA.
+- Apply half: separate task (GeMClean reader applies the previous round's gains), about
+  1.45 ks on D [E]; re-rank it against P10-P12 before starting.
