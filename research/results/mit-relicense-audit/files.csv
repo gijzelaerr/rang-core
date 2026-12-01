@@ -385,6 +385,7 @@ tests/test_p5_memory.py,429,a,-,-,-,0,-,-
 tests/test_p6_signal.py,175,a,-,-,-,0,-,-
 tests/test_p6_trend.py,187,a,-,-,-,0,-,-
 tests/test_p7_architecture.py,210,a,-,-,-,0,-,-
+tests/test_p9_selfcal_model.py,227,a,-,-,-,0,-,-
 tests/test_pc1_preconditions.py,56,a,-,-,-,0,-,-
 tests/test_pointing.py,739,a,-,-,-,0,-,-
 tests/test_pointing_example.py,37,a,-,-,-,0,-,-

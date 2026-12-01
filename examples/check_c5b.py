@@ -89,7 +89,10 @@ def config_text(arm, loop, run=None, case=None):
     return (
         "schema: rang-config\nversion: 1\nfields: {target: [SIM-TARGET]}\n"
         f"image: {image}\nselfcal:\n  rounds: 2\n  terms: {c5.LOOPS[loop]}\n"
-        f"  input_column: DATA\n  refant: 0\n{masks}run: {{stages: [selfcal]}}\n"
+        # model_by_baseline reads the last round's MODEL_DATA (P9: written
+        # only with write_model)
+        f"  input_column: DATA\n  refant: 0\n  write_model: true\n{masks}"
+        "run: {stages: [selfcal]}\n"
     )
 
 

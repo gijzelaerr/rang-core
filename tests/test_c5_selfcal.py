@@ -343,10 +343,12 @@ def test_the_stage_runs_rounds_and_writes_corrected_data(tmp_path, capsys):
     for r in field["rounds"]:
         assert r["solve"]["time_bins_per_scan"] == {"1": 2, "2": 2}
     assert summary["refant"] == 1
-    out, model = columns(ms, "CORRECTED_DATA", "MODEL_DATA")
-    assert np.max(np.abs(out[..., (0, 3)] - model[..., (0, 3)])) < 1e-4
-    # G7: MODEL_DATA is predicted at wgridder accuracy 1e-4 (relative), WSClean's default.
-    assert np.allclose(model[..., 0], FLUX, atol=2e-4 * FLUX)
+    (out,) = columns(ms, "CORRECTED_DATA")
+    # P9: the model is predicted inside the solve, MODEL_DATA not written;
+    # G7: at wgridder accuracy 1e-4 (relative), WSClean's default.
+    with core_ms.open_table(ms) as t:
+        assert "MODEL_DATA" not in t.colnames()
+    assert np.max(np.abs(out[..., (0, 3)] - FLUX)) < 1e-4 + 2e-4 * FLUX
     store = field["rounds"][1]["store"]
     gains, *_ = cal_selfcal.read_store(store, "Sa")
     p, _ = products(gains)

@@ -442,7 +442,8 @@ selfcal:
   rounds: 2  # calibration rounds (CARACal's cal_niter): each images, predicts the model, solves and applies; a final image follows
   terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
-  model_column: MODEL_DATA  # the model of each round's image, solved against
+  model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
+  write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)

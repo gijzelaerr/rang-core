@@ -1,0 +1,180 @@
+# P9: self-calibration without the MODEL_DATA and CORRECTED_DATA round trips
+
+Status, 2026-12-01: model half **implemented and measured, identity met** (section 4); sections 1-3 were
+committed (a5df9405) before the code (7270db00). Apply half proposed, not started.
+Engineering change, no scientific claim (AGENTS.md, Claims): it merges on the tests and on
+byte-identical products on the dev fixtures. Source: [speed-research.md](speed-research.md) P9
+(sections 1.1, 1.3, 2, 4), [run-speed.md](run-speed.md) 6.3 and 8.4, [selfcal-io.md](selfcal-io.md).
+Branch `p9-selfcal-io`, host glacier.
+
+## 1. What changes
+
+P9 has two halves. The model half comes first: it is Python only, and it is the larger
+([speed-research.md](speed-research.md) 1.1: models 2,650 + 2,544 s on D against applies
+1,464 + 1,453 s; [run-speed.md](run-speed.md) 6.3, on D's imaging cut, has the model at 13.7 %
+of the selfcal wall: predict 5.1 %, MODEL_DATA's initial fill 4.7 %, the write 4.2 %, and the
+solve reads it back once per round).
+
+**Model half (this branch, first merge).** Each round now predicts the image's model inside the
+solve, per block of rows, in memory, and no longer writes `selfcal.model_column`:
+
+- `core_model.ModelRows` holds the round's predictor: the same model images, channel map,
+  gridder settings and row selection as `core_model.write_model_data`, and the same
+  partition of the selected rows into predict blocks (`gemclean_block_rows(nchan)` rows of
+  `core_model.selected_rows`). A block's values depend on which rows are gridded together
+  (w-planes), so the blocks are the column path's blocks, not the solve's chunks.
+- Called with field-row positions, it returns the cells the column path would hold:
+  complex64 `(row, channel, correlation)`, the two parallel hands the prediction, the other
+  correlations 0. It keeps the last predicted block. Rows outside gemclean's selection
+  (autocorrelations) get 0; no solver uses them.
+- The solve takes it as `_Field`'s model (the existing callable hook, task W3b), so
+  `MODEL_DATA` is not among the columns it reads. `cal_chunks.AverageCache` (#50) takes a
+  model that is not a column: within a solve the replay's second pass still reads its
+  scratch, across rounds the kept input average is reused and only FLAG and the weights are
+  read.
+- New key `selfcal.write_model` (bool, default false): true keeps the present path (predict
+  into `model_column`, solve against the column). Also taken when the channel map leaves a
+  channel without an output image (`-channel-range`): the column keeps its old values there,
+  which the in-memory model cannot know. The summary's round `model` record says which path
+  ran (`in_memory`) and counts the blocks predicted.
+
+**Apply half (later, separate merge).** Images of rounds 2 and later read the input column
+with the previous round's diagonal gains applied in GeMClean's reader, so the intermediate
+rounds no longer write `output_column`; the last round still writes it. Not started here.
+
+## 2. Expected differences (written before measuring)
+
+Between `write_model: true` and the default, on the same build:
+
+- **identical**: every gain store (`gains.qc`), every FITS of every round and of the final
+  image, every calibration table, `selfcal-input.json`, and in the MS every column except the
+  model column: CORRECTED_DATA, CORRECTED_1GC, FLAG, FLAG_ROW, DATA, WEIGHT_SPECTRUM, and the
+  rest;
+- **different by design**: the MS's model column (it keeps what it held before selfcal, so
+  the target's MODEL_DATA no longer holds the last round's model), the storage manager file
+  that holds it (mapped to the column through the table's data-manager info, not inferred),
+  and `selfcal/summary.json` (the model record and the solve's `reads`, where MODEL_DATA
+  goes to 0). A flag-version or journal entry written only by the skipped model write would
+  also be listed here if it appears.
+
+Main against the branch with `write_model: true`: no difference at all (`differences: []`
+in `tools/dev_bench.py`'s comparison) apart from the summary's new keys.
+
+## 3. Arms and decision rule
+
+- Fixture `dev-smoke` (`docs/agents/dev-fixtures.md`), copied to
+  `D:/rang/tmp/20261201-p9/fixtures`, D's `cfg` beside it; extension built once from this
+  branch (the change is Python only), used by every arm.
+- Arms: **M** origin/main's `python/rang`; **C** this branch, `selfcal.write_model: true`;
+  **B** this branch, default. Each on dev-smoke (one round, Sp, as `tools/dev_bench.py`
+  sets it) and on **dev-smoke-2r**: the same fixture with D's own two rounds (Sp then Sa,
+  `average_time`), so that round 2's kept average and an image of round 1's output are
+  exercised. One round does not show either.
+- Identity: `dev_bench --expect` file hashes, then the MS columns compared one by one
+  (SHA-256 of each column's bytes over all rows) for the files that differ.
+- **Met** when M against C has no difference outside the summary's new keys, and C against B
+  differs only as section 2 lists. Otherwise failed; the default stays `true` and the
+  branch is not offered.
+- Timing: the selfcal stage and its model and solve steps, M and B, two runs each,
+  exclusive on glacier (labelled as a timing on a small cut; no threshold).
+
+## 4. Measured result (2026-12-01, glacier)
+
+Code: `7270db00` (model half), `656c2eec` (`dev_bench` gains `dev-smoke-2r` and `--set`).
+Arm M ran origin/main `7e17b1be`'s `python/rang` (`scripts/rang-core.bat`, PYTHONPATH) with
+the branch's extension (no Rust change on the branch). Every arm exclusive under the heavy lock,
+`--threads 16`, in the order of `scripts/drive.sh`, 15:20-16:17; first runs `--keep` for the
+column check. Archive [results/p9-selfcal-io](results/p9-selfcal-io): per arm `bench.json`,
+the configuration and the selfcal summary; `colhash-1r.json`, `colhash-2r.json`
+(`scripts/colhash.py`, SHA-256 of each main-table column over all rows), `rounds.txt`
+(`scripts/rounds.py`), `steps.log`.
+
+### 4.1 Identity
+
+| comparison | dev-smoke (1 round, Sp) | dev-smoke-2r (Sp, Sa) |
+| --- | --- | --- |
+| M vs C (`write_model: true`), `dev_bench` hashes | `differences: []` | `differences: []` |
+| C vs B (default), `dev_bench` hashes | `selfcal/summary.json`, `table.f17_TSM1` | the same two |
+| main-table columns, M vs C | 25 of 25 equal | 25 of 25 equal |
+| main-table columns, C vs B | 24 equal; MODEL_DATA differs | 24 equal; MODEL_DATA differs |
+| second runs, B-2 and M-2 against M-1 | B: the same two files; M: none | the same |
+
+- Every calibration table, gain store (`gains.qc`), FITS of every round and of the final image,
+  every other report and every MS file other than MODEL_DATA's storage file are byte-identical
+  across all arms. CORRECTED_DATA, CORRECTED_1GC, FLAG, FLAG_ROW, WEIGHT_SPECTRUM, DATA are
+  equal column by column.
+- The one MS file that differs is MODEL_DATA's: it is the only column whose bytes differ. (The
+  storage file is tied to the column through this, not through the data-manager table: rang's
+  reader does not expose `dminfo`.) In B it holds what the calibrate stage left, the same
+  bytes in both fixtures (`265c8416...`), as section 2 expected.
+- `selfcal/summary.json` differs by its model record (`in_memory`, blocks, predict time) and
+  the solves' `reads`, which no longer list MODEL_DATA.
+- Not compared: `<ms>.flagversions` (beside the MS, outside `dev_bench`'s hashes; the copies
+  are deleted). By the code, the column path's model session saves no flag version
+  (`rang_original` exists by then) and the last journal is the apply's in both paths; the
+  journal's times differ in any two runs.
+- The fixture's target is one predict block (148,428 rows < 524,288), so identity across
+  several blocks rests on the tests (`tests/test_p9_selfcal_model.py`, blocks of 7 and 11
+  rows, one and several chunks, the replay, Sd).
+- **Identity: met** under section 3's rule, one and two rounds. The default is `false` (in
+  memory) as committed.
+
+### 4.2 Timing (a small cut: 148,428 target rows x 256 channels, one predict block)
+
+Seconds, two runs each, M = main, B = branch default (C, one run, matches M).
+
+| | M | B | |
+| --- | ---: | ---: | ---: |
+| dev-smoke selfcal stage | 38.7 / 39.7 | 36.8 / 36.1 | -7.0 % |
+| dev-smoke-2r selfcal stage | 60.9 / 57.6 | 49.4 / 50.0 | -16.1 % |
+| model + solve per round (mean of all six rounds) | 8.72 | 4.40 | -50 % |
+| of which model step | 5.43-5.87 | 0.14 (images read, centre checked) | |
+| of which solve | 2.99-3.46 | 4.15-4.47 (predict 1.61-1.71 inside) | |
+
+- Per round, the MODEL_DATA fill, write and read-back (about 4.3 s) are gone; the predict
+  (1.6 s, 30 % of main's model step) moved into the solve. Applies and images are unchanged.
+- **D, estimated [E]:** on this cut, as on D, MODEL_DATA exists before selfcal, and the
+  predict is 1.65 of the model step's 5.45 s (30 %). The same share on D's 5.2 ks of model
+  steps leaves about 1.6 ks of predict and removes about 3.6 ks, plus each solve's
+  MODEL_DATA read (1.2 GB per pass on this cut, 115 GB per round on D). Not measured on D.
+  (Run-speed 6.3's imaging cut, where the column was added, has 36 % predict.)
+- **Memory:** the solve now holds one predict block (`gemclean_block_rows`: 2^27 cells,
+  1 GiB of complex64 at any channel count, plus the extension's transient copy) besides its
+  chunk, which `plan.selfcal()` does not count. The model step held the same block before,
+  outside the solve. Peak RSS is not recorded on Windows (`dev_bench` uses `/usr/bin/time`).
+
+### 4.3 Limits and next
+
+- The target's MODEL_DATA no longer holds the last round's model after selfcal. A user who
+  wants it sets `selfcal.write_model: true` (WSClean writes it by default; CARACal reads it).
+- A solve whose chunks hold only some channels (per-channel terms under a tight budget)
+  predicts each block once per channel chunk; the summary's `blocks_predicted` shows it. D's
+  Sp and Sa use one frequency bin and whole-row chunks, so each block is predicted once per
+  solve (asserted in the tests, also with the replay's two passes).
+- With the round-1 apply's new flags, round 2 reads the input again in every arm (the #50
+  digest fallback, `reads`: CORRECTED_1GC 148,428 rows in round 2): unchanged by P9. But the
+  failed kept-average attempt has already read FLAG and predicted the model of the rows it
+  covered before the full read. With one predict block (this cut) that costs nothing; on D
+  (about 27 blocks of 32,768 rows) those blocks are predicted twice in round 2.
+  `blocks_predicted` against `blocks` in the summary shows it.
+- **Apply half: not started.** It needs GeMClean's reader to apply diagonal gains from the
+  previous round's store (Rust, `core/src/gemclean`) and saves only the intermediate rounds'
+  CORRECTED_DATA writes (the last round still writes it, and round 1's apply carries #49's
+  CORRECTED_1GC copy): on D about one apply, 1.45 ks [E]. Proposed as a separate merge.
+- Post hoc (2026-12-01, after the runs): the in-memory model record's `setup_seconds` is
+  renamed `wall_seconds` (the model step's own time), which `examples/check_selfcal_arms.py`
+  sums; `examples/check_c5b.py`, which reads the last round's MODEL_DATA, sets
+  `write_model: true`. The archived summaries have the old name; no hash is affected
+  (`dev_bench` drops keys with `seconds`).
+
+## 5. For the coordinator
+
+- Merge `p9-selfcal-io` (model half): tests and CI green, identity met on dev-smoke one and
+  two rounds. The full local check (oracles, archives) is left to the merge check: the
+  change touches `cal_gain`, `cal_chunks` and `core_model`'s refactor only on the selfcal
+  path, and the calibrate path's model-column read is unchanged.
+- **Owner decision:** the default is in memory, so after selfcal the target's MODEL_DATA
+  keeps what it held before (not the last round's model). `selfcal.write_model: true`
+  restores the old behaviour. Flip the default to `true` if users rely on MODEL_DATA.
+- Apply half: separate task (GeMClean reader applies the previous round's gains), about
+  1.45 ks on D [E]; re-rank it against P10-P12 before starting.

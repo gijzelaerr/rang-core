@@ -610,8 +610,9 @@ class AverageCache:
 
     def begin(self, data_column, model_column, passes):
         """A new solve whose data column is `data_column` (the stage's
-        input data, under whichever name) and model `model_column`, loading
-        each chunk `passes` times (2 in a replay of several chunks)."""
+        input data, under whichever name) and model `model_column` (None: a
+        model the solve's `prepare` makes, not read; P9), loading each chunk
+        `passes` times (2 in a replay of several chunks)."""
         self._drop_pass()
         self._solve += 1
         self._data_column, self._model_column = data_column, model_column
@@ -665,7 +666,9 @@ class AverageCache:
     def load(self, reader, rows, chunk, names, prepare, block_rows, average):
         """`load_averaged`'s arrays of `chunk`, through the cache."""
         data_column, model_column = self._data_column, self._model_column
-        if data_column not in names or model_column not in names:
+        if data_column not in names or (
+            model_column is not None and model_column not in names
+        ):
             raise ValueError("AverageCache.load: begin(data_column, ...) first")
         others = [n for n in names if n != data_column]
         key = self._chunk_key(rows, chunk, [*others, None], block_rows, average)

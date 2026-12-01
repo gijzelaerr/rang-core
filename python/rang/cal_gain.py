@@ -1002,9 +1002,19 @@ def _solve_gain_field(
             avg.time_bin,
         )
         if average_cache is not None:
-            if fld.tables or fld.model is not None or fld.model_divided:
-                raise ValueError("average_cache: no pre-applies, a model column")
-            average_cache.begin(fld.data_column, fld.model_column, len(chunks))
+            if (
+                fld.tables
+                or fld.model_divided
+                or not (fld.model is None or callable(fld.model))
+            ):
+                raise ValueError(
+                    "average_cache: no pre-applies, a model column or callable"
+                )
+            average_cache.begin(
+                fld.data_column,
+                fld.model_column if fld.model is None else None,
+                len(chunks),
+            )
     elif average_cache is not None:
         raise ValueError("average_cache needs average")
     else:

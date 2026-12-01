@@ -739,7 +739,16 @@ SCHEMA = {
             "apply.column after this run's apply",
         ),
         "model_column": _k(
-            "MODEL_DATA", "column", "the model of each round's image, solved against"
+            "MODEL_DATA",
+            "column",
+            "the model of each round's image, solved against when write_model is true",
+        ),
+        "write_model": _k(
+            False,
+            "bool",
+            "predict each round's model into model_column and solve against the "
+            "column; false: predicted in memory inside the solve, the same "
+            "solutions, model_column not written (P9, research/p9-selfcal-io.md)",
         ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),
         "refant": _k(
@@ -2275,7 +2284,8 @@ HASH_DEFAULTS = {
         "kcross_calwt": False,
         "df_calwt": False,
     },
-    "selfcal": {"average_time": False},
+    # P9: the in-memory model at its default leaves selfcal's hash.
+    "selfcal": {"average_time": False, "write_model": False},
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

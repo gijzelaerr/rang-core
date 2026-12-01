@@ -237,6 +237,7 @@ def solve(
     stream="auto",
     start=None,
     average_cache=None,
+    model=None,
 ):
     """Solve self-calibration `term` (a dict with `type` Sp, Sa or Sd,
     `name`, `solint`, and for Sp and Sa `freqint`; `max_iterations`,
@@ -254,7 +255,10 @@ def solve(
     #50, research/selfcal-io.md; Sp and Sa with `average_time`): the
     averaged rows read through it, kept for later solves of the same
     input; the solution is the same, and `settings["reads"]` counts the
-    source rows read per column. Returns a `SelfcalSolution`."""
+    source rows read per column. `model` (P9, research/p9-selfcal-io.md): a
+    callable of field-row positions giving the model cells
+    (`rang.core_model.ModelRows`), used instead of `model_column`, which is
+    then not read. Returns a `SelfcalSolution`."""
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
@@ -271,7 +275,7 @@ def solve(
     freq = _window(ms)
     uvrange = f">{float(minuvw_m):g}" if minuvw_m and minuvw_m > 0 else ""
     fld = cal_gain._Field(
-        ms, rows, data_column=input_column, model=None, model_column=model_column,
+        ms, rows, data_column=input_column, model=model, model_column=model_column,
         weight_column=weight_column, sigma_column="SIGMA", tables=[], interp=[],
         nant=nant, field_id=field_id, solved="G", freq=freq, uvrange=uvrange,
     )  # fmt: skip
@@ -357,7 +361,8 @@ def solve(
             "refant": refant,
             "refant_name": names[refant],
             "input_column": input_column,
-            "model_column": model_column,
+            "model_column": model_column if model is None else None,
+            **({} if model is None else {"model": "in memory"}),
             "weights": weight_column or "unit",
             "uvrange": uvrange,
             "gain_clip": list(gain_clip) if gain_clip else None,

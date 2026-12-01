@@ -24,7 +24,7 @@ import numpy as np
 
 from . import _core, core_ms, core_writeback
 
-__all__ = ["band", "selected_rows", "write_model_data"]
+__all__ = ["ModelRows", "band", "selected_rows", "write_model_data"]
 
 SELECT_CHUNK = 1 << 20
 
@@ -118,26 +118,13 @@ class _Blocks:
         return np.concatenate(rows), np.concatenate(values)
 
 
-def write_model_data(
-    ms,
-    name,
-    field,
-    *,
-    column="MODEL_DATA",
-    data_desc=0,
-    scans=None,
-    channels_out=1,
-    channel_range=None,
-    average_channels=1,
-    epsilon=1e-6,
-    wgridding=True,
-    single=False,
-    stage="image",
-    chunk_rows=None,
-):
-    """Predict `name`'s model images (`<name>-model.fits`, or
-    `<name>-000k-model.fits` with `channels_out` > 1) into `column` of `ms`
-    for gemclean's selection, through `WriteBack`. Returns a summary."""
+def _predictor(
+    ms, name, field, *, data_desc, scans, channels_out, channel_range,
+    average_channels, epsilon, wgridding, single,
+):  # fmt: skip
+    """What `write_model_data` and `ModelRows` share: the band, the hands,
+    the channel map, gemclean's rows and `predict(uvw)` (complex64 `(row,
+    channel)`, Stokes I)."""
     ms = Path(ms)
     freq, corr, phase_dir = band(ms, field, data_desc)
     a, b = _hands(corr)
@@ -170,6 +157,46 @@ def write_model_data(
             out,
         )
         return out
+
+    return {
+        "a": a,
+        "b": b,
+        "nchan": nchan,
+        "ncorr": ncorr,
+        "mapped": mapped,
+        "rows": rows,
+        "predict": predict,
+    }
+
+
+def write_model_data(
+    ms,
+    name,
+    field,
+    *,
+    column="MODEL_DATA",
+    data_desc=0,
+    scans=None,
+    channels_out=1,
+    channel_range=None,
+    average_channels=1,
+    epsilon=1e-6,
+    wgridding=True,
+    single=False,
+    stage="image",
+    chunk_rows=None,
+):
+    """Predict `name`'s model images (`<name>-model.fits`, or
+    `<name>-000k-model.fits` with `channels_out` > 1) into `column` of `ms`
+    for gemclean's selection, through `WriteBack`. Returns a summary."""
+    ms = Path(ms)
+    p = _predictor(
+        ms, name, field, data_desc=data_desc, scans=scans, channels_out=channels_out,
+        channel_range=channel_range, average_channels=average_channels,
+        epsilon=epsilon, wgridding=wgridding, single=single,
+    )  # fmt: skip
+    a, b, nchan, ncorr = p["a"], p["b"], p["nchan"], p["ncorr"]
+    mapped, rows, predict = p["mapped"], p["rows"], p["predict"]
 
     def fill(values, start, n, blocks):
         sel, vis = blocks.rows_in(start, n)
@@ -220,3 +247,119 @@ def write_model_data(
         "field": int(field),
         "scans": list(scans) if scans else None,
     }
+
+
+class ModelRows:
+    """The model column's cells that `write_model_data` would write, for
+    rows of one solve, predicted in memory instead (P9,
+    research/p9-selfcal-io.md): `model(pos)` for positions `pos` into
+    `rows` (MS row numbers, one field) is complex64 `(len(pos), nchan,
+    ncorr)`, the parallel hands the prediction and the other correlations 0
+    in every mapped channel, bit for bit the column's values. The selected
+    rows are predicted in `write_model_data`'s blocks (a block's values
+    depend on the rows gridded with it), the last block kept; `rows` outside
+    gemclean's selection (autocorrelations) get 0. `uvw` is the UVW of
+    `rows` (None: read here). Every channel must have a model image
+    (`complete`): a channel without one keeps the column's old value, which
+    is not known here. Same arguments as `write_model_data`."""
+
+    def __init__(
+        self, ms, name, field, rows, uvw=None, *, data_desc=0, scans=None, channels_out=1,
+        channel_range=None, average_channels=1, epsilon=1e-6, wgridding=True,
+        single=False,
+    ):  # fmt: skip
+        p = _predictor(
+            ms, name, field, data_desc=data_desc, scans=scans,
+            channels_out=channels_out, channel_range=channel_range,
+            average_channels=average_channels, epsilon=epsilon, wgridding=wgridding,
+            single=single,
+        )  # fmt: skip
+        self.a, self.b = p["a"], p["b"]
+        self.nchan, self.ncorr = p["nchan"], p["ncorr"]
+        self.mapped, self.predict = p["mapped"], p["predict"]
+        self.complete = len(self.mapped) == self.nchan
+        self.selected = p["rows"]
+        self.name, self.field, self.scans = str(name), int(field), scans
+        self.channels_out = int(channels_out)
+        rows = np.asarray(rows, np.int64)
+        if uvw is None:
+            from . import core_chunks
+
+            with core_ms.open_table(Path(ms)) as t:
+                uvw = core_chunks.read_rows(t, "UVW", rows)
+        self.uvw = np.asarray(uvw, np.float64)
+        if self.uvw.shape != (len(rows), 3):
+            raise ValueError("uvw must be rows x 3")
+        # Each row's index in the selection, -1 outside it.
+        k = np.searchsorted(self.selected, rows)
+        k = np.minimum(k, max(len(self.selected) - 1, 0))
+        hit = (
+            (self.selected[k] == rows)
+            if len(self.selected)
+            else np.zeros(len(rows), bool)
+        )
+        self.index = np.where(hit, k, -1)
+        # The selected rows that are not among `rows` would sit in a block
+        # without their UVW: refuse (the solve's rows are the field's rows).
+        if int(hit.sum()) != len(self.selected):
+            raise ValueError("ModelRows: the rows do not cover gemclean's selection")
+        self.where = np.empty(len(self.selected), np.int64)
+        self.where[self.index[hit]] = np.flatnonzero(hit)
+        self.size = int(_core.gemclean_block_rows(self.nchan))
+        self.block, self.vis = -1, None
+        self.blocks_predicted = 0
+        self.predict_seconds = 0.0
+        self.predict(np.zeros((0, 3), np.float64))  # read the images, check the centre
+
+    def _load(self, block):
+        import time
+
+        sel = np.arange(
+            block * self.size, min((block + 1) * self.size, len(self.selected))
+        )
+        uvw = np.ascontiguousarray(self.uvw[self.where[sel]], np.float64)
+        started = time.perf_counter()
+        self.vis = None
+        self.vis = self.predict(uvw)
+        self.predict_seconds += time.perf_counter() - started
+        self.block = block
+        self.blocks_predicted += 1
+
+    def __call__(self, pos):
+        pos = np.asarray(pos, np.int64)
+        out = np.zeros((len(pos), self.nchan, self.ncorr), np.complex64)
+        k = self.index[pos]
+        inside = np.flatnonzero(k >= 0)
+        if not len(inside):
+            return out
+        blocks = k[inside] // self.size
+        mapped = self.mapped
+        for block in np.unique(blocks):
+            if block != self.block:
+                self._load(int(block))
+            r = inside[blocks == block]
+            vis = self.vis[k[r] - block * self.size]
+            if self.complete:
+                out[r, :, self.a] = vis
+                out[r, :, self.b] = vis
+            else:
+                vis = vis[:, mapped]
+                out[r[:, None], mapped[None, :], self.a] = vis
+                out[r[:, None], mapped[None, :], self.b] = vis
+        return out
+
+    def summary(self):
+        """The record of the in-memory model (a selfcal round's `model`)."""
+        return {
+            "in_memory": True,
+            "rows_selected": len(self.selected),
+            "channels_predicted": len(self.mapped),
+            "model_images": self.channels_out,
+            "name": self.name,
+            "field": self.field,
+            "scans": list(self.scans) if self.scans else None,
+            "block_rows": self.size,
+            "blocks": -(-len(self.selected) // self.size),
+            "blocks_predicted": self.blocks_predicted,
+            "predict_seconds": self.predict_seconds,
+        }
