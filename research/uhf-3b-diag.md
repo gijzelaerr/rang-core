@@ -9,7 +9,7 @@ built from the two arms' tables, not re-solves.
 Data: nash, `~/rang-data/outputs/uhf-gate-20261126/D/R` (read only). Rang's
 tables are in `rang-run/calibrate/`, CASA 6.7.6.14's in `casa/tables/`, and
 the score is `g3b.json`. Scratch and outputs are in
-`~/Build/tmp/20261201-uhf-3b-diag` (480 KB). Scripts and their outputs are in
+`~/Build/tmp/20261201-uhf-3b-diag` (480 KB; deleted after archiving). Scripts and their outputs are in
 [results/uhf-3b-diag/](results/uhf-3b-diag/). Python is the uhf-gate
 worktree's `.venv` on nash with that worktree's `python/` (HEAD b627bd59) on
 the path, for `rang.cal_apply` and `rang.formats.caltable`.
@@ -314,6 +314,6 @@ weight column was read.
     channels with a B solution would be protocol changes, not a code fix.
     H runs on a frozen wheel and would only change if re-run.
 - **2b, 3c:** independent of 3b's cause; not diagnosed.
-- **Kept on nash:** `~/Build/tmp/20261201-uhf-3b-diag` (480 KB: scripts,
-  outputs, `k_diff.npy`, `xf.npy`). Can be deleted; everything needed is in
-  `research/results/uhf-3b-diag/`.
+- **nash scratch** `~/Build/tmp/20261201-uhf-3b-diag` was deleted after archiving; everything is in
+  `research/results/uhf-3b-diag/` (the two .npy intermediates are rebuilt by `k2.py` and `xb.py`).
+
