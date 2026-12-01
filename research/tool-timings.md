@@ -2790,3 +2790,12 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-01 | p9-apply `dev_bench.py dev-smoke-2r` (glacier, heavy lock exclusive, `--threads 16`), main / branch default / `apply_in_imager`, selfcal stage | dev-smoke copy, 2 rounds (Sp, Sa) | main 48.8 s; default 48.8, 49.3 s; option 47.8, 48.6 s (whole bench ~4 min per arm) | n/a (Windows) | research/p9-selfcal-io.md 6.4; round-1 apply 12.3 -> 11.1 s |
 | 2026-12-01 | p9-apply `dev_bench.py dev-smoke` (glacier, exclusive, `--threads 16`), main / `apply_in_imager` | dev-smoke copy, 1 round | ~3.7 min per arm | n/a (Windows) | identical but the build's identity |
 | 2026-12-01 | p9-apply `colhash.py`, 3 dev-smoke-2r MS copies (glacier, heavy lock 2 slots 4 GB) | M, O, A copies | < 2 min | < 1 GB | 25 of 25 columns equal |
+| 2026-12-01 | P11 cargo build --release --bin gemclean, worktree (glacier, shared 8 slots) | – | 300 s cold, 248 s after a cli.rs edit | – | |
+| 2026-12-01 | P11 gemclean S3 `-replay-dump` (-niter 1, -j 8, glacier shared 8 slots) | S3 4,096² × 4 | 44.6 s | – | dump 2.6 GB |
+| 2026-12-01 | P11 stage0.py split (glacier, shared 4 slots) | S3 dump | 7-10 s per maxsize | – | |
+| 2026-12-01 | P11 gemclean `-replay -nmiter 1` serial, cycle 1 (glacier, exclusive, -j 16) | S3 dump | 23.9 s, 21.7 s (clean 18.5 s) | – | p11 7 |
+| 2026-12-01 | P11 4 crop replays at once, 2,560², -j 4 each (glacier, exclusive) | S3 dump crops | 19.6 s, 18.1 s | – | p11 7 |
+| 2026-12-01 | P11 16 crop replays at once, 1,536², -j 1 each (glacier, exclusive) | S3 dump crops | 14.4 s, 14.7 s | – | p11 7 |
+| 2026-12-01 | P11 post hoc: serial -nmiter 2 (shared 16), cycle-3 serial (exclusive), cycle-3 crops 2×2 and 4×4 (exclusive) | S3 dump | 40 s; 70 s; 41.4 s; 32.3 s | – | p11 7.2 |
+| 2026-12-01 | P11 post hoc: serial cycle-1 replay at -j 1, 4, 8, 16 (glacier, exclusive) | S3 dump | 526 s with lock wait; minor + resync 34.5, 17.1, 13.1, 12.4 s | – | p11 7.3 |
+| 2026-12-01 | P11 `tools/check_all.py --quick` (glacier, shared 4 slots) | branch | 1,043 s | – | FAIL: research index entry missing; fixed |

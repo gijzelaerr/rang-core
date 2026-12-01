@@ -2733,6 +2733,17 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         ("model_sum", num(joined.model.iter().flatten().sum())),
         ("load_seconds", num(t_load)),
         ("clean_seconds", num(t_clean)),
+        // research/p11-parallel-deconv.md 4: the minor + resync split.
+        (
+            "timings",
+            obj(&[
+                ("initial", num(o.timings.initial)),
+                ("minor", num(o.timings.minor)),
+                ("resync", num(o.timings.resync)),
+                ("major", num(o.timings.major)),
+                ("total", num(o.timings.total)),
+            ]),
+        ),
         ("wall_seconds", num(wall.elapsed().as_secs_f64())),
         ("multiscale", ms_json),
     ]);
