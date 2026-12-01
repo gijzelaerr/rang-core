@@ -988,6 +988,102 @@ fn adjoint(a: &M2) -> M2 {
     [a[0].conj(), a[2].conj(), a[1].conj(), a[3].conj()]
 }
 
+/// Per solution of a binned term: the matrix applied on each side (the
+/// inverse to correct, the gain to corrupt), or None when the gain is
+/// invalid, singular or not finite.
+fn binned_mats(gains: &[f64], valid: &[u8], nsol: usize, direction: Direction) -> Vec<Option<M2>> {
+    (0..nsol)
+        .into_par_iter()
+        .map(|s| {
+            if valid[s] == 0 {
+                return None;
+            }
+            let g = &gains[8 * s..8 * s + 8];
+            let m: M2 = std::array::from_fn(|k| C::new(g[2 * k], g[2 * k + 1]));
+            let inv = inverse(&m)?;
+            Some(match direction {
+                Direction::Correct => inv,
+                Direction::Corrupt => m,
+            })
+        })
+        .collect()
+}
+
+/// One cell (four interleaved complex64 correlations) through the two
+/// sides, in float64, cast back to complex64 into `out` (which may hold the
+/// same values as `d`); a bad side (None) is the identity.
+#[inline]
+fn apply_cell(mp: Option<M2>, mq: Option<M2>, d: &[f32], out: &mut [f32]) {
+    let mut v: M2 = std::array::from_fn(|k| C::new(f64::from(d[2 * k]), f64::from(d[2 * k + 1])));
+    if let Some(p) = mp {
+        v = mat_mul(&p, &v);
+    }
+    if let Some(q) = mq {
+        v = mat_mul(&v, &adjoint(&q));
+    }
+    for k in 0..4 {
+        out[2 * k] = v[k].re as f32;
+        out[2 * k + 1] = v[k].im as f32;
+    }
+}
+
+/// A binned term prepared once for many rows (P9's apply half,
+/// `research/p9-selfcal-io.md` section 6): GeMClean's reader corrects the
+/// rows it reads with it, with [`apply_jones`]'s arithmetic (the same
+/// per-solution matrices and the same per-cell code), so each value equals
+/// the one `apply_jones` writes to a column. Flags are not touched here: the
+/// caller's FLAG already holds `apply_jones`'s flags.
+pub struct PreparedJones {
+    mats: Vec<Option<M2>>,
+    pub ntime_bins: usize,
+    pub nfreq_bins: usize,
+    pub nant: usize,
+}
+
+impl PreparedJones {
+    /// `gains` interleaved complex128 `(t, f, ant, 2, 2)` and `valid`
+    /// `(t, f, ant)`, as [`BinnedJones`] holds them.
+    pub fn new(
+        ntime_bins: usize,
+        nfreq_bins: usize,
+        nant: usize,
+        gains: &[f64],
+        valid: &[u8],
+        direction: Direction,
+    ) -> Result<PreparedJones, String> {
+        let nsol = ntime_bins * nfreq_bins * nant;
+        if gains.len() != 8 * nsol || valid.len() != nsol {
+            return err(
+                "gains must be (time_bin, freq_bin, antenna, 2, 2) and valid (time_bin, freq_bin, antenna)",
+            );
+        }
+        Ok(PreparedJones {
+            mats: binned_mats(gains, valid, nsol, direction),
+            ntime_bins,
+            nfreq_bins,
+            nant,
+        })
+    }
+
+    /// Correct one row in place: `data` interleaved complex64 `(chan, 4)`,
+    /// `freq_bin` one bin per channel. The caller checks the indices.
+    pub fn apply_row(
+        &self,
+        time_bin: usize,
+        freq_bin: &[u32],
+        a1: usize,
+        a2: usize,
+        data: &mut [f32],
+    ) {
+        for (c, &fb) in freq_bin.iter().enumerate() {
+            let base = (time_bin * self.nfreq_bins + fb as usize) * self.nant;
+            let cell = &mut data[8 * c..8 * c + 8];
+            let d: [f32; 8] = std::array::from_fn(|k| cell[k]);
+            apply_cell(self.mats[base + a1], self.mats[base + a2], &d, cell);
+        }
+    }
+}
+
 /// Correct (`V <- G_p^-1 V G_q^-H`) or corrupt (`V <- G_p V G_q^H`)
 /// `chunk` by one binned general term into `out_data` and `out_flags`
 /// (input flags OR the term's). A gain that is invalid, singular or not
@@ -1036,23 +1132,7 @@ pub fn apply_jones(
     {
         return err("a time or frequency bin is out of range");
     }
-    // Per solution: the matrix applied on each side (inverse or gain) or
-    // None when bad.
-    let mats: Vec<Option<M2>> = (0..nsol)
-        .into_par_iter()
-        .map(|s| {
-            if term.valid[s] == 0 {
-                return None;
-            }
-            let g = &term.gains[8 * s..8 * s + 8];
-            let m: M2 = std::array::from_fn(|k| C::new(g[2 * k], g[2 * k + 1]));
-            let inv = inverse(&m)?;
-            Some(match direction {
-                Direction::Correct => inv,
-                Direction::Corrupt => m,
-            })
-        })
-        .collect();
+    let mats = binned_mats(term.gains, term.valid, nsol, direction);
     let body = |out_data: &mut [f32], out_flags: &mut [u8]| {
         out_data
             .par_chunks_mut(8 * nchan.max(1))
@@ -1065,23 +1145,15 @@ pub fn apply_jones(
                     let base = (tb * term.nfreq_bins + term.freq_bin[c] as usize) * nant;
                     let mp = mats[base + chunk.antenna1[r] as usize];
                     let mq = mats[base + chunk.antenna2[r] as usize];
-                    let mut v: M2 = std::array::from_fn(|k| {
-                        C::new(
-                            f64::from(chunk.data[8 * cell + 2 * k]),
-                            f64::from(chunk.data[8 * cell + 2 * k + 1]),
-                        )
-                    });
                     let any = (0..4).any(|k| chunk.flags[4 * cell + k] != 0);
                     let flag = any || mp.is_none() || mq.is_none();
-                    if let Some(p) = mp {
-                        v = mat_mul(&p, &v);
-                    }
-                    if let Some(q) = mq {
-                        v = mat_mul(&v, &adjoint(&q));
-                    }
+                    apply_cell(
+                        mp,
+                        mq,
+                        &chunk.data[8 * cell..8 * cell + 8],
+                        &mut od[8 * c..8 * c + 8],
+                    );
                     for k in 0..4 {
-                        od[8 * c + 2 * k] = v[k].re as f32;
-                        od[8 * c + 2 * k + 1] = v[k].im as f32;
                         of[4 * c + k] = u8::from(flag);
                     }
                 }
@@ -1651,6 +1723,37 @@ mod tests {
             }
         }
         assert!(compared > 1000);
+    }
+
+    #[test]
+    fn prepared_jones_rows_equal_apply_jones_bit_for_bit() {
+        // P9's apply half: GeMClean's reader corrects rows in place with
+        // `PreparedJones`; the values must be those `apply_jones` writes.
+        let mut rng = Rng(20261201);
+        let v = vis(&mut rng);
+        let (gains, valid, tb, fb) = jones_case(&mut rng, 5, 4);
+        let term = BinnedJones {
+            ntime_bins: 5,
+            nfreq_bins: 4,
+            gains: &gains,
+            valid: &valid,
+            time_bin: &tb,
+            freq_bin: &fb,
+        };
+        let chunk = v.chunk();
+        let mut od = vec![0f32; chunk.data.len()];
+        let mut of = vec![0u8; chunk.flags.len()];
+        apply_jones(&chunk, &term, Direction::Correct, 0, &mut od, &mut of).unwrap();
+        let prepared = PreparedJones::new(5, 4, NANT, &gains, &valid, Direction::Correct).unwrap();
+        let mut data = v.data.clone();
+        for (r, row) in data.chunks_mut(8 * NCHAN).enumerate() {
+            prepared.apply_row(tb[r] as usize, &fb, v.a1[r] as usize, v.a2[r] as usize, row);
+        }
+        assert_eq!(
+            data.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            od.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+        );
+        assert!(PreparedJones::new(5, 4, NANT, &gains[8..], &valid, Direction::Correct).is_err());
     }
 
     #[test]

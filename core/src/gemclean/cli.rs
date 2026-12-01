@@ -89,6 +89,10 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -tau-min <t>              resync when the weak-greedy certificate falls below t (default 0.5)
   -resync-every <k>         resync after k components (default 2000)
   -data-column <name>       default CORRECTED_DATA if present, else DATA
+  -apply-diagonal-gains <file>
+                            correct every selected row by a self-calibration round's
+                            diagonal gains as it is read (a sidecar the pipeline writes;
+                            research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
   -scans <list>             only the rows of these scans, comma-separated (rang's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
@@ -248,6 +252,7 @@ struct Args {
     tau_min: f64,
     resync_every: usize,
     data_column: Option<String>,
+    apply_gains: Option<PathBuf>,
     field: i32,
     threads: Option<usize>,
     epsilon: f64,
@@ -367,6 +372,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         tau_min: 0.5,
         resync_every: 2000,
         data_column: None,
+        apply_gains: None,
         field: 0,
         threads: None,
         epsilon: 1e-4,
@@ -499,6 +505,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-tau-min" => a.tau_min = number(flag, value(&mut i)?)?,
             "-resync-every" => a.resync_every = number(flag, value(&mut i)?)?,
             "-data-column" => a.data_column = Some(value(&mut i)?),
+            "-apply-diagonal-gains" => a.apply_gains = Some(PathBuf::from(value(&mut i)?)),
             "-field" => a.field = number(flag, value(&mut i)?)?,
             "-j" => a.threads = Some(number(flag, value(&mut i)?)?),
             "-wgridder-accuracy" => a.epsilon = number(flag, value(&mut i)?)?,
@@ -1465,6 +1472,12 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     }
     // A store read through the extension (research/msv4-image.md) is not
     // written: the model column needs an MS.
+    if input::is_source(&args.ms) && args.apply_gains.is_some() {
+        return Err(format!(
+            "{}: -apply-diagonal-gains reads an MS, not a store",
+            args.ms.display()
+        ));
+    }
     if input::is_source(&args.ms) && (args.predict || args.update_model) {
         return Err(format!(
             "{}: -predict and the model column update write an MS; on a store \
@@ -1501,9 +1514,14 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     {
         return Err(e);
     }
+    let gains = match &args.apply_gains {
+        Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
+        None => None,
+    };
     let t = Instant::now();
     let selection = Selection {
         data_column: column.clone(),
+        gains,
         field: args.field,
         polarization: args.pols[0],
         scans: args.scans.clone(),

@@ -3348,10 +3348,13 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
     return where, record, imaged
 
 
-def _selfcal_image(ctx, binary, column, field, where, k, same_column=None):
+def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains=None):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
     (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
+    `gains`: a `cal_selfcal.write_row_gains` file GeMClean applies to
+    `column` as it reads it (`-apply-diagonal-gains`, P9's apply half,
+    research/p9-selfcal-io.md section 6).
     `same_column(name)` (image 1 only, research/run-speed.md H1): whether
     column `name` holds what `column` holds; the `image` stage's images are
     then copied instead of made again when `_image_stage_reuse` allows."""
@@ -3368,6 +3371,9 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None):
             img, column, field, prefix, ms, scans, unit, _memory_limit(config)
         ),
     ]
+    if gains is not None:
+        at = argv.index("-data-column") + 2
+        argv[at:at] = ["-apply-diagonal-gains", str(gains)]
     log = where / "gemclean.log"
     found = None
     if same_column is not None:
@@ -3401,9 +3407,11 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None):
         name = ctx["info"]["fields"][field]
         raise StageFailed(f"selfcal: field {name}: {exc}") from exc
     files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
+    applied = {} if gains is None else {"gains_applied": str(gains)}
     return prefix, {
         "image": k,
         "column": column,
+        **applied,
         "argv": argv,
         "auto_threshold": img["auto_threshold"],
         "auto_mask": img["auto_mask"],
@@ -3538,14 +3546,17 @@ def stage_selfcal(ctx):
         field_dir = out_dir / _safe(name)
         field_dir.mkdir()
         rounds = []
+        # P9's apply half (research/p9-selfcal-io.md section 6): the gains of
+        # the round before, applied by GeMClean as it reads the input column.
+        row_gains = None
 
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
             read_in = source["copied_from"] if pending else sc["input_column"]
-            column = read_in if k == 1 else sc["output_column"]
+            column = read_in if k == 1 or row_gains else sc["output_column"]
             prefix, imaged = _selfcal_image(
                 ctx, binary, column, field, where, k,
-                same_column=same_input if k == 1 else None,
+                same_column=same_input if k == 1 else None, gains=row_gains,
             )  # fmt: skip
             memory = None
             if not sc["write_model"]:
@@ -3595,6 +3606,7 @@ def stage_selfcal(ctx):
                     _write_json(marker, {**source, "copied_rows": int(rows)})
 
                 fuse = {"copy_to": source["column"], "on_copied": copied}
+            write_output = not sc["apply_in_imager"] or k == sc["rounds"]
             with writeback_session(ctx, "selfcal") as (w, written):
                 applied = cal_selfcal.apply(
                     w,
@@ -3603,7 +3615,13 @@ def stage_selfcal(ctx):
                     output_column=sc["output_column"],
                     chunk_rows=plan.rows("apply"),
                     **fuse,
+                    **({} if write_output else {"write_output": False}),
                 )
+                row_gains = None
+                if not write_output:
+                    row_gains = cal_selfcal.write_row_gains(
+                        sol, where / "gains.diag", w.layout["nrows"]
+                    )
             if pending:
                 _write_json(marker, source)
                 pending, mode = False, "fused"

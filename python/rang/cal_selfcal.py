@@ -31,6 +31,9 @@ Layers:
 - `apply(...)`: the input column corrected by the solutions on their own
   bins into the output column of a `core_writeback.WriteBack` session, FLAG
   OR'd where a solution is invalid (`rang.cal_apply.apply_jones`).
+  With `write_output=False` (P9's apply half, research/p9-selfcal-io.md
+  section 6) only FLAG is written, with the kernel's flags; `write_row_gains`
+  writes what the kernel takes, for GeMClean's `-apply-diagonal-gains`.
 - `to_store(...)`: the solutions as a QuartiCal gain store (one partition
   per scan, diagonal 2x2 gains), with `read_store` to read them back.
 """
@@ -55,6 +58,7 @@ __all__ = [
     "solve",
     "time_bins",
     "to_store",
+    "write_row_gains",
 ]
 
 
@@ -374,9 +378,55 @@ def solve(
     )
 
 
+def bad_solutions(sol, threads=0):
+    """`(time bin, freq bin, antenna)`: where `cal_apply.apply_jones` takes
+    the side as bad (gain invalid, singular or not finite) and flags the
+    cell. Asked of the kernel itself, on one cell per solution (a row with
+    the antenna on both sides, one channel per frequency bin), so the rule
+    is the kernel's, not a copy of it."""
+    gains = sol.gains_2x2()
+    valid = sol.valid()
+    nt, nf, na = valid.shape
+    tb = np.repeat(np.arange(nt), na)
+    ant = np.tile(np.arange(na), nt)
+    data = np.zeros((nt * na, nf, 4), np.complex64)
+    _, flag = cal_apply.apply_jones(
+        data, False, ant, ant, gains, valid, tb, np.arange(nf), threads=threads
+    )
+    return flag[..., 0].reshape(nt, na, nf).transpose(0, 2, 1)
+
+
+ROW_GAINS_MAGIC = b"RANGDGN1"
+
+
+def write_row_gains(sol, path, nrows):
+    """Write what `apply` passes to the kernel, for GeMClean's
+    `-apply-diagonal-gains` (P9's apply half, research/p9-selfcal-io.md
+    section 6): the magic, little-endian uint64 rows, channels, time bins,
+    frequency bins and antennas, int32 time bin of each of the MS's `nrows`
+    rows (-1 outside `sol.rows`), uint32 frequency bin per channel, float64
+    interleaved `gains_2x2()` and uint8 `valid()`. Returns the path."""
+    path = Path(path)
+    row_bin = np.full(int(nrows), -1, np.int32)
+    row_bin[sol.rows] = sol.time_bin
+    gains = np.ascontiguousarray(sol.gains_2x2(), "<c16")
+    valid = np.ascontiguousarray(sol.valid(), np.uint8)
+    nt, nf, na = valid.shape
+    fb = np.ascontiguousarray(sol.freq_bin, "<u4")
+    head = np.array([nrows, len(fb), nt, nf, na], "<u8")
+    with path.open("wb") as f:
+        f.write(ROW_GAINS_MAGIC)
+        f.write(head.tobytes())
+        f.write(row_bin.astype("<i4").tobytes())
+        f.write(fb.tobytes())
+        f.write(gains.tobytes())
+        f.write(valid.tobytes())
+    return path
+
+
 def apply(
     w, sol, *, input_column, output_column, chunk_rows=None, threads=0, copy_to=None,
-    on_copied=None,
+    on_copied=None, write_output=True,
 ):  # fmt: skip
     """Correct `input_column` of the solution's rows by `sol` on its own
     bins into `output_column` of WriteBack session `w`
@@ -388,7 +438,12 @@ def apply(
     `input_column` is also written to that column (added if missing), each
     chunk before its output, and `on_copied(rows)` is called after each
     chunk's copy with the number of leading rows copied. `output_column`
-    may then be `input_column`, which it overwrites."""
+    may then be `input_column`, which it overwrites.
+
+    `write_output=False` (P9's apply half): `output_column` is neither read
+    nor written (it is still added if missing); FLAG gets the same flags,
+    computed from FLAG and the gains alone (`bad_solutions`), and the input
+    column is read only for `copy_to`."""
     if copy_to is None and output_column == input_column:
         raise ValueError("the output column is the input column")
     w.ensure_column(output_column, init="data")
@@ -400,6 +455,7 @@ def apply(
     gains = sol.gains_2x2()
     valid = sol.valid()
     fb = sol.freq_bin
+    bad = None if write_output else bad_solutions(sol, threads)
     flagged_before = flagged_after = cells = 0
     for start, n in w.chunks(chunk_rows):
         rb = row_bin[start : start + n]
@@ -410,6 +466,25 @@ def apply(
             if on_copied is not None:
                 on_copied(start + n)
         if not len(sel):
+            continue
+        if not write_output:
+            flag = np.asarray(w.read("FLAG", start, n), bool)
+            a1 = np.asarray(w.read("ANTENNA1", start, n), np.int64)[sel]
+            a2 = np.asarray(w.read("ANTENNA2", start, n), np.int64)[sel]
+            t = rb[sel]
+            # (row, channel): the kernel's flag rule (any correlation, or
+            # either side bad), for all four correlations
+            cell = (
+                flag[sel].any(-1)
+                | bad[t[:, None], fb[None, :], a1[:, None]]
+                | bad[t[:, None], fb[None, :], a2[:, None]]
+            )
+            new = flag.copy()
+            new[sel] = flag[sel] | cell[..., None]
+            flagged_before += int(flag[sel].sum())
+            flagged_after += int(new[sel].sum())
+            cells += int(np.prod(new[sel].shape))
+            w.write_flags(start, new)
             continue
         if copy_to is None:
             data = w.read(input_column, start, n)
@@ -432,9 +507,11 @@ def apply(
         cells += int(np.prod(got.shape))
         w.write(output_column, start, out)
         w.write_flags(start, new)
+    extra = {} if write_output else {"output_written": False}
     return {
         "input_column": input_column,
         "output_column": output_column,
+        **extra,
         "rows": len(sol.rows),
         "cells": cells,
         "cells_flagged_before": flagged_before,
