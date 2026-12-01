@@ -1,0 +1,164 @@
+[
+ {
+  "gate": "1",
+  "reading": "rc 0, every stage in the receipt",
+  "tolerance": "as A0",
+  "met": true
+ },
+ {
+  "gate": "2a after g2a",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after g3a-restore",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after final-restore",
+  "reading": "-",
+  "tolerance": "equal",
+  "met": null
+ },
+ {
+  "gate": "2b casacore",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b casa-ro",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b wsclean",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b daskms",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b applycal vs rang (in place)",
+  "reading": "4,005,434,215 cells, 1160050960 over class C (max 29.48 eps), flags 0 differ",
+  "tolerance": "class C",
+  "met": false
+ },
+ {
+  "gate": "2c",
+  "reading": "astropy WCS",
+  "tolerance": "valid",
+  "met": true
+ },
+ {
+  "gate": "3a",
+  "reading": "0 of 5,887,623,168 cells differ (0 rang only, 0 Tricolour only)",
+  "tolerance": "0 cells, or the chunk-edge rule",
+  "met": true
+ },
+ {
+  "gate": "3b K",
+  "reading": "median 0.0129 ns, p95 0.042 ns (n 252)",
+  "tolerance": "<= 0.01, <= 0.03 ns",
+  "met": false
+ },
+ {
+  "gate": "3b KCROSS",
+  "reading": "max 0.0185 ns (n 126)",
+  "tolerance": "<= 0.02 ns",
+  "met": true
+ },
+ {
+  "gate": "3b Xf",
+  "reading": "median 0.179 deg, p95 10.7 deg (n 3597)",
+  "tolerance": "<= 0.5, <= 2 deg",
+  "met": false
+ },
+ {
+  "gate": "3b Df",
+  "reading": "median 0.000207, p95 0.000735 (n 24715576)",
+  "tolerance": "<= 1e-3, <= 5e-3",
+  "met": true
+ },
+ {
+  "gate": "3b Gpol",
+  "reading": "median 0.0769 deg (n 1260)",
+  "tolerance": "<= 0.1 deg",
+  "met": true
+ },
+ {
+  "gate": "3b fcal K G B composite",
+  "reading": "median 0.00615, p95 0.0566 (n 303,980,544, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": false
+ },
+ {
+  "gate": "3b gcal K F B composite",
+  "reading": "median 0.00289, p95 0.0557 (n 959,938,560, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": false
+ },
+ {
+  "gate": "3c dirty L-inf / peak",
+  "reading": "0.00131",
+  "tolerance": "<= 1e-6",
+  "met": false
+ },
+ {
+  "gate": "3c compact (inner 1.0 deg)",
+  "reading": "n 66, median 0.9999, robust scatter 0.71 %",
+  "tolerance": "within 0.5 %, <= 1 %",
+  "met": true
+ },
+ {
+  "gate": "Secondary",
+  "reading": "-",
+  "tolerance": "I 1 %, |dp| 0.1 point, |dchi| 1 deg",
+  "met": null
+ },
+ {
+  "gate": "3C 286 parity",
+  "reading": "-",
+  "tolerance": "|dp| 0.1 point, |dchi| 0.5 deg",
+  "met": null
+ },
+ {
+  "gate": "Target compact",
+  "reading": "-",
+  "tolerance": "median 1 %, scatter 1.5 %",
+  "met": null
+ },
+ {
+  "gate": "Target noise, dynamic range",
+  "reading": "-",
+  "tolerance": "rms <= 1.2 x, peak/rms >= 0.8 x",
+  "met": null
+ },
+ {
+  "gate": "Self-calibration rms",
+  "reading": "-",
+  "tolerance": "<= 1.02",
+  "met": null
+ },
+ {
+  "gate": "Self-calibration gains vs QuartiCal (averaged form, labelled)",
+  "reading": "Sp: median 1.4e-10, p95 1.3e-08; Sa: median 2.7e-11, p95 8e-08",
+  "tolerance": "class B (7e-4, 3e-3)",
+  "met": true
+ },
+ {
+  "gate": "Model row",
+  "reading": "max 3.26e-08 of the peak (2000 rows x 4096 ch x 4 corr)",
+  "tolerance": "<= 1e-5",
+  "met": true
+ }
+]
