@@ -21,6 +21,7 @@ core/py/src/reweight.rs,62,a,-,-,-,0,-,-
 core/py/src/multiscale_image.rs,232,a,-,-,-,0,-,-
 core/src/aipsio.rs,815,c-src,casacore,LGPL-2.0-or-later,"AipsIO.cc, TypeIO.cc, RecordDesc.cc, RecordRep.cc",0,AipsIO and record format reader (format),-
 core/src/bin/gemclean.rs,26,a,-,-,-,0,-,-
+core/src/bin/gpu_conv_bench.rs,164,a,-,-,-,0,-,-
 core/src/bin/gram_solver_bench.rs,904,a,-,-,-,0,-,-
 core/src/bin/gridder_gram_bench.rs,580,a,-,-,-,0,-,-
 core/src/blosc.rs,723,b-permissive,c-blosc,BSD-3-Clause,"c-blosc 1.21.6 blosc_d, shuffle-sse2.c (notice missing)",150,"blosc_d decompression, SSE2 unshuffle",-
@@ -80,6 +81,7 @@ core/src/gemclean/spectral.rs,362,c-src,schaapcommon,GPL-3.0-or-later,schaapcomm
 core/src/gemclean/stale_bound.rs,671,a,-,-,-,0,-,-
 core/src/gemclean/stokes.rs,542,b-copyleft,aocommon,GPL-3.0; radler LGPL-3.0-only; schaapcommon GPL-3.0-or-later,aocommon aa4d6a47 polarization.h ParseList; radler image_set.h; schaapcommon reordering.cc,165,"-pol ParseList (aocommon); Stokes formation (radler image_set, schaapcommon)",rewrite later (owner 2026-11-26)
 core/src/gpu/context.rs,195,a,-,-,-,0,-,-
+core/src/gpu/convolve.rs,997,c,-,-,Stockham FFT from a published description (index scheme of fft.rs),0,-,-
 core/src/gpu/ffi.rs,139,a,-,-,-,0,-,-
 core/src/gpu/fft.rs,175,c,-,-,Stockham FFT from a published description,0,-,-
 core/src/gpu/invert.rs,684,a,-,-,-,0,-,-
