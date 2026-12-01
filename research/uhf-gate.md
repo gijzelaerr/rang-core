@@ -801,6 +801,40 @@ applycal and 3c dirty L∞. Section 9 allows one fix by amendment before H's row
 are read; which one, if any, is the coordinator's decision. These rows are
 recorded as read, not explained here.
 
+### D's rows, part 2 (read 2026-12-01 13:00 SAST, nash; frozen tolerances of section 5)
+
+**Source.** `rows-score` (`rows.json`) and gate 4 (`row-caracal.json`), copied
+to [results/uhf-gate/D-rows/](results/uhf-gate/D-rows/). No amendment is
+recorded; the one fix that section 9 allows waits for the owner's word (the
+coordinator, 2026-12-01).
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| Secondary (J1609+2641), 5 bins | max \|ΔI\| 0.639 %, max \|Δp\| 0.011 point; \|Δχ\| 4.7°, 1.4°, 15.9°, 5.2°, 28.7° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | **not met** (χ, every bin) |
+| 3C 286 parity, 5 bins | max \|ΔI\| 0.184 %, max \|Δp\| 4.7e-5, max \|Δχ\| 0.050° | \|Δp\| 0.1 point, \|Δχ\| 0.5° | met |
+
+**On the secondary.** J1609+2641 is unpolarised at this level: p is 0.7e-4 to
+2.6e-4 in both arms. χ is undefined at that level, and the frozen χ limit is
+missed in every bin while I and p agree. It is read as frozen: not met.
+
+**Gate 4 (E3, reported, no pass bar; words: flux 2 %, quality 20 %).**
+rang's calibrator rows were compared with CARACal 8f7bb363's, read from
+CARACal's split, CORRECTED_DATA.
+- **Secondary:** comparable in all five bins (max \|ΔI\| 0.90 %).
+- **3C 286:** comparable in four of five bins. The 544-644 MHz bin is outside
+  the words (ΔI −2.10 %).
+- **1934-638, second scan:** \|ΔI\| at most 1.92 %. Four of five bins are
+  outside the words on the quality measure (p is about 1e-4 on an unpolarised
+  source).
+- **Cost:** rang's run took 50:41:40 at a 67.0 GB peak. CARACal's arm took
+  10:02:08 (115.7 GB) for the first run, plus r2 5:44:14 (227.9 GB), r3
+  6:08:37 (245.0 GB) and r4 1:29:20 (9.7 GB). The scopes differ (the note in
+  the JSON).
+
+**D/caracal deleted** (2026-12-01 ~13:00 SAST, 251 G, the coordinator's word)
+once gate 4 was read; nothing later in D's chain reads it. Its text provenance
+(logs, configurations; 7.3 MB) is kept in `D/caracal-provenance` on nash.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
