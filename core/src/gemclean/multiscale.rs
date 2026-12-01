@@ -56,8 +56,8 @@
 use super::joined::Joined;
 use super::spectral::PolynomialFit;
 use super::{
-    Beam, Convolver, ConvolverBuffers, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings,
-    StopReason, Timings, Work, effective_threshold, kernels, memory,
+    Beam, Combine, Convolver, ConvolverBuffers, Cycle, CycleStop, MinorStop, Outcome, Resyncs,
+    Settings, StopReason, Timings, Work, effective_threshold, kernels, memory,
 };
 use crate::clean::CleanStep;
 use crate::clean_certified::Measurement;
@@ -1471,17 +1471,18 @@ pub fn run_multiscale_masked<M: Measurement>(
                             for (i, &p) in positions.iter().enumerate() {
                                 buf[p] = sub_model[k][i];
                             }
-                            beams[k].convolve_in_place_with(
-                                &mut lane.buf,
+                            // map −= B (S C), the subtraction inside the
+                            // convolution's last pass.
+                            beams[k].convolve_combine_with(
+                                &lane.buf,
                                 spectrum,
+                                map,
+                                Combine::Sub,
                                 &mut lane.work,
                             );
-                            map.par_iter_mut()
-                                .zip(lane.buf.par_iter_mut())
-                                .for_each(|(w, b)| {
-                                    *w -= *b;
-                                    *b = 0.0;
-                                });
+                            for &p in positions {
+                                lane.buf[p] = 0.0;
+                            }
                         });
                     run.split.resync_beam += t_beam.elapsed().as_secs_f64();
                     run.convolutions += kc as u64;
@@ -1509,13 +1510,21 @@ pub fn run_multiscale_masked<M: Measurement>(
                             for (i, &p) in positions.iter().enumerate() {
                                 buf[p] = sub_model[k][i];
                             }
-                            if let Some(c) = conv {
-                                c.apply_in_place_with(&mut lane.buf, &mut lane.work, None);
+                            // model += S C (scale 0: C); the beam pass
+                            // below rewrites the whole lane image.
+                            match conv {
+                                Some(c) => c.apply_combine_with(
+                                    &lane.buf,
+                                    model,
+                                    &mut lane.work,
+                                    None,
+                                    Combine::Add,
+                                ),
+                                None => model
+                                    .par_iter_mut()
+                                    .zip(lane.buf.par_iter())
+                                    .for_each(|(m, d)| *m += d),
                             }
-                            model
-                                .par_iter_mut()
-                                .zip(lane.buf.par_iter())
-                                .for_each(|(m, d)| *m += d);
                         });
                     run.split.resync_shape += t_shape.elapsed().as_secs_f64();
                     if shaped {
@@ -1629,14 +1638,16 @@ pub fn run_multiscale_masked<M: Measurement>(
                             for (j, &p) in pix.iter().enumerate() {
                                 buf[p] += vals_p[j * kc + k];
                             }
-                            conv.apply_in_place_with(&mut lane.buf, &mut lane.work, None);
-                            model
-                                .par_iter_mut()
-                                .zip(lane.buf.par_iter_mut())
-                                .for_each(|(m, d)| {
-                                    *m += *d;
-                                    *d = 0.0;
-                                });
+                            conv.apply_combine_with(
+                                &lane.buf,
+                                model,
+                                &mut lane.work,
+                                None,
+                                Combine::Add,
+                            );
+                            for &p in pix {
+                                lane.buf[p] = 0.0;
+                            }
                         });
                     run.split.resync_shape += t_shape.elapsed().as_secs_f64();
                     run.convolutions += kc as u64;

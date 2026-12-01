@@ -146,6 +146,18 @@ fn transpose_into(
         });
 }
 
+/// How a convolution's result `r` joins its output image
+/// ([`Convolver::apply_combine_with`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Combine {
+    /// `out = r`.
+    Set,
+    /// `out += r`.
+    Add,
+    /// `out −= r`.
+    Sub,
+}
+
 /// The reusable work space of a [`Convolver`]. One can serve several
 /// convolvers used one after another ([`Convolver::apply_into_with`]): every
 /// call rewrites what it reads (research/gemclean-memory3.md, arm A).
@@ -467,7 +479,29 @@ impl Convolver {
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
         self.spectral_pass(input, buffers, factor);
-        self.rows_to_image(&buffers.rows, out);
+        self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set);
+    }
+
+    /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
+    /// combined into `out` by `mode`: `out = r`, `out += r` or `out −= r` for
+    /// the result `r`, each the one rounding of a separate output followed by
+    /// that update, without the separate image (research/conv-channel-parallel.md).
+    pub(crate) fn apply_combine_with(
+        &self,
+        input: &[f64],
+        out: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+        factor: Option<&[f64]>,
+        mode: Combine,
+    ) {
+        let n = self.n;
+        assert_eq!(input.len(), n * n, "input must be n × n");
+        assert_eq!(out.len(), n * n, "output must be n × n");
+        if let Some(f) = factor {
+            assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
+        }
+        self.spectral_pass(input, buffers, factor);
+        self.rows_to_image(&buffers.rows[..n * self.keep], out, mode);
     }
 
     /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
@@ -487,7 +521,7 @@ impl Convolver {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
         self.spectral_pass(buf, buffers, factor);
-        self.rows_to_image(&buffers.rows, buf);
+        self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set);
     }
 
     /// The forward row pass and the column pass of a convolution of `input`;
@@ -497,7 +531,14 @@ impl Convolver {
         let m = self.m;
         let keep = self.keep;
         let ConvolverBuffers { rows, nonzero } = buffers;
-        rows.resize(n * keep, ZERO);
+        // Grown, never shrunk: a work space shared by convolvers of several
+        // grids (a channel's lane, research/conv-channel-parallel.md) is not
+        // zero-filled again each time a wider one follows a narrower one.
+        // Only the first `n × keep` values are used, and every one read is
+        // written first (the forward pass or the column pass's zero rows).
+        if rows.len() < n * keep {
+            rows.resize(n * keep, ZERO);
+        }
         nonzero.resize(n, false);
         self.forward_rows(n, |y, x| input[y * n + x], n, rows, nonzero);
         let (forward, inverse) = (&self.forward, &self.inverse);
@@ -564,7 +605,7 @@ impl Convolver {
 
     /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
     /// of the column-inverted half spectra) to the `n × n` image.
-    fn rows_to_image(&self, rows: &[C64], out: &mut [f64]) {
+    fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine) {
         let n = self.n;
         let m = self.m;
         let half = m / 2 + 1;
@@ -596,11 +637,31 @@ impl Convolver {
                     }
                     inverse.process_with_scratch(z, s);
                     let (first, second) = o.split_at_mut(n);
-                    for x in 0..n {
-                        first[x] = z[x].re;
-                    }
-                    for (x, v) in second.iter_mut().enumerate() {
-                        *v = z[x].im;
+                    match mode {
+                        Combine::Set => {
+                            for x in 0..n {
+                                first[x] = z[x].re;
+                            }
+                            for (x, v) in second.iter_mut().enumerate() {
+                                *v = z[x].im;
+                            }
+                        }
+                        Combine::Add => {
+                            for x in 0..n {
+                                first[x] += z[x].re;
+                            }
+                            for (x, v) in second.iter_mut().enumerate() {
+                                *v += z[x].im;
+                            }
+                        }
+                        Combine::Sub => {
+                            for x in 0..n {
+                                first[x] -= z[x].re;
+                            }
+                            for (x, v) in second.iter_mut().enumerate() {
+                                *v -= z[x].im;
+                            }
+                        }
                     }
                 },
             );
@@ -656,7 +717,7 @@ impl Convolver {
                 }
             },
         );
-        self.rows_to_image(&rows, out);
+        self.rows_to_image(&rows, out, Combine::Set);
     }
 }
 
@@ -983,6 +1044,20 @@ impl Beam {
         buffers: &mut ConvolverBuffers,
     ) {
         self.convolver.apply_in_place_with(buf, buffers, shape)
+    }
+
+    /// `B x` (with `shape`, `B (S x)`) combined into `out` by `mode`, in the
+    /// caller's work space ([`Convolver::apply_combine_with`]).
+    pub(crate) fn convolve_combine_with(
+        &self,
+        x: &[f64],
+        shape: Option<&[f64]>,
+        out: &mut [f64],
+        mode: Combine,
+        buffers: &mut ConvolverBuffers,
+    ) {
+        self.convolver
+            .apply_combine_with(x, out, buffers, shape, mode)
     }
 
     /// The gather key of pixel `q`: the exterior index of `b(x_p − x_q)` is
@@ -2675,6 +2750,55 @@ mod tests {
             let direct = clean::convolve(&psf, &model);
             for (a, b) in conv.apply(&model).iter().zip(&direct) {
                 assert!((a - b).abs() < 1e-12, "side {n}: {a} against {b}");
+            }
+        }
+    }
+
+    /// research/conv-channel-parallel.md: the in-place and combined forms
+    /// give the bits of `apply` followed by the update, with one work space
+    /// shared by convolvers of different grids, with and without a factor.
+    #[test]
+    fn in_place_and_combined_convolutions_are_apply_bit_for_bit() {
+        for n in [9usize, 16] {
+            let g = Grid { n, cell: 1.0e-4 };
+            let s = sampling(90, 7 + n as u64);
+            let psf = clean::psf(&s, &g);
+            let wide = Convolver::new(n, &double(&psf)).unwrap();
+            let shape: Vec<f64> = (0..25).map(|i| 1.0 + (i % 7) as f64).collect();
+            let narrow = Convolver::compact(n, 5, &shape).unwrap();
+            let (factor, _) = Convolver::real_spectrum(n, 5, &shape).unwrap();
+            let x: Vec<f64> = (0..n * n).map(|i| ((i * 37) % 11) as f64 - 5.0).collect();
+            let base: Vec<f64> = (0..n * n).map(|i| (i % 5) as f64 * 0.3).collect();
+            let mut work = ConvolverBuffers::default();
+            for (c, f) in [(&narrow, None), (&wide, None), (&wide, Some(&factor[..]))] {
+                let r = match f {
+                    None => c.apply(&x),
+                    Some(f) => {
+                        let mut r = vec![0.0; n * n];
+                        c.apply_scaled_into(&x, f, &mut r);
+                        r
+                    }
+                };
+                let mut inplace = x.clone();
+                c.apply_in_place_with(&mut inplace, &mut work, f);
+                assert!(
+                    inplace
+                        .iter()
+                        .zip(&r)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                for mode in [Combine::Set, Combine::Add, Combine::Sub] {
+                    let mut out = base.clone();
+                    c.apply_combine_with(&x, &mut out, &mut work, f, mode);
+                    for i in 0..n * n {
+                        let want = match mode {
+                            Combine::Set => r[i],
+                            Combine::Add => base[i] + r[i],
+                            Combine::Sub => base[i] - r[i],
+                        };
+                        assert_eq!(out[i].to_bits(), want.to_bits(), "{mode:?} at {i}");
+                    }
+                }
             }
         }
     }
