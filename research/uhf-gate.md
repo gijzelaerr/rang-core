@@ -879,6 +879,22 @@ the gate).**
   **D's rows are recorded as of this commit.** Section 2's order is met: H's
   rows may be read from here on.
 
+### H's rows (read from 2026-12-01 21:25 SAST; gated, they decide #11)
+
+**3a**, from the oracle branch on the receipt-verified H copy (amendment 4).
+The A1 proof found the branch bit-equal to the serial chain for 3a. Tricolour
+0.2.1 with `firstpass_UHF.yaml` on every field, against rang's FLAG after its
+flag stage (version `rang_calibrate_20261129T210123Z`):
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 3a | 0 of 8,533,155,840 cells differ (0 rang only, 0 Tricolour only, 0 partial over correlations), Tricolour exit 0 | 0 cells, or the chunk-edge rule | **met** |
+
+The JSON is [results/uhf-gate/H-rows/g3a.json](results/uhf-gate/H-rows/g3a.json).
+
+**3b** is pending: it waits for H's run to end (selfcal), H's post chain
+through model-row, and casa-model-check (bit for bit) before score3b.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
