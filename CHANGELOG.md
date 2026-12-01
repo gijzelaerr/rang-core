@@ -129,8 +129,21 @@ Wednesday 2 December). The rows of H still open are finished after the release a
 - **UHF not yet validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**. Rows read so
   far, against `research/uhf-gate.md` section 5 (UHF-PENDING: one line per row, `row (block): value
   against tolerance, met or missed`):
-  - D: UHF-PENDING
-  - H: UHF-PENDING
+  - D, met: 1 (every stage); 2a (flags equal after each restore); 2b readers (casacore, casa-ro,
+    WSClean, dask-ms exit 0); 2c; 3a (0 of 5,887,623,168 cells differ); 3b KCROSS (max 0.0185 ns
+    against 0.02); 3b Df (median 2.1e-4, p95 7.4e-4); 3b Gpol (median 0.077 deg); 3c compact (n 66,
+    median 0.9999, scatter 0.71 %); 3C 286 parity (max |dchi| 0.05 deg); target compact (n 68,
+    median 1.0006, scatter 0.75 %); target noise and dynamic range (rms 0.998x, peak/rms 1.002x);
+    self-calibration rms (0.953 against 1.02); self-calibration gains against QuartiCal (class B);
+    model row (3.3e-8 of the peak against 1e-5).
+  - D, missed: 2b applycal against rang (1.16e9 of 4.0e9 cells over class C, max 29.5 eps); 3b K
+    (median 0.013 ns, p95 0.042 ns against 0.01 and 0.03); 3b Xf (p95 10.7 deg against 2); the
+    fcal and gcal composites (medians 6.2e-3 and 2.9e-3, p95 0.057 and 0.056, against 7e-4 and
+    3e-3); 3c dirty L-inf (1.3e-3 of the peak against 1e-6); secondary |dchi| (28.7 deg against 1;
+    the source is unpolarised). The 3b misses are diagnosed in `research/uhf-3b-diag.md`: estimator
+    definition and gap-filled channels, no code fix; no amendment was taken.
+  - H, met: 3a (0 of 8,533,155,840 cells differ).
+  - H: UHF-PENDING (3b, Wednesday 2 December)
 
   Still open on H: UHF-PENDING (row names). They are finished after this release and reported on
   #11; the gate is met only if every gated row on H is met (section 9).
