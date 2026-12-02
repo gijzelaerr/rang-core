@@ -2868,6 +2868,16 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-dsize: memory probes at the cache floor, on path, one channel at a time (glacier, shared 8, `-j 8`) | 300 s cut, 8 ch: 3,072² / 2,048²; 4 ch: 3,072² / 2,048² | 341 / 107 / 189 / 71 s | 12.46 / 6.38 / 7.88 / 4.35 GiB | memory only; p10-fourier-minor.md 8 |
 | 2026-12-02 | p10-dsize: gemclean off / on / off / on at `-memory-limit 8` (`-multiscale-fourier-resync`; glacier, exclusive, `-j 16`) | 300 s cut, 1,024 ch → 4 out, 6,144² multiscale, 2 major cycles | 1,022 / 900 / 1,029 / 902 s | 24.9 / 26.4 / 24.9 / 26.4 GiB | minor + resync 623 / 507 / 635 / 509 s; section 4's criteria pass on both pairs (8.1) |
 | 2026-12-02 | p10-dsize: `tools/check_all.py --quick` after merging main 1036bffd (glacier, shared 4) | branch | 98 s | – | PASS |
+| 2026-12-02 | lock-msys: `pytest tests/test_heavy_lock_*.py` (glacier, Windows, no extension built) | branch | 40 s | – | 94 passed, 14 skipped, 2 failed: one needs the extension, one fixture lacked the new mark (fixed, its file then passed); lock-msys.md |
+| 2026-12-02 | lock-msys: five lock test files (glacier, WSL) | branch | 34 s | – | 55 passed, 8 skipped |
+| 2026-12-02 | lock-msys: 1-slot probes on the live lock (nash, two sessions) | one-core burn | about 12 s per job | – | first session: shell quoting broke the exec-chain case, rerun; exec chain 1.0 cores, orphan 0.0; lock-msys.md |
+| 2026-12-02 | lock-msys: `tools/check_all.py --quick` (glacier, shared 4) | branch | 816 s | – | FAIL: hand-made `.venv` without maturin and the dependencies, plus a flaky lend-late test (lock-msys.md) |
+| 2026-12-02 | lock-msys: `tools/check_all.py --quick`, venv made by the check (glacier, shared 4) | branch | 421 s | – | PASS |
+| 2026-12-02 | sband-run: `tools/wheel/build.py` at 6c4ee849 (host nash, shared 8, nice 19) | rang_core-0.4.0 wheel | 361 s | – | |
+| 2026-12-02 | sband-run: smoke 8.1, map, four config checks, token search (host nash, shared 1, nice 19) | S0 and S1 development MSs, metadata only | 16 s | – | PASS |
+| 2026-12-02 | sband-run: 8.3 dry run, `sg_chain.sh` 52 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 small, 64 ch; S0 / S1 | 909 s / 922 s summed over steps (`run` 71 s each, tricolour 317 s each) | – | S1 includes the stopped `score3b` |
+| 2026-12-02 | sband-run: 8.3 held-out rehearsal, `sg_heldout.sh` 12 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 scan 23; S0 | 259 s summed over steps | – | |
+| 2026-12-02 | sband-run: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-run | 789 s; 406 s | – | FAIL (empty .venv left by a stopped run), then PASS |
 | 2026-12-02 | p10-default: copy of dev-img-3k's first rows from nash (ssh + `head -c`, nice 19 / ionice -c3; glacier) | 3.8 GB of 36.3 | 520 s | – | 300 s cut's columns equal `dsize-cut.json`; selfcal-sensitivity.md 6.5 |
 | 2026-12-02 | p10-default: `tools/dev_bench.py dev-smoke --keep` off / on (glacier, shared 16) | dev-smoke | 248 / 234 s | – | reproduces P10's 0.192 / 0.217 Jy |
 | 2026-12-02 | p10-default: gemclean final image of dev-smoke's selfcal, about 70 runs (glacier, shared 16, `-j 16`) | 148,428 rows × 256 ch, 1,536², 2 ch out | 16 s each | – | perturbation, tie and diagnostic arms; three arm sets failed on argument parsing and were rerun |

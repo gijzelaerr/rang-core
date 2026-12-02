@@ -24,6 +24,35 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, #68 explained: not P10 (glacier; research/selfcal-sensitivity.md).** dev-smoke's target images
+hold noise and artefacts and no field source, so any 1e-6 change of the data gives an sd of 31 % in the net
+model flux with the Fourier resync off; P10's 13 % is 0.43 of that sd. Neither tie rule cured it. On
+dev-img-3k's 300 s (one image with four perturbations, one selfcal round) the effect is absent. Proposals,
+none implemented: compare builds on dev-smoke before the deconvolution only, test image tolerances on
+dev-img-3k, find why dev-smoke shows no source. Not shown: a whole track, 8 channels, later cycles.
+
+**2026-12-03, S-band gate ready, not started (#18; research/sband-gate.md, amendment 2).** Smoke 8.1 and the
+A1 dry run passed on both blocks (one fault found and fixed); no S-band visibility has been read.
+Coordinator's rulings: the wheel stays at 6c4ee849 as frozen; lock slots replace `taskset` (amendment
+2.6); the held-out leakage row follows 5.2's list as written (the script also applies the development G
+and must be changed by a dated entry before any held-out read); S0 goes first as 8.4 says, once nash has
+the disk (estimated peak 850 GiB). Open for the owner: the held-out MVF chunks of both blocks are no
+longer on nash, only the RDBs, so the held-out MSs need a new download or an amendment.
+
+**2026-12-02, heavy_lock measures jobs below Git Bash (glacier; research/lock-msys.md).** The lock's Job
+Object allowed breakaway and msys left it, so a busy job read as idle and lent its slots. A named outer
+job without limits now holds the whole tree: the same one-core job reads 1.0 cores instead of 0.0, and
+sustained 0.972 instead of 0.001. Missing readings and older copies' Windows readings do not lend. On
+Linux, orphans in the job's process groups count; nash still runs its older copy. Not seen: Docker,
+servers an earlier job started, Linux orphans under `setsid`.
+
+**2026-12-02, restarts on nash.** F8 (#64) had stood still since 2026-11-30 07:41: every shard job that ran
+had failed on missing inputs and no watcher fired on failure. It is being relaunched with the same
+seeds and order. Arm D's route is blocked: E2-N's MVF was removed on 2026-12-01. E2-N gate 3c: the run is
+done, V1 met (dirty 1.132e-6 of the peak, limit 1e-5); amendment A1 on branch `e2n-3c`; the clean arms
+follow. H's c3-run ended at 22:15 and its chain goes on. #71 opened: `-memory-limit` does not hold for
+multiscale with several output channels.
+
 **2026-12-02, P10 at `-memory-limit 8` (glacier, exclusive).** Same cut, 4 output channels, post hoc
 amendment frozen before its arms: `-multiscale-fourier-resync` passes every criterion on both pairs.
 Minor + resync 623/635 s off against 507/510 s on (-19 and -20 %), wall 1,022/1,029 against 900/902 s.

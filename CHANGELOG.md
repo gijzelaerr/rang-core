@@ -26,6 +26,11 @@ the release notes are the section of this file for that version.
   do not fit (`research/gemclean-memlimit.md` section 8): byte-identical; S3 at 12 GiB peaks at 12.01 GiB instead
   of 14.19. A binding limit lengthens the clean by 3-12.5 % (one run each).
 
+- `tools/heavy_lock.py` on Windows measures jobs started below Git Bash, which read 0 cores and lent their
+  slots: a named outer Job Object holds every hold's processes and `status` reads it. A missing reading or an
+  older copy's Windows measurement does not lend; on Linux, orphans left in the job's process groups count
+  (`research/lock-msys.md`).
+
 ## 0.5.0 (2026-12-02)
 
 0.5.0 brings a faster pipeline, calibration and imaging on MSv4 stores, the testers' list

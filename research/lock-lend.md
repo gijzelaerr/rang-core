@@ -158,6 +158,9 @@ Old waiters and old holds keep working as before:
 - **Breakaway.** The Job Object allows breakaway
   (`JOB_OBJECT_LIMIT_BREAKAWAY_OK`), so a child that asks to leave the job
   still starts. Its CPU is then counted only by the host bound (B).
+  (Corrected 2026-12-02: msys asks for it on every start, so all work below
+  Git Bash went uncounted and was lent; an outer job now keeps such children,
+  [lock-msys.md](lock-msys.md).)
 - **Blind detection is a 20 s snapshot.** A short-lived `wsl.exe` or Docker
   client can be missed; the host bound (B) still sees its work.
 - **Work done by servers outside the tree.** Compiles run by an sccache
