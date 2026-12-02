@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
+reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -565,3 +565,73 @@ condition (4), a run at the default limit, is now met. The option can be the def
 on these criteria, at a gain of about 19 % of minor + resync and 12 % of the wall
 time at the default limit, for 1.4 GiB more peak memory. Conditions (1) to (3) of
 7.5 remain, and so do its two sensitivities.
+
+## 9. The default, prepared on branch `p10-default` (2026-12-03; not merged: the owner has not decided)
+
+Written before its measurements. An engineering change; the bounds are section 4's, unchanged.
+
+- **Setting.** `MultiscaleSettings::fourier_resync` is `Auto` (the default), `On`
+  (`-multiscale-fourier-resync`) or `Off` (`-no-multiscale-fourier-resync`, new); the last flag
+  given wins. In the pipeline: `image.multiscale_fourier_resync` null, true or false.
+- **Where the Fourier resync is not exact** (section 2: `-multiscale-shape gaussian`, or a kernel
+  wider than its scale's border, which the tapered quadratic never is): `Auto` keeps the
+  per-loop resync and logs `multiscale: the Fourier resync does not apply, the per-loop resync is
+  used: ...`; `On` is refused as before, also by the pipeline's configuration check for the Gaussian.
+- **The cache sizes** follow the resync the run uses, so `Off` and an `Auto` Gaussian run size
+  their caches as main does. The report has `fourier_resync` only when the Fourier one ran.
+- **Not changed:** `rang._core.multiscale_image` (the DD loops' clean) keeps the per-loop resync, which its
+  results were measured with.
+
+**To hold before the hand-back:**
+
+1. `-no-multiscale-fourier-resync` and an `Auto` Gaussian run: every FITS byte-identical to main's
+   extension, on dev-smoke's selfcal final image, dev-smoke's image stage and the dev-img-3k cut; on
+   S3 every FITS equal to the archived `off1` hashes
+   ([s3-hashes.json](results/p10-fourier-minor/s3-hashes.json)).
+2. The default equals `-multiscale-fourier-resync` byte for byte on the same three, and the archived
+   `on1` hashes on S3.
+3. The default against the switched-off path: section 4's 4.2, reported for each image. dev-smoke's two images
+   are reported but do not decide ([selfcal-sensitivity.md](selfcal-sensitivity.md) 7).
+4. Pinned hashes that change: each listed with the size of its change.
+
+### 9.1 Result (2026-12-03, glacier, shared 16-slot holds, `-j 16`)
+
+[default_arms.sh](results/p10-fourier-minor/default_arms.sh) with main's extension (sources
+e36af30e, SHA-256 `31ef5a23…`) and the branch's (`e97ddf52…`);
+[default-identity.json](results/p10-fourier-minor/default-identity.json) by
+`default_identity.py`, scores `default-score-*.json` by `p10_score.py`.
+
+| | dev-smoke selfcal final | dev-smoke image stage | dev-img-3k 300 s, 3,072², 4 ch | S3, 4,096², 4 ch |
+| --- | ---: | ---: | ---: | ---: |
+| 1. switched off = main (FITS) | 15 of 15 | 15 of 15 | 25 of 25 | 25 of 25 (archived `off1`) |
+| 1. Gaussian, not asked for = main | 15 of 15 | 15 of 15 | 25 of 25 | not run |
+| 2. default = explicit | 15 of 15 | 15 of 15 | 25 of 25 | 25 of 25 (archived `on1`) |
+| default = main (the dirty images, the PSFs, more where f32 hides it) | 12 of 15 | 6 of 15 | 10 of 25 | 10 of 25 (5.3's arms) |
+| 3. restored MFS max \|Δ\| (Jy) / σ_MAD | 0 / 6.2e-3 | 3.1e-8 / 1.1e-2 | 1.5e-8 / 2.3e-4 | 7.5e-9 / 2.4e-5 |
+| 3. MFS model flux, relative | 4e-15 | 3.0e-11 | 6.8e-12 | 1.3e-9 |
+| 3. components, cycles | equal | equal | equal | equal |
+| minor + resync (s), off → default (one run, shared, not a timing) | 4.8 → 3.9 | 25.5 → 23.7 | 98.9 → 71.3 | 81.8 → 54.9 |
+| peak memory (GiB), off → default | 2.24 → 2.34 | 2.31 → 2.39 | 10.35 → 11.06 | 15.79 → 16.55 |
+
+- **Every point of the list holds.** The Gaussian arms log the fall-back line; an explicit
+  `-multiscale-fourier-resync` with a Gaussian exits 2 with the reason. Only runs with the Fourier
+  resync have `fourier_resync` in the report.
+- **A kernel wider than its border** cannot be made from the command line with the tapered
+  quadratic, so that fall-back is tested on the function that decides it
+  (`the_fourier_resync_falls_back_only_when_not_asked_for`), not on a run.
+- **Pinned hashes (4).** No test, fixture manifest, notebook or workflow in the repository pins the hash of a
+  multiscale image: none had to be re-made, and the test suite passes with the new default. What
+  the default changes are the archived research hashes, which stay as records:
+
+  | archive | was (off) | the default now gives | size of the change (restored MFS, model flux) |
+  | --- | --- | --- | --- |
+  | `s3-hashes.json` | `main`, `off1`, `off2` | `on1` (25 of 25) | 7.5e-9 Jy = 3.1e-4 σ; 1.3e-9 |
+  | `dsize-arms.json`, `dsize-limit8-arms.json` | `off1`, `off2` | `on1`, `on2` by section 2's construction (not rerun) | 1.5e-8 Jy = 1.4e-4 σ; 9.1e-11 |
+  | dev-smoke `bench.json`s, image stage | `off` | `on` | 3.1e-8 Jy = 2.9e-6 σ; 3.0e-11 |
+  | dev-smoke `bench.json`s, selfcal final | `off` | `on` | 0.12 σ; 13 % of a 0.19 Jy net flux ([selfcal-sensitivity.md](selfcal-sensitivity.md): generic, not P10) |
+
+- **dev-smoke's `--expect` against an older main** will list the image and selfcal FITS, and
+  selfcal's stores (gains by 7.6e-7), as differences. `--set image.multiscale_fourier_resync=false` gives
+  the old bytes.
+- **Not done here:** nash, D's full size, the full local check with the oracles (left to the
+  coordinator's merge check). `rang._core.multiscale_image` is untouched.

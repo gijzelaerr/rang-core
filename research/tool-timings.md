@@ -2874,3 +2874,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-default: gemclean image stage of dev-smoke, 6 runs (glacier, shared 16, `-j 16`) | as above | 39-50 s each | – | option off, G 7.6e-7 |
 | 2026-12-02 | p10-default: gemclean dev-img-3k cut, 6 runs (glacier, shared 16, `-j 16`) | 74,214 rows × 1,024 ch, 3,072², 4 ch out, 2 major cycles | 146-154 s each | – | insensitive |
 | 2026-12-02 | p10-default: `rang-core selfcal` on the cut, off / on (glacier, shared 16) | one Sp round, 3,072², 4 ch out, 2 major cycles | 334 / 282 s | – | one run each, not a timing; two earlier attempts refused at once (DATA, CORRECTED_1GC missing) |
+| 2026-12-03 | p10-default: `tools/check_all.py --quick` (glacier, shared 4) | branch | 1,019 s | – | FAIL: 2 of 645 pytest (a hand-made venv without an extra; stale docs/cli.md), both fixed and passing |
+| 2026-12-03 | p10-default: gemclean identity arms, main and branch extension (glacier, shared 16, `-j 16`) | dev-smoke final and image stage, dev-img-3k cut 3,072², S3 4,096² | 6 + 15 runs of 15-153 s | 2.2-16.6 GiB | switched off and Gaussian byte-identical to main; p10-fourier-minor.md 9.1 |

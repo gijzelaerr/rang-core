@@ -1,0 +1,80 @@
+{
+ "final": {
+  "switched off = main": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "gaussian (auto) = main": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "default = explicit on": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "default = main": {
+   "fits": 15,
+   "identical": 12,
+   "all": false
+  }
+ },
+ "image": {
+  "switched off = main": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "gaussian (auto) = main": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "default = explicit on": {
+   "fits": 15,
+   "identical": 15,
+   "all": true
+  },
+  "default = main": {
+   "fits": 15,
+   "identical": 6,
+   "all": false
+  }
+ },
+ "3k": {
+  "switched off = main": {
+   "fits": 25,
+   "identical": 25,
+   "all": true
+  },
+  "gaussian (auto) = main": {
+   "fits": 25,
+   "identical": 25,
+   "all": true
+  },
+  "default = explicit on": {
+   "fits": 25,
+   "identical": 25,
+   "all": true
+  },
+  "default = main": {
+   "fits": 25,
+   "identical": 10,
+   "all": false
+  }
+ },
+ "s3": {
+  "switched off = archived off1": {
+   "fits": 25,
+   "identical": 25,
+   "all": true
+  },
+  "default = archived on1": {
+   "fits": 25,
+   "identical": 25,
+   "all": true
+  }
+ }
+}
