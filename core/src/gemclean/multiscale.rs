@@ -135,7 +135,8 @@ pub struct MultiscaleSettings {
     pub fourier_resync: bool,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
-    /// starts (research/gemclean-memlimit.md, section 8). The channels run at
+    /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
+    /// space (research/gemclean-memlimit.md, section 8). The channels run at
     /// once only as far as their lanes fit beside the caches
     /// ([`channels_at_once`]); fewer at once change no value. None: all at once.
     pub budget: Option<usize>,
@@ -400,6 +401,16 @@ fn shape2n_bytes(n: usize) -> usize {
 /// fewer columns.
 pub fn lane_bytes(n: usize) -> usize {
     8 * n * n + 16 * n * (n + 1)
+}
+
+/// The images the loop holds for the whole of a cycle beside the lanes and
+/// the caches: per channel the model, the model at the major cycle, the
+/// residual, the dirty image, the map and one more (the convolved maps in the
+/// minor loop, the next residual in the major cycle); once, the integrated
+/// images, the convolved map of `find_maxima` and the masks (seven in all,
+/// research/gemclean-memlimit.md, section 8).
+pub fn loop_bytes(n: usize, kc: usize) -> usize {
+    (6 * kc + 7) * 8 * n * n
 }
 
 /// The most the caches of a run with `count` scales and `kc` channels hold
@@ -2879,6 +2890,7 @@ mod tests {
         let (n, hold) = (100, 12_345);
         let lane = lane_bytes(n);
         assert_eq!(lane, 8 * n * n + 16 * n * (n + 1));
+        assert_eq!(loop_bytes(n, 4), 31 * 8 * n * n);
         assert_eq!(channels_at_once(None, n, 8, hold), 8);
         assert_eq!(channels_at_once(Some(hold + 3 * lane + 1), n, 8, hold), 3);
         assert_eq!(channels_at_once(Some(hold + 20 * lane), n, 8, hold), 8);
