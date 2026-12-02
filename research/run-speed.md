@@ -161,6 +161,9 @@ Listed only; each needs its own frozen measurement before it ships:
 
 ### 6.3 Selfcal on the D imaging cut: where the time goes (measured, main's code)
 
+*2026-12-02: the imgcut on nash is gone (found 2026-12-02, its deletion not
+recorded), and `make_imgcut.py` was never committed. The figures stand.*
+
 - **Cut** (`nash:~/rang-data/outputs/20261130-run-speed/imgcut/img.ms`,
   `scripts/make_imgcut.py`): target scan 4, its first 300 s, all 63
   antennas and 4,096 channels; 74,214 rows; DATA = D's CORRECTED_1GC, FLAG
@@ -313,6 +316,9 @@ difference is 3e-4 of the residual noise. The D imaging cut at 6,144² is
 the second measurement (7.2).
 
 ### 7.2 P2 on the D imaging cut (nash, 8-slot lent hold, one run each)
+
+*2026-12-02: the imgcut on nash is gone (found 2026-12-02, its deletion not
+recorded), and `make_imgcut.py` was never committed. The figures stand.*
 
 The imaging cut of 6.3 (`imgcut/img.ms`, 74,214 rows, 1,024 channels read),
 D's image settings: 6,144² at 3″, 8 channels out from 1,024 (4 averaged),

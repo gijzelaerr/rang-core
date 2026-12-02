@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default. Originally: proposed, this
+reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes (section 7.5).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -356,3 +356,128 @@ which the image stage and selfcal's images both pass to GeMClean.
   merge check.
 - Merge: the branch's commits (proposal 2a497b1c, code, results).
 
+## 7. Amendment, 2026-12-02 (post hoc, written before any D-size arm): the D-size run
+
+Section 4 left D size to the micro-bench. This section fixes the end-to-end
+D-size run that section 6 asks for before the option can be the default.
+**Status: blocked on glacier's memory at first (7.4); run the same day, result in 7.5.**
+
+### 7.1 Data
+
+The cut of run-speed 6.3 is gone from nash and its script was never committed.
+Its substitute, chosen by the coordinator: the first 300 s of the fixture
+`dev-img-3k` (nash, read only; target scan 4 of UHF gate run D), copied to
+glacier. All 23 columns of the copy equal the manifest's SHA-256. The cut
+([dsize_cut.py](results/p10-fourier-minor/dsize_cut.py), record and hashes in
+[dsize-cut.json](results/p10-fourier-minor/dsize-cut.json)) has 74,214 rows, 38
+integrations and 1,024 channels, 25.7 % of the cells flagged. Both arms image the same
+cut; they are not comparable with run-speed 7.2. Differences from 7.2's data:
+
+- The channels are already averaged by 4 (4,096 to 1,024), so no
+  `-average-channels 4`; GeMClean's averaging check does not run.
+- The column is `CORRECTED_DATA` (D's CORRECTED_1GC), not `DATA`.
+- **Weights: `-unit-weights` is left out.** With it, `input.rs` sets every
+  correlation's weight to 1 and WEIGHT_SPECTRUM is not read, so an averaged cell
+  with one unflagged native channel would weigh as much as one with four. In
+  7.2 the option applied to the native channels and `average_channels` summed
+  them, so a cell weighed its unflagged count. That count is the fixture's
+  WEIGHT_SPECTRUM. Stokes I takes `4 min(w_XX, w_YY)`: the same as 7.2 where the
+  XX and YY flags agree, and at least as large where they do not.
+
+### 7.2 Settings, arms, criteria
+
+- **Settings** ([dsize_settings.txt](results/p10-fourier-minor/dsize_settings.txt)):
+  7.2's, with 4 channels out, `-multiscale-cache-gb 8`, `-j 16` and
+  `-memory-limit 44`, identical in both arms. Departures from D: 4 output
+  channels (D has 8), 300 s of one scan, 2 major cycles, the cache of 8 GiB and the limit of 44
+  (D's default limit is 8, which gives the 4 GB cache floor and fewer channels at once).
+- **Arms**, in this order: off1, on1, off2, on2, through the extension
+  ([dsize_arm.sh](results/p10-fourier-minor/dsize_arm.sh)), each in its own
+  exclusive hold with the GPU lock inside it; the extension's SHA-256, the FITS
+  hashes and the available memory are recorded per arm.
+- **Criteria: section 4's, unchanged**, read by `p10_score.py` on (off1, on1) and
+  (off2, on2); both pairs must pass: 4.2 (a) restored MFS max |delta| at most one
+  residual MAD sigma of the off run, (b) MFS model flux within 0.1 %, (c)
+  components within 2 % and major cycles equal; 4.4 minor + resync at least 10 %
+  faster. Reported, no bound: wall time and `peak_memory_bytes`.
+- **Validity:** the "channels at once" line must be the same in off and on. The
+  on arm's third cache counts against the same budget, so a binding limit could
+  give it fewer lanes; if the lines differ the pair is void and is reported.
+- A run that the memory guard stops is a failed run, not a result.
+
+### 7.3 Memory estimate
+
+GeMClean has no estimate on this path (multiscale, more than one output channel:
+"no estimate for this path"), so `-memory-limit` is not checked there and only
+sizes the lanes. Three probes of the on path on the cut, memory only, not arms
+([dsize-probes.json](results/p10-fourier-minor/dsize-probes.json); each cache is
+the 6,144-pixel one times the pixel ratio):
+
+| probe | cache | peak (GiB) |
+| --- | ---: | ---: |
+| 3,072², 4 channels | 2 GiB (8 at 6,144²) | 9.72 |
+| 3,072², 4 channels | 1 GiB (4 at 6,144²) | 8.56 |
+| 2,048², 4 channels | 0.44 GiB (4 at 6,144²) | 4.68 |
+
+The last two give a fixed part of 1.6 GiB plus a part in proportion to the pixels
+[E]: at 6,144², **29.5 GiB with a 4 GiB cache and 34.1 GiB with 8**; four times
+the 3,072² peak, the upper figure, is 34.3 and 38.9. Eight channels add about
+15.7 GiB (the loop's images, beams, PSFs and lanes), about 50 GiB, over 44: hence 4.
+
+Before these, a 1,024² run of off and on on a cut of dev-smoke (1 cycle) tested
+the driver and the scoring script. It scored as a pass; it is not evidence on D.
+
+### 7.4 Why no arm has run
+
+On 2026-12-02 an idle glacier had 30-34 GiB available of 63. A Hyper-V machine of
+the owner's (16 GB assigned) has run since the 05:46 boot and is not ours to stop;
+desktop programs and WSL hold the rest. The guard starts a run only with
+6 GiB above its expected peak, so the 34.1 GiB run needs 40 GiB available, and the
+4 GiB cache run 36. Neither fits. A smaller cache holds no convolver at 6,144²
+(1.8 GB each), which would time the rebuilds. Fewer than 4 channels was not
+decided. A run that pages would also make criterion 4.4 worthless. The default is unchanged.
+
+### 7.5 Result (2026-12-02, 16:20-17:21, glacier, exclusive, GPU lock held per arm)
+
+The owner shut the virtual machine down, 51.4 GiB was available, and the four arms
+ran as frozen in 7.2 ([dsize_run_arms.sh](results/p10-fourier-minor/dsize_run_arms.sh),
+guard peak 39 GiB), in the order off1, on1, off2, on2, all from one extension
+(SHA-256 `40c26174b2d7…`, checkout c8316e32; not the probes' build, which the quick
+check replaced). Argv, hashes, splits, available memory:
+[dsize-arms.json](results/p10-fourier-minor/dsize-arms.json); scores, run once:
+[off1-on1](results/p10-fourier-minor/dsize-off1-on1.json),
+[off2-on2](results/p10-fourier-minor/dsize-off2-on2.json).
+
+- **Validity:** every arm logged "4 of 4 channels at once" (budget 23.38 GiB; caches
+  up to 8.00 GiB off, 12.00 on). Available memory never fell under 17.3 GiB.
+- **Deterministic:** the 25 FITS of off1 and off2 are byte-identical, and those of
+  on1 and on2. 10 of the 25 are the same in off1 and on1: the dirty images and the PSFs.
+
+| criterion | off (1 / 2) | on (1 / 2) | bound | |
+| --- | ---: | ---: | --- | --- |
+| 4.2 (a) restored MFS max \|Δ\| (Jy) | | 1.5e-8 / 1.5e-8 | ≤ 1.04e-4 (σ_MAD) | pass |
+| 4.2 (b) MFS model flux, relative | | 9.1e-11 / 9.1e-11 | ±0.1 % | pass |
+| 4.2 (c) components, major cycles | 8,183, 2 | 8,183, 2 | ±2 %, equal | pass |
+| 4.4 minor + resync (s) | 574.4 / 566.6 | 421.6 / 424.9 | ≤ 0.9 × off | pass (−27 %, −25 %) |
+| minor (s) | 266.8 / 262.5 | 262.2 / 264.9 | | |
+| resync (s) | 307.6 / 304.1 | 159.4 / 160.0 | | −48 %, −47 % |
+| wall, GeMClean's report (s) | 969.8 / 961.5 | 815.4 / 820.8 | | −16 %, −15 % |
+| peak memory (GiB) | 30.34 / 30.34 | 32.56 / 32.57 | | +2.2 (the shape spectra) |
+
+Section 5.1 projected 26 % of minor + resync for the D cut. The fit of 7.3 gave
+34.1 GiB for the on arm; measured 32.6.
+
+**What this does not show.** 4 output channels, not D's 8; 300 s of one scan; two
+major cycles; an 8 GiB cache and a 44 GiB limit. At D's default limit of 8 the
+caches sit at their floor, where the on path adds a third cache: neither its memory
+nor its time is measured there.
+
+**Recommendation on the default (not changed here).** Section 6 asked for a D-size
+run before the default; it passes with no measured reason against. I recommend
+making the option the default, as a separate change, with these in it: (1) a way to
+turn it off; (2) the default path kept for `-multiscale-shape gaussian` and for a
+scale whose kernel half-width exceeds its border, which the option refuses; (3)
+restored images that differ by rounding, so the hashes that pin them are re-made;
+(4) a run at D's default `-memory-limit` (8) first, for the extra cache. Two known
+sensitivities stay: rounding decides auto-mask ties (5.5), and dev-smoke's selfcal
+final image moved 13 % in model flux (5.4).
