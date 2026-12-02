@@ -2872,3 +2872,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | lock-msys: five lock test files (glacier, WSL) | branch | 34 s | – | 55 passed, 8 skipped |
 | 2026-12-02 | lock-msys: 1-slot probes on the live lock (nash, two sessions) | one-core burn | about 12 s per job | – | first session: shell quoting broke the exec-chain case, rerun; exec chain 1.0 cores, orphan 0.0; lock-msys.md |
 | 2026-12-02 | lock-msys: `tools/check_all.py --quick` (glacier, shared 4) | branch | 816 s | – | FAIL: hand-made `.venv` without maturin and the dependencies, plus a flaky lend-late test (lock-msys.md) |
+| 2026-12-02 | lock-msys: `tools/check_all.py --quick`, venv made by the check (glacier, shared 4) | branch | 421 s | – | PASS |
