@@ -379,3 +379,38 @@ scans its fetch holds (1, 3, 5, 9, 13, 15, 17, 19, 21, 23, 25, 29, 33, 35); conv
 `dl2_run.py` with katdal 0.23 (DL2's version, from `~/rang-data/uhf-s/venv`); labels by
 `dl2_teach.py rang,aoflagger` with DL2's images; the stage-1 manifest feeds
 `f6_shards.py --extra-blocks`. Arm D's own chain is written once step 2 names the arm it builds on.
+
+**Procedure entry (2026-12-02 22:30 SAST; the coordinator's relaunch; before any F8 training step; no
+network output read).** Every `*-shards-validation` job failed on 2026-11-30 07:36-07:41 SAST and
+nothing ran for two and a half days; `val-bsp.done` and `val-a0.done` were written although jobs had
+failed. Same seeds, job order and settings; only inputs and procedure change.
+1. *Wrong ESO137 link, not missing data.* Section 10's "ESO137 is linked from
+   `~/rang-data/e2-a/ESO137`" was wrong: that copy is E2-A's and holds `MAIN_4` only, a group the F3
+   guard forbids (`ESO_FORBIDDEN`); F8 reads `MAIN_0`. The link is removed (the e2-a directory is
+   untouched) and glacier's pilot copy (18 GB, `MAIN_0`, chunks 0-17, its `manifest.json`) is copied
+   into the run root and checked file by file against the manifest's sha256 before any job reads it.
+   B-target was the only job that reached it; no shard was built from the wrong group.
+2. *Strategy files.* `f3.w3_flags` reads CARACal's YAMLs from the worktree's ignored
+   `outputs/caracal-strategy-inputs-8f7bb363/`, absent from the new worktree (the cause of the A, A0
+   and B-calibrator failures). Copied from the dl3-f6 worktree, sha256 equal to DL2's pins.
+   `dl2_teach.py` also reads `ROOT/strategies/`: added to the pin check's root and to E2-N's
+   (`e2n-dl2.sh`), from DL2's own directory.
+3. *DL2 pin.* The rebuilt core's sha256 (`93e600a8…`) differs from the labels' pin (`ce8d03ce…`), as
+   expected of a rebuild. The frozen check is unchanged: T on 1573212012 scan 51, flag for flag.
+4. *E2-N's MVF is gone* (removed 2026-12-01 after E2-N's own use; `MVF-REMOVED.txt`). Arm D's route
+   (section 2, F8-2 item 6) starts from it, so it stops after the pin check until the coordinator
+   has it fetched again. Arm D is the last arm; B, S, P, A, A0 and C do not need it.
+5. *Chains.* A failed job writes `NAME.failed`; waiters stop on it; a chain writes its `.done` only
+   when every screen marker it owes exists (`common.sh`'s `finish`), and the verdict is not computed
+   on an incomplete set. `dry_check.py` checks every later input by existence before a launch.
+6. *Host share.* All F8 jobs share 16 slots / 220 GB (`common.sh`) and enter nash's lock only when
+   they fit beside the UHF gate (`admit.sh`). Rebooked from measured peaks: calibrator training
+   shards 200 → 64 GB (F6/F7 33 GB), training-shard jobs 12 → 8 threads (shards are per-cell features,
+   independent of the thread count); trainers keep 12 threads.
+7. *Disk.* Estimate for what is left (33 planes; SARAO scans cut at 32 dumps): B 33 + 166 GB (targets,
+   calibrators, validation included), S 27 + 138, P 54 + 276, A 14 + 74, A0 8 + 40, about 830 GB
+   (773 GiB) with the reserved LUNO groups, against the coordinator's cap of 800 G. `admit.sh`
+   starts nothing and stops the job above 9,700 G of quota use or 1,062 G in the run root. The
+   protocol does not provide for deleting shards before the seeds step, so none are deleted.
+8. *Not scored yet:* section 2 lists f4sim-t's target scans as a development set; `val-score.sh` reads
+   f2sim-v only, and f4sim-t is not on nash. Open for the coordinator before any target verdict.

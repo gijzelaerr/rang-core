@@ -6,6 +6,7 @@
 # validation 21 -> 32, trainer 56 -> 72 (targets), 148 -> 180 (calibrators), tau 29 -> 40.
 source $(dirname $0)/common.sh
 [ -x $PY ] || { log "no venv"; exit 1; }
+$PY $W/research/results/f8/dry_check.py > $O/dry-check.log 2>&1 || { log "dry check FAILED (dry-check.log)"; touch $O/val-bsp.failed; exit 1; }
 [ -f $D/copy.done ] || { log "no F4-era copy (copy.done)"; exit 1; }
 if [ ! -f $SIF ]; then  # F5-F7's image went with their run roots: rebuild from the pinned Dockerfile
   mkdir -p $O/images
@@ -26,12 +27,13 @@ arm(){ a=$1; K=$2; L=$3; extra=$4; trainx=$5; R=$O/$a-$K; mkdir -p $R
   FL=$FLT; [ $K = calibrator ] && FL=$FLC
   SA="--class $K --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C --ao-sif $SIF"
   F4R="--f4-realisations 8"; RL=""; [ $K = calibrator ] && { F4R=""; RL="--reserved-luno $RES"; }
+  SM=200; [ $K = calibrator ] && SM=64  # F6/F7 peaks: target 165 GB, calibrator 33 GB
   if [ $a = B ]; then
     job $a-$K-shards-validation 8 32 $PY examples/f6_shards.py $R/shards --role validation $SA || return 1
   else  # S and P share B's validation shards
     mkdir -p $R/shards/$K; ln -sfn $O/B-$K/shards/$K/validation $R/shards/$K/validation
   fi
-  job $a-$K-shards-train 12 200 $PY examples/f6_shards.py $R/shards --role train $SA $F4R $RL $extra || return 1
+  job $a-$K-shards-train 8 $SM $PY examples/f6_shards.py $R/shards --role train $SA $F4R $RL $extra || return 1
   M=72; [ $K = calibrator ] && M=180
   job $a-$K-train 12 $M $PY examples/f5_train.py $R/shards/$K $R/train/seed-2 --seed 2 --steps 30000 --device cpu --balance-real $trainx || return 1
   job $a-$K-tau 8 40 $PY examples/f6_tau.py $R/tau --class $K --train-dir $R/train --shards $R/shards --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C || return 1
@@ -50,4 +52,4 @@ json.dump(m,open('$R/method.json','w'),indent=1)"
 # validation shards first (B), then the arms side by side; the lock serialises by bookings
 arm B target 70 "" "" && { arm S target 70 --subarrays "" & arm P target 70 "--subarrays --twins" --pairs & }
 arm B calibrator 20 "" "" && { arm S calibrator 20 --subarrays "" & arm P calibrator 20 "--subarrays --twins" --pairs & }
-wait; touch $O/val-bsp.done; log "val-bsp done"
+wait; finish val-bsp $(markers B S P)

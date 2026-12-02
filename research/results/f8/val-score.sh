@@ -21,5 +21,7 @@ for s in $SETS; do job $a-$K-val-${s//:/-} 8 48 $PY examples/f6_heldout.py real 
 [ $K = target ] && job $a-$K-val-eso-17-reported 8 48 $PY examples/f6_heldout.py real $R/val-reported --set eso:17 $HA &
 job $a-$K-val-sim 4 16 $PY examples/f6_heldout.py sim $R/val --class $K $HA &
 wait
+M="$a-$K-val-sim"; for s in $SETS; do M="$M $a-$K-val-${s//:/-}"; done
+finish $a-$K-val $M || exit 1  # no verdict on an incomplete set
 $PY examples/f6_verdict.py $R/val-verdict.json --class $K --run $R/val --sets $(echo $SETS | tr " " ,) > $R/val-verdict.log 2>&1
 log "$a $K verdict: $(tail -n 1 $R/val-verdict.log)"
