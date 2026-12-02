@@ -51,7 +51,20 @@ if ! ls "$SGW"/python/rang/_core*.so > /dev/null 2>&1; then
     "$SGW/python/rang/_core.abi3.so" || exit 2
 fi
 
-# step slots GB kind args  (bookings: the UHF D chain's measured peaks; D is 2.2x S0)
+# a run halted by the quota guard cannot be restarted (run.started), so refuse to start
+# without room for the block's peak: MS + 4 complex columns (MODEL_DATA, CORRECTED_DATA,
+# CORRECTED_1GC, CASA's CORRECTED_DATA) + flags, flag versions, images and tables
+if [ ! -e "$R/run.started" ]; then
+  case $SG_BLOCK in S0) peak=850 ;; S1) peak=460 ;; esac
+  peak=${PEAK_GIB:-$peak}
+  room=$(quota -w -u -f /home 2> /dev/null | awk '$1 ~ /^\// {printf "%d", ($4 - $2) / 1048576}')
+  if [ -z "$room" ] || [ $((room - ${E2_MIN_QUOTA_GIB%.*})) -lt "$peak" ]; then
+    note "quota headroom ${room:-unknown} GiB less the floor $E2_MIN_QUOTA_GIB is under the peak $peak GiB: not started"
+    exit 6
+  fi
+fi
+
+# step slots GB kind args  (bookings: at or above the UHF D chain's measured peaks; D has 1.36x S0's rows)
 STEPS="
 copy 1 4 SG copy-ms $SRC $INPUT
 config-check 1 8 CFGCHECK
@@ -126,7 +139,10 @@ while read -r step slots mem kind rest; do
     POST) cmd=("$PY" "$E2N/e2n_nash.py" e2_post "$step" "$MS" "$R") ;;
     RESTORE) cmd=("$PY" "$E2N/e2n_nash.py" e2_post restore "$MS" "$R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$E2N/e2n_nash.py" e2_post tricolour "$MS" "$R" "$INPUT" "$STRATEGY") ;;
-    SG) set -- $rest; sub=$1; shift; cmd=("$PY" "$SGS/sg.py" "$sub" "$MS" "$R" "$@") ;;
+    SG) set -- $rest; sub=$1; shift
+        # WSClean's -j follows a capped booking
+        case $sub in ws3c) set -- "$1" "$slots" ;; target-wsclean) set -- "$slots" ;; esac
+        cmd=("$PY" "$SGS/sg.py" "$sub" "$MS" "$R" "$@") ;;
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$E2N/e2n_nash.py" e2_rows_a "$sub" "$MS" "$R" "$@") ;;
     NATIVE) cmd=("$PY" "$E2N/e2n_native_size.py" "$R/rang-run-moved/calibrate" "$R/casa/tables" "$R/native-size.json") ;;
     SUMMARY) cmd=("$PY" "$SGS/sg_summary.py" "$R" "$SG_BLOCK") ;;

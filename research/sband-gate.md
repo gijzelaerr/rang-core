@@ -454,11 +454,22 @@ been started.**
   (PKS0408-658) of the peak; polarisation calibrator 0.0 (3C 286 `pb2013`
   and 3C 138). The 0.0 was checked: rang's column had been dropped and CASA's
   `setjy` wrote the new one. Tolerance 1e-5, on 64 channels.
+- **Rows populated** (structure only, no score read): all 8 bins scored for the
+  secondary, the polarisation calibrator and the held-out flux; both composites
+  of 3b hold cells. The two compact-source rows read "not checked" (A1 has too few
+  sources).
+- **Thread counts.** In the dry run WSClean's cleans ran `-j 16` inside 8-slot
+  bookings (`SLOT_CAP` did not reach the argument), about 10 s each on A1. Fixed.
+- **Held-out source missing.** The MVF chunks of both S-band blocks are no longer
+  on nash (only the RDBs are, `~/rang-data/uhf-s/mvf/`), so section 2's
+  conversion of the held-out halves cannot run. The whole-block MSs are there, but
+  section 2 says they are not read. Open, for the coordinator.
 - **Alerts tested:** a failing step, a `kill -9` of the chain and a quota floor
   above the headroom each left an ALERT; the guard refused before writing.
 - **Not covered by the dry run:** two held-out scans in one MS (S0's; A1 has one,
   so the flagging of the other scan ran on no rows), 4,096 channels, multiscale
-  and 6,144² images, and 8.2's probe on its own channels. The CARACal arm has
+  and 6,144² images, 8.2's probe on its own channels, and `sg_convert.sh`
+  (`bash -n` only). The CARACal arm has
   no script yet (section 6: reported only).
 
 ## For the coordinator

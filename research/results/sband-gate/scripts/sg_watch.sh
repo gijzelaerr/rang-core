@@ -3,14 +3,14 @@
 # sg_watch.sh PID R TAG: watches one chain started by sg_start.sh. Writes
 # $R/ALERT and $RR/ALERT-TAG when the chain's process is gone and $R/OK does not
 # exist (also after kill -9 of the chain's shell), a STALE line (once per step)
-# when a step has no END after STALE_H hours (default 30; a queue wait counts),
+# when a step has no END after STALE_H hours (default 96, S0's run is 1-2 days; a queue wait counts),
 # and a QUOTA line when the headroom is within 100 GiB of E2_MIN_QUOTA_GIB.
 # $R/watch.heartbeat shows the watcher itself is alive. Stops nothing.
 source "$(dirname "$0")/sg_env.sh"
 pid=$1
 R=$2
 tag=$3
-STALE_H=${STALE_H:-30}
+STALE_H=${STALE_H:-96}
 said=""
 saidq=0
 alert() { echo "$(date -Is) $tag $*" | tee -a "$R/ALERT" >> "$RR/ALERT-$tag"; }
