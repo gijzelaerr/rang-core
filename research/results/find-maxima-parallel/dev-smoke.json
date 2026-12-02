@@ -1,0 +1,173 @@
+{
+ "host": "glacier",
+ "threads": 16,
+ "hold": "exclusive",
+ "date": "2026-12-02",
+ "arms": {
+  "main-1": {
+   "rang_commit": "v0.4.0-701-g3c39e073",
+   "total_seconds": 236.5,
+   "stage_seconds": {
+    "flag": 40.4,
+    "calibrate": 69.5,
+    "apply": 23.2,
+    "image": 41.1,
+    "selfcal": 35.4
+   },
+   "differences": null,
+   "image_report": {
+    "wall": 39.6653945,
+    "multiscale_seconds": {
+     "convolver_builds": 0.0667565,
+     "twice_builds": 0.034780399999999996,
+     "map_convolutions": 0.8080833000000003,
+     "positions": 0.1146323,
+     "components": 21.712968400000012,
+     "resync_shape": 0.6265303000000001,
+     "resync_beam": 2.7154550999999993,
+     "find_maxima": 1.2380008
+    },
+    "peak_memory_bytes": 2485223424
+   }
+  },
+  "branch-1": {
+   "rang_commit": "v0.4.0-702-g7af4d631",
+   "total_seconds": 223.9,
+   "stage_seconds": {
+    "flag": 37.0,
+    "calibrate": 64.5,
+    "apply": 22.5,
+    "image": 39.4,
+    "selfcal": 35.1
+   },
+   "differences": [
+    "image/summary.json: 91911b78c745 -> a06c5ae9a576",
+    "selfcal/summary.json: 196569000b37 -> 4f2d0a91d927"
+   ],
+   "image_report": {
+    "wall": 37.9672788,
+    "multiscale_seconds": {
+     "convolver_builds": 0.0641578,
+     "twice_builds": 0.0344708,
+     "map_convolutions": 0.8011143999999999,
+     "positions": 0.11606989999999999,
+     "components": 20.845251000000015,
+     "resync_shape": 0.6281481999999999,
+     "resync_beam": 2.7149066999999985,
+     "find_maxima": 0.9027043
+    },
+    "peak_memory_bytes": 2673528832
+   }
+  },
+  "main-2": {
+   "rang_commit": "v0.4.0-701-g3c39e073",
+   "total_seconds": 222.3,
+   "stage_seconds": {
+    "flag": 36.0,
+    "calibrate": 64.2,
+    "apply": 22.7,
+    "image": 38.7,
+    "selfcal": 35.0
+   },
+   "differences": [],
+   "image_report": {
+    "wall": 37.2289734,
+    "multiscale_seconds": {
+     "convolver_builds": 0.0630974,
+     "twice_builds": 0.0348647,
+     "map_convolutions": 0.8030459999999998,
+     "positions": 0.1172891,
+     "components": 20.052661800000013,
+     "resync_shape": 0.6288918999999998,
+     "resync_beam": 2.7195705000000023,
+     "find_maxima": 1.2451023
+    },
+    "peak_memory_bytes": 2492256256
+   }
+  },
+  "branch-2": {
+   "rang_commit": "v0.4.0-702-g7af4d631",
+   "total_seconds": 229.9,
+   "stage_seconds": {
+    "flag": 35.3,
+    "calibrate": 63.9,
+    "apply": 22.8,
+    "image": 48.1,
+    "selfcal": 34.4
+   },
+   "differences": [
+    "image/summary.json: 91911b78c745 -> a06c5ae9a576",
+    "selfcal/summary.json: 196569000b37 -> 4f2d0a91d927"
+   ],
+   "image_report": {
+    "wall": 46.6926665,
+    "multiscale_seconds": {
+     "convolver_builds": 0.0646741,
+     "twice_builds": 0.0369794,
+     "map_convolutions": 0.8632820999999999,
+     "positions": 0.11412659999999997,
+     "components": 29.483307300000003,
+     "resync_shape": 0.650181,
+     "resync_beam": 2.8284089999999993,
+     "find_maxima": 0.9462949000000002
+    },
+    "peak_memory_bytes": 2672345088
+   }
+  },
+  "main-fou": {
+   "rang_commit": "v0.4.0-701-g3c39e073",
+   "total_seconds": 218.7,
+   "stage_seconds": {
+    "flag": 35.7,
+    "calibrate": 63.8,
+    "apply": 22.7,
+    "image": 36.7,
+    "selfcal": 33.5
+   },
+   "differences": null,
+   "image_report": {
+    "wall": 35.2382413,
+    "multiscale_seconds": {
+     "convolver_builds": 0.1286478,
+     "twice_builds": 0.034813800000000006,
+     "map_convolutions": 0.8112590999999999,
+     "positions": 0.11743289999999998,
+     "components": 19.69720360000001,
+     "resync_shape": 0.027972200000000003,
+     "resync_beam": 1.6042370000000001,
+     "find_maxima": 1.2135832999999996
+    },
+    "peak_memory_bytes": 2566373376
+   }
+  },
+  "branch-fou": {
+   "rang_commit": "v0.4.0-702-g7af4d631",
+   "total_seconds": 223.1,
+   "stage_seconds": {
+    "flag": 35.1,
+    "calibrate": 64.0,
+    "apply": 22.0,
+    "image": 41.5,
+    "selfcal": 33.6
+   },
+   "differences": [
+    "image/summary.json: 0c8213692342 -> 08dfa4b5c1a6",
+    "selfcal/summary.json: 30a18f0d3903 -> 47bcad1277c9"
+   ],
+   "image_report": {
+    "wall": 40.0838709,
+    "multiscale_seconds": {
+     "convolver_builds": 0.1297295,
+     "twice_builds": 0.0336287,
+     "map_convolutions": 0.8268449000000001,
+     "positions": 0.11678209999999999,
+     "components": 24.8228495,
+     "resync_shape": 0.027492199999999998,
+     "resync_beam": 1.6403206000000004,
+     "find_maxima": 0.9156660000000002
+    },
+    "peak_memory_bytes": 2755297280
+   }
+  }
+ }
+}

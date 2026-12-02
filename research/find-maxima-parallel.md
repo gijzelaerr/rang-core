@@ -1,0 +1,195 @@
+# Scales at once in GeMClean's find_maxima
+
+Engineering change (AGENTS.md, Claims): a speed-up that must leave every
+output bit unchanged. Merges on the tests, the gain-hash gate and
+byte-identical outputs; no frozen note. Branch `find-maxima-parallel`,
+glacier (Windows, 16 threads, 63 GB), 2026-12-02.
+
+## 1. Why
+
+After the channel-parallel convolutions
+([conv-channel-parallel.md](conv-channel-parallel.md) 5), `find_maxima`
+(radler's `FindActiveScaleConvolvedMaxima`: each active scale's shape
+convolved with the integrated map, then a peak scan) was the largest serial
+part of S3's cycle-1 minor loop at 16 threads, about 3 s of 9.8 s. The
+scales ran one after another, each convolution and scan spread over all
+threads at a size where more threads no longer pay.
+
+## 2. Design
+
+`Run::find_maxima_inner` (core/src/gemclean/multiscale.rs):
+
+- **Groups the cache holds.** The active scales are taken in scale order in
+  groups of at most the convolver cache's capacity of shaped scales (scale 0
+  needs no convolver). For each group, the convolvers are made and marked
+  used one scale after another in scale order, which is the serial loop's
+  sequence of cache reservations, so `convolvers_built` and the eviction
+  order are unchanged. No convolver of a group is evicted before the group
+  has used it: a reservation evicts the least recently used entry, and the
+  group fits. With a capacity of one this is the serial loop. With the
+  default 2 GB budget at S3 the capacity is two (the cost estimate is a 2n
+  convolver's, 0.8 GB); in the pipeline, and with `-multiscale-cache-gb 30`,
+  every active scale fits in one group.
+- **Then at once.** The group's convolutions and peak scans run as a rayon
+  `par_iter` over its scales, nested in the run's pool (`-j` still bounds the
+  threads). Each scale has its own `MaximaLane` (FFT rows and an `n × n`
+  map, kept for the run). `Combine::Set` writes every pixel, so what a map
+  held before changes nothing. Scale 0 scans the integrated map itself
+  (main copied it first; the same values).
+- **Same picks.** Each scale's convolution is the same FFT pair on the same
+  input, and `peak` / `peak_masked` are untouched (a fixed reduction: the
+  largest value, the lowest raster index on ties, independent of the work
+  split). Values and pixels are written back in scale order after the
+  group. `select` and its lowest-scale tie rule are untouched. This matters
+  for the automatic mask, whose sub-minor loops end on exact ties that
+  rounding decides ([p10-fourier-minor.md](p10-fourier-minor.md) 5).
+- **Counters and timers.** `convolutions` counts one per shaped active scale,
+  as before. `find_maxima` is the wall time of the step, convolver builds
+  included, as before.
+- **Memory.** One `n × n` f64 map per scale of the largest group, kept for
+  the run (main made and dropped one per scale and call). At S3 (4,096², 7
+  shaped scales) that is 7 × 0.13 GB = 0.94 GB [E]; at D (6,144²) 0.30 GB per
+  scale [E]. Measured: +1.15 GB on S3, +0.18 GB on dev-smoke (section 4).
+
+## 3. Tests
+
+- `scales_at_once_give_the_serial_loops_bits` (multiscale.rs): the serial
+  loop is kept under `#[cfg(test)]` as the reference (a thread-local switch).
+  A joined two-channel run (64², scales 0, 4, 8, 16 px, a positive extended
+  source, a point and a negative point), up to 4 cycles: without a mask, with
+  a FITS mask and with the automatic mask (both phases); with and without
+  negative components; a cache of one, two and all convolvers; the
+  reference at one thread against the new code at one and four threads. The
+  same picks (pixel and peak bits), models, residuals, convolution counts,
+  convolvers and twice-convolved PSFs built, and sub-minor loops.
+- The existing `gemclean::` tests (now 87) pass.
+
+## 4. Measurements
+
+### 4.1 S3 replay (glacier, exclusive hold, 2026-12-02)
+
+Data: S3 (4,096² × 4 channels, `D:/rang/data/20261102-gemclean-bench-sims/s3.ms`)
+dumped once with main's build (`s3.sh dump`, 42.2 s, 4.1 GB), then replayed
+with p11 7.3's settings (`-mgain 0.9 -auto-threshold 3 -join-channels
+-fit-spectral-pol 2 -multiscale -multiscale-cache-gb 30`, the frozen scale
+list of 8 scales), `-nmiter 1` (cycle 1, 2,057 components) and `-nmiter 3`
+(the whole run, 44,259 components), default resync (`def`) and
+`-multiscale-fourier-resync` (`fou`); and the masked path, `-auto-mask 5`
+with 3 cycles (11,887 components). Main = `3c39e073`
+(`~/Worktrees/rang/findmax-base`), branch = `7af4d631`, each `gemclean.exe`
+built `--release` in its own checkout; the arms interleaved run by run in
+one exclusive hold
+([results/find-maxima-parallel/s3.sh](results/find-maxima-parallel/s3.sh)
+`time`, `ident`, `mask`). Per run the timings, the multiscale split, counts
+and the SHA-256 of each FITS:
+[results/find-maxima-parallel/s3-runs.json](results/find-maxima-parallel/s3-runs.json)
+(`collect.py`).
+
+**Byte-identity: all 22 pairs equal main** (44 runs): for each resync path,
+`-j` 1, 4, 8 and 16 (16 twice), 1 and 3 cycles, and `-auto-mask 5` at
+`-j 16` with 3 cycles, the eight FITS of the branch have the SHA-256 of
+main's, and the components, model sum, convolutions and convolvers built are
+equal.
+
+At 16 threads (s; two runs each, ratio of the means):
+
+| path | cycles | main minor + resync | branch | ratio | main `find_maxima` | branch |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| def | 1 | 10.81 / 9.27 | 9.28 / 9.37 | 0.93 | 3.34 / 2.95 | 2.26 / 2.32 |
+| fou | 1 | 7.44 / 7.30 | 7.28 / 7.59 | 1.01 | 3.01 / 3.04 | 2.25 / 2.38 |
+| def | 3 | 70.69 / 68.90 | 66.17 / 66.76 | 0.95 | 9.81 / 9.34 | 6.43 / 6.49 |
+| fou | 3 | 54.49 / 54.42 | 52.26 / 52.39 | 0.96 | 9.22 / 9.11 | 6.33 / 6.38 |
+| def, auto-mask | 3 | 61.28 | 59.04 | 0.96 | 11.01 | 7.72 |
+| fou, auto-mask | 3 | 42.92 | 41.79 | 0.97 | 10.96 | 7.75 |
+
+Other thread counts (one run each, cycle 1 / 3 cycles, minor + resync;
+`find_maxima` main → branch):
+
+| path | `-j` | main | branch | `find_maxima` cycle 1 | 3 cycles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| def | 8 | 10.05 / 72.77 | 9.93 / 70.76 | 3.29 → 2.54 | 9.74 → 6.93 |
+| def | 4 | 13.40 / 99.01 | 12.91 / 97.03 | 4.31 → 3.54 | 12.65 → 10.03 |
+| def | 1 | 29.88 / 224.68 | 29.10 / 220.91 | 9.54 → 8.60 | 28.54 → 25.89 |
+| fou | 8 | 7.85 / 58.65 | 8.20 / 55.61 | 3.24 → 2.64 | 9.52 → 6.77 |
+| fou | 4 | 11.61 / 83.75 | 11.15 / 81.66 | 4.38 → 3.45 | 12.79 → 9.96 |
+| fou | 1 | 26.53 / 191.65 | 25.84 / 190.92 | 9.60 → 8.57 | 29.23 → 26.04 |
+
+- `find_maxima` falls 25-30 % in cycle 1 and about 31 % over 3 cycles at 16
+  threads (9.1-9.8 → 6.3-6.5 s), 28 % with the automatic mask. Even at one
+  thread it is 10 % faster: no copy of the integrated map for scale 0, and the
+  maps are reused instead of allocated (and page-faulted) on every call.
+- Minor + resync: −4 to −5 % over the whole 3-cycle run on both paths, −3 to
+  −4 % with the automatic mask; cycle 1 alone −7 % on the default path and
+  within the run-to-run spread with the Fourier resync (main's cycle-1
+  `def` runs spread 9.3-10.8 s).
+- What is left (2.3 s in cycle 1, 14 calls) is bound by memory bandwidth,
+  not threads: each call convolves the 33.5 M-pixel integrated map with up
+  to 7 shapes and scans 7 maps of 0.13 GB. A scan fused into the
+  convolution's last pass would save one pass per scale; it was not tried
+  here.
+
+Peak working set (3 cycles, `-j 16`, polled every 0.2 s,
+[results/find-maxima-parallel/rss.ps1](results/find-maxima-parallel/rss.ps1)):
+main 15.08 → branch 16.23 GB on the default path, 15.97 → 17.12 GB with the
+Fourier resync: +1.15 GB each, the seven maps (0.94 GB) and their FFT row
+work spaces.
+
+### 4.2 dev-smoke (glacier, exclusive hold, `--threads 16`, 2026-12-02)
+
+`tools/dev_bench.py dev-smoke` on glacier's copy of the fixture
+(`D:/rang/tmp/20261130-run-speed/fixtures`, D's `cfg/` beside it, which
+images with `-auto-mask 5` and multiscale), the whole fixture (flag,
+calibrate, apply, image, selfcal), each arm from its own checkout's venv
+(`maturin develop --release`), in the order main-1, branch-1, main-2,
+branch-2, main-fou, branch-fou; `fou` with
+`--set image.extra_args='["-multiscale-fourier-resync"]'`
+([results/find-maxima-parallel/smoke.sh](results/find-maxima-parallel/smoke.sh);
+[results/find-maxima-parallel/dev-smoke.json](results/find-maxima-parallel/dev-smoke.json)).
+
+- **Byte-identity:** branch-1 and branch-2 against main-1, and branch-fou
+  against main-fou: 2 differences each, `image/summary.json` and
+  `selfcal/summary.json`. Their differing fields are the ones main-2 against
+  main-1 also differs in (the output paths in `argv`, the hash of
+  `image-report.json`, which holds timings, wall times, and selfcal's
+  time-stamped names), plus the GeMClean binary's path and SHA-256. Every
+  table, gain store, MS column and FITS is byte-identical, on both resync
+  paths.
+- **Image stage** (1,536², 2 channels out): GeMClean's report, s:
+
+  | arm | stage wall | components | `find_maxima` | peak memory (report) |
+  | --- | ---: | ---: | ---: | ---: |
+  | main-1 / main-2 | 41.1 / 38.7 | 21.71 / 20.05 | 1.24 / 1.25 | 2.49 GB |
+  | branch-1 / branch-2 | 39.4 / 48.1 | 20.85 / 29.48 | 0.90 / 0.95 | 2.67 GB |
+  | main-fou | 36.7 | 19.70 | 1.21 | 2.57 GB |
+  | branch-fou | 41.5 | 24.82 | 0.92 | 2.76 GB |
+
+  `find_maxima` falls 25 %. The stage time is set by the sub-minor
+  components (unchanged code), whose time spread 19.7-29.5 s across these
+  six runs; branch-2's and branch-fou's slow components are that spread,
+  not this change (the S3 3-cycle runs, where the components dominate
+  cycles 2-3, show the branch's minor loop 2-3 s faster, not slower). Peak
+  memory +0.18 GB (the maps kept per scale). Whole bench 236.5 / 222.3 s
+  main, 223.9 / 229.9 s branch, 218.7 / 223.1 s with the Fourier resync.
+
+## 5. Outcome and for the coordinator
+
+- **Merge on the ordinary checks:** byte-identical on S3 (22 main/branch
+  pairs: both resync paths, `-j` 1-16, 1 and 3 cycles, and `-auto-mask 5`)
+  and on dev-smoke (only the two `summary.json` files differ, as for any
+  build change); a new unit test against the serial loop (masks, negative
+  components, cache of 1, 2 and all, 1 and 4 threads). Default on, no
+  option, no environment variable.
+- **Speed (cuts, glacier, 16 threads):** `find_maxima` −25-31 % (S3 cycle 1
+  3.0-3.3 → 2.3 s, 3 cycles 9.1-9.8 → 6.3-6.5 s; dev-smoke 1.24 → 0.92 s);
+  S3 minor + resync over 3 cycles 0.95× (default) and 0.96× (Fourier
+  resync); cycle 1 0.93× and 1.01× (within spread). A small step: the rest of
+  `find_maxima` is memory-bound.
+- **Memory:** one `n × n` map per active scale kept for the run: +0.18 GB
+  on dev-smoke, +1.15 GB on S3 (4.1), about +2.5 GB at D [E] (7 shaped scales
+  of 0.30 GB and their work spaces).
+  If that matters at D, the maps could be dropped after each call (main's
+  allocation pattern) at the cost of the allocation time.
+- **Not done here:** a peak scan fused into the convolution's last pass
+  (one memory pass less per scale); the 2n beam convolutions and the
+  sub-minor components remain the larger parts (conv-channel-parallel.md 5).
+- **D:** not measured (nash is held for the UHF gate).
