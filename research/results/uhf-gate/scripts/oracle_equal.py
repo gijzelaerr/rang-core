@@ -9,7 +9,8 @@ paths). Compares, for every item present in both result dirs:
 - leakage/casa-*.fits and oracle-c3/*.fits: pixel arrays, exact.
 Items missing on either side are listed as "pending", never as equal.
     python oracle_equal.py SERIAL_R BRANCH_R OUT.json [--only 3a|3b|rows|leak|target]
-Exit 0 when every compared item is equal, 3 on any difference."""
+Exit 0 when every item was compared and is equal, 3 on any difference, 4 when
+something is pending or nothing was compared (never read as equal)."""
 
 import json
 import math
@@ -212,7 +213,9 @@ def main(argv):
     out.write_text(json.dumps(rec, indent=1) + "\n")
     keys = ("compared", "differ", "pending", "equal", "fits_max_diff_over_peak")
     print(json.dumps({k: rec[k] for k in keys if k in rec}))
-    return 0 if not rec["differ"] else 3
+    if rec["differ"]:
+        return 3
+    return 0 if rec["equal"] and not rec["pending"] else 4
 
 
 if __name__ == "__main__":

@@ -970,6 +970,20 @@ H's 3a and 3b therefore rest on the A1 proof, the receipt-verified copy and
 casa-model-check. The serial chain on H repeats 3a and 3b on the run's own MS;
 `oracle_equal.py` then compares the two. If they differ, both are reported.
 
+**`oracle_equal.py` on H: not run, `H/oracle` kept (2026-12-03 00:13 SAST).**
+- **Not comparable yet.** H's serial chain is in ws3c-clean. All eight items the
+  script compares exist in `H/oracle/R` and none in `H/R` (g3a, g3b, CASA
+  tables, the applycal results, rows-casa, leakage, oracle-c3). They come with
+  the chain's own Tricolour and CASA steps.
+- **A trap, fixed.** With nothing to compare the script printed `equal: false`
+  but exited 0. It now exits 4 when anything is pending or nothing was compared.
+  The A1 readings used its printed counts, not its exit code.
+- **Readers of `H/oracle`.** No step of `ug_chain.sh` names it, the running
+  driver has no path to it, and no process held it open. `oracle_equal.py` reads
+  `H/oracle/R` (8 GiB). It does not open the MS copy (899 GiB) or its flag
+  versions (12 GiB); only a rescore of the branch's 3b, or a diagnosis after a
+  difference, would.
+
 **Corrections to this note.**
 - The post-hoc ruling in amendment 4.3 and the A1 proof are stamped "~14:20".
   The ruling's commit, 663f9b17, is from 14:02:25 SAST. A1's target-wsclean had
