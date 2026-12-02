@@ -6,7 +6,7 @@ extracts it at the tag), so this note holds only what the tag needs and the CHAN
 the UHF wording, the places its rows go, the issue moves and the tag commands. The owner confirms
 the tag and the PyPI upload (2026-11-26). Owner, 2026-11-30: it ships on Thursday with the UHF gate read in part (#11).
 
-**rang-core 0.5.0 (2026-12-03, planned)**: `pip install rang-core==0.5.0`
+**rang-core 0.5.0 (2026-12-02)**: `pip install rang-core==0.5.0`
 
 ## 1. What is new, in one paragraph
 
@@ -30,7 +30,7 @@ Update 2026-12-02: the row list is in (`uhf-gate` eddddbd6) and no marker is lef
 frozen: four 3b rows miss on H, so the open rows cannot change the outcome. Gate 1 on H is also not met
 as scored (two receipts after one resume). No fix amendment (owner, 2026-12-01).
 
-0.5.0 ships on Thursday 3 December with the UHF gate read in part. The wording is **"UHF not yet
+0.5.0 ships on Wednesday 2 December (owner, "lets tag it") with the UHF gate read in part. The wording is **"UHF not yet
 validated"**, followed by the rows read on D and H with their values, met or missed. The rows of H
 still open go under Known limitations; they are finished after the release and reported on #11
 (not a v0.6.0 item). The uhf-gate session hands over the frozen row list by Wednesday 2 December

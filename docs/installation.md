@@ -11,7 +11,7 @@ pip install rang-core
 [GitHub release](https://github.com/gijzelaerr/rang-core/releases). To build it yourself, install
 [from source](#from-source).
 
-The current release is **0.5.0** (2026-12-03). Its known
+The current release is **0.5.0** (2026-12-02). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md).
 0.5.0 adds MeerKAT UHF runs (not yet validated: the UHF gate is read in

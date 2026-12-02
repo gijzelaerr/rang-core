@@ -9,7 +9,7 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-## 0.5.0 (2026-12-03)
+## 0.5.0 (2026-12-02)
 
 0.5.0 brings a faster pipeline, calibration and imaging on MSv4 stores, the testers' list
 (#57-#60, #48) and self-calibration within 8 GB. It also runs MeerKAT UHF end to end, and
