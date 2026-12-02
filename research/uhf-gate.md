@@ -892,8 +892,84 @@ flag stage (version `rang_calibrate_20261129T210123Z`):
 
 The JSON is [results/uhf-gate/H-rows/g3a.json](results/uhf-gate/H-rows/g3a.json).
 
-**3b** is pending: it waits for H's run to end (selfcal), H's post chain
-through model-row, and casa-model-check (bit for bit) before score3b.
+**3b** (read 2026-12-02 ~11:15 SAST from `g3b.json` by `ug_summary.py`; CASA
+6.7.6.14 on the oracle branch, rang's tables from the frozen run):
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 3b K | median 0.0119 ns, p95 0.0426 ns (n 240) | ≤ 0.01, ≤ 0.03 ns | **not met** |
+| 3b KCROSS | max 0.0128 ns (n 120) | ≤ 0.02 ns | met |
+| 3b Xf | median 0.695°, p95 5.33° (n 3,605) | ≤ 0.5°, ≤ 2° | **not met** (both) |
+| 3b Df | median 2.28e-4, p95 7.73e-4 (n 23,301,432) | ≤ 1e-3, ≤ 5e-3 | met |
+| 3b Gpol | median 0.0586° (n 1,192) | ≤ 0.1° | met |
+| 3b fcal K G B composite | median 5.07e-3, p95 0.0929 (n 275,496,960, flags 0 differ) | 7e-4, 3e-3 | **not met** |
+| 3b gcal K F B composite | median 6.34e-3, p95 0.0922 (n 2,957,967,360, flags 0 differ) | 7e-4, 3e-3 | **not met** |
+
+No cause is claimed for H's misses. `uhf-3b-diag.md` (main) is about D; D's Xf
+median was met and H's is not. No amendment (the owner, 2026-12-01).
+
+**Sequence, with a launch fault (2026-12-02, SAST).**
+- The resumed run ended at 07:20:52, exit 0 (selfcal 114,092 s). The post chain
+  gate1..model-row ended rc 0 at 08:09:53. `casa-model-check` was equal (2,000
+  rows, max diff 0) at 08:10:19, before any 3b score.
+- **First score3b call: rc 1 at 08:11:57** (ValueError in `field_id`, before any
+  `g3b.json`). `h_3b_wait.sh`, the gate agent's script, did not export the
+  `E2N_*` field names that `ug_chain.sh` and `ug_oracle.sh` export. It also
+  logged "DONE" after the failure and alerted nobody.
+- **Second call:** the coordinator reran the same frozen scorer with H's values
+  (`h_3b_rerun.sh`): rc 0 at 11:08:24, 1,341 s. No scorer, tolerance or data
+  change.
+- **The booking was too small:** peak RSS 221.5 GB against 32 GB booked. D's
+  score3b had already peaked at 75 GB on the same 32 GB.
+- `casa-model-check` and both score3b calls ran outside the disk guard.
+- Both scripts are archived as `H-rows/*.sh.txt`.
+
+### Frozen row list for v0.5.0 (2026-12-02; H, section 9)
+
+**The gate (#11) is not met.** Section 9 needs every gated H row met, and four
+3b rows miss. No open row can change that. UHF is not validated.
+
+**H rows read:**
+
+| Row | Outcome |
+| --- | --- |
+| 1 | **not met as scored.** All five stages are done (apply on attempt 2), but `gate1.json` has `met: false`: two receipts, and the frozen reader wants one. Infrastructure restart after EDQUOT |
+| 2b casacore, casa-ro, wsclean, daskms | met (exit 0) |
+| 2c | met |
+| 3a | met (0 of 8,533,155,840 cells) |
+| 3b KCROSS, Df, Gpol | met |
+| 3b K, Xf, fcal K G B, gcal K F B | **not met** |
+| Model row | met (3.27e-8 of the peak, ≤ 1e-5) |
+
+**H rows open.** All need H's serial chain from c3-flag on, which is run after
+the release decision and posted on #11. D's post chain took 49 h; H is about
+1.4 times larger and runs at normal priority, so the estimate is 5-8 December.
+- 2a: restored hashes on the run's own MS (the branch's 2a is on the copy);
+- 2b applycal in place;
+- 3c dirty and compact;
+- secondary (J1605-1734) and 3C 286 parity;
+- J0408-6545 leakage and flux transfer;
+- target compact; target noise and dynamic range;
+- self-calibration rms, and gains against QuartiCal;
+- gate 4 (reported only): H's CARACal arm, after the release.
+
+**D rows:** all read (parts 1-3 above). Not met: 2b applycal, 3b K, Xf (p95),
+both composites, 3c dirty, secondary (χ).
+
+**Deviation from amendment 4.3.** Its second proof, the branch against the
+serial chain on D, was **not done**: the D copy was dropped for lack of quota.
+H's 3a and 3b therefore rest on the A1 proof, the receipt-verified copy and
+casa-model-check. The serial chain on H repeats 3a and 3b on the run's own MS;
+`oracle_equal.py` then compares the two. If they differ, both are reported.
+
+**Corrections to this note.**
+- The post-hoc ruling in amendment 4.3 and the A1 proof are stamped "~14:20".
+  The ruling's commit, 663f9b17, is from 14:02:25 SAST. A1's target-wsclean had
+  ended at 14:00:56; its images were compared only after that commit.
+- Gate 4's quality measure for 1934-638 is the leakage √(Q²+U²+V²)/I, not p as
+  part 2 says. rang against CARACal per bin: 1.6e-4 / 1.4e-4, 9.5e-5 / 4.2e-5,
+  6.1e-5 / 2.07e-4, 6.9e-5 / 1.61e-4, 2.98e-4 / 1.68e-4. The last four differ
+  by more than 20 %.
 
 ## For the coordinator
 

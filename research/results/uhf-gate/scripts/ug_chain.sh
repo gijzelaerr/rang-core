@@ -28,6 +28,8 @@ RUN_SLOTS=${RUN_SLOTS:-16}
 # Scheduling only (2026-11-30, the coordinator, amendment 4.5): PRIORITY=critical books
 # every step with --priority critical; TRI_MEM and MODEL_SLOTS rebook Tricolour and
 # casa-model (the predict is bit-identical across thread counts). Results unchanged.
+# MEM_FOR="step=GB ..." rebooks memory per step from measured peaks (2026-12-02:
+# score3b peaked at 75 GB on D and 221.5 GB on H against the 32 GB written here).
 # scripts that put the worktree's python/ first (e1_run.py) need the frozen wheel's
 # extension there: the worktree's python/ is the wheel's source, so link its _core
 if ! ls "$W"/python/rang/_core*.so > /dev/null 2>&1; then
@@ -143,6 +145,7 @@ while read -r step slots mem kind rest; do
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$N/e2n_nash.py" e2_rows_a "$sub" "$MS" "$R" "$@") ;;
     NATIVE) cmd=("$PY" "$N/e2n_native_size.py" "$R/rang-run-moved/calibrate" "$R/casa/tables" "$R/native-size.json") ;;
   esac
+  for o in ${MEM_FOR:-}; do [ "${o%%=*}" = "$step" ] && mem=${o#*=}; done
   t0=$(date +%s)
   echo "$(date -Is) START $step slots=$slots mem=$mem" >> "$LOG"
   lend=""; case $kind in RUN|C3RUN) lend=--no-lend ;; esac  # timed gate rows (research/lock-lend.md)
