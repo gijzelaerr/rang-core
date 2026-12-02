@@ -2878,3 +2878,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | sband-run: 8.3 dry run, `sg_chain.sh` 52 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 small, 64 ch; S0 / S1 | 909 s / 922 s summed over steps (`run` 71 s each, tricolour 317 s each) | – | S1 includes the stopped `score3b` |
 | 2026-12-02 | sband-run: 8.3 held-out rehearsal, `sg_heldout.sh` 12 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 scan 23; S0 | 259 s summed over steps | – | |
 | 2026-12-02 | sband-run: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-run | 789 s; 406 s | – | FAIL (empty .venv left by a stopped run), then PASS |
+| 2026-12-02 | p10-default: copy of dev-img-3k's first rows from nash (ssh + `head -c`, nice 19 / ionice -c3; glacier) | 3.8 GB of 36.3 | 520 s | – | 300 s cut's columns equal `dsize-cut.json`; selfcal-sensitivity.md 6.5 |
+| 2026-12-02 | p10-default: `tools/dev_bench.py dev-smoke --keep` off / on (glacier, shared 16) | dev-smoke | 248 / 234 s | – | reproduces P10's 0.192 / 0.217 Jy |
+| 2026-12-02 | p10-default: gemclean final image of dev-smoke's selfcal, about 70 runs (glacier, shared 16, `-j 16`) | 148,428 rows × 256 ch, 1,536², 2 ch out | 16 s each | – | perturbation, tie and diagnostic arms; three arm sets failed on argument parsing and were rerun |
+| 2026-12-02 | p10-default: gemclean image stage of dev-smoke, 6 runs (glacier, shared 16, `-j 16`) | as above | 39-50 s each | – | option off, G 7.6e-7 |
+| 2026-12-02 | p10-default: gemclean dev-img-3k cut, 6 runs (glacier, shared 16, `-j 16`) | 74,214 rows × 1,024 ch, 3,072², 4 ch out, 2 major cycles | 146-154 s each | – | insensitive |
+| 2026-12-02 | p10-default: `rang-core selfcal` on the cut, off / on (glacier, shared 16) | one Sp round, 3,072², 4 ch out, 2 major cycles | 334 / 282 s | – | one run each, not a timing; two earlier attempts refused at once (DATA, CORRECTED_1GC missing) |
