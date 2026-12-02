@@ -2819,3 +2819,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | gemclean-mem: `tools/check_all.py --quick` (glacier, shared 4) | branch | 982 s | – | PASS |
 | 2026-12-02 | p10-dsize: copy of dev-img-3k from nash (tar over ssh, nice 19 / ionice -c3; glacier, shared 1) | 36.3 GB | 3,474 s | – | every column equals the manifest |
 | 2026-12-02 | p10-dsize: memory probes, gemclean `-multiscale-fourier-resync`, 4 ch out, 2 cycles (glacier, shared; `-j 8`, `-j 16`, `-j 16`) | dev-img-3k first 300 s, 3,072² / 3,072² / 2,048² | 161 / 161 / 59 s | 9.72 / 8.56 / 4.68 GiB | memory only, not arms; p10-fourier-minor.md 7.3 |
+| 2026-12-02 | p10-dsize: `tools/check_all.py --quick` (glacier, shared 4) | branch | 180 s | – | PASS; the first run (850 s) failed only on ruff and pytest missing from a hand-made venv |
