@@ -209,9 +209,9 @@ learned stage that you can turn on:
   {gh}`research/gemclean-memory3.md`).
 - **Multiscale's Fourier resync** (the default): the same image as the per-loop
   resync up to rounding, not byte for byte, for a third cache (0.9 GiB more at
-  4,096², 1.4 to 2.2 GiB at 6,144², 4 channels). A field cleaned into noise or
-  artefacts, with no source above them, can give another model, as any rounding-level
-  change does there ({gh}`research/selfcal-sensitivity.md`).
+  4,096², 1.4 to 2.2 GiB at 6,144², 4 channels). A clean into noise or artefacts
+  can give another model after any change of 1e-6 in its input, whatever caused it: 0.14 % in net
+  flux on one real field, 31 % on an image with no source ({gh}`research/selfcal-sensitivity.md`).
   `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
   per-loop resync. `-multiscale-shape gaussian` always uses it
   ({gh}`research/p10-fourier-minor.md`).

@@ -613,9 +613,14 @@ e36af30e, SHA-256 `31ef5a23…`) and the branch's (`e97ddf52…`);
 | minor + resync (s), off → default (one run, shared, not a timing) | 4.8 → 3.9 | 25.5 → 23.7 | 98.9 → 71.3 | 81.8 → 54.9 |
 | peak memory (GiB), off → default | 2.24 → 2.34 | 2.31 → 2.39 | 10.35 → 11.06 | 15.79 → 16.55 |
 
-- **Every point of the list holds.** The Gaussian arms log the fall-back line; an explicit
+- **Every point of the list holds.** (`default-score-image.json` says `pass: false` from criterion 4.4 only, the
+  speed, which these single shared runs do not test.) The Gaussian arms log the fall-back line; an explicit
   `-multiscale-fourier-resync` with a Gaussian exits 2 with the reason. Only runs with the Fourier
   resync have `fourier_resync` in the report.
+- **The cut to its own stop** (no `-nmiter`, 54,507 components, 4 cycles, 3 sigma inside the mask;
+  `default-score-3kfull.json`): every criterion of 4.2 passes: restored max |Δ| 2.1e-8 Jy =
+  1.5e-4 σ_MAD, model flux 4.3e-8, components and cycles equal; minor + resync 245.0 → 186.7 s
+  (one run each, shared host). selfcal-sensitivity.md 8.1.
 - **A kernel wider than its border** cannot be made from the command line with the tapered
   quadratic, so that fall-back is tested on the function that decides it
   (`the_fourier_resync_falls_back_only_when_not_asked_for`), not on a run.
@@ -635,3 +640,21 @@ e36af30e, SHA-256 `31ef5a23…`) and the branch's (`e97ddf52…`);
   the old bytes.
 - **Not done here:** nash, D's full size, the full local check with the oracles (left to the
   coordinator's merge check). `rang._core.multiscale_image` is untouched.
+
+### 9.2 Through the pipeline (2026-12-03, glacier, shared 16 slots)
+
+`tools/dev_bench.py dev-smoke`, whole fixture, the branch's build at 743f1d08 (main merged; no change under
+`core` or `src`), against the arms of [selfcal-sensitivity.md](selfcal-sensitivity.md) 6.1, made with
+main's code:
+
+- `--set image.multiscale_fourier_resync=false` against main's default: 5 differences, all JSON reports
+  that hold the argv or the extension's SHA-256 (`image-report.json` of three images, two
+  `summary.json`). Every FITS, gain store, table and MS file is byte-identical.
+- No setting against main with `-multiscale-fourier-resync` in `image.extra_args`: the same 5 reports, every
+  FITS, gain store, table and MS file byte-identical.
+
+`default-pipe-off-bench.json`, `default-pipe-on-bench.json`.
+
+**For the coordinator:** a run that moves to a build with this default changes its resync path in the
+middle. Campaigns in flight (UHF H, the S-band gate) keep their own wheel or set
+`image.multiscale_fourier_resync: false` from the first build that has the key; not checked here.
