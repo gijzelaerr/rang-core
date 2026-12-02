@@ -7,14 +7,15 @@ claimed: rang-core is checked for parity with CASA, QuartiCal, Tricolour and
 WSClean, not shown to beat them.
 
 ```{important}
-**Acceptance on real data, as of 2026-11-18** ({gh}`research/v030-readiness.md`).
+**Acceptance on real data, L band, as of 2026-12-02** ({gh}`research/v030-readiness.md`;
+UHF is under Scope).
 E2-B (LUNO, full polarisation) and E2-A (ESO 137-006, Stokes I) have reported:
 the gates they miss are listed below and in `CHANGELOG.md`
 ({gh}`research/e2b-misses.md`, {gh}`research/e2-acceptance.md` 9.13). E2-A is
 not passed as frozen; its gate 3b is a limitation with its cause
 ({gh}`research/e2a-3b-k.md`). E3 (CARACal's shipped MeerKAT strategy on the
 same data) has measured E2-B (CARACal 6,926 s against rang 6,195 s; branch
-`e3-caracal`) and was still running on E2-A at the release (a later release reports it). E2-N (native data, issue #7) is not met as frozen: 17 of 25 rows
+`e3-caracal`); E2-A (E3-A) was started on nash in November and has no recorded result. E2-N (native data, issue #7) is not met as frozen: 17 of 25 rows
 ({gh}`research/e2n-native.md`). Absolute polarisation angle is stated as a
 limit, not solved (below).
 ```

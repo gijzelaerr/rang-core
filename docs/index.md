@@ -14,19 +14,27 @@ command are `rang-core`, the Python package is `rang`, and the imager is
 for *rank*, the first thing the identifiability survey measures.
 
 ```{important}
-**Status, November 2026: a tested research demonstrator,
+**Status, December 2026 (0.5.0): a tested research demonstrator,
 not an operational calibrator.** No novelty is claimed: the goal is better
 calibration and imaging at comparable cost, or comparable quality at much lower
 cost, and neither has been shown. Two questions are closed as null, as tested: a
 gain-TV-guided threshold flagging policy ({gh}`research/flagging-verdict.md`),
-and beam and pointing ({gh}`research/b1-3-pointing-selfcal.md`). Three learned
-flaggers stopped or failed as frozen ({doc}`research/index`, section 7). The
-reference imager GeMClean is faster than WSClean on 16 threads, not always on
-one, at 2.0–2.4 times the memory on the real pilot with its current defaults
-({gh}`research/g7-defaults.md`). The acceptance on real data (E2) has reported and
-misses some gates, as does native data (E2-N, 17 of 25 rows); the comparison
-with CARACal (E3) has measured E2-B; E2-A was still
-running at the release and follows in a later release; {doc}`limits` lists what is known.
+and beam and pointing ({gh}`research/b1-3-pointing-selfcal.md`). Seven learned
+flaggers (F1-F7) stopped or failed as frozen; none ships weights
+({doc}`research/index`, section 7). The reference imager GeMClean is faster than
+WSClean on 16 threads, not always on one
+({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the real
+pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
+
+- MeerKAT UHF runs end to end but is **not validated**: the gate is not met as
+  frozen, and some rows are still open ({gh}`research/uhf-gate.md`).
+- L band on processed data (E2-A, E2-B) misses some gates. Native L-band data
+  (E2-N) met 17 of 25 rows as frozen; a corrected CASA rerun, post hoc, puts the
+  3b rows within tolerance ({gh}`research/e2n-followup.md`).
+- Against CARACal's shipped strategy (E3), E2-B is measured: 6,926 s for CARACal,
+  6,195 s for rang. E2-A has no recorded result.
+
+{doc}`limits` lists what is known.
 ```
 
 ## Where to start
