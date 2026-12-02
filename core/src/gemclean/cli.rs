@@ -1137,7 +1137,7 @@ fn deconvolve<T: Real + Send + Sync>(
     drop(psf2n);
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
-        let ms = &with_cache(ms, args.memory_limit);
+        let ms = &with_cache(ms, args.memory_limit, args.size, 1);
         let out = multiscale::run_multiscale_masked(
             &[(&measurement, &beam, &psf[..])],
             &[1.0],
@@ -1971,14 +1971,42 @@ fn check_memory(
 /// above the resident memory now, else half the available memory,
 /// never under the fixed budget of before (twice
 /// [`multiscale::CACHE_BYTES`]); unchanged where neither is known.
-fn with_cache(ms: &MultiscaleSettings, memory_limit: Option<f64>) -> MultiscaleSettings {
+///
+/// With `-memory-limit`, the loop's working images come out of the headroom
+/// first (research/gemclean-memlimit.md, section 8): a lane per channel
+/// (`kc` channels of side `n`, [`multiscale::lane_bytes`]) is reserved before
+/// the caches get the rest (with `-multiscale-fourier-resync` a third cache,
+/// so the two others get two thirds), and the headroom is the loop's
+/// `budget`, which caps the channels at once when the caches and the lanes
+/// do not fit together.
+fn with_cache(
+    ms: &MultiscaleSettings,
+    memory_limit: Option<f64>,
+    n: usize,
+    kc: usize,
+) -> MultiscaleSettings {
     let mut out = ms.clone();
-    if out.cache.is_none() {
-        let headroom = match memory_limit {
-            Some(gib) => Some(((gib * memlimit::GIB) as u64).saturating_sub(memlimit_resident().0)),
-            None => available_memory().map(|b| b / 2),
-        };
-        out.cache = headroom.map(|h| (h as usize).max(2 * multiscale::CACHE_BYTES));
+    let floor = 2 * multiscale::CACHE_BYTES;
+    match memory_limit {
+        Some(gib) => {
+            let headroom =
+                ((gib * memlimit::GIB) as u64).saturating_sub(memlimit_resident().0) as usize;
+            if out.cache.is_none() {
+                let rest = headroom.saturating_sub(kc * multiscale::lane_bytes(n));
+                let rest = if ms.fourier_resync {
+                    rest / 3 * 2
+                } else {
+                    rest
+                };
+                out.cache = Some(rest.max(floor));
+            }
+            out.budget = Some(headroom);
+        }
+        None => {
+            if out.cache.is_none() {
+                out.cache = available_memory().map(|b| (b as usize / 2).max(floor));
+            }
+        }
     }
     out
 }
@@ -2467,7 +2495,16 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let beam_f = beams.iter().map(|b| b.f).collect();
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
-        let ms = &with_cache(ms, args.memory_limit);
+        let ms = &with_cache(
+            ms,
+            args.memory_limit,
+            n,
+            if args.join_channels {
+                measurements.len()
+            } else {
+                1
+            },
+        );
         let beam_pixels = theoretic.map_or(0.0, |b| b / args.scale);
         let fit = args
             .fit_spectral_pol
@@ -2678,7 +2715,7 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         .map(|terms| PolynomialFit::new(terms, central.clone(), weights.clone()));
     let t = Instant::now();
     let (joined, ms_json) = if let Some(ms) = &args.multiscale {
-        let ms = &with_cache(ms, args.memory_limit);
+        let ms = &with_cache(ms, args.memory_limit, n, measurements.len());
         let triples: Vec<(&replay::ImageMeasurement, &Beam, &[f64])> = measurements
             .iter()
             .zip(&beams)
