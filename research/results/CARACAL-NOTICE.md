@@ -2,7 +2,7 @@
 
 The files below are copies of CARACal's Tricolour flagging strategy
 `caracal/data/meerkat_files/mk_rfi_flagging_calibrator_fields_firstpass.yaml` at
-CARACal commit `8f7bb363876f5f0daecbf2167c36bb597c7e5160` (CARACal 1.2.2), kept as the
+CARACal commit `8f7bb363876f5f0daecbf2167c36bb597c7e5160` (2026-09-14, 26 commits before the v1.2.2 tag), kept as the
 inputs of archived runs. Two are byte copies (git blob `323559bb`); the others differ from
 it only by trailing spaces removed (blob `da1d1b4c`). The upstream file carries no notice
 of its own.
