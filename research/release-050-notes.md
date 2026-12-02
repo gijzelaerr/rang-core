@@ -26,6 +26,10 @@ shipped: F7 ([f7-flagger.md](f7-flagger.md)), flags at the gain solve
 
 ## 2. The UHF wording (owner decision, 2026-11-30)
 
+Update 2026-12-02: the row list is in (`uhf-gate` eddddbd6) and no marker is left. The gate is not met as
+frozen: four 3b rows miss on H, so the open rows cannot change the outcome. Gate 1 on H is also not met
+as scored (two receipts after one resume). No fix amendment (owner, 2026-12-01).
+
 0.5.0 ships on Thursday 3 December with the UHF gate read in part. The wording is **"UHF not yet
 validated"**, followed by the rows read on D and H with their values, met or missed. The rows of H
 still open go under Known limitations; they are finished after the release and reported on #11
@@ -80,14 +84,17 @@ Open on the v0.5.0 milestone on 2026-11-30: #3, #7, #11, #48. Proposed:
 
 ## 4. Tag and publish (after the owner's yes)
 
+Changed 2026-12-02 (owner: release `release-050` as it stands, without the speed work merged to main
+since 1 December): the tag goes on the head of `release-050`, not on a merge commit of main. The branch
+is merged into main after the publish.
+
 ```sh
 git -C ~/Github/rang fetch origin
-git -C ~/Github/rang merge --no-ff origin/release-050 -m "Merge release-050: CHANGELOG and release notes for 0.5.0"
-python tools/check_all.py            # full check, under tools/heavy_lock.py as usual
-git -C ~/Github/rang push origin main
-git -C ~/Github/rang tag -a v0.5.0 -m "rang-core 0.5.0: MeerKAT UHF" <merge commit>
+# in ~/Worktrees/rang/release-050: full check on the head, CI green, then
+git -C ~/Github/rang tag -a v0.5.0 -m "rang-core 0.5.0: faster runs, MSv4 stores, UHF end to end (not validated)" origin/release-050
 git -C ~/Github/rang push origin v0.5.0   # builds, creates the GitHub release, publishes to PyPI
 gh run watch -R gijzelaerr/rang-core       # the wheels run of the tag
+# afterwards, in the main checkout: merge origin/release-050, full check, push main
 ```
 
 Pushing the tag is the publish step: `wheels.yml` checks the tag against `pyproject.toml`, creates

@@ -22,8 +22,10 @@ limit, not solved (below).
 ## Scope
 
 - **MeerKAT L band; UHF not yet validated.** The UHF gate
-  ({gh}`research/uhf-gate.md`) is read in part: UHF-PENDING (rows read on D
-  and H, met or missed; the rows of H still open are reported on issue #11). S band is
+  ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
+  rang's K, Xf and calibrator composites differ from CASA's by more than the
+  tolerances, while its flags equal Tricolour's cell for cell. Every row read is in
+  the 0.5.0 changelog; the rows of H still open are reported on issue #11. S band is
   not validated (its gate is frozen, {gh}`research/sband-gate.md`). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
   page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
