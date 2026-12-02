@@ -2873,3 +2873,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | lock-msys: 1-slot probes on the live lock (nash, two sessions) | one-core burn | about 12 s per job | – | first session: shell quoting broke the exec-chain case, rerun; exec chain 1.0 cores, orphan 0.0; lock-msys.md |
 | 2026-12-02 | lock-msys: `tools/check_all.py --quick` (glacier, shared 4) | branch | 816 s | – | FAIL: hand-made `.venv` without maturin and the dependencies, plus a flaky lend-late test (lock-msys.md) |
 | 2026-12-02 | lock-msys: `tools/check_all.py --quick`, venv made by the check (glacier, shared 4) | branch | 421 s | – | PASS |
+| 2026-12-02 | sband-run: `tools/wheel/build.py` at 6c4ee849 (host nash, shared 8, nice 19) | rang_core-0.4.0 wheel | 361 s | – | |
+| 2026-12-02 | sband-run: smoke 8.1, map, four config checks, token search (host nash, shared 1, nice 19) | S0 and S1 development MSs, metadata only | 16 s | – | PASS |
+| 2026-12-02 | sband-run: 8.3 dry run, `sg_chain.sh` 52 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 small, 64 ch; S0 / S1 | 909 s / 922 s summed over steps (`run` 71 s each, tricolour 317 s each) | – | S1 includes the stopped `score3b` |
+| 2026-12-02 | sband-run: 8.3 held-out rehearsal, `sg_heldout.sh` 12 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 scan 23; S0 | 259 s summed over steps | – | |
+| 2026-12-02 | sband-run: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-run | 789 s; 406 s | – | FAIL (empty .venv left by a stopped run), then PASS |

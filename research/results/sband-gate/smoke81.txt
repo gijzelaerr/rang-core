@@ -1,0 +1,45 @@
+2026-12-02T22:56:38+02:00
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+== S0 1747682474
+[(1, 'J1939-6342', 74), (2, 'J1331+3030', 74), (3, 'J1311-2216', 15), (4, 'A3528S', 224), (5, 'J1311-2216', 14), (6, 'A3528S', 224), (7, 'J1311-2216', 14)] 1750.000-2624.786 MHz 1056267 rows
+OK scans equal section 2
+OK scans equal the receipt
+OK rows
+OK 4096 channels
+OK channel range
+OK RECEPTOR_ANGLE -pi/2
+OK columns equal the receipt
+OK conversion token check
+-- config check s0-dev.yaml
+rang-core config check: warning: channels at 1750.0-2624.8 MHz (MeerKAT S band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+/home/gijs/rang-data/outputs/20261202-sband-run/S0/cfg/s0-dev.yaml: valid for flag, calibrate, apply, image, selfcal
+OK s0-dev: valid for flag, calibrate, apply, image, selfcal
+-- config check s0-dev-3c.yaml
+rang-core config check: warning: channels at 1750.0-2624.8 MHz (MeerKAT S band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+/home/gijs/rang-data/outputs/20261202-sband-run/S0/cfg/s0-dev-3c.yaml: valid for image
+OK s0-dev-3c: valid for image
+OK token search: nothing in the logs, receipts, subtables
+files of the MS changed since the start: 0
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+== S1 1680455600
+[(1, '3C138', 39), (2, 'PKS0408-658', 37), (3, 'J0825-5010', 18), (4, 'NGC2997', 101), (5, 'J0825-5010', 18), (6, 'NGC2997', 101), (7, 'J0825-5010', 19)] 1968.750-2843.536 MHz 531468 rows
+OK scans equal section 2
+OK scans equal the receipt
+OK rows
+OK 4096 channels
+OK channel range
+OK RECEPTOR_ANGLE -pi/2
+OK columns equal the receipt
+OK conversion token check
+-- config check s1-dev.yaml
+rang-core config check: warning: channels at 1968.8-2843.5 MHz (MeerKAT S band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+/home/gijs/rang-data/outputs/20261202-sband-run/S1/cfg/s1-dev.yaml: valid for flag, calibrate, apply, image, selfcal
+OK s1-dev: valid for flag, calibrate, apply, image, selfcal
+-- config check s1-dev-3c.yaml
+rang-core config check: warning: channels at 1968.8-2843.5 MHz (MeerKAT S band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+/home/gijs/rang-data/outputs/20261202-sband-run/S1/cfg/s1-dev-3c.yaml: valid for image
+OK s1-dev-3c: valid for image
+OK token search: nothing in the logs, receipts, subtables
+files of the MS changed since the start: 0
+2026-12-02T22:56:54+02:00
+smoke 8.1 bad=0

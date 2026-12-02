@@ -361,6 +361,54 @@ Config check with this branch's code (Windows, no MS, 2026-11-27):
 selfcal"; both `*-3c.yaml` "valid for image". Unchanged: the split, models,
 every tolerance and the decision rule.
 
+## Amendment 2 (2026-12-02, before any S-band visibility, flag or weight value was read; not post hoc)
+
+Written while the chain scripts were adapted. Data, split, models, tolerances,
+rows, oracles and the decision rule are unchanged.
+
+1. **Scripts.** [scripts/](results/sband-gate/scripts/): `sg.py` imports the UHF
+   gate's `ug.py` and puts this note's fields, bins, field limit and
+   polarisation-calibrator numbers in its place; `sg_chain.sh`, `sg_start.sh`,
+   `sg_watch.sh`, `sg_env.sh`; `sg_smoke.sh` (8.1); `sg_dryrun.py` (8.3);
+   `sg_heldout.py` and `sg_heldout.sh` (5.2's held-out rows).
+2. **The wheel is pinned.** Section 4's clause ("this branch after it has merged
+   origin/main containing 'Merge predict-par' and the code commit") is
+   `6c4ee849`: `python/`, `core/` and `src/` are the same there, at the
+   branch's end `f465ca2d` and at its merge `387bb250`. It is not v0.5.0
+   (`a65d03d0`), which differs from it in 37 files of those directories. The
+   chain refuses to start unless `python/`, `core/` and `src/` of its own tree
+   equal `6c4ee849` (some scripts import the tree's `python/`).
+3. **The primary-model row's evaluation (5.2)** takes its coefficients from
+   CARACal 8f7bb363's `southern_calibrators.txt` (lines 17 and 19: 0408-65
+   epoch 2016, PKS1934-63 epoch 1994, the Reynolds cubic that SR2016 uses below
+   11.1 GHz), not from `rang.fluxstd`.
+4. **The dry run (8.3).** A1 small is L band: `pb2013` refuses it, `CARACal
+   2016` has no J1939-6342 and no bin of 5.3 would hold a channel. The copy's
+   metadata are therefore relabelled per block (`sg_dryrun.py`: FIELD names,
+   64 channel labels over the block's range; scans 1-7 as the development half,
+   scan 23 as a held-out scan), and the frozen files run with UHF 8.3's two edits
+   (1,024², multiscale off). Both blocks, and the held-out scripts once each
+   (section 7). Scores are not read, **except the two model rows**, which
+   compare code with code and hold no observed value.
+5. **Held-out details the text left open.** rang's flag stage is `rang-core flag
+   <block>-dev.yaml` on the held-out MS. Both arms start every case from that
+   FLAG and read rang's MODEL_DATA on the primary. The solves take the refant
+   list the development run resolved. WSClean 3.7 has no scan selection, so the MS's
+   other scans are flagged for a scan's leakage images. The leakage row's phase-only
+   G is E2-B's `leak18p` (60 s, the chain's Gpol spec); the flux row's is
+   amendment 1's (solint inf).
+6. **Scheduling only.** Section 8.5's `taskset` core set: the jobs are booked as
+   heavy-lock slots (`--no-lend`, normal priority), the coordinator's rule of
+   2026-12-02; `CORES=` still pins them when the coordinator names a
+   set. The disk guard also reads the account's quota (floor 840 GiB of headroom,
+   so use stays under 9,400 G), because the UHF run died on it. Bookings are the
+   UHF D chain's measured peaks. The chain runs on its own copy of the
+   development MS, each file's SHA-256 and the FLAG hashes checked.
+7. **Failures are loud.** Any non-zero step stops the chain. Its exit writes
+   `R/OK` or `R/ALERT` and `<run root>/ALERT-<block>`; `sg_watch.sh` writes the
+   same when the process is gone, a step is stale or the quota is close. A
+   container that fails inside a step that returns 0 leaves `R/WARN`.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
@@ -381,6 +429,48 @@ Both maps match section 2's lists. The full chain waits for cores: the UHF
 gate (#11, the release's critical path) holds nash. The coordinator's
 answer, 2026-11-27: start only after the UHF D CARACal arm has finished,
 on 4-8 cores from 20-35 that the coordinator approves.
+
+**2026-12-02, smoke 8.1 and the dry run 8.3 (nash; run root
+`~/rang-data/outputs/20261202-sband-run`). No S-band visibility, flag or weight
+value was read; 8.2's probe, the development runs and the held-out MSs have not
+been started.**
+
+- **Wheel.** `tools/wheel/build.py` at `6c4ee849` (amendment 2.2), SHA-256
+  `b05d634bb0b06807922594d9e866cce2b1ed4b42f1d551c5cf5219e4d7c5a92a`, in a fresh
+  venv with the UHF venv's package versions.
+- **8.1** ([smoke81.txt](results/sband-gate/smoke81.txt)): on both development
+  MSs the scans, rows, channels, RECEPTOR_ANGLE and columns equal section 2 and
+  the receipts. `rang-core config check` gives section 4's verdicts for all
+  four files, with the band warning. The token search found nothing. No file of
+  either MS changed.
+- **8.3** ([dryrun/](results/sband-gate/dryrun/)): relabelled A1 small as S0 and as
+  S1, each the 52-step chain and then the held-out scripts. Scores were not
+  read. S0's 52 steps and 12 held-out steps were rc 0 at the first try. **S1
+  stopped at `score3b`**: `e2_score3b.py` hard-codes J1939-6342, and
+  `e2n_score3b.py` replaces the secondary only. Fixed in `f93aa068` (`sg.py
+  score3b`, names only; S0's `g3b.json` is byte-identical before and after); S1
+  then resumed and finished, and its held-out steps were rc 0.
+- **The two model rows** (amendment 2.4): primary 9.5e-8 (J1939-6342) and 4.5e-8
+  (PKS0408-658) of the peak; polarisation calibrator 0.0 (3C 286 `pb2013`
+  and 3C 138). The 0.0 was checked: rang's column had been dropped and CASA's
+  `setjy` wrote the new one. Tolerance 1e-5, on 64 channels.
+- **Rows populated** (structure only, no score read): all 8 bins scored for the
+  secondary, the polarisation calibrator and the held-out flux; both composites
+  of 3b hold cells. The two compact-source rows read "not checked" (A1 has too few
+  sources).
+- **Thread counts.** In the dry run WSClean's cleans ran `-j 16` inside 8-slot
+  bookings (`SLOT_CAP` did not reach the argument), about 10 s each on A1. Fixed.
+- **Held-out source missing.** The MVF chunks of both S-band blocks are no longer
+  on nash (only the RDBs are, `~/rang-data/uhf-s/mvf/`), so section 2's
+  conversion of the held-out halves cannot run. The whole-block MSs are there, but
+  section 2 says they are not read. Open, for the coordinator.
+- **Alerts tested:** a failing step, a `kill -9` of the chain and a quota floor
+  above the headroom each left an ALERT; the guard refused before writing.
+- **Not covered by the dry run:** two held-out scans in one MS (S0's; A1 has one,
+  so the flagging of the other scan ran on no rows), 4,096 channels, multiscale
+  and 6,144² images, 8.2's probe on its own channels, and `sg_convert.sh`
+  (`bash -n` only). The CARACal arm has
+  no script yet (section 6: reported only).
 
 ## For the coordinator
 
