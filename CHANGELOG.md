@@ -15,10 +15,9 @@ the release notes are the section of this file for that version.
 (#57-#60, #48) and self-calibration within 8 GB. It also runs MeerKAT UHF end to end, and
 **UHF is not yet validated** ([#11](https://github.com/gijzelaerr/rang-core/issues/11)):
 `rang-core run` takes two public UHF tracks (D 1752418159; H 1726220298, resumed once) through every
-stage, but the gate frozen in `research/uhf-gate.md` before any UHF visibility was read is only
-partly read, and rows on both tracks miss their tolerances. Every row read so far is listed under
-Known limitations, met or missed (UHF-PENDING: the frozen row list from the uhf-gate session,
-Wednesday 2 December). The rows of H still open are finished after the release and reported on #11.
+stage, but the gate frozen in `research/uhf-gate.md` before any UHF visibility was read is not met:
+rows on both tracks miss their tolerances. Every row read so far is listed under Known limitations,
+met or missed. The rows of H still open are finished after the release and reported on #11.
 
 ### Highlights
 
@@ -58,8 +57,8 @@ Wednesday 2 December). The rows of H still open are finished after the release a
   544-1088 MHz, L, S), PKS 0408−65 as CARACal models it (setjy standard `caracal`), and a frozen
   gate against CASA 6.7.6, Tricolour 0.2.1, WSClean 3.7, QuartiCal 0.2.7 and CARACal. Block D:
   `rang-core run` rc 0 in 182,501 s on nash (flag 4,890, calibrate 38,991, apply 2,991, image
-  28,105, selfcal 107,331 s; peak 67 GB). On both blocks rang's flags equal Tricolour's
-  cell for cell; K, Xf and the two calibrator composites differ from CASA's by more than the frozen
+  28,105, selfcal 107,331 s; peak 67 GB). On both blocks rang's flags after its flag
+  stage equal Tricolour's cell for cell; K, Xf and the two calibrator composites differ from CASA's by more than the frozen
   tolerances. All values are under Known limitations.
 - **Self-calibration in 8 GB ([#34](https://github.com/gijzelaerr/rang-core/issues/34))**: the default
   `selfcal` on the E2 pilot peaks at 7.53 GiB instead of 9.30. GeMClean checks its own peak
@@ -129,8 +128,8 @@ Wednesday 2 December). The rows of H still open are finished after the release a
 ### Known limitations
 
 - **UHF not yet validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**. Rows read so
-  far, against `research/uhf-gate.md` section 5 (UHF-PENDING: one line per row, `row (block): value
-  against tolerance, met or missed`):
+  far, against `research/uhf-gate.md` section 5. The gate is not met: it needs every gated row on H
+  met (section 9), and four of H's 3b rows miss.
   - D, met: 1 (every stage); 2a (flags equal after each restore); 2b readers (casacore, casa-ro,
     WSClean, dask-ms exit 0); 2c; 3a (0 of 5,887,623,168 cells differ); 3b KCROSS (max 0.0185 ns
     against 0.02); 3b Df (median 2.1e-4, p95 7.4e-4); 3b Gpol (median 0.077 deg); 3c compact (n 66,
@@ -144,11 +143,19 @@ Wednesday 2 December). The rows of H still open are finished after the release a
     3e-3); 3c dirty L-inf (1.3e-3 of the peak against 1e-6); secondary |dchi| (28.7 deg against 1;
     the source is unpolarised). The 3b misses are diagnosed in `research/uhf-3b-diag.md`: estimator
     definition and gap-filled channels, no code fix; no amendment was taken.
-  - H, met: 3a (0 of 8,533,155,840 cells differ).
-  - H: UHF-PENDING (3b, Wednesday 2 December)
+  - H, met: 2b readers (casacore, casa-ro, WSClean, dask-ms); 2c; 3a (0 of 8,533,155,840 cells
+    differ); 3b KCROSS (max 0.0128 ns against 0.02); 3b Df (median 2.3e-4, p95 7.7e-4); 3b Gpol
+    (median 0.059 deg); model row (3.3e-8 of the peak against 1e-5).
+  - H, missed: 3b K (median 0.0119 ns, p95 0.0426 ns against 0.01 and 0.03); 3b Xf (median 0.695 deg,
+    p95 5.33 deg against 0.5 and 2); the fcal and gcal composites (medians 5.1e-3 and 6.3e-3, p95
+    0.093 and 0.092, against 7e-4 and 3e-3). Gate 1 as scored: every stage is done, but the run was
+    resumed once, after a full disk quota stopped `apply`, and left two receipts where the frozen
+    reader wants one. The diagnosis of D's misses has not been repeated on H.
 
-  Still open on H: UHF-PENDING (row names). They are finished after this release and reported on
-  #11; the gate is met only if every gated row on H is met (section 9).
+  Still open on H: 2a on the run's own MS, 2b applycal, 3c, the secondary, 3C 286 parity,
+  J0408-6545 leakage and flux transfer, the target rows and the self-calibration rows; gate 4 is
+  reported only. They are finished after this release and reported on #11, and cannot change the
+  outcome.
 - **MSv4 stores**: `calibrate` takes complex terms only, with a unity or column model (no K, B, F,
   polarisation terms or setjy on a store); `selfcal`, `write_model` and GeMClean's memory limit
   are refused or unchecked on a store; chunk tasks re-read the store (402 s against 25 s at
@@ -188,7 +195,7 @@ issues on the v0.5.0 milestone. Open issues are moved at the tag, as each outcom
 | 3 | Chunk task API, multi-process on one node | done: identity exact; calibrate 1.65 ×, apply 1.38 × at 8 processes; criterion 6 (wording) not passed as frozen | [chunk-task-api-1b.md](https://github.com/gijzelaerr/rang-core/blob/main/research/chunk-task-api-1b.md) |
 | 7 | Native MeerKAT data (E2-N) | progressed: CASA chain rerun, 3b within tolerance; gate 3c explained, not met; to v0.6.0 | [gate3c-averaging.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gate3c-averaging.md) |
 | 9 | Light curves from residual snapshots | closed 2026-11-29: met under protocol 3 | [ts-p1.md](https://github.com/gijzelaerr/rang-core/blob/main/research/ts-p1.md) |
-| 11 | UHF band | not yet validated: rows read on D and H in Known limitations (UHF-PENDING); the rest of H after the release, reported here | [uhf-gate.md](https://github.com/gijzelaerr/rang-core/blob/main/research/uhf-gate.md) |
+| 11 | UHF band | not yet validated: gate not met, rows read on D and H in Known limitations; the rest of H after the release, reported here | [uhf-gate.md](https://github.com/gijzelaerr/rang-core/blob/main/research/uhf-gate.md) |
 | 34 | Self-cal memory | closed 2026-11-28: default selfcal 7.53 GiB; GeMClean memory limit | [gemclean-memlimit.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean-memlimit.md) |
 | 48 | Native L0 weights | `clipped` statistic shipped, off by default (5 % worse at Briggs −0.5 on the target) | [weights-48.md](https://github.com/gijzelaerr/rang-core/blob/main/research/weights-48.md) |
 | 50 | One averaged read for Sp and Sa | closed 2026-11-28: selfcal reads its input once | [selfcal-io.md](https://github.com/gijzelaerr/rang-core/blob/main/research/selfcal-io.md) |
