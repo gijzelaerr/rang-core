@@ -59,7 +59,9 @@ def _slot(d: Path, pid: int, slots=28, mem=128.0, old_format=False) -> Path:
     """A no-lend hold (or, ``old_format``, one of a copy without lending)."""
     sd = hl.slots_dir(d)
     sd.mkdir(parents=True, exist_ok=True)
-    f = sd / f"{hl.system()}-{pid}-{time.time_ns()}.json"
+    # Two slots of one pid can share a Windows clock tick: keep the names apart.
+    n = len(list(sd.iterdir()))
+    f = sd / f"{hl.system()}-{pid}-{time.time_ns() + n}.json"
     info = {"system": hl.system(), "host": "test", "pid": pid, "slots": slots,
             "mem": mem, "command": "H", "start": _iso(time.time() - 3600)}  # fmt: skip
     if not old_format:

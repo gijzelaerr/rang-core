@@ -180,6 +180,19 @@ wins. ``run`` prints a warning at start when an inherited thread variable,
 meter's sustained figure, exceeds its slots by more than ``OVER_TOLERANCE``
 (``slots`` x 1.1 + 0.5 cores); the last line counts such holds.
 
+Jobs under Git Bash (added 2026-12-02, research/lock-msys.md): on Windows every
+hold's ``run``, ``--no-lend`` and exclusive ones included, puts itself into a
+pair of nested Job Objects before it starts its command. The outer one is
+named after the pid and creation time of ``run``; the lend meter and ``status``
+read CPU (exited processes included) and members from it. The single job used
+before allowed breakaway, which msys then requests for each program it starts,
+so a job under Git Bash measured ~0 cores and lent its slots; and the parent
+walk of ``status`` ended at the first msys process that had exited. Windows
+measurements of older copies no longer lend. If the job cannot be made, ``run``
+says so, the hold lends nothing and ``status`` uses the parent walk and marks
+it. A failed reading restarts the lending window. On Linux the tree now also
+holds the orphans left in the job's process groups.
+
 Other Linux hosts (added 2026-11-16, research/nash-host.md): off Windows and
 WSL the lock directory defaults to ``~/rang-data/locks/heavy`` (the data area
 that stands in for ``D:\\rang``), not ``/mnt/d``. ``RANG_HEAVY_NICE=N`` (POSIX
@@ -226,6 +239,9 @@ LEND_WINDOW_S = 600.0  # the sustained figure: peak over the last 10 min ...
 LEND_SPAN_S = 60.0  # ... of 1-minute means
 METER_EVERY_S = 20.0  # a hold's heartbeat and measurement interval
 METER_STALE_S = 90.0  # a measurement older than this is ignored
+# In a Windows sidecar ("job"): measured by the outer job (`_WinJob`). Older
+# copies' Windows sidecars lack it and miss everything below Git Bash.
+JOB_MARK = "outer"
 # A process tree containing one of these runs work the tree cannot see.
 BLIND_NAMES = frozenset(
     {"wsl.exe", "docker", "docker.exe", "podman", "podman.exe", "nerdctl"}
@@ -550,6 +566,11 @@ def lends(hold: dict) -> bool:
     return hold.get("lend") is True
 
 
+def msys_blind(cpu: dict) -> bool:
+    """A Windows sidecar of an older copy: it may have missed the whole job."""
+    return cpu.get("system") == "windows" and cpu.get("job") != JOB_MARK
+
+
 def lender_use(hold: dict) -> int | None:
     """A lending hold's effective use (its sustained figure plus the margin,
     at most its booking), or None when the hold does not lend.
@@ -564,6 +585,8 @@ def lender_use(hold: dict) -> int | None:
         return None
     peak = cpu.get("tree_peak")
     if cpu.get("blind") or not isinstance(peak, (int, float)) or peak < 0:
+        return None
+    if msys_blind(cpu):
         return None
     if float(cpu.get("tree_covered_s") or 0) < LEND_WINDOW_S:
         return None
@@ -990,7 +1013,7 @@ def _proc_tree_cpu(root: int) -> tuple[float, set[str]] | None:
             names[pid] = head.split("(", 1)[1].lower()
         except (OSError, IndexError, ValueError):
             continue
-    tree = _tree(table, root)
+    tree = _job_tree(table, root)
     if not tree:
         return None
     return sum(table[p][1] for p in tree), {names[p] for p in tree if p in names}
@@ -1025,21 +1048,134 @@ def _win_host_cpu() -> tuple[float, int] | None:
     return sec(kernel) + sec(user) - sec(idle), os.cpu_count() or 0
 
 
-class _WinJob:
-    """A Job Object holding this process and so everything it starts: its
-    accounting keeps the CPU of processes that have exited."""
+def _k32():
+    """kernel32 with this module's job calls typed (a private instance)."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    ptr = ctypes.c_void_p
+    info = ctypes.c_int
+    for name, restype, args in (
+        ("CreateJobObjectW", w.HANDLE, (ptr, w.LPCWSTR)),
+        ("OpenJobObjectW", w.HANDLE, (w.DWORD, w.BOOL, w.LPCWSTR)),
+        ("AssignProcessToJobObject", w.BOOL, (w.HANDLE, w.HANDLE)),
+        ("IsProcessInJob", w.BOOL, (w.HANDLE, w.HANDLE, ptr)),
+        ("SetInformationJobObject", w.BOOL, (w.HANDLE, info, ptr, w.DWORD)),
+        ("QueryInformationJobObject", w.BOOL, (w.HANDLE, info, ptr, w.DWORD, ptr)),
+        ("GetCurrentProcess", w.HANDLE, ()),
+        ("OpenProcess", w.HANDLE, (w.DWORD, w.BOOL, w.DWORD)),
+        ("GetProcessTimes", w.BOOL, (w.HANDLE, ptr, ptr, ptr, ptr)),
+        ("CloseHandle", w.BOOL, (w.HANDLE,)),
+    ):
+        f = getattr(k, name)
+        f.restype, f.argtypes = restype, args
+    return k
+
+
+def job_name(pid: int) -> str | None:
+    """The name of the measuring Job Object of the ``run`` with this pid: its
+    pid and creation time (pids are reused), so ``status`` can open it without
+    a new key in the slot file or owner.json. None: no such process."""
+    import ctypes
+    from ctypes import wintypes
+
+    k = _k32()
+    h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return None
+    t = [wintypes.FILETIME() for _ in range(4)]
+    try:
+        if not k.GetProcessTimes(h, *(ctypes.byref(x) for x in t)):
+            return None
+    finally:
+        k.CloseHandle(h)
+    born = (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+    return f"Global\\rang-heavy-{pid}-{born}"
+
+
+class _JobView:
+    """Read access to a Job Object. Its accounting keeps the CPU of processes
+    that have exited, and membership does not depend on live parents."""
+
+    def __init__(self, k, h) -> None:
+        self.k, self.h = k, h
+
+    def close(self) -> None:
+        self.k.CloseHandle(self.h)
+
+    def cpu(self) -> float | None:
+        import ctypes
+        from ctypes import wintypes
+
+        class Acct(ctypes.Structure):
+            _fields_ = (
+                ("TotalUserTime", ctypes.c_longlong),
+                ("TotalKernelTime", ctypes.c_longlong),
+                ("ThisPeriodTotalUserTime", ctypes.c_longlong),
+                ("ThisPeriodTotalKernelTime", ctypes.c_longlong),
+                ("TotalPageFaultCount", wintypes.DWORD),
+                ("TotalProcesses", wintypes.DWORD),
+                ("ActiveProcesses", wintypes.DWORD),
+                ("TotalTerminatedProcesses", wintypes.DWORD),
+            )
+
+        a = Acct()
+        if not self.k.QueryInformationJobObject(
+            self.h, 1, ctypes.byref(a), ctypes.sizeof(a), None
+        ):
+            return None
+        return (a.TotalUserTime + a.TotalKernelTime) / 1e7
+
+    def pids(self) -> set[int] | None:
+        """The live members, or None when they cannot be read."""
+        import ctypes
+        from ctypes import wintypes
+
+        n = 4096
+
+        class Ids(ctypes.Structure):
+            _fields_ = (
+                ("Assigned", wintypes.DWORD),
+                ("InList", wintypes.DWORD),
+                ("Ids", ctypes.c_size_t * n),
+            )
+
+        ids = Ids()
+        if not self.k.QueryInformationJobObject(
+            self.h, 3, ctypes.byref(ids), ctypes.sizeof(ids), None
+        ):
+            return None
+        return {int(ids.Ids[i]) for i in range(min(ids.InList, n))}
+
+
+def open_job(pid: int) -> _JobView | None:
+    """The measuring job of the ``run`` with this pid, for reading; None off
+    Windows, for a hold of an older copy, or when it cannot be opened."""
+    if sys.platform != "win32":
+        return None
+    name = job_name(pid)
+    if name is None:
+        return None
+    k = _k32()
+    h = k.OpenJobObjectW(0x4, False, name)  # JOB_OBJECT_QUERY
+    return _JobView(k, h) if h else None
+
+
+class _WinJob(_JobView):
+    """Puts this process, and so everything it starts, into two nested Job
+    Objects (research/lock-msys.md) and reads the outer one.
+
+    The inner job allows breakaway: a child that asks to leave its job
+    (CREATE_BREAKAWAY_FROM_JOB) may, instead of failing to start. The outer job
+    has no limits, so the child leaves the inner job only and stays counted.
+    With the inner job alone (until 2026-12-02) every program Git Bash started
+    went uncounted: msys asks for breakaway whenever its job allows it. Neither
+    job sets kill-on-close: what outlives ``run`` keeps running."""
 
     def __init__(self) -> None:
         import ctypes
         from ctypes import wintypes
-
-        k = ctypes.windll.kernel32
-        k.CreateJobObjectW.restype = wintypes.HANDLE
-        k.GetCurrentProcess.restype = wintypes.HANDLE
-        self.k, self.ctypes, self.wintypes = k, ctypes, wintypes
-        self.h = k.CreateJobObjectW(None, None)
-        if not self.h:
-            raise OSError("CreateJobObjectW failed")
 
         class Basic(ctypes.Structure):
             _fields_ = (
@@ -1064,66 +1200,75 @@ class _WinJob:
                 ("PeakJobMemoryUsed", ctypes.c_size_t),
             )
 
-        # JOB_OBJECT_LIMIT_BREAKAWAY_OK (an extended limit, class 9): a child
-        # that asks to leave the job (CREATE_BREAKAWAY_FROM_JOB) may, instead
-        # of failing to start; it is then not counted (the host figure still
-        # sees it). No other limit is set.
+        k = _k32()
+        me = k.GetCurrentProcess()
+
+        def fail(what: str) -> OSError:
+            return OSError(f"{what} failed (error {ctypes.get_last_error()})")
+
+        outer = k.CreateJobObjectW(None, job_name(os.getpid()))
+        if not outer:
+            raise fail("CreateJobObjectW")
+        super().__init__(k, outer)
+        if self._holds_me():  # a second run() or Meter() in this process
+            return
+        inner = k.CreateJobObjectW(None, None)
+        # JOB_OBJECT_LIMIT_BREAKAWAY_OK, an extended limit (class 9).
         ext = Extended(Basic=Basic(LimitFlags=0x800))
-        if not k.SetInformationJobObject(
-            wintypes.HANDLE(self.h), 9, ctypes.byref(ext), ctypes.sizeof(ext)
-        ) or not k.AssignProcessToJobObject(
-            wintypes.HANDLE(self.h), wintypes.HANDLE(k.GetCurrentProcess())
+        if not inner or not k.SetInformationJobObject(
+            inner, 9, ctypes.byref(ext), ctypes.sizeof(ext)
         ):
-            k.CloseHandle(wintypes.HANDLE(self.h))
-            raise OSError("AssignProcessToJobObject failed")
-
-    def cpu(self) -> float | None:
-        ctypes, wintypes = self.ctypes, self.wintypes
-
-        class Acct(ctypes.Structure):
-            _fields_ = (
-                ("TotalUserTime", ctypes.c_longlong),
-                ("TotalKernelTime", ctypes.c_longlong),
-                ("ThisPeriodTotalUserTime", ctypes.c_longlong),
-                ("ThisPeriodTotalKernelTime", ctypes.c_longlong),
-                ("TotalPageFaultCount", wintypes.DWORD),
-                ("TotalProcesses", wintypes.DWORD),
-                ("ActiveProcesses", wintypes.DWORD),
-                ("TotalTerminatedProcesses", wintypes.DWORD),
+            err = fail("creating the inner job")
+            self.close()
+            raise err
+        if not k.AssignProcessToJobObject(outer, me) or not self._holds_me():
+            err = fail("AssignProcessToJobObject")
+            k.CloseHandle(inner)
+            self.close()
+            raise err
+        if not k.AssignProcessToJobObject(inner, me):
+            # Still measured; only a child asking for breakaway is affected.
+            print(
+                f"heavy_lock: {fail('assigning the inner job')}; a child that asks "
+                "to leave its job will not start",
+                file=sys.stderr,
+                flush=True,
             )
 
-        a = Acct()
-        ok = self.k.QueryInformationJobObject(
-            wintypes.HANDLE(self.h), 1, ctypes.byref(a), ctypes.sizeof(a), None
+    def _holds_me(self) -> bool:
+        import ctypes
+
+        yes = ctypes.c_int(0)
+        ok = self.k.IsProcessInJob(
+            self.k.GetCurrentProcess(), self.h, ctypes.byref(yes)
         )
-        if not ok:
-            return None
-        return (a.TotalUserTime + a.TotalKernelTime) / 1e7
+        return bool(ok and yes.value)
 
-    def pids(self) -> set[int]:
-        ctypes, wintypes = self.ctypes, self.wintypes
-        n = 4096
 
-        class Ids(ctypes.Structure):
-            _fields_ = (
-                ("Assigned", wintypes.DWORD),
-                ("InList", wintypes.DWORD),
-                ("Ids", ctypes.c_size_t * n),
-            )
-
-        ids = Ids()
-        ok = self.k.QueryInformationJobObject(
-            wintypes.HANDLE(self.h), 3, ctypes.byref(ids), ctypes.sizeof(ids), None
+def hold_job() -> _WinJob | None:
+    """This process's measuring job on Windows (made on the first call), or
+    None with a line on stderr: then ``status`` falls back to the parent walk
+    and the hold lends nothing."""
+    if sys.platform != "win32":
+        return None
+    try:
+        return _WinJob()
+    except Exception as e:  # noqa: BLE001  never a failed job
+        print(
+            f"heavy_lock: no Job Object for this hold ({e}); status reads its "
+            "parent tree only and it lends nothing",
+            file=sys.stderr,
+            flush=True,
         )
-        if not ok:
-            return set()
-        return {int(ids.Ids[i]) for i in range(min(ids.InList, n))}
+        return None
 
 
 class Meter:
     """A hold's own CPU use and the host's, sampled at every heartbeat
     (research/lock-lend.md). Every failure leaves a figure out (None), and a
     hold without its figures lends nothing."""
+
+    gone = 0.0  # CPU seconds of processes that left the tree (see `sample`)
 
     def __init__(self, root: int | None = None) -> None:
         # root: another process's tree (``lend``'s late meter, /proc only).
@@ -1137,10 +1282,8 @@ class Meter:
         if sys.platform == "win32" and root is not None:
             self.tree_ok = False  # a Job Object cannot adopt a running tree
         elif sys.platform == "win32":
-            try:
-                self.job = _WinJob()
-            except OSError:
-                self.tree_ok = False
+            self.job = hold_job()
+            self.tree_ok = self.job is not None
         elif not Path("/proc").is_dir():
             self.tree_ok = False
 
@@ -1150,7 +1293,10 @@ class Meter:
         if self.job is not None:
             cpu = self.job.cpu()
             pids = self.job.pids()
-            names = {v[1] for p, v in _win_snapshot().items() if p in pids}
+            table = _win_snapshot()
+            if cpu is None or pids is None or not table:
+                return None  # without the names, blindness is unknown too
+            names = {v[1] for p, v in table.items() if p in pids}
         else:
             got = _proc_tree_cpu(self.root)
             if got is None:
@@ -1164,8 +1310,16 @@ class Meter:
     def sample(self, now: float | None = None) -> None:
         t = time.monotonic() if now is None else now
         cpu = self._tree_cpu()
-        if cpu is not None:
-            self.tree.append((t, cpu))
+        if cpu is None:
+            # A missing reading must not lend on the figures before it: the
+            # window starts again.
+            self.tree.clear()
+        else:
+            # A process that leaves the tree (a Linux orphan reaped by init)
+            # takes its past CPU with it; that CPU was used all the same.
+            if self.tree and cpu + self.gone < self.tree[-1][1]:
+                self.gone = self.tree[-1][1] - cpu
+            self.tree.append((t, cpu + self.gone))
         host = _win_host_cpu() if sys.platform == "win32" else _proc_host_cpu()
         if host is not None:
             self.host.append((t, host[0]))
@@ -1188,6 +1342,7 @@ class Meter:
             "host_covered_s": round(host_cov, 1),
             "host_cores": self.cores,
             "blind": self.blind if self.tree_ok else "no tree measurement here",
+            "job": JOB_MARK if self.job is not None else None,
         }
 
 
@@ -1501,6 +1656,8 @@ def run(
                 meter = Meter()
             except Exception:  # noqa: BLE001  no meter, never a failed job
                 meter = None
+        else:
+            hold_job()  # for `status` only: nothing samples it here
         stop = threading.Event()
         beat = threading.Thread(
             target=_heartbeat, args=(hb, stop, METER_EVERY_S, meter, d), daemon=True
@@ -1520,6 +1677,7 @@ def run(
         wsl_lock = open(Path.home() / ".rang-heavy.lock", "a")  # noqa: SIM115
         fcntl.flock(wsl_lock, fcntl.LOCK_EX)
     acquire(d, command, poll, priority, drain_s)
+    hold_job()
     try:
         return held_call(child, env=_child_env(*want, exclusive_threads()))
     finally:
@@ -1873,6 +2031,29 @@ def _tree(table: dict[int, tuple[int, float]], root: int) -> set[int]:
     return seen
 
 
+def _pgid(pid: int) -> int | None:
+    try:
+        return os.getpgid(pid)
+    except OSError:
+        return None
+
+
+def _job_tree(table: dict[int, tuple[int, float]], root: int) -> set[int]:
+    """``root``'s tree; on POSIX also the members, orphans re-parented to init
+    included, of every process group found in it other than ``root``'s own
+    (``held_call`` gives the command its own group). A process that starts a
+    new session after its parent is gone (``setsid``) is still not followed."""
+    tree = _tree(table, root)
+    if os.name != "posix" or not tree:
+        return tree
+    groups = {_pgid(p) for p in tree} - {_pgid(root), None}
+    if groups:
+        for p in table:
+            if p not in tree and _pgid(p) in groups:
+                tree |= _tree(table, p)
+    return tree
+
+
 def _win_rss(pid: int) -> int | None:
     import ctypes
     from ctypes import wintypes
@@ -1943,21 +2124,40 @@ def rss_table(roots: list[int]) -> dict[int, tuple[int, int]]:
 
 def tree_rss(pids: list[int]) -> dict[int, int | None]:
     """Resident bytes summed over each pid's tree (an upper bound: pages
-    shared between processes count once per process)."""
+    shared between processes count once per process). On Windows the members
+    of the hold's job count too, whatever became of their parents."""
     table = rss_table(pids)
     shell = {pid: (v[0], 0.0) for pid, v in table.items()}
-    return {
-        pid: (sum(table[q][1] for q in _tree(shell, pid)) if pid in table else None)
-        for pid in pids
-    }
+    out: dict[int, int | None] = {}
+    for pid in pids:
+        if pid not in table:
+            out[pid] = None
+            continue
+        rss = {q: table[q][1] for q in _job_tree(shell, pid)}
+        job = open_job(pid)
+        if job is not None:
+            for q in (job.pids() or set()) - set(rss):
+                rss[q] = _win_rss(q) or 0
+            job.close()
+        out[pid] = sum(rss.values())
+    return out
 
 
 def tree_cores(pids: list[int], sample_s: float = SAMPLE_S) -> dict[int, float | None]:
-    """Cores each pid's process tree used over one sample (None: not measurable)."""
-    before = process_table(pids)
-    if before is None:
-        return dict.fromkeys(pids)
-    time.sleep(sample_s)
+    """Cores each pid's process tree used over one sample (None: not
+    measurable). A hold with a Job Object is read from its accounting
+    (processes that exit during the sample included), others by parents."""
+    jobs = {pid: job for pid in pids if (job := open_job(pid)) is not None}
+    try:
+        start = {pid: (time.monotonic(), job.cpu()) for pid, job in jobs.items()}
+        before = process_table(pids)
+        if before is None:
+            return dict.fromkeys(pids)
+        time.sleep(sample_s)
+        end = {pid: (time.monotonic(), job.cpu()) for pid, job in jobs.items()}
+    finally:
+        for job in jobs.values():
+            job.close()
     after = process_table(pids) or {}
     out: dict[int, float | None] = {}
     for pid in pids:
@@ -1965,10 +2165,23 @@ def tree_cores(pids: list[int], sample_s: float = SAMPLE_S) -> dict[int, float |
             out[pid] = None
             continue
         used = 0.0
-        for q in _tree(after, pid):
+        for q in _job_tree(after, pid):
             used += max(0.0, after[q][1] - before.get(q, (0, 0.0))[1])
         out[pid] = used / sample_s
+        if pid in jobs:
+            (t0, c0), (t1, c1) = start[pid], end[pid]
+            if c0 is not None and c1 is not None and t1 > t0:
+                out[pid] = (c1 - c0) / (t1 - t0)
     return out
+
+
+def walk_only(pid: int) -> bool:
+    """Windows: the hold has no readable job, so its figures stop at the first
+    dead parent (a script Git Bash ran with ``exec``) and are lower bounds."""
+    job = open_job(pid)
+    if job is not None:
+        job.close()
+    return sys.platform == "win32" and job is None
 
 
 # One python3 inside WSL reads every process's stat, the hold marker in its
@@ -2146,6 +2359,8 @@ def lend_note(hold: dict) -> str:
             if isinstance(peak, (int, float)) and over:
                 parts.append(f"sustained ~{peak:.1f} cores{over}")
             parts.append(f"not lending: {cpu['blind']}")
+        elif msys_blind(cpu):
+            parts.append("not lending: measured by an older copy")
         elif use is not None:
             booked = int(hold.get("slots") or 0)
             parts.append(f"sustained ~{peak:.1f} cores{over}, lends {booked - use}")
@@ -2206,6 +2421,8 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
         if j.get("system") != here and c is None:
             return f"use n/a, held from {j.get('system')}"
         extra = " incl. WSL" if wsl.get(int(j["pid"])) is not None else ""
+        if j.get("system") == here and walk_only(int(j["pid"])):
+            extra += " (parent walk only, may read low)"
         return use_note(slots, c) + extra + mem_note(booked_gb(j), resident(j))
 
     booked, using = 0, 0.0

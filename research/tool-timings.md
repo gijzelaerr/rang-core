@@ -2868,3 +2868,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-dsize: memory probes at the cache floor, on path, one channel at a time (glacier, shared 8, `-j 8`) | 300 s cut, 8 ch: 3,072² / 2,048²; 4 ch: 3,072² / 2,048² | 341 / 107 / 189 / 71 s | 12.46 / 6.38 / 7.88 / 4.35 GiB | memory only; p10-fourier-minor.md 8 |
 | 2026-12-02 | p10-dsize: gemclean off / on / off / on at `-memory-limit 8` (`-multiscale-fourier-resync`; glacier, exclusive, `-j 16`) | 300 s cut, 1,024 ch → 4 out, 6,144² multiscale, 2 major cycles | 1,022 / 900 / 1,029 / 902 s | 24.9 / 26.4 / 24.9 / 26.4 GiB | minor + resync 623 / 507 / 635 / 509 s; section 4's criteria pass on both pairs (8.1) |
 | 2026-12-02 | p10-dsize: `tools/check_all.py --quick` after merging main 1036bffd (glacier, shared 4) | branch | 98 s | – | PASS |
+| 2026-12-02 | lock-msys: `pytest tests/test_heavy_lock_*.py` (glacier, Windows, no extension built) | branch | 40 s | – | 94 passed, 14 skipped, 2 failed: one needs the extension, one fixture lacked the new mark (fixed, its file then passed); lock-msys.md |
+| 2026-12-02 | lock-msys: five lock test files (glacier, WSL) | branch | 34 s | – | 55 passed, 8 skipped |
+| 2026-12-02 | lock-msys: 1-slot probes on the live lock (nash, two sessions) | one-core burn | about 12 s per job | – | first session: shell quoting broke the exec-chain case, rerun; exec chain 1.0 cores, orphan 0.0; lock-msys.md |
+| 2026-12-02 | lock-msys: `tools/check_all.py --quick` (glacier, shared 4) | branch | 816 s | – | FAIL: hand-made `.venv` without maturin and the dependencies, plus a flaky lend-late test (lock-msys.md) |
+| 2026-12-02 | lock-msys: `tools/check_all.py --quick`, venv made by the check (glacier, shared 4) | branch | 421 s | – | PASS |
