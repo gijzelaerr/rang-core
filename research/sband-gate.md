@@ -361,6 +361,54 @@ Config check with this branch's code (Windows, no MS, 2026-11-27):
 selfcal"; both `*-3c.yaml` "valid for image". Unchanged: the split, models,
 every tolerance and the decision rule.
 
+## Amendment 2 (2026-12-02, before any S-band visibility, flag or weight value was read; not post hoc)
+
+Written while the chain scripts were adapted. Data, split, models, tolerances,
+rows, oracles and the decision rule are unchanged.
+
+1. **Scripts.** [scripts/](results/sband-gate/scripts/): `sg.py` imports the UHF
+   gate's `ug.py` and puts this note's fields, bins, field limit and
+   polarisation-calibrator numbers in its place; `sg_chain.sh`, `sg_start.sh`,
+   `sg_watch.sh`, `sg_env.sh`; `sg_smoke.sh` (8.1); `sg_dryrun.py` (8.3);
+   `sg_heldout.py` and `sg_heldout.sh` (5.2's held-out rows).
+2. **The wheel is pinned.** Section 4's clause ("this branch after it has merged
+   origin/main containing 'Merge predict-par' and the code commit") is
+   `6c4ee849`: `python/`, `core/` and `src/` are the same there, at the
+   branch's end `f465ca2d` and at its merge `387bb250`. It is not v0.5.0
+   (`a65d03d0`), which differs from it in 37 files of those directories. The
+   chain refuses to start unless `python/`, `core/` and `src/` of its own tree
+   equal `6c4ee849` (some scripts import the tree's `python/`).
+3. **The primary-model row's evaluation (5.2)** takes its coefficients from
+   CARACal 8f7bb363's `southern_calibrators.txt` (lines 17 and 19: 0408-65
+   epoch 2016, PKS1934-63 epoch 1994, the Reynolds cubic that SR2016 uses below
+   11.1 GHz), not from `rang.fluxstd`.
+4. **The dry run (8.3).** A1 small is L band: `pb2013` refuses it, `CARACal
+   2016` has no J1939-6342 and no bin of 5.3 would hold a channel. The copy's
+   metadata are therefore relabelled per block (`sg_dryrun.py`: FIELD names,
+   64 channel labels over the block's range; scans 1-7 as the development half,
+   scan 23 as a held-out scan), and the frozen files run with UHF 8.3's two edits
+   (1,024², multiscale off). Both blocks, and the held-out scripts once each
+   (section 7). Scores are not read, **except the two model rows**, which
+   compare code with code and hold no observed value.
+5. **Held-out details the text left open.** rang's flag stage is `rang-core flag
+   <block>-dev.yaml` on the held-out MS. Both arms start every case from that
+   FLAG and read rang's MODEL_DATA on the primary. The solves take the refant
+   list the development run resolved. WSClean 3.7 has no scan selection, so the MS's
+   other scans are flagged for a scan's leakage images. The leakage row's phase-only
+   G is E2-B's `leak18p` (60 s, the chain's Gpol spec); the flux row's is
+   amendment 1's (solint inf).
+6. **Scheduling only.** Section 8.5's `taskset` core set: the jobs are booked as
+   heavy-lock slots (`--no-lend`, normal priority), the coordinator's rule of
+   2026-12-02; `CORES=` still pins them when the coordinator names a
+   set. The disk guard also reads the account's quota (floor 840 GiB of headroom,
+   so use stays under 9,400 G), because the UHF run died on it. Bookings are the
+   UHF D chain's measured peaks. The chain runs on its own copy of the
+   development MS, each file's SHA-256 and the FLAG hashes checked.
+7. **Failures are loud.** Any non-zero step stops the chain. Its exit writes
+   `R/OK` or `R/ALERT` and `<run root>/ALERT-<block>`; `sg_watch.sh` writes the
+   same when the process is gone, a step is stale or the quota is close. A
+   container that fails inside a step that returns 0 leaves `R/WARN`.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
