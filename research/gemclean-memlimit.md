@@ -287,15 +287,54 @@ Held-out pilot, the selfcal round-1 argv, through the extension; GiB, M = `peak_
   The FITS are those of main in every row. The fix sits under its limit wherever the accounting says the
   run fits; main was over at 14.5 (default resync). At 12 GiB it does not fit (the 4 GB cache floor and
   one lane need 4.10 GiB against a budget of 2.04), the run says so, and it peaked 14 MiB over.
+- **dev-smoke** (2 channels, 1,536², `-memory-limit 8`, every stage, exclusive hold, 16 threads): fix against
+  main, and find-maxima on the fix against main, each with both resync paths. 657 hashes compared per arm;
+  the only different ones are the image and selfcal `summary.json` (wall times, the output paths in `argv`,
+  the hash of `image-report.json`, the GeMClean binary's hash). Every FITS, gain store, table and MS column is
+  byte-identical. The extension hash in each summary shows three builds: main `8d419b10`, fix `c1de6c73`,
+  find-maxima `ee4b28e6`. GeMClean's image peak: main 2.315 / fix 2.313 GiB (Fourier 2.389 / 2.387). The run was
+  within the budget (2 of 2 channels at once, budget 6.7-6.8 GiB); whole bench 215-223 s per arm.
+- **A discarded dev-smoke pass (12:41).** Its "0 differences" compared main with main: `maturin` had failed, as
+  `rang._core` built `MultiscaleSettings` without the new `budget` field, and the script carried on with the
+  installed old extension. The four arms are not used. The field is named now (`8f20d9f8`), a failed build stops
+  the script, and each arm was then run again. The S3 replays use `gemclean.exe`, whose build succeeded.
 - **Cost: 3-11 % of the clean time** at a binding limit. It is the smaller convolver cache: at 14.5 the
   fix built 108 convolvers against 25, and the time is in `find_maxima`. The cache counts every convolver as
   a 2n one (0.75 GiB), more than the compact ones it holds, so it evicts early. Counting the true sizes
   would recover some of it; not done here.
 
-### 8.5 Interruption
+### 8.5 F1 at 16 threads: proposal
+
+F1 is a single-channel Hogbom run. It never enters the multiscale loop, so it has no lanes to drop and the fix
+does not move it. Its margin is E's own: E 7.99969 GiB against the 8 GiB default, M 7.549 GiB.
+The margin term for threads (16 MiB per thread above 8) is 128 MiB; the measured growth is 23 MiB.
+
+- **Keep** (proposed): nothing changes, and E stays conservative. The cost is that jitter in the resident
+  memory at the check (between the before and now arms: 0.02 MiB in F1 at 8 threads, 0.95 MiB at 16, 16 MiB
+  in F3; one run each) can refuse the default selfcal of the pilot at 16 threads. At `-j 8` it has 0.13 GiB of room.
+- **Alternative**: 8 MiB per thread. E falls to 7.94 GiB, 64 MiB under the limit, and stays 0.39 GiB above M.
+  It rests on one f64 case at 16 threads (F1), so it wants F2 and F3 at `-j 16` first, the checks of section 4.
+
+Not changed on this branch; the 8 GiB default is not touched.
+
+### 8.6 Interruption
 
 glacier rebooted twice without a clean shutdown on 2026-12-02, with boots at 05:34:51 and 05:45:52 SAST
 (Kernel-Power 41, no minidump). The first ended the exclusive step-1 run in now/B, selfcal round 1 (last
 output 05:27). The cause is not known; a link with these runs is neither shown nor excluded. The
 before arm was complete and is kept; now/F1, F3 and F1j16 had finished; now/B was run again from
 scratch and S3L run for the first time. The edits were on disk and intact.
+
+### 8.7 For the coordinator
+
+- **Merge `gemclean-mem` first**, then `find-maxima-parallel` if wanted (it contains `gemclean-mem`,
+  find-maxima-parallel.md section 6: S3 minor + resync 0.96x, +1.15 GiB without a limit, no more than the fix with
+  one). Default on; no option, no environment variable, no change to E or to any refusal.
+- **Behaviour at merge:** the pipeline passes `-memory-limit <data.memory_limit_gb>`, default 8. A large
+  multiscale image whose arrays already pass the limit gets one channel at a time (at D, 6,144² × 8, this is
+  expected [E], not measured: the loop's images alone are 55 images of 0.28 GiB, 15.5 GiB). That gives up the
+  conv-channel-parallel speed there, unless the configuration raises `data.memory_limit_gb` to a figure that fits.
+  **The UHF gate's D image runs at the default 8, so check this before its release candidate is rebuilt.**
+- Not done: counting the compact convolvers' true sizes in the cache; an estimate E for the multiscale
+  path; D; the validation of the estimate on nash.
+- Archive: [results/gemclean-mem-loop/](results/gemclean-mem-loop/) (runs, scripts, hashes).
