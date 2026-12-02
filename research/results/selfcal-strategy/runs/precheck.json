@@ -1,0 +1,294 @@
+{
+ "arms": {
+  "A0": {
+   "options": {
+    "intermediate_nmiter": null,
+    "average_copy": false,
+    "warm_start": false
+   },
+   "receipts": [
+    "run-20261202T085631Z.rang-receipt.json"
+   ],
+   "flags": {
+    "cells": 3599769600,
+    "flagged": 34816800,
+    "columns": [
+     "ANTENNA1",
+     "ANTENNA2",
+     "ARRAY_ID",
+     "CORRECTED_1GC",
+     "CORRECTED_DATA",
+     "DATA",
+     "DATA_DESC_ID",
+     "EXPOSURE",
+     "FEED1",
+     "FEED2",
+     "FIELD_ID",
+     "FLAG",
+     "FLAG_ROW",
+     "INTERVAL",
+     "MODEL_DATA",
+     "OBSERVATION_ID",
+     "PROCESSOR_ID",
+     "SCAN_NUMBER",
+     "SIGMA",
+     "STATE_ID",
+     "TIME",
+     "TIME_CENTROID",
+     "UVW",
+     "WEIGHT"
+    ]
+   },
+   "flagversions": [
+    "FLAG_VERSION_LIST",
+    "flags.rang_original",
+    "flags.rang_selfcal_20261202T102316Z",
+    "rang-writeback.json"
+   ],
+   "differs_from_a0": []
+  },
+  "A3": {
+   "options": {
+    "intermediate_nmiter": 2,
+    "average_copy": false,
+    "warm_start": false
+   },
+   "receipts": [
+    "run-20261202T085631Z.rang-receipt.json"
+   ],
+   "flags": {
+    "cells": 3599769600,
+    "flagged": 34816800,
+    "columns": [
+     "ANTENNA1",
+     "ANTENNA2",
+     "ARRAY_ID",
+     "CORRECTED_1GC",
+     "CORRECTED_DATA",
+     "DATA",
+     "DATA_DESC_ID",
+     "EXPOSURE",
+     "FEED1",
+     "FEED2",
+     "FIELD_ID",
+     "FLAG",
+     "FLAG_ROW",
+     "INTERVAL",
+     "MODEL_DATA",
+     "OBSERVATION_ID",
+     "PROCESSOR_ID",
+     "SCAN_NUMBER",
+     "SIGMA",
+     "STATE_ID",
+     "TIME",
+     "TIME_CENTROID",
+     "UVW",
+     "WEIGHT"
+    ]
+   },
+   "flagversions": [
+    "FLAG_VERSION_LIST",
+    "flags.rang_original",
+    "flags.rang_selfcal_20261202T094617Z",
+    "rang-writeback.json"
+   ],
+   "differs_from_a0": []
+  },
+  "A4": {
+   "options": {
+    "intermediate_nmiter": null,
+    "average_copy": true,
+    "warm_start": false
+   },
+   "receipts": [
+    "run-20261202T085632Z.rang-receipt.json"
+   ],
+   "flags": {
+    "cells": 3599769600,
+    "flagged": 34816800,
+    "columns": [
+     "ANTENNA1",
+     "ANTENNA2",
+     "ARRAY_ID",
+     "CORRECTED_1GC",
+     "CORRECTED_DATA",
+     "DATA",
+     "DATA_DESC_ID",
+     "EXPOSURE",
+     "FEED1",
+     "FEED2",
+     "FIELD_ID",
+     "FLAG",
+     "FLAG_ROW",
+     "INTERVAL",
+     "OBSERVATION_ID",
+     "PROCESSOR_ID",
+     "SCAN_NUMBER",
+     "SIGMA",
+     "STATE_ID",
+     "TIME",
+     "TIME_CENTROID",
+     "UVW",
+     "WEIGHT"
+    ]
+   },
+   "flagversions": [
+    "FLAG_VERSION_LIST",
+    "flags.rang_original",
+    "flags.rang_selfcal_20261202T112750Z",
+    "rang-writeback.json"
+   ],
+   "differs_from_a0": []
+  },
+  "A6": {
+   "options": {
+    "intermediate_nmiter": null,
+    "average_copy": false,
+    "warm_start": true
+   },
+   "receipts": [
+    "run-20261202T085633Z.rang-receipt.json"
+   ],
+   "flags": {
+    "cells": 3599769600,
+    "flagged": 34816800,
+    "columns": [
+     "ANTENNA1",
+     "ANTENNA2",
+     "ARRAY_ID",
+     "CORRECTED_1GC",
+     "CORRECTED_DATA",
+     "DATA",
+     "DATA_DESC_ID",
+     "EXPOSURE",
+     "FEED1",
+     "FEED2",
+     "FIELD_ID",
+     "FLAG",
+     "FLAG_ROW",
+     "INTERVAL",
+     "MODEL_DATA",
+     "OBSERVATION_ID",
+     "PROCESSOR_ID",
+     "SCAN_NUMBER",
+     "SIGMA",
+     "STATE_ID",
+     "TIME",
+     "TIME_CENTROID",
+     "UVW",
+     "WEIGHT"
+    ]
+   },
+   "flagversions": [
+    "FLAG_VERSION_LIST",
+    "flags.rang_original",
+    "flags.rang_selfcal_20261202T102434Z",
+    "rang-writeback.json"
+   ],
+   "differs_from_a0": []
+  },
+  "Ac": {
+   "options": {
+    "intermediate_nmiter": 2,
+    "average_copy": true,
+    "warm_start": true
+   },
+   "receipts": [
+    "run-20261202T085634Z.rang-receipt.json"
+   ],
+   "flags": {
+    "cells": 3599769600,
+    "flagged": 34816800,
+    "columns": [
+     "ANTENNA1",
+     "ANTENNA2",
+     "ARRAY_ID",
+     "CORRECTED_1GC",
+     "CORRECTED_DATA",
+     "DATA",
+     "DATA_DESC_ID",
+     "EXPOSURE",
+     "FEED1",
+     "FEED2",
+     "FIELD_ID",
+     "FLAG",
+     "FLAG_ROW",
+     "INTERVAL",
+     "OBSERVATION_ID",
+     "PROCESSOR_ID",
+     "SCAN_NUMBER",
+     "SIGMA",
+     "STATE_ID",
+     "TIME",
+     "TIME_CENTROID",
+     "UVW",
+     "WEIGHT"
+    ]
+   },
+   "flagversions": [
+    "FLAG_VERSION_LIST",
+    "flags.rang_original",
+    "flags.rang_selfcal_20261202T102553Z",
+    "rang-writeback.json"
+   ],
+   "differs_from_a0": []
+  }
+ },
+ "cut_flags": {
+  "cells": 3599769600,
+  "flagged": 34816800,
+  "columns": [
+   "ANTENNA1",
+   "ANTENNA2",
+   "ARRAY_ID",
+   "CORRECTED_1GC",
+   "DATA",
+   "DATA_DESC_ID",
+   "EXPOSURE",
+   "FEED1",
+   "FEED2",
+   "FIELD_ID",
+   "FLAG",
+   "FLAG_ROW",
+   "INTERVAL",
+   "OBSERVATION_ID",
+   "PROCESSOR_ID",
+   "SCAN_NUMBER",
+   "SIGMA",
+   "STATE_ID",
+   "TIME",
+   "TIME_CENTROID",
+   "UVW",
+   "WEIGHT"
+  ]
+ },
+ "shared": {
+  "before": {
+   "time": "2026-11-30T18:31:30+02:00",
+   "DATA": {
+    "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f12_TSM0",
+    "sha256": "89cf2dd7b38caea6971aff0f3e2c4344c3b4e7871ea5fb90b74894a1042c460b",
+    "links": 6
+   },
+   "CORRECTED_1GC": {
+    "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f13_TSM0",
+    "sha256": "f21c3b42afb9f9f263d42c90d783ea6ba9fa0f1416cbf3d2247e651477c9f820",
+    "links": 6
+   }
+  },
+  "after": {
+   "time": "2026-12-02T15:29:36+02:00",
+   "DATA": {
+    "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f12_TSM0",
+    "sha256": "89cf2dd7b38caea6971aff0f3e2c4344c3b4e7871ea5fb90b74894a1042c460b",
+    "links": 6
+   },
+   "CORRECTED_1GC": {
+    "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f13_TSM0",
+    "sha256": "f21c3b42afb9f9f263d42c90d783ea6ba9fa0f1416cbf3d2247e651477c9f820",
+    "links": 6
+   }
+  }
+ },
+ "failed": []
+}

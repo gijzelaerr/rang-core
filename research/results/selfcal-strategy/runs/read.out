@@ -1,0 +1,4 @@
+2026-12-02T15:37:14+02:00
+5d5b4b99e00237177624de52926113861f1983b39d99a6460c57728bf80c3c79  research/results/selfcal-strategy/score.py
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.619688 from DATE-OBS'. [astropy.wcs.wcs]
+{"A0": null, "A3": "fail", "A4": "fail", "A6": "fail", "Ac": "fail"}

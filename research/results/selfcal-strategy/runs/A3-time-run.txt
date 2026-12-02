@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261130-selfcal-strategy/venv-run/bin/rang-core run cfg.yaml cut.ms"
+	User time (seconds): 27195.48
+	System time (seconds): 5298.93
+	Percent of CPU this job got: 306%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:56:45
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 27853660
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1474
+	Minor (reclaiming a frame) page faults: 1960424683
+	Voluntary context switches: 1989806
+	Involuntary context switches: 818999
+	Swaps: 0
+	File system inputs: 70291344
+	File system outputs: 295521976
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

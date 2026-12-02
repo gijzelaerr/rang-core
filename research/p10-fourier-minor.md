@@ -451,7 +451,7 @@ check replaced). Argv, hashes, splits, available memory:
 - **Validity:** every arm logged "4 of 4 channels at once" (budget 23.38 GiB; caches
   up to 8.00 GiB off, 12.00 on). Available memory never fell under 17.3 GiB.
 - **Deterministic:** the 25 FITS of off1 and off2 are byte-identical, and those of
-  on1 and on2. 10 of the 25 are the same in off1 and on1.
+  on1 and on2. 10 of the 25 are the same in off1 and on1: the dirty images and the PSFs.
 
 | criterion | off (1 / 2) | on (1 / 2) | bound | |
 | --- | ---: | ---: | --- | --- |

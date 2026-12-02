@@ -1,0 +1,25 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+ "column": "MODEL_DATA",
+ "field": "J1939-6342",
+ "scan": 1,
+ "rows": 2000,
+ "stride": 74,
+ "channels": 4096,
+ "components": 7779,
+ "catalogue": "/home/gijs/rang-data/uhf/reference/hhhy-4r55/fitted.PKS1934.UBand.wsclean.cat.txt",
+ "peak_abs_model_jy": 15.839921988309912,
+ "max_abs_diff_over_peak": 3.259981859643387e-08,
+ "per_correlation": [
+  3.259981859643387e-08,
+  0.0,
+  0.0,
+  3.259981859643387e-08
+ ],
+ "median_abs_diff_over_peak": 4.2593652031704774e-13,
+ "tolerance": 1e-05,
+ "met": true,
+ "direct_sum_seconds": 329.8569729491137,
+ "processes": 16,
+ "convention": "V = sum S(nu) exp(+2 pi i nu (u l + v m + w (n - 1)) / c); spectra by the WSClean format's definition"
+}

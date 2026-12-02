@@ -13,6 +13,12 @@ refuses to start (exit 75, a `refused` record) below `--start-min-free-gib`
 (default: `--min-free-gib`): run inside the lock, that is the start rule
 checked when the run actually starts, not when it was queued.
 
+The user's block quota on that drive (`quota -w -u -f MOUNT`, 1 KiB blocks;
+hard limit, else soft) has its own floor, `--min-quota-gib` (default
+`$E2_MIN_QUOTA_GIB`, else 100): below it the guard refuses or halts the same
+way. Added 2026-11-30 after H's UHF-gate run died on EDQUOT with 8.7 TB free on
+/home, where the 2,000 GiB drive floor could not see the 10 TiB user quota.
+
 Every `--record` seconds (default 60), and at start, halt and end, it appends
 one JSON line to `--log` and fsyncs it, so the record survives a power cut or
 a kill (e2_timed.py writes only at exit, which is how the interrupted run's
@@ -73,6 +79,36 @@ def stop_tree(root, grace):
     return len(procs), len(alive)
 
 
+def _mountpoint(path):
+    real = os.path.realpath(path)
+    best = "/"
+    for part in psutil.disk_partitions(all=True):
+        m = part.mountpoint
+        if (real == m or real.startswith(m.rstrip("/") + "/")) and len(m) > len(best):
+            best = m
+    return best
+
+
+def quota_room_gib(mount):
+    """The user's block-quota headroom on `mount` in GiB (hard limit, else soft),
+    or None where no quota applies (no `quota` tool, Windows, no limit)."""
+    if os.name != "posix" or not shutil.which("quota"):
+        return None
+    try:
+        out = subprocess.run(["quota", "-w", "-u", "-f", mount], capture_output=True,
+                             text=True, timeout=20).stdout  # fmt: skip
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in out.splitlines():
+        f = line.split()
+        if len(f) >= 4 and f[0].startswith("/") and f[1].rstrip("*").isdigit():
+            used, soft, hard = int(f[1].rstrip("*")), int(f[2]), int(f[3])
+            limit = hard or soft
+            if limit:
+                return (limit - used) * 1024 / GIB  # 1 KiB blocks
+    return None
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if "--" not in argv:
@@ -86,13 +122,31 @@ def main(argv=None):
     ap.add_argument("--every", type=float, default=5.0)
     ap.add_argument("--record", type=float, default=60.0)
     ap.add_argument("--grace", type=float, default=30.0)
+    ap.add_argument("--min-quota-gib", type=float,
+                    default=float(os.environ.get("E2_MIN_QUOTA_GIB", "100")))  # fmt: skip
     args = ap.parse_args(argv[:cut])
     cmd = argv[cut + 1 :]
     if not cmd:
         sys.exit("e2_diskguard.py: no command after --")
 
+    mount = _mountpoint(args.path)
+    qfloor = args.min_quota_gib
+
     def free_gib():
         return shutil.disk_usage(args.path).free / GIB
+
+    def low(start=False):
+        """Why the guard must not start or must stop, else None. The user's
+        quota headroom has its own floor (uhf-gate 2026-11-30: H's run died on
+        EDQUOT with 8.7 TB free on /home, under the 2,000 GiB drive floor)."""
+        free = free_gib()
+        floor = start_floor if start else args.min_free_gib
+        if free < floor:
+            return {"free_gib": free, "floor_gib": floor, "on": "drive"}
+        room = quota_room_gib(mount)
+        if room is not None and room < qfloor:
+            return {"quota_room_gib": room, "floor_gib": qfloor, "on": "quota"}
+        return None
 
     def write(rec):
         rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -102,11 +156,11 @@ def main(argv=None):
             os.fsync(fh.fileno())
 
     start_floor = max(args.min_free_gib, args.start_min_free_gib or 0.0)
-    if free_gib() < start_floor:
-        write({"event": "refused", "free_gib": free_gib(), "start_min_free_gib": start_floor,
+    why = low(start=True)
+    if why:
+        write({"event": "refused", **why, "start_min_free_gib": start_floor,
                "command": cmd})  # fmt: skip
-        print(f"e2_diskguard: {free_gib():.1f} GiB free < {start_floor}; not started",
-              file=sys.stderr)  # fmt: skip
+        print(f"e2_diskguard: {why}; not started", file=sys.stderr)
         return HALT_RC
     psutil.cpu_percent(None)
     start = time.time()
@@ -123,17 +177,18 @@ def main(argv=None):
         rss, cpu, n = sample(root, cpu_seen)
         peak_rss = max(peak_rss, rss)
         now = time.time()
-        if free < args.min_free_gib:
+        why = low()
+        if why:
             stopped, killed = stop_tree(root, args.grace)
-            write({"event": "halt", "wall_s": now - start, "free_gib": free,
+            write({"event": "halt", "wall_s": now - start, "free_gib": free, **why,
                    "min_free_gib": args.min_free_gib, "tree_cpu_s": cpu,
                    "processes_stopped": stopped, "killed_after_grace": killed,
                    "peak_tree_rss_gib": peak_rss / GIB})  # fmt: skip
-            print(f"e2_diskguard: {free:.1f} GiB free < {args.min_free_gib}; run stopped",
-                  file=sys.stderr)  # fmt: skip
+            print(f"e2_diskguard: {why}; run stopped", file=sys.stderr)
             return HALT_RC
         if now - last >= args.record:
             write({"event": "sample", "wall_s": now - start, "free_gib": free,
+                   "quota_room_gib": quota_room_gib(mount),
                    "tree_rss_gib": rss / GIB, "tree_cpu_s": cpu, "processes": n,
                    "host_cpu_pct": psutil.cpu_percent(None),
                    "host_processes": len(psutil.pids())})  # fmt: skip

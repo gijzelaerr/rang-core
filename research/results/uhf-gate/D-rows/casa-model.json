@@ -1,0 +1,27 @@
+{
+ "receipt": {
+  "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+  "column": "MODEL_DATA",
+  "spec": {
+   "kind": "skymodel",
+   "path": "/home/gijs/rang-data/uhf/reference/hhhy-4r55/fitted.PKS1934.UBand.wsclean.cat.txt",
+   "sha256": "376179423b04feb13c7899c20e7563ba10f1fbbca840ee9e2a7019d6d1faeec5"
+  },
+  "fields": {
+   "J1939-6342": {
+    "field_id": 0,
+    "rows": 294903,
+    "components": 7779,
+    "phase_centre_rad": [
+     5.146178203219012,
+     -1.1119958085589738
+    ]
+   }
+  },
+  "column_added": true
+ },
+ "seconds": 18378.7645365349,
+ "rows_checked": 2000,
+ "equal_to_rang_run": true,
+ "max_abs_diff": 0.0
+}
