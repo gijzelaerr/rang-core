@@ -1,0 +1,15 @@
+-rw-rw-r-- 1 gijs gijs 151001280 2026-11-29 20:21:29.381093776 +0200 /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run/selfcal/ILTJ153010/final/image-MFS-image.fits
+/home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run/selfcal/ILTJ153010/final
+6d0c1b8b7b86e4d528d97ef2e21661cfb607aeae406ba100e4c26b8ad76c75b1  /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run/selfcal/ILTJ153010/final/image-MFS-image.fits
+cfcd1f8c1976bd4c8a3d677ab6f327eff0edacd808197cb1197a64df31e4c381  /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run/selfcal/ILTJ153010/final/image-MFS-residual.fits
+{"candidates": 2381, "isolated_within_1deg": 67}
+same as the frozen list: True
+-rw-rw-r-- 1 gijs gijs 151001280 2026-11-29 20:21:29.381093776 +0200 /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run-moved/selfcal/ILTJ153010/final/image-MFS-image.fits
+/home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run-moved/selfcal/ILTJ153010/final
+6d0c1b8b7b86e4d528d97ef2e21661cfb607aeae406ba100e4c26b8ad76c75b1  /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run-moved/selfcal/ILTJ153010/final/image-MFS-image.fits
+cfcd1f8c1976bd4c8a3d677ab6f327eff0edacd808197cb1197a64df31e4c381  /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R/rang-run-moved/selfcal/ILTJ153010/final/image-MFS-residual.fits
+{"candidates": 2381, "isolated_within_1deg": 67}
+same as the frozen list: True
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.619688 from DATE-OBS'. [astropy.wcs.wcs]
+{"A0": null, "A3": "pass, no measured saving", "A4": "not run", "A6": "not run", "Ac": "not run"}
+d-self2 rc=0

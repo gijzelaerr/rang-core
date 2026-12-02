@@ -1,0 +1,1 @@
+smoke rows 296856, growth per arm 59 G (projected), root 57 G, cap 426 G: 5 arms

@@ -1,0 +1,60 @@
+{
+ "schema": "rang.selfcal-strategy-cut",
+ "note": "research/selfcal-strategy.md section 3",
+ "ms": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms",
+ "rows": 878850,
+ "field_id": 3,
+ "channels": [
+  768,
+  1792
+ ],
+ "freq_mhz": [
+  646.0,
+  781.8671875
+ ],
+ "flags": "rang_selfcal_20261128T123304Z",
+ "weight_spectrum": false,
+ "columns": {
+  "DATA": "DATA",
+  "CORRECTED_1GC": "CORRECTED_1GC",
+  "FLAG": "rang_selfcal_20261128T123304Z FLAG",
+  "FLAG_ROW": "rang_selfcal_20261128T123304Z FLAG_ROW"
+ },
+ "column_sha256": {
+  "ANTENNA1": "99a962f1e86ef1d4b966bc4ec1600b8b1f5aa1f86da63fa034feaa8a0738d52d",
+  "ANTENNA2": "3347dddfaf15b2a0bee35f503871d4c2d7d6aee0d69f5e71ae0990558fa40bb4",
+  "ARRAY_ID": "a292aaa6f4f73c6ace106493bd32f53f9198283fa6d9739e91b58595d7e4a8cc",
+  "DATA_DESC_ID": "a292aaa6f4f73c6ace106493bd32f53f9198283fa6d9739e91b58595d7e4a8cc",
+  "EXPOSURE": "92ea2f3a7988d79a4e0a2d99c0eeba69c779c0f78aca004d269216d13305978f",
+  "FEED1": "a292aaa6f4f73c6ace106493bd32f53f9198283fa6d9739e91b58595d7e4a8cc",
+  "FEED2": "a292aaa6f4f73c6ace106493bd32f53f9198283fa6d9739e91b58595d7e4a8cc",
+  "FIELD_ID": "d1225cbc81267096438976fb2d17bb14f4136cf4cb6550bd15c62fe9666e5a1f",
+  "INTERVAL": "92ea2f3a7988d79a4e0a2d99c0eeba69c779c0f78aca004d269216d13305978f",
+  "OBSERVATION_ID": "a292aaa6f4f73c6ace106493bd32f53f9198283fa6d9739e91b58595d7e4a8cc",
+  "PROCESSOR_ID": "32dd0b7aafcdad7b8c30b357c33a45bf15b6cf42849e1a174cb64ae51cd0ff58",
+  "SCAN_NUMBER": "283acff568eca05057c2246bd0dbc7a5cb605d7257c598a35dca193500adca17",
+  "STATE_ID": "d1225cbc81267096438976fb2d17bb14f4136cf4cb6550bd15c62fe9666e5a1f",
+  "TIME": "4c016264d326f14e2a16a3a0eb12e22d435558f1d95dacb7a8aced0d55911bdc",
+  "TIME_CENTROID": "4c016264d326f14e2a16a3a0eb12e22d435558f1d95dacb7a8aced0d55911bdc",
+  "UVW": "442827878f91e5cf3e38e96308b6f8296daa008f35ddb3fa7757e90250eaf236",
+  "FLAG_ROW": "42aa3c29a50e0efa049274527cb4b4806204a8c90538cd1d66efb86b976e6ed9",
+  "DATA": "be96ec103d252e12ac89db6a8117e63e58f84501e9a03fe4b9db25798c27aa40",
+  "CORRECTED_1GC": "6eeb9f00f4811e55392494b80714a4af0727e6b6389c527ddfd9bdc1a9fe5ff9",
+  "FLAG": "cc49013d881563bf917d6a0d735c1d557ff79470e1d02896053726a6f768c7f8",
+  "WEIGHT": "4b26ceccb8ad8e81c73a86af6a6d8d47126de1b22a0ca82f0a87539c3dfddc0b",
+  "SIGMA": "dc310fbfac03af5246428d30fca9fda422d63b10285b371a0a7889db1319294c"
+ },
+ "bytes": 58196597895,
+ "source": {
+  "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+  "table_dat_sha256": "da13f14bceb14b88223201c50e8b87ab5cd53dae00ef78d1a84df3cd790738f5"
+ },
+ "made": {
+  "host": "nash",
+  "python": "3.12.3",
+  "casacore": "3.8.1",
+  "numpy": "2.5.5",
+  "seconds": 1165.6,
+  "date": "2026-11-30T10:59:24+0200"
+ }
+}
