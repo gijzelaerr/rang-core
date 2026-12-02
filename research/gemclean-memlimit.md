@@ -269,7 +269,7 @@ Held-out pilot, the selfcal round-1 argv, through the extension; GiB, M = `peak_
 
 - Unit tests: `channels_at_once_fit_the_budget`; `channels_at_once_give_the_same_bits_on_any_thread_count`
   now also runs one, two and all channels at once (both resync paths). 87 `gemclean::` tests pass.
-- **S3 replays, byte-identical to main in all 21 runs** (hash of the eight FITS): both resync paths,
+- **S3 replays, the 14 fix runs byte-identical to their 7 main runs** (hash of the eight FITS): both resync paths,
   `-j` 16 and 4, 1 and 3 cycles, uncapped and one channel at a time, and `-auto-mask 5`. A fault in the
   driver made the arms labelled `w2` run four channels at once, so they are not a two-lane check; the
   runs below are (two lanes, 3 cycles, the FITS of main).
