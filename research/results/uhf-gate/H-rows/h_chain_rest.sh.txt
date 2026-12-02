@@ -1,0 +1,11 @@
+#!/bin/bash
+# uhf-gate H: the rest of the serial post chain (2026-12-02), normal priority. ug_chain.sh exports
+# the E2N_* names itself. MEM_FOR: measured peaks (D or H) with margin.
+set -u
+O=$HOME/rang-data/outputs/uhf-gate-20261126; W=$HOME/Worktrees/rang/uhf-gate; cd $W
+export UG_BLOCK=H MS=$O/H/1726220298.ms R=$O/H/R CONFIG=$O/H/cfg/uhf-heldout.yaml CONFIG3C=$O/H/cfg/uhf-heldout-3c.yaml
+export INPUT=$W/research/results/uhf-s-fetch/1726220298/flaghash-input.json
+export WPY=$HOME/Build/tmp/20261126-uhf-gate/wheel2-venv/bin/python RUN_SLOTS=28 MODEL_SLOTS=16 TRI_MEM=64 RANG_HEAVY_LEND_MAX=0.6
+export MEM_FOR="score3b=240 c3-run=192 ws3c-clean=48 target-wsclean=48 ws3c-dirty=16 qc-avg=48 qc-selfcal=48"
+unset PRIORITY UG_ORACLE
+exec bash research/results/uhf-gate/scripts/ug_chain.sh c3-flag final-restore

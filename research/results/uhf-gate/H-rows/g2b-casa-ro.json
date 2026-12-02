@@ -1,0 +1,39 @@
+{
+ "exit": 0,
+ "calls": {
+  "listobs": null,
+  "flagmanager": null
+ },
+ "flag_versions_listed": {
+  "0": {
+   "name": "rang_original",
+   "comment": "rang: flags before the first write"
+  },
+  "1": {
+   "name": "rang_flag_20261129T190446Z",
+   "comment": "rang: flags before flag"
+  },
+  "2": {
+   "name": "rang_calibrate_20261129T210123Z",
+   "comment": "rang: flags before calibrate"
+  },
+  "3": {
+   "name": "rang_apply_20261130T103048Z",
+   "comment": "rang: flags before apply"
+  },
+  "4": {
+   "name": "rang_rerun_20261130T123024Z",
+   "comment": "rang: flags replaced by restoring rang_apply_20261130T103048Z"
+  },
+  "5": {
+   "name": "rang_apply_20261130T125423Z",
+   "comment": "rang: flags before apply"
+  },
+  "6": {
+   "name": "rang_selfcal_20261130T213733Z",
+   "comment": "rang: flags before selfcal"
+  },
+  "MS": "/ms/1726220298.ms"
+ },
+ "met": true
+}

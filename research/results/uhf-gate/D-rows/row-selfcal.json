@@ -1,0 +1,21 @@
+{
+ "field": "ILTJ153010",
+ "image_1": {
+  "rms_jy": 3.353680824650471e-05,
+  "peak_jy": 0.1945081204175949,
+  "dynamic_range": 5799.839954592788
+ },
+ "final": {
+  "rms_jy": 3.197189824840521e-05,
+  "peak_jy": 0.1932847797870636,
+  "dynamic_range": 6045.458367386892
+ },
+ "ratio_after_before": 0.9533375392614294,
+ "limit": 1.02,
+ "met": true,
+ "field_limit_deg": 1.0,
+ "sigma_jy": 2.2379805191454236e-05,
+ "pixels": 1122815,
+ "masked": 3400978,
+ "gains": "qc-selfcal.json (E2-A 9.10's amended form)"
+}
