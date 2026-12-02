@@ -28,5 +28,5 @@ sleep 20; flock -u 9
 ( while sleep 300; do kill -0 $p 2>/dev/null || exit 0; disk || { kill -TERM $p; exit 0; }; done ) 9>&- > $O/lock/disk-watch.log 2>&1 &
 w=$!
 wait $p; rc=$?; while kill -0 $p 2>/dev/null; do wait $p; rc=$?; done
-kill $w 2>/dev/null
+pkill -P $w 2>/dev/null; kill $w 2>/dev/null  # the sleep too: it would keep the job group alive
 exit $rc

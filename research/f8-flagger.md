@@ -397,6 +397,10 @@ failed. Same seeds, job order and settings; only inputs and procedure change.
    (`e2n-dl2.sh`), from DL2's own directory.
 3. *DL2 pin.* The rebuilt core's sha256 (`93e600a8…`) differs from the labels' pin (`ce8d03ce…`), as
    expected of a rebuild. The frozen check is unchanged: T on 1573212012 scan 51, flag for flag.
+   The runner needs python-casacore, which the pin's own venv lacks: DL2 ran `dl2_teach.py` from its
+   `.venv-dl2` (katdal 0.23, python-casacore) and rang from the pin's venv; the runner now uses
+   `~/rang-data/uhf-s/venv` (the same two packages), rang still the pin's (a second failed start,
+   22:39 SAST, no label written).
 4. *E2-N's MVF is gone* (removed 2026-12-01 after E2-N's own use; `MVF-REMOVED.txt`). Arm D's route
    (section 2, F8-2 item 6) starts from it, so it stops after the pin check until the coordinator
    has it fetched again. Arm D is the last arm; B, S, P, A, A0 and C do not need it.

@@ -24,13 +24,13 @@ for f in scan051.json scan051.sha256; do ln -sfn $C/manifests/1573212012/$f $CHK
 $PIN/.venv/bin/python -c "
 import json;b=json.load(open('$C/manifests/1573212012.json'));b['scans']=[s for s in b['scans'] if s['scan']==51]
 json.dump(b,open('$CHK/manifests/1573212012.json','w'),indent=1)"
-job dl2pin-check 4 16 bash -c "cd $CHK && $PIN/.venv/bin/python -u $S2/dl2_teach.py $CHK rang 1573212012 --scans 51 --threads 4" || exit 1
+job dl2pin-check 4 16 bash -c "cd $CHK && $PYK -u $S2/dl2_teach.py $CHK rang 1573212012 --scans 51 --threads 4" || exit 1
 cmp -s $CHK/labels/rang/1573212012/scan051/flag.npy $C/labels/rang/1573212012/scan051/flag.npy \
   && log "dl2 pin check: T on 1573212012 scan 51 identical to DL2's label" \
   || { log "dl2 pin check: T differs from DL2's label; E2-N not labelled (amendment needed)"; exit 1; }
 [ -f $HOME/rang-data/outputs/e2n-20261116/mvf/fetch-receipt.json ] || { log "e2n-dl2 stops: E2-N's MVF was removed on 2026-12-01 (MVF-REMOVED.txt); arm D's route needs it back"; touch $O/e2n-dl2.failed; exit 1; }
 job e2n-prepare 2 8 $PYK $W/research/results/f8/e2n_dl2.py prepare $R2 $HOME/rang-data/outputs/e2n-20261116/mvf $S2 || exit 1
 job e2n-convert 4 32 bash -c "cd $R2 && $PYK -u $S2/dl2_run.py $R2 1735268787 --linkfile /dev/null --workers 4" || exit 1
-job e2n-teach 8 48 bash -c "cd $R2 && $PIN/.venv/bin/python -u $S2/dl2_teach.py $R2 rang,aoflagger 1735268787 --threads 8" || exit 1
+job e2n-teach 8 48 bash -c "cd $R2 && $PYK -u $S2/dl2_teach.py $R2 rang,aoflagger 1735268787 --threads 8" || exit 1
 job e2n-stage1 1 2 $PYK $W/research/results/f8/e2n_dl2.py stage1 $R2 || exit 1
 touch $O/e2n-dl2.done; log "e2n-dl2 done: arm D's --extra-blocks root $R2"
