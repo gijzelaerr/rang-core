@@ -24,6 +24,14 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-02, P10 at `-memory-limit 8` (glacier, exclusive).** Same cut, 4 output channels, post hoc
+amendment frozen before its arms: `-multiscale-fourier-resync` passes every criterion on both pairs.
+Minor + resync 623/635 s off against 507/510 s on (-19 and -20 %), wall 1,022/1,029 against 900/902 s.
+**The limit does not hold on this path, with or without the option:** peak 24.9 GiB off and 26.4 on,
+one channel at once; GeMClean logs that it is not checked there. All 25 FITS equal the limit-44 arms'.
+Default unchanged; open: an off switch, the old path for refused shapes, pinned hashes re-made, and
+the owner's decision. Not measured: 8 channels, a whole scan, more than 2 cycles. Records: section 8.
+
 **2026-12-02, P10 on a D-size cut (glacier, exclusive).** `-multiscale-fourier-resync`
 passes every frozen criterion on both pairs (first 300 s of `dev-img-3k`, 4 output channels,
 6,144², 2 major cycles, cache 8 GiB, `-memory-limit 44`, `-j 16`): minor + resync 574/567 s off
