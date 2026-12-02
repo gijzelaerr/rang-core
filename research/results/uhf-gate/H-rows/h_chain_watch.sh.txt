@@ -1,0 +1,6 @@
+#!/bin/bash
+# h_chain_watch.sh PID: ALERT file when the driver stops with a non-zero rc or dies; OK file when finished
+R=$HOME/rang-data/outputs/uhf-gate-20261126/H/R; A=$HOME/Build/tmp/20261126-uhf-gate/h_chain
+while kill -0 $1 2>/dev/null; do sleep 60; done
+if tail -n 1 $R/ug-chain.log | grep -q "H chain c3-flag..final-restore finished"; then echo "$(date -Is) finished rc 0" > $A.OK
+else { echo "$(date -Is) driver $1 ended without finishing"; tail -n 2 $R/ug-chain.log; tail -n 2 $R/chain-steps.log; } > $A.ALERT; fi

@@ -956,6 +956,14 @@ the release decision and posted on #11. D's post chain took 49 h; H is about
 **D rows:** all read (parts 1-3 above). Not met: 2b applycal, 3b K, Xf (p95),
 both composites, 3c dirty, secondary (χ).
 
+**H's serial chain, c3-flag..final-restore, started 2026-12-02 11:13:56 SAST**
+(nash, driver pid 3969596, normal priority, `H-rows/h_chain_rest.sh.txt`).
+c3-flag was seen running, with all five `E2N_*` names in its environment.
+Memory is booked from measured peaks (`MEM_FOR`: score3b 240 GB, c3-run 192 GB).
+`h_chain_watch.sh` writes `h_chain.ALERT` or `h_chain.OK` in
+`~/Build/tmp/20261126-uhf-gate`. The alert path was tested. Its first start
+followed a wrong pid (the launching shell) and was replaced within 3 minutes.
+
 **Deviation from amendment 4.3.** Its second proof, the branch against the
 serial chain on D, was **not done**: the D copy was dropped for lack of quota.
 H's 3a and 3b therefore rest on the A1 proof, the receipt-verified copy and
