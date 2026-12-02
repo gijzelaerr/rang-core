@@ -1,0 +1,15 @@
+{
+ "field": "J1331+3030",
+ "rows": 480,
+ "peak_jy": 14.094194412231445,
+ "max_abs_diff_over_peak": 0.0,
+ "per_correlation": [
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "tolerance": 1e-05,
+ "met": true,
+ "gated": true
+}

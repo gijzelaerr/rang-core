@@ -2868,3 +2868,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-dsize: memory probes at the cache floor, on path, one channel at a time (glacier, shared 8, `-j 8`) | 300 s cut, 8 ch: 3,072² / 2,048²; 4 ch: 3,072² / 2,048² | 341 / 107 / 189 / 71 s | 12.46 / 6.38 / 7.88 / 4.35 GiB | memory only; p10-fourier-minor.md 8 |
 | 2026-12-02 | p10-dsize: gemclean off / on / off / on at `-memory-limit 8` (`-multiscale-fourier-resync`; glacier, exclusive, `-j 16`) | 300 s cut, 1,024 ch → 4 out, 6,144² multiscale, 2 major cycles | 1,022 / 900 / 1,029 / 902 s | 24.9 / 26.4 / 24.9 / 26.4 GiB | minor + resync 623 / 507 / 635 / 509 s; section 4's criteria pass on both pairs (8.1) |
 | 2026-12-02 | p10-dsize: `tools/check_all.py --quick` after merging main 1036bffd (glacier, shared 4) | branch | 98 s | – | PASS |
+| 2026-12-02 | sband-run: `tools/wheel/build.py` at 6c4ee849 (host nash, shared 8, nice 19) | rang_core-0.4.0 wheel | 361 s | – | |
+| 2026-12-02 | sband-run: smoke 8.1, map, four config checks, token search (host nash, shared 1, nice 19) | S0 and S1 development MSs, metadata only | 16 s | – | PASS |
+| 2026-12-02 | sband-run: 8.3 dry run, `sg_chain.sh` 52 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 small, 64 ch; S0 / S1 | 909 s / 922 s summed over steps (`run` 71 s each, tricolour 317 s each) | – | S1 includes the stopped `score3b` |
+| 2026-12-02 | sband-run: 8.3 held-out rehearsal, `sg_heldout.sh` 12 steps (host nash, shared 8, 8 GB, nice 19) | relabelled A1 scan 23; S0 | 259 s summed over steps | – | |
+| 2026-12-02 | sband-run: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-run | 789 s; 406 s | – | FAIL (empty .venv left by a stopped run), then PASS |

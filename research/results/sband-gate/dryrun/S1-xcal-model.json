@@ -1,0 +1,15 @@
+{
+ "field": "3C138",
+ "rows": 480,
+ "peak_jy": 7.681270599365234,
+ "max_abs_diff_over_peak": 0.0,
+ "per_correlation": [
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "tolerance": 1e-05,
+ "met": true,
+ "gated": false
+}

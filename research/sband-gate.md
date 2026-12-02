@@ -430,6 +430,37 @@ gate (#11, the release's critical path) holds nash. The coordinator's
 answer, 2026-11-27: start only after the UHF D CARACal arm has finished,
 on 4-8 cores from 20-35 that the coordinator approves.
 
+**2026-12-02, smoke 8.1 and the dry run 8.3 (nash; run root
+`~/rang-data/outputs/20261202-sband-run`). No S-band visibility, flag or weight
+value was read; 8.2's probe, the development runs and the held-out MSs have not
+been started.**
+
+- **Wheel.** `tools/wheel/build.py` at `6c4ee849` (amendment 2.2), SHA-256
+  `b05d634bb0b06807922594d9e866cce2b1ed4b42f1d551c5cf5219e4d7c5a92a`, in a fresh
+  venv with the UHF venv's package versions.
+- **8.1** ([smoke81.txt](results/sband-gate/smoke81.txt)): on both development
+  MSs the scans, rows, channels, RECEPTOR_ANGLE and columns equal section 2 and
+  the receipts. `rang-core config check` gives section 4's verdicts for all
+  four files, with the band warning. The token search found nothing. No file of
+  either MS changed.
+- **8.3** ([dryrun/](results/sband-gate/dryrun/)): relabelled A1 small as S0 and as
+  S1, each the 52-step chain and then the held-out scripts. Scores were not
+  read. S0's 52 steps and 12 held-out steps were rc 0 at the first try. **S1
+  stopped at `score3b`**: `e2_score3b.py` hard-codes J1939-6342, and
+  `e2n_score3b.py` replaces the secondary only. Fixed in `f93aa068` (`sg.py
+  score3b`, names only; S0's `g3b.json` is byte-identical before and after); S1
+  then resumed and finished, and its held-out steps were rc 0.
+- **The two model rows** (amendment 2.4): primary 9.5e-8 (J1939-6342) and 4.5e-8
+  (PKS0408-658) of the peak; polarisation calibrator 0.0 (3C 286 `pb2013`
+  and 3C 138). The 0.0 was checked: rang's column had been dropped and CASA's
+  `setjy` wrote the new one. Tolerance 1e-5, on 64 channels.
+- **Alerts tested:** a failing step, a `kill -9` of the chain and a quota floor
+  above the headroom each left an ALERT; the guard refused before writing.
+- **Not covered by the dry run:** two held-out scans in one MS (S0's; A1 has one,
+  so the flagging of the other scan ran on no rows), 4,096 channels, multiscale
+  and 6,144² images, and 8.2's probe on its own channels. The CARACal arm has
+  no script yet (section 6: reported only).
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
