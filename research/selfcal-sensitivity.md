@@ -1,8 +1,9 @@
 # Why dev-smoke's selfcal final model moves 13 % on a 7.6e-7 gain change (#68)
 
 Branch `p10-default` from `origin/main` `e36af30e`, 2026-12-02, glacier (16
-threads, 63 GB). **Status: frozen before any arm.** Later changes are dated and
-labelled post hoc. Nothing here changes a default or a stopping rule.
+threads, 63 GB). **Status: measured (2026-12-02 to 03); sections 1 to 4 were frozen and pushed before
+any arm (37bb9ed9). The outcome is in section 7: not P10, generic to this cut.** Later
+changes are dated and labelled post hoc. Nothing here changes a default or a stopping rule.
 
 ## 1. The question
 
@@ -86,3 +87,177 @@ restored max |diff| over sigma_MAD.
 
 A cure (a tie rule, another threshold for smoke runs) is a proposal with these numbers
 only; a stopping rule's default is a scientific claim and needs its own frozen note.
+
+## 5. Amendments (post hoc, 2026-12-02, after the first results)
+
+- **Implementation of G.** The phases are applied by GeMClean's
+  `-apply-diagonal-gains` (float64 gains on the complex64 data as it is read), not
+  written into the MS. Control: a sidecar of unit gains.
+- **A selfcal round on the deeper cut** (written before it ran): the deeper-case arms of
+  section 3 perturb one image; they do not show a chain with a solve. Added: one Sp round
+  (`solint` 120, D's first term) on the 300 s cut with the option off and on,
+  `tools/dev_bench.py dev-img-3k --stages selfcal`, 4 channels out, `-nmiter 2`
+  (`arms6.sh`). Read by section 4's rule 6 on the final image.
+- **Pick order** (written before it ran): the loops showed no structural tie (6.3), so the
+  diagnostic build also writes every component's pixel and value (`RANG_DIAG_PICKS`), to find
+  the first pick that differs and how close the two candidates were.
+
+## 6. Results (2026-12-02, glacier, shared 16-slot holds, `-j 16`)
+
+One extension for every arm (checkout 37bb9ed9, whose code is main e36af30e's).
+Archive: [results/selfcal-sensitivity/](results/selfcal-sensitivity/): `arms.py` (arms),
+`score*.json` (scores, `score.py`, `stat.py`), `loops*.json`, `picks.json`, `sources.txt`,
+`diag.diff`, the drivers `arms*.sh`.
+
+### 6.1 Baseline and controls
+
+- Off 0.191975 Jy, 27,782 components; on 0.217451 Jy, 27,792: 5.4's figures.
+- Byte-identical models (SHA-256): off twice, the column read and written back (`W`), a
+  sidecar of unit gains, the diagnostic build, and the bench's own final image.
+- `P` (the on arm's `CORRECTED_DATA`, option off) gives the on arm's 0.217451 Jy.
+
+### 6.2 Rule 1: the answer to #68 is generic, not P10
+
+Final image, option **off** in every arm; S is the net MFS model flux (Jy), 0.1920
+unperturbed:
+
+| perturbation | seeds | S, range | S, sd | restored max \|diff\| / sigma_MAD, median (largest) | components |
+| --- | ---: | --- | ---: | --- | --- |
+| G 7.6e-7 | 8 | 0.0956 to 0.2696 | 0.0595 | 0.35 (0.85) | 27,505 to 28,050 |
+| V 7.6e-7 | 4 | 0.1073 to 0.2175 | 0.0481 | 0.06 (0.58) | 27,735 to 27,792 |
+| G 1e-5 | 3 | 0.0635 to 0.2766 | 0.113 | 0.82 (0.85) | 27,459 to 27,794 |
+| G 1e-4 | 3 | 0.1224 to 0.2975 | 0.089 | 0.88 (0.89) | 27,746 to 28,052 |
+| G 1e-3 | 3 | -0.1807 to 0.1130 | 0.150 | 0.79 (0.88) | 27,537 to 27,753 |
+| G 1e-2 | 3 | -0.0917 to 0.2422 | 0.177 | 0.81 (0.95) | 27,573 to 27,881 |
+| **P (what P10 did)** | 1 | **0.2175** | | 0.12 | 27,792 |
+
+P moves S by 0.0255 Jy, 0.43 s (bound 3 s = 0.18 Jy) and lies inside the seeds' range.
+Seeds 2 and 4 of G and seed 2 of V land on the same model flux as P to 2e-6 Jy: a
+few discrete outcomes, not a continuum. Two of eight G seeds and two of four V seeds
+leave the components unchanged. **Generic by the frozen rule.** A 1e-5 to 1e-2
+perturbation gives only 1.5 to 3 times the scatter of 7.6e-7, so the size of the change
+hardly matters (rule 5).
+
+### 6.3 Rules 2 and 3: where the difference sits, and what picks it
+
+- **H2 holds for the final image.** S is 0.3 % of A = sum |m| = 66.2 Jy (S+ 33.20,
+  S- -33.01). 92 % of the seeds' sum |m_seed - m_off| is outside the source region; the
+  region's own flux (2.54 Jy) scatters by 0.3 %. The components are 21,995 at 10 px
+  (+1.27 Jy) and 5,760 at 20 px (-1.09 Jy); 12 are at scale 0. P's 0.0255 Jy is 0.04 % of A.
+- **H2 fails on the image stage's clause 2**: there 93 % of the difference is inside the
+  "source region", because 7.7 % of the pixels are above 5 sigma and they are not
+  sources (6.4).
+- **H3 is refuted.** No sub-minor loop of any run ends on a structural tie (smallest
+  |max / threshold - 1| after a pick: 2.8e-6 over every loop of ten runs, none within 1e-6). The
+  diagnostic `RANG_DIAG_TIE=1e-9` gives the same models as without it in all ten arms.
+  `-multiscale-gain 0.19` lowers s from 0.0595 to 0.0329 (1.8 times, bound 2) and the
+  restored image still moves by up to 0.87 sigma. The issue's "likely cause" is wrong
+  for this case; the tie of p10-fourier-minor.md 5.5 is the unit test's.
+  (The image stage's off run has one loop within 3.7e-8 in 107; not followed up.)
+- **What decides it: near-equal candidates in noise.** The first pick that differs from the
+  off run is, in all nine arms (seeds 1 to 8, P), one between two pixels 260 to 1,150
+  pixels apart whose convolved residuals agree to 2e-10 to 8e-8 relative; in six
+  of the nine they have opposite signs. Two seeds only reorder their picks and end with
+  the same model. The others make a swap that is not undone within 50 picks, at
+  candidates closer than 4e-6, and the next loops' thresholds and pixel sets
+  (14,485 against 14,484 positions in loop 9) follow from it.
+
+### 6.4 Rule 4: the thresholds and the field
+
+| | dev-smoke image stage | dev-smoke selfcal final | dev-img-3k, 300 s |
+| --- | ---: | ---: | ---: |
+| sigma_MAD of the dirty image (mJy) | 11.3 | 6.52 | 0.673 |
+| RMS / sigma_MAD, dirty | 1.49 | 1.05 | 2.21 |
+| pixels above +5 / below -5 sigma, dirty (Gaussian: 0.7 or 2.7 each) | 13,852 / 14,166 | 178 / 130 | 75,497 / 4,415 |
+| largest / smallest pixel (sigma), dirty | 7.7 / -7.4 | 6.0 / -5.7 | 315 / -13 |
+| first biased peak / 5 sigma mask threshold (mJy) | 104.7 / 56.4 | 73.5 / 32.6 | 283 / 3.4 |
+| biased peak at the second cycle's start / the level the first cycle's loops reached (mJy) | 125.4 / 33.9 | 37.2 / 19.6 | 29.2 / 28.3 outside the mask |
+| components | 315,684 | 27,782 | 7,157 |
+| Q_final / Q_0 | 0.978 | 0.9989 | 0.256 |
+| S / A | 0.8 % | 0.3 % | 77 % |
+
+- **dev-smoke's target image has no source of the field in it.** At the 12 brightest
+  peaks of the same field in dev-img-3k (43 to 212 mJy) the selfcal final restored image
+  shows 0.2 to 1.7 sigma_MAD, the image stage's 0 to 3.7 except one position at 8.9 in an
+  image whose own extremes are +16 and -16 sigma (`sources.txt`; the largest pixel within
+  3 pixels of the position; the flux scales of the two data sets are not compared).
+  The positive and negative peaks are alike in number and size, as artefacts
+  and noise give and a sky does not.
+- The clean starts from a biased peak 2 times the 5 sigma mask threshold (dev-img-3k: 84
+  times) and continues in the mask to 3 sigma: it fits structure that is not sky.
+  The image stage's second major cycle starts inside the mask at 125 mJy, above the
+  first cycle's 105 and 3.7 times the level its loops had reached: there the
+  minor loop's model raises the residual it should lower, and the clean is not converging. The same 5 and 3 sigma do
+  not do this on dev-img-3k; they are too deep for this cut, which holds nothing to clean. The Sp solve then runs on that model
+  (`converged_fraction` 0, 50 iterations).
+- **Why the field is missing is not established here.** dev-smoke's target is applied
+  without F by design ([run-speed.md](run-speed.md) 8.2), after a flag stage that leaves
+  RFI. Not tested.
+
+**Image stage, the same test** (option off, G 7.6e-7, 4 seeds): S 8.22 to 8.74 Jy (sd 0.26,
+off 8.595), |diff| 138 to 315 Jy of A = 1,106, restored max |diff| **5.3 to 8.3 sigma_MAD**,
+components -1.0 % to +0.4 %. The sensitivity is stronger there than in the selfcal final
+image and has nothing to do with selfcal. run-speed 8.3's 7.1 sigma is the same thing.
+
+### 6.5 Rule 6: the deeper case
+
+The 300 s cut of dev-img-3k (`copy3k.sh` copied only the first rows' bytes of three tile files,
+3.8 GB; every column equals `dsize-cut.json`). 3,072², 4 channels out, 2 major cycles, 4 G seeds of
+7.6e-7, option off:
+
+- 7,157 components, 2 cycles and 215 sub-minor loops in all five arms; S = 4.140298 Jy to 5e-9
+  relative; sum |m_seed - m_off| 3 to 5e-7 Jy of A = 5.36;
+- restored max |diff| 6.5e-5 sigma_MAD. **Insensitive by the frozen rule.**
+
+**A selfcal round on the same cut** (amendment of section 5; `arms6.sh`; unit weights as D's
+configuration sets them, DATA a copy of CORRECTED_DATA because `rang-core selfcal` asks for the
+column; one Sp interval; converged in 10 iterations), off against on:
+
+| | off | on |
+| --- | ---: | ---: |
+| round-1 Sp gains, max \|difference\| | | 2.5e-9 (dev-smoke: 7.6e-7) |
+| final image: S (Jy), components, cycles, loops | 4.154127, 7,050, 2, 218 | 4.154127, 7,050, 2, 218 |
+| final S, relative difference | | 2.3e-9 (bound 1e-3) |
+| final restored max \|diff\| / sigma_MAD | | 6.6e-5 (bound 1) |
+| selfcal stage (shared host, one run each, not a timing) | 334 s | 282 s |
+
+The whole chain with P10's option on meets criterion 4.2 of p10-fourier-minor.md on a field with
+sources.
+
+**Failed attempts, for the record:** two runs of `arms6.sh` were refused before any work (no
+DATA column; no CORRECTED_1GC); three arm sets of the first `arms.sh` and `arms3.sh`
+(`--suffix -...`) failed on argument parsing and were rerun by `arms4.sh`.
+
+## 7. Outcome
+
+- **#68 is explained, and it is not P10.** dev-smoke's target images are artefacts and noise
+  with no field source in them; the 5 and 3 sigma clean makes a model of both signs whose
+  net is 0.3 % of its absolute sum, and near-equal noise pixels (2e-10 to 8e-8 apart)
+  decide the picks. Any 1e-6 change to the data gives an sd of 31 % in the net flux, with the
+  option off. P10's 13 % is 0.43 of that sd.
+- **The net model flux is the wrong measure there.** In the final image the restored map stays
+  within 0.95 sigma_MAD for every perturbation up to 1e-2; in the image stage it does not
+  (8.3 sigma), and no tolerance on that image's deconvolved products is meaningful.
+- **On a field with sources the effect is absent:** dev-img-3k's 300 s, one image with four
+  perturbations and one selfcal round with P10.
+- **For P10's default:** #68 is no reason against it. The same sensitivity exists for every
+  rounding change (P2 and P5 showed it). The one thing that changes for users: a field cleaned
+  into noise or artefacts gives another, equally arbitrary, model.
+
+**Proposals, none implemented, no default changed:**
+
+1. **No tie or stop rule.** The two candidates of H3 do not cure it (no change; 1.8 times).
+   Candidate pixels of equal size in noise are a property of the data.
+2. **Compare builds on dev-smoke before the deconvolution only** (tables, flags, dirty images),
+   or with byte-identity; test image tolerances on dev-img-3k. A `dev-selfcal` fixture from
+   the 300 s cut with one Sp round would take about 5 minutes per arm at 16 threads and
+   had S reproduce to 2e-9 here.
+3. **Find why dev-smoke's target shows no source** (F left out, RFI left in). Until then its
+   selfcal stage tests the code path, not the science.
+4. **A warning for a clean of nothing:** `|S| / A` is 0.003 and 0.008 in the two dev-smoke images and
+   0.77 in dev-img-3k; a log line under, say, 0.05 would have flagged this. One field each; the number needs
+   more.
+
+**What this does not show.** One field, 300 s, 4 output channels, two major cycles: not D's whole
+track, nor its 8 channels or later cycles, where a deep clean reaches weaker sources. Two-round
+selfcal with an amplitude term was not run.
