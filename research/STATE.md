@@ -24,6 +24,20 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-02, heavy_lock measures jobs below Git Bash (glacier; research/lock-msys.md).** The lock's Job
+Object allowed breakaway and msys left it, so a busy job read as idle and lent its slots. A named outer
+job without limits now holds the whole tree: the same one-core job reads 1.0 cores instead of 0.0, and
+sustained 0.972 instead of 0.001. Missing readings and older copies' Windows readings do not lend. On
+Linux, orphans in the job's process groups count; nash still runs its older copy. Not seen: Docker,
+servers an earlier job started, Linux orphans under `setsid`.
+
+**2026-12-02, restarts on nash.** F8 (#64) had stood still since 2026-11-30 07:41: every shard job that ran
+had failed on missing inputs and no watcher fired on failure. It is being relaunched with the same
+seeds and order. Arm D's route is blocked: E2-N's MVF was removed on 2026-12-01. E2-N gate 3c: the run is
+done, V1 met (dirty 1.132e-6 of the peak, limit 1e-5); amendment A1 on branch `e2n-3c`; the clean arms
+follow. H's c3-run ended at 22:15 and its chain goes on. #71 opened: `-memory-limit` does not hold for
+multiscale with several output channels.
+
 **2026-12-02, P10 at `-memory-limit 8` (glacier, exclusive).** Same cut, 4 output channels, post hoc
 amendment frozen before its arms: `-multiscale-fourier-resync` passes every criterion on both pairs.
 Minor + resync 623/635 s off against 507/510 s on (-19 and -20 %), wall 1,022/1,029 against 900/902 s.
