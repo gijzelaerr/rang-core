@@ -87,7 +87,8 @@ the threads and work stealing splits them between channels and FFT rows):
   `-memory-limit` sizes the multiscale cache from the headroom at the start
   (`with_cache` in cli.rs) with no itemised reserve for the loop's working
   images; the lane images are not in it, as the temporaries they replace
-  were not.
+  were not. (2026-12-02: they are now, with the loop's other images:
+  [gemclean-memlimit.md](gemclean-memlimit.md) section 8.)
 
 `find_maxima` (per active scale, on the integrated map) is unchanged and is
 now the largest serial part of the loop (section 4).

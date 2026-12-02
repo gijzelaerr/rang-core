@@ -232,19 +232,20 @@ The estimate E covers one path: one channel, Hogbom (section 2, point 3). The pe
 #34 cases cannot have moved, and did not; the multiscale path did. E, its fitted constants and the
 refusal are therefore **unchanged**. The new accounting is the multiscale loop's own budget (8.3).
 
-### 8.2 Peaks before the fix
+### 8.2 Peaks: before, now and with the fix
 
 Held-out pilot, the selfcal round-1 argv, through the extension; GiB, M = `peak_memory_bytes`.
 
-| case | threads | before M / E | now M / E |
-| --- | ---: | ---: | ---: |
-| F1 (4096², f64) | 8 | 7.528 / 7.873 | 7.528 / 7.873 |
-| F3 (4096², f32) | 8 | 6.288 / 6.821 | 6.284 / 6.805 |
-| F1j16 (F1 at `-j 16`) | 16 | 7.5506 / 7.99873 | 7.5494 / 7.99969 |
-| B (selfcal, default limit 8), largest of three images | 8 | 7.528 / 7.880 | 7.529 / 7.872 |
-| S3L (S3 replay, multiscale, 4 channels, 3 cycles, `-memory-limit 12`; peak working set) | 16 | 12.81 / none | 14.19 / none |
+| case | threads | before M / E | now M / E | fix M / E |
+| --- | ---: | ---: | ---: | ---: |
+| F1 (4096², f64) | 8 | 7.528 / 7.873 | 7.528 / 7.873 | 7.527 / 7.873 |
+| F3 (4096², f32) | 8 | 6.288 / 6.821 | 6.284 / 6.805 | 6.267 / 6.822 |
+| F1j16 (F1 at `-j 16`) | 16 | 7.5506 / 7.99873 | 7.5494 / 7.99969 | 7.5494 / 7.99963 |
+| B (selfcal, default limit 8), largest of three images | 8 | 7.528 / 7.880 | 7.529 / 7.872 | 7.529 / 7.880 |
+| S3L (S3 replay, multiscale, 4 channels, 3 cycles, `-memory-limit 12`; peak working set) | 16 | 12.81 / none | 14.19 / none | 12.01 / none |
 
-- M <= E <= 8 in every #34 case. F1, F3, F1j16 and B's 15 FITS are byte-identical before and now.
+- M <= E <= 8 in every #34 case. F1, F3, F1j16 and B's 15 FITS are byte-identical before, now and with
+  the fix (extension of `9523c01c`).
 - **F1 at 16 threads, glacier's default, is 0.3 MiB under the 8 GiB refusal** (1.3 MiB before). E moves
   with the resident memory at the check, so jitter could refuse a default selfcal of this MS, which peaks
   at 7.55 GiB. The cause is the thread term (16 MiB per thread above 8, so 128 MiB); the measured growth
@@ -298,6 +299,9 @@ Held-out pilot, the selfcal round-1 argv, through the extension; GiB, M = `peak_
   `rang._core` built `MultiscaleSettings` without the new `budget` field, and the script carried on with the
   installed old extension. The four arms are not used. The field is named now (`8f20d9f8`), a failed build stops
   the script, and each arm was then run again. The S3 replays use `gemclean.exe`, whose build succeeded.
+- **The reserve is conservative.** Where a run fits, the fix sits 2.1, 2.1, 3.5 and 2.0 GiB under its limit
+  (14.5, 16, 18, 14.5 auto-mask). At 14.5 it took two lanes where the peak left room for four (a lane is
+  at most 0.375 GiB). It counts every convolver at a 2n grid's size and holds the caches at their full budget.
 - **Cost: 3-11 % of the clean time** at a binding limit. It is the smaller convolver cache: at 14.5 the
   fix built 108 convolvers against 25, and the time is in `find_maxima`. The cache counts every convolver as
   a 2n one (0.75 GiB), more than the compact ones it holds, so it evicts early. Counting the true sizes
