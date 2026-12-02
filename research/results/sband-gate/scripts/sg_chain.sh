@@ -91,7 +91,7 @@ casa-run-a 2 16 SG casa-run-a
 xcal-model 1 8 SG xcal-model
 casa-prep-b 1 8 SG casa-prep-b
 casa-run-b 2 16 SG casa-run-b
-score3b 1 120 SCORE3B
+score3b 1 120 SG score3b
 casa-corr-prep 1 8 SG casa-corr-prep
 casa-applycal 2 8 SG casa-applycal
 rows-snap-casa 1 8 SG rows-snap casa CORRECTED_DATA FLAG MODEL_DATA $R/rows-casa.npy
@@ -127,7 +127,6 @@ while read -r step slots mem kind rest; do
     RESTORE) cmd=("$PY" "$E2N/e2n_nash.py" e2_post restore "$MS" "$R" "$INPUT") ;;
     TRICOLOUR) cmd=("$PY" "$E2N/e2n_nash.py" e2_post tricolour "$MS" "$R" "$INPUT" "$STRATEGY") ;;
     SG) set -- $rest; sub=$1; shift; cmd=("$PY" "$SGS/sg.py" "$sub" "$MS" "$R" "$@") ;;
-    SCORE3B) cmd=("$PY" "$E2N/e2n_nash.py" e2n_score3b "$R" "$MS") ;;
     ROWSA) set -- $rest; sub=$1; shift; cmd=("$PY" "$E2N/e2n_nash.py" e2_rows_a "$sub" "$MS" "$R" "$@") ;;
     NATIVE) cmd=("$PY" "$E2N/e2n_native_size.py" "$R/rang-run-moved/calibrate" "$R/casa/tables" "$R/native-size.json") ;;
     SUMMARY) cmd=("$PY" "$SGS/sg_summary.py" "$R" "$SG_BLOCK") ;;

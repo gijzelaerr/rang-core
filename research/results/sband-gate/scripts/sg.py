@@ -26,6 +26,7 @@ New or changed here:
     xcal-model MS R          5.2's 3C 286 row (S0): those saved rows against CASA setjy
                              manual's MODEL_DATA (after casa-run-a); on S1 the same for
                              3C 138, reported                       -> R/xcal-model.json
+    score3b MS R             gate 3b's score with the block's names -> R/g3b.json
     rows-score MS R          ug.py's, plus section 5.4's reading of the polarisation
                              calibrator beside its model            -> R/rows.json
 """
@@ -263,6 +264,17 @@ def rows_score(ms, r):
     return rc
 
 
+def score3b(ms, r):
+    """e2n_score3b.py with this block's names: e2_score3b.py hard-codes J1939-6342
+    and J1331+3030, and e2n_score3b.py replaces the secondary only (found by the
+    dry run's S1 shape). The limits are e2_score3b.py's."""
+    import e2_score3b as S
+
+    S.FCAL, S.XCAL, S.GCAL = B["fcal"], B["xcal"], B["gcal"]
+    S.guard = lambda r, dev: None
+    return S.main([str(r), str(ms)])
+
+
 STEPS = {
     k: ug.STEPS[k]
     for k in ("c3-flag", "c3-unit", "ws3c", "score3c", "rows-snap", "casa-model",
@@ -270,7 +282,8 @@ STEPS = {
               "casa-applycal", "target-wsclean", "target-score", "selfcal-score", "reported")
 }  # fmt: skip
 STEPS.update({"copy-ms": copy_ms, "data-state": data_state, "model-row": model_row,
-              "xcal-model": xcal_model, "rows-score": rows_score})  # fmt: skip
+              "xcal-model": xcal_model, "rows-score": rows_score,
+              "score3b": score3b})  # fmt: skip
 
 if __name__ == "__main__":
     for key, val in E2N.items():
