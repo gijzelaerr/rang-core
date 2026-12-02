@@ -11,33 +11,17 @@ the release notes are the section of this file for that version.
 
 ## 0.5.0 (2026-12-03)
 
-0.5.0's question: can I calibrate and image a MeerKAT UHF track with rang, and how does it compare
-with CARACal and CASA (`research/roadmap.md`, issue [#11](https://github.com/gijzelaerr/rang-core/issues/11))?
-`rang-core run` takes two public UHF tracks end to end (D 1752418159, H 1726220298); the gate is
-frozen in `research/uhf-gate.md` before any UHF visibility was read. **UHF not yet validated**: the
-gate is read in part. The rows read on D and H, with their values, are listed under Known
-limitations, met or missed (UHF-PENDING: the frozen row list from the uhf-gate session,
-Wednesday 2 December). The rows of H still open are finished after the release and reported on #11. Alongside: calibrate, apply and image on MSv4 stores, the testers' list
-(#57-#60, #48), self-calibration within 8 GB, and the first speed-ups of a full run.
+0.5.0 brings a faster pipeline, calibration and imaging on MSv4 stores, the testers' list
+(#57-#60, #48) and self-calibration within 8 GB. It also runs MeerKAT UHF end to end, and
+**UHF is not yet validated** ([#11](https://github.com/gijzelaerr/rang-core/issues/11)):
+`rang-core run` takes two public UHF tracks (D 1752418159; H 1726220298, resumed once) through every
+stage, but the gate frozen in `research/uhf-gate.md` before any UHF visibility was read is only
+partly read, and rows on both tracks miss their tolerances. Every row read so far is listed under
+Known limitations, met or missed (UHF-PENDING: the frozen row list from the uhf-gate session,
+Wednesday 2 December). The rows of H still open are finished after the release and reported on #11.
 
 ### Highlights
 
-- **MeerKAT UHF ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**: band detection (UHF
-  544-1088 MHz, L, S), PKS 0408−65 as CARACal models it (setjy standard `caracal`), and a frozen
-  gate against CASA 6.7.6, Tricolour 0.2.1, WSClean 3.7, QuartiCal 0.2.7 and CARACal. Block D:
-  `rang-core run` rc 0 in 182,501 s on nash (flag 4,890, calibrate 38,991, apply 2,991, image
-  28,105, selfcal 107,331 s; peak 67 GB). UHF not yet validated (below).
-- **MSv4 stores ([#5](https://github.com/gijzelaerr/rang-core/issues/5))**, written by xradio 1.3.1 or
-  xarray-ms 0.5.14, without conversion:
-  - `flag`: bit-identical to the converted MS on 9 cases, with flag versions;
-  - `calibrate` (complex terms, unity or column model): 130 of 130 deciding solutions bit-identical
-    to the MSv2 stage on 10 cases;
-  - `apply`: CORRECTED_DATA and FLAG bit-identical on 10 of 10 cases for both writers;
-  - `image`: within 1.6e-6 of the peak of the MSv2 image, 36 of 36 arms.
-- **Self-calibration in 8 GB ([#34](https://github.com/gijzelaerr/rang-core/issues/34))**: the default
-  `selfcal` on the E2 pilot peaks at 7.53 GiB instead of 9.30. GeMClean checks its own peak
-  estimate (1.03-1.08 × the measured peak on 9 cases) against `data.memory_limit_gb` before the PSF
-  pass and stops with the figure to raise it to.
 - **Faster runs**: the whole pipeline 5.2 × faster than 0.4.0 on dev-smoke, a 256-channel cut of
   UHF D (1,281 / 1,294 s against 261 / 235 s; calibrate 16.9 ×, image −28 %, selfcal −61 %; glacier,
   exclusive, 16 threads, Df left out of both arms because 0.4.0 fails it). Flags, tables and
@@ -63,6 +47,24 @@ Wednesday 2 December). The rows of H still open are finished after the release a
     (one run per arm, shared hold; not measured at D's 6,144²);
   - chunk tasks over processes ([#3](https://github.com/gijzelaerr/rang-core/issues/3)): calibrate
     1.65 × and apply 1.38 × at 8 processes; peak RSS 17.0 → 1.8 GB.
+- **MSv4 stores ([#5](https://github.com/gijzelaerr/rang-core/issues/5))**, written by xradio 1.3.1 or
+  xarray-ms 0.5.14, without conversion:
+  - `flag`: bit-identical to the converted MS on 9 cases, with flag versions;
+  - `calibrate` (complex terms, unity or column model): 130 of 130 deciding solutions bit-identical
+    to the MSv2 stage on 10 cases;
+  - `apply`: CORRECTED_DATA and FLAG bit-identical on 10 of 10 cases for both writers;
+  - `image`: within 1.6e-6 of the peak of the MSv2 image, 36 of 36 arms.
+- **MeerKAT UHF runs end to end, not validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**: band detection (UHF
+  544-1088 MHz, L, S), PKS 0408−65 as CARACal models it (setjy standard `caracal`), and a frozen
+  gate against CASA 6.7.6, Tricolour 0.2.1, WSClean 3.7, QuartiCal 0.2.7 and CARACal. Block D:
+  `rang-core run` rc 0 in 182,501 s on nash (flag 4,890, calibrate 38,991, apply 2,991, image
+  28,105, selfcal 107,331 s; peak 67 GB). On both blocks rang's flags equal Tricolour's
+  cell for cell; K, Xf and the two calibrator composites differ from CASA's by more than the frozen
+  tolerances. All values are under Known limitations.
+- **Self-calibration in 8 GB ([#34](https://github.com/gijzelaerr/rang-core/issues/34))**: the default
+  `selfcal` on the E2 pilot peaks at 7.53 GiB instead of 9.30. GeMClean checks its own peak
+  estimate (1.03-1.08 × the measured peak on 9 cases) against `data.memory_limit_gb` before the PSF
+  pass and stops with the figure to raise it to.
 - **Light curves ([#9](https://github.com/gijzelaerr/rang-core/issues/9))**: `rang-core lightcurve`
   agrees with WSClean 3.7 `-intervals-out` and an exact DFT on held-out data, read once: 1.5e-7 of
   the peak, within 3.1e-6 σ, 7 of 7 injected pulses. Dynamic spectra with `--channels-out`.
