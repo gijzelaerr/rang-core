@@ -1,0 +1,1206 @@
+[
+ {
+  "run": "ident-s3/def-j16-n1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.4180873,
+   "minor": 3.7513050999999997,
+   "resync": 5.841144,
+   "major": 0.442441,
+   "total": 12.6568162
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.3585657,
+   "twice_builds": 0.3318764,
+   "map_convolutions": 0.6985699,
+   "positions": 0.1631528,
+   "components": 0.8818149999999999,
+   "resync_shape": 0.5425977000000001,
+   "resync_beam": 4.9783789,
+   "find_maxima": 3.1602442999999996
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n1-main",
+  "components": 2057,
+  "timings": {
+   "initial": 0.4648064,
+   "minor": 3.7650626999999997,
+   "resync": 5.9241648,
+   "major": 0.4777586,
+   "total": 12.844456600000001
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.35222200000000004,
+   "twice_builds": 0.35587969999999997,
+   "map_convolutions": 0.6995702,
+   "positions": 0.162374,
+   "components": 0.9267884,
+   "resync_shape": 0.5438025999999999,
+   "resync_beam": 5.0625347,
+   "find_maxima": 3.130881
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n1-w1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.410974,
+   "minor": 4.7255351,
+   "resync": 5.8581982,
+   "major": 0.4480994,
+   "total": 13.6362538
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.3450529,
+   "twice_builds": 0.4254859,
+   "map_convolutions": 1.6678654000000004,
+   "positions": 0.1611916,
+   "components": 0.9531457,
+   "resync_shape": 0.5521286,
+   "resync_beam": 4.995309000000001,
+   "find_maxima": 3.0760489000000004
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n1-w2-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.4084888,
+   "minor": 3.7527980000000003,
+   "resync": 5.9008976,
+   "major": 0.45895,
+   "total": 12.7165903
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.34737850000000003,
+   "twice_builds": 0.3561904,
+   "map_convolutions": 0.7325056000000001,
+   "positions": 0.1617424,
+   "components": 0.9006718,
+   "resync_shape": 0.5449853,
+   "resync_beam": 5.0473478,
+   "find_maxima": 3.1003514999999995
+  },
+  "channels_at_once": 4,
+  "budget_gib": 12.99,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n3-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3919394,
+   "minor": 35.21570079999999,
+   "resync": 32.518714800000005,
+   "major": 1.4213651999999999,
+   "total": 72.9414943
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.35449929999999996,
+   "twice_builds": 0.9052466,
+   "map_convolutions": 5.911739099999999,
+   "positions": 0.8360729000000001,
+   "components": 20.7216625,
+   "resync_shape": 4.1544236,
+   "resync_beam": 26.603454400000004,
+   "find_maxima": 9.205491000000002
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n3-main",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3985287,
+   "minor": 34.1931654,
+   "resync": 32.97453420000001,
+   "major": 1.3948778,
+   "total": 72.2039494
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.3475747,
+   "twice_builds": 0.8867733,
+   "map_convolutions": 6.048505200000001,
+   "positions": 0.8448583000000002,
+   "components": 19.567144799999998,
+   "resync_shape": 4.3251312,
+   "resync_beam": 26.874213599999997,
+   "find_maxima": 9.1913787
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j16-n3-w1-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.412958,
+   "minor": 37.34770219999999,
+   "resync": 32.161599700000004,
+   "major": 1.3321637,
+   "total": 74.4497644
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.3524855,
+   "twice_builds": 0.9737779,
+   "map_convolutions": 8.844720399999998,
+   "positions": 0.8413486,
+   "components": 20.2695407,
+   "resync_shape": 4.3036934,
+   "resync_beam": 26.23046680000001,
+   "find_maxima": 8.825289400000003
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j4-n1-main",
+  "components": 2057,
+  "timings": {
+   "initial": 0.5170544,
+   "minor": 4.265735600000001,
+   "resync": 7.1858694,
+   "major": 0.5824411,
+   "total": 14.8835787
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.38211979999999995,
+   "twice_builds": 0.46184840000000005,
+   "map_convolutions": 0.7565886000000001,
+   "positions": 0.16228260000000003,
+   "components": 0.9718629000000001,
+   "resync_shape": 0.5775484,
+   "resync_beam": 6.292205500000001,
+   "find_maxima": 3.7005296000000003
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/def-j4-n1-w1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.5033757,
+   "minor": 5.0331201000000005,
+   "resync": 7.097530699999999,
+   "major": 0.5368054,
+   "total": 15.4640674
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.36698770000000003,
+   "twice_builds": 0.4906699,
+   "map_convolutions": 1.577912,
+   "positions": 0.15813270000000001,
+   "components": 0.9990559,
+   "resync_shape": 0.5723948999999999,
+   "resync_beam": 6.2131620000000005,
+   "find_maxima": 3.5778901
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.4407755,
+   "minor": 3.8948434000000005,
+   "resync": 3.7490805999999997,
+   "major": 0.4857506,
+   "total": 10.8231214
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.7774464,
+   "twice_builds": 0.3306086,
+   "map_convolutions": 0.7722251,
+   "positions": 0.1603483,
+   "components": 0.9313225999999999,
+   "resync_shape": 0.0990136,
+   "resync_beam": 2.9122869,
+   "find_maxima": 3.1823646000000005
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n1-main",
+  "components": 2057,
+  "timings": {
+   "initial": 0.3979581,
+   "minor": 3.6826276000000004,
+   "resync": 3.5618139999999996,
+   "major": 0.5045722,
+   "total": 10.4296758
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.667944,
+   "twice_builds": 0.3114119,
+   "map_convolutions": 0.7345634999999999,
+   "positions": 0.1611551,
+   "components": 0.8371911999999999,
+   "resync_shape": 0.0982932,
+   "resync_beam": 2.8296903,
+   "find_maxima": 3.0899009
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n1-w1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.3992812,
+   "minor": 4.6037957,
+   "resync": 3.4777081,
+   "major": 0.4162632,
+   "total": 11.0590809
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.6213135000000001,
+   "twice_builds": 0.399644,
+   "map_convolutions": 1.6351616999999998,
+   "positions": 0.16090709999999997,
+   "components": 0.9373904999999999,
+   "resync_shape": 0.1031694,
+   "resync_beam": 2.7866962999999996,
+   "find_maxima": 2.9845626999999997
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 12.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n1-w2-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.4003397,
+   "minor": 4.050224,
+   "resync": 3.8155707000000008,
+   "major": 0.4887455,
+   "total": 11.0216401
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.7883842,
+   "twice_builds": 0.3328103,
+   "map_convolutions": 0.8194902,
+   "positions": 0.1610762,
+   "components": 0.9832422999999999,
+   "resync_shape": 0.1003661,
+   "resync_beam": 2.9366164,
+   "find_maxima": 3.2235227
+  },
+  "channels_at_once": 4,
+  "budget_gib": 14.99,
+  "caches_gib": 12.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n3-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4440388,
+   "minor": 34.8552006,
+   "resync": 19.308207099999997,
+   "major": 1.344066,
+   "total": 59.3521229
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.5783922000000001,
+   "twice_builds": 0.8617520000000001,
+   "map_convolutions": 5.729990299999997,
+   "positions": 0.8333923999999999,
+   "components": 20.628328,
+   "resync_shape": 0.687535,
+   "resync_beam": 15.706907399999999,
+   "find_maxima": 9.153532000000002
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n3-main",
+  "components": 44259,
+  "timings": {
+   "initial": 0.390488,
+   "minor": 35.13638,
+   "resync": 19.3404283,
+   "major": 1.4357147,
+   "total": 59.7356357
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.5301468,
+   "twice_builds": 0.8863335999999999,
+   "map_convolutions": 5.973153700000001,
+   "positions": 0.8390408999999999,
+   "components": 20.6186414,
+   "resync_shape": 0.6984307999999999,
+   "resync_beam": 15.736362900000001,
+   "find_maxima": 9.1582283
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j16-n3-w1-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3936897,
+   "minor": 37.448904,
+   "resync": 18.5071398,
+   "major": 1.2995008,
+   "total": 60.8540868
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.2815302,
+   "twice_builds": 0.9658602000000001,
+   "map_convolutions": 8.956689299999999,
+   "positions": 0.8394567999999999,
+   "components": 20.2597393,
+   "resync_shape": 0.7164398,
+   "resync_beam": 15.215904499999995,
+   "find_maxima": 8.855306200000001
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 12.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j4-n1-main",
+  "components": 2057,
+  "timings": {
+   "initial": 0.5229611,
+   "minor": 4.742681900000002,
+   "resync": 6.830247999999998,
+   "major": 0.7881202,
+   "total": 15.5188536
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.9195690000000001,
+   "twice_builds": 0.51015,
+   "map_convolutions": 0.8089466000000002,
+   "positions": 0.18242529999999998,
+   "components": 1.0520101,
+   "resync_shape": 0.1812771,
+   "resync_beam": 5.8356617,
+   "find_maxima": 4.2325643
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/fou-j4-n1-w1-fix",
+  "components": 2057,
+  "timings": {
+   "initial": 0.5149708,
+   "minor": 5.743505399999999,
+   "resync": 6.4565416,
+   "major": 0.6689179,
+   "total": 15.9289368
+  },
+  "convolutions": 116,
+  "convolvers_built": 7,
+  "twice_built": 2,
+  "seconds": {
+   "convolver_builds": 0.7741716000000001,
+   "twice_builds": 0.583992,
+   "map_convolutions": 1.7416023999999999,
+   "positions": 0.1949545,
+   "components": 1.1108301,
+   "resync_shape": 0.1754297,
+   "resync_beam": 5.629455600000002,
+   "find_maxima": 4.2367816
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 12.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/mask-j16-n3-main",
+  "components": 11887,
+  "timings": {
+   "initial": 0.3908705,
+   "minor": 22.200321299999985,
+   "resync": 40.50546830000001,
+   "major": 1.4538156,
+   "total": 68.018622
+  },
+  "convolutions": 772,
+  "convolvers_built": 7,
+  "twice_built": 3,
+  "seconds": {
+   "convolver_builds": 0.3718267,
+   "twice_builds": 0.593383,
+   "map_convolutions": 6.9964150000000025,
+   "positions": 1.0348181999999997,
+   "components": 4.125711699999999,
+   "resync_shape": 4.958404399999999,
+   "resync_beam": 33.4256355,
+   "find_maxima": 11.518677199999999
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/mask-j16-n3-w1-fix",
+  "components": 11887,
+  "timings": {
+   "initial": 0.3960937,
+   "minor": 26.487529799999997,
+   "resync": 40.2199957,
+   "major": 1.5377769,
+   "total": 72.0334449
+  },
+  "convolutions": 772,
+  "convolvers_built": 7,
+  "twice_built": 3,
+  "seconds": {
+   "convolver_builds": 0.361741,
+   "twice_builds": 0.6627883,
+   "map_convolutions": 11.4846781,
+   "positions": 1.0345426000000002,
+   "components": 4.0887264,
+   "resync_shape": 5.0624364,
+   "resync_beam": 33.07854429999999,
+   "find_maxima": 11.355176800000006
+  },
+  "channels_at_once": 1,
+  "budget_gib": 0.0,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "ident-s3/mask-j16-n3-w2-fix",
+  "components": 11887,
+  "timings": {
+   "initial": 0.4136583,
+   "minor": 22.330384499999997,
+   "resync": 39.9487401,
+   "major": 1.3465684,
+   "total": 67.53774
+  },
+  "convolutions": 772,
+  "convolvers_built": 7,
+  "twice_built": 3,
+  "seconds": {
+   "convolver_builds": 0.35702300000000003,
+   "twice_builds": 0.6158032,
+   "map_convolutions": 6.9923069000000035,
+   "positions": 1.0339609000000003,
+   "components": 4.3319304,
+   "resync_shape": 4.9016150000000005,
+   "resync_beam": 32.9256814,
+   "find_maxima": 11.420020499999998
+  },
+  "channels_at_once": 4,
+  "budget_gib": 12.99,
+  "caches_gib": 10.0,
+  "peak_gib": {}
+ },
+ {
+  "run": "runs/before/S3L",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4040008,
+   "minor": 38.801029199999995,
+   "resync": 42.377927500000006,
+   "major": 1.2893288,
+   "total": 86.9927779
+  },
+  "convolutions": 659,
+  "convolvers_built": 47,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 2.365717499999999,
+   "twice_builds": 1.6743063,
+   "map_convolutions": 7.874479100000003,
+   "positions": 0.8318137000000002,
+   "components": 20.624205200000002,
+   "resync_shape": 7.646566100000003,
+   "resync_beam": 18.623720399999996,
+   "find_maxima": 11.703925899999996
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 12.812
+ },
+ {
+  "run": "runs/fix/S3L",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4456946,
+   "minor": 42.6584146,
+   "resync": 33.183894099999996,
+   "major": 1.3132791000000001,
+   "total": 81.7548203
+  },
+  "convolutions": 691,
+  "convolvers_built": 108,
+  "twice_built": 8,
+  "seconds": {
+   "convolver_builds": 5.191605499999998,
+   "twice_builds": 2.1360086,
+   "map_convolutions": 8.132684800000002,
+   "positions": 0.8394455999999999,
+   "components": 20.413035899999993,
+   "resync_shape": 4.3322102000000005,
+   "resync_beam": 27.2115495,
+   "find_maxima": 15.656659
+  },
+  "channels_at_once": 1,
+  "budget_gib": 2.04,
+  "caches_gib": 3.73,
+  "peak_gib": 12.014
+ },
+ {
+  "run": "runs/now/S3L",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4833702,
+   "minor": 34.36873279999999,
+   "resync": 32.44617220000001,
+   "major": 1.3031671,
+   "total": 72.553172
+  },
+  "convolutions": 659,
+  "convolvers_built": 47,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 2.3580249999999996,
+   "twice_builds": 0.9118085,
+   "map_convolutions": 5.479836700000001,
+   "positions": 0.8369153000000003,
+   "components": 18.743014600000002,
+   "resync_shape": 4.147227800000001,
+   "resync_beam": 26.628039799999996,
+   "find_maxima": 11.4750495
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 14.187
+ },
+ {
+  "run": "verify-fix/def-L14.5-auto-mask5-fix",
+  "components": 11887,
+  "timings": {
+   "initial": 0.380405,
+   "minor": 28.52559319999999,
+   "resync": 38.995324000000004,
+   "major": 1.2133014,
+   "total": 73.1732176
+  },
+  "convolutions": 772,
+  "convolvers_built": 128,
+  "twice_built": 3,
+  "seconds": {
+   "convolver_builds": 5.9651771,
+   "twice_builds": 0.5999151,
+   "map_convolutions": 7.586602600000001,
+   "positions": 1.0163782999999997,
+   "components": 3.5205820999999995,
+   "resync_shape": 4.879480499999998,
+   "resync_beam": 32.081070000000004,
+   "find_maxima": 18.7639392
+  },
+  "channels_at_once": 2,
+  "budget_gib": 4.55,
+  "caches_gib": 3.73,
+  "peak_gib": 12.513
+ },
+ {
+  "run": "verify-fix/def-L14.5-auto-mask5-main",
+  "components": 11887,
+  "timings": {
+   "initial": 0.3805272,
+   "minor": 21.7134404,
+   "resync": 39.4474176,
+   "major": 1.3259737,
+   "total": 66.9344658
+  },
+  "convolutions": 772,
+  "convolvers_built": 35,
+  "twice_built": 3,
+  "seconds": {
+   "convolver_builds": 1.8060974000000007,
+   "twice_builds": 0.5739282,
+   "map_convolutions": 6.512015800000004,
+   "positions": 1.0177059000000002,
+   "components": 3.4940746999999988,
+   "resync_shape": 4.891145900000001,
+   "resync_beam": 32.46364640000001,
+   "find_maxima": 12.946165500000001
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 14.439
+ },
+ {
+  "run": "verify-fix/def-L14.5-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3978718,
+   "minor": 41.6066307,
+   "resync": 31.8595374,
+   "major": 1.242048,
+   "total": 79.3941129
+  },
+  "convolutions": 691,
+  "convolvers_built": 108,
+  "twice_built": 8,
+  "seconds": {
+   "convolver_builds": 5.180088199999998,
+   "twice_builds": 1.9703464,
+   "map_convolutions": 6.657617900000001,
+   "positions": 0.8317774999999998,
+   "components": 20.804172100000002,
+   "resync_shape": 4.152076899999998,
+   "resync_beam": 26.046164899999997,
+   "find_maxima": 15.757691
+  },
+  "channels_at_once": 2,
+  "budget_gib": 4.55,
+  "caches_gib": 3.73,
+  "peak_gib": 12.382
+ },
+ {
+  "run": "verify-fix/def-L14.5-main",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4790428,
+   "minor": 35.5527859,
+   "resync": 35.582122999999996,
+   "major": 1.492428,
+   "total": 77.2332852
+  },
+  "convolutions": 659,
+  "convolvers_built": 25,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.5283224000000002,
+   "twice_builds": 0.8556205000000001,
+   "map_convolutions": 5.755613399999998,
+   "positions": 0.8332521999999999,
+   "components": 20.020948999999995,
+   "resync_shape": 4.164325299999999,
+   "resync_beam": 29.687133700000008,
+   "find_maxima": 10.940694099999998
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 14.778
+ },
+ {
+  "run": "verify-fix/def-L16-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3816499,
+   "minor": 35.7214884,
+   "resync": 31.8267101,
+   "major": 1.2208876,
+   "total": 73.1317688
+  },
+  "convolutions": 659,
+  "convolvers_built": 61,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 2.9084012000000006,
+   "twice_builds": 0.8409812000000001,
+   "map_convolutions": 5.365014899999999,
+   "positions": 0.8251466000000001,
+   "components": 19.3745549,
+   "resync_shape": 4.083212900000001,
+   "resync_beam": 26.082456400000005,
+   "find_maxima": 12.2958711
+  },
+  "channels_at_once": 4,
+  "budget_gib": 6.05,
+  "caches_gib": 4.55,
+  "peak_gib": 13.911
+ },
+ {
+  "run": "verify-fix/def-L16-main",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4348274,
+   "minor": 32.908102,
+   "resync": 31.673089599999997,
+   "major": 1.2193589,
+   "total": 69.3633583
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.3506064,
+   "twice_builds": 0.8246247,
+   "map_convolutions": 5.417425699999999,
+   "positions": 0.8267861000000001,
+   "components": 19.5213747,
+   "resync_shape": 4.0632535999999995,
+   "resync_beam": 25.960504300000004,
+   "find_maxima": 8.543373200000001
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.074
+ },
+ {
+  "run": "verify-fix/fou-L18-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4421618,
+   "minor": 38.598486,
+   "resync": 18.3525518,
+   "major": 1.2204485999999999,
+   "total": 62.7223657
+  },
+  "convolutions": 579,
+  "convolvers_built": 111,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 5.910408200000001,
+   "twice_builds": 0.8496965000000001,
+   "map_convolutions": 5.3714312,
+   "positions": 0.8227671000000002,
+   "components": 19.3757693,
+   "resync_shape": 0.6759305999999999,
+   "resync_beam": 15.1077806,
+   "find_maxima": 15.381574399999996
+  },
+  "channels_at_once": 4,
+  "budget_gib": 8.05,
+  "caches_gib": 6.36,
+  "peak_gib": 14.531
+ },
+ {
+  "run": "verify-fix/fou-L18-main",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3805927,
+   "minor": 33.309933799999996,
+   "resync": 18.4763315,
+   "major": 1.271101,
+   "total": 56.6806114
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.2819724000000001,
+   "twice_builds": 0.8347043,
+   "map_convolutions": 5.520071799999998,
+   "positions": 0.8241758999999999,
+   "components": 19.7250195,
+   "resync_shape": 0.6877746,
+   "resync_beam": 15.1843417,
+   "find_maxima": 8.670151699999995
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.968
+ },
+ {
+  "run": "verify-fm1/def-Lnone-multiscale-cache-gb30-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4166603,
+   "minor": 34.94425100000001,
+   "resync": 33.640534099999996,
+   "major": 1.4537114,
+   "total": 74.0456518
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.4264749,
+   "twice_builds": 0.9776473000000001,
+   "map_convolutions": 6.167750300000001,
+   "positions": 0.8278449999999997,
+   "components": 20.0269712,
+   "resync_shape": 4.592622799999998,
+   "resync_beam": 27.327617299999996,
+   "find_maxima": 9.544558900000002
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.078
+ },
+ {
+  "run": "verify-fm1/def-Lnone-multiscale-cache-gb30-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.396591,
+   "minor": 31.9720943,
+   "resync": 31.956495400000005,
+   "major": 1.2993681000000001,
+   "total": 68.5726606
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.35331989999999996,
+   "twice_builds": 0.8826955999999999,
+   "map_convolutions": 5.841099800000001,
+   "positions": 0.8319378000000003,
+   "components": 20.259851499999996,
+   "resync_shape": 4.1237023000000015,
+   "resync_beam": 26.084652500000004,
+   "find_maxima": 6.1927822999999975
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 16.236
+ },
+ {
+  "run": "verify-fm1/fou-Lnone-multiscale-cache-gb30-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3824931,
+   "minor": 33.3710698,
+   "resync": 18.546625,
+   "major": 1.27889,
+   "total": 56.8108323
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.3542235,
+   "twice_builds": 0.8328597,
+   "map_convolutions": 5.473212799999999,
+   "positions": 0.8234227000000002,
+   "components": 19.825663600000002,
+   "resync_shape": 0.6802026,
+   "resync_beam": 15.1684128,
+   "find_maxima": 8.664016600000002
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.968
+ },
+ {
+  "run": "verify-fm1/fou-Lnone-multiscale-cache-gb30-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4335716,
+   "minor": 31.44904,
+   "resync": 18.7798913,
+   "major": 1.3188474,
+   "total": 55.2420569
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.6055474,
+   "twice_builds": 0.8794225999999999,
+   "map_convolutions": 5.649183000000002,
+   "positions": 0.8262767000000002,
+   "components": 19.9226192,
+   "resync_shape": 0.6867721,
+   "resync_beam": 15.167272300000006,
+   "find_maxima": 6.216624500000001
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 17.116
+ },
+ {
+  "run": "verify-fm2/def-Lnone-multiscale-cache-gb30-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4229054,
+   "minor": 33.1302841,
+   "resync": 31.8131135,
+   "major": 1.2240318000000001,
+   "total": 69.7317065
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.3485549,
+   "twice_builds": 0.8416709999999998,
+   "map_convolutions": 5.461744999999999,
+   "positions": 0.8274430000000005,
+   "components": 19.606139199999998,
+   "resync_shape": 4.0634785,
+   "resync_beam": 26.1074519,
+   "find_maxima": 8.628133499999999
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.074
+ },
+ {
+  "run": "verify-fm2/def-Lnone-multiscale-cache-gb30-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4064567,
+   "minor": 31.735526000000004,
+   "resync": 31.9460935,
+   "major": 1.3211813,
+   "total": 68.4870521
+  },
+  "convolutions": 659,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 0.35748830000000004,
+   "twice_builds": 0.8564137,
+   "map_convolutions": 5.619876800000001,
+   "positions": 0.824552,
+   "components": 20.3017675,
+   "resync_shape": 4.1043072,
+   "resync_beam": 26.113968599999993,
+   "find_maxima": 6.1418015
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 16.225
+ },
+ {
+  "run": "verify-fm2/fou-Lnone-multiscale-cache-gb30-fix",
+  "components": 44259,
+  "timings": {
+   "initial": 0.3809912,
+   "minor": 33.8825214,
+   "resync": 18.6250477,
+   "major": 1.2938401000000002,
+   "total": 57.5393859
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.3311318,
+   "twice_builds": 0.8445735,
+   "map_convolutions": 5.533667,
+   "positions": 0.8263626000000002,
+   "components": 20.144662800000003,
+   "resync_shape": 0.6872345999999999,
+   "resync_beam": 15.280354900000003,
+   "find_maxima": 8.821388099999998
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 15.968
+ },
+ {
+  "run": "verify-fm2/fou-Lnone-multiscale-cache-gb30-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4258777,
+   "minor": 31.6005684,
+   "resync": 18.9148772,
+   "major": 1.3519998000000002,
+   "total": 55.613677
+  },
+  "convolutions": 579,
+  "convolvers_built": 7,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 1.5617226999999998,
+   "twice_builds": 0.8665391,
+   "map_convolutions": 5.658092000000001,
+   "positions": 0.8275068000000001,
+   "components": 20.130194999999997,
+   "resync_shape": 0.6973045,
+   "resync_beam": 15.311199400000001,
+   "find_maxima": 6.168897799999999
+  },
+  "channels_at_once": null,
+  "budget_gib": null,
+  "caches_gib": null,
+  "peak_gib": 17.116
+ },
+ {
+  "run": "verify-fmL/def-L14.5-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4460413,
+   "minor": 39.99296,
+   "resync": 31.636262,
+   "major": 1.2190416,
+   "total": 77.0911101
+  },
+  "convolutions": 691,
+  "convolvers_built": 108,
+  "twice_built": 8,
+  "seconds": {
+   "convolver_builds": 5.1523839,
+   "twice_builds": 1.9703883000000002,
+   "map_convolutions": 6.621266900000002,
+   "positions": 0.8288530000000002,
+   "components": 20.841344299999996,
+   "resync_shape": 4.116380400000001,
+   "resync_beam": 25.883807799999996,
+   "find_maxima": 13.797750899999999
+  },
+  "channels_at_once": 2,
+  "budget_gib": 4.55,
+  "caches_gib": 3.73,
+  "peak_gib": 12.158
+ },
+ {
+  "run": "verify-fmL/def-L16-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4151594,
+   "minor": 35.148969300000005,
+   "resync": 31.6776305,
+   "major": 1.2183811,
+   "total": 72.1875235
+  },
+  "convolutions": 659,
+  "convolvers_built": 61,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 2.9386369,
+   "twice_builds": 0.8307988,
+   "map_convolutions": 5.399834299999999,
+   "positions": 0.8244098000000002,
+   "components": 19.458193400000006,
+   "resync_shape": 4.0649660999999995,
+   "resync_beam": 25.960992700000002,
+   "find_maxima": 11.394900900000003
+  },
+  "channels_at_once": 4,
+  "budget_gib": 6.05,
+  "caches_gib": 4.55,
+  "peak_gib": 13.549
+ },
+ {
+  "run": "verify-fmL/fou-L18-fm",
+  "components": 44259,
+  "timings": {
+   "initial": 0.4333794,
+   "minor": 37.9223117,
+   "resync": 18.4928777,
+   "major": 1.2406082999999999,
+   "total": 61.9216234
+  },
+  "convolutions": 579,
+  "convolvers_built": 111,
+  "twice_built": 4,
+  "seconds": {
+   "convolver_builds": 6.129916800000002,
+   "twice_builds": 0.8408138,
+   "map_convolutions": 5.553489099999998,
+   "positions": 0.8252504,
+   "components": 19.5701823,
+   "resync_shape": 0.7007672,
+   "resync_beam": 15.1499763,
+   "find_maxima": 14.051809100000002
+  },
+  "channels_at_once": 4,
+  "budget_gib": 8.05,
+  "caches_gib": 6.36,
+  "peak_gib": 14.274
+ }
+]
