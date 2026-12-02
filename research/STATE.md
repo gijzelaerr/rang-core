@@ -24,6 +24,13 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-02, P10 on a D-size cut (glacier, exclusive).** `-multiscale-fourier-resync`
+passes every frozen criterion on both pairs (first 300 s of `dev-img-3k`, 4 output channels,
+6,144², 2 major cycles, cache 8 GiB, `-memory-limit 44`, `-j 16`): minor + resync 574/567 s off
+against 422/425 s on (-27 and -25 %), wall 970/962 against 815/821 s, peak 30.3 against 32.6 GiB,
+restored MFS difference at most 1.5e-8 Jy. The default is unchanged. Not measured: D's default
+`-memory-limit 8`, 8 output channels. Records: section 7.5 of `research/p10-fourier-minor.md`.
+
 **Self-calibration strategy P3, P4, P6: all four arms fail as frozen (2026-12-02, nash, single read; [selfcal-strategy.md](selfcal-strategy.md)).** On a 1,024-channel cut of D, against A0: P3 (shallow rounds) misses flux (0.979) and gain amplitude (1.17 % median, p95 6.7 %); P6 (warm start) and all three together miss flux scatter (1.18 %, 1.09 %); every arm misses M4's per-source position limit (0.98 pixel). Post hoc, deciding nothing: M4's centroid jumps a pixel when two neighbours nearly tie; P4 (averaged rounds) misses only M4. Stage wall savings 31, 12, 35, 52 % are one run each on a shared host, not clean timings. Coordinator: no default changes, and the code stays on origin branch `selfcal-strategy` (016c7730); main has the records only. A new P4 test needs a position estimator checked on known shifts, unused data, exclusive timing and current main. The arms' MSs on nash were deleted after the read (2026-12-02); cut, images, gains and receipts are kept.
 
 **0.5.0 tagged (2026-12-02, owner).** Tag `v0.5.0` at a65d03d0, the head of `release-050`, merged to main here; build run 46887234735. The release leaves out the speed and memory work merged to main since 2026-12-01 (CHANGELOG, Unreleased). UHF (#11) ships as "runs end to end, not validated"; H's open rows follow on #11. The status text of README and docs/index.md was updated; E3-A (CARACal on E2-A) has no recorded result and no output left on nash. GC23 (1528480450) restage requested 2026-11-28, still ARCHIVED on 2026-12-02; check again on Friday 2026-12-04 (owner). The `tests` workflow now runs in about 10 minutes instead of 21 (no LTO, 16 codegen units, pytest on 4 workers; one run each).
