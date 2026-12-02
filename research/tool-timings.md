@@ -2859,3 +2859,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | selfcal-strategy arm Ac: `rang-core run` selfcal (830383c2; nash, 6 slots 32 GB, shared) | 878,850 rows × 1,024 channels, 3,072², 2 rounds | 2:06:14 | 33.7 GB | five arms at once on a shared host with changing neighbours: not a clean timing; above the 32 GB booked |
 | 2026-11-30 | `tools/wheel/build.py` at 830383c2 (nash, `CARGO_BUILD_JOBS=6`, shared) | branch selfcal-strategy | 378 s | - | the arms' wheel (maturin step) |
 | 2026-12-02 | selfcal-strategy `score.py score`, the single read (nash, 2 slots 24 GB, shared) | five arms, 24 sources | 42 s | 4.2 GB | all four arms fail |
+| 2026-12-02 | selfcal-strategy: `tools/check_all.py --quick` of the merge e9967927 (glacier, shared 4) | branch selfcal-strategy | 901 s | - | PASS; pytest 634 passed, 103 skipped; gain-hash gate PASS |
