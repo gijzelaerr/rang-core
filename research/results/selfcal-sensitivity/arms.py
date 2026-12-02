@@ -52,7 +52,11 @@ else:
         "argv"
     ]
 argv0 = argv0[argv0.index("-name") :]
-column = argv0[argv0.index("-data-column") + 1]
+column = (
+    argv0[argv0.index("-data-column") + 1]
+    if "-data-column" in argv0
+    else "CORRECTED_DATA"
+)
 
 
 class Ones:
@@ -140,7 +144,7 @@ for arm in a.arms:
         argv[-1] = str(dst)
     elif kind == "col":
         argv[-1] = arm[4:]
-    at = argv.index("-data-column")
+    at = argv.index("-data-column") if "-data-column" in argv else len(argv) - 1
     argv[at:at] = [*extra, "-j", a.threads]
     (out / "argv.json").write_text(json.dumps(argv) + "\n")
     t0 = time.time()

@@ -24,6 +24,15 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, correction to the #68 paragraph below (research/selfcal-sensitivity.md, 8.1).** "The effect is
+absent" on dev-img-3k's 300 s holds only for `-nmiter 2`. Run to its own 3 sigma stop (post hoc, amendment
+written first), the same 7.6e-7 perturbation moves the net model flux by 0.14 % (sd; bound 0.1 %) and the
+restored image by up to 0.95 sigma; P10 itself moves that image by 1.5e-4 sigma. #68 stays "not P10"; the
+sensitivity is strong on dev-smoke and small but present in a deep clean of a real field. Records only,
+cherry-picked from `p10-default`; the arms ran that branch's build (`-no-multiscale-fourier-resync` in
+`argv3k-full.json` is not an option on main). The default change itself (section 9 of
+p10-fourier-minor.md there) is prepared and not merged: the owner decides.
+
 **2026-12-03, #68 explained: not P10 (glacier; research/selfcal-sensitivity.md).** dev-smoke's target images
 hold noise and artefacts and no field source, so any 1e-6 change of the data gives an sd of 31 % in the net
 model flux with the Fourier resync off; P10's 13 % is 0.43 of that sd. Neither tie rule cured it. On

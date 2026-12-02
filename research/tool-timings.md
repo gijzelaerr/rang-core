@@ -2884,3 +2884,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-default: gemclean image stage of dev-smoke, 6 runs (glacier, shared 16, `-j 16`) | as above | 39-50 s each | – | option off, G 7.6e-7 |
 | 2026-12-02 | p10-default: gemclean dev-img-3k cut, 6 runs (glacier, shared 16, `-j 16`) | 74,214 rows × 1,024 ch, 3,072², 4 ch out, 2 major cycles | 146-154 s each | – | insensitive |
 | 2026-12-02 | p10-default: `rang-core selfcal` on the cut, off / on (glacier, shared 16) | one Sp round, 3,072², 4 ch out, 2 major cycles | 334 / 282 s | – | one run each, not a timing; two earlier attempts refused at once (DATA, CORRECTED_1GC missing) |
+| 2026-12-03 | p10-default: gemclean dev-img-3k cut to its own stop, default / off / 4 seeds (glacier, shared 16, `-j 16`) | 3,072², 4 ch out, 4 major cycles, 54.5k components | 243 / 302 / 299-309 s | – | selfcal-sensitivity.md 8.1 |

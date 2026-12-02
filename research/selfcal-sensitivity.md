@@ -2,7 +2,8 @@
 
 Branch `p10-default` from `origin/main` `e36af30e`, 2026-12-02, glacier (16
 threads, 63 GB). **Status: measured (2026-12-02 to 03); sections 1 to 4 were frozen and pushed before
-any arm (37bb9ed9). The outcome is in section 7: not P10, generic to this cut.** Later
+any arm (37bb9ed9). The outcome is in sections 7 and 8.1: not P10; strong on dev-smoke, small but present
+in a deep clean of a real field.** Later
 changes are dated and labelled post hoc. Nothing here changes a default or a stopping rule.
 
 ## 1. The question
@@ -238,8 +239,11 @@ DATA column; no CORRECTED_1GC); three arm sets of the first `arms.sh` and `arms3
 - **The net model flux is the wrong measure there.** In the final image the restored map stays
   within 0.95 sigma_MAD for every perturbation up to 1e-2; in the image stage it does not
   (8.3 sigma), and no tolerance on that image's deconvolved products is meaningful.
-- **On a field with sources the effect is absent:** dev-img-3k's 300 s, one image with four
-  perturbations and one selfcal round with P10.
+- **On a field with sources the effect is absent in the bright part of the clean** (dev-img-3k's
+  300 s, `-nmiter 2`: one image with four perturbations, one selfcal round with P10) **and present,
+  smaller, at 3 sigma.** *Corrected 2026-12-03 after section 8.1; this first read "the effect is
+  absent".* To its own stop the same cut moves by 0.14 % (sd) in net flux and up to
+  0.95 sigma_MAD in the restored image on a 7.6e-7 change.
 - **For P10's default:** #68 is no reason against it. The same sensitivity exists for every
   rounding change (P2 and P5 showed it). The one thing that changes for users: a field cleaned
   into noise or artefacts gives another, equally arbitrary, model.
@@ -249,7 +253,8 @@ DATA column; no CORRECTED_1GC); three arm sets of the first `arms.sh` and `arms3
 1. **No tie or stop rule.** The two candidates of H3 do not cure it (no change; 1.8 times).
    Candidate pixels of equal size in noise are a property of the data.
 2. **Compare builds on dev-smoke before the deconvolution only** (tables, flags, dirty images),
-   or with byte-identity; test image tolerances on dev-img-3k. A `dev-selfcal` fixture from
+   or with byte-identity; test image tolerances on dev-img-3k, to `-nmiter 2` or with
+   the bounds of 8.1 in mind. A `dev-selfcal` fixture from
    the 300 s cut with one Sp round would take about 5 minutes per arm at 16 threads and
    had S reproduce to 2e-9 here.
 3. **Find why dev-smoke's target shows no source** (F left out, RFI left in). Until then its
@@ -271,3 +276,32 @@ the mask, where dev-smoke's sensitivity lives, was never entered. Added: the sam
 seeds 1 to 4 (7.6e-7), and one arm with the Fourier resync (the branch's default). Read by
 section 4's rule 6. The extension is the p10-default branch's, whose switched-off path is
 byte-identical to main's (p10-fourier-minor.md 9.1).
+
+### 8.1 Result (2026-12-03, glacier, shared 16 slots, `-j 16`; `score-3kfull.json`)
+
+Every arm reaches the mask threshold in iteration 3 and stops in iteration 4, 54,470 to 54,616
+components. Against the unperturbed arm (option off, 54,507 components, 437 loops,
+S = 4.561752 Jy, A = 10.54 Jy, sigma_MAD 0.146 mJy):
+
+| arm | S, relative | source region's flux | restored max \|diff\| (sigma_MAD) | restored RMS diff | sum \|diff\| / A |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Fourier resync (the branch's default)** | +4.3e-8 | +1.0e-8 | **1.5e-4** | 5e-6 | 2.5e-7 |
+| G 7.6e-7 seed 1, off | -0.28 % | -0.08 % | 0.95 | 0.048 | 2.3 % |
+| seed 2 | -0.05 % | -0.06 % | 0.90 | 0.041 | 1.9 % |
+| seed 3 | +0.01 % | -0.07 % | 0.91 | 0.041 | 2.0 % |
+| seed 4 | +0.01 % | -0.09 % | 0.86 | 0.041 | 2.0 % |
+
+- **Not insensitive by the frozen rule 6:** the sd of S over the four seeds is 0.14 % of S (bound
+  0.1 %); the restored image stays under 1 sigma (bound met). So the sensitivity exists on a real
+  field once the clean is inside the mask at 3 sigma, at 1/200 of dev-smoke's relative scatter of the net
+  flux. 62 % of the model difference is outside the source region. The source region's own flux
+  moves by 0.06 to 0.09 %.
+- The fourth cycle starts at a biased peak of 1.62 mJy, above the third's 1.08: the same rise of the
+  residual inside the mask as dev-smoke's image stage shows. Whether the clean should end earlier
+  there is a stopping-rule question, with its own frozen note; not studied here.
+- **The Fourier resync itself moves nothing here:** the same picks, 1.5e-4 sigma. Its change
+  (1e-15 of the maps) is far under the 7.6e-7 of the seeds. What reaches the next stage is its model change
+  through the gains (2.5e-9 on this cut, 6.5), under one ulp of the complex64 data.
+- **What this means for tolerances:** a change of 1e-6 in the data of a deep clean cannot be held to 0.1 %
+  in net model flux, whatever caused it; P2's 4.2 (b) is met by rounding-level changes to the
+  minor loop only.
