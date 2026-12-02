@@ -92,11 +92,10 @@ def terms(hms, r):
 
 
 def rang(hms, r, rh, scan, case):
-    from rang import cal_chain, core_chunks
-    from rang.formats import caltable
-
     import e2_rows_a as A
     import e2_transfer as T
+    from rang import cal_chain, core_chunks
+    from rang.formats import caltable
 
     hms, r, rh, scan = Path(hms), Path(r), Path(rh), int(scan)
     restore(hms)
