@@ -139,6 +139,7 @@ pub fn multiscale_image<'py>(
         allow_negative: true,
         cache: None,
         fourier_resync: false,
+        budget: None,
     };
     let masking = Masking {
         fits: Some(mask.iter().map(|&v| v != 0).collect()),

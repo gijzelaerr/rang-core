@@ -219,39 +219,83 @@ prints E 5.193 GiB, `fit.py`'s 5.192 to rounding.
 
 ## 8. The multiscale loop's working images (2026-12-02, branch `gemclean-mem`)
 
-Engineering change, not a science claim. **In progress: the code is written, its tests, byte-identity
-and memory runs are not done.** Before = `bb247d68` (before the conv-channel-parallel merge), now =
-`3c39e073` (main), each from its own checkout's venv and `gemclean.exe`, on glacier.
+Engineering change, not a science claim: the merge bar is byte-identity, the tests and the gain-hash
+gate. glacier (Windows, 16 threads, 63 GB). Before = `bb247d68` (before the conv-channel-parallel
+merge), now = `3c39e073` (main), fix = `c31f4d8b`. Every timing here is one run on a shared desktop host
+under the exclusive heavy lock, unless stated.
 
-### 8.1 What the merge touched
+### 8.1 What the merge touched, and what it did not
 
 The estimate E covers one path: one channel, Hogbom (section 2, point 3). The per-channel lanes of
 [conv-channel-parallel.md](conv-channel-parallel.md) exist only in `run_multiscale_masked`, where
-`-memory-limit` has no estimate and no refusal; there it only sizes the caches (`with_cache`).
+`-memory-limit` has no estimate and no refusal; there it only sizes the caches (`with_cache`). So the
+#34 cases cannot have moved, and did not; the multiscale path did. E, its fitted constants and the
+refusal are therefore **unchanged**. The new accounting is the multiscale loop's own budget (8.3).
 
-### 8.2 Measured so far
+### 8.2 Peaks before the fix
 
-Exclusive hold, held-out pilot, the selfcal round-1 argv, through the extension; GiB, M =
-`peak_memory_bytes`.
+Held-out pilot, the selfcal round-1 argv, through the extension; GiB, M = `peak_memory_bytes`.
 
 | case | threads | before M / E | now M / E |
 | --- | ---: | ---: | ---: |
 | F1 (4096², f64) | 8 | 7.528 / 7.873 | 7.528 / 7.873 |
 | F3 (4096², f32) | 8 | 6.288 / 6.821 | 6.284 / 6.805 |
 | F1j16 (F1 at `-j 16`) | 16 | 7.5506 / 7.99873 | 7.5494 / 7.99969 |
-| B (selfcal, default limit 8), three images | 8 | 7.528 / 7.880 (largest) | interrupted |
-| S3L (S3 replay, multiscale, `-memory-limit 12`) | 16 | 12.81 (peak working set) / none | not run |
+| B (selfcal, default limit 8), largest of three images | 8 | 7.528 / 7.880 | 7.529 / 7.872 |
+| S3L (S3 replay, multiscale, 4 channels, 3 cycles, `-memory-limit 12`; peak working set) | 16 | 12.81 / none | 14.19 / none |
 
-- M <= E in every case run, and the five FITS of F1, F3 and F1j16 are byte-identical before and now.
+- M <= E <= 8 in every #34 case. F1, F3, F1j16 and B's 15 FITS are byte-identical before and now.
 - **F1 at 16 threads, glacier's default, is 0.3 MiB under the 8 GiB refusal** (1.3 MiB before). E moves
-  with the resident memory at the check, so a default selfcal of this MS could be refused by jitter.
-  E's thread term adds 128 MiB above 8 threads; the peak grew by 23 MiB.
-- S3L was 0.8 GiB over its limit before the merge too.
+  with the resident memory at the check, so jitter could refuse a default selfcal of this MS, which peaks
+  at 7.55 GiB. The cause is the thread term (16 MiB per thread above 8, so 128 MiB); the measured growth
+  from 8 to 16 threads is 23 MiB (2.9 MiB per thread), and section 6's P1 had at most 7. Not changed
+  here: loosening the refusal is a decision for the coordinator. 8 MiB per thread would give E 7.94 GiB,
+  above M (7.55), with f64 evidence only.
+- S3L was 0.8 GiB over its limit before the merge and 2.2 GiB over on main: +1.37 GiB from the merge.
 
-### 8.3 Interruption
+### 8.3 The fix
+
+- **Reserve first.** With `-memory-limit`, `with_cache` takes out of the headroom (limit less resident
+  memory when the loop starts): the images the loop holds (`loop_bytes`: six per channel and seven
+  more, f64), the major cycle's work space (a residual's grids, or the beams' FFT rows in a replay) and
+  a lane per channel (`lane_bytes`: an `n × n` f64 image and the FFT rows of the 2n beam). The caches
+  get what is left, never under the fixed 4 GB of before.
+- **Cap.** `channels_at_once` keeps as many lanes as fit beside what the caches can hold, at least one;
+  the per-channel passes run in groups of that size (`by_lanes`, `map_by_lanes`). No arithmetic changes;
+  the log says how many channels run at once, or that even one lane and the caches do not fit.
+- Without `-memory-limit` nothing changes. No new option or environment variable. No refusal is added.
+
+### 8.4 Checks
+
+- Unit tests: `channels_at_once_fit_the_budget`; `channels_at_once_give_the_same_bits_on_any_thread_count`
+  now also runs one, two and all channels at once (both resync paths). 87 `gemclean::` tests pass.
+- **S3 replays, the 14 fix runs byte-identical to their 7 main runs** (hash of the eight FITS): both resync paths,
+  `-j` 16 and 4, 1 and 3 cycles, uncapped and one channel at a time, and `-auto-mask 5`. A fault in the
+  driver made the arms labelled `w2` run four channels at once, so they are not a two-lane check; the
+  runs below are (two lanes, 3 cycles, the FITS of main).
+- **Peak against the limit, 3 cycles, `-j 16`, no `-multiscale-cache-gb`** (GiB; clean time in s, one run
+  each):
+
+  | path | limit | main peak / clean | fix peak / clean | fix: channels at once |
+  | --- | ---: | ---: | ---: | --- |
+  | default resync | 12 | 14.19 / 72.7 | 12.01 / 81.8 | 1 of 4 |
+  | default resync | 14.5 | 14.78 / 77.5 | 12.38 / 79.5 | 2 of 4 |
+  | default resync | 16 | 15.07 / 69.5 | 13.91 / 73.3 | 4 of 4 |
+  | Fourier resync | 18 | 15.97 / 57.0 | 14.53 / 63.0 | 4 of 4 |
+  | auto-mask 5 | 14.5 | 14.44 / 67.1 | 12.51 / 73.3 | 2 of 4 |
+
+  The FITS are those of main in every row. The fix sits under its limit wherever the accounting says the
+  run fits; main was over at 14.5 (default resync). At 12 GiB it does not fit (the 4 GB cache floor and
+  one lane need 4.10 GiB against a budget of 2.04), the run says so, and it peaked 14 MiB over.
+- **Cost: 3-11 % of the clean time** at a binding limit. It is the smaller convolver cache: at 14.5 the
+  fix built 108 convolvers against 25, and the time is in `find_maxima`. The cache counts every convolver as
+  a 2n one (0.75 GiB), more than the compact ones it holds, so it evicts early. Counting the true sizes
+  would recover some of it; not done here.
+
+### 8.5 Interruption
 
 glacier rebooted twice without a clean shutdown on 2026-12-02, with boots at 05:34:51 and 05:45:52 SAST
 (Kernel-Power 41, no minidump). The first ended the exclusive step-1 run in now/B, selfcal round 1 (last
 output 05:27). The cause is not known; a link with these runs is neither shown nor excluded. The
-before arm was complete and is kept; now/F1, F3 and F1j16 had finished; now/B is discarded and
-S3L was not reached. The edits were on disk and intact.
+before arm was complete and is kept; now/F1, F3 and F1j16 had finished; now/B was run again from
+scratch and S3L run for the first time. The edits were on disk and intact.
