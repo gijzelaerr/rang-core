@@ -1,0 +1,8 @@
+all scan 1 pol 0: |B slope| rang med 0.0025 p95 0.0162 | casa(comb) med 0.0185 p95 2.0381 || signed mean rang +0.0009 casa +0.1572 | total-delay diff rang-casa med 0.0023 p95 2.0265 (K diff med 0.0150)
+all scan 1 pol 1: |B slope| rang med 0.0028 p95 0.0129 | casa(comb) med 0.0171 p95 2.2751 || signed mean rang -0.0005 casa +0.3616 | total-delay diff rang-casa med 0.0027 p95 2.2631 (K diff med 0.0103)
+all scan 10 pol 0: |B slope| rang med 0.0034 p95 0.0182 | casa(comb) med 0.0185 p95 2.0381 || signed mean rang +0.0030 casa +0.1572 | total-delay diff rang-casa med 0.0020 p95 2.0275 (K diff med 0.0139)
+all scan 10 pol 1: |B slope| rang med 0.0020 p95 0.0168 | casa(comb) med 0.0171 p95 2.2751 || signed mean rang +0.0007 casa +0.3616 | total-delay diff rang-casa med 0.0017 p95 2.2600 (K diff med 0.0127)
+clean scan 1 pol 0: |B slope| rang med 0.0030 p95 0.0192 | casa(comb) med 0.0184 p95 0.0552 || signed mean rang +0.0025 casa +0.0148 | total-delay diff rang-casa med 0.0020 p95 0.0077 (K diff med 0.0150)
+clean scan 1 pol 1: |B slope| rang med 0.0036 p95 0.0139 | casa(comb) med 0.0160 p95 0.0557 || signed mean rang -0.0006 casa +0.0030 | total-delay diff rang-casa med 0.0018 p95 0.0083 (K diff med 0.0103)
+clean scan 10 pol 0: |B slope| rang med 0.0046 p95 0.0208 | casa(comb) med 0.0184 p95 0.0552 || signed mean rang +0.0042 casa +0.0148 | total-delay diff rang-casa med 0.0013 p95 0.0039 (K diff med 0.0139)
+clean scan 10 pol 1: |B slope| rang med 0.0026 p95 0.0178 | casa(comb) med 0.0160 p95 0.0557 || signed mean rang +0.0005 casa +0.0030 | total-delay diff rang-casa med 0.0012 p95 0.0052 (K diff med 0.0127)

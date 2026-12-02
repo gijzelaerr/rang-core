@@ -1,0 +1,13 @@
+scan0 as_run {'n': 12902172, 'median': 0.005599310920147736, 'p95': 0.019833249250925385}
+scan0 as_run delay+phase removed {'n': 12902172, 'median': 0.005430900316227948, 'p95': 0.02348075329958125}
+scan0 as_run delay+phase removed, amplitude part {'n': 12902172, 'median': 0.003791718348239992, 'p95': 0.015585674519035201}
+scan0 B_mean {'n': 13030610, 'median': 0.002010773546681436, 'p95': 0.010932576130059279}
+scan0 B_mean delay+phase removed {'n': 13030610, 'median': 0.001124815636196957, 'p95': 0.009472506003427233}
+scan0 B_mean delay+phase removed, amplitude part {'n': 13030610, 'median': 0.0005750479821670651, 'p95': 0.003132607342838926}
+scan1 as_run {'n': 12872186, 'median': 0.004447212116717598, 'p95': 0.014177264243886193}
+scan1 as_run delay+phase removed {'n': 12872186, 'median': 0.003925491621283746, 'p95': 0.012639939930061723}
+scan1 as_run delay+phase removed, amplitude part {'n': 12872186, 'median': 0.003054957533008662, 'p95': 0.010897631986383827}
+scan1 B_mean {'n': 13030610, 'median': 0.0016834054393414684, 'p95': 0.00891328592820689}
+scan1 B_mean delay+phase removed {'n': 13030610, 'median': 0.0009807369991150527, 'p95': 0.009299495674228778}
+scan1 B_mean delay+phase removed, amplitude part {'n': 13030610, 'median': 0.0003698174970246937, 'p95': 0.002831012553890798}
+21.03 s 1341748 KB
