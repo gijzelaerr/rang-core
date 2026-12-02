@@ -107,7 +107,14 @@ figures. The fix for that is tested in WSL and CI, not run on nash.
 One existing test changed: `test_meter_record_feeds_lender_use` builds a meter
 without a job, so on Windows its record now needs the mark.
 
-By hand on glacier: started from the Bash tool and from PowerShell (both
+`test_heavy_lock_lend_late.py`'s two-slot test failed at random on glacier, with
+`origin/main`'s files too (18 of 50 cases, against 14 of 50 on the branch): two
+slot files of one pid, named by `time_ns`, got the same name in one clock tick.
+The test now keeps the names apart.
+
+By hand on glacier: `cargo` (debug and release), `sccache` (its server outlived
+`run`), `uv` and a venv's Python as jobs of the new `run`, directly and below
+Git Bash; `run` started from the Bash tool and from PowerShell (both
 inside the desktop app's jobs), a direct breakaway child, and `wsl.exe` as the
 command. `gpu_run.py` was read, not run: it starts its command with a plain
 `subprocess.call`, as the nested test does.

@@ -262,7 +262,8 @@ def test_cpu_of_a_process_that_left_the_tree_is_kept(monkeypatch):
 def test_an_orphan_in_the_jobs_process_group_is_counted(tmp_path):
     """The command's shell leaves a burner whose own parent has exited."""
     (tmp_path / "burn.py").write_text(BURNER)
-    job = f"('{EXE}' '{tmp_path}/burn.py' '{tmp_path}' &); sleep 12; true"
+    job = f"('{EXE}' '{tmp_path}/burn.py' '{tmp_path}' &); "
+    job += f"while [ ! -e '{tmp_path}/stop' ]; do sleep 0.2; done"
     p = subprocess.Popen(
         _helper("--slots", "1", "--mem", "1", "--", "sh", "-c", job),
         env=_env(tmp_path),
