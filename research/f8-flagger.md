@@ -418,3 +418,25 @@ failed. Same seeds, job order and settings; only inputs and procedure change.
    protocol does not provide for deleting shards before the seeds step, so none are deleted.
 8. *Not scored yet:* section 2 lists f4sim-t's target scans as a development set; `val-score.sh` reads
    f2sim-v only, and f4sim-t is not on nash. Open for the coordinator before any target verdict.
+
+**Checks before the relaunch (2026-12-02 22:40-23:35 SAST; no network output read).**
+- *DL2 pin check passed:* T of the rebuilt pin on 1573212012 scan 51 is identical to DL2's label
+  (`cmp` of `flag.npy`; 105 s; flagged 0.9690 both). Arm D's route stops there until E2-N's MVF is back.
+- *Glacier's shards on nash:* 2,324 files on both hosts, but 2 of 958 shards were incomplete on nash
+  (S-target `eso-16-4` truncated, `eso-16-5` empty). Copied again; all 958 sha256 then equal glacier's
+  sidecars. Glacier's copies are still there (their removal is left to the coordinator); A's and A0's
+  are used by the GPU (below).
+- *Host timing (section 8),* 1,000 steps from a cold start on the F4-era target shards, same bytes on
+  both hosts, stopped before the validation loss; not exclusive, indicative:
+
+  | Trainer (targets) | nash, 12 threads | glacier GPU (WSL, torch 2.15.0+cu132, shards on D:) |
+  | --- | ---: | ---: |
+  | A (`f8_setpool_train.py`) | 1,135 s | 296 s |
+  | B (`f5_train.py --balance-real`) | 135 s | 177 s |
+
+  B, S, P and C train on nash (30,000 steps about 70 min for B; the GPU is slower and needs the
+  copy). A and A0 train on glacier's GPU for both classes: about 2.5 h against 9.5 h per run on nash;
+  glacier already has their F4-era shards, so only the SARAO and reserved-LUNO parts are copied (about
+  14 GB for A's targets, 70 GB for its calibrators; about 3 MB/s was measured glacier → nash, the other
+  direction is not yet measured, each copy's wall time goes to glacier's chain log).
+  `glacier-train-a.sh`; about 10 of the 48 GPU hours.

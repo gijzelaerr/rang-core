@@ -2695,3 +2695,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-11-28 | F8 copy of F4-era inputs glacier → nash, all (`tar | ssh | tar`) | 13.9 GB, 621 files, byte counts verified | about 75 min (2.7-4.4 MB/s) | – | glacier → nash |
 | 2026-11-29 | F8 F2 simulations rebuilt (`f2_simulate.py`), 4 slots each | f2sim-v / f2sim-1-3 | 520 s / 1,427 s | 12 GB booked | glacier, heavy_lock shared |
 | 2026-11-30 | F8 F4-era validation shards, 4 slots: B target (ESO137 chunk 10, sims), B calibrator (LUNO MAIN_7, sims), A target (set-pool crops) | level 70 / 20 / 70 | 133 s / 215 s / 380 s | 12 GB booked | glacier |
+| 2026-12-02 | F8 DL2 pin check (`dl2_teach.py rang 1573212012 --scans 51`), 4 threads | one 2 GB calibrator scan | 105 s | 0.68 GB | nash; flags identical to DL2's label |
+| 2026-12-02 | F8 host timing, arm A trainer (`f8_setpool_train.py`), 1,000 steps, F4-era target shards | 12 threads / GPU | 1,135 s / 296 s | 24.1 / 22.4 GB | nash CPU / glacier GPU (WSL, shards on D:); not exclusive, cold page cache |
+| 2026-12-02 | F8 host timing, arm B trainer (`f5_train.py --balance-real`), 1,000 steps, F4-era target shards | 12 threads / GPU | 135 s / 177 s | 16.5 / 16.0 GB | nash CPU / glacier GPU (WSL, shards on D:); not exclusive |

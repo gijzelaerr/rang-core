@@ -25,7 +25,7 @@ armA(){ K=$1; L=$2; R=$O/A-$K; mkdir -p $R
   RL=""; [ $K = calibrator ] && RL="--reserved-luno $D/outputs/f5-20261120-reserved-fetch/objects"
   job A-$K-shards-validation 8 32 $PY examples/f6_shards.py $R/shards --role validation $SA || return 1
   job A-$K-shards-train 8 $SM $PY examples/f6_shards.py $R/shards --role train $SA $RL || return 1
-  job A-$K-train 12 72 $PY examples/f8_setpool_train.py $R/shards/$K $R/train/seed-2 --seed 2 --steps 30000 --device cpu || return 1
+  waitfor A-$K-train || return 1  # glacier-train-a.sh (GPU) writes the marker
   job A-$K-tau 8 48 $PY examples/f6_tau.py $R/tau --class $K --train-dir $R/train --shards $R/shards --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C || return 1
   method $R A $L; screen A $K $R; }
 armC(){ K=$1; L=$2; R=$O/C-$K; mkdir -p $R/shards/$K
