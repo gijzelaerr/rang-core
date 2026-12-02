@@ -346,6 +346,39 @@ made from it; nothing else changes.
 - **Not on main:** main's gemclean has no `-start-model` (P6 is on this
   branch only), so the parser fix has no separate branch.
 
+## Amendment 8 (2026-12-02 15:37 SAST, after the arms ran, before any arm was scored)
+
+No arm's image, gain, wall or clean record has been read for this amendment,
+apart from the totals in each `time-run.txt` and `run.out`. No rule, tolerance
+or measure changes.
+
+- **The launch of 30 November failed.** `rebuild_chain.sh` queued the arms at
+  18:37; `arm.sh` was not executable, so nothing ran (`lock-20261130-noexec.out`
+  in each arm). The coordinator started the five arms on 2 December at 10:56
+  with `bash arm.sh`. All ended with exit status 0.
+- **Build of all five arms:** commit `830383c2`, wheel
+  `rang_core-0.4.0-cp310-abi3-manylinux_2_35_x86_64.whl`, SHA-256
+  `d8c345b69e78d17d84c0078daed042bc74ac7d76d8b5133e09168ca59a6f7ab4`.
+- **Wall times are not clean timings.** The arms ran at the same time on a
+  shared host, with other jobs starting and ending beside them, and the first
+  hours had more arms running than the last. Peak RSS was 27.9 GB (A0, A3, A6)
+  and 33.7 GB (A4, Ac), so A4 and Ac were above the 32 GB booked.
+- **Checks before the read: pass** (`precheck.py`, `precheck.json`): the same
+  tree, wheel, threads and cut inodes in every arm; the resolved configurations
+  equal A0's apart from the arm's option keys; the configuration check, one
+  receipt, the flag versions and every image and gain product present; the
+  same flagged count as the cut's in every arm; DATA and CORRECTED_1GC hashes
+  unchanged (`shared-before.json`, `shared-after.json`). The flags are compared
+  by count, not bit by bit.
+- **The scorer's M3 and M4 had never run:** the smoke kept 1 source, so its
+  rows and the smoke A0 self-test were "not checked". `score.py` was therefore
+  run on D's own run against itself (no arm): 30 sources kept, M1 to M3 ratios
+  exactly 1, M4 0, M5 at rounding (`d-self.json`). `score.py` is unchanged.
+- **D's run directory moved** after the freeze, to `D/R/rang-run`. Its final
+  MFS image gives the frozen `sources.json` again, entry for entry, so M9's
+  `--d-final` uses that path (image SHA-256 `6d0c1b8b...`; a second copy,
+  `rang-run-moved`, has the same hashes).
+
 ## For the coordinator
 
 (Filled in at hand-back.)
