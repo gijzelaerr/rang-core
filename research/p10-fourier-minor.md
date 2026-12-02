@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes (section 7.5).** Originally: proposed, this
+reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -486,7 +486,7 @@ final image moved 13 % in model flux (5.4).
 
 7.5 left open what the option does at the limit rang passes by default
 (`-memory-limit 8`), where the caches sit at their floor and the on path adds a third
-cache. **Status: frozen here, no arm of this section has run.**
+cache. **Status: frozen before any arm (b8741d43); run the same day, result in 8.1.**
 
 - **Same as 7.2:** the cut, the settings, the order (off1, on1, off2, on2), the
   exclusive hold and GPU lock per arm, the guard, and section 4's criteria 4.2 (a),
@@ -524,3 +524,44 @@ cache. **Status: frozen here, no arm of this section has run.**
   7.5's checkout except the version and lock files. It is not rebuilt until the
   arms are done. Driver:
   [dsize_limit8_run.sh](results/p10-fourier-minor/dsize_limit8_run.sh).
+
+### 8.1 Result (2026-12-02, 18:03-19:08, glacier, exclusive, GPU lock held per arm)
+
+The four arms ran in the frozen order, from one extension (`e9cdc2c5aa6f…`, checkout
+b8741d43), guard peak 28 GiB, at least 26.0 GiB available throughout. Argv, hashes,
+splits: [dsize-limit8-arms.json](results/p10-fourier-minor/dsize-limit8-arms.json);
+scores, run once:
+[off1-on1](results/p10-fourier-minor/dsize-limit8-off1-on1.json),
+[off2-on2](results/p10-fourier-minor/dsize-limit8-off2-on2.json).
+
+| criterion | off (1 / 2) | on (1 / 2) | bound | |
+| --- | ---: | ---: | --- | --- |
+| 4.2 (a) restored MFS max \|Δ\| (Jy) | | 1.5e-8 / 1.5e-8 | ≤ 1.04e-4 (σ_MAD) | pass |
+| 4.2 (b) MFS model flux, relative | | 9.1e-11 / 9.1e-11 | ±0.1 % | pass |
+| 4.2 (c) components, major cycles | 8,183, 2 | 8,183, 2 | ±2 %, equal | pass |
+| 4.4 minor + resync (s) | 623.3 / 635.3 | 506.8 / 509.5 | ≤ 0.9 × off | pass (−19 %, −20 %) |
+| minor (s) | 322.5 / 330.5 | 321.1 / 323.3 | | |
+| resync (s) | 300.8 / 304.9 | 185.7 / 186.2 | | −38 %, −39 % |
+| wall, GeMClean's report (s) | 1,021.9 / 1,029.1 | 900.4 / 902.4 | | −12 %, −12 % |
+| peak memory (GiB), limit 8 | 24.94 / 24.95 | 26.36 / 26.36 | reported | +1.4 |
+
+- **Channels at once: 1 of 4 in all four arms** (budget 0.00 GiB), so off and on did
+  not differ. The caches may hold 3.73 GiB off and 5.59 GiB on.
+- **The limit does not hold on this path, with or without the option:** the peak is
+  3.1 times it (off) and 3.3 times it (on). Every arm logged that the caches and one
+  lane are above the budget and that `-memory-limit` is not checked here.
+- **Less gain than at 44 GiB** (−27 and −25 % there): the caches are smaller, and the
+  convolver builds cost 56 s off and 89 s on, which includes rebuilding the shapes'
+  `2n` spectra. The resync saving is the same order (115-119 s against 144-148 s).
+- **Same images:** off1 and off2 byte-identical, on1 and on2 too (25 FITS each).
+  All 25 FITS of l8-off1 equal 7.5's off1 and those of l8-on1 equal 7.5's on1, across
+  the other limit, cache and extension: the limit changes no value.
+
+**What this does not show:** 8 output channels (not run, 8 above), a whole scan, or
+more than two major cycles.
+
+**Recommendation on the default (not changed here):** unchanged from 7.5, and its
+condition (4), a run at the default limit, is now met. The option can be the default
+on these criteria, at a gain of about 19 % of minor + resync and 12 % of the wall
+time at the default limit, for 1.4 GiB more peak memory. Conditions (1) to (3) of
+7.5 remain, and so do its two sensitivities.
