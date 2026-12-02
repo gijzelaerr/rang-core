@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default. **D size: prepared, not run (section 7, 2026-12-02).** Originally: proposed, this
+reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes (section 7.5).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -360,7 +360,7 @@ which the image stage and selfcal's images both pass to GeMClean.
 
 Section 4 left D size to the micro-bench. This section fixes the end-to-end
 D-size run that section 6 asks for before the option can be the default.
-**Status: no arm has run; blocked on glacier's memory (7.4).**
+**Status: blocked on glacier's memory at first (7.4); run the same day, result in 7.5.**
 
 ### 7.1 Data
 
@@ -436,3 +436,48 @@ desktop programs and WSL hold the rest. The guard starts a run only with
 4 GiB cache run 36. Neither fits. A smaller cache holds no convolver at 6,144²
 (1.8 GB each), which would time the rebuilds. Fewer than 4 channels was not
 decided. A run that pages would also make criterion 4.4 worthless. The default is unchanged.
+
+### 7.5 Result (2026-12-02, 16:20-17:21, glacier, exclusive, GPU lock held per arm)
+
+The owner shut the virtual machine down, 51.4 GiB was available, and the four arms
+ran as frozen in 7.2 ([dsize_run_arms.sh](results/p10-fourier-minor/dsize_run_arms.sh),
+guard peak 39 GiB), in the order off1, on1, off2, on2, all from one extension
+(SHA-256 `40c26174b2d7…`, checkout c8316e32; not the probes' build, which the quick
+check replaced). Argv, hashes, splits, available memory:
+[dsize-arms.json](results/p10-fourier-minor/dsize-arms.json); scores, run once:
+[off1-on1](results/p10-fourier-minor/dsize-off1-on1.json),
+[off2-on2](results/p10-fourier-minor/dsize-off2-on2.json).
+
+- **Validity:** every arm logged "4 of 4 channels at once" (budget 23.38 GiB; caches
+  up to 8.00 GiB off, 12.00 on). Available memory never fell under 17.3 GiB.
+- **Deterministic:** the 25 FITS of off1 and off2 are byte-identical, and those of
+  on1 and on2. 10 of the 25 are the same in off1 and on1.
+
+| criterion | off (1 / 2) | on (1 / 2) | bound | |
+| --- | ---: | ---: | --- | --- |
+| 4.2 (a) restored MFS max \|Δ\| (Jy) | | 1.5e-8 / 1.5e-8 | ≤ 1.04e-4 (σ_MAD) | pass |
+| 4.2 (b) MFS model flux, relative | | 9.1e-11 / 9.1e-11 | ±0.1 % | pass |
+| 4.2 (c) components, major cycles | 8,183, 2 | 8,183, 2 | ±2 %, equal | pass |
+| 4.4 minor + resync (s) | 574.4 / 566.6 | 421.6 / 424.9 | ≤ 0.9 × off | pass (−27 %, −25 %) |
+| minor (s) | 266.8 / 262.5 | 262.2 / 264.9 | | |
+| resync (s) | 307.6 / 304.1 | 159.4 / 160.0 | | −48 %, −47 % |
+| wall, GeMClean's report (s) | 969.8 / 961.5 | 815.4 / 820.8 | | −16 %, −15 % |
+| peak memory (GiB) | 30.34 / 30.34 | 32.56 / 32.57 | | +2.2 (the shape spectra) |
+
+Section 5.1 projected 26 % of minor + resync for the D cut. The fit of 7.3 gave
+34.1 GiB for the on arm; measured 32.6.
+
+**What this does not show.** 4 output channels, not D's 8; 300 s of one scan; two
+major cycles; an 8 GiB cache and a 44 GiB limit. At D's default limit of 8 the
+caches sit at their floor, where the on path adds a third cache: neither its memory
+nor its time is measured there.
+
+**Recommendation on the default (not changed here).** Section 6 asked for a D-size
+run before the default; it passes with no measured reason against. I recommend
+making the option the default, as a separate change, with these in it: (1) a way to
+turn it off; (2) the default path kept for `-multiscale-shape gaussian` and for a
+scale whose kernel half-width exceeds its border, which the option refuses; (3)
+restored images that differ by rounding, so the hashes that pin them are re-made;
+(4) a run at D's default `-memory-limit` (8) first, for the extra cache. Two known
+sensitivities stay: rounding decides auto-mask ties (5.5), and dev-smoke's selfcal
+final image moved 13 % in model flux (5.4).
