@@ -261,3 +261,13 @@ DATA column; no CORRECTED_1GC); three arm sets of the first `arms.sh` and `arms3
 **What this does not show.** One field, 300 s, 4 output channels, two major cycles: not D's whole
 track, nor its 8 channels or later cycles, where a deep clean reaches weaker sources. Two-round
 selfcal with an amplitude term was not run.
+
+## 8. Amendment, 2026-12-03 (post hoc, written before its arms): the deeper case to its own stop
+
+The arms of 6.5 stopped at `-nmiter 2`. In their log iteration 2 still cleans towards
+the 5 sigma mask threshold and the "threshold reached" line is missing, so the 3 sigma clean inside
+the mask, where dev-smoke's sensitivity lives, was never entered. Added: the same cut and settings without
+`-nmiter` (`argv3k-full.json`), `-no-multiscale-fourier-resync` in the unperturbed arm and G
+seeds 1 to 4 (7.6e-7), and one arm with the Fourier resync (the branch's default). Read by
+section 4's rule 6. The extension is the p10-default branch's, whose switched-off path is
+byte-identical to main's (p10-fourier-minor.md 9.1).
