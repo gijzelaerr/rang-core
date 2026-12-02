@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes (section 7.5).** Originally: proposed, this
+reading of 5.2.** The option stays off by default. **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -481,3 +481,87 @@ restored images that differ by rounding, so the hashes that pin them are re-made
 (4) a run at D's default `-memory-limit` (8) first, for the extra cache. Two known
 sensitivities stay: rounding decides auto-mask ties (5.5), and dev-smoke's selfcal
 final image moved 13 % in model flux (5.4).
+
+## 8. Amendment, 2026-12-02 (post hoc, after 7.5, written before any of its arms): D's default limit
+
+7.5 left open what the option does at the limit rang passes by default
+(`-memory-limit 8`), where the caches sit at their floor and the on path adds a third
+cache. **Status: frozen before any arm (b8741d43); run the same day, result in 8.1.**
+
+- **Same as 7.2:** the cut, the settings, the order (off1, on1, off2, on2), the
+  exclusive hold and GPU lock per arm, the guard, and section 4's criteria 4.2 (a),
+  (b), (c) and 4.4, read once by `p10_score.py` on (off1, on1) and (off2, on2). Both
+  pairs must pass. The bounds are not changed for the limit.
+- **Changed:** `-memory-limit 8` and no `-multiscale-cache-gb`
+  ([dsize_limit8_settings.txt](results/p10-fourier-minor/dsize_limit8_settings.txt)).
+  Run D's own argv (its reports on nash) has no `-multiscale-cache-gb`; D ran 0.4.0,
+  which had no such default limit, so it passed no `-memory-limit` either. "D's
+  default" here is what the pipeline now passes for D's configuration.
+- **Channels at once:** the line may differ between off and on, because the on path's
+  third cache counts against the same budget. That is part of what is measured: it
+  is reported and **does not void the pair**, unlike 7.2.
+- **Peak memory** (`peak_memory_bytes`) is reported for both arms against the 8 GiB
+  limit. The limit is not checked on this path (7.3), so a peak above it is
+  expected and is not a criterion.
+- **4 output channels, not D's 8:** the owner's 16 GB virtual machine may be started
+  at any time, so the plan is for about 34 GiB available, with 6 GiB kept free by
+  the guard. Probes of the on path, one channel at a time, at the cache floor (4e9
+  bytes) scaled by the pixels, memory only
+  ([dsize-limit8-probes.json](results/p10-fourier-minor/dsize-limit8-probes.json)):
+
+  | channels out | 2,048² peak (GiB) | 3,072² | fit at 6,144² [E] | 4 × the 3,072² peak |
+  | --- | ---: | ---: | ---: | ---: |
+  | 8 | 6.38 | 12.46 | 45.3 | 49.8 |
+  | 4 | 4.35 | 7.88 | 26.9 | 31.5 |
+
+  8 channels need 51 GiB available with the guard's margin, more than the plan and
+  about all the host has with the machine off. 4 channels: guard peak 28 GiB, so a
+  run starts with at least 34 GiB available. The probes set the limit to 2 GiB to
+  force one channel at a time; they say nothing of off against on.
+- **Extension:** 7.5's build (`40c26174…`) was replaced by the quick check after the
+  merge of main. All four arms use the one in place now, SHA-256
+  `e9cdc2c5aa6f…`; no source line under `core`, `src` or `python` differs from
+  7.5's checkout except the version and lock files. It is not rebuilt until the
+  arms are done. Driver:
+  [dsize_limit8_run.sh](results/p10-fourier-minor/dsize_limit8_run.sh).
+
+### 8.1 Result (2026-12-02, 18:03-19:08, glacier, exclusive, GPU lock held per arm)
+
+The four arms ran in the frozen order, from one extension (`e9cdc2c5aa6f…`, checkout
+b8741d43), guard peak 28 GiB, at least 26.0 GiB available throughout. Argv, hashes,
+splits: [dsize-limit8-arms.json](results/p10-fourier-minor/dsize-limit8-arms.json);
+scores, run once:
+[off1-on1](results/p10-fourier-minor/dsize-limit8-off1-on1.json),
+[off2-on2](results/p10-fourier-minor/dsize-limit8-off2-on2.json).
+
+| criterion | off (1 / 2) | on (1 / 2) | bound | |
+| --- | ---: | ---: | --- | --- |
+| 4.2 (a) restored MFS max \|Δ\| (Jy) | | 1.5e-8 / 1.5e-8 | ≤ 1.04e-4 (σ_MAD) | pass |
+| 4.2 (b) MFS model flux, relative | | 9.1e-11 / 9.1e-11 | ±0.1 % | pass |
+| 4.2 (c) components, major cycles | 8,183, 2 | 8,183, 2 | ±2 %, equal | pass |
+| 4.4 minor + resync (s) | 623.3 / 635.3 | 506.8 / 509.5 | ≤ 0.9 × off | pass (−19 %, −20 %) |
+| minor (s) | 322.5 / 330.5 | 321.1 / 323.3 | | |
+| resync (s) | 300.8 / 304.9 | 185.7 / 186.2 | | −38 %, −39 % |
+| wall, GeMClean's report (s) | 1,021.9 / 1,029.1 | 900.4 / 902.4 | | −12 %, −12 % |
+| peak memory (GiB), limit 8 | 24.94 / 24.95 | 26.36 / 26.36 | reported | +1.4 |
+
+- **Channels at once: 1 of 4 in all four arms** (budget 0.00 GiB), so off and on did
+  not differ. The caches may hold 3.73 GiB off and 5.59 GiB on.
+- **The limit does not hold on this path, with or without the option:** the peak is
+  3.1 times it (off) and 3.3 times it (on). Every arm logged that the caches and one
+  lane are above the budget and that `-memory-limit` is not checked here.
+- **Less gain than at 44 GiB** (−27 and −25 % there): the caches are smaller, and the
+  convolver builds cost 56 s off and 89 s on, which includes rebuilding the shapes'
+  `2n` spectra. The resync saving is the same order (115-119 s against 144-148 s).
+- **Same images:** off1 and off2 byte-identical, on1 and on2 too (25 FITS each).
+  All 25 FITS of l8-off1 equal 7.5's off1 and those of l8-on1 equal 7.5's on1, across
+  the other limit, cache and extension: the limit changes no value.
+
+**What this does not show:** 8 output channels (not run, 8 above), a whole scan, or
+more than two major cycles.
+
+**Recommendation on the default (not changed here):** unchanged from 7.5, and its
+condition (4), a run at the default limit, is now met. The option can be the default
+on these criteria, at a gain of about 19 % of minor + resync and 12 % of the wall
+time at the default limit, for 1.4 GiB more peak memory. Conditions (1) to (3) of
+7.5 remain, and so do its two sensitivities.
