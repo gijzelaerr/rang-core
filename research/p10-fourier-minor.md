@@ -481,3 +481,46 @@ restored images that differ by rounding, so the hashes that pin them are re-made
 (4) a run at D's default `-memory-limit` (8) first, for the extra cache. Two known
 sensitivities stay: rounding decides auto-mask ties (5.5), and dev-smoke's selfcal
 final image moved 13 % in model flux (5.4).
+
+## 8. Amendment, 2026-12-02 (post hoc, after 7.5, written before any of its arms): D's default limit
+
+7.5 left open what the option does at the limit rang passes by default
+(`-memory-limit 8`), where the caches sit at their floor and the on path adds a third
+cache. **Status: frozen here, no arm of this section has run.**
+
+- **Same as 7.2:** the cut, the settings, the order (off1, on1, off2, on2), the
+  exclusive hold and GPU lock per arm, the guard, and section 4's criteria 4.2 (a),
+  (b), (c) and 4.4, read once by `p10_score.py` on (off1, on1) and (off2, on2). Both
+  pairs must pass. The bounds are not changed for the limit.
+- **Changed:** `-memory-limit 8` and no `-multiscale-cache-gb`
+  ([dsize_limit8_settings.txt](results/p10-fourier-minor/dsize_limit8_settings.txt)).
+  Run D's own argv (its reports on nash) has no `-multiscale-cache-gb`; D ran 0.4.0,
+  which had no such default limit, so it passed no `-memory-limit` either. "D's
+  default" here is what the pipeline now passes for D's configuration.
+- **Channels at once:** the line may differ between off and on, because the on path's
+  third cache counts against the same budget. That is part of what is measured: it
+  is reported and **does not void the pair**, unlike 7.2.
+- **Peak memory** (`peak_memory_bytes`) is reported for both arms against the 8 GiB
+  limit. The limit is not checked on this path (7.3), so a peak above it is
+  expected and is not a criterion.
+- **4 output channels, not D's 8:** the owner's 16 GB virtual machine may be started
+  at any time, so the plan is for about 34 GiB available, with 6 GiB kept free by
+  the guard. Probes of the on path, one channel at a time, at the cache floor (4e9
+  bytes) scaled by the pixels, memory only
+  ([dsize-limit8-probes.json](results/p10-fourier-minor/dsize-limit8-probes.json)):
+
+  | channels out | 2,048² peak (GiB) | 3,072² | fit at 6,144² [E] | 4 × the 3,072² peak |
+  | --- | ---: | ---: | ---: | ---: |
+  | 8 | 6.38 | 12.46 | 45.3 | 49.8 |
+  | 4 | 4.35 | 7.88 | 26.9 | 31.5 |
+
+  8 channels need 51 GiB available with the guard's margin, more than the plan and
+  about all the host has with the machine off. 4 channels: guard peak 28 GiB, so a
+  run starts with at least 34 GiB available. The probes set the limit to 2 GiB to
+  force one channel at a time; they say nothing of off against on.
+- **Extension:** 7.5's build (`40c26174…`) was replaced by the quick check after the
+  merge of main. All four arms use the one in place now, SHA-256
+  `e9cdc2c5aa6f…`; no source line under `core`, `src` or `python` differs from
+  7.5's checkout except the version and lock files. It is not rebuilt until the
+  arms are done. Driver:
+  [dsize_limit8_run.sh](results/p10-fourier-minor/dsize_limit8_run.sh).
