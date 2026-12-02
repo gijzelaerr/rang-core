@@ -1,0 +1,10 @@
+544 571 none
+571-580 MHz n   65: |dXf| med   7.78 p95  14.67 | roughness rang med   3.03 p95  25.72 | casa med   3.22 p95  29.84
+580-900 MHz n 2409: |dXf| med   0.14 p95   0.56 | roughness rang med   0.13 p95   0.68 | casa med   0.13 p95   0.67
+900-925 MHz n  188: |dXf| med   0.19 p95   0.40 | roughness rang med   0.09 p95   0.33 | casa med   0.09 p95   0.31
+925-962 MHz n  193: |dXf| med  57.04 p95 176.10 | roughness rang med   4.69 p95 145.62 | casa med   2.94 p95  49.78
+962-1050 MHz n  662: |dXf| med   0.20 p95   1.09 | roughness rang med   0.09 p95   0.63 | casa med   0.08 p95   0.53
+1050-1088 MHz n   80: |dXf| med   0.18 p95   0.30 | roughness rang med   0.09 p95   0.33 | casa med   0.07 p95   0.29
+channels >2 deg: 224 rang rougher in 128 casa rougher in 95
+Xf p95 excluding 925-962 MHz and <580 MHz: 0.5668220969681951 n 3339
+Xf p95 excluding only 925-962 MHz: 0.7275389941876508

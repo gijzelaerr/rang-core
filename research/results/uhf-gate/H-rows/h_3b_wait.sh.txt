@@ -1,0 +1,28 @@
+# uhf-gate H 3b (2026-12-01): after Hs resumed run ends rc 0: done/run, Hs serial post chain
+# gate1..model-row (critical), casa-model-check on the oracle branch (stop on any difference), score3b.
+set -u
+O=$HOME/rang-data/outputs/uhf-gate-20261126; R=$O/H/R; B=$O/H/oracle/R; OMS=$O/H/oracle/1726220298.ms
+W=$HOME/Worktrees/rang/uhf-gate; U=$W/research/results/uhf-gate/scripts; N=$W/research/results/e2n-scripts
+S=$W/research/results/e2-acceptance-scripts; WPY=$HOME/Build/tmp/20261126-uhf-gate/wheel2-venv/bin/python
+L() { echo "$(date -Is) $*"; }
+while kill -0 2399592 2>/dev/null; do sleep 120; done
+rc=$(awk -F": " "/Exit status/{print \$2}" $R/time-run-resume.txt)
+L "H run resume ended, exit ${rc:-unknown}"
+echo "$(date -Is) END run-resume rc=${rc:-unknown}" >> $R/chain-steps.log
+[ "$rc" = 0 ] || { L "not 0: stop"; exit 1; }
+touch $R/done/run
+cd $W
+UG_BLOCK=H MS=$O/H/1726220298.ms R=$R CONFIG=$O/H/cfg/uhf-heldout.yaml CONFIG3C=$O/H/cfg/uhf-heldout-3c.yaml \
+  INPUT=$W/research/results/uhf-s-fetch/1726220298/flaghash-input.json WPY=$WPY RUN_SLOTS=28 MODEL_SLOTS=16 TRI_MEM=96 \
+  PRIORITY=critical RANG_HEAVY_LEND_MAX=0.6 bash $U/ug_chain.sh gate1 model-row >> $R/ug-chain.out 2>&1
+L "post chain gate1..model-row rc=$?"; tail -n 2 $R/ug-chain.log
+[ -e $R/done/model-row ] || { L "model-row not done: stop"; exit 1; }
+export UG_BLOCK=H UG_ORACLE=1 RANG_HEAVY_LEND_MAX=0.6
+python3 $HOME/Github/rang/tools/heavy_lock.py run --priority critical --slots 1 --mem 8 -- nice -n 19 ionice -c3 \
+  $WPY $U/ug.py casa-model-check $OMS $B $R > $B/casa-model-check.out 2>&1
+c=$?; L "casa-model-check rc=$c"; python3 -c "import json;d=json.load(open(\"$B/casa-model.json\"));print({k:d.get(k) for k in (\"rows_checked\",\"equal_to_rang_run\",\"max_abs_diff\")})"
+[ $c = 0 ] || { L "casa-model-check differs: STOP, tell the coordinator"; exit 3; }
+python3 $HOME/Github/rang/tools/heavy_lock.py run --priority critical --slots 1 --mem 32 -- nice -n 19 ionice -c3 \
+  /usr/bin/time -v -o $B/time-score3b.txt $W/.venv/bin/python $N/e2n_nash.py e2n_score3b $B $OMS >> $B/chain.out 2>&1
+L "score3b rc=$?"; echo "$(date -Is) score3b (held, run by h_3b_wait.sh after D recorded and casa-model-check)" >> $B/chain-steps.log
+L DONE

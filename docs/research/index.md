@@ -128,7 +128,7 @@ weights), and six issues and four pull requests on DDFacet and killMS
 
 ## 7. Learned flaggers, stopped or failed as frozen
 
-Three follow-ups to the flagging verdict, each with its protocol frozen
+Seven follow-ups to the flagging verdict, each with its protocol frozen
 first; none changed `rang-core flag`.
 
 - **F1, a flagger trained on gain TV:** NO-GO at its go/no-go test, before any
@@ -142,6 +142,13 @@ first; none changed `rang-core flag`.
   wide-band, scan-long, antenna-local RFI (0.024 against Tricolour's 0.907),
   so its recall gate R1 fails (0.640; bar 0.916, Tricolour 0.966); outcome F on calibrators, and the target
   labels failed their frozen audit ({gh}`research/f3-flagger.md`).
+- **F4:** targets stopped at the label audit; calibrators had no clean reading of
+  the cost gate, so nothing ships ({gh}`research/f4-flagger.md`).
+- **F5:** targets outcome F; calibrators stopped at the label audit
+  ({gh}`research/f5-flagger.md`).
+- **F6:** outcome F for both classes on validation ({gh}`research/f6-flagger.md`).
+- **F7:** outcome F for both classes; targets passed validation and failed three
+  gates on the one held-out read ({gh}`research/f7-flagger.md`).
 
 ## 8. GeMClean and the user chain
 

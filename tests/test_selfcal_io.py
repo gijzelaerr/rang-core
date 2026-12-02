@@ -241,7 +241,10 @@ def test_the_stage_copies_inside_round_one_and_reads_the_input_once(tmp_path):
         ms, _, _ = c5.make_ms(tmp_path / arm / "x.ms", "pa", noise=0.05)
         config = c5.write_config(
             tmp_path / arm,
-            "  average_time: true\ndata: {weights: uniform, chunk_rows: 15}\n",
+            # MODEL_DATA written and read back (P9's in-memory model is
+            # test_p9_selfcal_model's)
+            "  average_time: true\n  write_model: true\n"
+            "data: {weights: uniform, chunk_rows: 15}\n",
         )
         with wb.WriteBack(ms, stage="test") as w:
             w.ensure_column("CORRECTED_DATA", init="data")

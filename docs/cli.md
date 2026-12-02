@@ -442,7 +442,9 @@ selfcal:
   rounds: 2  # calibration rounds (CARACal's cal_niter): each images, predicts the model, solves and applies; a final image follows
   terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
-  model_column: MODEL_DATA  # the model of each round's image, solved against
+  model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
+  write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
+  apply_in_imager: false  # rounds before the last write FLAG only, not output_column; the next round's image reads input_column with the round's gains applied by GeMClean's reader, the same values (P9 apply half, research/p9-selfcal-io.md section 6); false: every round writes output_column
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)
@@ -1297,6 +1299,10 @@ gemclean: usage: gemclean [options] <ms>
   -tau-min <t>              resync when the weak-greedy certificate falls below t (default 0.5)
   -resync-every <k>         resync after k components (default 2000)
   -data-column <name>       default CORRECTED_DATA if present, else DATA
+  -apply-diagonal-gains <file>
+                            correct every selected row by a self-calibration round's
+                            diagonal gains as it is read (a sidecar the pipeline writes;
+                            research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
   -scans <list>             only the rows of these scans, comma-separated (rang's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
@@ -1359,6 +1365,11 @@ Model column (research/g6-predict.md; WSClean's options):
                             as WSClean's -continue: the first residual is the data minus it
                             (research/selfcal-strategy.md, P6); -multiscale only
 
+Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
+  -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
+  -replay                   no visibilities: the positional argument is a -replay-dump
+                            directory, deconvolved with the image-domain beam as major cycle
+
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
                             weighted MFS images <name>-MFS-<kind>.fits (default 1)
@@ -1396,6 +1407,13 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory, at least 3.7; the same image)
+  -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
+                            and the shape's spectra, the model built once per major
+                            cycle (research/p10-fourier-minor.md; the same image up to
+                            rounding; tapered-quadratic only; default off)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -1449,6 +1467,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
+| `RANG_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
@@ -1479,7 +1498,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_HEAVY_LOCK_PID` | unset | process | the hold's pid, set by `heavy_lock.py run` for its command and passed into WSL through `WSLENV`, so that `status` counts the hold's CPU inside WSL | `research/speedup-tools.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_THREADS_SET` | unset | process | `NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) `heavy_lock.py run` exported at the hold's slots because the command's environment left them unset; rang's BLAS caps treat these values as a ceiling, not an explicit setting | `research/lock-threads.md` | `tools/heavy_lock.py` |
 | `RANG_HEAVY_DRAIN_MIN` | 15 | process | minutes later tickets may backfill past a queue head that does not fit (a ticket's own `run --drain` wins); 0: strict first come, first served | `research/lock-backfill.md` | `tools/heavy_lock.py` |
-| `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
+| `RANG_HEAVY_LEND_MAX` | 0.25 | process | fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the lock on CPU the running holds booked but measurably leave idle (memory is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a running hold's lending on late); 0: no lending | `research/lock-lend.md` | `tools/heavy_lock.py` |
 | `RANG_ARCHIVE_OUTPUTS` | unset (`outputs/` of this checkout; a mangled UNC path is repaired) | input | directory holding the archived campaign outputs the full check's gain-hash gate reads | `research/speedup-tools.md` | `python/rang/check.py` |
 | `RANG_CORE_BACKEND` | unset | refused | the removed ctypes backend; anything but `extension` is refused | `research/p7-architecture.md` | `python/rang/core.py` |
 | `RANG_CORE_LIB` | unset | refused | the removed ctypes library; setting it is refused | `research/p7-architecture.md` | `python/rang/core.py` |

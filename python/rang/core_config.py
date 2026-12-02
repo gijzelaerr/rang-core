@@ -739,7 +739,25 @@ SCHEMA = {
             "apply.column after this run's apply",
         ),
         "model_column": _k(
-            "MODEL_DATA", "column", "the model of each round's image, solved against"
+            "MODEL_DATA",
+            "column",
+            "the model of each round's image, solved against when write_model is true",
+        ),
+        "write_model": _k(
+            False,
+            "bool",
+            "predict each round's model into model_column and solve against the "
+            "column; false: predicted in memory inside the solve, the same "
+            "solutions, model_column not written (P9, research/p9-selfcal-io.md)",
+        ),
+        "apply_in_imager": _k(
+            False,
+            "bool",
+            "rounds before the last write FLAG only, not output_column; the next "
+            "round's image reads input_column with the round's gains applied by "
+            "GeMClean's reader, the same values (P9 apply half, "
+            "research/p9-selfcal-io.md section 6); false: every round writes "
+            "output_column",
         ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),
         "refant": _k(
@@ -2338,8 +2356,12 @@ HASH_DEFAULTS = {
         "kcross_calwt": False,
         "df_calwt": False,
     },
+    # P9: the in-memory model at its default leaves selfcal's hash; so do P3,
+    # P4 and P6 (research/selfcal-strategy.md) at theirs.
     "selfcal": {
         "average_time": False,
+        "write_model": False,
+        "apply_in_imager": False,
         "intermediate_nmiter": None,
         "average_copy": False,
         "warm_start": False,

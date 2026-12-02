@@ -331,7 +331,10 @@ class Average:
         return src, loc[src]
 
 
-def load_averaged(reader, rows, chunk, names, prepare, block_rows, average, cache=None):
+def load_averaged(
+    reader, rows, chunk, names, prepare, block_rows, average, cache=None,
+    gauge_model=False,
+):  # fmt: skip
     """The time-averaged arrays of `chunk` (a chunk of `average`'s rows):
     the source rows of its averaged rows are read in blocks of
     `block_rows` whole rows, prepared by `prepare` (pre-applies and P, per
@@ -344,10 +347,24 @@ def load_averaged(reader, rows, chunk, names, prepare, block_rows, average, cach
     (`prepare`'s per-row weight sums for the solution times).
 
     `cache` (an `AverageCache`, issue #50, research/selfcal-io.md): the
-    same arrays, read from the source rows fewer times."""
+    same arrays, read from the source rows fewer times.
+
+    `gauge_model` (research/df-gauge.md): also `gauge_model` and
+    `gauge_flag`, the model averaged with one weight shared by the four
+    correlations of a cell (the mean of the XX and YY weights where both
+    are used, else 0), for Df's gauge test only: averaged with each
+    correlation's own weight, an unpolarised model's `M_YY / M_XX` is no
+    longer one value where the XX and YY weights differ, and the test
+    missed the free complex number of the leakages. The data, the model
+    and the weights returned for the solve are unchanged."""
     if cache is not None:
+        if gauge_model:
+            raise ValueError("gauge_model is not served by an AverageCache")
         return cache.load(reader, rows, chunk, names, prepare, block_rows, average)
-    return _load_averaged(reader, rows, chunk, names, prepare, block_rows, average)
+    return _load_averaged(
+        reader, rows, chunk, names, prepare, block_rows, average,
+        gauge_model=gauge_model,
+    )  # fmt: skip
 
 
 def _block_digest(cols, names):
@@ -363,9 +380,66 @@ def _block_digest(cols, names):
     return h.digest()
 
 
+def accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here):
+    """Add one block's weighted sums to `sw`, `swd` (None: no data) and
+    `swm` in place, per target `here` of each row (`_load_averaged`): NumPy,
+    the reference of `accumulate`."""
+    used = ~flag & ~np.asarray(skip, bool)[:, None, None]
+    del flag
+    w = np.where(used, weights.astype(np.float64), 0.0)
+    if swd is not None:
+        wd = w * np.where(used, data, 0).astype(np.complex128)
+    wm = w * np.where(used, model, 0).astype(np.complex128)
+    del used
+    order = np.argsort(here, kind="stable")
+    sorted_loc = here[order]
+    starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
+    targets = sorted_loc[starts]
+    sw[targets] += np.add.reduceat(w[order], starts, axis=0)
+    if swd is not None:
+        swd[targets] += np.add.reduceat(wd[order], starts, axis=0)
+        del wd
+    swm[targets] += np.add.reduceat(wm[order], starts, axis=0)
+
+
+def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
+    """`accumulate_numpy` in the core, in parallel over targets
+    (`rang._core.cal_average_accumulate`, research/run-speed.md H2), bit
+    for bit the same; NumPy for dtypes the core does not take (data and
+    model other than complex64, weights other than float32)."""
+    core = None
+    if (
+        (data is None or data.dtype == np.complex64)
+        and model.dtype == np.complex64
+        and weights.dtype == np.float32
+    ):
+        from rang import core as _core
+
+        core = getattr(_core.extension(), "cal_average_accumulate", None)
+    if core is None:
+        return accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here)
+    nrow = len(here)
+    ncell = int(np.prod(np.shape(flag)[1:], dtype=np.int64))
+
+    def floats(x):
+        return np.ascontiguousarray(x).reshape(-1).view(np.float32)
+
+    core(
+        nrow, ncell, len(sw),
+        None if data is None else floats(data), floats(model),
+        np.ascontiguousarray(weights).reshape(-1),
+        np.ascontiguousarray(flag).reshape(-1).view(np.uint8),
+        np.ascontiguousarray(skip, bool).view(np.uint8),
+        np.ascontiguousarray(here, np.int64),
+        sw.reshape(-1),
+        None if swd is None else swd.reshape(-1).view(np.float64),
+        swm.reshape(-1).view(np.float64),
+    )  # fmt: skip
+
+
 def _load_averaged(
     reader, rows, chunk, names, prepare, block_rows, average, *, data_column=None,
-    expect=None, digest=None, reads=None,
+    expect=None, digest=None, reads=None, gauge_model=False,
 ):  # fmt: skip
     """`load_averaged` without a cache. `data_column` (issue #50): that
     column is not read nor averaged (the returned `data` is None).
@@ -377,6 +451,7 @@ def _load_averaged(
     nloc = len(chunk.pos)
     chans = chunk.chans
     sw = swd = swm = None
+    sg = swg = None
     row_w = np.zeros(len(src))
     step = max(1, int(block_rows))
     with_data = data_column is None
@@ -409,30 +484,38 @@ def _load_averaged(
         weights = weights[:, chans]
         flag = np.asarray(got["flag"], bool)[:, chans]
         del got
-        used = ~flag & ~average.skip[part][:, None, None]
-        del flag
-        w = np.where(used, weights.astype(np.float64), 0.0)
-        if with_data:
-            wd = w * np.where(used, data, 0).astype(np.complex128)
-        wm = w * np.where(used, model, 0).astype(np.complex128)
-        del used, data, model, weights
+        if gauge_model:
+            used = ~flag & ~average.skip[part][:, None, None]
+            w = np.where(used, weights.astype(np.float64), 0.0)
+            both = used[..., 0] & used[..., 3]
+            wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[
+                ..., None
+            ] * np.ones(w.shape[-1])
+            wgm = wg * model.astype(np.complex128)
+            del used, w
         if sw is None:
-            shape = (nloc, *w.shape[1:])
+            shape = (nloc, *data.shape[1:])
             sw = np.zeros(shape)
             if with_data:
                 swd = np.zeros(shape, np.complex128)
             swm = np.zeros(shape, np.complex128)
-        here = loc[b : b + len(part)]
-        order = np.argsort(here, kind="stable")
-        sorted_loc = here[order]
-        starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
-        targets = sorted_loc[starts]
-        sw[targets] += np.add.reduceat(w[order], starts, axis=0)
-        if with_data:
-            swd[targets] += np.add.reduceat(wd[order], starts, axis=0)
-            del wd
-        swm[targets] += np.add.reduceat(wm[order], starts, axis=0)
-        del w, wm
+            if gauge_model:
+                sg = np.zeros(shape)
+                swg = np.zeros(shape, np.complex128)
+        accumulate(
+            sw, swd if with_data else None, swm, data if with_data else None,
+            model, weights, flag, average.skip[part], loc[b : b + len(part)],
+        )  # fmt: skip
+        if gauge_model:
+            here = loc[b : b + len(part)]
+            order = np.argsort(here, kind="stable")
+            sorted_loc = here[order]
+            starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
+            targets = sorted_loc[starts]
+            sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
+            swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
+            del wg, wgm
+        del data, model, weights, flag
     if sw is None:  # no source rows: cannot happen for a planned chunk
         raise ValueError("an averaged chunk without source rows")
     if expect is not None and len(digests) != len(expect):
@@ -456,7 +539,45 @@ def _load_averaged(
     }
     if digest is not None:
         out["digests"] = digests
+    if gauge_model:
+        gk = sg > 0
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out["gauge_model"] = np.where(gk, swg / np.where(gk, sg, 1.0), 0)
+        out["gauge_flag"] = ~gk
     return out
+
+
+class PassCache:
+    """Scratch files that give the second pass of a replayed solve
+    (`replayed`) the arrays its first pass loaded, instead of reading and
+    preparing the chunk again (research/run-speed.md P8): the arrays as
+    loaded, so the solve is bit for bit the same. In a hidden directory
+    beside the MS (as `rang.cal_stream`), removed by `close()`."""
+
+    def __init__(self, ms):
+        import tempfile
+
+        where = Path(ms).resolve().parent
+        self.directory = Path(tempfile.mkdtemp(prefix=".rang-pass-", dir=where))
+        self._files = {}
+
+    def put(self, key, arrays):
+        files = {}
+        for name, value in arrays.items():
+            path = self.directory / f"{len(self._files)}-{name}.npy"
+            np.save(path, np.asarray(value), allow_pickle=False)
+            files[name] = path
+        self._files[key] = files
+
+    def get(self, key):
+        files = self._files.get(key)
+        if files is None:
+            return None
+        return {n: np.load(f, allow_pickle=False) for n, f in files.items()}
+
+    def close(self):
+        self._files = {}
+        shutil.rmtree(self.directory, ignore_errors=True)
 
 
 class AverageCache:
@@ -489,8 +610,9 @@ class AverageCache:
 
     def begin(self, data_column, model_column, passes):
         """A new solve whose data column is `data_column` (the stage's
-        input data, under whichever name) and model `model_column`, loading
-        each chunk `passes` times (2 in a replay of several chunks)."""
+        input data, under whichever name) and model `model_column` (None: a
+        model the solve's `prepare` makes, not read; P9), loading each chunk
+        `passes` times (2 in a replay of several chunks)."""
         self._drop_pass()
         self._solve += 1
         self._data_column, self._model_column = data_column, model_column
@@ -544,7 +666,9 @@ class AverageCache:
     def load(self, reader, rows, chunk, names, prepare, block_rows, average):
         """`load_averaged`'s arrays of `chunk`, through the cache."""
         data_column, model_column = self._data_column, self._model_column
-        if data_column not in names or model_column not in names:
+        if data_column not in names or (
+            model_column is not None and model_column not in names
+        ):
             raise ValueError("AverageCache.load: begin(data_column, ...) first")
         others = [n for n in names if n != data_column]
         key = self._chunk_key(rows, chunk, [*others, None], block_rows, average)

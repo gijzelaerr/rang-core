@@ -150,7 +150,7 @@ Scoring is **saving on D** (after H1, 3 images; [E] unless marked) divided by
 | P8 | Remove the replay's double pass: pass 1 stops at the measured stop iteration, prepared chunks are cached between passes (`AverageCache` exists), Df's gauge passes fold into its solve, and `prepare`/`_kernel` move to Rust with the GIL released | part of 8 h → ~1-1.5 h of chain steps | 1-2 weeks | none where order is kept | **B** | v0.6.0 **→ run-speed** (H2) |
 | P9 | No MODEL_DATA or CORRECTED_DATA writes in selfcal: degrid the model per chunk in memory inside the solve, and apply diagonal gains during GeMClean's read (WSClean `-apply-facet-solutions` style) | 6-9 ks (model 5.2, apply 2.9, the re-reads) | 1-2 weeks | none if cast to complex64 as the column is | **B** possible (same casts), else T | v0.7.0 |
 | P10 | Fourier-domain sub-minor bookkeeping: keep each channel's residual spectrum; the resync becomes R̂ − B̂·Ŝ_sel·Ĉ, and the maxima are one inverse FFT per active scale of the integrated spectrum, which merges the 8 shape + 8 beam convolutions per loop | a further 20-30 % of minor + resync after P1-P2: 5-10 ks | 1-2 weeks | rounding | **T** | v0.7.0 |
-| P11 | Parallel deconvolution in subimages (WSClean `-parallel-deconvolution 2048-3072`, Dijkstra cut paths recomputed each major cycle): 9 subimages of 2,048², with FFTs of ~2,300² run concurrently | 3-6× on minor + resync [E]; 25-40 ks if done before P1-P2, less after | 2-4 weeks | medium: seams, and components near cuts | **G**, plus a matched WSClean `-parallel-deconvolution` arm as oracle | v0.7.0 |
+| P11 | Parallel deconvolution in subimages (WSClean `-parallel-deconvolution 2048-3072`, Dijkstra cut paths recomputed each major cycle): 9 subimages of 2,048², with FFTs of ~2,300² run concurrently | 3-6× on minor + resync [E]; 25-40 ks if done before P1-P2, less after | 2-4 weeks | medium: seams, and components near cuts | **G**, plus a matched WSClean `-parallel-deconvolution` arm as oracle. 2026-12-01: stage 0 null as frozen, 1.86× at best on S3 cycle 1 ([p11-parallel-deconv.md](p11-parallel-deconv.md)) | v0.7.0 |
 | P12 | GPU FFT convolutions for the minor loop on glacier (RTX 4070 Ti; f64 12,288² arrays are 2.4 GB, so 4 fit in 12 GB), with a CPU path within a frozen tolerance | 2-5× on what remains of the convolutions after P1-P2 [E]; host-dependent | 2-4 weeks | low in f64; f32 needs its own tolerance study (f32 gridding failed parity in #12) | **T** (GPU against CPU, as [gpu-grid.md](gpu-grid.md)) | v0.7.0 |
 | P13 | Major-cycle and minor-loop acceleration (Nesterov or conjugate gradients on CLEAN, Müller, Hsieh & Bhatnagar 2025) | unknown; targets fewer components and cycles | research | medium | **G** | after v0.7.0 |
 
@@ -260,6 +260,76 @@ Rules:
 
 - **`dev-img-replay` needs a GeMClean entry that starts from FITS dirty and PSF images.** It needs no visibilities: the measurement trait already has the image-domain beam (`Beam::convolve`), so a `Measurement` whose residual is `dirty − B m` is exact for that beam. Effort: 1-2 days.
 - **P0 counters**, so that every fixture run shows where its time went.
+
+### 6.3 First end-to-end runs on nash (2026-11-30, measured)
+
+- **Runs.**
+  - Host: nash, a 4-slot 16 GB shared hold, `--threads 4`, nice 19 and
+    ionice -c3.
+  - Build: origin/main e74c2919 plus the dev_bench changes of branch
+    `dev-bench` (extension unchanged).
+  - Arms, in order: main-1, direct-1, main-2, direct-2. "direct" is
+    `RANG_PREDICT_METHOD=direct`; main uses P5's recurrence.
+  - Records: `results/dev-fixtures/dev-smoke-nash/<arm>.json`, with the
+    configuration (`dev-smoke.yaml`). The first attempt, stopped at Df,
+    is in `attempt1-*.json`.
+- **dev-smoke as merged did not run.**
+  - It failed first on the config check (two selfcal terms for one round),
+    then at Df ("no solutions" on 240 s of 1934-638).
+  - The run-speed task hit the same failures, and its config fix is taken
+    here unchanged: one selfcal term, Df dropped, the target applied
+    without F, Kcross and Xf, and 2 channels out.
+  - Df's failure is a real fault, not a short-cut artefact: under
+    `average_time`, unequal XX and YY weights defeat Df's gauge test.
+    Branch `df-gauge`, `research/df-gauge.md`. With that fix, dev-smoke
+    solves Df on D's own configuration.
+- **dev_bench now hashes what it should** (branch `dev-bench`):
+  - every file of the MS copy after each stage (about 30 s per stage at
+    this size);
+  - JSON reports without wall times, dates, hosts, measured memory, the
+    arm's own directory or other reports' hashes;
+  - the `RANG_*` environment and the build's commit, recorded with the
+    hashes.
+  - Before these changes, main against main differed in `flag/summary.json`
+    alone, and the apply and selfcal outputs in the MS were not compared.
+- **Identity.**
+  - main-1 against main-2, and direct-1 against direct-2: **no
+    difference**. Every table, FITS, report and MS file is the same. These
+    comparisons were re-hashed with the final `dev_bench`, on run
+    directories since deleted. The `differences` inside each arm's JSON came
+    from an earlier normalisation that still counted paths and timings in
+    the JSON reports. The committed JSONs confirm the result for every
+    non-JSON file and every MS file: 603 entries per arm, equal within each
+    method. Between methods only `table.f17_TSM1` differs, inferred to be
+    MODEL_DATA's storage; the run did not map it to a column.
+  - direct against main: only one MS storage file (`table.f17_TSM1`,
+    MODEL_DATA's by inference) differs. Every calibration table, every FITS
+    (image and selfcal), every gains.qc file and every report is
+    byte-identical. P5's differences of about 1e-15 do not reach any
+    product on this cut.
+- **Stage walls**, seconds, main-1 / main-2 against direct-1 / direct-2:
+
+  | stage | main (recurrence) | direct | |
+  | --- | --- | --- | ---: |
+  | flag | 169.4 / 170.5 | 176.6 / 172.4 | |
+  | calibrate (lsm predict of 1934-638, 7,779 components, 256 ch) | 339.2 / 349.4 | 1,207.8 / 1,229.2 | -72 % |
+  | apply | 57.5 / 60.3 | 60.4 / 64.1 | |
+  | image | 236.0 / 234.0 | 238.0 / 246.9 | |
+  | selfcal | 312.4 / 347.9 | 317.7 / 313.5 | |
+  | whole bench (with copy and hashing) | 1,256 / 1,332 | 2,196 / 2,214 | |
+
+  Calibrate's difference is the predict: about 870 s of 4-thread predict
+  removed per run on 240 s of 1934-638.
+- **P5 on D's own rows** (`results/predict-recurrence/p5-check-D-2000rows.json`;
+  nash, 8 threads):
+  - 2,000 rows × 4,096 channels × 7,779 components;
+  - scaled error 9.2e-15, against the frozen 1e-9;
+  - predict 242.4 s direct against 25.9 s recurrence (9.4×).
+- **Not done (nash's quota is held for the UHF gate until the release):**
+  - The dev-cal predict timing. `results/predict-recurrence/p5_time_devcal.py`
+    is ready; dev-smoke's calibrate above is the labelled stand-in.
+  - D's 2n replay dump. The recipe is in `docs/agents/dev-fixtures.md`
+    section 4 (branch `psf-dump`).
 
 ## 7. Hardware: what glacier's GPU could take over
 

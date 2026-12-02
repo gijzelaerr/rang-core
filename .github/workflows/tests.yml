@@ -38,6 +38,11 @@ env:
   OPENBLAS_NUM_THREADS: "1"
   RAYON_NUM_THREADS: "2"
   PYTHONUTF8: "1"
+  # The release profile's thin LTO and single codegen unit are for the shipped
+  # wheels (wheels.yml builds and tests those); this workflow builds the same
+  # code without them, which compiles faster.
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
 
 defaults:
   run:
@@ -82,8 +87,8 @@ jobs:
             ~/.cargo/git
             target
             core/target
-          key: tests-rust-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock') }}
-          restore-keys: tests-rust-${{ env.RUST_VERSION }}-
+          key: tests-rust-fast-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock') }}
+          restore-keys: tests-rust-fast-${{ env.RUST_VERSION }}-
       - name: clippy (warnings are errors)
         run: |
           cargo clippy --locked --all-targets -q -- -D warnings
@@ -116,8 +121,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             core/py/target
-          key: tests-py-${{ matrix.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock', 'core/py/Cargo.lock') }}
-          restore-keys: tests-py-${{ matrix.os }}-${{ env.RUST_VERSION }}-
+          key: tests-py-fast-${{ matrix.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock', 'core/py/Cargo.lock') }}
+          restore-keys: tests-py-fast-${{ matrix.os }}-${{ env.RUST_VERSION }}-
       - name: Build the extension into a venv
         run: |
           python -m venv .venv
@@ -162,4 +167,5 @@ jobs:
           sinfo -h -o %T | grep -q idle
       - name: pytest
         run: |
-          "$PY" -m pytest -q -ra
+          # One worker per runner core (pytest-xdist), as in rang.check.
+          "$PY" -m pytest -q -ra -n 4 --durations 15

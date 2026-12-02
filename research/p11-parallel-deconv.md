@@ -1,0 +1,395 @@
+# P11: parallel deconvolution in subimages for GeMClean's multiscale minor loop
+
+Branch `p11-parallel-deconv` from `origin/main` `c2784a7e`, started 2026-12-01
+on glacier (Windows, 16 threads, 63 GB, RTX 4070 Ti unused). Task P11 of
+[speed-research.md](speed-research.md) (section 2, row P11; section 2.2, the
+WSClean parallel-deconvolution and DDFacet SSD rows), after P2
+([run-speed.md](run-speed.md) 7) and P10 ([p10-fourier-minor.md](p10-fourier-minor.md)).
+
+**Status: stage 0 measured 2026-12-01: null as frozen (section 7.1; S0 1.86
+at best, rule ≥ 2.0); post hoc arms in 7.2 reach 2.5-3.2× under a design
+change, not tested by a frozen rule.** Originally: proposed, this note
+committed before any code that tests it (cde4485f). Later changes are dated
+amendments, labelled post hoc for results they could have seen.
+
+**Validation class G** (AGENTS.md "Claims"): parallel deconvolution changes the
+algorithm (which components are taken, near the cuts and elsewhere), so it is
+not a rounding-only change and needs a frozen tolerance and an oracle. The
+option is off by default; the default path must stay byte-identical.
+
+## 1. Hypothesis, novelty, and what is not claimed
+
+**Hypothesis.** Deconvolving GeMClean's multiscale minor cycle in subimages of
+about 2,048², cut along minimum-flux paths recomputed every major cycle and
+run concurrently, with the exact residual made global again once per major
+cycle, makes minor + resync at least 3x faster (target 3-6x) on a 4,096²,
+4-channel joined multiscale image at quality matched to the serial path, within
+the tolerances of section 6.
+
+**Novelty check.** The method is not new:
+
+- WSClean/radler `-parallel-deconvolution <maxsize>` (docs: "values of
+  1024-4096 work well"; no speed-up figure published) splits the image into a
+  `ceil(n / maxsize)²` grid, finds each dividing line by a constrained Dijkstra
+  minimum-|I| path inside a corridor of ±(subimage side)/4 around the nominal
+  split, recomputed before every major iteration, and deconvolves each
+  subimage's bounding box with its own copy of the algorithm, a mask confining
+  components to the subimage, the PSF resized to the box, and a common
+  major-iteration threshold `(1 − mgain) × (largest subimage peak)`. The
+  subimage model is added back in full (multiscale tails may cross the
+  boundary); the residual is copied back inside the boundary only. Read from
+  radler's source (`cpp/algorithms/parallel_deconvolution.cc`, `cpp/math/
+  dijkstra_splitter.cc`, the SKA mirror `ska-telescope/external/radler`,
+  fetched 2026-12-01). Each subimage's automatic scales are derived from the
+  subimage side, not the full image's.
+- DDFacet SSD/SSD2 (Tasse et al. 2018) deconvolves islands independently in
+  parallel with local operators.
+
+**What is claimed** is only an engineering result: the speed of this known
+method inside GeMClean, at quality matched to GeMClean's own serial path and
+compared with what the same method costs WSClean in quality. **Not claimed:**
+any image-quality gain, any new method, anything at D's size (6,144² × 8
+channels does not fit glacier's 63 GB with both arms' working sets; the D cut
+peaked at 56-61 GB on nash, which is held for the UHF release gate), and
+anything with `-auto-mask` until section 5.4's piece is built.
+
+## 2. Where the time goes (measured, from P10)
+
+S3 at 4,096² × 4 channels, `-j 16`, exclusive on glacier (p10 5.3): minor +
+resync 93.4 s default path, 61.0 s with `-multiscale-fourier-resync`, of a
+127 s wall. Per sub-minor loop the cost is `kc` compact shape convolutions of
+the maps, the positions scan, the components, and the resync (`kc` shape and
+`kc` `2n` beam convolutions). Every FFT already uses all 16 threads, so the
+subimages win only if (a) the busiest subimage needs fewer sub-minor loops
+than the whole image, because each loop's peak is local, and/or (b) several
+smaller FFTs at 16/k threads each run faster in total than one large FFT at
+16 threads. Neither is known; stage 0 (section 4) measures their product
+before any kernel code.
+
+## 3. Design (stage 1, implemented only after a go)
+
+GeMClean option `-parallel-deconvolution <maxsize>` (default: off), with
+`MultiscaleSettings`/`Args` fields that a run without it never reads. A driver
+around the existing `run_multiscale_masked`, per major cycle:
+
+1. **Threshold, once, globally.** `t = max(-threshold, k × σ_MAD(integrated
+   residual))` with `k` from `-auto-threshold`, computed on the whole image and
+   passed to every subimage as an absolute threshold (no per-subimage σ).
+2. **Cycle level.** `L = max(t, (1 − mgain) × P)`, with `P` the largest
+   scale-biased peak over the subimages (radler's rule; each subimage's peak
+   from its own find, as radler's peak-only pass). Every subimage cleans to
+   `L`; a subimage whose peak is below `L` takes no components.
+3. **Cuts.** For a `q × q` grid, `q = ceil(n / maxsize)`, `q − 1` vertical and
+   `q − 1` horizontal cut paths on |integrated residual|, each the minimum-sum
+   path across the image inside the corridor `split ± (n / q) / 4`.
+   **Own implementation, not radler's code** (radler is LGPL-3.0-only; the
+   GeMClean files are MIT): a monotone path (one pixel per row for a vertical
+   cut, steps to the three neighbours of the next row) found by dynamic
+   programming, i.e. Dijkstra restricted to monotone paths; radler also allows
+   sideways steps. The cuts partition the image exactly: pixel `(x, y)` is in
+   column `j` = the number of vertical cuts at or left of `x` in row `y`, and
+   row `i` likewise. Ties go to the lower index. The region map of every cycle
+   is written to the run's JSON (as run-length rows) for the seam metrics.
+4. **Fixed square boxes.** Every subimage is deconvolved in a box of one fixed
+   side `m` for all subimages and cycles: the largest region extent the
+   corridors allow (`1.25 n / q` for `q = 2`, `1.5 n / q` for `q ≥ 3`, rounded
+   up to an even, FFT-friendly size), placed to contain the region and clipped
+   into the image. So one sub-beam per channel (from the centre `2m × 2m` of
+   the dumped `2n` PSF) and one set of convolvers and twice-convolved PSFs
+   serve every subimage and cycle; they are built once per run, not per
+   subimage per cycle. The box's clean mask is its region (and `-fits-mask`
+   where given).
+5. **Concurrent subimages**, each on its own rayon pool of `max(1, j / k)`
+   threads, `k` the number of subimages run at once (all of them when the
+   memory budget allows); the multiscale cache budget is divided by `k`.
+6. **Scales.** The full image's scale list (the automatic list of the `n × n`
+   image, or `-multiscale-scales`), passed explicitly to every subimage; a
+   scale whose kernel does not fit the box is an error at start, not a silent
+   drop. *Departure from the serial path, recorded:* each scale's PSF peak,
+   and so its gain and bias, is the circular peak on the `m × m` PSF crop, not
+   on the `n × n` one; a scale can drop on the crop (#54) where it would not
+   on the whole image (reported if it happens).
+7. **Gather.** Each box's model is added to the global model in full (the
+   multiscale tails that cross the region boundary included, as radler); the
+   box residuals are discarded.
+8. **Global exact resync, once per cycle.** `map_k = residual_k − B_k (model_k
+   − model_major_k)` on the `2n` grid, as today's resync but once, for the
+   cycle's predicted misfit change and stale diagnostics. Then the major cycle
+   (gridding, or the image-domain beam in a replay) as today.
+9. **Report.** Per cycle: cut-path time, crop and gather time, per-subimage
+   components, sub-minor loops and seconds, and the global resync seconds,
+   all inside the cycle's `minor + resync` (P0's timers); the existing keys
+   keep their meaning.
+
+**Not in stage 1:** `-auto-mask` (5.4), Gaussian shapes, a GPU path, the
+Högbom (non-multiscale) path, polarisation-joined runs.
+
+## 4. Stage 0: go/no-go, no kernel code
+
+An upper bound on the gain, from the existing `-replay` path, before any
+driver or kernel is written:
+
+1. Dump S3 (section 5.1's settings) with `-replay-dump`: 4 channels of 4,096²
+   dirty images and `2n` PSFs. Run the serial `-replay` with `-nmiter 1` (no
+   auto-mask, `-auto-threshold 3`, `-mgain 0.9`, scales explicit), and read its
+   cycle-1 level `L` and minor + resync `T_ser`, components and sub-minor
+   loops.
+2. A Python script (in `research/results/p11-parallel-deconv/`) computes the
+   cuts on the dumped integrated dirty image (section 3.3's rule), and writes
+   for each subimage a replay directory: the box's 4 dirty images, the centre
+   `2m × 2m` of each `2n` PSF, the same cards, and the region as a FITS mask.
+3. All `q²` subimage replays run at once, each `-j 16/q²`
+   (`-j 4` for `q = 2`, `-j 1` for `q = 4`), `-nmiter 1`, `-threshold L`, no
+   auto-threshold, the same explicit scales, under one exclusive hold. `T_par`
+   = the largest subimage's minor + resync.
+4. **S0 = T_ser / T_par**, for `maxsize` 2,048 (`q = 2`, `m` = 2,560) and
+   1,024 (`q = 4`, `m` = 1,536). The script also reports, per subimage, its
+   sub-minor loops against the serial count, and the sum of the subimages'
+   components against the serial cycle's.
+
+S0 is an upper bound: it leaves out the driver's own costs (cut paths, crops,
+the global resync, the peak pass), each a few `n²` passes or `kc` FFTs per
+cycle, and process start-up is outside the timer. It is measured on one cycle.
+Both arms on the same dump, glacier, exclusive hold.
+
+**Rule (frozen):** go if the better of the two `maxsize` arms gives **S0 ≥
+2.0** with the subimages' total components within a factor 0.5-2 of the serial
+cycle's (a sanity check that the arms did comparable work). Otherwise stop:
+the outcome is a **null**, recorded here with its numbers, and no driver is
+written.
+
+## 5. Stage 2 measurement (after stage 1 is built)
+
+### 5.1 Data
+
+- **S3** (`D:/rang/data/20261102-gemclean-bench-sims/s3.ms`, simulated, seed
+  20261103, 500 point sources log-uniform 0.1-100 mJy with their truth list in
+  `s3.json`, [gemclean-benchmark.md](gemclean-benchmark.md) 2): 4,096² at 1″,
+  briggs 0.5, `-channels-out 4 -join-channels -fit-spectral-pol 2
+  -multiscale -mgain 0.9 -auto-threshold 3 -nmiter 3 -niter 1000000
+  -multiscale-cache-gb 30`, **no `-auto-mask`** (5.4), the scale list frozen
+  from the serial run's report and passed as `-multiscale-scales` to every
+  arm of both tools. Primary `maxsize` 2,048; 1,024 reported.
+- **dev-smoke's image stage** (the frozen cut of UHF D, real MeerKAT UHF data,
+  1,536² at 6″, 2 channels out; [docs/agents/dev-fixtures.md](../docs/agents/dev-fixtures.md);
+  copy on glacier in `D:/rang/tmp/20261130-run-speed/fixtures/dev-smoke`):
+  quality only, with `maxsize` 768 (`q = 2`), since a 1,536² image is too small
+  for a timing claim. It has extended emission, which S3 lacks.
+- Not used: dev-img-3k and dev-img-replay (on nash); D and H.
+
+### 5.2 Oracle
+
+WSClean 3.7 (`rang-wsclean-native:3.7` on the WSL host, the version of the
+GeMClean benchmark), run on S3 with the same settings (above, scales explicit)
+**without and with `-parallel-deconvolution 2048`**, `-j 16`, MS on WSL's own
+ext4 disk. The pair gives what the same method costs in quality in the
+reference tool (its parallel-minus-serial deltas) and its speed-up as a ratio
+within the pair. WSClean's absolute times on WSL are not compared with
+GeMClean's on Windows.
+
+### 5.3 Measures and frozen tolerances
+
+All are parallel arm against serial arm of the same tool, same build, same
+arguments. MFS images are the joined `-MFS-` products. σ is the serial arm's
+MFS residual `σ_MAD`. The **seam band** of a GeMClean arm is the pixels
+within 16 px (about 2.5 restoring-beam FWHM on S3) of any cut of any cycle,
+from the run's region maps; the **corridor** is radler's search band, the
+nominal split lines ± (n/q)/4, the same pixels for both tools.
+
+| # | measure | frozen bound | gates? |
+| --- | --- | --- | --- |
+| G1 | MFS model total flux, \|par − ser\| / ser | ≤ max(0.5 %, 1.5 × WSClean's own) | yes |
+| G2 | MFS residual σ_MAD over the image, par / ser | ≤ max(1.02, 1 + 1.5 × (WSClean's ratio − 1)) | yes |
+| G3a | residual σ_MAD in the seam band, par / ser (same pixels) | ≤ 1.05 | yes |
+| G3b | max \|residual\| in the seam band, par | ≤ max(1.10 × ser's in the same pixels, 3σ) | yes |
+| G3c | residual σ_MAD in the corridor, par / ser | ≤ max(1.05, WSClean's own corridor ratio) | yes |
+| G4 | S3 truth sources ≥ 10σ: restored MFS value at the true pixel, par / ser − 1 | median \|·\| ≤ 1 % for sources in the seam band, ≤ 0.5 % for the rest; no source off by more than 5 % in either set | yes |
+| R1 | restored MFS max \|Δ\| outside the seam band, in σ | reported | no |
+| R2 | components, major cycles | reported (picks differ by design; P2's ±2 % and equal cycles apply to rounding-only changes, not here) | no |
+| R3 | the same G-measures for the WSClean pair, and G4 in the corridor for both tools | reported | no |
+| R4 | dev-smoke image stage: G1, G2, G3a-c (no truth) | reported, with the S3 bounds marked pass or fail | no |
+
+**Speed (S):** GeMClean's minor + resync summed over cycles (P0's timers:
+cycle start to major start, including cut paths, crops, gathers, sub-beam,
+convolver and twice-PSF builds and the global resync), S3 gridded, `-j 16`,
+exclusive hold on glacier, **two runs per arm, the mean**. **The deciding
+baseline is the default path** (no `-multiscale-fourier-resync`). Also
+reported: against `-multiscale-fourier-resync` alone, and the two options
+together if they compose. Peak RSS and wall reported per arm.
+
+**Default path (B):** with the option off, every FITS of S3 and every hash of
+dev-smoke's whole fixture byte-identical (SHA-256) between `origin/main` and
+the branch, plus the test suite and the gain-hash gate.
+
+### 5.4 Later piece: auto-mask
+
+GeMClean's `AutoState` and per-scale masks live inside `run_multiscale_masked`
+across cycles, with a stage change inside a cycle. A driver around it loses
+that state. The auto-mask piece (global per-scale masks cropped into the boxes
+and merged back inside each boundary, as radler; the stage decision taken
+globally after a global resync) gets its own dated amendment before its code,
+and S3 with `-auto-mask 5` (the P2/P10 settings) is then measured against the
+same bounds.
+
+### 5.5 Decision rule (frozen)
+
+- **Gain:** S ≥ 3.0 and G1-G4 all pass on S3. The option merges, off by
+  default; the default stays off until a D-size run.
+- **Partial gain:** 2.0 ≤ S < 3.0 and G1-G4 pass. The option merges, off by
+  default, recorded as below the 3x target.
+- **Null:** S < 2.0. Recorded; the option is not merged (the note and its
+  numbers are).
+- **Failure:** S ≥ 2.0 and any of G1-G4 fails. Recorded with the failing
+  measures; not merged as a quality-matched option.
+- B must pass for any merge.
+
+## 6. Stages and stop rules
+
+1. This note (committed first).
+2. Stage 0 (section 4). Stop with a null if its rule says so.
+3. Stage 1: the driver behind the option, unit tests (the cuts partition the
+   image; a one-subimage run equals the serial run's components on a small
+   image; boxes and masks), B on S3 and dev-smoke.
+4. Stage 2: the WSClean pair, then the GeMClean arms, scored by a script
+   committed before the GeMClean parallel arm is run.
+5. Hand back after stage 0 (and after stage 1 if it lands in the same
+   session); each later stage is its own hand-back.
+
+Hosts: glacier only, every CPU job through `tools/heavy_lock.py` from the main
+checkout (shared with honest slots and memory for builds and quality runs,
+exclusive for timings, after 21:00 or with the host otherwise idle). Wall
+times in [tool-timings.md](tool-timings.md). Scratch in
+`D:/rang/tmp/20261201-p11`, deleted at the end; compact results in
+`research/results/p11-parallel-deconv/`.
+
+## 7. Measurements
+
+### 7.1 Stage 0 as frozen (2026-12-01, 21:45-22:05, glacier, exclusive hold)
+
+Build: this branch at the note's commit plus one change outside the kernels,
+`-replay`'s JSON now carries the run's `timings` (initial, minor, resync,
+major, total), so that minor + resync is read rather than inferred. Dump:
+S3 with section 5.1's settings, `-niter 1 -nmiter 1 -j 8`, 4 channels of
+4,096² and their `2n` PSFs (beam 5.4005 px, patch 64, whole beam). Scales
+frozen from the dump run and passed to every arm: 0, 21.6, 43.2, 86.4, 172.8,
+345.6, 691.3, 1,382.5 px (`D:/rang/tmp/20261201-p11/scales.txt`, the
+automatic list's exact doubles). Driver `D:/rang/tmp/20261201-p11/stage0.sh`,
+splitter and scorer
+[results/p11-parallel-deconv/stage0.py](results/p11-parallel-deconv/stage0.py),
+scores [results/p11-parallel-deconv/stage0-scores.json](results/p11-parallel-deconv/stage0-scores.json).
+
+Serial `-replay -nmiter 1 -j 16` (no auto-mask, `-auto-threshold 3`, `-mgain
+0.9`): cycle-1 peak 1.0195e-1, threshold 1.6040e-3, so `L` = 1.0195e-2 (from
+the 5-digit log; the crops' own components then match the serial count to
++0.1 %); 2,057 components, 13 sub-minor loops; minor + resync 14.39 s and
+13.88 s (two runs).
+
+Cuts (S3's sources lie in the central 2,048² of the 4,096² image, so the
+paths run along the corridor's outer edges where the image is empty):
+`maxsize` 2,048: vertical path in columns 1,551-1,908, horizontal in rows
+1,995-2,323 (corridor 1,536-2,560); `maxsize` 1,024: 16 regions, every path
+inside its corridor.
+
+| arm | boxes, threads | T_par (s), run 1 / 2 | **S0** run 1 / 2 | components / serial | sub-minor loops, largest box / serial |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `maxsize` 2,048 | 4 × 2,560², `-j 4` | 13.36 / 12.59 | **1.08 / 1.10** | 1.000 (2,058) | 12 / 13 |
+| `maxsize` 1,024 | 16 × 1,536², `-j 1` | 7.75 / 7.47 | **1.86 / 1.86** | 1.001 (2,060) | 13 / 13 |
+
+**Outcome as frozen: null.** Neither arm reaches S0 ≥ 2.0 on cycle 1 (the
+better arm 1.86). By section 4's rule no driver is written.
+
+Why: every box makes as many sub-minor loops as the whole image (12-13
+against 13; a loop's depth is set by the global level, not by the box's
+sources), so each box's cost is its FFT size at its thread share; one
+2,560² box at 4 threads costs about what the 4,096² image costs at 16
+threads. At `maxsize` 1,024 only 4 of the 16 boxes held any component; the
+other 12 finished in 2.5 s and left their threads idle.
+
+### 7.2 Post hoc arms (written after 7.1; not deciding)
+
+Two questions the frozen test could not answer, measured the same evening on
+the same dump, labelled post hoc:
+
+| arm | serial minor + resync (s) | T_par (s) | S0 | components / serial | loops, largest box / serial |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cycle 1, `maxsize` 1,024, only the 4 boxes with components, `-j 4` each | 14.39 | 4.53 | **3.18** | 1.001 | 13 / 13 |
+| cycle 3, `maxsize` 2,048, `-j 4` per box | 65.35 | 35.68 | 1.83 | 0.951 | 29 / 37 |
+| cycle 3, `maxsize` 1,024, `-j 1` per box | 65.35 | 25.68 | 2.54 | 0.940 | 32 / 37 |
+
+- **Threads to the boxes that have work.** The first row gives the frozen
+  1,024 arm's four active boxes the 12 idle threads: 3.2×, with the same
+  components (the runs are deterministic in the thread count). Part of the
+  gain is skipping empty sky, which favours S3 (its sources fill a quarter of
+  the image; a real MeerKAT field fills the primary beam). The other part is
+  that the serial loop does not use 16 threads well (7.3): the same four boxes
+  take 6.1-7.8 s at `-j 1` and 3.6-4.5 s at `-j 4`, so concurrency fills cores
+  that the serial loop leaves idle.
+- **A later cycle.** Cycle 3 (made by a serial `-nmiter 2` replay, whose
+  residuals became a new dump; level 2.708e-4, the final threshold, 63,051
+  components, 37 loops) is 65 s of S3's minor + resync against cycle 1's
+  14 s, so it, not cycle 1, decides a whole run. There most boxes work (15 of
+  16), loops per box fall to 29-32 of 37, and the frozen form (`-j 1` per
+  box) reaches 2.54× at `maxsize` 1,024 and 1.83× at 2,048. Components fall
+  5-6 % (each box stops on its own peaks; within the sanity factor).
+  Caveat: without `-auto-mask`, cycle 3 cleans noise to 3σ across the whole
+  image (63,051 components), the best case for spreading work over boxes;
+  production runs use `-auto-mask 5`. Cycle 2 was not measured, so there is
+  no whole-run figure.
+
+### 7.3 Serial thread scaling (post hoc, 2026-12-01, glacier, exclusive)
+
+The serial cycle-1 replay of 7.1 at `-j 1, 4, 8, 16`
+([results/p11-parallel-deconv/scaling.sh](results/p11-parallel-deconv/scaling.sh)),
+2,057 components in each:
+
+| `-j` | minor + resync (s) | minor | resync | resync beam convolutions | find_maxima |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 34.47 | 11.73 | 22.74 | 17.09 | 10.00 |
+| 4 | 17.11 | 6.10 | 11.01 | 6.36 | 4.36 |
+| 8 | 13.06 | 4.86 | 8.20 | 3.81 | 3.12 |
+| 16 | 12.41 | 4.71 | 7.70 | 3.25 | 2.91 |
+
+16 threads give 2.8× over one, and 8 to 16 threads 5 %. The minor loop is far
+from using the host. The convolutions run one channel after another (the
+`for k in 0..kc` loops of `run_multiscale_masked`), each over all threads at
+a size where the threads no longer pay. Running the 4 (on D: 8) channels'
+convolutions concurrently (speed-research 2.2, the pfb-imaging row) would use
+those cores with no change to the arithmetic, so byte-identical, and is a
+smaller change than P11. (The `-j 16` figure, 12.41 s, is 10 % below 7.1's
+13.88-14.39 s; the spread between sessions on this host.)
+
+These do not change 7.1's outcome. They say that a work-aware thread
+scheduler and the cost over all cycles, not cycle 1, decide whether P11 can
+reach 2-3×; a stage 0 that tests that needs a dated amendment (its rule
+written before it is run), which is the coordinator's call (section 8).
+
+## 8. For the coordinator
+
+- Stage 0 as frozen is a **null** (S0 1.08-1.10 at `maxsize` 2,048, 1.86 at
+  1,024, cycle 1 of S3). No driver code was written.
+- It is a null of the frozen test, not of the method: the test (cycle 1 only,
+  a fixed thread share per box) covered 14 s of a run whose cycle 3 alone is
+  65 s, and left 12 threads idle at `maxsize` 1,024.
+- Post hoc, `maxsize` 1,024 gives 3.2× on cycle 1 with threads moved to the
+  active boxes and 2.5× on cycle 3 without, but S3's geometry (sources in a
+  quarter of the image) and cycle 3's noise cleaning without auto-mask
+  flatter it, and cycle 2 is unmeasured.
+- 7.3: the serial loop gains only 2.8× from 16 threads (5 % from 8 to 16).
+  Rank first a byte-identical change, the channels' convolutions run
+  concurrently, which takes part of what subimages take; then re-test P11
+  on top of it.
+- To reopen P11: an amendment that freezes a stage 0 over all cycles, with a
+  work-aware scheduler and auto-mask, on S3 and unseen data (S1 and S2 on
+  glacier, `D:/rang/data/20261102-gemclean-bench-sims/`; a real-field cut,
+  dev-img-3k or a crop of dev-img-replay once nash is free), before any
+  driver code.
+- Receipts: `stage0.sh`, `scaling.sh`, `scales.txt`, the four `split-*.json`
+  and the scores are in [results/p11-parallel-deconv/](results/p11-parallel-deconv/);
+  `stage0-scores.json` holds run 2 of the frozen arms (run 1 is in 7.1's
+  table). The cycle-3 dump is the serial `-nmiter 2` replay's residual files
+  with the cycle-1 dump's cards and `2n` PSFs; the `par1024a` arm is
+  `par1024`'s boxes 5, 6, 9, 10 at `-j 4`. The scratch (dumps, 2.6 GB each)
+  is deleted; the dump is remade in 45 s by `stage0.sh dump`.
+- Licence: radler is LGPL-3.0-only; the splitter here is written from the
+  algorithm (a monotone dynamic-programming path), not from radler's code.
+- The only code change is `-replay`'s JSON `timings` key (dev tool output).

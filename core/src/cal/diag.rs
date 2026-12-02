@@ -376,7 +376,95 @@ fn elem_phase(
 /// `compute_jhj_jhr` for one interval's gains (indexed by antenna).
 fn accumulate(problem: &Problem, kind: Kind, cells: &[CellRef], states: &mut [GainState]) {
     reset_sums(states);
-    accumulate_cells(problem, kind, cells, states);
+    if cells.len() < PARALLEL_CELLS || rayon::current_num_threads() < 2 {
+        accumulate_cells(problem, kind, cells, states);
+    } else {
+        accumulate_by_antenna(problem, kind, cells, states);
+    }
+}
+
+/// Cells per interval from which [`accumulate`] sums the antennas in
+/// parallel (research/run-speed.md): below it the serial sweep is cheaper.
+const PARALLEL_CELLS: usize = 1 << 16;
+
+/// [`accumulate_cells`] with the antennas in parallel: each gain's sums
+/// take its cells (as `p`, then as `q` when both are it) in the sweep's
+/// order, so every sum is added in the serial order and is bit for bit the
+/// serial one; each cell's residual is computed once per antenna it holds.
+fn accumulate_by_antenna(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    let nant = states.len();
+    let mut start = vec![0usize; nant + 1];
+    for c in cells {
+        start[c.p as usize + 1] += 1;
+        start[c.q as usize + 1] += 1;
+    }
+    for a in 0..nant {
+        start[a + 1] += start[a];
+    }
+    // (cell index, as p) per antenna, in cell order.
+    let mut roles = vec![(0u32, false); start[nant]];
+    let mut fill = start.clone();
+    for (i, c) in cells.iter().enumerate() {
+        for (ant, as_p) in [(c.p as usize, true), (c.q as usize, false)] {
+            roles[fill[ant]] = (i as u32, as_p);
+            fill[ant] += 1;
+        }
+    }
+    let gains: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
+    states.par_iter_mut().enumerate().for_each(|(a, state)| {
+        for &(i, as_p) in &roles[start[a]..start[a + 1]] {
+            let c = &cells[i as usize];
+            let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+            let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
+            let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+            let m = model_at(problem, cell, cell % problem.nchan);
+            let (gp, gq) = (gains[p], gains[q]);
+            let (dp, dq) = (diag(&gp), diag(&gq));
+            let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
+            let v_pq = jones::mul(
+                &jones::mul(&jones::adjoint(&IDENTITY), &dp),
+                &jones::adjoint(&rop_pq),
+            );
+            let r: Jones = match kind {
+                Kind::DiagComplex => std::array::from_fn(|k| data[k] - v_pq[k]),
+                Kind::Phase => std::array::from_fn(|k| {
+                    let n = if data[k].re == 0. && data[k].im == 0. {
+                        C64::ZERO
+                    } else {
+                        C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+                    };
+                    data[k] * n - v_pq[k]
+                }),
+            };
+            let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
+            if as_p {
+                match kind {
+                    Kind::DiagComplex => {
+                        elem_complex(&rop_pq, &w, &wr_pq, &mut state.jhr_c, &mut state.jhj_c)
+                    }
+                    Kind::Phase => {
+                        elem_phase(&rop_pq, &w, &gp, &wr_pq, &mut state.jhr_r, &mut state.jhj_r)
+                    }
+                }
+            } else {
+                let rop_qp = jones::mul(&dp, &m);
+                let wr_qp = jones::adjoint(&wr_pq);
+                match kind {
+                    Kind::DiagComplex => {
+                        elem_complex(&rop_qp, &w, &wr_qp, &mut state.jhr_c, &mut state.jhj_c)
+                    }
+                    Kind::Phase => {
+                        elem_phase(&rop_qp, &w, &gq, &wr_qp, &mut state.jhr_r, &mut state.jhj_r)
+                    }
+                }
+            }
+        }
+    });
 }
 
 /// The start of `compute_jhj_jhr`: every gain's `J^H J` and `J^H r` zeroed.
@@ -1214,6 +1302,32 @@ mod tests {
             assert_eq!(base.2, r.2);
             assert_eq!(base.3, r.3);
             assert_eq!(base.4, r.4);
+        }
+    }
+
+    /// research/run-speed.md: the antenna-parallel sums (an interval of at
+    /// least `PARALLEL_CELLS` cells, more than one thread) give the serial
+    /// sweep's gains bit for bit.
+    #[test]
+    fn antenna_parallel_sums_are_the_serial_ones() {
+        let s = sim(12, 2, 1024, 0.5, false);
+        assert!(s.nrow / s.ntime * s.nchan >= PARALLEL_CELLS);
+        for kind in [Kind::DiagComplex, Kind::Phase] {
+            let mut runs = Vec::new();
+            for threads in [1, 4] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                let sol = pool.install(|| solve(&problem(&s), &Settings::new(kind)).unwrap());
+                let bits: Vec<u64> = sol
+                    .gains
+                    .iter()
+                    .flat_map(|g| [g[0].re, g[0].im, g[1].re, g[1].im].map(f64::to_bits))
+                    .collect();
+                runs.push((bits, sol.iterations, sol.flags.clone()));
+            }
+            assert_eq!(runs[0], runs[1]);
         }
     }
 

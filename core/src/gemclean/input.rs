@@ -26,6 +26,7 @@
 //! sample by one weight cell).
 
 use super::stokes::{self, Pol};
+use crate::cal::apply::{Direction, PreparedJones};
 use crate::ms::{ColumnData, DataType, Table};
 use crate::weights::{UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size};
 use rayon::prelude::*;
@@ -56,6 +57,139 @@ pub struct Selection {
     /// second; zero is off (task G4, `MSSelection::IsSelected`).
     pub min_uvw_m: f64,
     pub max_uvw_m: f64,
+    /// `-apply-diagonal-gains` (P9's apply half, research/p9-selfcal-io.md
+    /// section 6): every selected row is corrected by these gains as it is
+    /// read, before Stokes I is formed.
+    pub gains: Option<Arc<RowGains>>,
+}
+
+/// A self-calibration round's diagonal gains as the pipeline's apply passes
+/// them to the kernel (`rang.cal_selfcal.apply`), read from the sidecar the
+/// pipeline writes (`rang.cal_selfcal.write_row_gains`): the time bin of
+/// every MS row (-1 for a row the solution does not cover), the frequency
+/// bin of every channel, and the prepared per-solution matrices.
+pub struct RowGains {
+    pub path: PathBuf,
+    pub row_bin: Vec<i32>,
+    pub freq_bin: Vec<u32>,
+    pub jones: PreparedJones,
+}
+
+impl std::fmt::Debug for RowGains {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RowGains({})", self.path.display())
+    }
+}
+
+/// The sidecar's first eight bytes.
+pub const ROW_GAINS_MAGIC: &[u8; 8] = b"RANGDGN1";
+
+/// Read a row-gains sidecar: the magic, then little-endian `u64` rows,
+/// channels, time bins, frequency bins and antennas, `i32` time bin per row,
+/// `u32` frequency bin per channel, `f64` interleaved complex128 gains
+/// `(t, f, ant, 2, 2)` and `u8` valid `(t, f, ant)`.
+pub fn read_row_gains(path: &Path) -> Result<RowGains, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let bad = |what: &str| format!("{}: not a row-gains file ({what})", path.display());
+    if bytes.len() < 48 || &bytes[..8] != ROW_GAINS_MAGIC {
+        return Err(bad("magic"));
+    }
+    let word =
+        |k: usize| u64::from_le_bytes(bytes[8 + 8 * k..16 + 8 * k].try_into().unwrap()) as usize;
+    let (nrows, nchan, nt, nf, nant) = (word(0), word(1), word(2), word(3), word(4));
+    let nsol = nt * nf * nant;
+    let sizes = [4 * nrows, 4 * nchan, 64 * nsol, nsol];
+    if bytes.len() != 48 + sizes.iter().sum::<usize>() {
+        return Err(bad("size"));
+    }
+    let mut at = 48;
+    let mut take = |n: usize| {
+        let s = &bytes[at..at + n];
+        at += n;
+        s
+    };
+    let row_bin: Vec<i32> = take(sizes[0])
+        .chunks_exact(4)
+        .map(|b| i32::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    let freq_bin: Vec<u32> = take(sizes[1])
+        .chunks_exact(4)
+        .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    let gains: Vec<f64> = take(sizes[2])
+        .chunks_exact(8)
+        .map(|b| f64::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    let valid = take(sizes[3]).to_vec();
+    if row_bin.iter().any(|&b| b >= nt as i32) || freq_bin.iter().any(|&b| b as usize >= nf) {
+        return Err(bad("a bin out of range"));
+    }
+    let jones = PreparedJones::new(nt, nf, nant, &gains, &valid, Direction::Correct)?;
+    Ok(RowGains {
+        path: path.to_path_buf(),
+        row_bin,
+        freq_bin,
+        jones,
+    })
+}
+
+/// Correct the selected rows (`keep`) of a chunk read from `start` in place
+/// by `g`: `data` interleaved complex64 `(row, chan, 4)`.
+fn apply_row_gains(
+    g: &RowGains,
+    main: &Main,
+    start: u64,
+    keep: &[bool],
+    nchan: usize,
+    ncorr: usize,
+    data: &mut [f32],
+) -> Result<(), String> {
+    if ncorr != 4 {
+        return err(format!(
+            "-apply-diagonal-gains needs four correlations, the MS has {ncorr}"
+        ));
+    }
+    if g.freq_bin.len() != nchan {
+        return err(format!(
+            "{}: {} channels, the MS has {nchan}",
+            g.path.display(),
+            g.freq_bin.len()
+        ));
+    }
+    let count = keep.len() as u64;
+    let ant1 = ints(&main.read("ANTENNA1", start, count)?, "ANTENNA1")?;
+    let ant2 = ints(&main.read("ANTENNA2", start, count)?, "ANTENNA2")?;
+    for (i, &k) in keep.iter().enumerate() {
+        if !k {
+            continue;
+        }
+        let row = start as usize + i;
+        if g.row_bin.get(row).is_none_or(|&b| b < 0) {
+            return err(format!(
+                "{}: row {row} is selected but has no gain",
+                g.path.display()
+            ));
+        }
+        if ant1[i] < 0
+            || ant2[i] < 0
+            || ant1[i] as usize >= g.jones.nant
+            || ant2[i] as usize >= g.jones.nant
+        {
+            return err(format!(
+                "row {row}: an antenna index is not below {}",
+                g.jones.nant
+            ));
+        }
+    }
+    data.par_chunks_mut(8 * nchan)
+        .enumerate()
+        .filter(|(i, _)| keep[*i])
+        .for_each(|(i, d)| {
+            let tb = g.row_bin[start as usize + i] as usize;
+            g.jones
+                .apply_row(tb, &g.freq_bin, ant1[i] as usize, ant2[i] as usize, d);
+        });
+    Ok(())
 }
 
 impl Default for Selection {
@@ -70,6 +204,7 @@ impl Default for Selection {
             unit_weights: false,
             min_uvw_m: 0.0,
             max_uvw_m: 0.0,
+            gains: None,
         }
     }
 }
@@ -584,10 +719,20 @@ fn read_ms_sink(
         if keep.iter().any(|&k| k) {
             let flag_row = bools(&main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
             let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
-            let data = complex_f32(
+            let mut data = complex_f32(
                 &main.read(&sel.data_column, start, count)?,
                 &sel.data_column,
             )?;
+            if let Some(g) = &sel.gains {
+                if data.len() != count as usize * nchan * ncorr * 2 {
+                    return err(format!(
+                        "rows {start}..{}: {} does not hold {ncorr} correlations × {nchan} channels",
+                        start + count,
+                        sel.data_column
+                    ));
+                }
+                apply_row_gains(g, &main, start, &keep, nchan, ncorr, &mut data)?;
+            }
             let flag = bools(&main.read("FLAG", start, count)?, "FLAG")?;
             let weights = if sel.unit_weights {
                 vec![1.0f32; count as usize * nchan * ncorr]

@@ -1,0 +1,358 @@
+# P10: Fourier-domain resync in GeMClean's multiscale minor loop
+
+Branch `p10-fourier-minor` from `origin/main` `7e17b1be`, started 2026-12-01
+on glacier (Windows, 16 threads, 63 GB). Task P10 of
+[speed-research.md](speed-research.md) (section 2, row P10), after P1 and P2
+([run-speed.md](run-speed.md) sections 6.2 and 7) and the P12 null
+([p12-gpu-conv.md](p12-gpu-conv.md)).
+
+**Status: implemented and measured (2026-12-01); every criterion of section 4
+passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
+reading of 5.2.** The option stays off by default. Originally: proposed, this
+note committed before any code (2a497b1c).
+
+An engineering change (AGENTS.md "Claims"): the option is off by default and the
+default path must stay byte-identical; the option itself merges on the tests and
+agreement within the tolerance of section 4, written here before any measurement.
+Later changes are dated and labelled post hoc.
+
+## 1. Where the time goes now (P0 split after P2, measured)
+
+The per-loop work of `run_multiscale_masked` (`core/src/gemclean/multiscale.rs`)
+with `kc` channels:
+
+1. **map convolutions**: `kc` shape convolutions of the working maps at the
+   selected scale (compact grid, P2);
+2. positions and components (the sub-minor loop proper);
+3. **resync**: per channel, the new components convolved with the shape
+   (compact grid), added to the model; `diff = model − model_at_major`;
+   `B diff` on the `2n` grid; `map = residual − B diff`; then the integrated
+   map. That is `kc` shape and `kc` beam convolutions, plus five `n × n`
+   passes per channel;
+4. **find_maxima**: one compact shape convolution per active scale of the
+   integrated map.
+
+| part (seconds) | S3, 4,096², 4 ch, `-j 6` (run-speed 7.1, P2 arm) | D imaging cut, 6,144², 8 ch, `-j 8` (7.2, P2 arm) |
+| --- | ---: | ---: |
+| minor + resync | 134.9 | 2,552 |
+| map convolutions | 18.5 | 321 |
+| components (twice-PSF builds included) | 9.1 | 570 |
+| find_maxima | 18.3 | 284 |
+| resync, all | 89.6 | 1,379 |
+| of which resync shape convolutions | 16.2 | 262 |
+| of which resync beam convolutions | 45.8 | 694 |
+| of which the rest of the resync (`n × n` passes, allocations) | 27.6 | 423 |
+
+## 2. Design
+
+The resync applies `B (S ∗ C)` where `C` is the loop's new components (a
+sparse image) and `S` the selected shape. Both factors are linear and the
+beam's convolution already runs on the `2n` grid, so the two convolutions merge
+into one: **`B̂ · Ŝ · Ĉ` on the beam's `2n` grid**, one real FFT pair per channel
+instead of a compact pair plus a `2n` pair.
+
+With the option on (`-multiscale-fourier-resync`, GeMClean's own flag, off by
+default; `MultiscaleSettings::fourier_resync`):
+
+- **Shape spectra on the `2n` grid.** Each scale's kernel, embedded at the
+  origin of the `2n` grid, is transformed once; the tapered quadratic is even,
+  so its spectrum is real and is kept as `f64` (`(n + 1) × 2n`: 134 MB at 4,096²,
+  302 MB at 6,144²), in an LRU cache under the same `-multiscale-cache-gb`
+  budget as the other caches (a rebuilt spectrum has the same bits).
+  *As built (post hoc):* a third cache of the same size as each of the other
+  two (`cache_each`), on top of the two the report's `cache_bytes` counts, so
+  with the option the caches may hold up to 1.5 × `-multiscale-cache-gb`. Scale 0
+  needs none.
+- **Resync per channel:** the components of the loop scattered into an `n × n`
+  image (zero elsewhere), one `2n` FFT pair with the beam's half spectrum times
+  the shape spectrum (`Beam::convolve` with an extra real factor; the forward
+  row pass already skips all-zero row pairs, which a sparse component image
+  mostly is), then `map −= that`, in place. The model, the `diff` image and
+  the second `residual − B diff` pass are gone: the map is updated by the
+  increment, not rebuilt from the model.
+- **The model** is built once per major cycle, not per loop: each loop's
+  components are kept as a sparse list per (scale, channel); at the end of the
+  minor cycle every scale's list is convolved with its shape on its compact grid
+  (P2's convolver) and added to the model; scale 0's components are added
+  directly, as today. `kc × (scales used)` compact convolutions per cycle in
+  place of `kc` per loop.
+- **find_maxima** (the brief's "one inverse FFT per active scale of the
+  integrated spectrum"): measured in the micro-bench in two forms, and wired in
+  only if it is faster: (a) today's compact convolution per active scale; (b) one
+  forward `2n` FFT of the integrated map, then per active scale one inverse `2n`
+  FFT of its product with that scale's `2n` spectrum. (b) moves the
+  convolutions from compact grids back to `2n`, so it may be slower; the bench
+  decides.
+- Not changed: the map convolutions (they need each channel's map at the
+  selected scale on its compact grid; a spectral version would move them to
+  `2n` too), the twice-convolved PSFs, the sub-minor loop, the auto-mask, the
+  major cycle, the report keys of a run without the option.
+
+**Why this is rounding only, and where it is not.** Today the shape-convolved
+components are cropped to `n × n` before the beam; in `B̂ Ŝ Ĉ` nothing is
+cropped. The two agree exactly (up to rounding) when `S ∗ C` lies inside the
+image, i.e. when every component is at least the kernel half-width from the
+edge. Components are taken only from pixels at least `border =
+ceil(scale / 2)` from the edge, and the tapered quadratic's side is
+`2 ceil(scale / 2) + 1`, so its half-width is the border: no component's
+shape reaches outside the image. The beam term never wraps (the `2n` grid
+holds every offset of an `n × n` image). A band-limited beam (`-beam-band`)
+keeps fewer spectrum columns: then `B_band (S ∗ C)` today and `B̂_band Ŝ Ĉ`
+are the same operator. **Refused:** `-multiscale-shape gaussian` with the option
+(the Gaussian's box is about 2.25 × the scale, wider than the border, so the
+uncropped spectrum would differ by more than rounding); and any scale whose
+kernel half-width exceeds its border (checked at start, an error, not a silent
+fall back).
+
+## 3. Expected gain and the go/no-go rule
+
+From section 1, the option removes the resync shape convolutions (16.2 s of
+134.9 on S3; 262 of 2,552 on the D cut), most of the resync's other passes
+(27.6; 423) and makes the beam convolution's input sparse, while adding the
+shape factor to each beam convolution and the per-cycle model builds. The
+ceiling (everything above removed, the beam unchanged) is about 33 % on S3
+and 27 % on the D cut.
+
+**Go/no-go micro-bench** (`core/src/bin/p10_bench.rs`, before any wiring into
+the minor loop), at 4,096² with 4 channels and 6,144² with 8 channels, `-j 16`
+under the heavy lock: synthetic `2n` PSFs per channel, scales of 0, 21, 89 and
+649 px, component sets as a sub-minor loop makes them (a few hundred pixels
+across the image). Timed per loop, both arms, everything included (pointwise
+passes, allocations): today's resync (as in `run_multiscale_masked`) against
+the Fourier resync; find_maxima (a) against (b); one compact model build per
+(scale, channel). **Projection** onto section 1's split: projected saving =
+resync seconds × (1 − Fourier/today, the worse of the measured scales) +
+find_maxima seconds × max(0, 1 − (b)/(a)) − the per-cycle model builds (cycles
+× channels × scales used × one compact convolution). **Go** if the projected
+saving is at least 10 % of minor + resync on S3's split; else the work stops
+with a null and its numbers.
+
+## 4. Tolerance (frozen 2026-12-01, before any measurement)
+
+Oracle: the default path of the same build (today's per-loop compact shape
+convolution and `2n` beam convolution, `Convolver::compact`, `Beam::convolve`).
+
+1. **Operator parity.** The Fourier resync's map increment `B (S ∗ C)` within
+   1e-12 of the reference increment's peak (max |Δ| / max |reference|), per
+   channel, in unit tests (small grids, scales 0 and > 0, a band-limited beam)
+   and in the micro-bench at both sizes. find_maxima (b), if wired, the same
+   bound on the convolved integrated map.
+2. **End to end** (P2's criteria, run-speed section 7), option on against
+   option off, same build, same arguments:
+   - (a) restored MFS image: max |Δ| at most one residual MAD σ of the
+     option-off run (its report's `residual_mad_sigma`);
+   - (b) MFS model total flux within 0.1 %;
+   - (c) components within 2 %, major cycles equal.
+   On S3 (4,096², 4 channels out joined, 2-term fit, multiscale, auto-mask 5,
+   auto-threshold 3, mgain 0.9, `-nmiter 3`, run-speed 7.1's settings) and on
+   dev-smoke's image stage (1,536², 2 channels out, the fixture's
+   configuration, `tools/dev_bench.py --stages image` with the flag in
+   `image.extra_args`), on glacier.
+3. **Default path unchanged:** with the option off, every FITS of S3 and every
+   hash of dev-smoke's image stage byte-identical (SHA-256) between
+   `origin/main` and the branch, plus the test suite and the gain-hash gate.
+4. **Speed:** minor + resync at least 10 % faster with the option on, on S3,
+   `-j 16`, exclusive hold on glacier, at least two runs per arm. Below that the
+   outcome is a null, recorded with its numbers.
+
+**Scope of the measurement.** End to end on S3 and dev-smoke only (glacier). D
+size (6,144², 8 channels) is micro-bench only: the 2n replay dump of
+dev-img-replay does not exist and nash is held for the UHF release gate.
+
+## 5. Measurements
+
+### 5.1 The go/no-go micro-bench (2026-12-01, before any wiring)
+
+`p10_bench <n> <channels> <reps>` (`core/src/bin/p10_bench.rs`), glacier,
+heavy lock exclusive, `RAYON_NUM_THREADS=16` (the hold's), 17:35-17:38
+local; one warm-up loop, then 3 (4,096²) or 2 (6,144²) timed. Synthetic
+`2n` PSFs (an elliptical Gaussian plus 1e-3 uniform noise, one per channel),
+uniform-noise residuals, 300 components per loop at uniform positions
+inside the border with per-channel values, S3's automatic scales. Outputs
+`D:/rang/tmp/20261201-p10/bench{4096,6144}.txt` (deleted with the scratch;
+the figures are copied here).
+
+Seconds per sub-minor loop, all channels, everything included (scatter,
+convolutions, the `n × n` passes, the integrated map):
+
+| scale (side) | 4,096², 4 ch: today | Fourier | ratio | 6,144², 8 ch: today | Fourier | ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (1) | 0.649 | 0.304 | 0.469 | 3.093 | 1.471 | 0.476 |
+| 21.6 (23) | 0.682 | 0.332 | 0.487 | 3.213 | 1.615 | 0.503 |
+| 86.4 (89) | 0.695 | 0.332 | 0.478 | 3.403 | 1.639 | 0.482 |
+| 691 (693) | 0.691 | 0.329 | 0.477 | 3.280 | 1.567 | 0.478 |
+
+- One compact shape convolution (a model build per scale and channel at the
+  cycle's end): 0.040-0.042 s at 4,096², 0.091-0.112 s at 6,144².
+- A shape's real `2n` spectrum: 0.26 s to build at 4,096², 0.89-0.97 s at
+  6,144² (once per scale while cached); its imaginary part at most 1.1e-15 of
+  the real part's peak.
+- **find_maxima form (b)** (one forward `2n` FFT of the integrated map, an
+  inverse per scale) against (a) (a compact convolution per scale), 3 scales:
+  0.374 against 0.111 s at 4,096² (3.38×), 0.959 against 0.268 s at 6,144²
+  (3.58×). Parity 1.5e-15 and 3.4e-15 of the peak. **(b) is not wired**: the
+  `2n` transforms cost more than the compact pairs they would replace.
+
+**Projection** (section 3's rule, the worst ratio): S3, 89.6 s of resync ×
+(1 − 0.487) = 46.0 s, less the model builds (3 cycles × 4 channels × at most
+7 shapes × 0.042 s ≤ 3.5 s), at least 42.5 s of 134.9 s: **31 %**. The D cut,
+1,379 × (1 − 0.503) = 685 s, less at most 2 × 8 × 8 × 0.112 = 14 s: 671 of
+2,552 s, **26 %**. Both above the 10 % bar: **go**. (Section 1's split was
+measured at `-j 6` and `-j 8`, the ratios at `-j 16`.)
+
+**Operator parity (criterion 4.1)**, max |Δ| over the maps' change / its peak,
+per scale: scale 0 exactly 0 (both arms are the same `2n` convolution of the
+same image); 21.6 px 4.0e-14 (4,096²) and 4.0e-14 (6,144²); 86.4 px 3.7e-13
+and 4.6e-13: **within 1e-12**. **691 px: 9.7e-12 and 1.26e-11, over the
+frozen 1e-12** (outcome as frozen: fail at the largest scale). The unit test
+`fourier_resync_is_the_beam_after_the_shape` (n = 96, scales up to 41 px, a
+whole and a band-limited beam) passes at 1e-12.
+
+### 5.2 Amendment (2026-12-01, post hoc: written after 5.1): the 691 px parity
+
+The bench measured each arm's increment as `residual − map`, i.e.
+`r − (r − B S C)`, with `r` uniform noise of magnitude 0.5 and an increment
+whose peak at the 691 px scale is 5e-6: recovering it costs about 1e-16 × 0.5,
+which is 1e-11 of that peak in either arm. The 9.7e-12 and 1.26e-11 measure
+that subtraction, not the operator. `p10_bench diag <n> <scale>` (added after
+5.1) forms both increments directly (one channel, the same kind of beam and
+components) and compares them with a compensated (Neumaier) direct sum
+`Σ_c Σ_e C(c) S(e) B(p − c − e)` at six pixels (the largest arm difference,
+the increment's peak, four others):
+
+| n, scale | max \|today − Fourier\| / peak | today − direct (largest, of the peak) | Fourier − direct |
+| --- | ---: | ---: | ---: |
+| 4,096, 691 px | 8.6e-16 | 8.6e-16 | 5.2e-16 |
+| 6,144, 86.4 px | 1.2e-15 | 9.7e-16 | 4.9e-16 |
+| 6,144, 691 px | 2.2e-15 | 2.4e-15 | 3.6e-16 |
+
+So the operator meets 1e-12 at every scale with three orders of magnitude to
+spare, and the Fourier resync is no less accurate than today's path against
+the direct sum. Criterion 4.1 as frozen (the bench's figure) failed at the
+691 px scale; the reading here is post hoc and is reported as such.
+
+### 5.3 S3 end to end (2026-12-01, glacier, exclusive, `-j 16`)
+
+S3 at section 4.2's settings (`-multiscale-cache-gb 30`), driver
+`D:/rang/tmp/20261201-p10/s3.sh`, 17:47-17:59 local, in the order main,
+off1, on1, off2, on2. `main` is `origin/main` 7e17b1be (worktree
+`p10-base`), `off` and `on` this branch at 9a5b2bee, each extension built
+`maturin develop --release` in its own venv. Scores by
+[results/p10-fourier-minor/p10_score.py](results/p10-fourier-minor/p10_score.py)
+(run-speed's `p2_score.py`); hashes, splits and argv in
+[results/p10-fourier-minor/s3-hashes.json](results/p10-fourier-minor/s3-hashes.json).
+
+- **Criterion 4.3, default path:** all 25 FITS of `main`, `off1` and `off2`
+  byte-identical (SHA-256). **Pass.**
+- `on1` and `on2` byte-identical to each other (deterministic).
+- `main`'s minor + resync (97.4 s) ran while the dev-smoke fixture was being
+  copied on the same disk; the same code as `off` (93.6 / 93.2 s), not a
+  branch speed-up.
+
+| criterion | off (1 / 2) | on (1 / 2) | frozen bound | |
+| --- | ---: | ---: | --- | --- |
+| restored MFS max \|Δ\| (Jy) | | 7.5e-9 (both pairs) | ≤ 2.41e-5 (σ_MAD) | pass |
+| MFS model flux, relative | | 1.3e-9 | ±0.1 % | pass |
+| components, major cycles | 22,900, 3 | 22,900, 3 | ±2 %, equal | pass |
+| minor + resync (s) | 93.6 / 93.2 | 61.1 / 60.9 | ≤ 0.9 × off | pass (−35 %) |
+| minor (s) | 28.6 / 28.5 | 28.4 / 28.3 | | |
+| resync (s) | 64.9 / 64.7 | 32.7 / 32.5 | | −50 % |
+| wall (s) | 127.0 / 126.6 | 94.4 / 94.6 | | −25 % |
+| peak RSS (GB) | 16.56 | 17.50 | | +0.94 (the shape spectra) |
+
+P0 split (s, off1 against on1): resync shape 8.3 → 0.6 (now the per-cycle
+model builds), resync beam 31.7 → 24.3 (the beam pair with a sparse input
+and the shape factor), the resync's other passes (resync − shape − beam)
+24.9 → 7.8; map convolutions, components and find_maxima unchanged (9.9 /
+9.7, 5.7 / 5.7, 13.1 / 12.9); convolver builds 0.4 → 1.1 (the `2n`
+spectra); convolutions counted 1,059 → 911. **S3: every criterion of
+section 4 passes.**
+
+### 5.4 dev-smoke (2026-12-01, glacier, exclusive, `--threads 16`)
+
+`tools/dev_bench.py dev-smoke` (this branch's, with its new `--set`), the
+fixture copied from `D:/rang/tmp/20261130-run-speed/fixtures` with D's
+`cfg/` (driver `D:/rang/tmp/20261201-p10/smoke.sh`), whole fixture (flag,
+calibrate, apply, image, selfcal), 18:00-18:20 local, in the order main,
+off, on, off2, on2; `on` with `--set image.extra_args='["-multiscale-fourier-resync"]'`,
+which the image stage and selfcal's images both pass to GeMClean.
+`bench.json` of every arm and the scores:
+[results/p10-fourier-minor/](results/p10-fourier-minor/).
+
+- **Criterion 4.3:** `off` against `main`: 2 differences, both
+  `summary.json` (the arm's venv path and the GeMClean binary's SHA-256);
+  every table, gain store and FITS byte-identical. **Pass.** `off2` against
+  `off` and `on2` against `on`: no differences (deterministic).
+- **Criterion 4.2, image stage** (1,536², 2 channels out, 315,684
+  components, 107 sub-minor loops, 2 major cycles): restored MFS max |Δ|
+  3.1e-8 against σ_MAD 1.08e-2, model flux 3.0e-11 relative, components and
+  cycles equal. **Pass.**
+- Timing (reported; criterion 4.4 is S3's): image-stage minor + resync 27.5 /
+  29.4 s off, 30.9 / 26.8 s on; resync 4.76 → 2.46 s (−48 %), but this image
+  spends its minor loop in the sub-minor components (20.8-26.6 s, the same
+  code in both arms), whose run-to-run spread (±2 s) is larger than the
+  saving. Whole bench (flag to selfcal) within run-to-run spread.
+- **Outside the frozen scope, observed:** the selfcal stage's final image
+  (after one Sp round on the image stage's model) differs more: its model
+  flux is 0.192 Jy off and 0.217 Jy on (13 %), restored MFS max |Δ| 7.2e-4
+  against σ_MAD 6.2e-3 (within), components 27,782 and 27,792. The round's
+  phase gains differ by at most 7.6e-7 relative (4.4e-5 degrees), the
+  propagation of the image stage's 3e-11 model change.
+
+  **Control** (after review, the same evening): dev-smoke's `off` arm rerun
+  with `--keep` (every hash as `off`), then the selfcal stage's final
+  GeMClean command (its `argv` from `selfcal/summary.json`, `-j 16`) run
+  twice on that kept MS, without and with the option: model flux
+  0.191974661327386 and 0.191974661327387 Jy (4e-15 relative), restored MFS
+  max |Δ| 0 (in the f32 FITS), 27,782 components each
+  ([results](results/p10-fourier-minor/dev-smoke-selfcal-final-control.json)).
+  On the same data the option changes this image by rounding only; the 13 %
+  comes from the selfcal gains (7.6e-7 apart) that the image stage's
+  rounding-level model change produced. This final model (0.2 Jy, against
+  8.6 Jy for the image stage) is mostly components of both signs in noise,
+  and its sum is not stable to a 1e-6 change in the data; any rounding-level
+  change upstream should do the same (not tested on main).
+
+### 5.5 Tests
+
+- `fourier_resync_is_the_beam_after_the_shape` (operator, n = 96, scales up
+  to 41 px, whole and band-limited beams; form (b) too): within 1e-12 of the
+  peak.
+- `the_fourier_resync_run_is_the_default_run` (added after review): a joined
+  two-channel multiscale run (64², scales 0, 4, 8 px), option on against off.
+  Without a mask: the same 2,473 picks, models and residuals within 1e-9 of
+  their peaks. With the automatic mask: the same 748 components and 4
+  cycles, but the picks differ from step 301 (cycle 3), so the test applies
+  P2's criteria there (components within 2 %, model flux within 0.1 %). The
+  cause is radler's sub-minor stop: after a pick at the loop's peak pixel at
+  scale 0, the value left there is (1 − 0.2) of the peak, the loop's own
+  threshold `(1 − sub_minor_gain) × peak`, so `maxv > thr` is a tie that
+  rounding decides (off: 0.00319034 continues the loop; on: the loop ends).
+  Any rounding change to the multiscale path can flip such ties. A Gaussian
+  shape with the option is refused.
+
+## 6. Outcome and for the coordinator
+
+- **P10 passes as an option** (`-multiscale-fourier-resync`, GeMClean's
+  flag; in the pipeline through `image.extra_args`): on S3, minor + resync
+  −35 % (93.4 → 61.0 s), resync −50 %, wall −25 %, peak RSS +0.94 GB, image
+  within 3e-4 σ of the default path; the default path is byte-identical
+  (S3's 25 FITS, dev-smoke's whole fixture). The micro-bench projects 26 % of
+  minor + resync for the D cut at 6,144² with 8 channels (not run end to end:
+  no 2n replay dump, nash held for the gate).
+- **Not wired:** find_maxima from the integrated spectrum (form (b)), 3.4-3.6×
+  slower than P2's compact convolutions; the map convolutions stay compact.
+  After P2, the brief's "one inverse FFT per active scale" no longer pays.
+- **Parity:** the frozen bench figure failed at the 691 px scale (9.7e-12,
+  1.26e-11 > 1e-12); 5.2 shows it was the bench's subtraction, and both arms
+  agree with a compensated direct sum to 2.4e-15 of the peak (post hoc).
+- **Default on?** Not decided here. Before it is: a D-size run (a replay or
+  the D imaging cut on nash after the gate). dev-smoke's selfcal final image
+  moves 13 % in model flux under a rounding-level upstream change (5.4: the
+  option alone changes it by 4e-15); worth an issue of its own, not a P10
+  blocker.
+- **Checks run:** `tools/check_all.py --quick` (gain-hash gate included) and
+  the targeted tests; the full oracle check is left to the coordinator's
+  merge check.
+- Merge: the branch's commits (proposal 2a497b1c, code, results).
+

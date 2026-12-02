@@ -35,8 +35,9 @@ research/c2e-calibrate.md), `apply` (the complex terms on their own
 solution bins, `rang.applycal.apply_complex`, or the CASA tables through
 `rang.applycal.applycal`, into CORRECTED_DATA with FLAG OR'd; tasks W2b and
 C2e), `image` (`gemclean` on a data column) and `selfcal` (task C5,
-research/c5-selfcal.md: CARACal's rounds of image, model into MODEL_DATA,
-solve and apply, one Sp, Sa or Sd term per round through
+research/c5-selfcal.md: CARACal's rounds of image, model (predicted inside
+the solve, or into MODEL_DATA with `selfcal.write_model`; P9), solve and
+apply, one Sp, Sa or Sd term per round through
 `rang.cal_selfcal`, then a final image).
 
 Data a stage cannot run on (task W4, research/w4-unsupported.md) is refused
@@ -3120,6 +3121,11 @@ def stage_image(ctx):
         "gemclean_sha256": _sha256_file(binary.path),
         "column": column,
         "images": images,
+        # research/run-speed.md H1: selfcal round 1 takes these images only
+        # when no selfcal attempt had written the MS before they were made.
+        "selfcal_attempts_before": int(
+            run.state["stages"].get("selfcal", {}).get("attempts", 0)
+        ),
     }
     if store:
         summary["row_order"] = "store (research/msv4-image.md)"
@@ -3278,10 +3284,82 @@ def gemclean_stop(log):
     return found
 
 
-def _selfcal_image(ctx, binary, column, field, where, k, start=None):
+def _without(argv, flag, values=1):
+    """`argv` without `flag` and the `values` arguments after it."""
+    out, skip = [], 0
+    for a in argv:
+        if skip:
+            skip -= 1
+        elif a == flag:
+            skip = values
+        else:
+            out.append(a)
+    return out
+
+
+def _image_stage_reuse(ctx, field, argv, column, same_column):
+    """The `image` stage's images of `field` when they are what selfcal's
+    image with `argv` would make (research/run-speed.md H1), else None:
+    `(field directory, image record, column it imaged)`. They are when the
+    image stage of this run directory finished after every other stage
+    that writes the MS except selfcal, before any selfcal attempt, with the
+    same GeMClean binary and argv up to `-name` and `-data-column`, on
+    `column` or a column that `same_column` says holds the same values,
+    no FITS mask and no model written, and its files still have the
+    digests it recorded."""
+    run = ctx["run"]
+    stages = run.state["stages"]
+    entry = stages.get("image", {})
+    if entry.get("status") != "done":
+        return None
+    path = run.path / "image" / "summary.json"
+    if not path.is_file():
+        return None
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("selfcal_attempts_before") != 0:
+        return None
+    started = entry.get("started") or ""
+    for stage, other in stages.items():
+        if stage in ("image", "selfcal"):
+            continue
+        if not other.get("finished") or other["finished"] > started:
+            return None
+    imaged = summary.get("column")
+    if not (imaged == column or same_column(imaged)):
+        return None
+    record = next((r for r in summary["images"] if r["field_id"] == field), None)
+    if record is None or record.get("model") is not None:
+        return None
+    if "-fits-mask" in argv or "-fits-mask" in record["argv"]:
+        return None
+
+    def key(a):
+        return _without(_without(a, "-name"), "-data-column")
+
+    if key(record["argv"]) != key(argv):
+        return None
+    where = Path(record["argv"][record["argv"].index("-name") + 1]).parent
+    for name, digest in record["files"].items():
+        p = where / name
+        if not p.is_file() or _sha256_file(p) != digest:
+            return None
+    if not (where / "gemclean.log").is_file():
+        return None
+    return where, record, imaged
+
+
+def _selfcal_image(
+    ctx, binary, column, field, where, k, same_column=None, gains=None, start=None
+):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
     (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
+    `gains`: a `cal_selfcal.write_row_gains` file GeMClean applies to
+    `column` as it reads it (`-apply-diagonal-gains`, P9's apply half,
+    research/p9-selfcal-io.md section 6).
+    `same_column(name)` (image 1 only, research/run-speed.md H1): whether
+    column `name` holds what `column` holds; the `image` stage's images are
+    then copied instead of made again when `_image_stage_reuse` allows.
     `start` (P6, research/selfcal-strategy.md): the prefix of the model
     images gemclean starts from (`-start-model`)."""
     config, ms = ctx["config"], ctx["ms"]
@@ -3291,22 +3369,55 @@ def _selfcal_image(ctx, binary, column, field, where, k, start=None):
     unit = config["data"]["weights"] == "uniform"
     where.mkdir()
     prefix = where / img["name"]
-    args = gemclean_arguments(
-        img, column, field, prefix, ms, scans, unit, _memory_limit(config)
-    )
+    argv = [
+        *binary.argv,
+        *gemclean_arguments(
+            img, column, field, prefix, ms, scans, unit, _memory_limit(config)
+        ),
+    ]
+    if gains is not None:
+        at = argv.index("-data-column") + 2
+        argv[at:at] = ["-apply-diagonal-gains", str(gains)]
     if start is not None:
-        args[-1:-1] = ["-start-model", str(start)]
-    argv = [*binary.argv, *args]
+        argv[-1:-1] = ["-start-model", str(start)]
     log = where / "gemclean.log"
+    found = None
+    if same_column is not None:
+        found = _image_stage_reuse(ctx, field, argv, column, same_column)
+    if found is not None:
+        started = time.perf_counter()
+        source, record, imaged = found
+        old = Path(record["argv"][record["argv"].index("-name") + 1]).name
+        for name in record["files"]:
+            if not name.startswith(old):
+                raise StageFailed(f"selfcal: image file {name} lacks prefix {old}")
+            shutil.copyfile(source / name, where / (prefix.name + name[len(old) :]))
+        shutil.copyfile(source / "gemclean.log", log)
+        files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
+        return prefix, {
+            "image": k,
+            "column": column,
+            "argv": argv,
+            "auto_threshold": img["auto_threshold"],
+            "auto_mask": img["auto_mask"],
+            "fits_mask": img["fits_mask"],
+            "clean": gemclean_stop(log),
+            "wall_seconds": time.perf_counter() - started,
+            "reused_from": str(source),
+            "reused_column": imaged,
+            "files": {p.name: _sha256_file(p) for p in files},
+        }
     try:
         seconds = run_gemclean(binary, argv, log)
     except StageFailed as exc:
         name = ctx["info"]["fields"][field]
         raise StageFailed(f"selfcal: field {name}: {exc}") from exc
     files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
+    applied = {} if gains is None else {"gains_applied": str(gains)}
     record = {
         "image": k,
         "column": column,
+        **applied,
         "argv": argv,
         "auto_threshold": img["auto_threshold"],
         "auto_mask": img["auto_mask"],
@@ -3352,12 +3463,39 @@ def _selfcal_model(ctx, field, prefix, chunk_rows):
     return model
 
 
+def _selfcal_model_rows(ctx, field, prefix, rows):
+    """The model of the images at `prefix` for the solve of `rows`, predicted
+    in memory inside the solve (P9, research/p9-selfcal-io.md): a
+    `core_model.ModelRows` with `_selfcal_model`'s predictor settings, or
+    None when a channel has no model image (the column path is taken)."""
+    config = ctx["config"]
+    img = config["image"]
+    extra = [str(a) for a in img["extra_args"]]
+    rng = _extra_flag(extra, "-channel-range", 2)
+    model = core_model.ModelRows(
+        ctx["ms"],
+        prefix,
+        field,
+        rows,
+        channels_out=img["channels_out"],
+        channel_range=None if rng is None else (int(rng[0]), int(rng[1])),
+        average_channels=_average_channels_used(img, prefix),
+        epsilon=float(img["wgridder_accuracy"]),
+        wgridding=_extra_flag(extra, "-no-wgridding") is None,
+        single=_gridder_single(img, extra),
+        scans=list(config["data"]["scans"]) or None,
+    )
+    return model if model.complete else None
+
+
 def stage_selfcal(ctx):
     """CARACal's self-calibration rounds (task C5, research/c5-selfcal.md)
     on every field of `image.fields`: round k images (the input column in
-    round 1, the output column after), predicts the model images into
-    `selfcal.model_column` (`core_model.write_model_data`), solves round
-    k's term on the input column against it (`rang.cal_selfcal.solve`,
+    round 1, the output column after), predicts the model images inside
+    the solve (`core_model.ModelRows`, P9, research/p9-selfcal-io.md; with
+    `selfcal.write_model` into `selfcal.model_column` through
+    `core_model.write_model_data`), solves round k's term on the input
+    column against it (`rang.cal_selfcal.solve`,
     chunked within `data.memory_limit_gb`) and writes the output column
     from the input column corrected by it; a final image of the output
     column follows. Solutions are written as QuartiCal gain stores."""
@@ -3396,6 +3534,22 @@ def stage_selfcal(ctx):
         mode = "resumed" if resume is not None else "separate"
         source["copy_seconds"] = time.perf_counter() - started
     pending = fused
+    apply_stamp = run.state["stages"].get("apply", {}).get("finished")
+    previous = source.get("previous_copy") or {}
+
+    def same_input(name):
+        # research/run-speed.md H1: the input column is a copy of `name`
+        # made from this run's last apply (now, or complete before).
+        if copy:
+            return name == source["copied_from"]
+        return (
+            name == previous.get("copied_from")
+            and previous.get("column") == sc["input_column"]
+            and apply_stamp is not None
+            and previous.get("apply_finished") == apply_stamp
+            and "copied_rows" not in previous
+        )
+
     cache = None
     if sc["average_time"]:
         # Issue #50: one averaged read of the input per stage (and solve).
@@ -3412,6 +3566,9 @@ def stage_selfcal(ctx):
         field_dir = out_dir / _safe(name)
         field_dir.mkdir()
         rounds = []
+        # P9's apply half (research/p9-selfcal-io.md section 6): the gains of
+        # the round before, applied by GeMClean as it reads the input column.
+        row_gains = None
 
         r_info = round_ctx["info"]
         r_plan = plan if copy_ctx is None else copy_ctx["plan"]
@@ -3419,17 +3576,27 @@ def stage_selfcal(ctx):
             rows if copy_ctx is None else _selected_rows(r_info["rows"], [field], scans)
         )
         r_weights = weights if copy_ctx is None else "WEIGHT_SPECTRUM"
-        previous = None
+        start_prefix = None
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
             read_in = source["copied_from"] if pending else sc["input_column"]
-            column = read_in if k == 1 else sc["output_column"]
-            start_model = previous if sc["warm_start"] else None
+            column = read_in if k == 1 or row_gains else sc["output_column"]
             prefix, imaged = _selfcal_image(
-                round_ctx, binary, column, field, where, k, start_model
-            )
-            previous = prefix
-            model = _selfcal_model(round_ctx, field, prefix, r_plan.rows("model"))
+                round_ctx, binary, column, field, where, k,
+                same_column=same_input if k == 1 and copy_ctx is None else None,
+                gains=row_gains, start=start_prefix if sc["warm_start"] else None,
+            )  # fmt: skip
+            start_prefix = prefix
+            memory = None
+            if not sc["write_model"]:
+                started = time.perf_counter()
+                memory = _selfcal_model_rows(round_ctx, field, prefix, r_rows)
+                setup = time.perf_counter() - started
+            if memory is None:
+                model = _selfcal_model(round_ctx, field, prefix, r_plan.rows("model"))
+                if not sc["write_model"]:
+                    model["in_memory"] = False
+                    model["why_column"] = "a channel without a model image"
             term = selfcal_round_term(config, k)
             started = time.perf_counter()
             sol = cal_selfcal.solve(
@@ -3449,9 +3616,15 @@ def stage_selfcal(ctx):
                     if sc["average_time"] and term["type"] in ("Sp", "Sa")
                     else {}
                 ),
+                model=memory,
             )
             solved = sol.summary()
             solved["wall_seconds"] = time.perf_counter() - started
+            if memory is not None:
+                model = memory.summary()
+                # the model step's own time; its predict is in the solve's
+                model["wall_seconds"] = setup
+                memory = None  # its kept block (up to 1 GiB) goes
             store = where / "gains.qc"
             cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
             started = time.perf_counter()
@@ -3462,6 +3635,7 @@ def stage_selfcal(ctx):
                     _write_json(marker, {**source, "copied_rows": int(rows)})
 
                 fuse = {"copy_to": source["column"], "on_copied": copied}
+            write_output = not sc["apply_in_imager"] or k == sc["rounds"]
             apply_ctx, apply_sol, a_plan = round_ctx, sol, r_plan
             if copy_ctx is not None and k == sc["rounds"]:
                 # P4: the last round's gains on the full input column.
@@ -3475,7 +3649,13 @@ def stage_selfcal(ctx):
                     output_column=sc["output_column"],
                     chunk_rows=a_plan.rows("apply"),
                     **fuse,
+                    **({} if write_output else {"write_output": False}),
                 )
+                row_gains = None
+                if not write_output:
+                    row_gains = cal_selfcal.write_row_gains(
+                        sol, where / "gains.diag", w.layout["nrows"]
+                    )
             if apply_ctx is ctx:
                 written = w_written
             else:
@@ -3503,7 +3683,7 @@ def stage_selfcal(ctx):
             field,
             field_dir / "final",
             sc["rounds"] + 1,
-            previous if sc["warm_start"] else None,
+            start=start_prefix if sc["warm_start"] else None,
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}
