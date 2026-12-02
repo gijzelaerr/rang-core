@@ -198,8 +198,12 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
                             the available memory, at least 3.7; the same image)
   -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
                             and the shape's spectra, the model built once per major
-                            cycle (research/p10-fourier-minor.md; the same image up to
-                            rounding; tapered-quadratic only; default off)
+                            cycle, with a third cache (research/p10-fourier-minor.md;
+                            the same image up to rounding). The default, except with
+                            -multiscale-shape gaussian or a kernel wider than its scale's
+                            border, which keep the per-loop resync and log a line; given
+                            explicitly, those are refused
+  -no-multiscale-fourier-resync the per-loop resync
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -661,7 +665,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms_option = Some(flag);
             }
             "-multiscale-fourier-resync" => {
-                ms.fourier_resync = true;
+                ms.fourier_resync = multiscale::FourierResync::On;
+                ms_option = Some(flag);
+            }
+            "-no-multiscale-fourier-resync" => {
+                ms.fourier_resync = multiscale::FourierResync::Off;
                 ms_option = Some(flag);
             }
             "-multiscale-shape" => {
@@ -1978,7 +1986,7 @@ fn check_memory(
 /// first (research/gemclean-memlimit.md, section 8): the images it holds
 /// ([`multiscale::loop_bytes`]), the `major` cycle's work space, and a lane per channel
 /// (`kc` channels of side `n`, [`multiscale::lane_bytes`]) is reserved before
-/// the caches get the rest (with `-multiscale-fourier-resync` a third cache,
+/// the caches get the rest (with the Fourier resync a third cache,
 /// so the two others get two thirds), and the headroom is the loop's
 /// `budget`, which caps the channels at once when the caches and the lanes
 /// do not fit together.
@@ -1998,7 +2006,7 @@ fn with_cache(
             let headroom = headroom.saturating_sub(multiscale::loop_bytes(n, kc) + major());
             if out.cache.is_none() {
                 let rest = headroom.saturating_sub(kc * multiscale::lane_bytes(n));
-                let rest = if ms.fourier_resync {
+                let rest = if ms.uses_fourier() {
                     rest / 3 * 2
                 } else {
                     rest
@@ -4813,6 +4821,19 @@ mod tests {
         );
         let a = parse("-size 64 64 -scale 2asec -multiscale x.ms").unwrap();
         assert_eq!(a.multiscale, Some(MultiscaleSettings::default()));
+        use multiscale::FourierResync::{Auto, Off, On};
+        for (flags, want) in [
+            ("", Auto),
+            ("-multiscale-fourier-resync ", On),
+            ("-no-multiscale-fourier-resync ", Off),
+            (
+                "-multiscale-fourier-resync -no-multiscale-fourier-resync ",
+                Off,
+            ),
+        ] {
+            let a = parse(&format!("-size 64 64 -scale 2asec -multiscale {flags}x.ms"));
+            assert_eq!(a.unwrap().multiscale.unwrap().fourier_resync, want);
+        }
         let a = parse(
             "-size 64 64 -scale 2asec -multiscale -multiscale-scales 0,5,12.5 \
              -multiscale-scale-bias 0.7 -multiscale-shape gaussian -multiscale-gain 0.1 \
@@ -4835,6 +4856,7 @@ mod tests {
             "-size 64 64 -scale 2asec -multiscale -mgain-misfit 0.5 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-gain 0 x.ms",
             "-size 64 64 -scale 2asec -no-negative x.ms",
+            "-size 64 64 -scale 2asec -no-multiscale-fourier-resync x.ms",
             "-size 64 64 -scale 2asec -multiscale-point-cap 0.9 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-point-cap 0 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference -1 x.ms",

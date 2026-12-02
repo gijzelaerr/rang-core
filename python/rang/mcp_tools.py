@@ -62,6 +62,8 @@ GEMCLEAN_OPTIONS = {
             "-no-mf-weighting",
             "-join-polarizations",
             "-multiscale",
+            "-multiscale-fourier-resync",
+            "-no-multiscale-fourier-resync",
             "-reorder",
             "-no-reorder",
         ),

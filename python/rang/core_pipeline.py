@@ -2975,6 +2975,11 @@ def gemclean_arguments(
                 args += [flag, str(img[key])]
         if img["multiscale_shape"] != "tapered-quadratic":
             args += ["-multiscale-shape", img["multiscale_shape"]]
+        # Off and on explicitly; null leaves GeMClean's default
+        # (research/p10-fourier-minor.md section 9).
+        if img["multiscale_fourier_resync"] is not None:
+            no = "" if img["multiscale_fourier_resync"] else "no-"
+            args.append(f"-{no}multiscale-fourier-resync")
     args += ["-data-column", column, "-field", str(field_id)]
     # data.scans and data.weights: uniform (task W6, research/w6-imaging-inputs.md).
     if scans:

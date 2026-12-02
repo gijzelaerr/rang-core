@@ -207,6 +207,14 @@ learned stage that you can turn on:
   (16.5-16.9 GiB on the large fields, about 5-8 % faster)
   ({gh}`research/gemclean-memory.md`, {gh}`research/gemclean-memory2.md`,
   {gh}`research/gemclean-memory3.md`).
+- **Multiscale's Fourier resync** (the default): the same image as the per-loop
+  resync up to rounding, not byte for byte, for a third cache (0.9 GiB more at
+  4,096², 1.4 to 2.2 GiB at 6,144², 4 channels). A field cleaned into noise or
+  artefacts, with no source above them, can give another model, as any rounding-level
+  change does there ({gh}`research/selfcal-sensitivity.md`).
+  `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
+  per-loop resync. `-multiscale-shape gaussian` always uses it
+  ({gh}`research/p10-fourier-minor.md`).
 - **Multiscale over-estimates compact sources**: a median +9 to +18 µJy on
   sources ≥ 20σ_ap on DF5-O's field, in WSClean 3.7 and GeMClean alike; no
   tested setting fixes it on both fields. Automatic scales come nearest;

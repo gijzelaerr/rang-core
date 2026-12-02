@@ -710,6 +710,13 @@ SCHEMA = {
         "multiscale_gain": _k(
             None, "float?", "a sub-minor loop takes its peak down by this (null: 0.2)"
         ),
+        "multiscale_fourier_resync": _k(
+            None,
+            "bool?",
+            "the minor loop's resync as one Fourier product per channel: the same image "
+            "up to rounding, faster, one more cache (null: on where it applies, else the "
+            "per-loop resync; true: refused where it cannot; false: the per-loop resync)",
+        ),
         "pol": _k("I", "str", "polarisations, such as I or IQUV"),
         "join_polarizations": _k(False, "bool", "join the polarisations"),
         "write_model": _k(
@@ -1767,12 +1774,22 @@ def refusals(config, stages):
                         "needs two or more polarisations in image.pol",
                     )
                 )
+        if img["multiscale_fourier_resync"] and img["multiscale_shape"] == "gaussian":
+            out.append(
+                Refusal(
+                    "image.multiscale_fourier_resync",
+                    "",
+                    "true needs multiscale_shape: tapered-quadratic (a Gaussian's box is "
+                    "wider than its scale's border); null keeps the per-loop resync",
+                )
+            )
         if not img["multiscale"]:
             for key in (
                 "multiscale_scales",
                 "multiscale_max_scales",
                 "multiscale_scale_bias",
                 "multiscale_gain",
+                "multiscale_fourier_resync",
             ):
                 if img[key] is not None:
                     out.append(Refusal(f"image.{key}", "", "needs multiscale: true"))

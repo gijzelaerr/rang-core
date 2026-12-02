@@ -14,8 +14,12 @@ the release notes are the section of this file for that version.
   stage −7 % with one round and −16 % with two on dev-smoke.
 - `selfcal.apply_in_imager` (off by default): rounds before the last write FLAG only, and the next round's
   image applies the gains as it reads. About 1 s on dev-smoke with two rounds.
-- `gemclean -multiscale-fourier-resync` (off by default, `research/p10-fourier-minor.md`): minor loop + resync
-  −35 % on S3 (4,096², 4 channels), image within 3e-4 σ; not measured at D's size.
+- **Behaviour change:** `gemclean -multiscale` runs the minor loop's resync as one Fourier product per channel
+  (`research/p10-fourier-minor.md`): minor loop + resync −35 % on S3 (4,096², 4 channels), −19 % at 6,144² with
+  the default `-memory-limit`, restored images within 3e-4 σ of before but not byte-identical, 0.9 to 2.2 GiB more
+  memory (a third cache). `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the
+  previous images byte for byte. `-multiscale-shape gaussian` and a kernel wider than its scale's border keep the
+  previous path and log a line; with an explicit `-multiscale-fourier-resync` they are refused.
 - GeMClean's multiscale loop runs the per-channel convolutions of all channels at once
   (`research/conv-channel-parallel.md`): byte-identical, a 3-cycle S3 run takes 0.84 × the time.
 - With `-memory-limit`, the multiscale loop counts its working images and runs fewer channels at once when they
