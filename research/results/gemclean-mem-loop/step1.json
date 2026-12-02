@@ -1,0 +1,175 @@
+{
+ "before/B": {
+  "wall_s": 742.6,
+  "rc": 0,
+  "largest_gib": 7.528,
+  "tree_sum_gib": 7.625,
+  "gemclean": [
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\final\\image-report.json",
+    "peak_gib": 7.527,
+    "estimate_gib": 7.878
+   },
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\round-1\\image-report.json",
+    "peak_gib": 7.527,
+    "estimate_gib": 7.872
+   },
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\round-2\\image-report.json",
+    "peak_gib": 7.528,
+    "estimate_gib": 7.88
+   }
+  ],
+  "lines": [
+   "memory estimate: 7.88 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.77, measurement 3.08, psf 2n 7.65, plan, beam and compaction 6.44, major and minor cycles 7.63",
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.78, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62",
+   "memory estimate: 7.88 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.77, measurement 3.08, psf 2n 7.65, plan, beam and compaction 6.44, major and minor cycles 7.63"
+  ]
+ },
+ "before/F1": {
+  "wall_s": 124.2,
+  "rc": 0,
+  "largest_gib": 7.528,
+  "tree_sum_gib": 7.533,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 7.528,
+    "estimate_gib": 7.873
+   }
+  ],
+  "lines": [
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.76, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62"
+  ]
+ },
+ "before/F1j16": {
+  "wall_s": 94.0,
+  "rc": 0,
+  "largest_gib": 7.551,
+  "tree_sum_gib": 7.555,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 7.551,
+    "estimate_gib": 7.999
+   }
+  ],
+  "lines": [
+   "memory estimate: 8.00 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.76, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62"
+  ]
+ },
+ "before/F3": {
+  "wall_s": 79.3,
+  "rc": 0,
+  "largest_gib": 6.288,
+  "tree_sum_gib": 6.292,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 6.288,
+    "estimate_gib": 6.821
+   }
+  ],
+  "lines": [
+   "memory estimate: 6.82 GiB (major and minor cycles, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.78, measurement 3.85, psf 2n 5.52, plan, beam and compaction 5.41, major and minor cycles "
+  ]
+ },
+ "before/S3L": {
+  "wall_s": 92.1,
+  "rc": 0,
+  "largest_gib": 12.812,
+  "tree_sum_gib": 12.696
+ },
+ "fix/S3L": {
+  "wall_s": 86.3,
+  "rc": 0,
+  "largest_gib": 12.014,
+  "tree_sum_gib": 11.898,
+  "lines": [
+   "multiscale memory: 1 of 4 channels at once (lane 0.38 GiB each; caches up to 3.73 GiB; budget 2.04 GiB)"
+  ]
+ },
+ "now/B": {
+  "wall_s": 663.5,
+  "rc": 0,
+  "largest_gib": 7.529,
+  "tree_sum_gib": 7.626,
+  "gemclean": [
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\final\\image-report.json",
+    "peak_gib": 7.526,
+    "estimate_gib": 7.872
+   },
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\round-1\\image-report.json",
+    "peak_gib": 7.527,
+    "estimate_gib": 7.872
+   },
+   {
+    "report": "run\\selfcal\\ESO137-pilot\\round-2\\image-report.json",
+    "peak_gib": 7.529,
+    "estimate_gib": 7.872
+   }
+  ],
+  "lines": [
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.77, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62",
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.78, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62",
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 4.77, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62"
+  ]
+ },
+ "now/F1": {
+  "wall_s": 117.6,
+  "rc": 0,
+  "largest_gib": 7.528,
+  "tree_sum_gib": 7.533,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 7.528,
+    "estimate_gib": 7.873
+   }
+  ],
+  "lines": [
+   "memory estimate: 7.87 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.76, measurement 3.08, psf 2n 7.64, plan, beam and compaction 6.44, major and minor cycles 7.62"
+  ]
+ },
+ "now/F1j16": {
+  "wall_s": 89.5,
+  "rc": 0,
+  "largest_gib": 7.549,
+  "tree_sum_gib": 7.554,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 7.549,
+    "estimate_gib": 8.0
+   }
+  ],
+  "lines": [
+   "memory estimate: 8.00 GiB (psf 2n, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.76, measurement 3.08, psf 2n 7.65, plan, beam and compaction 6.44, major and minor cycles 7.62"
+  ]
+ },
+ "now/F3": {
+  "wall_s": 81.5,
+  "rc": 0,
+  "largest_gib": 6.284,
+  "tree_sum_gib": 6.289,
+  "gemclean": [
+   {
+    "report": "image-report.json",
+    "peak_gib": 6.284,
+    "estimate_gib": 6.805
+   }
+  ],
+  "lines": [
+   "memory estimate: 6.80 GiB (major and minor cycles, x1.03 margin) against -memory-limit 1000 GiB; GiB by phase: read and weights 4.78, measurement 3.83, psf 2n 5.50, plan, beam and compaction 5.39, major and minor cycles "
+  ]
+ },
+ "now/S3L": {
+  "wall_s": 77.6,
+  "rc": 0,
+  "largest_gib": 14.187,
+  "tree_sum_gib": 14.101
+ }
+}

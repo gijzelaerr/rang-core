@@ -2809,3 +2809,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | conv-channel-parallel: gemclean `-replay` joined Högbom, -nmiter 2, main and branch (glacier, shared 8) | S3 dump | clean 12.2 s each | – | FITS byte-identical; research/conv-channel-parallel.md 4.3 |
 | 2026-12-02 | conv-channel-parallel: `tools/check_all.py --quick` (glacier, shared 4) | branch | 926 s | – | FAIL: the new venv lacked ruff and scipy (set-up, not code); Rust steps, gain-hash gate PASS; rerun below |
 | 2026-12-02 | conv-channel-parallel: `tools/check_all.py --quick` rerun after installing the full extras (glacier, shared 4) | branch | 323 s | – | PASS |
+| 2026-12-02 | gemclean-mem: F1 4096² f64, `-j 8` before / now; `-j 16` before / now (glacier, exclusive) | held-out pilot | 124 / 118; 94 / 90 s | 7.53 / 7.53; 7.55 / 7.55 GiB | E 7.87, 8.00; research/gemclean-memlimit.md 8.2 |
+| 2026-12-02 | gemclean-mem: `rang-core selfcal` B before / now (glacier, exclusive) | held-out pilot | 743 / 664 s | 7.53 / 7.53 GiB | 15 FITS identical; now is the rerun after the reboot |
+| 2026-12-02 | gemclean-mem: S3 replay, 3 cycles, `-j 16`, `-memory-limit 12`, before / main / fix (glacier, exclusive) | S3 dump | 92 / 78 / 86 s | 12.81 / 14.19 / 12.01 GiB | fix 14 MiB over where it cannot fit; gemclean-memlimit.md 8.4 |
+| 2026-12-02 | gemclean-mem: S3 replays, main / fix, limits 14.5, 16, 18 (glacier, exclusive) | S3 dump | about 8 min | 14.78 / 12.38; 15.07 / 13.91; 15.97 / 14.53 GiB | fix clean 3-11 % slower; FITS identical |
+| 2026-12-02 | gemclean-mem: S3 byte-identity replays, fix against main, 21 runs (glacier, exclusive) | S3 dump | 14 min | – | 14 fix runs equal 7 main runs |
+| 2026-12-02 | gemclean-mem: dev-smoke, main, fix, find-maxima, both resync paths (glacier, exclusive) | dev-smoke | 218-223 s per arm | – | only the two summary.json differ; the 12:41 pass is discarded (old extension) |
+| 2026-12-02 | find-maxima-parallel on gemclean-mem: S3 replays, 2 interleaved pairs, both resync paths (glacier, exclusive) | S3 dump | 10 min | 15.08 / 16.23; 15.97 / 17.12 GiB | minor + resync 0.956x / 0.965x; find-maxima-parallel.md 6 |

@@ -1,0 +1,11 @@
+def-Lnone-multiscale-cache-gb30-fix rc 0 peak GiB 15.078 limit none lanes None clean 74.3 fits be555e1829eb226d
+def-Lnone-multiscale-cache-gb30-fm rc 0 peak GiB 16.236 limit none lanes None clean 68.8 fits be555e1829eb226d
+fou-Lnone-multiscale-cache-gb30-fix rc 0 peak GiB 15.968 limit none lanes None clean 57.0 fits b873b46058011fac
+fou-Lnone-multiscale-cache-gb30-fm rc 0 peak GiB 17.116 limit none lanes None clean 55.5 fits b873b46058011fac
+def-Lnone-multiscale-cache-gb30-fix rc 0 peak GiB 15.074 limit none lanes None clean 69.9 fits be555e1829eb226d
+def-Lnone-multiscale-cache-gb30-fm rc 0 peak GiB 16.225 limit none lanes None clean 68.7 fits be555e1829eb226d
+fou-Lnone-multiscale-cache-gb30-fix rc 0 peak GiB 15.968 limit none lanes None clean 57.7 fits b873b46058011fac
+fou-Lnone-multiscale-cache-gb30-fm rc 0 peak GiB 17.116 limit none lanes None clean 55.9 fits b873b46058011fac
+def-L14.5-fm rc 0 peak GiB 12.158 limit 14.5 lanes 2 of 4 clean 77.2 fits be555e1829eb226d
+def-L16-fm rc 0 peak GiB 13.549 limit 16 lanes 4 of 4 clean 72.3 fits be555e1829eb226d
+fou-L18-fm rc 0 peak GiB 14.274 limit 18 lanes 4 of 4 clean 62.1 fits b873b46058011fac

@@ -1,0 +1,85 @@
+{
+ "smoke": {
+  "main-fou": {
+   "against": "main-fou",
+   "hashes_compared": 657,
+   "different": [],
+   "total_seconds": 215.2,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.389,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.34,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.389
+   },
+   "gemclean_sha256": "8d419b1034a1e0f5826bfb9c893f1eefb9f6bd9178aa64b67db032848c8544cd"
+  },
+  "fix": {
+   "against": "main",
+   "hashes_compared": 657,
+   "different": [
+    "|stages|image|sha256|summary.json",
+    "|stages|selfcal|sha256|summary.json"
+   ],
+   "total_seconds": 218.5,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.313,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.236,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.313
+   },
+   "gemclean_sha256": "c1de6c730db19a2134a7d4cf51ec3f2c6bd594393c368ac75f8c4762b8e2e9fa"
+  },
+  "fm": {
+   "against": "main",
+   "hashes_compared": 657,
+   "different": [
+    "|stages|image|sha256|summary.json",
+    "|stages|selfcal|sha256|summary.json"
+   ],
+   "total_seconds": 216.3,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.165,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.089,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.165
+   },
+   "gemclean_sha256": "ee4b28e64f5340cb5b1247822985a955167297b571af86c0de005cb366750982"
+  },
+  "fix-fou": {
+   "against": "main-fou",
+   "hashes_compared": 657,
+   "different": [
+    "|stages|image|sha256|summary.json",
+    "|stages|selfcal|sha256|summary.json"
+   ],
+   "total_seconds": 218.2,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.387,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.341,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.387
+   },
+   "gemclean_sha256": "c1de6c730db19a2134a7d4cf51ec3f2c6bd594393c368ac75f8c4762b8e2e9fa"
+  },
+  "fm-fou": {
+   "against": "main-fou",
+   "hashes_compared": 657,
+   "different": [
+    "|stages|image|sha256|summary.json",
+    "|stages|selfcal|sha256|summary.json"
+   ],
+   "total_seconds": 223.4,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.239,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.192,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.239
+   },
+   "gemclean_sha256": "ee4b28e64f5340cb5b1247822985a955167297b571af86c0de005cb366750982"
+  },
+  "main": {
+   "total_seconds": 217.9,
+   "peak_gib": {
+    "run/image/ILTJ153010/image-report.json": 2.315,
+    "run/selfcal/ILTJ153010/final/image-report.json": 2.234,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 2.315
+   },
+   "gemclean_sha256": "8d419b1034a1e0f5826bfb9c893f1eefb9f6bd9178aa64b67db032848c8544cd"
+  }
+ }
+}
