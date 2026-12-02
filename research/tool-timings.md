@@ -2816,3 +2816,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | gemclean-mem: S3 byte-identity replays, fix against main, 21 runs (glacier, exclusive) | S3 dump | 14 min | – | 14 fix runs equal 7 main runs |
 | 2026-12-02 | gemclean-mem: dev-smoke, main, fix, find-maxima, both resync paths (glacier, exclusive) | dev-smoke | 215-223 s per arm | – | only the two summary.json differ; the 12:41 pass is discarded (old extension) |
 | 2026-12-02 | find-maxima-parallel on gemclean-mem: S3 replays, 2 interleaved pairs, both resync paths (glacier, exclusive) | S3 dump | 13 min with the 3 limit runs | 15.08 / 16.23; 15.97 / 17.12 GiB | minor + resync 0.956x / 0.965x; find-maxima-parallel.md 6 |
+| 2026-12-02 | gemclean-mem: `tools/check_all.py --quick` (glacier, shared 4) | branch | 982 s | – | PASS |
