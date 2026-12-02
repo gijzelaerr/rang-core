@@ -1,0 +1,326 @@
+{
+ "tolerances": {
+  "rms_ratio_max": 1.05,
+  "dr_ratio_min": 0.95,
+  "flux_median": 0.01,
+  "flux_scatter": 0.01,
+  "pos_median_pix": 0.1,
+  "pos_max_pix": 0.5,
+  "phase_median_deg": 1.0,
+  "phase_p95_deg": 3.0,
+  "amp_median": 0.01,
+  "amp_p95": 0.03,
+  "saving_min": 0.1
+ },
+ "sources_listed": 30,
+ "sources_kept": 30,
+ "a0_sigma_jy": 2.1740166110612334e-05,
+ "arms": {
+  "A0": {
+   "walls": {
+    "stage_seconds": 107330.85651579406,
+    "round1_image": 28586.825663571013,
+    "round1_model": 2650.14975921507,
+    "round1_solve": 10742.466685345164,
+    "round1_apply": 1463.7078380170278,
+    "round2_image": 23298.273932592012,
+    "round2_model": 2544.1963325629476,
+    "round2_solve": 11109.667603068985,
+    "round2_apply": 1453.0841017658822,
+    "final_image": 23740.886584375985
+   },
+   "clean": [
+    {
+     "components": 472250,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    },
+    {
+     "components": 469583,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    },
+    {
+     "components": 463868,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    }
+   ],
+   "start_models": [
+    null,
+    null,
+    null
+   ],
+   "saving_fraction": 0.0,
+   "M7_final_over_image1": 0.9533375392614294
+  },
+  "A3": {
+   "walls": {
+    "stage_seconds": 107330.85651579406,
+    "round1_image": 28586.825663571013,
+    "round1_model": 2650.14975921507,
+    "round1_solve": 10742.466685345164,
+    "round1_apply": 1463.7078380170278,
+    "round2_image": 23298.273932592012,
+    "round2_model": 2544.1963325629476,
+    "round2_solve": 11109.667603068985,
+    "round2_apply": 1453.0841017658822,
+    "final_image": 23740.886584375985
+   },
+   "clean": [
+    {
+     "components": 472250,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    },
+    {
+     "components": 469583,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    },
+    {
+     "components": 463868,
+     "major_cycles": 5,
+     "stop": "Threshold"
+    }
+   ],
+   "start_models": [
+    null,
+    null,
+    null
+   ],
+   "saving_fraction": 0.0,
+   "M7_final_over_image1": 0.9533375392614294,
+   "M1": {
+    "ratio": 1.0,
+    "arm": {
+     "rms_jy": 3.182337335219278e-05,
+     "peak_jy": 0.1932847797870636,
+     "dynamic_range": 6073.67351185431
+    },
+    "a0": {
+     "rms_jy": 3.182337335219278e-05,
+     "peak_jy": 0.1932847797870636,
+     "dynamic_range": 6073.67351185431
+    },
+    "sigma_jy": 2.1740166110612334e-05,
+    "pixels": 1081782,
+    "met": true
+   },
+   "M2": {
+    "ratio": 1.0,
+    "met": true
+   },
+   "M3": {
+    "median": 1.0,
+    "robust_scatter": 0.0,
+    "n": 30,
+    "met": true
+   },
+   "M4": {
+    "median_pix": 0.0,
+    "max_pix": 0.0,
+    "met": true
+   },
+   "sources": [
+    {
+     "ra_deg": 232.5428609851134,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.57737157206586,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.20055270681468,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.69447726924744,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.44648544453335,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 233.12091209479186,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.6933540908617,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.91973561934003,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 233.64494373717082,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 233.36662127601426,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 233.22764953612602,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.97225301327381,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.13315135882084,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.14483021154462,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 233.2806962413768,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.61770253833936,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.66911676152463,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.74396541499902,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.76561266125495,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.16498375440221,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.359562262793,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.42386353335132,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.28978513064567,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 231.80476439240906,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.51880720063855,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.2504931433519,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.0430933530036,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.98929196695696,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.38742754896137,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    },
+    {
+     "ra_deg": 232.3313417143919,
+     "ratio": 1.0,
+     "offset_pix": 0.0
+    }
+   ],
+   "M5": {
+    "comparable": true,
+    "cells": 504,
+    "phase_median_deg": 4.0346417460664625e-17,
+    "phase_p95_deg": 1.9594398648964076e-16,
+    "amp_median": 0.0,
+    "amp_p95": 0.0,
+    "met": true
+   },
+   "M8_round1_gains": {
+    "comparable": true,
+    "cells": 504,
+    "phase_median_deg": 5.400622977168513e-17,
+    "phase_p95_deg": 2.1329573220962596e-16,
+    "amp_median": 0.0,
+    "amp_p95": 0.0
+   },
+   "decision": "pass, no measured saving"
+  },
+  "A4": {
+   "status": "not run"
+  },
+  "A6": {
+   "status": "not run"
+  },
+  "Ac": {
+   "status": "not run"
+  }
+ },
+ "validity": {
+  "P3": true,
+  "a0_round_major_cycles": [
+   5,
+   5,
+   5
+  ]
+ },
+ "M9": {
+  "d_final": {
+   "median_arcsec": 4.579998741307464e-11,
+   "max_arcsec": 5.724998426634331e-11,
+   "n": 30
+  },
+  "wsclean": {
+   "median_arcsec": 0.0030463648066942463,
+   "max_arcsec": 2.9527377178638914,
+   "n": 30
+  }
+ }
+}

@@ -6,13 +6,14 @@ Owner decision, 2026-11-30: "yes, test all three on D". Each becomes a default
 only if it passes the frozen rule below; a default changes only on the
 coordinator's merge.
 
-**Status: protocol, frozen before any code that tests it and before any arm
-ran.** What was read before the freeze: run D's own records (state.json,
+**Status: read once on 2026-12-02; all four arms fail, no default changes
+(section 8).** The protocol was frozen before any code that tests it and
+before any arm ran. What was read before the freeze: run D's own records (state.json,
 selfcal/summary.json, the round-1 report and log; read for speed-research.md),
 the names of D's flag versions and the files in D's run tree. No image, gain or
 flag value of D was read for this note. Changes after this commit are dated
 amendments at the end, labelled post hoc for anything they could have seen.
-Nothing here is measured.
+Sections 1 to 7 hold no measurement.
 
 ## 1. Hypotheses
 
@@ -379,6 +380,75 @@ or measure changes.
   `--d-final` uses that path (image SHA-256 `6d0c1b8b...`; a second copy,
   `rang-run-moved`, has the same hashes).
 
+## 8. Result (single read, 2026-12-02 15:37 SAST)
+
+`score.py` (unchanged since `b3e7bd80`, SHA-256 `5d5b4b99...`) ran once, after
+every arm had ended and amendment 8 was committed (`162a659c`). 24 of the 30
+listed sources are above 10σ in A0 and are used. Archive:
+`research/results/selfcal-strategy/runs/` (`score.json`, the arms' summaries,
+receipts, provenance and times, `precheck.json`, `d-self.json`).
+
+**All four arms fail. No default changes.** Validity holds: both of A0's
+round images ran 4 major cycles (P3 is tested), and A6 and Ac loaded the start
+models; the scorer found the copy's factor 4 in A4 and Ac.
+
+| Row (limit) | A3 (P3) | A4 (P4) | A6 (P6) | Ac (all) |
+| --- | --- | --- | --- | --- |
+| M1 rms ratio (≤ 1.05) | 1.0060 | 0.9994 | 0.9632 | 0.9804 |
+| M2 dynamic range ratio (≥ 0.95) | 0.9673 | 1.0012 | 1.0365 | 1.0206 |
+| M3 flux, median (1 ± 0.01) | **0.9791 miss** | 0.9987 | 0.9960 | 0.9984 |
+| M3 flux, robust scatter (≤ 0.01) | 0.0058 | 0.0075 | **0.0118 miss** | **0.0109 miss** |
+| M4 offset, median (≤ 0.1 pixel) | 0.0024 | 0.0010 | 0.0013 | 0.0015 |
+| M4 offset, every source (≤ 0.5 pixel) | **0.982 miss** | **0.985 miss** | **0.984 miss** | **0.981 miss** |
+| M5 phase, median / p95 (≤ 1° / 3°) | 0.34 / 1.29 | 0.04 / 0.13 | 0.20 / 0.50 | 0.09 / 0.50 |
+| M5 amplitude, median / p95 (≤ 1 % / 3 %) | **1.17 / 6.68 % miss** | 0.06 / 0.24 % | 0.17 / 0.48 % | 0.11 / 0.41 % |
+| **Decision** | **fail** | **fail** | **fail** | **fail** |
+| M6 stage wall (A0 15,411 s) | 10,583 s | 13,531 s | 9,957 s | 7,417 s |
+| M6 saving, not a clean timing | 31 % | 12 % | 35 % | 52 % |
+| M7 final / image 1 rms (A0 0.983) | 0.764 | 0.983 | 0.947 | 0.747 |
+| M8 round-1 phase, median / p95 | 0.36° / 1.04° | 0.05° / 0.17° | 0 | 0.38° / 1.06° |
+| M10 major cycles, images 1, 2, final (A0 4, 4, 4) | 2, 2, 4 | 4, 4, 4 | 4, 2, 2 | 2, 2, 2 |
+| M10 components, thousands (A0 53, 54, 53) | 6, 6, 52 | 53, 54, 53 | 53, 22, 12 | 6, 40, 23 |
+
+- M6 per part is in `score.json`. The copy cost 655 s (A4) and 668 s (Ac).
+  M7 of A3 and Ac is low because image 1 itself is shallow.
+- **Wall times are indicative only** (amendment 8). The arms ran together on a
+  shared host with changing neighbours, one run each. A4's 12 % is close to
+  the 10 % limit and would need a clean timing.
+- **M9:** A0 against D's final image: median 0.031″, maximum 2.97″. A0 against
+  WSClean: 0.031″ and 2.97″. The maxima are about 1 pixel and were not traced
+  to a source.
+- **Wording error:** section 3 says "solint 120 s". The configuration is D's
+  own `solint: 120`, which is 120 integrations; every arm ran the same.
+
+### Post hoc (decides nothing)
+
+- **M4's per-source limit is a poor test of position.** Its 3 × 3 centroid is
+  taken about the brightest pixel and stays within about 0.05 pixel of it on
+  these broad beams. When two neighbouring pixels nearly tie, a change of
+  under 1 % in brightness moves the estimate by a whole pixel. Each arm has 3
+  of 24 sources above 0.5 pixel, and the set differs by arm (8 sources in
+  all; `posthoc-m4.json`). The same property makes the passing medians weak
+  evidence. This is a fault in the frozen measure, found after the read.
+- One other estimator was tried, once: a quadratic fit to the log of the same
+  3 × 3 pixels, on those 8 sources only (`posthoc_fit.py`). Largest offsets:
+  A3 0.12, A4 0.08, A6 0.13, Ac 0.12 pixel. The other 16 sources were not
+  fitted.
+- With M4 set aside, A3, A6 and Ac still fail (M3, and M5 for A3). **A4 misses
+  nothing else.** This does not make A4 a pass.
+
 ## For the coordinator
 
-(Filled in at hand-back.)
+- Propose no default change. P3, P6 and the combination are recorded as failed
+  at these settings. All three options stay default off; they can be merged as
+  off-by-default options or dropped.
+- P4 is the only one worth another test. It needs a new protocol: a position
+  estimator frozen and tried on fake shifts first, data not used here (another
+  block of D, or H), and an exclusive timing. Its baseline must be current
+  main: `selfcal.write_model` is now false there, so A0's model writes (1,221 s
+  of its 15,411 s) are no longer in the baseline as measured, and P4's saving
+  may be smaller than 12 %.
+- The branch has main `eca87884` merged (`e9967927`). Conflicts were in the
+  selfcal stage, and P4 and P6 now go through the in-memory model and
+  `apply_in_imager`. That combination was not measured: the arms ran at
+  `830383c2`. `-start-model` is now refused with `-replay`.

@@ -1,0 +1,13 @@
+{
+ "time": "2026-12-02T15:29:36+02:00",
+ "DATA": {
+  "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f12_TSM0",
+  "sha256": "89cf2dd7b38caea6971aff0f3e2c4344c3b4e7871ea5fb90b74894a1042c460b",
+  "links": 6
+ },
+ "CORRECTED_1GC": {
+  "file": "/home/gijs/rang-data/outputs/20261130-selfcal-strategy/cut/cut.ms/table.f13_TSM0",
+  "sha256": "f21c3b42afb9f9f263d42c90d783ea6ba9fa0f1416cbf3d2247e651477c9f820",
+  "links": 6
+ }
+}
