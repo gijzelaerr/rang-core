@@ -24,6 +24,21 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, #68 explained: not P10 (glacier; research/selfcal-sensitivity.md).** dev-smoke's target images
+hold noise and artefacts and no field source, so any 1e-6 change of the data gives an sd of 31 % in the net
+model flux with the Fourier resync off; P10's 13 % is 0.43 of that sd. Neither tie rule cured it. On
+dev-img-3k's 300 s (one image with four perturbations, one selfcal round) the effect is absent. Proposals,
+none implemented: compare builds on dev-smoke before the deconvolution only, test image tolerances on
+dev-img-3k, find why dev-smoke shows no source. Not shown: a whole track, 8 channels, later cycles.
+
+**2026-12-03, S-band gate ready, not started (#18; research/sband-gate.md, amendment 2).** Smoke 8.1 and the
+A1 dry run passed on both blocks (one fault found and fixed); no S-band visibility has been read.
+Coordinator's rulings: the wheel stays at 6c4ee849 as frozen; lock slots replace `taskset` (amendment
+2.6); the held-out leakage row follows 5.2's list as written (the script also applies the development G
+and must be changed by a dated entry before any held-out read); S0 goes first as 8.4 says, once nash has
+the disk (estimated peak 850 GiB). Open for the owner: the held-out MVF chunks of both blocks are no
+longer on nash, only the RDBs, so the held-out MSs need a new download or an amendment.
+
 **2026-12-02, heavy_lock measures jobs below Git Bash (glacier; research/lock-msys.md).** The lock's Job
 Object allowed breakaway and msys left it, so a busy job read as idle and lent its slots. A named outer
 job without limits now holds the whole tree: the same one-core job reads 1.0 cores instead of 0.0, and
