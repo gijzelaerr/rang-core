@@ -216,3 +216,42 @@ prints E 5.193 GiB, `fit.py`'s 5.192 to rounding.
   read paths (branch `selfcal-io`) are not touched.
 - **Left on disk:** `D:/rang/outputs/20261128-gemclean-memlimit` (5.2 GB; the held-out copy `H` and the
   base are deleted at hand-back).
+
+## 8. The multiscale loop's working images (2026-12-02, branch `gemclean-mem`)
+
+Engineering change, not a science claim. **In progress: the code is written, its tests, byte-identity
+and memory runs are not done.** Before = `bb247d68` (before the conv-channel-parallel merge), now =
+`3c39e073` (main), each from its own checkout's venv and `gemclean.exe`, on glacier.
+
+### 8.1 What the merge touched
+
+The estimate E covers one path: one channel, Hogbom (section 2, point 3). The per-channel lanes of
+[conv-channel-parallel.md](conv-channel-parallel.md) exist only in `run_multiscale_masked`, where
+`-memory-limit` has no estimate and no refusal; there it only sizes the caches (`with_cache`).
+
+### 8.2 Measured so far
+
+Exclusive hold, held-out pilot, the selfcal round-1 argv, through the extension; GiB, M =
+`peak_memory_bytes`.
+
+| case | threads | before M / E | now M / E |
+| --- | ---: | ---: | ---: |
+| F1 (4096², f64) | 8 | 7.528 / 7.873 | 7.528 / 7.873 |
+| F3 (4096², f32) | 8 | 6.288 / 6.821 | 6.284 / 6.805 |
+| F1j16 (F1 at `-j 16`) | 16 | 7.5506 / 7.99873 | 7.5494 / 7.99969 |
+| B (selfcal, default limit 8), three images | 8 | 7.528 / 7.880 (largest) | interrupted |
+| S3L (S3 replay, multiscale, `-memory-limit 12`) | 16 | 12.81 (peak working set) / none | not run |
+
+- M <= E in every case run, and the five FITS of F1, F3 and F1j16 are byte-identical before and now.
+- **F1 at 16 threads, glacier's default, is 0.3 MiB under the 8 GiB refusal** (1.3 MiB before). E moves
+  with the resident memory at the check, so a default selfcal of this MS could be refused by jitter.
+  E's thread term adds 128 MiB above 8 threads; the peak grew by 23 MiB.
+- S3L was 0.8 GiB over its limit before the merge too.
+
+### 8.3 Interruption
+
+glacier rebooted twice without a clean shutdown on 2026-12-02, with boots at 05:34:51 and 05:45:52 SAST
+(Kernel-Power 41, no minidump). The first ended the exclusive step-1 run in now/B, selfcal round 1 (last
+output 05:27). The cause is not known; a link with these runs is neither shown nor excluded. The
+before arm was complete and is kept; now/F1, F3 and F1j16 had finished; now/B is discarded and
+S3L was not reached. The edits were on disk and intact.
