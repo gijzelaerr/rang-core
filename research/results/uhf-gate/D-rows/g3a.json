@@ -1,0 +1,24 @@
+{
+ "tricolour_exit": 0,
+ "scans": null,
+ "rang_version": "rang_calibrate_20261127T170456Z",
+ "elements_differ": 0,
+ "cells_differ": 0,
+ "rang_only": 0,
+ "tricolour_only": 0,
+ "corr_partial": 0,
+ "cells": 5887623168,
+ "cells_differ_by_scan": {
+  "1": 0,
+  "2": 0,
+  "3": 0,
+  "4": 0,
+  "5": 0,
+  "6": 0,
+  "7": 0,
+  "8": 0,
+  "9": 0,
+  "10": 0
+ },
+ "exact": true
+}
