@@ -628,7 +628,7 @@ research/results/p10-fourier-minor/dsize_arm.sh,28,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/dsize_run_arms.sh,18,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/dsize_limit8_run.sh,19,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/add_data.py,29,a,-,-,-,0,-,-
-research/results/selfcal-sensitivity/arms.py,160,a,-,-,-,0,-,-
+research/results/selfcal-sensitivity/arms.py,164,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/arms.sh,14,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/arms2.sh,13,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/arms3.sh,11,a,-,-,-,0,-,-
@@ -647,4 +647,4 @@ research/results/selfcal-sensitivity/sources.py,53,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/stat.py,27,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/default_identity.py,44,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/default_arms.sh,32,a,-,-,-,0,-,-
-research/results/selfcal-sensitivity/arms9.sh,19,a,-,-,-,0,-,-
+research/results/selfcal-sensitivity/arms9.sh,16,a,-,-,-,0,-,-
