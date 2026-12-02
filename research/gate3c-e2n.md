@@ -243,6 +243,19 @@ then made after a review of the frozen text and scripts:
 - **Oracle record.** A step records the SIF's sha256 and the WSClean version and binary sha256
   inside it (`oracle.txt`), as section 2 promised.
 
+## A1. Amendment, 2026-12-02 (after the dirty pair and V1, before any clean arm; coordinator)
+
+- **The chain stopped at 22:43 SAST.** `score-d-dirty` failed on import: the scorer takes `rang` from
+  this branch's worktree on nash, which had no compiled extension. The extension of the run's own
+  venv (SHA-256 `32098ffa...`, the one in `wheel.json`, built from this worktree) is now linked into
+  `python/rang/`. The score and V1's check were then run by hand with the script's own commands,
+  `done/dirty` was set, and `e3c.sh` was started again. The dirty images are the first ones.
+  The failed output is kept as `score-d-dirty.failed-20261202.*`.
+- **V1 met:** dirty L-inf 1.132e-6 of the peak (limit 1e-5; 7.1 had 1.132e-6).
+- **Headroom rule changed** from 20 slots and 64 GB to 8 slots and 32 GB. v0.5.0 is released, and the
+  gate's H chain is one serial job beside other work on the host. The rule decides only when a step
+  is submitted. Slots, memory, settings and criteria of every step are unchanged.
+
 ## 7. Measured result
 
 Not yet run.

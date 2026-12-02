@@ -3,7 +3,7 @@
 # Gate 3c on E2-N with an unbinding cap, and #49's copy share (research/gate3c-e2n.md).
 # Self-driving on nash; each step leaves $R/done/<step>, so a second start resumes.
 # Every step goes through the deployed heavy lock under nice 19 / ionice idle, and is
-# submitted only with 20 slots and 64 GB of headroom left for the UHF gate (section 6).
+# submitted only with 8 slots and 32 GB of headroom left for the UHF gate (section 6, A1).
 #   nohup bash e3c.sh >> $R/e3c.out 2>&1 &
 set -u
 W=$(cd "$(dirname "$0")/../../../.." && pwd)          # this branch's worktree on nash
@@ -21,8 +21,8 @@ MS=$R/e2n.ms
 PY=$HOME/Github/rang/.venv/bin/python                  # scripts and scorer (as 7.1)
 B=$HOME/Build/tmp/20261129-e2n
 WPY=$B/venv/bin/python                                  # current main's rang
-HEAD_SLOTS=20
-HEAD_MEM=64
+HEAD_SLOTS=8
+HEAD_MEM=32
 WALL_CAP_S=$((60 * 3600))
 mkdir -p "$R/done" "$B"
 LOG=$R/steps.log
