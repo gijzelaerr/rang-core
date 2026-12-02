@@ -225,3 +225,11 @@ With a limit (one run each; the fix's figures are in gemclean-memlimit.md 8.4; G
 | Fourier, 18 | 14.53 / 57.0 | 14.27 / 56.4 | 4 of 4 |
 
 Under a limit the peak is not above the fix's: the maps are released after each call.
+
+**Where the gain applies.** In all three runs with a limit above, the budget left one scale at once
+(`-memory-limit` gives the caches what is left first), so those rows show the kept-map and copy savings
+only (1-3 % of minor + resync, one run each). rang always passes `-memory-limit`, so the 0.96x needs a budget
+that exceeds the caches' real need, as in dev-smoke (budget 6.7 GiB, caches up to 1.6 GiB), where the
+stage time is set by the sub-minor components. At D with the default 8 GiB no gain is expected [E].
+**Verdict: safe to merge (byte-identical, no more memory under a limit), but a small gain in few runs;
+not urgent, and not for the release.** Giving the scales a share of the budget before the caches was not tried.
