@@ -193,3 +193,35 @@ branch-2, main-fou, branch-fou; `fou` with
   (one memory pass less per scale); the 2n beam convolutions and the
   sub-minor components remain the larger parts (conv-channel-parallel.md 5).
 - **D:** not measured (nash is held for the UHF gate).
+
+## 6. Redone on the memory budget (2026-12-02, after gemclean-mem)
+
+The branch now contains `gemclean-mem` (gemclean-memlimit.md, section 8: with `-memory-limit` the loop's
+working images are reserved before the caches and the channels at once are capped). Added here: under
+`-memory-limit` the scales at once are at most what the caches and the channels' lanes leave
+(`maxima_at_once`, at least one), and their maps are dropped after each `find_maxima` call. Without a limit
+nothing changes: the group is the convolver cache's capacity and the maps are kept for the run.
+
+**S3 replays** (3 cycles, `-j 16`, exclusive hold on glacier; fix = `c31f4d8b`, this branch = `e1c1d360`;
+scripts and raw output in the run root `D:/rang/tmp/20261202-gemmem`, deleted at the hand-back). All 7 runs of
+this branch have the FITS of main (hash of the eight FITS), on both resync paths.
+
+Without a limit (`-multiscale-cache-gb 30`), two interleaved runs each, minor + resync (s):
+
+| path | fix | this branch | ratio of means | `find_maxima` fix | branch | peak GiB fix | branch |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| default | 68.6 / 64.9 | 63.9 / 63.7 | 0.956 | 9.54 / 8.63 | 6.19 / 6.14 | 15.08 | 16.23 |
+| Fourier resync | 51.9 / 52.5 | 50.2 / 50.5 | 0.965 | 8.66 / 8.82 | 6.22 / 6.17 | 15.97 | 17.12 |
+
+The gain is that of section 4.1 (`find_maxima` about 30 % faster, 4 % of minor + resync), and so is the
+memory: +1.15 GiB without a limit.
+
+With a limit (one run each; the fix's figures are in gemclean-memlimit.md 8.4; GiB, minor + resync in s):
+
+| path, limit | fix peak / minor + resync | branch peak / minor + resync | channels at once |
+| --- | ---: | ---: | --- |
+| default, 14.5 | 12.38 / 73.5 | 12.16 / 71.6 | 2 of 4 |
+| default, 16 | 13.91 / 67.6 | 13.55 / 66.8 | 4 of 4 |
+| Fourier, 18 | 14.53 / 57.0 | 14.27 / 56.4 | 4 of 4 |
+
+Under a limit the peak is not above the fix's: the maps are released after each call.
