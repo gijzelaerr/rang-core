@@ -674,5 +674,6 @@ research/results/multiscale-memlimit/compare.py,33,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/merged_arms.sh,79,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/merged_collect.py,79,a,-,-,-,0,-,-
 tools/oracles/dd_flux_racs/ddflux.py,533,a,-,-,-,0,-,-
-research/results/p10-fourier-minor/timing_arm.py,80,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_run.sh,17,a,-,-,-,0,-,-
+research/results/p10-fourier-minor/timing_arm.py,105,a,-,-,-,0,-,-
+research/results/p10-fourier-minor/timing_collect.py,57,a,-,-,-,0,-,-

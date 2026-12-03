@@ -800,3 +800,14 @@ Single exception, for d, which has one pair: if R(d) > 1.02, one more pair (on2 
 more than the distance from R to its bound, the set is called undecided beside the rule's outcome. The rule is a recommendation; the owner decides.
 
 Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py](results/p10-fourier-minor/timing_arm.py).
+
+**Amendment to 9.5, 2026-12-03, 10:05** (d, c and b-off1 had run; b-on1 was queued; the rule and its bounds are unchanged).
+
+- **Pause.** After b-off1 (ended 09:53) the exclusive ticket waits for a GPU training of F8 (4 slots, to about 11:45) and an S-band download (1 slot),
+  by the coordinator's decision. b-on1 and later run after it: same build, same data, nothing else changed. b-off2 closes the set
+  after the pause, so it checks b-off1; a is wholly after it.
+- **Memory.** At 10:02 Windows had 4.2 GB available, WSL's file cache holding about 44 GB. A 6,144² run starts only with its expected peak plus 4 GB
+  available (the guard asks for 6: 26 GiB for b, 38 for a, and refuses otherwise); else a check every 5 minutes, at most 45, then a report instead of a start.
+- **Recorded from b-on1 on:** available memory before and after, and the pages read in and written out by the whole host during the run.
+  **Invalid run:** available under 2 GiB at any moment (the guard ends a run under 3), or over 1 GiB written out, or over 5 GiB read in (the cut is
+  3.8 GB, a mapped read of it would count). It is repeated and the first one stays, labelled.

@@ -37,8 +37,24 @@ exe = str(root / "gemclean.exe")
 argv = [exe, "-name", str(out / "img"), *base, *options.split(), "-j", "16"]
 argv += [] if arm.startswith("on") else ["-no-multiscale-fourier-resync"]
 argv.append(ms)
+
+
+def host():
+    """Available GiB, and the GiB paged in and out since boot (all hard faults, file maps too)."""
+    q = (
+        "$m = Get-CimInstance Win32_PerfRawData_PerfOS_Memory; "
+        "'{0} {1}' -f $m.PagesInputPersec, $m.PagesOutputPersec"
+    )
+    done = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", q], capture_output=True, text=True
+    )
+    paged = [int(v) * 4096 / 2**30 for v in done.stdout.split()]
+    return [psutil.virtual_memory().available / 2**30, *paged]
+
+
 guard = here.parent / "gemclean-mem-loop" / "guard.py"
 load = psutil.cpu_percent(interval=2)
+before = host()
 t = time.time()
 with open(out / "log.txt", "w") as log:
     rc = subprocess.run(
@@ -47,6 +63,14 @@ with open(out / "log.txt", "w") as log:
         stderr=subprocess.STDOUT,
     ).returncode
 wall = time.time() - t
+after = host()
+memory = {
+    "available_before_after_gib": [round(before[0], 2), round(after[0], 2)],
+    "paged_in_out_gib": [
+        round(b - a, 2) for a, b in zip(before[1:], after[1:], strict=True)
+    ],
+}
+print(label, json.dumps(memory), flush=True)
 if rc == 0:
     r = json.loads((out / "img-report.json").read_text())
     m = r["multiscale"][0] if isinstance(r["multiscale"], list) else r["multiscale"]
@@ -57,6 +81,7 @@ if rc == 0:
         "exe_sha256": hashlib.sha256(Path(exe).read_bytes()).hexdigest(),
         "start": time.strftime("%FT%T", time.localtime(t)),
         "cpu_percent_before": load,
+        "host_memory": memory,
         "process_wall": round(wall, 1),
         "report_seconds": r["seconds"],
         "run_seconds": r["run"]["seconds"],
