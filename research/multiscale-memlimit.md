@@ -54,6 +54,12 @@ The caches and the channels at once are planned from the same figures, so the pl
 - Convolvers are counted at their true size on the compact grid (they were counted at 3n(n + 1) complex), so more of them fit.
 - `residual_grid_bytes` returned 0 on a compacted measurement, so the major cycle's reserve was missing. It now reads the plan.
 
+**Linux.** The allocator maps blocks of 4 MiB and more on whole 2 MiB pages, so the estimate rounds the n² images up there
+(no effect on Windows). CI's Linux runner, the test at 1,000², three runs: E / M 1.034-1.035 (joined), 1.13 (Fourier) and
+1.055-1.056 (separate). **Not valid there for images under about 725²**: their blocks go to glibc, which keeps
+freed ones resident. The first pushed test, at 512², failed on it: E 135 MB, M 161 MB, for the heap that Windows had. **No Linux run at a
+real size was made** (nash is booked).
+
 **Covered:** joined and separate channels, both resyncs, f32 and f64 gridding, `-auto-mask`, `-fits-mask`,
 channel selection and averaging (done before the check). **Not covered, still logged as unchecked:** several polarisations,
 single-channel multiscale, `-replay` and `-replay-dump`, `-no-plan-reuse`, `-channels-out` without `-multiscale`. The model-column update
@@ -113,10 +119,11 @@ change bytes or cost time:
 - residuals and PSFs held in f32 (about 2 GiB at 4 channels, f32 gridding only): the same bytes, but it touches every loop that
   reads them. Not done.
 
-**The memory test** (`core/tests/gemclean_memlimit.rs`): three channels of 512², joined, joined with the Fourier resync, and one after another.
+**The memory test** (`core/tests/gemclean_memlimit.rs`): three channels of 1,000², joined, joined with the Fourier resync, and one after another.
 Images equal those without a limit, E is at least the peak working set, and the heap peak is under a fixed number of
-images, for the beams' phase and for the cycles (measured 53.11 in the beams' phase; 55.47, 55.47 and 52.46 in the cycles; 3 %
-more allowed, so one more image per channel in the cycles fails). A separate test checks the refusal.
+images, for the beams' phase and for the cycles (measured 52.95 in the beams' phase; 54.76, 54.76 and 51.75 in the cycles; 3 %
+more allowed, so one more image per channel in the cycles fails). Checked by mutation (at the first size, 512²): with the maps and the
+starting models kept over the major cycle the heap was 61.47 images against a bound of 57.1, and the test failed. A separate test checks the refusal.
 
 ## 6. For the coordinator
 

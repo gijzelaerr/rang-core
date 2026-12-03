@@ -261,9 +261,9 @@ fn heap_peaks(report: &str) -> (f64, f64) {
 }
 
 /// `-multiscale` with three channels of 1000 x 1000, joined with both
-/// resyncs and one after another, with the smallest
-/// caches and the gridder in single precision: the
-/// images are those without a limit, the peak is under the estimate, and the
+/// resyncs and one after another, with the smallest caches and the gridder in
+/// single precision (the images are above the 4 MiB from which the Linux
+/// allocator maps them): the images are those without a limit, the peak is under the estimate, and the
 /// heap holds no more images than the note's account gives.
 #[test]
 fn multiscale_channels_stay_in_their_images() {
@@ -310,19 +310,11 @@ fn multiscale_channels_stay_in_their_images() {
         );
         if !report.contains("\"peak_memory_bytes\": null") {
             let peak = number_after(&report, "\"peak_memory_bytes\":");
-            // DIAGNOSTIC, one push: past the test capture, for the Linux figures.
-            let line = format!(
-                "memlimit-71 {joined} {fourier} E {estimate} M {peak}
-"
-            );
-            std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes()).unwrap();
-            if std::env::consts::OS != "linux" {
-                assert!(
-                    estimate >= peak,
-                    "estimate {estimate} below {peak}
+            assert!(
+                estimate >= peak,
+                "estimate {estimate} below {peak}
 {log}"
-                );
-            }
+            );
         }
     }
     std::fs::remove_dir_all(&d).unwrap();
