@@ -2929,3 +2929,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | p11-retest: `gemclean -replay-dump`, S3, `-j 8` (host glacier, shared 8) | 4 × 4,096², `2n` PSFs | 42 s | – | 2.6 GB of dump |
 | 2026-12-03 | p11-retest: `retest.py cycle3`, serial `-nmiter 2` replay and the crops for both cycles (host glacier, shared 16) | S3 dump | 60 s | – | first try failed (Windows file handle, code fixed); second try lost to a relative `python.exe` path |
 | 2026-12-03 | p11-retest: one pair, serial then 4 or 16 boxes, `retest.py pair` (host glacier, exclusive, one hold per pair, GPU lock inside) | cycle 1 pairs 25-43 s each, cycle 3 pairs 86-93 s | – | – | 20 pairs, 17:02-17:20; per-run memory and paging in retest-results.json |
+| 2026-12-03 | p11-retest: `tools/check_all.py --quick` (host glacier, shared 4) | 829474ac | 852 s | – | PASS |

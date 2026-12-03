@@ -383,6 +383,7 @@ written before it is run), which is the coordinator's call (section 8).
   glacier, `D:/rang/data/20261102-gemclean-bench-sims/`; a real-field cut,
   dev-img-3k or a crop of dev-img-replay once nash is free), before any
   driver code.
+- **2026-12-03:** the channel-parallel change is merged and the re-test on top of it is done (section 9, null again). `stage0.sh`'s paths name the deleted worktree and scratch; `retest.py` takes the root as an argument.
 - Receipts: `stage0.sh`, `scaling.sh`, `scales.txt`, the four `split-*.json`
   and the scores are in [results/p11-parallel-deconv/](results/p11-parallel-deconv/);
   `stage0-scores.json` holds run 2 of the frozen arms (run 1 is in 7.1's
@@ -512,9 +513,33 @@ S0 = median T_ser / median T_par over three counted pairs per arm, plus one unco
   boxes hold components for free (the driver's peak pass is not timed), and cycle 3 cleans noise across the whole
   image without `-auto-mask`.
 
+**Also reported (9.4), medians over the counted pairs, seconds; not deciding:**
+
+| arm | sum of the boxes' minor + resync | serial `initial` / `major` / untimed | largest box `initial` / `major` / untimed | ratio of `total` | wall, serial / boxes |
+| --- | ---: | --- | --- | ---: | --- |
+| 2,048, cycle 1 | 28.98 | 0.40 / 0.43 / 1.79 | 0.43 / 0.42 / 1.14 | 0.98 | 14.35 / 13.06 |
+| 1,024, cycle 1 | 20.08 | 0.38 / 0.42 / 1.74 | 0.71 / 0.22 / 1.54 | 1.17 | 14.31 / 10.92 |
+| 1,024, cycle 1, active boxes | 9.44 | 0.39 / 0.43 / 1.72 | 0.16 / 0.10 / 0.44 | 2.80 | 14.28 / 4.41 |
+| 2,048, cycle 3 | 90.47 | 0.44 / 0.43 / 1.40 | 0.39 / 0.26 / 1.10 | 1.84 | 55.36 / 30.44 |
+| 1,024, cycle 3 | 144.83 | 0.42 / 0.42 / 1.42 | 0.61 / 0.20 / 1.49 | 2.55 | 55.40 / 22.44 |
+
+"Untimed" is `total` minus the four timers: they do not cover the whole clean, in either arm. On `total`, which holds
+everything inside the clean, the deciding arms are 0.98 and 1.17, so the outcome does not rest on where the timers stop.
+After the runs `retest.py collect` was changed to fold each box's FITS hashes into one digest; its S0 values are equal
+before and after.
+
 **Stop.** The stage 1 proposal of 9.6's "go" is not made. What would be needed to ask again is section 8's list
 (all cycles together, `-auto-mask`, a work-aware scheduler, unseen data), none of it measured here.
 
 **Caveats.** S3 only, cycle 1 for the deciding arms, one host, one session of 18 minutes. The outcome is for the
 frozen test, not of the method. The scratch (the dump, the crops and the runs, about 25 GB) is deleted; `retest.py`
 with the commands in 9.4 remakes the crops and cycle 3 in about a minute (after the 42 s dump), the timing queue in about 20.
+
+### 9.9 For the coordinator
+
+- Verdict by 9.6: **null** (0.89x and 1.21x against 2.0x). P11 stays closed as section 8 left it; STATE.md is yours.
+- The `active1024` and cycle 3 arms stay above 2 at `maxsize` 1,024 (2.60x, 2.76x), as 7.2's did, but were declared
+  non-deciding. A test that could decide on them needs its own amendment with section 8's conditions. Your call.
+- Not done: stage 1, cycle 2, all cycles together, `-auto-mask`, S1, S2 and real data, any decomposition of why the
+  boxes gained less than the serial run, the full local check (no file of `core/` changed).
+- The GPU lock was held once per pair (20 holds of 25-93 s) so that the other GPU user unloads its models; no GPU work ran.
