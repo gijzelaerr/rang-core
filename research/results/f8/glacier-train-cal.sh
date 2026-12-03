@@ -6,12 +6,13 @@
 # ARM-calibrator-train.gpu-done (admit.sh reads it), or .gpu-failed. B's shards serve C; S and P take B's
 # validation shards. One F8 GPU job in glacier's lock at a time. Nothing is removed or killed.
 set -u
+SBAND=${SBAND:-180}  # GB on D: reserved for the S-band data (the coordinator, 2026-12-03)
 G=/d/rang/outputs/20261128-f8; GW=/mnt/d/rang/outputs/20261128-f8; R='~/rang-data/outputs/f8-20261128'
 N="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o ServerAliveInterval=30 gijs@nash.ru.ac.za"
 log(){ echo "$(date +%FT%T) $*" >> $G/chain-cal.log; }
 has(){ $N "test -f $R/$1" < /dev/null; }
 bad(){ log "$1 FAILED: $2"; touch $G/$1.gaveup; $N "touch $R/$1.gpu-failed; echo \"\$(date +%FT%T) $1 FAILED (glacier: $2)\" >> $R/chain.log" < /dev/null; }
-free(){ [ "$(df -BG --output=avail /d | tail -1 | tr -dc 0-9)" -gt $((150 + $1)) ]; }
+free(){ [ "$(df -BG --output=avail /d | tail -1 | tr -dc 0-9)" -gt $((150 + SBAND + $1)) ]; }
 fetch(){ # arm role (train, train-twins, validation): missing or bad shards, then every hash; 0 when complete
   x=$1-calibrator; r=$2; S=$G/$x/shards/calibrator/$r; w=$G/$x-$r; mkdir -p $S; : > $w.bad
   for try in 1 2 3; do
@@ -40,7 +41,7 @@ train(){ a=$1; sh=$2; extra=$3; n=$a-calibrator-train
 one(){ a=$1; n=$a-calibrator-train; src=$a; case $a in C) src=B;; esac
   has $src-calibrator-shards-train.done && has B-calibrator-shards-validation.done || return 0
   case $a in P) need=320;; B|S) need=170;; *) need=20;; esac  # copy sizes with room to spare
-  [ $a = C ] || [ -f $G/$a-calibrator-set.started ] || free $need || { log "$n: less than 150 + $need GB free on D:, waiting"; return 0; }
+  [ $a = C ] || [ -f $G/$a-calibrator-set.started ] || free $need || { log "$n: less than 150 + $SBAND + $need GB free on D:, waiting"; return 0; }
   touch $G/$a-calibrator-set.started
   fetch $src train || return 0; [ $a = P ] && { fetch P train-twins || return 0; }
   fetch B validation || return 0
