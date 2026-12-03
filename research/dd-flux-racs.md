@@ -5,7 +5,12 @@ Sections 1-9 are frozen before the script that computes them and before any
 number below is computed. Later changes are dated amendments, labelled post
 hoc where they follow a reading.
 
-Status: **frozen, nothing measured.**
+Status: **measured 2026-12-03. Frozen outcome: a limit, no facet-flux claim.**
+No single cause accounts for the scatter (no arm reaches v = 0.5). The minor
+cycle and residual term contributes (v 0.33, model only); resolution is
+undecided; spectrum, beam and aperture definition are null but not excluded;
+RACS-low against RACS-mid scatters by 0.66 in the same discs, so the catalogue
+proxy does not hold at this aperture size. Section 10.
 
 ## 1. Question, and what is not claimed
 
@@ -210,6 +215,124 @@ at the end; archive `research/results/dd-flux-racs/`.
 Real RACS images, spectral curvature, variability between the epochs, leakage
 of d0's 60 Jy into the discs through PSF errors, and the publisher's DI flux
 scale, which every MeerKAT arm shares.
+
+## 10. Measured result
+
+Archive [results/dd-flux-racs/](results/dd-flux-racs/) (`arms.json`,
+`score.json`, `truth-*.json`, `gate.json`; `score-before-A1.json` is the score
+before the post hoc arms, whose frozen numbers are identical). Gate G: 0 Jy
+difference from `score-M12.json`. Ω 13.41 px, Ω_b 21.64 px, u_a 0.09-0.28;
+one of the eight apertures is within its noise. A(0) = 0.508.
+
+**Per-aperture ε, A order** (d1: 1749,1440; 1766,1488; 1795,1537; 1595,1260;
+d2: 1833,1626; 1261,2439; 2281,1953; 1813,2580):
+
+| Arm | ε | A | v | Frozen reading |
+| --- | --- | --- | --- | --- |
+| base | +0.22 +0.13 −0.38 −1.32 −0.75 +0.64 +0.22 +0.41 | 0.508 | 0 | |
+| 1a α −0.7 | −0.17 −0.09 −0.38 −1.32 −0.75 +0.62 +0.39 +0.39 | 0.513 | −0.01 | null |
+| 1b mid only | −0.23 +0.11 none none none +0.67 −0.01 +0.43 | | | not readable: no RACS-mid component in 3 discs |
+| 1c α per disc | −0.19 −0.02 −0.38 −1.32 −0.75 +0.64 +0.22 +0.41 | 0.491 | 0.03 | null |
+| 2a common 25″ | +0.16 −0.09 −0.11 −1.30 −0.59 +0.48 +0.23 +0.29 | 0.404 | 0.20 | contributes; undecided (apertures 2, 5, 7) |
+| 2b same uv coverage | +0.34 +0.21 −0.08 −1.00 −0.58 +0.77 −0.01 +0.44 | 0.427 | 0.16 | null; undecided (5) |
+| 3a model only | +0.23 +0.10 −0.43 −0.94 −0.85 +0.07 +0.04 +0.06 | 0.338 | 0.33 | contributes |
+| 3b Ω_b | +0.22 +0.12 −0.40 −1.17 −0.79 +0.42 +0.15 +0.27 | 0.444 | 0.13 | null |
+| 3c ring subtracted | +0.21 +0.13 −0.41 −1.57 −0.69 +0.63 +0.24 +0.35 | 0.526 | −0.04 | null |
+| 3d WSClean plain | +0.36 +0.67 −0.22 −0.86 −0.74 +0.43 +0.17 −0.27 | 0.464 | 0.09 | null; undecided (1) |
+| 3e GeMClean | +0.36 +0.68 −0.22 −0.87 −0.74 +0.43 +0.16 −0.27 | 0.465 | 0.08 | null; undecided (1) |
+| 3f WSClean model only | +0.32 +0.45 −0.44 −0.90 −0.90 +0.11 +0.08 +0.03 | 0.403 | 0.21 | contributes; undecided (3, 5, 6, 7) |
+| 3g GeMClean model only | +0.32 +0.46 −0.43 −0.90 −0.90 +0.11 +0.08 +0.03 | 0.403 | 0.21 | contributes; undecided (3, 5, 6, 7) |
+| 4 katbeam | +0.21 +0.13 −0.38 −1.32 −0.75 +0.56 +0.17 +0.30 | 0.477 | 0.06 | null |
+| 5a Gaussians | +0.22 −0.11 −0.06 −1.32 −0.59 +0.64 +0.22 +0.41 | 0.446 | 0.12 | null |
+| 5b Gaussians, all | +0.21 −0.11 −0.06 −1.32 −0.59 +0.47 +0.22 +0.28 | 0.409 | 0.19 | null; undecided (0, 3, 6) |
+| all together | −0.12 −0.19 (6e4) −1.58 −0.49 +0.45 +0.18 +0.18 | 7830 | −15411 | makes it worse; a defect of the frozen rule in aperture 2 (A1) |
+| TP, known truth | −0.03 −0.05 +0.11 −0.28 +0.23 +0.28 −0.05 −0.02 | 0.131 | | 0.26 A(0): undecided |
+| TF | −0.02 +0.00 +0.08 +0.01 +0.14 +0.30 −0.10 −0.14 | 0.099 | | reported |
+| TR | +0.04 −0.08 +0.14 −0.71 +0.22 +0.80 +0.16 +0.18 | 0.289 | | reported |
+
+**By cause (frozen rule).**
+- **1, spectrum: null, not excluded.** 1a and 1c change single apertures by up
+  to 0.41 (d1's bright two go from +0.22 and +0.13 to −0.19 and −0.02 in 1c)
+  without reducing the mean.
+- **2, resolution and uv coverage: undecided.** 2a contributes (0.20) but three
+  apertures each decide the class; 2b is null.
+- **3, minor cycle and residual: contributes.** 3a is the only arm whose
+  "contributes" survives every leave-one-out. The known-truth test is between
+  its bars ("undecided"), WSClean agrees with the baseline within 0.10 in 2 of
+  8 (neither clause of section 6 is met). The baseline's own residual term
+  Σ R / Ω is the part that 3a removes, mainly in d2's three faint discs.
+- **4, beam: null, not excluded.** The largest change is 0.10 (the last d2
+  aperture).
+- **5, aperture definition: null as arms; the reference does not hold.**
+  RACS against RACS (5c, rendered low at α −0.7 against rendered mid) scatters
+  by 0.66 (MAD) over A, above the 0.25 bar, with median −0.31: RACS-mid
+  holds no flux in three of the eight discs. On sample B it is −0.05, MAD 0.15.
+
+**Sample B (blind, n = 9).** 3c: median +0.05, MAD 0.72, "scattered".
+Baseline: +0.47, 0.97; WSClean (3d): +0.63, 1.28: "compact scale off" and
+"scattered". 3a (reported): +0.11, 0.22. The disc estimator with the residual
+term does not measure 7-24 mJy compact sources in either path.
+
+**Claim rule.** Facet sums in the all-together arm are d1 −0.078 and d2 −0.098,
+but d1's divides by the defective aperture, the aperture clause fails, u_a
+exceeds 0.15 in two apertures and B is not "good". **No claim; a limit.**
+
+### Post hoc readings (change no frozen reading)
+
+- **P1-P4 (A1):** v 0.19, 0.44, 0.39, 0.48, all "undecided", one or two
+  apertures deciding. P4, WSClean's model against the rendered, interpolated
+  reference, is the fully RACS-start-free pairing: |ε| ≤ 0.16 in six
+  apertures, −0.90 and −0.83 in the other two. P1's facet sums are −0.17
+  (d1) and −0.10 (d2).
+- **The same two discs** (d1 1595,1260 and d2 1833,1626) hold one broad
+  RACS-low Gaussian each (47″ × 32″, 120″ × 53″ deconvolved) with no RACS-mid
+  component within 140″; neither MeerKAT path finds the flux. TP and TF
+  recover Gaussians of that shape and flux to between −28 % and +23 %, so the
+  minor cycle and uv coverage of the simulated chain would not hide them if
+  they were as catalogued. Whether RACS-low's fit, resolved-out emission
+  or a real deficit explains them needs a RACS image. It is a candidate, not a
+  finding.
+- **The 10″ match gives spectra that are not source spectra.** d1's two
+  components in the brightest disc have α −2.98 and −4.91, where one
+  RACS-low fit of an extended source is paired with a fragment in RACS-mid.
+- **3a is partly circular.** M₁₂ descends from a start model with RACS fluxes
+  as points; WSClean's model-only 3f, which does not, agrees with the RACS
+  points by +0.11, +0.08 and +0.03 in d2's three faint discs.
+- **TP against TF differs in the start as well as the pins**, so the frozen
+  text's "reads the held pins" is too strong. **TR adds the real residual**, so
+  its 0.74 correlation with the real ε is built in and is not evidence.
+- **In TP with no noise and no gains**, the model alone recovers 0.34 and
+  0.59 of the two broad Gaussians.
+
+### Not tested
+
+RACS images (common-beam comparison, image against image, uv coverage on the
+real image, a third frequency): none on the host, none fetched. Short spacings
+below MeerKAT's own, beyond 2b; direction-dependent gains or d0 sidelobes in
+T; the publisher's DI flux scale, shared by every MeerKAT arm; epoch
+variability.
+
+### Cost and incidents
+
+Walls, shared host, not timings: zero-solve run 31 s; TP 2,880 s, TF 307 s, TR
+2,552 s, in sequence (section 8) at 2 slots. Incidents: the first push was
+refused because the new worktree had no `.venv` (the hook found the Windows
+Store stub); one zero-solve run with a relative venv path never started; the
+first CI run of the frozen note failed twice, on `test_booked_job_measured_cores_within_slots`
+(0.99 and 1.02 cores measured on the runner, 1.05 needed), and passed on the next
+push; the sequence's shell ended with exit 1 from its last `tail`, after all
+three arms had written their results.
+
+### For the coordinator
+
+- #66's done-when is met as **a limit**: the causes are separated where the
+  existing files allow, and `docs/limits.md` records it.
+- A decision is open: RACS-low and RACS-mid cutouts (section 5, about 50-80 MB
+  each, estimated) would decide the two broad discs, 2 and the reference
+  question. Nothing is requested.
+- DD16's aperture estimator (disc model plus Σ R / Ω) should not be used for
+  compact sources fainter than about 25 mJy.
+
 
 ## Amendments
 

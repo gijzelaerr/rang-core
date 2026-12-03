@@ -54,8 +54,10 @@ limit, not solved (below).
   (`rang.cal_gain.solve_dd`, `rang.dd_facets`; issue #15). On the real
   ESO 137-006 field it reads at oracle level against QuartiCal 0.2.7 and
   WSClean 3.7, but facets below half the nominal beam hold no calibrated
-  flux, and facet flux against RACS is not claimed (apertures −38 % to
-  +22 %; issue #66) ({gh}`research/dd16-real.md`).
+  flux, and facet flux against RACS is not claimed: single apertures depart
+  by −132 % to +64 %, no one cause accounts for it, and the RACS catalogues
+  disagree with each other in the same discs (issue #66)
+  ({gh}`research/dd16-real.md`, {gh}`research/dd-flux-racs.md`).
 - **MSv4 stores** (issue #5): `flag`, `calibrate`, `apply` and `image` take a
   store written by xradio or xarray-ms. `calibrate` takes `complex` terms
   only, with a `unity` or `column` model (K, B, F, the polarisation terms and
