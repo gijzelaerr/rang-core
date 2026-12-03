@@ -24,6 +24,17 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, S-band rehearsal, RACS arms and F8's first screens.** S band (#18): after amendment 4 the held-out scripts
+ran again on relabelled A1 data in the S0 and the S1 shape (14 of 14 steps rc 0 each; no score read, no S-band
+MS opened). CASA's "table out of date" notice: the frozen image's leap-second and IERS tables cover both
+blocks, the arms' dUT1 differ by at most about 8 ms, an estimated 2e-4 deg at most in parallactic angle; the targets' angle
+and the frame conversion were not computed (run log in research/sband-gate.md). S0 and S1 are not started. #66: the RACS
+image arms are closed as not readable, since neither the HiPS properties nor the FITS headers state a unit or a beam
+(A3-A6 in research/dd-flux-racs.md; no pixel read). F8 (#64; branch `f8-flagger`, not merged), step 1 screens on
+validation data, seed 2: A0 passes the gain-drop test and fails R5 (0.495 against 0.84); B fails gain-drop at k = 1 on two
+scans (0.060 and 0.059 against 0.040) and R5 (0.743). By the frozen rule neither can be chosen; A, C, S and P are unscreened,
+so this is no verdict on the class. Not read: any held-out data.
+
 **2026-12-03, S-band leakage row settled, blind (#18; research/sband-gate.md amendments 3 and 4).** The coordinator's
 ruling that the held-out leakage row omits the development G was wrong and is withdrawn: 5.2's sentence names E2-B's
 `leak18p` case, and that case pre-applies K, G and B. Without G the row would measure the X/Y gain ratio (made-up

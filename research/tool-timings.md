@@ -2905,3 +2905,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | sband-run: `tools/check_all.py --quick` (host glacier, shared 4), last two runs | branch sband-run | 109 s; 83 s | – | PASS |
 | 2026-12-03 | sband-leakage: `tools/check_all.py --quick` (host glacier, shared 4), three runs | branch sband-leakage | 109 s; 145 s; 146 s | – | PASS |
 | 2026-12-03 | sband-a1: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-a1, scripts | 993 s | – | PASS |
+| 2026-12-03 | sband-a1: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-a1, run log and measures note | 101 s | – | PASS |
