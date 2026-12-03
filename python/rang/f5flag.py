@@ -775,22 +775,38 @@ SARAO_TEACHERS = {
 }  # A: AOFlagger 2.13, CARACal's firstpass_QUV
 
 
-def _unpack_labels(path, nrow, nchan_all, ncorr, chans):
+def _unpack_labels(path, nrow, nchan_all, ncorr, chans, rows=None):
     """C's flag.npy (bit-packed per row over C-order (chan, corr)) as (row, chan)
-    bool, any over correlations, cut to `chans`."""
+    bool, any over correlations, cut to `chans` (and to `rows`, if given)."""
     from pathlib import Path
 
-    packed = np.load(Path(path) / "flag.npy")
+    packed = np.load(Path(path) / "flag.npy", mmap_mode=None if rows is None else "r")
+    frow = np.load(Path(path) / "flag_row.npy").astype(bool)
+    if rows is not None:
+        if len(packed) != nrow or len(frow) != nrow:
+            raise ValueError(f"{path}: labels do not have the MS's {nrow} rows")
+        packed, frow, nrow = np.asarray(packed[rows]), frow[rows], len(rows)
     bits = np.unpackbits(packed, axis=1, count=nchan_all * ncorr).astype(bool)
     bits = bits.reshape(nrow, nchan_all, ncorr)[:, chans]
-    frow = np.load(Path(path) / "flag_row.npy").astype(bool)
     return bits.any(-1) | frow[:, None]
 
 
-def load_sarao(ms, klass, label_root=None, cbid=None, scan_name=None, chans=None):
+def central_times(times, n):
+    """The central `n` of the distinct `times`, or None when there are no more than `n`."""
+    t = np.unique(times)
+    lo = (len(t) - n) // 2
+    return None if len(t) <= n else t[lo : lo + n]
+
+
+def load_sarao(
+    ms, klass, label_root=None, cbid=None, scan_name=None, chans=None, max_dumps=None
+):
     """One SARAO scan (C's frozen MS) as F5's scan dict; with `label_root`, also
     the teachers' flags under scan["teachers"] ({"T", "A"}: (row, chan) bool in
-    the dict's rows). Autocorrelations and FLAG_ROW rows are dropped, as for LUNO."""
+    the dict's rows). Autocorrelations and FLAG_ROW rows are dropped, as for LUNO.
+    `max_dumps` reads only the rows of the kept rows' central dumps when there are
+    more: the arrays `f6_shards.central_dumps` cuts from the whole scan
+    (research/f8-flagger.md, 2026-12-03), without reading the rest."""
     from pathlib import Path
 
     from . import core_ms
@@ -808,8 +824,17 @@ def load_sarao(ms, klass, label_root=None, cbid=None, scan_name=None, chans=None
         frow = np.asarray(t.getcol("FLAG_ROW"), bool)
         keep = (a1 != a2) & ~frow
         times = np.asarray(t.getcol("TIME"), np.float64)
-        data = np.asarray(t.getcol("DATA", chans=chans), np.complex64)
-        flag = np.asarray(t.getcol("FLAG", chans=chans), bool)
+        mid = None if max_dumps is None else central_times(times[keep], max_dumps)
+        rows = None  # the rows read: every row, or the central dumps' kept rows
+        if mid is None:
+            data = np.asarray(t.getcol("DATA", chans=chans), np.complex64)
+            flag = np.asarray(t.getcol("FLAG", chans=chans), bool)
+        else:
+            rows = np.flatnonzero(keep & np.isin(times, mid))
+            data = np.asarray(t.getcol_rows("DATA", rows, chans=chans), np.complex64)
+            flag = np.asarray(t.getcol_rows("FLAG", rows, chans=chans), bool)
+            a1, a2, times = a1[rows], a2[rows], times[rows]
+            keep = np.ones(len(rows), bool)
     with core_ms.open_table(ms / "ANTENNA") as t:
         pos = np.asarray(t.getcol("POSITION"), np.float64)
     with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
@@ -839,6 +864,7 @@ def load_sarao(ms, klass, label_root=None, cbid=None, scan_name=None, chans=None
                 len(freq_all),
                 len(corr),
                 chans,
+                rows,
             )[keep]
             for k, v in SARAO_TEACHERS.items()
         }

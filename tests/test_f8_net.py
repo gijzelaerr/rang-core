@@ -324,3 +324,24 @@ def test_a0_inputs_are_exactly_invariant_and_its_path_runs(tmp_path):
     s2, _ = f5.relabel(scan, 20265201)
     z = f8net.setpool_logits(s2, fl, e, h, level=20, degree=1, planes=pl)
     assert np.max(np.abs(z - z0)) <= 1e-4
+
+
+def test_central_times_is_central_dumps():
+    """The rows `load_sarao(max_dumps=)` reads are `f6_shards.central_dumps`'s."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "examples/f6_shards.py"
+    spec = importlib.util.spec_from_file_location("f6_shards_t", path)
+    sh = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sh)
+    for nt in (5, 31, 32, 33, 64, 101):
+        times = np.repeat(np.arange(nt) * 8.0, 3)
+        scan = {"times": times, "data": times[:, None], "input_flags": times[:, None]}
+        scan |= {"antenna1": times, "antenna2": times}
+        cut, rows = sh.central_dumps(scan)
+        mid = f5.central_times(times, sh.MAX_DUMPS)
+        assert (rows is None) == (mid is None)
+        if mid is not None:
+            assert np.array_equal(rows, np.flatnonzero(np.isin(times, mid)))
+            assert len(np.unique(cut["times"])) == sh.MAX_DUMPS

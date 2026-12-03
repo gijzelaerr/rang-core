@@ -395,8 +395,9 @@ def main():
                     root / "labels",
                     e["cbid"],
                     e["scan"],
+                    max_dumps=MAX_DUMPS,  # reads only the central dumps' rows
                 )
-                scan, _ = central_dumps(scan)
+                scan, _ = central_dumps(scan)  # already cut: nothing more to drop
                 tf, af = scan["teachers"]["T"], scan["teachers"]["A"]
                 recs = realisations(
                     name,

@@ -440,3 +440,23 @@ failed. Same seeds, job order and settings; only inputs and procedure change.
   14 GB for A's targets, 70 GB for its calibrators; about 3 MB/s was measured glacier → nash, the other
   direction is not yet measured, each copy's wall time goes to glacier's chain log).
   `glacier-train-a.sh`; about 10 of the 48 GPU hours.
+
+**Post-freeze code and scheduling changes (2026-12-03; the coordinator's go; entry written before any
+test result; no network output read; must not change a shard byte).**
+1. *Relaunch (2026-12-02 23:52):* ESO137 copy equal to its manifest (3,071 files), dry check 0 missing.
+   Validation shards of B, A and A0 (targets) and A0 (calibrators) done by 02:59.
+2. *Scheduling only:* F8's 200 GB target train jobs never fitted beside the host's other jobs and held
+   F8's own queue. A job without host room now gives up F8's lock and queues again; `admit.sh` starts
+   nothing while an e2n-3c arm waits and its slots and memory are free (`test_admit.sh`, 10 cases, a
+   dead or finished e2n-3c included); val-bsp and val-a0 were restarted at 04:22 while only waiting.
+   A0-calibrator's train job books 48 GB (F6/D3's calibrator train jobs peaked at 33 GB). The GPU
+   driver copies shards as they appear and trains only a complete, hashed set.
+3. *Loader:* `load_sarao` read a whole SARAO scan (1611426666's are about 57 GB of DATA) and kept
+   32 dumps. `max_dumps` reads those rows only (`central_times`, `getcol_rows`); `f6_shards.py` passes
+   it, every other caller reads as before. The check (`loader-test.sh`, old tree cfb0237d against this
+   one, sha256): every array of the scan dict and T's and A's labels, on a scan with more than 32 dumps
+   (1749428161 scan 12) and one with fewer (1629213076's smallest calibrator scan); one level-70 target
+   shard of the first; for 1611426666 scan 20 (the old read needs about 165 GB) the new arrays against a plain
+   row-range read and the full label unpack. The dict has no weights or uvw (no F6-F8 plane uses
+   them). **Decision rule:** deployed to the train jobs not yet started only if all are equal, booked
+   at the measured peak plus 30 %; any difference stops it and the 200 GB path stays.
