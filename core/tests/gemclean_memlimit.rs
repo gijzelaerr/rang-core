@@ -23,7 +23,7 @@ const SIDE: &str = "256";
 /// and beams are made and in the cycles: joined, joined with the Fourier
 /// resync, one after another. Measured (research/multiscale-memlimit.md,
 /// section 5) and 3 % more: one image more per channel fails.
-const HEAP_IMAGES: [(f64, f64); 3] = [(999.0, 999.0), (999.0, 999.0), (999.0, 999.0)];
+const HEAP_IMAGES: [(f64, f64); 3] = [(54.7, 57.1), (54.7, 57.1), (54.7, 54.0)];
 
 fn write_case(path: &Path, nant: usize, dumps: usize, nchan: usize) {
     let itrf: Vec<[f64; 3]> = antennas().into_iter().take(nant).collect();

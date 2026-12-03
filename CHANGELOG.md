@@ -9,6 +9,10 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
+  several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
+  PSF, naming the figure; such runs went unchecked. An image of 6,144² with 4 or more channels needs the limit raised.
+  The same path's peak is lower, with byte-identical FITS: 3,072², 4 channels, limit 8: 9.36 to 7.30 GiB.
 - **Behaviour change:** `selfcal.write_model` (default false): the rounds' models are predicted in memory
   inside the solve, so after `selfcal` the target's MODEL_DATA still holds calibrate's model. Selfcal
   stage −7 % with one round and −16 % with two on dev-smoke.
