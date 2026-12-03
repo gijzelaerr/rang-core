@@ -138,6 +138,9 @@ research/results/dev-smoke-source/tables.py,50,a,-,-,-,0,-,-
 research/results/dev-smoke-source/tri.sh,11,a,-,-,-,0,-,-
 research/results/dev-smoke-source/tricolour_win.py,39,a,-,-,-,0,-,-
 research/results/dev-smoke-source/vis.py,125,a,-,-,-,0,-,-
+research/results/dev-smoke-nmiter/applied.py,32,a,-,-,-,0,-,-
+research/results/dev-smoke-nmiter/drive.sh,29,a,-,-,-,0,-,-
+research/results/dev-smoke-nmiter/pixel.py,105,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive.sh,22,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive2.sh,11,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive3.sh,13,a,-,-,-,0,-,-

@@ -2,7 +2,7 @@
 
 Branch `dev-smoke-source` from `origin/main` `69f9c8de`, 2026-12-03, glacier. **Status: measured (2026-12-03).**
 Sections 1 to 4 were committed (4b1fbd77) before any run; section 5 holds the post hoc amendments. The
-outcome is in section 7. No product code and no fixture changes here.
+outcome is in section 7, `dev-smoke-sky`'s in section 10 and its `-nmiter 2` variant's in section 12. No product code and no fixture changes here.
 
 **Answer.** Two faults of the fixture's configuration; no rang fault found. (1) The target is applied
 without F, the only table with antenna gains in D's target chain; the antenna phases are random, so
@@ -353,3 +353,78 @@ thread counts; `-nmiter 2` on this configuration, where dev-img-3k was insensiti
 - Open: whether to measure the post hoc bound on fresh seeds, or `-nmiter 2`, before images are compared on this
   configuration. The net-flux scatter (0.13 to 0.15 %) is the size of dev-img-3k's deep clean (0.14 %, up to 0.95 sigma,
   selfcal-sensitivity 8.1), which was insensitive at `-nmiter 2`: that is the natural candidate, unmeasured here.
+
+## 11. Amendment, 2026-12-03 (written before its arms): `-nmiter 2` on `dev-smoke-sky`
+
+Section 10.3 failed at the clean's own stop. The coordinator ruled out a wider bound on those seeds and asked for this one variant.
+
+**Arms.** Branch `dev-smoke-nmiter`, from the main that holds `dev-smoke-sky`. `tools/dev_bench.py dev-smoke-sky --keep --threads 6 --set
+image.extra_args='["-nmiter","2"]'`, so every image of the chain has it (checked in the two argv). Fourier resync off. Then
+selfcal-sensitivity's `arms.py`, `-j 6`, on the **selfcal final** and the **image stage** (`image_stage.py`), each: `off`, `off` again and
+`unit` (byte-identical models required) and G 7.6e-7 with **fresh seeds 11 to 18**.
+
+**Rule (frozen).** An image passes if the sd of S over the 8 seeds is at most 0.1 % of the unperturbed S **and** every seed's restored max
+|diff| is at most 1 sigma (the unperturbed residual's MAD sigma). The variant **passes only if both images pass**. Then one line goes into
+`docs/agents/dev-fixtures.md`, whose tolerance is these bounds. If either fails, dev-smoke-sky stays unusable for deconvolved images,
+no line is added and no third variant is tried.
+
+**Diagnosis of pixel (767, 772), post hoc and no part of the rule.** Zero-based (y, x); the phase centre of a 1,536 image is (768, 768). The
+full-depth image stage of section 10 is made again (its scratch is gone): `off` and G seeds 1, 3 and 4 (three of the six with their
+maximum there). Read: whether the pixel is the phase centre or a source (peak, offset, the 12 positions, the dirty and
+restored images), and whether one feature common to the three seeds (the model components that differ, by place and size) explains it.
+
+## 12. Results of section 11 (2026-12-03, glacier, shared 6-slot hold, 6 threads)
+
+Archive: [results/dev-smoke-nmiter/](results/dev-smoke-nmiter/). Extension built from main 9d50ff72; plan committed as 9d8945f2
+before any run. Both argv of the chain hold `-nmiter 2` and no Fourier option.
+
+### 12.1 `-nmiter 2` passes, both images
+
+Controls: `off` twice and `unit` give byte-identical models, in both images. G 7.6e-7, seeds 11 to 18; sigma is the unperturbed
+residual's MAD sigma:
+
+| | selfcal final | image stage | bound |
+| --- | ---: | ---: | ---: |
+| sigma (mJy) | 0.219 | 0.220 | |
+| S, unperturbed (Jy); components; major cycles | 4.33261; 8,554; 2 | 4.33617; 7,989; 2 | |
+| sd of S / S | **2.3e-7** | **6.7e-9** | 1e-3 |
+| largest change of S / S | 4.4e-7 | 1.2e-8 | |
+| restored max abs. diff / sigma, largest seed | **1.1e-4** | **6.8e-5** | 1 |
+| components and sub-minor loops, all seeds | equal to `off` | equal to `off` | |
+
+**Verdict by the frozen rule: pass (both images).** The line is in `docs/agents/dev-fixtures.md`.
+
+- **The perturbation did reach the data** (`applied.py`, post hoc, because the seeds' numbers look alike): each seed's dirty, model and
+  restored images have their own hash and differ from `off` in 2.1 to 2.3 million of 2.36 million pixels. The largest restored
+  difference is 1.5e-8 to 2.4e-8 Jy, one to two float32 steps of the brightest pixel.
+- The sky is there: the 12 positions at 187 to 910 sigma_MAD, 42 to 205 mJy.
+- What it does not test: the clean below the depth of two major cycles. Full depth (section 10.3) has 56,000 components and fails.
+
+### 12.2 Pixel (767, 772) of section 10.3 (post hoc diagnosis, not part of the rule)
+
+The full-depth image stage again: `off`, and G seeds 1, 3 and 4, each with its largest change at (767, 772) (zero-based y, x).
+
+- **Not the phase centre.** The phase centre is (768, 768) (CRPIX 769, one-based); the pixel is 1 and 4 pixels (6″ and 24″) from it.
+- **Inside a source, not at a peak of it.** The image has 74 sigma there. The central emission has local maxima of 283, 275, 132 and 40 sigma at
+  (772, 756), (758, 783), (764, 770) and (773, 814); the pixel is on the flank of the third, 3.6 pixels away. None of the 12
+  positions is nearer than 272 pixels.
+- **One feature common to the three seeds explains most of it.** Their model has +0.70 mJy at (766, 771) and -0.26 to -0.27 mJy at (766, 772)
+  against `off`. Convolved with the restoring beam these two pixels give 1.42 to 1.48 sigma at (767, 772), of 1.57 to 1.59 from all model
+  differences; the residual takes back 0.26 to 0.30, leaving the 1.28 to 1.31 sigma seen.
+- **The unperturbed run is the odd one out**, and not because `-apply-diagonal-gains` was used: `unit` gains gave `off`'s model
+  byte for byte at full depth (10.3). Between the seeds the pixel differs by at most 0.033 sigma. So the same alternative
+  placement of flux in neighbouring pixels of a bright, resolved source is found by all three, as a discrete outcome, not a random scatter.
+- Not shown: which pick decides it, and whether the other three seeds (5, 6, 8) have the same feature.
+
+### 12.3 Failed attempts and limits
+
+- The wrapper that started the job returned exit 1: its last command, `tail -2` on two files, is refused by this `tail`. The
+  build and the arms ended normally (`end` line, every rc 0).
+- **Scope of the tolerance:** each image's own input was perturbed. A two-arm comparison of the selfcal final also holds the Sp solve's
+  response; the nearest evidence is dev-img-3k's one round at `-nmiter 2` (S to 2.3e-9, selfcal-sensitivity 6.5), another cut.
+- **Not tested:** other sizes and V arms, a perturbation before the Sp solve, other thread counts, `-nmiter` 3 or more.
+
+### For the coordinator (sections 11 and 12)
+
+- Branch `dev-smoke-nmiter`: records, and one line in `docs/agents/dev-fixtures.md`. No code change, no third variant.
+- `STATE.md`'s line "dev-smoke-sky, usable up to the dirty images" is out of date with this result; not edited here.

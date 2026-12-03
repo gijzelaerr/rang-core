@@ -27,7 +27,9 @@ One frozen MS can serve several configurations (`CONFIGS` in `tools/dev_bench.py
 | --- | --- | --- |
 | `dev-smoke` | - | does the change keep the pipeline's bytes? Compare flags, tables and dirty images; its target images hold **no field source** (`research/dev-smoke-source.md`), so compare no deconvolved image except by hash |
 | `dev-smoke-2r` | D's two selfcal rounds (Sp, Sa) | the same for round 2's input and output |
-| `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images**: a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity, or `dev-img-3k` with `-nmiter 2` (to its own stop that cut moves too: selfcal-sensitivity 8.1) |
+| `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images at the clean's own stop** (with `-nmiter 2`: below the table): a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity, or `dev-img-3k` with `-nmiter 2` (to its own stop that cut moves too: selfcal-sensitivity 8.1) |
+
+Deconvolved images of `dev-smoke-sky` may be compared only with `--set 'image.extra_args=["-nmiter","2"]'` in both arms, for a rounding-level change (measured at 7.6e-7): net model flux to 0.1 % and restored max \|diff\| to 1 residual MAD sigma (8 of 8 seeds, both images; `research/dev-smoke-source.md` section 12). Measured on each image's own input: the Sp solve's response to the change is not in it.
 
 Sizes, row counts and build times are in each `manifest.json` and in
 `research/tool-timings.md`.
