@@ -24,6 +24,15 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, dev-smoke-sky (glacier; research/dev-smoke-source.md sections 9 and 10).** `tools/dev_bench.py` has a
+second configuration on dev-smoke's frozen MS: static mask on every baseline, F in the target chain. All 12
+sources are over 240 sigma and Sp converges in 8 iterations. `dev-smoke` itself is unchanged: 0 of 635 hashes
+differ between main's and the branch's tool (post hoc run). **The frozen 1 sigma bound fails:** 7.6e-7 (8 seeds,
+option off, `-j 6`) moves net flux by 0.13 % sd (dev-smoke 31 %) but the restored image by up to 1.75 sigma
+(final, 1 of 8 seeds over 1) and 1.31 sigma (image stage, 7 of 8 over). So no tolerance for deconvolved images;
+use it for flags, tables, dirty images and Sp convergence. Not tested: `-nmiter 2`, perturbing before the Sp
+solve, other sizes and thread counts. The bound is not widened on these seeds.
+
 **2026-12-03, why dev-smoke's target shows no source (glacier; research/dev-smoke-source.md).** Two faults of
 the fixture's configuration; no rang fault found. (1) `apply_drop` removes F, the only gain table in D's
 target chain, so the target gets no antenna gains (2 % of a point source left). (2) The flag stage leaves
