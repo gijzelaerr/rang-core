@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged; 9.4 is the state after #71, 9.6 the timing: the frozen rule gives default on). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
+reading of 5.2.** The option is the default on main since 2026-12-03 (the owner's decision, after 9.6; section 9, 9.4 is the state after #71). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -566,7 +566,7 @@ on these criteria, at a gain of about 19 % of minor + resync and 12 % of the wal
 time at the default limit, for 1.4 GiB more peak memory. Conditions (1) to (3) of
 7.5 remain, and so do its two sensitivities.
 
-## 9. The default, prepared on branch `p10-default` (2026-12-03; not merged: the owner has not decided)
+## 9. The default, prepared on branch `p10-default` (2026-12-03; merged the same day on the owner's decision, after 9.6)
 
 Written before its measurements. An engineering change; the bounds are section 4's, unchanged.
 

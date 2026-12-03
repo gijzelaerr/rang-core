@@ -24,6 +24,15 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, GeMClean's Fourier resync is the default (P10, owner's decision).** `gemclean -multiscale` runs the resync as
+one Fourier product per channel; `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the previous
+images byte for byte. Exclusive runs on glacier, `-j 16`, medians of valid runs, off / on: 6,144², 4 channels, limit 44: 922 / 773 s; limit 20:
+1,034 / 918 s; S3: 126 / 102 s; 3,072², 8 channels, one pair: 258 / 196 s. Weakest point: limit 44 has one valid off run
+(1,005 and 915 s broke the frozen paging bound). Images agree within 3e-4 σ on the cut and S3, not byte for byte. Not shown: a whole scan,
+8 channels at 6,144², Linux, another host. This replaces the paragraph below that held the recommendation back. Records:
+research/p10-fourier-minor.md 9.5-9.6. A follow-up, proposed and not built: split the cache budget by rebuild cost (at most about 33 s
+of 918 at limit 20, same bytes).
+
 **2026-12-03, S-band held-out chunks back on disk (#18).** The held-out scans' MVF chunks (S0 17 and 35, S1 43; 4,082 files,
 51.6 GB) were downloaded again to `D:/rang/data/sband-heldout-mvf` on glacier; every SHA-256 equals the first fetch's manifest.
 Bytes only: no array opened, no MS made. `sg_convert.sh` reads them from `~/rang-data/uhf-s/mvf/` on nash, so they must be
