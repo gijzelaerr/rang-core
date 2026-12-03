@@ -76,14 +76,20 @@ Main is `69f9c8de`'s `gemclean.exe`, the branch that of the commit `c413f0bd`. M
 | 6,144², main at 8, branch at 20 | 24.94 | 18.08 | 19.65 | 1.087 | 1 of 4 | 25, equal | 1022 / 1238 |
 | 6,144², main at 8, branch at 20, Fourier resync | 26.36 | 18.10 | 19.80 | 1.094 | 1 of 4 | 25, equal | 900 / 1422 |
 
-- **E is at least M in every arm, and M is under the limit in every arm.**
+- **E is at least M in every arm, and M is under the limit in every arm.** E / M is 1.06-1.15 here and 1.18 on dev-smoke
+  (a small image: E is looser where the fixed terms weigh more).
 - The last two main rows are p10's archived runs (`dsize-limit8-arms.json`; the extension, `-j 16`,
   exclusive); main was not run again at that size. Their FITS hashes are what the branch's are compared with.
 - At a limit that binds, the caches are smaller and rebuild more: Fourier resync, limit 8, 139 twice-convolved sets built against 19.
   That is the price of holding the limit; raising it gives the time back. At limit 44 both build 8.
 - Refusals at 6,144², 4 channels, limit 8: 18.80 GiB (per-loop) and 19.37 (Fourier), about 6 s in, no FITS.
 
-**dev-smoke** (the whole chain through the extensions, default limit 8): SMOKE
+**dev-smoke** (1,536², 2 channels, the whole chain through the extensions, default limit 8, `--threads 8`; main's
+extension `547df307…`, the branch's `e7e077ca…`; [main](results/multiscale-memlimit/dev-smoke-main.json),
+[branch](results/multiscale-memlimit/dev-smoke-branch.json)): 635 hashes, of which 5 differ, all JSON reports: the three
+`image-report.json` (the new `memory_estimate`, timings, peaks, paths) and the two `summary.json` (their hashes, the binary's
+hash, paths). Every FITS, gain store, table and MS column is equal. The images peak at 2.28 / 1.90 GiB (main / branch; E 2.25) and the
+final image at 2.20 / 1.82 (E 2.14), with both channels at once. Limit 44 was not run there: at 8 the limit does not bind.
 
 **Void or superseded runs.** An earlier branch build (b1), before the two missing terms: limit 8, 25 FITS equal, M 7.30 and 7.45.
 Its b2 rebuild's arms were withdrawn when the test failed (the binary was moved away and the runs failed at
