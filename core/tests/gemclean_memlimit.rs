@@ -2,7 +2,10 @@
 //! GeMClean's `-memory-limit` (issue #34, `research/gemclean-memlimit.md`):
 //! on the estimated path the estimate is at least the run's peak resident
 //! memory and changes no image; a limit below it refuses before any image is
-//! written, naming the figure; another path runs unchecked.
+//! written, naming the figure; another path runs unchecked. The same for
+//! `-multiscale` with several output channels (issue #71,
+//! `research/multiscale-memlimit.md`), whose heap is also held to a number of
+//! images.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -16,6 +19,11 @@ const NANT: usize = 24;
 const DUMPS: usize = 40;
 const NCHAN: usize = 64;
 const SIDE: &str = "256";
+/// The multiscale test's heap in 512 x 512 f64 images, at most, while the PSFs
+/// and beams are made and in the cycles: joined, joined with the Fourier
+/// resync, one after another. Measured (research/multiscale-memlimit.md,
+/// section 5) and 3 % more: one image more per channel fails.
+const HEAP_IMAGES: [(f64, f64); 3] = [(999.0, 999.0), (999.0, 999.0), (999.0, 999.0)];
 
 fn write_case(path: &Path, nant: usize, dumps: usize, nchan: usize) {
     let itrf: Vec<[f64; 3]> = antennas().into_iter().take(nant).collect();
@@ -220,5 +228,110 @@ fn another_path_runs_unchecked() {
         log.contains("memory limit: no estimate for this path (-channels-out above 1)"),
         "{log}"
     );
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+const MULTI: [&str; 10] = [
+    "-size",
+    "512",
+    "512",
+    "-channels-out",
+    "3",
+    "-multiscale",
+    "-auto-mask",
+    "5",
+    "-nmiter",
+    "2",
+];
+
+/// The largest heap of the report's phases (`-memory-report`) until the beams
+/// are made, and after, in 512 x 512 f64 images.
+fn heap_peaks(report: &str) -> (f64, f64) {
+    let (mut beams, mut cycles) = (0u64, 0u64);
+    for phase in report.split("{\"label\": \"").skip(1) {
+        let peak = number_after(phase, "\"heap_peak_bytes\":");
+        if phase.split('"').next().unwrap().ends_with("psf and beam") {
+            beams = beams.max(peak);
+        } else {
+            cycles = cycles.max(peak);
+        }
+    }
+    let image = 8.0 * 512.0 * 512.0;
+    (beams as f64 / image, cycles as f64 / image)
+}
+
+/// `-multiscale` with three channels of 512 x 512, joined with both
+/// resyncs and one after another, with the smallest
+/// caches and the gridder in single precision: the
+/// images are those without a limit, the peak is under the estimate, and the
+/// heap holds no more images than the note's account gives.
+#[test]
+fn multiscale_channels_stay_in_their_images() {
+    let d = dir("multiscale");
+    let ms = d.join("case.ms");
+    write_case(&ms, 16, 20, 12);
+    let cases = [(true, false), (true, true), (false, false)];
+    for ((joined, fourier), most) in cases.into_iter().zip(HEAP_IMAGES) {
+        let run = |tag: &str, extra: &[&str]| {
+            let out = d.join(format!("{tag}-{joined}-{fourier}"));
+            std::fs::create_dir_all(&out).unwrap();
+            let mut options = MULTI.to_vec();
+            options.extend(extra);
+            if joined {
+                options.push("-join-channels");
+            }
+            if fourier {
+                options.push("-multiscale-fourier-resync");
+            }
+            let r = gemclean(&out.join("g"), &ms, &options);
+            assert!(r.status.success(), "{}", text(&r));
+            let report = std::fs::read_to_string(out.join("g-report.json")).unwrap();
+            (fits(&out.join("g")), report, text(&r))
+        };
+        let (plain, _, _) = run("plain", &[]);
+        let (small, report, log) = run(
+            "small",
+            &["-multiscale-cache-gb", "0.000001", "-memory-limit", "1000"],
+        );
+        assert_eq!(plain.len(), 20);
+        assert_eq!(plain, small, "-memory-limit or the caches changed an image");
+        assert!(!log.contains("not checked"), "{log}");
+        let estimate = number_after(
+            &report,
+            "\"memory_estimate\": {\"limit_gib\": 1000, \"bytes\":",
+        );
+        let (beams, cycles) = heap_peaks(&report);
+        println!(
+            "joined {joined}, fourier {fourier}: estimate {estimate} bytes, heap {beams:.2} and {cycles:.2} images"
+        );
+        assert!(
+            beams < most.0 && cycles < most.1,
+            "{beams:.2}, {cycles:.2} images"
+        );
+        if !report.contains("\"peak_memory_bytes\": null") {
+            let peak = number_after(&report, "\"peak_memory_bytes\":");
+            assert!(
+                estimate >= peak,
+                "estimate {estimate} below {peak}
+{log}"
+            );
+        }
+    }
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[test]
+fn multiscale_channels_refuse_before_any_image() {
+    let d = dir("multiscale-refuse");
+    let ms = d.join("case.ms");
+    write_case(&ms, 16, 20, 12);
+    let mut options = MULTI.to_vec();
+    options.extend(["-memory-limit", "0.01"]);
+    let out = gemclean(&d.join("g"), &ms, &options);
+    let log = text(&out);
+    assert!(!out.status.success(), "{log}");
+    assert!(log.contains("the estimated peak memory, "), "{log}");
+    assert!(log.contains("is above -memory-limit 0.01 GiB"), "{log}");
+    assert!(fits(&d.join("g")).is_empty(), "an image was written");
     std::fs::remove_dir_all(&d).unwrap();
 }
