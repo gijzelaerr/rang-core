@@ -627,3 +627,12 @@ selection change; no validation number of any F8 network but A0-target's trainin
   `timing_run.sh` has ended; once it holds the lock it looks again and gives the lock back (75) if a ticket waits. Tested on
   made-up status texts and process lists (`test_gpu_gate.py`). The drivers are restarted with it only while they are idle; until
   then the later jobs are held by `.gaveup` marker files on glacier.
+
+**Section 8's glacier memory limit, corrected: 24 to 40 GB for the target trainers (2026-12-03 10:02 SAST; the coordinator; replaces the
+32 GB of the entry above).** Measured on B-target's trainer (WSL pid 992, step 3,000, 10:02): resident 41.1 GB in the lock's
+status (24 booked), 40.1 GB in `/proc` (`VmHWM` 40.1): **anonymous (private) 0.93 GB, file-backed 39.0 GB**, that is page cache of the
+memory-mapped shards. The other agent's 37.7 GB was seen at 08:02 UTC, when the cache was still growing; the private part stays
+far below 40. WSL is capped at 44 GB (`.wslconfig`), which bounds the cache. **On the host,** Windows showed
+`vmmemWSL` at 43.7 GB and 4.2 GB free of 63.1 at 10:02. The lock's 40 GB books the cache, not a private need; other
+jobs' private memory must fit beside WSL's 44. One GPU trainer runs at a time (`gpu_run.py`, `gpu_gate.py`). Calibrator
+trainers keep 24 GB booked until one is measured (their sets are larger).
