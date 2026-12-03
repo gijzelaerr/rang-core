@@ -24,6 +24,15 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, dev-smoke-sky with `-nmiter 2` passes (glacier; research/dev-smoke-source.md sections 11 and 12).**
+Fresh seeds 11 to 18, G 7.6e-7, option off, `-nmiter 2` in the whole chain, the same frozen bounds. Selfcal final:
+net flux sd 2.3e-7 (bound 1e-3), restored max 1.1e-4 sigma (bound 1); image stage 6.7e-9 and 6.8e-5 sigma. So
+deconvolved images on dev-smoke-sky may be compared with `-nmiter 2` only; cleaned to its own stop the paragraph
+below stands (bound missed). Each image's own input was perturbed: the Sp solve's response is not in it. The plan
+(9d8945f2) was committed before any run and pushed while the arms ran. Not tested: other sizes, thread counts,
+`-nmiter` 3 or more. F8 (nash): the target-shard loader reads only the kept dumps; arrays and one shard equal by
+sha256 (f8 branch), bookings 200 to 32 GB.
+
 **2026-12-03, dev-smoke-sky (glacier; research/dev-smoke-source.md sections 9 and 10).** `tools/dev_bench.py` has a
 second configuration on dev-smoke's frozen MS: static mask on every baseline, F in the target chain. All 12
 sources are over 240 sigma and Sp converges in 8 iterations. `dev-smoke` itself is unchanged: 0 of 635 hashes
