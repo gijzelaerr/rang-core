@@ -24,6 +24,17 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, why dev-smoke's target shows no source (glacier; research/dev-smoke-source.md).** Two faults of
+the fixture's configuration; no rang fault found. (1) `apply_drop` removes F, the only gain table in D's
+target chain, so the target gets no antenna gains (2 % of a point source left). (2) The flag stage leaves
+GSM-900 at about 1,000 to 3,000 Jy in channels 184 to 187 on baselines over 700 m. With the static mask on
+all baselines and F back, 12 of 12 positions are found, peak 382 sigma, fluxes within 11 % of D's; the place
+of the RFI in the band rests on post hoc arms. Tricolour 0.2.1's `sum_threshold` on rang's window and flags gives
+the same flags (60 baselines, 1,167,360 cells per step). Sensitivity is refuted as the cause. Coordinator's
+ruling: no recut; dev-smoke stays for comparisons before the deconvolution, and a second configuration
+(static mask, F back) is added to `tools/dev_bench.py` for images. Not tested: selfcal with the field
+present, why `sum_threshold` misses the band, Tricolour end to end.
+
 **2026-12-03, correction to the #68 paragraph below (research/selfcal-sensitivity.md, 8.1).** "The effect is
 absent" on dev-img-3k's 300 s holds only for `-nmiter 2`. Run to its own 3 sigma stop (post hoc, amendment
 written first), the same 7.6e-7 perturbation moves the net model flux by 0.14 % (sd; bound 0.1 %) and the
