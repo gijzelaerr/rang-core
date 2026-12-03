@@ -316,11 +316,13 @@ fn multiscale_channels_stay_in_their_images() {
 "
             );
             std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes()).unwrap();
-            assert!(
-                cfg!(target_os = "linux") || estimate >= peak,
-                "estimate {estimate} below {peak}
+            if std::env::consts::OS != "linux" {
+                assert!(
+                    estimate >= peak,
+                    "estimate {estimate} below {peak}
 {log}"
-            );
+                );
+            }
         }
     }
     std::fs::remove_dir_all(&d).unwrap();
