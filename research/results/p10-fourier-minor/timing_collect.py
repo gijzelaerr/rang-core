@@ -13,6 +13,14 @@ runs = {}
 for f in sorted(root.glob("runs/*/record.json")):
     runs[f.parent.name] = json.loads(f.read_text())
 archive = json.loads((here.parent / "multiscale-memlimit" / "records.json").read_text())
+
+
+def invalid(v):
+    """The amendment of 10:05: over 5 GiB read in, over 1 GiB written out, under 2 GiB available."""
+    read, written = v.get("host_memory", {}).get("paged_in_out_gib", [0, 0])
+    return read > 5 or written > 1 or v["guard"]["available_min_gib"] < 2
+
+
 BOUND = {"a": 0.97, "b": 1.02, "c": 1.02, "d": 1.02}
 rule = {}
 for s, bound in BOUND.items():
@@ -23,18 +31,27 @@ for s, bound in BOUND.items():
     if not all(arms.values()):
         continue
     wall = {m: [v["report_seconds"]["wall"] for v in r] for m, r in arms.items()}
-    if s == "b":  # decided without b-on1 (9.5, the line of 10:44)
-        wall["on, b-on1 included"] = wall["on"]
-        wall["on"] = [
+    # 9.5: b-on1 overlapped another job; a run that the host's paging makes invalid.
+    out_of_rule = {k for k, v in runs.items() if invalid(v)} | {"b-on1"}
+    every = wall
+    wall = {
+        m: [
             v["report_seconds"]["wall"]
             for k, v in runs.items()
-            if k.startswith("b-on") and k != "b-on1"
-        ] or wall["on"]
+            if k.startswith(f"{s}-{m}") and k not in out_of_rule
+        ]
+        for m in arms
+    }
+    if not all(wall.values()):
+        continue
     ratio = median(wall["on"]) / median(wall["off"])
     spread = max((max(w) - min(w)) / min(w) for w in wall.values())
     rule[s] = {
         "wall": wall,
         "R": ratio,
+        "every wall": every,
+        "R with every run": median(every["on"]) / median(every["off"]),
+        "left out": sorted(k for k in out_of_rule if k.startswith(s)),
         "bound": bound,
         "holds": ratio <= bound,
         "largest spread within an arm": spread,

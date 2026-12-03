@@ -818,3 +818,7 @@ Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py
   written.** One extra run, **b-on3**, same settings, exclusive, goes at the end of the queue. R(b) is decided **without b-on1**: the median of b-on2 and b-on3
   against the median of b-off1 and b-off2. All three b-on walls are reported, and the medians with and without b-on1, and whether the outcome of 9.5 depends on it.
 - b-on1 also read 4.88 GiB in from disk over the host (bound 5) and wrote 0.0 out, 46 GiB available at its start and 51 at its end.
+- **11:19, b-off2 invalid by the rule of 10:05** (walls so far already read: b-off1 1,057, b-on1 945, b-on2 929, b-off2 1,113 s). The host read 87.5 GiB in during it (bound 5), wrote 0.02 out,
+  and never had less than 27 GiB available, so it was not memory. Windows' SearchIndexer.exe has read 684 GiB since boot and is a candidate; not shown for that window, and not touched.
+  The run stays, labelled; **b-off3** repeats it after b-on3. The bound is not changed. R(b) is then the median of b-on2 and b-on3 against that of b-off1 and b-off3; every wall is
+  reported, and the ratio with the invalid run and b-on1 in it too. b-off1 ran before paging was recorded, so it cannot be checked. An invalid run of a is repeated once in the same way.
