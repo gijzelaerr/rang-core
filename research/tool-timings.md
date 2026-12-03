@@ -2698,3 +2698,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | F8 DL2 pin check (`dl2_teach.py rang 1573212012 --scans 51`), 4 threads | one 2 GB calibrator scan | 105 s | 0.68 GB | nash; flags identical to DL2's label |
 | 2026-12-02 | F8 host timing, arm A trainer (`f8_setpool_train.py`), 1,000 steps, F4-era target shards | 12 threads / GPU | 1,135 s / 296 s | 24.1 / 22.4 GB | nash CPU / glacier GPU (WSL, shards on D:); not exclusive, cold page cache |
 | 2026-12-02 | F8 host timing, arm B trainer (`f5_train.py --balance-real`), 1,000 steps, F4-era target shards | 12 threads / GPU | 135 s / 177 s | 16.5 / 16.0 GB | nash CPU / glacier GPU (WSL, shards on D:); not exclusive |
+| 2026-12-03 | F8 B-target train shards (`f6_shards.py --role train`, level 70, `max_dumps` loader), 8 slots on lent CPU | 12 SARAO scans x 2 realisations (ESO137 and simulation shards were there) | 4,122 s | 27.6 GB (booked 32) | nash, shared; commit a2499372 |
+| 2026-12-03 | F8 loader test (`loader-test.sh`), 4 threads | 3 scans, old and new loader, two shards | 310 s old / 161 s new on the cut scan | 44.1 / 11.0 GB | nash, shared, on lent CPU |
