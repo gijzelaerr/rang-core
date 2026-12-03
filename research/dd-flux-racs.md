@@ -465,3 +465,51 @@ sharpen the limit but cannot make a claim. `docs/limits.md` changes only if a
 cause is decided.
 *Not tested even then:* true RACS tiles, a third frequency, spectral
 curvature, the DI flux scale.
+
+**A4, 2026-12-03, written before any RACS pixel or FITS header was read by this task.
+Outcome of A3 by its own rule: every image arm is "not readable".**
+
+*The files* (`D:/rang/data/racs-eso137/`), downloaded by the coordinator, who
+reports the owner's direct yes and no pixel read; this task recomputed the hashes
+and opened neither file:
+
+| File | UTC | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `racs-low.fits` | 2026-12-03T08:59:03Z | 33,180,480 | 9b20425ee1cbb6f620deb2fac2b07f0eb106d236115a3e3806531bab1938c610 |
+| `racs-mid.fits` | 2026-12-03T08:59:24Z | 33,180,480 | 697aee906ce6b355252f72d2946ea0bfe91e99ff5357edd99bbaf938dc336771 |
+
+URL (mid with `mid` for `low`):
+
+    https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CSIRO%2FP%2FRACS%2Flow%2FI&width=2880&height=2880&fov=2.4&projection=SIN&coordsys=icrs&ra=243.795833&dec=-60.905833&format=fits
+
+*The HiPS `properties` files* (`https://alasky.cds.unistra.fr/CASDA/CSIRO_P_RACS_low_I/properties`
+and `..._mid_I/properties`, read 2026-12-03 through a page-to-text tool, and for
+low also the MocServer record beside the file):
+
+| Key | low | mid |
+| --- | --- | --- |
+| `hips_release_date` | 2021-06-15T21:43Z | 2023-06-14T06:00Z |
+| `hipsgen_date` | 2020-12-02T03:24Z | 2023-03-05T10:51Z |
+| input (`hipsgen_params`) | `I0_mosaic_1.0` | `I0_racsmid_1.0` |
+| `prov_progenitor` | doi 10.25919/hb3c-p376 | a placeholder |
+| data unit | **no key** | **no key** |
+| beam or resolution | **no key** (only pixel scales) | **no key** |
+
+A3: "If unit or beam is not stated there, the arm is not readable, not
+guessed." Neither is stated, in either band. Gate H, 5c-img, I-cat, 2a-img,
+2b-img, 5-img and the two-disc reading are therefore **not run**. The causes
+keep section 10's readings and `docs/limits.md` does not change.
+
+*A3's beam assumption is unsupported.* It took RACS-low "at its own 25″". The
+RACS-low DR1 page (`https://research.csiro.au/racs/home/data-2/racs-low-dr1-data/`)
+gives 25″ for the tile images and lists the HiPS without its input or beam. The
+paper the HiPS cites (McConnell et al. 2020, abstract, arXiv 2012.00747) gives
+about 15″. Which beam this HiPS has is not established. The RACS-mid release page
+gives a declination-dependent 8.1-47.5″ and does not mention the HiPS.
+
+*What would make it readable:* (a) the Stokes I images themselves with their
+unit and beam, from CASDA, whose downloads the RACS pages tie to an OPAL
+account; or (b) a statement by the HiPS's makers of its unit, input images and
+beam. A relaxation (unit and beam from the cutouts' FITS headers, or a beam
+fitted to compact sources) would be a new amendment before any pixel is read,
+with the coordinator's go. Not asked of CSIRO or CDS by this task.
