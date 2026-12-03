@@ -8,7 +8,7 @@ WSClean parallel-deconvolution and DDFacet SSD rows), after P2
 
 **Status: stage 0 measured 2026-12-01: null as frozen (section 7.1; S0 1.86
 at best, rule ≥ 2.0); post hoc arms in 7.2 reach 2.5-3.2× under a design
-change, not tested by a frozen rule.** Re-test on today's defaults: section 9, amendment of 2026-12-03, frozen before its runs. Originally: proposed, this note
+change, not tested by a frozen rule.** Re-tested on today's defaults 2026-12-03 (section 9, amendment frozen before its runs): **null again**, S0 1.21 at best (1,024) and 0.89 (2,048). Originally: proposed, this note
 committed before any code that tests it (cde4485f). Later changes are dated
 amendments, labelled post hoc for results they could have seen.
 
@@ -475,6 +475,46 @@ a driver; that holds whatever the outcome.
 pass, the global resync: S0 stays an upper bound), image quality, S1/S2 and real data, other hosts.
 Scratch: `D:/rang/tmp/20261203-p11-retest`, deleted at the end.
 
-### 9.8 Result
+### 9.8 Result (2026-12-03, 17:02-17:20, glacier, one exclusive hold per pair, GPU lock inside)
 
-Not measured yet.
+**By the frozen rule: null.** Neither deciding arm reaches S0 ≥ 2.0. No driver code was written and no default
+changed. Measured: driver [retest.py](results/p11-parallel-deconv/retest.py) (9.4's protocol; cuts and crops are
+`stage0.py`'s; all four `split.json`, both sizes and both cycles, equal the archived ones), results
+[retest-results.json](results/p11-parallel-deconv/retest-results.json). Build SHA-256 `6d9690e1...`, from
+`c29cffd0`'s Rust source. The dump run's scale list equals `scales.txt`. `L` = 1.01950e-2 for cycle 1 and
+2.70820e-4 for cycle 3, each from its first serial run.
+
+| arm | decides | T_ser, median (s) | T_par, median (s) | **S0** | per-pair ratios | components / serial | loops, largest box / serial |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| `maxsize` 2,048, cycle 1, 4 boxes, `-j 4` | yes | 7.16 | 8.07 | **0.89** | 0.95, 0.88, 0.90 | 1.000 | 12 / 13 |
+| `maxsize` 1,024, cycle 1, 16 boxes, `-j 1` | yes | 7.09 | 5.86 | **1.21** | 1.22, 1.26, 1.17 | 1.001 | 13 / 13 |
+| `maxsize` 1,024, cycle 1, the 4 boxes with components, `-j 4` | no | 7.14 | 2.75 | 2.60 | 2.60, 2.59, 2.58 | 1.001 | 13 / 13 |
+| `maxsize` 2,048, cycle 3, 4 boxes, `-j 4` | no | 48.53 | 25.79 | 1.88 | 1.87, 1.89, 1.89 | 0.951 | 29 / 37 |
+| `maxsize` 1,024, cycle 3, 16 boxes, `-j 1` | no | 48.54 | 17.62 | 2.76 | 2.74, 2.78, 2.76 | 0.940 | 32 / 37 |
+
+S0 = median T_ser / median T_par over three counted pairs per arm, plus one uncounted warm-up pair each (ratios
+0.93, 1.23, 2.57, 1.86, 2.73). No pair was invalid and none was repeated.
+
+- **Baseline.** The serial cycle-1 replay is 7.0-7.9 s, against 13.9-14.4 s in 7.1: the defaults moved it by about
+  2x. Every cycle-1 serial run's FITS equal the archived `branch-fou-j16-n1` hashes (9.2), so it is the known path. All 5
+  arms' serial runs are hash-identical to each other within a cycle, and every box's FITS are identical over its
+  4 pairs. Every serial run and every box used the Fourier resync (`fourier_resync` true, no fallback line), at
+  1,536² and 2,560² too.
+- **Why the candidate did not gain with the baseline.** The serial cycle fell by about 2x, but the largest 1,024 box at
+  `-j 1` fell only from 7.5-7.8 to 5.6-6.0 s and the largest 2,048 box from 12.6-13.4 to 8.0-8.4 s. The deciding
+  arms lost what they had (1.86 to 1.21, 1.10 to 0.89). This was not decomposed further.
+- **Paging (9.5).** Every one of the 40 timed runs (20 serial, 20 of boxes) is valid: at most 0.08 GiB read in
+  (bounds 7.5 to 10.7), 0.00 written out, available memory never under 27.7 GiB.
+- **Wall, measured, not deciding** (medians, with process start and loading): 1,024 cycle 1, 14.3 s serial and
+  10.9 s boxes (1.31x); 2,048 cycle 1, 14.3 and 13.1 s (1.10x).
+- **Not-deciding arms.** As in 7.2 they are above 2 where only the boxes with work run and at cycle 3 with
+  `maxsize` 1,024, and they cannot turn the missed bar into a go (9.3). They flatter S3: `active1024` is told which
+  boxes hold components for free (the driver's peak pass is not timed), and cycle 3 cleans noise across the whole
+  image without `-auto-mask`.
+
+**Stop.** The stage 1 proposal of 9.6's "go" is not made. What would be needed to ask again is section 8's list
+(all cycles together, `-auto-mask`, a work-aware scheduler, unseen data), none of it measured here.
+
+**Caveats.** S3 only, cycle 1 for the deciding arms, one host, one session of 18 minutes. The outcome is for the
+frozen test, not of the method. The scratch (the dump, the crops and the runs, about 25 GB) is deleted; `retest.py`
+with the commands in 9.4 remakes the crops and cycle 3 in about a minute (after the 42 s dump), the timing queue in about 20.

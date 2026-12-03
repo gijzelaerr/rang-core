@@ -334,6 +334,10 @@ def collect(root, out):
             json.loads(f.read_text())
             for f in sorted((root / "pairs").glob(f"{arm}-[0-9]*/pair.json"))
         ]
+        for p in pairs:  # one digest per box's FITS, to keep the archive small
+            for b in p["par"].get("boxes", {}).values():
+                text = json.dumps(b.pop("fits_sha256"), sort_keys=True)
+                b["fits_digest"] = hashlib.sha256(text.encode()).hexdigest()[:16]
         good = [p for p in pairs if p["pair"] > 0 and not p["invalid"]]
         entry = {"pairs": pairs, "valid_pairs": len(good)}
         if good:
