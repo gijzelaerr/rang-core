@@ -36,7 +36,28 @@ def test_p10():
     assert g.p10(None)
 
 
+def test_quiet():
+    """Ten minutes of looks without P10 and without a gap, else the wait starts again."""
+    why, st = g.quiet("P10", {"since": 0, "seen": 0}, 1000)
+    assert why == "P10" and st is None
+    why, st = g.quiet(None, None, 1000)
+    assert why and st == {"since": 1000, "seen": 1000}
+    for now in range(1120, 1600, 120):
+        why, st = g.quiet(None, st, now)
+        assert why, now
+    why, st = g.quiet(None, st, 1600)
+    assert why is None and st["since"] == 1000
+    assert g.quiet(None, {"since": 0, "seen": 1000}, 1400)[
+        0
+    ]  # 400 s without a look: again
+    assert g.quiet(None, {"since": 2000, "seen": 2000}, 1000)[0]  # a clock set back
+    assert (
+        g.quiet(g.p10(None), {"since": 0, "seen": 999}, 1000)[1] is None
+    )  # unreadable
+
+
 if __name__ == "__main__":
     test_waiting()
     test_p10()
+    test_quiet()
     print("ok")

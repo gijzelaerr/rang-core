@@ -657,3 +657,12 @@ running), remove F8's own hold files in `D:/rang/outputs/20261128-f8`, start the
 single plain commands; nothing else touched. Holds removed: A-, C-, S-, P-target, A0-, A-, B-, C-calibrator. **Kept:
 S- and P-calibrator** (disk). `gpu_gate.py` also recognises `timing_arm.py` run by hand (P10's b-on3 repeat) besides
 `timing_run.sh`; it cannot see a P10 run that has not started yet. The 44 GB booking is now in force in all three drivers.
+
+**Runners of a screen, and P10's repeat (2026-12-03 11:03 SAST; the coordinator).**
+- *A0-target only* has two runners: `now.sh` and, for R5, the old `screens-r.sh` (running since 2026-12-02 with a `job()` that sets no
+  `F8_RETRY`, so `admit.sh`'s claim does not hold it). R5 was submitted by it at 10:53 and started 11:00:07. If both run R5 at
+  the same moment, that output is not read: it is moved aside, R5 runs once more alone, and the times are recorded here. For B, S, P, A and
+  C each G-drop screen is reached only by the arm's chain and each R screen only by `screens-r.sh`. The same rule holds if a second runner ever
+  reaches a step.
+- *P10's b-on3 repeat* starts within 5 minutes after `timing_run.sh` ends. `gpu_gate.py` therefore starts no GPU job until P10 has been
+  seen absent for 10 minutes without a gap of more than 5 minutes between looks (tested on made-up states).
