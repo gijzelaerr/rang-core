@@ -672,3 +672,4 @@ research/results/selfcal-sensitivity/arms9.sh,16,a,-,-,-,0,-,-
 research/results/multiscale-memlimit/run.py,82,a,-,-,-,0,-,-
 research/results/multiscale-memlimit/compare.py,33,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/merged_arms.sh,79,a,-,-,-,0,-,-
+research/results/p10-fourier-minor/merged_collect.py,79,a,-,-,-,0,-,-

@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
+reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged; 9.4 is the state after #71). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -679,3 +679,78 @@ pipeline of 9.2; the estimate E against the peak working set M at 3,072² on the
 (E at least M in each). **New:** 8 output channels at 3,072², two major cycles, `-memory-limit 24`, default against off (4.2) and off
 against main (bytes); `dev-smoke-sky` with `-nmiter 2` in both arms, judged by the bounds of `docs/agents/dev-fixtures.md` (net model flux
 0.1 %, restored max |Δ| 1 σ_MAD). Driver: [merged_arms.sh](results/p10-fourier-minor/merged_arms.sh).
+
+### 9.4 Result (2026-12-03, 06:45-08:25, glacier, shared holds; single runs beside other jobs, no timing)
+
+Branch at 026870be (merge of fd8aa4ce and main 40759485): extension `92544c5a…`, `gemclean.exe` `58e5ac60…`. Main at 40759485: `494e6793…`,
+`6421fa3a…`. `-j 8`, except S3 and the 8 channels at `-j 4`. The cut's columns equal `dsize-cut.json`. All figures:
+[merged-results.json](results/p10-fourier-minor/merged-results.json), by `merged_collect.py`.
+
+**Bytes.** Everything 9 asked for holds again:
+
+| | dev-smoke selfcal final | image stage | dev-img-3k 300 s, 3,072², 4 ch | S3, 4,096², 4 ch |
+| --- | ---: | ---: | ---: | ---: |
+| switched off = main (FITS) | 15 of 15 | 15 of 15 | 25 of 25 | 25 of 25 (archived `off1`) |
+| Gaussian, not asked for = main | 15 of 15 | 15 of 15 | 25 of 25 | not run |
+| default = explicit | 15 of 15 | 15 of 15 | 25 of 25 | 25 of 25 (archived `on1`) |
+| default = main | 12 of 15 | 6 of 15 | 10 of 25 | |
+
+- **Pipeline (dev-smoke, whole chain):** switched off against main, and no setting against main with
+  `-multiscale-fourier-resync` in `image.extra_args`: 5 differences each, the JSON reports with the argv and the binary's hash. Every other file is equal.
+- The cut at limits 8 and 44 gives the FITS that #71 archived, off and default alike (`records.json`). At 8 channels the
+  45 FITS of off equal main's.
+
+**Criteria 4.2, default against off** (bounds as frozen):
+
+| | restored MFS max \|Δ\| (Jy) / σ_MAD | model flux, relative | components, cycles |
+| --- | ---: | ---: | --- |
+| dev-smoke selfcal final | 0 / 6.2e-3 | 4.2e-15 | equal |
+| dev-smoke image stage | 3.1e-8 / 1.1e-2 | 3.0e-11 | equal |
+| 3,072², 4 channels | 1.5e-8 / 2.3e-4 | 6.8e-12 | 7,157, 2 |
+| S3 | 7.5e-9 / 2.4e-5 | 1.3e-9 | 22,900, 3 |
+| **3,072², 8 channels (new)** | 1.5e-8 / 2.2e-4 | 1.7e-10 | 7,118, 2 |
+
+All pass. `pass: false` for the dev-smoke image stage is criterion 4.4 only, the speed (−8 %, one shared run), as in 9.1.
+
+**`dev-smoke-sky`, `-nmiter 2` in both arms** (bounds of `docs/agents/dev-fixtures.md`: flux 0.1 %, 1 σ_MAD): image stage 4.7e-10 Jy = 2.1e-6 σ,
+flux 2e-16, 7,989 components in both. Selfcal final 3.7e-9 Jy = 1.7e-5 σ, flux 1.1e-9, 8,554 in both; it contains the Sp solve's response to the
+image stage's rounding, which that tolerance was not measured with. **Both are within the bounds.** 34 hashes differ: FITS, reports, the
+Sp gains, the corrected column.
+
+**Memory: E, the estimate, against M, the peak working set (GiB).**
+
+| run | M off | M default | E off | E default | E / M off | E / M default |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3,072², 4 ch, limit 8 | 7.00 | 7.25 | 7.84 | 7.99 | 1.119 | 1.102 |
+| 3,072², 4 ch, limit 44 | 8.78 | 9.76 | 9.94 | 11.24 | 1.132 | 1.152 |
+| 3,072², 8 ch, limit 24 | 14.69 | 15.27 | 16.05 | 16.59 | 1.092 | 1.086 |
+| dev-smoke image stage, limit 8 | 1.90 | 1.97 | 2.25 | 2.58 | 1.185 | 1.305 |
+| dev-smoke selfcal final, limit 8 | 1.82 | 1.93 | 2.14 | 2.47 | 1.177 | 1.279 |
+| S3, cache 30 GiB, no limit | 11.49 | 12.24 | – | – | – | – |
+| 6,144², 4 ch, limit 8 (refused, exit 2) | – | – | 18.80 | 19.37 | – | – |
+| 6,144², 8 ch, limit 8 (refused, exit 2) | – | – | 32.16 | 31.11 | – | – |
+
+- **E is at least M in every run with a limit**, Gaussian included (limit 8: M 7.02, E 7.97; limit 44: 8.66, 10.46; both log the fall-back line), and M is under the limit
+  in every one. The Gaussian's E is the per-loop path's with its wider shapes, not the Fourier resync's.
+- **The memory test passes** with five cases, Windows here and Linux in CI (`tests` on 026870be). Heap bounds: joined off and default 54.76 images,
+  separate off and default 51.75, as #71; the new joined Gaussian case measured 56.60 (attributed to its wider shapes, not traced block by block), bound 58.3, set after that
+  measurement by the same 3 % rule (the first run had reused the 56.4 of the tapered case and failed on it). The kernel wider than its border
+  cannot be made from the command line; the function that decides it is tested, not a run.
+- **The estimate with the default is 0.1 to 1.3 GiB above the old path's in the runs at 3,072² and 0.6 at 6,144² with 4 channels** (1.1 lower with 8). A run with a limit that only just
+  fits the old path can now be refused, and is not switched to the old path on its own.
+
+**8 output channels at 3,072²** (74,214 rows, 300 s, 2 major cycles, limit 24, `-j 4`, one run per arm): default against off passes 4.2 (above), off
+equals main byte for byte; M 14.69 → 15.27 GiB (+0.6), all 8 channels at once in each. Minor + resync 328 → 295 s (−10 %), the minor loop slower
+(101 → 133 s) and the resync faster (228 → 162), wall 498 and 499 s. One run on a shared host at 4 threads: no speed claim, but it is not a gain in wall time here. **Not shown:** 6,144² with
+8 channels, a whole scan, more than 2 major cycles, a limit that binds.
+
+**For the owner's decision: what speaks for and against at D's size.** The gain of 7.5 and 8.1 was measured before #71, at the limits 44 and 8. Limit 8
+is now refused at 6,144². After #71 that size has one pair of runs, at limit 20 (multiscale-memlimit.md 4): the Fourier resync was the slower of the two (1,422 against 1,238 s,
+shared host), with the caches near their minimum. **No run after #71 at 6,144² with a roomy limit exists**, with or without the Fourier resync.
+
+**Limits.** Single runs on a shared host; timings are not comparable. Not run: 6,144² again, nash, the full local check with the oracles (left to
+the coordinator's merge check), a Gaussian S3, the cut to its own stop (9.1 had it; its FITS at two cycles are unchanged), Linux at a real size.
+
+**Failed attempts.** The memory test's first run (above). The fixture copy's first start (a `bash` that was WSL's) and the cut's first start (a relative interpreter
+path) failed at once. The first build of main's extension installed the wrong crate (`maturin -m core/py/Cargo.toml`) and was replaced before any
+arm. No arm was rerun or left out.

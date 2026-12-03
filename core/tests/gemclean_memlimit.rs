@@ -22,7 +22,7 @@ const SIDE: &str = "256";
 /// The multiscale test's heap in 1000 x 1000 f64 images, at most, while the PSFs
 /// and beams are made and in the cycles, for each of the test's `cases`.
 /// Measured (research/multiscale-memlimit.md, section 5;
-/// research/p10-fourier-minor.md, 9.3) and 3 % more: one image more per
+/// research/p10-fourier-minor.md, 9.4) and 3 % more: one image more per
 /// channel fails.
 const HEAP_IMAGES: [(f64, f64); 5] = [
     (54.5, 56.4),
