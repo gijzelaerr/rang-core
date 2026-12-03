@@ -616,3 +616,14 @@ selection change; no validation number of any F8 network but A0-target's trainin
 - `job()` logs "submitted", `admit.sh` logs "running (pid ...)" once the process exists.
 - Open: `glacier-train-cal.sh`'s space check does not count the 180 GB reserved for S band yet; its script cannot be
   replaced while it runs, and S-calibrator is held meanwhile.
+
+**Section 8's glacier memory limit, and GPU jobs against the lock's queue (2026-12-03 10:02 SAST; the coordinator).**
+- *Limit:* the target trainers book **32 GB** on glacier instead of section 8's 24 GB: B-target's trainer showed 29.4 GB
+  resident. Its shards are memory-mapped, so part of that is page cache, not yet separated. Calibrator trainers keep 24 GB until
+  one is measured.
+- *Fault:* B-target's job (started 09:55:13) backfilled past an exclusive ticket waiting in glacier's lock since 09:53 (P10's
+  timing run) and holds it up until it ends (the coordinator let it finish). P10's exclusive runs come first after it.
+- *Fix:* `gpu_gate.py`: a GPU job starts only when no ticket waits, no exclusive hold runs, the GPU is free and P10's
+  `timing_run.sh` has ended; once it holds the lock it looks again and gives the lock back (75) if a ticket waits. Tested on
+  made-up status texts and process lists (`test_gpu_gate.py`). The drivers are restarted with it only while they are idle; until
+  then the later jobs are held by `.gaveup` marker files on glacier.
