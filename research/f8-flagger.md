@@ -603,7 +603,7 @@ calibrators about 75, B-calibrators about 140 (together about 305), then S-calib
 fit. `glacier-train-cal.sh`'s own free-space check does not know of the S-band data, so S-calibrator is held by a
 `S-calibrator-train.gaveup` file on glacier (not a failure; remove it to release it).
 
-**Scheduling, tau and screens ahead of F8's queue (2026-12-03 10:00 SAST; the coordinator's go; no byte, seed, bar or
+**Scheduling, tau and screens ahead of F8's queue (2026-12-03 09:48 SAST; the coordinator's go; no byte, seed, bar or
 selection change; no validation number of any F8 network but A0-target's training loss and validation loss read).**
 - Tau and screen steps (at most 48 GB) may run beside another F8 job, on free slots or on CPU the host's lock would lend
   (there H need not hold 16 slots; its memory stays kept). `admit.sh` refuses any F8 start beyond 16 slots / 220 GB in the
