@@ -85,3 +85,19 @@ width. **Present:** n >= 8 and r > 0.5. **Absent:** n <= 2 and r < 0.1. Otherwis
 - A0's units are not Jy (no gain applied): positions are judged in sigma, fluxes only for arms with F.
 - **Not planned:** D's own gain tables on dev-smoke's data (another refant and channel grid; R is D's
   calibration applied to the same rows), the second 300 s of scan 4 against D, selfcal, other fixtures.
+
+## 5. Amendment, 2026-12-03 (post hoc, written after A0 to A4 were imaged and before A5 and A6 ran)
+
+Seen so far (dirty MFS, max / min in sigma_MAD; scores pending): A0 +7.7 / -7.4 at 11.3 mJy, A1 +8.1 / -6.5
+at 25 mJy, A2 +21.8 / -7.6 at 0.22 mJy, A3 **+382 / -18 at 0.55 mJy**, A4 +8.0 / -6.3 at 27 mJy. No
+row of section 4's table has A1 absent, A2 absent, A3 present and A4 absent: each row assumed one
+cause. The pattern needs two, (b) and (c1), each enough by itself. Two arms are added to test where the RFI is.
+
+- **A5:** A4 with channels 182 to 195 (931 to 959 MHz, the GSM-900 downlink of gsec-scan3) flagged on the
+  target as well; nothing else of `staticall`'s flags.
+- **A6:** A1 (the cut's own K, G, B) with the same channels flagged on the target: no table and no flag from
+  `staticall`.
+- **Prediction:** if the GSM band on the target is the RFI, both are present with sigma_MAD within a
+  factor of 3 of A3's (0.55 mJy; A6 with the G of 1934-638's scan, so a lower peak is expected). If they stay
+  absent, the RFI is elsewhere in the band or G does not transfer (A6 only).
+- Added to test 2: the rms of the unflagged target visibilities per channel, for baselines over and under 700 m.

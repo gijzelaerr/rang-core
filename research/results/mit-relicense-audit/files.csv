@@ -127,6 +127,13 @@ python/rang/cal_gain.py,1355,c-src,CASA,LGPL-2.0-or-later,"VisEquation collapse2
 python/rang/cal_pol.py,1568,b-copyleft,casacore,LGPL-2.0-or-later,"casacore measures MCDirection.cc, MeasMath.cc, MeasTable.cc, MSDerivedValues.cc (parallactic_angle_casa; v030-fix notice: a translation of the steps and constants); XJones, VisEquation c-src",70,"parallactic_angle_casa (casacore measures, b); XJones and Xf calwt rules (c-src)",-
 research/results/df-gauge/d_weights.py,78,a,-,-,-,0,-,-
 research/results/df-gauge/df_debug.py,26,a,-,-,-,0,-,-
+research/results/dev-smoke-source/arms.py,127,a,-,-,-,0,-,-
+research/results/dev-smoke-source/drive.sh,8,a,-,-,-,0,-,-
+research/results/dev-smoke-source/drive2.sh,8,a,-,-,-,0,-,-
+research/results/dev-smoke-source/ref.sh,15,a,-,-,-,0,-,-
+research/results/dev-smoke-source/score.py,67,a,-,-,-,0,-,-
+research/results/dev-smoke-source/tables.py,44,a,-,-,-,0,-,-
+research/results/dev-smoke-source/vis.py,123,a,-,-,-,0,-,-
 python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
 python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
 python/rang/cal_stream.py,216,a,-,-,-,0,-,-
