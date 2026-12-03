@@ -667,3 +667,5 @@ research/results/selfcal-sensitivity/smoke.sh,9,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/sources.py,53,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/stat.py,27,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/arms9.sh,16,a,-,-,-,0,-,-
+research/results/multiscale-memlimit/run.py,82,a,-,-,-,0,-,-
+research/results/multiscale-memlimit/compare.py,33,a,-,-,-,0,-,-

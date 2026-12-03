@@ -3429,6 +3429,15 @@ impl<T: Real> Prepared<T> {
         out
     }
 
+    /// The bytes a pass of one image adds: its work grids and the stored
+    /// sorted values ([`Prepared::release_grids`] frees both).
+    pub fn pass_bytes(&self) -> usize {
+        self.prepared.as_ref().map_or(0, |(setup, lay, _)| {
+            (plane_group::<T>(setup, 1) * setup.nu * setup.nv + lay.refs.len())
+                * std::mem::size_of::<Complex<T>>()
+        })
+    }
+
     /// Free the work grids. They are zero between passes, and the next pass
     /// allocates zeroed ones, so its values are the same.
     pub fn release_grids(&self) {
