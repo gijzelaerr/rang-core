@@ -7,7 +7,7 @@
 # (3) nash cannot be read for 2 hours. Every round leaves a line in guard.log.
 G=/d/rang/outputs/20261128-f8; HOURS=${HOURS:-8}; miss=0
 N="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes gijs@nash.ru.ac.za"
-alive(){ ps -ef | grep -q "[b]ash .*results/f8/$1.sh"; }
+alive(){ ps -ef | grep -qE "bash C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/$1.sh *$"; }  # the driver itself, not a shell that only mentions it
 while :; do
   for d in "a chain.log" "b chain-b.log" "cal chain-cal.log"; do set -- $d
     [ -f $G/glacier-train-$1.out ] && ! alive glacier-train-$1 && ! grep -q "glacier-train-$1 finished" $G/$2 && { echo "GPU DRIVER DEAD: glacier-train-$1"; tail -3 $G/$2; exit 1; }; done

@@ -586,7 +586,7 @@ conditions:
 | `P-target/shards/target/train`, `train-twins` | 81 (forecast) | P trained |
 | `loader-test` | 3 | any time |
 
-**Calibrator training of B, C, S and P on the GPU too (2026-12-03 08:46 SAST; the coordinator's decision; written
+**Calibrator training of B, C, S and P on the GPU too (2026-12-03 08:44 SAST; the coordinator's decision; written
 before the first of them starts; no network of theirs exists and no result of any arm has been read).** The
 open point of the entry above is decided: every arm of a class trains on one device, the GPU, so no
 calibrator comparison mixes devices. `glacier-train-cal.sh` does it as `glacier-train-b.sh` does the targets
