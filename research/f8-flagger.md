@@ -585,3 +585,13 @@ conditions:
 | `S-target/shards/target/train` | 44 (forecast) | S trained |
 | `P-target/shards/target/train`, `train-twins` | 81 (forecast) | P trained |
 | `loader-test` | 3 | any time |
+
+**Calibrator training of B, C, S and P on the GPU too (2026-12-03 08:46 SAST; the coordinator's decision; written
+before the first of them starts; no network of theirs exists and no result of any arm has been read).** The
+open point of the entry above is decided: every arm of a class trains on one device, the GPU, so no
+calibrator comparison mixes devices. `glacier-train-cal.sh` does it as `glacier-train-b.sh` does the targets
+(shards hashed against nash's sidecars, seed 2, 30,000 steps, the chains' arguments, only the device
+different); nash gets `.external` markers for the four calibrator train jobs. P's calibrators still wait for
+`allow-P-calibrator`. *Guard:* `guard.sh`, run on glacier and logged to `D:/rang/outputs/20261128-f8/guard.log`,
+reports a dead GPU driver, a GPU job without a result 8 h after its shards were done on nash, or nash unreadable
+for 2 h. Its reports reach the F8 agent's session; nobody is told if that session ends.
