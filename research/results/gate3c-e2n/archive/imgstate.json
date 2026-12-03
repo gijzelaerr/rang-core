@@ -1,0 +1,42 @@
+{
+ "selfcal_version": "rang_selfcal_20261202T112546Z",
+ "flag_restored": false,
+ "flag_hash": {
+  "rows": 2229489,
+  "flag_sha256": "581207506477b3ccc7ff5f9ee27977f33b554449c0f759eeda985af87f501705",
+  "flag_row_sha256": "f2809997961fa1ced781221b958a940aef4997d296900fbb8e56adf4b2ca2ec9"
+ },
+ "rename": {
+  "renamed": "now",
+  "columns": [
+   "ARRAY_ID",
+   "DATA_DESC_ID",
+   "EXPOSURE",
+   "FEED1",
+   "FEED2",
+   "FIELD_ID",
+   "FLAG_ROW",
+   "INTERVAL",
+   "OBSERVATION_ID",
+   "PROCESSOR_ID",
+   "SCAN_NUMBER",
+   "STATE_ID",
+   "TIME",
+   "TIME_CENTROID",
+   "UVW",
+   "FLAG",
+   "FLAG_CATEGORY",
+   "WEIGHT",
+   "SIGMA",
+   "ANTENNA1",
+   "ANTENNA2",
+   "DATA",
+   "WEIGHT_SPECTRUM",
+   "MODEL_DATA",
+   "E3C_SELFCAL_DATA",
+   "CORRECTED_DATA"
+  ]
+ },
+ "v4_old_version": "flags.rang_selfcal_20261117T072854Z",
+ "v4_equal": true
+}

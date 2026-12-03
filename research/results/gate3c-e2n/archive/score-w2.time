@@ -1,0 +1,23 @@
+	Command being timed: "timeout 216000 /home/gijs/Github/rang/.venv/bin/python /home/gijs/Worktrees/rang/e2n-3c/research/results/e2-acceptance-scripts/e2_score3c_a.py /home/gijs/rang-data/outputs/20261129-e2n-3c/d-clean /home/gijs/rang-data/outputs/20261129-e2n-3c/w2/ws-n /home/gijs/rang-data/outputs/20261129-e2n-3c/g3c-w2.json"
+	User time (seconds): 80.74
+	System time (seconds): 50.55
+	Percent of CPU this job got: 96%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:16.55
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11830848
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3678
+	Minor (reclaiming a frame) page faults: 21195603
+	Voluntary context switches: 4439
+	Involuntary context switches: 196
+	Swaps: 0
+	File system inputs: 650856
+	File system outputs: 840
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

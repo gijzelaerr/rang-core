@@ -1,0 +1,34 @@
+{
+ "stage_seconds": 45061.859101804905,
+ "apply_round1": 1141.124572638888,
+ "apply_round2": 753.2875280971639,
+ "mode": "fused",
+ "input": {
+  "apply_finished": "2026-12-02T07:10:15+00:00",
+  "column": "CORRECTED_1GC",
+  "copied_from": "CORRECTED_DATA",
+  "copied_now": true,
+  "copy": "fused"
+ },
+ "valid": true,
+ "B0": 0.02532351295273526,
+ "B1": 0.008606769722161544,
+ "decision": "close #49, by the round difference",
+ "parts_seconds": {
+  "images": 37618.787157561164,
+  "models": 2194.4519985811785,
+  "solves": 3323.4742611502297,
+  "applies": 1894.4121007360518,
+  "remainder": 30.733583776280284
+ },
+ "parts_share": {
+  "images": 0.8348254578793972,
+  "models": 0.048698656520660105,
+  "solves": 0.07375359843990795,
+  "applies": 0.042040256183308984,
+  "remainder": 0.0006820309767257091
+ },
+ "vs_dl0_round1_855s": 0.006341933474166259,
+ "vs_dl0_stage_49613s": 0.9082681618833524,
+ "rows_round1": 1596004
+}

@@ -2930,3 +2930,13 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | p11-retest: `retest.py cycle3`, serial `-nmiter 2` replay and the crops for both cycles (host glacier, shared 16) | S3 dump | 60 s | – | first try failed (Windows file handle, code fixed); second try lost to a relative `python.exe` path |
 | 2026-12-03 | p11-retest: one pair, serial then 4 or 16 boxes, `retest.py pair` (host glacier, exclusive, one hold per pair, GPU lock inside) | cycle 1 pairs 25-43 s each, cycle 3 pairs 86-93 s | – | – | 20 pairs, 17:02-17:20; per-run memory and paging in retest-results.json |
 | 2026-12-03 | p11-retest: `tools/check_all.py --quick` (host glacier, shared 4) | 829474ac | 852 s | – | PASS |
+| 2026-12-02 | gate3c-e2n: wheel build (8 slots) | 655ec0a0 + notes | 340 s | 1.7 GiB | nash, shared |
+| 2026-12-02 | gate3c-e2n: copy, hash, flag restore | e2n.ms, 2,229,489 rows | 599 / 47 / 206 s | – | nash, shared |
+| 2026-12-02 | gate3c-e2n: `rang-core run` calibrate, apply, selfcal (12 slots) | E2-N native | 50,460 s | 29.6 GiB | selfcal stage 45,062 s; fused copy (nash) |
+| 2026-12-02 | gate3c-e2n: imgstate / unit | e2n.ms | 199 / 4 s | – | nash, shared |
+| 2026-12-02 | gate3c-e2n: ws-n-dirty (`-j 4`) / d-dirty (12 threads) | 6144², 8 channels out | 423 / 1,259 s | 2.8 / 51.1 GiB | V1 1.132e-6 (nash) |
+| 2026-12-02 | gate3c-e2n: score-d-dirty, failed then by hand | - | 1 / 59 s | 2.6 GiB | first run failed on import: no compiled extension in the worktree (nash) |
+| 2026-12-02 | gate3c-e2n: G: GeMClean clean, `-niter 10000000` (12 threads) | 6144², 8 channels out | 48,922 s | 61.1 GiB | threshold, 7 cycles; shared host (nash) |
+| 2026-12-02 | gate3c-e2n: W2: WSClean 3.7 clean (`-j 8`) | same | 38,880 s | 27.5 GiB | threshold, 7 cycles; shared host (nash) |
+| 2026-12-03 | gate3c-e2n: W1: WSClean 3.7 clean (`-j 8`) | same | 42,181 s | 27.5 GiB | threshold, 7 cycles; shared host (nash) |
+| 2026-12-03 | gate3c-e2n: score W1 / score W2 / read | - | 143 / 137 / 83 s | 11.3 GiB | nash, shared |
