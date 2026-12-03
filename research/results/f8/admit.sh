@@ -4,22 +4,36 @@
 # booking fits beside everything running with 16 slots / 48 GB kept for the gate's serial chain
 # (its running hold counts towards that). Disk: starts nothing, and stops the job, above 9,700 G of
 # the user's quota or 800 G more than F8's run root held on 2026-12-02 (262 G with the ESO137 copy).
+# e2n-3c's arms start only with their own slots and headroom free: F8 starts nothing while one of them
+# waits and could start now (process alive, status fresh); a dead or finished e2n-3c blocks nothing.
+# F8_RETRY=1: no room is exit 75 (the caller queues again) instead of waiting here inside F8's lock.
+# $O/rebook ("NAME GB" lines) replaces a queued job's memory booking by a measured one, read each time.
 s=$1; m=$2; shift 2
 export RANG_HEAVY_LOCK=$HOME/rang-data/locks/heavy RANG_HEAVY_SLOTS=44 RANG_HEAVY_MEM_GB=320
 unset RANG_HEAVY_LOCK_HELD RANG_HEAVY_LOCK_PID RANG_HEAVY_LEND_MAX
-O=$HOME/rang-data/outputs/f8-20261128; L=$HOME/Github/rang/tools/heavy_lock.py
+O=${F8_O:-$HOME/rang-data/outputs/f8-20261128}; L=$HOME/Github/rang/tools/heavy_lock.py
 disk(){ q=$(quota -w | awk 'END{printf "%d",$2/1048576}'); u=$(du -s -B1G $O 2>/dev/null | cut -f1)
   [ "${q:-99999}" -le 9700 ] && [ "${u:-99999}" -le 1062 ] || { echo "admit: disk cap (quota use ${q} G, F8 ${u} G)"; return 1; }; }
-room(){ python3 $L status --sample 1 2>/dev/null | awk -v s=$s -v m=$m '
+E3=${E3C_STATUS:-$HOME/rang-data/outputs/20261129-e2n-3c/status.md}; E3P=${E3C_PATTERN:-"^bash research/results/gate3c-e2n/scripts/e3c.sh"}
+e3need(){ # "slots GB" e2n-3c needs free to start its waiting arm, or nothing
+  pgrep -f "$E3P" > /dev/null || return 0
+  [ -f "$E3" ] && [ $(( $(date +%s) - $(stat -c %Y "$E3") )) -lt 900 ] || return 0
+  sed -nE 's/^- waiting for headroom: ([0-9]+) slots, ([0-9]+) GB \(\+([0-9]+) slots, \+([0-9]+) GB.*/\1 \2 \3 \4/p' "$E3" | awk '{print $1+$3, $2+$4; exit}'; }
+jobname=${F8_JOB:-$(echo "$*" | sed -nE 's#.* -o [^ ]*/([^/ ]+)\.time .*#\1#p')}
+rebook(){ x=$(awk -v n="$jobname" '$1==n{print $2}' $O/rebook 2>/dev/null | tail -1); [ -n "$x" ] && m=$x; return 0; }
+lockstatus(){ if [ -n "$LOCK_STATUS" ]; then cat "$LOCK_STATUS"; else python3 $L status --sample 1 2>/dev/null; fi; }
+room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m '
   /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
   /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
   END{rs=16-hs; if(rs<0)rs=0; rm=48-hm; if(rm<0)rm=0
+      if (es>0 && 44-us>=es && 320-um>=em) exit 1
       exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
+rebook; [ "$1" = --room-test ] && { room; exit $?; }
 disk || exit 9
 exec 9> $O/lock/admit.flock
 while :; do
-  flock 9; if room; then break; fi; flock -u 9; sleep 120
+  rebook; flock 9; if room; then break; fi; flock -u 9; [ -n "$F8_RETRY" ] && exit 75; sleep 120
 done
 disk || exit 9
 setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &

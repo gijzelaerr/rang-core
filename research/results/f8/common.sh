@@ -16,9 +16,15 @@ log(){ echo "$(date +%FT%T) $*" >> $O/chain.log; }
 F8LOCK="env RANG_HEAVY_LOCK=$O/lock/heavy RANG_HEAVY_SLOTS=16 RANG_HEAVY_MEM_GB=220 RANG_HEAVY_LEND_MAX=0 python3 $HOME/Github/rang/tools/heavy_lock.py run"
 mkdir -p $O/lock
 # job NAME SLOTS GB command...: skipped when NAME.done exists; a failure leaves NAME.failed (never
-# .done), and the waiters below stop on it.
+# .done), and the waiters below stop on it. A job never holds F8's budget while the host has no room:
+# admit.sh then returns 75 and the job queues again (2026-12-03).
 job(){ n=$1; s=$2; m=$3; shift 3; [ -f $O/$n.done ] && return 0; rm -f $O/$n.failed; log "$n start"
-  $F8LOCK --slots $s --mem $m -- bash $W/research/results/f8/admit.sh $s $m /usr/bin/time -f "wall %e s rss %M KB" -o $O/$n.time env RAYON_NUM_THREADS=$s OMP_NUM_THREADS=$s MKL_NUM_THREADS=$s "$@" > $O/$n.log 2>&1 && touch $O/$n.done && log "$n done" || { touch $O/$n.failed; log "$n FAILED"; return 1; }; }
+  while :; do
+    F8_RETRY=1 F8_JOB=$n $F8LOCK --slots $s --mem $m -- bash $W/research/results/f8/admit.sh $s $m /usr/bin/time -f "wall %e s rss %M KB" -o $O/$n.time env RAYON_NUM_THREADS=$s OMP_NUM_THREADS=$s MKL_NUM_THREADS=$s "$@" > $O/$n.log 2>&1
+    rc=$?; [ $rc = 75 ] || break; sleep $((90 + RANDOM % 60))
+  done
+  [ $rc = 0 ] && touch $O/$n.done && log "$n done" && return 0
+  touch $O/$n.failed; log "$n FAILED rc $rc"; return 1; }
 waitfor(){ until [ -f $O/$1.done ]; do [ -f $O/$1.failed ] && { log "waiter: $1 failed"; return 1; }; sleep 600; done; }
 # finish CHAIN MARKER...: CHAIN.done only if every MARKER.done exists, else CHAIN.failed
 finish(){ c=$1; shift; miss=""; for x in "$@"; do [ -f $O/$x.done ] || miss="$miss $x"; done
