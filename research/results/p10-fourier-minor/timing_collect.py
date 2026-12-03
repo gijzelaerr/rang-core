@@ -23,6 +23,13 @@ for s, bound in BOUND.items():
     if not all(arms.values()):
         continue
     wall = {m: [v["report_seconds"]["wall"] for v in r] for m, r in arms.items()}
+    if s == "b":  # decided without b-on1 (9.5, the line of 10:50)
+        wall["on, b-on1 included"] = wall["on"]
+        wall["on"] = [
+            v["report_seconds"]["wall"]
+            for k, v in runs.items()
+            if k.startswith("b-on") and k != "b-on1"
+        ] or wall["on"]
     ratio = median(wall["on"]) / median(wall["off"])
     spread = max((max(w) - min(w)) / min(w) for w in wall.values())
     rule[s] = {
