@@ -650,3 +650,10 @@ still says 40 and `glacier-train-cal.sh` 24, and neither runs.
   calibrator driver ended by themselves at 10:07 and 10:12 because every arm was held. The old `glacier-train-a.sh` (pids 28960,
   28965) still copies A-target's shards. The step that would have stopped those two, removed holds and started the new drivers was refused by the
   agent's permission check and not repeated; nothing is started or released until the owner has answered.
+
+**GPU drivers restarted with the gate and 44 GB (2026-12-03 11:00 SAST; the owner's answer, passed on by the coordinator: "yes to both, keep going").** Scope as
+described to the owner: stop pids 28960 and 28965 (the old `glacier-train-a.sh`, idle: 28965's only child `sleep 600`, no copy
+running), remove F8's own hold files in `D:/rang/outputs/20261128-f8`, start the drivers with the queue check. Done in
+single plain commands; nothing else touched. Holds removed: A-, C-, S-, P-target, A0-, A-, B-, C-calibrator. **Kept:
+S- and P-calibrator** (disk). `gpu_gate.py` also recognises `timing_arm.py` run by hand (P10's b-on3 repeat) besides
+`timing_run.sh`; it cannot see a P10 run that has not started yet. The 44 GB booking is now in force in all three drivers.

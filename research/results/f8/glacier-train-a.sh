@@ -41,11 +41,11 @@ copier(){ while :; do left=0
     get $x validation && get $x train && [ $d = 1 ] && verify $x && touch $G/$x-copy.ok && log "$x copy.ok"
   done; [ $left = 0 ] && break; sleep 600; done; log "copier finished"; }
 train(){ x=$1; K=${x#*-}; n=$x-train
-  while :; do log "$n gpu start"
-    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 24 -- \
-      python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
+  while :; do until python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py check > /dev/null 2>&1; do sleep 120; done; log "$n gpu start"
+    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 44 -- \
+      python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py exec -- python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
       wsl -e bash $GW/train-a-wsl.sh $GW/$x $K) >> $G/$n.log 2>&1 < /dev/null; rc=$?
-    log "$n gpu rc $rc"; [ $rc = 3 ] || break; sleep 600; done
+    log "$n gpu rc $rc"; [ $rc = 75 ] && { sleep 120; continue; }; [ $rc = 3 ] || break; sleep 600; done
   [ $rc = 0 ] && [ -f $G/$x/train/seed-2/train.json ] || { bad $n "trainer rc $rc"; return 1; }
   tar cf - -C $G/$x train | $N "cd $R/$x && tar xf - && test -f train/seed-2/train.json" || { bad $n "copy back"; return 1; }
   $N "touch $R/$n.done; echo \"\$(date +%FT%T) $n done (glacier GPU)\" >> $R/chain.log" < /dev/null

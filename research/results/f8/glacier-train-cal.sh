@@ -30,7 +30,7 @@ train(){ a=$1; sh=$2; extra=$3; n=$a-calibrator-train
   while :; do
     until python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py check > /dev/null 2>&1; do sleep 120; done
     log "$n gpu start"
-    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 24 -- \
+    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 44 -- \
       python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py exec -- python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
       wsl -e bash $GW/train-cal-wsl.sh $GW/$sh/shards/calibrator $GW/$a-calibrator/train/seed-2 $extra) >> $G/$n.log 2>&1 < /dev/null; rc=$?
     log "$n gpu rc $rc"; [ $rc = 75 ] && { sleep 120; continue; }; [ $rc = 3 ] || break; sleep 600; done

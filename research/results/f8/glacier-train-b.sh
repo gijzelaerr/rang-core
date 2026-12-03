@@ -27,12 +27,12 @@ fetch(){ # arm role (train, train-twins, validation): missing or bad shards, the
   done; return 1; }
 train(){ a=$1; sh=$2; extra=$3; n=$a-target-train
   while :; do
-    until [ -z "$(python C:/Users/gijsm/.gpu/gpu_run.py lock-holder)" ]; do sleep 120; done
+    until python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py check > /dev/null 2>&1; do sleep 120; done
     log "$n gpu start"
-    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 24 -- \
-      python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
+    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 44 -- \
+      python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py exec -- python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
       wsl -e bash $GW/train-b-wsl.sh $GW/$sh/shards/target $GW/$a-target/train/seed-2 $extra) >> $G/$n.log 2>&1 < /dev/null; rc=$?
-    log "$n gpu rc $rc"; [ $rc = 3 ] || break; sleep 600; done
+    log "$n gpu rc $rc"; [ $rc = 75 ] && { sleep 120; continue; }; [ $rc = 3 ] || break; sleep 600; done
   [ $rc = 0 ] && [ -f $G/$a-target/train/seed-2/weights.npz ] && [ -f $G/$a-target/train/seed-2/train.json ] || { bad $n "trainer rc $rc"; return 1; }
   tar cf - -C $G/$a-target train | $N "cd $R/$a-target && tar xf - && test -f train/seed-2/weights.npz" || { bad $n "copy back"; return 1; }
   $N "touch $R/$n.gpu-done; echo \"\$(date +%FT%T) $n trained on glacier GPU, weights back\" >> $R/chain.log" < /dev/null

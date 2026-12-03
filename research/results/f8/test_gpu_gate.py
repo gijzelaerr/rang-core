@@ -28,7 +28,10 @@ def test_p10():
     assert g.p10(["bash C:/x/timing_run.sh all", "python a.py"])
     git = '"C:\\Program Files\\Git\\bin\\..\\usr\\bin\\bash.exe" '
     assert g.p10([git + "research/x/timing_run.sh d-off1 d-on1"])
+    assert g.p10(["C:/x/.venv/Scripts/python.exe C:/x/timing_arm.py D:/t b-on3"])
+    assert g.p10([r'"C:\u\python.exe"  C:/x/timing_arm.py D:/t b-on3'])
     assert g.p10(["python a.py"]) is None
+    assert g.p10(['python -c "print(1)  # timing_arm.py"']) is None
     assert g.p10([git + '-c "grep timing_run.sh log"']) is None
     assert g.p10(None)
 

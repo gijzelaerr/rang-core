@@ -16,6 +16,8 @@ LOCK = "C:/Users/gijsm/Github/rang/tools/heavy_lock.py"
 GPU = "C:/Users/gijsm/.gpu/gpu_run.py"
 # bash running the script itself, not a shell whose command text only mentions it
 P10 = re.compile(r'^"?[^"]*bash(\.exe)?"? (\S*/)?timing_run\.sh( |$)')
+# and its arms run by hand (the b-on3 repeat): python running timing_arm.py itself
+P10_ARM = re.compile(r'^"?[^"]*python(\.exe)?"?\s+(\S*/)?timing_arm\.py( |$)')
 
 
 def waiting(text):
@@ -35,8 +37,8 @@ def p10(processes):
     """Whether P10's driver is among the command lines (None: unreadable, so it counts)."""
     if processes is None:
         return "process list unreadable"
-    hit = [c for c in processes if P10.match(c.strip())]
-    return "P10's timing_run.sh runs" if hit else None
+    hit = [c for c in processes if P10.match(c.strip()) or P10_ARM.match(c.strip())]
+    return "P10's timing run is on" if hit else None
 
 
 def status():
