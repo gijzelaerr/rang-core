@@ -574,6 +574,27 @@ code after it). No S-band value was read and nothing was started on nash.**
 - `sg_a1_rerun.sh` is section 7's run of the held-out scripts on A1 for one block.
   Prepared, not run.
 
+**2026-12-03, the held-out scripts on A1 small after amendment 4 (section 7; nash, run
+root `~/rang-data/outputs/20261202-sband-run/a1-rerun`). No S-band MS was opened and no
+score was read. Neither development run has started.**
+
+- **Tree:** `1a8e1f4b`, with `python/`, `core/` and `src/` at `6c4ee849` and the same wheel.
+  Receipts: [a1-rerun/](results/sband-gate/a1-rerun/).
+- **Start:** `sg_a1_poll.sh` tried every 10 minutes from 09:44. It was refused 10 times
+  (too few slots free, or a ticket waiting) and started S0 at 11:25:24. S1 started at
+  11:31:59, after S0 wrote OK. Each ran in one hold of 8 slots and 8 GB.
+- **End:** S0 OK 11:31:48, S1 OK 11:38:12. 14 steps each, every one rc 0; 23 container
+  calls each, every one rc 0; no ALERT and no guard halt. CASA's tasks report no
+  error. CASA prints SEVERE notices that its measures data are not maintained and that
+  its UTC table is out of date, as in the 2026-12-02 rehearsal; not looked into.
+- **Cases (names and flags only):** `flux` and `leak18p` are gated; `flux0`, `leak18ap` and
+  `leak18list` are not. `leak18p` pre-applies K, G, B and applies K, G, B, the scan's G,
+  Kcross, Xf, Df. `leak18list` pre-applies K, B and applies K, B, that G, Kcross, Xf, Df.
+  Both arms agree. The flux cases have all 8 bins scored.
+- **Still not rehearsed:** two held-out scans in one MS (S0's), 4,096 channels, and
+  `sg_convert.sh`.
+- The 972 FITS images were listed (`images-removed.txt`) and deleted. `dry/<block>/R` is kept.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
