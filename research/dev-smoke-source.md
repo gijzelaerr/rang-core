@@ -1,8 +1,15 @@
 # Why dev-smoke's target images show no field source
 
-Branch `dev-smoke-source` from `origin/main` `69f9c8de`, 2026-12-03, glacier. **Status: plan; nothing
-below was measured when sections 1 to 4 were committed.** Later changes are dated and labelled post
-hoc. No product code and no fixture changes here.
+Branch `dev-smoke-source` from `origin/main` `69f9c8de`, 2026-12-03, glacier. **Status: measured (2026-12-03).**
+Sections 1 to 4 were committed (4b1fbd77) before any run; section 5 holds the post hoc amendments. The
+outcome is in section 7. No product code and no fixture changes here.
+
+**Answer.** Two faults of the fixture's configuration; no rang fault found. (1) The target is applied
+without F, the only table with antenna gains in D's target chain; the antenna phases are random, so
+the sources wash out. (2) dev-smoke's flag stage leaves GSM-900 at about 1,000 to 3,000 Jy in channels
+184 to 187 (weaker in 188 and 192 to 195) on baselines over 700 m, which buries the field even with
+gains. With channels 182 to 195 flagged on the target and either gain table (G or F) the field
+appears at 380 sigma, at R's fluxes.
 
 ## 1. The question
 
@@ -112,3 +119,117 @@ beside them, and 7 to 8 % of them are flagged there. `sum_threshold` is a port o
 `rang.core_flag.flag_rows` on the same visibilities and input flags (the target scan, XX and YY, 60 baselines over 1.5 km) with
 the strategy's three final `sum_threshold` steps run singly, from the fixture's input flags. Rule: identical flags mean that the miss is the
 strategy on averaged channels (upstream behaviour); any differing cell is a rang fault and gets reported with the smallest case.
+
+## 6. Results (2026-12-03, glacier, shared 6-slot holds, 6 threads)
+
+Extension built at 4b1fbd77 (the code of main 69f9c8de). Archive:
+[results/dev-smoke-source/](results/dev-smoke-source/): `score.json` (positions included), `vis.json`,
+`tables.json`, `flagger.txt`, `stages.txt` and the scripts. The glacier fixture's manifest lists the same
+column hashes as nash's (not hashed again here); the R cut equals `dsize-cut.json` column by column.
+
+### 6.1 Arms
+
+Dirty MFS image; n of the 12 positions at 5 sigma_MAD or more; peaks at the two brightest positions.
+
+| arm | target flags | gain on the target | sigma_MAD (mJy) | n | r with R | two brightest (mJy) | verdict |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| R (D's data and flags, 300 s) | D's | D's | 0.674 | 12 | 1 | 206, 141 | present |
+| **A0**, dev-smoke as it is | own | none | 11.285 | 0 | -0.002 | 9, 5 | **absent** |
+| A1 | own | G | 25.0 | 4 | 0.079 | 203, 139 | partial |
+| A2 | staticall | none | 0.216 | 0 | -0.029 | 0, 0.3 | absent |
+| **A3** | staticall | F | 0.554 | 12 | 0.971 | 212, 146 | **present** |
+| A4 | own | F (staticall's tables) | 26.7 | 4 | 0.064 | 215, 167 | partial |
+| A5 (post hoc) | own + channels 182-195 | F (staticall's tables) | 0.538 | 12 | 0.970 | 209, 144 | present |
+| **A6 (post hoc)** | own + channels 182-195 | G (own) | 0.542 | 12 | 0.963 | 207, 146 | **present** |
+
+- A0 reproduces selfcal-sensitivity 6.4: 11.285 mJy, +7.67 / -7.40, the same 12 values, and a
+  model of 8.595 Jy net against 1,106 Jy absolute.
+- R at 3,072² gives the recorded 211.7 to 42.9 mJy.
+- A3, A5 and A6 clean like R: 4.58, 4.52 and 4.57 Jy net of 10.8, 10.6 and 11.0 Jy absolute; R 4.51 of 10.6.
+- Post hoc prediction (section 5): met by A5 and A6 (sigma_MAD 0.97 and 0.98 of A3's, bound a factor of 3).
+- A0's and A2's images are not in Jy (no gain applied; scale about 0.31, 6.3).
+
+### 6.2 Test 1: sensitivity (a) is refuted
+
+Thermal noise of a natural-weight Stokes I image of the first 300 s, from differences of adjacent
+integrations (XX and YY, 3.1e7 cells, 96 mJy per visibility component): **17 uJy** in A1. The sources'
+apparent flux, beam included, is 206 to 42 mJy: expected SNR **12,000 to 2,500**; with the plan's factor
+of at most 2 for Briggs, 6,000 to 1,200. The full 600 s add to it. In A0's units, 6.9 uJy against
+206 x 0.31 = 64 mJy, 9,000. The frozen rule refutes (a) over 50. A0's 11.3 mJy is not thermal.
+
+### 6.3 Tests 2 and 3: no gain on the target (c1)
+
+- **Tables.** The own G's antenna phases cover -174 to +177 degrees over 63 antennas (resultant length
+  0.10 in X, 0.02 in Y; 1 is aligned); B carries none of it (1.00).
+- **Visibilities.** A0 against R: |sum r_pq| / sum |r_pq| = **0.020** (rule: at most 0.2), median |r_pq| 0.31.
+  With gains it is 0.977 (G: A1, A6) and 0.998 (F: A3 to A5), median |r_pq| 0.97.
+- **(c1) holds by the frozen rule:** A0 absent, A1 not absent (partial), A2 absent, loss 0.020.
+- **(c2) is not the cause on the target:** the cut's own K, G and B (A6) give all 12 sources. G to F (scan 5)
+  phase differences are -20 to +13 degrees (5th to 95th percentile, X). The own **F** is unusable: scan 3 solves
+  2 (X) and 5 (Y) of 63 antennas, the fault of gsec-scan3.
+
+### 6.4 Tests 4 and 5: RFI (b), flags (d), bug (e)
+
+- **(b) holds, in one band.** A1's unflagged target cells have a median rms per channel of about 0.4 Jy on
+  projected baselines over 700 m, and **990 to 1,550 Jy in channels 184 to 187**, 57 Jy in 188 and 9 to 17 Jy in 192 to 195.
+  The fewer cells left under 700 m projected have 2,510 to 2,980 Jy in 184 to 187. This is
+  gsec-scan3's GSM-900 downlink. R has channels 182 to 195 flagged at 96 to 100 %. A6 against A1, one variable:
+  sigma_MAD falls from 25.0 to 0.54 mJy.
+- **Where it is left.** A0 flags channels 184 to 187 on every baseline up to 700 m (the strategy's
+  `uvrange: "0~700"` mask), 51 % of them at 700 to 1,500 m, 7 to 8 % over 1,500 m.
+- **(d) not a cause by itself.** Target flagged: A0 18.3 %, A3 22.1 %, A5 and A6 20.8 %; R 25.7 % (300 s, 1,024 channels).
+  A5 and A6 keep A0's other flags and its weights and show the field.
+- **(e) none found.** TIME, ANTENNA1, ANTENNA2, UVW, EXPOSURE and SCAN_NUMBER are bitwise equal on the
+  74,214 common rows; the phase centre is the same; the image command reads CORRECTED_DATA of field 3; in A3, A5
+  and A6 the 12 sources are within 3 pixels of R's positions.
+
+### 6.5 The flagger against Tricolour 0.2.1 (second amendment)
+
+60 target baselines over 1.5 km, 76 integrations, 256 channels, the strategy's polarised-intensity window.
+The whole strategy ran in rang; each of its four `sum_threshold` steps (the plan said three) also ran in Tricolour
+from the flags rang had before that step. **0 of 1,167,360 cells differ in any step** (Tricolour 0.2.1 from PyPI, numba 0.68.1,
+numpy 2.5.5, WSL). Both leave channels 184 to 187 5.2 % flagged after three steps and 6.9 % after the fourth, at a
+median polarised intensity of 49 raw units against 0.10 in channels 100 to 170. So by the rule the miss
+is upstream behaviour of this strategy on 16x-averaged channels, **not a rang fault**. Why the kernel misses it is
+open; gsec-scan3's `avg16` arm did not cure it.
+
+### 6.6 Failed attempts
+
+- The first build command started WSL's `bash` (Python's lookup on Windows) and stopped at once; redone with Git's.
+- One malformed `heavy_lock.py run` line with a path that does not exist was issued; it did no work.
+- The first push was refused by the pre-push hook. The note had no line in `research/README.md`; and with no worktree venv
+  the hook ran the Windows Store's `python3` stub, which fails. The README line and the venv cured both; the plan text did not change.
+
+## 7. Outcome
+
+| candidate | verdict |
+| --- | --- |
+| (a) sensitivity | **refuted**: expected SNR 1,200 or more for the weakest of the 12 (bound 50) |
+| (b) RFI | **cause**: GSM-900 in channels 184 to 188 and 192 to 195 on baselines over 700 m |
+| (c1) no gain on the target | **cause**: F dropped by `apply_drop`, 2 % of a point source left |
+| (c2) poor own solutions | not on the target (A6); it is why F was dropped: the own F fails on scan 3, from the same RFI |
+| (d) flags, weights | not a cause by themselves (A5, A6) |
+| (e) bug in rang | none found; the upstream flagger gives the same flags on this data |
+
+- **No single row of section 4's table fits:** it assumed one cause. No gain: absent whatever is flagged
+  (A0, A2). Gains with the RFI left in: 8 of 12 positions under 5 sigma (A1, A4). Both cured: 12 of 12.
+- The two share one root: the GSM band left by the flag stage broke Gsec and F on scan 3 (gsec-scan3), so F
+  was dropped from the target.
+- The selfcal final image starts from the same data, so the same explanation is expected; that stage was not rerun.
+
+## 8. Recommendation (proposal only; nothing changed)
+
+| option | evidence | cost |
+| --- | --- | --- |
+| **1. A second configuration of the same fixture** (as `dev-smoke-2r` is): static mask on every baseline, F back in the apply | A3: 12 of 12, up to 382 sigma, fluxes within 11 % of R, target 22.1 % flagged | one `CONFIGS` entry and a strategy file; no existing hash moves |
+| 2. Change dev-smoke's own configuration the same way | as 1 | every dev-smoke hash and baseline shifts; gsec-scan3's open decision |
+| 3. Recut | not needed: A3 and A6 use today's data | a rebuild on nash under a new name |
+| 4. Keep it, compare pre-deconvolution products only | selfcal-sensitivity 7 | the image and selfcal stages test the code path only |
+
+**Proposed: 4 for dev-smoke as it is, and 1 when images must mean something. No recut.**
+
+**Not tested:** the selfcal stage with the field present, and its sensitivity to 1e-6 changes under option 1;
+the second 300 s of the target against D's; D's own gain tables on this data; the calibrator scans' calibration against
+D's; a 4x or 8x average; the flagger's mechanism; other fields and bands; whether other averaged UHF data behave alike
+(gsec-scan3 proposes it as a known limitation). A2's largest dirty peak (21.8 sigma, 4.7 of its uncalibrated mJy, at
+array index (687, 1,079)) was not followed up.

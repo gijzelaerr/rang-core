@@ -2884,3 +2884,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | p10-default: gemclean image stage of dev-smoke, 6 runs (glacier, shared 16, `-j 16`) | as above | 39-50 s each | – | option off, G 7.6e-7 |
 | 2026-12-02 | p10-default: gemclean dev-img-3k cut, 6 runs (glacier, shared 16, `-j 16`) | 74,214 rows × 1,024 ch, 3,072², 4 ch out, 2 major cycles | 146-154 s each | – | insensitive |
 | 2026-12-02 | p10-default: `rang-core selfcal` on the cut, off / on (glacier, shared 16) | one Sp round, 3,072², 4 ch out, 2 major cycles | 334 / 282 s | – | one run each, not a timing; two earlier attempts refused at once (DATA, CORRECTED_1GC missing) |
+| 2026-12-03 | dev-smoke-source: `rang-core flag` / `calibrate` / `apply` on dev-smoke (glacier, shared 6 slots, 6 threads) | 298,809 rows × 256 ch | 61 / 95-98 / 30-39 s | – | two flag strategies, seven applies; shared host |
+| 2026-12-03 | dev-smoke-source: `rang-core image`, arms A0 to A6 (glacier, shared 6 slots) | 148,428 rows × 256 ch, 1,536², 2 ch out | 52 / 31 / 32 / 66 / 44 / 94 / 88 s | – | shared host, not a timing |
+| 2026-12-03 | dev-smoke-source: gemclean of dev-img-3k's 300 s, 1,536² 2 ch out / 3,072² 4 ch out `-nmiter 2` (glacier, shared 6 slots, `-j 6`) | 74,214 rows × 1,024 ch | 70 / 204 s | – | the cut itself 21 s; its copy from nash about 8 min |
+| 2026-12-03 | dev-smoke-source: `vis.py`, seven arms against R (glacier, shared 2 slots) | 74,214 rows × 256 ch | 28 s | – | one run |
