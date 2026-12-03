@@ -698,3 +698,25 @@ ticket while A0-calibrator's train shards run (21 of 170 realisations after 52 m
 chains' commands outside F8's lock, through `admit.sh` and the host's lock, one at a time, with every step claimed first. `admit.sh`
 now holds the claim also against callers without `F8_RETRY` (`screens-r.sh`): they wait for the claimed step and then end
 without running it, so this morning's gap for R5 is closed (`test_admit.sh`, 61 cases). S and P wait for their GPU results.
+
+**Measured: section 7 step 1 screens, every target arm, seed 2 (2026-12-03 20:52 SAST; validation and development sets only, no held-out set; worst
+of draws 20265301-03; G-drop at k = 1 / 4 / 8, limit 0.040 / 0.16 / 0.20; R5 on ESO137 chunk 7, limit ≥ 0.84; bold fails).**
+
+| Arm | τ | G-drop ESO137 chunk 10 | 1678312253 scan 36 | scan 40 | scan 44 | R5 | R3 (reported) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0 | −2.5 | 0.019 / 0.047 / 0.086 | 0.026 / 0.035 / 0.079 | 0.024 / 0.027 / 0.074 | 0.015 / 0.020 / 0.055 | **0.495** | 0.221 |
+| B | −4.5 | 0.033 / 0.060 / 0.125 | **0.060** / 0.070 / 0.184 | **0.059** / 0.066 / 0.176 | 0.033 / 0.050 / 0.161 | **0.743** | 0.453 |
+| C | −3.5 | **0.042** / 0.075 / 0.160 | **0.064** / 0.070 / 0.145 | **0.067** / 0.067 / 0.165 | 0.031 / 0.046 / 0.120 | **0.659** | 0.316 |
+| A | −2.0 | 0.030 / 0.060 / 0.129 | **0.0401** / 0.045 / 0.131 | **0.041** / 0.045 / 0.144 | 0.022 / 0.026 / 0.112 | **0.465** | 0.200 |
+| S | −4.0 | 0.036 / 0.063 / 0.139 | **0.061** / 0.054 / 0.159 | **0.052** / 0.060 / 0.168 | 0.030 / 0.035 / 0.150 | **0.695** | 0.402 |
+| P | −4.5 | 0.035 / 0.064 / 0.127 | **0.060** / 0.062 / 0.167 | **0.058** / 0.061 / 0.161 | 0.029 / 0.038 / 0.135 | **0.683** | 0.434 |
+
+- **No target arm passes step 1.** Every arm fails R5 (0.47-0.74 against 0.84; F6's gate is 0.80, which none reaches either). Only A0
+  passes every G-drop screen; A misses k = 1 on two scans by 0.0001 and 0.0013; B, C, S and P miss it on scans 36 and 40 by
+  0.01-0.03, C also on ESO137 chunk 10.
+- *By the frozen rule:* no target arm can be chosen (section 7 steps 1-2 and 4). The complete scorer has not been run (the
+  coordinator's ruling of 11:33); since R5 on ESO137 chunk 7 is also scored there against 0.80, no arm would pass step 2 on this
+  set. Section 7 step 7 then makes the target class F on validation, unless arm D (built on S when none of B, S, P passes)
+  passes; D waits for E2-N's MVF. That conclusion is the coordinator's to state; the held-out sets stay unread.
+- *Training (GPU, 30,000 steps):* validation loss A0 0.0584, B 0.0426, C 0.0313 (12 channels), S 0.0416, P 0.0460 (pairs, 9,719 s of
+  training); A's in its `train.json`. R5 ran once for every arm; `screens-r.sh`'s own R5 jobs wait in F8's queue and will find them done.
