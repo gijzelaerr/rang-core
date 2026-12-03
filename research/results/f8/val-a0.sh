@@ -6,7 +6,7 @@ source $(dirname $0)/common.sh
 for f in build test sims-train sims-val fetch-reserved; do waitfor $f || exit 1; done
 a0(){ K=$1; L=20; R=$O/A0-$K; mkdir -p $R
   FL=$FLT; [ $K = calibrator ] && FL=$FLC
-  SM=200; [ $K = calibrator ] && SM=48
+  SM=32; [ $K = calibrator ] && SM=48
   SA="--class $K --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C --ao-sif $SIF --setpool --setpool-planes A0"
   RL=""; [ $K = calibrator ] && RL="--reserved-luno $D/outputs/f5-20261120-reserved-fetch/objects"
   job A0-$K-shards-validation 8 32 $PY examples/f6_shards.py $R/shards --role validation $SA || return 1

@@ -27,7 +27,7 @@ arm(){ a=$1; K=$2; L=$3; extra=$4; trainx=$5; R=$O/$a-$K; mkdir -p $R
   FL=$FLT; [ $K = calibrator ] && FL=$FLC
   SA="--class $K --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C --ao-sif $SIF"
   F4R="--f4-realisations 8"; RL=""; [ $K = calibrator ] && { F4R=""; RL="--reserved-luno $RES"; }
-  SM=200; [ $K = calibrator ] && SM=64  # F6/F7 peaks: target 165 GB, calibrator 33 GB
+  SM=32; { [ $K = calibrator ] || [ $a = P ]; } && SM=64  # peaks: target 21 GB with the 2026-12-03 loader, calibrator 33 GB; P's twins not measured
   if [ $a = B ]; then
     job $a-$K-shards-validation 8 32 $PY examples/f6_shards.py $R/shards --role validation $SA || return 1
   else  # S and P share B's validation shards

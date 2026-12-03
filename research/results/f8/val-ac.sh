@@ -20,7 +20,7 @@ import json;m=json.load(open('$R/tau/method.json'));m['kappa']=None;m['method']=
 json.dump(m,open('$R/method.json','w'),indent=1)"; }
 armA(){ K=$1; L=$2; R=$O/A-$K; mkdir -p $R
   FL=$FLT; [ $K = calibrator ] && FL=$FLC
-  SM=200; [ $K = calibrator ] && SM=64
+  SM=32; [ $K = calibrator ] && SM=64
   SA="--class $K --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C --ao-sif $SIF --setpool"
   RL=""; [ $K = calibrator ] && RL="--reserved-luno $D/outputs/f5-20261120-reserved-fetch/objects"
   job A-$K-shards-validation 8 32 $PY examples/f6_shards.py $R/shards --role validation $SA || return 1

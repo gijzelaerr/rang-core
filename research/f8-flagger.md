@@ -475,3 +475,19 @@ from an f4sim-t number in F8.
 *Held out:* f4sim-t's calibrator scans (1, 2, 4) are not on nash. Only the directories `scan3` and
 `scan5` (both class target) are copied, without `observation.json`, and the scorer refuses the set if a
 scan of another class is present (`test_f4sim_targets_guard`).
+
+**Loader test: equal; deployed (2026-12-03 04:50 SAST; `results/f8/loader-test.log`; nash, 4 threads).**
+Old tree cfb0237d against 45e932bb, same `_core`:
+
+| Case | Old peak RSS | New peak RSS | sha256 |
+| --- | ---: | ---: | --- |
+| 1749428161 scan 12 (244,776 rows, cut to 36,096): arrays, T, A, one level-70 shard | 44.1 GB | 11.0 GB | all equal (shard `c560d233…`) |
+| 1629213076, smallest calibrator scan (21,560 rows, nothing to cut): arrays, T, A | 3.9 GB | 3.9 GB | all equal |
+| 1611426666 scan 20 (the longest kind, cut to 64,512 rows) | not run (about 165 GB) | 17.9 GB with one shard | data, flags, times, antennas, T, A equal to a plain row-range read and the full label unpack |
+
+Limits: the longest scan has no old-loader shard to compare, and the scan dict has no weights or uvw.
+Target train jobs book 32 GB (the largest measured full target job, validation, peaked at 21 GB; plus
+half), P's 64 (its twins are not measured). Each shard job writes `shards/commits.tsv` (commit, shard)
+beside the shards. No train job had started. The validation shards of B (targets), A and A0 (targets)
+and A0 (calibrators) were written by the old loader, and A's calibrators are still being written by it
+(1573212012's calibrator scans of 74 dumps are cut there); the two loaders give the same arrays.
