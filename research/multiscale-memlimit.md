@@ -9,8 +9,10 @@ FITS, the tests and the gain-hash gate. Host **glacier** (Windows, 16 threads, 6
 
 - `-memory-limit` is now estimated and checked for `-multiscale` with `-channels-out` above 1, before the first PSF.
   Above the limit the run is refused, as on the single-image path (exit 2, the figure, no image).
-- Peak at 6,144², 4 channels, per-loop resync: **24.94 GiB (main, limit 8) to 18.08 GiB (branch, limit 20)**, the 25 FITS equal.
-- Limit 8 does not hold D's size: it needs 18.8 GiB (Fourier resync: 19.4), so **it is refused at the default**.
+- Peak at 6,144², 4 channels, per-loop resync: **24.94 GiB (main, limit 8, extension, `-j 16`) to 18.08 GiB
+  (branch, limit 20, binary, `-j 8`)**, the 25 FITS equal. At 3,072² with everything alike: 9.36 to 7.03.
+- **6,144² is refused at the default limit 8.** On this 300 s cut the estimate is 18.8 GiB with 4 channels (Fourier resync 19.4) and
+  **32.2 GiB with 8** (31.1), which is D's channel count. D images a whole scan, whose visibilities add to that.
 
 ## 2. What made up the peak
 
@@ -88,7 +90,13 @@ Main is `69f9c8de`'s `gemclean.exe`, the branch that of the commit `c413f0bd`. M
   exclusive); main was not run again at that size. Their FITS hashes are what the branch's are compared with.
 - At a limit that binds, the caches are smaller and rebuild more: Fourier resync, limit 8, 139 twice-convolved sets built against 19.
   That is the price of holding the limit; raising it gives the time back. At limit 44 both build 8.
-- Refusals at 6,144², 4 channels, limit 8: 18.80 GiB (per-loop) and 19.37 (Fourier), about 6 s in, no FITS.
+- Refusals at 6,144², limit 8, about 6 s in, no FITS: 4 channels 18.80 GiB (per-loop) and 19.37 (Fourier); 8 channels 32.16 and 31.11.
+- **Wall times:** the table's limit 44 Fourier and f64 rows have the branch 6 % and 21 % slower. Two more pairs each, alternating main and
+  branch, gave 141/140 and 174/171 s (Fourier), 88/92 and 109/108 s (f64): the host's load. At 6,144², limit 20, the Fourier arm is the slower of
+  the two branch arms, the reverse of p10's result: the caches are at about 2.5 GiB, near the minimum. No arm with a roomy limit was run at that size.
+- **The other paths this touches**, main against the final binary, 1,536², limit 8, the same cut: single-channel multiscale (also limit 3;
+  3.09 to 2.84 GiB, 5 FITS equal), three channels not joined (3.16 to 2.78 GiB, E 3.05, 20 FITS equal), and a `-replay` of a dump made by main, both
+  resyncs (8 FITS each equal). Single-channel multiscale stays unestimated. Its major cycle is now reserved for, so under a binding limit its caches can sit nearer the floor.
 
 **dev-smoke** (1,536², 2 channels, the whole chain through the extensions, default limit 8, `--threads 8`; main's
 extension `547df307…`, the branch's `e7e077ca…`; [main](results/multiscale-memlimit/dev-smoke-main.json),
@@ -128,8 +136,8 @@ starting models kept over the major cycle the heap was 61.47 images against a bo
 ## 6. For the coordinator
 
 - **Behaviour change at merge.** These configurations set `channels_out` above 1 and `multiscale: true` with no
-  `memory_limit_gb`, so they run at 8 and will be refused where the estimate is above it. Estimated from the 6,144² × 4
-  figure, not run:
+  `memory_limit_gb`, so they run at 8 and will be refused where the estimate is above it. The 6,144² × 8 ones need over 32 GiB
+  by the cut's estimate, and more for their own data; none was run:
   - UHF run D's `uhf-dev.yaml` (6,144², 8 channels);
   - `research/results/sband-gate/s0-dev.yaml`, `s0-dev-3c.yaml`, `s1-dev.yaml`, `s1-dev-3c.yaml` (6,144², 8 channels): **the S-band gate is ready and not started;
     set the limit before it runs on this code**;
@@ -145,4 +153,11 @@ starting models kept over the major cycle the heap was 61.47 images against a bo
 
   Then two lines that git does not flag and that do not compile otherwise: `ms.fourier_resync` in `check_memory_multiscale` and in
   `cache_within` becomes `ms.uses_fourier()`. Resolved so in a throwaway worktree: `cargo check --tests` passes; no test was run there.
-- 8 channels at 6,144² was not run on either side.
+- **Not run:** 8 channels at 6,144² (refusals only); limit 44 at 6,144²; more than 8 threads on the branch (the pipeline's default is every core; the
+  estimate's thread term is unmeasured there); Linux at a real size; `-fits-mask` and `-average-channels` against the estimate; the full
+  check (left to the merge check); tests on the trial merge with p10.
+- **Fragile:** the Linux resident-memory assertion has 3.4 % of slack in its tightest case.
+- **Incidents:** two red CI runs (the 512² test on Linux; a Linux-only clippy error in a diagnostic line); 12 slots held in two
+  jobs for a few minutes, another ticket queued; the withdrawn b2 build; the first dev-smoke attempt (a relative interpreter path)
+  and the first quick check (a stale `docs/cli.md`) failed, and two replay attempts failed on their arguments; a cleanup of
+  `%TEMP%/gemclean-memlimit-*` was wider than this task's own folders.

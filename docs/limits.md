@@ -252,7 +252,7 @@ learned stage that you can turn on:
   polarisation on the single-image path and for `multiscale` with several
   output channels; other paths are not checked
   ({gh}`research/gemclean-memlimit.md`, {gh}`research/multiscale-memlimit.md`).
-  4 channels at 6,144² need about 18 GiB. A self-calibration Sp or Sa
+  On a 300 s cut 6,144² is estimated at about 19 GiB with 4 channels and 32 with 8. A self-calibration Sp or Sa
   solve whose solution interval does not fit (the default `solint: inf` on
   a long scan) is streamed through a scratch file beside the MS, 92 bytes
   per unflagged visibility, with the same solution

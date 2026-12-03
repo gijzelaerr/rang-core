@@ -33,8 +33,12 @@ p.add_argument("exe")
 p.add_argument("ms")
 p.add_argument("name", type=Path)
 p.add_argument("--keep", action="store_true")
+p.add_argument("--separate", action="store_true", help="channels not joined")
 a = p.parse_args(sys.argv[1:cut])
 a.name.mkdir(parents=True)
+if a.separate:
+    i = BASE.index("-join-channels")
+    del BASE[i : i + 3]
 argv = [a.exe, "-name", str(a.name / "img"), *BASE, *sys.argv[cut + 1 :], a.ms]
 t = time.time()
 with open(a.name / "log.txt", "w") as log:
@@ -42,6 +46,8 @@ with open(a.name / "log.txt", "w") as log:
 text = (a.name / "log.txt").read_text()
 report = a.name / "img-report.json"
 r = json.loads(report.read_text()) if report.exists() else {}
+ms = r.get("multiscale")
+ms = ms[0] if isinstance(ms, list) else ms
 fits = sorted(a.name.glob("*.fits"))
 lines = [s for s in text.splitlines() if "memory estimate" in s or "memory limit" in s]
 lines += [s for s in text.splitlines() if "multiscale memory" in s or "estimated" in s]
@@ -58,14 +64,12 @@ out = {
         for q in (r.get("memory") or {}).get("phases", [])
     },
     "lines": lines,
-    "components": sum(s["components"] for s in r["multiscale"][0]["scales"]) if r else None,
-    "major_cycles": len(r["run"]["cycles"]) if r and r["run"] else None,
-    "multiscale": {
-        k: v for k, v in r["multiscale"][0].items() if k not in ("scales", "dropped")
-    }
-    if r
+    "components": sum(s["components"] for s in ms["scales"]) if ms else None,
+    "major_cycles": len(r["run"]["cycles"]) if r.get("run") else None,
+    "multiscale": {k: v for k, v in ms.items() if k not in ("scales", "dropped")}
+    if ms
     else None,
-    "timings": r.get("run") and r["run"].get("timings", r["run"].get("seconds")),
+    "timings": (lambda q: q.get("timings", q.get("seconds")))(r.get("run") or {}),
     "fits_sha256": {f.name: sha(f) for f in fits},
 }
 (a.name / "record.json").write_text(json.dumps(out, indent=1) + "\n")
