@@ -666,3 +666,22 @@ S- and P-calibrator** (disk). `gpu_gate.py` also recognises `timing_arm.py` run 
   reaches a step.
 - *P10's b-on3 repeat* starts within 5 minutes after `timing_run.sh` ends. `gpu_gate.py` therefore starts no GPU job until P10 has been
   seen absent for 10 minutes without a gap of more than 5 minutes between looks (tested on made-up states).
+
+**Measured: section 7 step 1 screens, targets, seed 2, arms A0 and B (2026-12-03 11:32 SAST; development and validation sets only, no held-out
+set; worst of draws 20265301-03).**
+
+| Screen | limit | A0 (τ −2.5) | B (τ −4.5) |
+| --- | ---: | ---: | ---: |
+| G-drop ESO137 chunk 10, k = 1 / 4 / 8 | 0.040 / 0.16 / 0.20 | 0.019 / 0.047 / 0.086 | 0.033 / 0.060 / 0.125 |
+| G-drop 1678312253 scan 36 | same | 0.026 / 0.035 / 0.079 | **0.060** / 0.070 / 0.184 |
+| G-drop 1678312253 scan 40 | same | 0.024 / 0.027 / 0.074 | **0.059** / 0.066 / 0.176 |
+| G-drop 1678312253 scan 44 | same | 0.015 / 0.020 / 0.055 | 0.033 / 0.050 / 0.161 |
+| R5 ESO137 chunk 7 | ≥ 0.84 | **0.495** | **0.743** |
+| R3 ESO137 chunk 7 (reported, no screen limit) | – | 0.221 (lower bound 0.107) | 0.453 (lower bound 0.107) |
+
+Bold fails its limit. **A0 passes every G-drop screen and fails R5; B fails k = 1 on two scans of 1678312253 and R5.** Step 1 has no
+other arm yet (A, S, P, C targets pending), so nothing is selected and step 2 is not started. B's G-drop and R5 sit
+where F7's held-out read put the same recipe (0.060 / 0.059 / 0.758), which the rebuilt shards are meant to
+reproduce. A0's R5 is far below B's: the added cells are 0.52 M against B's 1.06 M and T's 2.34 M on that chunk.
+R5 of A0 ran once, by `screens-r.sh`, 11:00:07-11:03:07, alone; `now.sh` found it done. *Cost of screening:* A0's G-drop screens 596-767 s each
+(interpreter), B's 96-134 s.
