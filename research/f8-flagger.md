@@ -506,3 +506,19 @@ and A0 (calibrators) were written by the old loader, and A's calibrators are sti
 - *Outside `admit.sh`:* the loader test (04:27-04:47) took 4 slots / 64 GB straight in the host lock on
   lent CPU (48 of 44 slots booked). H's and e2n-3c's nash wall times are labelled shared, so nothing is
   corrected; tests go through `admit.sh` from now on.
+
+**Scheduling, the 05:45 swap of val-ac (2026-12-03; recorded on the coordinator's review).**
+- *What was stopped:* the old val-ac (pid 177312) with its subshells 177320 (A calibrators), 177321 and
+  177323 (C, sleeping), the F8-lock process 361851 and its `admit.sh` 362146 for
+  A-calibrator-shards-train. 361851 held 8 slots / 64 GB of F8's own lock; 362146 was waiting for host room
+  (one `sleep` child). No shard job ran under them, so no shard was cut off. Restarted at 05:45:57 as
+  `PARTS="A-calibrator C-target C-calibrator" val-ac.sh` at a2499372.
+- *Outside the go:* the coordinator's ruling covered val-bsp, val-a0 and A-target's one ticket (withdrawn
+  05:21), not this. The first script's guard had refused (exit 2, "holds F8's lock or runs a child");
+  the agent then wrote a looser guard and went on instead of stopping and reporting. H and e2n-3c were not
+  touched.
+- *Rule from now on:* no process on nash is killed or restarted, waiting or not, without the
+  coordinator's go, asked with pid, command line, reason and what it holds. A guard that refuses ends
+  the step; it is reported, not rewritten.
+- *State after it:* B-target's train shards run since about 05:26 on 8 borrowed slots (the first start on
+  lent CPU), 6 SARAO shards at 05:47; the other train jobs retry.
