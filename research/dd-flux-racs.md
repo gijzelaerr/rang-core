@@ -513,3 +513,34 @@ account; or (b) a statement by the HiPS's makers of its unit, input images and
 beam. A relaxation (unit and beam from the cutouts' FITS headers, or a beam
 fitted to compact sources) would be a new amendment before any pixel is read,
 with the coordinator's go. Not asked of CSIRO or CDS by this task.
+
+**A5, 2026-12-03, frozen before either FITS header was opened by this task, with the
+coordinator's go.** It relaxes A3's source of unit and beam by one step and
+nothing else. No pixel has been read. The coordinator looked at the first 30
+bytes of each file only.
+
+*Source:* the keywords `BUNIT`, `BMAJ`, `BMIN`, `BPA` in the primary header of
+`racs-low.fits` and `racs-mid.fits`. Headers only: the reader stops at the `END` card.
+
+*Rule, per band:* all four present and `BUNIT` is Jy/beam (any letter case):
+the band is **readable**, with that beam, and A3 continues from gate H, which can
+still fail it. Any of the four missing, or another unit: the band is **not
+readable**. No beam is fitted to pixels, no unit or beam is taken from a paper
+or a web page, and there is no further relaxation. A3's fallback to the
+catalogue's `PSFMaj`/`PSFMin` for RACS-mid is withdrawn.
+- A HiPS can mix tiles with different beams, so a stated beam may still be wrong
+  in this field. Gate H is the check on it.
+- One band readable: A3's one-band clause applies (per disc, that band with
+  α −0.7) to 2a-img, 2b-img and 5-img. 5c-img needs both bands and is not
+  readable. I-cat and the two-disc reading need RACS-low; without it they are
+  not readable.
+- No band readable: the image arms are closed.
+
+*Correction of A3's 25″ for RACS-low.* The HiPS's stated source is
+`I0_mosaic_1.0` (generated 2020-12-02), and the paper it cites gives about 15″ in
+its abstract. The 25″ was the DR1 tile images' and was assumed, not known. What
+it changes: RACS-low is not used "at its own 25″". Each readable band is
+convolved from its header beam to one circular target, which must be at least
+the actual beam: 25″ if every readable band's `BMAJ` ≤ 25″, otherwise the largest
+`BMAJ` rounded up to the next arcsecond, with G25 in every arm replaced by that
+target.
