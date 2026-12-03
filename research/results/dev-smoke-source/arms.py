@@ -20,7 +20,7 @@ from rang import core_ms_write, core_writeback
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-import dev_bench  # noqa: E402
+import dev_bench
 
 P, XY = "J1939-6342", "nearest"
 OWN = ["K", "B", "Kcross", "Xf", "Df"]

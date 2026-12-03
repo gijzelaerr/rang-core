@@ -69,5 +69,5 @@ for arm in arms:
         else "partial"
     )
     res[arm] = r
-    print(arm, r["verdict"], "r %.3f" % v, json.dumps(r["dirty"]), flush=True)
+    print(arm, r["verdict"], f"r {v:.3f}", json.dumps(r["dirty"]), flush=True)
 out.write_text(json.dumps(res, indent=1) + "\n")

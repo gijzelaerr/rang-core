@@ -101,3 +101,14 @@ cause. The pattern needs two, (b) and (c1), each enough by itself. Two arms are 
   factor of 3 of A3's (0.55 mJy; A6 with the G of 1934-638's scan, so a lower peak is expected). If they stay
   absent, the RFI is elsewhere in the band or G does not transfer (A6 only).
 - Added to test 2: the rms of the unflagged target visibilities per channel, for baselines over and under 700 m.
+
+**Correction to the above (post hoc, after `score.py`):** the amendment called A1 and A4 absent from the images' extremes.
+By section 4's measures both are *partial* (4 of 12 positions above 5 sigma, r 0.08 and 0.06).
+
+**Second amendment (post hoc, written before its run): is the RFI left by a fault in rang's flagger?** On A0's target flags the
+unflagged cells of channels 184 to 187 are on baselines over 700 m, with a median |V| of 12 to 27 raw units over 1.5 km against 0.08
+beside them, and 7 to 8 % of them are flagged there. `sum_threshold` is a port of Tricolour 0.2.1, checked flag for flag on L-band controls
+([core-d-tricolour.md](core-d-tricolour.md)), not on this data. Test: Tricolour 0.2.1 itself (WSL, public PyPI) and
+`rang.core_flag.flag_rows` on the same visibilities and input flags (the target scan, XX and YY, 60 baselines over 1.5 km) with
+the strategy's three final `sum_threshold` steps run singly, from the fixture's input flags. Rule: identical flags mean that the miss is the
+strategy on averaged channels (upstream behaviour); any differing cell is a rang fault and gets reported with the smallest case.
