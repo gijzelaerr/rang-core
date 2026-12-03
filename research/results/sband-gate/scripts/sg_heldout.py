@@ -18,6 +18,8 @@ SCAN is the MS's SCAN_NUMBER.
         flux0     the development K, G, B alone (reported: the row as first frozen)
         leak18p   development K, G, B, a phase-only G (p, 60 s, parang: the chain's Gpol
                   spec), development Kcross, Xf, Df, parang on; IQUV images (gated)
+        leak18list  5.2's list alone (amendment 4): as leak18p without the development G
+                  (K, B pre-applied; K, B, the scan's G, Kcross, Xf, Df applied); reported
         leak18ap  the scan's own ap G (inf) in place of the development G (reported)
     score       5.2's tolerances on every scan                      -> RH/heldout.json
 """
@@ -120,6 +122,10 @@ def rang(hms, r, rh, scan, case):
     elif case == "leak18p":
         spec = dict(spec_of["Gpol"], fields=[fid], name="Gscan")
         g, rec["solve"] = cal_chain._solve_pol(hms, spec, fid, entries, common)
+    elif case == "leak18list":
+        spec = dict(spec_of["Gpol"], fields=[fid], name="Gscan", preapply=["K", "B"],
+                    interp=[LIN] * 2)  # fmt: skip
+        g, rec["solve"] = cal_chain._solve_pol(hms, spec, fid, entries, common)
     elif case != "flux0":
         raise SystemExit(case)
     if case != "flux0":
@@ -138,6 +144,8 @@ def rang(hms, r, rh, scan, case):
         np.savez(rh / f"rang-{scan}-{case}.npz", freq=freq, s=s, n=n, total=total)
     else:
         names = (["K", "G", "B", "Gscan"] if case == "leak18p" else ["K", "Gscan", "B"])
+        if case == "leak18list":
+            names = ["K", "B", "Gscan"]
         names += ["Kcross", "Xf", "Df"]
         T.CHAIN_INTERP["Gscan"] = LIN
         T.apply(hms, tabs, names, fid, scan, rec)
@@ -165,8 +173,11 @@ def casa(hms, r, rh, scan, case):
                          "gaintable": kgb, "interp": [LIN] * 3},
              "leak18ap": {"calmode": "ap", "solint": "inf", "parang": False,
                           "gaintable": [f"{t}/K"], "interp": [LIN]},
+             "leak18list": {"calmode": "p", "solint": "60s", "parang": True,
+                            "gaintable": [kgb[0], kgb[2]], "interp": [LIN] * 2},
              "flux0": None}[case]  # fmt: skip
     tabs = {"flux": [*kgb, x], "flux0": kgb, "leak18p": [*kgb, x, *pol],
+            "leak18list": [kgb[0], kgb[2], x, *pol],
             "leak18ap": [f"{t}/K", x, f"{t}/B", *pol]}[case]  # fmt: skip
     leak = case.startswith("leak")
     interp = [LIN] * (len(tabs) - (3 if leak else 0)) + [NEAR] * (3 if leak else 0)
@@ -307,7 +318,7 @@ def score(hms, r, rh):
             rec[case] = {"gated": case == "flux", "bins": bins, "bins_scored": len(sc),
                          "against_model_met": bool(sc) and all(abs(b["rang_over_model"]) <= TOL_MODEL for b in sc),
                          "against_casa_met": bool(sc) and all(abs(b["rang_over_casa"]) <= TOL_CASA for b in sc)}  # fmt: skip
-        for case in ("leak18p", "leak18ap"):
+        for case in ("leak18p", "leak18ap", "leak18list"):
             a, c = (json.loads((rh / f"{arm}-{scan}-{case}-leakage.json").read_text())
                     for arm in ("rang", "casa"))  # fmt: skip
             row = {p: {"rang": a[f"{p}_over_I"], "casa": c[f"{p}_over_I"]} for p in "QUV"}

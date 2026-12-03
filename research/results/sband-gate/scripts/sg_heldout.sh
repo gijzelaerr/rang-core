@@ -57,7 +57,7 @@ do_step h-flag 8 32 "$WPY" -m rang.core_cli flag "$CONFIG" "$HMS"
 do_step h-after-flag 1 4 "${H[@]}" after-flag "$HMS" "$DEVR" "$R"
 do_step h-model 1 8 "${H[@]}" model "$HMS" "$DEVR" "$R"
 for s in ${HSCANS_MS:?"the MS's SCAN_NUMBERs of the held-out primary scans"}; do
-  for case in flux flux0 leak18p leak18ap; do
+  for case in flux flux0 leak18p leak18ap leak18list; do
     do_step "rang-$s-$case" 8 32 "${H[@]}" rang "$HMS" "$DEVR" "$R" "$s" "$case"
     do_step "casa-$s-$case" 8 32 "${H[@]}" casa "$HMS" "$DEVR" "$R" "$s" "$case"
   done

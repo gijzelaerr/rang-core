@@ -409,6 +409,78 @@ rows, oracles and the decision rule are unchanged.
    same when the process is gone, a step is stale or the quota is close. A
    container that fails inside a step that returns 0 leaves `R/WARN`.
 
+## Amendment 3 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+The coordinator's ruling of 2026-12-03 on the question sband-run handed back.
+This entry is committed before the script changes. The protocol text of 5.2 is
+not changed; the script is brought to it.
+
+1. **The held-out leakage row applies 5.2's list and nothing else.**
+   - **What 5.2 says:** "the development run's K, B, Kcross, Xf and Df, with a
+     phase-only G solved on the held-out scan itself (E2-B's `leak18p` case),
+     parang on". The development G is not in that list. (5.2's flux rows do name
+     K, G and B, and amendment 1 keeps G for them.)
+   - **What `sg_heldout.py` did:** as E2-B's `leak18p`, both arms pre-applied
+     the development K, G and B to the solve and applied K, G, B, the scan's G,
+     Kcross, Xf and Df. It has run on relabelled A1 small only (the dry run),
+     and no score of that was read.
+   - **What it does from here on:** case `leak18p`, both arms: the scan's G is solved
+     with the development K and B pre-applied (p, 60 s, parang, as before), then
+     K, B, that G, Kcross, Xf and Df are applied. This replaces the
+     table list that amendment 2.5's words "E2-B's `leak18p`" implied.
+     `flux`, `flux0` and the reported `leak18ap` do not change.
+   - **What was read before this entry:** no S-band visibility, flag or weight
+     value, of either half of either block. No development run has started.
+     No held-out MS exists.
+   - **A consequence named now (reasoning from the chain, not measured).** The
+     development B is solved with the development G (ap) pre-applied, so the mean
+     amplitude of each antenna's X and Y is in G, not in B. The scan's own G is
+     phase-only. Without the development G, nothing corrects the X/Y amplitude
+     ratio, and a ratio that differs from 1 appears as Q/I at the phase centre.
+     It can exceed 0.3 % for a reason that is not leakage, in both arms alike.
+     If that list is not what was meant, 5.2 needs its own dated change before a
+     held-out scan is read.
+2. **GeMClean's memory limit (#71, main `eb6906e2`).** By reading, not by a run:
+   - The frozen wheel `6c4ee849` is not affected. It has no `memlimit.rs`, and its
+     `image` and `selfcal` stages pass no `-memory-limit`.
+   - v0.5.0 (`a65d03d0`) passes `-memory-limit` but does not contain #71, so it does
+     not check this case.
+   - Code from `eb6906e2` on refuses multiscale imaging with several output channels
+     when the estimated peak is above `data.memory_limit_gb` (default 8). Its note
+     ([multiscale-memlimit.md](multiscale-memlimit.md)) estimates 32.2 GiB for
+     6,144² and 8 channels on a 300 s cut; whole scans add their visibilities.
+   - The four frozen files ask for that shape and set no limit. They are not
+     changed. A run of them on such code must set `data.memory_limit_gb`,
+     by a dated amendment, with the booking raised to match.
+
+## Amendment 4 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+**Amendment 3 point 1 is withdrawn. It was the coordinator's error.** Its text
+stays as written above; its point 2 (#71) stands. This entry is committed before
+the script changes again. The frozen text of 5.2 is not changed: this entry says
+which of its two readings holds.
+
+1. **Why.** 5.2's leakage sentence contradicts itself. Its list ("K, B, Kcross, Xf
+   and Df") leaves out the development G, but it names "E2-B's `leak18p` case". That
+   case pre-applies the development K, G and B to the scan's phase-only G, and
+   applies K, G, B, that G, Kcross, Xf and Df (`e2_casa_xfer.py`'s docstring and its
+   `rows`; `e2_transfer.py`'s `rang_case`). The row is there to measure
+   leakage. The development G holds each antenna's X and Y amplitudes, and the
+   scan's own G is phase-only, so without the development G the row would measure the
+   X/Y gain ratio. On made-up gains (1.3 and 0.7, an unpolarised source) the list alone
+   leaves |XX − YY| / (XX + YY) at 0.55 and `leak18p` at 4e-8 (run log, 2026-12-03).
+2. **The gated leakage row is E2-B's `leak18p`, the development G included**, in both
+   arms, as `sg_heldout.py` did before amendment 3 and as amendment 2.5 says.
+   Tolerances, region, images and scans are 5.2's, unchanged.
+3. **Reported beside it, not gated: `leak18list`**, the same steps with 5.2's list
+   alone (amendment 3's version: K, B pre-applied; K, B, the scan's G, Kcross, Xf, Df
+   applied). It has no pass bar and does not enter section 9's decision rule.
+   `flux`, `flux0` and the reported `leak18ap` are as they were.
+4. **What has been read before this entry:** no S-band visibility, flag or weight
+   value, of either half of either block. No development run has started, 8.2's probe
+   has not run, and no held-out MS exists. Amendment 3's version of the script has run
+   on made-up tables only, not on A1.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
@@ -471,6 +543,36 @@ been started.**
   and 6,144² images, 8.2's probe on its own channels, and `sg_convert.sh`
   (`bash -n` only). The CARACal arm has
   no script yet (section 6: reported only).
+
+**2026-12-03, the leakage row brought to 5.2's list (amendment 3, `8ef5485b`;
+code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` takes both arms' tables from one place (`PREAPPLIED`, `APPLIED`).
+  `tests/test_sband_heldout.py` (made-up tables; the solve, the MS and CASA are
+  stand-ins) fails on the old script in both arms and passes on the new one.
+  The changed script has not been run on A1 or on any MS (section 7 asks for one
+  run on development data or A1 before a held-out scan).
+- **Amendment 3's named consequence on made-up gains:** an unpolarised point
+  corrupted by K, G, B and the scan's phase-only G, with the development G's
+  amplitudes 1.3 (X) and 0.7 (Y) on every antenna. With 5.2's list |XX − YY| / (XX + YY)
+  is 0.55 after the correction; with the old list it is 4e-8. The 1.3 and 0.7
+  are invented, so this shows the mechanism and says nothing about the size on
+  S0 or S1. **Open for the coordinator, before a held-out scan is read.**
+
+**2026-12-03, the gated leakage row back to E2-B's `leak18p` (amendment 4,
+`67cbf9c7`; code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` is the file before amendment 3 (`8ef5485b`) with `leak18list`
+  added; nothing in the `leak18p` path changed. `sg_heldout.sh` runs `leak18list` after
+  `leak18ap`, and `score` reports it with `gated: false`.
+- `tests/test_sband_heldout.py` (made-up tables): `leak18p` applies K, G, B, the scan's G,
+  Kcross, Xf, Df in both arms and leaves Q/I under 1e-5 on an unpolarised source;
+  `leak18list` leaves it above 0.5. Four of its seven cases fail on amendment 3's script.
+- **The start check counts other jobs.** `sg_chain.sh` now needs `OTHERS_GIB`, the GiB that
+  other jobs may still write while the chain runs, and refuses without it. Scheduling
+  only. It reads today's usage, so a chain is started when the figure holds.
+- `sg_a1_rerun.sh` is section 7's run of the held-out scripts on A1 for one block.
+  Prepared, not run.
 
 ## For the coordinator
 
