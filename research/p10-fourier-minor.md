@@ -822,3 +822,5 @@ Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py
   and never had less than 27 GiB available, so it was not memory. Windows' SearchIndexer.exe has read 684 GiB since boot and is a candidate; not shown for that window, and not touched.
   The run stays, labelled; **b-off3** repeats it after b-on3. The bound is not changed. R(b) is then the median of b-on2 and b-on3 against that of b-off1 and b-off3; every wall is
   reported, and the ratio with the invalid run and b-on1 in it too. b-off1 ran before paging was recorded, so it cannot be checked. An invalid run of a is repeated once in the same way.
+- **11:57, a-off1 invalid by the same bound, narrowly:** 5.15 GiB read in (bound 5), 0.02 written out; wall 1,005 s, read before this line. The bound was a guess at what a mapped read of the
+  cut costs and is not changed now; **a-off3** repeats it once, after b-off3. The wall of a-off1 stays in the report.
