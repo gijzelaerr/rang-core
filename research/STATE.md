@@ -24,6 +24,11 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, S-band held-out chunks back on disk (#18).** The held-out scans' MVF chunks (S0 17 and 35, S1 43; 4,082 files,
+51.6 GB) were downloaded again to `D:/rang/data/sband-heldout-mvf` on glacier; every SHA-256 equals the first fetch's manifest.
+Bytes only: no array opened, no MS made. `sg_convert.sh` reads them from `~/rang-data/uhf-s/mvf/` on nash, so they must be
+copied there, or the conversion moved, before the held-out run; that waits for `HELDOUT-GO`, which is not given.
+
 **2026-12-03, S-band rehearsal, RACS arms and F8's first screens.** S band (#18): after amendment 4 the held-out scripts
 ran again on relabelled A1 data in the S0 and the S1 shape (14 of 14 steps rc 0 each; no score read, no S-band
 MS opened). CASA's "table out of date" notice: the frozen image's leap-second and IERS tables cover both
