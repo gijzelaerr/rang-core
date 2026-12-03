@@ -28,9 +28,14 @@ external(){ [ -n "$F8_RETRY" ] && [ -f $O/$jobname.external ] || return 0
   exit 75; }
 # A step run ahead of the chain by now.sh (2026-12-03): while NAME.outside stands the chain's own submitted
 # job does not run (75, it queues again), and once NAME.done exists it ends well without running.
-claimed(){ [ -n "$F8_RETRY" ] || return 0
+# Callers without F8_RETRY (screens-r.sh, an old job()) wait for the claimed step instead of returning 75,
+# which they would count as a failure. F8_NOW marks the runner that holds the claim.
+claimed(){ [ -n "$F8_NOW" ] && return 0
   [ -f $O/$jobname.done ] && { echo "done already, not run again"; exit 0; }
-  [ -f $O/$jobname.outside ] && exit 75; return 0; }
+  [ -f $O/$jobname.outside ] || return 0
+  [ -n "$F8_RETRY" ] && exit 75
+  while [ -f $O/$jobname.outside ] && [ ! -f $O/$jobname.done ]; do sleep ${F8_POLL:-60}; done
+  [ -f $O/$jobname.done ] && { echo "done already, not run again"; exit 0; }; return 0; }
 # tau and screens are the exception to one F8 job at a time (the coordinator, 2026-12-03)
 brief(){ [[ $jobname =~ ^[A-Z0-9]+-(target|calibrator)-(tau|screen-.*)$ ]] && [ $m -le 48 ]; }
 # every path: F8's holds in the host lock, with this one, stay within 16 slots and 220 GB

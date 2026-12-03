@@ -691,3 +691,10 @@ get their step 1 screens first; if an arm passes, section 7 gives the next step.
 is dropped for its screen result. If none of B, S and P passes, D's basis by "fewest failed gates" is taken up again only if D can be built
 (it waits for E2-N's MVF, which needs the owner), with its cost. No new 8-slot F8 jobs beyond the plan while S0's start on
 nash (after H's `final-restore`) is near.
+
+**Tau and screens of C, A, S and P ahead of F8's queue (2026-12-03 15:17 SAST; the coordinator's exception for the later arms of 2026-12-03 09:48;
+scheduling only).** C's screens (submitted 14:48), its R5 and A's tau were held by F8's own FIFO behind P-target-train's 12-slot
+ticket while A0-calibrator's train shards run (21 of 170 realisations after 52 min, so until about 21:30). `now2.sh` runs the steps with the
+chains' commands outside F8's lock, through `admit.sh` and the host's lock, one at a time, with every step claimed first. `admit.sh`
+now holds the claim also against callers without `F8_RETRY` (`screens-r.sh`): they wait for the claimed step and then end
+without running it, so this morning's gap for R5 is closed (`test_admit.sh`, 61 cases). S and P wait for their GPU results.

@@ -81,7 +81,14 @@ st 28 200 "$h4$R"'queue 1: ticket\n'; F8_JOB=$TAU BORROW=true t 1 "a waiting tic
 st 28 200 "$h4$R$R"; F8_JOB=$TAU t 1 "16 F8 slots run: a third job is refused" 8 48
 st 8 40 ""; touch $T/$TAU.outside; F8_JOB=$TAU t 75 "run ahead by now.sh: the chain's job waits" 8 48
 touch $T/$TAU.done; F8_JOB=$TAU t 0 "done: the chain's job ends well" 8 48
-F8_RETRY= F8_JOB=$TAU t 0 "now.sh itself is not stopped by its own marker" 8 48
+F8_RETRY= F8_NOW=1 F8_JOB=$TAU t 0 "the claiming runner is not stopped by its own marker" 8 48
+rm -f $T/$TAU.done; F8_NOW=1 F8_RETRY= F8_JOB=$TAU t 0 "... nor by the claim" 8 48
+# an old caller (screens-r.sh: no F8_RETRY, name only in the command): a claimed step it must not repeat
+old(){ F8_JOB= F8_RETRY= bash $A 8 48 --room-test x -o $T/$TAU.time y; }
+touch $T/$TAU.done; old; [ $? = 0 ] && echo "ok   old caller: done, ends well" || { echo "FAIL old caller done"; f=1; }
+rm -f $T/$TAU.done; ( command sleep 3; touch $T/$TAU.done ) & start=$SECONDS; F8_POLL=1 F8_JOB= F8_RETRY= bash $A 8 48 --room-test x -o $T/$TAU.time y; rc=$?
+[ $rc = 0 ] && [ $((SECONDS - start)) -ge 3 ] && echo "ok   old caller: waits for the claimed step, then ends well" || { echo "FAIL old caller wait rc $rc"; f=1; }
+rm -f $T/$TAU.done $T/$TAU.outside; st 44 224 "$h4"; old; [ $? = 1 ] && echo "ok   old caller: no claim, admission decides (no room: 1)" || { echo "FAIL old caller without claim"; f=1; }
 # the chain's own job(), with F8's lock and admit.sh as they are and a command that must not run
 J=$(mktemp -d); mkdir -p $J/lock; rm -f $J/ran; n=X-target-tau
 ( O=$J; W=$(cd $(dirname $0)/../../.. && pwd); log(){ :; }; printf 'shift 5; exec "$@"
