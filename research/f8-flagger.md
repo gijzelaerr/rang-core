@@ -534,7 +534,7 @@ the rest; no calibrator train shards; a waiting e2n-3c arm goes first. `test_adm
 made-up lock states. If H waits for an F8 job, its start, end and length are recorded here.
 *Measured:* B-target's train shards 4,122 s, peak 27.6 GB (booked 32); A-, A0- and S-target rebooked at 36 GB.
 
-**Training host of B, C, S and P (targets): glacier's GPU (2026-12-03 09:00 SAST; the coordinator's
+**Training host of B, C, S and P (targets): glacier's GPU (2026-12-03 08:42 SAST; the coordinator's
 go; entry written before any B, C, S or P network is trained; section 8's host choice).**
 - *Why.* Measured on the F4-era shards, 1,000 steps of B's trainer: nash 12 threads 135 s, GPU 177 s
   (not exclusive). nash is the faster host per step, but its trainer books 12 slots / 72 GB and there has been no such
