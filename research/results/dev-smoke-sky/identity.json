@@ -1,0 +1,66 @@
+{
+ "config_byte_identical_main_branch": {
+  "dev-smoke": true,
+  "dev-smoke-2r": true,
+  "dev-cal": true,
+  "dev-img-3k": true
+ },
+ "sky_strategy_equals_staticall": true,
+ "sky_selfcal_solve": {
+  "caracal_type": "GainDiagPhase",
+  "clipped": 0,
+  "converged_fraction": 1.0,
+  "field_id": 3,
+  "flagged_fraction": 0.0,
+  "freq_bins": 1,
+  "iterations": 8,
+  "name": "Sp",
+  "quartical_type": "phase",
+  "rows": 148428,
+  "settings": {
+   "casa_rules": false,
+   "freqint": "inf",
+   "gain_clip": [
+    0.5,
+    2.0
+   ],
+   "input_column": "CORRECTED_DATA",
+   "max_iterations": 50,
+   "model": "in memory",
+   "model_column": null,
+   "reads": {
+    "CORRECTED_DATA": 148428,
+    "FLAG": 148428
+   },
+   "refant": 21,
+   "refant_name": "m022",
+   "solint": 120,
+   "stop_criterion": 1e-07,
+   "stop_fraction": 0.99,
+   "uvrange": "",
+   "weights": "unit"
+  },
+  "time_bins": 1,
+  "time_bins_per_scan": {
+   "4": 1
+  },
+  "type": "Sp",
+  "wall_seconds": 6.413283999994746
+ },
+ "smoke_differences_from": [
+  "C:/Users/gijsm/Worktrees/rang/dev-smoke-sky/research/results/selfcal-sensitivity/bench-off.json",
+  [
+   "flag/summary.json: 04cf5001e9a2 -> c6e836cab29d",
+   "calibrate/summary.json: 39d25a0b27ea -> 46b71f764a72",
+   "image/ILTJ153010/image-report.json: 865eda69539d -> 17e75593412f",
+   "image/summary.json: a2f8542decc6 -> ad0372f341fc",
+   "selfcal/ILTJ153010/final/image-report.json: 2425a8dd6124 -> 83e791c5ae9b",
+   "selfcal/ILTJ153010/round-1/image-report.json: 865eda69539d -> 17e75593412f",
+   "selfcal/summary.json: 288b097954f0 -> bc073058ecc5"
+  ]
+ ],
+ "smoke-main_differences_from": [
+  "D:/rang/tmp/20261203-dev-smoke-sky/smoke/bench.json",
+  []
+ ]
+}

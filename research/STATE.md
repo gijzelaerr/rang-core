@@ -24,6 +24,56 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, GeMClean's memory limit holds for multiscale with several output channels (#71; glacier;
+research/multiscale-memlimit.md).** The peak is estimated and checked before the first PSF, and the run is
+refused above `data.memory_limit_gb` (default 8); the caches shrink before a refusal. **Behaviour change:**
+6,144² needs about 19 GiB with 4 channels and 32 with 8 on a 300 s cut (estimates), so such runs now need the
+limit raised; they used to run unchecked. Peak at 6,144² x 4: 24.94 to 18.08 GiB (different builds, limits and
+thread counts: single shared runs); at 3,072² x 4, limit 8: 9.36 to 7.03. FITS byte-identical to main on every
+arm run; not run: 8 channels at 6,144², Linux at a real size, more than 8 threads on the branch. After the
+merge, coordinator's fixes: `examples/gc-mosaic/config.yaml` (90) and `dev_bench`'s dev-img-3k (24) set the
+limit; the lock's core-count test drops its lower bound on hosted CI (red on unchanged kernels at 0.90 to 1.02
+cores). The S-band gate's frozen wheel (6c4ee849) is older and not affected; a config run on later code must
+set the limit. Open: the memory test's E >= peak margin on Linux CI is 1.034.
+
+**2026-12-03, dev-smoke-sky with `-nmiter 2` passes (glacier; research/dev-smoke-source.md sections 11 and 12).**
+Fresh seeds 11 to 18, G 7.6e-7, option off, `-nmiter 2` in the whole chain, the same frozen bounds. Selfcal final:
+net flux sd 2.3e-7 (bound 1e-3), restored max 1.1e-4 sigma (bound 1); image stage 6.7e-9 and 6.8e-5 sigma. So
+deconvolved images on dev-smoke-sky may be compared with `-nmiter 2` only; cleaned to its own stop the paragraph
+below stands (bound missed). Each image's own input was perturbed: the Sp solve's response is not in it. The plan
+(9d8945f2) was committed before any run and pushed while the arms ran. Not tested: other sizes, thread counts,
+`-nmiter` 3 or more. F8 (nash): the target-shard loader reads only the kept dumps; arrays and one shard equal by
+sha256 (f8 branch), bookings 200 to 32 GB.
+
+**2026-12-03, dev-smoke-sky (glacier; research/dev-smoke-source.md sections 9 and 10).** `tools/dev_bench.py` has a
+second configuration on dev-smoke's frozen MS: static mask on every baseline, F in the target chain. All 12
+sources are over 240 sigma and Sp converges in 8 iterations. `dev-smoke` itself is unchanged: 0 of 635 hashes
+differ between main's and the branch's tool (post hoc run). **The frozen 1 sigma bound fails:** 7.6e-7 (8 seeds,
+option off, `-j 6`) moves net flux by 0.13 % sd (dev-smoke 31 %) but the restored image by up to 1.75 sigma
+(final, 1 of 8 seeds over 1) and 1.31 sigma (image stage, 7 of 8 over). So no tolerance for deconvolved images;
+use it for flags, tables, dirty images and Sp convergence. Not tested: `-nmiter 2`, perturbing before the Sp
+solve, other sizes and thread counts. The bound is not widened on these seeds.
+
+**2026-12-03, why dev-smoke's target shows no source (glacier; research/dev-smoke-source.md).** Two faults of
+the fixture's configuration; no rang fault found. (1) `apply_drop` removes F, the only gain table in D's
+target chain, so the target gets no antenna gains (2 % of a point source left). (2) The flag stage leaves
+GSM-900 at about 1,000 to 3,000 Jy in channels 184 to 187 on baselines over 700 m. With the static mask on
+all baselines and F back, 12 of 12 positions are found, peak 382 sigma, fluxes within 11 % of D's; the place
+of the RFI in the band rests on post hoc arms. Tricolour 0.2.1's `sum_threshold` on rang's window and flags gives
+the same flags (60 baselines, 1,167,360 cells per step). Sensitivity is refuted as the cause. Coordinator's
+ruling: no recut; dev-smoke stays for comparisons before the deconvolution, and a second configuration
+(static mask, F back) is added to `tools/dev_bench.py` for images. Not tested: selfcal with the field
+present, why `sum_threshold` misses the band, Tricolour end to end.
+
+**2026-12-03, correction to the #68 paragraph below (research/selfcal-sensitivity.md, 8.1).** "The effect is
+absent" on dev-img-3k's 300 s holds only for `-nmiter 2`. Run to its own 3 sigma stop (post hoc, amendment
+written first), the same 7.6e-7 perturbation moves the net model flux by 0.14 % (sd; bound 0.1 %) and the
+restored image by up to 0.95 sigma; P10 itself moves that image by 1.5e-4 sigma. #68 stays "not P10"; the
+sensitivity is strong on dev-smoke and small but present in a deep clean of a real field. Records only,
+cherry-picked from `p10-default`; the arms ran that branch's build (`-no-multiscale-fourier-resync` in
+`argv3k-full.json` is not an option on main). The default change itself (section 9 of
+p10-fourier-minor.md there) is prepared and not merged: the owner decides.
+
 **2026-12-03, #68 explained: not P10 (glacier; research/selfcal-sensitivity.md).** dev-smoke's target images
 hold noise and artefacts and no field source, so any 1e-6 change of the data gives an sd of 31 % in the net
 model flux with the Fourier resync off; P10's 13 % is 0.43 of that sd. Neither tie rule cured it. On

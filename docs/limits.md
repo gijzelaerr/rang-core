@@ -256,9 +256,11 @@ learned stage that you can turn on:
   on the same run directory on every platform ({doc}`concepts/ingest`).
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
-  whose peak estimate is above it, naming the figure, on the single-image
-  path of one polarisation only; other paths are not checked
-  ({gh}`research/gemclean-memlimit.md`). A self-calibration Sp or Sa
+  whose peak estimate is above it, naming the figure, with one
+  polarisation on the single-image path and for `multiscale` with several
+  output channels; other paths are not checked
+  ({gh}`research/gemclean-memlimit.md`, {gh}`research/multiscale-memlimit.md`).
+  On a 300 s cut 6,144² is estimated at about 19 GiB with 4 channels and 32 with 8. A self-calibration Sp or Sa
   solve whose solution interval does not fit (the default `solint: inf` on
   a long scan) is streamed through a scratch file beside the MS, 92 bytes
   per unflagged visibility, with the same solution

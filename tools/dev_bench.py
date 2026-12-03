@@ -78,13 +78,36 @@ CONFIGS = {
         },
         "apply_drop": ["F"],
     },
+    # dev-smoke's MS and settings with the field in the target's images
+    # (research/dev-smoke-source.md): the strategy's static mask on every
+    # baseline, not only `uvrange: "0~700"` (the averaged cut's sum_threshold
+    # leaves GSM-900 on the longer ones), so Gsec and F solve, and D's whole
+    # target chain, F included.
+    "dev-smoke-sky": {
+        "fixture": "dev-smoke",
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 2,
+            "selfcal.rounds": 1,
+            "selfcal.terms": [{"type": "Sp", "solint": 120}],
+        },
+        "static_mask_all_baselines": True,
+    },
     "dev-cal": {
         "stages": ["calibrate"],
         "set": {"calibrate.model": {"source": "column", "column": "MODEL_DATA"}},
     },
     "dev-img-3k": {
         "stages": ["image"],
-        "set": {"image.size": [3072, 3072], "image.average_channels": 1},
+        # 8 output channels at 3,072^2 do not fit the default 8 GiB (#71).
+        "set": {
+            "image.size": [3072, 3072],
+            "image.average_channels": 1,
+            "data.memory_limit_gb": 24,
+        },
     },
 }
 
@@ -144,6 +167,17 @@ def tree_hashes(root, out=None):
     return hashes
 
 
+def mask_all_baselines(strategy, path):
+    """Write `strategy` to `path` without its one `uvrange` line (the static
+    mask's), so that the mask applies to every baseline."""
+    text, n = re.subn(r"(?m)^ *uvrange:.*\n", "", strategy.read_text())
+    if n != 1:
+        raise ValueError(f"{strategy}: {n} uvrange lines, expected the mask's one")
+    with open(path, "w", newline="\n") as f:
+        f.write(text)
+    return path
+
+
 def configure(name, d_cfg, out, extra=None):
     """Write the fixture's configuration into `out`; `extra` adds overrides
     (`--set`, after the fixture's own) for one arm."""
@@ -151,13 +185,16 @@ def configure(name, d_cfg, out, extra=None):
 
     spec = dict(CONFIGS[name])
     cfg = yaml.safe_load((d_cfg / "uhf-dev.yaml").read_text())
-    cfg["flag"]["strategy"] = str(d_cfg / cfg["flag"]["strategy"])
+    strategy = d_cfg / cfg["flag"]["strategy"]
+    if spec.get("static_mask_all_baselines"):
+        strategy = mask_all_baselines(strategy, out / f"{name}-strategy.yaml")
+    cfg["flag"]["strategy"] = str(strategy)
     sets = {**spec["set"], **(extra or {})}
     for key, value in sets.items():
         node = cfg
         *path, last = key.split(".")
         for k in path:
-            node = node[k]
+            node = node.setdefault(k, {})
         node[last] = copy.deepcopy(value)
     for key, names in spec.get("drop", {}).items():
         node = cfg

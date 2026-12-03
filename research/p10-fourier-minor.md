@@ -658,3 +658,24 @@ main's code:
 **For the coordinator:** a run that moves to a build with this default changes its resync path in the
 middle. Campaigns in flight (UHF H, the S-band gate) keep their own wheel or set
 `image.multiscale_fourier_resync: false` from the first build that has the key; not checked here.
+
+### 9.3 After the merge of main 40759485 (#71, dev-smoke-sky), 2026-12-03
+
+**What changed since fd8aa4ce** (written with the merge, before any arm of 9.4):
+
+- The memory estimate and the caches' split of #71 read the setting itself, which is no longer a yes or no. Both now ask what the
+  run will do: `cache_within` and `cache_hold` by `uses_fourier()`; `check_memory_multiscale`, which knows the scales, by
+  `resolve_fourier`, the function the loop asks, so a Gaussian shape or a kernel wider than its border is estimated on the
+  per-loop path. Neither path's estimate is always the larger one, so the larger of the two would not do.
+- The loop still gets the setting as asked, decides itself and logs the fall-back line.
+- With a memory limit an explicit `-multiscale-fourier-resync` that cannot hold is now refused before the first PSF.
+- The memory test (`core/tests/gemclean_memlimit.rs`) has five cases: joined off, joined default, separate off, separate default, joined
+  Gaussian. Its "off" cases pass the switch; without that they would have moved to the new default and left the
+  per-loop path untested.
+- No code of the resync itself changed on either side beyond #71's own, which left the FITS byte-identical.
+
+**To run again, with section 4's bounds unchanged:** 1 to 3 of section 9's list on the same data, S3 against its archived hashes; the
+pipeline of 9.2; the estimate E against the peak working set M at 3,072² on the 300 s cut, limits 8 and 44, default, off and Gaussian
+(E at least M in each). **New:** 8 output channels at 3,072², two major cycles, `-memory-limit 24`, default against off (4.2) and off
+against main (bytes); `dev-smoke-sky` with `-nmiter 2` in both arms, judged by the bounds of `docs/agents/dev-fixtures.md` (net model flux
+0.1 %, restored max |Δ| 1 σ_MAD). Driver: [merged_arms.sh](results/p10-fourier-minor/merged_arms.sh).

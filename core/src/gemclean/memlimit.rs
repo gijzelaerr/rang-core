@@ -6,9 +6,11 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
-//! Only the single-image path of one polarisation is estimated (the path the
-//! self-calibration images and rang's default `image` stage take; the cases
-//! of the note's section 3). The estimate is a maximum over the phases of the
+//! Two paths are estimated, both of one polarisation: the single-image path
+//! (the path the self-calibration images and rang's default `image` stage
+//! take; the cases of the note's section 3), and `-multiscale` with several
+//! output channels ([`multiscale_phases`], issue #71,
+//! `research/multiscale-memlimit.md`). The estimate is a maximum over the phases of the
 //! run. Each phase is the resident memory measured at the check (the process
 //! itself, the read's leftovers) less the dense arrays it holds, plus what
 //! the phase holds: exact buffer sizes from the type sizes, the weighted and
@@ -159,29 +161,222 @@ pub fn estimate(i: &Inputs, k: Fixed) -> Estimate {
         ("plan, beam and compaction", beam),
         ("major and minor cycles", clean),
     ];
-    let (phase, top) = phases
-        .iter()
-        .fold(("", 0.0_f64), |m, &(p, b)| if b > m.1 { (p, b) } else { m });
+    let (phase, top) = largest(&phases);
     Estimate {
         inputs: *i,
         phases,
-        bytes: top * MARGIN + THREAD_BYTES * i.threads.saturating_sub(FIT_THREADS) as f64,
+        bytes: with_margin(top, i.threads),
         phase,
     }
 }
 
 /// The refusal: `None` when the estimate fits `limit_gib`.
 pub fn refusal(e: &Estimate, limit_gib: f64) -> Option<String> {
-    (e.gib() > limit_gib).then(|| {
-        let need = (e.gib() * 10.0).ceil() / 10.0;
+    refusal_of(e.bytes, e.phase, limit_gib)
+}
+
+/// [`refusal`] of an estimate of `bytes` whose largest phase is `phase`.
+pub fn refusal_of(bytes: f64, phase: &str, limit_gib: f64) -> Option<String> {
+    let gib = bytes / GIB;
+    (gib > limit_gib).then(|| {
+        let need = (gib * 10.0).ceil() / 10.0;
         format!(
             "the estimated peak memory, {:.2} GiB (in the {}), is above -memory-limit {limit_gib} GiB; \
              raise the limit to at least {need:.1} (rang-core: data.memory_limit_gb), or image fewer \
              pixels or cells (research/gemclean-memlimit.md)",
-            e.gib(),
-            e.phase
+            gib, phase
         )
     })
+}
+
+/// A channel's gridder tables, bytes per pixel: measured 0.60 of an f64 image
+/// at 3072² and as much at 512² (research/multiscale-memlimit.md, section 3).
+const TABLES: usize = 5;
+
+/// A pass's screens and tiles on a `side × side` image: the single-image
+/// path's fitted part ([`Fixed::k_psf`]).
+fn passing(real: usize, side: usize) -> usize {
+    (fixed(real).k_psf * (side * side) as f64) as usize
+}
+
+/// One output channel at the check.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Channel {
+    /// Cells of the rows kept, and the bytes of their uvw.
+    pub cells: usize,
+    pub uvw_bytes: usize,
+    /// Cells with a nonzero gridding weight.
+    pub weighted: usize,
+    /// Work grids of a residual pass and of the 2n PSF pass.
+    pub grid_n: usize,
+    pub grid_2n: usize,
+}
+
+impl Channel {
+    /// Visibilities (complex f32), gridding weights (f64) and uvw, as split.
+    fn dense(&self) -> usize {
+        16 * self.cells + self.uvw_bytes
+    }
+
+    /// The compacted measurement: visibilities, weights, sorted index and
+    /// permutation, uvw twice (its own and the plan's), and the plan's tables.
+    fn compacted(&self, real: usize, n: usize) -> usize {
+        (20 + real) * self.weighted + 2 * self.uvw_bytes + TABLES * n * n
+    }
+
+    /// A residual pass: the work grids, the stored sorted values, and the
+    /// screens and tiles of the gridder.
+    fn pass(&self, real: usize, n: usize) -> usize {
+        self.grid_n + 2 * real * self.weighted + passing(real, n)
+    }
+}
+
+/// What the run knows of `-multiscale` with several output channels.
+#[derive(Clone, Debug)]
+pub struct MultiscaleInputs {
+    pub n: usize,
+    /// Bytes of the gridder's real type (4 single, 8 double).
+    pub real: usize,
+    pub channels: Vec<Channel>,
+    /// All channels in one loop (`-join-channels`), or one loop after another.
+    pub joined: bool,
+    /// Whether the run will use the Fourier resync (`resolve_fourier`).
+    pub fourier: bool,
+    /// Scales with a mask of their own (`-auto-mask`), and a FITS mask.
+    pub scale_masks: usize,
+    pub fits_mask: bool,
+    /// The scales' shapes together, and the half-width of the widest.
+    pub shapes: usize,
+    pub reach: usize,
+    /// Resident bytes now and their peak so far.
+    pub resident: u64,
+    pub resident_peak: u64,
+    pub threads: usize,
+}
+
+impl MultiscaleInputs {
+    /// An image as it is resident: on Linux the allocator maps blocks of 4 MiB
+    /// and more on whole 2 MiB pages (`host::HugePageAlloc`).
+    fn image(&self) -> usize {
+        let bytes = 8 * self.n * self.n;
+        if cfg!(target_os = "linux") && bytes >= 1 << 22 {
+            bytes.next_multiple_of(1 << 21)
+        } else {
+            bytes
+        }
+    }
+
+    /// Channels in one loop.
+    pub fn together(&self) -> usize {
+        if self.joined { self.channels.len() } else { 1 }
+    }
+
+    /// The process at the check without the channels' data.
+    fn rest(&self) -> usize {
+        let dense: usize = self.channels.iter().map(Channel::dense).sum();
+        (self.resident as usize).saturating_sub(dense)
+    }
+
+    /// A beam made to convolve: its whole half spectrum on the 2n grid, and
+    /// per thread a block of columns and a row.
+    fn beam(&self) -> usize {
+        32 * self.n * (self.n + 1) + self.threads * (2 * self.n + 16) * 16 * 10
+    }
+
+    /// Held for the whole of the loop: the process, every channel's compacted
+    /// measurement, beam and PSF; with channels one after another, the images
+    /// of those done.
+    pub fn held(&self) -> usize {
+        let kc = self.channels.len();
+        let data: usize = self
+            .channels
+            .iter()
+            .map(|c| c.compacted(self.real, self.n))
+            .sum();
+        let done = if self.joined { 0 } else { 6 * (kc - 1) };
+        self.rest() + data + kc * self.beam() + (kc + done) * self.image()
+    }
+
+    /// The loop's own arrays beside the caches and the lanes, at their
+    /// largest (`run_multiscale_masked`).
+    pub fn loop_arrays(&self) -> usize {
+        let (img, kc) = (self.image(), self.together());
+        // The dirty images set aside, the integrated dirty, residual and
+        // working images, the masks and the shapes.
+        let always = kc * img * self.real / 8
+            + 3 * img
+            + (self.scale_masks + usize::from(self.fits_mask)) * self.n * self.n
+            + self.shapes;
+        // Models, residuals and maps; the models at the cycle's start, which
+        // the Fourier resync copies only at its end.
+        let minor = (if self.fourier { 3 } else { 4 }) * kc * img;
+        // Every channel's map convolved, or an integrated image and its
+        // convolution, or the rows a shape's spectrum is made from.
+        let rows = (2 * self.reach + 4) * (self.n + 1) * 16;
+        let working = (kc * img).max(2 * img).max(rows);
+        // The major cycle: models, residuals, the next residuals (the last
+        // beside its single-precision image and model) and their integral.
+        let pass = self
+            .channels
+            .iter()
+            .map(|c| c.pass(self.real, self.n))
+            .max();
+        let major = (3 * kc + 1) * img + pass.unwrap_or(0) + 2 * self.real * self.n * self.n;
+        always + (minor + working).max(4 * kc * img).max(major)
+    }
+}
+
+/// The phases of the run, the loop's with `hold` bytes of caches and `width`
+/// lanes of `lane` bytes ([`MultiscaleInputs`]; the terms are the note's
+/// section 3).
+pub fn multiscale_phases(
+    i: &MultiscaleInputs,
+    hold: usize,
+    width: usize,
+    lane: usize,
+) -> Vec<(&'static str, f64)> {
+    let (img, t, kc) = (i.image(), i.real, i.channels.len());
+    let n2 = i.n * i.n;
+    // Per channel in turn: the 2n PSF pass, the plan and beam from its 2n PSF,
+    // the compaction; the channels before it are done, those after it dense.
+    let mut setup = 0;
+    for (k, c) in i.channels.iter().enumerate() {
+        let before: usize = i.channels[..k].iter().map(|c| c.compacted(t, i.n)).sum();
+        let after: usize = i.channels[k + 1..].iter().map(Channel::dense).sum();
+        let own = (8 + t) * c.cells + 2 * c.uvw_bytes + TABLES * n2;
+        let psf = (c.grid_2n + 4 * n2 * t + (8 + 2 * t) * c.weighted + passing(t, 2 * i.n))
+            .max(4 * n2 * t + 4 * img);
+        let beam = 4 * img + 8 * c.weighted + i.beam() + 32 * i.n * (i.n + 1);
+        let compaction = 5 * img + i.beam() + (16 + t) * c.weighted;
+        let copy = if t == 4 { 4 * c.cells } else { 0 };
+        let most = own + psf.max(beam).max(compaction).max(copy);
+        setup = setup.max(i.rest() + before + after + k * (i.beam() + img) + most);
+    }
+    // The images written: PSF, dirty, model and residual (and, one after
+    // another, each channel's integrated three), the integrated or MFS seven,
+    // and the restored image's 2n kernel, its rows and its spectrum.
+    let images = kc * if i.joined { 4 } else { 7 } + 7 + 13;
+    vec![
+        ("read and weights", i.resident_peak as f64),
+        ("psfs and beams", setup as f64),
+        (
+            "multiscale cycles",
+            (i.held() + i.loop_arrays() + hold + width * lane) as f64,
+        ),
+        ("images written", (i.rest() + images * img) as f64),
+    ]
+}
+
+/// The largest of `phases`.
+pub fn largest(phases: &[(&'static str, f64)]) -> (&'static str, f64) {
+    phases
+        .iter()
+        .fold(("", 0.0_f64), |m, &(p, b)| if b > m.1 { (p, b) } else { m })
+}
+
+/// `bytes` with the margin and the thread term of [`estimate`].
+pub fn with_margin(bytes: f64, threads: usize) -> f64 {
+    bytes * MARGIN + THREAD_BYTES * threads.saturating_sub(FIT_THREADS) as f64
 }
 
 #[cfg(test)]

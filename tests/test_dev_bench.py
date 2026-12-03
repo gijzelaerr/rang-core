@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: MIT
+"""tools/dev_bench.py: the configurations written for the dev fixtures."""
+
+import hashlib
+import importlib.util
+from pathlib import Path
+
+import pytest
+import yaml
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "dev_bench.py"
+if not TOOL.exists():
+    pytest.skip("tools/ is not in this tree", allow_module_level=True)
+_spec = importlib.util.spec_from_file_location("dev_bench", TOOL)
+dev_bench = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(dev_bench)
+
+# The parts of UHF run D's uhf-dev.yaml that `configure` touches.
+D_YAML = """\
+flag: {strategy: s.yaml}
+calibrate: {model: {source: lsm}}
+apply:
+  targets:
+    - field: [gcal, target]
+      tables: [K, F, B, Df]
+      gainfield: [p, s, p, ""]
+      interp: [linear, linear, linear, nearest]
+    - field: [fcal]
+      tables: [K, G, B]
+      interp: [linear, linear, linear]
+image: {size: [6144, 6144], scale: 3asec, average_channels: 4, channels_out: 8}
+selfcal: {rounds: 2, terms: [{type: Sp, solint: 120}, {type: Sa, solint: 120}]}
+run: {stages: [flag]}
+"""
+STRATEGY = """\
+strategies:
+    -
+        name: background_static_mask
+        task: apply_static_mask
+        kwargs:
+            accumulation_mode: "or"
+            uvrange: "0~700"
+    -
+        name: flag_autos
+        task: flag_autos
+"""
+
+
+@pytest.fixture
+def d_cfg(tmp_path):
+    d = tmp_path / "cfg"
+    d.mkdir()
+    (d / "uhf-dev.yaml").write_text(D_YAML)
+    (d / "s.yaml").write_text(STRATEGY)
+    return d
+
+
+def configured(name, d_cfg, out):
+    out.mkdir()
+    path, _ = dev_bench.configure(name, d_cfg, out)
+    return yaml.safe_load(path.read_text())
+
+
+def test_dev_smoke_configuration_is_frozen(d_cfg, tmp_path):
+    """Archived dev-smoke hashes depend on this configuration: a change here
+    needs a new name, not a new digest."""
+    cfg = configured("dev-smoke", d_cfg, tmp_path / "o")
+    assert Path(cfg["flag"].pop("strategy")) == d_cfg / "s.yaml"
+    text = yaml.safe_dump(cfg, sort_keys=False)
+    assert (
+        hashlib.sha256(text.encode()).hexdigest()
+        == "1a9f281d33c2ea87d02cb7bfdf1a59f78892b83ae6f004305d9e23faf3644fbe"
+    )
+    assert [p.name for p in (tmp_path / "o").iterdir()] == ["dev-smoke.yaml"]
+
+
+def test_dev_smoke_sky_differs_in_the_mask_and_f_only(d_cfg, tmp_path):
+    smoke = configured("dev-smoke", d_cfg, tmp_path / "a")
+    sky = configured("dev-smoke-sky", d_cfg, tmp_path / "b")
+    strategy = Path(sky["flag"].pop("strategy"))
+    smoke["flag"].pop("strategy")
+    assert strategy.read_bytes().decode() == STRATEGY.replace(
+        '            uvrange: "0~700"\n', ""
+    )
+    assert (d_cfg / "s.yaml").read_text() == STRATEGY
+    target = sky["apply"]["targets"][0]
+    assert target == yaml.safe_load(D_YAML)["apply"]["targets"][0]
+    assert smoke["apply"]["targets"][0]["tables"] == ["K", "B", "Df"]
+    sky["apply"] = smoke["apply"]
+    assert sky == smoke
+    assert dev_bench.CONFIGS["dev-smoke-sky"]["fixture"] == "dev-smoke"
+
+
+def test_mask_all_baselines_refuses_another_strategy(tmp_path):
+    for text in ("strategies:\n", STRATEGY + STRATEGY):
+        (tmp_path / "s.yaml").write_text(text)
+        with pytest.raises(ValueError, match="uvrange"):
+            dev_bench.mask_all_baselines(tmp_path / "s.yaml", tmp_path / "o.yaml")

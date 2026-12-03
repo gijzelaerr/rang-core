@@ -1,0 +1,25 @@
+own base/own/flag.log flag rc 0 61.2 s
+own base/own/calibrate.log calibrate rc 0 98.0 s
+own arms/A0/apply.log apply rc 0 29.7 s
+own arms/A0/image.log image rc 0 52.4 s
+A0 target flagged 0.1827
+own arms/A1/apply.log apply rc 0 29.5 s
+own arms/A1/image.log image rc 0 31.0 s
+A1 target flagged 0.1827
+staticall base/staticall/flag.log flag rc 0 60.9 s
+staticall base/staticall/calibrate.log calibrate rc 0 95.0 s
+staticall arms/A2/apply.log apply rc 0 30.5 s
+staticall arms/A2/image.log image rc 0 32.2 s
+A2 target flagged 0.221
+staticall arms/A3/apply.log apply rc 0 29.6 s
+staticall arms/A3/image.log image rc 0 66.3 s
+A3 target flagged 0.221
+staticall arms/A4/apply.log apply rc 0 38.0 s
+staticall arms/A4/image.log image rc 0 43.6 s
+A4 target flagged 0.1827
+staticall arms/A5/apply.log apply rc 0 39.4 s
+staticall arms/A5/image.log image rc 0 94.0 s
+A5 target flagged 0.2076
+own arms/A6/apply.log apply rc 0 32.9 s
+own arms/A6/image.log image rc 0 88.2 s
+A6 target flagged 0.2076

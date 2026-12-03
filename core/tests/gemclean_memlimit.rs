@@ -2,7 +2,10 @@
 //! GeMClean's `-memory-limit` (issue #34, `research/gemclean-memlimit.md`):
 //! on the estimated path the estimate is at least the run's peak resident
 //! memory and changes no image; a limit below it refuses before any image is
-//! written, naming the figure; another path runs unchecked.
+//! written, naming the figure; another path runs unchecked. The same for
+//! `-multiscale` with several output channels (issue #71,
+//! `research/multiscale-memlimit.md`), whose heap is also held to a number of
+//! images.
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -16,6 +19,18 @@ const NANT: usize = 24;
 const DUMPS: usize = 40;
 const NCHAN: usize = 64;
 const SIDE: &str = "256";
+/// The multiscale test's heap in 1000 x 1000 f64 images, at most, while the PSFs
+/// and beams are made and in the cycles, for each of the test's `cases`.
+/// Measured (research/multiscale-memlimit.md, section 5;
+/// research/p10-fourier-minor.md, 9.3) and 3 % more: one image more per
+/// channel fails.
+const HEAP_IMAGES: [(f64, f64); 5] = [
+    (54.5, 56.4),
+    (54.5, 56.4),
+    (54.5, 53.3),
+    (54.5, 53.3),
+    (54.5, 58.3),
+];
 
 fn write_case(path: &Path, nant: usize, dumps: usize, nchan: usize) {
     let itrf: Vec<[f64; 3]> = antennas().into_iter().take(nant).collect();
@@ -220,5 +235,123 @@ fn another_path_runs_unchecked() {
         log.contains("memory limit: no estimate for this path (-channels-out above 1)"),
         "{log}"
     );
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+const MULTI: [&str; 10] = [
+    "-size",
+    "1000",
+    "1000",
+    "-channels-out",
+    "3",
+    "-multiscale",
+    "-auto-mask",
+    "5",
+    "-nmiter",
+    "2",
+];
+
+/// The largest heap of the report's phases (`-memory-report`) until the beams
+/// are made, and after, in 1000 x 1000 f64 images.
+fn heap_peaks(report: &str) -> (f64, f64) {
+    let (mut beams, mut cycles) = (0u64, 0u64);
+    for phase in report.split("{\"label\": \"").skip(1) {
+        let peak = number_after(phase, "\"heap_peak_bytes\":");
+        if phase.split('"').next().unwrap().ends_with("psf and beam") {
+            beams = beams.max(peak);
+        } else {
+            cycles = cycles.max(peak);
+        }
+    }
+    let image = 8e6;
+    (beams as f64 / image, cycles as f64 / image)
+}
+
+/// `-multiscale` with three channels of 1000 x 1000, joined and one after
+/// another, with the default Fourier resync, with it switched off, and with
+/// the Gaussian shape it does not apply to, with the smallest caches and the gridder in
+/// single precision (the images are above the 4 MiB from which the Linux
+/// allocator maps them): the images are those without a limit, the peak is under the estimate, and the
+/// heap holds no more images than the note's account gives.
+#[test]
+fn multiscale_channels_stay_in_their_images() {
+    let d = dir("multiscale");
+    let ms = d.join("case.ms");
+    write_case(&ms, 16, 20, 12);
+    // Joined, the options, whether the Fourier resync runs.
+    let off: &[&str] = &["-no-multiscale-fourier-resync"];
+    let gaussian: &[&str] = &["-multiscale-shape", "gaussian"];
+    let cases = [
+        (true, off, false),
+        (true, &[], true),
+        (false, off, false),
+        (false, &[], true),
+        (true, gaussian, false),
+    ];
+    for (i, ((joined, resync, fourier), most)) in cases.into_iter().zip(HEAP_IMAGES).enumerate() {
+        let run = |tag: &str, extra: &[&str]| {
+            let out = d.join(format!("{tag}-{i}"));
+            std::fs::create_dir_all(&out).unwrap();
+            let mut options = MULTI.to_vec();
+            options.extend(extra);
+            if joined {
+                options.push("-join-channels");
+            }
+            options.extend(resync);
+            let r = gemclean(&out.join("g"), &ms, &options);
+            assert!(r.status.success(), "{}", text(&r));
+            let report = std::fs::read_to_string(out.join("g-report.json")).unwrap();
+            (fits(&out.join("g")), report, text(&r))
+        };
+        let (plain, _, _) = run("plain", &[]);
+        let (small, report, log) = run(
+            "small",
+            &["-multiscale-cache-gb", "0.000001", "-memory-limit", "1000"],
+        );
+        assert_eq!(plain.len(), 20);
+        assert_eq!(plain, small, "-memory-limit or the caches changed an image");
+        assert!(!log.contains("not checked"), "{log}");
+        assert_eq!(report.contains("\"fourier_resync\": true"), fourier);
+        assert_eq!(
+            log.contains("the Fourier resync does not apply"),
+            resync == gaussian
+        );
+        let estimate = number_after(
+            &report,
+            "\"memory_estimate\": {\"limit_gib\": 1000, \"bytes\":",
+        );
+        let (beams, cycles) = heap_peaks(&report);
+        println!(
+            "joined {joined}, {resync:?}, fourier {fourier}: estimate {estimate} bytes, heap {beams:.2} and {cycles:.2} images"
+        );
+        assert!(
+            beams < most.0 && cycles < most.1,
+            "{beams:.2}, {cycles:.2} images"
+        );
+        if !report.contains("\"peak_memory_bytes\": null") {
+            let peak = number_after(&report, "\"peak_memory_bytes\":");
+            assert!(
+                estimate >= peak,
+                "estimate {estimate} below {peak}
+{log}"
+            );
+        }
+    }
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[test]
+fn multiscale_channels_refuse_before_any_image() {
+    let d = dir("multiscale-refuse");
+    let ms = d.join("case.ms");
+    write_case(&ms, 16, 20, 12);
+    let mut options = MULTI.to_vec();
+    options.extend(["-memory-limit", "0.01"]);
+    let out = gemclean(&d.join("g"), &ms, &options);
+    let log = text(&out);
+    assert!(!out.status.success(), "{log}");
+    assert!(log.contains("the estimated peak memory, "), "{log}");
+    assert!(log.contains("is above -memory-limit 0.01 GiB"), "{log}");
+    assert!(fits(&d.join("g")).is_empty(), "an image was written");
     std::fs::remove_dir_all(&d).unwrap();
 }

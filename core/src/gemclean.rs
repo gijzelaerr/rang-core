@@ -229,6 +229,7 @@ impl Convolver {
             n,
             m,
             |r, x| kernel[((r + n) % m) * m + (x + n) % m],
+            m,
             columns,
         )
     }
@@ -244,7 +245,7 @@ impl Convolver {
             return Err("the kernel must be side × side with an odd side".into());
         }
         let h = side / 2;
-        let m = smooth_at_least(n + h + 1).min(2 * n);
+        let m = Convolver::compact_side(n, side);
         let value = move |r: usize, x: usize| -> f64 {
             // Grid index to offset: 0..=h, then -(m - r).
             let off = |i: usize| -> Option<usize> {
@@ -261,7 +262,12 @@ impl Convolver {
                 _ => 0.0,
             }
         };
-        Convolver::on_grid(n, m, value, m / 2 + 1)
+        Convolver::on_grid(n, m, value, h, m / 2 + 1)
+    }
+
+    /// The grid side of [`Convolver::compact`].
+    pub fn compact_side(n: usize, side: usize) -> usize {
+        smooth_at_least(n + side / 2 + 1).min(2 * n)
     }
 
     /// The grid side this convolver transforms on.
@@ -269,10 +275,8 @@ impl Convolver {
         self.m
     }
 
-    fn on_grid<F>(n: usize, m: usize, kernel: F, columns: usize) -> Result<Convolver, String>
-    where
-        F: Fn(usize, usize) -> f64 + Sync,
-    {
+    /// The FFT plans of an `m × m` grid, without a kernel.
+    fn planned(n: usize, m: usize) -> Result<Convolver, String> {
         if n == 0 || m < n {
             return Err("the grid must hold the image".into());
         }
@@ -282,29 +286,87 @@ impl Convolver {
         let scratch = forward
             .get_inplace_scratch_len()
             .max(inverse.get_inplace_scratch_len());
-        let half = m / 2 + 1;
-        let mut c = Convolver {
+        Ok(Convolver {
             n,
             m,
             spectrum: Vec::new(),
-            keep: half,
+            keep: m / 2 + 1,
             dropped_rms: 0.0,
             forward,
             inverse,
             scratch,
             buffers: std::sync::Mutex::new(ConvolverBuffers::default()),
             work: Pool::new(),
-        };
-        let mut rows = vec![ZERO; m * half];
-        c.forward_rows(m, kernel, m, &mut rows, &mut vec![false; m]);
-        let mut spectrum = vec![ZERO; half * m];
-        transpose_into(&rows, half, m, half, &mut spectrum, m);
-        drop(rows);
-        let forward = &c.forward;
-        spectrum.par_chunks_mut(m).for_each_init(
-            || vec![ZERO; scratch],
-            |s, col| forward.process_with_scratch(col, s),
+        })
+    }
+
+    /// The half spectrum of `kernel`, whose rows further than `reach` from
+    /// row 0 (around the grid) are zero, handed out column by column:
+    /// `put(column of out, values)` with `out` in columns of `m`. Only the
+    /// rows within `reach` are held, in the pairs the forward pass would make
+    /// of them on the whole grid, so the values are those of the whole grid
+    /// (research/multiscale-memlimit.md).
+    fn kernel_columns<F, V, P>(&self, kernel: F, reach: usize, out: &mut [V], put: P)
+    where
+        F: Fn(usize, usize) -> f64 + Sync,
+        V: Send,
+        P: Fn(&mut [V], &[C64]) + Sync,
+    {
+        let m = self.m;
+        let half = m / 2 + 1;
+        let held: Vec<usize> = (0..m.div_ceil(2))
+            .map(|p| [2 * p, 2 * p + 1])
+            .filter(|pair| pair.iter().any(|&r| r < m && r.min(m - r) <= reach))
+            .flatten()
+            .filter(|&r| r < m)
+            .collect();
+        let mut rows = vec![ZERO; held.len() * half];
+        self.forward_rows(
+            held.len(),
+            |y, x| kernel(held[y], x),
+            m,
+            &mut rows,
+            &mut vec![false; held.len()],
         );
+        const BLOCK: usize = 16;
+        out.par_chunks_mut(BLOCK * m).enumerate().for_each_init(
+            || (vec![ZERO; BLOCK * m], vec![ZERO; self.scratch]),
+            |(columns, s), (block, chunk)| {
+                let c0 = block * BLOCK;
+                let h = chunk.len() / m;
+                let columns = &mut columns[..h * m];
+                columns.fill(ZERO);
+                for (line, &r) in rows.chunks_exact(half).zip(&held) {
+                    for (c, v) in line[c0..c0 + h].iter().enumerate() {
+                        columns[c * m + r] = *v;
+                    }
+                }
+                for (col, o) in columns.chunks_exact_mut(m).zip(chunk.chunks_exact_mut(m)) {
+                    self.forward.process_with_scratch(col, s);
+                    put(o, col);
+                }
+            },
+        );
+    }
+
+    /// `reach`: the kernel's rows further than this from row 0 (around the
+    /// grid) are zero.
+    fn on_grid<F>(
+        n: usize,
+        m: usize,
+        kernel: F,
+        reach: usize,
+        columns: usize,
+    ) -> Result<Convolver, String>
+    where
+        F: Fn(usize, usize) -> f64 + Sync,
+    {
+        let mut c = Convolver::planned(n, m)?;
+        let half = m / 2 + 1;
+        let mut spectrum = vec![ZERO; half * m];
+        c.kernel_columns(kernel, reach, &mut spectrum, |o, col| {
+            o.copy_from_slice(col)
+        });
         c.keep = columns.clamp(1, half);
         c.dropped_rms = dropped_rms(&spectrum, m, c.keep);
         spectrum.truncate(c.keep * m);
@@ -463,9 +525,19 @@ impl Convolver {
                 _ => 0.0,
             }
         };
-        let c = Convolver::on_grid(n, m, value, m / 2 + 1)?;
-        let im = c.spectrum.iter().fold(0.0_f64, |a, v| a.max(v.im.abs()));
-        Ok((c.spectrum.iter().map(|v| v.re).collect(), im))
+        let c = Convolver::planned(n, m)?;
+        let mut spectrum = vec![0.0; (n + 1) * m];
+        let im = std::sync::Mutex::new(0.0_f64);
+        c.kernel_columns(value, h, &mut spectrum, |o, col| {
+            let mut top = 0.0_f64;
+            for (o, v) in o.iter_mut().zip(col) {
+                *o = v.re;
+                top = top.max(v.im.abs());
+            }
+            let mut im = im.lock().expect("no panic under the lock");
+            *im = im.max(top);
+        });
+        Ok((spectrum, im.into_inner().expect("no panic under the lock")))
     }
 
     fn apply_core(
@@ -890,7 +962,8 @@ pub struct Beam {
     patch_values: Vec<f64>,
     /// `ring[d]`: the largest `|b|` in the patch at `∞`-norm distance `≥ d`.
     ring: Vec<f64>,
-    /// `(2n − 1)²` values, `[dy + n − 1][dx + n − 1]`, zero inside the patch.
+    /// `(2n − 1)²` values, `[dy + n − 1][dx + n − 1]`, zero inside the patch;
+    /// empty in a beam made only to convolve ([`Beam::convolving`]).
     exterior: Vec<f64>,
     /// `max |b(Δ)| / b(0)` outside the patch (Theorem 6's `f`).
     pub f: f64,
@@ -913,6 +986,29 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
+        Beam::build(n, psf2n, patch, columns, true)
+    }
+
+    /// [`Beam::from_double_band`] without the exterior, four `n × n` images:
+    /// the multiscale loop only convolves with the beam
+    /// (research/multiscale-memlimit.md). Not for the Högbom loops or
+    /// [`Beam::at`] outside the patch; everything else is the same.
+    pub fn convolving(
+        n: usize,
+        psf2n: &[f64],
+        patch: usize,
+        columns: usize,
+    ) -> Result<Beam, String> {
+        Beam::build(n, psf2n, patch, columns, false)
+    }
+
+    fn build(
+        n: usize,
+        psf2n: &[f64],
+        patch: usize,
+        columns: usize,
+        keep_exterior: bool,
+    ) -> Result<Beam, String> {
         let m = 2 * n;
         if n < 2 || psf2n.len() != m * m {
             return Err("the PSF must be 2n × 2n with n ≥ 2".into());
@@ -928,7 +1024,7 @@ impl Beam {
         let w = 2 * n - 1;
         let off = (n - 1) as isize;
         let h = patch as isize;
-        let mut exterior = vec![0.0; w * w];
+        let mut exterior = vec![0.0; if keep_exterior { w * w } else { 0 }];
         exterior
             .par_chunks_mut(w)
             .enumerate()
@@ -959,7 +1055,16 @@ impl Beam {
         for d in (0..patch).rev() {
             ring[d] = ring[d].max(ring[d + 1]);
         }
-        let f = exterior.iter().fold(0.0_f64, |a, v| a.max(v.abs())) / peak;
+        // The largest |b| outside the patch (a maximum: the same in any order).
+        let outside = (-off..=off)
+            .into_par_iter()
+            .map(|dy| {
+                (-off..=off)
+                    .filter(|dx| dx.abs() > h || dy.abs() > h)
+                    .fold(0.0_f64, |a, dx| a.max(at(dx, dy).abs()))
+            })
+            .reduce(|| 0.0, f64::max);
+        let f = outside / peak;
         let convolver = Convolver::with_band(n, psf2n, columns)?;
         Ok(Beam {
             n,

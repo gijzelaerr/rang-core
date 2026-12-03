@@ -96,7 +96,6 @@ pub enum BiasReference {
     Pixels(f64),
 }
 
-/// WSClean's multiscale options, with its defaults.
 /// How the minor loop's resync runs (research/p10-fourier-minor.md): per loop
 /// in two convolutions, or as one Fourier product per channel. The same image
 /// up to rounding.
@@ -112,6 +111,7 @@ pub enum FourierResync {
     Off,
 }
 
+/// WSClean's multiscale options, with its defaults.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MultiscaleSettings {
     /// `-multiscale-scales` in pixels; empty: the automatic scales.
@@ -179,13 +179,26 @@ impl Default for MultiscaleSettings {
 impl MultiscaleSettings {
     /// Whether the run uses the Fourier resync as far as the settings say: not
     /// with a Gaussian shape, whose box is wider than its scale's border. The
-    /// caches are sized on this; a kernel wider than its border is only seen in
-    /// the loop ([`resolve_fourier`]).
+    /// caches are sized on this where the scales are not known; a kernel wider
+    /// than its border is seen by [`resolve_fourier`], which the loop and the
+    /// memory estimate ask.
     pub fn uses_fourier(&self) -> bool {
         match self.fourier_resync {
             FourierResync::Auto => self.shape == Shape::TaperedQuadratic,
             FourierResync::On => true,
             FourierResync::Off => false,
+        }
+    }
+
+    /// The settings with the resync decided ([`resolve_fourier`]).
+    pub fn with_fourier(&self, fourier: bool) -> MultiscaleSettings {
+        MultiscaleSettings {
+            fourier_resync: if fourier {
+                FourierResync::On
+            } else {
+                FourierResync::Off
+            },
+            ..self.clone()
         }
     }
 }
@@ -452,10 +465,17 @@ pub fn cache_each(ms: &MultiscaleSettings) -> usize {
     ms.cache.map_or(CACHE_BYTES, |total| total / 2)
 }
 
-/// One convolver's bytes in the cache's accounting: a `(n + 1) × 2n` half
-/// spectrum and an `n × (n + 1)` work space, complex.
-fn convolver_bytes(n: usize) -> usize {
-    3 * n * (n + 1) * 16
+/// One cached convolver's bytes: the half spectrum of a `side × side` shape on
+/// its compact grid, complex (the work space is the lane's).
+pub fn convolver_bytes(n: usize, side: usize) -> usize {
+    let m = Convolver::compact_side(n, side);
+    m * (m / 2 + 1) * 16
+}
+
+/// How many items of `bytes` a cache of `each` bytes holds, of the `count`
+/// there are: at least one, the one in use.
+fn cache_items(each: usize, bytes: usize, count: usize) -> usize {
+    (each / bytes.max(1)).max(1).min(count)
 }
 
 /// One scale's real `2n` half spectrum (`-multiscale-fourier-resync`).
@@ -483,15 +503,23 @@ pub fn loop_bytes(n: usize, kc: usize) -> usize {
 }
 
 /// The most the caches of a run with `count` scales and `kc` channels hold
-/// under `ms`: each cache's budget, or all its items when they need less.
-pub fn cache_hold(ms: &MultiscaleSettings, n: usize, kc: usize, count: usize) -> usize {
+/// under `ms`, a convolver being `conv` bytes: the items that fit each cache's
+/// budget, at least one.
+pub fn cache_hold(
+    ms: &MultiscaleSettings,
+    n: usize,
+    kc: usize,
+    count: usize,
+    conv: usize,
+) -> usize {
     let each = cache_each(ms);
     let fourier = if ms.uses_fourier() {
-        each.min(count * shape2n_bytes(n))
+        cache_items(each, shape2n_bytes(n), count) * shape2n_bytes(n)
     } else {
         0
     };
-    each.min(count * convolver_bytes(n)) + each.min(count * kc * n * n * 8) + fourier
+    let twice = kc * n * n * 8;
+    cache_items(each, conv, count) * conv + cache_items(each, twice, count) * twice + fourier
 }
 
 /// How many of the `kc` channels run at once in the multiscale loop: all
@@ -575,6 +603,39 @@ impl<T> Cache<T> {
         }
         self.order.push(i);
         missing
+    }
+}
+
+/// Images set aside for the run's end: in `f32` where every value survives it,
+/// as the single-precision gridder's images do; the same bits come back
+/// (research/multiscale-memlimit.md).
+enum Aside {
+    Single(Vec<Vec<f32>>),
+    Double(Vec<Vec<f64>>),
+}
+
+impl Aside {
+    fn of(images: &[Vec<f64>]) -> Aside {
+        let exact = images.iter().all(|img| {
+            img.par_iter()
+                .all(|&v| f64::from(v as f32).to_bits() == v.to_bits())
+        });
+        if exact {
+            let narrow = |img: &Vec<f64>| img.par_iter().map(|&v| v as f32).collect();
+            Aside::Single(images.iter().map(narrow).collect())
+        } else {
+            Aside::Double(images.to_vec())
+        }
+    }
+
+    fn back(self) -> Vec<Vec<f64>> {
+        match self {
+            Aside::Single(images) => images
+                .into_iter()
+                .map(|img| img.par_iter().map(|&v| f64::from(v)).collect())
+                .collect(),
+            Aside::Double(images) => images,
+        }
     }
 }
 
@@ -866,10 +927,15 @@ impl Run<'_> {
             return Ok(x.to_vec());
         }
         self.convolutions += 1;
-        Ok(self.convolvers.items[s]
+        // In the first lane's work space, not the convolver's own, so the
+        // cached convolvers hold their spectra only
+        // (research/multiscale-memlimit.md).
+        let mut out = vec![0.0; self.n * self.n];
+        self.convolvers.items[s]
             .as_ref()
             .expect("made above")
-            .apply(x))
+            .apply_into_with(x, &mut out, &mut self.lanes[0].work);
+        Ok(out)
     }
 
     /// Make scale `s`'s shape convolver (and mark it used); false for scale 0,
@@ -1312,23 +1378,16 @@ pub fn run_multiscale_masked<M: Measurement>(
     if let Some(line) = line {
         println!("{line}");
     }
-    let resolved = MultiscaleSettings {
-        fourier_resync: if fourier {
-            FourierResync::On
-        } else {
-            FourierResync::Off
-        },
-        ..ms.clone()
-    };
-    let ms = &resolved;
-    // One convolver holds a (n + 1) × 2n half spectrum and an n × (n + 1)
-    // work space, complex; a twice-convolved PSF is n × n per channel.
-    let convolver_bytes = convolver_bytes(n);
+    let ms = &ms.with_fourier(fourier);
+    // Every convolver is counted as the widest; a twice-convolved PSF is
+    // n × n per channel.
+    let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
+    let convolver_bytes = convolver_bytes(n, widest);
     let twice_bytes = kc * n * n * 8;
     let count = scales.len();
     // The channels at once that the budget holds beside the caches
     // (research/gemclean-memlimit.md, section 8).
-    let hold = cache_hold(ms, n, kc, count);
+    let hold = cache_hold(ms, n, kc, count, convolver_bytes);
     let width = channels_at_once(ms.budget, n, kc, hold);
     if let Some(b) = ms.budget {
         let gib = |x: usize| x as f64 / (1u64 << 30) as f64;
@@ -1403,7 +1462,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         qs.push(q);
     }
     timings.initial = t.elapsed().as_secs_f64();
-    let dirty = residuals.clone();
+    let dirty = Aside::of(&residuals);
     let mut residual_int = integrate(&residuals, &a);
     let dirty_int = residual_int.clone();
     let weighted = |q: &[f64]| q.iter().zip(&a).map(|(q, a)| a * q).sum::<f64>();
@@ -1459,7 +1518,9 @@ pub fn run_multiscale_masked<M: Measurement>(
             break StopReason::MajorCycles;
         }
         let mut ct = Timings::default();
-        let models_major = models.clone();
+        // The Fourier resync leaves the models alone until the cycle's end and
+        // reads their start only after it, so it copies them there.
+        let mut models_major = if fourier { Vec::new() } else { models.clone() };
         let mut maps = residuals.clone();
         let mut work_int = residual_int.clone();
         let taken_before = steps.len();
@@ -1792,6 +1853,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             // The cycle's components, convolved with their shapes once per
             // scale and channel, join the model (research/p10-fourier-minor.md).
             let tr = Instant::now();
+            models_major = models.clone();
             for (sc, (pix, vals_p)) in pending.iter_mut().enumerate() {
                 if pix.is_empty() {
                     continue;
@@ -1841,6 +1903,10 @@ pub fn run_multiscale_masked<M: Measurement>(
             let dot = ordered_dot(&models[k], &models_major[k], &residuals[k], &maps[k]);
             predicted -= 0.5 * a[k] * dot;
         }
+        // Not read again: the major cycle does without them
+        // (research/multiscale-memlimit.md).
+        drop(models_major);
+        drop(maps);
         let tm = Instant::now();
         let mut next = Vec::with_capacity(kc);
         for (k, (m, _, _)) in channels.iter().enumerate() {
@@ -1947,7 +2013,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 audit_max_error: None,
                 level,
             },
-            dirty,
+            dirty: dirty.back(),
             model: models,
             residual: residuals,
             q_final: qs,
@@ -3038,14 +3104,19 @@ mod tests {
             ..MultiscaleSettings::default()
         };
         assert_eq!(
-            cache_hold(&ms, n, 2, 3),
-            3 * convolver_bytes(n) + 3 * 2 * n * n * 8
+            cache_hold(&ms, n, 2, 3, convolver_bytes(n, 21)),
+            // n + 10 + 1 = 111, on 112 = 2^4 7.
+            3 * (112 * 57 * 16) + 3 * 2 * n * n * 8
         );
         let capped = MultiscaleSettings {
             cache: Some(2000),
             ..MultiscaleSettings::default()
         };
-        assert_eq!(cache_hold(&capped, n, 2, 3), 3000);
+        // A cache holds the item in use even where its budget is smaller.
+        assert_eq!(
+            cache_hold(&capped, n, 2, 3, 700),
+            700 + 2 * n * n * 8 + shape2n_bytes(n)
+        );
     }
 
     #[test]
@@ -3100,7 +3171,10 @@ mod tests {
                     },
                     ..MultiscaleSettings::default()
                 };
-                ms.budget = width.map(|w| cache_hold(&ms, n, 3, 3) + w * lane_bytes(n));
+                ms.budget = width.map(|w| {
+                    let side = shape_function(8.0, n, ms.shape).0;
+                    cache_hold(&ms, n, 3, 3, convolver_bytes(n, side)) + w * lane_bytes(n)
+                });
                 rayon::ThreadPoolBuilder::new()
                     .num_threads(threads)
                     .build()
