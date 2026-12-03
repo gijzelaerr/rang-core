@@ -669,3 +669,4 @@ research/results/selfcal-sensitivity/stat.py,27,a,-,-,-,0,-,-
 research/results/selfcal-sensitivity/arms9.sh,16,a,-,-,-,0,-,-
 research/results/multiscale-memlimit/run.py,82,a,-,-,-,0,-,-
 research/results/multiscale-memlimit/compare.py,33,a,-,-,-,0,-,-
+tools/oracles/dd_flux_racs/ddflux.py,533,a,-,-,-,0,-,-
