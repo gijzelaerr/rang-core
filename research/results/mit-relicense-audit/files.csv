@@ -141,6 +141,7 @@ research/results/dev-smoke-source/vis.py,125,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive.sh,22,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive2.sh,11,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/drive3.sh,13,a,-,-,-,0,-,-
+research/results/dev-smoke-sky/identity.py,40,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/rule.py,75,a,-,-,-,0,-,-
 research/results/dev-smoke-sky/sources.py,33,a,-,-,-,0,-,-
 python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
@@ -340,7 +341,7 @@ tests/test_core_zarr.py,127,a,-,-,-,0,-,-
 tests/test_correctness_audit.py,217,a,-,-,-,0,-,-
 tests/test_d1_docs.py,93,a,-,-,-,0,-,-
 tests/test_d3_notebooks.py,339,a,-,-,-,0,-,-
-tests/test_dev_bench.py,99,a,-,-,-,0,-,-
+tests/test_dev_bench.py,98,a,-,-,-,0,-,-
 tests/test_df2b_wgrid.py,198,a,-,-,-,0,-,-
 tests/test_df2c_campaign_gridder.py,239,a,-,-,-,0,-,-
 tests/test_df5o.py,135,a,-,-,-,0,-,-
@@ -444,7 +445,7 @@ tools/check.py,22,a,-,-,-,0,-,-
 tools/check_all.py,416,a,-,-,-,0,-,-
 tools/cold_build_bench.py,191,a,-,-,-,0,-,-
 tools/core-j-suite.sh,72,a,-,-,-,0,-,-
-tools/dev_bench.py,326,a,-,-,-,0,-,-
+tools/dev_bench.py,389,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_time_devcal.py,96,a,-,-,-,0,-,-
 tools/dev_fixtures.py,449,a,-,-,-,0,-,-
 tools/dev_status.py,112,a,-,-,-,0,-,-

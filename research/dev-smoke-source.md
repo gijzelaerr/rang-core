@@ -291,11 +291,12 @@ Archive: [results/dev-smoke-sky/](results/dev-smoke-sky/). Extension and `tools/
 ### 10.1 `dev-smoke` is unchanged
 
 - Each of the four earlier `CONFIGS` entries writes a byte-identical YAML from main's and the branch's `dev_bench.py`.
-- dev-smoke with main's `dev_bench.py` (1f40b588) against the branch's, same extension and threads:
-  **0 differences over 635 hashes**.
-- Against the archived `bench-off.json` (37bb9ed9, 16 threads, another worktree): 7 of 635 differ, all JSON reports
+- Post hoc, added after the planned comparison below gave 7 differences: dev-smoke with main's `dev_bench.py`
+  (1f40b588) against the branch's, same extension and threads: **0 differences over 635 hashes**.
+- The planned check, against the archived `bench-off.json` (37bb9ed9, 16 threads, another worktree): 7 of 635 differ, all JSON reports
   (`summary.json`, `image-report.json`). Every flag, table, MS file and FITS is equal. The old reports are gone, so
-  which fields differ was not read; threads and paths differ between the two runs.
+  which fields differ was not read; threads and paths differ between the two runs, and that they are the cause is
+  attributed, not shown. `identity.json` holds the lists.
 - `tests/test_dev_bench.py` holds dev-smoke's configuration to a digest made with main's `dev_bench.py`.
 
 ### 10.2 `dev-smoke-sky` has the field
@@ -350,4 +351,5 @@ thread counts; `-nmiter 2` on this configuration, where dev-img-3k was insensiti
 - Branch `dev-smoke-sky`: `tools/dev_bench.py` (one configuration, one helper), `tests/test_dev_bench.py`,
   `docs/agents/dev-fixtures.md`, this note and its archive. No Rust and no `python/rang` change.
 - Open: whether to measure the post hoc bound on fresh seeds, or `-nmiter 2`, before images are compared on this
-  configuration.
+  configuration. The net-flux scatter (0.13 to 0.15 %) is the size of dev-img-3k's deep clean (0.14 %, up to 0.95 sigma,
+  selfcal-sensitivity 8.1), which was insensitive at `-nmiter 2`: that is the natural candidate, unmeasured here.

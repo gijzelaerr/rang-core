@@ -6,8 +6,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-
-yaml = pytest.importorskip("yaml")
+import yaml
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "dev_bench.py"
 if not TOOL.exists():
