@@ -24,6 +24,15 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, DD facet flux against RACS: a limit, no claim (#66; glacier; research/dd-flux-racs.md, frozen at
+fb7beb9d before any number).** Over the 8 d1 and d2 apertures of ESO 137-006 the mean |eps| is 0.508, and no arm
+removes half of it. Spectral interpolation and beam: null, not excluded (v -0.01 to 0.06). Resolution and uv coverage,
+aperture definition and the minor cycle: undecided (0.12 to 0.26). The residual term in the apertures contributes
+(model only: v 0.33, partly circular since the model starts from RACS). RACS is represented by its fitted Gaussians: no
+RACS images are on disk and none were fetched. The frozen guard had a defect in one aperture; reported as is. Post hoc
+amendments A1 and A2 decide nothing. Open: the RACS cutouts (owner decision), a third frequency, DD gains in the truth
+test, epoch variability. #66 stays open: the causes are not separated.
+
 **2026-12-03, GeMClean's memory limit holds for multiscale with several output channels (#71; glacier;
 research/multiscale-memlimit.md).** The peak is estimated and checked before the first PSF, and the run is
 refused above `data.memory_limit_gb` (default 8); the caches shrink before a refusal. **Behaviour change:**
