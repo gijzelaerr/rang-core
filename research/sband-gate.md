@@ -574,6 +574,58 @@ code after it). No S-band value was read and nothing was started on nash.**
 - `sg_a1_rerun.sh` is section 7's run of the held-out scripts on A1 for one block.
   Prepared, not run.
 
+**2026-12-03, the held-out scripts on A1 small after amendment 4 (section 7; nash, run
+root `~/rang-data/outputs/20261202-sband-run/a1-rerun`). No S-band MS was opened and no
+score was read. Neither development run has started.**
+
+- **Tree:** `1a8e1f4b`, with `python/`, `core/` and `src/` at `6c4ee849` and the same wheel.
+  Receipts: [a1-rerun/](results/sband-gate/a1-rerun/).
+- **Start:** `sg_a1_poll.sh` tried every 10 minutes from 09:44. It was refused 10 times
+  (too few slots free, or a ticket waiting) and started S0 at 11:25:24. S1 started at
+  11:31:59, after S0 wrote OK. Each ran in one hold of 8 slots and 8 GB.
+- **End:** S0 OK 11:31:48, S1 OK 11:38:12. 14 steps each, every one rc 0; 23 container
+  calls each, every one rc 0; no ALERT and no guard halt. CASA's tasks report no
+  error. CASA prints SEVERE notices that its measures data are not maintained and that
+  its UTC table is out of date, as in the 2026-12-02 rehearsal; not looked into.
+- **Cases (names and flags only):** `flux` and `leak18p` are gated; `flux0`, `leak18ap` and
+  `leak18list` are not. `leak18p` pre-applies K, G, B and applies K, G, B, the scan's G,
+  Kcross, Xf, Df. `leak18list` pre-applies K, B and applies K, B, that G, Kcross, Xf, Df.
+  Both arms agree. The flux cases have all 8 bins scored.
+- **Still not rehearsed:** two held-out scans in one MS (S0's), 4,096 channels, and
+  `sg_convert.sh`.
+- The 972 FITS images were listed (`images-removed.txt`) and deleted. `dry/<block>/R` is kept.
+
+**2026-12-03, CASA's measures data in the frozen oracle image (read only; nothing in the
+image was changed and no S-band value was read).** Read in
+`rang-o-casa_6.7.6.14.sif`, `/usr/share/casacore/data/geodetic` (the `measurespath` CASA
+reports), after the SEVERE notices in the A1 rerun.
+
+- **TAI_UTC:** last row MJD 57754 (2017-01-01), dUTC 37 s, table dated 2025-08-15. It has the
+  last leap second, so there is no leap-second error. The notice ("Leap second table
+  TAI_UTC seems out-of-date") names no missing entry; my reading is that it is about the
+  table's age. The UHF D run's `casa3b-a` printed it too.
+- **dUT1:** IERSeop97 and IERSeop2000 end at MJD 60854 (2025-06-28), IERSpredict and
+  IERSpredict2000 at MJD 61003 (2025-11-24). S1 (MJD 60036) and S0 (MJD 60814) are inside all
+  four. CASA's values are −0.02444 s and 0.03059 s (eop97), −0.03220 s and 0.02318 s
+  (predict); rang's (astropy in the wheel's venv) −0.02446 s and 0.03056 s. The arms differ
+  by under 0.03 ms if CASA takes eop97 and by about 7-8 ms if it takes predict. Which
+  one it takes was not checked.
+- **Where the chain uses measures** (from the call lists; CASA's and WSClean's sources were
+  not read): the parallactic angle, with `parang` true, in CASA's Gpol, KCROSS, `applycal` and the
+  held-out `leak18*` solves, in rang's polarisation solves and apply
+  (`cal_pol.parallactic_angle_casa`), and whatever CASA's `polcal` Xf and Df do
+  internally; and the channel-0 TOPO-to-LSRK frame in `setjy manual` and rang's model. No
+  call recomputes UVW or shifts a phase centre.
+- **Both arms see their own value, not the same one.** rang does not read the image's
+  tables.
+- **Size,** by rang's own formula (identical at `6c4ee849`) on the development scans' times,
+  for catalogue positions typed in by hand: |dq/dt| is at most 4.5e-3 deg/s for the
+  primaries and 4.1e-3 deg/s for the polarisation calibrators, and 2.4e-2 deg/s for
+  J1311-2216, the fastest. The targets were not computed. 8 ms is at most 2e-4 deg. A whole
+  second would be at most 0.026 deg, against 0.5 deg (parity) and 1 deg (secondary).
+  A 2e-4 deg turn changes Q and U by under 1e-5 of the polarised flux.
+- **Reading: no gated row can move through this.** The image stays as it is.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal

@@ -51,3 +51,13 @@ run_locked() {
     nice -n 19 ionice -c3 "${pin[@]}" /usr/bin/time -v -o "$tf" \
     "$PY" "$E2S/e2_diskguard.py" --path "$RR" --min-free-gib "$FLOOR" --log "$gl" -- "$@" < /dev/null
 }
+# lock_free SLOTS MEM: 0 only when a booking of that size would start at once: no exclusive
+# hold, nothing waiting, and that many slots and GB unbooked. Anything unreadable is "no".
+lock_free() {
+  local st
+  st=$(python3 "$LOCK" status 2> /dev/null) || return 1
+  grep -q '^exclusive: free' <<< "$st" || return 1
+  grep -q '^queue ' <<< "$st" && return 1
+  [[ $st =~ shared:\ ([0-9]+)/([0-9]+)\ slots,\ ([0-9]+)[0-9.]*/([0-9]+) ]] || return 1
+  [ $((BASH_REMATCH[2] - BASH_REMATCH[1])) -ge "$1" ] && [ $((BASH_REMATCH[4] - BASH_REMATCH[3])) -gt "$2" ]
+}
