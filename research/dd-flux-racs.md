@@ -210,3 +210,22 @@ at the end; archive `research/results/dd-flux-racs/`.
 Real RACS images, spectral curvature, variability between the epochs, leakage
 of d0's 60 Jy into the discs through PSF errors, and the publisher's DI flux
 scale, which every MeerKAT arm shares.
+
+## Amendments
+
+**A1, 2026-12-03, post hoc** (after the zero-solve arms and sample B were read,
+before any T arm finished and before the numbers below were computed). Section
+5's "all together" arm divides by a reference that is a neighbour's Gaussian
+tail in one d1 disc (RACS-mid's rendered flux there is not zero, so the "D = 0"
+guard does not act). The frozen arm is reported as it is. Beside it:
+- **P1:** the same arm, with "no interpolation" (rendered RACS-low at α = −0.7)
+  wherever the disc's rendered RACS-mid flux is below 5 % of its rendered
+  RACS-low flux.
+- **P2:** M₁₂ model only (3a) against the rendered reference 5b.
+- **P3:** WSClean's model only (3f) against 5b.
+- **P4:** P3 against P1's reference.
+
+They are read with section 6's numbers, labelled post hoc. Section 6's claim
+rule is not read on them: they cannot turn a limit into a claim. P2's model
+descends from a start that holds RACS fluxes as points, so its agreement with
+RACS is partly circular; P3 and P4 do not have that start.
