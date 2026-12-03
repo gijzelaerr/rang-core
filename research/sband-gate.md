@@ -453,6 +453,34 @@ not changed; the script is brought to it.
      changed. A run of them on such code must set `data.memory_limit_gb`,
      by a dated amendment, with the booking raised to match.
 
+## Amendment 4 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+**Amendment 3 point 1 is withdrawn. It was the coordinator's error.** Its text
+stays as written above; its point 2 (#71) stands. This entry is committed before
+the script changes again. The frozen text of 5.2 is not changed: this entry says
+which of its two readings holds.
+
+1. **Why.** 5.2's leakage sentence contradicts itself. Its list ("K, B, Kcross, Xf
+   and Df") leaves out the development G, but it names "E2-B's `leak18p` case". That
+   case pre-applies the development K, G and B to the scan's phase-only G, and
+   applies K, G, B, that G, Kcross, Xf and Df (`e2_casa_xfer.py`'s docstring and its
+   `rows`; `e2_transfer.py`'s `rang_case`). The row is there to measure
+   leakage. The development G holds each antenna's X and Y amplitudes, and the
+   scan's own G is phase-only, so without the development G the row would measure the
+   X/Y gain ratio. On made-up gains (1.3 and 0.7, an unpolarised source) the list alone
+   leaves |XX − YY| / (XX + YY) at 0.55 and `leak18p` at 4e-8 (run log, 2026-12-03).
+2. **The gated leakage row is E2-B's `leak18p`, the development G included**, in both
+   arms, as `sg_heldout.py` did before amendment 3 and as amendment 2.5 says.
+   Tolerances, region, images and scans are 5.2's, unchanged.
+3. **Reported beside it, not gated: `leak18list`**, the same steps with 5.2's list
+   alone (amendment 3's version: K, B pre-applied; K, B, the scan's G, Kcross, Xf, Df
+   applied). It has no pass bar and does not enter section 9's decision rule.
+   `flux`, `flux0` and the reported `leak18ap` are as they were.
+4. **What has been read before this entry:** no S-band visibility, flag or weight
+   value, of either half of either block. No development run has started, 8.2's probe
+   has not run, and no held-out MS exists. Amendment 3's version of the script has run
+   on made-up tables only, not on A1.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
