@@ -102,7 +102,12 @@ CONFIGS = {
     },
     "dev-img-3k": {
         "stages": ["image"],
-        "set": {"image.size": [3072, 3072], "image.average_channels": 1},
+        # 8 output channels at 3,072^2 do not fit the default 8 GiB (#71).
+        "set": {
+            "image.size": [3072, 3072],
+            "image.average_channels": 1,
+            "data.memory_limit_gb": 24,
+        },
     },
 }
 
@@ -189,7 +194,7 @@ def configure(name, d_cfg, out, extra=None):
         node = cfg
         *path, last = key.split(".")
         for k in path:
-            node = node[k]
+            node = node.setdefault(k, {})
         node[last] = copy.deepcopy(value)
     for key, names in spec.get("drop", {}).items():
         node = cfg

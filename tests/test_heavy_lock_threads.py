@@ -202,5 +202,7 @@ def test_booked_job_measured_cores_within_slots(tmp_path):
     assert got["env"] == {v: str(slots) for v in VARS}
     print(f"measured {got['cores']:.2f} cores at {slots} slots, {got['calls']} calls")
     assert got["cores"] <= slots + 0.3
-    if (os.cpu_count() or 1) >= 2 * slots:
+    # The lower bound only where the host is ours: hosted CI runners are shared and
+    # measured 0.90 to 1.02 cores for an unchanged kernel (2026-12-02 and -03).
+    if (os.cpu_count() or 1) >= 2 * slots and not os.environ.get("CI"):
         assert got["cores"] > 1.05  # the kernel ran in parallel: not vacuous

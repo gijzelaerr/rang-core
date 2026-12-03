@@ -24,6 +24,18 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, GeMClean's memory limit holds for multiscale with several output channels (#71; glacier;
+research/multiscale-memlimit.md).** The peak is estimated and checked before the first PSF, and the run is
+refused above `data.memory_limit_gb` (default 8); the caches shrink before a refusal. **Behaviour change:**
+6,144² needs about 19 GiB with 4 channels and 32 with 8 on a 300 s cut (estimates), so such runs now need the
+limit raised; they used to run unchecked. Peak at 6,144² x 4: 24.94 to 18.08 GiB (different builds, limits and
+thread counts: single shared runs); at 3,072² x 4, limit 8: 9.36 to 7.03. FITS byte-identical to main on every
+arm run; not run: 8 channels at 6,144², Linux at a real size, more than 8 threads on the branch. After the
+merge, coordinator's fixes: `examples/gc-mosaic/config.yaml` (90) and `dev_bench`'s dev-img-3k (24) set the
+limit; the lock's core-count test drops its lower bound on hosted CI (red on unchanged kernels at 0.90 to 1.02
+cores). The S-band gate's frozen wheel (6c4ee849) is older and not affected; a config run on later code must
+set the limit. Open: the memory test's E >= peak margin on Linux CI is 1.034.
+
 **2026-12-03, dev-smoke-sky with `-nmiter 2` passes (glacier; research/dev-smoke-source.md sections 11 and 12).**
 Fresh seeds 11 to 18, G 7.6e-7, option off, `-nmiter 2` in the whole chain, the same frozen bounds. Selfcal final:
 net flux sd 2.3e-7 (bound 1e-3), restored max 1.1e-4 sigma (bound 1); image stage 6.7e-9 and 6.8e-5 sigma. So
