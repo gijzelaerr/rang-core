@@ -409,6 +409,50 @@ rows, oracles and the decision rule are unchanged.
    same when the process is gone, a step is stale or the quota is close. A
    container that fails inside a step that returns 0 leaves `R/WARN`.
 
+## Amendment 3 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+The coordinator's ruling of 2026-12-03 on the question sband-run handed back.
+This entry is committed before the script changes. The protocol text of 5.2 is
+not changed; the script is brought to it.
+
+1. **The held-out leakage row applies 5.2's list and nothing else.**
+   - **What 5.2 says:** "the development run's K, B, Kcross, Xf and Df, with a
+     phase-only G solved on the held-out scan itself (E2-B's `leak18p` case),
+     parang on". The development G is not in that list. (5.2's flux rows do name
+     K, G and B, and amendment 1 keeps G for them.)
+   - **What `sg_heldout.py` did:** as E2-B's `leak18p`, both arms pre-applied
+     the development K, G and B to the solve and applied K, G, B, the scan's G,
+     Kcross, Xf and Df. It has run on relabelled A1 small only (the dry run),
+     and no score of that was read.
+   - **What it does from here on:** case `leak18p`, both arms: the scan's G is solved
+     with the development K and B pre-applied (p, 60 s, parang, as before), then
+     K, B, that G, Kcross, Xf and Df are applied. This replaces the
+     table list that amendment 2.5's words "E2-B's `leak18p`" implied.
+     `flux`, `flux0` and the reported `leak18ap` do not change.
+   - **What was read before this entry:** no S-band visibility, flag or weight
+     value, of either half of either block. No development run has started.
+     No held-out MS exists.
+   - **A consequence named now (reasoning from the chain, not measured).** The
+     development B is solved with the development G (ap) pre-applied, so the mean
+     amplitude of each antenna's X and Y is in G, not in B. The scan's own G is
+     phase-only. Without the development G, nothing corrects the X/Y amplitude
+     ratio, and a ratio that differs from 1 appears as Q/I at the phase centre.
+     It can exceed 0.3 % for a reason that is not leakage, in both arms alike.
+     If that list is not what was meant, 5.2 needs its own dated change before a
+     held-out scan is read.
+2. **GeMClean's memory limit (#71, main `eb6906e2`).** By reading, not by a run:
+   - The frozen wheel `6c4ee849` is not affected. It has no `memlimit.rs`, and its
+     `image` and `selfcal` stages pass no `-memory-limit`.
+   - v0.5.0 (`a65d03d0`) passes `-memory-limit` but does not contain #71, so it does
+     not check this case.
+   - Code from `eb6906e2` on refuses multiscale imaging with several output channels
+     when the estimated peak is above `data.memory_limit_gb` (default 8). Its note
+     ([multiscale-memlimit.md](multiscale-memlimit.md)) estimates 32.2 GiB for
+     6,144² and 8 channels on a 300 s cut; whole scans add their visibilities.
+   - The four frozen files ask for that shape and set no limit. They are not
+     changed. A run of them on such code must set `data.memory_limit_gb`,
+     by a dated amendment, with the booking raised to match.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
