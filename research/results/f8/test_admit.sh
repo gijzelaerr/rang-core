@@ -37,7 +37,7 @@ kill $fake; wait $fake 2>/dev/null
 # the smaller reserve for H: 12 free slots, H on 4 (24 + 8 booked)
 export E3C_PATTERN=f8-no-such-process BORROW=false H_DONE=$T/hdone; mkdir -p $H_DONE; touch $H_DONE/c3-run
 h4='  4 slots 48 GB pid 1: x uhf-gate-20261126
-'; A0=A0-target-shards-train; AT=A-target-shards-train; SC=S-target-screen-eso-10
+'; A0=A0-target-shards-train; AT=A-target-shards-train; SC=S-target-shards-train
 st 32 240 "$h4"
 F8_JOB=$A0 t 0 "before restore: A0-target starts" 8 36
 F8_JOB=$AT t 1 "before restore: A-target waits for A0-target" 8 36
@@ -68,4 +68,26 @@ F8_JOB=A-calibrator-shards-train t 0 "... and starts itself" 8 64
 touch $T/A-calibrator-shards-train.done; F8_JOB=B-calibrator-shards-train t 0 "A-calibrator done: B starts" 8 64
 F8_JOB=P-calibrator-shards-train t 1 "P's calibrators wait for the marker" 8 64
 touch $T/allow-P-calibrator; F8_JOB=P-calibrator-shards-train t 0 "... and start with it" 8 64
+# tau and screens beside a running F8 job; F8's own cap; a step run ahead by now.sh
+rm -f $T/*-shards-train.* $H_DONE/restore; AT=A-target-shards-train; touch $T/$AT.begun; TAU=A0-target-tau
+R='  8 slots 36 GB pid 2: x f8-20261128\n'; h1='  1 slots 16 GB pid 1: x uhf-gate-20261126\n'
+st 28 200 "$h4$R"; F8_JOB=$TAU t 0 "tau starts beside a running F8 job" 8 48
+F8_JOB=S-target-shards-train t 1 "a shard job does not" 8 36
+st 37 200 "$h1$R"; F8_JOB=$TAU BORROW=true t 0 "tau on lent CPU with H on 1 slot" 8 48
+F8_JOB=S-target-shards-train BORROW=true t 1 "a shard job on lent CPU needs H on 16" 8 36
+F8_JOB=$TAU BORROW=false t 1 "the lock would not lend: tau waits" 8 48
+st 37 280 "$h1$R"; F8_JOB=$TAU BORROW=true t 1 "H's memory stays kept" 8 48
+st 28 200 "$h4$R"'queue 1: ticket\n'; F8_JOB=$TAU BORROW=true t 1 "a waiting ticket (H, e2n-3c) goes first" 8 48
+st 28 200 "$h4$R$R"; F8_JOB=$TAU t 1 "16 F8 slots run: a third job is refused" 8 48
+st 8 40 ""; touch $T/$TAU.outside; F8_JOB=$TAU t 75 "run ahead by now.sh: the chain's job waits" 8 48
+touch $T/$TAU.done; F8_JOB=$TAU t 0 "done: the chain's job ends well" 8 48
+F8_RETRY= F8_JOB=$TAU t 0 "now.sh itself is not stopped by its own marker" 8 48
+# the chain's own job(), with F8's lock and admit.sh as they are and a command that must not run
+J=$(mktemp -d); mkdir -p $J/lock; rm -f $J/ran; n=X-target-tau
+( O=$J; W=$(cd $(dirname $0)/../../.. && pwd); log(){ :; }; printf 'shift 5; exec "$@"
+' > $J/f8lock; F8LOCK="bash $J/f8lock"; export F8_O=$J
+  eval "$(sed -n '/^job(){/,/^  touch \$O\/\$n.failed/p' $(dirname $0)/common.sh)"
+  touch $J/$n.outside; ( sleep 4; touch $J/$n.done; rm $J/$n.outside ) &
+  sleep(){ command sleep 2; }; job $n 8 48 touch $J/ran ) > $J/out 2>&1; rc=$?
+[ $rc = 0 ] && [ ! -e $J/ran ] && [ -f $J/$n.done ] && echo "ok   chain job(): submitted before now.sh finished, ends well, command never run" || { echo "FAIL chain job(): rc $rc $(ls $J) $(tail -3 $J/out)"; f=1; }
 exit $f

@@ -602,3 +602,17 @@ the 150 GB floor. At 09:44 683 GiB were free. Forecast additions there: targets 
 calibrators about 75, B-calibrators about 140 (together about 305), then S-calibrators 113 and P-calibrators 226, which do not
 fit. `glacier-train-cal.sh`'s own free-space check does not know of the S-band data, so S-calibrator is held by a
 `S-calibrator-train.gaveup` file on glacier (not a failure; remove it to release it).
+
+**Scheduling, tau and screens ahead of F8's queue (2026-12-03 10:00 SAST; the coordinator's go; no byte, seed, bar or
+selection change; no validation number of any F8 network but A0-target's training loss and validation loss read).**
+- Tau and screen steps (at most 48 GB) may run beside another F8 job, on free slots or on CPU the host's lock would lend
+  (there H need not hold 16 slots; its memory stays kept). `admit.sh` refuses any F8 start beyond 16 slots / 220 GB in the
+  host's lock. A waiting ticket and a startable e2n-3c arm still go first.
+- A0-target's tau was submitted at 09:04 but not running: F8's own FIFO held it behind B-target-train's 12-slot ticket. `now.sh`
+  runs tau and the screens with the chain's commands outside F8's lock and claims each step first; the chain's submitted job
+  then returns 75 and, once `NAME.done` exists, ends without running. Shown with the chain's own `job()` in `test_admit.sh` (57 cases).
+- A job trained on glacier waits for its marker before it asks for F8's lock: in `common.sh`, so for chains started from now on;
+  the chains now running keep the old `job()`.
+- `job()` logs "submitted", `admit.sh` logs "running (pid ...)" once the process exists.
+- Open: `glacier-train-cal.sh`'s space check does not count the 180 GB reserved for S band yet; its script cannot be
+  replaced while it runs, and S-calibrator is held meanwhile.

@@ -26,6 +26,15 @@ external(){ [ -n "$F8_RETRY" ] && [ -f $O/$jobname.external ] || return 0
   [ -f $O/$jobname.gpu-done ] && [ -f $O/${jobname%-train}/train/seed-2/weights.npz ] && { echo "trained on glacier"; exit 0; }
   [ -f $O/$jobname.gpu-failed ] && { echo "GPU training failed"; exit 1; }
   exit 75; }
+# A step run ahead of the chain by now.sh (2026-12-03): while NAME.outside stands the chain's own submitted
+# job does not run (75, it queues again), and once NAME.done exists it ends well without running.
+claimed(){ [ -n "$F8_RETRY" ] || return 0
+  [ -f $O/$jobname.done ] && { echo "done already, not run again"; exit 0; }
+  [ -f $O/$jobname.outside ] && exit 75; return 0; }
+# tau and screens are the exception to one F8 job at a time (the coordinator, 2026-12-03)
+brief(){ [[ $jobname =~ ^[A-Z0-9]+-(target|calibrator)-(tau|screen-.*)$ ]] && [ $m -le 48 ]; }
+# every path: F8's holds in the host lock, with this one, stay within 16 slots and 220 GB
+capped(){ lockstatus | awk -v s=$s -v m=$m '/^ +[0-9]+ slots [0-9.]+ GB/ && /f8-20261128/{fs+=$1; fm+=$3} END{exit !(fs+s<=16 && fm+m<=220)}'; }
 # Order of the shard jobs (the coordinator, 2026-12-03): a begun, unfinished job earlier in the list goes
 # first; P's calibrators wait for $O/allow-P-calibrator (after S0).
 SHARDS="A0-target A-target S-target P-target A0-calibrator A-calibrator B-calibrator S-calibrator P-calibrator"
@@ -48,13 +57,13 @@ room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0
 # F7 calibrator validation shards 4,535 s, tau 582 s, screens 78-99 s; target train shards of B and S about
 # 1 h, A0 about 1.7 h (scaled from the loader test and the validation shards; not measured whole).
 short(){ [ $m -le 48 ] && [[ $jobname =~ ^((B|S|A0)-target-shards-train|B-calibrator-shards-validation|[A-Z0-9]+-(target|calibrator)-(tau|screen-.*))$ ]]; }
-lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v m=$m '
+lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v m=$m -v br=$(brief && echo 1 || echo 0) '
   /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
   /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
   END{rm=48-hm; if(rm<0)rm=0
       if (es>0 && 44-us>=es && 320-um>=em) exit 1
-      exit !(ok && !q && hs>=16 && um+m+rm<=320)}' || return 1
+      exit !(ok && !q && (hs>=16 || br) && um+m+rm<=320)}' || return 1
   ${BORROW:-python3 $(dirname $0)/borrow.py} $s $m > /dev/null 2>&1; }
 # Smaller reserve for the UHF gate's H chain (2026-12-03, the coordinator): 8 slots until its `restore`
 # step is done (its own marker H/R/done/restore; done/ unreadable or empty: 16), 16 after; its next
@@ -65,27 +74,29 @@ hreserve(){ [ -r "$HD" ] && [ -n "$(ls -A "$HD" 2>/dev/null)" ] || { echo 16; re
 first(){ for x in A0-target-shards-train A-target-shards-train; do [ "$jobname" = $x ] && return 0
     [ -f $O/$x.done ] || [ -f $O/$x.failed ] || return 1; done; return 0; }
 smallroom(){ short || { [ "$jobname" = A-target-shards-train ] && [ $m -le 48 ]; } || return 1
-  [ "$(hreserve)" = 8 ] && first || return 1
-  read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m '
+  [ "$(hreserve)" = 8 ] && { brief || first; } || return 1
+  read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m -v br=$(brief && echo 1 || echo 0) '
   /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
   /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /f8-20261128/{f8=1}
   END{rs=8-hs; if(rs<0)rs=0; rm=64-hm; if(rm<0)rm=0
-      if (f8 || (es>0 && 44-us>=es && 320-um>=em)) exit 1
+      if ((f8 && !br) || (es>0 && 44-us>=es && 320-um>=em)) exit 1
       exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
-external; rebook; [ "$1" = --room-test ] && { turn || exit 1; room || lentroom || smallroom; exit $?; }
+external; claimed; rebook; [ "$1" = --room-test ] && { turn && capped || exit 1; room || lentroom || smallroom; exit $?; }
 disk || exit 9
 exec 9> $O/lock/admit.flock
 while :; do
   rebook; flock 9
-  if turn && { room || lentroom || smallroom; }; then
+  if turn && capped && { room || lentroom || smallroom; }; then
     disk || exit 9
     setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &
     p=$!; trap 'kill -TERM $p 2>/dev/null' TERM INT
     # no ticket of F8's stays in the host lock: not started after 90 s (the state changed) is withdrawn
     for i in $(seq 45); do sleep 2; pgrep -P $p > /dev/null && break; kill -0 $p 2>/dev/null || break; done
-    if pgrep -P $p > /dev/null || ! kill -0 $p 2>/dev/null; then sleep 10; flock -u 9; break; fi
+    if pgrep -P $p > /dev/null || ! kill -0 $p 2>/dev/null; then 
+      c=$(pgrep -P $p | head -1); [ -n "$c" ] && echo "$(date +%FT%T) $jobname running (pid $c)" >> $O/chain.log  # a process exists
+      sleep 10; flock -u 9; break; fi
     kill -TERM $p; wait $p
   fi
   flock -u 9; [ -n "$F8_RETRY" ] && exit 75; sleep 120
