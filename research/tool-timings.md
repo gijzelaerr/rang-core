@@ -2925,3 +2925,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | sband-heldout-fetch: download S0 scans 17, 35 (host glacier) | 3,264 chunks, 41.55 GB | 569 s + 4,630 s at the 8 MB/s cap | – | paused 08:28-11:30 UTC for P10's runs |
 | 2026-12-03 | sband-heldout-fetch: `sg_refetch.py verify`, size, SHA-256, MD5 (host glacier, shared 1) | S1 10.05 GB / S0 41.55 GB | 18 s / 70 s | – | PASS, 4,082 of 4,082; page cache possible |
 | 2026-12-03 | sband-heldout-fetch: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-heldout-fetch, fresh venv | 1,033 s | – | PASS |
+| 2026-12-03 | p11-retest: `cargo +1.93 build --release --bin gemclean` (host glacier, shared 8) | fresh worktree | over 3 min | – | not timed on its own |
+| 2026-12-03 | p11-retest: `gemclean -replay-dump`, S3, `-j 8` (host glacier, shared 8) | 4 × 4,096², `2n` PSFs | 42 s | – | 2.6 GB of dump |
+| 2026-12-03 | p11-retest: `retest.py cycle3`, serial `-nmiter 2` replay and the crops for both cycles (host glacier, shared 16) | S3 dump | 60 s | – | first try failed (Windows file handle, code fixed); second try lost to a relative `python.exe` path |
+| 2026-12-03 | p11-retest: one pair, serial then 4 or 16 boxes, `retest.py pair` (host glacier, exclusive, one hold per pair, GPU lock inside) | cycle 1 pairs 25-43 s each, cycle 3 pairs 86-93 s | – | – | 20 pairs, 17:02-17:20; per-run memory and paging in retest-results.json |
+| 2026-12-03 | p11-retest: `tools/check_all.py --quick` (host glacier, shared 4) | 829474ac | 852 s | – | PASS |
