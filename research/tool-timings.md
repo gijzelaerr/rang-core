@@ -2914,3 +2914,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | p10-default after #71: `tools/check_all.py --quick` after the records (glacier, shared 4) | branch | 195 s | – | PASS, gain-hash gate included |
 | 2026-12-03 | p10-default 9.5: gemclean.exe off / on, exclusive, `-j 16` (glacier, 300 s cut) | 6,144² 4 ch limit 44 / 6,144² 4 ch limit 20 / 3,072² 8 ch limit 24 / S3 | 922 / 773; 1,034 / 918; 258 / 196; 126 / 102 s (medians of valid runs) | 18-31 / 15 / 12 GiB | p10-fourier-minor.md 9.6; three off runs invalid by the paging bound |
 | 2026-12-03 | p10-default 9.5: copy of dev-img-3k's first rows from nash and the cut, again (glacier, shared 1-2) | 3.8 GB of 36.3 | about 660 s | – | the cut's columns equal `dsize-cut.json` |
+| 2026-12-03 | sband-leakage: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-leakage, amendment 3 alone | 1,471 s | – | PASS |

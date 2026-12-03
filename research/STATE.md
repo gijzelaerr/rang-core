@@ -24,6 +24,20 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**2026-12-03, S-band leakage row settled, blind (#18; research/sband-gate.md amendments 3 and 4).** The coordinator's
+ruling that the held-out leakage row omits the development G was wrong and is withdrawn: 5.2's sentence names E2-B's
+`leak18p` case, and that case pre-applies K, G and B. Without G the row would measure the X/Y gain ratio (made-up
+gains: Q/I 0.55 against 4e-8). The gated row is `leak18p` again; the list as written is reported beside it, ungated
+(`leak18list`). No S-band visibility, flag or weight value has been read. `sg_chain.sh` now needs `OTHERS_GIB`. Order
+stays S0 then S1; S0 waits for UHF H's `final-restore` (disk) and for F8's lowered quota stop, and the held-out rows
+wait for the missing MVF chunks (owner). Before a start: nash's `~/Worktrees/rang/sband-run` tree must be updated (the
+merge's research/ only), then the A1 rerun.
+
+**2026-12-03, P10 default not recommended until timed (glacier).** `p10-default` (e046ad3a) is merged with #71 and
+accurate (4.2 passes at 4 and 8 channels, switched off byte-identical to main), but its speed is open on merged code:
+one shared pair at 6,144^2 (limit 20) was slower with the Fourier resync (1,422 against 1,238 s) and 8 channels at 3,072^2
+gave equal walls. The -19 to -27 % figures predate #71. Exclusive timings with a rule committed first are under way.
+
 **2026-12-03, DD facet flux against RACS: a limit, no claim (#66; glacier; research/dd-flux-racs.md, frozen at
 fb7beb9d before any number).** Over the 8 d1 and d2 apertures of ESO 137-006 the mean |eps| is 0.508, and no arm
 removes half of it. Spectral interpolation and beam: null, not excluded (v -0.01 to 0.06). Resolution and uv coverage,
