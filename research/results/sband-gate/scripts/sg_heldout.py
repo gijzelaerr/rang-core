@@ -16,8 +16,10 @@ SCAN is the MS's SCAN_NUMBER.
         flux      development K, G (ap), B pre-applied, a phase-only G (p, inf) solved on
                   the scan, all applied: Stokes I per channel (gated, amendment 1.1)
         flux0     the development K, G, B alone (reported: the row as first frozen)
-        leak18p   development K, G, B, a phase-only G (p, 60 s, parang: the chain's Gpol
-                  spec), development Kcross, Xf, Df, parang on; IQUV images (gated)
+        leak18p   5.2's list and nothing else (amendment 3): development K, B, a phase-only
+                  G (p, 60 s, parang: the chain's Gpol spec) solved on the scan with K, B
+                  pre-applied, development Kcross, Xf, Df, parang on; no development G;
+                  IQUV images (gated)
         leak18ap  the scan's own ap G (inf) in place of the development G (reported)
     score       5.2's tolerances on every scan                      -> RH/heldout.json
 """
@@ -39,6 +41,13 @@ FCAL, VERSION = B["fcal"], "sg_after_flag"
 LEAK_RADIUS_DEG, LEAK_MAX, LEAK_RATIO = 0.2, 0.003, 1.2
 TOL_MODEL, TOL_CASA = 0.02, 0.01
 LIN, NEAR = "linear", "nearest"
+POL = ("Kcross", "Xf", "Df")
+# Per case, both arms: the development tables pre-applied to the scan's own solve, and
+# the tables applied (Gscan: that solve). flux, flux0: 5.2 and amendment 1; leak18p:
+# 5.2's list (amendment 3); leak18ap: reported.
+PREAPPLIED = {"flux": ("K", "G", "B"), "leak18p": ("K", "B"), "leak18ap": ("K",)}
+APPLIED = {"flux": ("K", "G", "B", "Gscan"), "flux0": ("K", "G", "B"),
+           "leak18p": ("K", "B", "Gscan", *POL), "leak18ap": ("K", "Gscan", "B", *POL)}  # fmt: skip
 
 
 def dev_config(r):
@@ -110,15 +119,16 @@ def rang(hms, r, rh, scan, case):
               "casa_phase_weights": bool(cal["casa_phase_weights"]),
               "budget": core_chunks.budget(cfg, info).chain()}  # fmt: skip
     rec = {"case": case, "scan": scan, "refant": dev_refant(r)}
+    pre = list(PREAPPLIED.get(case, ()))
+    common_spec = {"fields": [fid], "name": "Gscan", "preapply": pre, "interp": [LIN] * len(pre)}
     if case == "flux":
-        spec = dict(spec_of["G"], fields=[fid], name="Gscan", calmode="p",
-                    solint="inf", preapply=["K", "G", "B"], interp=[LIN] * 3)  # fmt: skip
+        spec = dict(spec_of["G"], **common_spec, calmode="p", solint="inf")
         g, _sol, _info = cal_chain._solve_one(hms, spec, fid, entries, common)
     elif case == "leak18ap":
-        spec = dict(spec_of["G"], fields=[fid], name="Gscan")
+        spec = dict(spec_of["G"], **common_spec)
         g, _sol, _info = cal_chain._solve_one(hms, spec, fid, entries, common)
     elif case == "leak18p":
-        spec = dict(spec_of["Gpol"], fields=[fid], name="Gscan")
+        spec = dict(spec_of["Gpol"], **common_spec)
         g, rec["solve"] = cal_chain._solve_pol(hms, spec, fid, entries, common)
     elif case != "flux0":
         raise SystemExit(case)
@@ -127,18 +137,16 @@ def rang(hms, r, rh, scan, case):
         shutil.rmtree(rh / f"rang-{scan}-{case}-Gscan", ignore_errors=True)
         caltable.write(g, rh / f"rang-{scan}-{case}-Gscan")
         tabs["Gscan"] = g
+    names = list(APPLIED[case])
     if case.startswith("flux"):
         from rang import core_ms
 
         with core_ms.open_table(hms) as t:
             m = {c: np.asarray(t.getcol(c)) for c in ("SCAN_NUMBER", "ANTENNA1", "ANTENNA2")}
         rows = np.flatnonzero((m["SCAN_NUMBER"] == scan) & (m["ANTENNA1"] != m["ANTENNA2"]))
-        names = ["K", "G", "B"] + (["Gscan"] if case == "flux" else [])
         freq, s, n, total = A.stokes_i_per_channel(hms, rows, [tabs[x] for x in names], fid)
         np.savez(rh / f"rang-{scan}-{case}.npz", freq=freq, s=s, n=n, total=total)
     else:
-        names = (["K", "G", "B", "Gscan"] if case == "leak18p" else ["K", "Gscan", "B"])
-        names += ["Kcross", "Xf", "Df"]
         T.CHAIN_INTERP["Gscan"] = LIN
         T.apply(hms, tabs, names, fid, scan, rec)
         rc = image(hms, rh, scan, f"rang-{scan}-{case}", "E2_XFER")
@@ -158,16 +166,12 @@ def casa(hms, r, rh, scan, case):
     common = {"vis": vis, "refant": ",".join(dev_refant(r)), "minsnr": 3.0, "minblperant": 4,
               "refantmode": "flex", "uvrange": ">150", "caltable": x, "field": FCAL,
               "scan": str(scan), "gaintype": "G", "combine": ""}  # fmt: skip
-    kgb, pol = [f"{t}/K", f"{t}/G", f"{t}/B"], [f"{t}/Kcross", f"{t}/Xf", f"{t}/Df"]
-    solve = {"flux": {"calmode": "p", "solint": "inf", "parang": False,
-                      "gaintable": kgb, "interp": [LIN] * 3},
-             "leak18p": {"calmode": "p", "solint": "60s", "parang": True,
-                         "gaintable": kgb, "interp": [LIN] * 3},
-             "leak18ap": {"calmode": "ap", "solint": "inf", "parang": False,
-                          "gaintable": [f"{t}/K"], "interp": [LIN]},
-             "flux0": None}[case]  # fmt: skip
-    tabs = {"flux": [*kgb, x], "flux0": kgb, "leak18p": [*kgb, x, *pol],
-            "leak18ap": [f"{t}/K", x, f"{t}/B", *pol]}[case]  # fmt: skip
+    pre = PREAPPLIED.get(case, ())
+    mode = {"flux": {"calmode": "p", "solint": "inf", "parang": False},
+            "leak18p": {"calmode": "p", "solint": "60s", "parang": True},
+            "leak18ap": {"calmode": "ap", "solint": "inf", "parang": False}}.get(case)  # fmt: skip
+    solve = mode and {**mode, "gaintable": [f"{t}/{n}" for n in pre], "interp": [LIN] * len(pre)}
+    tabs = [x if n == "Gscan" else f"{t}/{n}" for n in APPLIED[case]]
     leak = case.startswith("leak")
     interp = [LIN] * (len(tabs) - (3 if leak else 0)) + [NEAR] * (3 if leak else 0)
     calls = [] if solve is None else [{"task": "gaincal", "args": {**common, **solve}}]

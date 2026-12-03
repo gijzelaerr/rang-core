@@ -516,6 +516,21 @@ been started.**
   (`bash -n` only). The CARACal arm has
   no script yet (section 6: reported only).
 
+**2026-12-03, the leakage row brought to 5.2's list (amendment 3, `8ef5485b`;
+code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` takes both arms' tables from one place (`PREAPPLIED`, `APPLIED`).
+  `tests/test_sband_heldout.py` (made-up tables; the solve, the MS and CASA are
+  stand-ins) fails on the old script in both arms and passes on the new one.
+  The changed script has not been run on A1 or on any MS (section 7 asks for one
+  run on development data or A1 before a held-out scan).
+- **Amendment 3's named consequence on made-up gains:** an unpolarised point
+  corrupted by K, G, B and the scan's phase-only G, with the development G's
+  amplitudes 1.3 (X) and 0.7 (Y) on every antenna. With 5.2's list |XX − YY| / (XX + YY)
+  is 0.55 after the correction; with the old list it is 4e-8. The 1.3 and 0.7
+  are invented, so this shows the mechanism and says nothing about the size on
+  S0 or S1. **Open for the coordinator, before a held-out scan is read.**
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
