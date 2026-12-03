@@ -9,8 +9,8 @@ G=/d/rang/outputs/20261128-f8; HOURS=${HOURS:-8}; miss=0
 N="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes gijs@nash.ru.ac.za"
 alive(){ ps -ef | grep -qE "bash C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/$1.sh *$"; }  # the driver itself, not a shell that only mentions it
 while :; do
-  for d in "a chain.log" "b chain-b.log" "cal chain-cal.log"; do set -- $d
-    [ -f $G/glacier-train-$1.out ] && ! alive glacier-train-$1 && ! grep -q "glacier-train-$1 finished" $G/$2 && { echo "GPU DRIVER DEAD: glacier-train-$1"; tail -3 $G/$2; exit 1; }; done
+  for d in "a chain.log" "a2 chain.log" "b chain-b.log" "cal chain-cal.log"; do set -- $d
+    [ -f $G/glacier-train-$1.out ] && ! alive glacier-train-$1 && ! tail -n 400 $G/$2 | tac | grep -m1 -E "glacier-train-$1 (start|finished)" | grep -q finished && { echo "GPU DRIVER DEAD: glacier-train-$1"; tail -3 $G/$2; exit 1; }; done
   o=$($N "cd ~/rang-data/outputs/f8-20261128; H=$HOURS; "'
     late(){ [ -f $1 ] && [ $(( $(date +%s) - $(stat -c %Y $1) )) -gt $((H*3600)) ]; }
     for K in target calibrator; do
