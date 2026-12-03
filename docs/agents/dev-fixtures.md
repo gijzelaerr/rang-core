@@ -29,6 +29,8 @@ One frozen MS can serve several configurations (`CONFIGS` in `tools/dev_bench.py
 | `dev-smoke-2r` | D's two selfcal rounds (Sp, Sa) | the same for round 2's input and output |
 | `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images**: a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity, or `dev-img-3k` with `-nmiter 2` (to its own stop that cut moves too: selfcal-sensitivity 8.1) |
 
+Deconvolved images of `dev-smoke-sky` may be compared only with `--set 'image.extra_args=["-nmiter","2"]'` in both arms, for a rounding-level change (measured at 7.6e-7): net model flux to 0.1 % and restored max \|diff\| to 1 residual MAD sigma (8 of 8 seeds, both images; `research/dev-smoke-source.md` section 12).
+
 Sizes, row counts and build times are in each `manifest.json` and in
 `research/tool-timings.md`.
 

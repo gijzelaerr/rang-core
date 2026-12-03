@@ -372,3 +372,55 @@ no line is added and no third variant is tried.
 full-depth image stage of section 10 is made again (its scratch is gone): `off` and G seeds 1, 3 and 4 (three of the six with their
 maximum there). Read: whether the pixel is the phase centre or a source (peak, offset, the 12 positions, the dirty and
 restored images), and whether one feature common to the three seeds (the model components that differ, by place and size) explains it.
+
+## 12. Results of section 11 (2026-12-03, glacier, shared 6-slot hold, 6 threads)
+
+Archive: [results/dev-smoke-nmiter/](results/dev-smoke-nmiter/). Extension built from main 9d50ff72; plan committed as 9d8945f2
+before any run. Both argv of the chain hold `-nmiter 2` and no Fourier option.
+
+### 12.1 `-nmiter 2` passes, both images
+
+Controls: `off` twice and `unit` give byte-identical models, in both images. G 7.6e-7, seeds 11 to 18; sigma is the unperturbed
+residual's MAD sigma:
+
+| | selfcal final | image stage | bound |
+| --- | ---: | ---: | ---: |
+| sigma (mJy) | 0.219 | 0.220 | |
+| S, unperturbed (Jy); components; major cycles | 4.33261; 8,554; 2 | 4.33617; 7,989; 2 | |
+| sd of S / S | **2.3e-7** | **6.7e-9** | 1e-3 |
+| largest change of S / S | 4.4e-7 | 1.2e-8 | |
+| restored max abs. diff / sigma, largest seed | **1.1e-4** | **6.8e-5** | 1 |
+| components and sub-minor loops, all seeds | equal to `off` | equal to `off` | |
+
+**Verdict by the frozen rule: pass (both images).** The line is in `docs/agents/dev-fixtures.md`.
+
+- **The perturbation did reach the data** (`applied.py`, post hoc, because the seeds' numbers look alike): each seed's dirty, model and
+  restored images have their own hash and differ from `off` in 2.1 to 2.3 million of 2.36 million pixels. The largest restored
+  difference is 1.5e-8 to 2.4e-8 Jy, one to two float32 steps of the brightest pixel.
+- The sky is there: the 12 positions at 187 to 910 sigma_MAD, 42 to 205 mJy.
+- What it does not test: the clean below the depth of two major cycles. Full depth (section 10.3) has 56,000 components and fails.
+
+### 12.2 Pixel (767, 772) of section 10.3 (post hoc diagnosis, not part of the rule)
+
+The full-depth image stage again: `off`, and G seeds 1, 3 and 4, each with its largest change at (767, 772) (zero-based y, x).
+
+- **Not the phase centre.** The phase centre is (768, 768) (CRPIX 769, one-based); the pixel is 1 and 4 pixels (6″ and 24″) from it.
+- **Inside a source, not at a peak of it.** The image has 74 sigma there. The central emission has local maxima of 283, 275, 132 and 40 sigma at
+  (772, 756), (758, 783), (764, 770) and (773, 814); the pixel is on the flank of the third, 3.6 pixels away. None of the 12
+  positions is nearer than 272 pixels.
+- **One feature common to the three seeds explains most of it.** Their model has +0.70 mJy at (766, 771) and -0.26 to -0.27 mJy at (766, 772)
+  against `off`. Convolved with the restoring beam these two pixels give 1.42 to 1.48 sigma at (767, 772), of 1.57 to 1.59 from all model
+  differences; the residual takes back 0.26 to 0.30, leaving the 1.28 to 1.31 sigma seen.
+- **The unperturbed run is the odd one out.** Between the seeds the pixel differs by at most 0.033 sigma. So the same alternative
+  placement of flux in neighbouring pixels of a bright, resolved source is found by all three, as a discrete outcome, not a random scatter.
+- Not shown: which pick decides it, and whether the other three seeds (5, 6, 8) have the same feature.
+
+### 12.3 Failed attempts and limits
+
+- The wrapper that started the job returned exit 1: its last command, `tail -2` on two files, is refused by this `tail`. The
+  build and the arms ended normally (`end` line, every rc 0).
+- **Not tested:** other sizes and V arms, a perturbation before the Sp solve, other thread counts, `-nmiter` 3 or more.
+
+### For the coordinator (sections 11 and 12)
+
+- Branch `dev-smoke-nmiter`: records, and one line in `docs/agents/dev-fixtures.md`. No code change, no third variant.

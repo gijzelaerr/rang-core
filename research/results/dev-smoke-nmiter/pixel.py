@@ -73,5 +73,33 @@ for s in sorted(p.name for p in S.iterdir() if p.name.startswith("G_")):
             ][0]["scales"]
         ],
     }
+# the source the pixel belongs to, and how much of the change few components make
+q = m[C - 60 : C + 61, C - 60 : C + 61]
+loc = [
+    (float(q[y, x] / sig), y + C - 60, x + C - 60)
+    for y in range(1, 120)
+    for x in range(1, 120)
+    if q[y, x] == q[y - 1 : y + 2, x - 1 : x + 2].max() and q[y, x] > 20 * sig
+]
+res["local_maxima_over_20_sigma_within_60_px_of_centre"] = [
+    [round(v, 1), int(y), int(x)] for v, y, x in sorted(loc, reverse=True)
+]
+yy, xx = np.mgrid[:1536, :1536]
+bmaj, bmin, bpa = h["BMAJ"], h["BMIN"], np.radians(h["BPA"])
+dy, dx = (Y - yy) * h["CDELT2"], (X - xx) * h["CDELT1"]
+u = dx * np.sin(bpa) + dy * np.cos(bpa)
+v = dx * np.cos(bpa) - dy * np.sin(bpa)
+g = np.exp(-4 * np.log(2) * ((u / bmaj) ** 2 + (v / bmin) ** 2))
+for s in [k for k in res if k.startswith("G_")]:
+    dm = img(s, "model") - off["model"]
+    c = dm * g / sig
+    res[s]["model_part_at_pixel_sigma"] = c.sum()
+    res[s]["of_which_(766,771)_and_(766,772)"] = c[766, 771:773].sum()
+seeds = [k for k in res if k.startswith("G_")]
+res["seed_against_seed_at_pixel_sigma"] = {
+    f"{i}-{j}": (img(i, "image") - img(j, "image"))[Y, X] / sig
+    for n, i in enumerate(seeds)
+    for j in seeds[n + 1 :]
+}
 Path(sys.argv[2]).write_text(json.dumps(res, indent=1, default=float) + "\n")
 print(json.dumps(res, default=float))
