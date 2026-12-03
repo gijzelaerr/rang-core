@@ -353,3 +353,22 @@ thread counts; `-nmiter 2` on this configuration, where dev-img-3k was insensiti
 - Open: whether to measure the post hoc bound on fresh seeds, or `-nmiter 2`, before images are compared on this
   configuration. The net-flux scatter (0.13 to 0.15 %) is the size of dev-img-3k's deep clean (0.14 %, up to 0.95 sigma,
   selfcal-sensitivity 8.1), which was insensitive at `-nmiter 2`: that is the natural candidate, unmeasured here.
+
+## 11. Amendment, 2026-12-03 (written before its arms): `-nmiter 2` on `dev-smoke-sky`
+
+Section 10.3 failed at the clean's own stop. The coordinator ruled out a wider bound on those seeds and asked for this one variant.
+
+**Arms.** Branch `dev-smoke-nmiter`, from the main that holds `dev-smoke-sky`. `tools/dev_bench.py dev-smoke-sky --keep --threads 6 --set
+image.extra_args='["-nmiter","2"]'`, so every image of the chain has it (checked in the two argv). Fourier resync off. Then
+selfcal-sensitivity's `arms.py`, `-j 6`, on the **selfcal final** and the **image stage** (`image_stage.py`), each: `off`, `off` again and
+`unit` (byte-identical models required) and G 7.6e-7 with **fresh seeds 11 to 18**.
+
+**Rule (frozen).** An image passes if the sd of S over the 8 seeds is at most 0.1 % of the unperturbed S **and** every seed's restored max
+|diff| is at most 1 sigma (the unperturbed residual's MAD sigma). The variant **passes only if both images pass**. Then one line goes into
+`docs/agents/dev-fixtures.md`, whose tolerance is these bounds. If either fails, dev-smoke-sky stays unusable for deconvolved images,
+no line is added and no third variant is tried.
+
+**Diagnosis of pixel (767, 772), post hoc and no part of the rule.** Zero-based (y, x); the phase centre of a 1,536 image is (768, 768). The
+full-depth image stage of section 10 is made again (its scratch is gone): `off` and G seeds 1, 3 and 4 (three of the six with their
+maximum there). Read: whether the pixel is the phase centre or a source (peak, offset, the 12 positions, the dirty and
+restored images), and whether one feature common to the three seeds (the model components that differ, by place and size) explains it.
