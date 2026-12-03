@@ -20,10 +20,17 @@ const DUMPS: usize = 40;
 const NCHAN: usize = 64;
 const SIDE: &str = "256";
 /// The multiscale test's heap in 1000 x 1000 f64 images, at most, while the PSFs
-/// and beams are made and in the cycles: joined, joined with the Fourier
-/// resync, one after another. Measured (research/multiscale-memlimit.md,
-/// section 5) and 3 % more: one image more per channel fails.
-const HEAP_IMAGES: [(f64, f64); 3] = [(54.5, 56.4), (54.5, 56.4), (54.5, 53.3)];
+/// and beams are made and in the cycles, for each of the test's `cases`.
+/// Measured (research/multiscale-memlimit.md, section 5;
+/// research/p10-fourier-minor.md, 9.4) and 3 % more: one image more per
+/// channel fails.
+const HEAP_IMAGES: [(f64, f64); 5] = [
+    (54.5, 56.4),
+    (54.5, 56.4),
+    (54.5, 53.3),
+    (54.5, 53.3),
+    (54.5, 58.3),
+];
 
 fn write_case(path: &Path, nant: usize, dumps: usize, nchan: usize) {
     let itrf: Vec<[f64; 3]> = antennas().into_iter().take(nant).collect();
@@ -260,8 +267,9 @@ fn heap_peaks(report: &str) -> (f64, f64) {
     (beams as f64 / image, cycles as f64 / image)
 }
 
-/// `-multiscale` with three channels of 1000 x 1000, joined with both
-/// resyncs and one after another, with the smallest caches and the gridder in
+/// `-multiscale` with three channels of 1000 x 1000, joined and one after
+/// another, with the default Fourier resync, with it switched off, and with
+/// the Gaussian shape it does not apply to, with the smallest caches and the gridder in
 /// single precision (the images are above the 4 MiB from which the Linux
 /// allocator maps them): the images are those without a limit, the peak is under the estimate, and the
 /// heap holds no more images than the note's account gives.
@@ -270,19 +278,26 @@ fn multiscale_channels_stay_in_their_images() {
     let d = dir("multiscale");
     let ms = d.join("case.ms");
     write_case(&ms, 16, 20, 12);
-    let cases = [(true, false), (true, true), (false, false)];
-    for ((joined, fourier), most) in cases.into_iter().zip(HEAP_IMAGES) {
+    // Joined, the options, whether the Fourier resync runs.
+    let off: &[&str] = &["-no-multiscale-fourier-resync"];
+    let gaussian: &[&str] = &["-multiscale-shape", "gaussian"];
+    let cases = [
+        (true, off, false),
+        (true, &[], true),
+        (false, off, false),
+        (false, &[], true),
+        (true, gaussian, false),
+    ];
+    for (i, ((joined, resync, fourier), most)) in cases.into_iter().zip(HEAP_IMAGES).enumerate() {
         let run = |tag: &str, extra: &[&str]| {
-            let out = d.join(format!("{tag}-{joined}-{fourier}"));
+            let out = d.join(format!("{tag}-{i}"));
             std::fs::create_dir_all(&out).unwrap();
             let mut options = MULTI.to_vec();
             options.extend(extra);
             if joined {
                 options.push("-join-channels");
             }
-            if fourier {
-                options.push("-multiscale-fourier-resync");
-            }
+            options.extend(resync);
             let r = gemclean(&out.join("g"), &ms, &options);
             assert!(r.status.success(), "{}", text(&r));
             let report = std::fs::read_to_string(out.join("g-report.json")).unwrap();
@@ -296,13 +311,18 @@ fn multiscale_channels_stay_in_their_images() {
         assert_eq!(plain.len(), 20);
         assert_eq!(plain, small, "-memory-limit or the caches changed an image");
         assert!(!log.contains("not checked"), "{log}");
+        assert_eq!(report.contains("\"fourier_resync\": true"), fourier);
+        assert_eq!(
+            log.contains("the Fourier resync does not apply"),
+            resync == gaussian
+        );
         let estimate = number_after(
             &report,
             "\"memory_estimate\": {\"limit_gib\": 1000, \"bytes\":",
         );
         let (beams, cycles) = heap_peaks(&report);
         println!(
-            "joined {joined}, fourier {fourier}: estimate {estimate} bytes, heap {beams:.2} and {cycles:.2} images"
+            "joined {joined}, {resync:?}, fourier {fourier}: estimate {estimate} bytes, heap {beams:.2} and {cycles:.2} images"
         );
         assert!(
             beams < most.0 && cycles < most.1,

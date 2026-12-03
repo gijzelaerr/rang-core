@@ -96,6 +96,21 @@ pub enum BiasReference {
     Pixels(f64),
 }
 
+/// How the minor loop's resync runs (research/p10-fourier-minor.md): per loop
+/// in two convolutions, or as one Fourier product per channel. The same image
+/// up to rounding.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FourierResync {
+    /// The default: the Fourier resync where it is exact, else the per-loop
+    /// resync with a logged line.
+    #[default]
+    Auto,
+    /// `-multiscale-fourier-resync`: an error where it is not exact.
+    On,
+    /// `-no-multiscale-fourier-resync`.
+    Off,
+}
+
 /// WSClean's multiscale options, with its defaults.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MultiscaleSettings {
@@ -131,8 +146,8 @@ pub struct MultiscaleSettings {
     /// `-multiscale-fourier-resync` (GeMClean's, research/p10-fourier-minor.md):
     /// the resync as one `2n` FFT pair per channel with the beam's and the
     /// shape's spectra, the model built once per major cycle. The same image
-    /// up to rounding; off by default.
-    pub fourier_resync: bool,
+    /// up to rounding; on by default where it is exact.
+    pub fourier_resync: FourierResync,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -155,9 +170,76 @@ impl Default for MultiscaleSettings {
             point_cap: None,
             allow_negative: true,
             cache: None,
-            fourier_resync: false,
+            fourier_resync: FourierResync::Auto,
             budget: None,
         }
+    }
+}
+
+impl MultiscaleSettings {
+    /// Whether the run uses the Fourier resync as far as the settings say: not
+    /// with a Gaussian shape, whose box is wider than its scale's border. The
+    /// caches are sized on this where the scales are not known; a kernel wider
+    /// than its border is seen by [`resolve_fourier`], which the loop and the
+    /// memory estimate ask.
+    pub fn uses_fourier(&self) -> bool {
+        match self.fourier_resync {
+            FourierResync::Auto => self.shape == Shape::TaperedQuadratic,
+            FourierResync::On => true,
+            FourierResync::Off => false,
+        }
+    }
+
+    /// The settings with the resync decided ([`resolve_fourier`]).
+    pub fn with_fourier(&self, fourier: bool) -> MultiscaleSettings {
+        MultiscaleSettings {
+            fourier_resync: if fourier {
+                FourierResync::On
+            } else {
+                FourierResync::Off
+            },
+            ..self.clone()
+        }
+    }
+}
+
+/// Whether this run uses the Fourier resync, given its `scales` (the scale and
+/// its kernel's side, in pixels): a component's shape must stay inside the image,
+/// so a kernel's half-width may not pass its scale's border
+/// (research/p10-fourier-minor.md, section 2). Where it does, the default keeps
+/// the per-loop resync and gives the line to log; the explicit option is an
+/// error.
+pub fn resolve_fourier(
+    ms: &MultiscaleSettings,
+    scales: impl IntoIterator<Item = (f64, usize)>,
+) -> Result<(bool, Option<String>), String> {
+    if ms.fourier_resync == FourierResync::Off {
+        return Ok((false, None));
+    }
+    let reason = if ms.shape != Shape::TaperedQuadratic {
+        Some(
+            "it needs the tapered-quadratic shape (a Gaussian's box is wider than its scale's border)"
+                .to_string(),
+        )
+    } else {
+        scales
+            .into_iter()
+            .find(|&(scale, side)| side / 2 > (scale * 0.5).ceil() as usize)
+            .map(|(scale, side)| {
+                format!("the scale {scale} has a kernel of {side} pixels, wider than its border")
+            })
+    };
+    match reason {
+        None => Ok((true, None)),
+        Some(r) if ms.fourier_resync == FourierResync::On => Err(format!(
+            "-multiscale-fourier-resync: {r} (research/p10-fourier-minor.md)"
+        )),
+        Some(r) => Ok((
+            false,
+            Some(format!(
+                "multiscale: the Fourier resync does not apply, the per-loop resync is used: {r}"
+            )),
+        )),
     }
 }
 
@@ -431,7 +513,7 @@ pub fn cache_hold(
     conv: usize,
 ) -> usize {
     let each = cache_each(ms);
-    let fourier = if ms.fourier_resync {
+    let fourier = if ms.uses_fourier() {
         cache_items(each, shape2n_bytes(n), count) * shape2n_bytes(n)
     } else {
         0
@@ -601,6 +683,8 @@ pub struct Multiscale {
     /// Scales dropped because the PSF convolved with them has no positive
     /// peak (issue #54): (scale in pixels, that peak).
     pub dropped: Vec<(f64, f64)>,
+    /// Whether the resync was the Fourier one ([`resolve_fourier`]).
+    pub fourier_resync: bool,
     /// Where the minor loop and the resync spent their time.
     pub split: Split,
     /// Channels run at once in the loop ([`channels_at_once`]).
@@ -1216,10 +1300,6 @@ pub fn run_multiscale_masked<M: Measurement>(
     if s.audit {
         return Err("-multiscale does not take -audit".into());
     }
-    if ms.fourier_resync && ms.shape != Shape::TaperedQuadratic {
-        return Err("-multiscale-fourier-resync needs the tapered-quadratic shape: a              Gaussian's box is wider than its scale's border (research/p10-fourier-minor.md)"
-            .into());
-    }
     let beam = if beam_pixels > 0.0 && beam_pixels.is_finite() {
         beam_pixels
     } else {
@@ -1292,18 +1372,13 @@ pub fn run_multiscale_masked<M: Measurement>(
     }
     let scales = kept;
     let values = kept_values;
-    // research/p10-fourier-minor.md: a component's shape must stay inside the
-    // image, so a kernel's half-width may not pass its scale's border.
-    if ms.fourier_resync
-        && let Some(sc) = scales
-            .iter()
-            .find(|sc| sc.kernel_side / 2 > (sc.scale * 0.5).ceil() as usize)
-    {
-        return Err(format!(
-            "-multiscale-fourier-resync: the scale {} has a kernel of {} pixels, wider than its border",
-            sc.scale, sc.kernel_side
-        ));
+    // The resync this run uses; from here `ms` says it (the caches hold a third
+    // one only with the Fourier resync).
+    let (fourier, line) = resolve_fourier(ms, scales.iter().map(|sc| (sc.scale, sc.kernel_side)))?;
+    if let Some(line) = line {
+        println!("{line}");
     }
+    let ms = &ms.with_fourier(fourier);
     // Every convolver is counted as the widest; a twice-convolved PSF is
     // n × n per channel.
     let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
@@ -1399,7 +1474,6 @@ pub fn run_multiscale_masked<M: Measurement>(
     let mut end = MultiscaleEnd::Normal;
     let mut sub_minor_loops = 0usize;
     let mut values_ch = vec![0.0; kc];
-    let fourier = ms.fourier_resync;
     // Per scale the cycle's components (pixels, then per pixel one value per
     // channel) for the Fourier resync's model at the cycle's end.
     let mut pending: Vec<(Vec<usize>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); count];
@@ -1955,6 +2029,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolvers_built: run.convolvers.built,
         twice_built: run.twice.built,
         dropped,
+        fourier_resync: fourier,
         split: run.split.clone(),
         channels_at_once: run.lanes.len(),
     })
@@ -2023,8 +2098,8 @@ impl Multiscale {
             ("seconds", self.split.to_json()),
             ("scales", arr(&scales)),
         ];
-        // Only with the option, so that a report without it is as it was.
-        if settings.fourier_resync {
+        // Only with the Fourier resync: without it the report is as it was.
+        if self.fourier_resync {
             fields.push(("fourier_resync", "true".to_string()));
         }
         fields.extend(extra);
@@ -2880,7 +2955,11 @@ mod tests {
             let run = |fourier: bool| {
                 let ms = MultiscaleSettings {
                     scales: vec![0.0, 4.0, 8.0],
-                    fourier_resync: fourier,
+                    fourier_resync: if fourier {
+                        FourierResync::On
+                    } else {
+                        FourierResync::Off
+                    },
                     ..MultiscaleSettings::default()
                 };
                 let mut s = settings;
@@ -2934,12 +3013,75 @@ mod tests {
         let gaussian = MultiscaleSettings {
             scales: vec![0.0, 4.0],
             shape: Shape::Gaussian,
-            fourier_resync: true,
+            fourier_resync: FourierResync::On,
             ..MultiscaleSettings::default()
         };
         let err =
             run_multiscale(&channels, &[1.0, 0.7], None, &settings, &gaussian, 1.0).unwrap_err();
         assert!(err.contains("tapered-quadratic"), "{err}");
+        // Not asked for: the Gaussian run is the per-loop resync's, to the bit, and
+        // a tapered-quadratic run is the Fourier one's.
+        let bits = |ms: &MultiscaleSettings, fourier: bool| -> Vec<u64> {
+            let r = run_multiscale(&channels, &[1.0, 0.7], None, &settings, ms, 1.0).unwrap();
+            assert_eq!(r.fourier_resync, fourier);
+            // Only a Fourier run says so in its report.
+            assert_eq!(r.to_json(ms, None).contains("fourier_resync"), fourier);
+            let it = r.joined.model.iter().chain(&r.joined.residual);
+            it.flatten().map(|v| v.to_bits()).collect()
+        };
+        for (shape, fourier, same) in [
+            (Shape::Gaussian, false, FourierResync::Off),
+            (Shape::TaperedQuadratic, true, FourierResync::On),
+        ] {
+            let with = |fourier_resync| MultiscaleSettings {
+                shape,
+                fourier_resync,
+                ..gaussian.clone()
+            };
+            let auto = bits(&with(FourierResync::Auto), fourier);
+            assert!(auto == bits(&with(same), fourier));
+        }
+    }
+
+    /// The default falls back with a line, the explicit option is an error, the
+    /// off switch says nothing (research/p10-fourier-minor.md, section 9).
+    #[test]
+    fn the_fourier_resync_falls_back_only_when_not_asked_for() {
+        use FourierResync::{Auto, Off, On};
+        let tq = Shape::TaperedQuadratic;
+        // Scale 8: border 4; a side of 9 fits, 11 does not.
+        for (option, shape, side, want) in [
+            (Auto, tq, 9, Some(true)),
+            (On, tq, 9, Some(true)),
+            (Off, tq, 9, Some(false)),
+            (Auto, tq, 11, Some(false)),
+            (On, tq, 11, None),
+            (Off, tq, 11, Some(false)),
+            (Auto, Shape::Gaussian, 9, Some(false)),
+            (On, Shape::Gaussian, 9, None),
+            (Off, Shape::Gaussian, 9, Some(false)),
+        ] {
+            let ms = MultiscaleSettings {
+                fourier_resync: option,
+                shape,
+                ..MultiscaleSettings::default()
+            };
+            let got = resolve_fourier(&ms, [(0.0, 1), (8.0, side)]);
+            match want {
+                None => assert!(got.unwrap_err().contains("-multiscale-fourier-resync")),
+                Some(on) => {
+                    let (used, line) = got.unwrap();
+                    assert_eq!(used, on);
+                    assert_eq!(line.is_some(), option == Auto && !on);
+                }
+            }
+        }
+        // The tapered quadratic never passes its border.
+        let ms = MultiscaleSettings::default();
+        for scale in [0.5, 1.0, 5.0458, 10.0917, 20.1834, 645.8695] {
+            let (side, _) = shape_function(scale, 4096, tq);
+            assert!(resolve_fourier(&ms, [(scale, side)]).unwrap().0);
+        }
     }
 
     /// research/conv-channel-parallel.md: the channels' convolutions run at
@@ -2957,7 +3099,10 @@ mod tests {
         assert_eq!(channels_at_once(Some(hold + 20 * lane), n, 8, hold), 8);
         assert_eq!(channels_at_once(Some(hold + lane - 1), n, 8, hold), 1);
         assert_eq!(channels_at_once(Some(0), n, 8, hold), 1);
-        let ms = MultiscaleSettings::default();
+        let ms = MultiscaleSettings {
+            fourier_resync: FourierResync::Off,
+            ..MultiscaleSettings::default()
+        };
         assert_eq!(
             cache_hold(&ms, n, 2, 3, convolver_bytes(n, 21)),
             // n + 10 + 1 = 111, on 112 = 2^4 7.
@@ -2965,7 +3110,6 @@ mod tests {
         );
         let capped = MultiscaleSettings {
             cache: Some(2000),
-            fourier_resync: true,
             ..MultiscaleSettings::default()
         };
         // A cache holds the item in use even where its budget is smaller.
@@ -3020,7 +3164,11 @@ mod tests {
             let run = |threads: usize, width: Option<usize>| {
                 let mut ms = MultiscaleSettings {
                     scales: vec![0.0, 4.0, 8.0],
-                    fourier_resync: fourier,
+                    fourier_resync: if fourier {
+                        FourierResync::On
+                    } else {
+                        FourierResync::Off
+                    },
                     ..MultiscaleSettings::default()
                 };
                 ms.budget = width.map(|w| {

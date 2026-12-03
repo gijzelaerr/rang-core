@@ -209,6 +209,16 @@ learned stage that you can turn on:
   (16.5-16.9 GiB on the large fields, about 5-8 % faster)
   ({gh}`research/gemclean-memory.md`, {gh}`research/gemclean-memory2.md`,
   {gh}`research/gemclean-memory3.md`).
+- **Multiscale's Fourier resync** (the default): the same image as the per-loop
+  resync up to rounding, not byte for byte, for a third cache (4 channels: 0.2 GiB
+  more at 3,072² with limit 8 and 1.0 with limit 44, 0.8 at 4,096²; at 6,144² 2.8 with limit 44 and
+  none with limit 20, where the caches shrink to the limit; the wall time was 11 to 24 % lower in exclusive runs).
+  Its estimate at 6,144² is 19.4 GiB with 4 channels and 31.1 with 8, per loop 18.8 and 32.2. A clean into noise or artefacts
+  can give another model after any change of 1e-6 in its input, whatever caused it: 0.14 % in net
+  flux on one real field, 31 % on an image with no source ({gh}`research/selfcal-sensitivity.md`).
+  `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
+  per-loop resync. `-multiscale-shape gaussian` always uses it
+  ({gh}`research/p10-fourier-minor.md`).
 - **Multiscale over-estimates compact sources**: a median +9 to +18 µJy on
   sources ≥ 20σ_ap on DF5-O's field, in WSClean 3.7 and GeMClean alike; no
   tested setting fixes it on both fields. Automatic scales come nearest;
@@ -254,7 +264,7 @@ learned stage that you can turn on:
   polarisation on the single-image path and for `multiscale` with several
   output channels; other paths are not checked
   ({gh}`research/gemclean-memlimit.md`, {gh}`research/multiscale-memlimit.md`).
-  On a 300 s cut 6,144² is estimated at about 19 GiB with 4 channels and 32 with 8. A self-calibration Sp or Sa
+  On a 300 s cut 6,144² is estimated at about 19 GiB with 4 channels and 31 with 8. A self-calibration Sp or Sa
   solve whose solution interval does not fit (the default `solint: inf` on
   a long scan) is streamed through a scratch file beside the MS, 92 bytes
   per unflagged visibility, with the same solution

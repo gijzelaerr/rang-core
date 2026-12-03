@@ -240,7 +240,7 @@ pub struct MultiscaleInputs {
     pub channels: Vec<Channel>,
     /// All channels in one loop (`-join-channels`), or one loop after another.
     pub joined: bool,
-    /// `-multiscale-fourier-resync`.
+    /// Whether the run will use the Fourier resync (`resolve_fourier`).
     pub fourier: bool,
     /// Scales with a mask of their own (`-auto-mask`), and a FITS mask.
     pub scale_masks: usize,

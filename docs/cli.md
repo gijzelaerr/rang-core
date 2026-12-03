@@ -431,6 +431,7 @@ image:
   multiscale_scale_bias: null  # bias towards larger scales, lower is stronger (null: 0.6)
   multiscale_shape: tapered-quadratic  # the scale shape
   multiscale_gain: null  # a sub-minor loop takes its peak down by this (null: 0.2)
+  multiscale_fourier_resync: null  # the minor loop's resync as one Fourier product per channel: the same image up to rounding, faster, one more cache (null: on where it applies, else the per-loop resync; true: refused where it cannot; false: the per-loop resync)
   pol: I  # polarisations, such as I or IQUV
   join_polarizations: false  # join the polarisations
   write_model: false  # predict the model images into MODEL_DATA after imaging, as WSClean does (through write-back; task G6)
@@ -1406,8 +1407,12 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
                             the available memory, at least 3.7; the same image)
   -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
                             and the shape's spectra, the model built once per major
-                            cycle (research/p10-fourier-minor.md; the same image up to
-                            rounding; tapered-quadratic only; default off)
+                            cycle, with a third cache (research/p10-fourier-minor.md;
+                            the same image up to rounding). The default, except with
+                            -multiscale-shape gaussian or a kernel wider than its scale's
+                            border, which keep the per-loop resync and log a line; given
+                            explicitly, those are refused
+  -no-multiscale-fourier-resync the per-loop resync
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
