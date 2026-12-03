@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: MIT
-"""The S-band gate's held-out leakage row applies research/sband-gate.md 5.2's list
-(amendment 3): development K, B, Kcross, Xf, Df and the scan's own phase-only G, in
-both arms, with no development G. Made-up tables; the solve, the MS and CASA are
-stand-ins. The list applied is checked on numbers too: a development G with unequal
-X and Y amplitudes must leave no trace in the corrected visibilities."""
+"""The S-band gate's held-out leakage rows (research/sband-gate.md, amendment 4): the
+gated case `leak18p` is E2-B's, with the development G; `leak18list`, 5.2's list without
+it, is reported. Both arms. Made-up tables; the solve, the MS and CASA are stand-ins. On
+an unpolarised point corrupted by a development G with unequal X and Y amplitudes the
+gated case gives Q/I of about 0 and the reported one does not, so the two cannot be
+swapped unnoticed."""
 
 import json
 import os
@@ -16,7 +17,11 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "research/results/sband-gate/scripts"
 NANT, NCHAN = 4, 8
-LEAK = ["K", "B", "Gscan", "Kcross", "Xf", "Df"]
+POL = ["Kcross", "Xf", "Df"]
+LISTS = {  # case: (pre-applied to the scan's solve, applied); amendment 4
+    "leak18p": (["K", "G", "B"], ["K", "G", "B", "Gscan", *POL]),  # gated, E2-B's
+    "leak18list": (["K", "B"], ["K", "B", "Gscan", *POL]),  # reported, 5.2's list alone
+}
 
 
 @pytest.fixture
@@ -63,7 +68,8 @@ def made_up():
     return freq, tabs
 
 
-def test_rang_arm_applies_the_notes_list(held, monkeypatch, tmp_path):
+@pytest.mark.parametrize("case", list(LISTS))
+def test_rang_arm(held, monkeypatch, tmp_path, case):
     import e2_transfer as T
     from rang import cal_apply, cal_chain, core_chunks
     from rang.formats import caltable
@@ -99,11 +105,12 @@ def test_rang_arm_applies_the_notes_list(held, monkeypatch, tmp_path):
         "apply",
         lambda ms, t, names, fid, scan, rec: got.update(names=list(names), tables=t),
     )
-    assert held.rang("ms", "r", tmp_path, "1", "leak18p") == 0
-    assert got["preapply"] == ["K", "B"] and got["interp"] == ["linear"] * 2
-    assert got["names"] == LEAK and got["record"]["tables"] == LEAK
+    assert held.rang("ms", "r", tmp_path, "1", case) == 0
+    pre, applied = LISTS[case]
+    assert got["preapply"] == pre and got["interp"] == ["linear"] * len(pre)
+    assert got["names"] == applied and got["record"]["tables"] == applied
 
-    # what those names do to visibilities corrupted by K, B and the scan's G only
+    # what those names do to visibilities corrupted by the chain's K, G, B and the scan's G
     pairs = [(p, q) for p in range(NANT) for q in range(p + 1, NANT)]
     a1, a2 = (np.array(x) for x in zip(*pairs))
     sky = np.zeros((len(pairs), NCHAN, 4), np.complex64)
@@ -111,17 +118,20 @@ def test_rang_arm_applies_the_notes_list(held, monkeypatch, tmp_path):
     flag, time = np.zeros(sky.shape, bool), np.zeros(len(pairs))
     diagonal = [n for n in got["names"] if n not in ("Kcross", "Xf", "Df")]
     raw, _ = cal_apply.apply(sky, flag, time, a1, a2, freq,
-                             [tabs[n] for n in ("K", "B", "Gscan")], direction="corrupt")  # fmt: skip
+                             [tabs[n] for n in ("K", "G", "B", "Gscan")], direction="corrupt")  # fmt: skip
     out, _ = cal_apply.apply(
         raw, flag, time, a1, a2, freq, [got["tables"][n] for n in diagonal]
     )
     q_over_i = np.abs((out[..., 0] - out[..., 3]) / (out[..., 0] + out[..., 3]))
-    assert q_over_i.max() < 1e-5
+    if case == "leak18p":
+        assert q_over_i.max() < 1e-5
+    else:  # (1.3^2 - 0.7^2) / (1.3^2 + 0.7^2)
+        assert q_over_i.min() > 0.5
 
 
 @pytest.mark.parametrize(
     "case,pre,applied",
-    [("leak18p", ["K", "B"], LEAK),
+    [*((c, *v) for c, v in LISTS.items()),
      ("leak18ap", ["K"], ["K", "Gscan", "B", "Kcross", "Xf", "Df"]),
      ("flux", ["K", "G", "B"], ["K", "G", "B", "Gscan"]),
      ("flux0", None, ["K", "G", "B"])],

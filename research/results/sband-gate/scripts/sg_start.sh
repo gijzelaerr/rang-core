@@ -25,7 +25,7 @@ fi
   cat "$(dirname "$WHEEL_VENV")/build/sha256.txt"
   "$WPY" -I -c 'import hashlib, pathlib, rang; p = pathlib.Path(rang.__file__).parent; print(p, hashlib.sha256((p / "_core.abi3.so").read_bytes()).hexdigest())'
   sha256sum "$(dirname "${CONFIG:-$RR/$SG_BLOCK/cfg/x}")"/* "$SGS"/*.sh "$SGS"/*.py
-  env | grep -E '^(SG_|E2N_|RR=|MS=|R=|CONFIG|INPUT|SRC|SLOT_CAP|MEM_|RUN_SLOTS|CORES|E2_MIN|RANG_HEAVY)' | sort
+  env | grep -E '^(SG_|E2N_|RR=|MS=|R=|CONFIG|INPUT|SRC|SLOT_CAP|OTHERS_GIB|PEAK_GIB|MEM_|RUN_SLOTS|CORES|E2_MIN|RANG_HEAVY)' | sort
   quota -s
 } >> "$R/launch.txt" 2>&1
 [ -e "$R/ALERT" ] && mv "$R/ALERT" "$R/ALERT.$(date +%s)"

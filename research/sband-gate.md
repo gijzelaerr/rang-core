@@ -559,6 +559,21 @@ code after it). No S-band value was read and nothing was started on nash.**
   are invented, so this shows the mechanism and says nothing about the size on
   S0 or S1. **Open for the coordinator, before a held-out scan is read.**
 
+**2026-12-03, the gated leakage row back to E2-B's `leak18p` (amendment 4,
+`67cbf9c7`; code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` is the file before amendment 3 (`8ef5485b`) with `leak18list`
+  added; nothing in the `leak18p` path changed. `sg_heldout.sh` runs `leak18list` after
+  `leak18ap`, and `score` reports it with `gated: false`.
+- `tests/test_sband_heldout.py` (made-up tables): `leak18p` applies K, G, B, the scan's G,
+  Kcross, Xf, Df in both arms and leaves Q/I under 1e-5 on an unpolarised source;
+  `leak18list` leaves it above 0.5. Four of its seven cases fail on amendment 3's script.
+- **The start check counts other jobs.** `sg_chain.sh` now needs `OTHERS_GIB`, the GiB that
+  other jobs may still write while the chain runs, and refuses without it. Scheduling
+  only. It reads today's usage, so a chain is started when the figure holds.
+- `sg_a1_rerun.sh` is section 7's run of the held-out scripts on A1 for one block.
+  Prepared, not run.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal

@@ -53,13 +53,19 @@ fi
 
 # a run halted by the quota guard cannot be restarted (run.started), so refuse to start
 # without room for the block's peak: MS + 4 complex columns (MODEL_DATA, CORRECTED_DATA,
-# CORRECTED_1GC, CASA's CORRECTED_DATA) + flags, flag versions, images and tables
+# CORRECTED_1GC, CASA's CORRECTED_DATA) + flags, flag versions, images and tables, and for
+# what other jobs (UHF H, F8, ...) may still write while it runs: OTHERS_GIB, required, no
+# default, because yesterday's figure would be wrong today
 if [ ! -e "$R/run.started" ]; then
   case $SG_BLOCK in S0) peak=850 ;; S1) peak=460 ;; esac
   peak=${PEAK_GIB:-$peak}
+  if [[ ! ${OTHERS_GIB:-} =~ ^[0-9]+$ ]]; then
+    note "OTHERS_GIB is not set: the GiB other jobs may still write while this chain runs"
+    exit 6
+  fi
   room=$(quota -w -u -f /home 2> /dev/null | awk '$1 ~ /^\// {printf "%d", ($4 - $2) / 1048576}')
-  if [ -z "$room" ] || [ $((room - ${E2_MIN_QUOTA_GIB%.*})) -lt "$peak" ]; then
-    note "quota headroom ${room:-unknown} GiB less the floor $E2_MIN_QUOTA_GIB is under the peak $peak GiB: not started"
+  if [ -z "$room" ] || [ $((room - ${E2_MIN_QUOTA_GIB%.*} - OTHERS_GIB)) -lt "$peak" ]; then
+    note "quota headroom ${room:-unknown} GiB less the floor $E2_MIN_QUOTA_GIB and others $OTHERS_GIB is under the peak $peak GiB: not started"
     exit 6
   fi
 fi
