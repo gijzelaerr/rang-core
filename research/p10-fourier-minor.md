@@ -811,3 +811,5 @@ Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py
 - **Recorded from b-on1 on:** available memory before and after, and the pages read in and written out by the whole host during the run.
   **Invalid run:** available under 2 GiB at any moment (the guard ends a run under 3), or over 1 GiB written out, or over 5 GiB read in (the cut is
   3.8 GB, a mapped read of it would count). It is repeated and the first one stays, labelled.
+- **10:28, b-on1 refused, no run:** F8's training ended at 10:27 (earlier than planned); the guard found 21.4 GiB available, wanted 26, and exited 75.
+  `timing_run.sh` now checks the memory before it queues, so that a wait holds no lock (changed here, before any further run).
