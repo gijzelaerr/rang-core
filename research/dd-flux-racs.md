@@ -397,3 +397,71 @@ the residual term. Already read and not new: WSClean's model at the three
 pins (1.472, 0.101, 0.085 Jy against the catalogue's 1.596, 0.098, 0.083) and 3f
 on A. It decides nothing and changes no frozen reading. The corrections to
 section 10 that this amendment also makes are listed there.
+
+**A3, 2026-12-03, frozen before any RACS image was downloaded or read.** It adds the
+image arms of section 5 that were "not run". Labelled post hoc for section 4's
+apertures (below); no earlier frozen reading changes.
+
+*Already seen, not blind:* every number of section 10, A1 and A2, the per-disc
+fluxes, the two broad discs (d1 1595,1260; d2 1833,1626) with RACS-low
+catalogue flux 0.054 and 0.169 Jy and nothing in RACS-mid, and sample B.
+*Blind:* every RACS image pixel. Thresholds below are set knowing the above.
+
+*Data (proposed; nothing is downloaded at the time of this commit).*
+CDS `hips2fits` (`https://alasky.cds.unistra.fr/hips-image-services/hips2fits`),
+no login, FITS, SIN, ICRS, 2880 × 2880, 2.4°, centre 243.795833 −60.905833 (the
+MeerKAT grid's CRVAL, 20″ from the field's 243.80 −60.91):
+- `CSIRO/P/RACS/low/I`, epoch 1, 887.5 MHz, HiPS released 2021-06-15;
+- `CSIRO/P/RACS/mid/I`, epoch 1, 1367.5 MHz, HiPS released 2023-06-14.
+About 33 MB each (2880² float32). CASDA's own cutouts need an account and are
+not used. A cutout is resampled HiPS, not the archive tile. URL, time, bytes,
+SHA-256 and the HiPS `properties` file's beam, unit and release go in an
+amendment before the first pixel is used. If unit or beam is not stated
+there, the arm is **not readable**, not guessed.
+*Units and scale:* Jy/beam divided by the beam's area in pixels. Beam: the
+stated one; for RACS-mid, if per-field, `PSFMaj`/`PSFMin` of the nearest
+`gcompsm` rows. RACS-mid is convolved to 25″; RACS-low is used at its own
+25″. Scale error 6 % low and the catalogue's `e_FluxScale` mid. Epoch: the
+images and catalogues are the same survey epoch, so variability is not tested.
+*Positions:* sampled through the WCS (order 1), as hips2fits centres half a
+pixel off.
+
+*Gate H (blocking, before any disc is read):* on compact components
+(`Mult` S or `SCode` S, deconvolved ≤ 15″, no neighbour within 90″, outside
+every A disc and pin), the image peak over the catalogue peak, median, is
+within 0.10 of 1 in each band with at least 8 sources, else that band is
+"not readable".
+
+*Reference per disc (the guard that failed is replaced):* L and D are the
+disc sums (low; mid scaled with the band's beam) and σ_d = MAD rms at 20-40 px
+× √(N_disc / Ω_beam). Interpolate (section 5, 1c) only if L ≥ 3 σ_d,low
+**and** D ≥ 3 σ_d,mid. One band only: that band with α −0.7. Neither: the
+aperture is **unreadable** and is left out of A(t), counted and named; fewer
+than 6 readable apertures makes every A reading "undecided". Nothing is
+divided by a sum below 3 σ_d. Each component's nominal beam is applied per
+pixel (Mauch's).
+*MeerKAT side at 25″:* E1 = M₁₂ ⊛ G25 + (R ⊛ G_k) / Ω_b (G_k takes the PSF's main
+lobe to 25″); E2 = `cal3-003-plain` model ⊛ G25 (no RACS start).
+
+*Decision rule.* A(t) and v_t as section 6, over the readable apertures of the eight
+(baseline recomputed on the same ones), with leave-one-out.
+
+| Undecided cause | Arm | Reads |
+| --- | --- | --- |
+| **reference itself** | 5c-img: L at 1367.5 MHz (α −0.7) over D, minus 1, MAD over A; and I-cat: L over rendered low catalogue, both at 25″ | "does not hold" if MAD ≥ 0.25; "proxy holds" if abs(L/L_cat − 1) ≤ 0.15 in ≥ 6 of the readable, "proxy fails" in ≤ 3; between, undecided |
+| **resolution** | 2a-img: E1 / reference − 1 | section 6's classes; "accounts for" at v ≥ 0.5 |
+| **uv coverage** | 2b-img: disc[(M₁₂ ⊛ PSF + R) ⊛ G25 − Ref(25″) ⊛ PSF] / Ω / cat, d0 on both sides from M₁₂ (its reference smoothed) | as 2b |
+| **aperture definition** | 5-img: baseline F against the image disc sum at 25″ | section 6's classes |
+| **minor cycle** | the two broad discs and E2 | below |
+
+*The two broad discs, one reading each:* with L ≥ 5 σ_d the flux is there in RACS-low;
+L < 3 σ_d or L < 0.5 of the catalogue flux: **the RACS-low fit is spurious**. If
+there: the disc's (M₁₂ ⊛ PSF + R) against Ref ⊛ PSF within 0.20: **the MeerKAT
+data hold it and the minor cycle loses it**; below −0.50 in both that and E2:
+**missing from the MeerKAT data** (uv coverage or scale); anything else:
+undecided. A minor-cycle reading is made only if both discs agree.
+*Claim:* section 6's claim rule is unchanged; it is not read on A3, so A3 can
+sharpen the limit but cannot make a claim. `docs/limits.md` changes only if a
+cause is decided.
+*Not tested even then:* true RACS tiles, a third frequency, spectral
+curvature, the DI flux scale.
