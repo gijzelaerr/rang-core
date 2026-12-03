@@ -460,3 +460,18 @@ test result; no network output read; must not change a shard byte).**
    row-range read and the full label unpack. The dict has no weights or uvw (no F6-F8 plane uses
    them). **Decision rule:** deployed to the train jobs not yet started only if all are equal, booked
    at the measured peak plus 30 %; any difference stops it and the 200 GB path stays.
+
+**f4sim-t's target scans as a development set (2026-12-03; the coordinator's go; written and committed
+before any F8 target verdict is computed; scorer path completed, no bar or set changed).** Section 2
+lists f4sim-t's target scans among the development sets and section 7 step 2 scores every one of them;
+`val-score.sh` scored f2sim-v only. `f6_heldout.py sim --f8-f4sim-t` (with `--f8-development
+--validation`, class target only) scores them as f2sim-v, and `f6_verdict.py --sim-extra` adds S1-S3 for
+the set as gates of its own, with f2sim-v's bars (S2 stays outside "failed", as for f2sim-v). It is
+judged separately, not pooled with f2sim-v.
+*Already seen when this was written:* F7's held-out read scored f4sim-t's target scans on
+2026-11-24 with F7's networks, and its S1-S3 are in f7-flagger.md (which is why section 2 made them
+development). No F8 network has been trained, no F8 score of any set exists, and nothing was chosen
+from an f4sim-t number in F8.
+*Held out:* f4sim-t's calibrator scans (1, 2, 4) are not on nash. Only the directories `scan3` and
+`scan5` (both class target) are copied, without `observation.json`, and the scorer refuses the set if a
+scan of another class is present (`test_f4sim_targets_guard`).

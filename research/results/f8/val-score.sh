@@ -20,8 +20,11 @@ fi
 for s in $SETS; do job $a-$K-val-${s//:/-} 8 48 $PY examples/f6_heldout.py real $R/val --set $s $HA & done
 [ $K = target ] && job $a-$K-val-eso-17-reported 8 48 $PY examples/f6_heldout.py real $R/val-reported --set eso:17 $HA &
 job $a-$K-val-sim 4 16 $PY examples/f6_heldout.py sim $R/val --class $K $HA &
+# f4sim-t's target scans, a development set (section 2; entry of 2026-12-03 in section 10)
+X=""; [ $K = target ] && { job $a-$K-val-f4sim-t 4 16 $PY examples/f6_heldout.py sim $R/val-f4sim-t --class target --f8-f4sim-t $HA & X="--sim-extra f4sim-t=$R/val-f4sim-t"; }
 wait
 M="$a-$K-val-sim"; for s in $SETS; do M="$M $a-$K-val-${s//:/-}"; done
+[ $K = target ] && M="$M $a-$K-val-f4sim-t"
 finish $a-$K-val $M || exit 1  # no verdict on an incomplete set
-$PY examples/f6_verdict.py $R/val-verdict.json --class $K --run $R/val --sets $(echo $SETS | tr " " ,) > $R/val-verdict.log 2>&1
+$PY examples/f6_verdict.py $R/val-verdict.json --class $K --run $R/val --sets $(echo $SETS | tr " " ,) $X > $R/val-verdict.log 2>&1
 log "$a $K verdict: $(tail -n 1 $R/val-verdict.log)"

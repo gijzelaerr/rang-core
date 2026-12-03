@@ -139,6 +139,26 @@ def calibrated_arms(hd):
     hd.Method.arms = arms
 
 
+def f4sim_targets(sim, development):
+    """F8 section 2: f4sim-t's target scans are a development set, scored as f2sim-v. Its
+    calibrator scans are held out: refused here, and their files must not be on the host."""
+
+    def run(a):
+        from rang import f2flag_sim as fs
+        from rang import f4flag as f4
+
+        if not (development and a.validation) or a.klass != "target":
+            raise PermissionError(
+                "f4sim-t: target scans only, with --f8-development and --validation"
+            )
+        if any(s.meta["class"] != "target" for s in fs.scans_of(f4.F4_TEST)):
+            raise PermissionError(f"{f4.F4_TEST} holds a non-target (held-out) scan")
+        f3.F2_VAL = f4.F4_TEST  # what --validation reads
+        sim(a)
+
+    return run
+
+
 def main():
     global SARAO_ROOT, HELDOUT_READ, F8_DEVELOPMENT
     argv = list(sys.argv[1:])
@@ -153,7 +173,12 @@ def main():
     if "--heldout-read" in argv:
         HELDOUT_READ = True
         argv.remove("--heldout-read")
+    f4sim = "--f8-f4sim-t" in argv
+    if f4sim:
+        argv.remove("--f8-f4sim-t")
     hd = _module("f5_heldout")
+    if f4sim:
+        hd.sim = f4sim_targets(hd.sim, F8_DEVELOPMENT)
     calibrated_arms(hd)
     f5_load, f5_a = f5.load, f5.a_flags
 
