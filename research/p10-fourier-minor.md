@@ -741,7 +741,8 @@ Sp gains, the corrected column.
 
 **8 output channels at 3,072²** (74,214 rows, 300 s, 2 major cycles, limit 24, `-j 4`, one run per arm): default against off passes 4.2 (above), off
 equals main byte for byte; M 14.69 → 15.27 GiB (+0.6), all 8 channels at once in each. Minor + resync 328 → 295 s (−10 %), the minor loop slower
-(101 → 133 s) and the resync faster (228 → 162), wall 498 and 499 s. One run on a shared host at 4 threads: no speed claim, but it is not a gain in wall time here. **Not shown:** 6,144² with
+(101 → 133 s) and the resync faster (228 → 162), wall 498 and 499 s. One run on a shared host at 4 threads: no speed claim either way. The default arm's initial
+dirty images (11.6 → 17.5 s) and major cycles (43 → 54 s) were slower too, and that code is the same in both arms: the host's load changed between them. **Not shown:** 6,144² with
 8 channels, a whole scan, more than 2 major cycles, a limit that binds.
 
 **For the owner's decision: what speaks for and against at D's size.** The gain of 7.5 and 8.1 was measured before #71, at the limits 44 and 8. Limit 8
@@ -754,3 +755,13 @@ the coordinator's merge check), a Gaussian S3, the cut to its own stop (9.1 had 
 **Failed attempts.** The memory test's first run (above). The fixture copy's first start (a `bash` that was WSL's) and the cut's first start (a relative interpreter
 path) failed at once. The first build of main's extension installed the wrong crate (`maturin -m core/py/Cargo.toml`) and was replaced before any
 arm. No arm was rerun or left out.
+
+**For the coordinator.**
+
+- Branch `p10-default`: the measured product code (026870be), these records, and main 66bbe908 merged after the arms (records and one
+  oracle script, no product code). Not merged into main: the owner decides.
+- Left to the merge check: the full local check with the oracles.
+- A `-memory-limit` that fits only the per-loop resync is refused with the default, not switched to the per-loop resync; the configurations
+  listed in multiscale-memlimit.md 6 are above 8 GiB either way.
+- The memory test's separate default and joined Gaussian cases passed on Linux in CI; their margins there were not read.
+- `research/README.md` on main holds two index lines twice (DL0 profile, run speed); not touched here.

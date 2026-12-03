@@ -2911,3 +2911,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | p10-default after #71: `tools/dev_bench.py dev-smoke-sky`, `-nmiter 2`, off / default (glacier, shared 8, 8 threads) | flag, calibrate, apply, image, selfcal | 235 / 254 s of stages | – | image 1.7e-5 σ at most |
 | 2026-12-03 | dd-flux-racs: `ddflux.py arms`, image-domain aperture arms (glacier, shared 2 slots) | 2880² images, 3 imagers, RACS tables | 31 s | – | shared host, not a timing; first run, rerun three times for A1 (once without its arms) and A2, walls not recorded |
 | 2026-12-03 | dd-flux-racs: `ddflux.py truth` TP / TF / TR, 12 image-domain Högbom cycles (glacier, shared 2 slots, in sequence) | 2880², 5760² PSF | 2,880 / 307 / 2,552 s | – | shared host, not a timing; TF cleans nothing after cycle 1 |
+| 2026-12-03 | p10-default after #71: `tools/check_all.py --quick` after the records (glacier, shared 4) | branch | 195 s | – | PASS, gain-hash gate included |
