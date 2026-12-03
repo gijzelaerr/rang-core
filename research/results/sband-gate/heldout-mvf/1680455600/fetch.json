@@ -1,0 +1,36 @@
+{
+ "cbid": "1680455600",
+ "rdb": "1680455600_sdp_l0.full.rdb",
+ "rdb_sha256": "b960489c5c1ff98bc6c7ce394ebfa6317961de92e41e2a282d2a9e75779d8dd8",
+ "selection": {
+  "scans": [
+   43
+  ],
+  "dumps": 37,
+  "channels": 4096,
+  "products": 6612
+ },
+ "chunks_by_bucket": {
+  "1680455600-sdp-l0": 744,
+  "1680455600-sdp-l1-flags": 74
+ },
+ "chunks_total": 818,
+ "already_present": 818,
+ "hashed_after": 0,
+ "workers": 4,
+ "max_mbps": 8.0,
+ "progress": {
+  "utc": "2026-12-03T11:30:07Z",
+  "seconds": 4.6,
+  "chunks_done": 818,
+  "chunks_total": 818,
+  "bytes_this_run": 0,
+  "mb_per_s": 0.0,
+  "failed": 0,
+  "lost": 0,
+  "final": true
+ },
+ "failed": [],
+ "lost": [],
+ "katdal": "0.23"
+}

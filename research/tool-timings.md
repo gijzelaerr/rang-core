@@ -2906,3 +2906,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | sband-leakage: `tools/check_all.py --quick` (host glacier, shared 4), three runs | branch sband-leakage | 109 s; 145 s; 146 s | – | PASS |
 | 2026-12-03 | sband-a1: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-a1, scripts | 993 s | – | PASS |
 | 2026-12-03 | sband-a1: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-a1, run log and measures note | 101 s | – | PASS |
+| 2026-12-03 | sband-heldout-fetch: RDB selection and checks, `sg_refetch.py list` (host glacier, shared 1) | two RDBs, with the katdal venv's install | 26 s | – | metadata only |
+| 2026-12-03 | sband-heldout-fetch: download S1 scan 43, `sg_refetch.py fetch`, 4 connections (host glacier) | 818 chunks, 10.05 GB | about 4 min in a lock slot (3.2 MB/s, uncapped in effect) + 1,214 s (7.6 MB/s) | – | second part outside the lock, capped at 8 MB/s; the host was shared |
+| 2026-12-03 | sband-heldout-fetch: download S0 scans 17, 35 (host glacier) | 3,264 chunks, 41.55 GB | 569 s + 4,630 s at the 8 MB/s cap | – | paused 08:28-11:30 UTC for P10's runs |
+| 2026-12-03 | sband-heldout-fetch: `sg_refetch.py verify`, size, SHA-256, MD5 (host glacier, shared 1) | S1 10.05 GB / S0 41.55 GB | 18 s / 70 s | – | PASS, 4,082 of 4,082; page cache possible |
+| 2026-12-03 | sband-heldout-fetch: `tools/check_all.py --quick` (host glacier, shared 4) | branch sband-heldout-fetch, fresh venv | 1,033 s | – | PASS |

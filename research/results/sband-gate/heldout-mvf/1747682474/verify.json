@@ -1,0 +1,13 @@
+{
+ "utc": "2026-12-03T12:49:00Z",
+ "cbid": "1747682474",
+ "files": 3264,
+ "bytes": 41547816960,
+ "size_or_sha256_differs": [],
+ "missing": [],
+ "missing_also_lost_in_first_fetch": [],
+ "etag_is_md5": 3264,
+ "etag_md5_equal": 3264,
+ "manifest_sha256": "5d3d622e8d59bbeeb9a02630c9b558f35e698cbb9f97bab6679323468cf52071",
+ "rdb_sha256": "9d6832cdfa0d431d81d55f89fe0599c3eaceee37353d26cb7f52697e033e4405"
+}
