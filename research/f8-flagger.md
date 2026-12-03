@@ -685,3 +685,9 @@ where F7's held-out read put the same recipe (0.060 / 0.059 / 0.758), which the 
 reproduce. A0's R5 is far below B's: the added cells are 0.52 M against B's 1.06 M and T's 2.34 M on that chunk.
 R5 of A0 ran once, by `screens-r.sh`, 11:00:07-11:03:07, alone; `now.sh` found it done. *Cost of screening:* A0's G-drop screens 596-767 s each
 (interpreter), B's 96-134 s.
+
+**Ruling on the screens of A0 and B (2026-12-03 11:33 SAST; the coordinator; no protocol change).** The complete scorer is not run for B now. A, S, P and C
+get their step 1 screens first; if an arm passes, section 7 gives the next step. No threshold is changed and no arm
+is dropped for its screen result. If none of B, S and P passes, D's basis by "fewest failed gates" is taken up again only if D can be built
+(it waits for E2-N's MVF, which needs the owner), with its cost. No new 8-slot F8 jobs beyond the plan while S0's start on
+nash (after H's `final-restore`) is near.
