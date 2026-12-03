@@ -249,3 +249,36 @@ array index (687, 1,079)) was not followed up.
 - **Decision open:** option 1 or 2 of section 8. It is gsec-scan3's open `staticall` decision seen from the image side; one answer settles both.
 - gsec-scan3's candidate known limitation (the CARACal UHF strategy on 16x-averaged data leaves GSM-900 over 700 m) gets image evidence here:
   25 against 0.54 mJy. Full-resolution runs (D) are not affected.
+
+## 9. Amendment, 2026-12-03 (written before its arms): `dev-smoke-sky`, and the 1e-6 sensitivity with the field present
+
+The coordinator took option 1 of section 8 (branch `dev-smoke-sky`, from main 1f40b588): a second configuration of the
+same frozen MS, static mask on every baseline and F in the target chain. `dev-smoke` itself must not change.
+
+**Question.** On dev-smoke a 7.6e-7 change scatters the final image's net model flux by 31 % (selfcal-sensitivity 6.2).
+With the field present, is the scatter small enough to compare images?
+
+**Check of dev-smoke.** The configuration files of every existing `CONFIGS` entry must be byte-identical before and after the
+change; one `dev-smoke` run of this branch is compared with `bench-off.json` of selfcal-sensitivity (no product code changed
+since its 37bb9ed9), all stages.
+
+**Arms.** One `tools/dev_bench.py dev-smoke-sky --keep --threads 6` run (Fourier resync off, main's default). Then, with
+selfcal-sensitivity's `arms.py` unchanged, on the kept data, `-j 6` (there 16; the host limit):
+
+- **final**: the selfcal final GeMClean command on CORRECTED_DATA; **image**: the image stage's command on its own input
+  (`image_stage.py`).
+- For each: `off` twice and `unit` (controls, byte-identical models required), and **G** (antenna phases,
+  7.6e-7) seeds 1 to 8.
+
+**Measures** (`score.py`, `stat.py` of selfcal-sensitivity): net MFS model flux S and its sd over the 8 seeds (relative to the
+unperturbed S), the source region's flux, restored max |diff| / sigma_MAD (the unperturbed residual's), components.
+
+**Rule (frozen), for each image separately:**
+
+1. *Insensitive* (selfcal-sensitivity 4.6): sd of S at most 0.1 % and every seed's restored max |diff| at most 1 sigma.
+2. *Usable with a stated tolerance*: not 1, but sd of S at most 1 % and every restored max |diff| at most 1 sigma. The tolerance
+   proposed is then twice the largest |S - S_off| / S_off and twice the largest restored max |diff| of the seeds.
+3. Otherwise *not usable* for comparing deconvolved images; only products before the deconvolution.
+
+Expected, not assumed: dev-img-3k's deep clean had an sd of 0.14 % and at most 0.95 sigma (selfcal-sensitivity 8.1), so
+2 is the likely outcome. **Not in the plan:** a perturbation before the selfcal solve, other sizes than 7.6e-7, V arms, other thread counts.
