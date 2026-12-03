@@ -8,7 +8,7 @@ on glacier (Windows, 16 threads, 63 GB). Task P10 of
 
 **Status: implemented and measured (2026-12-01); every criterion of section 4
 passes on S3 (minor + resync −35 %), criterion 4.1 only after the post hoc
-reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged; 9.4 is the state after #71). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
+reading of 5.2.** The option stays off by default on main; branch `p10-default` prepares it as the default (section 9, not merged; 9.4 is the state after #71, 9.6 the timing: the frozen rule gives default on). **D size (4 channels, 6,144²): run on 2026-12-02, every criterion passes, at a 44 GiB limit (7.5) and at the default limit of 8 (8.1).** Originally: proposed, this
 note committed before any code (2a497b1c).
 
 An engineering change (AGENTS.md "Claims"): the option is off by default and the
@@ -747,7 +747,7 @@ dirty images (11.6 → 17.5 s) and major cycles (43 → 54 s) were slower too, a
 
 **For the owner's decision: what speaks for and against at D's size.** The gain of 7.5 and 8.1 was measured before #71, at the limits 44 and 8. Limit 8
 is now refused at 6,144². After #71 that size has one pair of runs, at limit 20 (multiscale-memlimit.md 4): the Fourier resync was the slower of the two (1,422 against 1,238 s,
-shared host), with the caches near their minimum. **No run after #71 at 6,144² with a roomy limit exists**, with or without the Fourier resync.
+shared host), with the caches near their minimum. **No run after #71 at 6,144² with a roomy limit exists**, with or without the Fourier resync. *(Superseded the same day by 9.5 and 9.6.)*
 
 **Limits.** Single runs on a shared host; timings are not comparable. Not run: 6,144² again, nash, the full local check with the oracles (left to
 the coordinator's merge check), a Gaussian S3, the cut to its own stop (9.1 had it; its FITS at two cycles are unchanged), Linux at a real size.
@@ -824,3 +824,57 @@ Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py
   reported, and the ratio with the invalid run and b-on1 in it too. b-off1 ran before paging was recorded, so it cannot be checked. An invalid run of a is repeated once in the same way.
 - **11:57, a-off1 invalid by the same bound, narrowly:** 5.15 GiB read in (bound 5), 0.02 written out; wall 1,005 s, read before this line. The bound was a guess at what a mapped read of the
   cut costs and is not changed now; **a-off3** repeats it once, after b-off3. The wall of a-off1 stays in the report.
+
+### 9.6 Result of 9.5 (2026-12-03, 09:03-13:24, glacier, one exclusive hold per run, `-j 16`)
+
+**By the frozen rule: outcome 1, default on.** R = median wall on / median wall off, GeMClean's `seconds.wall`;
+[timing-results.json](results/p10-fourier-minor/timing-results.json) by `timing_collect.py`.
+
+| set | off walls (s) | on walls (s) | R | bound | R with every run |
+| --- | --- | --- | ---: | ---: | ---: |
+| a: 6,144², 4 ch, limit 44 | 922 (1,005 and 915 invalid) | 777, 769 | **0.838** | 0.97 | 0.838 |
+| b: 6,144², 4 ch, limit 20 | 1,057, 1,011 (1,113 invalid) | 929, 908 (945 left out) | **0.888** | 1.02 | 0.879 |
+| c: S3, 4,096², 4 ch | 126, 127 | 98, 106 | **0.809** | 1.02 | 0.809 |
+| d: 3,072², 8 ch, limit 24 | 258 | 196 | **0.760** | 1.02 | 0.760 |
+
+- **b-on1 does not change the outcome.** The three on walls of b are 945, 929 and 908 s: median 918 without b-on1 (R 0.888), 929 with it (against the valid off runs 0.898).
+- **Spread.** The largest spread of one arm is 8.4 % (c, on), and 9.8 % for a's three off runs counting the invalid ones; the distance from R to its bound is 13 % at a, 13 % at b,
+  21 % at c and 26 % at d. No set is undecided by 9.5's test. But d has one run per arm and a one valid off run, so those spreads rest on nothing (d) or on invalid runs (a).
+- **Same images:** within each arm every FITS hash is equal (25, or 45 in d); a and b, off and on, equal #71's archived 6,144² hashes.
+
+| valid runs, seconds | minor | resync | major | M (GiB) | E (GiB) | convolvers / twice-convolved sets built |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| a off / on (mean) | 165 / 168 | 324 / 167 | 72 / 75 | 28.17 / 30.93 | 35.9 / 37.1 | 9, 6 / 9, 6 |
+| b off / on (mean of off1 off3, on2 on3) | 296 / 307 | 320 / 186 | 70 / 72 | 18.18 / 18.20 | 19.8 / 20.0 | 267, 170 / 419, 170 |
+| c off / on (mean) | 33 / 34 | 56 / 30 | 10 / 10 | 11.6 / 12.4 | – | 7, 4 / 7, 4 |
+| d off / on | 56 / 56 | 123 / 63 | 18 / 17 | 14.87 / 15.41 | 16.3 / 16.8 | 8, 8 / 8, 8 |
+
+E is at least M in every run with a limit. The on path takes 2.8 GiB more at 6,144² with a roomy limit, 0.5 to 0.8 at the smaller sizes, and nothing more at limit 20.
+The wall outside minor, resync and major (PSFs, weights, writing) is about 360 s at 6,144² and the same code in both arms.
+
+**Why #71's single pair at 6,144², limit 20, had the Fourier arm slower (1,422 against 1,238 s).** Read from its records, not a new run: the parts that are the same code in both arms were
+slower in its Fourier arm (map convolutions 128 against 101 s, `find_maxima` 139 against 101, components 184 against 147, twice-convolved builds 156 against 125) and so was the time outside
+the loop (537 against 373 s). That is consistent with the host's load during that arm; its resync was faster (264 against 366 s). Attributed, not proved. In exclusive holds the on arm is 12 % faster.
+
+**What the tight limit does cost** (b against a), both resyncs:
+
+- **Twice-convolved sets:** 170 builds against 6, about 100 s in each arm. One set is 4 × 6,144² f64 = 1.2 GB, so the caches of 1.2 to 1.8 GB each hold one.
+- **Convolvers and the shapes' 2n spectra, on arm only:** 419 convolver builds against 267, and 50 against 17 s in `convolver_builds`, which also times the spectra's rebuilds. The Fourier path splits the same budget over three
+  caches instead of two, so each holds less.
+- **Memory per lane is not it:** one lane at a time in both arms, and the resync's beam convolutions are the part that falls (262 → 144 s).
+
+**Possible fix, proposed and not built; the same bytes.** Divide the budget by rebuild cost instead of equally: the convolvers and 2n spectra are small and cheap to hold, so keep them all first and give the
+twice-convolved sets what is left. The most it can win is the on arm's extra build time, about 33 s of 920 (3.6 %); at a roomy limit nothing. Every cached item is rebuilt to the same bits, so it would change no FITS.
+Not worth doing before a use at a tight limit asks for it.
+
+**Validity, dated facts** (rules in 9.5's amendments; the bounds were not changed):
+
+- b-off2 (87.5 GiB read in by the host, bound 5), a-off1 (5.15) and a-off3 (7.51) are invalid by the paging bound. Available memory was never under 16 GiB in any run and at most 0.02 GiB
+  was written out, so it was not memory pressure on these figures; the reader was not identified (Windows' SearchIndexer.exe, 684 GiB since boot, is a candidate). The bound is a guess, and at its edge:
+  the a-on runs read 0.2 and 0.9 GiB. **a-off3 was the one allowed repeat and failed too, so a has one valid off run.** Its excluded off runs took 1,005 and 915 s against the valid 922; with the fastest of the three R(a) is 0.844.
+- The runs a, b-on1 onwards and the repeats ran after a pause of 35 minutes (F8's training, 09:53 to 10:28) and one memory refusal at 10:28, which started no run; a-off1 and a-on1 also waited 11 and 7 minutes for other sessions' checks. Same build (`58e5ac60…`), same data.
+  b-off1 (before) and b-off3 (after) agree to 4.5 %. b-off1, c and d have no paging record. A Python prompt that I started by mistake at 10:44 stayed open in the background until about 13:05, so during
+  b-on2 to b-off3; its CPU use was not recorded (it waited for input).
+- Of the planned runs nothing was dropped: a and b took about 3 h of holds with the repeats, 2.1 h without.
+
+**Not shown.** 4 output channels at 6,144² (8 refused at any limit under 31), a whole scan, more than 2 major cycles (3 for S3), another host, Linux, and a limit between 20 and 44.

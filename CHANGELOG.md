@@ -22,11 +22,12 @@ the release notes are the section of this file for that version.
 - `selfcal.apply_in_imager` (off by default): rounds before the last write FLAG only, and the next round's
   image applies the gains as it reads. About 1 s on dev-smoke with two rounds.
 - **Behaviour change:** `gemclean -multiscale` runs the minor loop's resync as one Fourier product per channel
-  (`research/p10-fourier-minor.md`): minor loop + resync −35 % on S3 (4,096², 4 channels), and −25 to −27 % at
-  6,144² with 4 channels and a 44 GiB limit (both before #71). At 6,144² and limit 20, where the caches are near their minimum,
-  the one pair of runs after #71 was slower with it (1,422 against 1,238 s, shared host). Restored images within
+  (`research/p10-fourier-minor.md`): wall time −16 % at 6,144² (4 channels, limit 44 GiB),
+  −11 % at limit 20, −19 % on S3 (4,096², 4 channels) and −24 % at 3,072² with 8 channels (glacier, exclusive, 16 threads, a 300 s cut;
+  one or two valid runs per arm). Restored images within
   3e-4 σ of before but not byte-identical. The third cache takes 0.2 to 1.0 GiB more memory at 3,072², 0.8 at
-  4,096², and it counts in the estimate against `-memory-limit`, so a limit that just fits the previous path can be refused. `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the
+  4,096² and 2.8 at 6,144² with a roomy limit (none at limit 20, where the caches shrink), and it counts in the estimate against
+  `-memory-limit`, so a limit that just fits the previous path can be refused. `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the
   previous images byte for byte. `-multiscale-shape gaussian` and a kernel wider than its scale's border keep the
   previous path and log a line; with an explicit `-multiscale-fourier-resync` they are refused.
 - GeMClean's multiscale loop runs the per-channel convolutions of all channels at once
