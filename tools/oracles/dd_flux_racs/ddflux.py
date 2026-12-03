@@ -401,6 +401,9 @@ def arms(out):
             np.array([ap(mi, a) for a in b]) + np.array([ap(ri, a) for a in b]) / om
         ) / cb - 1
     best["5c"] = sc5(b)
+    # amendment A2 (post hoc): the two imagers' models alone
+    best["3f"] = np.array([ap(cal3("cal3-003-plain-model"), a) for a in b]) / cb - 1
+    best["3g"] = np.array([ap(cal3("cal3-003-gem-model"), a) for a in b]) / cb - 1
     for k, v in eps.items():
         assert len(v) == len(use), k
     rec.update(

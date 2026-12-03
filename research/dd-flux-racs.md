@@ -6,11 +6,13 @@ number below is computed. Later changes are dated amendments, labelled post
 hoc where they follow a reading.
 
 Status: **measured 2026-12-03. Frozen outcome: a limit, no facet-flux claim.**
-No single cause accounts for the scatter (no arm reaches v = 0.5). The minor
-cycle and residual term contributes (v 0.33, model only); resolution is
-undecided; spectrum, beam and aperture definition are null but not excluded;
-RACS-low against RACS-mid scatters by 0.66 in the same discs, so the catalogue
-proxy does not hold at this aperture size. Section 10.
+No single cause accounts for the scatter (no arm reaches v = 0.5). The
+estimator's residual term contributes (v 0.33 without it), the minor cycle
+itself is undecided (known truth 0.26 of the scatter), resolution and the
+aperture definition are undecided, spectrum and beam are null but not
+excluded. In the catalogue proxy RACS-low against RACS-mid scatters by 0.66 in
+the same discs, partly because RACS-mid has no fitted component in three of
+them. Section 10 (corrected by A2).
 
 ## 1. Question, and what is not claimed
 
@@ -256,17 +258,20 @@ d2: 1833,1626; 1261,2439; 2281,1953; 1813,2580):
   without reducing the mean.
 - **2, resolution and uv coverage: undecided.** 2a contributes (0.20) but three
   apertures each decide the class; 2b is null.
-- **3, minor cycle and residual: contributes.** 3a is the only arm whose
+- **3, minor cycle and residual: contributes**, in two parts: the estimator's
+  residual term contributes; the minor cycle itself is undecided. 3a is the only frozen arm whose
   "contributes" survives every leave-one-out. The known-truth test is between
   its bars ("undecided"), WSClean agrees with the baseline within 0.10 in 2 of
   8 (neither clause of section 6 is met). The baseline's own residual term
   Σ R / Ω is the part that 3a removes, mainly in d2's three faint discs.
 - **4, beam: null, not excluded.** The largest change is 0.10 (the last d2
   aperture).
-- **5, aperture definition: null as arms; the reference does not hold.**
+- **5, aperture definition: undecided** (5a null, 5b's class flips with one of
+  three apertures left out; A2 corrects "null")**; the reference does not hold.**
   RACS against RACS (5c, rendered low at α −0.7 against rendered mid) scatters
-  by 0.66 (MAD) over A, above the 0.25 bar, with median −0.31: RACS-mid
-  holds no flux in three of the eight discs. On sample B it is −0.05, MAD 0.15.
+  by 0.66 (MAD) over A, above the 0.25 bar, with median −0.31: three of the
+  eight values are −1.0 only because RACS-mid has no fitted component in the
+  disc, which a catalogue proxy cannot tell from missing flux. On sample B it is −0.05, MAD 0.15.
 
 **Sample B (blind, n = 9).** 3c: median +0.05, MAD 0.72, "scattered".
 Baseline: +0.47, 0.97; WSClean (3d): +0.63, 1.28: "compact scale off" and
@@ -277,14 +282,45 @@ term does not measure 7-24 mJy compact sources in either path.
 but d1's divides by the defective aperture, the aperture clause fails, u_a
 exceeds 0.15 in two apertures and B is not "good". **No claim; a limit.**
 
+### Reported diagnostics (section 5)
+
+- **Ω against radius** (8, 12, 16, 20, 24 px): 28.1, 21.8, 13.4, 9.1, 19.0 px.
+  It is not monotonic and has no plateau, so Σ_disc R / Ω has no stable
+  normalisation, and at 16 px it divides by 13.4 px in a 797 px disc. This
+  fits 3a's gain and sample B's scatter; no arm tested it alone.
+- **R / Ω in the disc, 16 px** (A order, mJy): −7, +10, +16, −20, +16, +21,
+  +6, +9.
+- **Model flux over the rendered catalogue** (5b) at 8, 16, 24 px: d1 1.56,
+  1.22, 1.10; 0.96, 0.87, 0.83; 0.75, 0.87, 0.66; 0.23, 0.06, 0.33; d2 0.54,
+  0.25, 0.15; 0.98, 0.97, 0.97; 1.04, 1.04, 1.04; 1.01, 0.96, 0.96.
+- **Trajectory, model Jy at M₆ then cycle 11:** 1.156 to 1.172, 0.383 to
+  0.384, 0.172 to 0.180, 0.005 to 0.003, 0.022 to 0.026, 0.041 to 0.040,
+  0.035 to 0.034, 0.026 to 0.026. The loop has stopped moving flux there; more
+  cycles are not the cure.
+- **Negative model flux in the disc** (mJy): −323, −24, −14, −15, −1, −1, −7,
+  0. d1's brightest disc holds 0.32 Jy of negative components.
+- **d3 (reported, uncalibrated):** base −0.01, 3a +0.15, 3c +0.45, 3d +0.68,
+  3f −0.08, all together +0.40.
+- One RACS-mid component is the nearest match of more than one RACS-low
+  component (257 matched). katbeam is version 0.1.
+
 ### Post hoc readings (change no frozen reading)
+
+- **A2, WSClean model only on B (n 9):** median −0.104, MAD 0.079 (GeMClean
+  −0.104, 0.087); per source −0.33, −0.32, −0.17, +0.11, −0.16, −0.06, −0.08,
+  −0.10, −0.09. The MAD is inside section 6's 0.15 and the median just outside
+  its 0.10, so it does not read "good" either. With the pins (1.472, 0.101,
+  0.085 Jy against 1.596, 0.098, 0.083) and 3f on d2's three faint discs, an
+  imager with no RACS start puts matched compact sources near RACS, which
+  speaks against causes 1 and 4 as a global error. It also shares the DI flux
+  scale and a 3 mJy clean threshold, which costs the faintest sources.
 
 - **P1-P4 (A1):** v 0.19, 0.44, 0.39, 0.48, all "undecided", one or two
   apertures deciding. P4, WSClean's model against the rendered, interpolated
   reference, is the fully RACS-start-free pairing: |ε| ≤ 0.16 in six
   apertures, −0.90 and −0.83 in the other two. P1's facet sums are −0.17
   (d1) and −0.10 (d2).
-- **The same two discs** (d1 1595,1260 and d2 1833,1626) hold one broad
+- **Two discs that carry most of the rest in both imagers** (d1 1595,1260 and d2 1833,1626) hold one broad
   RACS-low Gaussian each (47″ × 32″, 120″ × 53″ deconvolved) with no RACS-mid
   component within 140″; neither MeerKAT path finds the flux. TP and TF
   recover Gaussians of that shape and flux to between −28 % and +23 %, so the
