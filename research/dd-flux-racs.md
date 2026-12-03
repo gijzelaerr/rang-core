@@ -544,3 +544,28 @@ convolved from its header beam to one circular target, which must be at least
 the actual beam: 25″ if every readable band's `BMAJ` ≤ 25″, otherwise the largest
 `BMAJ` rounded up to the next arcsecond, with G25 in every arm replaced by that
 target.
+
+**A6, 2026-12-03, outcome of A5: no band is readable; the image arms are closed.**
+Both primary headers were read at 09:02 UTC, after A5 was pushed (76f977b7), card
+by card up to `END`; no pixel was read.
+
+| Keyword | `racs-low.fits` | `racs-mid.fits` |
+| --- | --- | --- |
+| `BUNIT` | absent | absent |
+| `BMAJ`, `BMIN`, `BPA` | absent | absent |
+
+The headers hold the grid (2880 × 2880, SIN, ICRS, 3.0″), the copyright and the
+HiPS's name. `CRPIX` is 1440.0 on both axes, where the MeerKAT grid has 1441.
+
+- **Not run, not readable:** gate H, 5c-img, I-cat, 2a-img, 2b-img, 5-img, the
+  two-disc reading. No value of either image is known to this task, so the
+  pixels stay blind for a later amendment.
+- **Unchanged:** section 10's readings. Resolution and uv coverage, the aperture
+  definition, the minor cycle itself and the two broad RACS-low discs stay
+  undecided; the reference does not hold at this aperture size in the catalogue
+  proxy. The result stays a limit and `docs/limits.md` is not edited.
+- **What would be needed:** the RACS-low and RACS-mid Stokes I archive tiles
+  covering 243.80 −60.91, with stated unit and beam. The RACS pages tie CASDA
+  downloads to an OPAL account; that is the owner's to do. A new amendment would
+  then fix the files and beams before a pixel is read.
+- The two cutouts stay in `D:/rang/data/racs-eso137`; nothing uses them.
