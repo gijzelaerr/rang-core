@@ -255,8 +255,15 @@ pub struct MultiscaleInputs {
 }
 
 impl MultiscaleInputs {
+    /// An image as it is resident: on Linux the allocator maps blocks of 4 MiB
+    /// and more on whole 2 MiB pages (`host::HugePageAlloc`).
     fn image(&self) -> usize {
-        8 * self.n * self.n
+        let bytes = 8 * self.n * self.n;
+        if cfg!(target_os = "linux") && bytes >= 1 << 22 {
+            bytes.next_multiple_of(1 << 21)
+        } else {
+            bytes
+        }
     }
 
     /// Channels in one loop.
