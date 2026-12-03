@@ -24,6 +24,8 @@ F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7
 
 A new paragraph goes directly under this heading.
 
+**P11 stage 0 re-test: null again (2026-12-03, glacier; [p11-parallel-deconv.md](p11-parallel-deconv.md) section 9).** On today's defaults (channel-parallel convolutions, Fourier resync), S3 cycle 1 in concurrent subimages reaches 0.89x at maxsize 2,048 and 1.21x at 1,024, against the 2.0x bar; three valid exclusive pairs per arm, amendment frozen (96da7526) before any code or timing. Declared non-deciding: 2.60x with threads on the four active boxes only, 1.88x and 2.76x on cycle 3; both flatter S3. The serial cycle 1 is about 2x faster than at the first test. No driver code, no default change. P11 stays closed; no further amendment is planned. P10's default (c29cffd0) is on main with CI green.
+
 **2026-12-03, GeMClean's Fourier resync is the default (P10, owner's decision).** `gemclean -multiscale` runs the resync as
 one Fourier product per channel; `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the previous
 images byte for byte. Exclusive runs on glacier, `-j 16`, medians of valid runs, off / on: 6,144², 4 channels, limit 44: 922 / 773 s; limit 20:
