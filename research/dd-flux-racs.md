@@ -352,3 +352,12 @@ They are read with section 6's numbers, labelled post hoc. Section 6's claim
 rule is not read on them: they cannot turn a limit into a claim. P2's model
 descends from a start that holds RACS fluxes as points, so its agreement with
 RACS is partly circular; P3 and P4 do not have that start.
+
+**A2, 2026-12-03, post hoc** (after all arms were read; committed before the
+number below was computed). One supplementary reading: **3f on sample B**,
+WSClean's `cal3-003-plain` and GeMClean's model flux alone in B's discs against
+the catalogue flux. Reason: 3f has no RACS start, and B's other estimators carry
+the residual term. Already read and not new: WSClean's model at the three
+pins (1.472, 0.101, 0.085 Jy against the catalogue's 1.596, 0.098, 0.083) and 3f
+on A. It decides nothing and changes no frozen reading. The corrections to
+section 10 that this amendment also makes are listed there.
