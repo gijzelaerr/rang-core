@@ -2,7 +2,7 @@
 
 Branch `dev-smoke-source` from `origin/main` `69f9c8de`, 2026-12-03, glacier. **Status: measured (2026-12-03).**
 Sections 1 to 4 were committed (4b1fbd77) before any run; section 5 holds the post hoc amendments. The
-outcome is in section 7. No product code and no fixture changes here.
+outcome is in section 7, `dev-smoke-sky`'s in section 10 and its `-nmiter 2` variant's in section 12. No product code and no fixture changes here.
 
 **Answer.** Two faults of the fixture's configuration; no rang fault found. (1) The target is applied
 without F, the only table with antenna gains in D's target chain; the antenna phases are random, so
@@ -411,7 +411,8 @@ The full-depth image stage again: `off`, and G seeds 1, 3 and 4, each with its l
 - **One feature common to the three seeds explains most of it.** Their model has +0.70 mJy at (766, 771) and -0.26 to -0.27 mJy at (766, 772)
   against `off`. Convolved with the restoring beam these two pixels give 1.42 to 1.48 sigma at (767, 772), of 1.57 to 1.59 from all model
   differences; the residual takes back 0.26 to 0.30, leaving the 1.28 to 1.31 sigma seen.
-- **The unperturbed run is the odd one out.** Between the seeds the pixel differs by at most 0.033 sigma. So the same alternative
+- **The unperturbed run is the odd one out**, and not because `-apply-diagonal-gains` was used: `unit` gains gave `off`'s model
+  byte for byte at full depth (10.3). Between the seeds the pixel differs by at most 0.033 sigma. So the same alternative
   placement of flux in neighbouring pixels of a bright, resolved source is found by all three, as a discrete outcome, not a random scatter.
 - Not shown: which pick decides it, and whether the other three seeds (5, 6, 8) have the same feature.
 
@@ -419,8 +420,11 @@ The full-depth image stage again: `off`, and G seeds 1, 3 and 4, each with its l
 
 - The wrapper that started the job returned exit 1: its last command, `tail -2` on two files, is refused by this `tail`. The
   build and the arms ended normally (`end` line, every rc 0).
+- **Scope of the tolerance:** each image's own input was perturbed. A two-arm comparison of the selfcal final also holds the Sp solve's
+  response; the nearest evidence is dev-img-3k's one round at `-nmiter 2` (S to 2.3e-9, selfcal-sensitivity 6.5), another cut.
 - **Not tested:** other sizes and V arms, a perturbation before the Sp solve, other thread counts, `-nmiter` 3 or more.
 
 ### For the coordinator (sections 11 and 12)
 
 - Branch `dev-smoke-nmiter`: records, and one line in `docs/agents/dev-fixtures.md`. No code change, no third variant.
+- `STATE.md`'s line "dev-smoke-sky, usable up to the dirty images" is out of date with this result; not edited here.
