@@ -1345,9 +1345,10 @@ gemclean: usage: gemclean [options] <ms>
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
   -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
-                            above GiB (rang-core passes data.memory_limit_gb); estimated on the
-                            single-image path of one polarisation only, elsewhere not checked
-                            (research/gemclean-memlimit.md)
+                            above GiB (rang-core passes data.memory_limit_gb); estimated with one
+                            polarisation on the single-image path and for -multiscale with
+                            -channels-out above 1, elsewhere not checked
+                            (research/gemclean-memlimit.md, research/multiscale-memlimit.md)
 
 Model column (research/g6-predict.md; WSClean's options):
   -update-model-required    after imaging, predict the model images just written into the
