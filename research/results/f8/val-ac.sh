@@ -35,9 +35,14 @@ armC(){ K=$1; L=$2; R=$O/C-$K; mkdir -p $R/shards/$K
   job C-$K-train 12 $M $PY examples/f5_train.py $R/shards/$K $R/train/seed-2 --seed 2 --steps 30000 --device cpu --balance-real --hidden 12 || return 1
   job C-$K-tau 8 48 $PY examples/f6_tau.py $R/tau --class $K --train-dir $R/train --shards $R/shards --level $L --degree 1 --flags-from $FL --data-root $D --sarao-root $C || return 1
   method $R C $L; screen C $K $R; }
-# A at level 70 for both classes (its per-baseline planes are level 70's); C at B's levels
-armA target 70 & armA calibrator 70 &
-# C trains on B's shards
-{ waitfor B-target-shards-validation && waitfor B-target-shards-train && armC target 70; } &
-{ waitfor B-calibrator-shards-validation && waitfor B-calibrator-shards-train && armC calibrator 20; } &
-wait; finish val-ac $(markers A C)
+# A at level 70 for both classes (its per-baseline planes are level 70's); C at B's levels, on B's
+# shards. PARTS selects parts (default all), so one part can be restarted without the others.
+PARTS=${PARTS:-"A-target A-calibrator C-target C-calibrator"}
+for p in $PARTS; do case $p in
+  A-*) armA ${p#A-} 70 & ;;
+  C-target) { waitfor B-target-shards-validation && waitfor B-target-shards-train && armC target 70; } & ;;
+  C-calibrator) { waitfor B-calibrator-shards-validation && waitfor B-calibrator-shards-train && armC calibrator 20; } & ;;
+esac; done
+M=""; for p in $PARTS; do for x in $(markers ${p%-*}); do case $x in $p-*) M="$M $x";; esac; done; done
+c=val-ac; [ "$PARTS" = "A-target A-calibrator C-target C-calibrator" ] || c=val-ac-$(echo $PARTS | tr " " +)
+wait; finish $c $M

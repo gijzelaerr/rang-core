@@ -17,4 +17,21 @@ st 28 100 "$H"'queue 1: ticket\n'; E3C_PATTERN=f8-no-such-process t 1 "a ticket 
 st 28 300 "$H";  E3C_PATTERN=f8-no-such-process t 1 "memory does not fit" 8 32
 echo "x-train 40" > $T/rebook; st 28 250 "$H"; E3C_PATTERN=f8-no-such-process F8_JOB=x-train t 0 "a rebooked job fits" 8 200
 E3C_PATTERN=f8-no-such-process F8_JOB=y-train t 1 "the same booking without a rebook line does not" 8 200
+# lent CPU: 44 of 44 booked, H holds 16; BORROW stands in for the lock's own answer
+export E3C_PATTERN=f8-no-such-process F8_JOB=B-target-shards-train BORROW=true; : > $T/rebook
+st 44 224 "$H"; t 0 "short job, the lock would lend: starts" 8 32
+BORROW=false t 1 "short job, the lock would not lend: waits" 8 32
+F8_JOB=A0-calibrator-shards-train t 1 "a job of more than 2 h does not borrow" 8 48
+F8_JOB=A-target-shards-train t 1 "arm A's target train shards (about 2.7 h) do not borrow" 8 32
+t 1 "more than 48 GB does not borrow" 8 64
+F8_JOB=S-target-screen-eso-10 t 0 "a screen borrows" 8 32
+st 44 290 "$H"; t 1 "memory is never borrowed" 8 48
+st 44 224 "$H"'queue 1: ticket
+'; t 1 "a waiting ticket goes first" 8 32
+st 44 224 '  1 slots 4 GB pid 1: x uhf-gate-20261126
+'; t 1 "the gate between two steps: no borrowing" 8 32
+bash -c 'exec -a f8-fake-e3c sleep 30' & fake=$!; sleep 1; export E3C_PATTERN=f8-fake-e3c; echo "$wait3c" > $E3C_STATUS
+st 44 224 "$H"; t 0 "e2n-3c waits and could not start: borrows" 8 32
+st 28 100 "$H"; t 1 "e2n-3c could start now: neither way" 8 32
+kill $fake
 exit $f

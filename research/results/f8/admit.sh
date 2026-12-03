@@ -29,16 +29,36 @@ room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0
   END{rs=16-hs; if(rs<0)rs=0; rm=48-hm; if(rm<0)rm=0
       if (es>0 && 44-us>=es && 320-um>=em) exit 1
       exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
-rebook; [ "$1" = --room-test ] && { room; exit $?; }
+# Lent CPU (2026-12-03, the coordinator): a job on the list below may also start on slots the lock would
+# lend now (borrow.py asks the lock itself), when its memory fits, e2n-3c could not start anyway, no
+# ticket waits and the UHF gate holds its 16 slots. Only jobs of at most 48 GB that end in about 2 h:
+# F7 calibrator validation shards 4,535 s, tau 582 s, screens 78-99 s; target train shards of B and S about
+# 1 h, A0 about 1.7 h (scaled from the loader test and the validation shards; not measured whole).
+short(){ [ $m -le 48 ] && [[ $jobname =~ ^((B|S|A0)-target-shards-train|B-calibrator-shards-validation|[A-Z0-9]+-(target|calibrator)-(tau|screen-.*))$ ]]; }
+lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v m=$m '
+  /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
+  /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
+  /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
+  END{rm=48-hm; if(rm<0)rm=0
+      if (es>0 && 44-us>=es && 320-um>=em) exit 1
+      exit !(ok && !q && hs>=16 && um+m+rm<=320)}' || return 1
+  ${BORROW:-python3 $(dirname $0)/borrow.py} $s $m > /dev/null 2>&1; }
+rebook; [ "$1" = --room-test ] && { room || lentroom; exit $?; }
 disk || exit 9
 exec 9> $O/lock/admit.flock
 while :; do
-  rebook; flock 9; if room; then break; fi; flock -u 9; [ -n "$F8_RETRY" ] && exit 75; sleep 120
+  rebook; flock 9
+  if room || lentroom; then
+    disk || exit 9
+    setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &
+    p=$!; trap 'kill -TERM $p 2>/dev/null' TERM INT
+    # no ticket of F8's stays in the host lock: not started after 90 s (the state changed) is withdrawn
+    for i in $(seq 45); do sleep 2; pgrep -P $p > /dev/null && break; kill -0 $p 2>/dev/null || break; done
+    if pgrep -P $p > /dev/null || ! kill -0 $p 2>/dev/null; then sleep 10; flock -u 9; break; fi
+    kill -TERM $p; wait $p
+  fi
+  flock -u 9; [ -n "$F8_RETRY" ] && exit 75; sleep 120
 done
-disk || exit 9
-setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &
-p=$!; trap 'kill -TERM $p 2>/dev/null' TERM INT
-sleep 20; flock -u 9
 ( while sleep 300; do kill -0 $p 2>/dev/null || exit 0; disk || { kill -TERM $p; exit 0; }; done ) 9>&- > $O/lock/disk-watch.log 2>&1 &
 w=$!
 wait $p; rc=$?; while kill -0 $p 2>/dev/null; do wait $p; rc=$?; done

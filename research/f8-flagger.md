@@ -491,3 +491,18 @@ half), P's 64 (its twins are not measured). Each shard job writes `shards/commit
 beside the shards. No train job had started. The validation shards of B (targets), A and A0 (targets)
 and A0 (calibrators) were written by the old loader, and A's calibrators are still being written by it
 (1573212012's calibrator scans of 74 dumps are cut there); the two loaders give the same arrays.
+
+**Scheduling, second change (2026-12-03 05:25 SAST; the coordinator's go; no byte or protocol change).**
+- *Lent CPU:* `admit.sh` also starts a listed short F8 job (at most 48 GB, about 2 h) on slots the host's
+  lock would lend, asked through the lock's own `decide` (`borrow.py`, no ticket written, `lend` never
+  used), when e2n-3c could not start anyway, no ticket waits and the UHF gate holds its 16 slots; a
+  submission that has not started after 90 s is withdrawn. `test_admit.sh`: 21 cases on made-up lock states.
+  The list's target train durations (B and S about 1 h, A0 about 1.7 h) are scaled from the loader test and the
+  validation shards; arm A's target train shards (about 2.7 h on the same scaling) and every
+  calibrator train job are not on it. First real answer, 05:20: no (the lock's host figure was 30 of
+  36 cores, so 8 slots did not fit although 11 booked slots were lendable).
+- *A-target's ticket* (200 GB in F8's own lock, waiting only) is withdrawn from val-ac and started again
+  by `PARTS=A-target val-ac.sh` at 32 GB; val-ac's running A-calibrator job is untouched.
+- *Outside `admit.sh`:* the loader test (04:27-04:47) took 4 slots / 64 GB straight in the host lock on
+  lent CPU (48 of 44 slots booked). H's and e2n-3c's nash wall times are labelled shared, so nothing is
+  corrected; tests go through `admit.sh` from now on.
