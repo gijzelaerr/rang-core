@@ -244,7 +244,7 @@ def cycle3(root):
     (root / "dump3").mkdir()
     for k in range(4):
         src = root / f"dump/replay/replay-{k:04d}-dirty.fits"
-        data = fits.getdata(out / f"run-{k:04d}-residual.fits")
+        data = fits.getdata(out / f"run-{k:04d}-residual.fits", memmap=False)
         fits.PrimaryHDU(data, fits.getheader(src)).writeto(
             root / f"dump3/replay-{k:04d}-dirty.fits"
         )
