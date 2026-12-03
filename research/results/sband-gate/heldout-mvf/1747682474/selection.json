@@ -1,0 +1,32 @@
+{
+ "cbid": "1747682474",
+ "katdal": "0.23",
+ "scans": [
+  {
+   "scan": 17,
+   "state": [
+    "track"
+   ],
+   "dumps": 74,
+   "targets": [
+    "J1939-6342"
+   ],
+   "chunks": 1628
+  },
+  {
+   "scan": 35,
+   "state": [
+    "track"
+   ],
+   "dumps": 74,
+   "targets": [
+    "J1939-6342"
+   ],
+   "chunks": 1636
+  }
+ ],
+ "chunks": 3264,
+ "in_first_fetch": 3264,
+ "lost_in_first_fetch": [],
+ "unknown": []
+}

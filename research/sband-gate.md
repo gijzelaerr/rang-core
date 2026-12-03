@@ -626,6 +626,47 @@ reports), after the SEVERE notices in the A1 rerun.
   A 2e-4 deg turn changes Q and U by under 1e-5 of the polarised flux.
 - **Reading: no gated row can move through this.** The image stays as it is.
 
+**2026-12-03, the held-out scans' MVF chunks downloaded again (glacier; the coordinator's
+decision, for the download only). Nothing was opened: no visibility, flag or weight value
+of either block was read, plotted or computed on; files were read as bytes for SHA-256 and
+MD5 only. No MS was made.**
+
+- **Why:** "Held-out source missing" above. Section 2 converts the held-out halves from MVF
+  chunks, and nash had only the RDBs.
+- **What:** exactly section 2's transfer rows (`sg_env.sh`'s `HSCANS`), by the tool's scan
+  list; nothing else came along. The reserve and the untouched scans were not fetched.
+- **How:** [sg_refetch.py](results/sband-gate/scripts/sg_refetch.py) runs uhf-s-fetch's
+  `uhfs_fetch.py` unchanged (katdal 0.23, existing links, 4 connections, plain GETs;
+  nothing was asked of SARAO). The RDBs were copied from nash; both SHA-256 equal the first
+  fetch's. No 401, 403, redirect or 404 occurred.
+
+| Block | katdal scans (dumps) | Chunks (`sdp-l0` + `sdp-l1-flags`) | Bytes | Lost | SHA-256 of `manifest.txt` |
+| --- | --- | ---: | ---: | ---: | --- |
+| S0 1747682474 | 17 (74), 35 (74) J1939-6342 | 2,968 + 296 = 3,264 | 41,547,816,960 | 0 | `5d3d622e…2071` |
+| S1 1680455600 | 43 (37) PKS 0408-658 | 744 + 74 = 818 | 10,048,428,288 | 0 | `47f93fec…5767` |
+
+- **Verified, all 4,082 files:** size equal to the store's Content-Length, MD5 equal to the
+  store's ETag, SHA-256 equal to the first fetch's manifest on nash (2026-11-26/27). So
+  these are the chunks the whole-block MSs were made from. None of S0's 12 lost flag chunks
+  is in scans 17 or 35. The verify pass ran minutes after the download, so part of it may have
+  been served from the page cache. The streamed SHA-256 is kept per chunk as well.
+- **Where:** `D:/rang/data/sband-heldout-mvf` on glacier, 51.6 GB, the MVF layout of nash's
+  `~/rang-data/uhf-s/mvf/`. The per-file manifest (SHA-256, bytes, name) is
+  `<cbid>-receipts/manifest.txt` there. Compact receipts:
+  [heldout-mvf/](results/sband-gate/heldout-mvf/) (`selection.json`, `verify.json`, `fetch.json`
+  of the last pass, `fetch-progress.jsonl`, `steps.log`, the job scripts as run). A search for
+  the links' tokens in every log and receipt found nothing.
+- **Pauses, and what it overlapped:** the first 4.5 minutes (07:53:37-07:58 UTC) held a shared
+  slot ahead of P10's exclusive ticket, which helped F8's job to get in before it. After that it ran
+  outside the lock at idle priority, capped at 8 MB/s. Paused at 08:27:58, 3 s after P10's
+  `b-on1` took the lock (that try was refused by its own memory check). Resumed at 08:28:34 by
+  mistake, because P10's driver was restarting, and paused at 08:28:52: about 20 s of start-up
+  overlapped the `b-on1` that did run (from 08:28:30). Its effect on that run was not
+  measured. Resumed at 11:30:00 after P10's runs; done at 12:47:19.
+- **Still to decide (coordinator):** `sg_convert.sh` reads `~/rang-data/uhf-s/mvf/` on nash, so
+  the chunks have to be copied there (51.6 GB of quota) or the conversion moved, after
+  `HELDOUT-GO` in either case.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
