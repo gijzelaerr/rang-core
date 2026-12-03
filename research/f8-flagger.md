@@ -522,3 +522,14 @@ and A0 (calibrators) were written by the old loader, and A's calibrators are sti
   the step; it is reported, not rewritten.
 - *State after it:* B-target's train shards run since about 05:26 on 8 borrowed slots (the first start on
   lent CPU), 6 SARAO shards at 05:47; the other train jobs retry.
+
+**Scheduling, the smaller reserve for H (2026-12-03 06:45 SAST; the coordinator's go; no byte or protocol
+change).** With H on small steps, `admit.sh` kept 16 slots for it and nothing of F8 could start. It now keeps
+**8 slots until H's `restore` step is done and 16 after**, read from H's own done marker
+`uhf-gate-20261126/H/R/done/restore` (written by `ug_chain.sh` at the end of the step); if
+`H/R/done` is unreadable or empty it is 16. H's steps up to `restore` book at most 8 slots. 64 GB are
+kept for H's next steps (`restore` 8, tricolour `TRI_MEM` 64). Under the smaller reserve: the short list and
+A-target's train shards only, one F8 job in the host lock at a time, A0-target first, then A-target, then
+the rest; no calibrator train shards; a waiting e2n-3c arm goes first. `test_admit.sh`: 35 cases on
+made-up lock states. If H waits for an F8 job, its start, end and length are recorded here.
+*Measured:* B-target's train shards 4,122 s, peak 27.6 GB (booked 32); A-, A0- and S-target rebooked at 36 GB.

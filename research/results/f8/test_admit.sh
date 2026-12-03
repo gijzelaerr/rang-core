@@ -33,5 +33,26 @@ st 44 224 '  1 slots 4 GB pid 1: x uhf-gate-20261126
 bash -c 'exec -a f8-fake-e3c sleep 30' & fake=$!; sleep 1; export E3C_PATTERN=f8-fake-e3c; echo "$wait3c" > $E3C_STATUS
 st 44 224 "$H"; t 0 "e2n-3c waits and could not start: borrows" 8 32
 st 28 100 "$H"; t 1 "e2n-3c could start now: neither way" 8 32
-kill $fake
+kill $fake; wait $fake 2>/dev/null
+# the smaller reserve for H: 12 free slots, H on 4 (24 + 8 booked)
+export E3C_PATTERN=f8-no-such-process BORROW=false H_DONE=$T/hdone; mkdir -p $H_DONE; touch $H_DONE/c3-run
+h4='  4 slots 48 GB pid 1: x uhf-gate-20261126
+'; A0=A0-target-shards-train; AT=A-target-shards-train; SC=S-target-screen-eso-10
+st 32 240 "$h4"
+F8_JOB=$A0 t 0 "before restore: A0-target starts" 8 36
+F8_JOB=$AT t 1 "before restore: A-target waits for A0-target" 8 36
+F8_JOB=$SC t 1 "before restore: the rest waits for A0-target" 8 32
+touch $T/$A0.done; F8_JOB=$AT t 0 "A0-target done: A-target starts" 8 36
+F8_JOB=$SC t 1 "A0-target done, A-target not: the rest waits" 8 32
+touch $T/$AT.failed; F8_JOB=$SC t 0 "both ended: the rest starts" 8 32
+F8_JOB=A0-calibrator-shards-train t 1 "no calibrator train shards under the smaller reserve" 8 48
+st 32 270 "$h4"; F8_JOB=$SC t 1 "memory H's next steps book is kept (270 + 48 + 16 > 320)" 8 48
+st 32 240 "$h4"'  8 slots 36 GB pid 2: x f8-20261128
+'; F8_JOB=$SC t 1 "a second F8 job is refused" 8 32
+st 24 192 "$h4"; bash -c 'exec -a f8-fake-e3c sleep 30' & fake=$!; sleep 1; echo "$wait3c" > $E3C_STATUS
+E3C_PATTERN=f8-fake-e3c F8_JOB=$SC t 1 "e2n-3c waits and could start: it goes first" 8 32; kill $fake; wait $fake 2>/dev/null
+st 32 240 "$h4"; touch $H_DONE/restore; F8_JOB=$SC t 1 "after restore: 16 slots kept again" 8 32
+rm $H_DONE/restore; H_DONE=$T/none F8_JOB=$SC t 1 "done markers unreadable: 16 slots" 8 32
+mkdir $T/empty; H_DONE=$T/empty F8_JOB=$SC t 1 "done directory empty: 16 slots" 8 32
+F8_JOB=$SC t 0 "before restore again (control)" 8 32
 exit $f

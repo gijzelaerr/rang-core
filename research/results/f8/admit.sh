@@ -43,12 +43,30 @@ lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es
       if (es>0 && 44-us>=es && 320-um>=em) exit 1
       exit !(ok && !q && hs>=16 && um+m+rm<=320)}' || return 1
   ${BORROW:-python3 $(dirname $0)/borrow.py} $s $m > /dev/null 2>&1; }
-rebook; [ "$1" = --room-test ] && { room || lentroom; exit $?; }
+# Smaller reserve for the UHF gate's H chain (2026-12-03, the coordinator): 8 slots until its `restore`
+# step is done (its own marker H/R/done/restore; done/ unreadable or empty: 16), 16 after; its next
+# steps book at most 8 slots until then. 64 GB stays for them (restore 8, TRI_MEM 64). Only the short
+# list and A-target's train shards, one F8 job in the host lock at a time, A0-target then A-target first.
+HD=${H_DONE:-$HOME/rang-data/outputs/uhf-gate-20261126/H/R/done}
+hreserve(){ [ -r "$HD" ] && [ -n "$(ls -A "$HD" 2>/dev/null)" ] || { echo 16; return; }; [ -e "$HD/restore" ] && echo 16 || echo 8; }
+first(){ for x in A0-target-shards-train A-target-shards-train; do [ "$jobname" = $x ] && return 0
+    [ -f $O/$x.done ] || [ -f $O/$x.failed ] || return 1; done; return 0; }
+smallroom(){ short || { [ "$jobname" = A-target-shards-train ] && [ $m -le 48 ]; } || return 1
+  [ "$(hreserve)" = 8 ] && first || return 1
+  read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m '
+  /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
+  /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
+  /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
+  /^ +[0-9]+ slots [0-9.]+ GB/ && /f8-20261128/{f8=1}
+  END{rs=8-hs; if(rs<0)rs=0; rm=64-hm; if(rm<0)rm=0
+      if (f8 || (es>0 && 44-us>=es && 320-um>=em)) exit 1
+      exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
+rebook; [ "$1" = --room-test ] && { room || lentroom || smallroom; exit $?; }
 disk || exit 9
 exec 9> $O/lock/admit.flock
 while :; do
   rebook; flock 9
-  if room || lentroom; then
+  if room || lentroom || smallroom; then
     disk || exit 9
     setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &
     p=$!; trap 'kill -TERM $p 2>/dev/null' TERM INT
