@@ -813,7 +813,7 @@ Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py
   3.8 GB, a mapped read of it would count). It is repeated and the first one stays, labelled.
 - **10:28, b-on1 refused, no run:** F8's training ended at 10:27 (earlier than planned); the guard found 21.4 GiB available, wanted 26, and exited 75.
   `timing_run.sh` now checks the memory before it queues, so that a wait holds no lock (changed here, before any further run).
-- **Rule for b, 2026-12-03, 10:50, by the coordinator.** b-on1 (started 10:28:30) overlapped the start-up of the S-band download from 10:28:34 to about 10:28:54
+- **Rule for b, 2026-12-03, 10:44 (first written as 10:50; the commit 6f24a159 is at 10:44:47), by the coordinator.** b-on1 (started 10:28:30) overlapped the start-up of the S-band download from 10:28:34 to about 10:28:54
   (Python and katdal start, RDB hashing, idle priority; no measured effect). **I had already read b-on1's wall, 945.0 s, and b-off1's, 1,057 s, when this line was
   written.** One extra run, **b-on3**, same settings, exclusive, goes at the end of the queue. R(b) is decided **without b-on1**: the median of b-on2 and b-on3
   against the median of b-off1 and b-off2. All three b-on walls are reported, and the medians with and without b-on1, and whether the outcome of 9.5 depends on it.

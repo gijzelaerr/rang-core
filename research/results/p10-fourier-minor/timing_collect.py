@@ -23,7 +23,7 @@ for s, bound in BOUND.items():
     if not all(arms.values()):
         continue
     wall = {m: [v["report_seconds"]["wall"] for v in r] for m, r in arms.items()}
-    if s == "b":  # decided without b-on1 (9.5, the line of 10:50)
+    if s == "b":  # decided without b-on1 (9.5, the line of 10:44)
         wall["on, b-on1 included"] = wall["on"]
         wall["on"] = [
             v["report_seconds"]["wall"]
