@@ -249,3 +249,107 @@ array index (687, 1,079)) was not followed up.
 - **Decision open:** option 1 or 2 of section 8. It is gsec-scan3's open `staticall` decision seen from the image side; one answer settles both.
 - gsec-scan3's candidate known limitation (the CARACal UHF strategy on 16x-averaged data leaves GSM-900 over 700 m) gets image evidence here:
   25 against 0.54 mJy. Full-resolution runs (D) are not affected.
+
+## 9. Amendment, 2026-12-03 (written before its arms): `dev-smoke-sky`, and the 1e-6 sensitivity with the field present
+
+The coordinator took option 1 of section 8 (branch `dev-smoke-sky`, from main 1f40b588): a second configuration of the
+same frozen MS, static mask on every baseline and F in the target chain. `dev-smoke` itself must not change.
+
+**Question.** On dev-smoke a 7.6e-7 change scatters the final image's net model flux by 31 % (selfcal-sensitivity 6.2).
+With the field present, is the scatter small enough to compare images?
+
+**Check of dev-smoke.** The configuration files of every existing `CONFIGS` entry must be byte-identical before and after the
+change; one `dev-smoke` run of this branch is compared with `bench-off.json` of selfcal-sensitivity (no product code changed
+since its 37bb9ed9), all stages.
+
+**Arms.** One `tools/dev_bench.py dev-smoke-sky --keep --threads 6` run (Fourier resync off, main's default). Then, with
+selfcal-sensitivity's `arms.py` unchanged, on the kept data, `-j 6` (there 16; the host limit):
+
+- **final**: the selfcal final GeMClean command on CORRECTED_DATA; **image**: the image stage's command on its own input
+  (`image_stage.py`).
+- For each: `off` twice and `unit` (controls, byte-identical models required), and **G** (antenna phases,
+  7.6e-7) seeds 1 to 8.
+
+**Measures** (`score.py`, `stat.py` of selfcal-sensitivity): net MFS model flux S and its sd over the 8 seeds (relative to the
+unperturbed S), the source region's flux, restored max |diff| / sigma_MAD (the unperturbed residual's), components.
+
+**Rule (frozen), for each image separately:**
+
+1. *Insensitive* (selfcal-sensitivity 4.6): sd of S at most 0.1 % and every seed's restored max |diff| at most 1 sigma.
+2. *Usable with a stated tolerance*: not 1, but sd of S at most 1 % and every restored max |diff| at most 1 sigma. The tolerance
+   proposed is then twice the largest |S - S_off| / S_off and twice the largest restored max |diff| of the seeds.
+3. Otherwise *not usable* for comparing deconvolved images; only products before the deconvolution.
+
+Expected, not assumed: dev-img-3k's deep clean had an sd of 0.14 % and at most 0.95 sigma (selfcal-sensitivity 8.1), so
+2 is the likely outcome. **Not in the plan:** a perturbation before the selfcal solve, other sizes than 7.6e-7, V arms, other thread counts.
+
+## 10. Results of section 9 (2026-12-03, glacier, shared 6-slot holds, 6 threads)
+
+Archive: [results/dev-smoke-sky/](results/dev-smoke-sky/). Extension and `tools/` at the branch's c2601ff1
+(product code as main 1f40b588).
+
+### 10.1 `dev-smoke` is unchanged
+
+- Each of the four earlier `CONFIGS` entries writes a byte-identical YAML from main's and the branch's `dev_bench.py`.
+- Post hoc, added after the planned comparison below gave 7 differences: dev-smoke with main's `dev_bench.py`
+  (1f40b588) against the branch's, same extension and threads: **0 differences over 635 hashes**.
+- The planned check, against the archived `bench-off.json` (37bb9ed9, 16 threads, another worktree): 7 of 635 differ, all JSON reports
+  (`summary.json`, `image-report.json`). Every flag, table, MS file and FITS is equal. The old reports are gone, so
+  which fields differ was not read; threads and paths differ between the two runs, and that they are the cause is
+  attributed, not shown. `identity.json` holds the lists.
+- `tests/test_dev_bench.py` holds dev-smoke's configuration to a digest made with main's `dev_bench.py`.
+
+### 10.2 `dev-smoke-sky` has the field
+
+The strategy it writes equals gsec-scan3's `firstpass_UHF_staticall.yaml` byte for byte. The 12 positions are at 243 to
+1,207 sigma_MAD in the image stage and 244 to 1,216 in the selfcal final image (41 to 206 mJy; final model 4.56 Jy net of
+10.8 absolute). The Sp solve converges in 8 iterations (dev-smoke: not in 50).
+
+### 10.3 Sensitivity to a 7.6e-7 change
+
+Controls: `off` twice and `unit` give byte-identical models, in both images. G, 8 seeds; sigma is the unperturbed
+residual's MAD sigma:
+
+| | final | image stage | dev-smoke final (selfcal-sensitivity) |
+| --- | ---: | ---: | ---: |
+| sigma (mJy) | 0.139 | 0.140 | 6.5 (dirty) |
+| net flux S, unperturbed (Jy) | 4.5589 | 4.5795 | 0.1920 |
+| sd of S | **0.13 %** | **0.15 %** | 31 % |
+| largest change of S | 0.32 % | 0.43 % | 50 % |
+| sd of the source region's flux | 0.027 % | 0.040 % | 0.3 % |
+| restored max abs. diff / sigma: median, largest | 0.43, **1.75** | 1.27, **1.31** | 0.35, 0.85 |
+| seeds over 1 sigma | 1 of 8 | 7 of 8 | 0 of 8 |
+| **verdict (section 9)** | **not usable** (3) | **not usable** (3) | |
+
+**By the frozen rule neither image passes.** The net flux alone would meet case 2 (1 %); the restored image's 1 sigma
+bound is not met. So **dev-smoke-sky gets no stated tolerance for deconvolved images.** The plan's expectation (case 2)
+was wrong.
+
+**Post hoc, not a verdict** (`rule.json`):
+
+- The peaks of the 12 sources move by at most 0.13 % (final) and 0.12 % (image stage).
+- At most 33 (final) and 7 (image stage) of 2.36 million pixels change by more than 1 sigma; the rms change is 0.02 to
+  0.07 sigma.
+- Every seed's largest change is inside the source region. In the image stage it is the same pixel (767, 772), at 74
+  sigma near the image centre, in six of eight seeds; the final image's 1.75 is at a pixel of 0.7 sigma.
+- The **dirty** images change by at most 2.1e-4 sigma, in every seed and both images.
+- A wider bound (say 3 sigma, 1 % in S and 0.5 % in the 12 peaks) would hold these 16 runs, but it was chosen after
+  seeing them. It is a proposal that needs fresh seeds before anyone relies on it.
+
+**What to use it for.** Flags, tables, dirty images, the convergence of the Sp solve, and whether the sources are there.
+For deconvolved images use byte-identity, or dev-img-3k to `-nmiter 2` (selfcal-sensitivity 7 and 8.1).
+
+**Failed attempts.** `drive.sh`'s `--suffix -again` failed on argument parsing (selfcal-sensitivity records the same
+failure; repeated here), and the scores after it failed for want of those runs. `drive3.sh` made the two missing runs
+with `--suffix=-again` and the scores; no other arm was rerun.
+
+**Not tested.** A perturbation before the Sp solve (the chain's own response); V arms and other sizes; G at other
+thread counts; `-nmiter 2` on this configuration, where dev-img-3k was insensitive; why pixel (767, 772) moves.
+
+### For the coordinator (sections 9 and 10)
+
+- Branch `dev-smoke-sky`: `tools/dev_bench.py` (one configuration, one helper), `tests/test_dev_bench.py`,
+  `docs/agents/dev-fixtures.md`, this note and its archive. No Rust and no `python/rang` change.
+- Open: whether to measure the post hoc bound on fresh seeds, or `-nmiter 2`, before images are compared on this
+  configuration. The net-flux scatter (0.13 to 0.15 %) is the size of dev-img-3k's deep clean (0.14 %, up to 0.95 sigma,
+  selfcal-sensitivity 8.1), which was insensitive at `-nmiter 2`: that is the natural candidate, unmeasured here.

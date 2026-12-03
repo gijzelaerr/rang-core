@@ -20,6 +20,15 @@ only; never run a stage on them in place.
 | `dev-img-3k` | target scan 4; 1,024 channels; flags before D's selfcal; CORRECTED_DATA is D's CORRECTED_1GC (round 1's input) | image changes end to end: 3,072² at 3″, D's multiscale settings |
 | `dev-img-replay` | round 1's 8 dirty images and n × n PSFs, copied with their SHA-256 | minor-loop changes: `gemclean -replay <dump>` (section 4); the 2n-PSF dump itself is made once with `-replay-dump` |
 
+One frozen MS can serve several configurations (`CONFIGS` in `tools/dev_bench.py`). For
+`dev-smoke` they answer different questions:
+
+| `tools/dev_bench.py ...` | Differs from `dev-smoke` in | Question it answers |
+| --- | --- | --- |
+| `dev-smoke` | - | does the change keep the pipeline's bytes? Compare flags, tables and dirty images; its target images hold **no field source** (`research/dev-smoke-source.md`), so compare no deconvolved image except by hash |
+| `dev-smoke-2r` | D's two selfcal rounds (Sp, Sa) | the same for round 2's input and output |
+| `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images**: a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity, or `dev-img-3k` with `-nmiter 2` (to its own stop that cut moves too: selfcal-sensitivity 8.1) |
+
 Sizes, row counts and build times are in each `manifest.json` and in
 `research/tool-timings.md`.
 

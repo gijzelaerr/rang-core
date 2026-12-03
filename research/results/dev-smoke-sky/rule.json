@@ -1,0 +1,236 @@
+{
+ "final": {
+  "sigma_mjy": 0.13901033702098514,
+  "S_off": 4.558913697403254,
+  "controls_identical": true,
+  "S_sd_rel": 0.001263771375364195,
+  "S_max_abs_rel": 0.003196205027981458,
+  "source_region_sd_rel": 0.00026949065455211395,
+  "restored_max": [
+   0.365,
+   0.371,
+   0.38,
+   0.408,
+   0.458,
+   0.93,
+   0.993,
+   1.755
+  ],
+  "verdict": "not usable",
+  "post_hoc": [
+   {
+    "max_at_yx": [
+     261,
+     1116
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 36.6,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0326,
+    "sources_max_rel_peak": 0.0007901307738504837,
+    "dirty_max_diff_sigma": 0.00010719462676792275
+   },
+   {
+    "max_at_yx": [
+     706,
+     1094
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 4.9,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0201,
+    "sources_max_rel_peak": 0.0002269205098242022,
+    "dirty_max_diff_sigma": 0.0002143892535358455
+   },
+   {
+    "max_at_yx": [
+     1046,
+     664
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 799.8,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0202,
+    "sources_max_rel_peak": 0.00041877864920680796,
+    "dirty_max_diff_sigma": 0.00013399328345990345
+   },
+   {
+    "max_at_yx": [
+     261,
+     1116
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 36.6,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0323,
+    "sources_max_rel_peak": 0.0006163098013349799,
+    "dirty_max_diff_sigma": 0.0002143892535358455
+   },
+   {
+    "max_at_yx": [
+     1155,
+     1338
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 0.7,
+    "pixels_over_1_sigma": 33,
+    "rms_diff_sigma": 0.0424,
+    "sources_max_rel_peak": 0.0012865186157593467,
+    "dirty_max_diff_sigma": 0.00016079194015188413
+   },
+   {
+    "max_at_yx": [
+     770,
+     756
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 230.5,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0195,
+    "sources_max_rel_peak": 0.0003217858896257253,
+    "dirty_max_diff_sigma": 0.00010719462676792275
+   },
+   {
+    "max_at_yx": [
+     764,
+     769
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 129.6,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0188,
+    "sources_max_rel_peak": 0.0004135209335787149,
+    "dirty_max_diff_sigma": 0.0002143892535358455
+   },
+   {
+    "max_at_yx": [
+     764,
+     766
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 112.3,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0195,
+    "sources_max_rel_peak": 0.0004171901970597691,
+    "dirty_max_diff_sigma": 0.0002143892535358455
+   }
+  ]
+ },
+ "image": {
+  "sigma_mjy": 0.1404514679654133,
+  "S_off": 4.579478212831615,
+  "controls_identical": true,
+  "S_sd_rel": 0.0014985056615418471,
+  "S_max_abs_rel": 0.0043185628896325046,
+  "source_region_sd_rel": 0.0003966966811179375,
+  "restored_max": [
+   0.796,
+   1.189,
+   1.207,
+   1.257,
+   1.28,
+   1.287,
+   1.292,
+   1.313
+  ],
+  "verdict": "not usable",
+  "post_hoc": [
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.0391,
+    "sources_max_rel_peak": 0.0005857015688184308,
+    "dirty_max_diff_sigma": 0.00021218946885648963
+   },
+   {
+    "max_at_yx": [
+     724,
+     1087
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 4.3,
+    "pixels_over_1_sigma": 7,
+    "rms_diff_sigma": 0.0662,
+    "sources_max_rel_peak": 0.001207800306556095,
+    "dirty_max_diff_sigma": 0.00021218946885648963
+   },
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.038,
+    "sources_max_rel_peak": 0.00035784201171551455,
+    "dirty_max_diff_sigma": 0.00015914210164236721
+   },
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.0318,
+    "sources_max_rel_peak": 0.0003957764278693654,
+    "dirty_max_diff_sigma": 0.00021218946885648963
+   },
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.0383,
+    "sources_max_rel_peak": 0.0005923181926482668,
+    "dirty_max_diff_sigma": 0.00021218946885648963
+   },
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.0365,
+    "sources_max_rel_peak": 0.0005734018358731774,
+    "dirty_max_diff_sigma": 0.00014588025983883662
+   },
+   {
+    "max_at_yx": [
+     275,
+     1125
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 36.9,
+    "pixels_over_1_sigma": 0,
+    "rms_diff_sigma": 0.0334,
+    "sources_max_rel_peak": 0.0007062220714717515,
+    "dirty_max_diff_sigma": 0.00015914210164236721
+   },
+   {
+    "max_at_yx": [
+     767,
+     772
+    ],
+    "max_in_source_region": true,
+    "off_image_there_sigma": 73.6,
+    "pixels_over_1_sigma": 4,
+    "rms_diff_sigma": 0.0375,
+    "sources_max_rel_peak": 0.0003582925808564008,
+    "dirty_max_diff_sigma": 0.00021218946885648963
+   }
+  ]
+ }
+}
