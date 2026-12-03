@@ -351,6 +351,16 @@ def arms(out):
     )
     fall = mod + sc
     eps["all"] = fall / ref2 - 1
+    # amendment A1 (post hoc): P1-P4
+    ref_p1 = np.where(hi2 >= 0.05 * lo2, ref2, lo2 * r07)
+    r5b = np.array([ap(ref_all, a) for a in use])
+    wsm = np.array(extra["cal3-003-plain"]["model"])
+    post = {
+        "P1": fall / ref_p1 - 1,
+        "P2": mod / r5b - 1,
+        "P3": wsm / r5b - 1,
+        "P4": wsm / ref_p1 - 1,
+    }
 
     # reported diagnostics
     loop = {"M6": [ap(m6, a) for a in use]}
@@ -396,6 +406,7 @@ def arms(out):
     rec.update(
         apertures=[{**a, "cat": float(a["cat"]), "u": float(x)} for a, x in zip(use, u, strict=True)],
         eps={k: np.asarray(v).tolist() for k, v in eps.items()}, eps5c=eps5c.tolist(),
+        eps_posthoc={k: v.tolist() for k, v in post.items()}, p1_flux_ref=[fall.tolist(), ref_p1.tolist()],
         all_flux=fall.tolist(), all_ref=ref2.tolist(), images=extra, diag=diag, sample_b=b,
         eps_b={k: v.tolist() for k, v in best.items()}, seconds=time.perf_counter() - t0,
     )  # fmt: skip
@@ -459,7 +470,7 @@ def score(out):
     a0 = float(np.abs(e0).mean())
     res = {"A0": a0, "eps0": e0.tolist(), "u": u.tolist(), "within_noise": int((np.abs(e0) <= 2 * u).sum()),
            "arms": {}}  # fmt: skip
-    for t, v in rec["eps"].items():
+    for t, v in {**rec["eps"], **rec["eps_posthoc"]}.items():
         e = np.array(v, float)[sel]
         if t == "base" or np.isnan(e).any():
             res["arms"][t] = {
