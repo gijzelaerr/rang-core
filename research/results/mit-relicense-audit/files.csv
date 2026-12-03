@@ -138,6 +138,7 @@ research/results/dev-smoke-source/tables.py,50,a,-,-,-,0,-,-
 research/results/dev-smoke-source/tri.sh,11,a,-,-,-,0,-,-
 research/results/dev-smoke-source/tricolour_win.py,39,a,-,-,-,0,-,-
 research/results/dev-smoke-source/vis.py,125,a,-,-,-,0,-,-
+research/results/dev-smoke-sky/drive.sh,22,a,-,-,-,0,-,-
 python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-later unstated); msutils GPL-2.0-or-later (up to 3.0.0),CARACal 8f7bb363 get_refant (c-src); msutils 1.2.0 wgs84_to_ecef operation by operation,20,"wgs84_to_ecef (msutils, b); get_refant (CARACal, c-src)",msutils licence settled as GPL-2.0-or-later (owner 2026-11-26)
 python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
 python/rang/cal_stream.py,216,a,-,-,-,0,-,-
@@ -335,6 +336,7 @@ tests/test_core_zarr.py,127,a,-,-,-,0,-,-
 tests/test_correctness_audit.py,217,a,-,-,-,0,-,-
 tests/test_d1_docs.py,93,a,-,-,-,0,-,-
 tests/test_d3_notebooks.py,339,a,-,-,-,0,-,-
+tests/test_dev_bench.py,99,a,-,-,-,0,-,-
 tests/test_df2b_wgrid.py,198,a,-,-,-,0,-,-
 tests/test_df2c_campaign_gridder.py,239,a,-,-,-,0,-,-
 tests/test_df5o.py,135,a,-,-,-,0,-,-
