@@ -397,3 +397,175 @@ the residual term. Already read and not new: WSClean's model at the three
 pins (1.472, 0.101, 0.085 Jy against the catalogue's 1.596, 0.098, 0.083) and 3f
 on A. It decides nothing and changes no frozen reading. The corrections to
 section 10 that this amendment also makes are listed there.
+
+**A3, 2026-12-03, frozen before any RACS image was downloaded or read.** It adds the
+image arms of section 5 that were "not run". Labelled post hoc for section 4's
+apertures (below); no earlier frozen reading changes.
+
+*Already seen, not blind:* every number of section 10, A1 and A2, the per-disc
+fluxes, the two broad discs (d1 1595,1260; d2 1833,1626) with RACS-low
+catalogue flux 0.054 and 0.169 Jy and nothing in RACS-mid, and sample B.
+*Blind:* every RACS image pixel. Thresholds below are set knowing the above.
+
+*Data (proposed; nothing is downloaded at the time of this commit).*
+CDS `hips2fits` (`https://alasky.cds.unistra.fr/hips-image-services/hips2fits`),
+no login, FITS, SIN, ICRS, 2880 × 2880, 2.4°, centre 243.795833 −60.905833 (the
+MeerKAT grid's CRVAL, 20″ from the field's 243.80 −60.91):
+- `CSIRO/P/RACS/low/I`, epoch 1, 887.5 MHz, HiPS released 2021-06-15;
+- `CSIRO/P/RACS/mid/I`, epoch 1, 1367.5 MHz, HiPS released 2023-06-14.
+About 33 MB each (2880² float32). CASDA's own cutouts need an account and are
+not used. A cutout is resampled HiPS, not the archive tile. URL, time, bytes,
+SHA-256 and the HiPS `properties` file's beam, unit and release go in an
+amendment before the first pixel is used. If unit or beam is not stated
+there, the arm is **not readable**, not guessed.
+*Units and scale:* Jy/beam divided by the beam's area in pixels. Beam: the
+stated one; for RACS-mid, if per-field, `PSFMaj`/`PSFMin` of the nearest
+`gcompsm` rows. RACS-mid is convolved to 25″; RACS-low is used at its own
+25″. Scale error 6 % low and the catalogue's `e_FluxScale` mid. Epoch: the
+images and catalogues are the same survey epoch, so variability is not tested.
+*Positions:* sampled through the WCS (order 1), as hips2fits centres half a
+pixel off.
+
+*Gate H (blocking, before any disc is read):* on compact components
+(`Mult` S or `SCode` S, deconvolved ≤ 15″, no neighbour within 90″, outside
+every A disc and pin), the image peak over the catalogue peak, median, is
+within 0.10 of 1 in each band with at least 8 sources, else that band is
+"not readable".
+
+*Reference per disc (the guard that failed is replaced):* L and D are the
+disc sums (low; mid scaled with the band's beam) and σ_d = MAD rms at 20-40 px
+× √(N_disc / Ω_beam). Interpolate (section 5, 1c) only if L ≥ 3 σ_d,low
+**and** D ≥ 3 σ_d,mid. One band only: that band with α −0.7. Neither: the
+aperture is **unreadable** and is left out of A(t), counted and named; fewer
+than 6 readable apertures makes every A reading "undecided". Nothing is
+divided by a sum below 3 σ_d. Each component's nominal beam is applied per
+pixel (Mauch's).
+*MeerKAT side at 25″:* E1 = M₁₂ ⊛ G25 + (R ⊛ G_k) / Ω_b (G_k takes the PSF's main
+lobe to 25″); E2 = `cal3-003-plain` model ⊛ G25 (no RACS start).
+
+*Decision rule.* A(t) and v_t as section 6, over the readable apertures of the eight
+(baseline recomputed on the same ones), with leave-one-out.
+
+| Undecided cause | Arm | Reads |
+| --- | --- | --- |
+| **reference itself** | 5c-img: L at 1367.5 MHz (α −0.7) over D, minus 1, MAD over A; and I-cat: L over rendered low catalogue, both at 25″ | "does not hold" if MAD ≥ 0.25; "proxy holds" if abs(L/L_cat − 1) ≤ 0.15 in ≥ 6 of the readable, "proxy fails" in ≤ 3; between, undecided |
+| **resolution** | 2a-img: E1 / reference − 1 | section 6's classes; "accounts for" at v ≥ 0.5 |
+| **uv coverage** | 2b-img: disc[(M₁₂ ⊛ PSF + R) ⊛ G25 − Ref(25″) ⊛ PSF] / Ω / cat, d0 on both sides from M₁₂ (its reference smoothed) | as 2b |
+| **aperture definition** | 5-img: baseline F against the image disc sum at 25″ | section 6's classes |
+| **minor cycle** | the two broad discs and E2 | below |
+
+*The two broad discs, one reading each:* with L ≥ 5 σ_d the flux is there in RACS-low;
+L < 3 σ_d or L < 0.5 of the catalogue flux: **the RACS-low fit is spurious**. If
+there: the disc's (M₁₂ ⊛ PSF + R) against Ref ⊛ PSF within 0.20: **the MeerKAT
+data hold it and the minor cycle loses it**; below −0.50 in both that and E2:
+**missing from the MeerKAT data** (uv coverage or scale); anything else:
+undecided. A minor-cycle reading is made only if both discs agree.
+*Claim:* section 6's claim rule is unchanged; it is not read on A3, so A3 can
+sharpen the limit but cannot make a claim. `docs/limits.md` changes only if a
+cause is decided.
+*Not tested even then:* true RACS tiles, a third frequency, spectral
+curvature, the DI flux scale.
+
+**A4, 2026-12-03, written before any RACS pixel or FITS header was read by this task.
+Outcome of A3 by its own rule: every image arm is "not readable".**
+
+*The files* (`D:/rang/data/racs-eso137/`), downloaded by the coordinator, who
+reports the owner's direct yes and no pixel read; this task recomputed the hashes
+and opened neither file:
+
+| File | UTC | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `racs-low.fits` | 2026-12-03T08:59:03Z | 33,180,480 | 9b20425ee1cbb6f620deb2fac2b07f0eb106d236115a3e3806531bab1938c610 |
+| `racs-mid.fits` | 2026-12-03T08:59:24Z | 33,180,480 | 697aee906ce6b355252f72d2946ea0bfe91e99ff5357edd99bbaf938dc336771 |
+
+URL (mid with `mid` for `low`):
+
+    https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CSIRO%2FP%2FRACS%2Flow%2FI&width=2880&height=2880&fov=2.4&projection=SIN&coordsys=icrs&ra=243.795833&dec=-60.905833&format=fits
+
+*The HiPS `properties` files* (`https://alasky.cds.unistra.fr/CASDA/CSIRO_P_RACS_low_I/properties`
+and `..._mid_I/properties`, read 2026-12-03 through a page-to-text tool, and for
+low also the MocServer record beside the file):
+
+| Key | low | mid |
+| --- | --- | --- |
+| `hips_release_date` | 2021-06-15T21:43Z | 2023-06-14T06:00Z |
+| `hipsgen_date` | 2020-12-02T03:24Z | 2023-03-05T10:51Z |
+| input (`hipsgen_params`) | `I0_mosaic_1.0` | `I0_racsmid_1.0` |
+| `prov_progenitor` | doi 10.25919/hb3c-p376 | a placeholder |
+| data unit | **no key** | **no key** |
+| beam or resolution | **no key** (only pixel scales) | **no key** |
+
+A3: "If unit or beam is not stated there, the arm is not readable, not
+guessed." Neither is stated, in either band. Gate H, 5c-img, I-cat, 2a-img,
+2b-img, 5-img and the two-disc reading are therefore **not run**. The causes
+keep section 10's readings and `docs/limits.md` does not change.
+
+*A3's beam assumption is unsupported.* It took RACS-low "at its own 25″". The
+RACS-low DR1 page (`https://research.csiro.au/racs/home/data-2/racs-low-dr1-data/`)
+gives 25″ for the tile images and lists the HiPS without its input or beam. The
+paper the HiPS cites (McConnell et al. 2020, abstract, arXiv 2012.00747) gives
+about 15″. Which beam this HiPS has is not established. The RACS-mid release page
+gives a declination-dependent 8.1-47.5″ and does not mention the HiPS.
+
+*What would make it readable:* (a) the Stokes I images themselves with their
+unit and beam, from CASDA, whose downloads the RACS pages tie to an OPAL
+account; or (b) a statement by the HiPS's makers of its unit, input images and
+beam. A relaxation (unit and beam from the cutouts' FITS headers, or a beam
+fitted to compact sources) would be a new amendment before any pixel is read,
+with the coordinator's go. Not asked of CSIRO or CDS by this task.
+
+**A5, 2026-12-03, frozen before either FITS header was opened by this task, with the
+coordinator's go.** It relaxes A3's source of unit and beam by one step and
+nothing else. No pixel has been read. The coordinator looked at the first 30
+bytes of each file only.
+
+*Source:* the keywords `BUNIT`, `BMAJ`, `BMIN`, `BPA` in the primary header of
+`racs-low.fits` and `racs-mid.fits`. Headers only: the reader stops at the `END` card.
+
+*Rule, per band:* all four present and `BUNIT` is Jy/beam (any letter case):
+the band is **readable**, with that beam, and A3 continues from gate H, which can
+still fail it. Any of the four missing, or another unit: the band is **not
+readable**. No beam is fitted to pixels, no unit or beam is taken from a paper
+or a web page, and there is no further relaxation. A3's fallback to the
+catalogue's `PSFMaj`/`PSFMin` for RACS-mid is withdrawn.
+- A HiPS can mix tiles with different beams, so a stated beam may still be wrong
+  in this field. Gate H is the check on it.
+- One band readable: A3's one-band clause applies (per disc, that band with
+  α −0.7) to 2a-img, 2b-img and 5-img. 5c-img needs both bands and is not
+  readable. I-cat and the two-disc reading need RACS-low; without it they are
+  not readable.
+- No band readable: the image arms are closed.
+
+*Correction of A3's 25″ for RACS-low.* The HiPS's stated source is
+`I0_mosaic_1.0` (generated 2020-12-02), and the paper it cites gives about 15″ in
+its abstract. The 25″ was the DR1 tile images' and was assumed, not known. What
+it changes: RACS-low is not used "at its own 25″". Each readable band is
+convolved from its header beam to one circular target, which must be at least
+the actual beam: 25″ if every readable band's `BMAJ` ≤ 25″, otherwise the largest
+`BMAJ` rounded up to the next arcsecond, with G25 in every arm replaced by that
+target.
+
+**A6, 2026-12-03, outcome of A5: no band is readable; the image arms are closed.**
+Both primary headers were read at 09:02 UTC, after A5 was pushed (76f977b7), card
+by card up to `END`; no pixel was read.
+
+| Keyword | `racs-low.fits` | `racs-mid.fits` |
+| --- | --- | --- |
+| `BUNIT` | absent | absent |
+| `BMAJ`, `BMIN`, `BPA` | absent | absent |
+
+The headers hold the grid (2880 × 2880, SIN, ICRS, 3.0″), the copyright and the
+HiPS's name. `CRPIX` is 1440.0 on both axes, where the MeerKAT grid has 1441.
+
+- **Not run, not readable:** gate H, 5c-img, I-cat, 2a-img, 2b-img, 5-img, the
+  two-disc reading. No value of either image is known to this task, so the
+  pixels stay blind for a later amendment.
+- **Unchanged:** section 10's readings. Resolution and uv coverage, the aperture
+  definition, the minor cycle itself and the two broad RACS-low discs stay
+  undecided; the reference does not hold at this aperture size in the catalogue
+  proxy. The result stays a limit and `docs/limits.md` is not edited.
+- **What would be needed:** the RACS-low and RACS-mid Stokes I archive tiles
+  covering 243.80 −60.91, with stated unit and beam. The RACS pages tie CASDA
+  downloads to an OPAL account; that is the owner's to do. A new amendment would
+  then fix the files and beams before a pixel is read.
+- The two cutouts stay in `D:/rang/data/racs-eso137`; nothing uses them.
