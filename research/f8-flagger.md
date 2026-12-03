@@ -595,3 +595,10 @@ different); nash gets `.external` markers for the four calibrator train jobs. P'
 `allow-P-calibrator`. *Guard:* `guard.sh`, run on glacier and logged to `D:/rang/outputs/20261128-f8/guard.log`,
 reports a dead GPU driver, a GPU job without a result 8 h after its shards were done on nash, or nash unreadable
 for 2 h. Its reports reach the F8 agent's session; nobody is told if that session ends.
+
+**Disk on glacier, deletions (2026-12-03 09:50 SAST; the coordinator).** No shard is removed on D: or nash; the draft
+amendment above stays not in force. About 180 GB of S-band data will land on D:, so F8 plans for about 350 GB above
+the 150 GB floor. At 09:44 683 GiB were free. Forecast additions there: targets and their validation about 90 GiB, A0- and A-
+calibrators about 75, B-calibrators about 140 (together about 305), then S-calibrators 113 and P-calibrators 226, which do not
+fit. `glacier-train-cal.sh`'s own free-space check does not know of the S-band data, so S-calibrator is held by a
+`S-calibrator-train.gaveup` file on glacier (not a failure; remove it to release it).
