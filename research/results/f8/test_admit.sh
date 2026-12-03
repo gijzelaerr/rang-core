@@ -55,4 +55,17 @@ st 32 240 "$h4"; touch $H_DONE/restore; F8_JOB=$SC t 1 "after restore: 16 slots 
 rm $H_DONE/restore; H_DONE=$T/none F8_JOB=$SC t 1 "done markers unreadable: 16 slots" 8 32
 mkdir $T/empty; H_DONE=$T/empty F8_JOB=$SC t 1 "done directory empty: 16 slots" 8 32
 F8_JOB=$SC t 0 "before restore again (control)" 8 32
+# jobs trained on glacier's GPU, the order of the shard jobs, P's calibrators after S0
+export F8_RETRY=1; st 8 40 ""; B=B-target-train; touch $T/$B.external
+F8_JOB=$B t 75 "external: waits for the GPU although there is room" 12 72
+touch $T/$B.gpu-done; F8_JOB=$B t 75 "external: gpu-done without weights still waits" 12 72
+mkdir -p $T/B-target/train/seed-2; touch $T/B-target/train/seed-2/weights.npz; F8_JOB=$B t 0 "external: weights back, ends well" 12 72
+rm $T/$B.gpu-done; touch $T/$B.gpu-failed; F8_JOB=$B t 1 "external: GPU failure is a failure" 12 72
+rm -f $T/*-shards-train.*
+F8_JOB=B-calibrator-shards-train t 0 "nothing earlier has begun: starts" 8 64
+touch $T/A-calibrator-shards-train.begun; F8_JOB=B-calibrator-shards-train t 1 "A-calibrator begun and unfinished goes first" 8 64
+F8_JOB=A-calibrator-shards-train t 0 "... and starts itself" 8 64
+touch $T/A-calibrator-shards-train.done; F8_JOB=B-calibrator-shards-train t 0 "A-calibrator done: B starts" 8 64
+F8_JOB=P-calibrator-shards-train t 1 "P's calibrators wait for the marker" 8 64
+touch $T/allow-P-calibrator; F8_JOB=P-calibrator-shards-train t 0 "... and start with it" 8 64
 exit $f

@@ -2,8 +2,8 @@
 # admit.sh SLOTS GB command...: run one F8 job in the host's lock, called inside F8's own lock
 # (common.sh). It submits only when no ticket waits (a waiting UHF gate step goes first) and the
 # booking fits beside everything running with 16 slots / 48 GB kept for the gate's serial chain
-# (its running hold counts towards that). Disk: starts nothing, and stops the job, above 9,700 G of
-# the user's quota or 800 G more than F8's run root held on 2026-12-02 (262 G with the ESO137 copy).
+# (its running hold counts towards that). Disk: starts nothing, and stops the job, above 9,400 G of
+# the user's quota (9,700 until 2026-12-03) or 800 G more than F8's run root held on 2026-12-02 (262 G with the ESO137 copy).
 # e2n-3c's arms start only with their own slots and headroom free: F8 starts nothing while one of them
 # waits and could start now (process alive, status fresh); a dead or finished e2n-3c blocks nothing.
 # F8_RETRY=1: no room is exit 75 (the caller queues again) instead of waiting here inside F8's lock.
@@ -13,13 +13,26 @@ export RANG_HEAVY_LOCK=$HOME/rang-data/locks/heavy RANG_HEAVY_SLOTS=44 RANG_HEAV
 unset RANG_HEAVY_LOCK_HELD RANG_HEAVY_LOCK_PID RANG_HEAVY_LEND_MAX
 O=${F8_O:-$HOME/rang-data/outputs/f8-20261128}; L=$HOME/Github/rang/tools/heavy_lock.py
 disk(){ q=$(quota -w | awk 'END{printf "%d",$2/1048576}'); u=$(du -s -B1G $O 2>/dev/null | cut -f1)
-  [ "${q:-99999}" -le 9700 ] && [ "${u:-99999}" -le 1062 ] || { echo "admit: disk cap (quota use ${q} G, F8 ${u} G)"; return 1; }; }
+  [ "${q:-99999}" -le 9400 ] && [ "${u:-99999}" -le 1062 ] || { echo "admit: disk cap (quota use ${q} G, F8 ${u} G)"; return 1; }; }
 E3=${E3C_STATUS:-$HOME/rang-data/outputs/20261129-e2n-3c/status.md}; E3P=${E3C_PATTERN:-"^bash research/results/gate3c-e2n/scripts/e3c.sh"}
 e3need(){ # "slots GB" e2n-3c needs free to start its waiting arm, or nothing
   pgrep -f "$E3P" > /dev/null || return 0
   [ -f "$E3" ] && [ $(( $(date +%s) - $(stat -c %Y "$E3") )) -lt 900 ] || return 0
   sed -nE 's/^- waiting for headroom: ([0-9]+) slots, ([0-9]+) GB \(\+([0-9]+) slots, \+([0-9]+) GB.*/\1 \2 \3 \4/p' "$E3" | awk '{print $1+$3, $2+$4; exit}'; }
 jobname=${F8_JOB:-$(echo "$*" | sed -nE 's#.* -o [^ ]*/([^/ ]+)\.time .*#\1#p')}
+# Trained elsewhere (2026-12-03): with $O/NAME.external the job never starts here; it ends well when the
+# GPU driver has put the weights back and written NAME.gpu-done, and fails on NAME.gpu-failed.
+external(){ [ -n "$F8_RETRY" ] && [ -f $O/$jobname.external ] || return 0
+  [ -f $O/$jobname.gpu-done ] && [ -f $O/${jobname%-train}/train/seed-2/weights.npz ] && { echo "trained on glacier"; exit 0; }
+  [ -f $O/$jobname.gpu-failed ] && { echo "GPU training failed"; exit 1; }
+  exit 75; }
+# Order of the shard jobs (the coordinator, 2026-12-03): a begun, unfinished job earlier in the list goes
+# first; P's calibrators wait for $O/allow-P-calibrator (after S0).
+SHARDS="A0-target A-target S-target P-target A0-calibrator A-calibrator B-calibrator S-calibrator P-calibrator"
+turn(){ case $jobname in *-shards-train) ;; *) return 0;; esac
+  [ "$jobname" = P-calibrator-shards-train ] && [ ! -f $O/allow-P-calibrator ] && return 1
+  for x in $SHARDS; do n=$x-shards-train; [ $n = "$jobname" ] && return 0
+    [ -f $O/$n.begun ] && [ ! -f $O/$n.done ] && [ ! -f $O/$n.failed ] && return 1; done; return 0; }
 rebook(){ x=$(awk -v n="$jobname" '$1==n{print $2}' $O/rebook 2>/dev/null | tail -1); [ -n "$x" ] && m=$x; return 0; }
 lockstatus(){ if [ -n "$LOCK_STATUS" ]; then cat "$LOCK_STATUS"; else python3 $L status --sample 1 2>/dev/null; fi; }
 room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m '
@@ -61,12 +74,12 @@ smallroom(){ short || { [ "$jobname" = A-target-shards-train ] && [ $m -le 48 ];
   END{rs=8-hs; if(rs<0)rs=0; rm=64-hm; if(rm<0)rm=0
       if (f8 || (es>0 && 44-us>=es && 320-um>=em)) exit 1
       exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
-rebook; [ "$1" = --room-test ] && { room || lentroom || smallroom; exit $?; }
+external; rebook; [ "$1" = --room-test ] && { turn || exit 1; room || lentroom || smallroom; exit $?; }
 disk || exit 9
 exec 9> $O/lock/admit.flock
 while :; do
   rebook; flock 9
-  if room || lentroom || smallroom; then
+  if turn && { room || lentroom || smallroom; }; then
     disk || exit 9
     setsid python3 $L run --slots $s --mem $m -- nice -n 19 ionice -c3 "$@" 9>&- &
     p=$!; trap 'kill -TERM $p 2>/dev/null' TERM INT

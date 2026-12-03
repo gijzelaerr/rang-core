@@ -533,3 +533,55 @@ A-target's train shards only, one F8 job in the host lock at a time, A0-target f
 the rest; no calibrator train shards; a waiting e2n-3c arm goes first. `test_admit.sh`: 35 cases on
 made-up lock states. If H waits for an F8 job, its start, end and length are recorded here.
 *Measured:* B-target's train shards 4,122 s, peak 27.6 GB (booked 32); A-, A0- and S-target rebooked at 36 GB.
+
+**Training host of B, C, S and P (targets): glacier's GPU (2026-12-03 09:00 SAST; the coordinator's
+go; entry written before any B, C, S or P network is trained; section 8's host choice).**
+- *Why.* Measured on the F4-era shards, 1,000 steps of B's trainer: nash 12 threads 135 s, GPU 177 s
+  (not exclusive). nash is the faster host per step, but its trainer books 12 slots / 72 GB and there has been no such
+  room since 06:34 on 2026-12-03 (H, e2n-3c), with no date for it. The nash → glacier copy now runs at about
+  11 MB/s (first A and A0 copies; section 10 assumed 3), so B's 26 GB of SARAO train shards cost well
+  under an hour and the run about 1.5 h.
+- *What changes:* host and device (`--device cuda`, torch 2.15.0+cu132 in WSL). *What does not:* the shards
+  (every one hashed against nash's sidecar), seed 2, 30,000 steps, batch, Adam, code, `--balance-real`,
+  `--hidden 12` for C, `--pairs` for P, τ rule, screens, scorer and selection rule. Floating-point sums
+  differ between devices, so a GPU run is not bit-identical to the CPU run it replaces.
+- *Comparison across devices.* The protocol does compare arms (section 7, steps 2 and 3), and section 8
+  lets the host be chosen per arm, so it does not require one device. To keep the comparison clean all the target
+  arms (A, A0, B, C, S, P) train on the GPU. The calibrator arms: A and A0 are on the GPU; B, C, S and P are
+  **open**, and their comparison would mix devices if they ran on nash. The coordinator decides before the
+  first calibrator training of those arms.
+- *Already seen.* No B, C, S or P network exists on either host except the 1,000-step host timing of
+  2026-12-02 (B's trainer on partial F4-era shards: training loss 0.0890 on both, no validation loss, no score,
+  nothing chosen from it; the checkpoints are not used). No B or C result has been read.
+- *How.* `admit.sh` does not run a job with `NAME.external`: it waits for the GPU's `NAME.gpu-done` (weights
+  back) or `NAME.gpu-failed`; the chains on nash go on from there unchanged, so nothing on nash is stopped.
+  `glacier-train-b.sh` copies, hashes and trains. The coordinator's go for stopping B- and C-target-train's
+  waiting jobs was not used: B-target-train runs in val-bsp's own shell, so ending it would have dropped the S
+  and P targets and started B's calibrators.
+- *Also from the coordinator:* shard order on nash (targets, then A0-, A-, B-, S-calibrator, P-calibrator after S0,
+  held by `allow-P-calibrator`); F8's quota stop is **9,400 G** (9,700 before; the running A-target job's own
+  watcher keeps 9,700 until it ends). D: stays at 150 GB free or more. `test_admit.sh`: 45 cases.
+
+**DRAFT, NOT IN FORCE: removing nash's copies of trained shards (prepared 2026-12-03 for the coordinator;
+nothing has been removed; the note above has no deletion clause).** Text proposed for an amendment:
+
+> *Amendment F8-3 (date of the coordinator's go; procedure).* Train shards of a finished arm may be removed from nash when
+> all hold: (1) the arm's training has ended and its `train.json` and weights are on nash; (2) every
+> shard is on glacier and re-hashed there right before the removal, each equal to nash's `.sha256`
+> sidecar, with the list kept in `results/f8/`; (3) the arm does not train again on nash (seeds 1 and 3 of a
+> chosen arm train on the host that still holds its shards); (4) the rebuild recipe is this note's: `f6_shards.py` at the
+> commit in `shards/commits.tsv`, same seeds and arguments (`val-*.sh`), bit-identical from the same inputs
+> (the loader test of 2026-12-03). Validation shards, `d/`, `dl2-data-20261119` and other tasks' directories are never removed.
+
+Paths under `nash:~/rang-data/outputs/f8-20261128/` (GiB; measured 08:40, or forecast where marked), each subject to the
+conditions:
+
+| Path | Size | Earliest |
+| --- | ---: | --- |
+| `A0-target/shards/target/train` | 17 | its training has ended |
+| `A-target/shards/target/train` | 33 (forecast) | its training has ended |
+| `A0-calibrator/shards/calibrator/train`, `A-calibrator/...` | 28, 51 (forecast) | their training has ended |
+| `B-target/shards/target/train` | 44 | B and C trained |
+| `S-target/shards/target/train` | 44 (forecast) | S trained |
+| `P-target/shards/target/train`, `train-twins` | 81 (forecast) | P trained |
+| `loader-test` | 3 | any time |
