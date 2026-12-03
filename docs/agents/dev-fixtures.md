@@ -27,7 +27,7 @@ One frozen MS can serve several configurations (`CONFIGS` in `tools/dev_bench.py
 | --- | --- | --- |
 | `dev-smoke` | - | does the change keep the pipeline's bytes? Compare flags, tables and dirty images; its target images hold **no field source** (`research/dev-smoke-source.md`), so compare no deconvolved image except by hash |
 | `dev-smoke-2r` | D's two selfcal rounds (Sp, Sa) | the same for round 2's input and output |
-| `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the change keep the sky? The field's sources are in the images; the tolerance for them is in `research/dev-smoke-source.md` section 10 |
+| `dev-smoke-sky` | static mask on every baseline (the strategy without `uvrange`), F in the target chain | does the chain still give the sky? 12 sources over 240 sigma and a selfcal solve that converges. Compare flags, tables and dirty images; **no tolerance for deconvolved images**: a 7.6e-7 change moves the restored image by up to 1.75 sigma (`research/dev-smoke-source.md` section 10). For those use byte-identity or `dev-img-3k` |
 
 Sizes, row counts and build times are in each `manifest.json` and in
 `research/tool-timings.md`.

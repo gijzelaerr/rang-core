@@ -2890,3 +2890,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | dev-smoke-source: gemclean of dev-img-3k's 300 s, 1,536² 2 ch out / 3,072² 4 ch out `-nmiter 2` (glacier, shared 6 slots, `-j 6`) | 74,214 rows × 1,024 ch | 70 / 204 s | – | the cut itself 21 s; its copy from nash about 8 min |
 | 2026-12-03 | dev-smoke-source: `vis.py`, seven arms against R (glacier, shared 2 slots) | 74,214 rows × 256 ch | 28 s | – | one run |
 | 2026-12-03 | dev-smoke-source: Tricolour 0.2.1 `sum_threshold` × 4 in WSL (glacier, shared 2 slots) | 60 baselines × 76 × 256 | 15 s | – | second run, venv made, numba compile included; 0 cells differ from rang |
+| 2026-12-03 | dev-smoke-sky: `tools/dev_bench.py dev-smoke-sky --keep` (glacier, shared 6 slots, 6 threads) | 298,809 rows × 256 ch | 486 s (76 / 138 / 44 / 82 / 108 s) | – | shared host, not a timing; two dev-smoke runs beside it for identity |
+| 2026-12-03 | dev-smoke-sky: gemclean, 11 arms each of the selfcal final and the image stage (glacier, shared 6 slots, `-j 6`) | 148,428 rows × 256 ch, 1,536², 2 ch out | 64-97 s each | – | `--suffix -again` failed on parsing, rerun |
