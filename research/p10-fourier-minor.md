@@ -765,3 +765,38 @@ arm. No arm was rerun or left out.
   listed in multiscale-memlimit.md 6 are above 8 GiB either way.
 - The memory test's separate default and joined Gaussian cases passed on Linux in CI; their margins there were not read.
 - `research/README.md` on main holds two index lines twice (DL0 profile, run speed); not touched here.
+
+### 9.5 Amendment, 2026-12-03 (written before any of its runs): is it faster after #71?
+
+9.4 settled the images, not the speed: the gains of 5.3, 7.5 and 8.1 were measured before #71 changed the caches, the lanes and the limit.
+
+**Hypothesis.** On the merged code the Fourier resync (default, "on") has a lower wall time than the per-loop resync
+(`-no-multiscale-fourier-resync`, "off").
+
+**Runs.** One `gemclean.exe` (SHA-256 `58e5ac60…`, the product code of 026870be, copied to the scratch), glacier, `-j 16`, each run in its own
+exclusive heavy-lock hold with the GPU lock inside; no `-memory-report`. The cut is the 300 s of dev-img-3k, settings as in 9.4 (2 major cycles).
+
+| set | data and limit | order |
+| --- | --- | --- |
+| a | 6,144², 4 channels, limit 44 (roomy) | off1 on1 on2 off2 |
+| b | 6,144², 4 channels, limit 20 (tight) | off1 on1 on2 off2 |
+| c | S3 (4,096², 4 channels, cache 30 GiB, no limit, 3 cycles) end to end, 5.3's arguments ("replay" read as the run again, not `-replay`) | off1 on1 on2 off2 |
+| d | 3,072², 8 channels, limit 24 | off1 on1 |
+
+Sets in the order d, c, b, a, because only a needs about 38 GiB available. If a and b together pass 3 h, their second pairs are dropped, a's last, and that is said.
+
+**Measured per run:** the wall time (GeMClean's report, `seconds.wall`: the decision figure), minor, resync, major and the split, peak working set M,
+convolvers and twice-convolved sets built, the FITS hashes. Validity: the hashes of a set's two off runs are equal, and so are those of its two on
+runs; b's equal #71's archived ones. A run that the memory guard stops is a failed run, reported. A pair is repeated only if a hold was
+disturbed, with the reason; nothing else is rerun.
+
+**Rule (frozen).** R = median wall on / median wall off, per set (two runs per arm: the mean; one run: the run).
+
+1. **Default on** if R(a) ≤ 0.97 and R(b), R(c) and R(d) ≤ 1.02.
+2. **On only with a roomy limit** (the per-loop resync where the caches would not hold every item) if R(a) ≤ 0.97, R(c) and R(d) ≤ 1.02, and R(b) > 1.02.
+3. **Opt-in** (main's state today) in every other case, also when R(a) is between 0.97 and 1: too little for other bytes and a third cache.
+
+Single exception, for d, which has one pair: if R(d) > 1.02, one more pair (on2 off2) is run and the four decide. If the two runs of one arm in a set differ by
+more than the distance from R to its bound, the set is called undecided beside the rule's outcome. The rule is a recommendation; the owner decides.
+
+Driver: [timing_run.sh](results/p10-fourier-minor/timing_run.sh), [timing_arm.py](results/p10-fourier-minor/timing_arm.py).
