@@ -130,6 +130,7 @@ research/results/df-gauge/df_debug.py,26,a,-,-,-,0,-,-
 research/results/dev-smoke-source/arms.py,129,a,-,-,-,0,-,-
 research/results/dev-smoke-source/drive.sh,8,a,-,-,-,0,-,-
 research/results/dev-smoke-source/drive2.sh,8,a,-,-,-,0,-,-
+research/results/dev-smoke-source/extras.py,42,a,-,-,-,0,-,-
 research/results/dev-smoke-source/flagwin.py,83,a,-,-,-,0,-,-
 research/results/dev-smoke-source/ref.sh,15,a,-,-,-,0,-,-
 research/results/dev-smoke-source/score.py,73,a,-,-,-,0,-,-
