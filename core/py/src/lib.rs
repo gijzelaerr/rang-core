@@ -60,6 +60,7 @@ use std::ffi::c_void;
 static ALLOCATOR: rang_core::gemclean::host::HugePageAlloc =
     rang_core::gemclean::host::HugePageAlloc;
 
+mod cal_average;
 mod cal_delay;
 mod cal_delay_offset;
 mod cal_fluxscale;
@@ -2980,6 +2981,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(cal_calwt_scale, m)?)?;
     // Task C2a: the gain term G (research/c2a-gain.md).
     m.add_function(wrap_pyfunction!(cal_delay::cal_delay_solve, m)?)?;
+    m.add_function(wrap_pyfunction!(cal_average::cal_average_accumulate, m)?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_solve, m)?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_solve_dd, m)?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_minblperant, m)?)?;
@@ -3031,6 +3033,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(gemclean_predict::gemclean_predict, m)?)?;
     // Task G8: gemclean's command line for the console script (research/g8-wheel.md).
     m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_main, m)?)?;
+    // research/msv4-image.md: GeMClean fed from an MSv4 store through rang.msv4.
+    m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_main_source, m)?)?;
+    m.add_function(wrap_pyfunction!(gemclean_cli::gemclean_inputs, m)?)?;
     // DD12: GeMClean's multi-scale minor cycle on an image (research/dd12-msclean.md).
     m.add_function(wrap_pyfunction!(multiscale_image::multiscale_image, m)?)?;
     m.add_function(wrap_pyfunction!(

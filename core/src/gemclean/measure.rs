@@ -75,6 +75,19 @@ pub struct GridMeasurement<T: Real> {
 }
 
 impl<T: Real + Send + Sync> GridMeasurement<T> {
+    /// The bytes of the work space of one residual (0 where not known), held
+    /// only while it runs (research/gemclean-memlimit.md, section 8): the
+    /// plan's, also of a compacted measurement, whose weights no longer lie
+    /// on the rows and channels (research/multiscale-memlimit.md).
+    pub fn residual_grid_bytes(&self) -> usize {
+        if let Some(p) = &self.prepared {
+            return p.pass_bytes();
+        }
+        let wgt: Vec<f64> = self.wgt.iter().map(|w| w.to_f64().unwrap_or(0.0)).collect();
+        crate::wgridder::gridding_footprint::<T>(&self.opts, &self.uvw, &self.freq, &wgt, 1)
+            .map_or(0, |(_, bytes)| bytes)
+    }
+
     /// `wgt` is normalised here; `vis` and `wgt` are `nrow × nchan`.
     #[allow(clippy::too_many_arguments)]
     pub fn new(

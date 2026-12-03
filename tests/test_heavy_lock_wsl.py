@@ -96,10 +96,14 @@ def test_child_env_carries_the_hold_pid_into_wsl(monkeypatch):
     monkeypatch.setenv("WSLENV", "FOO/u")
     env = hl._child_env(2, 4.0)
     assert env[hl.PID_VAR] == str(hl.os.getpid())
-    assert env["WSLENV"] == f"FOO/u:{hl.PID_VAR}"
+    # Since 2026-11-30 (issue #67) the thread variables the lock set follow
+    # the pid into WSL; tests/test_heavy_lock_threads.py checks those.
+    lock_names = [*hl.lock_set(env), hl.THREADS_SET_VAR] if hl.lock_set(env) else []
+    assert env["WSLENV"] == ":".join(["FOO/u", hl.PID_VAR, *lock_names])
     assert hl.HELD_VAR not in env["WSLENV"]
     monkeypatch.setenv("WSLENV", f"{hl.PID_VAR}")
-    assert hl._child_env(2, 4.0)["WSLENV"] == hl.PID_VAR
+    assert hl._child_env(2, 4.0)["WSLENV"].split(":")[0] == hl.PID_VAR
+    assert hl._child_env(2, 4.0)["WSLENV"].count(hl.PID_VAR) == 1
 
 
 def test_tree_cores_counts_a_busy_child_under_a_waiting_wrapper():

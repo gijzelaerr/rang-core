@@ -1,0 +1,175 @@
+{
+ "versions": {
+  "xradio": "1.3.1",
+  "xarray": "2026.9.0",
+  "zarr": "3.4.2"
+ },
+ "c5/xradio": {
+  "input": {
+   "issues": "\n * Schema issue with ['/1672727931_sdp_l0_scan_9_0/pointing_xds'].coords['time_pointing'].attrs['type']: Disallowed literal value! (expected: 'time_pointing' found: 'time')",
+   "groups": {
+    "1672727931_sdp_l0_scan_9_0": [
+     "base"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "\n * Schema issue with ['/1672727931_sdp_l0_scan_9_0/pointing_xds'].coords['time_pointing'].attrs['type']: Disallowed literal value! (expected: 'time_pointing' found: 'time')",
+   "groups": {
+    "1672727931_sdp_l0_scan_9_0": [
+     "base",
+     "corrected"
+    ]
+   }
+  },
+  "issues_equal": true
+ },
+ "c5/xms-auto": {
+  "input": {
+   "issues": "No schema issues found",
+   "groups": {
+    "1672727931_sdp_l0_scan_9_partition_000": [
+     "base"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "No schema issues found",
+   "groups": {
+    "1672727931_sdp_l0_scan_9_partition_000": [
+     "base",
+     "corrected"
+    ]
+   }
+  },
+  "issues_equal": true
+ },
+ "c6x/xradio": {
+  "input": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c6x_0": [
+     "base"
+    ],
+    "c6x_1": [
+     "base"
+    ],
+    "c6x_2": [
+     "base"
+    ],
+    "c6x_3": [
+     "base"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c6x_0": [
+     "base",
+     "corrected"
+    ],
+    "c6x_1": [
+     "base",
+     "corrected"
+    ],
+    "c6x_2": [
+     "base",
+     "corrected"
+    ],
+    "c6x_3": [
+     "base",
+     "corrected"
+    ]
+   }
+  },
+  "issues_equal": true
+ },
+ "c6x/xms-auto": {
+  "input": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c6x_partition_000": [
+     "base"
+    ],
+    "c6x_partition_001": [
+     "base"
+    ],
+    "c6x_partition_002": [
+     "base"
+    ],
+    "c6x_partition_003": [
+     "base"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c6x_partition_000": [
+     "base",
+     "corrected"
+    ],
+    "c6x_partition_001": [
+     "base",
+     "corrected"
+    ],
+    "c6x_partition_002": [
+     "base",
+     "corrected"
+    ],
+    "c6x_partition_003": [
+     "base",
+     "corrected"
+    ]
+   }
+  },
+  "issues_equal": true
+ },
+ "c11/xradio": {
+  "input": {
+   "issues": "\n * Schema issue with ['/c11-corrected-model_0/pointing_xds'].coords['time_pointing'].attrs['type']: Disallowed literal value! (expected: 'time_pointing' found: 'time')",
+   "groups": {
+    "c11-corrected-model_0": [
+     "base",
+     "corrected",
+     "model"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "\n * Schema issue with ['/c11-corrected-model_0/pointing_xds'].coords['time_pointing'].attrs['type']: Disallowed literal value! (expected: 'time_pointing' found: 'time')",
+   "groups": {
+    "c11-corrected-model_0": [
+     "base",
+     "corrected",
+     "model"
+    ]
+   }
+  },
+  "issues_equal": true
+ },
+ "c11/xms-auto": {
+  "input": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c11-corrected-model_partition_000": [
+     "base",
+     "corrected",
+     "model"
+    ]
+   }
+  },
+  "chain": {
+   "issues": "No schema issues found",
+   "groups": {
+    "c11-corrected-model_partition_000": [
+     "base",
+     "corrected",
+     "model"
+    ]
+   }
+  },
+  "issues_equal": true
+ }
+}

@@ -139,6 +139,16 @@ ENVIRONMENT = (
         "-",
     ),
     _v(
+        "RANG_PREDICT_METHOD",
+        "unset (recurrence)",
+        "speed",
+        "`direct` evaluates the component predict's phase with sin and cos at "
+        "every channel (the africanus loop, bit for bit); the default "
+        "recurrence agrees within 1e-9 of the summed component flux",
+        "speed-research",
+        "core/src/predict.rs",
+    ),
+    _v(
         "RANG_GEMCLEAN_SIMD",
         "unset (the best the CPU has)",
         "speed",
@@ -371,6 +381,17 @@ ENVIRONMENT = (
         "tools/heavy_lock.py",
     ),
     _v(
+        "RANG_HEAVY_THREADS_SET",
+        "unset",
+        "process",
+        "`NAME=VALUE,...`: the thread variables (RAYON/OMP/MKL/OPENBLAS_NUM_THREADS) "
+        "`heavy_lock.py run` exported at the hold's slots because the command's "
+        "environment left them unset; rang's BLAS caps treat these values as a "
+        "ceiling, not an explicit setting",
+        "lock-threads",
+        "tools/heavy_lock.py",
+    ),
+    _v(
         "RANG_HEAVY_DRAIN_MIN",
         "15",
         "process",
@@ -385,7 +406,8 @@ ENVIRONMENT = (
         "process",
         "fraction of `RANG_HEAVY_SLOTS` by which shared tickets may overbook the "
         "lock on CPU the running holds booked but measurably leave idle (memory "
-        "is never lent; `run --no-lend` opts a job out); 0: no lending",
+        "is never lent; `run --no-lend` opts a job out, `lend <pid>` turns a "
+        "running hold's lending on late); 0: no lending",
         "lock-lend",
         "tools/heavy_lock.py",
     ),

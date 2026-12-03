@@ -56,8 +56,8 @@
 use super::joined::Joined;
 use super::spectral::PolynomialFit;
 use super::{
-    Beam, Convolver, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings, StopReason, Timings,
-    Work, effective_threshold, kernels, memory,
+    Beam, Combine, Convolver, ConvolverBuffers, Cycle, CycleStop, MinorStop, Outcome, Resyncs,
+    Settings, StopReason, Timings, Work, effective_threshold, kernels, memory,
 };
 use crate::clean::CleanStep;
 use crate::clean_certified::Measurement;
@@ -96,6 +96,21 @@ pub enum BiasReference {
     Pixels(f64),
 }
 
+/// How the minor loop's resync runs (research/p10-fourier-minor.md): per loop
+/// in two convolutions, or as one Fourier product per channel. The same image
+/// up to rounding.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FourierResync {
+    /// The default: the Fourier resync where it is exact, else the per-loop
+    /// resync with a logged line.
+    #[default]
+    Auto,
+    /// `-multiscale-fourier-resync`: an error where it is not exact.
+    On,
+    /// `-no-multiscale-fourier-resync`.
+    Off,
+}
+
 /// WSClean's multiscale options, with its defaults.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MultiscaleSettings {
@@ -122,6 +137,24 @@ pub struct MultiscaleSettings {
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
     pub allow_negative: bool,
+    /// Bytes the shape convolvers and the twice-convolved PSFs may hold
+    /// together, half each (`-multiscale-cache-gb`, or set from the memory
+    /// left by `gemclean`, research/run-speed.md); None: [`CACHE_BYTES`]
+    /// each. A rebuilt convolver or PSF has the same bits, so this changes
+    /// no image, only how often they are rebuilt.
+    pub cache: Option<usize>,
+    /// `-multiscale-fourier-resync` (GeMClean's, research/p10-fourier-minor.md):
+    /// the resync as one `2n` FFT pair per channel with the beam's and the
+    /// shape's spectra, the model built once per major cycle. The same image
+    /// up to rounding; on by default where it is exact.
+    pub fourier_resync: FourierResync,
+    /// Bytes the caches and the loop's working images may hold together:
+    /// what `-memory-limit` leaves above the resident memory when the loop
+    /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
+    /// space (research/gemclean-memlimit.md, section 8). The channels run at
+    /// once only as far as their lanes fit beside the caches
+    /// ([`channels_at_once`]); fewer at once change no value. None: all at once.
+    pub budget: Option<usize>,
 }
 
 impl Default for MultiscaleSettings {
@@ -136,7 +169,77 @@ impl Default for MultiscaleSettings {
             bias_reference: BiasReference::Theoretic,
             point_cap: None,
             allow_negative: true,
+            cache: None,
+            fourier_resync: FourierResync::Auto,
+            budget: None,
         }
+    }
+}
+
+impl MultiscaleSettings {
+    /// Whether the run uses the Fourier resync as far as the settings say: not
+    /// with a Gaussian shape, whose box is wider than its scale's border. The
+    /// caches are sized on this where the scales are not known; a kernel wider
+    /// than its border is seen by [`resolve_fourier`], which the loop and the
+    /// memory estimate ask.
+    pub fn uses_fourier(&self) -> bool {
+        match self.fourier_resync {
+            FourierResync::Auto => self.shape == Shape::TaperedQuadratic,
+            FourierResync::On => true,
+            FourierResync::Off => false,
+        }
+    }
+
+    /// The settings with the resync decided ([`resolve_fourier`]).
+    pub fn with_fourier(&self, fourier: bool) -> MultiscaleSettings {
+        MultiscaleSettings {
+            fourier_resync: if fourier {
+                FourierResync::On
+            } else {
+                FourierResync::Off
+            },
+            ..self.clone()
+        }
+    }
+}
+
+/// Whether this run uses the Fourier resync, given its `scales` (the scale and
+/// its kernel's side, in pixels): a component's shape must stay inside the image,
+/// so a kernel's half-width may not pass its scale's border
+/// (research/p10-fourier-minor.md, section 2). Where it does, the default keeps
+/// the per-loop resync and gives the line to log; the explicit option is an
+/// error.
+pub fn resolve_fourier(
+    ms: &MultiscaleSettings,
+    scales: impl IntoIterator<Item = (f64, usize)>,
+) -> Result<(bool, Option<String>), String> {
+    if ms.fourier_resync == FourierResync::Off {
+        return Ok((false, None));
+    }
+    let reason = if ms.shape != Shape::TaperedQuadratic {
+        Some(
+            "it needs the tapered-quadratic shape (a Gaussian's box is wider than its scale's border)"
+                .to_string(),
+        )
+    } else {
+        scales
+            .into_iter()
+            .find(|&(scale, side)| side / 2 > (scale * 0.5).ceil() as usize)
+            .map(|(scale, side)| {
+                format!("the scale {scale} has a kernel of {side} pixels, wider than its border")
+            })
+    };
+    match reason {
+        None => Ok((true, None)),
+        Some(r) if ms.fourier_resync == FourierResync::On => Err(format!(
+            "-multiscale-fourier-resync: {r} (research/p10-fourier-minor.md)"
+        )),
+        Some(r) => Ok((
+            false,
+            Some(format!(
+                "multiscale: the Fourier resync does not apply, the per-loop resync is used: {r}"
+            )),
+        )),
     }
 }
 
@@ -357,6 +460,119 @@ struct Scale {
 /// convolver or PSF has the same bits, so the budget changes no image.
 pub const CACHE_BYTES: usize = 2_000_000_000;
 
+/// The bytes each of the two caches may hold under `ms`.
+pub fn cache_each(ms: &MultiscaleSettings) -> usize {
+    ms.cache.map_or(CACHE_BYTES, |total| total / 2)
+}
+
+/// One cached convolver's bytes: the half spectrum of a `side × side` shape on
+/// its compact grid, complex (the work space is the lane's).
+pub fn convolver_bytes(n: usize, side: usize) -> usize {
+    let m = Convolver::compact_side(n, side);
+    m * (m / 2 + 1) * 16
+}
+
+/// How many items of `bytes` a cache of `each` bytes holds, of the `count`
+/// there are: at least one, the one in use.
+fn cache_items(each: usize, bytes: usize, count: usize) -> usize {
+    (each / bytes.max(1)).max(1).min(count)
+}
+
+/// One scale's real `2n` half spectrum (`-multiscale-fourier-resync`).
+fn shape2n_bytes(n: usize) -> usize {
+    2 * n * (n + 1) * 8
+}
+
+/// The bytes one channel's lane holds while the channels run at once
+/// (research/conv-channel-parallel.md): its `n × n` image (f64) and the FFT
+/// rows of its widest convolution, the beam on the `2n` grid, `n` rows of at
+/// most `n + 1` complex values. An upper bound: a band-limited beam keeps
+/// fewer columns.
+pub fn lane_bytes(n: usize) -> usize {
+    8 * n * n + 16 * n * (n + 1)
+}
+
+/// The images the loop holds for the whole of a cycle beside the lanes and
+/// the caches: per channel the model, the model at the major cycle, the
+/// residual, the dirty image, the map and one more (the convolved maps in the
+/// minor loop, the next residual in the major cycle); once, the integrated
+/// images, the convolved map of `find_maxima` and the masks (seven in all,
+/// research/gemclean-memlimit.md, section 8).
+pub fn loop_bytes(n: usize, kc: usize) -> usize {
+    (6 * kc + 7) * 8 * n * n
+}
+
+/// The most the caches of a run with `count` scales and `kc` channels hold
+/// under `ms`, a convolver being `conv` bytes: the items that fit each cache's
+/// budget, at least one.
+pub fn cache_hold(
+    ms: &MultiscaleSettings,
+    n: usize,
+    kc: usize,
+    count: usize,
+    conv: usize,
+) -> usize {
+    let each = cache_each(ms);
+    let fourier = if ms.uses_fourier() {
+        cache_items(each, shape2n_bytes(n), count) * shape2n_bytes(n)
+    } else {
+        0
+    };
+    let twice = kc * n * n * 8;
+    cache_items(each, conv, count) * conv + cache_items(each, twice, count) * twice + fourier
+}
+
+/// How many of the `kc` channels run at once in the multiscale loop: all
+/// without a budget; else as many lanes ([`lane_bytes`]) as fit in the
+/// budget beside the caches ([`cache_hold`]), at least one
+/// (research/gemclean-memlimit.md, section 8). Each channel's convolutions
+/// are the same in any grouping, so this changes no value, only the time.
+pub fn channels_at_once(budget: Option<usize>, n: usize, kc: usize, hold: usize) -> usize {
+    match budget {
+        None => kc.max(1),
+        Some(b) => (b.saturating_sub(hold) / lane_bytes(n)).clamp(1, kc.max(1)),
+    }
+}
+
+/// `f(k, item, lane)` for every channel `k`, `lanes.len()` channels at once:
+/// the channels in groups, each group's channels concurrently, each in its
+/// own lane.
+fn by_lanes<T, F>(items: &mut [T], lanes: &mut [Lane], f: F)
+where
+    T: Send,
+    F: Fn(usize, &mut T, &mut Lane) + Sync + Send,
+{
+    let w = lanes.len();
+    for (g, group) in items.chunks_mut(w).enumerate() {
+        group
+            .par_iter_mut()
+            .zip(lanes.par_iter_mut())
+            .enumerate()
+            .for_each(|(i, (t, lane))| f(g * w + i, t, lane));
+    }
+}
+
+/// `f(item, lane)` for every channel, collected in channel order,
+/// `lanes.len()` channels at once ([`by_lanes`]).
+fn map_by_lanes<T, R, F>(items: &[T], lanes: &mut [Lane], f: F) -> Vec<R>
+where
+    T: Sync,
+    R: Send,
+    F: Fn(&T, &mut Lane) -> R + Sync + Send,
+{
+    let w = lanes.len();
+    let mut out = Vec::with_capacity(items.len());
+    for group in items.chunks(w) {
+        let part: Vec<R> = group
+            .par_iter()
+            .zip(lanes.par_iter_mut())
+            .map(|(t, lane)| f(t, lane))
+            .collect();
+        out.extend(part);
+    }
+    out
+}
+
 /// A least-recently-used cache of per-scale values.
 struct Cache<T> {
     items: Vec<Option<T>>,
@@ -387,6 +603,39 @@ impl<T> Cache<T> {
         }
         self.order.push(i);
         missing
+    }
+}
+
+/// Images set aside for the run's end: in `f32` where every value survives it,
+/// as the single-precision gridder's images do; the same bits come back
+/// (research/multiscale-memlimit.md).
+enum Aside {
+    Single(Vec<Vec<f32>>),
+    Double(Vec<Vec<f64>>),
+}
+
+impl Aside {
+    fn of(images: &[Vec<f64>]) -> Aside {
+        let exact = images.iter().all(|img| {
+            img.par_iter()
+                .all(|&v| f64::from(v as f32).to_bits() == v.to_bits())
+        });
+        if exact {
+            let narrow = |img: &Vec<f64>| img.par_iter().map(|&v| v as f32).collect();
+            Aside::Single(images.iter().map(narrow).collect())
+        } else {
+            Aside::Double(images.to_vec())
+        }
+    }
+
+    fn back(self) -> Vec<Vec<f64>> {
+        match self {
+            Aside::Single(images) => images
+                .into_iter()
+                .map(|img| img.par_iter().map(|&v| f64::from(v)).collect())
+                .collect(),
+            Aside::Double(images) => images,
+        }
     }
 }
 
@@ -434,8 +683,60 @@ pub struct Multiscale {
     /// Scales dropped because the PSF convolved with them has no positive
     /// peak (issue #54): (scale in pixels, that peak).
     pub dropped: Vec<(f64, f64)>,
+    /// Whether the resync was the Fourier one ([`resolve_fourier`]).
+    pub fourier_resync: bool,
+    /// Where the minor loop and the resync spent their time.
+    pub split: Split,
+    /// Channels run at once in the loop ([`channels_at_once`]).
+    pub channels_at_once: usize,
 }
 
+/// Seconds by part of the minor loop and the resync (research/run-speed.md,
+/// speed-research P0). `convolver_builds` and `twice_builds` are also inside
+/// the parts that asked for them; the rest do not overlap.
+#[derive(Clone, Debug, Default)]
+pub struct Split {
+    /// Shape convolvers built (a forward FFT of the kernel on the 2n grid).
+    pub convolver_builds: f64,
+    /// Twice-convolved PSF sets built (two shape convolutions per channel).
+    pub twice_builds: f64,
+    /// The channel maps convolved with the selected scale (all channels at
+    /// once since research/conv-channel-parallel.md: wall time).
+    pub map_convolutions: f64,
+    /// The selected-position scan.
+    pub positions: f64,
+    /// The components: subtractions and maxima (and the twice-PSF set).
+    pub components: f64,
+    /// The resync's shape convolutions of the new components, with the model
+    /// update they make (all channels at once, wall time;
+    /// research/conv-channel-parallel.md; before it, the convolutions only).
+    pub resync_shape: f64,
+    /// The resync's beam convolutions, with the map update (and on the
+    /// default path the model-change pass) they make (all channels at once,
+    /// wall time; research/conv-channel-parallel.md; before it, the
+    /// convolutions only).
+    pub resync_beam: f64,
+    /// `find_maxima` after each sub-minor loop and at each cycle start.
+    pub find_maxima: f64,
+}
+
+impl Split {
+    fn to_json(&self) -> String {
+        use super::json::*;
+        obj(&[
+            ("convolver_builds", num(self.convolver_builds)),
+            ("twice_builds", num(self.twice_builds)),
+            ("map_convolutions", num(self.map_convolutions)),
+            ("positions", num(self.positions)),
+            ("components", num(self.components)),
+            ("resync_shape", num(self.resync_shape)),
+            ("resync_beam", num(self.resync_beam)),
+            ("find_maxima", num(self.find_maxima)),
+        ])
+    }
+}
+
+#[cfg(test)]
 fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
     let m = 2 * n;
     let h = (side / 2) as isize;
@@ -498,17 +799,47 @@ fn peak_masked(
         return None;
     }
     let (lo, hi) = (border, n - border);
-    let mut best = (f64::NEG_INFINITY, usize::MAX);
-    for row in lo..hi {
-        for col in lo..hi {
-            let p = row * n + col;
-            let v = if negative { x[p].abs() } else { x[p] };
-            if mask[p] && v > best.0 {
-                best = (v, p);
+    // Rows in parallel, the first in raster order on ties, as the serial scan
+    // (research/run-speed.md).
+    let (_, p) = (lo..hi)
+        .into_par_iter()
+        .map(|row| {
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for col in lo..hi {
+                let p = row * n + col;
+                let v = if negative { x[p].abs() } else { x[p] };
+                if mask[p] && v > best.0 {
+                    best = (v, p);
+                }
             }
-        }
-    }
-    (best.1 != usize::MAX).then(|| (x[best.1], best.1))
+            best
+        })
+        .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
+    (p != usize::MAX).then(|| (x[p], p))
+}
+
+/// Pixels per chunk of [`ordered_dot`]: fixed, so the sum's order does not
+/// depend on the thread count or on rayon's work split.
+const DOT_CHUNK: usize = 4096;
+
+/// `Σ (m − b)(r + w)` in a fixed order: each chunk of [`DOT_CHUNK`] pixels
+/// summed serially (in parallel over chunks), the chunk sums added in index
+/// order. rayon's `sum` follows its work split, so the reported predicted
+/// misfit change varied between identical runs (research/msv4-image.md, the
+/// report-determinism finding).
+fn ordered_dot(m: &[f64], b: &[f64], r: &[f64], w: &[f64]) -> f64 {
+    let parts: Vec<f64> = (0..m.len().div_ceil(DOT_CHUNK))
+        .into_par_iter()
+        .map(|c| {
+            let (lo, hi) = (c * DOT_CHUNK, ((c + 1) * DOT_CHUNK).min(m.len()));
+            let mut s = 0.0;
+            for i in lo..hi {
+                s += (m[i] - b[i]) * (r[i] + w[i]);
+            }
+            s
+        })
+        .collect();
+    parts.iter().sum()
 }
 
 /// `Σ_d k(d) psf(c − d)` at the centre `c = (n/2, n/2)`, the PSF periodic on
@@ -561,25 +892,93 @@ struct Run<'a> {
     use_masks: bool,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
+    split: Split,
+    /// The shapes' real half spectra on the `2n` grid
+    /// (`-multiscale-fourier-resync`, research/p10-fourier-minor.md).
+    shape2n: Cache<Vec<f64>>,
+    /// One per channel: the work space of its shape and beam convolutions,
+    /// which run for all channels at once (research/conv-channel-parallel.md).
+    lanes: Vec<Lane>,
+}
+
+/// A channel's own convolution work space: the FFT rows and an `n × n`
+/// image, all zero between uses, that is the input and the output of its
+/// in-place convolutions (made on first use).
+#[derive(Default)]
+struct Lane {
+    work: ConvolverBuffers,
+    buf: Vec<f64>,
+}
+
+impl Lane {
+    /// The zeroed `n × n` image, made on first use.
+    fn buf(&mut self, n: usize) -> &mut [f64] {
+        if self.buf.len() != n * n {
+            self.buf = vec![0.0; n * n];
+        }
+        &mut self.buf
+    }
 }
 
 impl Run<'_> {
     /// The shape of scale `s` convolved with `x` (linear; scale 0: `x`).
     fn convolve(&mut self, s: usize, x: &[f64]) -> Result<Vec<f64>, String> {
-        if self.scales[s].scale == 0.0 {
+        if !self.ensure_convolver(s)? {
             return Ok(x.to_vec());
         }
-        if self.convolvers.reserve(s) {
-            let sc = &self.scales[s];
-            let kernel = embed_kernel(self.n, sc.kernel_side, &sc.kernel);
-            self.convolvers.items[s] = Some(Convolver::new(self.n, &kernel)?);
-            self.convolvers.built += 1;
-        }
         self.convolutions += 1;
-        Ok(self.convolvers.items[s]
+        // In the first lane's work space, not the convolver's own, so the
+        // cached convolvers hold their spectra only
+        // (research/multiscale-memlimit.md).
+        let mut out = vec![0.0; self.n * self.n];
+        self.convolvers.items[s]
             .as_ref()
             .expect("made above")
-            .apply(x))
+            .apply_into_with(x, &mut out, &mut self.lanes[0].work);
+        Ok(out)
+    }
+
+    /// Make scale `s`'s shape convolver (and mark it used); false for scale 0,
+    /// which has none. Counts no convolution.
+    fn ensure_convolver(&mut self, s: usize) -> Result<bool, String> {
+        if self.scales[s].scale == 0.0 {
+            return Ok(false);
+        }
+        if self.convolvers.reserve(s) {
+            let t = Instant::now();
+            let sc = &self.scales[s];
+            // P2 (research/run-speed.md): the scale's own grid, not 2n.
+            self.convolvers.items[s] =
+                Some(Convolver::compact(self.n, sc.kernel_side, &sc.kernel)?);
+            self.convolvers.built += 1;
+            self.split.convolver_builds += t.elapsed().as_secs_f64();
+        }
+        Ok(true)
+    }
+
+    /// Every channel's map convolved with the shape of scale `s` (scale 0: a
+    /// copy), the channels at once, each in its own work space: the values
+    /// of [`Run::convolve`] per map.
+    fn convolve_maps(&mut self, s: usize, maps: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, String> {
+        let shaped = self.ensure_convolver(s)?;
+        let conv = if shaped {
+            self.convolvers.items[s].as_ref()
+        } else {
+            None
+        };
+        let n = self.n;
+        let out = map_by_lanes(maps, &mut self.lanes, |map, lane| match conv {
+            None => map.clone(),
+            Some(c) => {
+                let mut out = vec![0.0; n * n];
+                c.apply_into_with(map, &mut out, &mut lane.work);
+                out
+            }
+        });
+        if shaped {
+            self.convolutions += maps.len() as u64;
+        }
+        Ok(out)
     }
 
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
@@ -594,6 +993,13 @@ impl Run<'_> {
 
     /// `FindActiveScaleConvolvedMaxima` on the integrated working map.
     fn find_maxima(&mut self, integrated: &[f64]) -> Result<(), String> {
+        let t = Instant::now();
+        let found = self.find_maxima_inner(integrated);
+        self.split.find_maxima += t.elapsed().as_secs_f64();
+        found
+    }
+
+    fn find_maxima_inner(&mut self, integrated: &[f64]) -> Result<(), String> {
         let n = self.n;
         for s in 0..self.scales.len() {
             if !self.scales[s].active {
@@ -641,13 +1047,31 @@ impl Run<'_> {
     /// the PSF), taken out of the cache; [`Run::put_twice`] returns it.
     fn take_twice(&mut self, s: usize) -> Result<Vec<Vec<f64>>, String> {
         if self.twice.reserve(s) {
-            let psfs: Vec<Vec<f64>> = self.psfs.iter().map(|p| p.to_vec()).collect();
-            let mut out = Vec::with_capacity(psfs.len());
-            for p in psfs {
-                let once = self.convolve(s, &p)?;
-                out.push(self.convolve(s, &once)?);
+            let t = Instant::now();
+            // Both convolutions of each channel's PSF, the channels at once
+            // (research/conv-channel-parallel.md).
+            let shaped = self.ensure_convolver(s)?;
+            let conv = if shaped {
+                self.convolvers.items[s].as_ref()
+            } else {
+                None
+            };
+            let n = self.n;
+            let out: Vec<Vec<f64>> =
+                map_by_lanes(&self.psfs, &mut self.lanes, |p, lane| match conv {
+                    None => p.to_vec(),
+                    Some(c) => {
+                        let mut once = vec![0.0; n * n];
+                        c.apply_into_with(p, &mut once, &mut lane.work);
+                        c.apply_in_place_with(&mut once, &mut lane.work, None);
+                        once
+                    }
+                });
+            if shaped {
+                self.convolutions += 2 * out.len() as u64;
             }
             self.twice.built += 1;
+            self.split.twice_builds += t.elapsed().as_secs_f64();
             return Ok(out);
         }
         Ok(self.twice.items[s].take().expect("held"))
@@ -655,6 +1079,20 @@ impl Run<'_> {
 
     fn put_twice(&mut self, s: usize, t: Vec<Vec<f64>>) {
         self.twice.items[s] = Some(t);
+    }
+
+    /// Make scale `s`'s real `2n` half spectrum (`-multiscale-fourier-resync`);
+    /// a rebuilt spectrum has the same bits. Its time counts as a convolver build.
+    fn ensure_shape2n(&mut self, s: usize) -> Result<(), String> {
+        if self.shape2n.reserve(s) {
+            let t = Instant::now();
+            let sc = &self.scales[s];
+            let (spectrum, _) = Convolver::real_spectrum(self.n, sc.kernel_side, &sc.kernel)?;
+            self.shape2n.items[s] = Some(spectrum);
+            self.shape2n.built += 1;
+            self.split.convolver_builds += t.elapsed().as_secs_f64();
+        }
+        Ok(())
     }
 }
 
@@ -679,6 +1117,106 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
         }
     }
     (best, scratch[best])
+}
+
+/// Positions per task of [`subtract_and_max`]; the result does not depend
+/// on it (each value is updated alone, and the maximum is the first of the
+/// largest), so neither on the thread count.
+const SUB_CHUNK: usize = 8192;
+
+/// A pointer shared by the tasks of [`subtract_and_max`], each of which
+/// writes its own range of positions only.
+#[derive(Clone, Copy)]
+struct Shared(*mut f64);
+// SAFETY: the tasks write disjoint ranges (see `subtract_and_max`).
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
+/// One component's subtraction from every channel's selected values
+/// (`v_k[i] -= twice_k[p_i - c + half] * values_k`, as the per-channel loop
+/// did) fused with [`sub_max`] on the result: positions in tasks of
+/// [`SUB_CHUNK`], every channel per task, then the first of the largest.
+/// Bit for bit the per-channel loop and [`sub_max`] (research/run-speed.md):
+/// `sub_max` starts from position 0's signed value, which is at most its
+/// compared value, so its scan ends on the first of the largest unless
+/// position 0 is NaN.
+#[allow(clippy::too_many_arguments)]
+fn subtract_and_max(
+    vals: &mut [Vec<f64>],
+    twice: &[Vec<f64>],
+    pos_xy: &[(isize, isize)],
+    centre: (isize, isize),
+    n: usize,
+    values: &[f64],
+    a: &[f64],
+    scratch: &mut [f64],
+    negative: bool,
+) -> (usize, f64) {
+    let np = pos_xy.len();
+    assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
+    let half = (n / 2) as isize;
+    let (mx, my) = centre;
+    let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+    let ptrs = &ptrs;
+    let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+        let lo = c * SUB_CHUNK;
+        let hi = lo + out.len();
+        for (k, ptr) in ptrs.iter().enumerate() {
+            // SAFETY: this task alone touches positions lo..hi of channel k,
+            // and every channel holds at least np >= hi values (asserted).
+            let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+            let t = &twice[k];
+            let ck = values[k];
+            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
+                let (px, py) = (x - mx + half, y - my + half);
+                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                    *val -= t[py as usize * n + px as usize] * ck;
+                }
+            }
+        }
+        let mut best = (f64::NEG_INFINITY, usize::MAX);
+        for (j, s) in out.iter_mut().enumerate() {
+            let i = lo + j;
+            let mut t = 0.0;
+            for (ptr, &ak) in ptrs.iter().zip(a) {
+                // SAFETY: as above; position i is this task's.
+                t += ak * unsafe { *ptr.0.add(i) };
+            }
+            *s = t;
+            let v = if negative { t.abs() } else { t };
+            if v > best.0 {
+                best = (v, i);
+            }
+        }
+        best
+    };
+    let scratch = &mut scratch[..np];
+    let (_, found) = if np <= 2 * SUB_CHUNK {
+        scratch
+            .chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .fold((f64::NEG_INFINITY, usize::MAX), first_largest)
+    } else {
+        scratch
+            .par_chunks_mut(SUB_CHUNK)
+            .enumerate()
+            .map(|(c, out)| task(c, out))
+            .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest)
+    };
+    if scratch[0].is_nan() || found == usize::MAX {
+        return (0, scratch[0]);
+    }
+    (found, scratch[found])
+}
+
+/// The larger of two (value, index) maxima, the lower index on ties.
+fn first_largest(a: (f64, usize), b: (f64, usize)) -> (f64, usize) {
+    if b.0 > a.0 || (b.0 == a.0 && b.1 < a.1) {
+        b
+    } else {
+        a
+    }
 }
 
 /// Multiscale deconvolution of `channels` (a measurement, the beam from its
@@ -834,24 +1372,54 @@ pub fn run_multiscale_masked<M: Measurement>(
     }
     let scales = kept;
     let values = kept_values;
-    // One convolver holds a (n + 1) × 2n half spectrum and an n × (n + 1)
-    // work space, complex; a twice-convolved PSF is n × n per channel.
-    let convolver_bytes = 3 * n * (n + 1) * 16;
+    // The resync this run uses; from here `ms` says it (the caches hold a third
+    // one only with the Fourier resync).
+    let (fourier, line) = resolve_fourier(ms, scales.iter().map(|sc| (sc.scale, sc.kernel_side)))?;
+    if let Some(line) = line {
+        println!("{line}");
+    }
+    let ms = &ms.with_fourier(fourier);
+    // Every convolver is counted as the widest; a twice-convolved PSF is
+    // n × n per channel.
+    let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
+    let convolver_bytes = convolver_bytes(n, widest);
     let twice_bytes = kc * n * n * 8;
     let count = scales.len();
+    // The channels at once that the budget holds beside the caches
+    // (research/gemclean-memlimit.md, section 8).
+    let hold = cache_hold(ms, n, kc, count, convolver_bytes);
+    let width = channels_at_once(ms.budget, n, kc, hold);
+    if let Some(b) = ms.budget {
+        let gib = |x: usize| x as f64 / (1u64 << 30) as f64;
+        println!(
+            "multiscale memory: {width} of {kc} channels at once (lane {:.2} GiB each; caches up to {:.2} GiB; budget {:.2} GiB)",
+            gib(lane_bytes(n)),
+            gib(hold),
+            gib(b)
+        );
+        if hold + lane_bytes(n) > b {
+            println!(
+                "multiscale memory: the caches and one lane need {:.2} GiB, above the budget; -memory-limit is not checked on this path",
+                gib(hold + lane_bytes(n))
+            );
+        }
+    }
     let mut run = Run {
         n,
         beams: channels.iter().map(|c| c.1).collect(),
         psfs: channels.iter().map(|c| c.2).collect(),
         scales,
-        convolvers: Cache::new(count, CACHE_BYTES / convolver_bytes),
-        twice: Cache::new(count, CACHE_BYTES / twice_bytes),
+        convolvers: Cache::new(count, cache_each(ms) / convolver_bytes),
+        twice: Cache::new(count, cache_each(ms) / twice_bytes),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
         track: false,
         use_masks: false,
         negative: ms.allow_negative,
+        split: Split::default(),
+        shape2n: Cache::new(count, cache_each(ms) / shape2n_bytes(n)),
+        lanes: (0..width).map(|_| Lane::default()).collect(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -894,7 +1462,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         qs.push(q);
     }
     timings.initial = t.elapsed().as_secs_f64();
-    let dirty = residuals.clone();
+    let dirty = Aside::of(&residuals);
     let mut residual_int = integrate(&residuals, &a);
     let dirty_int = residual_int.clone();
     let weighted = |q: &[f64]| q.iter().zip(&a).map(|(q, a)| a * q).sum::<f64>();
@@ -905,8 +1473,10 @@ pub fn run_multiscale_masked<M: Measurement>(
     let mut cycles: Vec<Cycle> = Vec::new();
     let mut end = MultiscaleEnd::Normal;
     let mut sub_minor_loops = 0usize;
-    let mut conv_buf = vec![0.0; n * n];
     let mut values_ch = vec![0.0; kc];
+    // Per scale the cycle's components (pixels, then per pixel one value per
+    // channel) for the Fourier resync's model at the cycle's end.
+    let mut pending: Vec<(Vec<usize>, Vec<f64>)> = vec![(Vec::new(), Vec::new()); count];
     let stop = loop {
         let index = cycles.len() + 1;
         let mut gain = s.gain;
@@ -948,7 +1518,9 @@ pub fn run_multiscale_masked<M: Measurement>(
             break StopReason::MajorCycles;
         }
         let mut ct = Timings::default();
-        let models_major = models.clone();
+        // The Fourier resync leaves the models alone until the cycle's end and
+        // reads their start only after it, so it copies them there.
+        let mut models_major = if fourier { Vec::new() } else { models.clone() };
         let mut maps = residuals.clone();
         let mut work_int = residual_int.clone();
         let taken_before = steps.len();
@@ -999,10 +1571,10 @@ pub fn run_multiscale_masked<M: Measurement>(
                 }
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
-                let mut conv: Vec<Vec<f64>> = Vec::with_capacity(kc);
-                for map in &maps {
-                    conv.push(run.convolve(sel, map)?);
-                }
+                let t_maps = Instant::now();
+                let conv = run.convolve_maps(sel, &maps)?;
+                run.split.map_convolutions += t_maps.elapsed().as_secs_f64();
+                let t_positions = Instant::now();
                 let bias = run.scales[sel].bias;
                 let gain_s = run.scales[sel].gain;
                 let sub_gain_level = sc_peak * (1.0 - ms.sub_minor_gain);
@@ -1016,26 +1588,33 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The selected pixels (`findPeakPositions`).
                 let lo = border;
                 let hi = n.saturating_sub(border).max(lo);
-                let mut positions: Vec<usize> = Vec::new();
-                for row in lo..hi {
-                    for col in lo..hi {
-                        let p = row * n + col;
-                        let mut v = 0.0;
-                        for k in 0..kc {
-                            v += a[k] * conv[k][p];
-                        }
-                        let v = if run.negative { v.abs() } else { v };
-                        if v >= thr && run.mask_of(sel).is_none_or(|m| m[p]) {
-                            positions.push(p);
-                        }
-                    }
-                }
+                // Rows in parallel, joined in raster order (research/run-speed.md).
+                let mask = run.mask_of(sel);
+                let negative = run.negative;
+                let aw = &a[..];
+                let positions: Vec<usize> = (lo..hi)
+                    .into_par_iter()
+                    .flat_map_iter(|row| {
+                        let conv = &conv;
+                        (lo..hi).filter_map(move |col| {
+                            let p = row * n + col;
+                            let mut v = 0.0;
+                            for k in 0..kc {
+                                v += aw[k] * conv[k][p];
+                            }
+                            let v = if negative { v.abs() } else { v };
+                            (v >= thr && mask.is_none_or(|m| m[p])).then_some(p)
+                        })
+                    })
+                    .collect();
                 if positions.is_empty() {
                     end = MultiscaleEnd::Stalled;
                     minor_stop = MinorStop::PeakRule;
                     break;
                 }
                 sub_minor_loops += 1;
+                run.split.positions += t_positions.elapsed().as_secs_f64();
+                let t_components = Instant::now();
                 let np = positions.len();
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
@@ -1046,7 +1625,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
                 let start_value = maxv.abs();
                 let twice = run.take_twice(sel)?;
-                let half = (n / 2) as isize;
                 let pos_xy: Vec<(isize, isize)> = positions
                     .iter()
                     .map(|&p| ((p % n) as isize, (p / n) as isize))
@@ -1063,16 +1641,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                         let c = values_ch[k];
                         sub_model[k][mc] += c;
                         abs_flux += a[k] * c.abs();
-                        let t = &twice[k];
-                        let v = &mut vals[k];
-                        v.par_iter_mut()
-                            .zip(pos_xy.par_iter())
-                            .for_each(|(val, &(x, y))| {
-                                let (px, py) = (x - mx + half, y - my + half);
-                                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                                    *val -= t[py as usize * n + px as usize] * c;
-                                }
-                            });
                     }
                     let mut integrated = 0.0;
                     for k in 0..kc {
@@ -1087,12 +1655,23 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
-                    (mc, maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
+                    (mc, maxv) = subtract_and_max(
+                        &mut vals,
+                        &twice,
+                        &pos_xy,
+                        (mx, my),
+                        n,
+                        &values_ch,
+                        &a,
+                        &mut scratch,
+                        run.negative,
+                    );
                     if ms.divergence_limit != 0.0 {
                         diverging = maxv.abs() > start_value * ms.divergence_limit;
                     }
                 }
                 run.put_twice(sel, twice);
+                run.split.components += t_components.elapsed().as_secs_f64();
                 if run.track {
                     for (i, &p) in positions.iter().enumerate() {
                         if sub_model.iter().any(|m| m[i] != 0.0) {
@@ -1109,28 +1688,111 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The components, convolved with the shape, join the model; the
                 // working maps are made exact for each channel's beam.
                 let tr = Instant::now();
-                for k in 0..kc {
-                    conv_buf.fill(0.0);
-                    for (i, &p) in positions.iter().enumerate() {
-                        conv_buf[p] = sub_model[k][i];
+                if fourier {
+                    // research/p10-fourier-minor.md: map −= B (S C) in one FFT
+                    // pair per channel; the model waits for the cycle's end.
+                    // `conv_buf` is zero outside each channel's scatter.
+                    let shaped = run.scales[sel].scale != 0.0;
+                    if shaped {
+                        run.ensure_shape2n(sel)?;
                     }
-                    let delta = run.convolve(sel, &conv_buf)?;
-                    models[k]
-                        .par_iter_mut()
-                        .zip(delta.par_iter())
-                        .for_each(|(m, d)| *m += d);
-                    let diff: Vec<f64> = models[k]
-                        .par_iter()
-                        .zip(models_major[k].par_iter())
-                        .map(|(m, b)| m - b)
-                        .collect();
-                    let bd = run.beams[k].convolve(&diff);
-                    run.convolutions += 1;
-                    maps[k]
-                        .par_iter_mut()
-                        .zip(residuals[k].par_iter())
-                        .zip(bd.par_iter())
-                        .for_each(|((w, r), b)| *w = r - b);
+                    let (pix, vals_p) = &mut pending[sel];
+                    for (i, &p) in positions.iter().enumerate() {
+                        if sub_model.iter().any(|m| m[i] != 0.0) {
+                            pix.push(p);
+                            vals_p.extend(sub_model.iter().map(|m| m[i]));
+                        }
+                    }
+                    // The channels at once, each in its own lane, whose
+                    // image is zero outside the scatter
+                    // (research/conv-channel-parallel.md).
+                    let t_beam = Instant::now();
+                    let spectrum = if shaped {
+                        Some(run.shape2n.items[sel].as_deref().expect("made above"))
+                    } else {
+                        None
+                    };
+                    let (beams, positions, sub_model) = (&run.beams, &positions, &sub_model);
+                    by_lanes(&mut maps, &mut run.lanes, |k, map, lane| {
+                        let buf = lane.buf(n);
+                        for (i, &p) in positions.iter().enumerate() {
+                            buf[p] = sub_model[k][i];
+                        }
+                        // map −= B (S C), the subtraction inside the
+                        // convolution's last pass.
+                        beams[k].convolve_combine_with(
+                            &lane.buf,
+                            spectrum,
+                            map,
+                            Combine::Sub,
+                            &mut lane.work,
+                        );
+                        for &p in positions {
+                            lane.buf[p] = 0.0;
+                        }
+                    });
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
+                } else {
+                    // Two passes over the channels, each with the channels at
+                    // once in their own lanes (research/conv-channel-parallel.md):
+                    // the components convolved with the shape join the model;
+                    // then the map is the residual less the beam convolved with
+                    // the cycle's model change. Each lane's image is zero
+                    // before and after.
+                    let t_shape = Instant::now();
+                    let shaped = run.ensure_convolver(sel)?;
+                    let conv = if shaped {
+                        run.convolvers.items[sel].as_ref()
+                    } else {
+                        None
+                    };
+                    let (positions, sub_model) = (&positions, &sub_model);
+                    by_lanes(&mut models, &mut run.lanes, |k, model, lane| {
+                        let buf = lane.buf(n);
+                        for (i, &p) in positions.iter().enumerate() {
+                            buf[p] = sub_model[k][i];
+                        }
+                        // model += S C (scale 0: C); the beam pass
+                        // below rewrites the whole lane image.
+                        match conv {
+                            Some(c) => c.apply_combine_with(
+                                &lane.buf,
+                                model,
+                                &mut lane.work,
+                                None,
+                                Combine::Add,
+                            ),
+                            None => model
+                                .par_iter_mut()
+                                .zip(lane.buf.par_iter())
+                                .for_each(|(m, d)| *m += d),
+                        }
+                    });
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
+                    if shaped {
+                        run.convolutions += kc as u64;
+                    }
+                    let t_beam = Instant::now();
+                    let (beams, models, models_major, residuals) =
+                        (&run.beams, &models, &models_major, &residuals);
+                    by_lanes(&mut maps, &mut run.lanes, |k, map, lane| {
+                        lane.buf
+                            .par_iter_mut()
+                            .zip(models[k].par_iter())
+                            .zip(models_major[k].par_iter())
+                            .for_each(|((d, m), b)| *d = m - b);
+                        beams[k].convolve_in_place_with(&mut lane.buf, None, &mut lane.work);
+                        map.par_iter_mut()
+                            .zip(residuals[k].par_iter())
+                            .zip(lane.buf.par_iter_mut())
+                            .for_each(|((w, r), b)| {
+                                *w = r - *b;
+                                *b = 0.0;
+                            });
+                    });
+                    run.split.resync_beam += t_beam.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
                 }
                 work_int = integrate(&maps, &a);
                 ct.resync += tr.elapsed().as_secs_f64();
@@ -1187,19 +1849,64 @@ pub fn run_multiscale_masked<M: Measurement>(
             }
             break;
         }
+        if fourier {
+            // The cycle's components, convolved with their shapes once per
+            // scale and channel, join the model (research/p10-fourier-minor.md).
+            let tr = Instant::now();
+            models_major = models.clone();
+            for (sc, (pix, vals_p)) in pending.iter_mut().enumerate() {
+                if pix.is_empty() {
+                    continue;
+                }
+                if !run.ensure_convolver(sc)? {
+                    for (k, model) in models.iter_mut().enumerate() {
+                        for (j, &p) in pix.iter().enumerate() {
+                            model[p] += vals_p[j * kc + k];
+                        }
+                    }
+                } else {
+                    // The channels at once, each in its own lane
+                    // (research/conv-channel-parallel.md).
+                    let t_shape = Instant::now();
+                    let conv = run.convolvers.items[sc].as_ref().expect("made above");
+                    let (pix, vals_p) = (&*pix, &*vals_p);
+                    by_lanes(&mut models, &mut run.lanes, |k, model, lane| {
+                        let buf = lane.buf(n);
+                        for (j, &p) in pix.iter().enumerate() {
+                            buf[p] += vals_p[j * kc + k];
+                        }
+                        conv.apply_combine_with(
+                            &lane.buf,
+                            model,
+                            &mut lane.work,
+                            None,
+                            Combine::Add,
+                        );
+                        for &p in pix {
+                            lane.buf[p] = 0.0;
+                        }
+                    });
+                    run.split.resync_shape += t_shape.elapsed().as_secs_f64();
+                    run.convolutions += kc as u64;
+                }
+                pix.clear();
+                vals_p.clear();
+            }
+            ct.resync += tr.elapsed().as_secs_f64();
+        }
         ct.minor = minor_start.elapsed().as_secs_f64() - ct.resync;
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
-        // The predicted misfit change, exact for the image-domain beams.
+        // The predicted misfit change, exact for the image-domain beams, as
+        // an ordered sum (`ordered_dot`). Reported only; CLEAN does not use it.
         let mut predicted = 0.0;
         for k in 0..kc {
-            let dot: f64 = models[k]
-                .par_iter()
-                .zip(models_major[k].par_iter())
-                .zip(residuals[k].par_iter().zip(maps[k].par_iter()))
-                .map(|((m, b), (r, w))| (m - b) * (r + w))
-                .sum();
+            let dot = ordered_dot(&models[k], &models_major[k], &residuals[k], &maps[k]);
             predicted -= 0.5 * a[k] * dot;
         }
+        // Not read again: the major cycle does without them
+        // (research/multiscale-memlimit.md).
+        drop(models_major);
+        drop(maps);
         let tm = Instant::now();
         let mut next = Vec::with_capacity(kc);
         for (k, (m, _, _)) in channels.iter().enumerate() {
@@ -1306,7 +2013,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                 audit_max_error: None,
                 level,
             },
-            dirty,
+            dirty: dirty.back(),
             model: models,
             residual: residuals,
             q_final: qs,
@@ -1322,6 +2029,9 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolvers_built: run.convolvers.built,
         twice_built: run.twice.built,
         dropped,
+        fourier_resync: fourier,
+        split: run.split.clone(),
+        channels_at_once: run.lanes.len(),
     })
 }
 
@@ -1384,9 +2094,14 @@ impl Multiscale {
             ("convolutions", self.convolutions.to_string()),
             ("convolvers_built", self.convolvers_built.to_string()),
             ("twice_convolved_psfs_built", self.twice_built.to_string()),
-            ("cache_bytes", CACHE_BYTES.to_string()),
+            ("cache_bytes", (2 * cache_each(settings)).to_string()),
+            ("seconds", self.split.to_json()),
             ("scales", arr(&scales)),
         ];
+        // Only with the Fourier resync: without it the report is as it was.
+        if self.fourier_resync {
+            fields.push(("fourier_resync", "true".to_string()));
+        }
         fields.extend(extra);
         obj(&fields)
     }
@@ -1417,6 +2132,166 @@ impl Multiscale {
 mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
+
+    /// research/run-speed.md: the fused subtraction and maximum is bit for
+    /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
+    #[test]
+    fn subtract_and_max_is_the_loop_and_sub_max() {
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let n = 256;
+        let kc = 3;
+        let a = [0.2, 0.5, 0.3];
+        let twice: Vec<Vec<f64>> = (0..kc)
+            .map(|_| (0..n * n).map(|_| next()).collect())
+            .collect();
+        let half = (n / 2) as isize;
+        for &np in &[1usize, 7, 2 * SUB_CHUNK, 2 * SUB_CHUNK + 1, 50_000] {
+            for &negative in &[true, false] {
+                let pos_xy: Vec<(isize, isize)> = (0..np)
+                    .map(|i| ((i % n) as isize, ((i / n) % n) as isize))
+                    .collect();
+                // Rounded values make ties likely.
+                let vals0: Vec<Vec<f64>> = (0..kc)
+                    .map(|_| (0..np).map(|_| (next() * 8.0).round() / 8.0).collect())
+                    .collect();
+                for (values, centre) in [
+                    ([0.0, 0.0, 0.0], (3isize, 5isize)),
+                    ([0.25, -0.5, 0.125], (200, 17)),
+                ] {
+                    let mut want = vals0.clone();
+                    for k in 0..kc {
+                        for (v, &(x, y)) in want[k].iter_mut().zip(&pos_xy) {
+                            let (px, py) = (x - centre.0 + half, y - centre.1 + half);
+                            if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                                *v -= twice[k][py as usize * n + px as usize] * values[k];
+                            }
+                        }
+                    }
+                    let mut s1 = vec![0.0; np];
+                    let expect = sub_max(&want, &a, &mut s1, negative);
+                    let mut got = vals0.clone();
+                    let mut s2 = vec![0.0; np];
+                    let found = subtract_and_max(
+                        &mut got, &twice, &pos_xy, centre, n, &values, &a, &mut s2, negative,
+                    );
+                    assert_eq!(found.0, expect.0, "np {np} negative {negative}");
+                    assert_eq!(found.1.to_bits(), expect.1.to_bits());
+                    for k in 0..kc {
+                        assert!(
+                            got[k]
+                                .iter()
+                                .zip(&want[k])
+                                .all(|(x, y)| x.to_bits() == y.to_bits())
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// research/run-speed.md P2: a shape convolved on its compact grid is
+    /// the convolution on the 2n grid up to rounding.
+    #[test]
+    fn compact_grid_convolution_is_the_2n_one() {
+        let n = 96;
+        let mut state = 7u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let input: Vec<f64> = (0..n * n).map(|_| next()).collect();
+        for scale in [4.0, 20.0, 60.0, 150.0] {
+            let (side, kernel) = shape_function(scale, n, Shape::TaperedQuadratic);
+            let full = Convolver::new(n, &embed_kernel(n, side, &kernel))
+                .unwrap()
+                .apply(&input);
+            let compact = Convolver::compact(n, side, &kernel).unwrap();
+            assert!(compact.grid() <= 2 * n);
+            let got = compact.apply(&input);
+            let peak = full.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+            let err = full
+                .iter()
+                .zip(&got)
+                .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+            assert!(err <= 1e-12 * peak, "scale {scale}: {err} of {peak}");
+        }
+    }
+
+    /// research/p10-fourier-minor.md: the beam after the shape, in one FFT
+    /// pair with the shape's real 2n spectrum, is the beam convolution of the
+    /// shape's compact convolution, up to rounding, for components inside the
+    /// border, whole and band-limited beams; and the split forward/inverse
+    /// 2n transforms (find_maxima form (b)) are the compact convolution.
+    #[test]
+    fn fourier_resync_is_the_beam_after_the_shape() {
+        let n = 96;
+        let m = 2 * n;
+        let mut state = 11u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        let psf: Vec<f64> = (0..m * m)
+            .map(|i| {
+                let (y, x) = ((i / m) as f64 - n as f64, (i % m) as f64 - n as f64);
+                (-(x * x + 0.6 * y * y) / 18.0).exp() + 1e-2 * next()
+            })
+            .collect();
+        let input: Vec<f64> = (0..n * n).map(|_| next()).collect();
+        let mut delta = vec![0.0; m * m];
+        delta[n * m + n] = 1.0;
+        let plain = Convolver::new(n, &delta).unwrap();
+        for columns in [n + 1, 40] {
+            let beam = Beam::from_double_band(n, &psf, 6, columns).unwrap();
+            for scale in [0.0, 4.0, 9.6, 20.0, 41.0] {
+                let (side, kernel) = shape_function(scale, n, Shape::TaperedQuadratic);
+                let border = (scale * 0.5_f64).ceil() as usize;
+                assert_eq!(side / 2, border, "scale {scale}");
+                let mut comps = vec![0.0; n * n];
+                for _ in 0..40 {
+                    let y = border + ((next() + 0.5) * (n - 2 * border) as f64) as usize;
+                    let x = border + ((next() + 0.5) * (n - 2 * border) as f64) as usize;
+                    comps[y.min(n - border - 1) * n + x.min(n - border - 1)] = next();
+                }
+                let compact = Convolver::compact(n, side, &kernel).unwrap();
+                let want = beam.convolve(&compact.apply(&comps));
+                let (spec, im) = Convolver::real_spectrum(n, side, &kernel).unwrap();
+                let re = spec.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+                assert!(im <= 1e-12 * re, "scale {scale}: imaginary {im} of {re}");
+                let mut got = vec![0.0; n * n];
+                beam.convolve_shaped_into(&comps, &spec, &mut got);
+                let peak = want.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+                let err = want
+                    .iter()
+                    .zip(&got)
+                    .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+                assert!(
+                    err <= 1e-12 * peak,
+                    "scale {scale}, {columns} columns: {err} of {peak}"
+                );
+                // Form (b): forward once, inverse with the shape spectrum.
+                let want = compact.apply(&input);
+                let mut got = vec![0.0; n * n];
+                plain.inverse_scaled(&plain.spectrum_of(&input), &spec, &mut got);
+                let peak = want.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+                let err = want
+                    .iter()
+                    .zip(&got)
+                    .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+                assert!(err <= 1e-12 * peak, "scale {scale} (b): {err} of {peak}");
+            }
+        }
+    }
 
     #[test]
     fn shapes_have_radlers_sides_and_unit_sum() {
@@ -2030,5 +2905,312 @@ mod tests {
         assert_eq!(far, 0);
         assert!(h.cycles.len() <= fin + 2);
         assert!((h.model.iter().sum::<f64>() - 1.0).abs() < 0.01);
+    }
+
+    /// research/p10-fourier-minor.md: a joined two-channel multiscale run with
+    /// `fourier_resync` is the default run up to rounding (the same components,
+    /// models and residuals within 1e-9 of their peaks), with and without the
+    /// automatic mask; a Gaussian shape is refused.
+    #[test]
+    fn the_fourier_resync_run_is_the_default_run() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.1 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        let skies = [
+            sky.clone(),
+            sky.iter().map(|v| 0.8 * v).collect::<Vec<f64>>(),
+        ];
+        let ms_m: Vec<_> = skies.iter().map(|s| measurement(n, s)).collect();
+        let psf2n = ms_m[0].psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let channels: Vec<_> = ms_m.iter().map(|m| (m, &beam, &psf[..])).collect();
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let auto = Masking {
+            fits: None,
+            auto: Some(AutoMask {
+                sigma: None,
+                absolute: Some(0.05),
+                nmiter: 2,
+            }),
+        };
+        for masking in [None, Some(&auto)] {
+            let run = |fourier: bool| {
+                let ms = MultiscaleSettings {
+                    scales: vec![0.0, 4.0, 8.0],
+                    fourier_resync: if fourier {
+                        FourierResync::On
+                    } else {
+                        FourierResync::Off
+                    },
+                    ..MultiscaleSettings::default()
+                };
+                let mut s = settings;
+                if masking.is_some() {
+                    s.auto_threshold = None;
+                }
+                run_multiscale_masked(&channels, &[1.0, 0.7], None, &s, &ms, 1.0, masking).unwrap()
+            };
+            let (a, b) = (run(false), run(true));
+            assert_eq!(
+                a.joined.integrated.cycles.len(),
+                b.joined.integrated.cycles.len()
+            );
+            assert!(a.scales.iter().skip(1).any(|s| s.components > 0));
+            if masking.is_none() {
+                // The same picks: models and residuals equal up to rounding.
+                assert_eq!(
+                    a.joined.integrated.steps.len(),
+                    b.joined.integrated.steps.len()
+                );
+                for (x, y) in a
+                    .joined
+                    .model
+                    .iter()
+                    .chain(&a.joined.residual)
+                    .zip(b.joined.model.iter().chain(&b.joined.residual))
+                {
+                    let peak = x.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+                    let err = x
+                        .iter()
+                        .zip(y)
+                        .fold(0.0f64, |m, (p, q)| m.max((p - q).abs()));
+                    assert!(err <= 1e-9 * peak, "{err} of {peak}");
+                }
+            } else {
+                // With the auto-mask a sub-minor loop's end is a tie by
+                // construction (the value left at the picked pixel against
+                // (1 − sub-minor gain) of the loop's peak), which rounding
+                // decides: here a pick flips in cycle 3. P2's end-to-end
+                // criteria (research/run-speed.md 7) instead.
+                let (ca, cb) = (
+                    a.joined.integrated.steps.len(),
+                    b.joined.integrated.steps.len(),
+                );
+                assert!(ca.abs_diff(cb) * 50 <= ca, "{ca} against {cb}");
+                let fa: f64 = a.joined.integrated.model.iter().sum();
+                let fb: f64 = b.joined.integrated.model.iter().sum();
+                assert!((fa - fb).abs() <= 1e-3 * fa.abs(), "{fa} against {fb}");
+            }
+        }
+        let gaussian = MultiscaleSettings {
+            scales: vec![0.0, 4.0],
+            shape: Shape::Gaussian,
+            fourier_resync: FourierResync::On,
+            ..MultiscaleSettings::default()
+        };
+        let err =
+            run_multiscale(&channels, &[1.0, 0.7], None, &settings, &gaussian, 1.0).unwrap_err();
+        assert!(err.contains("tapered-quadratic"), "{err}");
+        // Not asked for: the Gaussian run is the per-loop resync's, to the bit, and
+        // a tapered-quadratic run is the Fourier one's.
+        let bits = |ms: &MultiscaleSettings, fourier: bool| -> Vec<u64> {
+            let r = run_multiscale(&channels, &[1.0, 0.7], None, &settings, ms, 1.0).unwrap();
+            assert_eq!(r.fourier_resync, fourier);
+            // Only a Fourier run says so in its report.
+            assert_eq!(r.to_json(ms, None).contains("fourier_resync"), fourier);
+            let it = r.joined.model.iter().chain(&r.joined.residual);
+            it.flatten().map(|v| v.to_bits()).collect()
+        };
+        for (shape, fourier, same) in [
+            (Shape::Gaussian, false, FourierResync::Off),
+            (Shape::TaperedQuadratic, true, FourierResync::On),
+        ] {
+            let with = |fourier_resync| MultiscaleSettings {
+                shape,
+                fourier_resync,
+                ..gaussian.clone()
+            };
+            let auto = bits(&with(FourierResync::Auto), fourier);
+            assert!(auto == bits(&with(same), fourier));
+        }
+    }
+
+    /// The default falls back with a line, the explicit option is an error, the
+    /// off switch says nothing (research/p10-fourier-minor.md, section 9).
+    #[test]
+    fn the_fourier_resync_falls_back_only_when_not_asked_for() {
+        use FourierResync::{Auto, Off, On};
+        let tq = Shape::TaperedQuadratic;
+        // Scale 8: border 4; a side of 9 fits, 11 does not.
+        for (option, shape, side, want) in [
+            (Auto, tq, 9, Some(true)),
+            (On, tq, 9, Some(true)),
+            (Off, tq, 9, Some(false)),
+            (Auto, tq, 11, Some(false)),
+            (On, tq, 11, None),
+            (Off, tq, 11, Some(false)),
+            (Auto, Shape::Gaussian, 9, Some(false)),
+            (On, Shape::Gaussian, 9, None),
+            (Off, Shape::Gaussian, 9, Some(false)),
+        ] {
+            let ms = MultiscaleSettings {
+                fourier_resync: option,
+                shape,
+                ..MultiscaleSettings::default()
+            };
+            let got = resolve_fourier(&ms, [(0.0, 1), (8.0, side)]);
+            match want {
+                None => assert!(got.unwrap_err().contains("-multiscale-fourier-resync")),
+                Some(on) => {
+                    let (used, line) = got.unwrap();
+                    assert_eq!(used, on);
+                    assert_eq!(line.is_some(), option == Auto && !on);
+                }
+            }
+        }
+        // The tapered quadratic never passes its border.
+        let ms = MultiscaleSettings::default();
+        for scale in [0.5, 1.0, 5.0458, 10.0917, 20.1834, 645.8695] {
+            let (side, _) = shape_function(scale, 4096, tq);
+            assert!(resolve_fourier(&ms, [(scale, side)]).unwrap().0);
+        }
+    }
+
+    /// research/conv-channel-parallel.md: the channels' convolutions run at
+    /// once, so the thread count must not change a bit. Three channels (two
+    /// sharing a beam, so no beam lock may be taken), both resync paths, one
+    /// thread against four.
+    #[test]
+    fn channels_at_once_fit_the_budget() {
+        let (n, hold) = (100, 12_345);
+        let lane = lane_bytes(n);
+        assert_eq!(lane, 8 * n * n + 16 * n * (n + 1));
+        assert_eq!(loop_bytes(n, 4), 31 * 8 * n * n);
+        assert_eq!(channels_at_once(None, n, 8, hold), 8);
+        assert_eq!(channels_at_once(Some(hold + 3 * lane + 1), n, 8, hold), 3);
+        assert_eq!(channels_at_once(Some(hold + 20 * lane), n, 8, hold), 8);
+        assert_eq!(channels_at_once(Some(hold + lane - 1), n, 8, hold), 1);
+        assert_eq!(channels_at_once(Some(0), n, 8, hold), 1);
+        let ms = MultiscaleSettings {
+            fourier_resync: FourierResync::Off,
+            ..MultiscaleSettings::default()
+        };
+        assert_eq!(
+            cache_hold(&ms, n, 2, 3, convolver_bytes(n, 21)),
+            // n + 10 + 1 = 111, on 112 = 2^4 7.
+            3 * (112 * 57 * 16) + 3 * 2 * n * n * 8
+        );
+        let capped = MultiscaleSettings {
+            cache: Some(2000),
+            ..MultiscaleSettings::default()
+        };
+        // A cache holds the item in use even where its budget is smaller.
+        assert_eq!(
+            cache_hold(&capped, n, 2, 3, 700),
+            700 + 2 * n * n * 8 + shape2n_bytes(n)
+        );
+    }
+
+    #[test]
+    fn channels_at_once_give_the_same_bits_on_any_thread_count() {
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.1 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        let skies = [
+            sky.clone(),
+            sky.iter().map(|v| 0.8 * v).collect::<Vec<f64>>(),
+            sky.iter().map(|v| 0.6 * v).collect::<Vec<f64>>(),
+        ];
+        let ms_m: Vec<_> = skies.iter().map(|s| measurement(n, s)).collect();
+        let psf2n = ms_m[0].psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let beam2 = Beam::from_double(n, &psf2n, 8).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let beams = [&beam, &beam2, &beam];
+        let channels: Vec<_> = ms_m
+            .iter()
+            .zip(beams)
+            .map(|(m, b)| (m, b, &psf[..]))
+            .collect();
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        for fourier in [false, true] {
+            // Channels at once: all (no budget), or one or two by a budget
+            // that holds the caches and that many lanes
+            // (research/gemclean-memlimit.md, section 8).
+            let run = |threads: usize, width: Option<usize>| {
+                let mut ms = MultiscaleSettings {
+                    scales: vec![0.0, 4.0, 8.0],
+                    fourier_resync: if fourier {
+                        FourierResync::On
+                    } else {
+                        FourierResync::Off
+                    },
+                    ..MultiscaleSettings::default()
+                };
+                ms.budget = width.map(|w| {
+                    let side = shape_function(8.0, n, ms.shape).0;
+                    cache_hold(&ms, n, 3, 3, convolver_bytes(n, side)) + w * lane_bytes(n)
+                });
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap()
+                    .install(|| {
+                        run_multiscale(&channels, &[1.0, 0.7, 0.5], None, &settings, &ms, 1.0)
+                            .unwrap()
+                    })
+            };
+            let a = run(1, None);
+            assert_eq!(a.channels_at_once, 3);
+            assert!(a.scales.iter().skip(1).any(|s| s.components > 0));
+            let bits = |r: &Multiscale| -> Vec<u64> {
+                r.joined
+                    .model
+                    .iter()
+                    .chain(&r.joined.residual)
+                    .flatten()
+                    .map(|v| v.to_bits())
+                    .collect()
+            };
+            for (threads, width) in [(4, None), (1, Some(1)), (4, Some(1)), (4, Some(2))] {
+                let b = run(threads, width);
+                assert_eq!(b.channels_at_once, width.unwrap_or(3));
+                assert_eq!(a.convolutions, b.convolutions);
+                assert_eq!(a.convolvers_built, b.convolvers_built);
+                assert_eq!(a.twice_built, b.twice_built);
+                assert_eq!(
+                    a.joined.integrated.steps.len(),
+                    b.joined.integrated.steps.len()
+                );
+                assert!(
+                    bits(&a) == bits(&b),
+                    "fourier {fourier}, threads {threads}, width {width:?}"
+                );
+            }
+        }
     }
 }

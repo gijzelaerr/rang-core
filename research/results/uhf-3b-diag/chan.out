@@ -1,0 +1,25 @@
+fcal time-median trend: [0.00673, 0.00673, 0.00673] ...
+  544-571 MHz: chans 204, B all-flagged chans 204, mean B flag frac 1.00, mean composite rel 0.048 max chan 0.04811
+  571-580 MHz: chans 68, B all-flagged chans 40, mean B flag frac 0.63, mean composite rel 0.03388 max chan 0.04797
+  580-900 MHz: chans 2409, B all-flagged chans 0, mean B flag frac 0.00, mean composite rel 0.00503 max chan 0.009459
+  900-925 MHz: chans 188, B all-flagged chans 0, mean B flag frac 0.04, mean composite rel 0.006423 max chan 0.02083
+  925-962 MHz: chans 279, B all-flagged chans 278, mean B flag frac 1.00, mean composite rel 0.5678 max chan 0.8623
+  962-1050 MHz: chans 662, B all-flagged chans 0, mean B flag frac 0.06, mean composite rel 0.01584 max chan 0.8615
+  1050-1088 MHz: chans 286, B all-flagged chans 205, mean B flag frac 0.72, mean composite rel 0.0213 max chan 0.02251
+  top-400 channels (approx p95+ tail carriers): freq ranges:
+    ch 0-124 544.0-560.5 MHz n 125 mean rel 0.048; B all-flagged 125
+    ch 2876-3150 926.0-962.4 MHz n 275 mean rel 0.585; B all-flagged 272
+  mean composite rel: B-all-flagged chans 0.24014619177104715 others 0.0076618653294692465
+gcal time-median trend: [0.00259, 0.00255, 0.00177] ...
+  544-571 MHz: chans 204, B all-flagged chans 204, mean B flag frac 1.00, mean composite rel 0.04818 max chan 0.04827
+  571-580 MHz: chans 68, B all-flagged chans 40, mean B flag frac 0.63, mean composite rel 0.03222 max chan 0.04817
+  580-900 MHz: chans 2409, B all-flagged chans 0, mean B flag frac 0.00, mean composite rel 0.002772 max chan 0.005524
+  900-925 MHz: chans 188, B all-flagged chans 0, mean B flag frac 0.04, mean composite rel 0.003881 max chan 0.02079
+  925-962 MHz: chans 279, B all-flagged chans 278, mean B flag frac 1.00, mean composite rel 0.5715 max chan 0.8705
+  962-1050 MHz: chans 662, B all-flagged chans 0, mean B flag frac 0.06, mean composite rel 0.01094 max chan 0.87
+  1050-1088 MHz: chans 286, B all-flagged chans 205, mean B flag frac 0.72, mean composite rel 0.009259 max chan 0.01043
+  top-400 channels (approx p95+ tail carriers): freq ranges:
+    ch 0-112 544.0-558.9 MHz n 113 mean rel 0.0482; B all-flagged 113
+    ch 226-237 574.0-575.5 MHz n 12 mean rel 0.0482; B all-flagged 12
+    ch 2876-3150 926.0-962.4 MHz n 275 mean rel 0.589; B all-flagged 272
+  mean composite rel: B-all-flagged chans 0.2381558333286731 others 0.004641195220675063

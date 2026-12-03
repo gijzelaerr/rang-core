@@ -195,7 +195,8 @@ SCHEMA = {
             None,
             "int?",
             "the rayon threads the processes share when processes > 1 (null: "
-            "RAYON_NUM_THREADS, else the CPU count)",
+            "RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's "
+            "slots, else the CPU count)",
         ),
     },
     "flag": {
@@ -629,7 +630,10 @@ SCHEMA = {
         ),
         "nmiter": _k(None, "int?", "maximum major cycles (null: gemclean's 20)"),
         "threads": _k(
-            None, "int?", "worker threads (null: gemclean's default, all cores)"
+            None,
+            "int?",
+            "worker threads (null: gemclean's default, RAYON_NUM_THREADS, which "
+            "tools/heavy_lock.py run sets to the hold's slots, else all cores)",
         ),
         "wgridder_accuracy": _k(
             1e-4,
@@ -706,6 +710,13 @@ SCHEMA = {
         "multiscale_gain": _k(
             None, "float?", "a sub-minor loop takes its peak down by this (null: 0.2)"
         ),
+        "multiscale_fourier_resync": _k(
+            None,
+            "bool?",
+            "the minor loop's resync as one Fourier product per channel: the same image "
+            "up to rounding, faster, one more cache (null: on where it applies, else the "
+            "per-loop resync; true: refused where it cannot; false: the per-loop resync)",
+        ),
         "pol": _k("I", "str", "polarisations, such as I or IQUV"),
         "join_polarizations": _k(False, "bool", "join the polarisations"),
         "write_model": _k(
@@ -735,7 +746,25 @@ SCHEMA = {
             "apply.column after this run's apply",
         ),
         "model_column": _k(
-            "MODEL_DATA", "column", "the model of each round's image, solved against"
+            "MODEL_DATA",
+            "column",
+            "the model of each round's image, solved against when write_model is true",
+        ),
+        "write_model": _k(
+            False,
+            "bool",
+            "predict each round's model into model_column and solve against the "
+            "column; false: predicted in memory inside the solve, the same "
+            "solutions, model_column not written (P9, research/p9-selfcal-io.md)",
+        ),
+        "apply_in_imager": _k(
+            False,
+            "bool",
+            "rounds before the last write FLAG only, not output_column; the next "
+            "round's image reads input_column with the round's gains applied by "
+            "GeMClean's reader, the same values (P9 apply half, "
+            "research/p9-selfcal-io.md section 6); false: every round writes "
+            "output_column",
         ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),
         "refant": _k(
@@ -1745,12 +1774,22 @@ def refusals(config, stages):
                         "needs two or more polarisations in image.pol",
                     )
                 )
+        if img["multiscale_fourier_resync"] and img["multiscale_shape"] == "gaussian":
+            out.append(
+                Refusal(
+                    "image.multiscale_fourier_resync",
+                    "",
+                    "true needs multiscale_shape: tapered-quadratic (a Gaussian's box is "
+                    "wider than its scale's border); null keeps the per-loop resync",
+                )
+            )
         if not img["multiscale"]:
             for key in (
                 "multiscale_scales",
                 "multiscale_max_scales",
                 "multiscale_scale_bias",
                 "multiscale_gain",
+                "multiscale_fourier_resync",
             ):
                 if img[key] is not None:
                     out.append(Refusal(f"image.{key}", "", "needs multiscale: true"))
@@ -2271,7 +2310,8 @@ HASH_DEFAULTS = {
         "kcross_calwt": False,
         "df_calwt": False,
     },
-    "selfcal": {"average_time": False},
+    # P9: the in-memory model at its default leaves selfcal's hash.
+    "selfcal": {"average_time": False, "write_model": False, "apply_in_imager": False},
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

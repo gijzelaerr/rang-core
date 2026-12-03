@@ -1,0 +1,43 @@
+Xf antennas identical across rows? rang 0.0 casa 0.0
+Xf diff all: n 3597 med 0.1794 p95 10.67 max 179.9
+   Xf 544-580 MHz: n 65 med 7.781 p95 14.67 max 21.04
+   Xf 580-900 MHz: n 2409 med 0.1431 p95 0.5635 max 1.074
+   Xf 900-931 MHz: n 233 med 0.2127 p95 13.37 max 58.55
+   Xf 931-960 MHz: n 133 med 69.27 p95 176.9 max 179.9
+   Xf 960-1050 MHz: n 677 med 0.2055 p95 1.386 max 176.6
+   Xf 1050-1088 MHz: n 80 med 0.1841 p95 0.3002 max 0.3244
+Xf |rang| amp n 3597 med 1 p95 1 max 1 |casa| amp n 3597 med 1 p95 1 max 1
+Xf channels >2 deg: 224 freq MHz ranges:
+   ch 207-207 571.49-571.49 MHz n 1 maxdiff 3.4
+   ch 209-259 571.76-578.40 MHz n 51 maxdiff 21.0
+   ch 262-262 578.80-578.80 MHz n 1 maxdiff 2.2
+   ch 2894-2910 928.36-930.48 MHz n 17 maxdiff 58.5
+   ch 2912-2940 930.75-934.47 MHz n 29 maxdiff 52.6
+   ch 3022-3057 945.36-950.01 MHz n 36 maxdiff 83.8
+   ch 3063-3150 950.80-962.36 MHz n 88 maxdiff 179.9
+   ch 3166-3166 964.48-964.48 MHz n 1 maxdiff 2.0
+   ... groups 8
+B rang scan1 vs CASA comb: n 418970 med 0.009537 p95 0.03823 max 2.004
+B rang scan2 vs CASA comb: n 416252 med 0.008392 p95 0.04088 max 0.1333
+B rang scan1 vs rang scan2: n 413504 med 0.00565 p95 0.01989 max 0.1834
+B rang mean(scan1,2) vs CASA: n 421718 med 0.008025 p95 0.03931 max 2.004
+B flags: rang s1 97126 s2 99844 casa 92992 s1!=casa 4134 union s1s2 != casa 9600 inter != casa 1386
+B refant ANTENNA2 rang [21] casa [21]
+   B s1-vs-casa per-chan median 544-580 MHz: n 28 med 0.0194 p95 0.02458 max 0.02594
+   B s1-vs-casa per-chan median 580-900 MHz: n 2409 med 0.008446 p95 0.016 max 0.01882
+   B s1-vs-casa per-chan median 900-931 MHz: n 186 med 0.01054 p95 0.01138 max 0.01341
+   B s1-vs-casa per-chan median 931-960 MHz: n 0
+   B s1-vs-casa per-chan median 960-1050 MHz: n 662 med 0.01795 p95 0.02832 max 1.999
+   B s1-vs-casa per-chan median 1050-1088 MHz: n 81 med 0.02555 p95 0.02624 max 0.02703
+   B mean-vs-casa per-chan median 544-580 MHz: n 28 med 0.01941 p95 0.02549 max 0.02677
+   B mean-vs-casa per-chan median 580-900 MHz: n 2409 med 0.007139 p95 0.01595 max 0.01845
+   B mean-vs-casa per-chan median 900-931 MHz: n 189 med 0.01012 p95 0.01109 max 0.01365
+   B mean-vs-casa per-chan median 931-960 MHz: n 0
+   B mean-vs-casa per-chan median 960-1050 MHz: n 662 med 0.01772 p95 0.02309 max 1.999
+   B mean-vs-casa per-chan median 1050-1088 MHz: n 81 med 0.022 p95 0.02335 max 0.0241
+   B s1-vs-s2 per-chan median 544-580 MHz: n 26 med 0.01318 p95 0.01917 max 0.05468
+   B s1-vs-s2 per-chan median 580-900 MHz: n 2409 med 0.004418 p95 0.007814 max 0.01099
+   B s1-vs-s2 per-chan median 900-931 MHz: n 186 med 0.006451 p95 0.009821 max 0.01577
+   B s1-vs-s2 per-chan median 931-960 MHz: n 0
+   B s1-vs-s2 per-chan median 960-1050 MHz: n 618 med 0.008925 p95 0.01978 max 0.06935
+   B s1-vs-s2 per-chan median 1050-1088 MHz: n 81 med 0.01794 p95 0.02072 max 0.02133

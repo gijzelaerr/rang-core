@@ -1,0 +1,36 @@
+2026-12-02T07:20:49+02:00 START wheel-build slots=8 mem=12 
+2026-12-02T07:26:29+02:00 END wheel-build rc=0 340s
+2026-12-02T07:26:31+02:00 START wheel-venv slots=2 mem=4 
+2026-12-02T07:26:33+02:00 END wheel-venv rc=0 2s
+2026-12-02T07:26:38+02:00 START copy slots=1 mem=4 
+2026-12-02T07:36:37+02:00 END copy rc=0 599s
+2026-12-02T07:36:39+02:00 START hash-copy slots=1 mem=4 
+2026-12-02T07:37:26+02:00 END hash-copy rc=0 47s
+2026-12-02T07:37:27+02:00 START restore slots=1 mem=8 
+2026-12-02T07:40:54+02:00 END restore rc=0 206s
+2026-12-02T07:40:56+02:00 START run slots=12 mem=48 --no-lend
+2026-12-02T21:41:58+02:00 END run rc=0 50462s
+2026-12-02T21:42:01+02:00 START imgstate slots=1 mem=8 
+2026-12-02T21:45:19+02:00 END imgstate rc=0 198s
+2026-12-02T21:45:21+02:00 START unit slots=1 mem=4 
+2026-12-02T21:45:25+02:00 END unit rc=0 4s
+2026-12-02T21:45:27+02:00 START ws-n-dirty slots=4 mem=24 
+2026-12-02T21:52:29+02:00 END ws-n-dirty rc=0 422s
+2026-12-02T22:17:37+02:00 START d-dirty slots=12 mem=64 
+2026-12-02T22:38:36+02:00 END d-dirty rc=0 1259s
+2026-12-02T22:43:39+02:00 START score-d-dirty slots=1 mem=24 
+2026-12-02T22:43:40+02:00 END score-d-dirty rc=1 1s
+2026-12-02T22:58:30+02:00 START score-d-dirty slots=1 mem=24 (by hand, extension linked into the worktree)
+2026-12-02T22:59:29+02:00 END score-d-dirty rc=0
+2026-12-02T23:16:11+02:00 START d-clean slots=12 mem=96 
+2026-12-02T23:31:12+02:00 START w2-clean slots=8 mem=48 
+2026-12-03T06:38:16+02:00 START ws-n-clean slots=8 mem=48 
+2026-12-03T10:19:12+02:00 END w2-clean rc=0 38880s
+2026-12-03T12:51:33+02:00 END d-clean rc=0 48922s
+2026-12-03T18:21:17+02:00 END ws-n-clean rc=0 42181s
+2026-12-03T18:21:20+02:00 START score-w1 slots=1 mem=24 
+2026-12-03T18:23:43+02:00 END score-w1 rc=0 143s
+2026-12-03T18:23:44+02:00 START score-w2 slots=1 mem=24 
+2026-12-03T18:26:01+02:00 END score-w2 rc=0 137s
+2026-12-03T18:26:02+02:00 START read slots=1 mem=32 
+2026-12-03T18:27:26+02:00 END read rc=0 84s

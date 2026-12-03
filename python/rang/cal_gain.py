@@ -968,6 +968,7 @@ def _solve_gain_field(
     `cal_chunks.AverageCache`, issue #50, research/selfcal-io.md; with
     `average`, no pre-applies): the averaged chunks read through it, the
     same arrays from fewer reads. Returns `(GainSolution, row weights)`."""
+    import contextlib
     import dataclasses
 
     from . import cal_chunks, core_chunks
@@ -1001,9 +1002,19 @@ def _solve_gain_field(
             avg.time_bin,
         )
         if average_cache is not None:
-            if fld.tables or fld.model is not None or fld.model_divided:
-                raise ValueError("average_cache: no pre-applies, a model column")
-            average_cache.begin(fld.data_column, fld.model_column, len(chunks))
+            if (
+                fld.tables
+                or fld.model_divided
+                or not (fld.model is None or callable(fld.model))
+            ):
+                raise ValueError(
+                    "average_cache: no pre-applies, a model column or callable"
+                )
+            average_cache.begin(
+                fld.data_column,
+                fld.model_column if fld.model is None else None,
+                len(chunks),
+            )
     elif average_cache is not None:
         raise ValueError("average_cache needs average")
     else:
@@ -1030,23 +1041,42 @@ def _solve_gain_field(
             )
         flag_row, ant1, ant2, bins = fld.flag_row, m["ANTENNA1"], m["ANTENNA2"], tb
     row_w = np.zeros(len(tb))
-    with core_ms.open_table(fld.ms) as reader:
+    # P8 (research/run-speed.md): a replay's second pass takes the arrays its
+    # first pass loaded (an average cache already keeps them).
+    passes = (
+        cal_chunks.PassCache(fld.ms)
+        if len(chunks) > 1 and start is None and average_cache is None
+        else None
+    )
+    with core_ms.open_table(fld.ms) as reader, contextlib.ExitStack() as stack:
+        if passes is not None:
+            stack.callback(passes.close)
 
-        def run(chunk, max_iterations, stop_fraction, trace):
-            pos = chunk.pos
+        def load(chunk, trace):
+            got = None if passes is None or trace else passes.get(id(chunk))
+            if got is not None:
+                return got
             if avg is None:
-                arr = cal_chunks.load(
+                got = cal_chunks.load(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block
                 )
-                if not trace:
-                    row_w[pos] = arr.pop("row_w")
             else:
-                arr = cal_chunks.load_averaged(
+                got = cal_chunks.load_averaged(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block, avg,
                     cache=average_cache,
                 )  # fmt: skip
+            if passes is not None and trace and "row_w" in got:
+                passes.put(id(chunk), got)
+            return got
+
+        def run(chunk, max_iterations, stop_fraction, trace):
+            pos = chunk.pos
+            arr = load(chunk, trace)
+            if avg is None:
                 if not trace:
-                    row_w[arr["src"]] = arr["row_w"]
+                    row_w[pos] = arr.pop("row_w")
+            elif not trace:
+                row_w[arr["src"]] = arr["row_w"]
             fb = None if freq_bin is None else freq_bin[chunk.chans] - chunk.f0
             if average_freq:
                 if not chunk.whole:

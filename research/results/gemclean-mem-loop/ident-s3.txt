@@ -1,0 +1,21 @@
+def-j16-n1-fix cb47cbcb0c8178f0 
+def-j16-n1-main cb47cbcb0c8178f0 
+def-j16-n1-w1-fix cb47cbcb0c8178f0 multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+def-j16-n1-w2-fix cb47cbcb0c8178f0 multiscale memory: 4 of 4 channels at once (lane 0.38 GiB ea
+def-j16-n3-fix be555e1829eb226d 
+def-j16-n3-main be555e1829eb226d 
+def-j16-n3-w1-fix be555e1829eb226d multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+def-j4-n1-main cb47cbcb0c8178f0 
+def-j4-n1-w1-fix cb47cbcb0c8178f0 multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+fou-j16-n1-fix 21de292a33f3b40b 
+fou-j16-n1-main 21de292a33f3b40b 
+fou-j16-n1-w1-fix 21de292a33f3b40b multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+fou-j16-n1-w2-fix 21de292a33f3b40b multiscale memory: 4 of 4 channels at once (lane 0.38 GiB ea
+fou-j16-n3-fix b873b46058011fac 
+fou-j16-n3-main b873b46058011fac 
+fou-j16-n3-w1-fix b873b46058011fac multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+fou-j4-n1-main 21de292a33f3b40b 
+fou-j4-n1-w1-fix 21de292a33f3b40b multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+mask-j16-n3-main b5d2c17a1833a35e 
+mask-j16-n3-w1-fix b5d2c17a1833a35e multiscale memory: 1 of 4 channels at once (lane 0.38 GiB ea
+mask-j16-n3-w2-fix b5d2c17a1833a35e multiscale memory: 4 of 4 channels at once (lane 0.38 GiB ea

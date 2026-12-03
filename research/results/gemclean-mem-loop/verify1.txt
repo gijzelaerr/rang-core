@@ -1,0 +1,8 @@
+def-L14.5-main rc 0 peak GiB 14.778 limit 14.5 lanes None clean 77.5 fits be555e1829eb226d
+def-L14.5-fix rc 0 peak GiB 12.382 limit 14.5 lanes 2 of 4 clean 79.5 fits be555e1829eb226d
+def-L16-main rc 0 peak GiB 15.074 limit 16 lanes None clean 69.5 fits be555e1829eb226d
+def-L16-fix rc 0 peak GiB 13.911 limit 16 lanes 4 of 4 clean 73.3 fits be555e1829eb226d
+fou-L18-main rc 0 peak GiB 15.968 limit 18 lanes None clean 57.0 fits b873b46058011fac
+fou-L18-fix rc 0 peak GiB 14.531 limit 18 lanes 4 of 4 clean 63.0 fits b873b46058011fac
+def-L14.5-auto-mask5-main rc 0 peak GiB 14.439 limit 14.5 lanes None clean 67.1 fits b5d2c17a1833a35e
+def-L14.5-auto-mask5-fix rc 0 peak GiB 12.513 limit 14.5 lanes 2 of 4 clean 73.3 fits b5d2c17a1833a35e

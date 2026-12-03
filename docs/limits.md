@@ -7,28 +7,34 @@ claimed: rang-core is checked for parity with CASA, QuartiCal, Tricolour and
 WSClean, not shown to beat them.
 
 ```{important}
-**Acceptance on real data, as of 2026-11-18** ({gh}`research/v030-readiness.md`).
+**Acceptance on real data, L band, as of 2026-12-02** ({gh}`research/v030-readiness.md`;
+UHF is under Scope).
 E2-B (LUNO, full polarisation) and E2-A (ESO 137-006, Stokes I) have reported:
 the gates they miss are listed below and in `CHANGELOG.md`
 ({gh}`research/e2b-misses.md`, {gh}`research/e2-acceptance.md` 9.13). E2-A is
 not passed as frozen; its gate 3b is a limitation with its cause
 ({gh}`research/e2a-3b-k.md`). E3 (CARACal's shipped MeerKAT strategy on the
 same data) has measured E2-B (CARACal 6,926 s against rang 6,195 s; branch
-`e3-caracal`) and was still running on E2-A at the release (a later release reports it). E2-N (native data, issue #7) is not met as frozen: 17 of 25 rows
+`e3-caracal`); E2-A (E3-A) was started on nash in November and has no recorded result. E2-N (native data, issue #7) is not met as frozen: 17 of 25 rows
 ({gh}`research/e2n-native.md`). Absolute polarisation angle is stated as a
 limit, not solved (below).
 ```
 
 ## Scope
 
-- **MeerKAT L band only.** UHF and S band are not validated: a stage given
-  channels outside 856-1712 MHz runs with one warning that names this page and
-  the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
+- **MeerKAT L band; UHF not yet validated.** The UHF gate
+  ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
+  rang's K, Xf and calibrator composites differ from CASA's by more than the
+  tolerances, while its flags equal Tricolour's cell for cell. Every row read is in
+  the 0.5.0 changelog; the rows of H still open are reported on issue #11. S band is
+  not validated (its gate is frozen, {gh}`research/sband-gate.md`). A stage
+  given channels outside 856-1712 MHz runs with one warning that names this
+  page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
   `calibrate.model.source: manual` with `flux_jy`, `spix` and `reffreq_hz` from
-  `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), but no UHF track has
-  been calibrated yet
-  ({gh}`research/uhf-11.md`). Data from other
+  `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate
+  calibrates two public UHF tracks with it ({gh}`research/uhf-11.md`,
+  {gh}`research/uhf-gate.md`). Data from other
   telescopes runs with a warning, untested ({gh}`research/meerkat-scope.md`).
 - **Native MeerKAT data: tested once, not met as frozen.** E2-N (SARAO
   1735268787, L band, observatory-phased) runs end to end but meets 17 of 25
@@ -37,10 +43,28 @@ limit, not solved (below).
   miss. The data are observatory-phased, so K, KCROSS and Xf are near-null and
   their real-size solve is untested. The CASA reference flagged 19 of 62
   antennas in its delay solve because the oracle gave CASA the post-`extendflags`
-  flags, not those rang solved on, so the K-downstream misses are partly an
-  oracle defect; a corrected rerun is in progress. The polarisation claim still rests on LUNO (processed
+  flags, not those rang solved on, so the K-downstream misses were partly an
+  oracle defect. The corrected CASA rerun puts the 3b rows within tolerance;
+  outside remain the J1744−5144 χ (4.88° against 1°) and the target's compact
+  scatter (2.40 % against 1.5 %) ({gh}`research/e2n-followup.md`). Gate 3c
+  is not met with rang's channel averaging; the loss is explained, and
+  GeMClean reports it ({gh}`research/gate3c-averaging.md`). The polarisation claim still rests on LUNO (processed
   data) plus simulation ({gh}`research/e2n-native.md`, issue #7).
-- **No direction-dependent calibration** and no facets.
+- **Direction-dependent calibration is library code, not a stage**
+  (`rang.cal_gain.solve_dd`, `rang.dd_facets`; issue #15). On the real
+  ESO 137-006 field it reads at oracle level against QuartiCal 0.2.7 and
+  WSClean 3.7, but facets below half the nominal beam hold no calibrated
+  flux, and facet flux against RACS is not claimed: single apertures depart
+  by −132 % to +64 %, no one cause accounts for it, and RACS-low and RACS-mid,
+  as fitted Gaussians (no RACS images used), do not agree in the same discs (issue #66)
+  ({gh}`research/dd16-real.md`, {gh}`research/dd-flux-racs.md`).
+- **MSv4 stores** (issue #5): `flag`, `calibrate`, `apply` and `image` take a
+  store written by xradio or xarray-ms. `calibrate` takes `complex` terms
+  only, with a `unity` or `column` model (K, B, F, the polarisation terms and
+  setjy are refused on a store); `selfcal`, `write_model` and GeMClean's
+  memory limit are refused or unchecked; chunk tasks re-read the store
+  (402 s against 25 s at `chunk_rows` 7) ({gh}`research/msv4-calibrate.md`,
+  {gh}`research/msv4-apply.md`, {gh}`research/msv4-image.md`).
 - **No learned flagger.** `rang-core flag` runs the Tricolour port only
   ({gh}`research/f3-flagger.md`). The learned-stage contract is in place
   ({doc}`learned`), but no weights file ships (below).
@@ -53,12 +77,14 @@ limit, not solved (below).
 key, ONNX weights files, refusal and the interpreter. It does not add a
 learned stage that you can turn on:
 
-- **No shipped weights.** Neither flagger passed its gates (issue #40):
+- **No shipped weights.** No flagger passed its gates (issues #40, #64):
   - F5: targets outcome F, calibrators stopped at the label audit
     ({gh}`research/f5-flagger.md`).
   - F6: F as well ({gh}`research/f6-flagger.md`). It passed every gate on SARAO
     validation but failed on the older LUNO and ESO137 sets, where the
     calibrators flag 16.9 × the Tricolour port's cells.
+  - F7 (0.5.0): F for both classes. Targets passed validation and failed
+    three gates on the one held-out read ({gh}`research/f7-flagger.md`).
 
   Every `learned:` mode other than `off` therefore needs your own weights file
   and, without passed gates, `force: true`.
@@ -183,6 +209,16 @@ learned stage that you can turn on:
   (16.5-16.9 GiB on the large fields, about 5-8 % faster)
   ({gh}`research/gemclean-memory.md`, {gh}`research/gemclean-memory2.md`,
   {gh}`research/gemclean-memory3.md`).
+- **Multiscale's Fourier resync** (the default): the same image as the per-loop
+  resync up to rounding, not byte for byte, for a third cache (4 channels: 0.2 GiB
+  more at 3,072² with limit 8 and 1.0 with limit 44, 0.8 at 4,096²; at 6,144² 2.8 with limit 44 and
+  none with limit 20, where the caches shrink to the limit; the wall time was 11 to 24 % lower in exclusive runs).
+  Its estimate at 6,144² is 19.4 GiB with 4 channels and 31.1 with 8, per loop 18.8 and 32.2. A clean into noise or artefacts
+  can give another model after any change of 1e-6 in its input, whatever caused it: 0.14 % in net
+  flux on one real field, 31 % on an image with no source ({gh}`research/selfcal-sensitivity.md`).
+  `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
+  per-loop resync. `-multiscale-shape gaussian` always uses it
+  ({gh}`research/p10-fourier-minor.md`).
 - **Multiscale over-estimates compact sources**: a median +9 to +18 µJy on
   sources ≥ 20σ_ap on DF5-O's field, in WSClean 3.7 and GeMClean alike; no
   tested setting fixes it on both fields. Automatic scales come nearest;
@@ -223,7 +259,12 @@ learned stage that you can turn on:
   lock ({gh}`research/ms-lock-windows.md`). `rang-core` refuses a second command
   on the same run directory on every platform ({doc}`concepts/ingest`).
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
-  calibrate and apply read in chunks within it. A self-calibration Sp or Sa
+  calibrate and apply read in chunks within it. GeMClean refuses an image
+  whose peak estimate is above it, naming the figure, with one
+  polarisation on the single-image path and for `multiscale` with several
+  output channels; other paths are not checked
+  ({gh}`research/gemclean-memlimit.md`, {gh}`research/multiscale-memlimit.md`).
+  On a 300 s cut 6,144² is estimated at about 19 GiB with 4 channels and 31 with 8. A self-calibration Sp or Sa
   solve whose solution interval does not fit (the default `solint: inf` on
   a long scan) is streamed through a scratch file beside the MS, 92 bytes
   per unflagged visibility, with the same solution

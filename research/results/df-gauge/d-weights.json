@@ -1,0 +1,24 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+ "scan_rows": 148428,
+ "channels_read": 256,
+ "weight_xx_ne_yy_fraction": 0.9999997894602096,
+ "weight_yy_over_xx_pct": [
+  0.26534168273210523,
+  0.9636969864368439,
+  3.486196112632747
+ ],
+ "flag_xx_ne_yy_fraction": 0.0,
+ "own_weights": {
+  "cells": 362200,
+  "max_dev": 0.011727860136556875,
+  "p99_dev": 0.001205743797826971,
+  "degenerate_at_1e-6": false
+ },
+ "shared_weight": {
+  "cells": 362200,
+  "max_dev": 1.1904545884966701e-16,
+  "p99_dev": 1.110273614309518e-16,
+  "degenerate_at_1e-6": true
+ }
+}

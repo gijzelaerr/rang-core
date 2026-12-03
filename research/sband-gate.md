@@ -361,6 +361,126 @@ Config check with this branch's code (Windows, no MS, 2026-11-27):
 selfcal"; both `*-3c.yaml` "valid for image". Unchanged: the split, models,
 every tolerance and the decision rule.
 
+## Amendment 2 (2026-12-02, before any S-band visibility, flag or weight value was read; not post hoc)
+
+Written while the chain scripts were adapted. Data, split, models, tolerances,
+rows, oracles and the decision rule are unchanged.
+
+1. **Scripts.** [scripts/](results/sband-gate/scripts/): `sg.py` imports the UHF
+   gate's `ug.py` and puts this note's fields, bins, field limit and
+   polarisation-calibrator numbers in its place; `sg_chain.sh`, `sg_start.sh`,
+   `sg_watch.sh`, `sg_env.sh`; `sg_smoke.sh` (8.1); `sg_dryrun.py` (8.3);
+   `sg_heldout.py` and `sg_heldout.sh` (5.2's held-out rows).
+2. **The wheel is pinned.** Section 4's clause ("this branch after it has merged
+   origin/main containing 'Merge predict-par' and the code commit") is
+   `6c4ee849`: `python/`, `core/` and `src/` are the same there, at the
+   branch's end `f465ca2d` and at its merge `387bb250`. It is not v0.5.0
+   (`a65d03d0`), which differs from it in 37 files of those directories. The
+   chain refuses to start unless `python/`, `core/` and `src/` of its own tree
+   equal `6c4ee849` (some scripts import the tree's `python/`).
+3. **The primary-model row's evaluation (5.2)** takes its coefficients from
+   CARACal 8f7bb363's `southern_calibrators.txt` (lines 17 and 19: 0408-65
+   epoch 2016, PKS1934-63 epoch 1994, the Reynolds cubic that SR2016 uses below
+   11.1 GHz), not from `rang.fluxstd`.
+4. **The dry run (8.3).** A1 small is L band: `pb2013` refuses it, `CARACal
+   2016` has no J1939-6342 and no bin of 5.3 would hold a channel. The copy's
+   metadata are therefore relabelled per block (`sg_dryrun.py`: FIELD names,
+   64 channel labels over the block's range; scans 1-7 as the development half,
+   scan 23 as a held-out scan), and the frozen files run with UHF 8.3's two edits
+   (1,024², multiscale off). Both blocks, and the held-out scripts once each
+   (section 7). Scores are not read, **except the two model rows**, which
+   compare code with code and hold no observed value.
+5. **Held-out details the text left open.** rang's flag stage is `rang-core flag
+   <block>-dev.yaml` on the held-out MS. Both arms start every case from that
+   FLAG and read rang's MODEL_DATA on the primary. The solves take the refant
+   list the development run resolved. WSClean 3.7 has no scan selection, so the MS's
+   other scans are flagged for a scan's leakage images. The leakage row's phase-only
+   G is E2-B's `leak18p` (60 s, the chain's Gpol spec); the flux row's is
+   amendment 1's (solint inf).
+6. **Scheduling only.** Section 8.5's `taskset` core set: the jobs are booked as
+   heavy-lock slots (`--no-lend`, normal priority), the coordinator's rule of
+   2026-12-02; `CORES=` still pins them when the coordinator names a
+   set. The disk guard also reads the account's quota (floor 840 GiB of headroom,
+   so use stays under 9,400 G), because the UHF run died on it. Bookings are the
+   UHF D chain's measured peaks. The chain runs on its own copy of the
+   development MS, each file's SHA-256 and the FLAG hashes checked.
+7. **Failures are loud.** Any non-zero step stops the chain. Its exit writes
+   `R/OK` or `R/ALERT` and `<run root>/ALERT-<block>`; `sg_watch.sh` writes the
+   same when the process is gone, a step is stale or the quota is close. A
+   container that fails inside a step that returns 0 leaves `R/WARN`.
+
+## Amendment 3 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+The coordinator's ruling of 2026-12-03 on the question sband-run handed back.
+This entry is committed before the script changes. The protocol text of 5.2 is
+not changed; the script is brought to it.
+
+1. **The held-out leakage row applies 5.2's list and nothing else.**
+   - **What 5.2 says:** "the development run's K, B, Kcross, Xf and Df, with a
+     phase-only G solved on the held-out scan itself (E2-B's `leak18p` case),
+     parang on". The development G is not in that list. (5.2's flux rows do name
+     K, G and B, and amendment 1 keeps G for them.)
+   - **What `sg_heldout.py` did:** as E2-B's `leak18p`, both arms pre-applied
+     the development K, G and B to the solve and applied K, G, B, the scan's G,
+     Kcross, Xf and Df. It has run on relabelled A1 small only (the dry run),
+     and no score of that was read.
+   - **What it does from here on:** case `leak18p`, both arms: the scan's G is solved
+     with the development K and B pre-applied (p, 60 s, parang, as before), then
+     K, B, that G, Kcross, Xf and Df are applied. This replaces the
+     table list that amendment 2.5's words "E2-B's `leak18p`" implied.
+     `flux`, `flux0` and the reported `leak18ap` do not change.
+   - **What was read before this entry:** no S-band visibility, flag or weight
+     value, of either half of either block. No development run has started.
+     No held-out MS exists.
+   - **A consequence named now (reasoning from the chain, not measured).** The
+     development B is solved with the development G (ap) pre-applied, so the mean
+     amplitude of each antenna's X and Y is in G, not in B. The scan's own G is
+     phase-only. Without the development G, nothing corrects the X/Y amplitude
+     ratio, and a ratio that differs from 1 appears as Q/I at the phase centre.
+     It can exceed 0.3 % for a reason that is not leakage, in both arms alike.
+     If that list is not what was meant, 5.2 needs its own dated change before a
+     held-out scan is read.
+2. **GeMClean's memory limit (#71, main `eb6906e2`).** By reading, not by a run:
+   - The frozen wheel `6c4ee849` is not affected. It has no `memlimit.rs`, and its
+     `image` and `selfcal` stages pass no `-memory-limit`.
+   - v0.5.0 (`a65d03d0`) passes `-memory-limit` but does not contain #71, so it does
+     not check this case.
+   - Code from `eb6906e2` on refuses multiscale imaging with several output channels
+     when the estimated peak is above `data.memory_limit_gb` (default 8). Its note
+     ([multiscale-memlimit.md](multiscale-memlimit.md)) estimates 32.2 GiB for
+     6,144² and 8 channels on a 300 s cut; whole scans add their visibilities.
+   - The four frozen files ask for that shape and set no limit. They are not
+     changed. A run of them on such code must set `data.memory_limit_gb`,
+     by a dated amendment, with the booking raised to match.
+
+## Amendment 4 (2026-12-03, before any S-band visibility, flag or weight value was read, development or held out; not post hoc)
+
+**Amendment 3 point 1 is withdrawn. It was the coordinator's error.** Its text
+stays as written above; its point 2 (#71) stands. This entry is committed before
+the script changes again. The frozen text of 5.2 is not changed: this entry says
+which of its two readings holds.
+
+1. **Why.** 5.2's leakage sentence contradicts itself. Its list ("K, B, Kcross, Xf
+   and Df") leaves out the development G, but it names "E2-B's `leak18p` case". That
+   case pre-applies the development K, G and B to the scan's phase-only G, and
+   applies K, G, B, that G, Kcross, Xf and Df (`e2_casa_xfer.py`'s docstring and its
+   `rows`; `e2_transfer.py`'s `rang_case`). The row is there to measure
+   leakage. The development G holds each antenna's X and Y amplitudes, and the
+   scan's own G is phase-only, so without the development G the row would measure the
+   X/Y gain ratio. On made-up gains (1.3 and 0.7, an unpolarised source) the list alone
+   leaves |XX − YY| / (XX + YY) at 0.55 and `leak18p` at 4e-8 (run log, 2026-12-03).
+2. **The gated leakage row is E2-B's `leak18p`, the development G included**, in both
+   arms, as `sg_heldout.py` did before amendment 3 and as amendment 2.5 says.
+   Tolerances, region, images and scans are 5.2's, unchanged.
+3. **Reported beside it, not gated: `leak18list`**, the same steps with 5.2's list
+   alone (amendment 3's version: K, B pre-applied; K, B, the scan's G, Kcross, Xf, Df
+   applied). It has no pass bar and does not enter section 9's decision rule.
+   `flux`, `flux0` and the reported `leak18ap` are as they were.
+4. **What has been read before this entry:** no S-band visibility, flag or weight
+   value, of either half of either block. No development run has started, 8.2's probe
+   has not run, and no held-out MS exists. Amendment 3's version of the script has run
+   on made-up tables only, not on A1.
+
 ## Run log (records only; the protocol above is unchanged)
 
 **2026-11-27, development MSs made (section 2), nothing read.** Frozen at
@@ -381,6 +501,171 @@ Both maps match section 2's lists. The full chain waits for cores: the UHF
 gate (#11, the release's critical path) holds nash. The coordinator's
 answer, 2026-11-27: start only after the UHF D CARACal arm has finished,
 on 4-8 cores from 20-35 that the coordinator approves.
+
+**2026-12-02, smoke 8.1 and the dry run 8.3 (nash; run root
+`~/rang-data/outputs/20261202-sband-run`). No S-band visibility, flag or weight
+value was read; 8.2's probe, the development runs and the held-out MSs have not
+been started.**
+
+- **Wheel.** `tools/wheel/build.py` at `6c4ee849` (amendment 2.2), SHA-256
+  `b05d634bb0b06807922594d9e866cce2b1ed4b42f1d551c5cf5219e4d7c5a92a`, in a fresh
+  venv with the UHF venv's package versions.
+- **8.1** ([smoke81.txt](results/sband-gate/smoke81.txt)): on both development
+  MSs the scans, rows, channels, RECEPTOR_ANGLE and columns equal section 2 and
+  the receipts. `rang-core config check` gives section 4's verdicts for all
+  four files, with the band warning. The token search found nothing. No file of
+  either MS changed.
+- **8.3** ([dryrun/](results/sband-gate/dryrun/)): relabelled A1 small as S0 and as
+  S1, each the 52-step chain and then the held-out scripts. Scores were not
+  read. S0's 52 steps and 12 held-out steps were rc 0 at the first try. **S1
+  stopped at `score3b`**: `e2_score3b.py` hard-codes J1939-6342, and
+  `e2n_score3b.py` replaces the secondary only. Fixed in `f93aa068` (`sg.py
+  score3b`, names only; S0's `g3b.json` is byte-identical before and after); S1
+  then resumed and finished, and its held-out steps were rc 0.
+- **The two model rows** (amendment 2.4): primary 9.5e-8 (J1939-6342) and 4.5e-8
+  (PKS0408-658) of the peak; polarisation calibrator 0.0 (3C 286 `pb2013`
+  and 3C 138). The 0.0 was checked: rang's column had been dropped and CASA's
+  `setjy` wrote the new one. Tolerance 1e-5, on 64 channels.
+- **Rows populated** (structure only, no score read): all 8 bins scored for the
+  secondary, the polarisation calibrator and the held-out flux; both composites
+  of 3b hold cells. The two compact-source rows read "not checked" (A1 has too few
+  sources).
+- **Thread counts.** In the dry run WSClean's cleans ran `-j 16` inside 8-slot
+  bookings (`SLOT_CAP` did not reach the argument), about 10 s each on A1. Fixed.
+- **Held-out source missing.** The MVF chunks of both S-band blocks are no longer
+  on nash (only the RDBs are, `~/rang-data/uhf-s/mvf/`), so section 2's
+  conversion of the held-out halves cannot run. The whole-block MSs are there, but
+  section 2 says they are not read. Open, for the coordinator.
+- **Alerts tested:** a failing step, a `kill -9` of the chain and a quota floor
+  above the headroom each left an ALERT; the guard refused before writing.
+- **Not covered by the dry run:** two held-out scans in one MS (S0's; A1 has one,
+  so the flagging of the other scan ran on no rows), 4,096 channels, multiscale
+  and 6,144² images, 8.2's probe on its own channels, and `sg_convert.sh`
+  (`bash -n` only). The CARACal arm has
+  no script yet (section 6: reported only).
+
+**2026-12-03, the leakage row brought to 5.2's list (amendment 3, `8ef5485b`;
+code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` takes both arms' tables from one place (`PREAPPLIED`, `APPLIED`).
+  `tests/test_sband_heldout.py` (made-up tables; the solve, the MS and CASA are
+  stand-ins) fails on the old script in both arms and passes on the new one.
+  The changed script has not been run on A1 or on any MS (section 7 asks for one
+  run on development data or A1 before a held-out scan).
+- **Amendment 3's named consequence on made-up gains:** an unpolarised point
+  corrupted by K, G, B and the scan's phase-only G, with the development G's
+  amplitudes 1.3 (X) and 0.7 (Y) on every antenna. With 5.2's list |XX − YY| / (XX + YY)
+  is 0.55 after the correction; with the old list it is 4e-8. The 1.3 and 0.7
+  are invented, so this shows the mechanism and says nothing about the size on
+  S0 or S1. **Open for the coordinator, before a held-out scan is read.**
+
+**2026-12-03, the gated leakage row back to E2-B's `leak18p` (amendment 4,
+`67cbf9c7`; code after it). No S-band value was read and nothing was started on nash.**
+
+- `sg_heldout.py` is the file before amendment 3 (`8ef5485b`) with `leak18list`
+  added; nothing in the `leak18p` path changed. `sg_heldout.sh` runs `leak18list` after
+  `leak18ap`, and `score` reports it with `gated: false`.
+- `tests/test_sband_heldout.py` (made-up tables): `leak18p` applies K, G, B, the scan's G,
+  Kcross, Xf, Df in both arms and leaves Q/I under 1e-5 on an unpolarised source;
+  `leak18list` leaves it above 0.5. Four of its seven cases fail on amendment 3's script.
+- **The start check counts other jobs.** `sg_chain.sh` now needs `OTHERS_GIB`, the GiB that
+  other jobs may still write while the chain runs, and refuses without it. Scheduling
+  only. It reads today's usage, so a chain is started when the figure holds.
+- `sg_a1_rerun.sh` is section 7's run of the held-out scripts on A1 for one block.
+  Prepared, not run.
+
+**2026-12-03, the held-out scripts on A1 small after amendment 4 (section 7; nash, run
+root `~/rang-data/outputs/20261202-sband-run/a1-rerun`). No S-band MS was opened and no
+score was read. Neither development run has started.**
+
+- **Tree:** `1a8e1f4b`, with `python/`, `core/` and `src/` at `6c4ee849` and the same wheel.
+  Receipts: [a1-rerun/](results/sband-gate/a1-rerun/).
+- **Start:** `sg_a1_poll.sh` tried every 10 minutes from 09:44. It was refused 10 times
+  (too few slots free, or a ticket waiting) and started S0 at 11:25:24. S1 started at
+  11:31:59, after S0 wrote OK. Each ran in one hold of 8 slots and 8 GB.
+- **End:** S0 OK 11:31:48, S1 OK 11:38:12. 14 steps each, every one rc 0; 23 container
+  calls each, every one rc 0; no ALERT and no guard halt. CASA's tasks report no
+  error. CASA prints SEVERE notices that its measures data are not maintained and that
+  its UTC table is out of date, as in the 2026-12-02 rehearsal; not looked into.
+- **Cases (names and flags only):** `flux` and `leak18p` are gated; `flux0`, `leak18ap` and
+  `leak18list` are not. `leak18p` pre-applies K, G, B and applies K, G, B, the scan's G,
+  Kcross, Xf, Df. `leak18list` pre-applies K, B and applies K, B, that G, Kcross, Xf, Df.
+  Both arms agree. The flux cases have all 8 bins scored.
+- **Still not rehearsed:** two held-out scans in one MS (S0's), 4,096 channels, and
+  `sg_convert.sh`.
+- The 972 FITS images were listed (`images-removed.txt`) and deleted. `dry/<block>/R` is kept.
+
+**2026-12-03, CASA's measures data in the frozen oracle image (read only; nothing in the
+image was changed and no S-band value was read).** Read in
+`rang-o-casa_6.7.6.14.sif`, `/usr/share/casacore/data/geodetic` (the `measurespath` CASA
+reports), after the SEVERE notices in the A1 rerun.
+
+- **TAI_UTC:** last row MJD 57754 (2017-01-01), dUTC 37 s, table dated 2025-08-15. It has the
+  last leap second, so there is no leap-second error. The notice ("Leap second table
+  TAI_UTC seems out-of-date") names no missing entry; my reading is that it is about the
+  table's age. The UHF D run's `casa3b-a` printed it too.
+- **dUT1:** IERSeop97 and IERSeop2000 end at MJD 60854 (2025-06-28), IERSpredict and
+  IERSpredict2000 at MJD 61003 (2025-11-24). S1 (MJD 60036) and S0 (MJD 60814) are inside all
+  four. CASA's values are −0.02444 s and 0.03059 s (eop97), −0.03220 s and 0.02318 s
+  (predict); rang's (astropy in the wheel's venv) −0.02446 s and 0.03056 s. The arms differ
+  by under 0.03 ms if CASA takes eop97 and by about 7-8 ms if it takes predict. Which
+  one it takes was not checked.
+- **Where the chain uses measures** (from the call lists; CASA's and WSClean's sources were
+  not read): the parallactic angle, with `parang` true, in CASA's Gpol, KCROSS, `applycal` and the
+  held-out `leak18*` solves, in rang's polarisation solves and apply
+  (`cal_pol.parallactic_angle_casa`), and whatever CASA's `polcal` Xf and Df do
+  internally; and the channel-0 TOPO-to-LSRK frame in `setjy manual` and rang's model. No
+  call recomputes UVW or shifts a phase centre.
+- **Both arms see their own value, not the same one.** rang does not read the image's
+  tables.
+- **Size,** by rang's own formula (identical at `6c4ee849`) on the development scans' times,
+  for catalogue positions typed in by hand: |dq/dt| is at most 4.5e-3 deg/s for the
+  primaries and 4.1e-3 deg/s for the polarisation calibrators, and 2.4e-2 deg/s for
+  J1311-2216, the fastest. The targets were not computed. 8 ms is at most 2e-4 deg. A whole
+  second would be at most 0.026 deg, against 0.5 deg (parity) and 1 deg (secondary).
+  A 2e-4 deg turn changes Q and U by under 1e-5 of the polarised flux.
+- **Reading: no gated row can move through this.** The image stays as it is.
+
+**2026-12-03, the held-out scans' MVF chunks downloaded again (glacier; the coordinator's
+decision, for the download only). Nothing was opened: no visibility, flag or weight value
+of either block was read, plotted or computed on; files were read as bytes for SHA-256 and
+MD5 only. No MS was made.**
+
+- **Why:** "Held-out source missing" above. Section 2 converts the held-out halves from MVF
+  chunks, and nash had only the RDBs.
+- **What:** exactly section 2's transfer rows (`sg_env.sh`'s `HSCANS`), by the tool's scan
+  list; nothing else came along. The reserve and the untouched scans were not fetched.
+- **How:** [sg_refetch.py](results/sband-gate/scripts/sg_refetch.py) runs uhf-s-fetch's
+  `uhfs_fetch.py` unchanged (katdal 0.23, existing links, 4 connections, plain GETs;
+  nothing was asked of SARAO). The RDBs were copied from nash; both SHA-256 equal the first
+  fetch's. No 401, 403, redirect or 404 occurred.
+
+| Block | katdal scans (dumps) | Chunks (`sdp-l0` + `sdp-l1-flags`) | Bytes | Lost | SHA-256 of `manifest.txt` |
+| --- | --- | ---: | ---: | ---: | --- |
+| S0 1747682474 | 17 (74), 35 (74) J1939-6342 | 2,968 + 296 = 3,264 | 41,547,816,960 | 0 | `5d3d622e…2071` |
+| S1 1680455600 | 43 (37) PKS 0408-658 | 744 + 74 = 818 | 10,048,428,288 | 0 | `47f93fec…5767` |
+
+- **Verified, all 4,082 files:** size equal to the store's Content-Length, MD5 equal to the
+  store's ETag, SHA-256 equal to the first fetch's manifest on nash (2026-11-26/27). So
+  these are the chunks the whole-block MSs were made from. None of S0's 12 lost flag chunks
+  is in scans 17 or 35. The verify pass ran minutes after the download, so part of it may have
+  been served from the page cache. The streamed SHA-256 is kept per chunk as well.
+- **Where:** `D:/rang/data/sband-heldout-mvf` on glacier, 51.6 GB, the MVF layout of nash's
+  `~/rang-data/uhf-s/mvf/`. The per-file manifest (SHA-256, bytes, name) is
+  `<cbid>-receipts/manifest.txt` there. Compact receipts:
+  [heldout-mvf/](results/sband-gate/heldout-mvf/) (`selection.json`, `verify.json`, `fetch.json`
+  of the last pass, `fetch-progress.jsonl`, `steps.log`, the job scripts as run). A search for
+  the links' tokens in every log and receipt found nothing.
+- **Pauses, and what it overlapped:** the first 4.5 minutes (07:53:37-07:58 UTC) held a shared
+  slot ahead of P10's exclusive ticket, which helped F8's job to get in before it. After that it ran
+  outside the lock at idle priority, capped at 8 MB/s. Paused at 08:27:58, 3 s after P10's
+  `b-on1` took the lock (that try was refused by its own memory check). Resumed at 08:28:34 by
+  mistake, because P10's driver was restarting, and paused at 08:28:52: about 20 s of start-up
+  overlapped the `b-on1` that did run (from 08:28:30). Its effect on that run was not
+  measured. Resumed at 11:30:00 after P10's runs; done at 12:47:19.
+- **Still to decide (coordinator):** `sg_convert.sh` reads `~/rang-data/uhf-s/mvf/` on nash, so
+  the chunks have to be copied there (51.6 GB of quota) or the conversion moved, after
+  `HELDOUT-GO` in either case.
 
 ## For the coordinator
 

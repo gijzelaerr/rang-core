@@ -1,0 +1,116 @@
+{
+ "fused-1": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "21116",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16"
+  },
+  "rang_commit": "v0.4.0-660-gc7dcb0fd",
+  "threads": 16,
+  "stages": {
+   "flag": 37.2,
+   "calibrate": 63.5,
+   "apply": 22.1,
+   "image": 38.5,
+   "selfcal": 40.8
+  },
+  "total_seconds": 226.5,
+  "differences": null,
+  "selfcal": {
+   "copy": "fused",
+   "copy_seconds": null,
+   "image": 0.05927289999817731,
+   "model": 5.461446800003614,
+   "solve": 3.0987472999986494,
+   "apply": 13.255793500000436,
+   "final_image": 17.605219100001705
+  }
+ },
+ "sep-1": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "28924",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_PROBE_SEPARATE_COPY": "1"
+  },
+  "rang_commit": "v0.4.0-660-gc7dcb0fd",
+  "threads": 16,
+  "stages": {
+   "flag": 36.4,
+   "calibrate": 63.0,
+   "apply": 23.1,
+   "image": 42.4,
+   "selfcal": 41.2
+  },
+  "total_seconds": 230.9,
+  "differences": [
+   "selfcal/summary.json: f598b1e9b669 -> 91381baaa6e5"
+  ],
+  "selfcal": {
+   "copy": "separate",
+   "copy_seconds": 9.253748699997232,
+   "image": 0.059162199999263976,
+   "model": 5.535429699997621,
+   "solve": 3.1540037999984634,
+   "apply": 4.920071100001223,
+   "final_image": 17.013653899997735
+  }
+ },
+ "fused-2": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "11736",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16"
+  },
+  "rang_commit": "v0.4.0-660-gc7dcb0fd",
+  "threads": 16,
+  "stages": {
+   "flag": 37.1,
+   "calibrate": 63.0,
+   "apply": 22.5,
+   "image": 38.6,
+   "selfcal": 39.2
+  },
+  "total_seconds": 226.1,
+  "differences": [],
+  "selfcal": {
+   "copy": "fused",
+   "copy_seconds": null,
+   "image": 0.0570679000011296,
+   "model": 5.398338999999396,
+   "solve": 3.08888460000162,
+   "apply": 12.26935389999926,
+   "final_image": 17.09383499999967
+  }
+ },
+ "sep-2": {
+  "env": {
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "28300",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_PROBE_SEPARATE_COPY": "1"
+  },
+  "rang_commit": "v0.4.0-660-gc7dcb0fd",
+  "threads": 16,
+  "stages": {
+   "flag": 37.3,
+   "calibrate": 64.0,
+   "apply": 21.7,
+   "image": 44.3,
+   "selfcal": 40.3
+  },
+  "total_seconds": 233.6,
+  "differences": [
+   "selfcal/summary.json: f598b1e9b669 -> 91381baaa6e5"
+  ],
+  "selfcal": {
+   "copy": "separate",
+   "copy_seconds": 9.119909799999732,
+   "image": 0.06011100000250735,
+   "model": 5.442912399998022,
+   "solve": 3.045836600002076,
+   "apply": 4.708630900000571,
+   "final_image": 16.674128599999676
+  }
+ }
+}

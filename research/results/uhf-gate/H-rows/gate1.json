@@ -1,0 +1,35 @@
+{
+ "stages_wanted": [
+  "flag",
+  "calibrate",
+  "apply",
+  "image",
+  "selfcal"
+ ],
+ "stages": {
+  "apply": "done",
+  "calibrate": "done",
+  "flag": "done",
+  "image": "done",
+  "selfcal": "done"
+ },
+ "seconds": {
+  "apply": 8555.37529171817,
+  "calibrate": 48565.61658149003,
+  "flag": 7760.7817947668955,
+  "image": 24271.327662310097,
+  "selfcal": 114091.83632380073
+ },
+ "attempts": {
+  "apply": 2,
+  "calibrate": 1,
+  "flag": 1,
+  "image": 1,
+  "selfcal": 1
+ },
+ "receipts": [
+  "run-20261129T185152Z.rang-receipt.json",
+  "run-20261130T123009Z.rang-receipt.json"
+ ],
+ "met": false
+}

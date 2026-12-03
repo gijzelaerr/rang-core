@@ -1,0 +1,20 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms",
+ "rows": 2000,
+ "channels": 4096,
+ "components": 7779,
+ "threads": 8,
+ "host": "nash",
+ "direct_seconds": 242.37,
+ "direct_vs_stored_max_abs_over_peak": 3.259973082427644e-08,
+ "recurrence_seconds": 25.89,
+ "recurrence_vs_stored_max_abs_over_peak": 3.259973132571892e-08,
+ "scale_sum_peak_flux_jy": 32.665545272554,
+ "max_abs_diff_jy": 3.0114566241731446e-13,
+ "scaled_error": 9.219061243417872e-15,
+ "peak_abs_vis_jy": 15.839921988309804,
+ "error_over_peak_vis": 1.9011814745019974e-14,
+ "tolerance": 1e-09,
+ "met": true,
+ "speed_up": 9.36
+}

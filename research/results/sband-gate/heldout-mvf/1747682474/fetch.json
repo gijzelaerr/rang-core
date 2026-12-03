@@ -1,0 +1,37 @@
+{
+ "cbid": "1747682474",
+ "rdb": "1747682474_sdp_l0.full.rdb",
+ "rdb_sha256": "9d6832cdfa0d431d81d55f89fe0599c3eaceee37353d26cb7f52697e033e4405",
+ "selection": {
+  "scans": [
+   17,
+   35
+  ],
+  "dumps": 148,
+  "channels": 4096,
+  "products": 6844
+ },
+ "chunks_by_bucket": {
+  "1747682474-sdp-l0": 2968,
+  "1747682474-sdp-l1-flags": 296
+ },
+ "chunks_total": 3264,
+ "already_present": 322,
+ "hashed_after": 0,
+ "workers": 4,
+ "max_mbps": 8.0,
+ "progress": {
+  "utc": "2026-12-03T12:47:19Z",
+  "seconds": 4629.6,
+  "chunks_done": 3264,
+  "chunks_total": 3264,
+  "bytes_this_run": 37034458880,
+  "mb_per_s": 8.0,
+  "failed": 0,
+  "lost": 0,
+  "final": true
+ },
+ "failed": [],
+ "lost": [],
+ "katdal": "0.23"
+}

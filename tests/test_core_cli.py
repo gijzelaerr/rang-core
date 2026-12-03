@@ -592,7 +592,7 @@ def test_check_pytest_uses_xdist_only_when_installed(monkeypatch):
             ),
         )
         argv = {s[0]: s[3] for s in check.steps("py")}["pytest"]
-        extra = ["-n", str(check.PYTEST_WORKERS)] if present else []
+        extra = ["-n", str(check.pytest_workers())] if present else []
         assert argv == ["py", "-m", "pytest", "-q", *extra]
 
 

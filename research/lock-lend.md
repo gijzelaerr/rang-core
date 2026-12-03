@@ -158,6 +158,9 @@ Old waiters and old holds keep working as before:
 - **Breakaway.** The Job Object allows breakaway
   (`JOB_OBJECT_LIMIT_BREAKAWAY_OK`), so a child that asks to leave the job
   still starts. Its CPU is then counted only by the host bound (B).
+  (Corrected 2026-12-02: msys asks for it on every start, so all work below
+  Git Bash went uncounted and was lent; an outer job now keeps such children,
+  [lock-msys.md](lock-msys.md).)
 - **Blind detection is a 20 s snapshot.** A short-lived `wsl.exe` or Docker
   client can be missed; the host bound (B) still sees its work.
 - **Work done by servers outside the tree.** Compiles run by an sccache
@@ -236,3 +239,209 @@ Result (2026-11-29, glacier, Python 3.14):
     "borrow": 3`; the lender's carried `"lend": true`.
   - **`status`.** It showed the lender as "sustained ~0.0 cores, lends 12"
     (15 booked, effective 3).
+
+## Late lending: `lend <pid|slot file>` (2026-11-30)
+
+Status: **implemented and unit-tested** on branch `lock-lend-live` (an
+engineering change; no frozen note). Applied on nash to the UHF run H: see
+"Live on nash" below.
+
+### Problem
+
+A hold started with `run --no-lend`, or by a copy older than 2026-11-29, has
+no meter and `"lend": false` (or no key), so it can never lend. On nash on
+2026-11-30, UHF run H (pid 1790672, 28 slots, 128 GB, `--no-lend`, started
+2026-11-29 18:51 UTC) used about 1-2 cores while three tickets queued and the
+host ran at 12 of 36 cores. The owner asked for a command that makes a
+running hold lend from now on.
+
+### What `lend` does
+
+`heavy_lock.py lend <pid|slot file>`, run on the hold's own system:
+
+1. **Flag.** Writes `heavy-lend/<slot file name>` (`{"lend": true, "since":
+   <UTC>, "pid", "meter"}`), a new sibling directory no older copy reads or
+   sweeps. The new code's `live_shared` attaches it as `_late`, and
+   `lends()` takes it in place of the slot file's `"lend"`. So the flag
+   survives a holder that rewrites its slot file without the mark. No
+   heartbeat so far does that: every copy since the first only touches the
+   slot file's mtime (checked back to `a156a4a3`).
+2. **Slot file mark (POSIX).** Rewrites the slot file atomically (temporary
+   sibling, `os.replace`, under the mutex) with `"lend": true, "lend_late":
+   <UTC>` and nothing else changed. That makes waiters running the previous
+   copy, which read only the slot file, lend too; on nash every queued
+   waiter runs such a copy. A rename is atomic on Linux, so a waiter reads
+   either file whole. It is not done on Windows, where a sharing violation in
+   the holder's `os.utime` would end its heartbeat.
+3. **Meter.** Starts a detached process, `heavy_lock.py _meter <slot file>`
+   (own session, stdio to /dev/null, under `nice -n 19 ionice -c3`), with
+   `Meter(root=<hold pid>)`. Every `METER_EVERY_S` it writes the same
+   `heavy-cpu/<slot file>` sidecar as `run`'s heartbeat: tree CPU from
+   `/proc` (utime + stime + cutime + cstime over the hold's live tree) and
+   host CPU from `/proc/stat`. It never touches the slot file. It exits, and
+   removes its sidecar, when the hold's process exits (zombies count as
+   gone), the slot file goes, or the flag is turned off. A second `lend`
+   finds the live meter's pid in the flag and starts no other.
+
+The lending rules are unchanged. Memory is never lent, and nothing is lent
+until the late meter has covered `LEND_WINDOW_S` (10 min after `lend`). The
+margin and the `RANG_HEAVY_LEND_MAX` cap apply as before.
+
+`lend --off <pid|slot file>` writes the flag `"lend": false` and restores
+the slot file's `"lend": false` (dropping `lend_late`). It then waits for the
+meter to exit, and removes the sidecar and the flag. Borrowers already
+running stay; nothing is preempted.
+
+**Refused:**
+
+- borrowed holds;
+- holds that already lend through their own meter (`"lend": true` without a
+  flag);
+- holds of the other system or dead pids;
+- hosts without `/proc`. A Windows Job Object cannot adopt a running tree,
+  so `Meter(root=...)` on Windows is blind by construction.
+
+Exclusive holds have no slot file, so they cannot be named.
+
+**`status`** marks such a hold `lends late, since <UTC>`, in place of
+`no-lend`, followed by the usual sustained figure ("over N of 10 min", then
+"lends N").
+
+### Live on nash (2026-11-30)
+
+**Steps.**
+
+- The branch's copy of `heavy_lock.py` (sha1 `36aa0d11`) is at
+  `~/Build/tmp/20261130-lock-lend-live/heavy_lock.py`. The late meter runs
+  from that file, so it must stay until H ends.
+- A dry run on a scratch lock came first (an old-copy `--no-lend` hold of
+  `sleep`):
+  - the meter ran at nice 19;
+  - the sidecar was written;
+  - `--off` restored `"lend": false`;
+  - the meter exited when the hold ended.
+- `lend 1790672` ran at **09:11:15 UTC**. The meter pid is 2282477. H was
+  not signalled.
+
+**Result at 09:23 UTC, once the window was full.** H read "lends late,
+sustained ~1.8 cores, lends 24" (sidecar `tree_peak` 1.786, `host_peak`
+11.6 of 36). With D's 7, that makes 31 booked slots lendable.
+
+**No ticket was admitted.** The new `decide`, run read-only on the live
+queue, gives the reasons:
+
+- **The head** (6 slots, 48 GB, past its drain limit) needs 48 GB, but only
+  36 GB are free at booked figures (284 of 320; H alone books 128 GB and
+  holds about 3 GB resident). Memory is never lent.
+- **The cap would stop it anyway.** Overbooking is already 6 of 11, and
+  6 + 6 = 12.
+- **Every later ticket waits** while the head drains.
+
+So CPU is no longer what blocks the queue: memory booking and the cap are.
+Lending was left on.
+
+**09:29 UTC: the head started, but not on lent CPU.** The head (pid 2262838,
+`scripts/cal_prof.sh`, 6 slots, 48 GB) started without a `borrow` mark and
+logged no "on lent CPU" line. Its waiter runs with `RANG_HEAVY_SLOTS=60`,
+not nash's 44. So once a 12 GB hold ended, it judged itself to fit by
+booking. The lock is now at 54 of 44 slots, 320 of 320 GB. This is a
+misconfigured job, not lending.
+
+### Tests
+
+`tests/test_heavy_lock_lend_late.py`, on temporary lock directories:
+
+- **Flag** (platform-neutral, both a no-lend and an older-format hold file):
+  - without the flag a measured idle hold lends nothing;
+  - with it, a 2-slot head borrows;
+  - a slot file rewritten without the mark still lends;
+  - an "off" flag beats a slot file that says `"lend": true`.
+- **Never lent:** memory is never lent late.
+- **`status`:** shows `no-lend`, then `lends late, since ...` and
+  `lends 24`.
+- **Housekeeping:** flags of gone holds are swept; the CLI dispatches `lend`
+  and `lend --off`.
+- **`/proc` only** (Linux CI and WSL; skipped on Windows, where a separate
+  test checks the refusal):
+  - a real `lend` on a sleeping process: the slot file is marked and
+    otherwise unchanged, a sidecar appears, and a second `lend` starts no
+    second meter;
+  - `--off` stops the meter and removes the sidecar and flag;
+  - `lend` again, then the hold is killed: the meter exits and cleans up;
+  - borrowed and unknown holds are refused, and a self-metered hold is left
+    alone.
+
+Result, 2026-11-30:
+
+| Where | Tests | Result |
+| --- | --- | --- |
+| glacier WSL, Python 3.14 | `test_heavy_lock_lend_late.py`, `_lend`, `_backfill`, `_queue` | 54 passed, 2 skipped |
+| glacier Windows | all heavy-lock tests | 85 passed, 8 skipped (POSIX-only); 1 failed, `test_rang_core_warns_on_threads_above_the_hold`, because the worktree had no built extension; the quick check builds it and it passes there |
+
+## A hold lasts as long as its job's tree (2026-11-30)
+
+Status: **fixed and tested** on branch `lock-lend-live`. This is a bug fix;
+it does not change any lending rule.
+
+**Report.** On nash, 2026-11-30, a borrower's `heavy_lock.py run` was
+killed, but its `rang-core calibrate` child ran for about 25 more minutes
+outside any hold. The agent that reported it read this as "lost its hold to
+lending".
+
+**The cause is not lending.** No code recalls a loan or preempts a
+borrower. A borrowed hold is an ordinary hold until its command exits. The
+cause is how `run` ended:
+
+- `run` started its command with `subprocess.call` and left SIGTERM at its
+  default action.
+- A `kill <run pid>` therefore ended `run` at once, with no `finally`. The
+  command's tree, re-parented to init, kept running.
+- The slot file was then swept as a dead pid, so the tree ran outside any
+  hold.
+- Reproduced in WSL with main's copy: after `kill -TERM` of `run`, `sh -c
+  "sleep 301"` and its `sleep` were still running and the slot file was
+  left for the sweep.
+
+**Fix: `held_call`, POSIX.**
+
+- The command starts in its own process group (`process_group=0`, or
+  `start_new_session` before Python 3.11).
+- SIGTERM, SIGINT and SIGHUP sent to `run` are forwarded to that group,
+  except a signal `run` already ignores (under `nohup`, SIGHUP). A second
+  signal is sent as SIGKILL.
+- `run` returns, and so releases the hold, only once the group is empty. A
+  process that ignores SIGTERM therefore keeps the hold until it exits.
+- If the command's root dies of a signal (the OOM killer, a `kill` of the
+  command alone), the rest of the group gets SIGTERM, and the hold is kept
+  until the group has gone.
+- After a clean exit, processes left in the group get `LEFTOVER_S` (10 s).
+  `run` then releases with a warning that names the group, so a build that
+  leaves a background server does not hang its hold.
+
+**Limits.**
+
+- `kill -9` of `run` itself cannot be caught. Stop a job with
+  `kill -- -<command pid>`, or by signalling `run` without `-9`.
+- A process that leaves the group with `setsid` is not followed.
+- The command no longer sits in the terminal's foreground group, so a
+  command that reads the terminal stops with SIGTTIN. Ctrl-C still reaches
+  it, forwarded by `run`.
+- **Windows** is unchanged (`subprocess.call`). Setting kill-on-close on the
+  Job Object would fix the same case there, but would also end servers a
+  build leaves behind, such as sccache's. Left open.
+
+**Tests:** `tests/test_heavy_lock_tree.py`, POSIX only, against a real `run`
+on a temporary lock. The job is a root with one grandchild.
+
+| Case | Result |
+| --- | --- |
+| SIGTERM to `run` | the whole tree stops before the slot file goes |
+| The grandchild ignores SIGTERM | the slot file stays while it lives; a second SIGTERM kills the group and releases |
+| SIGKILL of the root alone | the grandchild is stopped and the hold released |
+| A clean exit with a background `sleep` left | released after the grace, with a warning |
+| Under `nohup`, SIGHUP to `run` | ignored as before; the next SIGTERM is still sent as SIGTERM |
+
+On glacier WSL (Python 3.14) the tree, late-lend, lend, nested and nice
+tests passed in 3 of 3 repeats: 57 passed, 1 skipped. With the fix, the WSL reproduction
+printed "keeping the hold until the job's process group ... has exited" and
+left no process.

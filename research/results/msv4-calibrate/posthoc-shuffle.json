@@ -1,0 +1,3638 @@
+{
+ "c5": {
+  "summary": {
+   "solves": 16,
+   "bit_identical": 4,
+   "max_rel": 8.866010626476165e-14,
+   "flags_differ": 0,
+   "iterations_differ": 0,
+   "ms_order_bit_identical": true
+  },
+  "solves": {
+   "TA (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.92627516141719e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.664780771958616e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.7661860071144424e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TB (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.0130224184881955e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.396218507644733e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.0016476319154732e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TC (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TC (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.3937123315792627e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TC (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.866010626476165e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TC (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.6740835252608153e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TD (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     19,
+     19
+    ]
+   },
+   "TD (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.3813553975531593e-14,
+    "flags_equal": true,
+    "iterations": [
+     19,
+     19
+    ]
+   },
+   "TD (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.0981169440668019e-14,
+    "flags_equal": true,
+    "iterations": [
+     19,
+     19
+    ]
+   },
+   "TD (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.5144092574369515e-14,
+    "flags_equal": true,
+    "iterations": [
+     19,
+     19
+    ]
+   }
+  }
+ },
+ "c8": {
+  "summary": {
+   "solves": 16,
+   "bit_identical": 4,
+   "max_rel": 5.604400013645268e-14,
+   "flags_differ": 0,
+   "iterations_differ": 0,
+   "ms_order_bit_identical": true
+  },
+  "solves": {
+   "TA (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.146536650851168e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.172305398563883e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.8145788869537673e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TB (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.504768221518267e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.4890226577008914e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TB (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.2894659284014803e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TC (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     49,
+     49
+    ]
+   },
+   "TC (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.7213889440969622e-14,
+    "flags_equal": true,
+    "iterations": [
+     49,
+     49
+    ]
+   },
+   "TC (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.4298814877012327e-14,
+    "flags_equal": true,
+    "iterations": [
+     49,
+     49
+    ]
+   },
+   "TC (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.604400013645268e-14,
+    "flags_equal": true,
+    "iterations": [
+     49,
+     49
+    ]
+   },
+   "TD (0, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TD (0, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.8900172960047572e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TD (0, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.0604957964098436e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   },
+   "TD (0, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.332928896658619e-14,
+    "flags_equal": true,
+    "iterations": [
+     41,
+     41
+    ]
+   }
+  }
+ },
+ "c6x": {
+  "summary": {
+   "solves": 368,
+   "bit_identical": 92,
+   "max_rel": 1.166734989899777e-11,
+   "flags_differ": 0,
+   "iterations_differ": 0,
+   "ms_order_bit_identical": true
+  },
+  "solves": {
+   "TA (0, 0, 1) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 1) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.496778544630163e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 1) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.263232188357104e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 1) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.3734339071451577e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 23) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 23) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.685336672969171e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 23) seed2": {
+    "bit_identical": false,
+    "max_rel": 9.596883835632961e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (0, 0, 23) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.3644368968554856e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 2) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 2) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.474177198572648e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 2) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.592781899511456e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 2) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.729453002963863e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 8) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 8) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.124331795144681e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 8) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.0189189528817885e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 8) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.7728024845739174e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 14) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 14) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.2745774048031366e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 14) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.3001056205252213e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 14) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.684444517172295e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 22) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 22) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.0462714454447714e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 22) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.1961423914909087e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (1, 0, 22) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.2350942050063868e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 3) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 3) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.0316477623780006e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 3) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.759566408176661e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 3) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.736484828477704e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 5) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 5) seed1": {
+    "bit_identical": false,
+    "max_rel": 8.484620809826017e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 5) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.958792799068135e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 5) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.062283007231428e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 7) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 7) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.246680486963215e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 7) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.574241222122724e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 7) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.218526086689757e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.918734786060753e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.802464322437079e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.777217941301356e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 11) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 11) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.650902617572353e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 11) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.797961692467594e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 11) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.93259446080308e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 13) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 13) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.41960866463799e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 13) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.855898165396142e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 13) seed3": {
+    "bit_identical": false,
+    "max_rel": 8.288837918931381e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 15) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 15) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.893723786913785e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 15) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.6434169337960064e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 15) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.721439461752691e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 17) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 17) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.613446537069515e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 17) seed2": {
+    "bit_identical": false,
+    "max_rel": 6.447748088122396e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 17) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.8710572133620655e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 19) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 19) seed1": {
+    "bit_identical": false,
+    "max_rel": 8.807987685102943e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 19) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.4436035693305356e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 19) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.928281498877263e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 21) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 21) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.308627825651252e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 21) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.2134091867310156e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (2, 0, 21) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.8429397486897482e-14,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 4) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 4) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.792957032731045e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 4) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.65652333525399e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 4) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.261918492206519e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 6) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     33,
+     33
+    ]
+   },
+   "TA (3, 0, 6) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.185224647302945e-14,
+    "flags_equal": true,
+    "iterations": [
+     33,
+     33
+    ]
+   },
+   "TA (3, 0, 6) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.904471227931804e-14,
+    "flags_equal": true,
+    "iterations": [
+     33,
+     33
+    ]
+   },
+   "TA (3, 0, 6) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.901434243562033e-14,
+    "flags_equal": true,
+    "iterations": [
+     33,
+     33
+    ]
+   },
+   "TA (3, 0, 10) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 10) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.548727603010685e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 10) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.2475155180245883e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 10) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.665632666421355e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 12) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 12) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.793245289841573e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 12) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.0529708042686976e-11,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 12) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.870658017637823e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 16) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 16) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.768336998348348e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 16) seed2": {
+    "bit_identical": false,
+    "max_rel": 7.066884868275722e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 16) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.693891847086931e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 18) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TA (3, 0, 18) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.9569347517591904e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TA (3, 0, 18) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.4289257388686614e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TA (3, 0, 18) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.4075072947228093e-14,
+    "flags_equal": true,
+    "iterations": [
+     25,
+     25
+    ]
+   },
+   "TA (3, 0, 20) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 20) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.089192549352556e-12,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 20) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.838499706955444e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TA (3, 0, 20) seed3": {
+    "bit_identical": false,
+    "max_rel": 7.833591893056212e-13,
+    "flags_equal": true,
+    "iterations": [
+     50,
+     50
+    ]
+   },
+   "TB (0, 0, 1) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (0, 0, 1) seed1": {
+    "bit_identical": false,
+    "max_rel": 6.803995147006753e-14,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (0, 0, 1) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.137518586352701e-14,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (0, 0, 1) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.6514308007457696e-13,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (0, 0, 23) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (0, 0, 23) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.1047032757526656e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (0, 0, 23) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.0560844005925347e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (0, 0, 23) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.581816931965565e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 2) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (1, 0, 2) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.2090309135061186e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (1, 0, 2) seed2": {
+    "bit_identical": false,
+    "max_rel": 7.690461517043367e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (1, 0, 2) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.4220601186597997e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (1, 0, 8) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 8) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.858191055733734e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 8) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.060503485259292e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 8) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.4851947341163542e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 14) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 14) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.318646842032349e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 14) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.795166256209176e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 14) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.655993592638301e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 22) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 22) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.1392557891575086e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 22) seed2": {
+    "bit_identical": false,
+    "max_rel": 9.864241645853864e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (1, 0, 22) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.0232508588159177e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (2, 0, 3) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TB (2, 0, 3) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.763691925968225e-14,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TB (2, 0, 3) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.2064410640395677e-13,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TB (2, 0, 3) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.1239679395152766e-13,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TB (2, 0, 5) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (2, 0, 5) seed1": {
+    "bit_identical": false,
+    "max_rel": 6.814180096354584e-14,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (2, 0, 5) seed2": {
+    "bit_identical": false,
+    "max_rel": 6.230906288868743e-14,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (2, 0, 5) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.3214152661145437e-14,
+    "flags_equal": true,
+    "iterations": [
+     83,
+     83
+    ]
+   },
+   "TB (2, 0, 7) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 7) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.0743895808233905e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 7) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.099475000064678e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 7) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.643843512842675e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     91,
+     91
+    ]
+   },
+   "TB (2, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.7031042666465604e-14,
+    "flags_equal": true,
+    "iterations": [
+     91,
+     91
+    ]
+   },
+   "TB (2, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.554660272360001e-14,
+    "flags_equal": true,
+    "iterations": [
+     91,
+     91
+    ]
+   },
+   "TB (2, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 7.593879736317977e-14,
+    "flags_equal": true,
+    "iterations": [
+     91,
+     91
+    ]
+   },
+   "TB (2, 0, 11) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     97,
+     97
+    ]
+   },
+   "TB (2, 0, 11) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.084595278360407e-14,
+    "flags_equal": true,
+    "iterations": [
+     97,
+     97
+    ]
+   },
+   "TB (2, 0, 11) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.392903557010964e-14,
+    "flags_equal": true,
+    "iterations": [
+     97,
+     97
+    ]
+   },
+   "TB (2, 0, 11) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.571556801441935e-14,
+    "flags_equal": true,
+    "iterations": [
+     97,
+     97
+    ]
+   },
+   "TB (2, 0, 13) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (2, 0, 13) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.0679041515232066e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (2, 0, 13) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.8277742333549306e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (2, 0, 13) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.106548319144425e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (2, 0, 15) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 15) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.81584238755986e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 15) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.057877463735475e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 15) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.939128581774578e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 17) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 17) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.729332722905912e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 17) seed2": {
+    "bit_identical": false,
+    "max_rel": 6.359196247678017e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 17) seed3": {
+    "bit_identical": false,
+    "max_rel": 9.772302945067381e-14,
+    "flags_equal": true,
+    "iterations": [
+     77,
+     77
+    ]
+   },
+   "TB (2, 0, 19) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 19) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.2190979254395495e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 19) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.832740334410526e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 19) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.4159329550803761e-14,
+    "flags_equal": true,
+    "iterations": [
+     79,
+     79
+    ]
+   },
+   "TB (2, 0, 21) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     87,
+     87
+    ]
+   },
+   "TB (2, 0, 21) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.3149362963135137e-14,
+    "flags_equal": true,
+    "iterations": [
+     87,
+     87
+    ]
+   },
+   "TB (2, 0, 21) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.3890128775362162e-14,
+    "flags_equal": true,
+    "iterations": [
+     87,
+     87
+    ]
+   },
+   "TB (2, 0, 21) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.3337956734288937e-14,
+    "flags_equal": true,
+    "iterations": [
+     87,
+     87
+    ]
+   },
+   "TB (3, 0, 4) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     67,
+     67
+    ]
+   },
+   "TB (3, 0, 4) seed1": {
+    "bit_identical": false,
+    "max_rel": 6.346659744065705e-13,
+    "flags_equal": true,
+    "iterations": [
+     67,
+     67
+    ]
+   },
+   "TB (3, 0, 4) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.9688335124807846e-13,
+    "flags_equal": true,
+    "iterations": [
+     67,
+     67
+    ]
+   },
+   "TB (3, 0, 4) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.980398797095389e-13,
+    "flags_equal": true,
+    "iterations": [
+     67,
+     67
+    ]
+   },
+   "TB (3, 0, 6) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     37,
+     37
+    ]
+   },
+   "TB (3, 0, 6) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.71518798211607e-14,
+    "flags_equal": true,
+    "iterations": [
+     37,
+     37
+    ]
+   },
+   "TB (3, 0, 6) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.874541241391937e-14,
+    "flags_equal": true,
+    "iterations": [
+     37,
+     37
+    ]
+   },
+   "TB (3, 0, 6) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.451362690575696e-14,
+    "flags_equal": true,
+    "iterations": [
+     37,
+     37
+    ]
+   },
+   "TB (3, 0, 10) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 10) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.1286716378967142e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 10) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.898476460885722e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 10) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.2398998301292133e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 12) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 12) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.35279203090687e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 12) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.1054251188152267e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 12) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.9858757743071214e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 16) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 16) seed1": {
+    "bit_identical": false,
+    "max_rel": 9.58196758929952e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 16) seed2": {
+    "bit_identical": false,
+    "max_rel": 9.383185359760523e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 16) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.0010325165037216e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 18) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     39,
+     39
+    ]
+   },
+   "TB (3, 0, 18) seed1": {
+    "bit_identical": false,
+    "max_rel": 9.875844423830679e-15,
+    "flags_equal": true,
+    "iterations": [
+     39,
+     39
+    ]
+   },
+   "TB (3, 0, 18) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.6652701960023792e-14,
+    "flags_equal": true,
+    "iterations": [
+     39,
+     39
+    ]
+   },
+   "TB (3, 0, 18) seed3": {
+    "bit_identical": false,
+    "max_rel": 9.55414608176993e-15,
+    "flags_equal": true,
+    "iterations": [
+     39,
+     39
+    ]
+   },
+   "TB (3, 0, 20) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 20) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.3506254983403803e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 20) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.0698847915774253e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TB (3, 0, 20) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.0258326189929327e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TC (0, 0, 1) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (0, 0, 1) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.3834793168180598e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (0, 0, 1) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.129222359085089e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (0, 0, 1) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.6797951743680123e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (0, 0, 23) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TC (0, 0, 23) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.3997454293912155e-14,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TC (0, 0, 23) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.17692458901649e-14,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TC (0, 0, 23) seed3": {
+    "bit_identical": false,
+    "max_rel": 7.043575100685305e-14,
+    "flags_equal": true,
+    "iterations": [
+     85,
+     85
+    ]
+   },
+   "TC (1, 0, 2) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     143,
+     143
+    ]
+   },
+   "TC (1, 0, 2) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.053289499789081e-14,
+    "flags_equal": true,
+    "iterations": [
+     143,
+     143
+    ]
+   },
+   "TC (1, 0, 2) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.032796580630935e-14,
+    "flags_equal": true,
+    "iterations": [
+     143,
+     143
+    ]
+   },
+   "TC (1, 0, 2) seed3": {
+    "bit_identical": false,
+    "max_rel": 8.26573933270325e-14,
+    "flags_equal": true,
+    "iterations": [
+     143,
+     143
+    ]
+   },
+   "TC (1, 0, 8) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (1, 0, 8) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.313594089442232e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (1, 0, 8) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.032877958593608e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (1, 0, 8) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.5102442240084846e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (1, 0, 14) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     105,
+     105
+    ]
+   },
+   "TC (1, 0, 14) seed1": {
+    "bit_identical": false,
+    "max_rel": 6.85199436455006e-14,
+    "flags_equal": true,
+    "iterations": [
+     105,
+     105
+    ]
+   },
+   "TC (1, 0, 14) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.95681400546621e-14,
+    "flags_equal": true,
+    "iterations": [
+     105,
+     105
+    ]
+   },
+   "TC (1, 0, 14) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.8010600179704204e-14,
+    "flags_equal": true,
+    "iterations": [
+     105,
+     105
+    ]
+   },
+   "TC (1, 0, 22) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     59,
+     59
+    ]
+   },
+   "TC (1, 0, 22) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.4908659894345358e-14,
+    "flags_equal": true,
+    "iterations": [
+     59,
+     59
+    ]
+   },
+   "TC (1, 0, 22) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.169990360210134e-14,
+    "flags_equal": true,
+    "iterations": [
+     59,
+     59
+    ]
+   },
+   "TC (1, 0, 22) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.242770627276356e-14,
+    "flags_equal": true,
+    "iterations": [
+     59,
+     59
+    ]
+   },
+   "TC (2, 0, 3) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     125,
+     125
+    ]
+   },
+   "TC (2, 0, 3) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.368097726145065e-14,
+    "flags_equal": true,
+    "iterations": [
+     125,
+     125
+    ]
+   },
+   "TC (2, 0, 3) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.7729256820607407e-14,
+    "flags_equal": true,
+    "iterations": [
+     125,
+     125
+    ]
+   },
+   "TC (2, 0, 3) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.199490752694408e-14,
+    "flags_equal": true,
+    "iterations": [
+     125,
+     125
+    ]
+   },
+   "TC (2, 0, 5) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (2, 0, 5) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.4842756938830337e-14,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (2, 0, 5) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.98021636843507e-14,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (2, 0, 5) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.4847690130346926e-14,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (2, 0, 7) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     151,
+     151
+    ]
+   },
+   "TC (2, 0, 7) seed1": {
+    "bit_identical": false,
+    "max_rel": 6.585582216860871e-14,
+    "flags_equal": true,
+    "iterations": [
+     151,
+     151
+    ]
+   },
+   "TC (2, 0, 7) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.744042365138297e-14,
+    "flags_equal": true,
+    "iterations": [
+     151,
+     151
+    ]
+   },
+   "TC (2, 0, 7) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.490858745836811e-14,
+    "flags_equal": true,
+    "iterations": [
+     151,
+     151
+    ]
+   },
+   "TC (2, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (2, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.6276322214553886e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (2, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 9.925140629778676e-15,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (2, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.499298572267488e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (2, 0, 11) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     141,
+     141
+    ]
+   },
+   "TC (2, 0, 11) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.0287833282340025e-13,
+    "flags_equal": true,
+    "iterations": [
+     141,
+     141
+    ]
+   },
+   "TC (2, 0, 11) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.769751566960685e-14,
+    "flags_equal": true,
+    "iterations": [
+     141,
+     141
+    ]
+   },
+   "TC (2, 0, 11) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.259359417227786e-14,
+    "flags_equal": true,
+    "iterations": [
+     141,
+     141
+    ]
+   },
+   "TC (2, 0, 13) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     117,
+     117
+    ]
+   },
+   "TC (2, 0, 13) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.7392244136368945e-14,
+    "flags_equal": true,
+    "iterations": [
+     117,
+     117
+    ]
+   },
+   "TC (2, 0, 13) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.8525022805301452e-14,
+    "flags_equal": true,
+    "iterations": [
+     117,
+     117
+    ]
+   },
+   "TC (2, 0, 13) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.4612832927296968e-14,
+    "flags_equal": true,
+    "iterations": [
+     117,
+     117
+    ]
+   },
+   "TC (2, 0, 15) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     161,
+     161
+    ]
+   },
+   "TC (2, 0, 15) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.1074480156456956e-14,
+    "flags_equal": true,
+    "iterations": [
+     161,
+     161
+    ]
+   },
+   "TC (2, 0, 15) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.3225980840124066e-14,
+    "flags_equal": true,
+    "iterations": [
+     161,
+     161
+    ]
+   },
+   "TC (2, 0, 15) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.9340501416735996e-14,
+    "flags_equal": true,
+    "iterations": [
+     161,
+     161
+    ]
+   },
+   "TC (2, 0, 17) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 17) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.5389153225350574e-14,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 17) seed2": {
+    "bit_identical": false,
+    "max_rel": 9.450220636319924e-15,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 17) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.572912248870487e-14,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 19) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 19) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.087758557916958e-14,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 19) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.60661728234426e-14,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 19) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.8163326998682358e-14,
+    "flags_equal": true,
+    "iterations": [
+     137,
+     137
+    ]
+   },
+   "TC (2, 0, 21) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     123,
+     123
+    ]
+   },
+   "TC (2, 0, 21) seed1": {
+    "bit_identical": false,
+    "max_rel": 9.733986078713267e-15,
+    "flags_equal": true,
+    "iterations": [
+     123,
+     123
+    ]
+   },
+   "TC (2, 0, 21) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.685760824674311e-14,
+    "flags_equal": true,
+    "iterations": [
+     123,
+     123
+    ]
+   },
+   "TC (2, 0, 21) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.0122091624684468e-14,
+    "flags_equal": true,
+    "iterations": [
+     123,
+     123
+    ]
+   },
+   "TC (3, 0, 4) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (3, 0, 4) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.5678107126290749e-12,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (3, 0, 4) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.7580939966573364e-12,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (3, 0, 4) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.469333362882649e-13,
+    "flags_equal": true,
+    "iterations": [
+     197,
+     197
+    ]
+   },
+   "TC (3, 0, 6) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 6) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.4750249087888054e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 6) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.8698653260518364e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 6) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.319673893989387e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 10) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 10) seed1": {
+    "bit_identical": false,
+    "max_rel": 8.013541332710823e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 10) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.6877649939929608e-12,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 10) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.5305590217504057e-12,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 12) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     115,
+     115
+    ]
+   },
+   "TC (3, 0, 12) seed1": {
+    "bit_identical": false,
+    "max_rel": 8.344154452912288e-13,
+    "flags_equal": true,
+    "iterations": [
+     115,
+     115
+    ]
+   },
+   "TC (3, 0, 12) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.4707190171907235e-13,
+    "flags_equal": true,
+    "iterations": [
+     115,
+     115
+    ]
+   },
+   "TC (3, 0, 12) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.419192284118217e-13,
+    "flags_equal": true,
+    "iterations": [
+     115,
+     115
+    ]
+   },
+   "TC (3, 0, 16) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 16) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.2906852832259886e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 16) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.100715438867078e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 16) seed3": {
+    "bit_identical": false,
+    "max_rel": 8.674732108765033e-14,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 18) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     167,
+     167
+    ]
+   },
+   "TC (3, 0, 18) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.390630907936734e-13,
+    "flags_equal": true,
+    "iterations": [
+     167,
+     167
+    ]
+   },
+   "TC (3, 0, 18) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.136267252429285e-13,
+    "flags_equal": true,
+    "iterations": [
+     167,
+     167
+    ]
+   },
+   "TC (3, 0, 18) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.987288566787614e-13,
+    "flags_equal": true,
+    "iterations": [
+     167,
+     167
+    ]
+   },
+   "TC (3, 0, 20) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 20) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.229441162667822e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 20) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.4866545858309916e-13,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TC (3, 0, 20) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.2250888145574814e-12,
+    "flags_equal": true,
+    "iterations": [
+     200,
+     200
+    ]
+   },
+   "TD (0, 0, 1) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 1) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.5570880411311364e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 1) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.175095602183444e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 1) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.262311023858368e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 23) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 23) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.77117459758109e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 23) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.6822899213536e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (0, 0, 23) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.9295315188011353e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 2) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 2) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.0590685226203664e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 2) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.975949539420037e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 2) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.209201863255209e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 8) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 8) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.9293182760556665e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 8) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.4523738069111708e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 8) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.406685866217964e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 14) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 14) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.9521504434017287e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 14) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.3248335515973574e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 14) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.9159138318829554e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 22) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 22) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.3069192816766765e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 22) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.2265101472747207e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (1, 0, 22) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.586595098311885e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 3) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 3) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.8449150069194503e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 3) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.9100843369493176e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 3) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.1828439875793582e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 5) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 5) seed1": {
+    "bit_identical": false,
+    "max_rel": 5.2696062107177786e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 5) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.384928388950193e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 5) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.825434883930196e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 7) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 7) seed1": {
+    "bit_identical": false,
+    "max_rel": 3.91946680655452e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 7) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.6541625717194065e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 7) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.094743781019625e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 9) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 9) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.911873462144257e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 9) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.944939139470724e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 9) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.6968500516010665e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 11) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 11) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.6402283665749668e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 11) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.3669012868946957e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 11) seed3": {
+    "bit_identical": false,
+    "max_rel": 2.702581143808953e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 13) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 13) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.466778867193416e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 13) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.3432030334836483e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 13) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.012638066013811e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 15) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 15) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.861966510486505e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 15) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.544555053815291e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 15) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.7744917534084674e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 17) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 17) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.5450062112979964e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 17) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.6475969501248596e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 17) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.937157019533423e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 19) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 19) seed1": {
+    "bit_identical": false,
+    "max_rel": 8.570588756375018e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 19) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.645601020604583e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 19) seed3": {
+    "bit_identical": false,
+    "max_rel": 4.910370813239208e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 21) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 21) seed1": {
+    "bit_identical": false,
+    "max_rel": 2.922013484088829e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 21) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.122704851350408e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (2, 0, 21) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.738791046983636e-14,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 4) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 4) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.93858862486958e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 4) seed2": {
+    "bit_identical": false,
+    "max_rel": 2.8776611441291308e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 4) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.376021106611152e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 6) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     31,
+     31
+    ]
+   },
+   "TD (3, 0, 6) seed1": {
+    "bit_identical": false,
+    "max_rel": 1.848542253945469e-14,
+    "flags_equal": true,
+    "iterations": [
+     31,
+     31
+    ]
+   },
+   "TD (3, 0, 6) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.1723743219765256e-14,
+    "flags_equal": true,
+    "iterations": [
+     31,
+     31
+    ]
+   },
+   "TD (3, 0, 6) seed3": {
+    "bit_identical": false,
+    "max_rel": 3.412076854804814e-14,
+    "flags_equal": true,
+    "iterations": [
+     31,
+     31
+    ]
+   },
+   "TD (3, 0, 10) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 10) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.607927885663916e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 10) seed2": {
+    "bit_identical": false,
+    "max_rel": 3.6182389328989214e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 10) seed3": {
+    "bit_identical": false,
+    "max_rel": 6.170009171980809e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 12) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 12) seed1": {
+    "bit_identical": false,
+    "max_rel": 9.474485835909475e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 12) seed2": {
+    "bit_identical": false,
+    "max_rel": 4.126928060957269e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 12) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.7272853880552328e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 16) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 16) seed1": {
+    "bit_identical": false,
+    "max_rel": 4.257476799280066e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 16) seed2": {
+    "bit_identical": false,
+    "max_rel": 8.9404209098422e-12,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 16) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.166734989899777e-11,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 18) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     23,
+     23
+    ]
+   },
+   "TD (3, 0, 18) seed1": {
+    "bit_identical": false,
+    "max_rel": 9.758899965063984e-15,
+    "flags_equal": true,
+    "iterations": [
+     23,
+     23
+    ]
+   },
+   "TD (3, 0, 18) seed2": {
+    "bit_identical": false,
+    "max_rel": 1.776215124664129e-14,
+    "flags_equal": true,
+    "iterations": [
+     23,
+     23
+    ]
+   },
+   "TD (3, 0, 18) seed3": {
+    "bit_identical": false,
+    "max_rel": 1.2354700646472285e-14,
+    "flags_equal": true,
+    "iterations": [
+     23,
+     23
+    ]
+   },
+   "TD (3, 0, 20) ms_order": {
+    "bit_identical": true,
+    "max_rel": 0.0,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 20) seed1": {
+    "bit_identical": false,
+    "max_rel": 7.311125650556956e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 20) seed2": {
+    "bit_identical": false,
+    "max_rel": 5.779204094830231e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   },
+   "TD (3, 0, 20) seed3": {
+    "bit_identical": false,
+    "max_rel": 5.354831826120758e-13,
+    "flags_equal": true,
+    "iterations": [
+     100,
+     100
+    ]
+   }
+  }
+ }
+}

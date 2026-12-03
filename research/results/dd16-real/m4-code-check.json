@@ -1,0 +1,21 @@
+{
+ "rule": "research/dd16-real.md A2",
+ "model0": {
+  "path": "D:/rang/outputs/dd7-20261125/real/model0.npy",
+  "sha256": "f123902891bae0f9a15d88b56a4ceea9867103334cd9a05d3c2bbadc3751a989",
+  "eps_model": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "RM": {
+  "path": "D:/rang/outputs/dd7-20261125/models/RM.npy",
+  "sha256": "d4b84533d1f6dab32c7064ebed719f78d573c0b5bfe9a7d62d979fc73e14a417",
+  "eps_model": [
+   -0.38075127475020476,
+   -0.5443404911331644,
+   0.0
+  ]
+ }
+}

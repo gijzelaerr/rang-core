@@ -256,6 +256,72 @@ then made after a review of the frozen text and scripts:
   gate's H chain is one serial job beside other work on the host. The rule decides only when a step
   is submitted. Slots, memory, settings and criteria of every step are unchanged.
 
-## 7. Measured result
+## 7. Measured result (2026-12-02 to 2026-12-03, nash, shared host, single read)
 
-Not yet run.
+Archive: [results/gate3c-e2n/archive](results/gate3c-e2n/archive/) (`reading.json`, `s49.json`, the
+scores, run records, argv diff and `time -v` files). Run root `nash:~/rang-data/outputs/20261129-e2n-3c`.
+G ran from the new venv (extension SHA-256 `32098ffa...`, base `655ec0a0`). `c3.argv` is the template
+entry; the arm's argv is in `d-clean-gemclean-run.json` and differs from 7.1's only as section 2 allows.
+
+### 7.1 #7: neither the cap nor the play
+
+**Validity.** V1 met (dirty L-inf 1.132e-6, limit 1e-5). V2 met and V3 clean: all three arms stopped on
+their threshold after 7 major cycles, none on a limit. V4: FLAG at imaging equals the archived E2-N version.
+
+| Arm | Components | Stop | Final threshold | Wall | Peak RSS |
+| --- | ---: | --- | ---: | ---: | ---: |
+| G | 1,198,323 | threshold | 40.33 uJy | 48,922 s | 61.1 GiB |
+| W1 | 1,117,464 | threshold | 40.44 uJy | 42,181 s | 27.5 GiB |
+| W2 | 1,045,523 | threshold | 40.93 uJy | 38,880 s | 27.5 GiB |
+
+Components are the logs' totals; `reading.json` has WSClean's last iteration numbers (1,117,220 and
+1,045,382). Walls are from a shared host with different bookings (12, 8 and 8 slots): not a speed comparison.
+
+| Inner 0.7 deg | n | Median | Robust scatter |
+| --- | ---: | ---: | ---: |
+| G/W1 | 319 | 1.0002 | 1.13 % |
+| G/W2 | 320 | 0.9999 | 1.28 % |
+| s_GW, m_GW | | 1.0000 | **1.20 %** (limit 1.0 %) |
+| W2/W1 (play) | 310 | 1.0004 | 0.94 % |
+| Excess e | | | **1.00 %** (limit 0.5 %) |
+
+**Outcome by section 3: "Neither".** The median is met, the scatter is not, and the excess is twice its
+limit. H-cap fails (prediction <= 1 %: wrong) and so does H-play. s1 - 1.31 % is -0.18 points, so the
+1.31 % is reproduced within 7.1's band with no cap binding. The compact row stays not met.
+
+**Strata (section 4).** None carries: e_d is 0.263 over all; E 0.259 low / 0.271 high; D1 0.276 near /
+0.244 far; D2 0.256 inner / 0.237 outer; flags Spearman 0.38 (limit 0.7). **Not attributed; not separated
+by E, D1, D2 or F.**
+
+**Reported beside it.** Scatter by SNR bin, in %:
+
+| SNR | n | G/W1 | G/W2 | W2/W1 |
+| --- | ---: | ---: | ---: | ---: |
+| 10-15 | 128 | 2.01 | 2.57 | 1.77 |
+| 15-25 | 79 | 1.33 | 1.53 | 0.99 |
+| 25-50 | 52 | 0.65 | 0.77 | 0.61 |
+| 50-200 | 39 | 0.28 | 0.22 | 0.15 |
+| > 200 | 12 | 0.05 | 0.06 | 0.05 |
+
+Inner two thirds: 0.99 % (G/W1), 1.07 % (G/W2). Full image: 0.98 and 1.08 %. Off-source rms ratio G/W:
+1.002 and 1.017. Radial medians stay within 0.26 % of 1 in every bin.
+
+**Post hoc, deciding nothing.** e counts all of G's own play as excess, because G ran once and has no play
+term in section 3. Were G to carry the same independent play as one WSClean run, s_GW would be s_WW = 0.94 %;
+1.20 % then leaves 0.75 %, still above 0.5 %. WSClean against itself (0.94 %) is close to the 1 % gate, so
+the gate sits near this oracle's own repeatability on E2-N. It was 0.66 % between the two archived capped runs.
+
+### 7.2 #49: close, by the round difference
+
+Valid: `input.copy` is `fused` and no `copy_seconds` is recorded. S = 45,062 s, A1 = 1,141 s, A2 = 753 s.
+**B0 = 2.53 %, B1 = 0.86 %: close #49, "by the round difference"**. B0 alone does not meet 2 %.
+
+Parts of the stage: images 37,619 s (83.5 %), solves 3,323 s (7.4 %), predicts 2,194 s (4.9 %), applies
+1,894 s (4.2 %), remainder 31 s. (A1 - 855 s)/S is 0.63 %; S is 0.908 of dl0's 49,613 s (different host load
+and code: information only).
+
+### 7.3 For the coordinator
+
+- #7: the compact row on E2-N stays not met, without a named cause. No further run is proposed here.
+- #49: close with the label above.
+- Not tested: real weights (matched state), a second GeMClean run, WSClean at another thread count.

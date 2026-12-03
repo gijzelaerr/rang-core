@@ -447,6 +447,13 @@ pub fn write_model_column(
     column: &str,
     pred: &Predictor,
 ) -> Result<Written, String> {
+    if input::is_source(ms) {
+        return Err(format!(
+            "{}: the model column is written into an MS only; a store is read, \
+             not written, by gemclean (research/msv4-image.md)",
+            ms.display()
+        ));
+    }
     let band = input::band(ms, sel)?;
     pred.check_centre(band.phase_dir)?;
     let (a, b) = input::parallel_hand_indices(&band.correlations)?;

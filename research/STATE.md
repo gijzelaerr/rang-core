@@ -4,14 +4,14 @@
 
 Update this block when a merge changes it. The log below is the record.
 
-- **What `main` is:** rang-core 0.4.0 (released 2026-11-23, tag `v0.4.0` at `6d6396ee`, on PyPI; [release notes](release-040-notes.md)): deep learning as an option per stage (the `learned:` key, ONNX weights through rang's own interpreter, off by default), `rang-core watch`, flag.residual and re-weighting stages (off by default). No learned stage passed its gates (F5, F6, #41, #42, #43 F or null), so DL6's agent test is a known limitation.
+- **What `main` is:** rang-core 0.5.0 (tag `v0.5.0` at `a65d03d0`, 2026-12-02; [release notes](release-050-notes.md)) plus the speed and memory work under Unreleased in CHANGELOG.md: faster pipeline, MSv4 stores, self-calibration in 8 GB, UHF end to end but **not validated** (#11). No learned stage has passed its gates.
 - **Merged:** the port and simplification (P1–P12, W1, X1, X2), the table writer (E3–E6), the exact gridder (DF1, DF2a–c), the deconvolution oracles (DF5-O), the file formats (DF-IO), CLEAN theory and its major cycles, B1-0 to B1-3, the docs (D1–D3), the [final review](w4-review.md) and its fixes W4-1 to W4-8, the reference imager [gemclean](gemclean.md) with its [benchmark](gemclean-benchmark.md) and the flagged [Gram operator](gridder-theory.md) (their times provisional); see the [research index](README.md).
 - **Closed as null, as tested:** a gain-TV-guided threshold flagging policy ([verdict](flagging-verdict.md)); beam and pointing at [B1-3](b1-3-pointing-selfcal.md).
 - **Flagger, closed as frozen:** a flagger trained on gain TV, NO-GO at its [go/no-go test](f1-tv-flagger.md) on LUNO 1934−638 alone; and a supervised fast flagger ([F2](f2-flagger.md), outcome F: fast, but does not generalise to real data).
 - **To reopen beam and pointing:** first a deeper ESO137 field model (an external catalogue, an owner decision).
-- **Running (v0.5.0, 2026-11-25):** #4 stage 2 step 2, the spool executor under Slurm and PBS on a container cluster (`multinode-2`); #44 DL4s stage 3 (`dl4s-stage3`, nash); #11 UHF (`uhf-11`; links arrived 2026-11-26, blocks not yet staged by the archive, `uhf-s-fetch`).
+- **Running (2026-12-02):** UHF H's remaining rows (#11, nash), the self-calibration strategy arms (nash), e2n-3c (nash), P10's D-size run (glacier).
 - **Direction:** [vision.md](vision.md) (2026-11-11).
-- **Next:** v0.5.0, scale and more of MeerKAT ([roadmap.md](roadmap.md)). Owner questions open: UHF data links.
+- **Next:** v0.6.0 ([roadmap.md](roadmap.md)).
 - **User items** ([big plan](big-plan.md#user-items-not-blocking)): decide whether to test the flagger's non-TV arms; put the result to Landman; forward the observer's native data when it arrives.
 - **Open items:** the [todo at close](big-plan.md#todo-at-close-2026-11-03).
 - **Older history:** everything before 2026-10-29 is in [STATE-history.md](STATE-history.md), unedited.
@@ -23,6 +23,193 @@ Merges, 2026-11-24: `gate3c-rerun` ([gate3c-rerun.md](gate3c-rerun.md)): E2-A an
 F7, 2026-11-24 (issue #46 blocked; branch `f7-draft`, merged; [f7-flagger.md](f7-flagger.md), amendments H1, H2): **outcome F for both classes; nothing ships.** Calibrators F on validation (D10 left LUNO MAIN_7 at R3 8.11, bar 1.5). Targets: D9b seed 2 (level 70, τ −4.5) passed every validation gate, then failed three on the single held-out read: G-drop k=1 on SARAO 1678312253 scans 36/40 (0.060, 0.059; bar 0.05), R5 on ESO137 chunk 7 (0.758; bar 0.80), R3 on chunk 17 (17.1; the 950-row tail, F without it too). Cost C1 0.503 at 4 threads, 0.486 at 1. Every held-out target set is now used; a later arm needs new held-out data. DL6 (#46) stays a known limitation.
 
 A new paragraph goes directly under this heading.
+
+**2026-12-03, GeMClean's Fourier resync is the default (P10, owner's decision).** `gemclean -multiscale` runs the resync as
+one Fourier product per channel; `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the previous
+images byte for byte. Exclusive runs on glacier, `-j 16`, medians of valid runs, off / on: 6,144², 4 channels, limit 44: 922 / 773 s; limit 20:
+1,034 / 918 s; S3: 126 / 102 s; 3,072², 8 channels, one pair: 258 / 196 s. Weakest point: limit 44 has one valid off run
+(1,005 and 915 s broke the frozen paging bound). Images agree within 3e-4 σ on the cut and S3, not byte for byte. Not shown: a whole scan,
+8 channels at 6,144², Linux, another host. This replaces the paragraph below that held the recommendation back. Records:
+research/p10-fourier-minor.md 9.5-9.6. A follow-up, proposed and not built: split the cache budget by rebuild cost (at most about 33 s
+of 918 at limit 20, same bytes).
+
+**2026-12-03, S-band held-out chunks back on disk (#18).** The held-out scans' MVF chunks (S0 17 and 35, S1 43; 4,082 files,
+51.6 GB) were downloaded again to `D:/rang/data/sband-heldout-mvf` on glacier; every SHA-256 equals the first fetch's manifest.
+Bytes only: no array opened, no MS made. `sg_convert.sh` reads them from `~/rang-data/uhf-s/mvf/` on nash, so they must be
+copied there, or the conversion moved, before the held-out run; that waits for `HELDOUT-GO`, which is not given.
+
+**2026-12-03, S-band rehearsal, RACS arms and F8's first screens.** S band (#18): after amendment 4 the held-out scripts
+ran again on relabelled A1 data in the S0 and the S1 shape (14 of 14 steps rc 0 each; no score read, no S-band
+MS opened). CASA's "table out of date" notice: the frozen image's leap-second and IERS tables cover both
+blocks, the arms' dUT1 differ by at most about 8 ms, an estimated 2e-4 deg at most in parallactic angle; the targets' angle
+and the frame conversion were not computed (run log in research/sband-gate.md). S0 and S1 are not started. #66: the RACS
+image arms are closed as not readable, since neither the HiPS properties nor the FITS headers state a unit or a beam
+(A3-A6 in research/dd-flux-racs.md; no pixel read). F8 (#64; branch `f8-flagger`, not merged), step 1 screens on
+validation data, seed 2: A0 passes the gain-drop test and fails R5 (0.495 against 0.84); B fails gain-drop at k = 1 on two
+scans (0.060 and 0.059 against 0.040) and R5 (0.743). By the frozen rule neither can be chosen; A, C, S and P are unscreened,
+so this is no verdict on the class. Not read: any held-out data.
+
+**2026-12-03, S-band leakage row settled, blind (#18; research/sband-gate.md amendments 3 and 4).** The coordinator's
+ruling that the held-out leakage row omits the development G was wrong and is withdrawn: 5.2's sentence names E2-B's
+`leak18p` case, and that case pre-applies K, G and B. Without G the row would measure the X/Y gain ratio (made-up
+gains: Q/I 0.55 against 4e-8). The gated row is `leak18p` again; the list as written is reported beside it, ungated
+(`leak18list`). No S-band visibility, flag or weight value has been read. `sg_chain.sh` now needs `OTHERS_GIB`. Order
+stays S0 then S1; S0 waits for UHF H's `final-restore` (disk) and for F8's lowered quota stop, and the held-out rows
+wait for the missing MVF chunks (owner). Before a start: nash's `~/Worktrees/rang/sband-run` tree must be updated (the
+merge's research/ only), then the A1 rerun.
+
+**2026-12-03, P10 default not recommended until timed (glacier).** `p10-default` (e046ad3a) is merged with #71 and
+accurate (4.2 passes at 4 and 8 channels, switched off byte-identical to main), but its speed is open on merged code:
+one shared pair at 6,144^2 (limit 20) was slower with the Fourier resync (1,422 against 1,238 s) and 8 channels at 3,072^2
+gave equal walls. The -19 to -27 % figures predate #71. Exclusive timings with a rule committed first are under way.
+
+**2026-12-03, DD facet flux against RACS: a limit, no claim (#66; glacier; research/dd-flux-racs.md, frozen at
+fb7beb9d before any number).** Over the 8 d1 and d2 apertures of ESO 137-006 the mean |eps| is 0.508, and no arm
+removes half of it. Spectral interpolation and beam: null, not excluded (v -0.01 to 0.06). Resolution and uv coverage,
+aperture definition and the minor cycle: undecided (0.12 to 0.26). The residual term in the apertures contributes
+(model only: v 0.33, partly circular since the model starts from RACS). RACS is represented by its fitted Gaussians: no
+RACS images are on disk and none were fetched. The frozen guard had a defect in one aperture; reported as is. Post hoc
+amendments A1 and A2 decide nothing. Open: the RACS cutouts (owner decision), a third frequency, DD gains in the truth
+test, epoch variability. #66 stays open: the causes are not separated.
+
+**2026-12-03, GeMClean's memory limit holds for multiscale with several output channels (#71; glacier;
+research/multiscale-memlimit.md).** The peak is estimated and checked before the first PSF, and the run is
+refused above `data.memory_limit_gb` (default 8); the caches shrink before a refusal. **Behaviour change:**
+6,144² needs about 19 GiB with 4 channels and 32 with 8 on a 300 s cut (estimates), so such runs now need the
+limit raised; they used to run unchecked. Peak at 6,144² x 4: 24.94 to 18.08 GiB (different builds, limits and
+thread counts: single shared runs); at 3,072² x 4, limit 8: 9.36 to 7.03. FITS byte-identical to main on every
+arm run; not run: 8 channels at 6,144², Linux at a real size, more than 8 threads on the branch. After the
+merge, coordinator's fixes: `examples/gc-mosaic/config.yaml` (90) and `dev_bench`'s dev-img-3k (24) set the
+limit; the lock's core-count test drops its lower bound on hosted CI (red on unchanged kernels at 0.90 to 1.02
+cores). The S-band gate's frozen wheel (6c4ee849) is older and not affected; a config run on later code must
+set the limit. Open: the memory test's E >= peak margin on Linux CI is 1.034.
+
+**2026-12-03, dev-smoke-sky with `-nmiter 2` passes (glacier; research/dev-smoke-source.md sections 11 and 12).**
+Fresh seeds 11 to 18, G 7.6e-7, option off, `-nmiter 2` in the whole chain, the same frozen bounds. Selfcal final:
+net flux sd 2.3e-7 (bound 1e-3), restored max 1.1e-4 sigma (bound 1); image stage 6.7e-9 and 6.8e-5 sigma. So
+deconvolved images on dev-smoke-sky may be compared with `-nmiter 2` only; cleaned to its own stop the paragraph
+below stands (bound missed). Each image's own input was perturbed: the Sp solve's response is not in it. The plan
+(9d8945f2) was committed before any run and pushed while the arms ran. Not tested: other sizes, thread counts,
+`-nmiter` 3 or more. F8 (nash): the target-shard loader reads only the kept dumps; arrays and one shard equal by
+sha256 (f8 branch), bookings 200 to 32 GB.
+
+**2026-12-03, dev-smoke-sky (glacier; research/dev-smoke-source.md sections 9 and 10).** `tools/dev_bench.py` has a
+second configuration on dev-smoke's frozen MS: static mask on every baseline, F in the target chain. All 12
+sources are over 240 sigma and Sp converges in 8 iterations. `dev-smoke` itself is unchanged: 0 of 635 hashes
+differ between main's and the branch's tool (post hoc run). **The frozen 1 sigma bound fails:** 7.6e-7 (8 seeds,
+option off, `-j 6`) moves net flux by 0.13 % sd (dev-smoke 31 %) but the restored image by up to 1.75 sigma
+(final, 1 of 8 seeds over 1) and 1.31 sigma (image stage, 7 of 8 over). So no tolerance for deconvolved images;
+use it for flags, tables, dirty images and Sp convergence. Not tested: `-nmiter 2`, perturbing before the Sp
+solve, other sizes and thread counts. The bound is not widened on these seeds.
+
+**2026-12-03, why dev-smoke's target shows no source (glacier; research/dev-smoke-source.md).** Two faults of
+the fixture's configuration; no rang fault found. (1) `apply_drop` removes F, the only gain table in D's
+target chain, so the target gets no antenna gains (2 % of a point source left). (2) The flag stage leaves
+GSM-900 at about 1,000 to 3,000 Jy in channels 184 to 187 on baselines over 700 m. With the static mask on
+all baselines and F back, 12 of 12 positions are found, peak 382 sigma, fluxes within 11 % of D's; the place
+of the RFI in the band rests on post hoc arms. Tricolour 0.2.1's `sum_threshold` on rang's window and flags gives
+the same flags (60 baselines, 1,167,360 cells per step). Sensitivity is refuted as the cause. Coordinator's
+ruling: no recut; dev-smoke stays for comparisons before the deconvolution, and a second configuration
+(static mask, F back) is added to `tools/dev_bench.py` for images. Not tested: selfcal with the field
+present, why `sum_threshold` misses the band, Tricolour end to end.
+
+**2026-12-03, correction to the #68 paragraph below (research/selfcal-sensitivity.md, 8.1).** "The effect is
+absent" on dev-img-3k's 300 s holds only for `-nmiter 2`. Run to its own 3 sigma stop (post hoc, amendment
+written first), the same 7.6e-7 perturbation moves the net model flux by 0.14 % (sd; bound 0.1 %) and the
+restored image by up to 0.95 sigma; P10 itself moves that image by 1.5e-4 sigma. #68 stays "not P10"; the
+sensitivity is strong on dev-smoke and small but present in a deep clean of a real field. Records only,
+cherry-picked from `p10-default`; the arms ran that branch's build (`-no-multiscale-fourier-resync` in
+`argv3k-full.json` is not an option on main). The default change itself (section 9 of
+p10-fourier-minor.md there) is prepared and not merged: the owner decides.
+
+**2026-12-03, #68 explained: not P10 (glacier; research/selfcal-sensitivity.md).** dev-smoke's target images
+hold noise and artefacts and no field source, so any 1e-6 change of the data gives an sd of 31 % in the net
+model flux with the Fourier resync off; P10's 13 % is 0.43 of that sd. Neither tie rule cured it. On
+dev-img-3k's 300 s (one image with four perturbations, one selfcal round) the effect is absent. Proposals,
+none implemented: compare builds on dev-smoke before the deconvolution only, test image tolerances on
+dev-img-3k, find why dev-smoke shows no source. Not shown: a whole track, 8 channels, later cycles.
+
+**2026-12-03, S-band gate ready, not started (#18; research/sband-gate.md, amendment 2).** Smoke 8.1 and the
+A1 dry run passed on both blocks (one fault found and fixed); no S-band visibility has been read.
+Coordinator's rulings: the wheel stays at 6c4ee849 as frozen; lock slots replace `taskset` (amendment
+2.6); the held-out leakage row follows 5.2's list as written (the script also applies the development G
+and must be changed by a dated entry before any held-out read); S0 goes first as 8.4 says, once nash has
+the disk (estimated peak 850 GiB). Open for the owner: the held-out MVF chunks of both blocks are no
+longer on nash, only the RDBs, so the held-out MSs need a new download or an amendment.
+
+**2026-12-02, heavy_lock measures jobs below Git Bash (glacier; research/lock-msys.md).** The lock's Job
+Object allowed breakaway and msys left it, so a busy job read as idle and lent its slots. A named outer
+job without limits now holds the whole tree: the same one-core job reads 1.0 cores instead of 0.0, and
+sustained 0.972 instead of 0.001. Missing readings and older copies' Windows readings do not lend. On
+Linux, orphans in the job's process groups count; nash still runs its older copy. Not seen: Docker,
+servers an earlier job started, Linux orphans under `setsid`.
+
+**2026-12-02, restarts on nash.** F8 (#64) had stood still since 2026-11-30 07:41: every shard job that ran
+had failed on missing inputs and no watcher fired on failure. It is being relaunched with the same
+seeds and order. Arm D's route is blocked: E2-N's MVF was removed on 2026-12-01. E2-N gate 3c: the run is
+done, V1 met (dirty 1.132e-6 of the peak, limit 1e-5); amendment A1 on branch `e2n-3c`; the clean arms
+follow. H's c3-run ended at 22:15 and its chain goes on. #71 opened: `-memory-limit` does not hold for
+multiscale with several output channels.
+
+**2026-12-02, P10 at `-memory-limit 8` (glacier, exclusive).** Same cut, 4 output channels, post hoc
+amendment frozen before its arms: `-multiscale-fourier-resync` passes every criterion on both pairs.
+Minor + resync 623/635 s off against 507/510 s on (-19 and -20 %), wall 1,022/1,029 against 900/902 s.
+**The limit does not hold on this path, with or without the option:** peak 24.9 GiB off and 26.4 on,
+one channel at once; GeMClean logs that it is not checked there. All 25 FITS equal the limit-44 arms'.
+Default unchanged; open: an off switch, the old path for refused shapes, pinned hashes re-made, and
+the owner's decision. Not measured: 8 channels, a whole scan, more than 2 cycles. Records: section 8.
+
+**2026-12-02, P10 on a D-size cut (glacier, exclusive).** `-multiscale-fourier-resync`
+passes every frozen criterion on both pairs (first 300 s of `dev-img-3k`, 4 output channels,
+6,144², 2 major cycles, cache 8 GiB, `-memory-limit 44`, `-j 16`): minor + resync 574/567 s off
+against 422/425 s on (-27 and -25 %), wall 970/962 against 815/821 s, peak 30.3 against 32.6 GiB,
+restored MFS difference at most 1.5e-8 Jy. The default is unchanged. Not measured: D's default
+`-memory-limit 8`, 8 output channels. Records: section 7.5 of `research/p10-fourier-minor.md`.
+
+**Self-calibration strategy P3, P4, P6: all four arms fail as frozen (2026-12-02, nash, single read; [selfcal-strategy.md](selfcal-strategy.md)).** On a 1,024-channel cut of D, against A0: P3 (shallow rounds) misses flux (0.979) and gain amplitude (1.17 % median, p95 6.7 %); P6 (warm start) and all three together miss flux scatter (1.18 %, 1.09 %); every arm misses M4's per-source position limit (0.98 pixel). Post hoc, deciding nothing: M4's centroid jumps a pixel when two neighbours nearly tie; P4 (averaged rounds) misses only M4. Stage wall savings 31, 12, 35, 52 % are one run each on a shared host, not clean timings. Coordinator: no default changes, and the code stays on origin branch `selfcal-strategy` (016c7730); main has the records only. A new P4 test needs a position estimator checked on known shifts, unused data, exclusive timing and current main. The arms' MSs on nash were deleted after the read (2026-12-02); cut, images, gains and receipts are kept.
+
+**0.5.0 tagged (2026-12-02, owner).** Tag `v0.5.0` at a65d03d0, the head of `release-050`, merged to main here; build run 46887234735. The release leaves out the speed and memory work merged to main since 2026-12-01 (CHANGELOG, Unreleased). UHF (#11) ships as "runs end to end, not validated"; H's open rows follow on #11. The status text of README and docs/index.md was updated; E3-A (CARACal on E2-A) has no recorded result and no output left on nash. GC23 (1528480450) restage requested 2026-11-28, still ARCHIVED on 2026-12-02; check again on Friday 2026-12-04 (owner). The `tests` workflow now runs in about 10 minutes instead of 21 (no LTO, 16 codegen units, pytest on 4 workers; one run each).
+
+**GeMClean's multiscale loop inside `-memory-limit` (2026-12-02, glacier).** The loop now counts its working images against the limit and runs fewer channels at once when they do not fit; byte-identical on S3 and dev-smoke. The conv-channel-parallel merge had raised the S3 peak from 12.81 to 14.19 GiB at limit 12; it is now 12.01 (14 MiB over, logged). At limits 14.5, 16 and 18 the peak stays under the limit. At a binding limit the clean time was 3-12.5 % longer (one run each). The #34 cases and their estimate E are unchanged. Not tested: a gridded multiscale run at a binding limit, D, nash. Expected, not measured: D at the default 8 GiB runs one channel at once, which gives up the channel-parallel speed-up there. F1 at `-j 16` sits 0.3-0.4 MiB under 8 GiB in E; kept for now, the remedy (8 MiB per thread) needs F2 and F3 at `-j 16` first. `find-maxima-parallel` (0.96x for +1.15 GiB without a limit, 1-3 % under one) is not merged; it stays on its origin branch ([gemclean-memlimit.md](gemclean-memlimit.md) section 8).
+
+**UHF gate (#11): not met as frozen (2026-12-02, nash).** Section 9 needs every gated row on H met, and four H 3b rows miss: K, Xf and the fcal and gcal composites, the same four as on D (H's Xf also misses on the median). D is fully read. On H, 3a, KCROSS, Df, Gpol, the 2b readers, 2c and the model row are met; gate 1 is not met as scored, because the resume left two receipts. No fix amendment (owner). The first score3b call on H failed at launch (missing `E2N_*` exports) and was rerun unchanged. Open on H, expected 5-8 December: 2a, 2b applycal, 3c, secondary, 3C 286 parity, J0408-6545, target and self-calibration rows; the serial chain is running on nash (c3-run waits for slots). `oracle_equal.py` is still to run; keep `H/oracle` until then. v0.5.0 (3 December) ships as "UHF not yet validated". Also on nash: the five selfcal-strategy arms had failed at launch on 30 November (script not executable) and were started on 2 December at 10:56. glacier rebooted uncleanly twice that morning (about 05:35 and 05:46, cause unknown). research/uhf-gate.md.
+
+**Channel-parallel convolutions merged (2026-12-02, glacier).** GeMClean's multiscale loop now runs the per-channel shape and beam convolutions (map convolutions, twice-convolved PSFs, both resync paths) for all channels at once, each channel in its own work space. Outputs are byte-identical: S3 in 32 replays plus a Hogbom pair, and dev-smoke apart from `summary.json`. S3 cycle-1 minor + resync at -j16 is about 0.75x by default and 0.87x with the Fourier resync; the 3-cycle run is 0.84x and 0.90x (cut timing). Memory is about +1.2 GB on D [E]. Next: find_maxima per scale at once (about 3 s of 9.8 s), then re-test P11 under a dated amendment. research/conv-channel-parallel.md.
+
+**P11 parallel deconvolution: stage 0 null as frozen (2026-12-01, glacier).** S3 cycle 1 (4096^2 x 4), concurrent subimages: 1.08-1.10x at maxsize 2048 and 1.86x at 1024, against the 2x bar; no driver code written. Post hoc (not deciding): 3.2x with threads moved to the boxes holding components, and 2.5x on cycle 3. Serial minor + resync scales only 2.8x from 16 threads, because the channels' convolutions run one after another. Next, ranked first: run the channels' convolutions concurrently (byte-identical), then re-test P11 on top of it under a dated amendment. research/p11-parallel-deconv.md.
+
+**P9 apply half merged, off by default (2026-12-01, glacier).** With `selfcal.apply_in_imager: true`, intermediate rounds write FLAG only, and GeMClean applies that round's diagonal gains in its reader (`-apply-diagonal-gains`, using the same Rust as `apply_jones`). Results are byte-identical on dev-smoke-2r. The saving there is only about 1 s (-1.7 % of selfcal). The D estimate is revised from 1.45 ks to 0.15-0.7 ks [E], because round 1 keeps the CORRECTED_1GC copy. A default change would pay only with three or more rounds; it needs a D-size apply timing first. research/p9-selfcal-io.md section 6.
+
+**P10 Fourier-domain resync merged, off by default (2026-12-01, glacier).** GeMClean's `-multiscale-fourier-resync` does the resync as one 2n FFT pair per channel, with the beam's and the shape's spectra. On S3 (4096^2 x 4, -j16, cut timing) minor + resync fall from 93.4 s to 61.0 s (-35 %), within P2's criteria (MFS max |delta| 7.5e-9 against sigma 2.4e-5, components and cycles equal). The default path is byte-identical. The 1e-12 operator-parity bound was re-read post hoc against a direct sum (5.2). Finding the maxima from the integrated spectrum is not wired: it is 3.4x slower than P2. Open: a D-size run before making it the default, since the cache can reach 1.5x `-multiscale-cache-gb`. Auto-mask ties are decided by rounding. On dev-smoke, selfcal's final model flux moves 13 % from gain changes of 7.6e-7, which is a sensitivity worth its own issue. research/p10-fourier-minor.md.
+
+**P9 selfcal I/O, model half merged (2026-12-01, glacier).** Each selfcal round's model is predicted in memory inside the solve; MODEL_DATA is no longer written or read back (`selfcal.write_model`, default false; true restores the old path). On dev-smoke, with one round and with two, the gains, every other column, `gains.qc` and the FITS files are byte-identical; only MODEL_DATA's storage and the summary differ. The selfcal stage is 7 % faster with one round and 16 % faster with two (cut timing). The estimate for D is about -3.6 ks [E], not measured there. Behaviour change: after selfcal the target's MODEL_DATA keeps calibrate's model. Not in v0.5.0, which is cut from release-050; do not merge main into release-050 now. The apply half (about 1.45 ks on D [E], gains applied in GeMClean's reader) is not started; re-rank it against P10 and P11. research/p9-selfcal-io.md.
+
+**P12 GPU convolutions: null (2026-12-01, glacier RTX 4070 Ti).** f64 FFT convolutions on the card match the CPU to 2.2e-15 of the peak but run 2.4-3.4x slower than the CPU at -j16 (4096^2 and 6144^2); f32 is 1.1-2.4x slower, bound by transfers; card plus CPU saves at most 8 % of convolution time, under the 10 % bar; D's 2n f64 beam exceeds the 2 GiB buffer limit. No replay (the 2n replay dump does not exist). Only the record is merged (research/p12-gpu-conv.md, tool-timings); the wgpu engine stays unmerged on origin branch p12-gpu-conv. P12 ranks below P10 and P11.
+
+**2026-12-01, gsec-scan3 and selfcal-apply-speed merged.** dev-smoke's Gsec failure on J1609+2641 scan 3 is GSM-900 RFI (931-959 MHz) on baselines over 700 m, which the CARACal UHF strategy leaves on 16x channel-averaged data (its static mask stops at 700 m); with those channels flagged Gsec converges (median SNR 3.3 to 184) and the target goes from 98.5 % to 22.1 % flagged. UHF D at full resolution is unaffected (Gsec converged on all four secondary scans, F flagged no antenna). Selfcal apply's 2.6x on dev-smoke is the input-column copy moved into round 1's apply (#49): copy plus apply is 9 % faster, byte-identical. Open: whether dev-smoke takes the mask on every baseline (shifts its hashes; after v0.5.0). research/gsec-scan3.md, research/run-speed.md 8.4.
+
+**2026-11-30, dev-smoke-df merged (21d503ba).** dev-smoke runs Df again; the target apply is K, B, Kcross, Xf, Df; main x2 gives 0 differences over 635 files (248 / 244 s). v0.4.0 against main on dev-smoke (256-channel cut, glacier, exclusive, 16 threads, Df dropped in both arms since v0.4.0 fails Df): bench total 1,281 / 1,294 s against 261 / 235 s, 5.2x; calibrate 988 to 58 s (16.9x), image -28 %, selfcal -61 %. Flags, tables and CORRECTED_DATA byte-identical; image stage within the P2 tolerance; the selfcal final image is outside it (7.1 sigma, model flux -7.2 %) from a 7.8e-7 gain change amplified by a clean into the noise. Open: F stays out of dev-smoke because Gsec does not converge on J1609+2641 scan 3 (F then flags 98.5 % of the target; not the Df path, v0.4.0 the same); selfcal apply 2.6x slower on main. research/run-speed.md 8.
+
+**2026-11-30, run-speed second batch merged.** H2 (time pre-averaging in Rust), the antenna-parallel selfcal solve, P8 (replay pass cache on disk), H3b and P0 (split multiscale timers): on dev-smoke (glacier, two runs per arm) all 189 tables and 45 FITS are byte-identical to main; selfcal solve -68 %, calibrate -15 %, GeMClean image -16 %, whole bench -10 %. P2 (scale convolutions on an n+K grid) is inside its written tolerance on the D cut (restored image max |diff| 7.5e-9 against 9.7e-5; same components and cycles) with minor+resync -32 % and wall -25 % (nash, one run per arm). The merge with df-gauge keeps the gauge-model sums beside the new accumulate kernel. dev_bench.py on dev-smoke drops Df and some target applies as a workaround that df-gauge makes unnecessary; to be reviewed (research/run-speed.md 6.5, 7.2).
+
+**2026-11-30, df-gauge merged (correctness fix).** With `calibrate.average_time: true`, Df's unpolarised-gauge test averaged the model with each correlation's own weight; MeerKAT's XX and YY WEIGHT_SPECTRUM differ (UHF D: YY/XX 0.27-3.49 at the 1st-99th percentile), so M_YY/M_XX varied by up to 0.012 and the gauge was not fixed (D: gauge_fixed=false, Df median SNR 11.5, 22.7 % flagged). The gauge pass now uses one shared weight; the solve's data, model and weights are unchanged. On dev-smoke Df's median SNR is 2,556 and every other table is byte-identical. The UHF gate stays on its frozen build; its Df and J0408-6545 leakage rows show whether D and H were affected (research/df-gauge.md).
+
+**2026-11-30, dev fixtures and P5 merged.** Four frozen cuts of UHF D on nash (`~/rang-data/dev-fixtures/`: dev-smoke 3.8 GB, dev-cal 46 GB with frozen MODEL_DATA, dev-img-3k 36 GB, dev-img-replay 2.6 GB) and `tools/dev_bench.py`; procedure in docs/agents/dev-fixtures.md. Not yet run end to end. P5: the sky-model predict uses a phase recurrence across channels; 4.5x per term on one thread (Windows, shared hold), within 1e-9 of the direct loop (5e-15 measured); `RANG_PREDICT_METHOD=direct` keeps the old loop. The check on D's model rows and the fixture timing are queued on nash.
+
+**2026-11-30, run-speed first pieces merged.** The owner rule changed today: speed-ups merge on tests and byte-identity (AGENTS.md, Claims). H1: selfcal round 1 reuses the `image` stage's files when they are provably identical (all 45 FITS equal on UHF D), saving one ~8 h image per run (D 182.5 to about 154 ks). P1: the multiscale cache is sized to memory; FITS byte-identical; on a 4,096² cut the minor loop is 45% faster and the wall 22% (glacier, shared hold). Not yet measured at D's size. Next on `run-speed`: H2 (Rust time pre-averaging, byte-identical), the selfcal solve parallel over antennas, P8, a calibrate profile, P2. Plan and profile: research/run-speed.md, research/speed-research.md.
+
+**2026-11-30, msv4-image merged (#5).** GeMClean images MSv4 stores written by xradio and xarray-ms (`research/msv4-image.md`). Runs 01 and 02 failed as frozen on report keys that vary between identical MSv2 runs while every FITS was identical. Amendment A3 (post hoc) summed the multiscale gap diagnostics in a fixed order and dropped `memory_estimate.phase` (a label on a measured-memory argmax, no decision) from `-report.json`. Run 03, read once, passes: largest difference from the MSv2 stage 1.6e-6 of the peak, I4 36/36 arms. The MSv2 FITS are byte-identical to the base. The coordinator accepts I5's one report miss, the removed key itself. Open: selfcal and write_model on a store, store reopen per field, whole-chunk memory in the Python reader, the memory limit on a store.
+
+lock-threads merged (2026-11-30, #67; research/lock-threads.md). heavy_lock run exports RAYON, OMP, MKL and OPENBLAS_NUM_THREADS equal to a shared hold's slots (an exclusive hold's: min(RANG_HEAVY_SLOTS, CPUs)) where the command leaves them unset, also through WSLENV; RANG_HEAVY_THREADS_SET records them; explicit thread settings above the hold are allowed with a warning; status marks CPU OVER (snapshot or sustained figure above 1.1 x slots + 0.5). The DD16 overuse came from rayon's global pool with RAYON_NUM_THREADS unset, no kernel change needed. rang.check sizes pytest workers to the hold. Measured on glacier: 1.96 cores at 2 slots. Running holds keep their old environment.
+
+
+msv4-stages merged (2026-11-30, #5, v0.7.0; research/msv4-calibrate.md frozen c95ce28e, research/msv4-apply.md frozen e2495428). calibrate and apply run on MSv4 stores. Calibrate (M8): the store's own row order, with an exact control and a 1e-9 tolerance; on 10 cases with xradio deciding and xarray-ms reported, all 130 deciding solutions are bit-identical to the MSv2 stage (flags, iterations), also at processes 2 and chunk_rows 7. Apply (M9): writes CORRECTED_DATA and FLAG into the store's corrected group per chunk with flag versions; bit-identical to the MSv2 stage on 10/10 cases for both writers. Still refused on a store: chain terms (xradio keeps no sigma), setjy, several windows, parang, reweight, image and selfcal (gemclean reads MSv2 only: a store reader or a conversion step, each with its own note). Known gaps: a kill inside ensure_corrected leaves an orphan variable; chunk tasks re-read the store (402 s against 25 s at chunk_rows 7).
+
+
+DD16 merged (2026-11-30, #15; research/dd16-real.md, frozen 7f70c567; A1 before any read, A2-A3 post hoc). The owner's convention is in the library (rang.dd_facets: beam in the model, pins kept, LowBeamPlan reports or merges facets below B_nom 0.5; no pipeline stage calls it yet). On the real ESO 137-006 subset, rang's facet DD path reads at oracle level against QuartiCal 0.2.7 + WSClean 3.7 at M12 (RW against O: rho 0.994 and 0.997 in d1, d2; the two imagers agree within 0.12 %); DD helps over DI (q 0.26, held-out residual 0.69 x DI's); facet flux against RACS not claimed (d1 +4 % as a sum, apertures -38 to +22 %; d2 -32 %); d3 reported uncalibrated. QuartiCal and rang both stopped at the 500-iteration cap; rang's Jacobi solve matches QuartiCal's iteration and converged counts exactly and is 3 x cheaper than GS. v0.6.0's #15 row (measured on a real field) is met; the RACS aperture scatter is a new issue.
+
+
+ts-p1 protocol 3 (2026-11-29, #9, branch `ts-p1-close`, merged; research/ts-p1.md section 16, frozen 5c50e7e5, code 4add2388; host glacier, shared). Like for like on FLAG_ROW: rang honours FLAG_ROW, WSClean 3.7 (which ignores it) gets an ext4 copy with FLAG |= FLAG_ROW (fold_flagrow.sh, casacore). **Met under protocol 3 on the held-out tsp1-held3, read once**, both arms (`--weights ms` and the unit default): T1 1.5e-7 and 1.7e-7 of the peak, T2a <= 8.8e-11 sigma, T2b <= 2.5e-6, T2c <= 3.1e-6 sigma; arm M T3a 0.086 sigma (bound 0.141), chi2 0.93-1.02, 7/7 pulses. Teeth: unfolded WSClean reproduces protocol 2's 0.194 / 0.51 sigma on dev; FLAG_ROW-ignored rang misses (0.156 held-out). Protocol 2 stays not met as frozen. ESO137 field: no catalogued pulsar within 1.5 deg (psrcat 2.6.1; Vela control ok; nearest 2.03 deg); SIMBAD/VizieR unavailable, other classes not queried; a real known-variable control needs the SARAO token (T7, #62). T4 on ESO137 coverage and P2's real-track D3 recorded as open/limits. Data deleted after scoring; archive research/results/ts-p1/protocol3/.
 
 Galactic Centre tutorial merged (2026-11-29; docs/tutorials/galactic-centre.md, research/gc-mosaic-tutorial.md, examples/gc-mosaic/). Proposed recipe for remaking the Heywood et al. 2022 mosaic, plus a measured quicker first field: RCW 41 from public MMGPS-L block 1658556374 (16 ten-minute snapshots), 1GC and one 4,096^2 image per pointing, no self-calibration; rang-core run rc 0 in 8:40:56 on nash (7 slots; flag 1,807 s, calibrate 954, apply 1,271, image 27,099), peak 45.9 GiB; mosaic of the 14 contiguous pointings 6,849 x 7,840, robust sigma 42 uJy/beam; artefacts: spokes and southern ripples (no selfcal), one RFI streak. Archive research/results/gc-mosaic/rcw41/. Open: GC23 (1528480450) restage, then a frozen scoring note against the released mosaic.
 

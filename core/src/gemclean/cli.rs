@@ -33,6 +33,7 @@ use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
 use crate::gemclean::predict;
+use crate::gemclean::replay;
 use crate::gemclean::scratch::{self, TempFile};
 use crate::gemclean::spectral::{self, PolynomialFit};
 use crate::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
@@ -88,12 +89,17 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -tau-min <t>              resync when the weak-greedy certificate falls below t (default 0.5)
   -resync-every <k>         resync after k components (default 2000)
   -data-column <name>       default CORRECTED_DATA if present, else DATA
+  -apply-diagonal-gains <file>
+                            correct every selected row by a self-calibration round's
+                            diagonal gains as it is read (a sidecar the pipeline writes;
+                            research/p9-selfcal-io.md section 6)
   -field <id>               field id (default 0)
   -scans <list>             only the rows of these scans, comma-separated (rang's own;
                             also the rows the model column gets; research/w6-imaging-inputs.md)
   -unit-weights             every correlation weighs 1 in place of WEIGHT_SPECTRUM or WEIGHT,
                             flags still applied (rang's own; not -weight uniform)
-  -j <threads>              worker threads (default: all cores)
+  -j <threads>              worker threads (default: RAYON_NUM_THREADS, which heavy_lock.py run
+                            sets to the hold's slots, else all cores)
   -wgridder-accuracy <eps>  gridder accuracy (default 1e-4; research/g7-defaults.md)
   -no-wgridding             disable the w-term
   -single                   grid in single precision (the default when the accuracy is 1e-5 or
@@ -132,9 +138,10 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
   -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
-                            above GiB (rang-core passes data.memory_limit_gb); estimated on the
-                            single-image path of one polarisation only, elsewhere not checked
-                            (research/gemclean-memlimit.md)
+                            above GiB (rang-core passes data.memory_limit_gb); estimated with one
+                            polarisation on the single-image path and for -multiscale with
+                            -channels-out above 1, elsewhere not checked
+                            (research/gemclean-memlimit.md, research/multiscale-memlimit.md)
 
 Model column (research/g6-predict.md; WSClean's options):
   -update-model-required    after imaging, predict the model images just written into the
@@ -144,6 +151,11 @@ Model column (research/g6-predict.md; WSClean's options):
                             -channels-out n, <name>-0000-model.fits ...) into the model column
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
+
+Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
+  -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
+  -replay                   no visibilities: the positional argument is a -replay-dump
+                            directory, deconvolved with the image-domain beam as major cycle
 
 Channels (research/g3-spectral.md; WSClean's options):
   -channels-out <n>         image n output channels, <name>-0000-<kind>.fits and the
@@ -182,6 +194,17 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-scale-bias <b> bias towards larger scales, lower is stronger (default 0.6)
   -multiscale-shape <shape> tapered-quadratic (default) or gaussian
   -multiscale-gain <g>      a sub-minor loop takes its scale's peak down by g (default 0.2)
+  -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
+                            (default: the memory left under -memory-limit, else half
+                            the available memory, at least 3.7; the same image)
+  -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
+                            and the shape's spectra, the model built once per major
+                            cycle, with a third cache (research/p10-fourier-minor.md;
+                            the same image up to rounding). The default, except with
+                            -multiscale-shape gaussian or a kernel wider than its scale's
+                            border, which keep the per-loop resync and log a line; given
+                            explicitly, those are refused
+  -no-multiscale-fourier-resync the per-loop resync
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -212,6 +235,8 @@ Selection and masks (research/g4-masks.md; WSClean's options):
 
 struct Args {
     ms: PathBuf,
+    replay: bool,
+    replay_dump: Option<PathBuf>,
     name: String,
     size: usize,
     scale: f64,
@@ -232,6 +257,7 @@ struct Args {
     tau_min: f64,
     resync_every: usize,
     data_column: Option<String>,
+    apply_gains: Option<PathBuf>,
     field: i32,
     threads: Option<usize>,
     epsilon: f64,
@@ -325,6 +351,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     let mut reorder: Option<bool> = None;
     let mut a = Args {
         ms: PathBuf::new(),
+        replay: false,
+        replay_dump: None,
         name: "gemclean".into(),
         size: 0,
         scale: 0.0,
@@ -349,6 +377,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         tau_min: 0.5,
         resync_every: 2000,
         data_column: None,
+        apply_gains: None,
         field: 0,
         threads: None,
         epsilon: 1e-4,
@@ -481,6 +510,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-tau-min" => a.tau_min = number(flag, value(&mut i)?)?,
             "-resync-every" => a.resync_every = number(flag, value(&mut i)?)?,
             "-data-column" => a.data_column = Some(value(&mut i)?),
+            "-apply-diagonal-gains" => a.apply_gains = Some(PathBuf::from(value(&mut i)?)),
             "-field" => a.field = number(flag, value(&mut i)?)?,
             "-j" => a.threads = Some(number(flag, value(&mut i)?)?),
             "-wgridder-accuracy" => a.epsilon = number(flag, value(&mut i)?)?,
@@ -562,6 +592,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-unit-weights" => a.unit_weights = true,
             "-predict" => a.predict = true,
+            "-replay" => a.replay = true,
+            "-replay-dump" => a.replay_dump = Some(PathBuf::from(value(&mut i)?)),
             "-update-model-required" => a.update_model = true,
             "-no-update-model-required" => a.update_model = false,
             "-model-column" => a.model_column = value(&mut i)?,
@@ -623,6 +655,22 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-multiscale-gain" => {
                 ms.sub_minor_gain = number(flag, value(&mut i)?)?;
+                ms_option = Some(flag);
+            }
+            "-multiscale-cache-gb" => {
+                let gib: f64 = number(flag, value(&mut i)?)?;
+                if !(gib > 0.0 && gib.is_finite()) {
+                    return Err("-multiscale-cache-gb must be positive".into());
+                }
+                ms.cache = Some((gib * memlimit::GIB) as usize);
+                ms_option = Some(flag);
+            }
+            "-multiscale-fourier-resync" => {
+                ms.fourier_resync = multiscale::FourierResync::On;
+                ms_option = Some(flag);
+            }
+            "-no-multiscale-fourier-resync" => {
+                ms.fourier_resync = multiscale::FourierResync::Off;
                 ms_option = Some(flag);
             }
             "-multiscale-shape" => {
@@ -894,6 +942,22 @@ struct Cleaned {
     multiscale: Option<String>,
 }
 
+/// The run's beam from its `2n` PSF: the multiscale loop only convolves with
+/// it ([`Beam::convolving`]), the others need it whole.
+fn make_beam(
+    args: &Args,
+    n: usize,
+    psf2n: &[f64],
+    patch: usize,
+    columns: usize,
+) -> Result<Beam, String> {
+    if args.multiscale.is_some() {
+        Beam::convolving(n, psf2n, patch, columns)
+    } else {
+        Beam::from_double_band(n, psf2n, patch, columns)
+    }
+}
+
 /// The gridder-precision-dependent part of the run.
 fn deconvolve<T: Real + Send + Sync>(
     args: &Args,
@@ -993,7 +1057,7 @@ fn deconvolve<T: Real + Send + Sync>(
     } else {
         n + 1
     };
-    let beam = Beam::from_double_band(n, &psf2n, args.patch, columns)?;
+    let beam = make_beam(args, n, &psf2n, args.patch, columns)?;
     let t_beam = t.elapsed().as_secs_f64();
     let restoring = gemclean::fit_restoring_beam(n, &psf2n, fit_estimate);
     memory::mark("beam");
@@ -1098,6 +1162,9 @@ fn deconvolve<T: Real + Send + Sync>(
     drop(psf2n);
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit, args.size, 1, || {
+            measurement.residual_grid_bytes()
+        });
         let out = multiscale::run_multiscale_masked(
             &[(&measurement, &beam, &psf[..])],
             &[1.0],
@@ -1430,8 +1497,26 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     for w in temp_warnings(&args) {
         println!("warning: {w}");
     }
+    // A store read through the extension (research/msv4-image.md) is not
+    // written: the model column needs an MS.
+    if input::is_source(&args.ms) && args.apply_gains.is_some() {
+        return Err(format!(
+            "{}: -apply-diagonal-gains reads an MS, not a store",
+            args.ms.display()
+        ));
+    }
+    if input::is_source(&args.ms) && (args.predict || args.update_model) {
+        return Err(format!(
+            "{}: -predict and the model column update write an MS; on a store \
+             pass -no-update-model-required (research/msv4-image.md)",
+            args.ms.display()
+        ));
+    }
     if args.predict {
         return predict_only(&args, raw, wall);
+    }
+    if args.replay {
+        return run_replay(&args, wall);
     }
     if let (Some(limit), Some(why)) = (args.memory_limit, unestimated(&args)) {
         println!(
@@ -1442,8 +1527,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     let column = match &args.data_column {
         Some(c) => c.clone(),
         None => {
-            let main = crate::ms::Table::open(&args.ms).map_err(|e| e.to_string())?;
-            if main.column("CORRECTED_DATA").is_ok() {
+            if input::has_column(&args.ms, "CORRECTED_DATA")? {
                 "CORRECTED_DATA".into()
             } else {
                 "DATA".into()
@@ -1457,9 +1541,14 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     {
         return Err(e);
     }
+    let gains = match &args.apply_gains {
+        Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
+        None => None,
+    };
     let t = Instant::now();
     let selection = Selection {
         data_column: column.clone(),
+        gains,
         field: args.field,
         polarization: args.pols[0],
         scans: args.scans.clone(),
@@ -1811,10 +1900,21 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
 /// Why `-memory-limit` is not checked on this run's path, or `None` on the
 /// estimated one: one polarisation, one output channel, no channel selection
 /// or averaging, the Hogbom clean with plan reuse and no masks, the floor or
-/// the certified rule (research/gemclean-memlimit.md, section 2).
+/// the certified rule (research/gemclean-memlimit.md, section 2); or
+/// `-multiscale` with several output channels.
 fn unestimated(args: &Args) -> Option<&'static str> {
     if args.pols.len() > 1 {
         Some("several polarisations")
+    } else if args.channels_out > 1 && args.multiscale.is_some() {
+        // research/multiscale-memlimit.md: the channels are selected and
+        // averaged before the check, and the loop's masks are counted.
+        if !args.plan_reuse {
+            Some("-no-plan-reuse")
+        } else if args.replay_dump.is_some() {
+            Some("-replay-dump")
+        } else {
+            None
+        }
     } else if args.channels_out > 1 {
         Some("-channels-out above 1")
     } else if args.channel_range.is_some() || args.average_channels > 1 {
@@ -1902,6 +2002,270 @@ fn check_memory(
         return Err(msg);
     }
     Ok(e.to_json(limit))
+}
+
+/// `-memory-limit` with `-multiscale` and several output channels
+/// (research/multiscale-memlimit.md), from the split channels and before the
+/// first PSF: `ms` with its caches and the loop's budget, planned from the
+/// estimate, and the report's `memory_estimate`; an error naming the estimate
+/// when it is above `limit` GiB with one channel at once and the smallest
+/// caches. `beam` is the theoretic beam in pixels.
+fn check_memory_multiscale(
+    args: &Args,
+    ms: &MultiscaleSettings,
+    limit: f64,
+    opts: &Options,
+    chans: &[ChannelData],
+    beam: f64,
+) -> Result<(MultiscaleSettings, String), String> {
+    let n = args.size;
+    let at = |side: usize, wgridding: bool| Options {
+        nx: side,
+        ny: side,
+        pixsize_x: args.scale,
+        pixsize_y: args.scale,
+        epsilon: args.epsilon,
+        do_wgridding: wgridding,
+        ..*opts
+    };
+    let channels = chans
+        .iter()
+        .map(|c| {
+            let footprint = |o: &Options| {
+                if args.single {
+                    crate::wgridder::gridding_footprint::<f32>(o, &c.uvw, &c.freq, &c.wgt, 1)
+                } else {
+                    crate::wgridder::gridding_footprint::<f64>(o, &c.uvw, &c.freq, &c.wgt, 1)
+                }
+            };
+            Ok(memlimit::Channel {
+                cells: c.vis.len(),
+                uvw_bytes: bytes_of(&c.uvw),
+                weighted: c.count as usize,
+                grid_n: footprint(&at(n, args.wgridding))?.1,
+                grid_2n: footprint(&at(2 * n, args.wgridding && !args.beam_no_w))?.1,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    // The loop's scales, before any is dropped, as `run_multiscale_masked`.
+    let beam = if beam > 0.0 && beam.is_finite() {
+        beam
+    } else {
+        1.0
+    };
+    let values = multiscale::scale_list(beam, n, ms);
+    let sides: Vec<usize> = values
+        .iter()
+        .map(|&v| multiscale::shape_function(v, n, ms.shape).0)
+        .collect();
+    let widest = sides.iter().copied().max().unwrap_or(1);
+    // The resync the loop will use, its fall-back included; the loop decides
+    // again and logs it, so the caller's setting goes back into the plan.
+    let (fourier, _) =
+        multiscale::resolve_fourier(ms, values.iter().copied().zip(sides.iter().copied()))?;
+    let asked = ms.fourier_resync;
+    let ms = &ms.with_fourier(fourier);
+    let (resident, resident_peak) = memlimit_resident();
+    let threads = rayon::current_num_threads();
+    let inputs = memlimit::MultiscaleInputs {
+        n,
+        real: if args.single { 4 } else { 8 },
+        channels,
+        joined: args.join_channels,
+        fourier,
+        scale_masks: if args.masking.auto.is_some() {
+            sides.len()
+        } else {
+            0
+        },
+        fits_mask: args.masking.fits.is_some(),
+        shapes: sides.iter().map(|s| s * s * 8).sum(),
+        reach: widest / 2,
+        resident,
+        resident_peak,
+        threads,
+    };
+    let kc = inputs.together();
+    let conv = multiscale::convolver_bytes(n, widest);
+    let lane = multiscale::lane_bytes(n);
+    let hold = |ms: &MultiscaleSettings| multiscale::cache_hold(ms, n, kc, sides.len(), conv);
+    // What the limit leaves for the caches and the lanes, the margin aside.
+    let usable = (limit * memlimit::GIB - memlimit::with_margin(0.0, threads)) / memlimit::MARGIN;
+    let headroom = (usable.max(0.0) as usize)
+        .saturating_sub(inputs.held())
+        .saturating_sub(inputs.loop_arrays());
+    let mut planned = cache_within(ms, headroom, n, kc);
+    if ms.cache.is_none() {
+        // Smaller caches rebuild more and change no value: shrink them before
+        // refusing, down to the one item of each in use.
+        while let Some(c) = planned.cache.filter(|&c| c > 0)
+            && hold(&planned) + lane > headroom
+        {
+            planned.cache = Some(c / 8 * 7);
+        }
+    }
+    let held = hold(&planned);
+    planned.fourier_resync = asked;
+    let width = multiscale::channels_at_once(Some(headroom), n, kc, held);
+    let phases = memlimit::multiscale_phases(&inputs, held, width, lane);
+    let (phase, top) = memlimit::largest(&phases);
+    let bytes = memlimit::with_margin(top, threads);
+    let by_phase: Vec<String> = phases
+        .iter()
+        .map(|(p, b)| format!("{p} {:.2}", b / memlimit::GIB))
+        .collect();
+    println!(
+        "memory estimate: {:.2} GiB ({phase}, x{} margin) against -memory-limit {limit} GiB; GiB by phase: {}; caches up to {:.2} GiB, {width} of {kc} channels at once",
+        bytes / memlimit::GIB,
+        memlimit::MARGIN,
+        by_phase.join(", "),
+        held as f64 / memlimit::GIB
+    );
+    if let Some(msg) = memlimit::refusal_of(bytes, phase, limit) {
+        return Err(msg);
+    }
+    let of = |f: fn(&memlimit::Channel) -> usize| {
+        let v: Vec<String> = inputs.channels.iter().map(|c| f(c).to_string()).collect();
+        arr(&v)
+    };
+    let json = obj(&[
+        ("limit_gib", limit.to_string()),
+        ("bytes", format!("{bytes:.0}")),
+        ("gib", format!("{:.4}", bytes / memlimit::GIB)),
+        ("margin", memlimit::MARGIN.to_string()),
+        (
+            "phases",
+            arr(&phases
+                .iter()
+                .map(|(p, b)| obj(&[("phase", text(p)), ("bytes", format!("{b:.0}"))]))
+                .collect::<Vec<_>>()),
+        ),
+        (
+            "inputs",
+            obj(&[
+                ("n", n.to_string()),
+                ("real", inputs.real.to_string()),
+                ("kept_cells", of(|c| c.cells)),
+                ("weighted", of(|c| c.weighted)),
+                ("grid_n", of(|c| c.grid_n)),
+                ("grid_2n", of(|c| c.grid_2n)),
+                ("cache_hold", held.to_string()),
+                ("channels_at_once", width.to_string()),
+                ("resident", resident.to_string()),
+                ("resident_peak", resident_peak.to_string()),
+                ("threads", threads.to_string()),
+            ]),
+        ),
+    ]);
+    Ok((planned, json))
+}
+
+/// `ms` with the loop's `budget` set to `headroom` (what the memory limit
+/// leaves above the loop's arrays) and, where it is not given, the caches to
+/// what a lane per channel leaves of it, never under the fixed budget.
+fn cache_within(
+    ms: &MultiscaleSettings,
+    headroom: usize,
+    n: usize,
+    kc: usize,
+) -> MultiscaleSettings {
+    let mut out = ms.clone();
+    if out.cache.is_none() {
+        let rest = headroom.saturating_sub(kc * multiscale::lane_bytes(n));
+        let rest = if ms.uses_fourier() {
+            rest / 3 * 2
+        } else {
+            rest
+        };
+        out.cache = Some(rest.max(2 * multiscale::CACHE_BYTES));
+    }
+    out.budget = Some(headroom);
+    out
+}
+
+/// `ms` with the multiscale cache budget set (research/run-speed.md): the
+/// `-multiscale-cache-gb` given, else the memory `-memory-limit` leaves
+/// above the resident memory now, else half the available memory,
+/// never under the fixed budget of before (twice
+/// [`multiscale::CACHE_BYTES`]); unchanged where neither is known.
+///
+/// With `-memory-limit`, the loop's working images come out of the headroom
+/// first (research/gemclean-memlimit.md, section 8): the images it holds
+/// ([`multiscale::loop_bytes`]), the `major` cycle's work space, and a lane per channel
+/// (`kc` channels of side `n`, [`multiscale::lane_bytes`]) is reserved before
+/// the caches get the rest (with the Fourier resync a third cache,
+/// so the two others get two thirds), and the headroom is the loop's
+/// `budget`, which caps the channels at once when the caches and the lanes
+/// do not fit together.
+fn with_cache(
+    ms: &MultiscaleSettings,
+    memory_limit: Option<f64>,
+    n: usize,
+    kc: usize,
+    major: impl FnOnce() -> usize,
+) -> MultiscaleSettings {
+    match memory_limit {
+        Some(gib) => {
+            let headroom =
+                ((gib * memlimit::GIB) as u64).saturating_sub(memlimit_resident().0) as usize;
+            let headroom = headroom.saturating_sub(multiscale::loop_bytes(n, kc) + major());
+            cache_within(ms, headroom, n, kc)
+        }
+        None => {
+            let mut out = ms.clone();
+            if out.cache.is_none() {
+                let floor = 2 * multiscale::CACHE_BYTES;
+                out.cache = available_memory().map(|b| (b as usize / 2).max(floor));
+            }
+            out
+        }
+    }
+}
+
+/// The physical memory available now, in bytes: `MemAvailable` of
+/// `/proc/meminfo` on Linux, `ullAvailPhys` of `GlobalMemoryStatusEx` on
+/// Windows; None elsewhere.
+fn available_memory() -> Option<u64> {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        struct Status {
+            length: u32,
+            load: u32,
+            total_phys: u64,
+            avail_phys: u64,
+            total_page: u64,
+            avail_page: u64,
+            total_virtual: u64,
+            avail_virtual: u64,
+            avail_extended: u64,
+        }
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GlobalMemoryStatusEx(status: *mut Status) -> i32;
+        }
+        let mut st = Status {
+            length: std::mem::size_of::<Status>() as u32,
+            load: 0,
+            total_phys: 0,
+            avail_phys: 0,
+            total_page: 0,
+            avail_page: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended: 0,
+        };
+        // SAFETY: a buffer of the size its length field gives.
+        let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
+        (ok != 0).then_some(st.avail_phys)
+    }
+    #[cfg(not(windows))]
+    {
+        let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+        let line = text.lines().find(|l| l.starts_with("MemAvailable:"))?;
+        let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+        Some(kb * 1024)
+    }
 }
 
 /// Resident bytes now and their peak so far (0 where the platform does not
@@ -2235,6 +2599,8 @@ struct ChannelImages {
     t_psf: f64,
     /// The multiscale part of the report (`-multiscale` only).
     multiscale: Option<String>,
+    /// The report's `memory_estimate` (`-memory-limit` with `-multiscale`).
+    memory_estimate: String,
 }
 
 fn deconvolve_channels<T: Real + Send + Sync>(
@@ -2268,6 +2634,15 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             .reduce(f64::min)
     });
     memory::trace("theoretic beams done");
+    let mut planned = None;
+    let mut memory_estimate = "null".to_string();
+    if let (Some(limit), Some(ms), None) = (args.memory_limit, &args.multiscale, unestimated(args))
+    {
+        let beam = theoretic.map_or(0.0, |b| b / args.scale);
+        let (ms, json) = check_memory_multiscale(args, ms, limit, &opts, &chans, beam)?;
+        planned = Some(ms);
+        memory_estimate = json;
+    }
     for (k, c) in chans.into_iter().enumerate() {
         memory::trace(&format!("channel {k}: measurement and 2n PSF"));
         let m: GridMeasurement<T> = GridMeasurement::from_single_unprepared(
@@ -2292,7 +2667,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         } else {
             n + 1
         };
-        beams.push(Beam::from_double_band(n, &psf2n, args.patch, columns)?);
+        beams.push(make_beam(args, n, &psf2n, args.patch, columns)?);
         restoring.push(gemclean::fit_restoring_beam(n, &psf2n, fit_estimates[k]));
         let mut psf = vec![0.0; n * n];
         for i in 0..n {
@@ -2304,6 +2679,18 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         // Only the active visibilities, sorted, from here on, as on the
         // polarisation path (research/gemclean-mem-32b.md, arm V1).
         let m = if args.plan_reuse { m.compacted()? } else { m };
+        if let Some(dir) = &args.replay_dump {
+            let channel = replay::Channel {
+                dirty: m.residual(&vec![0.0; n * n])?.0,
+                psf2n,
+                weight: weights[k],
+                central: central[k],
+                patch: args.patch,
+                columns,
+                beam_pixels: theoretic.map_or(0.0, |b| b / args.scale),
+            };
+            replay::dump(dir, k, n, &channel)?;
+        }
         measurements.push(m);
         memory::mark(&format!("channel {}: psf and beam", measurements.len() - 1));
     }
@@ -2330,6 +2717,17 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let beam_f = beams.iter().map(|b| b.f).collect();
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
+        let ms = &planned.unwrap_or_else(|| {
+            let kc = if args.join_channels {
+                measurements.len()
+            } else {
+                1
+            };
+            with_cache(ms, args.memory_limit, n, kc, || {
+                let grids = measurements.iter().map(|m| m.residual_grid_bytes());
+                grids.max().unwrap_or(0)
+            })
+        });
         let beam_pixels = theoretic.map_or(0.0, |b| b / args.scale);
         let fit = args
             .fit_spectral_pol
@@ -2412,6 +2810,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             reference_frequency: fit.map(|f| f.reference),
             t_psf,
             multiscale: Some(json),
+            memory_estimate,
         });
     }
     if args.join_channels {
@@ -2440,6 +2839,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             reference_frequency: fit.map(|f| f.reference),
             t_psf,
             multiscale: None,
+            memory_estimate,
         })
     } else {
         let mut separate = Vec::with_capacity(measurements.len());
@@ -2473,8 +2873,148 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             reference_frequency: None,
             t_psf,
             multiscale: None,
+            memory_estimate,
         })
     }
+}
+
+/// `-replay`: deconvolve a `-replay-dump` directory with the image-domain
+/// beam as major cycle (`replay::ImageMeasurement`), with this run's clean
+/// options; writes `<name>-NNNN-{model,residual}.fits` (gridder layout, no
+/// WCS) and `<name>-replay.json`.
+fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
+    let t = Instant::now();
+    let chans = replay::load(&args.ms)?;
+    let n = (chans[0].dirty.len() as f64).sqrt() as usize;
+    if args.size != 0 && args.size != n {
+        return Err(format!("-size {} but the dump is {n} pixels", args.size));
+    }
+    let beams = chans
+        .iter()
+        .map(|c| make_beam(args, n, &c.psf2n, c.patch, c.columns))
+        .collect::<Result<Vec<_>, _>>()?;
+    let psfs: Vec<Vec<f64>> = chans
+        .iter()
+        .map(|c| {
+            let mut psf = vec![0.0; n * n];
+            for i in 0..n {
+                for j in 0..n {
+                    psf[i * n + j] = c.psf2n[(i + n / 2) * 2 * n + j + n / 2];
+                }
+            }
+            psf
+        })
+        .collect();
+    let weights: Vec<f64> = chans.iter().map(|c| c.weight).collect();
+    let central: Vec<f64> = chans.iter().map(|c| c.central).collect();
+    let beam_pixels = chans[0].beam_pixels;
+    let measurements: Vec<replay::ImageMeasurement> = chans
+        .into_iter()
+        .zip(&beams)
+        .map(|(c, beam)| replay::ImageMeasurement {
+            dirty: c.dirty,
+            beam,
+        })
+        .collect();
+    let t_load = t.elapsed().as_secs_f64();
+    let settings = Settings {
+        gain: args.gain,
+        cycle_stop: args.cycle_stop,
+        major_fraction: args.mgain_misfit,
+        threshold: args.threshold,
+        auto_threshold: args.auto_threshold,
+        max_components: args.niter,
+        max_major: args.nmiter,
+        theta: args.theta,
+        drift: args.drift,
+        tau_min: args.tau_min,
+        resync_every: args.resync_every,
+        audit: args.audit,
+        level: args.simd.map(|l| l.min(kernels::level())),
+        tile: args.tile,
+        lazy_bounds: args.lazy_bounds,
+        stop_tolerance: args.stop_tolerance,
+    };
+    let masking = args.masking.is_active().then_some(&args.masking);
+    let fit = args
+        .fit_spectral_pol
+        .map(|terms| PolynomialFit::new(terms, central.clone(), weights.clone()));
+    let t = Instant::now();
+    let (joined, ms_json) = if let Some(ms) = &args.multiscale {
+        let ms = &with_cache(ms, args.memory_limit, n, measurements.len(), || {
+            // The beams' FFT rows, filled by the image-plane major cycle.
+            measurements.len() * 16 * n * (n + 1)
+        });
+        let triples: Vec<(&replay::ImageMeasurement, &Beam, &[f64])> = measurements
+            .iter()
+            .zip(&beams)
+            .zip(&psfs)
+            .map(|((m, b), p)| (m, b, &p[..]))
+            .collect();
+        let r = multiscale::run_multiscale_masked(
+            &triples,
+            &weights,
+            fit.as_ref(),
+            &settings,
+            ms,
+            beam_pixels,
+            masking,
+        )?;
+        let theoretic = (beam_pixels > 0.0).then_some(beam_pixels * args.scale);
+        print_multiscale(&r, theoretic);
+        let json = r.to_json(ms, theoretic);
+        (r.joined, json)
+    } else {
+        let pairs: Vec<(&replay::ImageMeasurement, &Beam)> =
+            measurements.iter().zip(&beams).collect();
+        let j = if masking.is_some() {
+            run_joined_masked(&pairs, 1, &weights, 1.0, fit.as_ref(), &settings, masking)?
+        } else {
+            run_joined(&pairs, &weights, fit.as_ref(), &settings)?
+        };
+        (j, "null".into())
+    };
+    let t_clean = t.elapsed().as_secs_f64();
+    for (k, (model, residual)) in joined.model.iter().zip(&joined.residual).enumerate() {
+        let path = |kind: &str| PathBuf::from(format!("{}-{k:04}-{kind}.fits", args.name));
+        write_image(&path("model"), n, model, -64, &[], &[])?;
+        write_image(&path("residual"), n, residual, -64, &[], &[])?;
+    }
+    let o = &joined.integrated;
+    println!(
+        "gemclean replay: {} channels of {n}^2, {} components, {} cycles, stop {:?}, \
+         load {t_load:.1} s, clean {t_clean:.1} s",
+        weights.len(),
+        o.steps.len(),
+        o.cycles.len(),
+        o.stop
+    );
+    let json = obj(&[
+        ("dump", text(&args.ms.display().to_string())),
+        ("channels", weights.len().to_string()),
+        ("size", n.to_string()),
+        ("components", o.steps.len().to_string()),
+        ("cycles", o.cycles.len().to_string()),
+        ("stop", text(&format!("{:?}", o.stop))),
+        ("model_sum", num(joined.model.iter().flatten().sum())),
+        ("load_seconds", num(t_load)),
+        ("clean_seconds", num(t_clean)),
+        // research/p11-parallel-deconv.md 4: the minor + resync split.
+        (
+            "timings",
+            obj(&[
+                ("initial", num(o.timings.initial)),
+                ("minor", num(o.timings.minor)),
+                ("resync", num(o.timings.resync)),
+                ("major", num(o.timings.major)),
+                ("total", num(o.timings.total)),
+            ]),
+        ),
+        ("wall_seconds", num(wall.elapsed().as_secs_f64())),
+        ("multiscale", ms_json),
+    ]);
+    let path = format!("{}-replay.json", args.name);
+    std::fs::write(&path, json + "\n").map_err(|e| format!("{path}: {e}"))
 }
 
 /// The weighted mean of `images` with `weights` (WSClean's `MakeMFSImage`).
@@ -2827,6 +3367,7 @@ fn run_channels(
             "multiscale",
             out.multiscale.clone().unwrap_or_else(|| "null".into()),
         ),
+        ("memory_estimate", out.memory_estimate.clone()),
         ("mfs_restoring_beam", beam_json(&restoring_mfs)),
         (
             "run",
@@ -4176,7 +4717,7 @@ fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String
 }
 
 fn data_rows_total(ms: &Path) -> Option<u64> {
-    crate::ms::Table::open(ms).ok().map(|t| t.nrows)
+    input::rows_total(ms)
 }
 
 /// Run gemclean with `args` (without the program name); returns the exit
@@ -4490,6 +5031,19 @@ mod tests {
         );
         let a = parse("-size 64 64 -scale 2asec -multiscale x.ms").unwrap();
         assert_eq!(a.multiscale, Some(MultiscaleSettings::default()));
+        use multiscale::FourierResync::{Auto, Off, On};
+        for (flags, want) in [
+            ("", Auto),
+            ("-multiscale-fourier-resync ", On),
+            ("-no-multiscale-fourier-resync ", Off),
+            (
+                "-multiscale-fourier-resync -no-multiscale-fourier-resync ",
+                Off,
+            ),
+        ] {
+            let a = parse(&format!("-size 64 64 -scale 2asec -multiscale {flags}x.ms"));
+            assert_eq!(a.unwrap().multiscale.unwrap().fourier_resync, want);
+        }
         let a = parse(
             "-size 64 64 -scale 2asec -multiscale -multiscale-scales 0,5,12.5 \
              -multiscale-scale-bias 0.7 -multiscale-shape gaussian -multiscale-gain 0.1 \
@@ -4512,6 +5066,7 @@ mod tests {
             "-size 64 64 -scale 2asec -multiscale -mgain-misfit 0.5 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-gain 0 x.ms",
             "-size 64 64 -scale 2asec -no-negative x.ms",
+            "-size 64 64 -scale 2asec -no-multiscale-fourier-resync x.ms",
             "-size 64 64 -scale 2asec -multiscale-point-cap 0.9 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-point-cap 0 x.ms",
             "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference -1 x.ms",
