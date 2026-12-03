@@ -636,3 +636,17 @@ far below 40. WSL is capped at 44 GB (`.wslconfig`), which bounds the cache. **O
 `vmmemWSL` at 43.7 GB and 4.2 GB free of 63.1 at 10:02. The lock's 40 GB books the cache, not a private need; other
 jobs' private memory must fit beside WSL's 44. One GPU trainer runs at a time (`gpu_run.py`, `gpu_gate.py`). Calibrator
 trainers keep 24 GB booked until one is measured (their sets are larger).
+
+**Section 8's glacier memory booking: 44 GB for every GPU trainer (2026-12-03 10:13 SAST; the coordinator; replaces the 40 GB for target
+trainers and the 24 GB for calibrators in the entries above).** The bound is WSL's cap (`.wslconfig` memory=44GB), since the trainers' shards are
+memory-mapped and the page cache grows up to it: B-target's trainer at 10:02 showed 41.1 GB resident in the lock's status
+(24 booked; B keeps that booking), 0.93 GB of it anonymous and 39.0 GB file-backed; `vmmemWSL` 43.7 GB, 4.2 GB
+free of 63.1 on Windows. *Not in force yet:* the scripts with 44 GB are prepared outside the repository; `glacier-train-a2.sh` here
+still says 40 and `glacier-train-cal.sh` 24, and neither runs.
+- *Planned, not done:* a 1,000-step timing of the same trainer under a 20 GB memory limit (`systemd-run --scope -p MemoryMax=20G`) against
+  the unlimited rate, after P10's runs; under 10 % cost would allow 24 GB again. A one-time drop of clean page cache in WSL after
+  B-target, only with nothing else running there.
+- *GPU drivers, 10:13:* every later GPU job is held by `.gaveup` marker files on glacier. The new trainer-only driver and the
+  calibrator driver ended by themselves at 10:07 and 10:12 because every arm was held. The old `glacier-train-a.sh` (pids 28960,
+  28965) still copies A-target's shards. The step that would have stopped those two, removed holds and started the new drivers was refused by the
+  agent's permission check and not repeated; nothing is started or released until the owner has answered.
