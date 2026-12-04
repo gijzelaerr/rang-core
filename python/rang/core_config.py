@@ -149,6 +149,16 @@ SCHEMA = {
             "prep.specweights), used in memory by calibrate",
             ("as_is", "uniform"),
         ),
+        "write_weights": _k(
+            False,
+            "bool",
+            "true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA "
+            "and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as "
+            "CASA initweights(wtmode='ones', dowtsp=True) and CARACal's "
+            "prep.specweights: uniform, so tools reading the MS later see the weights "
+            "rang used; the original weights are not kept (issue #48, "
+            "research/calwt-48.md)",
+        ),
         "scans": _k([], "ints", "SCAN_NUMBERs to use (empty: every scan)"),
         "memory_limit_gb": _k(
             8.0,
@@ -1512,6 +1522,15 @@ def refusals(config, stages):
         out.append(Refusal(path, task, text))
 
     stages = set(stages)
+    if config["data"]["write_weights"] and config["data"]["weights"] != "uniform":
+        out.append(
+            Refusal(
+                "data.write_weights",
+                "",
+                "needs data.weights: uniform (with as_is a later calibrate would read "
+                "the written ones instead of the weights the first run used)",
+            )
+        )
     if "flag" in stages and config["flag"]["strategy"] is None:
         out.append(Refusal("flag.strategy", "", "required"))
     if "calibrate" in stages:
@@ -2283,6 +2302,8 @@ RESOURCE_KEYS = {
 # Keys left out of the stage hash at their default, so that adding them did
 # not change the hash of an existing configuration (task E2).
 HASH_DEFAULTS = {
+    # Issue #48 (research/calwt-48.md): unit weights written at apply, off by default.
+    "data": {"write_weights": False},
     # Issue #59: the known-RFI preset at its default leaves flag's hash.
     "flag": {"known_rfi": "none"},
     "calibrate": {

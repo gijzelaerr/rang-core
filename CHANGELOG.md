@@ -9,6 +9,10 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `data.write_weights` (off by default; needs `data.weights: uniform`; #48, `research/calwt-48.md`): the apply stage first
+  writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 on every row, as CASA `initweights(wtmode='ones', dowtsp=True)` and
+  CARACal's `prep.specweights: uniform`, so tools that read the MS afterwards see the weights rang used. CASA removes
+  SIGMA_SPECTRUM; rang sets it to 1. The original weights are not kept.
 - **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
   several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
   PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB

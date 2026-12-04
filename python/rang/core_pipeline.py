@@ -1196,6 +1196,8 @@ def store_apply_problems(config):
         out.append(
             f"apply.reweight.mode {cfg['reweight']['mode']}: not built for a store"
         )
+    if config["data"]["write_weights"]:
+        out.append("data.write_weights: not built for a store")
     return out
 
 
@@ -2777,6 +2779,14 @@ def stage_apply(ctx):
         core_tasks.executor(config) as ex,
         writeback_session(ctx, "apply") as (w, written),
     ):
+        initialised = None
+        if config["data"]["write_weights"]:
+            # Issue #48 (research/calwt-48.md): CARACal's prep.specweights: uniform,
+            # CASA initweights(wtmode='ones', dowtsp=True) on every row, before the
+            # tables, so a calwt reset starts from SIGMA = 1 as CASA's would.
+            from . import initweights
+
+            initialised = initweights.ones(w, plan.rows("apply"))
         for i, (fields, names, target) in enumerate(targets):
             if all(made[n].get("format") == "casa" for n in names):
                 kinds = [made[n]["type"] for n in names]
@@ -2855,6 +2865,7 @@ def stage_apply(ctx):
         "applied": applied,
         "warnings": warnings,
         **({"reweight": reweighted} if reweighted is not None else {}),
+        **({"weights_initialised": initialised} if initialised is not None else {}),
         **written,
     }
     _write_json(run.stage_dir("apply", fresh=True) / "summary.json", summary)
