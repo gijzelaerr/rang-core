@@ -878,3 +878,43 @@ Not worth doing before a use at a tight limit asks for it.
 - Of the planned runs nothing was dropped: a and b took about 3 h of holds with the repeats, 2.1 h without.
 
 **Not shown.** 4 output channels at 6,144² (8 refused at any limit under 31), a whole scan, more than 2 major cycles (3 for S3), another host, Linux, and a limit between 20 and 44.
+
+### 9.7 Splitting the cache budget by rebuild cost: null (2026-12-04, glacier; no product code)
+
+The follow-up of 9.6 ("divide the budget by rebuild cost: keep the convolvers and 2n spectra first, give the twice-convolved
+sets what is left") was checked on an access trace before any code. An engineering question: it could change no FITS, only
+how often items are rebuilt. **Outcome: null. No split or eviction rule that holds no more bytes than today's caches rebuilds
+less on the trace, and at limit 20 the caches are already at the size the limit allows. No branch code.**
+
+- **The premise does not hold at D's size.** At 6,144², 4 channels: a twice-convolved set is 1.21 GB, a 2n spectrum 0.60 GB,
+  a convolver 0.31 GB (compact grid 6,174). Keeping every convolver and spectrum of the 8 shaped scales takes 7.3 GB; b's caches
+  held 2.53 GiB (2.72 GB, 3 convolvers, 1 set, 1 spectrum) beside one 0.84 GiB lane in a 3.38 GiB budget, so `-memory-limit`
+  binds them, not the three-way split. With one set and one spectrum in use (1.81 GB) the 0.91 GB left hold 3 convolvers:
+  today's split. Read from 9.6's records (b-on2: `cache_bytes` 2,344,726,558, the two log lines); the 6,144² cut was not
+  rerun, since the dev-img-3k fixture is on nash only.
+- **Trace.** A temporary build of main 4d6a7e7a that prints each `Cache::reserve` (cache, scale, miss) to stderr, not
+  committed: S3 (4,096², 4 channels, 5.3's arguments) with `-multiscale-cache-gb 1` in place of 30, so the caches bind as in b
+  (each 0.5 GiB: 2 convolvers, 1 set, 1 spectrum). One run, shared 16-slot hold, not a timing: wall 117 s (98-106 s at 30 GiB in
+  9.6), 9.6 s rebuilding twice-convolved sets and 6.9 s convolvers and spectra; 22,900 components, 3 cycles; **all 25 FITS equal
+  the archived `on1` hashes** ([s3-hashes.json](results/p10-fourier-minor/s3-hashes.json)), so the budget changes no byte here either.
+  [cache-trace-s3.txt](results/p10-fourier-minor/cache-trace-s3.txt): 328 convolver, 111 set and 43 spectrum accesses.
+- **Replay** ([cache_sim.py](results/p10-fourier-minor/cache_sim.py), [cache-sim.json](results/p10-fourier-minor/cache-sim.json)):
+  costs per build 0.183 s (set), 0.08 (spectrum), 0.027 (convolver), from the run's split. The replay reproduces the run's builds
+  exactly (175 convolvers, 53 sets, 26 spectra; 16.5 s). Within today's held bytes (1.17 GB):
+
+  | rule | rebuild seconds (of 117 wall) |
+  | --- | ---: |
+  | today: three LRU caches, 2 / 1 / 1 items | 16.50 |
+  | any other split by items (each cache at least one) | does not fit |
+  | the convolver cache evicting the most recently used (the scan in `find_maxima` is cyclic) | 17.13 |
+  | one pooled byte budget, LRU | 16.42 |
+  | one pooled byte budget, GreedyDual-Size (rebuild cost per byte) | 17.94 |
+
+  Only by holding the bytes the integer split leaves unused (up to 1.5 × `-multiscale-cache-gb`, +0.44 GB here) would the
+  replay save 3.1 s (4 convolvers, 1 set, 1 spectrum: 13.4 s), 2.6 % of the wall, under S3's spread within an arm (8.4 %, 9.6).
+  That is a larger cache, not a better split; with `-memory-limit` the estimate's shrinking already spends that slack.
+- **Limits.** One trace, on S3; costs per build estimated from one run (spectrum against convolver split assumed 3 : 1); the item
+  in use is not taken out of the pool in the replay. Not run: the 6,144² cut (nash fixture), an implementation, a timing.
+
+**For the coordinator:** close the follow-up of 9.6 as null; nothing to merge but these records. A gain at a tight limit would need
+fewer bytes per item (convolvers counted at their own size instead of the widest's, f32 twice-convolved sets), not a new split.
