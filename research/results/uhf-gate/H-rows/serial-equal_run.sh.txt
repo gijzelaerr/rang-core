@@ -1,0 +1,3 @@
+cd /home/gijs/Worktrees/rang/uhf-gate
+RANG_HEAVY_LOCK=/home/gijs/rang-data/locks/heavy RANG_HEAVY_SLOTS=44 RANG_HEAVY_MEM_GB=320 python3 /home/gijs/Github/rang/tools/heavy_lock.py run --no-lend --slots 2 --mem 8 -- nice -n 19 ionice -c3 /usr/bin/time -v -o /home/gijs/rang-data/outputs/uhf-gate-20261126/H/equal/time-oracle-equal.txt .venv/bin/python research/results/uhf-gate/scripts/oracle_equal.py /home/gijs/rang-data/outputs/uhf-gate-20261126/H/R /home/gijs/rang-data/outputs/uhf-gate-20261126/H/oracle/R /home/gijs/rang-data/outputs/uhf-gate-20261126/H/equal/oracle-equal-H.json > /home/gijs/rang-data/outputs/uhf-gate-20261126/H/equal/oracle-equal.out 2>&1
+echo "$(date -Is) rc=$?" >> /home/gijs/rang-data/outputs/uhf-gate-20261126/H/equal/oracle-equal.out

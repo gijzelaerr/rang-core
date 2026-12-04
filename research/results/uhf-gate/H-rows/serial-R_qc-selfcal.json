@@ -1,0 +1,140 @@
+{
+ "oracle": "QuartiCal 0.2.7 (rang-formats-oracle:20261030) on averaged inputs (9.10)",
+ "class_b": {
+  "median": 0.0007,
+  "p95": 0.003
+ },
+ "refant": 19,
+ "model_control_met": true,
+ "unaveraged_form": {
+  "run": false,
+  "samples_per_interval": 3479961600,
+  "gb_per_interval_data_model_weights": 69.599232,
+  "wsl_memory_gb": 44,
+  "reason": "one interval of unaveraged data, model and weights exceeds WSL's memory (6.5: not checked)"
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sp",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sp"
+   },
+   "shape_rang": [
+    6,
+    1,
+    60,
+    2
+   ],
+   "shape_qc": [
+    6,
+    1,
+    60,
+    2
+   ],
+   "qc_wall_s": 192.37,
+   "qc_max_rss_mb": 1417.69921875,
+   "conv_iter": [
+    [
+     [
+      10
+     ],
+     [
+      8
+     ]
+    ],
+    [
+     [
+      9
+     ],
+     [
+      9
+     ]
+    ],
+    [
+     [
+      10
+     ],
+     [
+      9
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 21240,
+   "median": 7.132348255392671e-15,
+   "p95": 1.2730747341650231e-09,
+   "max": 5.278555081599688e-08,
+   "pass": true,
+   "gain_times_equal": true
+  },
+  {
+   "round": 2,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sa",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sa"
+   },
+   "shape_rang": [
+    6,
+    1,
+    60,
+    2
+   ],
+   "shape_qc": [
+    6,
+    1,
+    60,
+    2
+   ],
+   "qc_wall_s": 195.07,
+   "qc_max_rss_mb": 1362.59765625,
+   "conv_iter": [
+    [
+     [
+      17
+     ],
+     [
+      15
+     ]
+    ],
+    [
+     [
+      15
+     ],
+     [
+      15
+     ]
+    ],
+    [
+     [
+      13
+     ],
+     [
+      13
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 21240,
+   "median": 1.4494809124375513e-08,
+   "p95": 6.88689644247407e-08,
+   "max": 1.4320664025376224e-07,
+   "pass": true,
+   "gain_times_equal": true
+  }
+ ]
+}
