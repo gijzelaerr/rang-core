@@ -29,7 +29,7 @@ step() {  # a timed step; records the exit status, never stops the run
   echo "   exit $code"
   return "$code"
 }
-receipts() {  # stage:exit of each receipt, in time order
+receipts() {  # stage:exit of each receipt, by start second
   python - "$1" <<'PY'
 import json, sys
 from pathlib import Path

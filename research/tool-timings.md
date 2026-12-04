@@ -2944,3 +2944,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | p10-cache-split: `cargo build --profile gemclean --bin gemclean` (main, then the traced build) | - | 195 / 188 s | - | glacier, shared 8 slots |
 | 2026-12-04 | uhf-gate H: serial post chain c3-flag..final-restore (host nash, normal priority, shared) | 1726220298.ms | 2026-12-02 11:13:56 to 2026-12-04 10:13:29 SAST (47.0 h) | 221.5 GB (score3b) | every step rc 0; casa-model 16,851 s, score3b 1,252 s |
 | 2026-12-04 | uhf-gate H: `oracle_equal.py H/R H/oracle/R` (host nash, 2 slots 8 GB, --no-lend) | 142 items | 287 s | 2.1 GB | exit 3: target oracle CLEAN products differ; all else bit-equal or within the rule |
+| 2026-12-04 | issue #70: `tools/oracles/ninja/run.sh` run-02 (host glacier, WSL, 3 slots 6 GB shared) | A1 small | 24.9 s total; `ninja run ...:chain` 7.2 s, the four commands by hand 6.4 s, rerun 1.2 s | 405 MB (image) | every gate met; [ninja-recipe.md](ninja-recipe.md) |
+| 2026-12-04 | issue #70: `maturin develop --release` in a fresh WSL worktree (host glacier, 4 slots 6 GB, CARGO_BUILD_JOBS=4) | – | 180 s | – | build only |

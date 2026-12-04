@@ -1,0 +1,2 @@
+F1 exit 1 receipts: calibrate:0 flag:0 apply:0 image:1
+F2 exit 1 receipts: flag:0 calibrate:2

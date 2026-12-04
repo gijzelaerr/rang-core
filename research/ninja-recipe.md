@@ -81,7 +81,39 @@ change); one cab alone with `--run-dir` and `--force`; F1, the chain with
 `image.gemclean` set to a missing file (image exits 1); F2, the chain with
 `fields.fcal` naming a missing field (calibrate refuses, exit 2).
 
-RESULTS
+Run `tools/oracles/ninja/run.sh ~/Build/tmp/20261204-stimela-ninja/run-02`
+in WSL under `heavy_lock.py run --slots 3 --mem 6`, code `88eedce2` (empty
+`diff.patch`). Compact receipts in
+[results/ninja-recipe-20261204-02/](results/ninja-recipe-20261204-02/)
+(`compare.json`, `steps.txt` with wall s, peak KB and exit per step,
+`rerun.txt`, `fail.txt`, `force.txt`, `environment.txt`, `inputs.txt`,
+`head.txt`). A first run (`-01`, the same code uncommitted) gave the same
+verdicts.
+
+| Done-when box (issue #70) | Measured | Verdict |
+| --- | --- | --- |
+| Recipe runs the chain end to end, exit 0 | `ninja run` exit 0; flag, calibrate, apply, image `done` in `state.json`, one receipt per stage, each exit 0 | met |
+| Every main-table column bit-identical | all 25 columns' SHA-256 equal (FLAG, FLAG_ROW, DATA, MODEL_DATA, CORRECTED_DATA, WEIGHT_SPECTRUM and the rest) | met |
+| Calibration tables bit-identical | K, G, B, Gsec, F, `F.append`: every cell, keyword and subtable cell equal, every file byte-identical | met |
+| FITS pixels bit-identical | 5 FITS files: data arrays bitwise equal, no header difference | met |
+| Rerun skips the finished stages | exit 0; four receipts added, each stage logs `done ..., skipped`; SHA-256 of every file of the MS, `calibrate/` and `image/` unchanged | met |
+| A failing stage fails the recipe | F1: image exits 1 (`image.gemclean ... not found`), `ninja run` exits 1. F2: calibrate refuses (exit 2), `ninja run` exits 1, apply and image never start (receipts flag:0, calibrate:2 only) | met |
+| Test of the cabs' inputs against the commands, skipped without stimela-ninja | `tests/test_ninja_recipe.py`: 4 passed in the WSL venv; on Windows the two import tests skip | met |
+| Optional pinned extra, `pip install rang-core` unchanged, Stimela 2 recipes unchanged | section 1; the test checks the pin and the untouched `recipes` extra; `recipes/*.yaml` not modified | met |
+
+Also measured:
+
+- **argv.** The receipts' commands are `rang-core <verb> <config> <ms>`
+  with absolute paths in both arms, equal once the arm directory is removed
+  (W5's gate 1, which Stimela 2 missed by handing over a relative MS path, is
+  met here). One cab alone with `--run-dir` and `--force` ran
+  `rang-core flag CONFIG MS --run-dir RD --force`, exit 0.
+- **Reported, not gated:** stage summaries and `state.json` with times and
+  arm paths removed are equal except `image/summary.json`'s hash of
+  gemclean's `image-report.json` (argv and timings), as in W5.
+- **Wall times** (shared host, not timing measurements): arm S 7.2 s for the
+  chain under Ninja; arm H 1.1 + 1.3 + 0.7 + 3.3 s; the rerun 1.2 s; the
+  whole script 25 s.
 
 ## 4. Limits
 
