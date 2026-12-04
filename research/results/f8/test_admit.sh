@@ -104,4 +104,16 @@ F8_JOB=$PC t 1 "P-calibrator waits for B-calibrator by the order" 8 64
 touch $T/$PC.outside; F8_NOW=1 F8_JOB=$PC t 0 "claimed and run by the claiming runner: starts" 8 64
 F8_NOW= F8_JOB=$PC t 75 "the chain's own submitted job: waits for the claim" 8 64
 rm $T/$PC.outside; F8_NOW=1 F8_JOB=$PC t 1 "no claim: the order holds even for F8_NOW" 8 64
+# now3.sh's guard: one pattern per step (2026-12-04: the tau process matched a screen's name)
+N3=$(dirname $0)/now3.sh; V=/home/gijs/Worktrees/rang/f8-flagger/.venv/bin/python; Q=/home/gijs/rang-data/outputs/f8-20261128
+tau="$V examples/f6_tau.py $Q/A-calibrator/tau --class calibrator --train-dir $Q/A-calibrator/train --shards $Q/A-calibrator/shards --level 70"
+scr="$V examples/f7_gdrop_arms.py $Q/A-calibrator/screen-luno-MAIN_7.json --method $Q/A-calibrator/method.json --set luno:MAIN_7"
+g(){ want=$1; shift; printf '%s
+' "$2" | bash $N3 --runs $1; rc=$?; [ $rc = $want ] && echo "ok   now3 guard: $3" || { echo "FAIL now3 guard: $3 (rc $rc)"; f=1; }; }
+g 0 A-calibrator-tau "$tau" "tau runs: tau is seen"
+g 1 A-calibrator-screen-luno-7 "$tau" "tau runs, screen not: the screen is not seen"
+g 1 A-calibrator-screen-r3-luno-7 "$tau" "tau runs: R3 is not seen"
+g 0 A-calibrator-screen-luno-7 "$scr" "the screen runs: it is seen"
+g 1 A0-calibrator-screen-luno-7 "$scr" "A0 is not A"
+g 1 A-calibrator-tau "bash -c grep examples/f6_tau.py $Q/A-calibrator/tau " "a shell that only mentions it"
 exit $f

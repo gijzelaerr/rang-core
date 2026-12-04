@@ -748,3 +748,11 @@ removing the trained target copies on D: (A0, A, B, C, P); S-target's copy stays
    copies (about 350 GB, scaled) both fit. P's GPU copy starts when its nash shards are done, after F8's own free-space check (by its
    `set.started` marker); S-target's copy stays until the calibrator arms are trained.
 3. Calibrators go on to their screens.
+
+**Calibrator tau and screens ahead of F8's queue (2026-12-04 14:09 SAST; the coordinator's exception for tau and screens; scheduling only).** B- and
+C-cal-train hold 12-slot external tickets at the head of F8's own queue (their chains keep the old `job()`) while P-calibrator's shards run,
+which would hold A's calibrator screens and every later calibrator step until tonight. `now3.sh A B C P` runs them with the chains'
+commands (tau; G-drop on LUNO MAIN_7; R3 on MAIN_7 at ≤ 1.35), 8 slots / 48 GB a step, through `admit.sh`, every step claimed first
+unless it already runs (A's tau, the chain's). Its first start (14:08) refused on a bug of its own guard: one combined pattern for all three
+steps made A's running tau look like a running screen; nothing was claimed. Fixed with one pattern per step (`test_admit.sh`, 71 cases,
+"tau runs, screen not" among them) and started on the coordinator's go.

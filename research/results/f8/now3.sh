@@ -4,6 +4,15 @@
 # time, with the chains' commands (val-ac.sh, val-bsp.sh: tau, G-drop on LUNO MAIN_7; screens-r.sh: R3 on MAIN_7).
 # Every step not already running is claimed first; the chains' and screens-r.sh's jobs then wait and end without running
 # it. An arm whose training is on the GPU waits for its weights. Usage: now3.sh ARM...
+# runs NAME: whether that one step's own process is among the command lines on stdin (one pattern per step)
+runs(){ local n=$1 a=${1%%-calibrator-*} p
+  case $n in
+    *-calibrator-tau) p="examples/f6_tau.py [^ ]*/f8-20261128/$a-calibrator/tau ";;
+    *-calibrator-screen-luno-7) p="examples/f7_gdrop_arms.py [^ ]*/f8-20261128/$a-calibrator/screen-luno-MAIN_7.json";;
+    *-calibrator-screen-r3-luno-7) p="examples/f8_screen_r.py [^ ]*/f8-20261128/$a-calibrator/screen-r3-luno-MAIN_7.json";;
+    *) return 1;; esac
+  grep -E "^/home/gijs/Worktrees/rang/f8-flagger/.venv/bin/python $p" > /dev/null; }
+[ "$1" = --runs ] && { runs $2; exit $?; }  # test hook: process lines on stdin
 source $(dirname $0)/common.sh
 K=calibrator; FL=$FLC
 lvl(){ case $1 in A) echo 70;; *) echo 20;; esac; }  # val-ac.sh: A at 70, C at B's 20; val-bsp.sh: B, S, P at 20
@@ -12,7 +21,7 @@ mine=""; free(){ for n in $mine; do rm -f $O/$n.outside; done; }; trap free EXIT
 for a in "$@"; do for n in $(names $a); do
   [ -f $O/$n.done ] && continue
   [ -e $O/$n.outside ] && { echo "REFUSED: $n is claimed"; trap - EXIT; exit 1; }
-  if ps -u $USER -o args= | grep -E "^/home/gijs/Worktrees/rang/f8-flagger/.venv/bin/python examples/" | grep -q -- "f8-20261128/$a-$K/tau \|/$a-$K/screen-luno\|/$a-$K/screen-r3"; then
+  if ps -u $USER -o args= | runs $n; then
     case $n in *-tau) echo "$n runs already (the chain's): not claimed"; continue;; *) echo "REFUSED: $n runs"; trap - EXIT; exit 1;; esac; fi
   touch $O/$n.outside; mine="$mine $n"; done; done
 step(){ n=$1; shift; [ -f $O/$n.done ] && { rm -f $O/$n.outside; return 0; }; log "$n submitted (now3.sh)"
