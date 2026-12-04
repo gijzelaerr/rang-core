@@ -683,3 +683,4 @@ research/results/p10-fourier-minor/cache_sim.py,110,a,-,-,-,0,-,-
 recipes/rang_ninja.py,107,a,-,-,-,0,-,-
 tests/test_ninja_recipe.py,145,a,-,-,-,0,-,-
 tools/oracles/ninja/run.sh,96,a,-,-,-,0,-,-
+python/rang/initweights.py,44,a,-,-,-,0,-,-

@@ -1,0 +1,100 @@
+{
+ "applied": [
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 131468504,
+   "cells_flagged_before": 129426436,
+   "column": "CORRECTED_DATA",
+   "column_added": true,
+   "fields": [
+    "J1331+3030",
+    "J1939-6342"
+   ],
+   "ms": "D:\\rang\\tmp\\20261204-calwt-48\\L\\Wf.ms",
+   "parang": false,
+   "parang_flags": null,
+   "rows": 236208,
+   "scans": null,
+   "tables": [
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": 1,
+      "J1939-6342": 1
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": 1,
+      "J1939-6342": 1
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": 1,
+      "J1939-6342": 1
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "B"
+    }
+   ],
+   "tables_applied": [
+    "K",
+    "G",
+    "B"
+   ],
+   "uncovered": [],
+   "weights_written": false
+  }
+ ],
+ "applymode": "calflag",
+ "calwt": false,
+ "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; of the CASA tables only G, B and T do (rang.applycal)",
+ "chunking": {
+  "chunk_gb": 11.339802265167236,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.6601977348327637,
+  "memory_limit_gb": 12.0,
+  "processes": 1,
+  "rows": {
+   "apply": 92895,
+   "calibrate": 92895,
+   "chain": 61930,
+   "flag": 185791,
+   "model": 92895,
+   "rows": 247721,
+   "selfcal": 132118
+  },
+  "threads_per_process": null
+ },
+ "column": "CORRECTED_DATA",
+ "flag_version": "rang_apply_20261204T135002Z",
+ "parang": false,
+ "parang_flags": null,
+ "rang_original_saved_now": false,
+ "restored_before": null,
+ "warnings": [],
+ "weights_initialised": {
+  "columns": [
+   "WEIGHT",
+   "SIGMA",
+   "WEIGHT_SPECTRUM"
+  ],
+  "columns_added": [],
+  "rows": 236208,
+  "rule": "CASA initweights(wtmode='ones', dowtsp=True); SIGMA_SPECTRUM set to 1, not removed (research/calwt-48.md A1)"
+ }
+}

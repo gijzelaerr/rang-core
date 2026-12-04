@@ -1,0 +1,58 @@
+[
+ {
+  "task": "copytree",
+  "call": {
+   "src": "/w/L/luno-cut.ms",
+   "dst": "/w/o2/casa-Wt.ms"
+  },
+  "seconds": 6.733172549000017,
+  "error": null,
+  "written": true,
+  "return": "/w/o2/casa-Wt.ms"
+ },
+ {
+  "task": "initweights",
+  "call": {
+   "vis": "/w/o2/casa-Wt.ms",
+   "wtmode": "ones",
+   "dowtsp": true
+  },
+  "seconds": 1.0415497629999777,
+  "error": null,
+  "written": true,
+  "return": null
+ },
+ {
+  "task": "applycal",
+  "call": {
+   "vis": "/w/o2/casa-Wt.ms",
+   "field": "J1331+3030,J1939-6342",
+   "gaintable": [
+    "/w/o2/tables/K",
+    "/w/o2/tables/G",
+    "/w/o2/tables/B"
+   ],
+   "gainfield": [
+    "J1939-6342",
+    "J1939-6342",
+    "J1939-6342"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear"
+   ],
+   "calwt": [
+    true,
+    true,
+    true
+   ],
+   "applymode": "calflag",
+   "flagbackup": false
+  },
+  "seconds": 22.386146411000027,
+  "error": null,
+  "written": true,
+  "return": null
+ }
+]

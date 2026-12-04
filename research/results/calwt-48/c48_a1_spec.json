@@ -1,0 +1,7 @@
+[
+ {"task": "copytree", "args": {"src": "/w/casa/S1.ms", "dst": "/w/a1chk/casa-S1.ms"}},
+ {"task": "copytree", "args": {"src": "/w/rang/S1.ms", "dst": "/w/a1chk/rang-S1.ms"}},
+ {"task": "gaincal", "args": {"vis": "/w/a1chk/casa-S1.ms", "caltable": "/w/a1chk/S1.G", "field": "J1939-6342", "solint": "inf", "calmode": "ap", "refant": "0", "gaintype": "G", "minsnr": 0.0}},
+ {"task": "applycal", "args": {"vis": "/w/a1chk/casa-S1.ms", "gaintable": ["/w/a1chk/S1.G"], "gainfield": ["J1939-6342"], "interp": ["linear"], "calwt": [true], "flagbackup": false}},
+ {"task": "applycal", "args": {"vis": "/w/a1chk/rang-S1.ms", "gaintable": ["/w/a1chk/S1.G"], "gainfield": ["J1939-6342"], "interp": ["linear"], "calwt": [true], "flagbackup": false}}
+]

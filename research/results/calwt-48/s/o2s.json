@@ -1,0 +1,1 @@
+{"o2s_write": {"WEIGHT_SPECTRUM": {"cells": 3194880, "max_rel": 4.40591957324263e-07}, "WEIGHT": {"cells": 49920, "max_rel": 4.40591957324263e-07}}, "control_no_write": {"WEIGHT_SPECTRUM": {"cells": 3194880, "max_rel": 656.2531796973118}, "WEIGHT": {"cells": 49920, "max_rel": 257.34081846334976}}, "bound": 1e-05}

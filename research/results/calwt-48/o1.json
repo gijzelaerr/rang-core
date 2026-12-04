@@ -1,0 +1,78 @@
+{
+ "S1": {
+  "casa_data_unchanged": true,
+  "WEIGHT": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "WEIGHT_SPECTRUM": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA_SPECTRUM": {
+   "rang": "present",
+   "casa": "absent",
+   "rang_all_one": true
+  },
+  "FLAG": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "FLAG_ROW": {
+   "shape_equal": true,
+   "identical": true
+  }
+ },
+ "S2": {
+  "casa_data_unchanged": true,
+  "WEIGHT": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "WEIGHT_SPECTRUM": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA_SPECTRUM": "absent on both",
+  "FLAG": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "FLAG_ROW": {
+   "shape_equal": true,
+   "identical": true
+  }
+ },
+ "S3": {
+  "casa_data_unchanged": true,
+  "WEIGHT": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "WEIGHT_SPECTRUM": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "SIGMA_SPECTRUM": "absent on both",
+  "FLAG": {
+   "shape_equal": true,
+   "identical": true
+  },
+  "FLAG_ROW": {
+   "shape_equal": true,
+   "identical": true
+  }
+ }
+}

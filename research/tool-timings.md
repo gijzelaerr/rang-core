@@ -2946,3 +2946,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | uhf-gate H: `oracle_equal.py H/R H/oracle/R` (host nash, 2 slots 8 GB, --no-lend) | 142 items | 287 s | 2.1 GB | exit 3: target oracle CLEAN products differ; all else bit-equal or within the rule |
 | 2026-12-04 | issue #70: `tools/oracles/ninja/run.sh` run-02 (host glacier, WSL, 3 slots 6 GB shared) | A1 small | 24.9 s total; `ninja run ...:chain` 7.2 s, the four commands by hand 6.4 s, rerun 1.2 s | 405 MB (image) | every gate met; [ninja-recipe.md](ninja-recipe.md) |
 | 2026-12-04 | issue #70: `maturin develop --release` in a fresh WSL worktree (host glacier, 4 slots 6 GB, CARGO_BUILD_JOBS=4) | – | 180 s | – | build only |
+| 2026-12-04 | calwt-48: `e2_convert.py build` LUNO MAIN_0-1, `--chan 2176:2688` (glacier, shared 2 slots) | LUNO zarr, 236,208 rows | 23 s | - | verify: 0 cells differ |
+| 2026-12-04 | calwt-48: `rang-core run` calibrate + apply, arms A / U / Wf (glacier, shared 4 slots, `RAYON_NUM_THREADS=4`) | luno-cut.ms (512 ch) | calibrate 541 / 552 / 551 s; apply 26.5 / 35.2 / 28.6 s | - | Wf writes unit weights at apply; Wt (`--force apply`, calwt) 69.6 s |
+| 2026-12-04 | calwt-48: CASA 6.7.6.14 `initweights` + `applycal` (O2; WSL docker, shared 2 slots) | luno-cut.ms copy | copy 6.7 s, initweights 1.0 s, applycal 22.4 s | - | wall incl. lock wait 15 min |
+| 2026-12-04 | calwt-48: `c48_score.py` (apply-calwt's N) arms A, Wf (glacier, shared 1 slot) | luno-cut.ms | 12.5 / 13.9 s | - | wall incl. lock wait 15-16 min |
