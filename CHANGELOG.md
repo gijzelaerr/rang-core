@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
+  `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
+  second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any
+  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. The
+  `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
+  install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
+  wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
 - GeMClean multiscale (issue #432): `find_maxima` skips an active scale's whole convolution when the scale's mask
   has no pixel inside its border (the automatic mask of a scale that has cleaned nothing): its peak search finds
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the

@@ -1,113 +1,63 @@
 # SPDX-License-Identifier: MIT
 # rang-recipe: user
 """The rang chain as a Stimela Ninja (Stimela 3.0) recipe (GitHub issue #70,
-docs/howto/stimela.md): rang-core flag, calibrate, apply and image on one
-configuration, one Measurement Set (MS) and one run directory.
+docs/howto/stimela.md, research/ninja-recipe.md): rang-core flag, calibrate,
+apply and image on one configuration, one Measurement Set (MS) and one run
+directory. From a clone of the repository (the recipe is not in the wheel):
 
-    pip install 'rang-core[stimela-ninja]'
+    pip install '.[stimela-ninja]'
     ninja run recipes/rang_ninja.py:chain --config config.yaml --ms my.ms
 
-One cab per command (`flag`, `calibrate`, `apply`, `image`), each the console
-script `rang-core <verb>` a user types, run by the native backend: the receipt
-in <run>/receipts/, the thread caps and the exit status (0 ran or skipped, 1 a
-stage failed, 2 refused before anything was written) are the command's own.
-A non-zero exit fails the step and stops the recipe; the stages share the run
-directory, so running the recipe again skips the finished stages. Inputs as
-recipes/rang-cabs.yaml (the Stimela 2 cabs): `config` and `ms` positional,
-`--run-dir`, `--force` and `--keep-stale-code`. Ninja's own cache stays off (its default): skipping
-a finished stage is rang's job, from state.json.
-"""
+The cabs are those of the Stimela 2 recipe, read from rang-cabs.yaml beside
+this file, so each step is the console script `rang-core <verb>` a user
+types: the receipt in <run>/receipts/, the thread caps and the exit status (0
+ran or skipped, 1 a stage failed, 2 refused before anything was written) are
+the command's own. A non-zero exit fails the step and stops the recipe; the
+stages share the run directory, so running the recipe again skips the
+finished stages. One stage alone, with the cab's own options:
 
-from __future__ import annotations
+    ninja run recipes/rang_ninja.py:calibrate --config config.yaml --ms my.ms --force
+"""
 
 from pathlib import Path
 
-from pydantic import BaseModel, Field
-from shinobi import Cab, Recipe
-from shinobi.steps import ParamMeta
+from shinobi import Recipe
+from shinobi.loaders import build_model
+from shinobi.loaders.yaml_cab import load_file
+from shinobi.steps import InputRef, StepRef
 
 VERBS = ("flag", "calibrate", "apply", "image")
-INFO = {
-    "flag": "rang-core flag CONFIG MS: flag with the Tricolour port, writing FLAG.",
-    "calibrate": "rang-core calibrate CONFIG MS: solve the calibration terms, writing tables.",
-    "apply": "rang-core apply CONFIG MS: apply the solutions, writing CORRECTED_DATA.",
-    "image": "rang-core image CONFIG MS: image with gemclean into <run>/image/.",
-}
-
-
-class CommandInputs(BaseModel):
-    """The arguments every one of the four commands takes."""
-
-    config: Path = Field(
-        description="The configuration (rang-core config defaults), validated for every stage first."
-    )
-    ms: Path = Field(description="The Measurement Set, written in place.")
-    run_dir: str | None = Field(
-        None,
-        description="The run directory with state.json (default <ms>.rang-run beside the MS).",
-    )
-    force: bool = Field(False, description="Run the stage again if it finished.")
-    keep_stale_code: bool = Field(
-        False,
-        description="Keep a finished stage made by a version before a release that "
-        "changed its outputs (issue 272).",
-    )
-
-
-class CommandOutputs(BaseModel):
-    """The MS, echoed back so the next step waits for this one."""
-
-    ms: Path | None = None
-
-
-class ChainInputs(BaseModel):
-    config: Path = Field(description="The configuration (rang-core config defaults).")
-    ms: Path = Field(description="The Measurement Set, written in place.")
-    run_dir: str | None = Field(
-        None, description="The run directory (default <ms>.rang-run beside the MS)."
-    )
-
-
-# config and ms lead (`rang-core flag CONFIG MS [--run-dir D] [--force]`, the
-# argv a user types); run_dir is spelled --run-dir.
-FIELD_META = {
-    "config": ParamMeta(positional_head=True, writable=False),
-    "ms": ParamMeta(positional_head=True),
-    "run_dir": ParamMeta(nom_de_guerre="run-dir"),
-    "keep_stale_code": ParamMeta(nom_de_guerre="keep-stale-code"),
-}
-
+# backend: the console script on PATH, also when a cab is run alone (Ninja's
+# default backend is a container).
 CABS = {
-    verb: Cab(
-        name=f"rang-{verb}",
-        info=INFO[verb],
-        command=f"rang-core {verb}",
-        backend="native",
-        inputs_model=CommandInputs,
-        outputs_model=CommandOutputs,
-        field_meta=FIELD_META,
-    )
-    for verb in VERBS
+    name: cab.model_copy(update={"backend": "native"})
+    for name, cab in load_file(Path(__file__).with_name("rang-cabs.yaml")).items()
 }
-flag, calibrate, apply, image = (CABS[verb] for verb in VERBS)
+flag, calibrate, apply, image = (CABS[f"rang-{verb}"] for verb in VERBS)
+INPUTS = {
+    "config": ("File", True, None),
+    "ms": ("MS", True, None),
+    "run_dir": ("str", False, None),
+}
 
+# cache: off, so state.json in the run directory alone decides what is
+# skipped. after: the stages share the MS and the run directory, which no step
+# declares as an output, so the order is an explicit edge and holds at any
+# execution.max_workers.
 chain = Recipe(
     name="rang-chain",
     info="Flag, calibrate, apply and image a Measurement Set with the rang-core commands, from one configuration.",
     backend="native",
-    inputs_model=ChainInputs,
-    outputs_model=CommandOutputs,
+    cache=False,
+    inputs_model=build_model("RangChainInputs", INPUTS),
+    outputs_model=build_model("RangChainOutputs", {}),
+    steps=[
+        StepRef(
+            name=verb,
+            step=CABS[f"rang-{verb}"],
+            wiring={name: InputRef(field=name) for name in INPUTS},
+            after=[VERBS[i - 1]] if i else [],
+        )
+        for i, verb in enumerate(VERBS)
+    ],
 )
-_ms = chain.inputs.ms
-for _verb in VERBS:
-    # Each step takes the MS the previous one echoed: that edge orders the
-    # four, whatever max_workers says.
-    chain.add_step(
-        _verb,
-        CABS[_verb],
-        config=chain.inputs.config,
-        ms=_ms,
-        run_dir=chain.inputs.run_dir,
-    )
-    _ms = getattr(chain.outputs, _verb).ms
-chain.set_output("ms", _ms)

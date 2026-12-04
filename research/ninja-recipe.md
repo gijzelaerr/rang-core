@@ -6,6 +6,12 @@ recipe, next to the Stimela 2 recipe of [W5](w5-stimela.md). Branch
 `stimela-ninja` from main `850df5c7`, 2026-12-04, host glacier (the run in
 WSL, see section 2).
 
+**Since 2026-12-09 the recipe is the one of section 5** (pull request #72:
+the cabs of the Stimela 2 recipe, explicit `after` edges, Stimela Ninja
+0.2.0b1). Sections 1 to 4 describe the first version of 2026-12-04 (Stimela
+Ninja 0.1.0, cabs in Python, ordered by an echoed `ms` output) and are kept
+as measured.
+
 Status: **implemented and measured.** This is an interface: no claim about
 image quality or speed, no change to rang's numerics, so it merges on
 ordinary checks (AGENTS.md "Claims"); the check is byte identity with the
@@ -124,6 +130,133 @@ Also measured:
   MS would test rang, not the recipe.
 - `selfcal`, the research recipes and offloading (`ninja compile`) are not
   covered.
+
+## 5. The Stimela 2 cabs and `after` edges (2026-12-09, pull request #72)
+
+Pull request [#72](https://github.com/gijzelaerr/rang-core/pull/72)
+(Sphesihle Makhathini; branch `issue-70-stimela-ninja` from main `c29cffd0`,
+2026-12-04) implemented issue #70 on its own while section 1's version was
+merged to main. Its design replaces section 1's. From main's version the file
+name `recipes/rang_ninja.py`, the entry `chain` and the single cabs are kept,
+so the command lines of [docs/howto/stimela.md](../docs/howto/stimela.md) stay
+valid. Post hoc to sections 1 to 4, which are not edited.
+
+### 5.1 Decisions
+
+1. **Cabs.** `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe,
+   `recipes/rang-cabs.yaml`, through `shinobi.loaders.yaml_cab.load_file`,
+   instead of section 1's second copy in Python. One cab source serves both
+   runners and the Stimela 2 files stay byte-identical. Each cab is a binary
+   cab whose command is the console script (`rang-core flag` and so on), so
+   receipts, thread caps and exit statuses are those of the command a user
+   types. A YAML cab puts the options before the positionals
+   (`rang-core calibrate --run-dir D --force CONFIG MS`), which rang's parser
+   reads to the same values; the chain passes no options, so its argv is the
+   one typed by hand.
+2. **Ordering.** The stages share the MS and the run directory, which no step
+   declares as an output, so Stimela Ninja sees no data edge between them. The
+   recipe gives each `StepRef` an explicit `after` edge on the stage before
+   it, with `backend="native"` and `cache=False` on the `Recipe`.
+   `Recipe.add_step` has no `after=` in 0.2.0b1, so the recipe builds the
+   `StepRef`s directly. Without the edges the chain fails at four workers
+   (5.2, arm W4). Section 1 ordered the steps by an echoed `ms` output, which
+   the YAML cabs do not have.
+3. **Single cabs.** `flag`, `calibrate`, `apply` and `image` are module names
+   for the loaded cabs, each copied with `backend="native"` (Stimela Ninja's
+   default backend is a container), so
+   `ninja run recipes/rang_ninja.py:calibrate ... --force` runs one stage as
+   in section 1, now with `--keep-stale-code` (issue 272) from the YAML too.
+4. **Extra.** `stimela-ninja = ["stimela-ninja==0.2.0b1; ...", "dosho==0.2.0b2; ..."]`,
+   both with `python_version >= '3.11' and sys_platform != 'win32'`. Dosho
+   formats the command line. Below Python 3.14 the extra cannot be installed
+   together with `recipes`: Stimela 2.1.4 needs pydantic < 2, Stimela Ninja
+   pydantic >= 2.14. Documented, not worked around.
+5. **Tests.** `tests/test_ninja_recipe.py`: the two static tests (the file's
+   marker, usage line and single cab source; the pins and their markers, the
+   untouched `recipes` extra) and the two that need shinobi (the cabs' inputs
+   against the commands' argparse arguments, `--keep-stale-code` included, and
+   the argv shinobi builds parsed back by rang's parser; the recipe's steps,
+   wiring, `after` edges, settings and graph).
+6. **Oracle script.** One `tools/oracles/ninja/run.sh` with both versions'
+   arms: S against H through W5's comparator; the rerun (four `skipped`, no
+   output file changed, the stages of `state.json` unchanged); S2, one cab
+   alone, then again with `--force`; F, a stage that fails (exit 1) and the
+   resume after the repair; R, a refusal at flag (exit 2); C, a refusal at
+   calibrate and the resume; W4, W1 and E4, the recipe without and with its
+   `after` edges at four workers and one. Section 3's F1 and F2 are replaced
+   by F, R and C, which check more (the named step and return code,
+   `state.json`, the resume, the unchanged MS). The pull request's failing
+   stage was calibrate with `refant: nope`, which exited 1 at its base
+   `c29cffd0`; current main refuses that configuration before anything is
+   written (exit 2), so it became arm C, and F fails the image stage with a
+   missing `image.gemclean`, as section 3's F1 did. Every check sets the
+   script's exit status.
+7. **Docs.** `docs/howto/stimela.md` (install from a clone, since the recipe
+   is not in the wheel; the `after` edges; `ninja`'s exit status; the file in
+   the home directory), the row in `docs/installation.md`.
+
+### 5.2 Measured in the pull request (its host, not re-measured here)
+
+Run `outputs/ninja-20261204-02` on the contributor's host: a Linux cloud
+container (2 cores, 7 GiB), CPython 3.13.18, rang-core 0.5.0 at `c29cffd0`
+built with Rust 1.97.0 (both arms on the same build), stimela-ninja 0.2.0b1,
+dosho 0.2.0b2, pydantic 2.14.4, casacure 3.8.35. The recipe was
+`recipes/rang_chain.py:rang_chain`, the pull request's file before it was
+ported onto `recipes/rang_ninja.py`; the script was the pull request's
+`run.sh`, which ended `status 0`. The run directory is not in this
+repository. A1 small with `examples/ms-to-image/config.yaml`, as section 3.
+
+| Check | Result | Verdict |
+| --- | --- | --- |
+| Chain end to end | `ninja run` exit 0 in 9.8 s; flag, calibrate, apply, image `done` in both arms' `state.json`; one receipt per stage, exit 0 | met |
+| Argv of each step | `rang-core <verb> <run>/config.yaml <run>/S/a1-small.ms`: equal to arm H's with the arm masked (Stimela Ninja passes the MS path absolute, as given) | met |
+| Every MS column | all 25 columns' SHA-256 equal; none unreadable | met |
+| Calibration tables | K, G, B, Gsec, F and `F.append`: every cell, keyword and subtable cell equal; every file byte-identical | met |
+| Image pixels | 5 FITS files, data arrays bitwise equal, no header difference | met |
+| Flag versions | `rang_original`, `rang_flag_…`, `rang_calibrate_…`, `rang_apply_…` in both arms, FLAG equal in order | met |
+| Second run | exit 0 in 1.7 s; four `done …, skipped` lines; `stages` of `state.json` byte-identical before and after | met |
+| F: a stage fails | exit 1 in 2.3 s, `step 'calibrate' in recipe 'rang-chain' failed (returncode 1)`; `flag=done calibrate=failed` | met |
+| F: resume after repair | exit 0 in 8.0 s; `calibrate: running (was failed)`; all four `done` | met |
+| R: a refusal | exit 1 in 0.7 s, `step 'flag' in recipe 'rang-chain' failed (returncode 2)`; MS unchanged | met |
+| W4: no edges, 4 workers | exit 1 in 1.2 s: the four commands started at once; flag, image and calibrate were refused (`... .rang-run is in use by another rang-core command`) and apply failed for want of calibration tables | fails, as expected |
+| W1: no edges, 1 worker | exit 0 in 9.5 s; all four stages `done` | met |
+| E4: the recipe, 4 workers | exit 0 in 9.4 s; all four stages `done` | met |
+
+In W4 the step that `ninja` names is whichever concurrent command it sees
+fail first (flag in that run, calibrate in an earlier one), so the script
+checks the refusal message, not the step. Wall times are from a 2-core
+container and are not timing measurements.
+
+### 5.3 Limits added by the pull request
+
+- **Exit status.** `ninja` exits 1 both when a command exits 1 (a stage
+  failed) and when it exits 2 (refused); its message carries the command's
+  status (`returncode 1` or `returncode 2`). A caller that needs the
+  difference reads the message or `state.json`.
+- **HOME.** `ninja` writes `~/.shinobi/workspace-owners.json` (and its lock)
+  in the user's home on every run.
+- **Not run:** macOS, Stimela Ninja's `--sandbox`, containers, Slurm. Sandbox
+  mode would move back only declared outputs, and the cabs declare none (the
+  run directory and the MS are written in place), so it is not expected to
+  work.
+- **`--force`** is in the cabs but not exposed by the chain, as in the
+  Stimela 2 recipe; a single cab takes it (5.1, item 3).
+- **Without `after`, at four workers, the chain fails** (W4). The default is
+  one worker, where the recipe without edges also runs (W1), so the edges
+  matter only where a user or a configuration raises `execution.max_workers`.
+- **The pins are betas**, and the docs at Stimela Ninja's head describe
+  features missing from 0.2.0b1; behaviour here is that of the installed
+  package. A future Stimela-2-only key in `rang-cabs.yaml` could break
+  Ninja's loading; the CI job with the extra would catch it.
+
+### 5.4 Owner decisions (review of pull request #72, 2026-12-07)
+
+- The pytest job in CI keeps the extra, so the shinobi tests run on Linux.
+- The cabs stay in rang-core, one file for both runners; they are not
+  mirrored to Dosho until a second consumer exists.
+- The extra keeps the name `stimela-ninja`.
+- The pins move to the first non-beta release of Stimela Ninja when it
+  appears, or when `Recipe.add_step` gains `after=`.
 
 ## For the coordinator
 

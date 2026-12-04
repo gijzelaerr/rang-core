@@ -80,7 +80,7 @@ suite, the examples, the notebooks, the recipes and `research/` are in the
 | `test` | pytest | the test suite |
 | `docs` | Sphinx, furo, myst-nb, papermill | this site |
 | `recipes` | Stimela 2.1.4 | the Stimela2 recipes in `recipes/` (Python 3.13 or older; installs nothing on 3.14): `rang-chain.yaml` runs `rang-core flag`, `calibrate`, `apply` and `image` on your MS ({doc}`cli`); `core-*.yaml` are research recipes |
-| `stimela-ninja` | stimela-ninja 0.1.0 | `recipes/rang_ninja.py`, the same chain as a Stimela Ninja (Stimela 3.0) recipe (Python 3.11+, Linux or macOS; installs nothing on Windows or 3.10) ({doc}`howto/stimela`) |
+| `stimela-ninja` | stimela-ninja 0.2.0b1, dosho 0.2.0b2 | `recipes/rang_ninja.py`, the same chain as a Stimela Ninja (Stimela 3.0) recipe from the same cabs (Python 3.11+, Linux or macOS; installs nothing on Windows or 3.10; below Python 3.14 not in one environment with `recipes`) ({doc}`howto/stimela`) |
 
 ```sh
 pip install 'rang-core[notebook,imaging]'
@@ -95,7 +95,8 @@ that has rang installed:
 stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms
 ```
 
-The Stimela Ninja recipe, from the `stimela-ninja` extra:
+The Stimela Ninja recipe, from the `stimela-ninja` extra and a clone of the
+repository (the recipes are not in the wheel):
 `ninja run recipes/rang_ninja.py:chain --config config.yaml --ms my.ms`
 ({doc}`howto/stimela`).
 
