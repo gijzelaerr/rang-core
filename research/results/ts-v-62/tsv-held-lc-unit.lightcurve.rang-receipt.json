@@ -1,0 +1,141 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "lightcurve",
+  "D:/rang/tmp/20261204-ts-v-62/tsv-held.ms",
+  "--field",
+  "3",
+  "--positions",
+  "D:/rang/tmp/20261204-ts-v-62/tsv-held.positions.csv",
+  "--size",
+  "1024",
+  "--scale",
+  "2asec",
+  "--channels-out",
+  "16",
+  "--weights",
+  "unit",
+  "--stokes",
+  "V",
+  "--fits",
+  "--out",
+  "D:/rang/tmp/20261204-ts-v-62/tsv-held-lc-unit"
+ ],
+ "stage": "lightcurve",
+ "verb": null,
+ "started_utc": "2026-12-04T17:09:44+00:00",
+ "commit": {
+  "head": "3bf320c5509966f8b3fcee4692594ecff4318e0d",
+  "dirty": false
+ },
+ "source": {
+  "checkout": "C:/Users/gijsm/Worktrees/rang/ts-v-62",
+  "distribution": "rang-core",
+  "version": "0.5.0",
+  "extension_sha256": "78a81e920b8210d3bd67c2acae3c36b281a72a8866f77c43848049921b8652b7"
+ },
+ "environment": {
+  "python": "3.13.16 (main, Oct  3 2026, 01:04:41) [MSC v.1944 64 bit (AMD64)]",
+  "executable": "C:/Users/gijsm/Worktrees/rang/ts-v-62/.venv/Scripts/python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "system": "Windows",
+  "machine": "AMD64",
+  "cpu_count": 16,
+  "rang_core": "0.5.0",
+  "extension": {
+   "path": "C:/Users/gijsm/Worktrees/rang/ts-v-62/python/rang/_core.pyd",
+   "sha256": "78a81e920b8210d3bd67c2acae3c36b281a72a8866f77c43848049921b8652b7"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "4",
+   "NUMBA_NUM_THREADS": null
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": null,
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": null,
+   "RANG_HEAVY_SLOTS": null,
+   "RANG_HEAVY_MEM_GB": null,
+   "RANG_HEAVY_NICE": null,
+   "RANG_HEAVY_LOCK_HELD": "4:8",
+   "RANG_HEAVY_LOCK_PID": "58044",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=4,OMP_NUM_THREADS=4,MKL_NUM_THREADS=4,OPENBLAS_NUM_THREADS=4",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": null,
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "D:/rang/tmp/20261204-ts-v-62/tsv-held.ms",
+   "kind": "directory",
+   "files": 71,
+   "bytes": 8547183736,
+   "listing_sha256": "8802bdc0c2a50a81645d821dcde45fb9b7e18724dc16c25119a6aea2bd6a00cb"
+  },
+  {
+   "path": "D:/rang/tmp/20261204-ts-v-62/tsv-held.positions.csv",
+   "kind": "file",
+   "bytes": 239,
+   "sha256": "8e6a43081b5f0865f67115e845f3177ee274306393487adfb9e451d322cb3277"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "D:/rang/tmp/20261204-ts-v-62/tsv-held-lc-unit",
+   "kind": "directory",
+   "files": 453,
+   "bytes": 1894753995,
+   "tree_sha256": "ed70dcbd12c316e5a99a17cd24f1efcf1f4dedbd727b4dadb8fe08b2f09e960e"
+  }
+ ],
+ "timings": {
+  "wall_seconds": 63.0235340000072,
+  "cpu_seconds": 172.109375,
+  "peak_rss_mb": 154.4453125
+ },
+ "exit": 0,
+ "verdict": null
+}

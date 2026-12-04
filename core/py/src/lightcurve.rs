@@ -10,10 +10,11 @@
 //! `(nrow, nchan)`, `weight` float32 `(nrow, nchan)` and `lm` float64
 //! `(nsrc, 2)`, all C-contiguous. A bad argument raises ValueError.
 
-use crate::{Ro, c_slice, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use numpy::Complex32;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use rang_core::gemclean::stokes::{Pol, form_linear};
 use rang_core::lightcurve::{dft_sums, dft_sums_grouped};
 
 /// The DFT sums of one interval: (numerator per position, weight sum,
@@ -65,4 +66,59 @@ pub fn lightcurve_dft_grouped(
     let sums = detach(py, || dft_sums_grouped(uvw, freq, flat, weight, lm, groups))
         .map_err(PyValueError::new_err)?;
     Ok((sums.numerator, sums.weight_sum, sums.samples))
+}
+
+/// Stokes `pol` ("Q", "U" or "V") cells of linear-feed data for the light
+/// curves (`research/ts-v-62.md`), by `gemclean::stokes::form_linear`
+/// (WSClean 3.7's `-pol V`: V = −i (XY − YX) / 2, weight
+/// min(4 w_XY, 4 w_YX), zero when a hand is flagged or not finite). `data`
+/// is complex64 `(..., 4)` in XX, XY, YX, YY order, `weights` float32 and
+/// `flags` uint8 of the same shape; `vis` (complex64) and `weight`
+/// (float32) receive `data.size / 4` cells.
+#[pyfunction]
+pub fn lightcurve_stokes(
+    py: Python<'_>,
+    pol: &str,
+    data: Ro<'_, Complex32>,
+    weights: Ro<'_, f32>,
+    flags: Ro<'_, u8>,
+    mut vis: Rw<'_, Complex32>,
+    mut weight: Rw<'_, f32>,
+) -> PyResult<()> {
+    let pol = match pol {
+        "Q" => Pol::Q,
+        "U" => Pol::U,
+        "V" => Pol::V,
+        _ => {
+            return Err(PyValueError::new_err(format!(
+                "pol must be Q, U or V, not {pol:?}"
+            )));
+        }
+    };
+    let data = c_slice(&data, "data")?;
+    let weights = c_slice(&weights, "weights")?;
+    let flags = c_slice(&flags, "flags")?;
+    let ncell = data.len() / 4;
+    if data.len() % 4 != 0 {
+        return Err(PyValueError::new_err(
+            "data must hold four correlations per cell",
+        ));
+    }
+    // SAFETY: Complex32 is two f32 in re, im order (repr(C)).
+    let flat: &[f32] =
+        unsafe { std::slice::from_raw_parts(data.as_ptr() as *const f32, 2 * data.len()) };
+    let (v, w) = detach(py, || form_linear(pol, flat, weights, flags, ncell))
+        .map_err(PyValueError::new_err)?;
+    let vis = c_slice_mut(&mut vis, "vis")?;
+    let weight = c_slice_mut(&mut weight, "weight")?;
+    if vis.len() != ncell || weight.len() != ncell {
+        return Err(PyValueError::new_err(
+            "vis and weight must hold one value per cell",
+        ));
+    }
+    for (k, out) in vis.iter_mut().enumerate() {
+        *out = Complex32::new(v[2 * k], v[2 * k + 1]);
+    }
+    weight.copy_from_slice(&w);
+    Ok(())
 }

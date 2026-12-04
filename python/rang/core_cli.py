@@ -1628,6 +1628,14 @@ def _lightcurve_command(argv, options, pinned):
         "WEIGHT_SPECTRUM (else WEIGHT), the default before 0.5.0, which "
         "reproduces earlier light curves (research/ts-p3.md, ts-p4.md)",
     )
+    parser.add_argument(
+        "--stokes",
+        choices=("I", "V"),
+        default="I",
+        help="the Stokes parameter of every output: I (the default), or V, "
+        "WSClean's -pol V for linear feeds, -i (XY - YX)/2 with weight "
+        "min(4 w_XY, 4 w_YX) (research/ts-v-62.md)",
+    )
     args = parser.parse_args(argv)
     from . import core_grid
     from . import lightcurve as lc
@@ -1715,6 +1723,7 @@ def _lightcurve_command(argv, options, pinned):
             candidate_sigma=args.candidates,
             channels_out=args.channels_out,
             weights=args.weights,
+            polarization=args.stokes,
         )
         lc.write_outputs(result, out)
     except (lc.LightcurveError, OSError, KeyError) as exc:

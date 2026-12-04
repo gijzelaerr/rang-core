@@ -1,0 +1,12 @@
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+=== IMAGING TABLE ===
+       # Pol Ch JG ²G FG FI In Freq(MHz)
+| Independent group:
++-+-J- 0  V   0  0  0  0  0  0  856-1712 (64)
+Counting number of scans... DONE (450)
+Precalculating weights for natural weighting...
+Opening /home/gijsm/Build/tmp/20261204-ts-v-62/tsv-held-unit/tsv-held.ms, spw 0 with contiguous MS reader.

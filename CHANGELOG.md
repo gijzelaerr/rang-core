@@ -9,6 +9,9 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang-core lightcurve --stokes V` (#62, `research/ts-v-62.md`): light curves, snapshots and dynamic spectra of
+  Stokes V, WSClean's `-pol V` for linear feeds (V = -i (XY - YX)/2, weight min(4 w_XY, 4 w_YX)). The default `I`
+  is unchanged.
 - `data.write_weights` (off by default; needs `data.weights: uniform`; #48, `research/calwt-48.md`): the apply stage first
   writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 on every row, as CASA `initweights(wtmode='ones', dowtsp=True)` and
   CARACal's `prep.specweights: uniform`, so tools that read the MS afterwards see the weights rang used. CASA removes

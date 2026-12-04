@@ -1,0 +1,11 @@
+# fold.txt of both dev WSL copies, as printed before the copies were removed (2026-12-04)
+# arm ms (fold_flagrow.sh ... ms)
+copy_s 36
+folded_entries 4071011
+flag_row_rows 18162
+fold_s 0.18480968475341797
+# arm unit (fold_flagrow.sh ... unit)
+copy_s 45
+folded_entries 4071011
+flag_row_rows 18162
+fold_s 1.3521976470947266

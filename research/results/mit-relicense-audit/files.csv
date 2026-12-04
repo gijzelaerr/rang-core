@@ -572,6 +572,7 @@ tools/oracles/ts-p1/fold_flagrow.sh,52,a,-,-,-,0,-,-
 tools/oracles/ts-p2/e2a_replay.py,179,a,-,-,-,0,-,-
 tools/oracles/ts-p2/split_scan10.sh,28,a,-,-,-,0,-,-
 tools/oracles/ts-p2/wsclean_dynspec.sh,38,a,-,-,-,0,-,-
+tools/oracles/ts-v/wsclean_v.sh,38,a,-,-,-,0,-,-
 tools/oracles/ts-p3/unit_copy.sh,41,a,-,-,-,0,-,-
 tools/oracles/w1/compare.py,201,a,-,-,-,0,-,-
 tools/oracles/w1/m3.sh,24,a,-,-,-,0,-,-

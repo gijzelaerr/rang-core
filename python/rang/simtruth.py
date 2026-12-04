@@ -198,6 +198,9 @@ SEEDS = {
             ("tsp2-real", 20262321),
             # TS-P3 (research/ts-p3.md 2): the real track's second injection.
             ("tsp2-real2", 20262331),
+            # TS-V (research/ts-v-62.md 4, issue #62): Stokes V simulations.
+            ("tsv-dev", 20266201),
+            ("tsv-held", 20266211),
         )
     },
     # TS-P1 protocol 2 (research/ts-p1.md 13.1): flags and weights seeds too.

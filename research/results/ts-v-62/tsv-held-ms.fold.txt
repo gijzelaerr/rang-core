@@ -1,0 +1,4 @@
+copy_s 33
+folded_entries 4090049
+flag_row_rows 18244
+fold_s 0.15985560417175293

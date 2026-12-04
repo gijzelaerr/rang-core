@@ -463,6 +463,44 @@ pub fn set_stokes_card(cards: &mut [super::fits::Card], pol: Pol) {
     }
 }
 
+/// `pol` (Q, U or V) of `ncell` cells of linear-feed data in XX, XY, YX, YY
+/// order, by [`cell`]: `data` holds `ncell × 4` interleaved complex floats,
+/// `weights` and `flags` `ncell × 4` values; returns `ncell` interleaved
+/// complex floats and `ncell` weights. The light curves' Stokes V
+/// (`rang-core lightcurve --stokes V`, research/ts-v-62.md) use it.
+pub fn form_linear(
+    pol: Pol,
+    data: &[f32],
+    weights: &[f32],
+    flags: &[u8],
+    ncell: usize,
+) -> Result<(Vec<f32>, Vec<f32>), String> {
+    if !matches!(pol, Pol::Q | Pol::U | Pol::V) {
+        return Err(format!("Stokes {pol} is not formed from a pair here"));
+    }
+    if data.len() != ncell * 8 || weights.len() != ncell * 4 || flags.len() != ncell * 4 {
+        return Err("data, weights and flags must hold ncell × 4 correlations".into());
+    }
+    let (a, b, direct) = correlation_indices(pol, &[9, 10, 11, 12])?;
+    let mut vis = vec![0.0f32; 2 * ncell];
+    let mut out = vec![0.0f32; ncell];
+    for k in 0..ncell {
+        let ((re, im), w) = cell(
+            pol,
+            &data[8 * k..8 * k + 8],
+            &weights[4 * k..4 * k + 4],
+            &flags[4 * k..4 * k + 4],
+            a,
+            b,
+            direct,
+        );
+        vis[2 * k] = re;
+        vis[2 * k + 1] = im;
+        out[k] = w;
+    }
+    Ok((vis, out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -538,5 +576,47 @@ mod tests {
         assert_eq!(weight_sources(4, 2, false, true, true, 2), [0]);
         assert_eq!(weight_sources(4, 2, true, false, true, 2), [0, 1, 2, 3]);
         assert_eq!(weight_sources(4, 2, true, true, true, 2), [0]);
+    }
+
+    #[test]
+    fn form_linear_is_cell_for_every_cell() {
+        let d = [
+            1.0f32,
+            0.0,
+            0.5,
+            0.25,
+            0.1,
+            -0.25,
+            1.0,
+            0.0, // cell 0
+            2.0,
+            0.0,
+            f32::NAN,
+            0.0,
+            0.3,
+            0.2,
+            2.0,
+            0.0, // cell 1: XY not finite
+        ];
+        let w = [1.0f32, 2.0, 3.0, 4.0, 1.0, 1.0, 1.0, 1.0];
+        let f = [0u8, 0, 1, 0, 0, 0, 0, 0];
+        let (vis, wt) = form_linear(Pol::V, &d, &w, &f, 2).unwrap();
+        for k in 0..2 {
+            let ((re, im), ww) = cell(
+                Pol::V,
+                &d[8 * k..8 * k + 8],
+                &w[4 * k..4 * k + 4],
+                &f[4 * k..4 * k + 4],
+                1,
+                2,
+                false,
+            );
+            assert_eq!((vis[2 * k], vis[2 * k + 1], wt[k]), (re, im, ww));
+        }
+        // Cell 0: YX flagged; cell 1: XY not finite, so V is zero there.
+        assert_eq!(wt, [0.0, 0.0]);
+        assert_eq!((vis[2], vis[3]), (0.0, 0.0));
+        assert!(form_linear(Pol::XX, &d, &w, &f, 2).is_err());
+        assert!(form_linear(Pol::V, &d, &w, &f, 3).is_err());
     }
 }

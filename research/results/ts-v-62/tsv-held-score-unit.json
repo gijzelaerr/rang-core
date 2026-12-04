@@ -1,0 +1,266 @@
+{
+ "case": "tsv-held",
+ "arm": "unit",
+ "intervals": 450,
+ "groups": 16,
+ "V2a": {
+  "max_over_sigma": 3.5491418051029973e-12,
+  "pass": true
+ },
+ "V2b": {
+  "max_over_sigma": 3.972195050589198e-06,
+  "pass": true
+ },
+ "D1": {
+  "max_over_sigma": 4.423453798532613e-12,
+  "finite_cells_equal": true,
+  "weight_sum_max_rel": 0.0,
+  "pass": true
+ },
+ "D4": {
+  "max_over_sigma": 7.529871299209517e-15,
+  "pass": true
+ },
+ "D5": {
+  "empty_groups": [
+   15
+  ],
+  "json_not_null": [],
+  "csv_not_nan_rows": 0,
+  "pass": true
+ },
+ "V3": {
+  "per_source": {
+   "A": 0.04940475082465687,
+   "B": -0.09429155832252872,
+   "C": 0.0252598132429256,
+   "D": 0.022385966255077088,
+   "E": 0.024618741907092317,
+   "F": 0.011139072373997827
+  },
+  "bound": 0.1414213562373095,
+  "pass": true
+ },
+ "V3b": {
+  "per_source": {
+   "A": 0.9573409723284863,
+   "B": 0.9710821421573737,
+   "C": 0.9343044419937614,
+   "D": 0.9271326622314987,
+   "E": 0.9617178116701929,
+   "F": 0.8671127355052793
+  },
+  "range": [
+   0.8,
+   1.2
+  ],
+  "pass": true
+ },
+ "D3": {
+  "per_source": {
+   "A": {
+    "bias_over_sigma": 0.014232478326216567,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   },
+   "B": {
+    "bias_over_sigma": -0.02261854446851377,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   },
+   "C": {
+    "bias_over_sigma": 0.005017129993533484,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   },
+   "D": {
+    "bias_over_sigma": 0.00611338938578133,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   },
+   "E": {
+    "bias_over_sigma": 0.003893939039937954,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   },
+   "F": {
+    "bias_over_sigma": -0.0014991606107170117,
+    "bound": 0.03651483716701107,
+    "cells": 6750
+   }
+  },
+  "pass": true
+ },
+ "D3b_reported": {
+  "A": 0.9994236223169026,
+  "B": 0.9860038028503855,
+  "C": 0.9760044761428174,
+  "D": 1.0095072252855017,
+  "E": 0.9985105123592176,
+  "F": 0.9950932373551229
+ },
+ "V3d": {
+  "pulses": [
+   {
+    "source": "A",
+    "start": 137,
+    "end": 138,
+    "peak_v_over_sigma": -8.86405264188804,
+    "signed_snr_meas": [
+     7.244705073062807
+    ],
+    "pass": true
+   },
+   {
+    "source": "A",
+    "start": 363,
+    "end": 364,
+    "peak_v_over_sigma": -32.56630178342606,
+    "signed_snr_meas": [
+     31.51554788303316
+    ],
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 53,
+    "end": 58,
+    "peak_v_over_sigma": 9.657088410756197,
+    "signed_snr_meas": [
+     9.170970562384108,
+     11.693463117827916,
+     7.849194419598042
+    ],
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 203,
+    "end": 208,
+    "peak_v_over_sigma": 9.657088410756197,
+    "signed_snr_meas": [
+     8.565248281345845,
+     10.01973364834489,
+     10.932793713910831
+    ],
+    "pass": true
+   },
+   {
+    "source": "D",
+    "start": 353,
+    "end": 358,
+    "peak_v_over_sigma": 9.657088410756197,
+    "signed_snr_meas": [
+     9.679447996327896,
+     8.929524396044503,
+     8.88643692332862
+    ],
+    "pass": true
+   }
+  ],
+  "pass": true
+ },
+ "V1": {
+  "max_relative": 5.5825927727784e-07,
+  "median_relative": 3.873951431189978e-07,
+  "worst_interval": 3,
+  "wsclean_crval4": 4.0,
+  "pass": true
+ },
+ "V2c": {
+  "max_over_sigma": 2.079776180203859e-06,
+  "pixels": [
+   [
+    512,
+    512
+   ],
+   [
+    685,
+    305
+   ],
+   [
+    960,
+    469
+   ],
+   [
+    526,
+    242
+   ],
+   [
+    864,
+    435
+   ],
+   [
+    691,
+    497
+   ]
+  ],
+  "pixels_equal_rang": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "pass": true
+ },
+ "teeth_flag_row": {
+  "max_over_sigma": 0.5053726848978012,
+  "bound": 0.001,
+  "shows_difference": true
+ },
+ "D2": {
+  "max_over_sigma": 2.1873463423963767e-06,
+  "crval3_max_offset_hz": 0.0,
+  "pixels": [
+   [
+    512,
+    512
+   ],
+   [
+    685,
+    305
+   ],
+   [
+    960,
+    469
+   ],
+   [
+    526,
+    242
+   ],
+   [
+    864,
+    435
+   ],
+   [
+    691,
+    497
+   ]
+  ],
+  "pass": true
+ },
+ "teeth_sign": {
+  "max_over_sigma": 32.06482630351704,
+  "bound": 0.001,
+  "shows_difference": true
+ },
+ "gates": {
+  "V2a": true,
+  "V2b": true,
+  "D1": true,
+  "D4": true,
+  "D5": true,
+  "V3": true,
+  "V3b": true,
+  "D3": true,
+  "V3d": true,
+  "V1": true,
+  "V2c": true,
+  "D2": true
+ },
+ "all_pass": true,
+ "sigma_v_median_jy": 7.553797653228183e-05,
+ "seconds": 364.2817476000055
+}

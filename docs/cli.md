@@ -605,7 +605,7 @@ usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
                             [--device {cpu,gpu}] [--channels-out M]
-                            [--weights {ms,unit}]
+                            [--weights {ms,unit}] [--stokes {I,V}]
                             ms
 
 Light curves at given positions from the residual (data column minus
@@ -656,6 +656,10 @@ options:
                         -unit-weights; or ms, the MS's WEIGHT_SPECTRUM (else
                         WEIGHT), the default before 0.5.0, which reproduces
                         earlier light curves (research/ts-p3.md, ts-p4.md)
+  --stokes {I,V}        the Stokes parameter of every output: I (the default),
+                        or V, WSClean's -pol V for linear feeds, -i (XY -
+                        YX)/2 with weight min(4 w_XY, 4 w_YX)
+                        (research/ts-v-62.md)
 ```
 
 ## `mcp`
