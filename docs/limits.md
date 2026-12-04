@@ -142,6 +142,13 @@ learned stage that you can turn on:
   5 % of source flux. Use it with natural weighting and check the quintile test
   first. A block with fewer than `minsamp` samples in a field with a single
   short scan can get weight 0; the stage then warns.
+- **Unit weights written into the MS (`data.write_weights`, off by default; issue #48,
+  {gh}`research/calwt-48.md`).** With `data.weights: uniform` it writes CASA
+  `initweights(wtmode='ones', dowtsp=True)` at apply, as CARACal's `prep.specweights:
+  uniform`, equal to CASA bit for bit. CASA removes SIGMA_SPECTRUM; rang cannot remove a
+  column and writes 1 there instead (the same weights after any later calwt). The original
+  weights are lost. On native L0 (E2-N) unit weights were 3.7 % worse than katdal's raw
+  weights in natural-weighting noise.
 - **Solution TIME** differs from CASA's by up to 0.054 s (0.41 s with
   `combine`); it is reported, not gated, until CASA's centroid weighting is
   ported ({gh}`research/c2a-gain.md`).

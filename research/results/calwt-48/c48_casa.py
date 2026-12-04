@@ -43,7 +43,11 @@ def prep(src, out):
     shutil.copytree(src, base)
     tb = _table()
     tb.open(str(base), nomodify=False)
-    ncorr, nchan, nrow = tb.getcol("DATA", 0, 1).shape[0], tb.getcol("DATA", 0, 1).shape[1], tb.nrows()
+    ncorr, nchan, nrow = (
+        tb.getcol("DATA", 0, 1).shape[0],
+        tb.getcol("DATA", 0, 1).shape[1],
+        tb.nrows(),
+    )
     x = np.linspace(-1.0, 1.0, nchan)
     edge = 0.15 + 0.85 / (1.0 + np.exp((np.abs(x) - 0.85) / 0.03))  # band-edge roll-off
     ripple = 1.0 + 0.3 * np.sin(2 * np.pi * 3.0 * (x + 1.0))
@@ -102,7 +106,9 @@ def export(ms, out):
             values[c] = np.ascontiguousarray(v.T)  # (row, chan, corr) as rang reads
     data = tb.getcol("DATA")
     tb.close()
-    values["DATA_sha256"] = np.array(hashlib.sha256(np.ascontiguousarray(data).tobytes()).hexdigest())
+    values["DATA_sha256"] = np.array(
+        hashlib.sha256(np.ascontiguousarray(data).tobytes()).hexdigest()
+    )
     values["present"] = np.array(json.dumps(present))
     np.savez(out, **values)
 

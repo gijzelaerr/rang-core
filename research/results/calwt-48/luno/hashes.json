@@ -1,0 +1,26 @@
+{
+ "U": {
+  "CORRECTED_DATA": "1b63b3fdb4e6decf",
+  "FLAG": "96a32ec5cbf991d5",
+  "WEIGHT_SPECTRUM": "e6f47eef4c6097b5",
+  "WEIGHT": "c73d877455119fbc",
+  "SIGMA": "ebb778f9cec79b20",
+  "all_ones": null
+ },
+ "Wf": {
+  "CORRECTED_DATA": "1b63b3fdb4e6decf",
+  "FLAG": "96a32ec5cbf991d5",
+  "WEIGHT_SPECTRUM": "dfcb1399b4c18fd5",
+  "WEIGHT": "ebb778f9cec79b20",
+  "SIGMA": "ebb778f9cec79b20",
+  "all_ones": true
+ },
+ "A": {
+  "CORRECTED_DATA": "b5a948fb9ab64506",
+  "FLAG": "96a32ec5cbf991d5",
+  "WEIGHT_SPECTRUM": "e6f47eef4c6097b5",
+  "WEIGHT": "c73d877455119fbc",
+  "SIGMA": "ebb778f9cec79b20",
+  "all_ones": null
+ }
+}

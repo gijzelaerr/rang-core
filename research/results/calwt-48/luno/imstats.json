@@ -1,0 +1,58 @@
+{
+ "M": {
+  "f0": {
+   "files": [
+    "M-Wf-f0-dirty.fits",
+    "M-Wf-f0-image.fits",
+    "M-Wf-f0-model.fits",
+    "M-Wf-f0-psf.fits",
+    "M-Wf-f0-residual.fits"
+   ],
+   "identical": true
+  },
+  "f1": {
+   "files": [
+    "M-Wf-f1-dirty.fits",
+    "M-Wf-f1-image.fits",
+    "M-Wf-f1-model.fits",
+    "M-Wf-f1-psf.fits",
+    "M-Wf-f1-residual.fits"
+   ],
+   "identical": true
+  }
+ },
+ "N": {
+  "N-A-f0-b05-dirty.fits": {
+   "robust_rms_Jy": 0.00042886534884401044,
+   "rms_Jy": 0.0008220056853584279
+  },
+  "N-A-f0-nat-dirty.fits": {
+   "robust_rms_Jy": 0.00208451997366501,
+   "rms_Jy": 0.0025573804546332474
+  },
+  "N-A-f1-b05-dirty.fits": {
+   "robust_rms_Jy": 0.00028978659208951283,
+   "rms_Jy": 0.0006505978969123575
+  },
+  "N-A-f1-nat-dirty.fits": {
+   "robust_rms_Jy": 0.0026830321133622416,
+   "rms_Jy": 0.0031799290409337696
+  },
+  "N-Wf-f0-b05-dirty.fits": {
+   "robust_rms_Jy": 0.0004315090535616036,
+   "rms_Jy": 0.0008242388963792355
+  },
+  "N-Wf-f0-nat-dirty.fits": {
+   "robust_rms_Jy": 0.002090383364749141,
+   "rms_Jy": 0.0025684807241094423
+  },
+  "N-Wf-f1-b05-dirty.fits": {
+   "robust_rms_Jy": 0.0002701908483882391,
+   "rms_Jy": 0.0006309450343275069
+  },
+  "N-Wf-f1-nat-dirty.fits": {
+   "robust_rms_Jy": 0.0021010286330059896,
+   "rms_Jy": 0.00263818458807693
+  }
+ }
+}

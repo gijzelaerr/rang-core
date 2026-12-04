@@ -1,0 +1,14 @@
+{
+ "WEIGHT_SPECTRUM": {
+  "cells": 352285480,
+  "max_rel": 8.41936585795596e-07,
+  "identical_all_cells": false,
+  "median_of_block_medians": 0.3919807970523834
+ },
+ "WEIGHT": {
+  "cells": 944832,
+  "max_rel": 8.514150014214761e-07,
+  "identical_all_cells": false,
+  "median_of_block_medians": 0.3930603712797165
+ }
+}

@@ -1,0 +1,8 @@
+[
+ {"task": "copytree", "args": {"src": "/w/L/luno-cut.ms", "dst": "/w/o2/casa-Wt.ms"}},
+ {"task": "initweights", "args": {"vis": "/w/o2/casa-Wt.ms", "wtmode": "ones", "dowtsp": true}},
+ {"task": "applycal", "args": {"vis": "/w/o2/casa-Wt.ms", "field": "J1331+3030,J1939-6342",
+   "gaintable": ["/w/o2/tables/K", "/w/o2/tables/G", "/w/o2/tables/B"],
+   "gainfield": ["J1939-6342", "J1939-6342", "J1939-6342"], "interp": ["linear", "linear", "linear"],
+   "calwt": [true, true, true], "applymode": "calflag", "flagbackup": false}}
+]

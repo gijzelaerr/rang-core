@@ -2944,3 +2944,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | p10-cache-split: `cargo build --profile gemclean --bin gemclean` (main, then the traced build) | - | 195 / 188 s | - | glacier, shared 8 slots |
 | 2026-12-04 | uhf-gate H: serial post chain c3-flag..final-restore (host nash, normal priority, shared) | 1726220298.ms | 2026-12-02 11:13:56 to 2026-12-04 10:13:29 SAST (47.0 h) | 221.5 GB (score3b) | every step rc 0; casa-model 16,851 s, score3b 1,252 s |
 | 2026-12-04 | uhf-gate H: `oracle_equal.py H/R H/oracle/R` (host nash, 2 slots 8 GB, --no-lend) | 142 items | 287 s | 2.1 GB | exit 3: target oracle CLEAN products differ; all else bit-equal or within the rule |
+| 2026-12-04 | calwt-48: `e2_convert.py build` LUNO MAIN_0-1, `--chan 2176:2688` (glacier, shared 2 slots) | LUNO zarr, 236,208 rows | 23 s | - | verify: 0 cells differ |
+| 2026-12-04 | calwt-48: `rang-core run` calibrate + apply, arms A / U / Wf (glacier, shared 4 slots, `RAYON_NUM_THREADS=4`) | luno-cut.ms (512 ch) | calibrate 541 / 552 / 551 s; apply 26.5 / 35.2 / 28.6 s | - | Wf writes unit weights at apply; Wt (`--force apply`, calwt) 69.6 s |
+| 2026-12-04 | calwt-48: CASA 6.7.6.14 `initweights` + `applycal` (O2; WSL docker, shared 2 slots) | luno-cut.ms copy | copy 6.7 s, initweights 1.0 s, applycal 22.4 s | - | wall incl. lock wait 15 min |
+| 2026-12-04 | calwt-48: `c48_score.py` (apply-calwt's N) arms A, Wf (glacier, shared 1 slot) | luno-cut.ms | 12.5 / 13.9 s | - | wall incl. lock wait 15-16 min |

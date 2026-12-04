@@ -1,5 +1,8 @@
 # CARACal's written unit weights as an option (`data.write_weights`, issue #48)
 
+Status 2026-12-04: **measured (below): O1, O2 and M pass; `data.write_weights` ships, off by default (rule 2).**
+N on the LUNO cut: raw and unit weights equal in thermal noise (e within 0.06 %).
+
 Status at freeze, 2026-12-04: **proposed; nothing in this note was built or measured.** Branch
 `calwt-48` from origin/main `850df5c7`, committed before the code that tests it. Host: **glacier**
 (Windows, 16 threads; CASA in WSL docker on WSL's own ext4 disk), main checkout's
@@ -126,4 +129,98 @@ side's `initweights`, on a CASA copy of each side's MS, gives equal WEIGHT_SPECT
 
 ## Measured result
 
+All on glacier, 2026-12-04, branch `calwt-48` at `57904153` (code), CASA 6.7.6.14
+(`rang-o-casa:6.7.6.14`, WSL docker, scratch on WSL's ext4 disk). Archive:
+[results/calwt-48/](results/calwt-48/) (scripts, the S and LUNO JSON, the four arms' configurations and apply
+summaries). Setting deviations from the brief of section 4/5, before any arm ran: K and G at `solint: 120s` and
+`data.memory_limit_gb: 12` (at `inf` one K interval needs 22.3 GiB on this cut).
+
+### O1, `initweights` on S1-S3 (A1 small with katdal-shaped weights): **pass**
+
+| Case | WEIGHT | SIGMA | WEIGHT_SPECTRUM | SIGMA_SPECTRUM | FLAG, FLAG_ROW | DATA unchanged |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 (with SIGMA_SPECTRUM) | bit-identical | bit-identical | bit-identical | CASA removes it; rang all 1 (A1) | bit-identical | both sides |
+| S2 (no SIGMA_SPECTRUM) | bit-identical | bit-identical | bit-identical | absent on both | bit-identical | both sides |
+| S3 (no WEIGHT_SPECTRUM) | bit-identical | bit-identical | bit-identical (added by both) | absent on both | bit-identical | both sides |
+
+A1's consequence check (CASA `gaincal` G on S1's J1939−6342, `minsnr 0`, then `applycal(calwt=True)` on a copy of
+each side's initialised S1): WEIGHT_SPECTRUM **bit-identical** on all 3,194,880 cells. The first try with
+`gaincal`'s default `minsnr 3` flagged 27 of 32 solutions (no model, S1's simulated delays), so `applycal` flagged
+every cell and there was nothing to compare; `minsnr 0` is a change to the check, not to any measure.
+[o1.json](results/calwt-48/o1.json), [s/a1chk-casa-result.json](results/calwt-48/s/a1chk-casa-result.json).
+
+### The LUNO cut
+
+`e2_convert.py build` then `verify`: 236,208 rows (scans 1 J1331+3030, 2 J1939−6342, 9.7 min each, 8 s dumps),
+56 antennas, 512 channels; 0 cells differ from the zarr. 26.8 % of cells flagged as stored. **On this cut LUNO's
+WEIGHT_SPECTRUM is almost flat across channels** (median max/min within a row 1.02; the 2.7 of section 4 was a
+full-band sample that includes the band edges), so arms A and U differ mainly by a per-row, per-baseline scale.
+K on J1939−6342 warns of delays near the half-period on m033, m045, m050 (±2,330 ns) in one interval; the same
+in every arm.
+
+| Arm | data.weights | write_weights | calwt | calibrate | apply |
+| --- | --- | --- | --- | ---: | ---: |
+| A | as_is | false | false | 541.4 s | 26.5 s |
+| U | uniform | false | false | 552.3 s | 35.2 s |
+| Wf | uniform | true | false | 550.9 s | 28.6 s |
+| Wt | (Wf's MS, `run --force apply`) | true | true | skipped | 69.6 s |
+
+U and Wf: tables, CORRECTED_DATA and FLAG **SHA-256 identical**; Wf's WEIGHT, SIGMA and WEIGHT_SPECTRUM are 1 on
+every row (arm U's MS keeps LUNO's weights). [luno/hashes.json](results/calwt-48/luno/hashes.json).
+
+### O2, CARACal's sequence against rang: **pass**
+
+CASA on a copy of the cut: `initweights(ones, dowtsp)` then `applycal` with rang's K, G, B, gainfield J1939−6342,
+linear, calwt true on all three (as rang's apply summary records: effective on G and B), both fields. Against arm Wt:
+WEIGHT_SPECTRUM max relative difference **8.4e-7** over 352,285,480 unflagged cells; WEIGHT 8.5e-7 over 944,832
+(bound 1e-5). Arm Wf (calwt false) is all 1, as CASA's `initweights` alone. [luno/o2.json](results/calwt-48/luno/o2.json).
+
+### M, image identity: **pass**
+
+gemclean (`-pol V -niter 0`, natural, 2,048² at 2″) on Wf's MS without `-unit-weights` against `-unit-weights` on U's
+MS: all five FITS (dirty, image, model, psf, residual) **byte-identical** on both fields.
+
+### N, noise (reported; LUNO cut, processed weights, not native L0)
+
+Apply-calwt's dump-difference measure on CORRECTED_DATA (e = 1 ideal; lower is better; 9.39 M and 11.33 M
+evaluation cells). e falls just below 1 here, as on E2-N's J1744−5144: 9.7 min scans give few estimation pairs per
+block, so the held-out "ideal" is noisy; the arms compare with each other on the same cells.
+
+| Field | A: raw LUNO weights | A: unity | Wf: written ones |
+| --- | ---: | ---: | ---: |
+| J1939−6342 | 0.9962 | 0.9968 | 0.9968 |
+| J1331+3030 | 0.9987 | 0.9985 | 0.9985 |
+
+Raw quintiles of |d|²w: J1939−6342 [0.54 0.94 1.23 1.27 1.02], J1331+3030 [0.96 0.99 1.00 1.01 1.03].
+
+Dirty Stokes V robust rms (1.4826 MAD over the image):
+
+| Field | natural A / Wf | Briggs −0.5 A / Wf |
+| --- | --- | --- |
+| J1331+3030 | 2.085 / 2.090 mJy (+0.3 %) | 0.429 / 0.432 mJy (+0.6 %) |
+| J1939−6342 | 2.683 / 2.101 mJy (−21.7 %) | 0.290 / 0.270 mJy (−6.8 %) |
+
+The J1939−6342 image difference is not thermal noise: N, which measures it, gives 0.06 %, and natural rms
+9 × the Briggs rms on a 15 Jy source is sidelobe and leakage structure in V, which the weights redistribute (A and Wf
+also differ in their calibration weights, so their CORRECTED_DATA differ). weights-48 A2 met the same limit of
+V-image rms on bright calibrators.
+
+### Verdict by section 6: **rule 2**
+
+O1 (with A1's SIGMA_SPECTRUM deviation and its identical consequence), O2 and M pass. `data.write_weights` ships,
+default `false`. No default change: rang's default already matches CASA `applycal(calwt=False)`, and the only real
+data here are not native L0; on them raw and unit weights are equal in thermal noise. E2-N's native numbers
+([apply-calwt.md](apply-calwt.md): raw 1.039, unity 1.078) say unit weights cost 3.7 % there.
+
 ## For the coordinator
+
+- #48: CARACal's behaviour is now an option: `data.weights: uniform` + `data.write_weights: true` writes CASA
+  `initweights(ones, dowtsp)` into the MS at apply, so the reporter's own imager would see unit weights, as after
+  CARACal. Equal to CASA bit for bit (O1), and with `calwt: true` to 8.4e-7 (O2). Default off; no default change.
+- Deviation to know: CASA removes SIGMA_SPECTRUM; rang's writer cannot remove a column, so it writes 1 there
+  (same numbers downstream). A `removecols` in the Rust writer would close it; not scheduled.
+- Not done: native L0 (E2-N is on nash only); the reporter's block. The key is in the `data` section, so turning it
+  on changes every stage's hash (flag and calibrate rerun once); moving it under `apply` would avoid that.
+- Suggested answer on #48 (owner's words decide): rang-core can now leave unit weights in the MS as CARACal does
+  (`data.write_weights`); on E2-N unit weights were 3.7 % worse than the raw L0 weights, so it stays opt-in; how
+  the reporter's block was processed is still the open question.

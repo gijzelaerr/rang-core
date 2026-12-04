@@ -1,0 +1,222 @@
+[
+ {
+  "task": "copytree",
+  "call": {
+   "src": "/w/casa/S1.ms",
+   "dst": "/w/a1chk/casa-S1.ms"
+  },
+  "seconds": 0.10114524399999425,
+  "error": null,
+  "written": true,
+  "return": "/w/a1chk/casa-S1.ms"
+ },
+ {
+  "task": "copytree",
+  "call": {
+   "src": "/w/rang/S1.ms",
+   "dst": "/w/a1chk/rang-S1.ms"
+  },
+  "seconds": 0.10782535799999948,
+  "error": null,
+  "written": true,
+  "return": "/w/a1chk/rang-S1.ms"
+ },
+ {
+  "task": "gaincal",
+  "call": {
+   "vis": "/w/a1chk/casa-S1.ms",
+   "caltable": "/w/a1chk/S1.G",
+   "field": "J1939-6342",
+   "solint": "inf",
+   "calmode": "ap",
+   "refant": "0",
+   "gaintype": "G",
+   "minsnr": 0.0
+  },
+  "seconds": 0.33666790700000604,
+  "error": null,
+  "written": true,
+  "return": {
+   "apply_tables": "[]",
+   "selectvis": {
+    "antennas": "[ 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15]",
+    "field": "[0]",
+    "intents": "['CALIBRATE_AMPLI' 'CALIBRATE_BANDPASS' 'CALIBRATE_FLUX' 'CALIBRATE_PHASE'\n 'CALIBRATE_POLARIZATION' 'TARGET']",
+    "observation": "[0]",
+    "scan": "[ 1 23]",
+    "spw": "[0]"
+   },
+   "solve_tables": "['/w/a1chk/S1.G']",
+   "solvestats": {
+    "above_minblperant": "[2 2]",
+    "above_minsnr": "[2 2]",
+    "data_unflagged": "[2 2]",
+    "expected": "[2 2]",
+    "spw0": {
+     "above_minblperant": "[2 2]",
+     "above_minsnr": "[2 2]",
+     "ant0": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[2]"
+     },
+     "ant1": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant10": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant11": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant12": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant13": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant14": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant15": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant2": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant3": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant4": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant5": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant6": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant7": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant8": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "ant9": {
+      "above_minblperant": "[2 2]",
+      "above_minsnr": "[2 2]",
+      "data_unflagged": "[2 2]",
+      "expected": "[2 2]",
+      "used_as_refant": "[0]"
+     },
+     "data_unflagged": "[2 2]",
+     "expected": "[2 2]"
+    }
+   }
+  }
+ },
+ {
+  "task": "applycal",
+  "call": {
+   "vis": "/w/a1chk/casa-S1.ms",
+   "gaintable": [
+    "/w/a1chk/S1.G"
+   ],
+   "gainfield": [
+    "J1939-6342"
+   ],
+   "interp": [
+    "linear"
+   ],
+   "calwt": [
+    true
+   ],
+   "flagbackup": false
+  },
+  "seconds": 0.43517500800000164,
+  "error": null,
+  "written": true,
+  "return": null
+ },
+ {
+  "task": "applycal",
+  "call": {
+   "vis": "/w/a1chk/rang-S1.ms",
+   "gaintable": [
+    "/w/a1chk/S1.G"
+   ],
+   "gainfield": [
+    "J1939-6342"
+   ],
+   "interp": [
+    "linear"
+   ],
+   "calwt": [
+    true
+   ],
+   "flagbackup": false
+  },
+  "seconds": 0.4158390639999965,
+  "error": null,
+  "written": true,
+  "return": null
+ }
+]
