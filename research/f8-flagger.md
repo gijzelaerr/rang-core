@@ -739,3 +739,12 @@ restarted for it; the running script cannot be replaced on Windows). With B-cali
 (about 212 GiB, scaled), 498 GiB free would end near 148, under the 150 floor. So B-calibrator copies as planned and **P waits**: no marker,
 no removal on D:. When P's shards are done on nash, D:'s free space is read again and reported. The coordinator asks the owner about
 removing the trained target copies on D: (A0, A, B, C, P); S-target's copy stays, as arm D would be built on S.
+
+**Owner's decisions, via the coordinator (2026-12-04; recorded 2026-12-04 11:06 SAST).** The owner: "do what you think is best".
+1. *Arm D:* E2-N's MVF is **not** fetched. Arm D is not built, so by section 7 step 7 **the target class is F on validation**; its held-out
+   sets stay unread for a later protocol.
+2. *D: space:* the coordinator removed the glacier copies of A0-, A-, B- and P-target's shards (186 GB; nash keeps the originals; `train/`
+   kept; `SHARDS-REMOVED.txt` and a copy of `shards-audit.json` in each arm directory). D: then had about 673 GB free, so B- and P-calibrator's
+   copies (about 350 GB, scaled) both fit. P's GPU copy starts when its nash shards are done, after F8's own free-space check (by its
+   `set.started` marker); S-target's copy stays until the calibrator arms are trained.
+3. Calibrators go on to their screens.
