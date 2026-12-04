@@ -78,6 +78,7 @@ suite, the examples, the notebooks, the recipes and `research/` are in the
 | `test` | pytest | the test suite |
 | `docs` | Sphinx, furo, myst-nb, papermill | this site |
 | `recipes` | Stimela 2.1.4 | the Stimela2 recipes in `recipes/` (Python 3.13 or older; installs nothing on 3.14): `rang-chain.yaml` runs `rang-core flag`, `calibrate`, `apply` and `image` on your MS ({doc}`cli`); `core-*.yaml` are research recipes |
+| `stimela-ninja` | Stimela Ninja 0.2.0b1, Dosho 0.2.0b2 | the Stimela Ninja recipe `recipes/rang_chain.py`: the same four commands on your MS (Python 3.11 or newer, not Windows; installs nothing elsewhere; below Python 3.14 not in one environment with `recipes`); from a clone of the repository |
 
 ```sh
 pip install 'rang-core[notebook,imaging]'
@@ -91,6 +92,35 @@ that has rang installed:
 ```sh
 stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms
 ```
+
+Stimela Ninja (the `ninja` command, package `shinobi`) runs the same chain
+from `recipes/rang_chain.py`, a Python recipe that reads the cabs of the
+Stimela2 recipe (`recipes/rang-cabs.yaml`). It needs Python 3.11 or newer and
+Linux or macOS. Below Python 3.14 it needs an environment of its own:
+Stimela 2.1.4 needs pydantic 1, Stimela Ninja pydantic 2, so there the
+`recipes` and `stimela-ninja` extras do not install together. The recipe is
+not in the wheel, so install and run it from a clone of the repository (the
+build needs Rust, as [from source](#from-source)):
+
+```sh
+git clone https://github.com/gijzelaerr/rang-core
+cd rang-core
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --index-url https://pypi.org/simple '.[stimela-ninja]'
+ninja run recipes/rang_chain.py:rang_chain --config config.yaml --ms my.ms
+```
+
+Each step is the `rang-core` command on `PATH` (so activate the environment
+first) with the native backend, in the order
+flag, calibrate, apply, image; `--run-dir DIR` goes to every command and
+`--dryrun` draws the chain without running it. Run the recipe again and the
+finished stages are skipped: the run directory's `state.json` decides, and the
+recipe turns Stimela Ninja's own step cache off. A stage that fails or is
+refused stops the recipe: `ninja` exits 1 and names the step and the command's
+exit status (1 failed, 2 refused); after the repair the same line resumes at
+that stage. No container image or Slurm placement is set up for these cabs
+({gh}`research/stimela-ninja.md`).
 
 The frozen
 campaigns in `history/` ran on QuartiCal 0.2.7, Stimela 2.1.4 and

@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- A Stimela Ninja recipe (#70, `research/stimela-ninja.md`): `recipes/rang_chain.py` runs `rang-core flag`,
+  `calibrate`, `apply` and `image` with the native backend, from the cabs of the Stimela2 recipe
+  (`recipes/rang-cabs.yaml`, unchanged). New optional extra `stimela-ninja` (Stimela Ninja 0.2.0b1 and Dosho
+  0.2.0b2, pinned; Python 3.11 or newer, not Windows; below Python 3.14 not in one environment with `recipes`;
+  the recipe runs from a clone of the repository). On A1 small every MS column, calibration table and FITS pixel
+  is bit-identical to the four commands by hand; a second run skips every stage, and a failed or refused stage
+  fails the recipe. `pip install rang-core` gains no dependency.
 - **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
   several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
   PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB
