@@ -8,9 +8,18 @@ Issue #62 (gijzelaerr/rang-core), v0.6.0, done when "frozen and read"
 [proposals/stokes-v-lightcurve-tron4.md](proposals/stokes-v-lightcurve-tron4.md).
 Branch `ts-v-62`, host glacier. Written 2026-12-04.
 
-**Status at freeze: proposed. Nothing in this note is built or measured.** It
-is committed before any code that tests it. Later changes are dated
-amendments in section 9, labelled post hoc when they could have seen a result.
+**Status 2026-12-04: step 1 implemented and measured (section 10). As
+frozen, step 1 is met on simulation.** Every gate passes on `tsv-held`, read
+once, for both arms: WSClean `-pol V` snapshots to 5.6e-7 of the peak, the
+WSClean pixels to 4.5e-6 σ_V, the NumPy DFT to 4.5e-12 σ_V, no V bias (at
+most 0.094σ against 0.141), and every bright V pulse is recovered with its
+sign. Stokes I outputs are byte-identical to main's. **Step 2 (the TRON IV
+read) is frozen and not read: the data need a download and a SARAO archive
+search (owner), so #62's "frozen and read" is not met.**
+
+Status at freeze (commit 55d9bd0c): proposed, nothing built or measured,
+committed before any code that tests it. Later changes are dated amendments
+in section 9, labelled post hoc when they could have seen a result.
 
 ## 1. Hypothesis and claim
 
@@ -260,4 +269,108 @@ None.
 
 ## 10. Measured result
 
-Not run.
+### 10.1 Code, order and run paths
+
+- Note frozen at `55d9bd0c`; code freeze `cc159dc8` (quick check PASS; the
+  first quick check failed on formatting and a NaN comparison in a new test,
+  fixed before the freeze commit; branch CI `tests` and `docs` green on
+  `cc159dc8`). Every dev and held-out output used the freeze's extension.
+- Dev passed on the first attempt (no dev fix, no amendment); its scores were
+  committed (`3bf320c5`) before `tsv-held` was generated. `tsv-held` was
+  generated after that commit and read once.
+- Run paths: `D:\rang\tmp\20261204-ts-v-62\` (MSes, light-curve outputs,
+  scores, logs); WSClean copies and images on WSL ext4 under
+  `~/Build/tmp/20261204-ts-v-62`. Both removed after archiving. Driver
+  `research/results/ts-v-62/run_case.sh`; compact archive
+  [results/ts-v-62/](results/ts-v-62/) (scores, truths, positions,
+  provenance, fold and count receipts, WSClean timings, `summary.txt`).
+- Recorded departures: the dev WSL copies' `fold.txt` and WSClean
+  `timing.txt` were deleted by a shell-quoting slip before they were copied;
+  their contents (fold counts) had been printed and are in
+  `tsv-dev.fold.txt`, and the WSClean wall times are in
+  `tsv-dev.timings.txt` (peak memory of the four dev WSClean runs is lost).
+  The held-out receipts were copied by a separate script after the driver's
+  copy step failed on the same quoting; nothing else was affected.
+
+### 10.2 Facts and teeth
+
+| Check | tsv-dev | tsv-held |
+| --- | --- | --- |
+| FLAG_ROW rows | 18,162 | 18,244 |
+| entries folded by `fold_flagrow.sh` (both arms) / counted on D: | 4,071,011 / 4,071,011 | 4,090,049 / 4,090,049 |
+| teeth, FLAG_ROW ignored against folded WSClean (V2c form), M / U | 0.48σ / 0.59σ | 0.48σ / 0.51σ |
+| teeth, opposite sign against WSClean groups (D2 form), M / U | 24.8σ / 23.4σ | 33.4σ / 32.1σ |
+| teeth, I weight rule against O-DFT (V2a form), M | 1.39σ | 1.45σ |
+
+Every teeth check exceeds its 1e-3σ bound by a factor of at least 480, so
+the readings stand. Held-out fractions p: A −0.88, B −0.81, C +0.54,
+D +0.97, E 0.
+
+### 10.3 Gates (σ = the truth's σ_V of the arm; V1 relative to the WSClean peak)
+
+| Gate | Dev M | Dev U | **Held-out M** | **Held-out U** | Bound |
+| --- | --- | --- | --- | --- | --- |
+| V0 | byte-identical | (same run) | – | – | identical |
+| V1 | 5.5e-7 | 5.4e-7 | **5.6e-7** | **5.6e-7** | 1e-5 |
+| V2a | 1.9e-12 σ | 1.8e-12 σ | **2.8e-12 σ** | **3.5e-12 σ** | 1e-3 σ |
+| V2b | 2.2e-6 σ | 1.9e-6 σ | **4.6e-6 σ** | **4.0e-6 σ** | 1e-3 σ |
+| V2c | 1.1e-6 σ; pixels equal | 1.4e-6 σ | **4.5e-6 σ; pixels equal** | **2.1e-6 σ; pixels equal** | 1e-3 σ |
+| D1 | 3.0e-12 σ | 3.0e-12 σ | **4.5e-12 σ** | **4.4e-12 σ** | 1e-3 σ |
+| D2 | 9.5e-7 σ | 9.5e-7 σ | **1.9e-6 σ** | **2.2e-6 σ** | 1e-3 σ |
+| D4 | 8.2e-15 σ | 8.9e-15 σ | **8.8e-15 σ** | **7.5e-15 σ** | 1e-6 σ |
+| D5 | group 15 null/nan | same | **same** | **same** | null/nan |
+| V3, max \|bias\| | 0.084σ (D) | 0.104σ (D) | **0.070σ (B)** | **0.094σ (B)** | 0.141σ |
+| V3b, range over A-F | 0.90-1.11 | 0.90-1.09 | **0.89-0.93** | **0.87-0.97** | [0.80, 1.20] |
+| D3, max \|bias\| | 0.026σ (D) | 0.026σ (D) | **0.019σ (B)** | **0.023σ (B)** | 0.037σ |
+| V3d | 6 pulses, lowest signed S/N 7.9 | 6, 7.1 | **6 pulses, lowest 5.9** | **5 pulses, lowest 7.2** | ≥ 4, truth's sign |
+
+- V0 (dev, `--channels-out 16`): with `--no-images`, branch against main,
+  `lightcurve.csv` and `dynspec.csv` byte-identical, `lightcurve.json` equal
+  but for `seconds` and `ms`; with images and `--fits` at the default (unit)
+  weights, the same, and all 450 FITS snapshots byte-identical
+  (`tsv-dev-V0.sha256`).
+- E, the unpolarised transient (I mean 10σ on dev, held-out amplitude from the
+  seed), gives V within noise: V3 0.001-0.069σ, V3b 0.93-1.01. No I→V leak.
+- V3d counts differ between arms because σ_V,U is larger (unit weights;
+  median σ_V 6.8e-5 Jy for M, 7.6e-5 Jy for U on `tsv-held`), so held-out B
+  (peak 7.5σ_M) falls below 7σ_U.
+- WSClean's V images carry `CRVAL4` = 4, as rang's FITS snapshots now do.
+
+### 10.4 Cost (reported, shared host, glacier, 4 slots)
+
+`rang-core lightcurve` wall time (`seconds.total`), V against I on the same
+MS and settings (`--size 1024 --scale 2asec --channels-out 16 --fits`): dev
+70.3/62.0 s (M, 1.13×), 69.9/66.0 s (U, 1.06×); held-out 60.4/60.2 s (1.00×),
+62.9/62.4 s (1.01×). Within the stub's 2× bound. WSClean 3.7 `-pol V -j 4`:
+66-79 s per `-intervals-out 450` run and 501-609 s per `-channels-out 16`
+run.
+
+### 10.5 Outcome (section 7)
+
+- **Step 1: met on simulation.** Every gate of section 5 passes on
+  `tsv-held` for both arms, after passing on `tsv-dev`, with the fold fact
+  and all three teeth checks as registered. `tsv-held` is now spent.
+- **Step 2: frozen, not read** (section 6). The SMGPS block with scan 74 of
+  2018-12-01 (proposal SSV-20180721-FC-01) is not on glacier, D: or any
+  other local disk, and its capture block ID is not public. Fetching it
+  needs the owner's approval, and finding it needs the owner's SARAO
+  archive search. Under section 7, #62's "frozen and read" is **not met**
+  until step 2 is read.
+- What step 1 shows: rang's Stokes V light curves, snapshots and dynamic
+  spectra equal WSClean 3.7's `-pol V` and the exact DFT on an MS with
+  single-hand cross flags, unequal cross-hand weights, FLAG_ROW folded into
+  the oracle's FLAG, and V of both signs. What it does not show: anything
+  about real cross-hand calibration (leakage, X-Y phase), which step 2
+  tests; a real MS whose FLAG_ROW rows are not also flagged per cell still
+  differs from WSClean, as for I (ts-p1.md 16.11).
+
+## 11. For the coordinator
+
+- Owner item: approve the TRON IV fetch and find the capture block (SARAO
+  archive search under SSV-20180721-FC-01, the block holding scan 74 of
+  2018-12-01, 07:11:23-07:14:19 UTC). Size not checked: about 1 TB for the
+  whole block at 4k channels (estimate); a glacier-sized cut of scans 74-75
+  plus the block's calibrator scans is about 50-100 GB (estimate). Step 2
+  then runs as frozen in section 6.
+- `--stokes V` ships with `I` as the default (V0: outputs unchanged). The
+  full local check and `wheels` are left to the merge check.
