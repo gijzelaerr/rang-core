@@ -2940,3 +2940,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-02 | gate3c-e2n: W2: WSClean 3.7 clean (`-j 8`) | same | 38,880 s | 27.5 GiB | threshold, 7 cycles; shared host (nash) |
 | 2026-12-03 | gate3c-e2n: W1: WSClean 3.7 clean (`-j 8`) | same | 42,181 s | 27.5 GiB | threshold, 7 cycles; shared host (nash) |
 | 2026-12-03 | gate3c-e2n: score W1 / score W2 / read | - | 143 / 137 / 83 s | 11.3 GiB | nash, shared |
+| 2026-12-04 | p10-cache-split: GeMClean traced (temporary build of main 4d6a7e7a), S3, `-multiscale-cache-gb 1`, `-j 16` | 4,096², 4 channels out | 117 s | 9.6 GiB | 3 cycles; glacier, shared 16-slot hold, not a timing |
+| 2026-12-04 | p10-cache-split: `cargo build --profile gemclean --bin gemclean` (main, then the traced build) | - | 195 / 188 s | - | glacier, shared 8 slots |
