@@ -26,7 +26,8 @@ leaves FLAG alone and saves none).
 The Stimela2 recipe `recipes/rang-chain.yaml` runs `flag`, `calibrate`,
 `apply` and `image` in order, each as the command above
 (`stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms`; the cabs
-are in `recipes/rang-cabs.yaml`, {gh}`research/w5-stimela.md`). The tutorial
+are in `recipes/rang-cabs.yaml`, {gh}`research/w5-stimela.md`), and so does
+the Stimela Ninja recipe `recipes/rang_ninja.py` ({doc}`howto/stimela`). The tutorial
 {doc}`tutorials/notebooks/00-ms-to-image` runs `rang-core run` and `gemclean`
 on a simulated MS and explains each section of the configuration and each
 output ({gh}`examples/ms-to-image/config.yaml`).

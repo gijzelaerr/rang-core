@@ -11,6 +11,7 @@ from source ({doc}`../installation`; 0.1.0 on PyPI lacks the chain) and the
 | {doc}`flag` | the Tricolour port, strategies, static masks, flag versions and restore, an MSv4 store |
 | {doc}`check-results` | receipts, stage summaries, tables, images, and how to compare with CARACal or WSClean |
 | {doc}`cluster` | flag, solve and apply with spool workers from a Slurm job array or a PBS array job |
+| {doc}`stimela` | the chain as a Stimela 2 or a Stimela Ninja recipe |
 | {doc}`../limits` | what rang does not do and where it differs from the tools it was checked against |
 
 ```{warning}
@@ -31,4 +32,5 @@ calibrate
 flag
 check-results
 cluster
+stimela
 ```
