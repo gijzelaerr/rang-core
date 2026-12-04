@@ -113,6 +113,17 @@ default change is proposed from this note; no novelty (CASA's and CARACal's own 
 
 ## Amendments
 
+**A1, 2026-12-04 14:40 SAST, before rang's side of O1 ran (CASA's side read: what the oracle does, not
+a rang result).** CASA 6.7.6.14 `initweights(wtmode='ones', dowtsp=True)` on S1, S2, S3 writes
+WEIGHT = SIGMA = WEIGHT_SPECTRUM = 1 (S3: column created), leaves FLAG, FLAG_ROW and DATA unchanged, and
+**removes SIGMA_SPECTRUM** (S1). rang's table writer cannot remove a column (it adds columns only), so
+where SIGMA_SPECTRUM exists rang writes 1 into it instead. Every later use reads the same numbers:
+a calwt reset takes w⁰ = 1/SIGMA_SPECTRUM² = 1 against CASA's 1/SIGMA² = 1, and WSClean and gemclean do
+not read SIGMA_SPECTRUM. O1 is read as frozen for WEIGHT, SIGMA, WEIGHT_SPECTRUM, FLAG, FLAG_ROW and
+DATA; for SIGMA_SPECTRUM on S1 it records the labelled deviation (CASA absent, rang all 1) and adds a
+check of the consequence: `applycal(calwt=True)` with one G table solved on S1 by CASA, after each
+side's `initweights`, on a CASA copy of each side's MS, gives equal WEIGHT_SPECTRUM (≤ 1e-5).
+
 ## Measured result
 
 ## For the coordinator
