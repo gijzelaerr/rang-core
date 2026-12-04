@@ -50,7 +50,7 @@ arm64 and x86_64, Windows x86_64.
 | `imaging` | nothing since astropy became required; kept so existing install lines work |
 | `pointing`, `beam` | the JAX pointing path; the katbeam and EIDOS beam controls |
 | `meerkat`, `formats`, `msv4` | MVFv4 archives through katdal; H5parm; MSv4 processing sets (Python 3.11+) |
-| `recipes`, `carta` | the Stimela2 recipes (Python 3.13 or older; installs nothing on 3.14); CARTA from the notebooks |
+| `recipes`, `stimela-ninja`, `carta` | the Stimela2 recipes (Python 3.13 or older; installs nothing on 3.14); the Stimela Ninja recipe (Linux or macOS); CARTA from the notebooks |
 | `test`, `docs` | the test suite; the documentation site |
 
 `pip install rang-core` installs 0.5.0 (known limitations in [CHANGELOG.md](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md)). To follow main, install from source, with Rust 1.93 and `cargo` on `PATH` (more in the [installation guide](https://pythonic.nl/rang-core/installation.html)):
@@ -128,7 +128,7 @@ the latest progress is in [STATE](https://github.com/gijzelaerr/rang-core/blob/m
 | [`python/rang/`](https://github.com/gijzelaerr/rang-core/tree/main/python/rang) | the Python package, the command line and the JAX reference path |
 | [`notebooks/`](https://github.com/gijzelaerr/rang-core/tree/main/notebooks), [`docs/`](https://github.com/gijzelaerr/rang-core/tree/main/docs) | the tutorials and science notebooks; the documentation site |
 | [`examples/`](https://github.com/gijzelaerr/rang-core/tree/main/examples), [`tests/`](https://github.com/gijzelaerr/rang-core/tree/main/tests) | reproducible experiments and comparators; the test suite |
-| [`recipes/`](https://github.com/gijzelaerr/rang-core/tree/main/recipes) | Stimela2 recipes: `rang-chain.yaml` runs the commands on your MS; `core-*.yaml` are research recipes |
+| [`recipes/`](https://github.com/gijzelaerr/rang-core/tree/main/recipes) | Stimela2 recipes: `rang-chain.yaml` runs the commands on your MS; `rang_ninja.py`, the same as a Stimela Ninja recipe; `core-*.yaml` are research recipes |
 | [`research/`](https://github.com/gijzelaerr/rang-core/tree/main/research), [`formal/`](https://github.com/gijzelaerr/rang-core/tree/main/formal) | reports and compact result archives; Lean proofs |
 | [`history/`](https://github.com/gijzelaerr/rang-core/tree/main/history), [`data/`](https://github.com/gijzelaerr/rang-core/tree/main/data) | the frozen campaigns; fixture provenance |
 

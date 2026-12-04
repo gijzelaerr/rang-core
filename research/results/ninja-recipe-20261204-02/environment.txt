@@ -1,0 +1,4 @@
+/home/gijsm/Worktrees/rang/stimela-ninja/.venv/bin/rang-core
+/home/gijsm/Worktrees/rang/stimela-ninja/.venv/bin/ninja
+/home/gijsm/Worktrees/rang/stimela-ninja/.venv/bin/python
+3.14.4 stimela-ninja 0.1.0 rang-core 0.5.0

@@ -680,3 +680,6 @@ research/results/p10-fourier-minor/timing_run.sh,28,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_arm.py,105,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_collect.py,81,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/cache_sim.py,110,a,-,-,-,0,-,-
+recipes/rang_ninja.py,107,a,-,-,-,0,-,-
+tests/test_ninja_recipe.py,145,a,-,-,-,0,-,-
+tools/oracles/ninja/run.sh,96,a,-,-,-,0,-,-
