@@ -47,6 +47,7 @@
 //! so the result does not depend on the thread count. No BDA, no facets, no
 //! tiling or locking.
 
+use crate::gemclean::scratch::{Home, Plain, TempFile};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use rustfft::num_traits::Float;
@@ -63,7 +64,7 @@ pub const COST_VLEN: usize = 8;
 
 /// The working precision: grid, FFT, kernel and phases.
 pub trait Real:
-    FftNum + Float + Default + std::panic::RefUnwindSafe + std::panic::UnwindSafe
+    FftNum + Float + Default + std::panic::RefUnwindSafe + std::panic::UnwindSafe + Plain
 {
     /// True for `f32` (selects ducc0's single-precision kernels).
     const SINGLE: bool;
@@ -1127,6 +1128,7 @@ fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Resul
 /// One active visibility: its row and channel (its first w-plane is its
 /// block's).
 #[derive(Clone, Copy, Debug, Default)]
+#[repr(C)]
 struct VisRef {
     row: u32,
     ch: u32,
@@ -3169,15 +3171,37 @@ fn degrid_images<T: Real>(
 /// on the image beyond the rounding order within its tile.
 pub struct Prepared<T: Real> {
     opts: Options,
-    bl: Baselines,
-    prepared: Option<(Setup, Layout, Tables<T>)>,
     n: usize,
+    /// The baselines, plan and layout; their large arrays may be parked in a
+    /// temporary file between uses ([`Prepared::park`]).
+    state: std::sync::RwLock<PlanState<T>>,
     /// The work space of both directions; its grids are zero between passes.
     grids: std::sync::Mutex<GridWork<T>>,
+}
+
+/// The parts of a [`Prepared`] that its residuals read.
+struct PlanState<T: Real> {
+    bl: Baselines,
+    prepared: Option<(Setup, Layout, Tables<T>)>,
     /// The sorted index of each active visibility, in visibility order
     /// ([`Prepared::residual`]), made on first use.
-    order: std::sync::OnceLock<Vec<u32>>,
+    order: Option<Vec<u32>>,
+    /// Where the row coordinates, the sorted index and the order are while
+    /// parked (research/iquv-mem.md).
+    home: Option<PlanHome>,
 }
+
+/// The file places of a parked plan's arrays, written once: the arrays never
+/// change after they are made.
+struct PlanHome {
+    coord: Home,
+    refs: Option<Home>,
+    order: Option<Home>,
+    resident: bool,
+}
+
+/// Plain bytes: two `u32`s.
+unsafe impl Plain for VisRef {}
 
 impl<T: Real> Prepared<T> {
     /// `uvw` is `nrow * 3`, `wgt` `nrow * nchan`.
@@ -3213,12 +3237,106 @@ impl<T: Real> Prepared<T> {
         };
         Ok(Prepared {
             opts: *opts,
-            bl,
-            prepared,
             n,
+            state: std::sync::RwLock::new(PlanState {
+                bl,
+                prepared,
+                order: None,
+                home: None,
+            }),
             grids: std::sync::Mutex::new(GridWork::default()),
-            order: std::sync::OnceLock::new(),
         })
+    }
+
+    fn state(&self) -> std::sync::RwLockReadGuard<'_, PlanState<T>> {
+        let st = self.state.read().expect("no panic while planning");
+        if let Some(h) = &st.home {
+            assert!(h.resident, "a parked plan was used before it was read back");
+        }
+        st
+    }
+
+    /// Move the row coordinates, the sorted index and the visibility order
+    /// to `file` and free them (research/iquv-mem.md); they are written the
+    /// first time only, and [`Prepared::restore`] (which every residual
+    /// calls) reads them back with the same bits. A second park of a plan
+    /// shared by several measurements does nothing.
+    pub fn park(&self, file: &Arc<TempFile>) -> Result<(), String> {
+        let mut guard = self.state.write().expect("no panic while planning");
+        let st = &mut *guard;
+        if st.home.as_ref().is_some_and(|h| !h.resident) {
+            return Ok(());
+        }
+        if st.home.is_none() {
+            st.home = Some(PlanHome {
+                coord: Home::write(file, &st.bl.coord)?,
+                refs: match &st.prepared {
+                    Some((_, lay, _)) => Some(Home::write(file, &lay.refs)?),
+                    None => None,
+                },
+                order: match &st.order {
+                    Some(o) => Some(Home::write(file, o)?),
+                    None => None,
+                },
+                resident: true,
+            });
+        } else if let (Some(h), Some(o)) = (st.home.as_mut(), &st.order) {
+            // The order was made after the first park.
+            if h.order.is_none() {
+                h.order = Some(Home::write(file, o)?);
+            }
+        }
+        st.bl.coord = Vec::new();
+        if let Some((_, lay, _)) = st.prepared.as_mut() {
+            lay.refs = Vec::new();
+        }
+        st.order = None;
+        if let Some(h) = st.home.as_mut() {
+            h.resident = false;
+        }
+        Ok(())
+    }
+
+    /// Read a parked plan's arrays back (nothing if it is not parked).
+    pub fn restore(&self) -> Result<(), String> {
+        if self
+            .state
+            .read()
+            .expect("no panic while planning")
+            .home
+            .as_ref()
+            .is_none_or(|h| h.resident)
+        {
+            return Ok(());
+        }
+        let mut guard = self.state.write().expect("no panic while planning");
+        let st = &mut *guard;
+        let Some(h) = st.home.as_mut() else {
+            return Ok(());
+        };
+        if h.resident {
+            return Ok(());
+        }
+        st.bl.coord = h.coord.read()?;
+        if let (Some((_, lay, _)), Some(r)) = (st.prepared.as_mut(), &h.refs) {
+            lay.refs = r.read()?;
+        }
+        st.order = match &h.order {
+            Some(o) => Some(o.read()?),
+            None => None,
+        };
+        h.resident = true;
+        Ok(())
+    }
+
+    /// Whether the plan's arrays are in memory.
+    pub fn is_resident(&self) -> bool {
+        self.state
+            .read()
+            .expect("no panic while planning")
+            .home
+            .as_ref()
+            .is_none_or(|h| h.resident)
     }
 
     /// The residual image of `data` against the image `model` (`None`: the
@@ -3270,9 +3388,11 @@ impl<T: Real> Prepared<T> {
 
     /// The active visibilities (the sorted layout's length).
     pub fn active(&self) -> usize {
-        self.prepared
-            .as_ref()
-            .map_or(0, |(_, lay, _)| lay.refs.len())
+        let st = self.state.read().expect("no panic while planning");
+        match (&st.home, &st.prepared) {
+            (Some(h), _) if !h.resident => h.refs.as_ref().map_or(0, Home::len),
+            (_, p) => p.as_ref().map_or(0, |(_, lay, _)| lay.refs.len()),
+        }
     }
 
     /// `dense` (`nrow × nchan`) at the active visibilities, in the sorted
@@ -3281,8 +3401,9 @@ impl<T: Real> Prepared<T> {
         if dense.len() != self.n {
             return Err("array lengths disagree".into());
         }
-        let nchan = self.bl.f_over_c.len();
-        Ok(match &self.prepared {
+        let st = self.state();
+        let nchan = st.bl.f_over_c.len();
+        Ok(match &st.prepared {
             None => Vec::new(),
             Some((_, lay, _)) => lay
                 .refs
@@ -3294,6 +3415,24 @@ impl<T: Real> Prepared<T> {
 
     /// [`Prepared::residual`] (`SORTED` false: `data` and `wgt` dense) or
     /// [`Prepared::residual_sorted`] (`SORTED` true: in layout order).
+    /// Make the visibility order of the sorted index, once.
+    fn make_order(&self) {
+        if self.state().order.is_some() {
+            return;
+        }
+        let mut guard = self.state.write().expect("no panic while planning");
+        let st = &mut *guard;
+        if st.order.is_some() {
+            return;
+        }
+        let nchan = st.bl.f_over_c.len();
+        let refs: &[VisRef] = st.prepared.as_ref().map_or(&[], |(_, lay, _)| &lay.refs);
+        let index = |r: VisRef| r.row as usize * nchan + r.ch as usize;
+        let mut order: Vec<u32> = (0..refs.len() as u32).collect();
+        order.par_sort_unstable_by_key(|&k| index(refs[k as usize]));
+        st.order = Some(order);
+    }
+
     fn residual_at<const SORTED: bool>(
         &self,
         data: VisData,
@@ -3302,10 +3441,14 @@ impl<T: Real> Prepared<T> {
         dirty: &mut [T],
     ) -> Result<f64, String> {
         dirty.fill(T::zero());
-        let Some((setup, lay, tables)) = &self.prepared else {
+        self.restore()?;
+        self.make_order();
+        let st = self.state();
+        let bl = &st.bl;
+        let Some((setup, lay, tables)) = &st.prepared else {
             return Ok(0.0);
         };
-        let nchan = self.bl.f_over_c.len();
+        let nchan = bl.f_over_c.len();
         let index = |r: VisRef| r.row as usize * nchan + r.ch as usize;
         // Where the value of the `k`-th sorted visibility `r` is held.
         let at = |k: usize, r: VisRef| if SORTED { k } else { index(r) };
@@ -3317,7 +3460,7 @@ impl<T: Real> Prepared<T> {
             stored.par_iter_mut().for_each(|v| *v = czero());
             degrid_images::<T>(
                 setup,
-                &self.bl,
+                bl,
                 lay,
                 tables,
                 grids,
@@ -3350,11 +3493,7 @@ impl<T: Real> Prepared<T> {
                 });
         }
         // The misfit in visibility order, serial, as over the dense buffer.
-        let order = self.order.get_or_init(|| {
-            let mut order: Vec<u32> = (0..lay.refs.len() as u32).collect();
-            order.par_sort_unstable_by_key(|&k| index(lay.refs[k as usize]));
-            order
-        });
+        let order = st.order.as_ref().expect("made above");
         let mut q = 0.0;
         for (i, &k) in order.iter().enumerate() {
             if let Some(&next) = order.get(i + PREFETCH_AHEAD) {
@@ -3373,14 +3512,14 @@ impl<T: Real> Prepared<T> {
             .enumerate()
             .for_each(|(c, (out, refs))| {
                 for (j, (o, &r)) in out.iter_mut().zip(refs).enumerate() {
-                    let p = unit_value::<T>(setup, &self.bl, r, w.get::<T>(at(c * CHUNK + j, r)));
-                    let (_, imflip) = fix_w(self.bl.coord[r.row as usize]);
+                    let p = unit_value::<T>(setup, bl, r, w.get::<T>(at(c * CHUNK + j, r)));
+                    let (_, imflip) = fix_w(bl.coord[r.row as usize]);
                     *o = data_value(*o, p, T::of(imflip));
                 }
             });
         grid_images_from::<T>(
             setup,
-            &self.bl,
+            bl,
             lay,
             tables,
             &mut work,
@@ -3400,11 +3539,12 @@ impl<T: Real> Prepared<T> {
         fn b<V>(v: &Vec<V>) -> usize {
             v.capacity() * std::mem::size_of::<V>()
         }
+        let st = self.state.read().expect("no panic while planning");
         let mut out = vec![(
             "gridder: baselines (uvw per row)",
-            b(&self.bl.coord) + b(&self.bl.f_over_c),
+            b(&st.bl.coord) + b(&st.bl.f_over_c),
         )];
-        if let Some((_, lay, tables)) = &self.prepared {
+        if let Some((_, lay, tables)) = &st.prepared {
             out.push(("gridder: sorted visibility index", b(&lay.refs)));
             out.push(("gridder: blocks and tiles", b(&lay.blocks) + b(&lay.tiles)));
             out.push((
@@ -3424,16 +3564,26 @@ impl<T: Real> Prepared<T> {
         out.push(("gridder: stored sorted values", b(&work.stored)));
         out.push((
             "gridder: visibility-order permutation",
-            self.order.get().map_or(0, b),
+            st.order.as_ref().map_or(0, b),
         ));
+        if let Some(h) = st.home.as_ref().filter(|h| !h.resident) {
+            out.push((
+                "gridder: parked in the temporary file (not held)",
+                h.coord.len() * std::mem::size_of::<[f64; 3]>()
+                    + h.refs.as_ref().map_or(0, Home::len) * std::mem::size_of::<VisRef>()
+                    + h.order.as_ref().map_or(0, Home::len) * 4,
+            ));
+        }
         out
     }
 
     /// The bytes a pass of one image adds: its work grids and the stored
     /// sorted values ([`Prepared::release_grids`] frees both).
     pub fn pass_bytes(&self) -> usize {
-        self.prepared.as_ref().map_or(0, |(setup, lay, _)| {
-            (plane_group::<T>(setup, 1) * setup.nu * setup.nv + lay.refs.len())
+        let active = self.active();
+        let st = self.state.read().expect("no panic while planning");
+        st.prepared.as_ref().map_or(0, |(setup, _, _)| {
+            (plane_group::<T>(setup, 1) * setup.nu * setup.nv + active)
                 * std::mem::size_of::<Complex<T>>()
         })
     }
@@ -3456,11 +3606,13 @@ impl<T: Real> Prepared<T> {
             return Err("array lengths disagree".into());
         }
         dirty.fill(T::zero());
-        Ok(match &self.prepared {
+        self.restore()?;
+        let st = self.state();
+        Ok(match &st.prepared {
             None => Plan::default(),
             Some((setup, lay, tables)) => grid_images::<T>(
                 setup,
-                &self.bl,
+                &st.bl,
                 lay,
                 tables,
                 &mut self.grids.lock().expect("no panic while gridding"),
@@ -3488,11 +3640,13 @@ impl<T: Real> Prepared<T> {
             return Err("array lengths disagree".into());
         }
         vis.par_iter_mut().for_each(|v| *v = czero());
-        Ok(match &self.prepared {
+        self.restore()?;
+        let st = self.state();
+        Ok(match &st.prepared {
             None => Plan::default(),
             Some((setup, lay, tables)) => degrid_images::<T>(
                 setup,
-                &self.bl,
+                &st.bl,
                 lay,
                 tables,
                 &mut self.grids.lock().expect("no panic while degridding").grids,

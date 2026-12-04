@@ -450,6 +450,9 @@ fn joined<M: Measurement>(
     let mut qs = Vec::with_capacity(kc);
     for (k, (m, _)) in channels.iter().enumerate() {
         let (r, q) = m.residual(&models.dense(k))?;
+        // A parked plan goes back to its file until the next major cycle
+        // (research/iquv-mem.md).
+        m.release()?;
         residuals.push(r);
         qs.push(q);
     }
@@ -713,6 +716,7 @@ fn joined<M: Measurement>(
         let tm = Instant::now();
         for (k, (m, _)) in channels.iter().enumerate() {
             let (r, qk) = m.residual(&models.dense(k))?;
+            m.release()?;
             residuals[k] = r;
             qs[k] = qk;
         }

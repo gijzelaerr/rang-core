@@ -3553,15 +3553,22 @@ impl<T: Real + Send + Sync> PolBuild<T> {
         // The fingerprint finds the earlier entry; its rows and normalised
         // weights, compared value by value, make the shared beam exactly
         // this entry's own.
-        let found = self.earlier[k]
-            .iter()
-            .find(|(f, ec, _)| {
-                *f == print
-                    && self.measurements[*ec]
-                        .as_ref()
-                        .is_some_and(|x| m.same_rows_and_weights(x))
-            })
-            .map(|x| (x.1, x.2));
+        // A parked earlier entry is read back for the comparison
+        // (research/iquv-mem.md) and parked again after this entry is in.
+        let mut found = None;
+        for &(f, ec, eb) in &self.earlier[k] {
+            let Some(x) = self.measurements[ec].as_ref() else {
+                continue;
+            };
+            if f == print {
+                x.unpark()?;
+                if m.same_rows_and_weights(x) {
+                    found = Some((ec, eb));
+                    break;
+                }
+                x.release()?;
+            }
+        }
         let same = found.map(|x| x.1);
         let psf2n = if p == 0 || same.is_none() {
             Some(m.psf_image_with(2 * n, args.wgridding && !args.beam_no_w)?)
@@ -3620,7 +3627,23 @@ impl<T: Real + Send + Sync> PolBuild<T> {
             Some(f) => m.on_disk(f)?,
             None => m,
         };
+        // -reorder: the plan and weights wait in the file until a residual
+        // needs them (research/iquv-mem.md). A shared plan is parked with
+        // this entry, and the earlier entry's with it.
+        let mut m = m;
+        if let Some(f) = &self.vis_file {
+            m.park(f)?;
+        }
         self.measurements[e] = Some(m);
+        // The row coordinates are compared only within a channel.
+        if self.vis_file.is_some() && p + 1 == npol {
+            for x in self.measurements[k * npol..(k + 1) * npol]
+                .iter_mut()
+                .flatten()
+            {
+                x.drop_uvw();
+            }
+        }
         memory::mark(&format!("entry {e}: psf and beam"));
         self.t_psf += t.elapsed().as_secs_f64();
         Ok(())
@@ -3679,7 +3702,9 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             let shared = key != 0 && plans.contains(&key);
             plans.push(key);
             for (label, bytes) in m.memory() {
-                if shared && (label.starts_with("gridder:") || label == "measurement: weights") {
+                if shared
+                    && (label.starts_with("gridder:") || label.starts_with("measurement: weights"))
+                {
                     continue;
                 }
                 add(format!("{label} ({} entries)", ne), bytes);

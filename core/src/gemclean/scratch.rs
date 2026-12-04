@@ -13,10 +13,132 @@ use crate::clean_certified::Complex;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// Bytes moved per read or write call.
 const BLOCK: usize = 1 << 22;
+
+/// Values written and read back as their in-memory bytes
+/// ([`TempFile::append_plain`]).
+///
+/// # Safety
+/// Implementors have no padding bytes and no pointers, and every byte
+/// pattern of their size is a valid value.
+pub unsafe trait Plain: Copy + Send + Sync + 'static {}
+unsafe impl Plain for u32 {}
+unsafe impl Plain for f32 {}
+unsafe impl Plain for f64 {}
+unsafe impl Plain for [f64; 3] {}
+
+/// Where a vector of plain values was written: its file, offset and length.
+pub struct Home {
+    file: Arc<TempFile>,
+    offset: u64,
+    len: usize,
+}
+
+impl Home {
+    /// Write `v` to `file`.
+    pub fn write<V: Plain>(file: &Arc<TempFile>, v: &[V]) -> Result<Home, String> {
+        Ok(Home {
+            file: Arc::clone(file),
+            offset: file.append_plain(v)?,
+            len: v.len(),
+        })
+    }
+
+    /// The values back, bit for bit.
+    pub fn read<V: Plain>(&self) -> Result<Vec<V>, String> {
+        self.file.read_plain(self.offset, self.len)
+    }
+
+    /// The values' count.
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+}
+
+/// A vector kept in a temporary file while it is not needed and read back,
+/// bit for bit, when it is (research/iquv-mem.md). It is written once, at
+/// its first [`Parked::park`]; later parks only free the memory, since the
+/// values do not change.
+pub struct Parked<V: Plain> {
+    data: Vec<V>,
+    /// Where the values were written, once they have been.
+    home: Option<Home>,
+    resident: bool,
+}
+
+impl<V: Plain> Parked<V> {
+    pub fn new(data: Vec<V>) -> Self {
+        Parked {
+            data,
+            home: None,
+            resident: true,
+        }
+    }
+
+    /// The values; only while resident.
+    pub fn get(&self) -> &Vec<V> {
+        assert!(
+            self.resident,
+            "a parked buffer was used before it was read back"
+        );
+        &self.data
+    }
+
+    /// Free the values, writing them to `file` the first time.
+    pub fn park(&mut self, file: &Arc<TempFile>) -> Result<(), String> {
+        if !self.resident {
+            return Ok(());
+        }
+        if self.home.is_none() {
+            self.home = Some(Home::write(file, &self.data)?);
+        }
+        self.data = Vec::new();
+        self.resident = false;
+        Ok(())
+    }
+
+    /// Whether the values have been written to a file.
+    pub fn has_home(&self) -> bool {
+        self.home.is_some()
+    }
+
+    /// Read the values back if they are parked.
+    pub fn restore(&mut self) -> Result<(), String> {
+        if !self.resident {
+            self.data = self
+                .home
+                .as_ref()
+                .expect("a parked buffer has a home")
+                .read()?;
+            self.resident = true;
+        }
+        Ok(())
+    }
+
+    pub fn is_resident(&self) -> bool {
+        self.resident
+    }
+
+    /// Bytes held in memory.
+    pub fn held_bytes(&self) -> usize {
+        self.data.capacity() * std::mem::size_of::<V>()
+    }
+
+    /// Bytes in the file while parked (0 when resident).
+    pub fn parked_bytes(&self) -> usize {
+        match (&self.home, self.resident) {
+            (Some(h), false) => h.len * std::mem::size_of::<V>(),
+            _ => 0,
+        }
+    }
+}
 
 /// An append-only temporary file, read back at recorded offsets.
 pub struct TempFile {
@@ -136,6 +258,42 @@ impl TempFile {
         Ok(out)
     }
 
+    /// Append plain values as their in-memory bytes; their offset
+    /// (research/iquv-mem.md: a gridder plan parked between major cycles).
+    pub fn append_plain<V: Plain>(&self, v: &[V]) -> Result<u64, String> {
+        let size = std::mem::size_of::<V>();
+        // SAFETY: `Plain` values have no padding and no pointers, so all
+        // their bytes are initialised.
+        let bytes = unsafe {
+            std::slice::from_raw_parts(v.as_ptr().cast::<u8>(), std::mem::size_of_val(v))
+        };
+        self.append_with(v.len(), size, |a, b, buf| {
+            buf.extend_from_slice(&bytes[a * size..b * size]);
+        })
+    }
+
+    /// Read `n` values written by [`TempFile::append_plain`] at `offset`,
+    /// straight into a new vector, with the bits they were written with.
+    pub fn read_plain<V: Plain>(&self, offset: u64, n: usize) -> Result<Vec<V>, String> {
+        let size = std::mem::size_of::<V>();
+        let mut out: Vec<V> = Vec::with_capacity(n);
+        let mut filled = 0usize;
+        {
+            // SAFETY: the capacity holds `n` values; the bytes are written
+            // before the length is set, and any bytes make a `Plain` value.
+            let dst =
+                unsafe { std::slice::from_raw_parts_mut(out.as_mut_ptr().cast::<u8>(), n * size) };
+            self.read_with(offset, n, size, |b| {
+                dst[filled..filled + b.len()].copy_from_slice(b);
+                filled += b.len();
+            })?;
+        }
+        assert_eq!(filled, n * size, "a short read of a parked buffer");
+        // SAFETY: all `n` values were written above.
+        unsafe { out.set_len(n) };
+        Ok(out)
+    }
+
     /// Append `f32` values; their offset.
     pub fn append_f32(&self, v: &[f32]) -> Result<u64, String> {
         self.append_with(v.len(), 4, |a, b, buf| {
@@ -215,6 +373,41 @@ mod tests {
         assert_eq!(bits(&a), bits(&a2));
         assert!(b.iter().zip(&b2).all(|(x, y)| x.to_bits() == y.to_bits()));
         assert!(path.exists());
+        drop(f);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn plain_values_and_parked_vectors_come_back_bit_for_bit() {
+        let dir = std::env::temp_dir();
+        let path = temp_path(Some(&dir), "scratch-plain-test", "t");
+        let f = Arc::new(TempFile::create(path.clone()).unwrap());
+        let x: Vec<f64> = (0..700_000)
+            .map(|i| (i as f64).sqrt() * 1e-3)
+            .chain([f64::NAN, -0.0, f64::MIN_POSITIVE / 4.0])
+            .collect();
+        let c: Vec<[f64; 3]> = (0..1000).map(|i| [i as f64, -(i as f64), 0.5]).collect();
+        let ox = f.append_plain(&x).unwrap();
+        let oc = f.append_plain(&c).unwrap();
+        let x2: Vec<f64> = f.read_plain(ox, x.len()).unwrap();
+        let c2: Vec<[f64; 3]> = f.read_plain(oc, c.len()).unwrap();
+        assert!(x.iter().zip(&x2).all(|(a, b)| a.to_bits() == b.to_bits()));
+        assert_eq!(x.len(), x2.len());
+        assert_eq!(c, c2);
+        let w: Vec<u32> = (0..5000).map(|i| i * 7).collect();
+        let mut p = Parked::new(w.clone());
+        assert!(!p.has_home());
+        p.park(&f).unwrap();
+        let after_first = f.len();
+        assert_eq!(p.held_bytes(), 0);
+        assert_eq!(p.parked_bytes(), 4 * w.len());
+        p.restore().unwrap();
+        assert_eq!(p.get(), &w);
+        p.park(&f).unwrap();
+        assert_eq!(f.len(), after_first, "written once");
+        p.restore().unwrap();
+        assert_eq!(p.get(), &w);
+        drop(p);
         drop(f);
         assert!(!path.exists());
     }

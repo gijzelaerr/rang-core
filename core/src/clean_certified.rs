@@ -58,6 +58,11 @@ pub trait Measurement {
     fn residual(&self, model: &[f64]) -> Result<(Vec<f64>, f64), String>;
     /// The normal operator `Aᴴ W A x`: the image of the visibilities of `x`.
     fn gram_apply(&self, x: &[f64]) -> Result<Vec<f64>, String>;
+    /// Free what the next residual reads back by itself, if anything
+    /// (research/iquv-mem.md); the results do not change.
+    fn release(&self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// The direct-sum measurement of [`crate::clean`] (normalised weights).
