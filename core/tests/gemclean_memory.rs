@@ -323,6 +323,15 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
         clean_reorder * 4 <= clean_plain * 3,
         "-reorder's clean peaks at {clean_reorder} bytes, over 0.75 × {clean_plain}"
     );
+    // With the plans parked between residuals (research/iquv-mem.md) the
+    // clean holds less again: on Windows 2026-12-04 the -reorder clean peaked
+    // at 29,649,148 bytes, against 60,007,282 with main's binary at 850df5c7
+    // and 98,148,981 without -reorder, so at most 0.45 of the latter
+    // separates the two (0.30 and 0.61).
+    assert!(
+        clean_reorder * 20 <= clean_plain * 9,
+        "-reorder's clean peaks at {clean_reorder} bytes, over 0.45 × {clean_plain}: are the plans parked?"
+    );
     // With -reorder the plans' sorted index and the sorted weights wait in
     // the file between residuals (research/iquv-mem.md); without it they are
     // held.

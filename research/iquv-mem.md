@@ -64,7 +64,7 @@ report, `-report.json`): [results/iquv-mem/receipts/](results/iquv-mem/receipts/
 | --- | --- |
 | The cut: 153 FITS and `image-mask.json`, every main run (`main0`, `mainA`-`mainD`) against every branch run (`br0`, `brA`, `brB`, `br2C`, `br2D`) | byte-identical (SHA-256 of the sorted hash list `c20dc057...` for all) |
 | G8's tiny-MS sweep (phase 3's `sweep.py`, 21 cases; per-correlation flags and weights, so plans are both shared and not), main's binary against each branch binary, default leg and `-reorder -temp-dir` leg | all identical, both binaries, both legs; nothing left behind; the two refusal cases exit 2 in every leg ([sweep.json](results/iquv-mem/sweep.json), second binary) |
-| `core/tests/gemclean_memory.rs` (4 tests; the `-reorder` case's FITS equal the `-no-reorder` case's, and now also: with `-reorder` the weights and the sorted index are held at 0 bytes and the parked bytes are nonzero) | pass |
+| `core/tests/gemclean_memory.rs` (4 tests; the `-reorder` case's FITS equal the `-no-reorder` case's, and now also: with `-reorder` the weights and the sorted index are held at 0 bytes and the parked bytes are nonzero; the `-reorder` clean peaks at most 0.45 × the `-no-reorder` clean, Windows 29.65 MB against 98.15 MB, where main's binary on the same MS gives 60.01 MB, 0.61 ×, and the same FITS) | pass |
 | Unit tests: parked measurements give the dense residuals' bits over three rounds, f32 and f64, a shared plan is written once; raw `Plain` round trip and `Parked` | pass (`gemclean` and `wgridder` lib tests, 99) |
 
 **Memory and time on the cut** (`-j 4` as A5; wall from `time.json`):
@@ -80,18 +80,22 @@ report, `-report.json`): [results/iquv-mem/receipts/](results/iquv-mem/receipts/
   The peak stays in the minor cycle; what left it is the gridder's sorted index (0.89 GB), visibility
   order (0.45), row coordinates (0.35), the sorted weights (0.45) and the measurements' uvw (0.70).
   The build phase now peaks at 6.8 GB, below the minor cycle.
-- **Wall, second commit: 1.005 ×** (means 232.0 against 230.95 s, pairs 0.9996 and 1.010). The first
-  commit read every shared plan twice per major cycle and cost 1.043 × (243.0 against 233.0 s, pairs
-  1.042 and 1.044), all of it in the residuals; the second commit removes that.
+- **Time.** Main alone spans 227.9-238.0 s across its four exclusive runs (4.4 %), so the wall ratios
+  (first commit 1.043 ×, 243.0 against 233.0 s; second commit 1.005 ×, 232.0 against 230.95 s) are
+  within run-to-run spread. The cost shows in the major-cycle seconds of the report, against the
+  main run of the same pair: first commit +6.6 and +5.5 s (of 114-116), since every shared plan was
+  read twice per major cycle; second commit, which keeps a shared plan for the next entry,
+  +2.5 and +1.4 s, about 1-2 % of the major cycles and under 1 % of the run.
 - What is held at the peak now (heap 7.35 GB): beams 4.30 (16 exteriors and 16 resync spectra of
   134 MB), 78 images of 2048² f64 2.62 (residuals, working maps, PSF crops), gridder tables 0.27.
   Parking the beams during the major cycle would not lower this peak (the minor cycle needs them);
   the images and the beams in the minor cycle are the floor of bit-identical arithmetic named in
   phases 1 and 4.
 
-Expected on case Q (not run; nash not used): its trace had 3.2 GB of plans, weights and uvw beside
-4.3 GB of beams and 2.6 GB of images, so about 10.4 → 7.3 GB, near 5.2 × WSClean 3.7's 1.41 GB
-instead of 7.4 ×. This is an estimate from the buffer sizes, not a measurement.
+Expected on case Q (not run; nash not used): its trace had about 3.2 GB of plans, weights and uvw
+(the gridder tables, which stay, included) beside 4.3 GB of beams and 2.6 GB of images, so about
+10.4 → 7.5 GB, about 5.3 × WSClean 3.7's 1.41 GB instead of 7.4 ×. An estimate from the buffer
+sizes, not a measurement.
 
 ## 5. Not done
 
@@ -104,6 +108,6 @@ instead of 7.4 ×. This is an estimate from the buffer sizes, not a measurement.
 
 - #32: gridder plans, sorted weights and uvw parked in `-reorder`'s file between residuals
   (default with `-join-polarizations`). Small cut (2048², IQUV × 8 joined, 16 beams): peak
-  private 9.53 → 6.89 GiB (0.723 ×), wall 1.005 × (exclusive ABBA), all FITS byte-identical; G8
+  private 9.53 → 6.89 GiB (0.723 ×), major cycles +1-2 % (wall within run spread, exclusive ABBA), all FITS byte-identical; G8
   sweep and memory tests pass. Not measured on case Q or E2-B at full size.
 - Scratch `D:/rang/tmp/20261204-iquv-mem` removed at hand-back; receipts are in the branch.
