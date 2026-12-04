@@ -55,6 +55,13 @@ beam = ["katbeam==0.1", "eidos==1.1.2"]
 # stimela 2.1.4 requires Python < 3.14; on 3.14 the extra installs nothing
 # rather than failing to resolve (E5-38).
 recipes = ["stimela==2.1.4; python_version < '3.14'"]
+# Stimela Ninja (import shinobi, CLI ninja) for recipes/rang_chain.py
+# (research/stimela-ninja.md), pinned exactly with Dosho, which formats the
+# command line. Both need Python 3.11 and POSIX (shinobi imports fcntl), so on
+# 3.10 and on Windows the extra installs nothing. It cannot be installed
+# together with `recipes` below 3.14: Stimela 2.1.4 needs pydantic < 2,
+# Stimela Ninja pydantic >= 2.14.
+stimela-ninja = ["stimela-ninja==0.2.0b1; python_version >= '3.11' and sys_platform != 'win32'", "dosho==0.2.0b2; python_version >= '3.11' and sys_platform != 'win32'"]
 # Empty in effect since astropy is required (F-01); kept for existing install lines.
 imaging = ["astropy>=6"]
 # MeerKAT MVFv4 archives through katdal (research/mk1-katdal.md); python-lzf and

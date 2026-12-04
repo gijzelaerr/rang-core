@@ -588,6 +588,7 @@ tools/oracles/w3b/angles_memory.py,114,c-src,CASA (through applycal.py),GPL-2.0-
 tools/oracles/w3b/compare.py,264,a,-,-,-,0,-,-
 tools/oracles/w3b/library_check.py,93,a,-,-,-,0,-,-
 tools/oracles/w3b/run.sh,49,a,-,-,-,0,-,-
+tools/oracles/ninja/run.sh,109,a,-,-,-,0,-,-
 tools/oracles/w5/compare.py,294,a,-,-,-,0,-,-
 tools/oracles/w5/run.sh,131,a,-,-,-,0,-,-
 tools/oracles/w6/casa_split.py,41,a,-,-,-,0,-,-
