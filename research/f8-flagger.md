@@ -732,3 +732,10 @@ slots, so P's calibrator shards do not wait for B's calibrator screens. `now-pca
 calibrator (8 slots / 64 GB), claimed first: val-bsp's job later waits for it or finds it done (`admit.sh` lets the claiming runner pass the
 shard order, nobody else; `test_admit.sh`, 65 cases). Quota check by the coordinator: 7,832 + S0's ~840 + P's ~226 = ~8,900 G, under
 the 9,100 G stop. P's glacier hold for D: space is lifted (~250 GB copy; D: keeps ~248 GB). S-calibrator stays held.
+
+**D: and P-calibrator's GPU copy (2026-12-04 10:23 SAST; the coordinator).** S band's held-out data on D: is complete (51.6 GB, verified
+2026-12-03), so the 180 GB reserve in `glacier-train-cal.sh` is obsolete; its default goes to 0 at the driver's next natural restart (not
+restarted for it; the running script cannot be replaced on Windows). With B-calibrator's copy (about 138 GiB, scaled) ahead of P's
+(about 212 GiB, scaled), 498 GiB free would end near 148, under the 150 floor. So B-calibrator copies as planned and **P waits**: no marker,
+no removal on D:. When P's shards are done on nash, D:'s free space is read again and reported. The coordinator asks the owner about
+removing the trained target copies on D: (A0, A, B, C, P); S-target's copy stays, as arm D would be built on S.
