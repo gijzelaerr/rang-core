@@ -756,3 +756,8 @@ commands (tau; G-drop on LUNO MAIN_7; R3 on MAIN_7 at ≤ 1.35), 8 slots / 48 GB
 unless it already runs (A's tau, the chain's). Its first start (14:08) refused on a bug of its own guard: one combined pattern for all three
 steps made A's running tau look like a running screen; nothing was claimed. Fixed with one pattern per step (`test_admit.sh`, 71 cases,
 "tau runs, screen not" among them) and started on the coordinator's go.
+
+**P-calibrator's train shards done; its GPU copy released (2026-12-04 14:27 SAST).** `now-pcal.sh` ended 14:25:52 (14,723 s, 26.8 GB; 8 slots,
+booked 64). The free-space check before the `set.started` marker on glacier logged a wrong copy size (it read `du`'s output together with the
+path's digits); measured again by hand: P to copy 236 − 25 = 211 GiB, B-calibrator still to copy 154 − 28 = 126 GiB, D: 662 GiB free, so
+about 325 GiB stay, above the 150 floor. The marker stands; the wrong line is corrected in glacier's `chain-cal.log`.
