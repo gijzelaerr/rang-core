@@ -970,6 +970,101 @@ H's 3a and 3b therefore rest on the A1 proof, the receipt-verified copy and
 casa-model-check. The serial chain on H repeats 3a and 3b on the run's own MS;
 `oracle_equal.py` then compares the two. If they differ, both are reported.
 
+**`oracle_equal.py` on H: not run, `H/oracle` kept (2026-12-03 00:13 SAST).**
+- **Not comparable yet.** H's serial chain is in ws3c-clean. All eight items the
+  script compares exist in `H/oracle/R` and none in `H/R` (g3a, g3b, CASA
+  tables, the applycal results, rows-casa, leakage, oracle-c3). They come with
+  the chain's own Tricolour and CASA steps.
+- **A trap, fixed.** With nothing to compare the script printed `equal: false`
+  but exited 0. It now exits 4 when anything is pending or nothing was compared.
+  The A1 readings used its printed counts, not its exit code.
+- **Readers of `H/oracle`.** No step of `ug_chain.sh` names it, the running
+  driver has no path to it, and no process held it open. `oracle_equal.py` reads
+  `H/oracle/R` (8 GiB). It does not open the MS copy (899 GiB) or its flag
+  versions (12 GiB); only a rescore of the branch's 3b, or a diagnosis after a
+  difference, would.
+
+### H's rows, complete (read 2026-12-04 10:17 SAST, nash; frozen tolerances)
+
+**Source.** H's serial chain, c3-flag..final-restore, ran from 2026-12-02
+11:13:56 to 2026-12-04 10:13:29 SAST; every step rc 0 (watcher: `h_chain.OK`).
+`ug_summary.py H/R H` read the rows; its table is
+[H-rows/serial-R_summary.md](results/uhf-gate/H-rows/serial-R_summary.md),
+with the step JSONs beside it (`serial-R_*`).
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 1 | stages done (apply 2 attempts), two receipts | as A0 | **not met** (as scored; EDQUOT restart) |
+| 2a after g2a, g3a-restore, final-restore | FLAG, FLAG_ROW hashes | equal | met (all three) |
+| 2b casacore, casa-ro, wsclean, daskms | exit 0 | exit 0 | met |
+| 2b applycal vs rang (in place) | 5,958,884,289 cells compared, **1** over class C (max 11.44 eps; the limit is 11), flags 0 differ | class C | **not met** |
+| 2c | astropy WCS | valid | met |
+| 3a | 0 of 8,533,155,840 cells differ | 0 cells | met |
+| 3b K / KCROSS / Xf / Df / Gpol | as the branch (bit-equal, below) | section 5 | not met / met / not met / met / met |
+| 3b fcal K G B, gcal K F B composites | as the branch | class B | **not met** (both) |
+| 3c dirty L∞ / peak | 3.55e-4 | ≤ 1e-6 | **not met** |
+| 3c compact (inner 1.0°) | n 398, median 0.9993, robust scatter 1.23 % | within 0.5 %, ≤ 1 % | **not met** (scatter) |
+| Secondary (J1605-1734), 5 bins | \|ΔI\| 0.47, 0.38, 0.39, 0.36, **2.91** %; \|Δp\| ≤ 0.036 point; \|Δχ\| 3.15, 1.62, 1.88, 2.35, 0.02° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | **not met** (χ in four bins at p 3-8e-4; I in 944-1044 MHz) |
+| 3C 286 parity, 5 bins | \|Δχ\| **0.769°** (544-644 MHz, 34 % unflagged), then ≤ 0.07°; \|Δp\| ≤ 0.038 point | \|Δp\| 0.1 point, \|Δχ\| 0.5° | **not met** (one bin) |
+| J0408-6545 flux transfer, 5 bins | max \|ΔI\| 0.424 % | 1 % | met |
+| J0408-6545 leakage | Q 0.277 / 0.268 %, U 0.255 / 0.264 %, V 0.239 / 0.237 % (rang / CASA) | each ≤ 0.5 %, rang ≤ 1.2 × CASA | met |
+| Target compact (inner 1.0°) | n 397, median 0.9941, robust scatter 2.13 % | within 1 %, ≤ 1.5 % | **not met** (scatter) |
+| Target noise, dynamic range | rms 0.952 ×, peak/rms 1.046 × | ≤ 1.2 ×; ≥ 0.8 × | met |
+| Self-calibration rms | after/before 0.910 | ≤ 1.02 | met |
+| Self-calibration gains vs QuartiCal (averaged form, labelled) | Sp median 7.1e-15, p95 1.3e-9; Sa median 1.4e-8, p95 6.9e-8 | class B | met |
+| Model row | 3.27e-8 of the peak | ≤ 1e-5 | met |
+
+**Reported (not gated).** CASA `fluxscale` J1605-1734 2.971 ± 0.010 Jy at
+815.9 MHz; rang's record is empty, as on D. Stage times: flag 7,761, calibrate
+48,566, apply 8,555 (attempt 2), image 24,271, selfcal 114,092 s.
+
+**Gate 4** stays open: H's CARACal arm runs after the release.
+
+**The oracle branch against the serial chain on H (amendment 4.3; measured
+2026-12-04 10:17-10:22 SAST).**
+- **Run.** `oracle_equal.py H/R H/oracle/R` on nash: 2 slots, 8 GB booked,
+  `--no-lend`, nice 19 / ionice -c3. Wall 4:46.96, peak RSS 2.1 GB, exit 3.
+  Receipts: `serial-equal_oracle-equal-H.json`,
+  `serial-equal_time-oracle-equal.txt`, `serial-equal_run.sh.txt`. The wrapper
+  logged "rc=0"; that was its own fault (`$(date)` ran before `$?` was read),
+  and the time file holds the real exit status.
+- **Bit-equal (142 items compared, 0 pending):** 3a (`g3a.json`), 3b
+  (`g3b.json` and all 11 CASA tables, every column), `casa-applycal-result`,
+  `rows-casa.npy`, `target-applycal-result`. So H's 3a and 3b read from the
+  branch on 2026-12-01/02 equal those of the run's own MS.
+- **Leakage images: equal under the rule.** Max \|diff\| 7.6e-7 of the peak
+  (≤ 1e-6). Derived values: I peak 28.503401 / 28.503407 Jy, Q/I differs by
+  8e-10, U/I 5e-10, V/I 7e-10, far inside 1e-3 of the 0.5 % tolerance.
+- **Target oracle images: not equal under the rule.** The argv is equal
+  (`c3-argv-check`: `equal: true`) and so are the data: dirty ≤ 3.5e-7 and psf
+  ≤ 3.6e-7 of the peak. The CLEAN products diverge: restored image 5.4e-4 to
+  5.3e-3 of the peak, model 1.5e-2 to 4.5e-2, residual 6.6e-3 to 0.66 of the
+  residual's own peak (noise level). Both runs stopped at the final threshold
+  after five major iterations. That is A1's pattern (6.5e-6 there), larger.
+- **Effect on the rows.** As ruled on 2026-11-30, the target oracle rows come
+  from the serial chain, and they are the rows read above. No row changes.
+
+**`H/oracle` (918 G) is kept**, as instructed for a difference. Nothing reads
+it any more: the chain has ended, the comparison is done, and the CARACal arm
+works on its own copy.
+
+### Frozen row list for v0.5.0, final (2026-12-04)
+
+**#11 is not met; UHF is not validated.**
+- **H met:** 2a (×3); 2b casacore, casa-ro, wsclean, daskms; 2c; 3a; 3b KCROSS,
+  Df, Gpol; J0408-6545 flux transfer and leakage; target noise and dynamic
+  range; self-calibration rms and gains; model row.
+- **H not met:**
+  - gate 1 (as scored);
+  - 2b applycal (1 cell over class C);
+  - 3b K, Xf, and the fcal and gcal composites;
+  - 3c dirty and compact;
+  - secondary (χ in four bins, I in one);
+  - 3C 286 parity (one bin);
+  - target compact (scatter).
+- **H open:** gate 4 (reported only), after the release.
+- **D:** as recorded on 2026-12-01 (parts 1-3).
+
 **Corrections to this note.**
 - The post-hoc ruling in amendment 4.3 and the A1 proof are stamped "~14:20".
   The ruling's commit, 663f9b17, is from 14:02:25 SAST. A1's target-wsclean had

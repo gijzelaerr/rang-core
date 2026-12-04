@@ -2942,3 +2942,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-03 | gate3c-e2n: score W1 / score W2 / read | - | 143 / 137 / 83 s | 11.3 GiB | nash, shared |
 | 2026-12-04 | p10-cache-split: GeMClean traced (temporary build of main 4d6a7e7a), S3, `-multiscale-cache-gb 1`, `-j 16` | 4,096², 4 channels out | 117 s | 9.6 GiB | 3 cycles; glacier, shared 16-slot hold, not a timing |
 | 2026-12-04 | p10-cache-split: `cargo build --profile gemclean --bin gemclean` (main, then the traced build) | - | 195 / 188 s | - | glacier, shared 8 slots |
+| 2026-12-04 | uhf-gate H: serial post chain c3-flag..final-restore (host nash, normal priority, shared) | 1726220298.ms | 2026-12-02 11:13:56 to 2026-12-04 10:13:29 SAST (47.0 h) | 221.5 GB (score3b) | every step rc 0; casa-model 16,851 s, score3b 1,252 s |
+| 2026-12-04 | uhf-gate H: `oracle_equal.py H/R H/oracle/R` (host nash, 2 slots 8 GB, --no-lend) | 142 items | 287 s | 2.1 GB | exit 3: target oracle CLEAN products differ; all else bit-equal or within the rule |
