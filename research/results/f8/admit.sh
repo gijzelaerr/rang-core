@@ -2,8 +2,8 @@
 # admit.sh SLOTS GB command...: run one F8 job in the host's lock, called inside F8's own lock
 # (common.sh). It submits only when no ticket waits (a waiting UHF gate step goes first) and the
 # booking fits beside everything running with 16 slots / 48 GB kept for the gate's serial chain
-# (its running hold counts towards that). Disk: starts nothing, and stops the job, above 9,400 G of
-# the user's quota (9,700 until 2026-12-03) or 800 G more than F8's run root held on 2026-12-02 (262 G with the ESO137 copy).
+# (its running hold counts towards that). Disk: starts nothing, and stops the job, above 9,100 G of
+# the user's quota (9,700 until 2026-12-03, 9,400 until 2026-12-04) or 800 G more than F8's run root held on 2026-12-02 (262 G with the ESO137 copy).
 # e2n-3c's arms start only with their own slots and headroom free: F8 starts nothing while one of them
 # waits and could start now (process alive, status fresh); a dead or finished e2n-3c blocks nothing.
 # F8_RETRY=1: no room is exit 75 (the caller queues again) instead of waiting here inside F8's lock.
@@ -13,7 +13,7 @@ export RANG_HEAVY_LOCK=$HOME/rang-data/locks/heavy RANG_HEAVY_SLOTS=44 RANG_HEAV
 unset RANG_HEAVY_LOCK_HELD RANG_HEAVY_LOCK_PID RANG_HEAVY_LEND_MAX
 O=${F8_O:-$HOME/rang-data/outputs/f8-20261128}; L=$HOME/Github/rang/tools/heavy_lock.py
 disk(){ q=$(quota -w | awk 'END{printf "%d",$2/1048576}'); u=$(du -s -B1G $O 2>/dev/null | cut -f1)
-  [ "${q:-99999}" -le 9400 ] && [ "${u:-99999}" -le 1062 ] || { echo "admit: disk cap (quota use ${q} G, F8 ${u} G)"; return 1; }; }
+  [ "${q:-99999}" -le 9100 ] && [ "${u:-99999}" -le 1062 ] || { echo "admit: disk cap (quota use ${q} G, F8 ${u} G)"; return 1; }; }
 E3=${E3C_STATUS:-$HOME/rang-data/outputs/20261129-e2n-3c/status.md}; E3P=${E3C_PATTERN:-"^bash research/results/gate3c-e2n/scripts/e3c.sh"}
 e3need(){ # "slots GB" e2n-3c needs free to start its waiting arm, or nothing
   pgrep -f "$E3P" > /dev/null || return 0
