@@ -667,6 +667,23 @@ MD5 only. No MS was made.**
   the chunks have to be copied there (51.6 GB of quota) or the conversion moved, after
   `HELDOUT-GO` in either case.
 
+**2026-12-04, S0's first start and a script fix (records; protocol and configurations
+unchanged).** S0's development chain started on nash at 10:17:22, with `SLOT_CAP=12
+OTHERS_GIB=625` and the coordinator's figures re-read (room 2,428 GiB). `copy` ended rc 0
+(3,199 s; 63 files and the FLAG hashes equal to the source). Then `config-check` refused
+(rc 2, 11:10:47): "DATA_DESC_ID 0 has no DATA_DESCRIPTION row". The ALERT and both
+watchers fired. `run` had not begun, and no visibility was read.
+
+- **Cause:** `sg.py copy-ms` left out the `table.lock` files and did not compare them. This
+  mvftoms-written MS keeps table state in them that its `table.dat` lacks. Opened
+  read-only, DATA_DESCRIPTION has 1 row in the source and 0 in the copy. The A1 dry run's
+  copies were written by casacore, whose `table.dat` is complete, so it did not show this.
+- **Fix (`sband-copylock`):** `copy-ms` copies every file, `table.lock` included, and
+  compares every file's SHA-256 both ways. `tests/test_sband_copy.py` fails on the old
+  behaviour. No hand step on the data: the restart copies the MS again.
+- Before the restart the source is checked to open with 1 DATA_DESCRIPTION row. That the
+  new copy does too is checked by the chain's `config-check`, which refuses otherwise.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
