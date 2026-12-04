@@ -16,10 +16,10 @@
 //! binary stays `f64`.
 
 use crate::clean_certified::{Complex, Measurement};
-use crate::gemclean::scratch::TempFile;
+use crate::gemclean::scratch::{Parked, TempFile};
 use crate::wgridder::{self, Options, Prepared, Real, VisData, Weights};
 use rayon::prelude::*;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard};
 
 /// The visibilities, in precision `T` or, when they came in single precision
 /// (as read from a Measurement Set), as they came: widening an `f32` to `f64`
@@ -58,8 +58,9 @@ pub struct GridMeasurement<T: Real> {
     freq: Vec<f64>,
     vis: Data<T>,
     /// Weights normalised to sum to one (shared by the measurements that
-    /// share a plan, [`GridMeasurement::sharing_plan_of`]).
-    wgt: Arc<Vec<T>>,
+    /// share a plan, [`GridMeasurement::sharing_plan_of`]); parked with the
+    /// plan between residuals ([`GridMeasurement::park`]).
+    wgt: Arc<RwLock<Parked<T>>>,
     opts: Options,
     /// The plan and layout of the image grid, reused by every major cycle.
     prepared: Option<Arc<Prepared<T>>>,
@@ -72,6 +73,23 @@ pub struct GridMeasurement<T: Real> {
     /// Free the gridder's work grids after every residual
     /// ([`GridMeasurement::releasing_grids`]).
     release_grids: bool,
+    /// The file the plan and weights are parked in between residuals
+    /// ([`GridMeasurement::park`], research/iquv-mem.md).
+    park_file: Option<Arc<TempFile>>,
+}
+
+/// The weights of a [`GridMeasurement`], held while they are read.
+struct WgtRef<'a, T: Real>(RwLockReadGuard<'a, Parked<T>>);
+
+impl<T: Real> std::ops::Deref for WgtRef<'_, T> {
+    type Target = Vec<T>;
+    fn deref(&self) -> &Vec<T> {
+        self.0.get()
+    }
+}
+
+fn shared<T: Real>(w: Vec<T>) -> Arc<RwLock<Parked<T>>> {
+    Arc::new(RwLock::new(Parked::new(w)))
 }
 
 impl<T: Real + Send + Sync> GridMeasurement<T> {
@@ -83,7 +101,11 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         if let Some(p) = &self.prepared {
             return p.pass_bytes();
         }
-        let wgt: Vec<f64> = self.wgt.iter().map(|w| w.to_f64().unwrap_or(0.0)).collect();
+        let wgt: Vec<f64> = self
+            .wgt()
+            .iter()
+            .map(|w| w.to_f64().unwrap_or(0.0))
+            .collect();
         crate::wgridder::gridding_footprint::<T>(&self.opts, &self.uvw, &self.freq, &wgt, 1)
             .map_or(0, |(_, bytes)| bytes)
     }
@@ -164,12 +186,8 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
     /// Make the plan of the image grid, if it is still to be made.
     pub fn prepare(mut self) -> Result<GridMeasurement<T>, String> {
         if self.pending {
-            self.prepared = Some(Arc::new(Prepared::new(
-                &self.opts,
-                &self.uvw,
-                &self.freq,
-                T::weights(&self.wgt),
-            )?));
+            let plan = Prepared::new(&self.opts, &self.uvw, &self.freq, T::weights(&self.wgt()))?;
+            self.prepared = Some(Arc::new(plan));
             self.pending = false;
         }
         Ok(self)
@@ -197,20 +215,20 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
                     return false;
                 };
                 // The plan's active visibilities are those of nonzero weight.
-                let nonzero = self.wgt.par_iter().filter(|w| w.to() != 0.0).count();
-                nonzero == other.wgt.len()
-                    && p.sorted(&self.wgt).is_ok_and(|g| {
+                let nonzero = self.wgt().par_iter().filter(|w| w.to() != 0.0).count();
+                nonzero == other.wgt().len()
+                    && p.sorted(&self.wgt()).is_ok_and(|g| {
                         g.iter()
-                            .zip(other.wgt.iter())
+                            .zip(other.wgt().iter())
                             .all(|(a, b)| bits(a) == bits(b))
                     })
             }
             _ => {
-                self.wgt.len() == other.wgt.len()
+                self.wgt().len() == other.wgt().len()
                     && self
-                        .wgt
+                        .wgt()
                         .iter()
-                        .zip(other.wgt.iter())
+                        .zip(other.wgt().iter())
                         .all(|(a, b)| bits(a) == bits(b))
             }
         }
@@ -239,9 +257,9 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             return Ok(self);
         };
         let vis = p.sorted(vis)?;
-        let wgt = p.sorted(&self.wgt)?;
+        let wgt = p.sorted(&self.wgt())?;
         self.vis = Data::Sorted(vis);
-        self.wgt = Arc::new(wgt);
+        self.wgt = shared(wgt);
         Ok(self)
     }
 
@@ -285,13 +303,13 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
     fn inactive_add_zero(&self) -> bool {
         let finite = |re: f64, im: f64| (re * re + im * im).is_finite();
         match &self.vis {
-            Data::Single(vis) => vis.par_iter().zip(self.wgt.par_iter()).all(|(v, w)| {
+            Data::Single(vis) => vis.par_iter().zip(self.wgt().par_iter()).all(|(v, w)| {
                 let v = widen_vis::<T>(*v);
                 w.to() != 0.0 || finite(v.re.to(), v.im.to())
             }),
             Data::Native(vis) => vis
                 .par_iter()
-                .zip(self.wgt.par_iter())
+                .zip(self.wgt().par_iter())
                 .all(|(v, w)| w.to() != 0.0 || finite(v.re.to(), v.im.to())),
             Data::Sorted(_) | Data::OnDisk { .. } => self.sorted_residual,
         }
@@ -311,6 +329,66 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             };
         }
         Ok(self)
+    }
+
+    /// The weights; panics if they are parked (every residual restores them).
+    fn wgt(&self) -> WgtRef<'_, T> {
+        WgtRef(self.wgt.read().expect("no panic while weighting"))
+    }
+
+    /// Park a compacted measurement's plan and weights in `file` (`-reorder`,
+    /// research/iquv-mem.md): between major cycles the minor cycles do not grid, so the
+    /// plan's sorted index, visibility order and row coordinates and the
+    /// sorted weights wait in the file. Each residual reads them back with
+    /// the bits they were written with and [`Measurement::release`] frees
+    /// them again, so the images do not change. Others are unchanged.
+    pub fn park(&mut self, file: &Arc<TempFile>) -> Result<(), String> {
+        let (Some(p), true) = (&self.prepared, self.vis.sorted()) else {
+            return Ok(());
+        };
+        p.park(file)?;
+        self.wgt
+            .write()
+            .expect("no panic while weighting")
+            .park(file)?;
+        self.park_file = Some(Arc::clone(file));
+        Ok(())
+    }
+
+    /// Free the uvw of a parked measurement: once compacted, only
+    /// [`GridMeasurement::same_rows_and_weights`] reads it, when a later
+    /// polarisation of its channel is built (research/iquv-mem.md).
+    pub fn drop_uvw(&mut self) {
+        if self.park_file.is_some() {
+            self.uvw = Vec::new();
+        }
+    }
+
+    /// Read a parked plan and weights back ([`Measurement::release`] parks
+    /// them again).
+    pub fn unpark(&self) -> Result<(), String> {
+        if let Some(p) = &self.prepared {
+            p.restore()?;
+        }
+        self.restore()
+    }
+
+    /// Read parked weights back (the plan reads itself back).
+    fn restore(&self) -> Result<(), String> {
+        if self.park_file.is_some() {
+            let resident = self
+                .wgt
+                .read()
+                .expect("no panic while weighting")
+                .is_resident();
+            if !resident {
+                self.wgt
+                    .write()
+                    .expect("no panic while weighting")
+                    .restore()?;
+            }
+        }
+        Ok(())
     }
 
     /// Form every residual through a visibility-sized buffer, as before
@@ -339,7 +417,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             return Err("weights must have a positive sum".into());
         }
         // In place where `T` is `f64`.
-        let wgt: Arc<Vec<T>> = Arc::new(wgt.into_iter().map(|w| T::of(w / sum)).collect());
+        let wgt = shared(wgt.into_iter().map(|w| T::of(w / sum)).collect());
         let opts = Options {
             nx: side,
             ny: side,
@@ -359,6 +437,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             buffer: Mutex::new(Vec::new()),
             sorted_residual: false,
             release_grids: false,
+            park_file: None,
         })
     }
 
@@ -398,7 +477,20 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
                     _ => 0,
                 },
             ),
-            ("measurement: weights", bytes_of(&self.wgt)),
+            (
+                "measurement: weights",
+                self.wgt
+                    .read()
+                    .expect("no panic while weighting")
+                    .held_bytes(),
+            ),
+            (
+                "measurement: weights parked in the temporary file (not held)",
+                self.wgt
+                    .read()
+                    .expect("no panic while weighting")
+                    .parked_bytes(),
+            ),
             ("measurement: uvw", bytes_of(&self.uvw)),
             (
                 "measurement: residual visibilities",
@@ -456,7 +548,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             &self.uvw,
             &self.freq,
             VisData::Unit,
-            T::weights(&self.wgt),
+            T::weights(&self.wgt()),
             None,
             None::<&mut [T]>,
             Some(&mut out),
@@ -470,7 +562,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         let mut out = vec![T::of(0.0); self.opts.nx * self.opts.ny];
         match &self.prepared {
             Some(p) => {
-                p.vis2dirty(T::vis_data(vis), T::weights(&self.wgt), &mut out)?;
+                p.vis2dirty(T::vis_data(vis), T::weights(&self.wgt()), &mut out)?;
             }
             None => {
                 wgridder::vis2dirty(
@@ -478,7 +570,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
                     &self.uvw,
                     &self.freq,
                     vis,
-                    Some(&self.wgt),
+                    Some(&self.wgt()),
                     None,
                     &mut out,
                 )?;
@@ -510,6 +602,7 @@ impl<T: Real + Send + Sync> Measurement for GridMeasurement<T> {
     }
 
     fn residual(&self, model: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        self.restore()?;
         let out = self.residual_kept(model);
         if self.release_grids
             && let Some(p) = &self.prepared
@@ -519,10 +612,29 @@ impl<T: Real + Send + Sync> Measurement for GridMeasurement<T> {
         out
     }
 
+    /// Park the plan and weights again ([`GridMeasurement::park`]).
+    fn release(&self) -> Result<(), String> {
+        if let (Some(f), Some(p)) = (&self.park_file, &self.prepared) {
+            p.park(f)?;
+            self.wgt
+                .write()
+                .expect("no panic while weighting")
+                .park(f)?;
+        }
+        Ok(())
+    }
+
+    fn shares_parked(&self, other: &Self) -> bool {
+        self.park_file.is_some()
+            && other.park_file.is_some()
+            && Arc::ptr_eq(&self.wgt, &other.wgt)
+            && self.plan_key() == other.plan_key()
+    }
+
     fn gram_apply(&self, x: &[f64]) -> Result<Vec<f64>, String> {
         self.dense()?;
         let mut guard = self.buffer.lock().expect("no panic while predicting");
-        guard.resize(self.wgt.len(), Complex::new(T::of(0.0), T::of(0.0)));
+        guard.resize(self.wgt().len(), Complex::new(T::of(0.0), T::of(0.0)));
         self.predict_into(x, guard.as_mut_slice())?;
         self.image(guard.as_slice())
     }
@@ -540,15 +652,17 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             let mut out = vec![T::of(0.0); self.opts.nx * self.opts.ny];
             let q = match &self.vis {
                 Data::Single(v) => {
-                    p.residual(VisData::C64(v), &self.wgt, m.as_deref(), &mut out)?
+                    p.residual(VisData::C64(v), &self.wgt(), m.as_deref(), &mut out)?
                 }
-                Data::Native(v) => p.residual(T::vis_data(v), &self.wgt, m.as_deref(), &mut out)?,
+                Data::Native(v) => {
+                    p.residual(T::vis_data(v), &self.wgt(), m.as_deref(), &mut out)?
+                }
                 Data::Sorted(v) => {
-                    p.residual_sorted(VisData::C64(v), &self.wgt, m.as_deref(), &mut out)?
+                    p.residual_sorted(VisData::C64(v), &self.wgt(), m.as_deref(), &mut out)?
                 }
                 Data::OnDisk { file, offset, len } => {
                     let v = file.read_c32(*offset, *len)?;
-                    p.residual_sorted(VisData::C64(&v), &self.wgt, m.as_deref(), &mut out)?
+                    p.residual_sorted(VisData::C64(&v), &self.wgt(), m.as_deref(), &mut out)?
                 }
             };
             drop(m);
@@ -557,7 +671,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         }
         self.dense()?;
         let mut guard = self.buffer.lock().expect("no panic while predicting");
-        guard.resize(self.wgt.len(), Complex::new(T::of(0.0), T::of(0.0)));
+        guard.resize(self.wgt().len(), Complex::new(T::of(0.0), T::of(0.0)));
         let e = guard.as_mut_slice();
         let predicted = model.par_iter().any(|&c| c != 0.0);
         if predicted {
@@ -585,7 +699,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         // In f64, so the misfit keeps its digits in either precision; serial,
         // so it does not depend on the thread count.
         let mut q = 0.0;
-        for (d, w) in e.iter().zip(self.wgt.iter()) {
+        for (d, w) in e.iter().zip(self.wgt().iter()) {
             let (re, im) = (d.re.to(), d.im.to());
             q += w.to() * (re * re + im * im);
         }
@@ -861,6 +975,7 @@ mod tests {
                     .collect()
             };
             let (va, vb) = (vis(), vis());
+            let (va2, vb2) = (va.clone(), vb.clone());
             let mut state2 = 77u64;
             let wgt: Vec<f64> = (0..cells)
                 .map(|_| {
@@ -920,6 +1035,61 @@ mod tests {
             }
             assert!(a.psf_image(2 * n).is_err());
             assert!(b.gram_apply(&model).is_err());
+            // Parked between residuals (research/iquv-mem.md): the same bits,
+            // a plan shared by two measurements written once, nothing of the
+            // plan and weights held after a release.
+            let dir = std::env::temp_dir();
+            let path = crate::gemclean::scratch::temp_path(Some(&dir), "park-test", "p");
+            let file = Arc::new(TempFile::create(path.clone()).unwrap());
+            let mut pa = unprepared(va2, wgt.clone());
+            pa = pa.prepare().unwrap().compacted().unwrap().releasing_grids();
+            pa.park(&file).unwrap();
+            let twin = unprepared(vb2, wgt.clone());
+            pa.unpark().unwrap();
+            assert!(twin.same_rows_and_weights(&pa));
+            let mut pb = twin.sharing_plan_of(&pa).unwrap().releasing_grids();
+            pb.park(&file).unwrap();
+            pa.drop_uvw();
+            pb.drop_uvw();
+            let mut written = file.len();
+            let held = |m: &GridMeasurement<T>| {
+                m.memory()
+                    .iter()
+                    .filter(|(l, _)| {
+                        l.starts_with("gridder: sorted")
+                            || l.starts_with("gridder: baselines")
+                            || *l == "measurement: weights"
+                    })
+                    .map(|x| x.1)
+                    .sum::<usize>()
+                    // The channels' frequencies stay.
+                    - 8 * freq.len()
+            };
+            assert_eq!(held(&pa), 0);
+            let mut model = vec![0.0; n * n];
+            for round in 0..3 {
+                if round > 0 {
+                    model[(9 * round) * n + 13 + round] += 0.7;
+                    model[31 * n + 40 - round] -= 0.3;
+                }
+                for (dense, small) in [(&dense_a, &pa), (&dense_b, &pb)] {
+                    let (x, qx) = dense.residual(&model).unwrap();
+                    let (y, qy) = small.residual(&model).unwrap();
+                    small.release().unwrap();
+                    assert_eq!(bits(&x), bits(&y), "parked, round {round}");
+                    assert_eq!(qx.to_bits(), qy.to_bits(), "parked, round {round}");
+                    assert_eq!(held(small), 0);
+                }
+                // The visibility order, made by the first residual, is
+                // written at the park after it; nothing is written later.
+                if round == 0 {
+                    assert!(file.len() > written);
+                    written = file.len();
+                }
+            }
+            assert_eq!(file.len(), written, "a parked plan is written once");
+            drop((pa, pb, file));
+            assert!(!path.exists());
         }
         check::<f64>();
         check::<f32>();

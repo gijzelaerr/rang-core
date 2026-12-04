@@ -279,6 +279,19 @@ impl State<'_> {
     }
 }
 
+/// Release entry `k`'s parked arrays after its residual, unless entry
+/// `k + 1` reads the same ones next (research/iquv-mem.md).
+fn release_unless_next_shares<M: Measurement>(
+    entries: &[(&M, &Beam)],
+    k: usize,
+) -> Result<(), String> {
+    let m = entries[k].0;
+    match entries.get(k + 1) {
+        Some((next, _)) if m.shares_parked(next) => Ok(()),
+        _ => m.release(),
+    }
+}
+
 /// Joined deconvolution of `channels` (a measurement and the beam from its
 /// `2n` PSF each) with channel weights `weights` (WSClean's image weights),
 /// and with the polynomial fit `fit` applied to every component's channel
@@ -450,6 +463,9 @@ fn joined<M: Measurement>(
     let mut qs = Vec::with_capacity(kc);
     for (k, (m, _)) in channels.iter().enumerate() {
         let (r, q) = m.residual(&models.dense(k))?;
+        // A parked plan goes back to its file until the next major cycle
+        // (research/iquv-mem.md), unless the next entry shares it.
+        release_unless_next_shares(channels, k)?;
         residuals.push(r);
         qs.push(q);
     }
@@ -713,6 +729,7 @@ fn joined<M: Measurement>(
         let tm = Instant::now();
         for (k, (m, _)) in channels.iter().enumerate() {
             let (r, qk) = m.residual(&models.dense(k))?;
+            release_unless_next_shares(channels, k)?;
             residuals[k] = r;
             qs[k] = qk;
         }

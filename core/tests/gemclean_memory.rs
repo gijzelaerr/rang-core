@@ -215,7 +215,7 @@ fn run_reorder_case(
     ms: &Path,
     tag: &str,
     extra: &[&str],
-) -> (Vec<(String, Vec<u8>)>, u64, u64) {
+) -> (Vec<(String, Vec<u8>)>, u64, u64, String) {
     let out_dir = dir.join(tag);
     std::fs::create_dir_all(&out_dir).unwrap();
     let side = REORDER_SIDE.to_string();
@@ -261,7 +261,23 @@ fn run_reorder_case(
         })
         .collect();
     files.sort();
-    (files, heap, peak_of_clean(&report))
+    let clean = peak_of_clean(&report);
+    (files, heap, clean, report)
+}
+
+/// The bytes of the report's buffer whose label starts with `label`.
+fn buffer(report: &str, label: &str) -> u64 {
+    let at = report
+        .find(&format!("\"label\": \"{label}"))
+        .unwrap_or_else(|| panic!("no buffer {label}"));
+    let rest = &report[at..];
+    let b = rest.find("\"bytes\": ").expect("bytes") + 9;
+    rest[b..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .unwrap()
 }
 
 #[test]
@@ -272,8 +288,9 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
     write_case(&ms, NANT, REORDER_DUMPS, REORDER_NCHAN);
     let tmp = dir.join("tmp");
     std::fs::create_dir_all(&tmp).unwrap();
-    let (plain, heap_plain, clean_plain) = run_reorder_case(&dir, &ms, "plain", &["-no-reorder"]);
-    let (reorder, heap_reorder, clean_reorder) = run_reorder_case(
+    let (plain, heap_plain, clean_plain, report_plain) =
+        run_reorder_case(&dir, &ms, "plain", &["-no-reorder"]);
+    let (reorder, heap_reorder, clean_reorder, report_reorder) = run_reorder_case(
         &dir,
         &ms,
         "reorder",
@@ -306,6 +323,33 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
         clean_reorder * 4 <= clean_plain * 3,
         "-reorder's clean peaks at {clean_reorder} bytes, over 0.75 × {clean_plain}"
     );
+    // With the plans parked between residuals (research/iquv-mem.md) the
+    // clean holds less again: on Windows 2026-12-04 the -reorder clean peaked
+    // at 29,649,148 bytes, against 60,007,282 with main's binary at 850df5c7
+    // and 98,148,981 without -reorder, so at most 0.45 of the latter
+    // separates the two (0.30 and 0.61).
+    assert!(
+        clean_reorder * 20 <= clean_plain * 9,
+        "-reorder's clean peaks at {clean_reorder} bytes, over 0.45 × {clean_plain}: are the plans parked?"
+    );
+    // With -reorder the plans' sorted index and the sorted weights wait in
+    // the file between residuals (research/iquv-mem.md); without it they are
+    // held.
+    for label in [
+        "measurement: weights (",
+        "gridder: sorted visibility index (",
+    ] {
+        assert_eq!(
+            buffer(&report_reorder, label),
+            0,
+            "{label} held with -reorder"
+        );
+        assert!(
+            buffer(&report_plain, label) > 0,
+            "{label} not held without -reorder"
+        );
+    }
+    assert!(buffer(&report_reorder, "gridder: parked in the temporary file") > 0);
     // GEMCLEAN_MEMORY_KEEP keeps the case's MS for the identity sweeps
     // (research/gemclean-memory3.md).
     if std::env::var_os("GEMCLEAN_MEMORY_KEEP").is_some() {

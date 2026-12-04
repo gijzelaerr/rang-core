@@ -1,0 +1,3 @@
+cd C:/Users/gijsm/Worktrees/rang/iquv-mem
+cargo test -q --release --manifest-path core/Cargo.toml --lib -- gemclean wgridder 2>&1 | grep -E 'test result|panicked|FAILED|error'
+cargo test -q --release --manifest-path core/Cargo.toml --test gemclean_memory -- --nocapture --test-threads 1 2>&1 | grep -E 'test result|panicked|FAILED|peak|error'

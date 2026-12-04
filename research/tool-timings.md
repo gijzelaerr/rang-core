@@ -2950,3 +2950,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | calwt-48: `rang-core run` calibrate + apply, arms A / U / Wf (glacier, shared 4 slots, `RAYON_NUM_THREADS=4`) | luno-cut.ms (512 ch) | calibrate 541 / 552 / 551 s; apply 26.5 / 35.2 / 28.6 s | - | Wf writes unit weights at apply; Wt (`--force apply`, calwt) 69.6 s |
 | 2026-12-04 | calwt-48: CASA 6.7.6.14 `initweights` + `applycal` (O2; WSL docker, shared 2 slots) | luno-cut.ms copy | copy 6.7 s, initweights 1.0 s, applycal 22.4 s | - | wall incl. lock wait 15 min |
 | 2026-12-04 | calwt-48: `c48_score.py` (apply-calwt's N) arms A, Wf (glacier, shared 1 slot) | luno-cut.ms | 12.5 / 13.9 s | - | wall incl. lock wait 15-16 min |
+| 2026-12-04 | iquv-mem: `cargo build --release --bin gemclean` (main `850df5c7`, then the branch) | fresh worktree | about 8 / 6 min | - | glacier, shared 8 slots; thin LTO link single-threaded |
+| 2026-12-04 | iquv-mem: `gemclean` main, small cut (p3 copy, 907k rows × 64 ch, IQUV × 8 joined, 2048², `-j 4`) | 2.8 GB MS | 244.7 s | 9.53 GiB private | glacier, shared 4 slots (`main0`) |
+| 2026-12-04 | iquv-mem: `gemclean` branch `3be55f21`, same cut | 2.8 GB MS | 259.0 s | 6.89 GiB private | glacier, shared 4 slots (`br0`) |
+| 2026-12-04 | iquv-mem: ABBA main / `3be55f21` / `3be55f21` / main, same cut | 2.8 GB MS | 238.0 / 248.0 / 238.0 / 227.9 s | 9.53 / 6.89 / 6.89 / 9.54 GiB | glacier, exclusive |
+| 2026-12-04 | iquv-mem: ABBA main / second commit ×2 / main, same cut | 2.8 GB MS | 232.0 / 231.9 / 232.1 / 229.9 s | 9.53 / 6.89 / 6.89 / 9.52 GiB | glacier, exclusive |
+| 2026-12-04 | iquv-mem: G8 identity sweep (`sweep.py`, 21 cases × 3 runs) | tiny MS | about 3 min | - | glacier, shared 2 slots |
+| 2026-12-04 | iquv-mem: `cargo test --release` gemclean + wgridder lib tests, `gemclean_memory` | repo | 9.3 s + 36 s run (build several min) | - | glacier, shared 8 slots |
