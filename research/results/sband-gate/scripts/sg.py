@@ -13,7 +13,8 @@ casa-applycal, target-wsclean, target-score, selfcal-score, reported.
 
 New or changed here:
     copy-ms MS R SRC INPUT   a real copy (no link) of the development MS, every
-                             file's SHA-256 equal to the source's, FLAG and FLAG_ROW
+                             file's SHA-256 (table.lock included) equal to the
+                             source's, FLAG and FLAG_ROW
                              hashes equal to the conversion's       -> R/copy-ms.json
     data-state MS R          section 8.2's probe: primary and polarisation calibrator,
                              channels 2,048-2,079, the first 800 rows -> R/data-state.json
@@ -116,14 +117,19 @@ def copy_ms(ms, r, src, input_json):
             raise SystemExit(f"{ms} has a rang run: not copied over")
         shutil.rmtree(ms)  # an unfinished copy of this step
     ms.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(src, ms, ignore=shutil.ignore_patterns("table.lock"))
+    # every file, table.lock included: an mvftoms-written table keeps state there that
+    # its table.dat lacks (without it the copy's DATA_DESCRIPTION read 0 rows, 2026-12-04)
+    shutil.copytree(src, ms)
     differ, files = [], 0
     for p in sorted(src.rglob("*")):
-        if p.is_file() and p.name != "table.lock":
+        if p.is_file():
             files += 1
             q = ms / p.relative_to(src)
-            if p.samefile(q) or _sha(p) != _sha(q):
-                differ.append(str(p.relative_to(src)))
+            if not q.is_file() or p.samefile(q) or _sha(p) != _sha(q):
+                differ.append(p.relative_to(src).as_posix())
+    extra = sorted(q.relative_to(ms).as_posix() for q in ms.rglob("*")
+                   if q.is_file() and not (src / q.relative_to(ms)).is_file())  # fmt: skip
+    differ += [f"only in the copy: {x}" for x in extra]
     got = P.flag_hash(ms)
     want = json.loads(Path(input_json).read_text())
     same = all(got[k] == want[k] for k in ("flag_sha256", "flag_row_sha256", "rows"))
