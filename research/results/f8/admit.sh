@@ -44,6 +44,7 @@ capped(){ lockstatus | awk -v s=$s -v m=$m '/^ +[0-9]+ slots [0-9.]+ GB/ && /f8-
 # first; P's calibrators wait for $O/allow-P-calibrator (after S0).
 SHARDS="A0-target A-target S-target P-target A0-calibrator A-calibrator B-calibrator S-calibrator P-calibrator"
 turn(){ case $jobname in *-shards-train) ;; *) return 0;; esac
+  [ -n "$F8_NOW" ] && [ -f $O/$jobname.outside ] && return 0  # run out of order on the coordinator's word, claimed
   [ "$jobname" = P-calibrator-shards-train ] && [ ! -f $O/allow-P-calibrator ] && return 1
   for x in $SHARDS; do n=$x-shards-train; [ $n = "$jobname" ] && return 0
     [ -f $O/$n.begun ] && [ ! -f $O/$n.done ] && [ ! -f $O/$n.failed ] && return 1; done; return 0; }

@@ -97,4 +97,11 @@ J=$(mktemp -d); mkdir -p $J/lock; rm -f $J/ran; n=X-target-tau
   touch $J/$n.outside; ( sleep 4; touch $J/$n.done; rm $J/$n.outside ) &
   sleep(){ command sleep 2; }; job $n 8 48 touch $J/ran ) > $J/out 2>&1; rc=$?
 [ $rc = 0 ] && [ ! -e $J/ran ] && [ -f $J/$n.done ] && echo "ok   chain job(): submitted before now.sh finished, ends well, command never run" || { echo "FAIL chain job(): rc $rc $(ls $J) $(tail -3 $J/out)"; f=1; }
+# a shard job run out of order: only with its claim and as the claiming runner
+rm -f $T/*-shards-train.*; touch $T/B-calibrator-shards-train.begun $T/allow-P-calibrator; st 8 40 ""
+PC=P-calibrator-shards-train
+F8_JOB=$PC t 1 "P-calibrator waits for B-calibrator by the order" 8 64
+touch $T/$PC.outside; F8_NOW=1 F8_JOB=$PC t 0 "claimed and run by the claiming runner: starts" 8 64
+F8_NOW= F8_JOB=$PC t 75 "the chain's own submitted job: waits for the claim" 8 64
+rm $T/$PC.outside; F8_NOW=1 F8_JOB=$PC t 1 "no claim: the order holds even for F8_NOW" 8 64
 exit $f

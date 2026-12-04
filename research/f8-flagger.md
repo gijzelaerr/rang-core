@@ -726,3 +726,9 @@ of draws 20265301-03; G-drop at k = 1 / 4 / 8, limit 0.040 / 0.16 / 0.20; R5 on 
 **Quota stop 9,100 G (2026-12-04 10:16 SAST; the coordinator, before S0 starts on nash).** `admit.sh` starts nothing and stops a running F8 job above 9,100 G of quota use (9,400 before). The running B-calibrator shard job keeps the figure it started with. P-calibrator stays held until S0 runs, S-calibrator for disk.
 
 **P-calibrator train shards released (2026-12-04 10:18 SAST; the coordinator: S0 runs on nash since about 10:30).** `allow-P-calibrator` is set on nash, under the 9,100 G quota stop. Its glacier hold for D: space (`P-calibrator-train.gaveup`) stays until the coordinator lifts it; S-calibrator stays held on both.
+
+**P-calibrator train shards out of val-bsp's order (2026-12-04 10:20 SAST; the coordinator; an ordering change only, no protocol change).** nash has free
+slots, so P's calibrator shards do not wait for B's calibrator screens. `now-pcal.sh` runs val-bsp.sh's own command for arm P, class
+calibrator (8 slots / 64 GB), claimed first: val-bsp's job later waits for it or finds it done (`admit.sh` lets the claiming runner pass the
+shard order, nobody else; `test_admit.sh`, 65 cases). Quota check by the coordinator: 7,832 + S0's ~840 + P's ~226 = ~8,900 G, under
+the 9,100 G stop. P's glacier hold for D: space is lifted (~250 GB copy; D: keeps ~248 GB). S-calibrator stays held.
