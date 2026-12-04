@@ -127,6 +127,21 @@ DATA; for SIGMA_SPECTRUM on S1 it records the labelled deviation (CASA absent, r
 check of the consequence: `applycal(calwt=True)` with one G table solved on S1 by CASA, after each
 side's `initweights`, on a CASA copy of each side's MS, gives equal WEIGHT_SPECTRUM (≤ 1e-5).
 
+**A2, 2026-12-04 15:00 SAST, before any LUNO arm ran.** K and G at `solint: 120s` (section 5 named no solint;
+at `inf` one K interval on the cut needs 22.3 GiB) and `data.memory_limit_gb: 12`.
+
+**A3, 2026-12-04 16:40 SAST, post hoc (after O2 on L was read).**
+- *A1's consequence check:* `gaincal` with `minsnr 0`; with the default 3 it flagged 27 of 32 solutions (no
+  model, S1's simulated delays) and `applycal` then flagged every cell, so nothing was compared.
+- *Data facts that change what L can show:* on the cut, LUNO's WEIGHT_SPECTRUM is nearly flat across channels
+  (median max/min within a row 1.02; section 4's 2.7 was a full-band sample with the band edges) and **SIGMA is
+  already 1**. So on L a calwt reset gives the same weights with or without the write: O2 on L tests rang's calwt
+  against CASA's after `initweights`, but it cannot see the write.
+- *Added check O2-S,* the one that can: on a fresh copy of S1 (SIGMA = 1.3/sqrt(WEIGHT) ≠ 1, SIGMA_SPECTRUM present,
+  mvftoms's shape), rang's `initweights.ones` then `rang.applycal` with A1's CASA G (S1.G), gainfield J1939−6342,
+  linear, calwt true, every field, against A1's CASA MS (`initweights` then the same `applycal`). Bound 1e-5, as
+  O2. Control: the same without the write must differ.
+
 ## Measured result
 
 All on glacier, 2026-12-04, branch `calwt-48` at `57904153` (code), CASA 6.7.6.14
@@ -168,7 +183,14 @@ in every arm.
 U and Wf: tables, CORRECTED_DATA and FLAG **SHA-256 identical**; Wf's WEIGHT, SIGMA and WEIGHT_SPECTRUM are 1 on
 every row (arm U's MS keeps LUNO's weights). [luno/hashes.json](results/calwt-48/luno/hashes.json).
 
-### O2, CARACal's sequence against rang: **pass**
+### O2, CARACal's sequence against rang: **pass** (O2-S tests the write; O2-L the reset at scale)
+
+**O2-S (A3), S1:** WEIGHT_SPECTRUM max relative difference **4.4e-7** over 3,194,880 cells, WEIGHT 4.4e-7 over
+49,920; control without the write **656** (rang resets from S1's SIGMA_SPECTRUM). So the write is what makes rang's
+calwt weights equal CASA's after `initweights`, including where SIGMA_SPECTRUM is set to 1 instead of removed.
+[c48_o2s.py](results/calwt-48/c48_o2s.py), [s/o2s.json](results/calwt-48/s/o2s.json).
+
+**O2-L, the LUNO cut** (SIGMA already 1 there, so this leg does not see the write):
 
 CASA on a copy of the cut: `initweights(ones, dowtsp)` then `applycal` with rang's K, G, B, gainfield J1939−6342,
 linear, calwt true on all three (as rang's apply summary records: effective on G and B), both fields. Against arm Wt:
@@ -207,7 +229,7 @@ V-image rms on bright calibrators.
 
 ### Verdict by section 6: **rule 2**
 
-O1 (with A1's SIGMA_SPECTRUM deviation and its identical consequence), O2 and M pass. `data.write_weights` ships,
+O1 (with A1's SIGMA_SPECTRUM deviation and its identical consequence), O2 (O2-S 4.4e-7 against a control of 656; O2-L 8.4e-7) and M pass. `data.write_weights` ships,
 default `false`. No default change: rang's default already matches CASA `applycal(calwt=False)`, and the only real
 data here are not native L0; on them raw and unit weights are equal in thermal noise. E2-N's native numbers
 ([apply-calwt.md](apply-calwt.md): raw 1.039, unity 1.078) say unit weights cost 3.7 % there.
@@ -216,7 +238,7 @@ data here are not native L0; on them raw and unit weights are equal in thermal n
 
 - #48: CARACal's behaviour is now an option: `data.weights: uniform` + `data.write_weights: true` writes CASA
   `initweights(ones, dowtsp)` into the MS at apply, so the reporter's own imager would see unit weights, as after
-  CARACal. Equal to CASA bit for bit (O1), and with `calwt: true` to 8.4e-7 (O2). Default off; no default change.
+  CARACal. Equal to CASA bit for bit (O1), and with `calwt: true` to 4.4e-7 on a katdal-shaped case where SIGMA ≠ 1 (O2-S; without the write 656) and 8.4e-7 on a LUNO cut (O2-L, SIGMA already 1 there). Default off; no default change.
 - Deviation to know: CASA removes SIGMA_SPECTRUM; rang's writer cannot remove a column, so it writes 1 there
   (same numbers downstream). A `removecols` in the Rust writer would close it; not scheduled.
 - Not done: native L0 (E2-N is on nash only); the reporter's block. The key is in the `data` section, so turning it
