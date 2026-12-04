@@ -1,0 +1,7 @@
+#!/bin/bash
+# research/iquv-mem.md: exclusive timing pairs on the small cut, main and branch in both orders.
+H=C:/Users/gijsm/Worktrees/rang/iquv-mem/research/results/iquv-mem
+B=D:/rang/tmp/20261204-iquv-mem
+for t in mainC:gemclean-main br2C:gemclean-branch2 br2D:gemclean-branch2 mainD:gemclean-main; do
+  "C:/Program Files/Git/bin/bash.exe" $H/cut.sh ${t%%:*} $B/${t##*:}.exe
+done

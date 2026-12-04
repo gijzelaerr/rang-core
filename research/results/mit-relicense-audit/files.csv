@@ -680,3 +680,7 @@ research/results/p10-fourier-minor/timing_run.sh,28,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_arm.py,105,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/timing_collect.py,81,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/cache_sim.py,110,a,-,-,-,0,-,-
+research/results/iquv-mem/cut.sh,24,a,-,-,-,0,-,-
+research/results/iquv-mem/make_cut.py,28,a,-,-,-,0,-,-
+research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
+research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-

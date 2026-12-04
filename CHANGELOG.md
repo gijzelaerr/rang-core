@@ -9,6 +9,10 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean with `-join-polarizations` (where `-reorder` is the default) keeps the gridder plans, sorted weights
+  and uvw in its temporary file between residuals (#32, `research/iquv-mem.md`): peak memory 0.72 × on a
+  2,048² IQUV × 8-channel cut (9.53 to 6.89 GiB), wall time unchanged within 1 %, FITS byte-identical.
+  The temporary file grows by those arrays (about 1.7 GB on that cut).
 - **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
   several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
   PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB

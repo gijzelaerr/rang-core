@@ -4,6 +4,7 @@
 # beams (as E2-B's joined-IQUV runs do). Seeded.
 import numpy as np
 from rang import core_ms_write as w
+
 ms = "D:/rang/tmp/20261204-iquv-mem/cut.ms"
 rng = np.random.default_rng(20261204)
 with w.open_table(ms, readonly=False) as t:

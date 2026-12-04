@@ -2944,3 +2944,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | p10-cache-split: `cargo build --profile gemclean --bin gemclean` (main, then the traced build) | - | 195 / 188 s | - | glacier, shared 8 slots |
 | 2026-12-04 | uhf-gate H: serial post chain c3-flag..final-restore (host nash, normal priority, shared) | 1726220298.ms | 2026-12-02 11:13:56 to 2026-12-04 10:13:29 SAST (47.0 h) | 221.5 GB (score3b) | every step rc 0; casa-model 16,851 s, score3b 1,252 s |
 | 2026-12-04 | uhf-gate H: `oracle_equal.py H/R H/oracle/R` (host nash, 2 slots 8 GB, --no-lend) | 142 items | 287 s | 2.1 GB | exit 3: target oracle CLEAN products differ; all else bit-equal or within the rule |
+| 2026-12-04 | iquv-mem: `cargo build --release --bin gemclean` (main `850df5c7`, then the branch) | fresh worktree | about 8 / 6 min | - | glacier, shared 8 slots; thin LTO link single-threaded |
+| 2026-12-04 | iquv-mem: `gemclean` main, small cut (p3 copy, 907k rows × 64 ch, IQUV × 8 joined, 2048², `-j 4`) | 2.8 GB MS | 244.7 s | 9.53 GiB private | glacier, shared 4 slots (`main0`) |
+| 2026-12-04 | iquv-mem: `gemclean` branch `3be55f21`, same cut | 2.8 GB MS | 259.0 s | 6.89 GiB private | glacier, shared 4 slots (`br0`) |
+| 2026-12-04 | iquv-mem: ABBA main / `3be55f21` / `3be55f21` / main, same cut | 2.8 GB MS | 238.0 / 248.0 / 238.0 / 227.9 s | 9.53 / 6.89 / 6.89 / 9.54 GiB | glacier, exclusive |
+| 2026-12-04 | iquv-mem: ABBA main / second commit ×2 / main, same cut | 2.8 GB MS | 232.0 / 231.9 / 232.1 / 229.9 s | 9.53 / 6.89 / 6.89 / 9.52 GiB | glacier, exclusive |
+| 2026-12-04 | iquv-mem: G8 identity sweep (`sweep.py`, 21 cases × 3 runs) | tiny MS | about 3 min | - | glacier, shared 2 slots |
+| 2026-12-04 | iquv-mem: `cargo test --release` gemclean + wgridder lib tests, `gemclean_memory` | repo | 9.3 s + 36 s run (build several min) | - | glacier, shared 8 slots |
