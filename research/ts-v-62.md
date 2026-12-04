@@ -271,13 +271,33 @@ None.
 
 ### 10.1 Code, order and run paths
 
-- Note frozen at `55d9bd0c`; code freeze `cc159dc8` (quick check PASS; the
-  first quick check failed on formatting and a NaN comparison in a new test,
-  fixed before the freeze commit; branch CI `tests` and `docs` green on
-  `cc159dc8`). Every dev and held-out output used the freeze's extension.
-- Dev passed on the first attempt (no dev fix, no amendment); its scores were
-  committed (`3bf320c5`) before `tsv-held` was generated. `tsv-held` was
-  generated after that commit and read once.
+- Note frozen at `55d9bd0c`; code freeze `cc159dc8` (quick check PASS;
+  branch CI `tests` and `docs` green on `cc159dc8`). The first quick check
+  failed on formatting (cargo fmt, ruff) and on four new tests: three where
+  the scorer's V3d met no pulse in a shortened test simulation (a guard was
+  added) and one NaN-unsafe list comparison in a test. All were fixed before
+  the freeze commit.
+- Before the freeze, a 20-interval smoke simulation (16 antennas, 16
+  channels) checked the oracle scripts end to end against WSClean. It read
+  `all_pass: false` only because V3d had no pulse within 20 intervals
+  (V1 2.8e-7, V2c 2.1e-7σ, D2 3.3e-7σ, all teeth shown). It was deleted and
+  is not a gated reading.
+- **Extension.** The `tsv-dev` light-curve runs and the first V0 branch run
+  (16:25-16:30Z) ran on the extension of the first quick check, built from
+  the same Rust and Python logic as `cc159dc8`. The source changed only by
+  formatting and by test and scorer fixes; `python/rang/lightcurve.py` and
+  the binding's logic is the same. The V0 branch run was repeated on the
+  freeze's extension after the held-out read (`V0-branch-freeze`), with
+  byte-identical CSVs. Every `tsv-held` output used the freeze's extension.
+- Dev passed on its first full attempt (no dev fix, no amendment). Its
+  scores were committed (`3bf320c5`) before `tsv-held` was generated, and
+  `tsv-held` was read once.
+- The fold fact of section 3 was checked by reading the receipts after the
+  runs; the driver had no automatic stop on it. It holds on both sets
+  (10.2).
+- The FLAG_ROW teeth check compares WSClean with the scorer's NumPy V with
+  FLAG_ROW ignored, not with the product run with FLAG_ROW ignored as section
+  5 words it. V2a shows the two agree to 3.5e-12σ.
 - Run paths: `D:\rang\tmp\20261204-ts-v-62\` (MSes, light-curve outputs,
   scores, logs); WSClean copies and images on WSL ext4 under
   `~/Build/tmp/20261204-ts-v-62`. Both removed after archiving. Driver
@@ -372,5 +392,11 @@ run.
   whole block at 4k channels (estimate); a glacier-sized cut of scans 74-75
   plus the block's calibrator scans is about 50-100 GB (estimate). Step 2
   then runs as frozen in section 6.
+- Section 6, R3, open before the read: `rang-core image` may clean the star
+  into MODEL_DATA during the burst. I is then partly subtracted from the
+  residual while V is not (the model is Stokes I), so |V|/I from residual
+  light curves would overstate the fraction. Before step 2 is read, a dated
+  amendment should fix how I is read: with `--no-model` on a
+  CORRECTED_DATA cut, or with the star masked out of the model.
 - `--stokes V` ships with `I` as the default (V0: outputs unchanged). The
   full local check and `wheels` are left to the merge check.

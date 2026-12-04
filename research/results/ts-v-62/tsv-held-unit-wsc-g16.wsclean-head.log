@@ -1,0 +1,12 @@
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+=== IMAGING TABLE ===
+       # Pol Ch JG ²G FG FI In Freq(MHz)
+| Independent group:
++-+-J- 0  V   0  0  0  0  0  0  856-910 (4)
+| Independent group:
++-+-J- 1  V   1  1  1  1  0  0  910-963 (4)
+| Independent group:
