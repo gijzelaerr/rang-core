@@ -63,6 +63,15 @@ pub trait Measurement {
     fn release(&self) -> Result<(), String> {
         Ok(())
     }
+    /// Whether `other` reads back the same parked arrays as this one, so
+    /// that releasing this one just before `other`'s residual would only
+    /// make that residual read them again.
+    fn shares_parked(&self, _other: &Self) -> bool
+    where
+        Self: Sized,
+    {
+        false
+    }
 }
 
 /// The direct-sum measurement of [`crate::clean`] (normalised weights).

@@ -624,6 +624,13 @@ impl<T: Real + Send + Sync> Measurement for GridMeasurement<T> {
         Ok(())
     }
 
+    fn shares_parked(&self, other: &Self) -> bool {
+        self.park_file.is_some()
+            && other.park_file.is_some()
+            && Arc::ptr_eq(&self.wgt, &other.wgt)
+            && self.plan_key() == other.plan_key()
+    }
+
     fn gram_apply(&self, x: &[f64]) -> Result<Vec<f64>, String> {
         self.dense()?;
         let mut guard = self.buffer.lock().expect("no panic while predicting");

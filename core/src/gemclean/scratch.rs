@@ -261,36 +261,40 @@ impl TempFile {
     /// Append plain values as their in-memory bytes; their offset
     /// (research/iquv-mem.md: a gridder plan parked between major cycles).
     pub fn append_plain<V: Plain>(&self, v: &[V]) -> Result<u64, String> {
-        let size = std::mem::size_of::<V>();
         // SAFETY: `Plain` values have no padding and no pointers, so all
         // their bytes are initialised.
         let bytes = unsafe {
             std::slice::from_raw_parts(v.as_ptr().cast::<u8>(), std::mem::size_of_val(v))
         };
-        self.append_with(v.len(), size, |a, b, buf| {
-            buf.extend_from_slice(&bytes[a * size..b * size]);
-        })
+        let mut guard = self.file.lock().expect("no panic while writing");
+        let file = guard.as_mut().ok_or("the temporary file is closed")?;
+        let mut written = self.written.lock().expect("no panic while writing");
+        let offset = *written;
+        file.seek(SeekFrom::Start(offset))
+            .map_err(|e| self.err(e))?;
+        file.write_all(bytes).map_err(|e| self.err(e))?;
+        *written = offset + bytes.len() as u64;
+        Ok(offset)
     }
 
     /// Read `n` values written by [`TempFile::append_plain`] at `offset`,
     /// straight into a new vector, with the bits they were written with.
     pub fn read_plain<V: Plain>(&self, offset: u64, n: usize) -> Result<Vec<V>, String> {
-        let size = std::mem::size_of::<V>();
-        let mut out: Vec<V> = Vec::with_capacity(n);
-        let mut filled = 0usize;
-        {
-            // SAFETY: the capacity holds `n` values; the bytes are written
-            // before the length is set, and any bytes make a `Plain` value.
-            let dst =
-                unsafe { std::slice::from_raw_parts_mut(out.as_mut_ptr().cast::<u8>(), n * size) };
-            self.read_with(offset, n, size, |b| {
-                dst[filled..filled + b.len()].copy_from_slice(b);
-                filled += b.len();
-            })?;
-        }
-        assert_eq!(filled, n * size, "a short read of a parked buffer");
-        // SAFETY: all `n` values were written above.
-        unsafe { out.set_len(n) };
+        // SAFETY: every byte pattern, zero included, is a `Plain` value.
+        let mut out: Vec<V> = vec![unsafe { std::mem::zeroed() }; n];
+        // SAFETY: the bytes of initialised `Plain` values, written through
+        // as bytes; any bytes make a `Plain` value.
+        let bytes = unsafe {
+            std::slice::from_raw_parts_mut(
+                out.as_mut_ptr().cast::<u8>(),
+                std::mem::size_of_val(out.as_slice()),
+            )
+        };
+        let mut guard = self.file.lock().expect("no panic while reading");
+        let file = guard.as_mut().ok_or("the temporary file is closed")?;
+        file.seek(SeekFrom::Start(offset))
+            .map_err(|e| self.err(e))?;
+        file.read_exact(bytes).map_err(|e| self.err(e))?;
         Ok(out)
     }
 
