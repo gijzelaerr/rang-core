@@ -761,3 +761,13 @@ steps made A's running tau look like a running screen; nothing was claimed. Fixe
 booked 64). The free-space check before the `set.started` marker on glacier logged a wrong copy size (it read `du`'s output together with the
 path's digits); measured again by hand: P to copy 236 − 25 = 211 GiB, B-calibrator still to copy 154 − 28 = 126 GiB, D: 662 GiB free, so
 about 325 GiB stay, above the 150 floor. The marker stands; the wrong line is corrected in glacier's `chain-cal.log`.
+
+**Copies to glacier compressed, P-calibrator trained first (2026-12-04 14:45 SAST; the coordinator; order and transport only, no protocol change).** The
+nash → glacier link gives about 4 MB/s per plain tar stream. The shards compress 2.6-3.4× with zstd -1 (nash: 1,072 MB → 408 MB in 1.6 s).
+`zcopy.sh` sends one `tar | zstd -1 -T4` stream over ssh, decompressed on glacier by Python 3.14's standard-library `compression.zstd` (no
+zstd binary there); every shard is hashed against its sidecar afterwards. P-calibrator's stream ran at 12 MB/s on disk beside B's
+plain one (3 MB/s; 14:37-14:42). B's stream is not switched: if its tar is stopped, `glacier-train-cal.sh`'s fetch at once sends the rest
+again as plain tar, which would write the same files as a zstd copy. P trains first, by `glacier-train-p.sh` (started 14:44:18; gate,
+44 GB, the driver's command), after its set and B's validation shards (P's validation) are hashed; `P-calibrator-train.gaveup` keeps the
+driver from training it a second time. *Slip:* its listing step reads `tr -d ''` where the drivers have `tr -d ''`; ssh's output there has no
+carriage returns (checked with `od -c`) and `tr -d ''` passes text unchanged, so it works as written; the script is not edited while it runs.
