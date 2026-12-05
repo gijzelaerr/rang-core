@@ -1,0 +1,146 @@
+# V8d tfcrop: the band fit at curved band ends, then parity, a proposal
+
+Issue #8, after [v8-tfcrop.md](v8-tfcrop.md) (H failed as frozen, 7 of 21
+informative development cases after three gate runs) and
+[v8c-tfcrop-poly.md](v8c-tfcrop-poly.md) (HP not met, null branch, no gate
+run spent). Branch `tfcrop-8` from `main` `83652bae`, written 2026-12-05
+before any new probe and before any new tfcrop code.
+
+**Status: proposed (frozen at the commit that adds this file).** Sections
+1-7 are not edited after that commit; later changes are dated amendments
+labelled post hoc. Results go in section 8 onward.
+
+## 1. Hypotheses and what is not claimed
+
+- **HP (identification).** CASA 6.7.6.14's tfcrop band template under
+  `freqfit='poly'` (and `timefit='poly'` by transposition) is a rule that
+  can be written down from documentation and probes alone and reproduces
+  CASA's flags on the probe groups of V8c (c01-c12) and on the new probes
+  of section 4 to within V8c's per-group scale (0-2 wrong cells per
+  1.4 M-cell group on one-unknown designs; section 6 for the guard).
+- **HG (parity).** `rang.tfcrop` with that rule and V8's identified pieces
+  passes G1-G4 (section 5) on every informative development case, and then
+  on every informative held-out case at its one comparison.
+- Not claimed: novelty (a reimplementation is not novelty, `AGENTS.md`);
+  better flagging than Tricolour or AOFlagger; speed.
+
+## 2. What is carried over
+
+Taken as identified (V8 section 7, V8c section 9): D1 per-row statistic, D3
+time = transposed frequency, D4 window statistics, pre-flagged input, E1
+extension over all correlations, invariance to an amplitude scale; for the
+template: the in-place 5-point smoothing, piece edges (provisional), the
+one-channel overlap (provisional), the one-sided 2-sigma clip on the
+absolute residual, and three fits at the full piece count on noisy flat
+and line bands. Open, and the target here: the exclusion at curved band
+ends (V8c c12: CASA drops the positive-alternation channels at a high,
+curved band end, at q = 1.3-1.5 under V8c's rule, while on a straight band
+1..4 the same q is kept, c11 RS), which dominates realistic bandpasses; and
+the D2 and D5 open points of V8.
+
+## 3. Hypotheses about the open piece (each tested in section 4)
+
+- **E-a, a lower-degree stage.** The documentation's "begins with a
+  straight line fit across the full range, and gradually increases to
+  'maxnpieces' number of pieces with third-order polynomials in each piece"
+  and "In later stages of the fit, a third-order polynomial is fit per
+  piece" allow early stages of lower degree (line, quadratic) or fewer
+  pieces, whose misfit on a curved band adds to the positive channels at a
+  convex end; with a mask carried into the later stages that biases the
+  final cubic low there. Prediction: the dropped set depends on the band's
+  curvature relative to the alternation amplitude eta, so it changes with
+  eta at a fixed band shape.
+- **E-b, a different statistic at the ends** (a sigma or residual that
+  depends on position or on the local band level). Prediction: the dropped
+  set in units of q does not depend on eta at a fixed shape.
+- **E-c, numerical precision of the fit** (single-precision sums over
+  powers of the channel index). Prediction: depends on the number of
+  channels and the abscissa range, not on eta in units of q in a simple
+  way; tested with the same shapes on 64 and 1,024 channels if E-a and E-b
+  both fail.
+- **E-d, anything else** found from the probes; written down before it is
+  used.
+
+## 4. Probes (all labelled probe; never gate cases)
+
+V8c's template and readout tooling (`tools/oracles/casa/tfcrop_readout.py`,
+`tfcrop_probe.sh`; 24 antennas, 1,104 planes of 40 x 256 per MS);
+`flagdimension='freq'`, `extendflags=False`, cutoff 3. Outputs in
+`D:\rang\outputs\tfcrop-8-20261205\probes\d0N`.
+
+- **d01, eta ladder at curved ends.** V8c c12's shapes cubB and x3 (high,
+  curved ends) and a straight control, A = B (1 + eta s_f), s_f
+  alternating, eta in {1e-3, 3e-3, 1e-2, 3e-2}, read by readout planes with
+  a range wide enough to bracket a bias of several eta; arms `maxnpieces` 7
+  and 1. Decides E-a against E-b.
+- **d02 onward,** designed from d01's outcome (membership probes in the
+  style of V8c c07/c08 at the curved end, stage-specific designs), recorded
+  in section 8 before they are scored.
+- **P5 guard (as V8c section 4).** Fresh-seed N-type planes (V8's N1
+  recipe, `syn-noise`-like bandpasses, noise 0.1; seeds chosen at the time
+  of the run, never used before, recorded) under `freqfit='poly'` with
+  `maxnpieces` 1 and 7, `freqfit='line'`, and CARACal's call (T5).
+
+## 5. Data, split and gate (frozen; carried over from V8c section 5)
+
+- **Development cases:** V8's 26 cases (`syn-noise`, `syn-rfi`, `a1`,
+  `luno`, arms T1-T8 of V8b section 4.1) against the same CASA outputs
+  (`D:\rang\scratch\v8b-20261113\casa-02`).
+- **Held-out cases (opened once, after the development gate passes):**
+  V8c section 5's set unchanged: (i) `eso137-ho`, `luno-ho2` and the five
+  public SKA fixture MSs (`outer_scans.zip`, sha256 `d4dae56f…144f`), arms
+  T4 and T5; (ii) `syn-noise-ho` (seed 20261171, no RFI) and `syn-rfi-ho`
+  (seed 20261172, RFI) from V8b's `build_tfcrop` recipe, arms T1, T4 and
+  T5. None of them has been run under tfcrop by any note.
+- **Gate (unchanged).** A case is one (input, arm); cells are FLAG's (row,
+  channel, correlation) cells; A = cells flagged after the arm and not
+  before. G1 FLAG equal on >= 99.9 % of cells; G2 per baseline |rang - CASA|
+  flag fraction <= 1e-3; G3 precision and recall of rang's A against CASA's
+  A each >= 0.98; G4 FLAG_ROW equal on every row. Informative: CASA's A
+  holds at least 0.01 % of the cells; uninformative cases are reported and
+  do not count. Every informative development case counts; none is
+  excluded after the fact.
+
+## 6. Decision rule, budget and stop rule (frozen)
+
+- **No development gate run before the P5 guard passes:** the model's
+  precision and recall of CASA's added flags are each >= 0.98 on every P5
+  arm. P5 is a guard, not a gate.
+- **HG passes** when every informative development case passes G1-G4 within
+  at most **three development gate runs**, and then every informative
+  held-out case passes at its one comparison. A held-out failure stays a
+  failure in this note; a later fix and rerun are labelled post hoc.
+- **Budget.** Probes are not rationed by count. Identification ends at the
+  end of 2026-12-06 (two working sessions), or earlier when the rule is
+  identified.
+- **Null branch (HP not met, or P5 not passed, by the budget):** no gate
+  run is spent; `rang.tasks.flagdata` keeps refusing `mode='tfcrop'`; every
+  rule tested and its score, and the probe outcomes, are recorded in
+  section 8; the held-out cases stay closed.
+- **Miss branch (P5 passes, HG fails on development):** per-case G1-G3
+  numbers and the diagnosis recorded; tfcrop refused; held-out closed.
+- **Pass branch:** the held-out cases are opened once. If they pass, a Rust
+  kernel in `core/` equal to the NumPy reference on every probe plane, then
+  `rang.tasks.flagdata` accepts tfcrop as V8 section 5's pass branch
+  describes. **`rang.tasks` keeps refusing tfcrop until the held-out cases
+  pass.**
+- Development differences are fixed in rang's code, never in the gate.
+
+## 7. Method and provenance (clean room)
+
+- Sources: casadocs (the `flagdata` task page, the "Mode tfcrop" text), the
+  version-exact `casatasks.flagdata.__doc__` of the 6.7.6.14 image
+  (`D:\rang\outputs\v8-tfcrop-20261116\flagdata-doc.txt`), and CASA's
+  behaviour on probe MSs. **No CASA source and no port derived from it is
+  read**; nothing is written from recalled CASA internals. A choice that
+  cannot be tied to a documentation sentence or a probe is a hypothesis and
+  is tested before it is used.
+- CASA `rang-o-casa:6.7.6.14` in WSL Docker (`--network none`) on ext4
+  copies. Every process (CASA, analysis, pytest, gate runs) runs under
+  `tools/heavy_lock.py run --slots 1 --mem <G>` (main checkout's copy).
+- Walls in `research/tool-timings.md`; status in
+  `outputs/status/tfcrop-8.md`.
+
+## 8. Results (filled in as work proceeds)
+
+(empty at the freeze)
