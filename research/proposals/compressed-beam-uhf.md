@@ -3,7 +3,9 @@
 Status: **proposed, 2026-11-25 (digest [2026-11-25](../digests/2026-11-25.md), rank 1;
 issue [#61](https://github.com/gijzelaerr/rang-core/issues/61), now v0.6.0);
 DRAFT protocol added 2026-12-05 (last section), superseded the same day by
-the frozen protocol in [beam-model-61.md](../beam-model-61.md).
+the frozen protocol in [beam-model-61.md](../beam-model-61.md); measured
+2026-12-05: stage 0 failed, UHF PARTIAL (0.31 × JimBeam-UHF's held-out MSD,
+bar 0.25; never better than interpolating the cube).
 Nothing built or measured. A storage and accuracy claim for a beam model;
 no calibration claim. Beam and pointing calibration (B1-3) stays closed.**
 

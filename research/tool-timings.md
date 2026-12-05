@@ -3004,3 +3004,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | msv4-5: xradio 1.3.1 `convert_msv2_to_processing_set` on 13 cases (WSL, 1 slot, host glacier, shared) | fixture scans, c6x (12,480 rows), M3 cases | 2.6-8.5 s per case | – | `research/results/msv4-scope/xradio_side.py` |
 | 2026-12-05 | msv4-5 run-01: `rang.msv4_convert` MSv2 → store → MSv2 plus checks, 13 cases (2 slots, host glacier, shared) | as above | export 0.28-1.42 s, import 0.32-1.20 s per case (first case 6.4 s with imports); P1 at 2 processes 3.7 s (c5), 7.4 s (c6x) | – | `research/results/msv4-scope/roundtrip.py` |
 | 2026-12-05 | msv4-5 X2 attempt 02: xradio `check_datatree`, `open_processing_set` and cell comparison (WSL, 1 slot 8 GB, host glacier) | 13 cases, up to 6.4 M cells | 438 s | – | `xradio_side.py x2` |
+| 2026-12-05 | beam-model-61: urllib HTTP range fetch (`fetch_product`), UHF array average + 8 antennas (host glacier) | 0.93 GB | 225.8 s | – | about 4.1 MB/s; array average alone 45.6 s |
+| 2026-12-05 | beam-model-61: the same fetch on nash, L and UHF (1 slot) | 0.93 GB each | 97.5 s, 59.7 s | 1.5 GB | array average 4.2 s, 4.7 s |
+| 2026-12-05 | beam-model-61: `beam_compact_measure.py tune` (6 fits × 4 rounds, nash, 2 slots) | L 427 fit ch., UHF 488 | 380 s, 414 s | 0.83 GB | 50-83 s per fit |
+| 2026-12-05 | beam-model-61: `fit` (factor 2, λ 1e-3, 4 rounds, nash, 2 slots) | L 635 ch., UHF 712 | 105.7 s, 116.7 s | 0.83 GB | |
+| 2026-12-05 | beam-model-61: `score` (held-out read, all arms + 8 antennas, nash) | L 247 ch., UHF 270 | 12.1 s, 8.7 s | 1.27 GB | one 4,096² evaluation on one core 2.18 s |

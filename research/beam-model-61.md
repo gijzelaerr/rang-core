@@ -3,8 +3,12 @@
 Issue [#61](https://github.com/gijzelaerr/rang-core/issues/61); branch
 `beam-model-61`; stub [proposals/compressed-beam-uhf.md](proposals/compressed-beam-uhf.md)
 (its DRAFT protocol is superseded by the frozen protocol below).
-Status: **scope written and protocol frozen 2026-12-05, before any fitting
-code.** Claim class (AGENTS.md): an accuracy and storage claim about a beam
+Status: **measured 2026-12-05. Outcome by the frozen rule: stage 0 failed
+(L), UHF PARTIAL.** The scaled-and-shifted base beam beats katbeam's JimBeam on
+held-out frequency blocks in both bands (inner MSD 0.31 × JimBeam's, L and UHF;
+every L decision channel, 220 of 224 at UHF) at 247:1, but misses the frozen
+0.25 × bar, and it never beats plain interpolation of the full cube. Protocol
+frozen before any fitting code (d61cec0b); A1 before the held-out read. Claim class (AGENTS.md): an accuracy and storage claim about a beam
 model, scored against the holography; no image or calibration claim. Beam and
 pointing calibration (B1-3) stays closed.
 
@@ -171,6 +175,108 @@ the holography grid or at elevations other than the holography's.
   channels, so σ_k is not the measurement noise and the χ²/dof at 5σ_k is
   meaningless (reported only, as frozen).
 
-## 3. Results
+## 3. Results (single held-out read, 2026-12-05, nash)
 
-Not yet measured.
+Archive: [results/beam-model-61/summary.json](results/beam-model-61/summary.json)
+(score summaries, fit and tuning records; per-channel rows and the fitted
+models stay in `~/rang-data/outputs/20261205-beam-model-61/` on nash, CC
+BY-NC-derived). Commands: `tools/beam_compact_measure.py {tune,fit,score}`
+(the code at c477bd09, copied to the run root's `code/`).
+
+Mean MSD over channels (Stokes I, 1 at centre); e99 = median over channels of
+the main-lobe 99th-percentile |Δ|.
+
+**L band, decision set (221 interior held-out channels, all inside JimBeam's
+table):**
+
+| Arm | main | inner (primary) | full | e99 |
+| --- | ---: | ---: | ---: | ---: |
+| (a) interp of the cube | 2.28e-6 | 3.40e-7 | 1.41e-7 | 0.0022 |
+| (b) scaled (rang) | 2.85e-6 | 1.60e-6 | 5.64e-7 | 0.0029 |
+| (c) gaussian | 4.62e-3 | 5.83e-4 | 2.19e-4 | 0.100 |
+| (d) jimbeam L | 1.08e-5 | 5.15e-6 | 2.00e-6 | 0.0057 |
+| (e) gambit (in-sample) | 2.43e-6 | 1.51e-6 | 4.99e-7 | 0.0031 |
+
+**UHF, decision set (224 interior held-out channels inside 550-1,050 MHz):**
+
+| Arm | main | inner (primary) | full | e99 |
+| --- | ---: | ---: | ---: | ---: |
+| (a) interp of the cube | 8.28e-6 | 1.19e-6 | 5.43e-7 | 0.0040 |
+| (b) scaled (rang) | 8.46e-6 | 3.48e-6 | 1.46e-6 | 0.0051 |
+| (c) gaussian | 5.53e-3 | 7.31e-4 | 3.17e-4 | 0.106 |
+| (d) jimbeam UHF | 1.21e-5 | 1.11e-5 | 5.15e-6 | 0.0071 |
+
+Decision rule, as frozen:
+
+- **Stage 0 (L): failed.** (b)/(e) inner = 1.06 (bar ≤ 3: met; rang's fit
+  matches the paper's released model, which saw these channels); (b)/(d) =
+  0.31 (bar ≤ 0.25: missed). GAMBIT's own in-sample model reads 0.29, so the
+  paper's model would miss this bar too.
+- **UHF: PARTIAL.** Inner MSD (b)/(d) = 0.31 (> 0.25, < 1); main-lobe MSD
+  (b) 8.46e-6 < (d) 1.21e-5 (no FAILURE); median e99 0.0051 ≤ 0.01;
+  compression 247:1 ≥ 100:1. Stage 0's failure alone would also bar PASS.
+
+Reported, not gated:
+
+- Per channel, (b) beats JimBeam's inner MSD on 221 of 221 L channels and
+  220 of 224 UHF channels, and beats (a) on 0 and 1.
+- Plain linear interpolation of the full cube across 27 MHz (L) or 17 MHz
+  (UHF) gaps is 4.7 × (L) and 2.9 × (UHF) better than (b) in the inner region:
+  the released holography is smooth in frequency. The compact model's value is
+  storage (270 kB against 67 MB Stokes I, 537 MB Jones per antenna), not
+  accuracy.
+- Edges (extrapolation): L 26 channels, (b) inner 2.5e-6 (interp 2.5e-6,
+  JimBeam 4.4e-6 on its 16, GAMBIT in-sample 2.0e-6). UHF top 14 channels
+  (1,080-1,087 MHz): (b) fails, main-lobe MSD 5.7e-4 against interp's
+  1.3e-5; linear extrapolation of the scale is wrong there.
+- UHF 1,050-1,070 MHz (32 interior channels outside JimBeam's table): (b)
+  main 3.3e-4, interp 2.9e-4: the beam changes fast near the top of the band
+  and neither follows it.
+- Held-out antennas (8 antennas × 20 product channels in interior blocks,
+  inside JimBeam's table; no refit), inner MSD: L (b) 2.64e-6, JimBeam 6.11e-6,
+  GAMBIT 2.51e-6, the array-average holography itself 9.9e-7 (floor);
+  UHF (b) 4.49e-6, JimBeam 1.23e-5, floor 9.8e-7 (the single antennas'
+  departure from the array average, which no array-average model removes).
+  Per-antenna rankings were not read.
+- χ²/dof at 5σ_k: 4e5-3e6, meaningless (A1: σ_k is not the noise).
+- Evaluation of one 4,096² map at one frequency, one core (scipy order-1
+  `map_coordinates`): 2.18 s (the stub's 0.1 s bound would fail; GAMBIT's
+  README gives about 2 s at 8k on 6 cores after its build).
+- Fit cost: 100 s (L), 112 s (UHF), 0.83 GB peak, 2 threads.
+
+### Reading
+
+- The method is reproduced: rang's alternating least-squares fit equals the
+  paper's released L model in accuracy (inner 1.60e-6 held-out against its
+  1.51e-6 in-sample), and its full-grid MSD summed over 900 channels
+  reproduces the paper's 0.0005.
+- Against the published UHF model (JimBeam) it is about 3 × better on held-out
+  frequencies and antennas, not the 4 × the frozen bar asked for; nowhere
+  near the paper's "10 ×" against JimBeam, which is a full-grid in-sample
+  figure (here (e)/(d) full = 0.25 at L).
+- It does not beat the full holography cube interpolated in frequency, so for
+  any consumer that may read the cube (or its 0.54 GB array average), the
+  cube is the better beam; the compact model only buys size.
+- Not usable at the UHF band top (above about 1,050 MHz) without a better
+  frequency model of the scale.
+
+### Owner decisions
+
+1. Ship nothing, or ship the code only (as on this branch: no coefficients):
+   coefficients fitted to the CC BY-NC holography would need the owner's
+   licence decision before any wheel or download.
+2. Whether a consumer (#11 simulator, a primary-beam step) should use (a) the
+   0.54 GB array-average cube fetched at run time, (b) this 270 kB model, or
+   (d) JimBeam (already wired by `katbeam_model`).
+3. Whether to ask GAMBIT's authors for a licence (their repository has none).
+
+## Data downloads (this task)
+
+| What | Source | Size |
+| --- | --- | ---: |
+| UHF array average (1,024 ch) + 8 antennas × 95 product channels, range reads | `archive-gw-1.kat.ac.za/.../wdb0-h061/data/MeerKAT_U_band_primary_beam.npz` | 0.93 GB (twice: glacier and nash) |
+| L array average + 8 antennas, range reads (nash; glacier copied from the B1-0 product) | `.../MeerKAT_L_band_primary_beam.npz` | 0.93 GB |
+| GAMBIT L data (`beam_mean.npy`, `transformations.npy`, `zernike_coeffs.npz`) at commit in `gambit-data/commit.txt` | `raw.githubusercontent.com/MortezaPasha/GAMBIT-beam-model` | 181 kB |
+
+Array-average SHA256 agree across hosts and with B1-0's manifest (L
+`7350498b…`, UHF `31be2156…`).
