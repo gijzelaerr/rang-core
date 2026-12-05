@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Measure the compact scaled beam (issue #61) against the holography, as
 frozen in research/beam-model-61.md.
 

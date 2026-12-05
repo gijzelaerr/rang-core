@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The compact scaled beam (issue #61): fit recovery on a synthetic beam,
 storage round trip, channel split and the baselines' normalisation."""
 

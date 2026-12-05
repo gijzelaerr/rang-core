@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A compact frequency-transformed beam: one base power pattern under a
 per-channel scale and shift (issue #61, research/beam-model-61.md).
 
