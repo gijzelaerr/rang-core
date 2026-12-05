@@ -408,8 +408,11 @@ const IMAGE_SIDE: usize = 512;
 /// temporary file and the models returned at their touched pixels, the case
 /// peaks at 46.20 images (Linux, `HugePageAlloc`, 96,893,522 bytes). The
 /// spectra coming back (4 images per beam) or the exteriors as `f64`
-/// (2 per beam) exceed 55.
-const IMAGE_BOUND_IMAGES: f64 = 55.0;
+/// (2 per beam) exceed 55. Lowered again the same day to 44: with the
+/// residuals in a file of their own the case peaks at 38.20 images
+/// (80,116,431 bytes); the residuals coming back to the heap (8 images as
+/// `f32`) exceed 44.
+const IMAGE_BOUND_IMAGES: f64 = 44.0;
 
 /// The gemclean binary under test: this build's, or `GEMCLEAN_MEMORY_BIN`
 /// (to measure another build on the same case).
