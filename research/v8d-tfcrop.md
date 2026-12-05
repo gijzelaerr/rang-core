@@ -153,12 +153,13 @@ and d01 with CASA's flags, `cand.py` holds the candidate template rule and
 the scorer: wrong cells of D1's flags on the readout planes against CASA's;
 `n1.py`, `n1s.py` run a candidate on V8's N1 probe, b05, already seen in V8
 and V8c, never a gate case). Probe data in
-`D:ang\outputs	fcrop-8-20261205\probes`.
+`D:
+ang\outputs	fcrop-8-20261205\probes`.
 
 - **d01 (eta ladder, cubB and x3, `maxnpieces` 7 and 1).** The bias of
   CASA's F at the curved end, in units of eta, is not constant in eta
   (cubB p7 channel 0: -0.41, -0.69, -0.79 at eta 1e-3, 3e-3, 1e-2; the
-  1/3e-2 groups' brackets cross, not read): E-b (a rule in units of q) is
+  3e-2 groups' brackets cross, not read): E-b (a rule in units of q) is
   rejected; E-a predicted this dependence.
 - **E-a confirmed in this form: the first fit is a quadratic, the mask is
   cumulative.** Schedules scored on the c-corpus (wrong cells summed over
@@ -204,3 +205,59 @@ and V8c, never a gate case). Probe data in
   CASA flags more (D1's stop rule and pass count re-tested there: 0.1
   absolute and 5 passes stay best; extra clips inside a fit and a lagged
   sigma do not help, `v8.py`, `v9.py`).
+
+### 8.2 Steep band ends, d02-d04 (2026-12-05)
+
+Designs (`make-d02.py`, `make-d03.py`, `make-d04.py`; arms `freqfit='line'`,
+`maxnpieces` 1 and 7): a flat band 2 (1 + eta s_f), eta 0.01, with a low-end
+excess h (1 - f/W)^2 for (h, W) in (0.3, 30), (0.3, 60), (0.6, 40),
+(1.0, 40), (0.15, 40), (0.6, 80), (1.0, 20), (0.3, 120). d02 reads it with
+readout planes, d03 with mirrored Gaussian rows (sd 0.04, no test cells:
+control for the readout design), d04 the (0.3, 30) and (1.0, 20) shapes
+with noise of 0, 0.3, 1 and 3 % added to the average. Scores per fit count
+of the cascade (`tab-d02.py`, `rat.py`, `d02eval*.py`, `d0xeval.py`):
+
+- **CASA leaves out more of a steep end than three fits do**, in d02 and in
+  d03 alike, so not an artefact of the readout. Noise-free, the line arm
+  equals CASA exactly at the fourth fit on (0.3, 30) and within 1-3 cells on
+  (0.15, 40) and (1.0, 20); the `maxnpieces=1` arm at the fifth or sixth
+  fit (where the cascade has converged) on (0.3, 30) and (1.0, 20). The
+  inverted template (d02) of the line and one-piece arms is close to the
+  fit through the flat part alone. On V8's N1 the same arms are best at
+  three fits (line: 481 smooth planes best at 3, 51 at 4).
+- **No stop rule found that serves both.** Tested on the per-plane cascade
+  tables of N1 and d02 (wrong cells at each fit count): fixed counts 1-7;
+  stop on the sd ratio between fits (0.8-0.98, minimum 2 or 3 fits, maximum
+  5-7, returning the last or the previous fit); stop on an absolute sd
+  change (0.0005-0.02 of the mean or median band); convergence; a fresh
+  mask with more fits; a robust sigma (MAD about 0 or the median, mean
+  |r|, first differences); clips 2.2-3.0 run to convergence. The best
+  overall rule for the line arm is still three fits (32,914 wrong cells on
+  N1 and d02 together); every alternative gains on d02 and loses more on
+  N1.
+- **Noise in the average breaks the exact agreement** (d04): with 0.3 % of
+  noise no fit count of the cascade reproduces CASA on (0.3, 30) (best 538
+  cells at `maxnpieces=1`, 64 for the line), and the best count drifts from
+  five or six towards three as the noise grows to 3 %. So the cascade with
+  a 2-sigma clip is not CASA's rule at steep ends; the fit counts that match
+  noise-free are probably coincidences of a different exclusion rule.
+- **Band through zero (N1 V planes).** On the four worst `maxnpieces=1`
+  planes, excluding a further 12-16 contiguous channels next to the
+  model's excluded low end reproduces CASA exactly or to 0-23 cells (one
+  plane 128, one 65; `v11.py`), the same pattern as the line arm at steep
+  ends (`v12.py`: 0-2 cells on 13 of 14 planes by extending the excluded
+  end block by 3-32 channels). One mechanism, not identified. Handling of
+  F <= 0 in D1 (u = 0, |F|, leaving such points out) is worse than the
+  plain division on these planes (`v10.py`).
+
+**Reference updated, still refused.** `rang.tfcrop.robust_fit` now holds the
+8.1 template (V8c's smoothing, piece edges and one-channel overlap; a
+quadratic first fit; a cumulative mask; two cubic fits); `rang.tfcrop.plane`
+on N1 gives the numbers of 8.1 exactly (`n1ref.txt`), and the time
+direction stays equal on all 1,104 N1 planes. D5's short-piece guard keeps
+its rounded edges (as identified in V8). `tests/test_v8_tfcrop.py` checks
+the template against CASA's flags on five archived probe planes
+(`research/results/v8d-tfcrop-probe-casa.json`, from c09, c10, c12) and that
+V8c's three cubic fits miss at least one of them. `rang.tasks.flagdata`
+keeps refusing `mode='tfcrop'`; no gate run spent; the held-out set stays
+closed; no Rust kernel.

@@ -28,23 +28,35 @@ def pieces(y, w, p, deg, ov=1):
         out[lo:hi] = lsq(x[lo:h], y[lo:h], w[lo:h], deg)[: hi - lo]
     return out
 
-def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", resid="F", stop=None, ov=1, twosided=False, negclip=None, inner=1, lagsd=False):
+def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", resid="F", stop=None, ov=1, twosided=False, negclip=None, inner=1, lagsd=False, minfit=0, stopabs=False, keepprev=False, repl=None):
     """sched: list of (pieces, degree[, clip])."""
-    n = len(A); w = valid.copy(); F = np.zeros(n); prev = None; prev2 = None
+    n = len(A); w = valid.copy(); F = np.zeros(n); prev = None; prev2 = None; Y = np.array(A, float)
     for s, st in enumerate(sched):
         p, deg = st[0], st[1]; c = st[2] if len(st) > 2 else clip
-        P = pieces(A, w, p, deg, ov)
+        Fprev = F
+        if repl is None:
+            P = pieces(A, w, p, deg, ov)
+        else:
+            P = pieces(Y, valid, p, deg, ov)
         last = s == len(sched) - 1
         F = smooth(P) if (sm == "each" or (sm == "last" and last)) else P
         G = F if resid == "F" else P
         r = A - G
-        sel = w if sigma == "kept" else valid
+        sel = valid if sigma == "all" else w
         if not sel.any(): break
-        sd = float(np.sqrt(np.mean(r[sel] ** 2)))
-        if stop is not None and prev is not None and abs(sd - prev) < stop * prev:
+        rs = r[sel]
+        if sigma in ("kept", "all"): sd = float(np.sqrt(np.mean(rs ** 2)))
+        elif sigma == "mad0": sd = 1.4826 * float(np.median(np.abs(rs)))
+        elif sigma == "mad": sd = 1.4826 * float(np.median(np.abs(rs - np.median(rs))))
+        elif sigma == "std": sd = float(np.std(rs))
+        elif sigma == "diff": sd = float(np.std(np.diff(rs)) / np.sqrt(2))
+        elif sigma == "mean0": sd = float(np.mean(np.abs(rs))) * 1.2533
+        if stop is not None and prev is not None and s >= minfit and abs(sd - prev) < (stop if stopabs else stop * prev):
+            if keepprev: F = Fprev
             break
         prev = sd
-        if last: break
+        if last:
+            template.lastmask = w.copy(); break
         sdl = prev2 if (lagsd and prev2 is not None) else sd
         prev2 = sd
         keep = (np.abs(r) if twosided else r) <= c * sdl
@@ -55,6 +67,9 @@ def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", r
             keep = (np.abs(r) if twosided else r) <= c * sd2
         if negclip is not None: keep &= r >= -negclip * sd
         w = (w & keep) if mask == "cum" else (valid & keep)
+        if repl == 'fit': Y = np.where(w, A, G)
+        elif repl == 'fitcum': Y = np.where(w, Y, G)
+        elif repl == 'fitthr': Y = np.where(w, A, G + c * sd)
     if sm == "last" and False: pass
     return F
 

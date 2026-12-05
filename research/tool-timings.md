@@ -2967,3 +2967,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batch d01 (`tfcrop_probe.sh`, 2 arms) (host glacier) | 1,104-plane probe MS, 40 x 256 | 10 s (2.9 s per arm) | 1.0 GB | 1 slot |
 | 2026-12-05 | tfcrop-8: template candidate on V8c probes c01-c12 + d01 (`s2.py`-`s7.py`, NumPy) (host glacier) | about 200 groups, 280 M cells | about 10 s per candidate | about 3 GB | 1 slot |
 | 2026-12-05 | tfcrop-8: N1 check per candidate (`n1s.py`, NumPy) (host glacier) | V8 b05 N1, 1,104 planes, one arm | about 25 s per candidate | under 1 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batches d02, d03, d04 (`tfcrop_probe.sh`, 3 arms each) (host glacier) | 1,104-plane probe MSs, 40 x 256 | 12, 10, 10 s (2.2-2.6 s per arm) | 1.0 GB | 1 slot |
