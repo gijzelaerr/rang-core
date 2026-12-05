@@ -247,7 +247,9 @@ def arm(run, case, arm_name):
     if dk and dk["external"]:
         dk["port"] = dask_arms.free_port()
     port = dk.get("port") if dk else None
-    (d / "config.yaml").write_text(config_text(case, arm_name, d, ms, port), encoding="utf-8")
+    (d / "config.yaml").write_text(
+        config_text(case, arm_name, d, ms, port), encoding="utf-8"
+    )
     lines, workers, threads, rayon, kill = arm_settings(case, arm_name)
     code = _code(arm_name)
     py = _python()
