@@ -2,7 +2,7 @@
 
 Status 2026-12-05: **measured (below): E passes on both blocks; rule 4, no default change.** Unit
 weights written by `data.write_weights` cost 3.7 % in natural-weighting thermal noise on E2-N's target and
-gain 2.4 % on the held-out UHF target; neither reaches the 5 % bar.
+gain 2.4 % on the target of a 68 MHz mid-band UHF cut (held out for N); neither reaches the 5 % bar.
 
 Status at freeze, 2026-12-05: **proposed; nothing in this note was run.** Branch `calwt-l0-48` from
 origin/main `83652bae`, committed before the scripts that measure it. Host: **nash** (`nice -n 19
@@ -130,7 +130,7 @@ the wall times (research/tool-timings.md, host nash).
 
 ## Amendments
 
-**A1, 2026-12-05 15:15 SAST, procedural (after UHF arm A's N was read; no arm W had run).** Section 4 step 4
+**A1, 2026-12-05 15:15 SAST, post hoc (procedural): after UHF arm A's N was read (F and U; U equals W by construction), before any arm W ran.** Section 4 step 4
 assumed `rang-core run` would rerun calibrate when `data.write_weights` changes its hash. It refuses instead
 ("calibrate finished with a different configuration ... run it again with `--force`"), so arm W runs
 `rang-core run --force all`, which first restores the flags saved before each stage (the same state step 3
@@ -151,10 +151,21 @@ JSON, `/usr/bin/time` files, driver logs; `cl48_launch.sh` started each driver o
 - **UHF:** [cl48_uhfcut.py](results/calwt-l0-48/cl48_uhfcut.py), 720,657 rows (source rows 0-720,656), 512
   channels at 816.0-883.9 MHz, 998 s; FLAG from `rang_calibrate_20261127T170456Z`, flagged 0.138 as built
   ([uhf/state/cut-manifest.json](results/calwt-l0-48/uhf/state/cut-manifest.json) holds every column's
-  SHA-256). rang warns that UHF is outside the validated L band; the frozen UHF gate configuration was run as
+  SHA-256; DATA, WEIGHT_SPECTRUM, FLAG, WEIGHT and SIGMA equal those the state script read back from the MS
+  before arm A). **Data fact, read after the result:** within the cut katdal's raw WEIGHT_SPECTRUM is nearly
+  flat across channels (400 target cross rows of D's MS, XX: median within-row max/min 1.32 over channels
+  2048-2559, against a p95/p5 of 190 over the full 4,096 channels). So on this cut raw and unit weights
+  differ mainly by a per-row (baseline and time) scale, not by the band shape that dominates the full band;
+  the UHF result is for this 68 MHz mid-band cut, not for the whole block.
+  Run D's gate-3c steps `c3-unit-on`/`-off` set unit weights for the WSClean image comparison (as
+  e2-acceptance's `unit-on`); they score no weights against noise, so N on this block is new here. rang warns that UHF is outside the validated L band; the frozen UHF gate configuration was run as
   it is.
 
 ### E, the write at scale: **pass on both blocks**
+
+The oracle is CASA `initweights(wtmode='ones', dowtsp=True)`, which writes exactly 1 (calwt-48 O1, bit-identical
+to rang on three katdal-shaped cases); so "0 values ≠ 1" is the comparison with it, and neither MS had a
+SIGMA_SPECTRUM column on which the two differ.
 
 | Block | rows | WEIGHT, SIGMA, WEIGHT_SPECTRUM ≠ 1 after W | SIGMA_SPECTRUM | CORRECTED_DATA, FLAG W vs A | DATA vs before A | calibrate tables (270 files) | A's weights vs before A |
 | --- | ---: | --- | --- | --- | --- | --- | --- |
@@ -201,10 +212,11 @@ At the reporter's Briggs −0.5 the written ones are within 3 % of raw on both b
 
 E passes on both blocks. Neither target reaches e(W) ≤ 0.95 e(F): E2N 1.037, UHF 0.976. So `data.write_weights`
 stays off by default, no native-L0 detector is built, and `docs/limits.md` gets the numbers. What each block says
-for a user: on E2N's L-band block katdal's raw weights are the better choice (3.7 %); on the UHF block unit
-weights are (2.4 %), and the raw weights show #48's top-quintile excess at a third of the reporter's size. The
-difference between blocks is not explained here (band, correlator mode, or katdal's weight scaling per block are
-candidates); the reporter's 18 % (1680477139, `--chanbin 4`) is still not reproduced on any block held here.
+for a user: on E2N's L-band block, scored over its full band, katdal's raw weights are the better choice
+(3.7 %); on the 68 MHz mid-band UHF cut unit weights are (2.4 %), and the raw weights there show #48's
+top-quintile excess at about a third of the reporter's size. The difference is not explained here; candidates,
+first the most likely: the cut's width (within it the raw weights carry only a per-row scale, see Inputs), then
+band, correlator mode, or katdal's weight scaling per block; the reporter's 18 % (1680477139, `--chanbin 4`) is still not reproduced on any block held here.
 
 Wall times (nash, shared, 8 threads): E2N calibrate 2,246 / 1,823 s and apply 1,328 / 1,660 s (A / W; 59 min 41 s
 and 58 min 9 s per run, peak 5.5 GiB); UHF calibrate 865 / 739 s, apply 244 / 257 s (18 min 32 s, 16 min 39 s,
@@ -214,12 +226,15 @@ and 58 min 9 s per run, peak 5.5 GiB); UHF calibrate 865 / 739 s, apply 244 / 25
 
 - #48, native-L0 check: done. `data.write_weights` works at scale (E2N 2.23 M rows, UHF 0.72 M rows: every weight
   1, CORRECTED_DATA, FLAG, DATA and all calibrate tables byte-identical to the unwritten run). Noise: E2N target
-  +3.7 % (worse), UHF target −2.4 % (better); rule 4, no default change, no detector.
+  +3.7 % (worse), target of a 68 MHz mid-band UHF cut −2.4 % (better); rule 4, no default change, no detector.
+  A full-band UHF arm (269 GB source, about 0.5 TB with the run's columns) would say whether the UHF sign holds
+  across the band; not run (quota guidance 300 GB per task).
 - Turning the key on for an MS rang already calibrated needs `rang-core run --force all` (A1); the refusal names
   the sections, so it is not silent.
 - Suggested answer on #48 (owner's words decide): on two native-L0 blocks the written unit weights change the
-  natural-weighting thermal noise by +3.7 % (L band, E2-N) and −2.4 % (UHF, 1752418159), and by under 3 % at
-  Briggs −0.5; the UHF block shows the reporter's over-weighted top quintile (1.34), but not 18 %; `apply.reweight`
+  natural-weighting thermal noise by +3.7 % (L band, E2-N, full band) and −2.4 % (a 68 MHz mid-band cut of UHF
+  block 1752418159), and the dirty V image rms by under 3 % at Briggs −0.5 (V image rms, not thermal noise on
+  E2-N); the UHF block shows the reporter's over-weighted top quintile (1.34), but not 18 %; `apply.reweight`
   (stokes_v) beat both raw and unit weights in N on E2-N (weights-48; not run on UHF); the key stays opt-in.
 - The UHF cut builder's peak RSS was 56 GiB against 8 GB booked (casacore's slice reads of the 4,096-channel
   source); book 64 GB if it is rerun.

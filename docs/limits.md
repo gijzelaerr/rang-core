@@ -149,8 +149,9 @@ learned stage that you can turn on:
   column and writes 1 there instead (the same weights after any later calwt). The original
   weights are lost. On native L0 the effect depends on the block ({gh}`research/calwt-l0-48.md`):
   in natural-weighting thermal noise on the target, unit weights were 3.7 % worse than katdal's raw
-  weights on E2-N (L band) and 2.4 % better on UHF block 1752418159, whose raw weights over-weight
-  their top quintile by 1.34; at Briggs -0.5 the dirty V rms moved by under 3 % on both. Run the
+  weights on E2-N (L band, full band) and 2.4 % better on a 68 MHz mid-band cut of UHF block
+  1752418159, whose raw weights over-weight their top quintile by 1.34 there; the dirty V image rms at
+  Briggs -0.5 moved by under 3 % on both (on E2-N that image is not noise-limited). Run the
   quintile test of `apply.reweight` on your own block before choosing. Turning the key on for an MS
   rang already calibrated needs `rang-core run --force all`.
 - **Solution TIME** differs from CASA's by up to 0.054 s (0.41 s with
