@@ -95,3 +95,43 @@ def test_window_statistics_edges():
     assert not got[0, 0] and got[0, 1] and got[0, 2] and not got[0, 3:].any()
     assert np.array_equal(tfcrop.window_flags(u, sd, 3.0, "both", 1),
                           tfcrop.window_flags(u, sd, 3.0, "std", 1))  # fmt: skip
+
+
+V8D_ARCHIVE = ROOT / "research/results/v8d-tfcrop-probe-casa.json"
+
+
+def _v8d_planes():
+    data = json.loads(V8D_ARCHIVE.read_text(encoding="utf-8"))
+    for p in data["planes"]:
+        shape = tuple(p["shape"])
+        a = np.frombuffer(base64.b64decode(p["a"]), np.float32).reshape(shape)
+        n = int(np.prod(shape))
+        fl = np.unpackbits(np.frombuffer(base64.b64decode(p["flag"]), np.uint8))[:n]
+        yield (
+            p["probe"],
+            int(p["maxnpieces"]),
+            a.astype(np.float64),
+            fl.reshape(shape).astype(bool),
+        )
+
+
+def _freq_flags(a, maxnpieces):
+    band = tfcrop.robust_fit(
+        a.mean(axis=0), np.ones(a.shape[1], bool), "poly", maxnpieces
+    )
+    return tfcrop.row_flags(a / band[None] - 1.0, np.ones(a.shape, bool), 3.0)
+
+
+def test_poly_template_matches_casa_on_probe_planes():
+    """V8d 8.1: a quadratic first fit, a cumulative mask, two cubic fits;
+    CASA 6.7.6.14's flags on five archived probe planes (c09, c10, c12)."""
+    for name, m, a, fl in _v8d_planes():
+        assert np.array_equal(_freq_flags(a, m), fl), name
+
+
+def test_poly_template_schedule_is_discriminating(monkeypatch):
+    """V8c's three cubic fits miss CASA on at least one archived plane."""
+    monkeypatch.setitem(tfcrop.TF, "poly_degrees", (3, 3, 3))
+    assert any(
+        not np.array_equal(_freq_flags(a, m), fl) for _n, m, a, fl in _v8d_planes()
+    )

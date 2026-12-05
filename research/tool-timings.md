@@ -3023,3 +3023,11 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | beam-model-61: `beam_compact_measure.py tune` (6 fits × 4 rounds, nash, 2 slots) | L 427 fit ch., UHF 488 | 380 s, 414 s | 0.83 GB | 50-83 s per fit |
 | 2026-12-05 | beam-model-61: `fit` (factor 2, λ 1e-3, 4 rounds, nash, 2 slots) | L 635 ch., UHF 712 | 105.7 s, 116.7 s | 0.83 GB | |
 | 2026-12-05 | beam-model-61: `score` (held-out read, all arms + 8 antennas, nash) | L 247 ch., UHF 270 | 12.1 s, 8.7 s | 1.27 GB | one 4,096² evaluation on one core 2.18 s |
+| 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batch d01 (`tfcrop_probe.sh`, 2 arms) (host glacier) | 1,104-plane probe MS, 40 x 256 | 10 s (2.9 s per arm) | 1.0 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: template candidate on V8c probes c01-c12 + d01 (`s2.py`-`s7.py`, NumPy) (host glacier) | about 200 groups, 280 M cells | about 10 s per candidate | about 3 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: N1 check per candidate (`n1s.py`, NumPy) (host glacier) | V8 b05 N1, 1,104 planes, one arm | about 25 s per candidate | under 1 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batches d02, d03, d04 (`tfcrop_probe.sh`, 3 arms each) (host glacier) | 1,104-plane probe MSs, 40 x 256 | 12, 10, 10 s (2.2-2.6 s per arm) | 1.0 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: `tools/check_all.py --quick` (host glacier) | worktree, 4 test files | 1,192 s (lock wait excluded) | – | FAIL on ruff format and `git diff --check` only (pytest 75 passed, Rust tests, gain-hash gate passed); fixed, not rerun |
+| 2026-12-05 | tfcrop-8: main and branch references on V8 probes b04, b06, b07, b09 (`pf.py`, NumPy) (host glacier) | 13 arms x 1,104 planes x 2 | about 6 min | under 2 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batch d05 (`tfcrop_probe.sh`, 3 arms) (host glacier) | 1,104-plane probe MS, 40 x 256 | 17 s | 1.0 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: d05 analyses (`d04pp.py`, `bnd.py`, `sc05.py`, `v25.py`, `rules2-4.py`, `p7scan.py`, `p7s.py`, `p7rec.py`; NumPy) (host glacier) | probe planes d02-d05, N1 | 1-10 min each, about 40 min in all (lock wait excluded) | under 3 GB | 1 slot each |

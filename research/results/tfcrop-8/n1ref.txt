@@ -1,0 +1,9 @@
+N1.line      planes equal 924/1104 CASA 235197 rang 229725 P 0.9995 R 0.9762
+N1.p1        planes equal 1013/1104 CASA 71378 rang 72252 P 0.9581 R 0.9699
+N1.p2        planes equal 1031/1104 CASA 58418 rang 57246 P 0.9744 R 0.9548
+N1.p3        planes equal 975/1104 CASA 54129 rang 51543 P 0.9630 R 0.9170
+N1.p5        planes equal 980/1104 CASA 47510 rang 46052 P 0.9601 R 0.9306
+N1.p7        planes equal 810/1104 CASA 45217 rang 43524 P 0.9516 R 0.9160
+N1.time      planes equal 1104/1104 CASA 18 rang 18 P 1.0000 R 1.0000
+N1.freqtime  planes equal 810/1104 CASA 45217 rang 43524 P 0.9516 R 0.9160
+N1.caracal   planes equal 810/1104 CASA 66792 rang 65332 P 0.9658 R 0.9447

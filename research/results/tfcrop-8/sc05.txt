@@ -1,0 +1,107 @@
+heavy_lock: waiting for head 01796503794003275700-windows-14452.json (no room to backfill)
+heavy_lock: backfilling past head 01796503794003275700-windows-14452.json (waited 1 of 15 min)
+line dip-h0.3-W30-c18         casc [2591, 510, 42, 10, 0, 0, 0] nexLow [0, 11, 18, 20, 21, 21, 21] | block L 24 wr 0 | dip kept: L 24 wr 0
+line dip-h0.3-W30-c10         casc [2441, 441, 35, 1, 15, 15, 15] nexLow [0, 10, 18, 20, 21, 21, 21] | block L 22 wr 9 | dip kept: L 22 wr 8
+line dip-h1.0-W20-c13         casc [3741, 409, 37, 0, 0, 0, 0] nexLow [0, 9, 13, 15, 15, 15, 15] | block L 114 wr 1 | dip kept: L 17 wr 0
+line dip-h1.0-W20-c8          casc [3289, 514, 59, 0, 0, 0, 0] nexLow [0, 8, 13, 15, 15, 15, 15] | block L 114 wr 0 | dip kept: L 17 wr 0
+line adj-t2.5-c23             casc [2635, 585, 145, 0, 0, 0, 0] nexLow [0, 11, 18, 24, 24, 24, 24] | block L 112 wr 2 | probe excluded: L 112 wr 2
+line adj-t2.5-c24             casc [2735, 599, 159, 21, 0, 0, 0] nexLow [0, 11, 18, 23, 24, 24, 24] | block L 25 wr 0 | probe excluded: L 110 wr 8
+line adj-t2.5-c27             casc [2640, 552, 127, 1, 10, 10, 10] nexLow [0, 11, 18, 23, 24, 24, 24] | block L 25 wr 3 | probe excluded: L 22 wr 1
+line adj-t2.5-c42             casc [2685, 567, 135, 0, 9, 9, 9] nexLow [0, 11, 18, 23, 24, 24, 24] | block L 42 wr 1 | probe excluded: L 22 wr 3
+line adj-t2.5-c150            casc [2558, 466, 99, 0, 16, 16, 16] nexLow [0, 11, 18, 22, 23, 23, 23] | block L 92 wr 3 | probe excluded: L 22 wr 12
+line adj-t4.0-c23             casc [2725, 638, 143, 2, 2, 2, 2] nexLow [0, 11, 19, 24, 24, 24, 24] | block L 110 wr 1 | probe excluded: L 110 wr 1
+line adj-t4.0-c24             casc [2648, 610, 139, 0, 0, 0, 0] nexLow [0, 11, 19, 24, 24, 24, 24] | block L 114 wr 11 | probe excluded: L 114 wr 11
+line adj-t4.0-c27             casc [2702, 596, 127, 0, 16, 16, 16] nexLow [0, 11, 19, 24, 25, 25, 25] | block L 28 wr 4 | probe excluded: L 22 wr 12
+line adj-t4.0-c42             casc [2717, 611, 129, 0, 18, 18, 18] nexLow [0, 11, 19, 24, 25, 25, 25] | block L 43 wr 10 | probe excluded: L 22 wr 11
+line adj-t4.0-c150            casc [2609, 512, 108, 1, 13, 13, 13] nexLow [0, 11, 18, 22, 23, 23, 23] | block L 78 wr 1 | probe excluded: L 22 wr 11
+line lad-h0.05-W30            casc [212, 57, 9, 0, 0, 0, 0] nexLow [0, 7, 10, 11, 11, 11, 11] | block L 12 wr 4
+line lad-h0.1-W30             casc [732, 219, 22, 0, 0, 0, 0] nexLow [0, 9, 15, 16, 16, 16, 16] | block L 17 wr 9
+line lad-h0.2-W30             casc [2321, 615, 96, 0, 0, 0, 0] nexLow [0, 10, 18, 21, 21, 21, 21] | block L 22 wr 0
+line lad-h0.4-W30             casc [2517, 509, 86, 10, 0, 0, 0] nexLow [0, 11, 19, 23, 24, 24, 24] | block L 116 wr 2
+line lad-h0.5-W30             casc [2669, 497, 90, 0, 0, 0, 0] nexLow [0, 11, 19, 24, 24, 24, 24] | block L 24 wr 2
+line lad-h0.7-W30             casc [9065, 1292, 219, 25, 17, 17, 17] nexLow [0, 11, 19, 24, 26, 26, 26] | block L 25 wr 0
+line lad-h1.5-W30             casc [12855, 3138, 570, 29, 17, 17, 17] nexLow [0, 11, 19, 25, 27, 27, 27] | block L 26 wr 6
+line lad-h2.0-W30             casc [13349, 3223, 569, 50, 0, 0, 0] nexLow [0, 11, 19, 25, 27, 27, 27] | block L 27 wr 0
+line lad-h0.3-W10             casc [543, 50, 9, 0, 0, 0, 0] nexLow [0, 5, 7, 8, 8, 8, 8] | block L 74 wr 0
+line lad-h0.3-W15             casc [1014, 138, 10, 0, 0, 0, 0] nexLow [0, 7, 11, 12, 12, 12, 12] | block L 62 wr 0
+line lad-h0.3-W20             casc [1513, 230, 29, 0, 0, 0, 0] nexLow [0, 9, 14, 16, 16, 16, 16] | block L 70 wr 0
+line lad-h0.3-W45             casc [4389, 1270, 238, 0, 33, 51, 51] nexLow [0, 13, 24, 31, 33, 34, 34] | block L 32 wr 4
+line lad-h0.3-W90             casc [5108, 2451, 634, 268, 563, 660, 671] nexLow [0, 13, 26, 38, 48, 57, 62] | block L 33 wr 10
+line amp-h0.3-W30-x0.01       casc [2623, 536, 102, 0, 13, 13, 13] nexLow [0, 11, 18, 22, 23, 23, 23] | block L 22 wr 9
+line amp-h0.3-W30-x100.0      casc [2518, 501, 103, 0, 13, 13, 13] nexLow [0, 11, 18, 22, 23, 23, 23] | block L 23 wr 10
+line amp-h1.0-W20-x0.01       casc [4058, 614, 40, 0, 0, 0, 0] nexLow [0, 9, 15, 17, 17, 17, 17] | block L 17 wr 0
+line amp-h1.0-W20-x100.0      casc [3958, 567, 46, 1, 1, 1, 1] nexLow [0, 9, 15, 17, 17, 17, 17] | block L 17 wr 1
+line noi-h0.3-W30-s80051      casc [2579, 555, 139, 4, 35, 61, 51] nexLow [0, 10, 16, 21, 24, 26, 26] | block L 50 wr 4
+line noi-h0.3-W30-s80052      casc [2581, 522, 114, 16, 8, 25, 20] nexLow [0, 11, 18, 21, 23, 24, 24] | block L 23 wr 4
+line noi-h1.0-W20-s80051      casc [3952, 639, 63, 19, 31, 57, 73] nexLow [0, 9, 15, 19, 23, 27, 29] | block L 101 wr 7
+line noi-h1.0-W20-s80052      casc [3539, 491, 53, 0, 1, 1, 1] nexLow [0, 9, 15, 20, 20, 20, 20] | block L 27 wr 2
+p1 dip-h0.3-W30-c18         casc [5081, 2897, 857, 104, 0, 0, 0] nexLow [0, 9, 15, 19, 20, 20, 20] | block L 78 wr 7 | dip kept: L 22 wr 52
+p1 dip-h0.3-W30-c10         casc [4713, 2206, 743, 183, 0, 0, 0] nexLow [0, 9, 14, 18, 20, 20, 20] | block L 76 wr 6 | dip kept: L 22 wr 49
+p1 dip-h1.0-W20-c13         casc [7196, 2690, 132, 0, 0, 0, 0] nexLow [0, 7, 13, 15, 15, 15, 15] | block L 56 wr 0 | dip kept: L 17 wr 0
+p1 dip-h1.0-W20-c8          casc [5463, 1506, 181, 0, 0, 0, 0] nexLow [0, 8, 13, 15, 15, 15, 15] | block L 54 wr 2 | dip kept: L 17 wr 0
+p1 adj-t2.5-c23             casc [5067, 3198, 1553, 624, 330, 0, 0] nexLow [0, 9, 14, 19, 21, 24, 24] | block L 70 wr 4 | probe excluded: L 70 wr 4
+p1 adj-t2.5-c24             casc [5155, 3145, 1496, 519, 205, 0, 0] nexLow [0, 9, 14, 19, 21, 23, 23] | block L 86 wr 11 | probe excluded: L 86 wr 11
+p1 adj-t2.5-c27             casc [4929, 3008, 1341, 476, 99, 104, 104] nexLow [0, 9, 14, 18, 21, 23, 23] | block L 98 wr 22 | probe excluded: L 98 wr 22
+p1 adj-t2.5-c42             casc [5002, 3020, 1306, 450, 108, 116, 116] nexLow [0, 9, 14, 18, 21, 23, 23] | block L 22 wr 7 | probe excluded: L 21 wr 25
+p1 adj-t2.5-c150            casc [4845, 2968, 1315, 465, 207, 0, 0] nexLow [0, 9, 14, 18, 20, 22, 22] | block L 23 wr 53 | probe excluded: L 82 wr 10
+p1 adj-t4.0-c23             casc [4948, 3057, 1461, 483, 0, 259, 259] nexLow [0, 9, 14, 19, 22, 24, 24] | block L 96 wr 20 | probe excluded: L 96 wr 20
+p1 adj-t4.0-c24             casc [4728, 2930, 1372, 401, 0, 237, 237] nexLow [0, 9, 14, 19, 22, 24, 24] | block L 100 wr 26 | probe excluded: L 100 wr 26
+p1 adj-t4.0-c27             casc [4937, 3024, 1322, 350, 0, 238, 238] nexLow [0, 9, 14, 19, 22, 24, 24] | block L 23 wr 3 | probe excluded: L 102 wr 20
+p1 adj-t4.0-c42             casc [4971, 2978, 1272, 346, 0, 221, 221] nexLow [0, 9, 14, 19, 22, 24, 24] | block L 21 wr 15 | probe excluded: L 102 wr 25
+p1 adj-t4.0-c150            casc [4959, 3004, 1358, 473, 213, 0, 0] nexLow [0, 9, 14, 18, 20, 22, 22] | block L 22 wr 46 | probe excluded: L 82 wr 9
+p1 lad-h0.05-W30            casc [188, 72, 57, 57, 57, 57, 57] nexLow [0, 4, 5, 5, 5, 5, 5] | block L 8 wr 10
+p1 lad-h0.1-W30             casc [794, 598, 244, 73, 0, 0, 0] nexLow [0, 7, 11, 13, 14, 14, 14] | block L 15 wr 41
+p1 lad-h0.2-W30             casc [3652, 2756, 984, 343, 0, 151, 151] nexLow [0, 8, 14, 17, 19, 20, 20] | block L 19 wr 21
+p1 lad-h0.4-W30             casc [5113, 2661, 889, 173, 0, 43, 101] nexLow [0, 9, 15, 20, 22, 23, 24] | block L 92 wr 6
+p1 lad-h0.5-W30             casc [5271, 2614, 876, 190, 0, 54, 54] nexLow [0, 9, 15, 20, 23, 24, 24] | block L 23 wr 0
+p1 lad-h0.7-W30             casc [12395, 9688, 6641, 600, 97, 80, 153] nexLow [0, 9, 15, 20, 23, 25, 26] | block L 86 wr 9
+p1 lad-h1.5-W30             casc [17787, 10972, 5653, 990, 0, 182, 182] nexLow [0, 9, 15, 21, 25, 27, 27] | block L 25 wr 0
+p1 lad-h2.0-W30             casc [18370, 11226, 4291, 851, 0, 187, 187] nexLow [0, 9, 15, 21, 25, 27, 27] | block L 25 wr 0
+p1 lad-h0.3-W10             casc [1084, 240, 31, 31, 31, 31, 31] nexLow [0, 5, 7, 7, 7, 7, 7] | block L 32 wr 0
+p1 lad-h0.3-W15             casc [1992, 497, 92, 0, 0, 0, 0] nexLow [0, 7, 10, 11, 11, 11, 11] | block L 11 wr 0
+p1 lad-h0.3-W20             casc [2981, 1426, 453, 75, 0, 0, 0] nexLow [0, 7, 11, 14, 15, 15, 15] | block L 15 wr 0
+p1 lad-h0.3-W45             casc [6462, 5549, 3186, 1592, 466, 387, 723] nexLow [0, 10, 16, 21, 25, 29, 31] | block L 27 wr 20
+p1 lad-h0.3-W90             casc [685, 199, 175, 175, 181, 181, 181] nexLow [0, 6, 7, 8, 8, 8, 8] | block L 18 wr 23
+p1 amp-h0.3-W30-x0.01       casc [5117, 3083, 1340, 503, 200, 0, 0] nexLow [0, 9, 14, 18, 20, 22, 22] | block L 82 wr 8
+p1 amp-h0.3-W30-x100.0      casc [4915, 2963, 1273, 464, 207, 0, 0] nexLow [0, 9, 14, 18, 20, 22, 22] | block L 84 wr 10
+p1 amp-h1.0-W20-x0.01       casc [7830, 3413, 841, 210, 0, 0, 0] nexLow [0, 7, 12, 15, 17, 17, 17] | block L 17 wr 0
+p1 amp-h1.0-W20-x100.0      casc [7592, 3276, 784, 163, 0, 0, 0] nexLow [0, 7, 12, 15, 17, 17, 17] | block L 17 wr 0
+p1 noi-h0.3-W30-s80051      casc [4751, 2658, 641, 119, 14, 39, 35] nexLow [0, 9, 16, 21, 23, 24, 27] | block L 77 wr 24
+p1 noi-h0.3-W30-s80052      casc [4672, 3227, 1604, 686, 178, 121, 138] nexLow [0, 8, 12, 17, 21, 23, 23] | block L 20 wr 35
+p1 noi-h1.0-W20-s80051      casc [8008, 3231, 877, 149, 4, 59, 61] nexLow [0, 7, 12, 15, 19, 23, 23] | block L 23 wr 5
+p1 noi-h1.0-W20-s80052      casc [7171, 2733, 592, 139, 0, 43, 43] nexLow [0, 7, 12, 15, 19, 20, 20] | block L 70 wr 8
+p7 dip-h0.3-W30-c18         casc [303, 283, 283, 283, 283, 283, 283] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 dip-h0.3-W30-c10         casc [9676, 9522, 9456, 9308, 9257, 9213, 9150] nexLow [0, 0, 2, 5, 7, 8, 11]
+p7 dip-h1.0-W20-c13         casc [17073, 15994, 15994, 15994, 15994, 15994, 15994] nexLow [0, 11, 11, 11, 11, 11, 11]
+p7 dip-h1.0-W20-c8          casc [16393, 16111, 16031, 15789, 1766, 679, 47] nexLow [0, 6, 8, 10, 13, 16, 18]
+p7 adj-t2.5-c23             casc [167, 176, 176, 176, 176, 176, 176] nexLow [0, 1, 1, 1, 1, 1, 1]
+p7 adj-t2.5-c24             casc [138, 123, 123, 123, 123, 123, 123] nexLow [0, 1, 1, 1, 1, 1, 1]
+p7 adj-t2.5-c27             casc [91, 78, 78, 78, 78, 78, 78] nexLow [0, 1, 1, 1, 1, 1, 1]
+p7 adj-t2.5-c42             casc [93, 76, 76, 76, 76, 76, 76] nexLow [0, 1, 1, 1, 1, 1, 1]
+p7 adj-t2.5-c150            casc [99, 81, 81, 81, 81, 81, 81] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 adj-t4.0-c23             casc [132, 108, 108, 108, 108, 108, 108] nexLow [0, 2, 2, 2, 2, 2, 2]
+p7 adj-t4.0-c24             casc [99, 83, 83, 83, 83, 83, 83] nexLow [0, 2, 2, 2, 2, 2, 2]
+p7 adj-t4.0-c27             casc [103, 93, 93, 93, 93, 93, 93] nexLow [0, 2, 2, 2, 2, 2, 2]
+p7 adj-t4.0-c42             casc [145, 108, 108, 108, 108, 108, 108] nexLow [0, 2, 2, 2, 2, 2, 2]
+p7 adj-t4.0-c150            casc [136, 89, 89, 89, 89, 89, 89] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.05-W30            casc [28, 25, 25, 25, 25, 25, 25] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.1-W30             casc [75, 73, 73, 73, 73, 73, 73] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.2-W30             casc [31, 23, 23, 23, 23, 23, 23] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.4-W30             casc [114, 113, 113, 113, 113, 113, 113] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.5-W30             casc [109, 85, 85, 85, 85, 85, 85] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.7-W30             casc [168, 148, 148, 148, 148, 148, 148] nexLow [0, 1, 1, 1, 1, 1, 1]
+p7 lad-h1.5-W30             casc [2459, 2453, 2460, 2467, 2471, 2471, 2471] nexLow [0, 4, 5, 6, 7, 8, 8]
+p7 lad-h2.0-W30             casc [3060, 3058, 3063, 3067, 3073, 3073, 3073] nexLow [0, 4, 7, 8, 9, 9, 9]
+p7 lad-h0.3-W10             casc [3947, 3558, 3290, 2299, 2299, 2299, 2299] nexLow [0, 6, 8, 11, 11, 11, 11]
+p7 lad-h0.3-W15             casc [3147, 3217, 3217, 3223, 3223, 3223, 3223] nexLow [0, 7, 8, 9, 9, 9, 9]
+p7 lad-h0.3-W20             casc [520, 514, 514, 514, 514, 514, 514] nexLow [0, 6, 6, 6, 6, 6, 6]
+p7 lad-h0.3-W45             casc [403, 395, 395, 395, 395, 395, 395] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 lad-h0.3-W90             casc [77, 66, 66, 66, 66, 66, 66] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 amp-h0.3-W30-x0.01       casc [111, 98, 98, 98, 98, 98, 98] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 amp-h0.3-W30-x100.0      casc [91, 88, 88, 88, 88, 88, 88] nexLow [0, 0, 0, 0, 0, 0, 0]
+p7 amp-h1.0-W20-x0.01       casc [3013, 2729, 2729, 2729, 2729, 2729, 2729] nexLow [0, 11, 11, 11, 11, 11, 11]
+p7 amp-h1.0-W20-x100.0      casc [2893, 2561, 2561, 2561, 2561, 2561, 2561] nexLow [0, 11, 11, 11, 11, 11, 11]
+p7 noi-h0.3-W30-s80051      casc [164, 89, 41, 41, 61, 61, 61] nexLow [0, 3, 6, 7, 7, 7, 7]
+p7 noi-h0.3-W30-s80052      casc [234, 186, 184, 184, 184, 184, 184] nexLow [0, 3, 4, 4, 4, 4, 4]
+p7 noi-h1.0-W20-s80051      casc [4217, 4050, 4045, 4046, 4051, 4051, 4051] nexLow [0, 10, 13, 14, 15, 15, 15]
+p7 noi-h1.0-W20-s80052      casc [3560, 3224, 3207, 3212, 3212, 3212, 3212] nexLow [0, 10, 13, 14, 14, 14, 14]
