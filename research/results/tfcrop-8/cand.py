@@ -28,7 +28,7 @@ def pieces(y, w, p, deg, ov=1):
         out[lo:hi] = lsq(x[lo:h], y[lo:h], w[lo:h], deg)[: hi - lo]
     return out
 
-def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", resid="F", stop=None, ov=1, twosided=False, negclip=None, inner=1, lagsd=False, minfit=0, stopabs=False, keepprev=False, repl=None):
+def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", resid="F", stop=None, ov=1, twosided=False, negclip=None, inner=1, lagsd=False, minfit=0, stopabs=False, keepprev=False, repl=None, hyst=None):
     """sched: list of (pieces, degree[, clip])."""
     n = len(A); w = valid.copy(); F = np.zeros(n); prev = None; prev2 = None; Y = np.array(A, float)
     for s, st in enumerate(sched):
@@ -66,6 +66,14 @@ def template(A, valid, sched, clip=2.0, mask="fresh", sm="each", sigma="kept", r
             sd2 = float(np.sqrt(np.mean(r[kk] ** 2)))
             keep = (np.abs(r) if twosided else r) <= c * sd2
         if negclip is not None: keep &= r >= -negclip * sd
+        if hyst is not None:
+            ex = ~keep
+            while True:
+                nb = np.zeros(n, bool); nb[1:] |= ex[:-1]; nb[:-1] |= ex[1:]
+                add = nb & ~ex & (r > hyst * sd)
+                if not add.any(): break
+                ex |= add
+            keep = ~ex
         w = (w & keep) if mask == "cum" else (valid & keep)
         if repl == 'fit': Y = np.where(w, A, G)
         elif repl == 'fitcum': Y = np.where(w, Y, G)

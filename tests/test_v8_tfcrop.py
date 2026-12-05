@@ -107,11 +107,18 @@ def _v8d_planes():
         a = np.frombuffer(base64.b64decode(p["a"]), np.float32).reshape(shape)
         n = int(np.prod(shape))
         fl = np.unpackbits(np.frombuffer(base64.b64decode(p["flag"]), np.uint8))[:n]
-        yield p["probe"], int(p["maxnpieces"]), a.astype(np.float64), fl.reshape(shape).astype(bool)
+        yield (
+            p["probe"],
+            int(p["maxnpieces"]),
+            a.astype(np.float64),
+            fl.reshape(shape).astype(bool),
+        )
 
 
 def _freq_flags(a, maxnpieces):
-    band = tfcrop.robust_fit(a.mean(axis=0), np.ones(a.shape[1], bool), "poly", maxnpieces)
+    band = tfcrop.robust_fit(
+        a.mean(axis=0), np.ones(a.shape[1], bool), "poly", maxnpieces
+    )
     return tfcrop.row_flags(a / band[None] - 1.0, np.ones(a.shape, bool), 3.0)
 
 
@@ -125,4 +132,6 @@ def test_poly_template_matches_casa_on_probe_planes():
 def test_poly_template_schedule_is_discriminating(monkeypatch):
     """V8c's three cubic fits miss CASA on at least one archived plane."""
     monkeypatch.setitem(tfcrop.TF, "poly_degrees", (3, 3, 3))
-    assert any(not np.array_equal(_freq_flags(a, m), fl) for _n, m, a, fl in _v8d_planes())
+    assert any(
+        not np.array_equal(_freq_flags(a, m), fl) for _n, m, a, fl in _v8d_planes()
+    )
