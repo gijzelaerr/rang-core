@@ -2968,3 +2968,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | proposals-20: `tools/check_all.py --quick` (host glacier, shared 4) | d82bdc04, research notes only, fresh venv | 1,160 s (lock wait excluded) | – | PASS |
 | 2026-12-05 | bf-scope-19: sigpyproc 2.0.0 write and read of five SIGPROC files (`tools/oracles/bf/sigpyproc_dump.py`, isolated venv, host glacier) | 5 files, 6 MB | 5.0 s | – | includes numba import |
 | 2026-12-05 | bf-scope-19: `rang.filterbank` read and compare of the same five files (`tools/oracles/bf/compare_filterbank.py`, host glacier) | 5 files, 6 MB | 0.55 s | – | |
+| 2026-12-04 | gemclean-57: `sim57 simf512.ms 870 512 10.6 flagged` | simulated 1.75 M rows x 512 ch | 486 s | 70.5 GB | nash, 4 slots; MS 41 GB |
+| 2026-12-05 | gemclean-57: gemclean start-up (`-niter 0`, reported options, 8 joined channels, -size 10240), stack HWM build, -j 32 / 72 / 128 | simf512.ms | 2,092 / 2,202 / 2,153 s | 76 GB (j32) | nash, 32 slots, pinned to 32 cores; read 185 s, weights 83 s |
+| 2026-12-05 | gemclean-57: gemclean small start-up loop, 105 runs (-j 32..512) | simf-small.ms, -size 512 | 7.5-71 s each | - | nash, 32 slots; stopped early (host oversubscribed) |
+| 2026-12-05 | gemclean-57: byte identity main vs branch, reported clean options, -j 8 and default | simf-small.ms, -size 512 | 13.1-14.0 s each | - | nash, 8 slots, 8 cores |
+| 2026-12-05 | gemclean-57: `cargo build --release --bin gemclean` (+ sim57 example) | repo | 348 s / 321 s (branch) | - | nash, 8 slots |
+| 2026-12-05 | gemclean-57: same start-up run, release + debug assertions + overflow checks, -j 32 | simf512.ms | 2,391 s | - | nash, 32 slots, pinned to 32 cores; build 366 s |
