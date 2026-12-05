@@ -25,7 +25,8 @@ heavy lock itself (shared, 4 slots, 8 GB), so do not wrap it in another
 instead of queueing behind it; any nested `heavy_lock.py run` does the same,
 with a warning when it asks for more than the hold. It runs ruff, ruff format, `git diff --check`, cargo fmt,
 clippy with warnings as errors, the root and core Rust tests, the extension
-build into this worktree's `.venv` (created with `uv` if missing), pytest on
+build into this worktree's `.venv` (created with `uv` if missing; ruff
+and maturin at the versions CI pins), pytest on
 the test files the diff against `origin/main` touches, and the gain-hash gate.
 It leaves out the two `gpu` steps. The log is
 `outputs/check/<UTC time>-quick.log`, and the last line says
