@@ -179,8 +179,9 @@ SCHEMA = {
             "choice",
             "where chunk tasks run: local, this machine (research/chunk-task-api.md); "
             "spool, workers on any nodes serving data.spool "
-            "(research/multinode-executor.md)",
-            ("local", "spool"),
+            "(research/multinode-executor.md); dask, Dask workers through "
+            "distributed, an optional dependency (research/multinode-4.md)",
+            ("local", "spool", "dask"),
         ),
         "spool": _k(
             None,
@@ -193,11 +194,71 @@ SCHEMA = {
             "float",
             "executor spool: seconds to wait with no live worker before failing",
         ),
+        "dask_address": _k(
+            None,
+            "str?",
+            "executor dask: the scheduler of workers you started (tcp://host:8786; "
+            "null: start the cluster data.dask_cluster names)",
+        ),
+        "dask_cluster": _k(
+            "local",
+            "choice",
+            "executor dask without dask_address: local, data.processes worker "
+            "processes on this machine; slurm or pbs, one dask-jobqueue job per "
+            "worker (docs/howto/cluster.md)",
+            ("local", "slurm", "pbs"),
+        ),
+        "dask_threads": _k(
+            None,
+            "int?",
+            "executor dask: the rayon threads (cores) of each worker, which runs "
+            "one Dask thread; needed for slurm and pbs (null with local: data.threads "
+            "shared out among the workers)",
+        ),
+        "dask_memory_gb": _k(
+            None,
+            "float?",
+            "dask_cluster slurm or pbs: memory of each worker job, GB (null: "
+            "memory_limit_gb / processes + 2)",
+        ),
+        "dask_walltime": _k(
+            "04:00:00", "str", "dask_cluster slurm or pbs: each worker job's walltime"
+        ),
+        "dask_queue": _k(
+            None, "str?", "dask_cluster slurm or pbs: the partition or queue"
+        ),
+        "dask_account": _k(
+            None, "str?", "dask_cluster slurm or pbs: the account or project"
+        ),
+        "dask_directives": _k(
+            [],
+            "strs",
+            "dask_cluster slurm or pbs: more #SBATCH or #PBS header lines, as given",
+        ),
+        "dask_prologue": _k(
+            [],
+            "strs",
+            "dask_cluster slurm or pbs: shell lines run before the worker starts "
+            "(module load, source of a venv)",
+        ),
+        "dask_interface": _k(
+            None,
+            "str?",
+            "dask_cluster slurm or pbs: the network interface workers and the "
+            "scheduler use (such as ib0)",
+        ),
+        "dask_wait_s": _k(
+            600.0,
+            "float",
+            "executor dask: seconds to wait for a first worker before failing",
+        ),
         "processes": _k(
             1,
             "int",
             "processes for the chunk tasks of flag, the complex solve and complex "
-            "apply (1: in this process; executor spool: the workers planned for); "
+            "apply (1: in this process; executor spool: the workers planned for; "
+            "executor dask: the workers planned for, and started by a local, slurm "
+            "or pbs cluster); "
             "each plans its chunks under memory_limit_gb / processes; results do "
             "not depend on it",
         ),
@@ -1437,6 +1498,21 @@ def resolve(raw):
         errors.append(("data.spool", "executor spool needs a directory"))
     if _is_num(data["spool_wait_s"]) and not data["spool_wait_s"] > 0:
         errors.append(("data.spool_wait_s", "must be above 0"))
+    if _is_num(data["dask_wait_s"]) and not data["dask_wait_s"] > 0:
+        errors.append(("data.dask_wait_s", "must be above 0"))
+    if _is_int(data["dask_threads"]) and data["dask_threads"] < 1:
+        errors.append(("data.dask_threads", "must be at least 1"))
+    if _is_num(data["dask_memory_gb"]) and not data["dask_memory_gb"] > 0:
+        errors.append(("data.dask_memory_gb", "must be above 0"))
+    if (
+        data["executor"] == "dask"
+        and not data["dask_address"]
+        and data["dask_cluster"] in ("slurm", "pbs")
+        and not data["dask_threads"]
+    ):
+        errors.append(
+            ("data.dask_threads", f"dask_cluster {data['dask_cluster']} needs it")
+        )
     names = {}
     for section in CALIBRATE_SECTIONS:
         for i, term in enumerate(config["calibrate"][section]["terms"]):
@@ -2295,6 +2371,17 @@ RESOURCE_KEYS = {
         "threads",
         "spool",
         "spool_wait_s",
+        "dask_address",
+        "dask_cluster",
+        "dask_threads",
+        "dask_memory_gb",
+        "dask_walltime",
+        "dask_queue",
+        "dask_account",
+        "dask_directives",
+        "dask_prologue",
+        "dask_interface",
+        "dask_wait_s",
     )
 }
 

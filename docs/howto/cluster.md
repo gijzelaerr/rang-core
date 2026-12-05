@@ -1,7 +1,12 @@
 # Run on a Slurm or PBS cluster
 
 Flag, the `complex` solve and `complex` apply can hand their chunk tasks to
-workers on other nodes: the spool executor ({gh}`research/multinode-executor.md`).
+workers on other nodes, through one of two executors: rang's own spool
+(below), or Dask (section "With Dask"). Either way the results are
+bit-identical to one process.
+
+The spool executor ({gh}`research/multinode-executor.md`) needs nothing
+but a shared filesystem.
 The stage itself (the *parent*) stays one process, reduces the partials in
 plan order and is the only writer of the MS, so the results are bit-identical
 to a run in one process, however many workers run and wherever they run.
@@ -111,3 +116,79 @@ stage (Slurm and PBS) and a node killed in each stage (Slurm); a one-node
 Slurm cluster in CI. Not tested: a real site's shared filesystem (NFS, Lustre, CephFS
 attribute caching and clock skew between nodes delay heartbeats), site
 limits on array size, and Torque.
+
+## With Dask
+
+`data.executor: dask` ({gh}`research/multinode-4.md`) submits the same
+chunk tasks to Dask workers through `distributed`, an optional dependency:
+
+```sh
+pip install "rang-core[dask]"       # LocalCluster and dask_address
+pip install "rang-core[dask-hpc]"   # also dask-jobqueue, for Slurm and PBS
+```
+
+As with the spool, the parent reduces in plan order and is the only writer
+of the MS, the workers read it in place (one filesystem at the same path on
+every node), and a worker of another rang build refuses its tasks. Unlike
+the spool, the workers talk to a Dask scheduler over TCP, so the nodes need
+open ports between them (the scheduler's, 8786 by default, and the
+workers'). Every worker runs one Dask thread; its Rust kernels use
+`RAYON_NUM_THREADS` rayon threads and release the GIL, so the worker keeps
+answering the scheduler while they run.
+
+On one machine (a LocalCluster of `processes` worker processes, each
+`threads / processes` rayon threads):
+
+```yaml
+data:
+  executor: dask
+  processes: 4
+  threads: 16
+```
+
+On workers you started yourself (`dask scheduler`, then on each node
+`RAYON_NUM_THREADS=8 dask worker tcp://head:8786 --nthreads 1`):
+
+```yaml
+data:
+  executor: dask
+  dask_address: tcp://head:8786
+  processes: 8          # the workers you plan for: sets the plan's chunk sizes
+```
+
+On Slurm or PBS through dask-jobqueue, one batch job per worker, started by
+the parent (which must run where the compute nodes can reach it, a login
+node or a job of its own):
+
+```yaml
+data:
+  executor: dask
+  dask_cluster: slurm   # or pbs (CHPC Lengau runs PBS Pro)
+  processes: 8          # worker jobs
+  dask_threads: 8       # cores per job, all given to rayon
+  memory_limit_gb: 128  # each job gets 128 / 8 + 2 GB unless dask_memory_gb says
+  dask_walltime: "06:00:00"
+  dask_queue: Main
+  dask_account: b42
+  dask_interface: ib0   # the network the nodes share, if not the default
+  dask_prologue:
+    - module load python/3.12
+    - source /scratch/me/venv/bin/activate
+  dask_directives: ["--exclusive"]
+  dask_wait_s: 3600     # longer than your queue's wait
+```
+
+Read the job script before you run:
+
+```sh
+rang-core dask script config.yaml --scheduler tcp://head:8786
+```
+
+What was tested ({gh}`research/multinode-4.md`): LocalClusters and a
+scheduler address on Windows, bit-identical to one process on the public
+fixture and `w3.ms`, with a worker killed in each stage; the Slurm and PBS
+job scripts as dask-jobqueue 0.9.0 writes them. **No Dask run on a real
+Slurm or PBS cluster:** we have none to run on. dask-jobqueue has had no
+release since 2024-08 ({gh}`research/multinode-executor.md` section 0);
+if it stops working with a later `distributed`, use the spool or start the
+workers yourself and set `dask_address`.
