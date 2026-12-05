@@ -107,7 +107,7 @@ CARACal. Nothing is promised.
 | --- | --- | --- |
 | #16 | LOFAR: DI ionospheric solve against DP3 DDECal | [v7-lofar-scope.md](v7-lofar-scope.md) |
 | #17 | VLBI: fringe fitting against CASA `fringefit` and AIPS FRING | [v6-vlbi-scope.md](v6-vlbi-scope.md) |
-| #19 | Beamformed time series: dedispersion, single pulse, folding | [v1-timeseries-scope.md](v1-timeseries-scope.md) |
+| #19 | Beamformed time series: dedispersion, single pulse, folding | [bf-timeseries-scope.md](bf-timeseries-scope.md) (scope, 2026-12-05); [v1-timeseries-scope.md](v1-timeseries-scope.md) |
 
 The rule stays: don't generalise beyond MeerKAT until a second telescope's data and oracle are in hand.
 
@@ -245,7 +245,7 @@ This is the release where a novelty claim can be made. Nothing is promised.
 | --- | --- | --- |
 | #16 | LOFAR: DI ionospheric solve against DP3 DDECal | [v7-lofar-scope.md](v7-lofar-scope.md) |
 | #17 | VLBI: fringe fitting against CASA `fringefit` and AIPS FRING | [v6-vlbi-scope.md](v6-vlbi-scope.md) |
-| #19 | Beamformed time series: dedispersion, single pulse, folding | [v1-timeseries-scope.md](v1-timeseries-scope.md) |
+| #19 | Beamformed time series: dedispersion, single pulse, folding | [bf-timeseries-scope.md](bf-timeseries-scope.md) (scope, 2026-12-05); [v1-timeseries-scope.md](v1-timeseries-scope.md) |
 
 The rule stays: don't generalise beyond MeerKAT until a second telescope's data
 and oracle are in hand.
