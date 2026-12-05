@@ -85,6 +85,24 @@ def test_pbcor_and_mosaic_recover_the_flux(tmp_path):
             assert hdul[0].header["BMAJ"] > 0
 
 
+def test_katbeam_band_from_the_image_frequency():
+    katbeam = pytest.importorskip("katbeam")
+    r = np.array([0.0, 0.3, 0.8])
+    for mhz, name in ((816.0, "MKAT-AA-UHF-JIM-2020"), (1284.0, "MKAT-AA-L-JIM-2020")):
+        assert gc.katbeam_name(mhz) == name
+        expected = gc.beam_katbeam(r, mhz, n_angles=4)
+        model = katbeam.JimBeam(name)
+        direct = sum(
+            model.I(r * np.cos(phi), r * np.sin(phi), mhz)
+            for phi in np.linspace(0.0, 2.0 * np.pi, 4, endpoint=False)
+        )
+        np.testing.assert_allclose(expected, direct / 4, rtol=0, atol=1e-15)
+    assert gc.katbeam_name(1000.0) == "MKAT-AA-L-JIM-2020"  # the overlap is L's
+    assert gc.katbeam_name(1000.0, "UHF") == "MKAT-AA-UHF-JIM-2020"
+    with pytest.raises(SystemExit, match="no katbeam model covers MeerKAT S band"):
+        gc.katbeam_name(2400.0)
+
+
 def test_render_two_colour_scheme(tmp_path):
     pytest.importorskip("matplotlib")
     rng = np.random.default_rng(1)

@@ -4,16 +4,21 @@
 The last three steps of docs/tutorials/galactic-centre.md, which rang-core
 and gemclean do not do themselves:
 
-    python gc_mosaic.py pbcor  IMAGE.fits OUT.fits [--beam katbeam|mauch]
-    python gc_mosaic.py mosaic OUT.fits IMAGE.fits [IMAGE.fits ...] [--frame galactic]
+    python gc_mosaic.py pbcor  IMAGE.fits OUT.fits [--beam katbeam|mauch] [--band L|UHF]
+    python gc_mosaic.py mosaic OUT.fits IMAGE.fits [IMAGE.fits ...] [--frame galactic] [--band L|UHF]
     python gc_mosaic.py render MOSAIC.fits OUT.png [--faint-max JY] [--bright-max JY]
 
 Inputs are gemclean's (or WSClean's) restored images, not corrected for the
 primary beam. The beam is the Stokes I power beam at the image's frequency,
 azimuthally averaged, as Heywood et al. (2022, ApJ 925, 165) did with eidos:
 
-- `katbeam` (default): SARAO's MKAT-AA-L-JIM-2020 model, read through the
-  `beam` extra (`pip install 'rang-core[beam]'`), averaged over 72 angles;
+- `katbeam` (default): SARAO's model for the image's MeerKAT band, read
+  through the `beam` extra (`pip install 'rang-core[beam]'`), averaged over
+  72 angles: MKAT-AA-L-JIM-2020 (table 900-1650 MHz) or MKAT-AA-UHF-JIM-2020
+  (550-1050 MHz), chosen from the image frequency by `rang.meerkat.katbeam_model`
+  (L inside the 856-1088 MHz overlap; `--band UHF` overrides); S band has no
+  katbeam model and is refused. Outside its table katbeam uses the beam of the
+  table's edge frequency;
 - `mauch`: the analytic cosine beam of Mauch et al. (2020, ApJ 888, 61),
   eq. 3, theta_pb = 57.5' (nu / 1.5 GHz)^-1.
 
@@ -38,9 +43,6 @@ from astropy.io import fits
 from astropy.wcs import WCS
 from scipy.ndimage import map_coordinates
 
-KATBEAM_MODEL = "MKAT-AA-L-JIM-2020"
-
-
 # --- the beam -------------------------------------------------------------
 
 
@@ -54,7 +56,17 @@ def beam_mauch(r_deg, freq_mhz):
     return amp * amp
 
 
-def beam_katbeam(r_deg, freq_mhz, n_angles=72):
+def katbeam_name(freq_mhz, band=None):
+    """The katbeam model for `band`, else for the band holding `freq_mhz`."""
+    from rang.meerkat import katbeam_model
+
+    try:
+        return katbeam_model(band, chan_freq=[freq_mhz * 1e6])
+    except ValueError as err:
+        raise SystemExit(f"{err}; use --beam mauch") from err
+
+
+def beam_katbeam(r_deg, freq_mhz, n_angles=72, band=None):
     """katbeam's Stokes I beam, averaged over n_angles position angles."""
     try:
         from katbeam import JimBeam
@@ -63,7 +75,7 @@ def beam_katbeam(r_deg, freq_mhz, n_angles=72):
             "katbeam is not installed: pip install 'rang-core[beam]', "
             "or use --beam mauch"
         ) from err
-    beam = JimBeam(KATBEAM_MODEL)
+    beam = JimBeam(katbeam_name(freq_mhz, band))
     r = np.asarray(r_deg, dtype=float)
     total = np.zeros_like(r)
     for phi in np.linspace(0.0, 2.0 * np.pi, n_angles, endpoint=False):
@@ -71,9 +83,16 @@ def beam_katbeam(r_deg, freq_mhz, n_angles=72):
     return total / n_angles
 
 
-def beam_function(name):
-    """The radial power beam B(r_deg, freq_mhz), tabulated for speed."""
-    exact = {"katbeam": beam_katbeam, "mauch": beam_mauch}[name]
+def beam_function(name, band=None):
+    """The radial power beam B(r_deg, freq_mhz), tabulated for speed; `band`
+    picks katbeam's model (None: from the frequency)."""
+    if name == "katbeam":
+
+        def exact(r_deg, freq_mhz):
+            return beam_katbeam(r_deg, freq_mhz, band=band)
+
+    else:
+        exact = {"mauch": beam_mauch}[name]
 
     def tabulated(r_deg, freq_mhz):
         grid = np.linspace(0.0, 3.0, 3001)  # 3.6 arcsec steps out to 3 deg
@@ -133,13 +152,15 @@ def restoring_beam(header):
 # --- pbcor ----------------------------------------------------------------
 
 
-def pbcor(image_path, out_path, beam_name="katbeam", cutoff=0.5, freq_mhz=None):
+def pbcor(
+    image_path, out_path, beam_name="katbeam", cutoff=0.5, freq_mhz=None, band=None
+):
     """Divide one image by the beam; blank below `cutoff`; write it and B."""
     plane, wcs, header, freq = read_image(image_path)
     freq = freq_mhz or freq
     if freq is None:
         raise SystemExit(f"{image_path}: no FREQ axis; pass --freq-mhz")
-    beam = beam_function(beam_name)
+    beam = beam_function(beam_name, band)
     rows, cols = np.indices(plane.shape)
     b = beam(separation_deg(wcs, pointing_centre(wcs), rows, cols), freq)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -202,13 +223,14 @@ def mosaic(
     frame="galactic",
     pixel_arcsec=None,
     chunk=512,
+    band=None,
 ):
     """Beam-squared-weighted linear mosaic of uncorrected images."""
     inputs = [read_image(p) for p in image_paths]
     for path, (_, _, _, freq) in zip(image_paths, inputs):
         if freq is None:
             raise SystemExit(f"{path}: no FREQ axis in the header")
-    beam = beam_function(beam_name)
+    beam = beam_function(beam_name, band)
     radii = [cutoff_radius(beam, f, cutoff) for _, _, _, f in inputs]
     if pixel_arcsec is None:
         pixel_deg = min(abs(w.wcs.cdelt[0]) for _, w, _, _ in inputs)
@@ -319,6 +341,12 @@ def render(mosaic_path, out_png, downsample=1, **levels):
 # --- command line ---------------------------------------------------------
 
 
+BAND_HELP = (
+    "katbeam's model: MeerKAT band L or UHF (S has none); default: the band "
+    "holding the image frequency, L in the 856-1088 MHz overlap"
+)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -329,6 +357,7 @@ def main(argv=None):
     p.add_argument("--beam", choices=["katbeam", "mauch"], default="katbeam")
     p.add_argument("--cutoff", type=float, default=0.5)
     p.add_argument("--freq-mhz", type=float, default=None)
+    p.add_argument("--band", choices=["L", "UHF", "S"], default=None, help=BAND_HELP)
 
     m = sub.add_parser("mosaic", help="beam-squared-weighted linear mosaic")
     m.add_argument("out", type=Path)
@@ -337,6 +366,7 @@ def main(argv=None):
     m.add_argument("--cutoff", type=float, default=0.5)
     m.add_argument("--frame", choices=["galactic", "icrs"], default="galactic")
     m.add_argument("--pixel-arcsec", type=float, default=None)
+    m.add_argument("--band", choices=["L", "UHF", "S"], default=None, help=BAND_HELP)
 
     r = sub.add_parser("render", help="PNG in the paper's two-colour scheme")
     r.add_argument("mosaic", type=Path)
@@ -359,10 +389,16 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     if args.command == "pbcor":
-        pbcor(args.image, args.out, args.beam, args.cutoff, args.freq_mhz)
+        pbcor(args.image, args.out, args.beam, args.cutoff, args.freq_mhz, args.band)
     elif args.command == "mosaic":
         _, den, _ = mosaic(
-            args.out, args.images, args.beam, args.cutoff, args.frame, args.pixel_arcsec
+            args.out,
+            args.images,
+            args.beam,
+            args.cutoff,
+            args.frame,
+            args.pixel_arcsec,
+            band=args.band,
         )
         print(
             f"{args.out}: {den.shape[1]} x {den.shape[0]} pixels, "

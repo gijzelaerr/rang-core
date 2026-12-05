@@ -282,3 +282,22 @@ def test_uhf_fixture_band(tmp_path):
     assert fx["params"]["band"] == "UHF"
     with pytest.raises(ValueError, match="band"):
         meerkat.write_synthetic_mvf(tmp_path / "x", band="S")
+
+
+def test_katbeam_model_by_band():
+    uhf = np.linspace(544e6, 1088e6, 4096, endpoint=False)
+    lband = np.linspace(856e6, 1712e6, 4096, endpoint=False)
+    assert meerkat.katbeam_model() == "MKAT-AA-L-JIM-2020"
+    assert meerkat.katbeam_model(chan_freq=lband) == "MKAT-AA-L-JIM-2020"
+    assert meerkat.katbeam_model(chan_freq=uhf) == "MKAT-AA-UHF-JIM-2020"
+    # the overlap is L's unless overridden
+    assert meerkat.katbeam_model(chan_freq=[900e6, 1e9]) == "MKAT-AA-L-JIM-2020"
+    assert meerkat.katbeam_model("UHF", lband) == "MKAT-AA-UHF-JIM-2020"
+    with pytest.raises(ValueError, match="no katbeam model covers MeerKAT S band"):
+        meerkat.katbeam_model(chan_freq=np.linspace(1.75e9, 3.5e9, 8, endpoint=False))
+    with pytest.raises(ValueError, match="no katbeam model covers MeerKAT S band"):
+        meerkat.katbeam_model("S")
+    with pytest.raises(ValueError, match="not inside one MeerKAT band"):
+        meerkat.katbeam_model(chan_freq=[600e6, 1.3e9])
+    with pytest.raises(ValueError, match="band must be one of"):
+        meerkat.katbeam_model("X")
