@@ -146,6 +146,31 @@ out, this arm is recorded as not run.
 Image or calibration gain; per-antenna or polarised accuracy; validity outside
 the holography grid or at elevations other than the holography's.
 
+### A1, 2026-12-05: tuning choice and fitted model hashes (before the held-out read)
+
+- Tuning on fit channels only (validation blocks b ≡ 0 mod 4; 4 rounds;
+  lowest mean validation inner MSD): base factor 1 or 2 × the data sampling,
+  λ ∈ {1e-4, 1e-3, 1e-2}. Chosen: **factor 2, λ 1e-3** in both bands
+  (validation inner MSD L 1.729e-6, UHF 2.950e-6; spread over the grid
+  1.73-1.87e-6 and 2.95-3.09e-6).
+- Quality mask: L drops 18 channels (0, 1, 3, 4, 10, 13, 92-94, 105, 107,
+  112, 117, 118, 124-127); UHF drops 42 (0-32, 37-41, 56, 59, 1,021, 1,022),
+  so UHF's bottom edge set is empty (its 16 lowest usable channels are all
+  dropped) and its edge held-out set is the top 14 channels.
+- Split: L fit 635, interior 221, edge 26; UHF fit 712, interior 256, edge 14.
+- Final fits on all fit channels (nash, 2 slots): L 100 s, UHF 112 s.
+  `L/scaled_beam.npz` sha256 `45112dbb41b98b9f56bf65a36a564a96c677a92054e77e423152121d0e0dd35d`
+  (270,268 B stored as float32); `UHF/scaled_beam.npz` sha256
+  `5575ce060bf467b487f3134af7d91817e64498f2c6a4eaaec681f70f37d8be84` (271,500 B).
+- GAMBIT convention, fit channels only (every 8th, 80 channels): identity
+  orientation, full-grid MSD 5.26e-7 (next best, the transpose, 2.8e-5).
+  900 × 5.26e-7 = 4.7e-4, the paper's "0.0005 summed over the band": its
+  figure is the per-channel full-grid MSD summed over 900 channels.
+- Observation: the channel-difference σ_k is 3-4e-7 (median), about 400 ×
+  below the paper's σ_MAD 1.57e-4: the released product is smooth across
+  channels, so σ_k is not the measurement noise and the χ²/dof at 5σ_k is
+  meaningless (reported only, as frozen).
+
 ## 3. Results
 
 Not yet measured.
