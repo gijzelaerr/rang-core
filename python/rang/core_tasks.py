@@ -136,7 +136,7 @@ def run(spec, source=None):
     `WriteBack` session) or, when None, from a reader of `spec.ms` opened
     for this task."""
     fn = RUNNERS[spec.kind]
-    if source is not None:
+    if source is not None or spec.kind in SELF_READING:
         return fn(spec, source)
     store = spec.params.get("msv4")
     if store:  # a partition of an MSv4 store (research/msv4-flag-write.md)
@@ -390,7 +390,21 @@ def _run_chain_field(spec, source):
     return fn(ms, term, field_id, tables, common)
 
 
+def _run_msv4_export(spec, source):
+    from . import msv4_convert
+
+    return msv4_convert.run_export(spec, source)
+
+
+def _run_msv4_import(spec, source):
+    from . import msv4_convert
+
+    return msv4_convert.run_import(spec, source)
+
+
 RUNNERS = {
+    "msv4-export": _run_msv4_export,
+    "msv4-import": _run_msv4_import,
     "flag-block": _run_flag,
     "solve": _run_solve,
     "apply-rows": _run_apply,
@@ -398,6 +412,8 @@ RUNNERS = {
     "chain-chunk": _run_chain_chunk,
     "chain-field": _run_chain_field,
 }
+# Kinds whose task opens its own reader (an MSv4 store, research/msv4-scope.md).
+SELF_READING = ("msv4-import",)
 
 
 def _iterations(value):
