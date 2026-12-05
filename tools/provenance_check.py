@@ -29,6 +29,11 @@ development notes:
 - `uncited`: the number is not in the archives, in a line or row whose other
   numbers all are.
 
+**The flags are not validated**: on the held-out planted defects the default
+rules found 11 of 41 value errors (9 of 10 sign flips, 2 of 11 digits) at 2.6
+false alarms per note, against a bar of 0.95 and 1. Read a flag as a place to
+look, and no flag as no evidence.
+
 Not seen by any rule: two numbers exchanged, a number from another arm (both
 still occur in the archives), a dropped unit, and any number the archives do
 not hold.
@@ -112,11 +117,14 @@ def _with_text(token, text):
 
 def _digit_neighbours(token):
     mantissa = re.split(r"[eE]", token.text)[0]
+    first = next(n for n, c in enumerate(mantissa) if c.isdigit())
     for place, char in enumerate(mantissa):
         if not char.isdigit():
             continue
         for digit in "0123456789":
-            if digit != char:
+            # not a leading zero (1,000,000 is not a miscopied 0): fixed after
+            # the held-out read, post hoc (research/provenance-check.md, A2)
+            if digit != char and not (place == first and digit == "0"):
                 yield _with_text(
                     token, token.text[:place] + digit + token.text[place + 1 :]
                 )
@@ -258,7 +266,8 @@ def main(argv=None):
         if not a.json:
             print(
                 f"{note.as_posix()}: {len(report.archives)} archives, "
-                f"{report.cited} of {report.numbers} numbers cited, {len(report.flags)} flags"
+                f"{report.cited} of {report.numbers} numbers cited, "
+                f"{len(report.flags)} flags (not validated)"
             )
             for message in report.messages:
                 print(f"  note: {message}")

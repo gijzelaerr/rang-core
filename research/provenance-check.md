@@ -4,7 +4,7 @@ Task provenance-check, branch `provenance-check` from main `5a58f9d5`. Proposal 
 [ranking-2026-12-05.md](proposals/ranking-2026-12-05.md), approved by the owner 2026-12-05; freezes
 the draft in [provenance-checked-handbacks.md](proposals/provenance-checked-handbacks.md).
 
-**Status at freeze (2026-12-05): proposed; nothing built, drawn, injected or run.** Process tooling:
+**Status now (2026-12-05): implemented and measured; outcome not useful** (held-out recall 11 of 41, bar 0.95; 2.6 false alarms per note, bar 1.0; [Measured result](#measured-result-2026-12-05)). `tools/provenance_check.py` stays as a report with unvalidated flags and does not join the check. **Status at freeze (2026-12-05): proposed; nothing built, drawn, injected or run.** Process tooling:
 no science or novelty claim. Results go under "Measured result"; nothing above it changes except by
 dated, labelled amendment.
 
@@ -157,3 +157,84 @@ Seconds per note; no host time beyond the test suite; no new dependency.
   hyphen directly after a date, time or version is a range; a number followed by a letter or digit
   (superscripts included, `4096²`) is not a token; class O looks at the first five matching leaves
   of a token; archives are read from the working tree and their hashes are in the manifest.
+
+## Measured result, 2026-12-05
+
+Commits: protocol `e27157fe`, injector and hash `fabe7f98`, checker frozen at `574ffe34`, read
+`013bd88e`. One read, by `tools/provenance_score.py heldout` on a clean tree; the manifest matched
+the registered hash and regenerates from the revealed seed with the same hash. Archives:
+[heldout.json](results/provenance-check/heldout.json),
+[heldout-manifest.json](results/provenance-check/heldout-manifest.json),
+[dev.json](results/provenance-check/dev.json) (tuned),
+[heldout-posthoc.json](results/provenance-check/heldout-posthoc.json) (A2).
+
+**Outcome by the frozen rule: not useful.** Recall and false alarms both fail; time is met.
+
+| | Bar | Held-out (one read) | Development (tuned, 3 seeds) |
+| --- | --- | --- | --- |
+| Value errors found (W, O, S, D) | misses ≤ 2 | **11 of 41** (0.27) | 38 of 124 (0.31) |
+| False alarms per note, mean (max) | ≤ 1.0 | **2.6** (21) | 0.40 (2) |
+| Slowest check | ≤ 10 s | 1.2 s | 0.5 s |
+| Uncited share of numbers with ≥ 3 digits | reported | 0.40 | 0.56 |
+
+Held-out notes: `b1-2-identifiability`, `c6w-polwire`, `clean-major-cycles`, `dd3-selfcal-loop`,
+`dd8-offaxis`, `e2-acceptance`, `flagging-balanced`, `flagging-next-imaging-verification`,
+`floor-4`, `ts-v-62`. 50 defects: W 10, O 10, U 9, S 10, D 11 (one D substituted for U).
+
+| Class | Held-out | Development | Why |
+| --- | --- | --- | --- |
+| S, sign flipped | 9 of 10 | 28 of 30 | the negative of an archived value is a strong signal |
+| D, digit changed | 2 of 11 | 10 of 37 | flagged only for ≥ 6 significant digits; shorter numbers are one digit away from some leaf too often |
+| W, two cells exchanged | 0 of 10 | 0 of 27 | both values still occur in the archives |
+| O, number from another arm | 0 of 10 | 0 of 30 | the value occurs in the archives by construction |
+| U, unit dropped (outside the bar) | 0 of 9 | 0 of 26 | no value changes |
+
+Secondary, as registered: 3 significant digits 8 of 29, ≥ 4 digits 3 of 12; without
+`chance_cited` defects 11 of 37.
+
+**False alarms.** 26 flags on the ten clean held-out copies, none on the injected copies beyond
+them; 21 are in `e2-acceptance.md` (1,838 lines, 54 archives), six notes have none. The
+development notes did not predict this: their maximum was 2 (largest archive set 34 files).
+
+**The session's reading of every clean-copy flag (not blind): 30 flags on the 20 notes (26
+held-out, 4 development), 0 wrong numbers.** All are coincidences: 20 sign flags where the
+negative of an unrelated prose number is some leaf (`Python 3.14` against a spectral index of
+−3.14, `599 s` against a bias of −599, `150 GB`, ranges such as `Δp −0.12 to −1.55`), and 10 digit
+flags, 9 of them the checker's own defect (A2). So the first count of wrong numbers in merged
+notes is 0 in 20 notes, from a checker that sees a quarter of planted value errors: it bounds
+nothing.
+
+**A2, 2026-12-05, post hoc (after the read).** The digit rule tried a leading zero, so `1,000,000`
+was flagged as a miscopy of an archived 0. Fixed in the shipped checker. On the same held-out
+copies the fixed checker reads 11 of 41 and 2.0 false alarms per note (max 15): still not useful.
+The frozen read stands.
+
+### What the result says
+
+- Re-reading by occurrence is too weak a convention. A number "cited" because its value occurs
+  somewhere in up to 54 archives is not tied to a place, so exchanged numbers and numbers from
+  another arm (half of the value errors planted) cannot be seen, and short numbers match by
+  chance. The rules that use place (line, row and column agreement; `--all`) recover some swaps
+  on the development notes at 4 to 17 false alarms per note, because few table cells are archived
+  at all (in one development table 2 of 18 cells occur in the archives, one of them by chance).
+- Zhou's 47 of 65 passing (72 %) is matched here: 30 of 41 planted value errors pass (73 %).
+- What would close it is binding, not a better guess: tables written from the archive by a
+  script (number and key together), or an explicit key beside the number. Not built, not tested.
+
+### What ships
+
+`tools/provenance_check.py NOTE.md`: the archives a note links, how many of its numbers occur in
+them, and `sign` and long-number `digit` flags labelled as not validated; `--all` adds the noisy
+rules. `tests/test_provenance_check.py` runs on a note built inside the test. Not in
+`tools/check_all.py`. No new dependency.
+
+## For the coordinator
+
+- Outcome not useful by the frozen rule; nothing joins the check. Merging the tool as a report is
+  optional (the rule allows it); the note and archives are the result either way.
+- Owner decisions: (1) keep `tools/provenance_check.py` as a report or drop it; (2) whether to
+  scope a binding convention (tables generated from archives), a new proposal, not a retune of
+  this one.
+- The blind manual audit was not done (no auditor); the planted-defect design replaced it.
+- The stub [provenance-checked-handbacks.md](proposals/provenance-checked-handbacks.md) carries
+  the outcome in its status line.

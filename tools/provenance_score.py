@@ -161,6 +161,7 @@ def main(argv=None):
     dev.add_argument("--out", type=Path)
     dev.add_argument("--verbose", action="store_true")
     sub.add_parser("heldout")
+    sub.add_parser("posthoc")  # after the read: the current checker on the same copies
     a = p.parse_args(argv)
 
     if a.command == "dev":
@@ -199,6 +200,16 @@ def main(argv=None):
 
     directory = inject.OUT / "heldout"
     result = RESULTS / "heldout.json"
+    if a.command == "posthoc":
+        if not result.exists():
+            sys.exit("post hoc scores exist only after the read")
+        _, notes = score_directory(directory)
+        out = {"checker_commit": git("rev-parse", "HEAD"), "post_hoc": True}
+        out |= {"summary": summarise(notes), "notes": notes}
+        text = json.dumps(out, indent=1, ensure_ascii=False) + chr(10)
+        (RESULTS / "heldout-posthoc.json").write_text(text, "utf-8")
+        print(json.dumps(out["summary"], indent=1))
+        return
     if result.exists():
         sys.exit("the held-out set has been read; there is one read")
     if git("status", "--porcelain"):

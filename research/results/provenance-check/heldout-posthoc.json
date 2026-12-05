@@ -1,0 +1,793 @@
+{
+ "checker_commit": "013bd88e24b7637aa19f1030255936803eded63f",
+ "post_hoc": true,
+ "summary": {
+  "notes": 10,
+  "bar_defects": 41,
+  "bar_detected": 11,
+  "bar_misses": 30,
+  "misses_allowed": 2,
+  "recall": 0.2682926829268293,
+  "false_alarms_mean": 2.0,
+  "false_alarms_max": 15,
+  "false_alarms_per_note": {
+   "b1-2-identifiability.md": 1,
+   "c6w-polwire.md": 0,
+   "clean-major-cycles.md": 1,
+   "dd3-selfcal-loop.md": 0,
+   "dd8-offaxis.md": 2,
+   "e2-acceptance.md": 15,
+   "flagging-balanced.md": 0,
+   "flagging-next-imaging-verification.md": 0,
+   "floor-4.md": 0,
+   "ts-v-62.md": 1
+  },
+  "seconds_max": 1.271137899995665,
+  "uncited_share": 0.400907029478458,
+  "recall_by_class": {
+   "W": [
+    0,
+    10
+   ],
+   "O": [
+    0,
+    10
+   ],
+   "U": [
+    0,
+    9
+   ],
+   "S": [
+    9,
+    10
+   ],
+   "D": [
+    2,
+    11
+   ]
+  },
+  "recall_sig3": [
+   8,
+   29
+  ],
+  "recall_sig4plus": [
+   3,
+   12
+  ],
+  "recall_not_chance_cited": [
+   11,
+   37
+  ],
+  "met_recall": false,
+  "met_false_alarms": false,
+  "met_time": true,
+  "outcome": "not useful"
+ },
+ "notes": {
+  "b1-2-identifiability.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 1020,
+     "old": "15,400",
+     "new": "1.21",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 871,
+     "old": "0.222",
+     "new": "1.512",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 803,
+     "old": "0.193",
+     "new": "0.193",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 839,
+     "old": "0.0147",
+     "new": "-0.0147",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 799,
+     "old": "0.182",
+     "new": "0.183",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 143,
+     "text": "17.6",
+     "kind": "sign",
+     "why": "research/results/b1-2-identifiability.json: runs/b1-2-20261030-13-S5/parallactic_angle_range_deg/2/1"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.08234199999424163,
+   "tokens": 524,
+   "cited": 336
+  },
+  "c6w-polwire.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 243,
+     "old": "+0.514",
+     "new": "0.99995",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 226,
+     "old": "3.241",
+     "new": "-3.338",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 274,
+     "old": "1.47",
+     "new": "1.47",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 273,
+     "old": "+1.20",
+     "new": "-1.20",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 221,
+     "old": "62.0",
+     "new": "12.0",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.030331500005559064,
+   "tokens": 127,
+   "cited": 79
+  },
+  "clean-major-cycles.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 577,
+     "old": "0.210",
+     "new": "10.0",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 481,
+     "old": "4.92",
+     "new": "0.55",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 419,
+     "old": "287",
+     "new": "287",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 400,
+     "old": "6.83e-3",
+     "new": "-6.83e-3",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 404,
+     "old": "1024",
+     "new": "1074",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 563,
+     "text": "28.4",
+     "kind": "sign",
+     "why": "research/results/clean-major-cycles.json: datasets/3/skies/2/runs/10/cycles/0/dq_exact"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.2068001000006916,
+   "tokens": 179,
+   "cited": 105
+  },
+  "dd3-selfcal-loop.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 178,
+     "old": "1.0000",
+     "new": "3.79e-2",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 159,
+     "old": "119",
+     "new": "69",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": "U",
+     "sig": 3,
+     "chance_cited": false,
+     "line": 158,
+     "old": "108",
+     "new": "109",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 179,
+     "old": "0.985",
+     "new": "-0.985",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 192,
+     "old": "0.9777",
+     "new": "0.9277",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.022952000013901852,
+   "tokens": 31,
+   "cited": 15
+  },
+  "dd8-offaxis.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 383,
+     "old": "0.872",
+     "new": "0.877",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 91,
+     "old": "0.993",
+     "new": "0.944",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 319,
+     "old": "16.6",
+     "new": "16.6",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 380,
+     "old": "0.460",
+     "new": "-0.460",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 148,
+     "old": "500",
+     "new": "530",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 344,
+     "text": "−25.9",
+     "kind": "sign",
+     "why": "research/results/dd8-offaxis/score/real-H.json: pairs/RH-MF - R2H/dH"
+    },
+    {
+     "line": 346,
+     "text": "−2.17",
+     "kind": "sign",
+     "why": "research/results/dd8-offaxis/score/real-H.json: pairs/RH-DI - R2H/dH"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 2,
+   "seconds": 0.20940940000582486,
+   "tokens": 358,
+   "cited": 258
+  },
+  "e2-acceptance.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 82,
+     "old": "14.7",
+     "new": "16.3",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 1417,
+     "old": "4,096",
+     "new": "4",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 1155,
+     "old": "189",
+     "new": "189",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 30,
+     "old": "10.8",
+     "new": "-10.8",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 152,
+     "old": "75.6",
+     "new": "15.6",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 4,
+     "text": "3.14",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e2a-rerun/post/row-target.json: compact/sources/88/alpha_wsclean"
+    },
+    {
+     "line": 153,
+     "text": "−1.55",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/per_solution/1/abs_e_ns/max"
+    },
+    {
+     "line": 154,
+     "text": "−1.62",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/abs_e/max"
+    },
+    {
+     "line": 302,
+     "text": "−1.55",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/per_solution/1/abs_e_ns/max"
+    },
+    {
+     "line": 303,
+     "text": "−1.62",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/abs_e/max"
+    },
+    {
+     "line": 303,
+     "text": "−1.62",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/abs_e/max"
+    },
+    {
+     "line": 306,
+     "text": "3.15",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e2a-rerun/post/g3c-a.json: compact/sources/116/alpha_wsclean"
+    },
+    {
+     "line": 477,
+     "text": "3.14",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e2a-rerun/post/row-target.json: compact/sources/88/alpha_wsclean"
+    },
+    {
+     "line": 691,
+     "text": "−169",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e2a-rerun/post/g3c-a.json: compact/sources/269/snr"
+    },
+    {
+     "line": 1003,
+     "text": "1.68",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-05-e1b-m000.json: polarisation/columns/CORRECTED_1GC/components/1/dchi_deg"
+    },
+    {
+     "line": 1013,
+     "text": "2.23",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: polarisation/columns/CORRECTED_DATA/components/2/dp"
+    },
+    {
+     "line": 1194,
+     "text": "599",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/bias"
+    },
+    {
+     "line": 1322,
+     "text": "-100",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e2a-rerun/post/e2a-timed.json: host_cpu_load_pct_max"
+    },
+    {
+     "line": 1374,
+     "text": "599",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/bias"
+    },
+    {
+     "line": 1385,
+     "text": "599",
+     "kind": "sign",
+     "why": "research/results/e2-acceptance/e1b/result-04-e1b-auto.json: terms/K/bias"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 15,
+   "seconds": 1.271137899995665,
+   "tokens": 728,
+   "cited": 334
+  },
+  "flagging-balanced.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 89,
+     "old": "113",
+     "new": "1.2492314087125331",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 44,
+     "old": "101",
+     "new": "105",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 88,
+     "old": "10.1045",
+     "new": "10.1045",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 80,
+     "old": "123",
+     "new": "-123",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 12,
+     "chance_cited": false,
+     "line": 94,
+     "old": "25.0779685969",
+     "new": "25.0779683969",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.02275430000736378,
+   "tokens": 14,
+   "cited": 13
+  },
+  "flagging-next-imaging-verification.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 80,
+     "old": "99.692",
+     "new": "−1.352",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 78,
+     "old": "100.198",
+     "new": "-50.890",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 79,
+     "old": "−22.421",
+     "new": "−22.421",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 81,
+     "old": "100.002",
+     "new": "-100.002",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 39,
+     "old": "409",
+     "new": "449",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.013594699994428083,
+   "tokens": 33,
+   "cited": 16
+  },
+  "floor-4.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 246,
+     "old": "1.000",
+     "new": "975.00",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 31,
+     "old": "0.197",
+     "new": "1.000",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 32,
+     "old": "1,083.34",
+     "new": "1,083.34",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 16,
+     "old": "379",
+     "new": "-379",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 283,
+     "old": "17.7",
+     "new": "17.9",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.06378930000937544,
+   "tokens": 149,
+   "cited": 131
+  },
+  "ts-v-62.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 136,
+     "old": "0.141",
+     "new": "450",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 363,
+     "old": "1.00",
+     "new": "0.96",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 364,
+     "old": "1.01",
+     "new": "1.01",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 82,
+     "old": "450",
+     "new": "-450",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 8,
+     "chance_cited": false,
+     "line": 109,
+     "old": "20266201",
+     "new": "20265201",
+     "detected": true
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 261,
+     "text": "150",
+     "kind": "sign",
+     "why": "research/results/ts-v-62/tsv-dev.truth.json: layout/D/pixel/0"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.17861659999471158,
+   "tokens": 62,
+   "cited": 34
+  }
+ }
+}
