@@ -9,6 +9,11 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- katbeam by band: `rang.beams.load_katbeam`, `rang.beam_holography.KatBeam` and `examples/gc-mosaic/gc_mosaic.py`
+  (`--band`) take katbeam's model for the MeerKAT band (`rang.meerkat.katbeam_model`): `MKAT-AA-UHF-JIM-2020` for UHF
+  channels, `MKAT-AA-L-JIM-2020` for L, chosen from the channel frequencies (L inside the 856-1088 MHz overlap) or
+  given with `band=`; S band and channels spanning bands are refused (katbeam 0.1 has no S-band model). Without a
+  band or frequencies the model is L's, as before; L outputs are byte-identical.
 - `rang-core mcp` (#27, `research/mcp-server.md` section 7): a read tool `gemclean_options` (the options the
   `gemclean` tool accepts, and gemclean's usage). **Behaviour change:** `--root` now also bounds the MS a run
   directory's `state.json` names and the log a job file names; the `gemclean` tool refuses an image prefix inside a

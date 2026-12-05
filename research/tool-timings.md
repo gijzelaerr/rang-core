@@ -2997,3 +2997,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | eso137-showcase: calibrate + apply with K1/G1 `inf` | the same | 272 s + 109 s (26.6 min with lock wait) | - | glacier, shared 4 slots; 9 antennas flagged |
 | 2026-12-05 | eso137-showcase: flag (Tricolour on the target only) + calibrate + apply, K1/G1 `inf` | the same | 510 s + 224 s + 115 s | - | glacier, shared 4 slots; 1 antenna (dead) flagged |
 | 2026-12-05 | eso137-showcase: `rang-core selfcal` final full band (L), 3 rounds + final, gemclean 4800² x 1.5″, 6 ch joined | the same | 6,195 s (133 min wall with lock wait) | 28.9 GiB estimate | glacier, shared 8 slots / 32 GB |
+| 2026-12-05 | katbeam-band: `tools/check_all.py --quick` (4 slots, 8 GB; host glacier, shared, busy) | branch diff: 4 test files touched | 1,310 s held (lock wait excluded; about 7,050 s wall with the queue) | – | PASS; pytest 129 passed, 29 skipped; gain-hash gate PASS |

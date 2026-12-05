@@ -146,6 +146,25 @@ def test_katbeam_control_is_diagonal_and_normalised():
         model.jones(0, x, y, 1.7e9)
 
 
+def test_katbeam_control_uhf_gives_katbeam_uhf_values():
+    katbeam = pytest.importorskip("katbeam")
+    upstream = katbeam.JimBeam("MKAT-AA-UHF-JIM-2020")
+    for model in (bh.KatBeam("UHF"), bh.KatBeam(chan_freq=[580e6, 1080e6])):
+        assert model.model.name == "MKAT-AA-UHF-JIM-2020"
+        assert model.band_hz == (550e6, 1050e6)
+        x, y = np.array([0.0, 0.3, -0.7, 1.1]), np.array([0.0, -0.4, 0.2, 0.9])
+        for mhz in (550.0, 700.0, 816.0, 1050.0):
+            raw = model._raw(0, x, y, mhz * 1e6)
+            np.testing.assert_array_equal(raw[..., 0, 0], upstream.HH(x, y, mhz))
+            np.testing.assert_array_equal(raw[..., 1, 1], upstream.VV(x, y, mhz))
+        with pytest.raises(ValueError, match="MKAT-AA-UHF-JIM-2020 covers 550-1050"):
+            model.jones(0, x, y, 1.284e9)
+    # L is the default and wins in the L/UHF overlap; S has no model.
+    assert bh.KatBeam(chan_freq=[900e6, 1000e6]).model.name == "MKAT-AA-L-JIM-2020"
+    with pytest.raises(ValueError, match="no katbeam model covers MeerKAT S band"):
+        bh.KatBeam("S")
+
+
 def test_eidos_control_normalised_and_close_to_katbeam():
     pytest.importorskip("eidos")
     pytest.importorskip("katbeam")
