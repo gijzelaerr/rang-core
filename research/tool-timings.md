@@ -2984,3 +2984,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | iquv-mem2-32: `cargo build --profile gemclean --bin gemclean` (host nash, 8 slots, nice 19) | – | 321-364 s | – | |
 | 2026-12-05 | iquv-mem2-32: GeMClean on the small cut, `-j 4`, main ×4 / branch mapped ×2 / branch final ×2, in two shared 8-slot holds beside other jobs (host glacier) | 907,200 rows × 64 ch, 2048², IQUV × 8 | 250, 191, 281, 347 / 265, 218 / 289, 273 s | 6.89 / 3.44 / 3.44 GiB private | walls not comparable (shared) |
 | 2026-12-05 | iquv-mem2-32: `cargo build --release --bin gemclean` in `core/` (host glacier, 8 slots, shared) | – | 313, 346 s | – | |
+| 2026-12-05 | racs-66: `racs66.py cells`, crossed aperture cells, RACS-high spectra, sample C (glacier, shared 2 slots) | 2880² images, 3 RACS tables | 71 s | – | shared host, not a timing |
+| 2026-12-05 | racs-66: `racs66.py twins` IP / IZ, 24 injected twins, 12 image-domain Högbom cycles (glacier, shared 2 slots, in sequence) | 2880², 5760² PSF | 866 / 694 s | – | shared host, not a timing |
