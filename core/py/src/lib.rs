@@ -72,6 +72,7 @@ mod cnnflag;
 mod f3flag;
 mod f4flag;
 mod f5flag;
+mod filterbank;
 mod flag_extend;
 mod flag_residual;
 mod gemclean_cli;
@@ -3063,5 +3064,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(lightcurve::lightcurve_dft, m)?)?;
     m.add_function(wrap_pyfunction!(lightcurve::lightcurve_stokes, m)?)?;
     m.add_function(wrap_pyfunction!(lightcurve::lightcurve_dft_grouped, m)?)?;
+    // Product B0: the SIGPROC filterbank reader (research/bf-timeseries-scope.md).
+    m.add_function(wrap_pyfunction!(filterbank::filterbank_header, m)?)?;
+    m.add_function(wrap_pyfunction!(filterbank::filterbank_read, m)?)?;
     Ok(())
 }
