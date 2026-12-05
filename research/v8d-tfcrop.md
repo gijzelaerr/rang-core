@@ -302,6 +302,65 @@ closed; no Rust kernel.
   tests and the gain-hash gate had passed in the first; CI green on
   `0c5b0d24`).
 
+### 8.4 Session 2: d04 correction, boundary table, d05 design (2026-12-05, written before d05 is generated or scored)
+
+The coordinator continued V8d into the budget's second session (to the end
+of 2026-12-06). This subsection is committed before `make-d05.py` is run;
+the commit hash is recorded in 8.5 with d05's scores.
+
+- **Correction to 8.2 (d04).** `make-d04.py` draws the noise of the average
+  per plane, but `tab-d02.py` and `d0xeval.py` averaged the group's planes
+  into one A, so the noisy d04 groups were scored against an average with
+  about 1/12 of the noise CASA saw. Rescored per plane (`d04pp.py`,
+  `d04pp.txt`): the line arm stays best at the fourth fit at every noise
+  level (wrong cells at fits 3/4/5 over 138 planes: (0.3, 30) 0 %: 467/0/71,
+  3 %: 499/20/190; (1.0, 20) 0 %: 186/3/3, 3 %: 442/71/66); `maxnpieces=1`
+  at the fifth or sixth (0.3 %: 273/274 at 5/6, 3 %: 1,006/822). The 8.2
+  claims "noise breaks the exact agreement" and "the best count drifts
+  from six to three" were artefacts of the group average and are
+  withdrawn; the cascade with a 2-sigma clip stays a candidate at steep
+  ends, with a fit count that differs from N1's (three).
+- **CASA's implied end block** (`bnd.py`, `bnd.txt`; d02 and d03, kept set
+  channels >= L with one final fit, L scanned 0-139): line arm L = 22, 37,
+  32, 32, 25, 38, 17, 26 for the eight shapes of 8.2 (d02 and d03 agree
+  within one channel), 1-91 wrong cells per group against 8,976-83,731 at
+  L = 0. Under that final fit, r/sigma at the first kept channels runs from
+  about 2 up to 4.8 (h 0.6, W 80), and the last excluded ones go as low as
+  1.5: CASA's end block is not a fixed point of a 2-sigma clip on its own
+  final fit, as a cascade of a fixed length would leave it.
+- **d05 design** (`make-d05.py`; arms `freqfit='line'`, `maxnpieces` 1
+  and 7; base: flat band 2 (1 + eta s_f), eta 0.01, times
+  (1 + h max(0, 1 - f/W)^2); mirrored Gaussian rows, sd 0.04; A shared by a
+  group's planes; 35 groups of 31-32 planes). Outcome to conclusion,
+  written now:
+  - *G1, dip in the end zone*: (0.3, 30) channels 18-19 and 10-11, (1.0, 20)
+    channels 13-14 and 8-9 set to the flat level (residual <= 0 under any
+    fit through the flat part). CASA excludes them (its F there equals the
+    undipped fit): exclusion is by block or contiguity, not per channel.
+    CASA keeps them: per-channel test, so the question is its threshold or
+    sigma.
+  - *G2, adjacency*: (0.3, 30) with channels c, c+1 raised by (1 + t eta),
+    t 2.5 and 4, c = 23, 24, 27, 42 (1, 2, 5, 20 channels past the line
+    boundary 22) and 150 (far field). Excluded near the boundary at a t
+    kept in the far field: a neighbourhood rule. The same outcome at every
+    c: a per-channel test with a global sigma.
+  - *G3, shape ladders*: h in {0.05, 0.1, 0.2, 0.4, 0.5, 0.7, 1.5, 2.0} at
+    W 30; W in {10, 15, 20, 45, 90} at h 0.3. Each candidate (fit count,
+    clip, sigma) predicts a boundary curve L(h), L(W); a candidate that
+    misses the measured curve on more than one group is rejected.
+  - *G4, amplitude scale*: (0.3, 30) and (1.0, 20) times 0.01 and 100. The
+    same boundary at every scale: a relative rule. A different one: a
+    threshold in data units (untested so far).
+  - *G5, frozen noise*: (0.3, 30) and (1.0, 20) times (1 + 0.01 n_f), two
+    seeds each, scored per group. The fit count that matches noise-free
+    should also match here if the rule is a cascade.
+  - **Decision.** A rule counts as identified when it reproduces every d05
+    group (at most a few wrong cells per plane group, as V8c's membership
+    probes) and raises N1 to precision and recall >= 0.98 on every arm
+    without losing on `fullpass` or `pf`; only then are P5 seeds drawn
+    (section 6). A rule built after seeing d05 is labelled "found from
+    d05".
+
 ## 9. Verdict (2026-12-05)
 
 **HP not met; the null branch of section 6 so far.** The template rule is
