@@ -171,6 +171,7 @@ def main():
     ap.add_argument("--zoom-arcmin", type=float, default=22.0)
     ap.add_argument("--threads-arcmin", type=float, default=9.0)
     ap.add_argument("--k", type=float, default=4.0)
+    ap.add_argument("--k-wide", type=float, default=None)
     ap.add_argument("--floor-sigma", type=float, default=1.0)
     ap.add_argument("--vmax-wide", type=float, default=0.15)
     ap.add_argument("--vmax-zoom", type=float, default=0.5)
@@ -218,7 +219,7 @@ def main():
         "ESO 137-006 field",
         a.wide_deg / 2,
         (hdr["CRVAL1"], hdr["CRVAL2"]),
-        a.k,
+        a.k if a.k_wide is None else a.k_wide,
         a.floor_sigma,
         a.vmax_wide,
         10,

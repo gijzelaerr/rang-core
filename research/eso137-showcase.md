@@ -41,7 +41,22 @@ Changes from E2-A, each forced by the averaged data:
   `windows_freq` [32, 48, 64, 128] → [4, 6, 8, 16], `spike_width_freq` 10 → 1.25 and
   64 → 8, `freq_extend` 3 → 1). With the original widths Tricolour left the target 79 %
   flagged (E2-A at full resolution: 56 %); with them 64 % (calibrators 96-97 %, E2-A 89 %);
-- `flag.known_rfi: meerkat_l`.
+- `flag.known_rfi: meerkat_l`;
+- Tricolour on the target only (`flag.fields: [target]`): the calibrators keep the
+  received flags, known RFI and the A0 term;
+- K1 and G1 `solint: inf` (one solution per calibrator scan) instead of 60 s.
+
+The last two came from attempt A (below). Final DI run: target 64 % flagged, one antenna
+(21, dead) fully flagged. Selfcal 6,195 s on 8 shared slots / 32 GB
+(`data.memory_limit_gb: 31`).
+
+**Attempt A (kept in `lband/attemptA/final/`):** with Tricolour on calibrators too and
+K1/G1 at 60 s, apply flagged 15 of 61 antennas on the target: the 60 s gain solutions at
+the edges of the calibrator scans were flagged, and calflag with linear interpolation
+needs both neighbouring calibrator solutions, so those antennas lost every target
+sample. PSF 15.8″ × 4.1″, 111 µJy before selfcal, 66 µJy final. K1/G1 at inf alone
+still left 9 antennas fully flagged (each flagged in one calibrator scan by Tricolour at
+96-97 %); Tricolour on the target only fixed that.
 
 **Failed attempts (kept in `lband/failed-attempt1/`):** the first build averaged the
 archive's cross hands to flagged, because their WEIGHT_SPECTRUM is 0 (not flagged); K0
@@ -51,4 +66,35 @@ with the original Tricolour widths was stopped after flagging (79 %, above).
 
 ## 3. Results
 
-(filled in as they finish)
+rms: MAD of the residual in a 12′-25′ annulus (std agrees within 2 %); dynamic range
+peak / std. Apparent flux, no primary-beam correction.
+
+| Image | Beam | rms (µJy/beam) | Peak (Jy/beam) | DR |
+| --- | --- | --- | --- | --- |
+| E2-A image (2026-11-15, full band, earlier pipeline) | 11.1″ × 7.3″ | 43 | | 13,400 |
+| P round 1 (DI only, 1,043 MHz) | 9.8″ × 5.6″ | 104 | 0.545 | 5,081 |
+| P final (Sp, Sp, Sa) | 9.8″ × 5.6″ | 45.6 | 0.551 | 12,133 |
+| L round 1 (DI only, 1,284 MHz) | 6.7″ × 4.1″ | 28.3 | | 8,491 |
+| L rounds 2, 3 | 6.7″ × 4.1″ | 21.8, 20.3 | | |
+| **L final** | 6.7″ × 4.1″, PA 30° | **19.8** | 0.241 | **12,150** |
+
+L model flux 66.27 / 66.34 / 66.31 Jy over the rounds (Sa changed it by −0.06 %);
+P 90.43 → 90.75 Jy (+0.35 %, lower frequency). The threads between the lobes are
+resolved in both P and L, independent scans. L final minimum −0.73 mJy/beam (artefacts
+near the core at about 3 ‰ of the peak).
+
+FITS: `lband/run/selfcal/ESO137-001/final/image-MFS-{image,residual}.fits`,
+`sc1/run/selfcal/ESO137-pilot/final/`. PNGs (`eso137_showcase_render.py`, asinh, inferno,
+floor 1σ): `eso137_showcase_lband_{wide,zoom,threads}.png` (`--k-wide 3 --vmax-wide 0.1
+--k 12 --vmax-zoom 1.0 --vmax-threads 0.7`), the same for `pilot`, and `pilot_r1` (no
+selfcal) for comparison. Best: `eso137_showcase_lband_zoom.png`.
+
+## 4. For the coordinator
+
+- Possible rang default to fix: 60 s K1/G1 with calflag + linear interpolation drops
+  antennas whose edge calibrator solutions are flagged (15/61 here). Either default
+  K1/G1 to `inf` per scan or let interpolation fall back to the nearest valid solution.
+- Tricolour on 8×-averaged calibrators flags 96-97 % even with scaled widths; the strategy
+  is not tuned for averaged data.
+- Not done: the 7 h track (only scan 10 is on glacier), primary-beam correction, DD
+  calibration for the core's residual artefacts.
