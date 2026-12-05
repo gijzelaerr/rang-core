@@ -123,12 +123,12 @@ impl Image {
         }
     }
 
-    /// A dense image moved to `file`, as its bytes, to be read where the
-    /// page cache holds it; a sparse or filed image as it is.
+    /// A dense image moved to `file`, as its bytes, and read from there;
+    /// a sparse or filed image as it is.
     pub(crate) fn filed(self, file: &Arc<TempFile>) -> Result<Image, String> {
         let (offset, len, single) = match &self {
-            Image::Wide(v) => (file.append_plain_aligned(v)?, v.len(), false),
-            Image::Narrow(v) => (file.append_plain_aligned(v)?, v.len(), true),
+            Image::Wide(v) => (file.append_plain(v)?, v.len(), false),
+            Image::Narrow(v) => (file.append_plain(v)?, v.len(), true),
             _ => return Ok(self),
         };
         Ok(Image::Filed {
@@ -211,13 +211,13 @@ impl Image {
                 offset,
                 len,
                 single: true,
-            } => Values::Narrow(file.kept(*offset, *len)?),
+            } => Values::Narrow(Kept::Read(file.read_plain(*offset, *len)?)),
             Image::Filed {
                 file,
                 offset,
                 len,
                 single: false,
-            } => Values::Wide(file.kept(*offset, *len)?),
+            } => Values::Wide(Kept::Read(file.read_plain(*offset, *len)?)),
         })
     }
 
@@ -258,8 +258,43 @@ impl Image {
         }
     }
 
-    /// `out[i] = self[i] − c[i]`.
+    /// `out[i] = self[i] − c[i]`. An image in a file is read a block at a
+    /// time into each thread's own buffer.
     pub(crate) fn minus_into(&self, c: &[f64], out: &mut [f64]) -> Result<(), String> {
+        /// Values per block: 128 KiB of `f32`.
+        const BLOCK: usize = 1 << 15;
+        if let Image::Filed {
+            file,
+            offset,
+            single,
+            ..
+        } = self
+        {
+            return out
+                .par_chunks_mut(BLOCK)
+                .zip(c.par_chunks(BLOCK))
+                .enumerate()
+                .try_for_each_init(
+                    || (Vec::<f32>::new(), Vec::<f64>::new()),
+                    |(narrow, wide), (i, (w, c))| {
+                        let at = (i * BLOCK) as u64;
+                        if *single {
+                            narrow.resize(w.len(), 0.0);
+                            file.read_at_into(offset + 4 * at, narrow)?;
+                            for ((w, r), c) in w.iter_mut().zip(narrow.iter()).zip(c) {
+                                *w = *r as f64 - c;
+                            }
+                        } else {
+                            wide.resize(w.len(), 0.0);
+                            file.read_at_into(offset + 8 * at, wide)?;
+                            for ((w, r), c) in w.iter_mut().zip(wide.iter()).zip(c) {
+                                *w = r - c;
+                            }
+                        }
+                        Ok(())
+                    },
+                );
+        }
         match self.values()? {
             Values::Wide(r) => out
                 .par_iter_mut()

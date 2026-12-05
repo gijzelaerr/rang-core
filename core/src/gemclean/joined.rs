@@ -508,7 +508,7 @@ fn joined<M: Measurement>(
     let t = Instant::now();
     // With the dirty images kept in their file (`-reorder`), the residuals
     // of each major cycle wait in a temporary file of their own beside it,
-    // and are read where the page cache holds them (research/iquv-mem2.md):
+    // and are read from it (research/iquv-mem2.md):
     // once per cycle for the working maps and the integrated map, and one
     // at a time in each resync. A cycle's file goes when its last residual
     // has been replaced.

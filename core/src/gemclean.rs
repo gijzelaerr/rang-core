@@ -52,7 +52,6 @@ pub mod host;
 pub mod input;
 pub mod joined;
 pub mod kernels;
-pub mod mapped;
 pub mod mask;
 pub mod measure;
 pub mod memlimit;
@@ -420,7 +419,7 @@ impl Convolver {
     /// everything computed from them keep their bits.
     pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
         if self.parked.is_none() && !self.spectrum.is_empty() {
-            let offset = file.append_plain_aligned(&self.spectrum)?;
+            let offset = file.append_plain(&self.spectrum)?;
             self.parked = Some((Arc::clone(file), offset, self.spectrum.len()));
             self.spectrum = Vec::new();
         }
