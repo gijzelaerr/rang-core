@@ -2986,3 +2986,14 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | iquv-mem2-32: `cargo build --release --bin gemclean` in `core/` (host glacier, 8 slots, shared) | – | 313, 346 s | – | |
 | 2026-12-05 | racs-66: `racs66.py cells`, crossed aperture cells, RACS-high spectra, sample C (glacier, shared 2 slots) | 2880² images, 3 RACS tables | 71 s | – | shared host, not a timing |
 | 2026-12-05 | racs-66: `racs66.py twins` IP / IZ, 24 injected twins, 12 image-domain Högbom cycles (glacier, shared 2 slots, in sequence) | 2880², 5760² PSF | 866 / 694 s | – | shared host, not a timing |
+| 2026-12-05 | eso137-showcase: `rang-core flagdata mode=manual` (145 baselines) on a cal2.ms copy | 823,500 rows x 256 ch, 2 corr | 26 s | - | glacier |
+| 2026-12-05 | eso137-showcase: `eso137_showcase.py expand` (2 to 4 correlations) | the same | 29 s | - | glacier, shared 2 slots |
+| 2026-12-05 | eso137-showcase: `rang-core selfcal`, 3 rounds Sp60/Sp60/Sa60 + final, gemclean 5760² x 1.5″, 4 ch joined, multiscale | pilot4.ms | 4,415 s (each gemclean about 857 s) | 32 GB (gemclean) | glacier, shared 12 slots |
+| 2026-12-05 | eso137-showcase: `eso137_showcase.py build-avg` (e2_convert build, 8x channel average) | ESO137 zarr scans 9-11, 1,047,614 rows x 4,096 ch | 1,308 s | 0.9 GB | glacier, shared 1 slot; first build discarded (cross hands with weight 0 flagged) |
+| 2026-12-05 | eso137-showcase: `rang-core run` flag (Tricolour + known_rfi meerkat_l), failed attempt 1 | eso137-lband.ms, 512 ch | 664 s; calibrate failed after 13 min | 2.4 GB | glacier, shared 4 slots; K0 98 % flagged (cross hands) |
+| 2026-12-05 | eso137-showcase: `rang-core run` DI attempt 2 (flag, original Tricolour widths), stopped after flag | eso137-lband.ms (rebuilt), 512 ch | flag 506 s | - | glacier, shared 4 slots; target 79 % flagged |
+| 2026-12-05 | eso137-showcase: `rang-core run` DI attempt 3 (flag with widths / 8, calibrate, apply; K1/G1 60 s) | the same | flag 472 s, calibrate 223 s, apply 124 s (13.7 min) | - | glacier, shared 4 slots |
+| 2026-12-05 | eso137-showcase: `rang-core selfcal` on attempt 3 (A), 3 rounds + final, gemclean 4800² x 1.5″, 6 ch joined | the same | 4,916 s (lock wait included: 6,189 s wall) | 32.4 GiB estimate | glacier, shared 12 slots; 15/61 antennas flagged by apply |
+| 2026-12-05 | eso137-showcase: calibrate + apply with K1/G1 `inf` | the same | 272 s + 109 s (26.6 min with lock wait) | - | glacier, shared 4 slots; 9 antennas flagged |
+| 2026-12-05 | eso137-showcase: flag (Tricolour on the target only) + calibrate + apply, K1/G1 `inf` | the same | 510 s + 224 s + 115 s | - | glacier, shared 4 slots; 1 antenna (dead) flagged |
+| 2026-12-05 | eso137-showcase: `rang-core selfcal` final full band (L), 3 rounds + final, gemclean 4800² x 1.5″, 6 ch joined | the same | 6,195 s (133 min wall with lock wait) | 28.9 GiB estimate | glacier, shared 8 slots / 32 GB |
