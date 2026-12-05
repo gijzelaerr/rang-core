@@ -500,7 +500,8 @@ mod tests {
         let mut part = vec![Complex::new(0.0, 0.0); 1000];
         f.read_at_into(oz + 16 * 199_001, &mut part).unwrap();
         assert_eq!(bits(&part), bits(&z[199_001..]));
-        assert!(f.read_at_into(oz + 16 * 199_002, &mut part).is_err());
+        // Past the end of the file: an error, not a short read.
+        assert!(f.read_at_into(f.len() - 16, &mut part).is_err());
         let w: Vec<u32> = (0..5000).map(|i| i * 7).collect();
         let mut p = Parked::new(w.clone());
         assert!(!p.has_home());
