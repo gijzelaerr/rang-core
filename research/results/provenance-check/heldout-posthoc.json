@@ -1,5 +1,5 @@
 {
- "checker_commit": "013bd88e24b7637aa19f1030255936803eded63f",
+ "checker_commit": "61cea66a108bddf8a0af1dd2cf47bf7029e96a84",
  "post_hoc": true,
  "summary": {
   "notes": 10,
@@ -22,7 +22,7 @@
    "floor-4.md": 0,
    "ts-v-62.md": 1
   },
-  "seconds_max": 1.271137899995665,
+  "seconds_max": 1.297487000003457,
   "uncited_share": 0.400907029478458,
   "recall_by_class": {
    "W": [
@@ -127,7 +127,7 @@
    ],
    "extra_flags": [],
    "false_alarms": 1,
-   "seconds": 0.08234199999424163,
+   "seconds": 0.09249199999612756,
    "tokens": 524,
    "cited": 336
   },
@@ -187,7 +187,7 @@
    "clean_flags": [],
    "extra_flags": [],
    "false_alarms": 0,
-   "seconds": 0.030331500005559064,
+   "seconds": 0.03238820000842679,
    "tokens": 127,
    "cited": 79
   },
@@ -254,7 +254,7 @@
    ],
    "extra_flags": [],
    "false_alarms": 1,
-   "seconds": 0.2068001000006916,
+   "seconds": 0.147235800002818,
    "tokens": 179,
    "cited": 105
   },
@@ -314,7 +314,7 @@
    "clean_flags": [],
    "extra_flags": [],
    "false_alarms": 0,
-   "seconds": 0.022952000013901852,
+   "seconds": 0.08914379999623634,
    "tokens": 31,
    "cited": 15
   },
@@ -387,7 +387,7 @@
    ],
    "extra_flags": [],
    "false_alarms": 2,
-   "seconds": 0.20940940000582486,
+   "seconds": 0.39780160000373144,
    "tokens": 358,
    "cited": 258
   },
@@ -538,7 +538,7 @@
    ],
    "extra_flags": [],
    "false_alarms": 15,
-   "seconds": 1.271137899995665,
+   "seconds": 1.297487000003457,
    "tokens": 728,
    "cited": 334
   },
@@ -598,7 +598,7 @@
    "clean_flags": [],
    "extra_flags": [],
    "false_alarms": 0,
-   "seconds": 0.02275430000736378,
+   "seconds": 0.0427742999891052,
    "tokens": 14,
    "cited": 13
   },
@@ -658,7 +658,7 @@
    "clean_flags": [],
    "extra_flags": [],
    "false_alarms": 0,
-   "seconds": 0.013594699994428083,
+   "seconds": 0.021778800000902265,
    "tokens": 33,
    "cited": 16
   },
@@ -718,7 +718,7 @@
    "clean_flags": [],
    "extra_flags": [],
    "false_alarms": 0,
-   "seconds": 0.06378930000937544,
+   "seconds": 0.17069559999799822,
    "tokens": 149,
    "cited": 131
   },
@@ -785,7 +785,7 @@
    ],
    "extra_flags": [],
    "false_alarms": 1,
-   "seconds": 0.17861659999471158,
+   "seconds": 0.23510929998883512,
    "tokens": 62,
    "cited": 34
   }
