@@ -9,6 +9,11 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Clean masks (`research/breizorro-mask.md`): `rang.mask` and `rang-core mask IMAGE` make breizorro 0.2.0's mask of a
+  restored image (the same pixels on the test image; NumPy and astropy only), with breizorro's option names; region
+  files, the catalogue, the GUI and `--sum-peak` are not ported. **Behaviour change:** `selfcal.cleanmask_method:
+  breizorro` is no longer refused from image 2 on: the mask is made from the image before at `cleanmask_thr`, with the
+  new keys `cleanmask_boxsize`, `cleanmask_dilate` and `cleanmask_fill_holes`. Other runs are unchanged.
 - katbeam by band: `rang.beams.load_katbeam`, `rang.beam_holography.KatBeam` and `examples/gc-mosaic/gc_mosaic.py`
   (`--band`) take katbeam's model for the MeerKAT band (`rang.meerkat.katbeam_model`): `MKAT-AA-UHF-JIM-2020` for UHF
   channels, `MKAT-AA-L-JIM-2020` for L, chosen from the channel frequencies (L inside the 856-1088 MHz overlap) or

@@ -1035,6 +1035,7 @@ TOP_LEVEL = {
     "config": "defaults | check CONFIG [MS]: the configuration schema",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
+    "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
     "lightcurve": "MS --position RA,DEC --out DIR: residual snapshot light curves",
     "research": "STAGE VERB ARGS...: the research chains (rang-core research -h)",
     "check": "[--rust | --python | --all]: the full local checks, portable",
@@ -1470,6 +1471,74 @@ def _listobs_command(argv):
     return record
 
 
+def _mask_command(argv):
+    """`rang-core mask IMAGE`: breizorro's mask of a restored image, or an
+    existing mask edited (`rang.mask`, research/breizorro-mask.md), with
+    breizorro's option names. Prints the record as JSON."""
+    parser = argparse.ArgumentParser(
+        prog="rang-core mask",
+        description="A clean mask from a restored FITS image: the pixels above "
+        "--threshold times a local noise map, as breizorro 0.2.0 makes it (the "
+        "same pixels), then breizorro's steps in its order: merge, subtract, "
+        "islands, minimum size, binary, invert, dilate, erode, fill holes. Or, "
+        "with --mask-image, the same steps on an existing mask. Region files, "
+        "the catalogue, the GUI and --sum-peak are not ported "
+        "(research/breizorro-mask.md).",
+    )
+    parser.add_argument("image", nargs="?", help="the restored image (FITS)")
+    parser.add_argument("-r", "--restored-image", help="the same, breizorro's spelling")
+    parser.add_argument("-m", "--mask-image", help="an existing mask to edit instead")
+    parser.add_argument("-o", "--outfile", help="the mask written (default <image>.mask.fits)")  # fmt: skip
+    parser.add_argument("-t", "--threshold", type=float, default=6.5, help="sigma threshold (default 6.5)")  # fmt: skip
+    parser.add_argument("-b", "--boxsize", type=int, default=50, help="side of the noise map's box in pixels (default 50)")  # fmt: skip
+    parser.add_argument("--savenoise", action="store_true", help="also write <image>.noise.fits")  # fmt: skip
+    parser.add_argument("--merge", nargs="+", default=[], metavar="MASK", help="FITS masks to add")  # fmt: skip
+    parser.add_argument("--subtract", nargs="+", default=[], metavar="MASK", help="FITS masks to take out")  # fmt: skip
+    parser.add_argument("--number-islands", action="store_true", help="write island numbers, not ones")  # fmt: skip
+    parser.add_argument("--remove-islands", default="", metavar="N|COORD,...", help="islands to drop, by number or RA:DEC (20h10m13s:14d15m20s)")  # fmt: skip
+    parser.add_argument("--extract-islands", default="", metavar="N|COORD,...", help="the only islands to keep")  # fmt: skip
+    parser.add_argument("--minimum-size", type=int, default=0, metavar="N", help="drop islands of fewer than N pixels")  # fmt: skip
+    parser.add_argument("--make-binary", action="store_true", help="island numbers back to ones")  # fmt: skip
+    parser.add_argument("--invert", action="store_true", help="invert the mask")
+    parser.add_argument("--dilate", type=int, default=0, metavar="R", help="grow by a disc of R pixels")  # fmt: skip
+    parser.add_argument("--erode", type=int, default=0, metavar="N", help="N iterations of erosion")  # fmt: skip
+    parser.add_argument("--fill-holes", action="store_true", help="fill closed holes")
+    args = parser.parse_args(argv)
+    restored = args.restored_image or args.image
+    if (restored is None) == (args.mask_image is None):
+        parser.error("give a restored image or --mask-image, not both")
+    from . import mask as _mask
+
+    def islands(text):
+        return [t for t in text.split(",") if t]
+
+    try:
+        record = _mask.mask_file(
+            restored,
+            args.outfile,
+            mask_image=args.mask_image,
+            threshold=args.threshold,
+            boxsize=args.boxsize,
+            savenoise=args.savenoise,
+            merge=args.merge,
+            subtract=args.subtract,
+            number_islands=args.number_islands,
+            remove_islands=islands(args.remove_islands),
+            extract_islands=islands(args.extract_islands),
+            minimum_size=args.minimum_size,
+            make_binary=args.make_binary,
+            invert=args.invert,
+            dilate=args.dilate,
+            erode=args.erode,
+            fill_holes=args.fill_holes,
+        )
+    except (ValueError, OSError) as exc:
+        print(f"rang-core mask: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+    sys.stdout.write(json.dumps(record, indent=1) + "\n")
+    return record
+
+
 def _flagdata_command(argv):
     """`rang-core flagdata MS mode=clip key=value ...`: CASA's keyword
     names (`rang.tasks.flagdata`); values are Python literals where they
@@ -1777,6 +1846,8 @@ def dispatch(argv=None):
         return _listobs_command(argv[1:])
     if argv[0] == "flagdata":
         return _flagdata_command(argv[1:])
+    if argv[0] == "mask":
+        return _mask_command(argv[1:])
     if argv[0] == "lightcurve":
         return _lightcurve_command(argv[1:], options, pinned)
     if argv[0] == "mcp":

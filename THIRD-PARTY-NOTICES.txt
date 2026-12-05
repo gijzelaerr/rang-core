@@ -530,6 +530,15 @@ comparison control). spatial.py carries no notice; setup.py gives author
 Khan M. B. Asad and license 'GNU GPL v3' (silent on later versions), and the
 sdist has no LICENSE file.
 
+breizorro 0.2.0 (PyPI): breizorro/breizorro.py (make_noise_map and the mask
+steps of main), followed step by step in python/rang/mask.py (about 150
+lines; research/breizorro-mask.md). The file carries no notice; the package
+metadata gives authors "Ian Heywood & RATT" and License "GNU GPL v3" (silent
+on later versions), with the GPL version 3 text as LICENSE. Its noise map
+carries the comment "Cyril's magic minimum filter. Plundered from the depths
+of https://github.com/cyriltasse/DDFacet/blob/master/SkyModel/MakeMask.py";
+DDFacet's own notice was not read.
+
 CASA FlagAgentExtension.cc (notice above) is also transcribed, loop by loop,
 as a test reference in tests/test_e0_refant_extend.py (casa_cube).
 
