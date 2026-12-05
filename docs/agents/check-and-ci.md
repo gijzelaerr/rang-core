@@ -52,6 +52,9 @@ in `research/` is missing from `research/README.md`, a source file lacks its
 SPDX line or its row in the provenance register
 `research/results/mit-relicense-audit/files.csv` (own new code:
 `<path>,<lines>,a,-,-,-,0,-,-`; CONTRIBUTING.md "Licence headers"), or ruff fails, which were the causes of most red branch runs.
+In a worktree without a `.venv` it runs with the main checkout's `.venv`, and it
+refuses a ruff whose version is not the one CI pins (`RUFF_VERSION` in
+`.github/workflows/tests.yml`) rather than give another version's verdict.
 This includes the first push of a frozen proposal: add the note's index line
 in the same commit.
 
