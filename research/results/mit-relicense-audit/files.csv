@@ -416,6 +416,7 @@ tests/test_pointing.py,739,a,-,-,-,0,-,-
 tests/test_pointing_example.py,37,a,-,-,-,0,-,-
 tests/test_pointing_sim.py,89,a,-,-,-,0,-,-
 tests/test_projector.py,106,a,-,-,-,0,-,-
+tests/test_provenance_check.py,107,a,-,-,-,0,-,-
 tests/test_rv1_revalidate.py,130,a,-,-,-,0,-,-
 tests/test_selfcal_arms.py,171,a,-,-,-,0,-,-
 tests/test_selfcal_io.py,288,a,-,-,-,0,-,-
@@ -601,6 +602,9 @@ tools/oracles/w6/rescore.sh,28,a,-,-,-,0,-,-
 tools/oracles/w6/rows_check.py,40,a,-,-,-,0,-,-
 tools/oracles/w6/run.sh,191,a,-,-,-,0,-,-
 tools/prepush_check.py,143,a,-,-,-,0,-,-
+tools/provenance_check.py,282,a,-,-,-,0,-,-
+tools/provenance_inject.py,531,a,-,-,-,0,-,-
+tools/provenance_score.py,234,a,-,-,-,0,-,-
 tools/wheel/build-inside.sh,97,a,-,-,-,0,-,-
 tools/wheel/build.py,125,a,-,-,-,0,-,-
 tools/wheel/build.sh,59,a,-,-,-,0,-,-
