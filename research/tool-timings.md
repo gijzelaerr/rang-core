@@ -3018,3 +3018,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | calinterp-edge: edge diagnosis from the showcase's flag versions (`edge_diag.py`, 1.05 M rows x 512 ch, 4 versions) | ESO137 scans 9-11 metadata + flag versions | 20.7 min incl. lock wait | - | glacier, shared 1 slot / 10 GB |
 | 2026-12-05 | calinterp-edge: Tricolour port (`core_flag.flag_rows`), scan 9 averaged 8x, two strategies (`tc_steps.py`) | 98,332 rows x 512 ch | 32.8 s + 32.2 s flagging; 9.9 min wall incl. zarr read and lock wait | - | glacier, shared 4 slots / 14 GB |
 | 2026-12-05 | calinterp-edge: CASA 6.7.6.14 `applycal` O1 + O2 (docker in WSL) | C6 prepared.ms, 12,480 rows x 256 ch | 11.4 min wall incl. lock wait and container start | - | glacier, shared 4 slots |
+| 2026-12-05 | beam-model-61: urllib HTTP range fetch (`fetch_product`), UHF array average + 8 antennas (host glacier) | 0.93 GB | 225.8 s | – | about 4.1 MB/s; array average alone 45.6 s |
+| 2026-12-05 | beam-model-61: the same fetch on nash, L and UHF (1 slot) | 0.93 GB each | 97.5 s, 59.7 s | 1.5 GB | array average 4.2 s, 4.7 s |
+| 2026-12-05 | beam-model-61: `beam_compact_measure.py tune` (6 fits × 4 rounds, nash, 2 slots) | L 427 fit ch., UHF 488 | 380 s, 414 s | 0.83 GB | 50-83 s per fit |
+| 2026-12-05 | beam-model-61: `fit` (factor 2, λ 1e-3, 4 rounds, nash, 2 slots) | L 635 ch., UHF 712 | 105.7 s, 116.7 s | 0.83 GB | |
+| 2026-12-05 | beam-model-61: `score` (held-out read, all arms + 8 antennas, nash) | L 247 ch., UHF 270 | 12.1 s, 8.7 s | 1.27 GB | one 4,096² evaluation on one core 2.18 s |

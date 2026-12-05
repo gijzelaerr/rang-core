@@ -715,3 +715,6 @@ research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
 python/rang/core_dask.py,399,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_arms.py,162,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-
+python/rang/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses the published GAMBIT zoom-and-shift transform (an affine resample, arXiv:2611.26713) as a comparison control, no code copied; its repository has no licence (research/beam-model-61.md, owner decision 3)"
+tests/test_beam_compact.py,79,a,-,-,-,0,-,-
+tools/beam_compact_measure.py,379,a,-,-,-,0,-,-
