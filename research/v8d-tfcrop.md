@@ -6,9 +6,10 @@ informative development cases after three gate runs) and
 run spent). Branch `tfcrop-8` from `main` `83652bae`, written 2026-12-05
 before any new probe and before any new tfcrop code.
 
-**Status: proposed (frozen at the commit that adds this file).** Sections
-1-7 are not edited after that commit; later changes are dated amendments
-labelled post hoc. Results go in section 8 onward.
+**Status: measured 2026-12-05; HP not met (section 9). No gate run spent
+(0 of 3), P5 seeds never generated, held-out closed, tfcrop refused.**
+Sections 1-7 are as frozen at `9a8f0d7a`; only this line and sections 8-9
+were added later.
 
 ## 1. Hypotheses and what is not claimed
 
@@ -180,8 +181,14 @@ ang\outputs	fcrop-8-20261205\probes`.
   degree schedule (2,2,3), (2,3), (1,2,3), a first fit with fewer pieces
   (1, m/2, 2), no piece overlap, a 10 % stop rule, clip 1.8/2.2/2.5, a
   two-sided or wider negative clip, sigma over all channels, the residual
-  against the unsmoothed fit and smoothing only at the end are all worse
-  (`s3.py`, `s4.py`, `s7.py`, `n1s-v1.txt`). The documentation's "begins
+  against the unsmoothed fit and smoothing only at the end are worse on
+  the probe corpus (`s3.py`, `s4.py`, `s7.py`, `n1s-v1.txt`). Not all
+  worse everywhere: on N1 `maxnpieces=7`, degrees (1,2,3) and (2,2,3)
+  leave fewer wrong cells (4,229 and 5,213 against 5,903; fewer planes
+  equal, 654 and 695 against 810), and so does a sigma from the mean
+  |r| (5,715); they lose on the membership probe c10 (517 cells against
+  1), which is why (2,3,3) stands. Against V8c's rule, c05.p7 (1,188 to
+  1,341) and c06.p2 (843 to 1,064) got worse. The documentation's "begins
   with a straight line fit" is not what the probes show for `poly`.
 - **Per group** (`s5-pergroup.txt`): left in the hundreds or thousands are
   c01.p7 pw3 (2,876), c01.p7 noisy0.01 (787), c03.p7 and c06.p2 downward
@@ -261,3 +268,65 @@ the template against CASA's flags on five archived probe planes
 V8c's three cubic fits miss at least one of them. `rang.tasks.flagdata`
 keeps refusing `mode='tfcrop'`; no gate run spent; the held-out set stays
 closed; no Rust kernel.
+
+### 8.3 Checks of the reference (2026-12-05, after the advisor review)
+
+- **Whole V8c corpus** (`fullpass.py`, `fullpass.txt`; every group of
+  c01-c12 and d01, `rang.tfcrop.robust_fit` against V8c's rule): 28,890
+  wrong cells against 97,386. Unchanged sets (line arms, c02, c03.p1,
+  c07, c10, c11) stay as they were; c11.OW (8,430) is a V8c design V8c
+  found not to be schedule evidence. Per one-unknown group the
+  membership probes stay at 0-2 cells; c01.p7 (4,891), c09.p7 (6,365),
+  c09.p1 (3,365), c05.p7, c06.p2 and c12.p7 do not.
+- **Pre-flagged input and the time direction** (`pf.py`, `pf.txt`; V8's
+  b06/b07 F1, b09 F2, b04 LT; main's reference against this branch's):
+  equal or better on every arm. F1 `maxnpieces` 1 and line 1,104/1,104
+  planes (unchanged), 7: 1,092 -> 1,093; window statistics on F1
+  unchanged (1,094, 1,094, 1,101); F2 `maxnpieces` 7: 355 -> 704 planes
+  (precision/recall 0.901/0.658 -> 0.953/0.753), 3: 498 -> 926, line
+  unchanged, std: 373 -> 720; LT `timefit='poly'` one piece 934 -> 990
+  planes (0.970/0.887 -> 0.990/0.972), seven pieces 671 -> 755 (recall
+  0.747 -> 0.786); the time line unchanged.
+- **Not re-verified:** V8's development gate numbers (7 of 21 informative
+  cases; `luno` T4, T5, T6 bit-identical) were measured with the reference
+  at `c58603f` and are not re-measured for this reference (that would be a
+  gate run). The `luno` arms run the polynomial template, so their
+  bit-identity may have changed.
+- **Process misses.** d02-d04 were designed and scored before their designs
+  were written into this note (section 4 asked for the design first; they
+  are recorded in 8.2 after the fact). `rat.py` ran twice outside the heavy
+  lock (seconds, one thread). The first quick check failed on ruff format
+  and trailing whitespace (CRLF line ends written by Python on Windows);
+  both were fixed and checked with ruff and `git diff --check`, and the
+  fixed head was pushed without a second full quick check (pytest, Rust
+  tests and the gain-hash gate had passed in the first; CI green on
+  `0c5b0d24`).
+
+## 9. Verdict (2026-12-05)
+
+**HP not met; the null branch of section 6 so far.** The template rule is
+identified on smooth bands: a quadratic first fit, a cumulative mask, two
+cubic fits, with V8c's smoothing, piece edges, overlap and one-sided
+2-sigma clip. It reproduces the membership probes (0-2 cells per group) and
+N1's smooth planes to near-threshold cells (`maxnpieces` 1: 147 wrong cells
+on 997 planes; 7: 330). It does not reproduce CASA at steep band ends,
+where CASA leaves out more channels than any 2-sigma cascade or stop rule
+tried (8.2), nor on bands through zero, nor the line arm at steep ends.
+These dominate the remaining N1 differences, so the P5 guard (precision
+and recall >= 0.98 on every arm) cannot pass: N1 `maxnpieces` 1 0.958 /
+0.970, 7 0.952 / 0.916, line 0.9995 / 0.976, CARACal's call 0.966 / 0.945.
+By section 6 no gate run was spent, P5's seeds were not generated, the
+held-out cases stay closed, `rang.tasks.flagdata` keeps refusing
+`mode='tfcrop'`, and no Rust kernel was written.
+
+This session stopped on 2026-12-05 with the second session of the budget
+(to the end of 2026-12-06) unspent; the coordinator decides whether to
+continue or to close V8d as null.
+
+**Next probe, if continued.** In d04 the best-matching fit count moves from
+six to three as noise in the average grows from 0 to 3 %, while the sd
+ratios between fits barely move; so the unknown is the per-channel
+exclusion test at a steep end, not an sd-based stop. Read it with V8c
+c07-style membership probes (a few channels raised by t sigma) placed on
+the ramp of a steep end, with and without noise in the average, at
+`maxnpieces` 1 and the line arm.
