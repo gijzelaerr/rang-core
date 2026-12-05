@@ -168,6 +168,13 @@ def test_the_seed_changes_the_input_and_the_scorer_knows(tmp_path):
     (run / "workspace" / bench.ANSWER).write_text(answer, encoding="utf-8")
     assert not bench.score_run(run)["pass"]
     assert bench._point_flux(3) != bench._point_flux(4)
+    # A held-out seed does not fall back on a public one.
+    for task in bench.TASKS:
+        seeds = [bench._ms_seed(task, s) for s in (3, 1003, 2003, 10**6 + 3)]
+        assert len(set(seeds)) == 4, task
+    assert bench._ms_seed("AB-04", 3) == bench.SEED_BASE + 4003  # the archive's
+    with pytest.raises(SystemExit):
+        bench.prepare("AB-01", -1, tmp_path / "c")
     assert not np.array_equal(bench._gains(3), bench._gains(4))
 
 

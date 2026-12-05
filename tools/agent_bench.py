@@ -102,7 +102,13 @@ def _rng(task, seed, stream=0):
 
 
 def _ms_seed(task, seed):
-    return SEED_BASE + 1000 * int(task[3:]) + int(seed) % 1000
+    """The seed of W1's builder for `(task, seed)`: distinct for every seed
+    (seeds below 1000 keep the simple form the first archive was made with)."""
+    seed = int(seed)
+    if seed < 1000:
+        return SEED_BASE + 1000 * int(task[3:]) + seed
+    state = np.random.SeedSequence([SEED_BASE, int(task[3:]), seed]).generate_state(1)
+    return 2**33 + int(state[0])
 
 
 def _col(ms, name):
@@ -1065,6 +1071,8 @@ def prepare(task, seed, work):
     """Write `<work>/<task>-s<seed>/workspace` and, beside it, `bench.json`
     and `mcp.json`. Returns the run directory."""
     spec = _task(task)
+    if int(seed) < 0:
+        raise SystemExit("agent_bench: a seed is 0 or more")
     run = Path(work).resolve() / f"{task}-s{int(seed)}"
     ws = run / "workspace"
     if ws.exists():
@@ -1350,12 +1358,16 @@ def run_agent(task, seed, work, agent, budget):
     {instruction} (the path of TASK.md), {mcp_config} and {budget}."""
     run = prepare(task, seed, work)
     ws = run / "workspace"
-    command = agent.format(
-        workspace=str(ws),
-        instruction=str(ws / "TASK.md"),
-        mcp_config=str(run / "mcp.json"),
-        budget=int(budget),
-    )
+    # Only the four placeholders are replaced: braces of the operator's own
+    # (a shell variable, JSON) pass through.
+    command = agent
+    for key, value in (
+        ("workspace", ws),
+        ("instruction", ws / "TASK.md"),
+        ("mcp_config", run / "mcp.json"),
+        ("budget", int(budget)),
+    ):
+        command = command.replace("{" + key + "}", str(value))
     kwargs = {"start_new_session": True} if os.name != "nt" else {}
     started = time.monotonic()
     timed_out = False

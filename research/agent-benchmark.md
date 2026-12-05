@@ -119,6 +119,9 @@ come from the list above when their inputs can be built small.
 - Seeds 0 to 9 are the public development variants. A held-out run uses seeds
   the operator draws and does not publish; the record file with the seed is
   written beside the workspace, not in it. Nothing held out is committed.
+- AB-02 and AB-03 cannot be held out: AB-02 has five scans (the seed picks
+  one), AB-03 eight cases from W4's table (its MS still changes with the
+  seed). Their answers can be memorised; they test reading, not recall.
 - This protects against memorising answers, not against an agent that reads
   the benchmark's source and recomputes the expected value: the builders are
   public. A run that must exclude that keeps the checkout away from the agent.
@@ -238,7 +241,8 @@ seeds 0 to 9: AB-05's column is 1.9e-5 to 3.3e-5 from the direct sum and
 AB-06's dirty peak 1.75e-5 to 1.96e-5 from the planted flux; 0 of 10 within
 1e-5 in both, all within the 1e-4 asked for. G6 and G3 were measured at
 `-wgridder-accuracy 1e-6`, stated in their notes; nothing here bears on them.
-Archive: [default-accuracy-seeds-0-9.json](results/agent-benchmark/default-accuracy-seeds-0-9.json).
+Archive: [default-accuracy-seeds-0-9.json](results/agent-benchmark/default-accuracy-seeds-0-9.json),
+made by `default_accuracy.py` beside it.
 
 **Checks in CI** (`tests/test_agent_bench.py`, inputs built in the test): for
 each of the six tasks that need no fixture, an untouched workspace fails, the
