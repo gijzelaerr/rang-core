@@ -1,0 +1,8 @@
+# Region file format: DS9 version 4.1
+fk5
+circle(243.247713000,-60.631721000,18.0") # text={gauss col=MODEL_D2 name=RACS_1633-62A_8326}
+circle(243.796364000,-60.648118000,18.0") # text={gauss col=MODEL_D1 name=RACS_1633-62A_8020}
+circle(243.829154000,-60.657035000,18.0") # text={gauss col=MODEL_D1 name=RACS_1633-62A_8021}
+circle(243.852606000,-60.659419000,18.0") # text={gauss col=MODEL_D1 name=RACS_1633-62A_8018}
+circle(243.886259000,-60.665339000,18.0") # text={gauss col=MODEL_D1 name=RACS_1633-62A_8019}
+circle(245.462079000,-60.754940000,18.0") # text={gauss col=MODEL_D3 name=RACS_1633-62A_7234}

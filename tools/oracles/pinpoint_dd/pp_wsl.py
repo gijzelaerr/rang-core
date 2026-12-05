@@ -159,7 +159,9 @@ def variants(fit_yaml, geom_fits, catsel, outdir):
         for c in s.components:
             c.spectrum.coeffs[0] *= k
         rec["pins_kept"][s.name] = {"fitted": tot, "s_app": pins[s.name], "scale": k}
-    for name, mod in (("P", m), ("Ps", ps), ("Pk", pk)):
+    pc = copy.deepcopy(m)  # amendment A2: the compact pin sources only (d2, d3)
+    pc.sources = [s for s in pc.sources if s.column != "MODEL_D1"]
+    for name, mod in (("P", m), ("Ps", ps), ("Pk", pk), ("Pc", pc)):
         mod.save(str(out / f"{name}.yaml"))
         cols = copy.deepcopy(mod)
         for s in cols.sources:

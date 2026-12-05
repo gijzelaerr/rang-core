@@ -341,6 +341,14 @@ def model(root):
     t0 = time.perf_counter()
     print(run_wsl("pp", "mask", w(root / "model" / "M12.fits"), w(root / "regions.reg"),
                   w(root / "model" / "M12-masked.fits"), w(root / "model" / "mask.json")))  # fmt: skip
+    sel = _rd(
+        root / "selection.json"
+    )  # amendment A2: Pc masks d2's and d3's regions only
+    write_regions(root / "regions-c.reg", [x for x in sel if x["facet"] != 1])
+    print(run_wsl("pp", "mask", w(root / "model" / "M12.fits"), w(root / "regions-c.reg"),
+                  w(root / "model" / "M12-masked-c.fits"), w(root / "model" / "mask-c.json")))  # fmt: skip
+    mc = dd2.read_fits(root / "model" / "M12-masked-c.fits")
+    np.save(root / "model" / "M12-masked-c.npy", np.where(mc == 0, 0.0, np.load(M12)))
     masked = dd2.read_fits(root / "model" / "M12-masked.fits")
     m12 = np.load(M12)
     keep = masked != 0
@@ -350,13 +358,14 @@ def model(root):
     print(run_wsl("pp", "variants", w(root / "fit" / "fit.yaml"), w(root / "img" / "fit-0000-image.fits"),
                   w(dd14.CATSEL), w(root / "model")))  # fmt: skip
     rep = {}
-    for v in ("P", "Ps", "Pk"):
+    for v in ("P", "Ps", "Pk", "Pc"):
         t1 = time.perf_counter()
         rep[v] = run_wsl("pinpoint", "predict", "--model", w(root / "model" / f"{v}-cols.yaml"),
                          "--ms", f"{SCRATCH}/sub.ms", "--no-freq-smearing", "--no-time-smearing")  # fmt: skip
         rep[v + "_seconds"] = time.perf_counter() - t1
     (root / "model" / "predict.json").write_text(json.dumps(rep, indent=1))
     cols = [f"PP{v.upper()}_D{f}" for v in ("P", "Ps", "Pk") for f in (1, 2, 3)]
+    cols += ["PPPC_D2", "PPPC_D3"]
     print(run_wsl("pp", "export", f"{SCRATCH}/sub.ms", w(root / "vis"), *cols))
     ctx = dd10.base_ctx(root, "real")
     uvw = np.load(root / "vis" / "uvw.npy")
@@ -372,9 +381,10 @@ def arm_models(root, ctx, name):
     root = Path(root)
     if name in ("C", "O-C"):
         return dd4.facet_models(ctx, np.load(M12))
-    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk"}[name]
-    models = dd4.facet_models(ctx, np.load(root / "model" / "M12-masked.npy"))
-    for f in (1, 2, 3):
+    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk", "Pc": "Pc"}[name]
+    mfile = "M12-masked-c.npy" if v == "Pc" else "M12-masked.npy"
+    models = dd4.facet_models(ctx, np.load(root / "model" / mfile))
+    for f in (2, 3) if v == "Pc" else (1, 2, 3):
         pv = np.load(root / "vis" / f"PP{v.upper()}_D{f}.npy")
         models[:, :, f, 0] += pv
         models[:, :, f, 3] += pv
@@ -387,14 +397,17 @@ def model_image(root, name):
     root = Path(root)
     if name in ("C", "O-C"):
         return np.load(M12)
-    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk"}[name]
-    img = np.load(root / "model" / "M12-masked.npy").copy()
+    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk", "Pc": "Pc"}[name]
+    mfile = "M12-masked-c.npy" if v == "Pc" else "M12-masked.npy"
+    img = np.load(root / "model" / mfile).copy()
     fitrec = _rd(root / "fit" / "fit.json")
     scale = _rd(root / "model" / "variants.json")["pins_kept"]
     from astropy.wcs import WCS
 
     wcs = WCS(_rd(REAL / "header.json")).celestial
     for reg in fitrec["regions"]:
+        if v == "Pc" and reg["column"] == "MODEL_D1":
+            continue
         k = scale.get(reg["name"], {}).get("scale", 1.0) if v == "Pk" else 1.0
         for c in reg["components"]:
             x, y = wcs.all_world2pix([[c["ra_deg"], c["dec_deg"]]], 0)[0]
@@ -505,7 +518,7 @@ def score(root):
     aps = dd16.catalogue_apertures()
     m12 = np.load(M12)
     rec = {"note": "research/pinpoint-dd.md sections 5-7", "arms": {}, "gates": {}}
-    for name in ("C", "P", "Ps", "Pk", "O-C", "O-P"):
+    for name in ("C", "P", "Ps", "Pk", "Pc", "O-C", "O-P"):
         dd_ = root / "arms" / name
         if not (dd_ / "info.json").exists():
             continue
@@ -560,7 +573,7 @@ def score(root):
             rd[f"{x}_vs_{y}"]["rho_d3"] = a[x]["rms"][2] / a[y]["rms"][2]
 
     for x, y in (("P", "C"), ("O-P", "O-C"), ("P", "O-P"), ("C", "O-C"), ("Ps", "P"),
-                 ("Pk", "P"), ("Ps", "C"), ("Pk", "C")):  # fmt: skip
+                 ("Pk", "P"), ("Ps", "C"), ("Pk", "C"), ("Pc", "C")):  # fmt: skip
         pair(x, y)
     if "P" in a and "C" in a:
         rd["heldout_P_over_C"] = a["P"]["heldout"] / a["C"]["heldout"]

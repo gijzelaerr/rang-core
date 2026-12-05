@@ -324,3 +324,25 @@ offsets in mas. Bounds, cases and rows are unchanged. Also corrected: section
 5 gives the wgridder ε as 1e-6; the loop's `dd4.EPS` is 1e-7 (the 1e-4 bound
 is unchanged). GF passed (FLAG equal on both copies, 49.8 % of the
 two-correlation cells flagged, as DD16's G2).
+
+**A2, 2026-12-05, post hoc to the image-plane fit, before any arm or oracle
+step: one reported arm added; nothing frozen changes.** The section 3 fit
+(`results/pinpoint-dd/fit.json`; GeMClean `fit`, 251 s, restoring beams
+11.3″ × 6.1-6.3″, sub-band noise 149-176 µJy) chose `point` for d2's pin
+(8326: 0.0983 Jy at 1043.15 MHz, α −1.16, position error 0.02″) and `gauss`
+for the five others. The three d1 regions on the extended source fitted
+Gaussians far larger than their 18″ circles: 8018 88.6″ × 11.0″ (1.81 Jy),
+8021 54.5″ × 17.4″ (1.48 Jy), 8020 114″ × 23.6″ (1.95 Jy), with χ²_red 120-620
+and α +0.99, +0.64, −2.75; 8019 8.4″ × 0.6″ (0.25 Jy, χ²_red 7,055); d3's pin
+7234 7.2″ × 2.0″ (0.081 Jy). By section 3 these d1 models also overlap the
+CLEAN components that M₁₂ keeps outside the circles, so arm P will carry
+d1's flux twice in places. The frozen arms and rule run as they are. Added,
+as a **reported arm that decides nothing**: **Pc**, the compact pin sources
+only: M₁₂ with only d2's and d3's circles masked, plus pinpoint's fits of 8326
+and 7234; d1 as in C. It reads the hypothesis on the case pinpoint is made
+for (Pc against C, DD16's pair rule, with d2 the facet that carries it).
+K2 passed after A1: pinpoint against `core.predict_components` at most
+6.6e-12 of the peak, against the loop's wgridder at most 9.9e-9 (mirrored
+2.0 everywhere). The stored catalogue (l, m) differ from pinpoint's
+recomputation by a constant 0.44 and 0.96 mas in every direction (a
+phase-centre difference of about 1 mas, not the rounding A1 supposed).
