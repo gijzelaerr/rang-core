@@ -55,9 +55,14 @@ limit, not solved (below).
   ESO 137-006 field it reads at oracle level against QuartiCal 0.2.7 and
   WSClean 3.7, but facets below half the nominal beam hold no calibrated
   flux, and facet flux against RACS is not claimed: single apertures depart
-  by −132 % to +64 %, no one cause accounts for it, and RACS-low and RACS-mid,
-  as fitted Gaussians (no RACS images used), do not agree in the same discs (issue #66)
-  ({gh}`research/dd16-real.md`, {gh}`research/dd-flux-racs.md`).
+  by −132 % to +64 %. By aperture kind (issue #66): compact sources of
+  25-37 mJy scatter through the disc estimator on the residual floor, not
+  through spectrum or flux scale; two broad RACS-low Gaussians are absent from
+  the MeerKAT data although the minor cycle and uv coverage would recover them,
+  and catalogues cannot test them (RACS images would); the extended source
+  RACS_1633-62A is 11-29 % low as a whole, depending on its spectrum
+  ({gh}`research/dd16-real.md`, {gh}`research/dd-flux-racs.md`,
+  {gh}`research/racs-66.md`).
 - **MSv4 stores** (issue #5): `flag`, `calibrate`, `apply` and `image` take a
   store written by xradio or xarray-ms. `calibrate` takes `complex` terms
   only, with a `unity` or `column` model (K, B, F, the polarisation terms and

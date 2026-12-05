@@ -6,7 +6,16 @@ limit. Branch `racs-66`, coordinator brief 2026-12-05. Sections 1-9 are frozen
 is computed. Later changes are dated amendments, labelled post hoc where they
 follow a reading.
 
-Status: **frozen, not measured.**
+Status: **measured 2026-12-05. Frozen outcome: partly separated.** faint is
+separated: spectrum null; resolution and the estimator contribute; the minor
+cycle as simulated can account for what is left (post hoc: through the
+residual floor, not through the model). broad: spectrum excluded, resolution and
+the estimator null, the minor cycle not the remainder (twins of the same shape
+come back within 0.17); the 0.87 left is not separable without RACS images.
+ext: spectrum and resolution undecided (apertures disagree in sign), the
+estimator excluded, the minor cycle contributes, and the whole source reads a
+deficit of 0.29 against RACS's own three-band spectrum (0.15 with DD4's).
+Section 10.
 
 ## 1. Question, and what is not claimed
 
@@ -281,3 +290,128 @@ dd-flux-racs A6; CASDA tiles need an account, not this task's), the publisher's
 DI flux scale (shared by every MeerKAT path), DD gain errors and the visibility
 domain in the twins, spectral curvature beyond three points, epoch
 variability, RACS-mid's 25″ catalogue.
+
+## 10. Measured result
+
+Run root `D:/rang/outputs/20261205-racs-66/` (132 MB: the twins' models and
+residuals). Archive [results/racs-66/](results/racs-66/): `gate.json`,
+`cells.json`, `twins.json`, `twins-IP.json`, `twins-IZ.json`, the Högbom logs,
+`score.json`, `racs-high.tsv` with `QUERY.md`. Script
+`tools/oracles/racs66/racs66.py`. **Gate G passes**: cell 000 reproduces
+`score-M12.json`'s flux and catalogue flux and dd-flux-racs's `base` ε with
+zero difference. Ω 13.41 px, Ω_b 21.64 px (σ_b 1.86 px, FWHM 13.1″), G_k σ
+3.01 px. No aperture is unreadable in any cell. 24 twins placed (3 per
+aperture, 3-9 draws each).
+
+**Crossed cells, ε per aperture (class order of section 4), S R E:**
+
+| Cell | ext | broad | faint |
+| --- | --- | --- | --- |
+| 000 (baseline) | +0.22 +0.13 −0.38 | −1.32 −0.75 | +0.64 +0.22 +0.41 |
+| 001 | +0.22 +0.12 −0.40 | −1.17 −0.79 | +0.42 +0.15 +0.27 |
+| 010 | +0.16 −0.09 −0.11 | −1.29 −0.59 | +0.48 +0.22 +0.29 |
+| 011 | +0.16 −0.10 −0.14 | −1.09 −0.66 | +0.27 +0.13 +0.16 |
+| 100 | −0.08 +0.01 −0.31 | −1.32 −0.75 | +0.71 +0.23 +0.46 |
+| 101 | −0.07 −0.00 −0.33 | −1.18 −0.78 | +0.48 +0.16 +0.32 |
+| 110 | −0.11 −0.28 −0.01 | −1.30 −0.58 | +0.54 +0.23 +0.34 |
+| 111 | −0.10 −0.29 −0.05 | −1.09 −0.65 | +0.33 +0.14 +0.20 |
+| A(000) → A(111) | 0.242 → 0.146 | 1.033 → 0.871 | 0.424 → 0.224 |
+
+**Readings (frozen rule).**
+
+| Class | S, spectrum | R, resolution | E, estimator | M, minor cycle (IP twins) | What is left |
+| --- | --- | --- | --- | --- | --- |
+| **ext** | s 0.21, **undecided** (per aperture +0.45, −0.24, +0.22) | s 0.23, **undecided** (+0.07, −0.94, +0.73) | **excluded** (max Δε 0.035) | A_inj 0.070 against 0.146: **contributes** | source level: **a deficit of the whole source**, ε_src(111) −0.29 |
+| **broad** | **excluded** (max Δε 0.009) | s 0.10, **null** | s 0.06, **null** | A_inj 0.166 against 0.871: **not the remainder** | reference "not testable from catalogues": **not separable without RACS images** |
+| **faint** | s −0.09, **null** | s 0.22, **contributes** | s 0.34, **contributes** | A_inj 0.200 against 0.224: **can account for the remainder** | named (M) |
+
+Overall by section 6: **partly separated**. ext's S and R are undecided.
+
+**ext, source level** (footprint of RACS_1633-62A_6802 outside d1's pin disc):
+ε_src 000 −0.11, 010 −0.15, 100 −0.26, 110 −0.28, 111 −0.29. The departure of
+the whole source does not cancel, so the discs' scatter is not only flux moved
+between discs. Its size depends on the spectrum: DD4's per-component α (mostly
+the −0.7 default; matched components from −4.91 to +9.05) gives −0.11 to −0.15;
+the source's own three-band fit, α −1.18 (L 6.74, D 3.70, H 3.54 Jy, the whole
+source with its pin), gives −0.26 to −0.29.
+
+**Spectra (S1).** Every A aperture's source has all three bands except the two
+broad Gaussians' sources (RACS-low only, α −0.8). The faint sources (A order): α −1.02,
+−0.03, −0.99; S1 moves them by ≤ 0.07.
+
+**The reference.** In the ext and faint discs the RACS-low components that carry
+the flux have RACS-mid and RACS-high counterparts. The two broad components
+(RACS_1633-62A_7922, 54 mJy apparent, 47″ × 32″; _11374, 169 mJy, 120″ × 53″)
+have none, and at their size their predicted peaks would be 0.56 / 0.61 and
+0.51 / 0.54 of five times the local noise of RACS-mid / RACS-high: **not
+testable from catalogues**. The third component without counterparts that
+matters, ext's _8025 (295 mJy, 131″ × 24″), is "undecided" (1.59, 1.69).
+
+**Twins (24, at blind positions; IP decides, IZ reported).** A_inj over the R×E
+cells 00, 01, 10, 11: ext 0.233, 0.226, 0.085, 0.070; broad 0.159, 0.352, 0.255,
+0.166; faint 0.399, 0.275, 0.315, 0.200. IZ (no RACS start) is within 0.04 of IP
+in every class and cell. Both found no new component after cycle 8.
+
+**WSClean `cal3-003-plain` (reported, S1 reference)** at 111: ext +0.05, +0.11,
++0.47; broad −0.92, −0.46; faint +0.46, +0.21, −0.42. It misses the broad discs
+as DD16 does.
+
+**Confirmation sample C.** 10 sources pass section 4: C-compact has 2 (not
+read), C-ext 8 (7 readable): S null (0.05), R null (0.06), E contributes (0.25),
+A(000) 0.80 → A(111) 0.51. Against ext's readings: **A only** for all three
+(ext reads S, R undecided and E excluded). Two of C-ext's sources read −2 to −3
+in every cell (RACS-low 12 and 17 mJy, near or below what the residual floor
+allows).
+
+### Reading the result (post hoc; changes no frozen reading)
+
+- **faint: the minor cycle "can account for it" through the residual, not the
+  model.** The twins' model alone at 25″ is within −0.05 to +0.03 of the
+  truth in all nine faint twins (IP); their restored ε (−0.13 to +0.70) comes
+  from the real residual R_real at the twin positions, which is the floor of
+  noise and d0 artefacts that every disc sum carries. For compact 25-37 mJy
+  sources at 16 px, the scatter is the disc estimator on that floor (E and R
+  reduce it, nothing removes it). dd-flux-racs's 3a (model only, +0.07, +0.04,
+  +0.06) agrees.
+- **broad: the uv coverage is not the reason either.** The twins are injected
+  through the real PSF, so missing short spacings act on them; Gaussians of the
+  catalogued shape and flux come back at −0.33 to +0.12 (restored, 111). The
+  MeerKAT data hold far less than RACS-low's fit in both discs, in rang's DD
+  loop and in WSClean's independent clean. What is left: RACS-low's broad fits
+  are spurious or blended, or the emission is real and absent here (variability,
+  a scale this MeerKAT subset and both RACS higher bands do not see). Only RACS
+  images decide between them.
+- **ext: the spectrum decides the whole-source flux, resolution the split
+  between discs.** S1 lowers ε in the brightest two discs and raises the source
+  reference; R1 moves flux between the second and third disc (−0.94 and +0.73
+  per-aperture shares). They act in opposite directions in different discs, so
+  the frozen per-aperture rule calls both undecided. The source's own α −1.18
+  comes from D ≈ H (3.70, 3.54 Jy), which could be curvature or flux resolved
+  out at RACS-mid and RACS-high's finer resolution; a catalogue cannot tell.
+- **The baseline estimator was not the cause in ext** (excluded), but it is in
+  faint (0.34) and C-ext (0.25): the residual term matters where the source is
+  faint against the floor.
+
+### Cost
+
+Shared glacier, 2 slots under `heavy_lock.py`, walls not timings: cells 71 s,
+twins IP 866 s, IZ 694 s (12 image-domain Högbom cycles on 2880², 5760² PSF).
+Incidents: the first cells run stopped on a source-ID lookup (the note's
+"RACS_1633-62A" is the component prefix; the source ID is found from d1's pin
+component, `RACS_1633-62A_8018`, as the note defines it) and the second on a
+numpy bool in JSON, both before any cell was written; one `bash -c` wrapper
+under the lock ran WSL's bash and found no Python, before any computation.
+
+### For the coordinator
+
+- #66: the three causes are now separated per aperture class where catalogues
+  can do it. **faint** (compact 25-37 mJy): no spectral or flux-scale error; the
+  scatter is the disc estimator on the residual floor. **broad**: not spectrum,
+  resolution, uv coverage or minor cycle; the RACS-low fits are not confirmed
+  and not testable without RACS images. **ext**: the whole source is 11-29 % low
+  depending on its spectrum; the per-disc split is resolution and the minor
+  cycle together.
+- `docs/limits.md` names the causes; the flux limit stays a limit.
+- Still open: RACS-low and RACS-mid archive tiles with unit and beam (an OPAL
+  account, the owner's) would decide broad and ext's spectrum against
+  resolved-out flux.
