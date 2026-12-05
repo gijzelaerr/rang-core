@@ -2974,3 +2974,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | gemclean-57: byte identity main vs branch, reported clean options, -j 8 and default | simf-small.ms, -size 512 | 13.1-14.0 s each | - | nash, 8 slots, 8 cores |
 | 2026-12-05 | gemclean-57: `cargo build --release --bin gemclean` (+ sim57 example) | repo | 348 s / 321 s (branch) | - | nash, 8 slots |
 | 2026-12-05 | gemclean-57: same start-up run, release + debug assertions + overflow checks, -j 32 | simf512.ms | 2,391 s | - | nash, 32 slots, pinned to 32 cores; build 366 s |
+| 2026-12-05 | presto-69: `docker build` of `tools/oracles/presto` (PRESTO v6.4.0 from source, meson `-j 4`), 4 slots (host glacier, WSL Docker) | Ubuntu 24.04 base | 213 s (lock queue 72 min more) | 54 MB (client) | image 1.52 GB; `research/presto-pin-2026-12-05.md` |
+| 2026-12-05 | presto-69: PRESTO 6.4.0 upstream test suite (pixi `test` list + `test_presto_python.py`) in `rang-presto:6.4.0`, 4 slots (host glacier) | upstream tests | 96 s pytest | – | 110 passed, 24 skipped, 6 xfailed |
