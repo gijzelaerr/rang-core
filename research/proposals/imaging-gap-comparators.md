@@ -1,7 +1,8 @@
 # Proposal: measure the imaging-quality gap between GeMClean and RML/learned imagers
 
-Status: **proposed, 2026-11-11 (digest [2026-11-11](../digests/2026-11-11.md), rank 3).
-Nothing built or measured. A comparison study: it decides whether an imaging
+Status: **step 1 measured, 2026-11-15: [rml-gap.md](../rml-gap.md) (#24): pfb `sara` worse than
+GeMClean on 4 of 4 gated skies; arm A (learned imagers) not run, owner decision open.**
+Proposed 2026-11-11 (digest [2026-11-11](../digests/2026-11-11.md), rank 3). **Below is the stub as proposed. A comparison study: it decides whether an imaging
 method proposal is worth writing, and makes no novelty claim itself.**
 
 ## What exists
