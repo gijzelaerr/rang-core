@@ -19,8 +19,8 @@ Flag kinds (default):
 - `digit`: a number of six or more significant digits is not in the
   archives; a value one digit away is.
 
-With `--all`, also the rules that gave 4 to 17 false alarms per note on the
-development notes:
+With `--all`, also the rules that gave 1 to 5 false alarms per note each on
+the development notes, 11.6 together:
 
 - `digit` for numbers of four or more digits, or of three where the
   neighbouring numbers cite the same place;
@@ -58,7 +58,8 @@ MAX_HITS = 200  # a number with more matching leaves than this cites nothing
 
 # Tuned on the ten development notes (research/provenance-check.md): the sign
 # and long-number digit rules cost under one false alarm per note there; the
-# context and uncited rules, and digit flags on short numbers, cost 4 to 17.
+# context and uncited rules, and digit flags on short numbers, cost 1 to 5 each
+# (research/results/provenance-check/dev-rules.json).
 DEFAULT = {
     "sign_max_hits": 10,
     "sign_min_sig": 3,

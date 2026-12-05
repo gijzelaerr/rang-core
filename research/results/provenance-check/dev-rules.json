@@ -1,0 +1,319 @@
+{
+ "note": "development notes, seeds dev-0..2 (30 injected copies, 124 value errors); tuned, not a held-out result; checker with the post hoc A2 fix",
+ "rules": {
+  "default": {
+   "params": {},
+   "bar_detected": 37,
+   "bar_defects": 124,
+   "false_alarms_mean": 0.1,
+   "false_alarms_max": 1,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     28,
+     30
+    ],
+    "D": [
+     9,
+     37
+    ]
+   }
+  },
+  "every rule (--all)": {
+   "params": {
+    "sign_max_hits": 10,
+    "sign_min_sig": 3,
+    "digit_min_sig": 4,
+    "digit_in_place": true,
+    "digit_max_near": 99,
+    "peers": 2,
+    "share": 0.75,
+    "context_max_hits": 3,
+    "uncited_peers": 3,
+    "uncited_share": 1.0
+   },
+   "bar_detected": 65,
+   "bar_defects": 124,
+   "false_alarms_mean": 11.6,
+   "false_alarms_max": 40,
+   "recall_by_class": {
+    "W": [
+     9,
+     27
+    ],
+    "O": [
+     4,
+     30
+    ],
+    "U": [
+     3,
+     26
+    ],
+    "S": [
+     28,
+     30
+    ],
+    "D": [
+     24,
+     37
+    ]
+   }
+  },
+  "sign only": {
+   "params": {
+    "sign_max_hits": 10,
+    "digit_min_sig": 99,
+    "digit_in_place": false,
+    "peers": 99,
+    "uncited_peers": 99
+   },
+   "bar_detected": 28,
+   "bar_defects": 124,
+   "false_alarms_mean": 0.0,
+   "false_alarms_max": 0,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     28,
+     30
+    ],
+    "D": [
+     0,
+     37
+    ]
+   }
+  },
+  "digit, >= 6 digits": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 6,
+    "digit_in_place": false,
+    "peers": 99,
+    "uncited_peers": 99
+   },
+   "bar_detected": 9,
+   "bar_defects": 124,
+   "false_alarms_mean": 0.1,
+   "false_alarms_max": 1,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     0,
+     30
+    ],
+    "D": [
+     9,
+     37
+    ]
+   }
+  },
+  "digit, >= 5 digits": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 5,
+    "digit_in_place": false,
+    "peers": 99,
+    "uncited_peers": 99
+   },
+   "bar_detected": 9,
+   "bar_defects": 124,
+   "false_alarms_mean": 0.2,
+   "false_alarms_max": 1,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     0,
+     30
+    ],
+    "D": [
+     9,
+     37
+    ]
+   }
+  },
+  "digit, >= 4 digits": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 4,
+    "digit_in_place": false,
+    "peers": 99,
+    "uncited_peers": 99
+   },
+   "bar_detected": 12,
+   "bar_defects": 124,
+   "false_alarms_mean": 5.3,
+   "false_alarms_max": 33,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     0,
+     30
+    ],
+    "D": [
+     12,
+     37
+    ]
+   }
+  },
+  "digit, 3 digits where neighbours cite the place": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 99,
+    "digit_in_place": true,
+    "peers": 99,
+    "uncited_peers": 99
+   },
+   "bar_detected": 21,
+   "bar_defects": 124,
+   "false_alarms_mean": 2.4,
+   "false_alarms_max": 11,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     0,
+     30
+    ],
+    "D": [
+     21,
+     37
+    ]
+   }
+  },
+  "context only": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 99,
+    "digit_in_place": false,
+    "peers": 2,
+    "uncited_peers": 99
+   },
+   "bar_detected": 14,
+   "bar_defects": 124,
+   "false_alarms_mean": 4.1,
+   "false_alarms_max": 16,
+   "recall_by_class": {
+    "W": [
+     9,
+     27
+    ],
+    "O": [
+     4,
+     30
+    ],
+    "U": [
+     3,
+     26
+    ],
+    "S": [
+     0,
+     30
+    ],
+    "D": [
+     1,
+     37
+    ]
+   }
+  },
+  "uncited only": {
+   "params": {
+    "sign_max_hits": 0,
+    "digit_min_sig": 99,
+    "digit_in_place": false,
+    "peers": 99,
+    "uncited_peers": 3
+   },
+   "bar_detected": 9,
+   "bar_defects": 124,
+   "false_alarms_mean": 0.9,
+   "false_alarms_max": 3,
+   "recall_by_class": {
+    "W": [
+     0,
+     27
+    ],
+    "O": [
+     0,
+     30
+    ],
+    "U": [
+     0,
+     26
+    ],
+    "S": [
+     5,
+     30
+    ],
+    "D": [
+     4,
+     37
+    ]
+   }
+  }
+ }
+}

@@ -162,7 +162,9 @@ Seconds per note; no host time beyond the test suite; no new dependency.
 
 Commits: protocol `e27157fe`, injector and hash `fabe7f98`, checker frozen at `574ffe34`, read
 `013bd88e`. One read, by `tools/provenance_score.py heldout` on a clean tree; the manifest matched
-the registered hash and regenerates from the revealed seed with the same hash. Archives:
+the registered hash and regenerates from the revealed seed with the same hash. Not in section 5's
+list of things seen: the one-paragraph index summaries of two held-out notes (`dd8-offaxis`,
+`dd3-selfcal-loop`) were on screen with the rest of `README.md`'s "Start here". Archives:
 [heldout.json](results/provenance-check/heldout.json),
 [heldout-manifest.json](results/provenance-check/heldout-manifest.json),
 [dev.json](results/provenance-check/dev.json) (tuned),
@@ -197,26 +199,41 @@ them; 21 are in `e2-acceptance.md` (1,838 lines, 54 archives), six notes have no
 development notes did not predict this: their maximum was 2 (largest archive set 34 files).
 
 **The session's reading of every clean-copy flag (not blind): 30 flags on the 20 notes (26
-held-out, 4 development), 0 wrong numbers.** All are coincidences: 20 sign flags where the
-negative of an unrelated prose number is some leaf (`Python 3.14` against a spectral index of
-−3.14, `599 s` against a bias of −599, `150 GB`, ranges such as `Δp −0.12 to −1.55`), and 10 digit
-flags, 9 of them the checker's own defect (A2). So the first count of wrong numbers in merged
-notes is 0 in 20 notes, from a checker that sees a quarter of planted value errors: it bounds
-nothing.
+held-out, 4 development); no flagged number is wrong.**
+
+- 18 sign flags are coincidences: the negative of an unrelated number is some leaf (`Python 3.14`
+  against a spectral index of −3.14, `599 s` against a bias of −599, `150 GB`, an elevation of
+  17.6° against a parallactic angle of −17.64°, a summed wall of 28.4 s against a `dq_exact` of
+  −28.38, ranges such as `Δp −0.12 to −1.55`).
+- 2 sign flags hit the right leaf in the other pair order: `dd8-offaxis.md` lines 344 and 346
+  give R2H − RH-MF (−25.9) and R2H − RH-DI (−2.17), the archive stores `RH-MF - R2H` and
+  `RH-DI - R2H`. Both agree with the note's own table (1.55 − 27.4, 1.55 − 3.72).
+- 10 digit flags: 9 are the checker's own defect (A2), 1 a block identifier one digit from a
+  timestamp.
+- Found by reading round the two `dd8-offaxis.md` flags, **not flagged**: line 343 gives
+  "RH-L2000 against RH-MF" as −1,497 ± 1,502, the archive's `RH-MF - RH-L2000`, where the table
+  and the order of lines 344 and 346 give +1,497 (1,525 − 27.4). A probable sign slip, without
+  effect on the reading ("no difference"); the note does not define the order, so undecided. Not
+  edited here.
+
+So the count of wrong numbers among flagged ones is 0 in 20 notes, from a checker that sees a
+quarter of planted value errors: it bounds nothing.
 
 **A2, 2026-12-05, post hoc (after the read).** The digit rule tried a leading zero, so `1,000,000`
 was flagged as a miscopy of an archived 0. Fixed in the shipped checker. On the same held-out
 copies the fixed checker reads 11 of 41 and 2.0 false alarms per note (max 15): still not useful.
-The frozen read stands.
+The frozen read stands. On the development copies the fixed checker reads 37 of 124 at 0.1.
 
 ### What the result says
 
 - Re-reading by occurrence is too weak a convention. A number "cited" because its value occurs
   somewhere in up to 54 archives is not tied to a place, so exchanged numbers and numbers from
   another arm (half of the value errors planted) cannot be seen, and short numbers match by
-  chance. The rules that use place (line, row and column agreement; `--all`) recover some swaps
-  on the development notes at 4 to 17 false alarms per note, because few table cells are archived
-  at all (in one development table 2 of 18 cells occur in the archives, one of them by chance).
+  chance. The rules that use place (line, row and column agreement) recover 9 of 27 swaps and 4
+  of 30 other-arm numbers on the development notes at 4.1 false alarms per note; every rule
+  together finds 65 of 124 at 11.6 ([dev-rules.json](results/provenance-check/dev-rules.json),
+  tuned, with the A2 fix). Few table cells are archived at all (in one development table 2 of 18
+  cells occur in the archives, one of them by chance).
 - Zhou's 47 of 65 passing (72 %) is matched here: 30 of 41 planted value errors pass (73 %).
 - What would close it is binding, not a better guess: tables written from the archive by a
   script (number and key together), or an explicit key beside the number. Not built, not tested.
@@ -225,7 +242,7 @@ The frozen read stands.
 
 `tools/provenance_check.py NOTE.md`: the archives a note links, how many of its numbers occur in
 them, and `sign` and long-number `digit` flags labelled as not validated; `--all` adds the noisy
-rules. `tests/test_provenance_check.py` runs on a note built inside the test. Not in
+rules (11.6 false alarms per note on the development notes). `tests/test_provenance_check.py` runs on a note built inside the test. Not in
 `tools/check_all.py`. No new dependency.
 
 ## For the coordinator
@@ -236,5 +253,7 @@ rules. `tests/test_provenance_check.py` runs on a note built inside the test. No
   scope a binding convention (tables generated from archives), a new proposal, not a retune of
   this one.
 - The blind manual audit was not done (no auditor); the planted-defect design replaced it.
+- `dd8-offaxis.md` line 343: probable sign slip (−1,497 where the table gives +1,497), reading
+  unaffected; left for the coordinator.
 - The stub [provenance-checked-handbacks.md](proposals/provenance-checked-handbacks.md) carries
   the outcome in its status line.
