@@ -312,18 +312,9 @@ impl State<'_> {
             delta.resize(models.slot.len(), 0.0);
             conv.resize(models.slot.len(), 0.0);
             touched.delta_into(k, models, delta);
-            // Entries that follow one another with one beam (a channel's
-            // polarisations) read a parked spectrum through one view.
-            let convolver = &self.beams[k].convolver;
-            convolver.hold()?;
-            convolver.apply_into_with(delta, conv, &mut self.conv_work);
-            if !self
-                .beams
-                .get(k + 1)
-                .is_some_and(|next| std::ptr::eq(*next, self.beams[k]))
-            {
-                convolver.release();
-            }
+            self.beams[k]
+                .convolver
+                .apply_into_with(delta, conv, &mut self.conv_work);
             residuals[k].minus_into(conv, &mut maps[k])?;
             since[k].clear();
         }
