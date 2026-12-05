@@ -1,0 +1,47 @@
+{
+ "case": "W",
+ "arm": "O",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\mn4-oracle-83652bae\\python",
+ "data": [],
+ "workers": 0,
+ "threads": null,
+ "rayon": 4,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\w3\\data\\w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": null,
+ "host": "GLACIER",
+ "stages": {
+  "flag": {
+   "exit": 0,
+   "wall_s": 232.49,
+   "stage": {
+    "stage": "flag",
+    "workers": [],
+    "driver_wall_s": 231.79
+   }
+  },
+  "calibrate": {
+   "exit": 0,
+   "wall_s": 335.87,
+   "stage": {
+    "stage": "calibrate",
+    "workers": [],
+    "driver_wall_s": 335.44
+   }
+  },
+  "apply": {
+   "exit": 0,
+   "wall_s": 54.76,
+   "stage": {
+    "stage": "apply",
+    "workers": [],
+    "driver_wall_s": 54.37
+   }
+  }
+ }
+}

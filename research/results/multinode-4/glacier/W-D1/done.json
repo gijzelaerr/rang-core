@@ -1,0 +1,64 @@
+{
+ "case": "W",
+ "arm": "D1",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\multinode-4\\python",
+ "data": [
+  "executor: dask",
+  "processes: 1",
+  "memory_limit_gb: 2",
+  "dask_threads: 2"
+ ],
+ "workers": 0,
+ "threads": 2,
+ "rayon": 2,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\w3\\data\\w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "processes: 1",
+   "memory_limit_gb: 2",
+   "dask_threads: 2"
+  ],
+  "external": 0,
+  "nanny": true,
+  "kill": false,
+  "threads": 2,
+  "rayon": 2
+ },
+ "host": "GLACIER",
+ "stages": {
+  "flag": {
+   "exit": 0,
+   "wall_s": 386.87,
+   "stage": {
+    "stage": "flag",
+    "workers": [],
+    "driver_wall_s": 386.55
+   }
+  },
+  "calibrate": {
+   "exit": 0,
+   "wall_s": 574.2,
+   "stage": {
+    "stage": "calibrate",
+    "workers": [],
+    "driver_wall_s": 573.68
+   }
+  },
+  "apply": {
+   "exit": 0,
+   "wall_s": 54.35,
+   "stage": {
+    "stage": "apply",
+    "workers": [],
+    "driver_wall_s": 53.88
+   }
+  }
+ }
+}

@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/gijs/Worktrees/rang/multinode-4/.venv/bin/python
+rootdir: /home/gijs/Worktrees/rang/multinode-4
+configfile: pyproject.toml
+plugins: timeout-2.4.0, zarr-3.4.2, anyio-4.16.0, xdist-3.8.0, platformdirs-4.14.9
+collecting ... collected 12 items / 11 deselected / 1 selected
+
+../../../../../Worktrees/rang/multinode-4/tests/test_dask.py::test_slurm_dask_workers_equal_one_process PASSED [100%]
+
+======================= 1 passed, 11 deselected in 8.39s =======================

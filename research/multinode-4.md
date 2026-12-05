@@ -9,7 +9,7 @@ asked for a Dask executor beside the spool all the same (brief of 2026-12-05), f
 Dask (QuartiCal, pfb-imaging). The spool stays; nothing here changes its code. Branch `multinode-4`, from main
 `83652bae`. Engineering: the gate is identity, timing is reported and labelled; no novelty is claimed.
 
-**Status, 2026-12-05: implemented; the identity gate passes on F (section 3.1); case W running (3.4).** Sections 0 to
+**Status, 2026-12-05: implemented and measured; the identity gate passes on F and W (sections 3.1, 3.4).** Sections 0 to
 2 were committed in `418a9b7d` before any gate run.
 
 ## 0. What is fixed before the code
@@ -133,7 +133,47 @@ process (pytest PASSED, 8.4 s; cluster up in about 40 s). A first run with two C
 
 ### 3.4 Case W, the small cut
 
-To follow.
+**nash** (Linux, 36 cores, shared host: other jobs ran beside every point, so the timings are provisional). Run
+`~/rang-data/outputs/20261205-multinode-4/W`, `w3.ms` copied into the run root first, each point a fresh copy, one after
+another between 14:58 and 17:31 SAST under its own shared ticket (`2N + 1` slots, `16 + 3N` GB; O 4 slots), nice 19,
+ionice idle, each stage one reading of `tools/oracles/nash/timed.py` (the LocalCluster's workers are children of the
+stage, so their CPU is inside it). **D1, D2, D4 and D8 are bit-identical to O** (240 files each, `verdict.json`).
+
+| Point | flag, s | calibrate, s | apply, s | total, s | CPU-s flag / calibrate / apply | foreign load, cores | peak RSS (largest process), GB |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| O (main, 4 threads) | 535.4 | 725.6 | 180.0 | 1440.9 | 1917 / 2177 / 196 | 11.8 / 10.8 / 15.6 | 2.7 / 3.3 / 6.9 |
+| D1 | 966.4 | 1451.8 | 141.7 | 2559.9 | 1906 / 2520 / 210 | 13.9 / 3.7 / 6.9 | 0.6 / 0.7 / 1.1 |
+| D2 | 522.8 | 786.0 | 118.7 | 1427.4 | 1925 / 2517 / 215 | 4.7 / 2.3 / 2.5 | 0.7 / 0.7 / 1.1 |
+| D4 | 297.0 | 450.2 | 120.8 | 868.1 | 1897 / 2547 / 229 | 7.7 / 4.6 / 9.7 | 0.7 / 0.6 / 1.6 |
+| D8 | 202.9 | 279.1 | 119.4 | 601.3 | 1920 / 2814 / 250 | 6.8 / 7.7 / 8.0 | 0.7 / 0.6 / 1.3 |
+
+| N | S(N) flag | calibrate | apply | total | efficiency, total | spool S(N) total, step 1 (another day) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1.85 | 1.85 | 1.19 | 1.79 | 0.90 | 1.90 |
+| 4 | 3.25 | 3.23 | 1.17 | 2.95 | 0.74 | 3.05 |
+| 8 | 4.76 | 5.20 | 1.19 | 4.26 | 0.53 | 4.67 |
+
+Post hoc reading (one repeat per point, shared host; no claim):
+- D1's 2,560 s is within 1 % of step 1's inline `I` (2,552 s) and spool `S1` (2,586 s) on the same plan: the Dask
+  executor adds nothing measurable at one worker. Its CPU-seconds stay flat with N except calibrate at D8 (+12 %).
+- Flag and calibrate scale as with the spool (5.2 at D8 for calibrate). Apply stays at about 120 s from D2 on: the
+  parent is the single writer, and the partials (11 GB of output columns) now come over TCP from the workers instead
+  of through files; S(N) for apply is 1.2 against the spool's 1.3-1.5.
+- D8 against the spool's S8 (4.26 against 4.67) is within what one shared-host repeat on another day can show.
+
+**glacier** (Windows, 16 threads, shared, provisional). Run `D:\rang\outputs\mn4-20261205-01`, `w3.ms` copied per arm
+from `D:\rang\outputs\w3\data\w3.ms`, each arm its own shared ticket (O 5 slots, D1 3, D2 5). **D1 and D2 are
+bit-identical to O** (240 files each). D4 was not obtained: its 9-slot, 28 GB ticket waited 1 h 25 min behind a full
+lock (48 of 48 GB booked) and was withdrawn; nash's D4 and D8 stand in for it.
+
+| Point | flag, s | calibrate, s | apply, s | total, s |
+| --- | ---: | ---: | ---: | ---: |
+| O (main, 4 threads) | 232.5 | 335.9 | 54.8 | 623.1 |
+| D1 (1 worker x 2 rayon threads) | 386.9 | 574.2 | 54.4 | 1015.4 |
+| D2 (2 x 2) | 211.5 | 334.8 | 48.3 | 594.6 |
+
+S(2) = 1.83 flag, 1.72 calibrate, 1.13 apply, 1.71 total. Windows has no `wait4`, so CPU-seconds and peak RSS are
+not recorded there.
 
 ### 3.5 GIL
 
@@ -149,3 +189,32 @@ separately. The gain-hash gate passes on the branch build (both quick checks).
 dask-jobqueue, `%test` imports them): built on nash with `apptainer build --fakeroot` in 45.8 s, 107 MB, from
 rang-core 0.5.0 on PyPI (which predates the Dask executor). The image was built, not run as a worker; the wheel path
 (`--build-arg WHEEL=`) was not tried.
+
+## 4. What this does not show, and what is open
+
+- **Strong scaling over 1-8 real nodes** (#4's stage 2 gate) needs a cluster allocation (ilifu or CHPC; owner). Open.
+- **PBS with Dask**: only the generated job script is tested. No PBS run (multinode-2's OpenPBS containers could host
+  one; not done here).
+- No shared filesystem between hosts, no InfiniBand, no site firewall: the Dask executor needs open TCP ports between
+  the parent and the nodes, which the spool does not.
+- Matched-accuracy comparisons against QuartiCal and `wsclean-mp` (#4) are not touched: the executor changes where
+  tasks run, not what they compute.
+- dask-jobqueue 0.9.0 (2024-08) works with distributed 2026.11.0 today; nothing guarantees it will with later
+  releases (step 1's R4).
+- The Apptainer image was built from rang-core 0.5.0 on PyPI, which has no Dask executor; an image of this branch
+  needs a wheel of it (`--build-arg WHEEL=`), not tried.
+
+## For the coordinator
+
+- **Outcome:** `data.executor: dask` merged-ready: LocalCluster, `dask_address`, `dask_cluster: slurm | pbs`
+  (dask-jobqueue), `rang-core dask script`. Identity holds with no tolerance on F (4 arms, glacier, worker killed per
+  stage) and W (D1-D8 nash, D1-D2 glacier). SLURMCluster ran for real on CI's one-node Slurm and nash's two-node
+  container Slurm.
+- **GIL:** seven bindings held the GIL (polarisation solvers, fluxscale, apply_refant, fill_gaps); fixed. Step 1's 5.5
+  sentence "the extension releases the GIL" was not true of them.
+- **New optional dependencies:** `distributed` (extra `dask`), plus `dask-jobqueue` (extra `dask-hpc`); no hard
+  dependency. CI installs `dask-hpc`.
+- **Full local check** (`tools/check_all.py`) not run: the Rust change touches only bindings (GIL release), and the
+  gain-hash gate passed in both quick checks. Left to the merge check.
+- **Owner:** an ilifu or CHPC allocation for the 1-8 node strong-scaling point; whether the Dask executor is advertised
+  beside the spool or kept as the secondary path (step 1 ranked it third).

@@ -1,0 +1,215 @@
+{
+ "case": "W",
+ "arm": "D8",
+ "code": "/home/gijs/Worktrees/rang/multinode-4/python",
+ "data": [
+  "executor: dask",
+  "processes: 8",
+  "memory_limit_gb: 16",
+  "dask_threads: 2"
+ ],
+ "workers": 0,
+ "threads": 2,
+ "rayon": 2,
+ "kill": false,
+ "source": "/home/gijs/rang-data/outputs/20261205-multinode-4/inputs/w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "84698e96f37b1ed1ca423f898ac028593c0114bc9b74dbc33ea37115a1224e22"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "processes: 8",
+   "memory_limit_gb: 16",
+   "dask_threads: 2"
+  ],
+  "external": 0,
+  "nanny": true,
+  "kill": false,
+  "threads": 2,
+  "rayon": 2
+ },
+ "host": "nash",
+ "stages": {
+  "flag": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D8",
+    "flag"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 9.36,
+   "load1_before": 8.59,
+   "users_cpu_before": {
+    "gijs": 567.6,
+    "netdata": 9.2,
+    "root": 2.0
+   },
+   "started": "2026-12-05T17:15:09+0200",
+   "started_unix": 1796483709.723495,
+   "exit": 0,
+   "wall_s": 202.85,
+   "own_cpu_s": 1919.6,
+   "max_rss_kb": 662336,
+   "host_busy_cpu_s": 3293.7,
+   "foreign_cores": 6.77,
+   "host_busy_cores_10s": [
+    7.57,
+    10.26,
+    9.32,
+    20.08,
+    20.23,
+    21.95,
+    20.39,
+    24.76,
+    25.47,
+    21.12,
+    18.8,
+    22.88,
+    18.26,
+    19.1,
+    15.82,
+    10.37,
+    14.94,
+    10.47,
+    8.43,
+    7.61
+   ],
+   "load1_after": 14.8,
+   "users_cpu_after": {
+    "gijs": 760.6,
+    "netdata": 8.6,
+    "root": 16.5
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "flag",
+    "workers": [],
+    "driver_wall_s": 202.65
+   }
+  },
+  "calibrate": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D8",
+    "calibrate"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 9.05,
+   "load1_before": 10.46,
+   "users_cpu_before": {
+    "gijs": 191.3,
+    "netdata": 8.2,
+    "root": 7.0
+   },
+   "started": "2026-12-05T17:20:19+0200",
+   "started_unix": 1796484019.266692,
+   "exit": 0,
+   "wall_s": 279.06,
+   "own_cpu_s": 2814.3,
+   "max_rss_kb": 643880,
+   "host_busy_cpu_s": 4971.2,
+   "foreign_cores": 7.73,
+   "host_busy_cores_10s": [
+    7.13,
+    5.32,
+    5.19,
+    5.99,
+    9.32,
+    20.8,
+    18.79,
+    18.67,
+    17.11,
+    24.71,
+    25.72,
+    18.27,
+    22.37,
+    22.16,
+    15.27,
+    20.04,
+    18.11,
+    21.46,
+    24.35,
+    19.62,
+    26.61,
+    21.48,
+    10.87,
+    19.77,
+    22.05,
+    26.87,
+    21.99
+   ],
+   "load1_after": 19.84,
+   "users_cpu_after": {
+    "gijs": 823.6,
+    "netdata": 9.2,
+    "root": 27.0
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "calibrate",
+    "workers": [],
+    "driver_wall_s": 278.91
+   }
+  },
+  "apply": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D8",
+    "apply"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 8.69,
+   "load1_before": 9.41,
+   "users_cpu_before": {
+    "gijs": 288.7,
+    "netdata": 8.6,
+    "root": 1.0
+   },
+   "started": "2026-12-05T17:27:20+0200",
+   "started_unix": 1796484440.450613,
+   "exit": 0,
+   "wall_s": 119.43,
+   "own_cpu_s": 250.2,
+   "max_rss_kb": 1312228,
+   "host_busy_cpu_s": 1209.8,
+   "foreign_cores": 8.03,
+   "host_busy_cores_10s": [
+    8.14,
+    9.31,
+    9.75,
+    12.46,
+    11.36,
+    6.71,
+    7.5,
+    10.51,
+    10.8,
+    15.56,
+    7.44
+   ],
+   "load1_after": 11.08,
+   "users_cpu_after": {
+    "gijs": 826.9,
+    "netdata": 8.8,
+    "root": 4.2
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "apply",
+    "workers": [],
+    "driver_wall_s": 119.27
+   }
+  }
+ }
+}

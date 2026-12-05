@@ -1,0 +1,125 @@
+{
+ "points": {
+  "D1": {
+   "flag": {
+    "wall_s": 386.87,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "calibrate": {
+    "wall_s": 574.2,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "apply": {
+    "wall_s": 54.35,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "total_wall_s": 1015.42
+  },
+  "D2": {
+   "flag": {
+    "wall_s": 211.45,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "calibrate": {
+    "wall_s": 334.84,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "apply": {
+    "wall_s": 48.33,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "total_wall_s": 594.62
+  },
+  "O": {
+   "flag": {
+    "wall_s": 232.49,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "calibrate": {
+    "wall_s": 335.87,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "apply": {
+    "wall_s": 54.76,
+    "own_cpu_s": null,
+    "max_rss_kb": null,
+    "foreign_cores": null,
+    "load1_before": null,
+    "load1_after": null
+   },
+   "total_wall_s": 623.12
+  }
+ },
+ "scaling": {
+  "D1": {
+   "flag": {
+    "S": 1.0,
+    "efficiency": 1.0
+   },
+   "calibrate": {
+    "S": 1.0,
+    "efficiency": 1.0
+   },
+   "apply": {
+    "S": 1.0,
+    "efficiency": 1.0
+   },
+   "total": {
+    "S": 1.0,
+    "efficiency": 1.0
+   }
+  },
+  "D2": {
+   "flag": {
+    "S": 1.83,
+    "efficiency": 0.915
+   },
+   "calibrate": {
+    "S": 1.715,
+    "efficiency": 0.857
+   },
+   "apply": {
+    "S": 1.125,
+    "efficiency": 0.562
+   },
+   "total": {
+    "S": 1.708,
+    "efficiency": 0.854
+   }
+  }
+ },
+ "plans": {},
+ "plans_equal": true
+}

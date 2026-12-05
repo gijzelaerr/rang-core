@@ -264,6 +264,130 @@
      }
     }
    }
+  },
+  "W": {
+   "O_build": {
+    "version": "0.5.0",
+    "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+   },
+   "D1": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 240,
+    "walls_s": {
+     "flag": 386.87,
+     "calibrate": 574.2,
+     "apply": 54.35
+    },
+    "killed": {
+     "flag": null,
+     "calibrate": null,
+     "apply": null
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 17
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 1,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     },
+     "calibrate": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 132
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 1,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     },
+     "apply": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 54
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 1,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     }
+    }
+   },
+   "D2": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 240,
+    "walls_s": {
+     "flag": 211.45,
+     "calibrate": 334.84,
+     "apply": 48.33
+    },
+    "killed": {
+     "flag": null,
+     "calibrate": null,
+     "apply": null
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 17
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     },
+     "calibrate": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 132
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     },
+     "apply": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 54
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "2"
+      ]
+     }
+    }
+   }
   }
  },
  "pass": true
