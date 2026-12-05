@@ -1,0 +1,8 @@
+36
+model name	: Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz
+               total        used        free      shared  buff/cache   available
+Mem:             503          16          24           0         465         486
+
+WSClean version 3.7 (2026-02-16)
+Git commit hash: not available
+6.8.0-149-generic

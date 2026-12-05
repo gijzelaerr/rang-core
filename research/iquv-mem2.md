@@ -77,3 +77,100 @@ read-only for the length of one convolution (`mmap` with `MAP_SHARED | MAP_POPUL
 - **Wall bars:** P1 and P3 add no work: ≤ 1.02 × main on the cut (ABBA, exclusive or the same
   shared hold). P2 ≤ **1.05 ×** main on the cut and on case Q; above that it is recorded and
   left off by default.
+
+## 4. Measured (2026-12-05; small cut and case Q, labelled as such)
+
+Host nash (36 cores of Xeon E5-2695 v4, 503 GB, shared and busy all day: every pair below ran
+side by side in one lock hold, `nice 19`, `-j 4`, so the two arms saw the same load; walls are
+from `/usr/bin/time -v` and carry that load). Linux peak RSS. WSClean 3.7 from `/usr/bin` with
+`-gridder wgridder -wgridder-accuracy 1e-4 -no-small-inversion` and the same imaging options
+([q.sh](results/iquv-mem2/q.sh)). Binaries: main `83652bae`; **P3** = `8e8b923d` (P1-P3, spectra
+through mapped views); **P4** = `17808bf2` (P1-P4, mapped views); **final** = `26184cf2` (P1-P4,
+reads at an offset; the later commits change tests and this note only). Receipts (time, log with
+the memory report, report, hashes, per run): [results/iquv-mem2/receipts/](results/iquv-mem2/receipts/),
+one line per run in `nash/summary.txt`.
+
+**Identity: met.** The cut: 154 hashes (153 FITS and `image-mask.json`) equal between every main
+run and every branch run (P3, P4, final), on nash and on glacier. Case Q: the same, 154 hashes,
+main against P3, P4 and final. G8's tiny-MS sweep (21 cases; main against the branch without and
+with `-reorder`): all identical for P3, P4 and final on nash, nothing left behind, the two
+refusal cases exit 2 in every leg (`nash/sweep*.json`). `gemclean` lib tests (96, Linux, 1.93.1)
+and the four `gemclean_memory` tests pass; clippy and fmt clean on Linux.
+
+**Memory and time.**
+
+| Case | Arm | Peak RSS (kB) | × main | × WSClean | Wall (s) | × main | Resync (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| cut | WSClean 3.7 (`wc1`) | 1,401,100 | | 1 | 553 | | |
+| cut | main (`mc1`, `mc2`, `mc3`) | 7,194,688 - 7,196,856 | 1 | 5.14 | 657, 608, 604 | 1 | 27, 26, 25 |
+| cut | P3 (`bc1`, with `mc1`) | 3,534,444 | 0.491 | 2.52 | 684 | 1.041 | 34 |
+| cut | P4 (`pc2`, with `mc2`) | 3,547,052 | 0.493 | 2.53 | 604 | 0.993 | 34 |
+| cut | **final** (`pc3`, with `mc3`) | **3,534,220** | **0.491** | **2.52** | 619 | 1.024 | 27 |
+| Q | WSClean 3.7 (`wq1`) | 1,411,228 | | 1 | 1,316 | | |
+| Q | main (`mq1`, `mq2`, `mq3`) | 7,276,264 - 7,279,460 | 1 | 5.16 | 1,972, 1,988, 1,966 | 1 | 799, 793, 800 |
+| Q | P3 (`bq1`, with `mq1`) | 3,572,952 | 0.491 | 2.53 | 2,288 | **1.160** | 1,099 |
+| Q | P4 (`pq2`, with `mq2`) | 3,253,244 | 0.447 | 2.31 | 2,339 | **1.177** | 1,129 |
+| Q | **final** (`pq3`, with `mq3`) | **3,254,484** | **0.447** | **2.31** | 2,059 | **1.048** | 877 |
+
+- **Targets.** Peak ≤ 0.50 × main: met on both (0.491 and 0.447). Case Q ≤ 3.0 × WSClean 3.7:
+  met, **2.31 ×** (main 5.16 ×; the cut 2.52 × against 5.14 ×).
+- **Wall bar (1.05 ×).** The mapped form failed it on Q (1.16 ×, 1.18 ×): 352 resyncs × 32
+  entries, and each mapped view cost 24 ms beside a 69 ms convolution (the timing test, nash:
+  heap 72.5 and 68.2 ms, a view per convolution 94.0 ms). The final form meets it, narrowly on Q:
+  **1.048 ×** wall (2,059 against 1,966 s), 1.024 × on the cut. The timing test puts the
+  spectrum's column reads at no cost (68.9 against 67.8-69.3 ms per convolution), but the
+  resync seconds of the report are still 1.10 × main on Q (877 against 800 s, 7 ms per entry and
+  resync) and the first dirty images and major cycles are 2 % longer. P4 had no bar of its own;
+  it is judged by the same 1.05 × on the run with everything on (post hoc, 2026-12-05). The
+  P1/P3 bar of 1.02 × cannot be read from these runs: the pieces were not timed apart and a
+  shared host does not resolve 2 %.
+- **Where the peak is now.** Heap by phase, final form (GB): the cut: build 3.625 (most), minor
+  cycles 2.92, end of the clean 2.4, write 1.7; case Q: build 3.31, minor cycles 2.92. The build
+  phase sets the peak on both: an entry's `2n` PSF is gridded while the earlier beams are held,
+  and the gridder takes four grids of 303.6 MB (its plane group; 1.21 GB) plus the `2n` image and
+  the spectrum's work space. So P4 lowers the minor cycles by 0.53 GB on both cases but the
+  process peak only on Q (3.57 to 3.25 GB RSS); the cut's 0.49 × is a build-phase number.
+  During the minor cycles the heap holds the 16 exteriors as f32 (1.07), 32 working maps (1.07),
+  gridder tables (0.27), PSF crops (0.13) and the rest under 0.4.
+- **The page cache.** Spectra (2.15 GB) and residuals (0.54 GB per cycle) are now in files and in
+  no part of the resident set; the runs above had memory to cache them. On a host without that
+  memory every resync reads them from the disk (4.3 GB per resync at this size), which was not
+  measured.
+- **Memory tests** (512², Linux): the joined clean peaks at 38.27 images of n² f64 (84.35
+  before; bound 89 lowered to 44); with `-reorder` the spectra are held at 0 bytes and the
+  exteriors at 4 B per value; the `-reorder` clean peaks at 24.2 MB against 95.8 MB without.
+
+Host glacier (Windows, shared hold, `-j 4`; peak private bytes by `memtime.py`):
+GLACIER_ROWS
+
+## 5. Not done
+
+- **The build phase** is the peak now. The four plane-group grids of the `2n` PSF pass are 1.2 GB
+  of it; `RANG_WGRIDDER_PLANE_GROUP=1` would take 0.9 GB off, but the gridder's results are not
+  independent of the group in every layout (research/g7-defaults.md), so it is not an identity
+  change. The measurements' uvw copies held until a channel's last polarisation (0.5 GB on the
+  cut) are the other part.
+- **The resync's remaining 10 %** on Q (reads of residual blocks and spectrum columns under
+  load) was not profiled further.
+- E2-B's three fields at full size; a host with less memory than the temporary files; macOS
+  (the `pread` path is the Linux one; not run).
+- `-memory-limit`'s estimate (single-image and multiscale paths) still sizes a beam's exterior at
+  8 B per value: it now over-estimates by 16 B per pixel of the image in single precision, on
+  the safe side. Refit at the next release gate.
+
+## For the coordinator
+
+- #32, second pass. Joined IQUV at 2048² × 8 channels, peak RSS on nash: case Q (E2-N
+  J1331+3030) 7.28 → 3.25 GB, **2.31 × WSClean 3.7** (was 5.16 ×); the small cut 7.20 → 3.53 GB,
+  2.52 × (was 5.14 ×). FITS byte-identical on the cut, Q and the 21-case sweep. Wall 1.048 × on
+  Q and 1.024 × on the cut, side by side on a loaded host (bar 1.05 ×: met narrowly; the first,
+  mapped form was 1.16 × and is recorded as rejected).
+- What changed: beam exteriors and residuals held as the f32 the single-precision gridder
+  produced (every path with a beam, Stokes I too; `-double` stays f64, decided per image from
+  the values); with `-reorder`, beam spectra and each cycle's residuals in temporary files, read
+  at an offset; models returned sparse. No new dependency, no new option, no new `RANG_*`.
+- Temporary files grow by 16 B × (n+1) × 2n per beam (2.15 GB at this size) and 4 B × n² per
+  entry and cycle (`<name>-dirty-<n>.residual-<cycle>.tmp`, removed as the cycle ends).
+- Owner decision, if wanted: whether 1.05 × on Q is an acceptable price by default; `-no-reorder`
+  remains the switch that keeps everything in memory.
+- Next lever: the build phase (section 5).
