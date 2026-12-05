@@ -52,6 +52,7 @@ pub mod host;
 pub mod input;
 pub mod joined;
 pub mod kernels;
+pub mod mapped;
 pub mod mask;
 pub mod measure;
 pub mod memlimit;
@@ -180,6 +181,26 @@ const COLUMN_PAD: usize = 16;
 
 type ConvolverWork = (Vec<C64>, Vec<C64>);
 
+/// A convolver's spectrum while a convolution reads it: its own vector, or
+/// its values in a temporary file ([`Convolver::park_spectrum`]).
+enum SpectrumRef<'a> {
+    Held(&'a [C64]),
+    Viewed(scratch::Viewed<C64>),
+    Read(Vec<C64>),
+}
+
+impl std::ops::Deref for SpectrumRef<'_> {
+    type Target = [C64];
+
+    fn deref(&self) -> &[C64] {
+        match self {
+            SpectrumRef::Held(s) => s,
+            SpectrumRef::Viewed(v) => v,
+            SpectrumRef::Read(v) => v,
+        }
+    }
+}
+
 /// Linear convolution of an `n × n` image with a kernel given on the
 /// `2n × 2n` grid centred on pixel `(n, n)`, by one real FFT pair on the `2n`
 /// grid: `out(y, x) = Σ in(y', x') k(y − y', x − x')` for every output pixel
@@ -198,8 +219,11 @@ pub struct Convolver {
     /// The grid side: `2n`, or for a compact kernel the smaller grid of
     /// [`Convolver::compact`].
     m: usize,
-    /// The kernel's half spectrum, `[kx][ky]`, `keep × m`.
+    /// The kernel's half spectrum, `[kx][ky]`, `keep × m`; empty once it is
+    /// in a temporary file ([`Convolver::park_spectrum`]).
     spectrum: Vec<C64>,
+    /// The spectrum's place in a temporary file: (file, offset, values).
+    parked: Option<(Arc<scratch::TempFile>, u64, usize)>,
     /// Half-spectrum columns kept, the lowest `kx`, at most `m/2 + 1`.
     keep: usize,
     /// The rms over the `2n` grid of the part of the kernel left out.
@@ -291,6 +315,7 @@ impl Convolver {
             n,
             m,
             spectrum: Vec::new(),
+            parked: None,
             keep: m / 2 + 1,
             dropped_rms: 0.0,
             forward,
@@ -379,6 +404,40 @@ impl Convolver {
     /// Half-spectrum columns kept and their number without the band limit.
     pub fn columns(&self) -> (usize, usize) {
         (self.keep, self.n + 1)
+    }
+
+    /// Move the spectrum to `file` (research/iquv-mem2.md): it is written
+    /// once, as its bytes, and each convolution then reads it where the
+    /// page cache holds it ([`scratch::TempFile::view`]), so the values and
+    /// everything computed from them keep their bits.
+    pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
+        if self.parked.is_none() && !self.spectrum.is_empty() {
+            let offset = file.append_plain_aligned(&self.spectrum)?;
+            self.parked = Some((Arc::clone(file), offset, self.spectrum.len()));
+            self.spectrum = Vec::new();
+        }
+        Ok(())
+    }
+
+    /// Bytes of the spectrum in a temporary file.
+    pub fn parked_bytes(&self) -> usize {
+        self.parked
+            .as_ref()
+            .map_or(0, |p| p.2 * std::mem::size_of::<C64>())
+    }
+
+    /// The spectrum for one convolution.
+    fn spectrum(&self) -> SpectrumRef<'_> {
+        match &self.parked {
+            None => SpectrumRef::Held(&self.spectrum),
+            Some((file, offset, len)) => match file.view(*offset, *len) {
+                Some(v) => SpectrumRef::Viewed(v),
+                None => SpectrumRef::Read(
+                    file.read_plain(*offset, *len)
+                        .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}")),
+                ),
+            },
+        }
     }
 
     /// The rms over the `2n` grid of the part of the kernel left out.
@@ -618,7 +677,8 @@ impl Convolver {
         let scale = 1.0 / (m * m) as f64;
         let stride = m + COLUMN_PAD;
         let nonzero: &[bool] = nonzero;
-        let spectrum: &[C64] = &self.spectrum;
+        let spectrum_ref = self.spectrum();
+        let spectrum: &[C64] = &spectrum_ref;
         let shared = SyncPtr(rows.as_mut_ptr());
         // Each task takes a block of columns out of the half spectra of the
         // rows, convolves them, and puts the first n rows of the result back.
@@ -1085,6 +1145,11 @@ impl Beam {
         self.convolver.columns()
     }
 
+    /// Keep the spectrum in `file` from here on ([`Convolver::park_spectrum`]).
+    pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
+        self.convolver.park_spectrum(file)
+    }
+
     /// Bytes held, by buffer (for the memory report).
     pub fn memory(&self) -> Vec<(&'static str, usize)> {
         use memory::bytes_of;
@@ -1096,6 +1161,10 @@ impl Beam {
                 bytes_of(&self.patch_values) + bytes_of(&self.ring),
             ),
             ("beam: spectrum", bytes_of(&self.convolver.spectrum)),
+            (
+                "beam: spectrum in the temporary file (not held)",
+                self.convolver.parked_bytes(),
+            ),
             (
                 "beam: row spectra (resync work space)",
                 bytes_of(&buffers.rows) + bytes_of(&buffers.nonzero),

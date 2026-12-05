@@ -3595,8 +3595,13 @@ impl<T: Real + Send + Sync> PolBuild<T> {
                 } else {
                     n + 1
                 };
-                self.beams
-                    .push(Beam::from_double_band(n, &psf2n, args.patch, columns)?);
+                let mut beam = Beam::from_double_band(n, &psf2n, args.patch, columns)?;
+                // -reorder: the resyncs read the beam's spectrum from the
+                // file (research/iquv-mem2.md).
+                if let Some(f) = &self.vis_file {
+                    beam.park_spectrum(f)?;
+                }
+                self.beams.push(beam);
                 if p == 0 {
                     self.restoring.push(gemclean::fit_restoring_beam(
                         n,

@@ -29,6 +29,8 @@ unsafe impl Plain for u32 {}
 unsafe impl Plain for f32 {}
 unsafe impl Plain for f64 {}
 unsafe impl Plain for [f64; 3] {}
+// `repr(C)` of two `f64`.
+unsafe impl Plain for Complex<f64> {}
 
 /// Where a vector of plain values was written: its file, offset and length.
 pub struct Home {
@@ -137,6 +139,25 @@ impl<V: Plain> Parked<V> {
             (Some(h), false) => h.len * std::mem::size_of::<V>(),
             _ => 0,
         }
+    }
+}
+
+/// Plain values of a temporary file, read through the page cache
+/// ([`TempFile::view`]).
+pub struct Viewed<V: Plain> {
+    view: super::mapped::View,
+    len: usize,
+    values: std::marker::PhantomData<V>,
+}
+
+impl<V: Plain> std::ops::Deref for Viewed<V> {
+    type Target = [V];
+
+    fn deref(&self) -> &[V] {
+        // SAFETY: the view holds `len` values' bytes at an address aligned
+        // for `V` (checked in `TempFile::view`), and any bytes make a
+        // `Plain` value; the file is append-only, so they do not change.
+        unsafe { std::slice::from_raw_parts(self.view.bytes().as_ptr().cast::<V>(), self.len) }
     }
 }
 
@@ -261,6 +282,17 @@ impl TempFile {
     /// Append plain values as their in-memory bytes; their offset
     /// (research/iquv-mem.md: a gridder plan parked between major cycles).
     pub fn append_plain<V: Plain>(&self, v: &[V]) -> Result<u64, String> {
+        self.append_plain_at(v, 1)
+    }
+
+    /// [`TempFile::append_plain`] at the next multiple of
+    /// [`super::mapped::ALIGN`] (the gap is left as a hole), so that the
+    /// values can be read through [`TempFile::view`].
+    pub fn append_plain_aligned<V: Plain>(&self, v: &[V]) -> Result<u64, String> {
+        self.append_plain_at(v, super::mapped::ALIGN)
+    }
+
+    fn append_plain_at<V: Plain>(&self, v: &[V], align: u64) -> Result<u64, String> {
         // SAFETY: `Plain` values have no padding and no pointers, so all
         // their bytes are initialised.
         let bytes = unsafe {
@@ -269,12 +301,30 @@ impl TempFile {
         let mut guard = self.file.lock().expect("no panic while writing");
         let file = guard.as_mut().ok_or("the temporary file is closed")?;
         let mut written = self.written.lock().expect("no panic while writing");
-        let offset = *written;
+        let offset = written.next_multiple_of(align);
         file.seek(SeekFrom::Start(offset))
             .map_err(|e| self.err(e))?;
         file.write_all(bytes).map_err(|e| self.err(e))?;
         *written = offset + bytes.len() as u64;
         Ok(offset)
+    }
+
+    /// The `n` values written by [`TempFile::append_plain_aligned`] at
+    /// `offset`, read where the page cache holds them
+    /// (research/iquv-mem2.md); `None` where the platform does not map
+    /// files, and then [`TempFile::read_plain`] reads them.
+    pub fn view<V: Plain>(&self, offset: u64, n: usize) -> Option<Viewed<V>> {
+        let guard = self.file.lock().expect("no panic while reading");
+        let file = guard.as_ref()?;
+        let view = super::mapped::View::map(file, offset, n * std::mem::size_of::<V>())?;
+        // A mapping starts on a page and the offset is a multiple of ALIGN.
+        (view.bytes().as_ptr() as usize)
+            .is_multiple_of(std::mem::align_of::<V>())
+            .then_some(Viewed {
+                view,
+                len: n,
+                values: std::marker::PhantomData,
+            })
     }
 
     /// Read `n` values written by [`TempFile::append_plain`] at `offset`,
@@ -398,6 +448,26 @@ mod tests {
         assert!(x.iter().zip(&x2).all(|(a, b)| a.to_bits() == b.to_bits()));
         assert_eq!(x.len(), x2.len());
         assert_eq!(c, c2);
+        // Aligned values come back through a view (or, where files are not
+        // mapped, there is none), also after later appends.
+        let z: Vec<Complex<f64>> = (0..200_000)
+            .map(|i| Complex::new((i as f64).sin(), -(i as f64).sqrt()))
+            .chain([Complex::new(f64::NAN, -0.0)])
+            .collect();
+        let oz = f.append_plain_aligned(&z).unwrap();
+        assert!(oz.is_multiple_of(crate::gemclean::mapped::ALIGN) && oz >= oc + 24_000);
+        let bits = |v: &[Complex<f64>]| -> Vec<(u64, u64)> {
+            v.iter().map(|c| (c.re.to_bits(), c.im.to_bits())).collect()
+        };
+        let viewed = f.view::<Complex<f64>>(oz, z.len());
+        assert!(viewed.is_some() || !cfg!(any(target_os = "linux", windows)));
+        f.append_plain(&x).unwrap();
+        if let Some(v) = &viewed {
+            assert_eq!(bits(v), bits(&z));
+        }
+        let z2: Vec<Complex<f64>> = f.read_plain(oz, z.len()).unwrap();
+        assert_eq!(bits(&z2), bits(&z));
+        drop(viewed);
         let w: Vec<u32> = (0..5000).map(|i| i * 7).collect();
         let mut p = Parked::new(w.clone());
         assert!(!p.has_home());
