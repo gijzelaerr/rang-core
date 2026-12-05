@@ -215,7 +215,13 @@ learned stage that you can turn on:
   which a killed run leaves behind. `-no-reorder` keeps everything in memory
   (16.5-16.9 GiB on the large fields, about 5-8 % faster)
   ({gh}`research/gemclean-memory.md`, {gh}`research/gemclean-memory2.md`,
-  {gh}`research/gemclean-memory3.md`).
+  {gh}`research/gemclean-memory3.md`). Those figures predate two later
+  passes: on E2-N J1331+3030 at the same size the peak is now 3.25 GB, 2.31 ×
+  WSClean 3.7's ({gh}`research/iquv-mem.md`, {gh}`research/iquv-mem2.md`).
+  The beams' spectra and the residuals are then read from the temporary
+  files in every resync (4.3 GB per resync at 2048² × 8 channels × IQUV): the
+  run counts on the host's page cache, and a host without memory for it
+  reads them from the disk, which was not measured.
 - **Multiscale's Fourier resync** (the default): the same image as the per-loop
   resync up to rounding, not byte for byte, for a third cache (4 channels: 0.2 GiB
   more at 3,072² with limit 8 and 1.0 with limit 44, 0.8 at 4,096²; at 6,144² 2.8 with limit 44 and

@@ -125,7 +125,7 @@ and the four `gemclean_memory` tests pass; clippy and fmt clean on Linux.
   P1/P3 bar of 1.02 × cannot be read from these runs: the pieces were not timed apart and a
   shared host does not resolve 2 %.
 - **Where the peak is now.** Heap by phase, final form (GB): the cut: build 3.625 (most), minor
-  cycles 2.92, end of the clean 2.4, write 1.7; case Q: build 3.31, minor cycles 2.92. The build
+  cycles 2.92, end of the clean 2.45, write 1.72; case Q: build 3.31, minor cycles 2.92. The build
   phase sets the peak on both: an entry's `2n` PSF is gridded while the earlier beams are held,
   and the gridder takes four grids of 303.6 MB (its plane group; 1.21 GB) plus the `2n` image and
   the spectrum's work space. So P4 lowers the minor cycles by 0.53 GB on both cases but the
