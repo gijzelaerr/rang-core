@@ -2962,3 +2962,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | gemclean-57: gemclean small start-up loop, 105 runs (-j 32..512) | simf-small.ms, -size 512 | 7.5-71 s each | - | nash, 32 slots; stopped early (host oversubscribed) |
 | 2026-12-05 | gemclean-57: byte identity main vs branch, reported clean options, -j 8 and default | simf-small.ms, -size 512 | 13.1-14.0 s each | - | nash, 8 slots, 8 cores |
 | 2026-12-05 | gemclean-57: `cargo build --release --bin gemclean` (+ sim57 example) | repo | 348 s / 321 s (branch) | - | nash, 8 slots |
+| 2026-12-05 | gemclean-57: same start-up run, release + debug assertions + overflow checks, -j 32 | simf512.ms | 2,391 s | - | nash, 32 slots, pinned to 32 cores; build 366 s |

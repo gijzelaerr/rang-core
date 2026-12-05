@@ -168,8 +168,13 @@ count, pinned to 32 cores; deepest worker per run, KiB): -j 32: 69-111 (median 6
 oversubscribed the shared host, load average 411, at the coordinator's request). All 105 runs exited
 0. The small case does not reach the tail of the full-size run; the tail needs the full-size layouts.
 
-**Crash rate observed:** 0 of 3 full-size start-up runs, 0 of 105 small runs, 0 debug-assertion runs
-(below). No crash was produced; the reported crash rate (1 in 4 on the reporter's host) is not
+**Debug assertions at full size.** The same build with `RUSTFLAGS="-C debug-assertions -C
+overflow-checks"` (release otherwise), the same start-up run at -j 32: exit 0, 2,391 s, no assertion
+or overflow fired, deepest worker 131 KiB. This covers the full shape that the 2026-11-25 debug run
+(-size 1024, -j 4) did not.
+
+**Crash rate observed:** 0 of 4 full-size start-up runs (one with debug assertions), 0 of 105 small
+runs. No crash was produced; the reported crash rate (1 in 4 on the reporter's host) is not
 reproduced at 32 physical cores.
 
 **Fix (hardening, branch `gridding-segv-57`).** `cli::run` builds the pool for every run, with or
