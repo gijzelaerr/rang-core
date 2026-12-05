@@ -1434,21 +1434,32 @@ fn run(raw: &[String]) -> Result<(), String> {
         args.masking.fits = Some(mask::read_fits_mask(p, args.size)?);
     }
     args.masking.auto = args.auto_mask;
-    if let Some(t) = args.threads {
-        let global = rayon::ThreadPoolBuilder::new()
-            .num_threads(t)
-            .build_global();
-        if global.is_err() {
-            // The global pool exists already (a second run in one process,
-            // through the extension): this run gets a pool of its own.
-            let pool = rayon::ThreadPoolBuilder::new()
-                .num_threads(t)
-                .build()
-                .map_err(|e| e.to_string())?;
-            return pool.install(|| run_parsed(args, raw, wall));
-        }
+    // Every run, with or without -j, in a pool of WORKER_STACK stacks (#57).
+    if worker_pool(args.threads).build_global().is_err() {
+        // The global pool exists already (a second run in one process,
+        // through the extension): this run gets a pool of its own.
+        let pool = worker_pool(args.threads)
+            .build()
+            .map_err(|e| e.to_string())?;
+        return pool.install(|| run_parsed(args, raw, wall));
     }
     run_parsed(args, raw, wall)
+}
+
+/// The stack of each of gemclean's worker threads (issue #57,
+/// research/gemclean-57.md). A worker waiting in a `join` runs stolen jobs on
+/// top of its own stack, so the depth grows with the thread count: 129 KiB at
+/// -j 32, 380 KiB at -j 72 and 1,867 KiB at -j 128 on the reported shape
+/// (nash), against rayon's 2 MiB default. Inside the Python extension an
+/// overflow is a silent SIGSEGV. The stack is reserved address space; only
+/// the pages a thread touches are committed.
+pub const WORKER_STACK: usize = 64 << 20;
+
+/// A pool builder with `threads` (default: rayon's) and [`WORKER_STACK`].
+fn worker_pool(threads: Option<usize>) -> rayon::ThreadPoolBuilder {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads.unwrap_or(0))
+        .stack_size(WORKER_STACK)
 }
 
 /// What `-reorder` and `-temp-dir` will not do for these options (v0.3.0
@@ -4766,6 +4777,23 @@ pub fn main(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #57: a gemclean worker holds 8 MiB of frames, four times
+    /// rayon's default stack, without overflowing.
+    #[test]
+    fn worker_pool_stacks_hold_deep_frames() {
+        #[inline(never)]
+        fn deep(level: usize) -> u64 {
+            let mut frame = [0u8; 64 << 10];
+            frame[level % frame.len()] = level as u8;
+            let frame = std::hint::black_box(frame);
+            let below = if level == 0 { 0 } else { deep(level - 1) };
+            below + u64::from(frame[level % frame.len()])
+        }
+        let pool = worker_pool(Some(2)).build().unwrap();
+        let sum = pool.install(|| rayon::join(|| deep(128), || deep(128)));
+        assert_eq!(sum.0, sum.1);
+    }
 
     fn args_of(line: &str) -> Args {
         let raw: Vec<String> = line.split(' ').map(String::from).collect();
