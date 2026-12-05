@@ -39,6 +39,7 @@ def copy(src, dst):
     if dst.exists():
         sys.exit(f"{dst} exists")
     subprocess.run(["cp", "-r", str(src), str(dst)], check=True)
+    subprocess.run(["chmod", "-R", "u+w", str(dst)], check=True)  # fixtures are r/o
 
 
 def sha_files(ms):
