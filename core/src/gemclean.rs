@@ -181,6 +181,23 @@ const COLUMN_PAD: usize = 16;
 
 type ConvolverWork = (Vec<C64>, Vec<C64>);
 
+/// A convolver's spectrum while one convolution reads it.
+enum Spectrum<'a> {
+    Own(&'a [C64]),
+    Filed(Arc<scratch::Kept<'static, C64>>),
+}
+
+impl std::ops::Deref for Spectrum<'_> {
+    type Target = [C64];
+
+    fn deref(&self) -> &[C64] {
+        match self {
+            Spectrum::Own(v) => v,
+            Spectrum::Filed(k) => k,
+        }
+    }
+}
+
 /// Linear convolution of an `n × n` image with a kernel given on the
 /// `2n × 2n` grid centred on pixel `(n, n)`, by one real FFT pair on the `2n`
 /// grid: `out(y, x) = Σ in(y', x') k(y − y', x − x')` for every output pixel
@@ -204,6 +221,9 @@ pub struct Convolver {
     spectrum: Vec<C64>,
     /// The spectrum's place in a temporary file: (file, offset, values).
     parked: Option<(Arc<scratch::TempFile>, u64, usize)>,
+    /// A parked spectrum kept readable between convolutions
+    /// ([`Convolver::hold`]).
+    held: std::sync::Mutex<Option<Arc<scratch::Kept<'static, C64>>>>,
     /// Half-spectrum columns kept, the lowest `kx`, at most `m/2 + 1`.
     keep: usize,
     /// The rms over the `2n` grid of the part of the kernel left out.
@@ -296,6 +316,7 @@ impl Convolver {
             m,
             spectrum: Vec::new(),
             parked: None,
+            held: std::sync::Mutex::new(None),
             keep: m / 2 + 1,
             dropped_rms: 0.0,
             forward,
@@ -406,14 +427,39 @@ impl Convolver {
             .map_or(0, |p| p.2 * std::mem::size_of::<C64>())
     }
 
+    /// Keep a parked spectrum readable until [`Convolver::release`], so
+    /// that convolutions that follow one another with this kernel (the
+    /// polarisations of a channel that share a beam) read it through one
+    /// view instead of one each. Nothing to do when it is not parked.
+    pub fn hold(&self) -> Result<(), String> {
+        if let Some((file, offset, len)) = &self.parked {
+            let mut held = self.held.lock().expect("no panic while held");
+            if held.is_none() {
+                *held = Some(Arc::new(file.kept(*offset, *len)?));
+            }
+        }
+        Ok(())
+    }
+
+    /// End [`Convolver::hold`].
+    pub fn release(&self) {
+        self.held.lock().expect("no panic while held").take();
+    }
+
     /// The spectrum for one convolution: its own vector, or its values in
-    /// the temporary file.
-    fn spectrum(&self) -> scratch::Kept<'_, C64> {
+    /// the temporary file (the held view, else one for this convolution).
+    fn spectrum(&self) -> Spectrum<'_> {
         match &self.parked {
-            None => scratch::Kept::Borrowed(&self.spectrum),
-            Some((file, offset, len)) => file
-                .kept(*offset, *len)
-                .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}")),
+            None => Spectrum::Own(&self.spectrum),
+            Some((file, offset, len)) => {
+                if let Some(h) = self.held.lock().expect("no panic while held").as_ref() {
+                    return Spectrum::Filed(Arc::clone(h));
+                }
+                Spectrum::Filed(Arc::new(
+                    file.kept(*offset, *len)
+                        .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}")),
+                ))
+            }
         }
     }
 
@@ -2889,6 +2935,90 @@ mod tests {
         for (a, b) in fast.iter().zip(&reference.apply(&model)) {
             assert!((a - b).abs() < 1e-12, "{a} against {b}");
         }
+    }
+
+    #[test]
+    fn parked_spectrum_convolves_to_the_same_bits() {
+        let s = sampling(150, 4);
+        let psf = clean::psf(&s, &GRID);
+        let own = Convolver::new(GRID.n, &double(&psf)).unwrap();
+        let mut parked = Convolver::new(GRID.n, &double(&psf)).unwrap();
+        let path = std::env::temp_dir().join(format!("rang-parked-{}.tmp", std::process::id()));
+        let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
+        parked.park_spectrum(&file).unwrap();
+        assert!(parked.spectrum.is_empty() && parked.parked_bytes() > 0);
+        let mut rng = Rng(11);
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for round in 0..3 {
+            let model: Vec<f64> = (0..GRID.pixels())
+                .map(|i| {
+                    if i % 7 == round {
+                        rng.next() - 0.5
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            let want = bits(&own.apply(&model));
+            // A view per convolution, then one view held over two.
+            assert_eq!(want, bits(&parked.apply(&model)));
+            parked.hold().unwrap();
+            assert_eq!(want, bits(&parked.apply(&model)));
+            assert_eq!(want, bits(&parked.apply(&model)));
+            parked.release();
+            assert!(parked.held.lock().unwrap().is_none());
+        }
+        drop(parked);
+        drop(file);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// Timing only (research/iquv-mem2.md): convolutions of a sparse image
+    /// at `RANG_PARKED_N` (default 2048) with the spectrum on the heap,
+    /// parked with a view per convolution, and parked with a view held.
+    #[test]
+    #[ignore = "timing; run by hand"]
+    fn parked_spectrum_timing() {
+        let n: usize = std::env::var("RANG_PARKED_N")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(2048);
+        let mut rng = Rng(5);
+        let kernel: Vec<f64> = (0..4 * n * n).map(|_| rng.next() - 0.5).collect();
+        let own = Convolver::new(n, &kernel).unwrap();
+        let mut parked = Convolver::new(n, &kernel).unwrap();
+        drop(kernel);
+        let path = std::env::temp_dir().join(format!("rang-timing-{}.tmp", std::process::id()));
+        let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
+        parked.park_spectrum(&file).unwrap();
+        let mut model = vec![0.0; n * n];
+        for _ in 0..200 {
+            let p = (rng.next() * (n * n) as f64) as usize % (n * n);
+            model[p] = rng.next() - 0.5;
+        }
+        let mut out = vec![0.0; n * n];
+        let mut buffers = ConvolverBuffers::default();
+        let reps = 20;
+        let mut time = |c: &Convolver, label: &str| {
+            c.apply_into_with(&model, &mut out, &mut buffers);
+            let t = std::time::Instant::now();
+            for _ in 0..reps {
+                c.apply_into_with(&model, &mut out, &mut buffers);
+            }
+            println!(
+                "{label}: {:.1} ms per convolution",
+                t.elapsed().as_secs_f64() * 1e3 / reps as f64
+            );
+        };
+        time(&own, "heap");
+        time(&parked, "parked, a view each");
+        parked.hold().unwrap();
+        time(&parked, "parked, view held");
+        parked.release();
+        time(&own, "heap");
+        drop(parked);
+        drop(file);
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
