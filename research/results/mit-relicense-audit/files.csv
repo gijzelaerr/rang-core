@@ -712,3 +712,6 @@ research/results/iquv-mem2/summ.py,29,a,-,-,-,0,-,-
 research/results/msv4-scope/roundtrip.py,322,a,-,-,-,0,-,-
 research/results/msv4-scope/xradio_side.py,153,a,-,-,-,0,-,-
 research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
+python/rang/beam_compact.py,367,a,GAMBIT-beam-model,none (no licence file),"transforms.py zoom_and_shift formula, re-expressed in scipy (gambit_power), a comparison control",10,gambit_power,-
+tests/test_beam_compact.py,78,a,-,-,-,0,-,-
+tools/beam_compact_measure.py,333,a,-,-,-,0,-,-
