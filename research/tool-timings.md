@@ -3015,3 +3015,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | calwt-l0-48: gemclean dirty V, `-niter 0`, 4,096², `-j 8` (host nash) | E2-N target / UHF target | 600-610 s / 173-180 s per image | 36.6 / 9.9 GiB | natural and Briggs −0.5, two arms |
 | 2026-12-05 | calwt-l0-48: `cl48_score.py` (N), 2 slots (host nash) | E2-N target + J1744−5144 / UHF target + J1609+2641 | 346 / 64 s | 9.5 / 3.9 GiB | |
 | 2026-12-05 | calwt-l0-48: `cp -a` E2-N MS (host nash) | 105 GiB | 869 s | – | |
+| 2026-12-05 | calinterp-edge: edge diagnosis from the showcase's flag versions (`edge_diag.py`, 1.05 M rows x 512 ch, 4 versions) | ESO137 scans 9-11 metadata + flag versions | 20.7 min incl. lock wait | - | glacier, shared 1 slot / 10 GB |
+| 2026-12-05 | calinterp-edge: Tricolour port (`core_flag.flag_rows`), scan 9 averaged 8x, two strategies (`tc_steps.py`) | 98,332 rows x 512 ch | 32.8 s + 32.2 s flagging; 9.9 min wall incl. zarr read and lock wait | - | glacier, shared 4 slots / 14 GB |
+| 2026-12-05 | calinterp-edge: CASA 6.7.6.14 `applycal` O1 + O2 (docker in WSL) | C6 prepared.ms, 12,480 rows x 256 ch | 11.4 min wall incl. lock wait and container start | - | glacier, shared 4 slots |

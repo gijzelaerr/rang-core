@@ -14,6 +14,10 @@ the release notes are the section of this file for that version.
   channels, `MKAT-AA-L-JIM-2020` for L, chosen from the channel frequencies (L inside the 856-1088 MHz overlap) or
   given with `band=`; S band and channels spanning bands are refused (katbeam 0.1 has no S-band model). Without a
   band or frequencies the model is L's, as before; L outputs are byte-identical.
+- Time interpolation `linearvalid` for `apply.targets[].interp` and pre-applied tables (`research/calinterp-edge.md`;
+  not a CASA mode): linear over each antenna's unflagged solutions, flagged only where none is unflagged. `linear`
+  is unchanged and stays the default; it flags a sample where either solution around it is flagged, as CASA
+  6.7.6.14's `applycal` does.
 - `rang-core mcp` (#27, `research/mcp-server.md` section 7): a read tool `gemclean_options` (the options the
   `gemclean` tool accepts, and gemclean's usage). **Behaviour change:** `--root` now also bounds the MS a run
   directory's `state.json` names and the log a job file names; the `gemclean` tool refuses an image prefix inside a

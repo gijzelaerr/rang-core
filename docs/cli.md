@@ -488,7 +488,7 @@ run:
 #   minsnr: null  # overrides calibrate.minsnr
 #   minblperant: null  # overrides calibrate.minblperant
 #   preapply: []  # terms applied while solving, by name
-#   interp: []  # per pre-applied term: linear or nearest
+#   interp: []  # per pre-applied term: linear, nearest or linearvalid
 #   gainfield: []  # per pre-applied term: a field, nearest or empty
 #   fillgaps: null  # B: channels bridged (CARACal: 70)
 #   solnorm: null  # B: normalise

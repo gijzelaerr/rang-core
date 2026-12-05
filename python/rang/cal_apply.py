@@ -15,6 +15,10 @@ Rust. Weights are not touched here (`calwt` is `rang.applycal`, task C4b).
 frequency part is then `linear`, as `applycal`), or `'<time>,<freq>'` with
 each `linear` or `nearest`. `'caracal'` gives CARACal's per-term defaults
 (`CARACAL_INTERP`). The `flag` suffixes and other modes are refused.
+rang adds the time mode `'linearvalid'` (not CASA's; research/calinterp-edge.md):
+`linear` over the unflagged slots only, per solution channel and parameter,
+flagged only where no slot is unflagged. CASA's `linear` flags the result
+where either bracketing slot is flagged, and `linear` here does the same.
 """
 
 import numpy as np
@@ -24,7 +28,8 @@ from .formats import caltable
 # The kernel's codes (`apply::Kind`); KCROSS, Xf and P are refused by the
 # kernel with the C1 step that adds them.
 KINDS = {"B": 0, "K": 1, "Kcross": 2, "G": 3, "T": 4, "Df": 5, "Xf": 6, "P": 7}
-INTERP = {"linear": 0, "nearest": 1}
+INTERP = {"linear": 0, "nearest": 1, "linearvalid": 2}
+FREQ_INTERP = ("linear", "nearest")
 DIRECTIONS = {"correct": 0, "corrupt": 1}
 
 # CARACal 8f7bb363: crosscal_worker.py RULES (K, G, F, B linear) and
@@ -45,9 +50,10 @@ def parse_interp(text):
     parts = [p.strip() for p in str(text).split(",")]
     if len(parts) == 1:
         parts.append("linear")
-    if len(parts) != 2 or any(p not in INTERP for p in parts):
+    if len(parts) != 2 or parts[0] not in INTERP or parts[1] not in FREQ_INTERP:
         raise ValueError(
-            f"unsupported interp {text!r}: use 'linear', 'nearest' or '<time>,<freq>' of those"
+            f"unsupported interp {text!r}: use 'linear', 'nearest', 'linearvalid' or "
+            "'<time>,<freq>' with the frequency part 'linear' or 'nearest'"
         )
     return INTERP[parts[0]], INTERP[parts[1]]
 

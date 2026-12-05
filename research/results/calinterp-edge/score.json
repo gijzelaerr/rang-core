@@ -1,0 +1,108 @@
+{
+ "O1": {
+  "cells": 12779520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 5.753,
+  "flag_equal": true,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "bit_identical_fraction_unflagged": 0.13663829732953767,
+  "flagged_fraction": 0.28840394631410254,
+  "pass": true
+ },
+ "O2": {
+  "cells": 12779520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 5.753,
+  "flag_equal": true,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "bit_identical_fraction_unflagged": 0.13734559083106399,
+  "flagged_fraction": 0.2002635466746795,
+  "pass": true
+ },
+ "R": {
+  "linear": {
+   "added_target_flag_fraction_per_antenna": {
+    "0": 0.1253,
+    "1": 0.2294,
+    "2": 0.237,
+    "3": 0.2333,
+    "4": 0.2244,
+    "5": 0.2264,
+    "6": 0.228,
+    "7": 0.2326,
+    "8": 0.2407,
+    "9": 0.1263,
+    "10": 0.8995,
+    "11": 0.1273,
+    "12": 0.142,
+    "13": 0.1273,
+    "14": 0.1302,
+    "15": 0.1382
+   },
+   "antennas_with_added_flags": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "antennas_all_target_flagged": [
+    10
+   ]
+  },
+  "linearvalid": {
+   "added_target_flag_fraction_per_antenna": {
+    "0": 0.0595,
+    "1": 0.0595,
+    "2": 0.0572,
+    "3": 0.0572,
+    "4": 0.0595,
+    "5": 0.0572,
+    "6": 0.0595,
+    "7": 0.0595,
+    "8": 0.0595,
+    "9": 0.0595,
+    "10": 0.8995,
+    "11": 0.0595,
+    "12": 0.0667,
+    "13": 0.0595,
+    "14": 0.0614,
+    "15": 0.0642
+   },
+   "antennas_with_added_flags": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "antennas_all_target_flagged": [
+    10
+   ]
+  }
+ }
+}
