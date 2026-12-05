@@ -214,7 +214,8 @@ mod tests {
 
     #[test]
     fn a_view_holds_the_file_bytes_and_lets_go_of_the_file() {
-        let path = std::env::temp_dir().join(format!("rang-mapped-test-{}.tmp", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("rang-mapped-test-{}.tmp", std::process::id()));
         let mut f = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -222,9 +223,14 @@ mod tests {
             .truncate(true)
             .open(&path)
             .unwrap();
-        let bytes: Vec<u8> = (0..3 * ALIGN as usize + 777).map(|i| (i * 31 % 251) as u8).collect();
+        let bytes: Vec<u8> = (0..3 * ALIGN as usize + 777)
+            .map(|i| (i * 31 % 251) as u8)
+            .collect();
         f.write_all(&bytes).unwrap();
-        assert!(View::map(&f, 5, 10).is_none(), "an unaligned offset is refused");
+        assert!(
+            View::map(&f, 5, 10).is_none(),
+            "an unaligned offset is refused"
+        );
         if let Some(v) = View::map(&f, ALIGN, 2 * ALIGN as usize + 700) {
             assert_eq!(v.bytes(), &bytes[ALIGN as usize..3 * ALIGN as usize + 700]);
             // The file grows while a view is open; a later view sees the new bytes.
@@ -234,7 +240,10 @@ mod tests {
             assert!(w.bytes()[777..].iter().all(|&b| b == 7));
             assert_eq!(v.bytes()[0], bytes[ALIGN as usize]);
         } else {
-            assert!(!cfg!(any(target_os = "linux", windows)), "this platform maps");
+            assert!(
+                !cfg!(any(target_os = "linux", windows)),
+                "this platform maps"
+            );
         }
         drop(f);
         std::fs::remove_file(&path).unwrap();

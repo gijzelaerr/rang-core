@@ -1186,7 +1186,8 @@ impl Beam {
         } else {
             let w = 2 * self.n - 1;
             let off = (self.n - 1) as isize;
-            self.exterior.get((dy + off) as usize * w + (dx + off) as usize)
+            self.exterior
+                .get((dy + off) as usize * w + (dx + off) as usize)
         }
     }
 

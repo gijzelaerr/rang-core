@@ -32,6 +32,7 @@ use crate::gemclean::measure::GridMeasurement;
 use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
+use crate::gemclean::narrow::{self, Image};
 use crate::gemclean::predict;
 use crate::gemclean::replay;
 use crate::gemclean::scratch::{self, TempFile};
@@ -3413,16 +3414,18 @@ type WeightKey = (Vec<usize>, usize);
 
 /// The images of a polarisation run, per entry (channel-major).
 struct PolImages {
-    psf: Vec<Vec<f64>>,
+    /// The images in the form they are held in (research/iquv-mem2.md):
+    /// the writer makes each dense while it writes it.
+    psf: Vec<Image>,
     restoring: Vec<gemclean::RestoringBeam>,
     /// The start of each channel's restoring-beam fit, pixels.
     fit_estimates: Vec<f64>,
     /// Per entry: the index of its beam, and whether it is the first
     /// polarisation's of its channel.
     shared_beam: Vec<bool>,
-    dirty: Vec<Vec<f64>>,
-    model: Vec<Vec<f64>>,
-    residual: Vec<Vec<f64>>,
+    dirty: Vec<Image>,
+    model: Vec<Image>,
+    residual: Vec<Image>,
     /// Components and major cycles per entry.
     components: Vec<usize>,
     majors: Vec<usize>,
@@ -3487,7 +3490,7 @@ struct PolBuild<T: Real> {
     restoring: Vec<gemclean::RestoringBeam>,
     /// The start of each channel's restoring-beam fit, pixels.
     fit_estimates: Vec<f64>,
-    psfs: Vec<Vec<f64>>,
+    psfs: Vec<Image>,
     /// Per channel: the earlier polarisations with a beam of their own, by
     /// the fingerprint of their rows and weights, entry and beam.
     earlier: Vec<Vec<Earlier>>,
@@ -3614,7 +3617,7 @@ impl<T: Real + Send + Sync> PolBuild<T> {
                             psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
                         }
                     }
-                    self.psfs.push(psf);
+                    self.psfs.push(Image::from_vec(psf));
                 }
                 self.beam_of[e] = self.beams.len() - 1;
                 self.shared_beam[e] = p == 0;
@@ -3722,7 +3725,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
         }
         add(
             format!("psf n x n crops ({} channels)", psfs.len()),
-            psfs.iter().map(memory::bytes_of).sum(),
+            psfs.iter().map(Image::bytes).sum(),
         );
         for (label, bytes) in sums {
             memory::note(&label, bytes);
@@ -3731,9 +3734,9 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     }
     let settings = clean_settings(args);
     let pair = |e: usize| (&measurements[e], &beams[beam_of[e]]);
-    let mut dirty = vec![Vec::new(); ne];
-    let mut model = vec![Vec::new(); ne];
-    let mut residual = vec![Vec::new(); ne];
+    let mut dirty = vec![Image::default(); ne];
+    let mut model = vec![Image::default(); ne];
+    let mut residual = vec![Image::default(); ne];
     let mut components = vec![0; ne];
     let mut majors = vec![0; ne];
     let mut runs_json = Vec::new();
@@ -3778,9 +3781,9 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             components[e] = o.steps.len();
             majors[e] = o.cycles.len();
             runs_json.push(o.to_json(None));
-            dirty[e] = o.dirty;
-            model[e] = o.model;
-            residual[e] = o.residual;
+            dirty[e] = Image::compact(o.dirty);
+            model[e] = Image::compact(o.model);
+            residual[e] = Image::compact(o.residual);
         } else {
             let pairs: Vec<(&GridMeasurement<T>, &Beam)> =
                 members.iter().map(|&e| pair(e)).collect();
@@ -3804,7 +3807,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
             // The dirty images wait in a file beside the outputs
             // (research/gemclean-memory.md).
             let spill = spill_path(args, runs_json.len());
-            let j = if args.reorder {
+            let (integrated, auto, images) = if args.reorder {
                 let j = run_joined_spill_kept(
                     &pairs,
                     gpol,
@@ -3816,9 +3819,10 @@ fn deconvolve_pols<T: Real + Send + Sync>(
                     &spill,
                 );
                 kept_dirty.push((RemoveOnDrop(spill), members.clone()));
-                j?
+                let j = j?;
+                (j.integrated, j.auto, (j.dirty, j.model, j.residual))
             } else {
-                run_joined_spilling(
+                let j = run_joined_spilling(
                     &pairs,
                     gpol,
                     &w,
@@ -3827,22 +3831,30 @@ fn deconvolve_pols<T: Real + Send + Sync>(
                     &settings,
                     masking,
                     Some(&spill),
-                )?
+                )?;
+                let compact = |v: Vec<Vec<f64>>| -> Vec<Image> {
+                    v.into_iter().map(Image::compact).collect()
+                };
+                (
+                    j.integrated,
+                    j.auto,
+                    (compact(j.dirty), compact(j.model), compact(j.residual)),
+                )
             };
             if let Some(f) = &fit {
                 reference_frequency = Some(f.reference);
             }
-            runs_json.push(j.integrated.to_json(None));
-            autos.extend(j.auto);
-            let mut dirty_of = j.dirty.into_iter();
-            for (e, (m, r)) in members.iter().zip(j.model.into_iter().zip(j.residual)) {
-                components[*e] = j.integrated.steps.len();
-                majors[*e] = j.integrated.cycles.len();
+            runs_json.push(integrated.to_json(None));
+            autos.extend(auto);
+            let mut dirty_of = images.0.into_iter();
+            for (e, (m, r)) in members.iter().zip(images.1.into_iter().zip(images.2)) {
+                components[*e] = integrated.steps.len();
+                majors[*e] = integrated.cycles.len();
                 dirty[*e] = dirty_of.next().unwrap_or_default();
                 model[*e] = m;
                 residual[*e] = r;
             }
-            outcomes.push(j.integrated);
+            outcomes.push(integrated);
         }
         memory::mark(&format!("group of {}: clean", runs_json.len()));
     }
@@ -4388,7 +4400,7 @@ fn run_polarizations(
         write_image(
             &PathBuf::from(format!("{prefix}{}-psf.fits", chan(k))),
             n,
-            &out.psf[k],
+            &out.psf[k].dense(),
             args.bitpix,
             &header(first, args.pols[0]),
             &[],
@@ -4399,7 +4411,7 @@ fn run_polarizations(
             write_image(
                 &path("dirty"),
                 n,
-                &out.dirty[e],
+                &out.dirty[e].dense(),
                 args.bitpix,
                 &header(e, pol),
                 &[],
@@ -4422,25 +4434,18 @@ fn run_polarizations(
                     "major cycles",
                 ),
             ]);
+            let (model, residual) = (out.model[e].dense(), out.residual[e].dense());
             write_image(
                 &path("model"),
                 n,
-                &out.model[e],
+                &model,
                 args.bitpix,
                 &jy_pixel(&late),
                 &[],
             )?;
-            write_image(
-                &path("residual"),
-                n,
-                &out.residual[e],
-                args.bitpix,
-                &late,
-                &[],
-            )?;
+            write_image(&path("residual"), n, &residual, args.bitpix, &late, &[])?;
             if args.restore {
-                let image =
-                    gemclean::restore(n, &out.model[e], &out.residual[e], &out.restoring[k]);
+                let image = gemclean::restore(n, &model, &residual, &out.restoring[k]);
                 write_image(&path("image"), n, &image, args.bitpix, &late, &[])?;
             }
         }
@@ -4450,7 +4455,7 @@ fn run_polarizations(
         // MFS: every polarisation's means use the channel weights WSClean's
         // per-channel info holds at the end, the last polarisation's.
         let wl: Vec<f64> = (0..kout).map(|k| meta[k * npol + npol - 1].1).collect();
-        let psf_mfs = weighted_mean(&out.psf, &wl);
+        let psf_mfs = narrow::weighted_mean(&out.psf.iter().collect::<Vec<_>>(), &wl);
         let mfs_estimate = out
             .fit_estimates
             .iter()
@@ -4495,8 +4500,9 @@ fn run_polarizations(
             &[],
         )?;
         for (p, &pol) in args.pols.iter().enumerate() {
-            let pick = |v: &[Vec<f64>]| -> Vec<Vec<f64>> {
-                (0..kout).map(|k| v[k * npol + p].clone()).collect()
+            let pick = |v: &[Image]| -> Vec<f64> {
+                let of: Vec<&Image> = (0..kout).map(|k| &v[k * npol + p]).collect();
+                narrow::weighted_mean(&of, &wl)
             };
             let comps: usize = (0..kout).map(|k| out.components[k * npol + p]).sum();
             let majors = (0..kout)
@@ -4505,10 +4511,11 @@ fn run_polarizations(
                 .unwrap_or(0);
             let h = header(pol, comps, majors);
             let path = |kind: &str| PathBuf::from(format!("{prefix}-MFS-{pol}-{kind}.fits"));
-            let dirty = weighted_mean(&pick(&out.dirty), &wl);
+            let dirty = pick(&out.dirty);
             write_image(&path("dirty"), n, &dirty, args.bitpix, &h, &[])?;
-            let model = weighted_mean(&pick(&out.model), &wl);
-            let residual = weighted_mean(&pick(&out.residual), &wl);
+            drop(dirty);
+            let model = pick(&out.model);
+            let residual = pick(&out.residual);
             write_image(&path("model"), n, &model, args.bitpix, &jy_pixel(&h), &[])?;
             write_image(&path("residual"), n, &residual, args.bitpix, &h, &[])?;
             if args.restore {
