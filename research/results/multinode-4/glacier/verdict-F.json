@@ -1,0 +1,270 @@
+{
+ "cases": {
+  "F": {
+   "O_build": {
+    "version": "0.5.0",
+    "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+   },
+   "Dk2": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 123,
+    "walls_s": {
+     "flag": 6.08,
+     "calibrate": 6.23,
+     "apply": 5.22
+    },
+    "killed": {
+     "flag": null,
+     "calibrate": null,
+     "apply": null
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 1
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "calibrate": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 3
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "apply": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 3
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     }
+    }
+   },
+   "Dk4T": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 123,
+    "walls_s": {
+     "flag": 4.98,
+     "calibrate": 6.68,
+     "apply": 6.51
+    },
+    "killed": {
+     "flag": null,
+     "calibrate": null,
+     "apply": null
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 10
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 4,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "calibrate": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 82
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 4,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "apply": {
+      "dask_address": null,
+      "dask_cluster": "local",
+      "dask_tasks": {
+       "submitted": 60
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 4,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     }
+    }
+   },
+   "DkA2": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 123,
+    "walls_s": {
+     "flag": 6.02,
+     "calibrate": 5.73,
+     "apply": 4.64
+    },
+    "killed": {
+     "flag": null,
+     "calibrate": null,
+     "apply": null
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": "tcp://127.0.0.1:56443",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 1
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "calibrate": {
+      "dask_address": "tcp://127.0.0.1:56443",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 3
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "apply": {
+      "dask_address": "tcp://127.0.0.1:56443",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 3
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     }
+    }
+   },
+   "DkKill": {
+    "pass": true,
+    "differences": [],
+    "files_compared": 123,
+    "walls_s": {
+     "flag": 4.78,
+     "calibrate": 7.06,
+     "apply": 5.65
+    },
+    "killed": {
+     "flag": {
+      "pid": 10836,
+      "worker": "tcp://127.0.0.1:56542",
+      "keys": [
+       "rang-flag-flag-block-41658380-0"
+      ],
+      "unix": 1796474912.4856093
+     },
+     "calibrate": {
+      "pid": 11368,
+      "worker": "tcp://127.0.0.1:56570",
+      "keys": [
+       "rang-calibrate-solve-f8e2ca26-0",
+       "rang-calibrate-solve-f8e2ca26-2"
+      ],
+      "unix": 1796474917.488338
+     },
+     "apply": {
+      "pid": 38952,
+      "worker": "tcp://127.0.0.1:62109",
+      "keys": [
+       "rang-apply-apply-rows-ba0f1a25-2",
+       "rang-apply-apply-rows-ba0f1a25-0"
+      ],
+      "unix": 1796474925.1521845
+     }
+    },
+    "spool_counts": {
+     "flag": {
+      "dask_address": "tcp://127.0.0.1:56532",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 10
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "calibrate": {
+      "dask_address": "tcp://127.0.0.1:56532",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 82
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     },
+     "apply": {
+      "dask_address": "tcp://127.0.0.1:56532",
+      "dask_cluster": null,
+      "dask_tasks": {
+       "submitted": 60
+      },
+      "dask_threads_per_worker": [
+       1
+      ],
+      "dask_workers": 2,
+      "rayon_threads_per_worker": [
+       "1"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pass": true
+}

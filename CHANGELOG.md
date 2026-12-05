@@ -13,7 +13,8 @@ the release notes are the section of this file for that version.
   chunk tasks to Dask workers through `distributed` (optional: `rang-core[dask]`; `rang-core[dask-hpc]` adds
   dask-jobqueue): a LocalCluster of `data.processes` workers, a running scheduler (`data.dask_address`), or one Slurm or
   PBS job per worker (`data.dask_cluster: slurm | pbs`, `rang-core dask script` prints the job script). One Dask thread
-  x N rayon threads per worker; results bit-identical to one process. Not run on a real Slurm or PBS cluster.
+  x N rayon threads per worker; results bit-identical to one process. SLURMCluster tested on CI's one-node Slurm and a
+  two-node Slurm in containers; PBS and real sites not tested.
 - Seven extension bindings now release the GIL while their kernel runs (`cal_parang_rotate`, `cal_kcross_solve`,
   `cal_xf_solve`, `cal_df_solve`, `cal_fluxscale_scale`, `cal_gain_apply_refant`, `cal_bandpass_fill_gaps`); results
   unchanged.

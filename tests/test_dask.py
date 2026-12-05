@@ -4,7 +4,8 @@ through Dask workers equal the inline path, from a cluster the executor
 starts and from a scheduler address; a failed task raises in plan order; a
 worker of another build is refused; the keys are validated and leave the
 stage hash alone; the Slurm and PBS worker job scripts are what
-dask-jobqueue writes for them (no Slurm or PBS runs here); the kernels a
+dask-jobqueue writes for them, and a real SLURMCluster where Slurm answers
+(CI's one-node Slurm); the kernels a
 chunk task runs release the GIL. The comparisons on the public fixture and
 on w3.ms are `tools/oracles/multinode/run.py` (arms Dk*)."""
 

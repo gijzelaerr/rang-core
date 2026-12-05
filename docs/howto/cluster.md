@@ -186,9 +186,26 @@ rang-core dask script config.yaml --scheduler tcp://head:8786
 
 What was tested ({gh}`research/multinode-4.md`): LocalClusters and a
 scheduler address on Windows, bit-identical to one process on the public
-fixture and `w3.ms`, with a worker killed in each stage; the Slurm and PBS
-job scripts as dask-jobqueue 0.9.0 writes them. **No Dask run on a real
-Slurm or PBS cluster:** we have none to run on. dask-jobqueue has had no
-release since 2024-08 ({gh}`research/multinode-executor.md` section 0);
-if it stops working with a later `distributed`, use the spool or start the
-workers yourself and set `dask_address`.
+fixture and `w3.ms`, with a worker killed in each stage; `SLURMCluster` on
+a one-node Slurm 23.11 in CI and on a two-node Slurm 24.11 in containers
+(one worker job per node), bit-identical to one process on a synthetic MS;
+the PBS job script as dask-jobqueue 0.9.0 writes it. **Not tested:** PBS
+(no PBS run with Dask), a real site's network and shared filesystem.
+dask-jobqueue has had no release since 2024-08
+({gh}`research/multinode-executor.md` section 0); if it stops working with
+a later `distributed`, use the spool or start the workers yourself and set
+`dask_address`.
+
+## An Apptainer image
+
+`tools/apptainer/rang-core.def` builds an image of rang-core from its
+published wheels (or from a wheel you built) with `distributed` and
+dask-jobqueue, about 110 MB:
+
+```sh
+apptainer build rang-core.sif rang-core.def
+apptainer exec --bind /scratch rang-core.sif rang-core run config.yaml my.ms
+```
+
+Bind-mount the MS, the spool and the run directory at the same paths as on
+the parent.

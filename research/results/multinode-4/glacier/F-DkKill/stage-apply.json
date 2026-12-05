@@ -1,0 +1,24 @@
+{
+ "stage": "apply",
+ "address": "tcp://127.0.0.1:56532",
+ "pids": [
+  36440,
+  38020,
+  38532
+ ],
+ "killed": {
+  "pid": 38952,
+  "worker": "tcp://127.0.0.1:62109",
+  "keys": [
+   "rang-apply-apply-rows-ba0f1a25-2",
+   "rang-apply-apply-rows-ba0f1a25-0"
+  ],
+  "unix": 1796474925.1521845
+ },
+ "driver_wall_s": 5.08,
+ "exits": [
+  1,
+  1,
+  1
+ ]
+}

@@ -9,7 +9,8 @@ asked for a Dask executor beside the spool all the same (brief of 2026-12-05), f
 Dask (QuartiCal, pfb-imaging). The spool stays; nothing here changes its code. Branch `multinode-4`, from main
 `83652bae`. Engineering: the gate is identity, timing is reported and labelled; no novelty is claimed.
 
-**Status, 2026-12-05: proposed (sections 0 to 2 written before any gate run).**
+**Status, 2026-12-05: implemented; the identity gate passes on F (section 3.1); case W running (3.4).** Sections 0 to
+2 were committed in `418a9b7d` before any gate run.
 
 ## 0. What is fixed before the code
 
@@ -85,4 +86,66 @@ shared filesystem between nodes, no network between hosts.
 
 ## 3. Results
 
-Not yet run.
+Code: branch `multinode-4`, the gates ran on `84a0773c`-`143b49f8`'s package code (`143b49f8` changes tests, cargo
+fmt and the harness only). Builds: glacier `_core.pyd` SHA-256 `f757e0dd…`, nash `_core.abi3.so` `082f0d1e…`, the same
+build in O and in every arm (the harness checks it). Receipts: [results/multinode-4/](results/multinode-4/).
+
+### 3.1 Identity on F (glacier, Windows)
+
+Run `D:\rang\outputs\mn4-20261205-01`, harness `tools/oracles/multinode/run.py` with `dask_arms.py`, one shared lock
+ticket of 5 slots. Every arm is bit-identical to O on criteria 1-5 (`verdict.json`: `"pass": true`, 123 files compared
+per arm).
+
+| Arm | Workers | flag / calibrate / apply, s | Result |
+| --- | --- | --- | --- |
+| O (main `83652bae`, defaults) | inline, 4 threads | 2.07 / 1.80 / 2.28 | reference |
+| Dk2 | LocalCluster 2 x 1 x 1 | 6.08 / 6.23 / 5.22 | identical |
+| Dk4T | LocalCluster 4 x 1 x 1, `chunk_rows: 7` (10 flag tasks) | 4.98 / 6.68 / 6.51 | identical |
+| DkA2 | `dask_address`, scheduler and 2 workers with nannies | 6.02 / 5.73 / 4.64 | identical |
+| DkKill | `dask_address`, 2 workers without nannies, `chunk_rows: 7` | 4.78 / 7.06 / 5.65 | identical |
+
+- **Kill test.** In every DkKill stage the harness killed (`taskkill /F`) the worker that was running rang tasks
+  (flag: 1 task; calibrate: 2 solves; apply: 2 row chunks). The scheduler removed it at once (closed stream, no
+  lease to wait for, unlike the spool's 60 s), ran its tasks on the other worker, and the stage ended identical.
+- The 3-4 s over O per stage on the fixture is starting the cluster (or connecting) and spawning worker processes
+  on Windows; F's tasks run in under a second.
+
+### 3.2 Unit tests and CI
+
+- `tests/test_dask.py` on glacier: 11 passed, 1 skipped (the Slurm test: no Slurm on Windows). On nash with
+  `test_chunk_tasks.py` and `test_spool.py`: 30 passed, 1 skipped.
+- CI run 47522485322 (`tests`, push of `143b49f8`) green on Linux and Windows. On Linux, CI's one-node Slurm 23.11 ran
+  `test_slurm_dask_workers_equal_one_process` for real (66.7 s): dask-jobqueue's `SLURMCluster` submitted two worker
+  jobs per stage with `sbatch`, and flag, calibrate and apply equal one process. CI now installs the `dask-hpc`
+  extra.
+- Quick checks: glacier PASS (`20261205T103624Z-quick.log`, on the GIL build), nash PASS on `143b49f8`
+  (`20261205T124951Z-quick.log`; a first nash check failed on cargo fmt and on `test_chunk_tasks.py`, which used
+  `executor: dask` as its example of an unknown executor; both fixed in `143b49f8`).
+
+### 3.3 SLURMCluster on two container nodes (nash)
+
+`tools/oracles/multinode/dask_slurm_containers.sh`: multinode-2's rootless-podman Slurm 24.11 (controller `ctl` as
+login node, nodes `n1`, `n2`, one CPU each, private podman network), the same Slurm test run inside `ctl` with its
+temporary directory on the shared mount. Each stage's two worker jobs ran one on `n1` (10.89.78.11) and one on `n2`
+(10.89.78.12), registered to the scheduler in the parent on `ctl` (10.89.78.10), and the three stages equal one
+process (pytest PASSED, 8.4 s; cluster up in about 40 s). A first run with two CPUs per node put both jobs on `n1`
+(kept, `slurm-run1-onenode`, also PASSED). Not a real site: one host, local disk, no InfiniBand, no PBS.
+
+### 3.4 Case W, the small cut
+
+To follow.
+
+### 3.5 GIL
+
+`cal_parang_rotate` on 60,000 rows x 64 channels at one rayon thread (glacier): main's build held the GIL for the
+whole kernel (longest gap another Python thread saw 0.070, 0.070, 0.077 s against kernel times 0.076, 0.076, 0.083 s);
+the branch's build released it (0.007, 0.008, 0.010 s against 0.077, 0.098, 0.084 s). `test_the_polarisation_kernels_release_the_gil`
+asserts the gap is under half the kernel time. The other six bindings use the same `detach`; they are not timed
+separately. The gain-hash gate passes on the branch build (both quick checks).
+
+### 3.6 Apptainer
+
+`tools/apptainer/rang-core.def` (python:3.12-slim-bookworm, rang-core from PyPI or a given wheel, distributed and
+dask-jobqueue, `%test` imports them): built on nash with `apptainer build --fakeroot` in 45.8 s, 107 MB, from
+rang-core 0.5.0 on PyPI (which predates the Dask executor). The image was built, not run as a worker; the wheel path
+(`--build-arg WHEEL=`) was not tried.

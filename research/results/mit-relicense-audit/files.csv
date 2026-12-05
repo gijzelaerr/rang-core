@@ -691,3 +691,4 @@ research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
 research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-
 python/rang/core_dask.py,399,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_arms.py,162,a,-,-,-,0,-,-
+tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-

@@ -1,0 +1,24 @@
+{
+ "stage": "calibrate",
+ "address": "tcp://127.0.0.1:56532",
+ "pids": [
+  8508,
+  20764,
+  38476
+ ],
+ "killed": {
+  "pid": 11368,
+  "worker": "tcp://127.0.0.1:56570",
+  "keys": [
+   "rang-calibrate-solve-f8e2ca26-0",
+   "rang-calibrate-solve-f8e2ca26-2"
+  ],
+  "unix": 1796474917.488338
+ },
+ "driver_wall_s": 6.52,
+ "exits": [
+  1,
+  1,
+  1
+ ]
+}
