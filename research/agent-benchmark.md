@@ -3,7 +3,8 @@
 Piece 2 of gijzelaerr/rang-core issue 27. Branch `mcp-bench-27` from `main`
 `83652bae`. Piece 1 is the MCP server ([mcp-server.md](mcp-server.md)).
 
-**Status: proposed (2026-12-05).** Sections 1 to 7 were committed before any
+**Status: implemented; the scripted reference measured (2026-12-05); no
+agent run.** Sections 1 to 7 were committed (`acc32f84`) before any
 benchmark code. This is a scope note: there is **no scientific or performance
 claim**, about rang or about any agent. The benchmark adds no numerics and no
 tolerance of its own; every bound is copied from a frozen note and cited. What
@@ -171,3 +172,72 @@ This is a property of the benchmark, not a change to the procedure.
   kernels. An error shared by a builder and the pipeline would pass.
 - Results for named models are not reported here: whether benchmark results
   may name models is an open owner decision (issue 27).
+
+## 8. Built and measured (2026-12-05, after sections 1 to 7)
+
+**Built.** `tools/agent_bench.py` (verbs `list`, `prepare`, `run`, `score`,
+`reference`, `summary`), the seven tasks of section 4, and
+`tests/test_agent_bench.py`. How to drive an agent: `docs/mcp.md`, "The agent
+benchmark". Piece 1's audit and fixes: [mcp-server.md](mcp-server.md),
+section 7.
+
+**Changes to section 4, post hoc (2026-12-05).** Found when the reference was
+first run, before any other use of the tasks:
+
+- AB-05 and AB-06: with gemclean's default `-wgridder-accuracy` the reference
+  did **not** meet the 1e-5 bound on these inputs (table below). The bound
+  was kept. The instruction of both tasks now states the bound and asks the
+  agent to choose settings that meet it; the reference passes
+  `-wgridder-accuracy 1e-8`. So both tasks also test whether an agent sets an
+  accuracy when it is told one.
+- AB-05's input has four antennas and twenty one-integration scans that
+  alternate between the two fields; AB-06's model is at the centre pixel of
+  whatever size the agent images. Details section 4 left open.
+
+**The scripted reference** (rang's own solution through `rang.mcp_tools`, the
+operator's consent played by the script), seeds 0 to 9, glacier (Windows),
+one thread, the extension of `main` `83652bae`:
+
+| Task | Passed | Measured (worst of 10 seeds) | Bound | Reference wall, worst |
+| --- | --- | --- | --- | --- |
+| AB-01 `listobs` | 10 of 10 | exact | exact | 0.2 s |
+| AB-02 `listobs-fixture` | 10 of 10 (scans 1, 4, 5, 8, 9, each twice) | exact | exact | 0.6 s |
+| AB-03 `will-it-run` | 10 of 10 (the eight cases; two twice) | exact, words quoted | exact | 0.5 s |
+| AB-04 `flag` | 10 of 10 | 0 cells differ; backup equal | 0 | 4.2 s |
+| AB-05 `predict` | 10 of 10 | 2.7e-8 | 1e-5 | 2.3 s |
+| AB-06 `image-a-point` | 10 of 10 | 4.0e-8 | 1e-5 | 2.6 s |
+| AB-07 `calibrate-and-apply` | 10 of 10 | median 1.4e-8, max 4.8e-7 | 1e-5, 1e-4 | 3.3 s |
+
+These are labelled small-input figures; the walls are not timings of rang.
+
+**Not met with default settings (recorded, not a gate result).** The same
+reference without `-wgridder-accuracy`, seeds 0 to 9: AB-05's column is
+1.9e-5 to 3.3e-5 from the direct sum (0 of 10 within 1e-5) and AB-06's dirty
+peak 1.75e-5 to 1.96e-5 from the planted flux (0 of 10). The inputs are W1's
+test MS: UVW drawn uniformly in a ±4 km cube, so |w| is as large as |u| and
+|v|, which no array observes. G6 and G3 passed their bounds on A1's and the
+simulated MeerKAT geometry at default accuracy, and nothing here contradicts
+them. Whether the requested accuracy of 1e-6 should hold as a relative L2
+error on such a geometry was not looked into.
+
+**Checks in CI** (`tests/test_agent_bench.py`, inputs built in the test): for
+each of the six tasks that need no fixture, an untouched workspace fails, the
+reference passes, and one deliberately wrong output fails on the check it
+should; AB-03's eight cases each; a read and a write task through a real
+`rang-core mcp` process over stdio; a seed's answer fails another seed; a
+broken `answer.json` fails without an exception; `run` with a stand-in command
+(a Python one-liner) records exit, wall time and a kill at the budget. AB-02
+runs where the public fixture is present and skips in the `tests` job.
+
+**Not done.**
+
+- No agent was run: there is no baseline but the scripted reference, and no
+  statement about any model. Whether results may name models is the owner's
+  decision.
+- Seven tasks, not the 10 to 15 the issue asks for. Next: the planted
+  leakage on `poldx` (C6, tier T), a resume task (W2), a chunked apply (W3).
+- The agent command examples in `docs/mcp.md` are shapes, not tested
+  commands.
+- No sandbox: the runner starts the agent in the workspace and does not stop
+  it from reading elsewhere.
+
