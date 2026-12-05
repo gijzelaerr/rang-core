@@ -243,6 +243,15 @@ Reported, not gated:
   `map_coordinates`): 2.18 s (the stub's 0.1 s bound would fail; GAMBIT's
   README gives about 2 s at 8k on 6 cores after its build).
 - Fit cost: 100 s (L), 112 s (UHF), 0.83 GB peak, 2 threads.
+- *Post hoc (2026-12-05, after the held-out read), JimBeam's orientation:*
+  scored on fit channels only (every 8th inside its table: L 75, UHF 87) under
+  the 8 orientations used for GAMBIT, the frozen one (identity, flip +1) is
+  the best by far in both bands (inner MSD L 5.17e-6, next 8.5e-5; UHF
+  9.75e-6, next 8.7e-5; `beam_compact_measure.py orient`), so arm (d) as
+  scored is JimBeam at its best orientation.
+- The nash run selected JimBeam's models through a local table with the same
+  two names as `rang.meerkat.katbeam_model` (the run-root copy had no
+  `rang.meerkat`); the tool on the branch now calls `katbeam_model`.
 
 ### Reading
 
@@ -251,14 +260,17 @@ Reported, not gated:
   1.51e-6 in-sample), and its full-grid MSD summed over 900 channels
   reproduces the paper's 0.0005.
 - Against the published UHF model (JimBeam) it is about 3 × better on held-out
-  frequencies and antennas, not the 4 × the frozen bar asked for; nowhere
-  near the paper's "10 ×" against JimBeam, which is a full-grid in-sample
-  figure (here (e)/(d) full = 0.25 at L).
+  frequencies and antennas, not the 4 × the frozen bar asked for. The
+  paper's "more than 10 ×" against JimBeam is not reproduced: here GAMBIT's
+  own released model reads 4 × on the full grid ((e)/(d) = 0.25 at L,
+  in-sample); the cause (JimBeam version, region, normalisation or channel
+  set) is not established.
 - It does not beat the full holography cube interpolated in frequency, so for
   any consumer that may read the cube (or its 0.54 GB array average), the
   cube is the better beam; the compact model only buys size.
-- Not usable at the UHF band top (above about 1,050 MHz) without a better
-  frequency model of the scale.
+- Tested range at UHF: about 561-1,050 MHz (the mask dropped channels 0-32,
+  544-561 MHz, so nothing below was scored). Not usable at the band top
+  (above about 1,050 MHz) without a better frequency model of the scale.
 
 ### Owner decisions
 
@@ -269,6 +281,10 @@ Reported, not gated:
    0.54 GB array-average cube fetched at run time, (b) this 270 kB model, or
    (d) JimBeam (already wired by `katbeam_model`).
 3. Whether to ask GAMBIT's authors for a licence (their repository has none).
+   `beam_compact.gambit_power` re-expresses their documented zoom-and-shift
+   formula (about 10 lines, read from their `transforms.py`) as a comparison
+   control inside the package; move it into the tool or drop it if the owner
+   prefers nothing derived from an unlicensed repository in the package.
 
 ## Data downloads (this task)
 

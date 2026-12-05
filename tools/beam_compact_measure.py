@@ -26,7 +26,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 from rang import beam_compact as bc
 
 USABLE = {"L": np.arange(900), "UHF": np.arange(1024)}
-KATBEAM = {"L": "MKAT-AA-L-JIM-2020", "UHF": "MKAT-AA-UHF-JIM-2020"}
+
+
+def katbeam_name(band):
+    """The band's katbeam model, as the pipeline selects it. (The nash run of
+    2026-12-05 used the same two names through a local table, because its
+    run-root copy of the package had no `rang.meerkat`.)"""
+    from rang.meerkat import katbeam_model
+
+    return katbeam_model(band=band)
 
 
 def prepare(root, band):
@@ -176,7 +184,7 @@ def cmd_score(args):
     fit_info = json.loads((root / args.band / "fit.json").read_text())
     model = bc.ScaledBeam.load(root / args.band / "scaled_beam.npz")
     assert bc.sha256_file(root / args.band / "scaled_beam.npz") == fit_info["sha256"]
-    jim = JimBeam(KATBEAM[args.band])
+    jim = JimBeam(katbeam_name(args.band))
     jim_lo, jim_hi = jim.freqMHzlist[0] * 1e6, jim.freqMHzlist[-1] * 1e6
     gambit = load_gambit(root) if args.band == "L" else None
     orientation = fit_info.get("gambit_orientation", {}).get("best", 0)
@@ -317,16 +325,53 @@ def time_eval(model, f):
     return time.perf_counter() - t
 
 
+def cmd_orient(args):
+    """JimBeam's grid orientation against the product's, on fit channels
+    only (every 8th inside its table): mean inner MSD for the 8
+    orientations of `gambit_power` (post hoc check, 2026-12-05)."""
+    from katbeam import JimBeam
+
+    power, freq, margin, sigma, split = prepare(args.root, args.band)
+    jim = JimBeam(katbeam_name(args.band))
+    lo, hi = jim.freqMHzlist[0] * 1e6, jim.freqMHzlist[-1] * 1e6
+    fit = [k for k in split["fit"] if lo <= freq[k] <= hi][::8]
+    x, y = np.meshgrid(margin, margin)
+    out = {}
+    for o in range(8):
+        rows = []
+        for k in fit:
+            m = orient(bc.jimbeam_power(jim, x, y, freq[k]), o)
+            rows.append(bc.score_map(m, power[k], margin, freq[k], sigma[k]))
+        out[o] = mean_scores(rows, keys=("msd_main", "msd_inner", "msd_full"))
+    print(
+        json.dumps(
+            {"band": args.band, "channels": len(fit), "by_orientation": out}, indent=1
+        )
+    )
+
+
+def orient(m, o):
+    if o & 1:
+        m = m.T
+    if o & 2:
+        m = m[::-1, :]
+    if o & 4:
+        m = m[:, ::-1]
+    return m
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("command", choices=("tune", "fit", "score"))
+    p.add_argument("command", choices=("tune", "fit", "score", "orient"))
     p.add_argument("root")
     p.add_argument("band", choices=("L", "UHF"))
     p.add_argument("--factor", type=int, default=2)
     p.add_argument("--lam", type=float, default=1e-3)
     p.add_argument("--rounds", type=int, default=4)
     args = p.parse_args(argv)
-    {"tune": cmd_tune, "fit": cmd_fit, "score": cmd_score}[args.command](args)
+    {"tune": cmd_tune, "fit": cmd_fit, "score": cmd_score, "orient": cmd_orient}[
+        args.command
+    ](args)
 
 
 if __name__ == "__main__":
