@@ -331,6 +331,55 @@ def k3(root):
         raise SystemExit("K3: conventions disagree, stop (section 5)")
 
 
+def k3a(root):
+    """Amendment A3: K3 per source (its own test column and image, a region
+    holding the component, cleaned to the threshold, matched by name)."""
+    root = Path(root)
+    t0 = time.perf_counter()
+    d = root / "k3a"
+    print(run_wsl("pp", "split", w(root / "fit" / "fit.yaml"), w(d)))
+    rows = []
+    for s in _rd(d / "split.json"):
+        i = s["i"]
+        col = f"PPT_{i}"
+        run_wsl("pinpoint", "predict", "--model", w(d / f"src{i}.yaml"), "--ms", w(root / "img.ms"),
+                "--column", col, "--no-freq-smearing", "--no-time-smearing")  # fmt: skip
+        gem = Path(sys.executable).parent / "gemclean.exe"
+        args = [str(gem), "-name", str(d / f"rt{i}"), "-data-column", col,
+                "-no-update-model-required", "-size", "2880", "2880", "-scale", "3asec",
+                "-weight", "briggs", "0", "-channels-out", "4", "-join-channels",
+                "-fit-spectral-pol", "2", "-niter", "1000000", "-mgain", "0.8",
+                "-auto-threshold", "1", "-multiscale", "-nmiter", "20", "-memory-limit", "16",
+                "-j", os.environ.get("RAYON_NUM_THREADS", "8"), str(root / "img.ms")]  # fmt: skip
+        with open(d / f"rt{i}.log", "w") as fh:
+            subprocess.run(args, stdout=fh, stderr=subprocess.STDOUT, check=True)
+        types = {s["name"]: s["type"]}
+        (d / f"types{i}.json").write_text(json.dumps(types))
+        run_wsl("pp", "fit", w(d / f"rt{i}"), w(d / f"src{i}.reg"), w(d / f"fit{i}"),
+                w(d / f"types{i}.json"))  # fmt: skip
+        run_wsl("pp", "compare", w(d / f"src{i}.yaml"), w(d / f"fit{i}" / "fit.yaml"),
+                dd2.SCALE_ARCSEC, w(d / f"cmp{i}.json"))  # fmt: skip
+        r = _rd(d / f"cmp{i}.json")[0]
+        r.update(name=s["name"], radius_arcsec=s["radius_arcsec"],
+                 stop_line=(d / f"rt{i}.log").read_text().splitlines()[-3:])  # fmt: skip
+        rows.append(r)
+        for fits in d.glob(f"rt{i}-*.fits"):
+            if "-MFS-" in fits.name or "-dirty" in fits.name or "-psf" in fits.name:
+                fits.unlink()
+    off = max(max(abs(r["dRA_px"]), abs(r["dDec_px"])) for r in rows)
+    flux = max(abs(r["flux_ratio"] - 1) for r in rows)
+    pa = max((abs(r["dPA_deg"]) for r in rows if "dPA_deg" in r), default=0.0)
+    rec = {"amendment": "A3", "max_offset_px": off, "max_flux_ratio_dev": flux, "max_dpa_deg": pa,
+           "bar_met": off < 0.01 and flux <= 1e-3 and pa <= 1.0,
+           "stop": off > 0.5 or flux > 0.05, "rows": rows,
+           "seconds": time.perf_counter() - t0}  # fmt: skip
+    write_json(root / "gate" / "K3a.json", rec)
+    log_time(root, "K3a", rec["seconds"])
+    print(json.dumps({k: v for k, v in rec.items() if k != "rows"}))
+    if rec["stop"]:
+        raise SystemExit("K3a: stop (amendment A3)")
+
+
 # -- section 3: the model -------------------------------------------------------------------
 
 
@@ -352,20 +401,32 @@ def model(root):
     masked = dd2.read_fits(root / "model" / "M12-masked.fits")
     m12 = np.load(M12)
     keep = masked != 0
-    if not np.array_equal(masked[keep], m12[keep].astype(masked.dtype)):
+    if not np.array_equal(
+        masked[keep], m12[keep].astype(np.float32).astype(masked.dtype)
+    ):
         raise SystemExit("the masked FITS does not reproduce M12 outside the regions")
     np.save(root / "model" / "M12-masked.npy", np.where(masked == 0, 0.0, m12))
     print(run_wsl("pp", "variants", w(root / "fit" / "fit.yaml"), w(root / "img" / "fit-0000-image.fits"),
                   w(dd14.CATSEL), w(root / "model")))  # fmt: skip
+    mrec = _rd(root / "model" / "mask.json")
+    fitrec = _rd(root / "fit" / "fit.json")
+    net = {}
+    for reg in fitrec["regions"]:
+        f = reg["column"]
+        net.setdefault(f, {"removed": 0.0, "added": 0.0})
+        net[f]["removed"] += mrec[reg["name"]]["flux_removed"]
+        net[f]["added"] += sum(c["flux_ref"] for c in reg["components"])
+    write_json(root / "model" / "net-flux.json", net)
+    print(json.dumps(net))
     rep = {}
-    for v in ("P", "Ps", "Pk", "Pc"):
+    for v in ("P", "Ps", "Pk", "Pc", "Pcs"):
         t1 = time.perf_counter()
         rep[v] = run_wsl("pinpoint", "predict", "--model", w(root / "model" / f"{v}-cols.yaml"),
                          "--ms", f"{SCRATCH}/sub.ms", "--no-freq-smearing", "--no-time-smearing")  # fmt: skip
         rep[v + "_seconds"] = time.perf_counter() - t1
     (root / "model" / "predict.json").write_text(json.dumps(rep, indent=1))
     cols = [f"PP{v.upper()}_D{f}" for v in ("P", "Ps", "Pk") for f in (1, 2, 3)]
-    cols += ["PPPC_D2", "PPPC_D3"]
+    cols += ["PPPC_D2", "PPPC_D3", "PPPCS_D2", "PPPCS_D3"]
     print(run_wsl("pp", "export", f"{SCRATCH}/sub.ms", w(root / "vis"), *cols))
     ctx = dd10.base_ctx(root, "real")
     uvw = np.load(root / "vis" / "uvw.npy")
@@ -381,10 +442,18 @@ def arm_models(root, ctx, name):
     root = Path(root)
     if name in ("C", "O-C"):
         return dd4.facet_models(ctx, np.load(M12))
-    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk", "Pc": "Pc"}[name]
-    mfile = "M12-masked-c.npy" if v == "Pc" else "M12-masked.npy"
+    v = {
+        "P": "P",
+        "O-P": "P",
+        "Ps": "Ps",
+        "Pk": "Pk",
+        "Pc": "Pc",
+        "Pcs": "Pcs",
+        "O-Pc": "Pc",
+    }[name]
+    mfile = "M12-masked-c.npy" if v in ("Pc", "Pcs") else "M12-masked.npy"
     models = dd4.facet_models(ctx, np.load(root / "model" / mfile))
-    for f in (2, 3) if v == "Pc" else (1, 2, 3):
+    for f in (2, 3) if v in ("Pc", "Pcs") else (1, 2, 3):
         pv = np.load(root / "vis" / f"PP{v.upper()}_D{f}.npy")
         models[:, :, f, 0] += pv
         models[:, :, f, 3] += pv
@@ -397,8 +466,16 @@ def model_image(root, name):
     root = Path(root)
     if name in ("C", "O-C"):
         return np.load(M12)
-    v = {"P": "P", "O-P": "P", "Ps": "Ps", "Pk": "Pk", "Pc": "Pc"}[name]
-    mfile = "M12-masked-c.npy" if v == "Pc" else "M12-masked.npy"
+    v = {
+        "P": "P",
+        "O-P": "P",
+        "Ps": "Ps",
+        "Pk": "Pk",
+        "Pc": "Pc",
+        "Pcs": "Pcs",
+        "O-Pc": "Pc",
+    }[name]
+    mfile = "M12-masked-c.npy" if v in ("Pc", "Pcs") else "M12-masked.npy"
     img = np.load(root / "model" / mfile).copy()
     fitrec = _rd(root / "fit" / "fit.json")
     scale = _rd(root / "model" / "variants.json")["pins_kept"]
@@ -406,7 +483,7 @@ def model_image(root, name):
 
     wcs = WCS(_rd(REAL / "header.json")).celestial
     for reg in fitrec["regions"]:
-        if v == "Pc" and reg["column"] == "MODEL_D1":
+        if v in ("Pc", "Pcs") and reg["column"] == "MODEL_D1":
             continue
         k = scale.get(reg["name"], {}).get("scale", 1.0) if v == "Pk" else 1.0
         for c in reg["components"]:
@@ -460,14 +537,16 @@ def oracle(root, name):
     t0 = time.perf_counter()
     ctx, _, h, _ = dd16.contexts(root)
     info = {"arm": name}
-    src = M12 if name == "O-C" else root / "model" / "M12-masked.npy"
+    src = {"O-C": M12, "O-P": root / "model" / "M12-masked.npy",
+           "O-Pc": root / "model" / "M12-masked-c.npy"}[name]  # fmt: skip
     dd16.write_models(d, np.load(src), ctx)
     run_dd16_wsl("step16_predict.sh", SCRATCH, w(d), 4, 0)
     info["seconds_wsclean_predict"] = time.perf_counter() - t0
-    if name == "O-P":
+    if name in ("O-P", "O-Pc"):
         t1 = time.perf_counter()
+        yml = "P.yaml" if name == "O-P" else "Pc.yaml"
         info["pinpoint_add"] = run_wsl(
-            "pinpoint", "predict", "--model", w(root / "model" / "P.yaml"), "--ms",
+            "pinpoint", "predict", "--model", w(root / "model" / yml), "--ms",
             f"{SCRATCH}/sub.ms", "--mode", "add", "--no-freq-smearing", "--no-time-smearing",
         )  # fmt: skip
         info["seconds_pinpoint_add"] = time.perf_counter() - t1
@@ -476,7 +555,7 @@ def oracle(root, name):
         g, f, q = dd3.qc_gains(d / "gains")
         info["qc"] = {**q, "iters": 500, "seconds": time.perf_counter() - t1,
                       "time": (d / "qc-time.txt").read_text().strip()}  # fmt: skip
-        log_time(root, "QuartiCal O-P", info["qc"]["seconds"])
+        log_time(root, f"QuartiCal {name}", info["qc"]["seconds"])
     else:
         z = np.load(DD16_ROOT / "points" / "M12" / "O" / "qc-gains.npz")
         g, f = z["gains"], z["flags"]
@@ -518,7 +597,7 @@ def score(root):
     aps = dd16.catalogue_apertures()
     m12 = np.load(M12)
     rec = {"note": "research/pinpoint-dd.md sections 5-7", "arms": {}, "gates": {}}
-    for name in ("C", "P", "Ps", "Pk", "Pc", "O-C", "O-P"):
+    for name in ("C", "P", "Ps", "Pk", "Pc", "Pcs", "O-C", "O-P", "O-Pc"):
         dd_ = root / "arms" / name
         if not (dd_ / "info.json").exists():
             continue
@@ -560,7 +639,7 @@ def score(root):
             "annuli": ann,
             "pass": all(x["ratio"] <= GR_TOL for x in ann),
         }
-    for g in ("K2", "K3", "GF"):
+    for g in ("K2", "K3", "K3a", "GF"):
         p = root / "gate" / f"{g}.json"
         if p.exists():
             x = _rd(p)
@@ -573,7 +652,7 @@ def score(root):
             rd[f"{x}_vs_{y}"]["rho_d3"] = a[x]["rms"][2] / a[y]["rms"][2]
 
     for x, y in (("P", "C"), ("O-P", "O-C"), ("P", "O-P"), ("C", "O-C"), ("Ps", "P"),
-                 ("Pk", "P"), ("Ps", "C"), ("Pk", "C"), ("Pc", "C")):  # fmt: skip
+                 ("Pk", "P"), ("Ps", "C"), ("Pk", "C"), ("Pc", "C"), ("Pcs", "Pc"), ("O-Pc", "O-C"), ("Pc", "O-Pc")):  # fmt: skip
         pair(x, y)
     if "P" in a and "C" in a:
         rd["heldout_P_over_C"] = a["P"]["heldout"] / a["C"]["heldout"]
@@ -625,7 +704,7 @@ def cleanwsl(root):
 
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
-    one = {"setup": setup, "k2": k2, "fit": fit, "k3pre": k3pre, "k3": k3, "model": model,
+    one = {"setup": setup, "k2": k2, "fit": fit, "k3pre": k3pre, "k3": k3, "k3a": k3a, "model": model,
            "score": score, "cleanwsl": cleanwsl}  # fmt: skip
     if a and a[0] in one:
         one[a[0]](a[1])

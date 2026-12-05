@@ -161,13 +161,40 @@ def variants(fit_yaml, geom_fits, catsel, outdir):
         rec["pins_kept"][s.name] = {"fitted": tot, "s_app": pins[s.name], "scale": k}
     pc = copy.deepcopy(m)  # amendment A2: the compact pin sources only (d2, d3)
     pc.sources = [s for s in pc.sources if s.column != "MODEL_D1"]
-    for name, mod in (("P", m), ("Ps", ps), ("Pk", pk), ("Pc", pc)):
+    pcs = copy.deepcopy(ps)  # amendment A3: Pc's snapped control
+    pcs.sources = [s for s in pcs.sources if s.column != "MODEL_D1"]
+    for name, mod in (("P", m), ("Ps", ps), ("Pk", pk), ("Pc", pc), ("Pcs", pcs)):
         mod.save(str(out / f"{name}.yaml"))
         cols = copy.deepcopy(mod)
         for s in cols.sources:
             s.column = f"PP{name.upper()}_{s.column.split('_')[-1]}"
         cols.save(str(out / f"{name}-cols.yaml"))
     (out / "variants.json").write_text(json.dumps(rec, indent=1))
+    print(json.dumps(rec))
+
+
+def split(fit_yaml, outdir):
+    """Amendment A3: one model and one region per source; the region's radius
+    is at least the fitted FWHM major axis (and at least 18 arcsec)."""
+    from pinpoint.constants import ARCSEC
+    from pinpoint.skymodel import SkyModel
+
+    out = Path(outdir)
+    out.mkdir(parents=True, exist_ok=True)
+    m = SkyModel.load(fit_yaml)
+    rec = []
+    for i, s in enumerate(m.sources):
+        one = SkyModel([copy.deepcopy(s)], m.meta)
+        one.save(str(out / f"src{i}.yaml"))
+        c = s.components[0]
+        rad = max(18.0, c.maj / ARCSEC)
+        (out / f"src{i}.reg").write_text(
+            "fk5\n"
+            f'circle({np.rad2deg(c.ra):.9f},{np.rad2deg(c.dec):.9f},{rad:.3f}") '
+            f"# text={{{c.type} col={s.column} name={s.name}}}\n"
+        )
+        rec.append({"i": i, "name": s.name, "type": c.type, "radius_arcsec": rad})
+    (out / "split.json").write_text(json.dumps(rec, indent=1))
     print(json.dumps(rec))
 
 
@@ -206,7 +233,13 @@ def compare(a_yaml, b_yaml, pixel_arcsec, out_json):
 
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
-    cmds = {"fit": fit, "mask": mask, "variants": variants, "compare": compare}
+    cmds = {
+        "fit": fit,
+        "mask": mask,
+        "variants": variants,
+        "compare": compare,
+        "split": split,
+    }
     if a and a[0] == "export":
         export(a[1], a[2], a[3:])
     elif a and a[0] in cmds:

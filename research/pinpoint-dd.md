@@ -346,3 +346,48 @@ K2 passed after A1: pinpoint against `core.predict_components` at most
 2.0 everywhere). The stored catalogue (l, m) differ from pinpoint's
 recomputation by a constant 0.44 and 0.96 mas in every direction (a
 phase-centre difference of about 1 mas, not the rounding A1 supposed).
+
+**A3, 2026-12-05, post hoc (after K3 failed as frozen; before any arm).**
+K3 as frozen (`results/pinpoint-dd/K3-first.json`) fired its stop clause:
+largest offset 8.8 px, flux ratio up to 6.6. Diagnosis, from the rows: the
+two compact sources round-trip as pinpoint expects in position and PA (8326
+−0.34 / +0.25 mas, i.e. 1e-4 px; 7234 −7.0 / −4.2 mas, 2e-3 px, ΔPA −0.68°),
+with flux ratios 1.0039 and 1.0051 (a precision miss against 1e-3, inside the
+5 % stop bound). The failing rows are d1's extended Gaussians (55-114″ in
+18″ circles): `pinpoint compare` pairs by nearest component, and it paired
+8020 with 8018 and 8018 with 8021, so those rows compare different sources;
+GeMClean `rt` stopped on `-niter 1000` ("stop Components"), not on its
+threshold, so 55-114″ Gaussians were under-cleaned. A sign flip would move
+d1's sources by about 1,785″ (2ρ) and a one-axis flip by about 200″ or
+1,774″; the largest row is 26″. With K2 (sign, axes and units to 1e-8 against
+the loop's own predict), this is an ill-posed refit, **not a convention
+disagreement**, so the study is not stopped for conventions. It is not
+continued under the frozen K3 either: K3 is rerun as **K3a**, which can fail:
+each source predicted alone into its own test column (`PPT_i`, smearing off),
+imaged alone by GeMClean with section 3's settings cleaned to its threshold
+(`-niter 1000000 -auto-threshold 1`, no auto-mask), refitted in a circle of
+radius max(18″, its fitted FWHM major axis) with its recorded type, compared by
+name, with section 5's bounds and stop rule unchanged. A K3a stop ends the
+study before any arm.
+
+Also fixed and added before any arm (no reading changes):
+- `model()`'s check compared the float32 masked FITS against M₁₂ in float64;
+  it now compares against M₁₂ rounded to float32 (the masked model used is M₁₂
+  itself, float64, outside the regions).
+- The fitted images' grid equals DD7's header (CRPIX 1441, CRVAL, CDELT), so
+  Ps and Pcs snap to the loop's grid.
+- Per facet the flux the mask removes and the flux pinpoint adds are recorded
+  (`model/net-flux.json`) before any arm.
+- What the d1 reading of the frozen P means: with 18″ circles on an extended
+  source, P's d1 tests the region rule as much as pinpoint; its d1 fits total
+  about 5.5 Jy against 2.8 Jy catalogued in those components, on top of the
+  CLEAN components M₁₂ keeps outside the circles. Ps and Pk carry d1 the same
+  way.
+- Reported arm **Pcs**: Pc with its two components snapped to the nearest
+  pixel centre (Pc's position control).
+- **Oracle repeat for Pc, pre-committed:** the spare QuartiCal solve
+  (section 9) runs **O-Pc** (masked-c model by WSClean plus pinpoint's 8326
+  and 7234 added, QuartiCal, the residual route) **only if Pc against C reads
+  "better"**. Without O-Pc a Pc result supports no statement; with it, Pc is
+  read like section 7's Gain row (Pc against C and O-Pc against O-C both
+  "better", m5(Pc)/m5(C) ≤ 1.01), still as a reported, post hoc reading.
