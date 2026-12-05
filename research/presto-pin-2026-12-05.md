@@ -73,9 +73,22 @@ arrival times, belongs to #19's frozen protocol, not here.
 3.12 venv at `/opt/presto`, meson build, portable flags, OpenMPI;
 `--build-arg PRESTO_TAG=...` for another tag). Build and smoke test:
 
-Build not yet run: queued on glacier's heavy lock behind the ESO 137 showcase
-selfcal on 2026-12-05. The recipe is untested until this line is replaced by
-its result.
+    docker build -t rang-presto:6.4.0 tools/oracles/presto   # in WSL, glacier
+
+Built 2026-12-05 on glacier (WSL Docker, `-j 4`, 4 lock slots): 3 min 33 s
+wall (the lock queue added about 72 min), image 1.52 GB. Commit in the image
+(`/presto-commit.txt`): `3e5f20db`. 115 tools in `/opt/presto/bin`, including
+`prepfold`, `prepsubband`, `rfifind` and `mpiprepsubband`.
+
+Upstream's known-good suite (the list in its `pixi.toml` `test` task) in the
+image: **110 passed, 24 skipped, 6 xfailed** in 96 s, and
+`tests/test_presto_python.py` passes (barycentre, folding, ppgplot errors).
+The skips are 22 `test_coherentsearch.py` cases that need a pixi build tree or
+`$CS_DUMP`, and polyco tests that need **tempo2, which the image does not
+have**: `prepfold -timing` / `-usepoly` and MeerKAT polyco generation are not
+available in it. #19 adds tempo2 if it folds known pulsars with polycos.
+The image `rang-presto:6.4.0` stays in glacier WSL Docker as the recipe's
+evidence; build logs were in `~/Build/tmp/20261205-presto-69/` (removed).
 
 ## Not done
 
