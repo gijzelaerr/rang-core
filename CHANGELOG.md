@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang-core mcp` (#27, `research/mcp-server.md` section 7): a read tool `gemclean_options` (the options the
+  `gemclean` tool accepts, and gemclean's usage). **Behaviour change:** `--root` now also bounds the MS a run
+  directory's `state.json` names and the log a job file names; the `gemclean` tool refuses an image prefix inside a
+  Measurement Set and a `-model-column` whose name does not start with `MODEL`.
+- `tools/agent_bench.py` (#27, `research/agent-benchmark.md`): an agent benchmark of seven small tasks scored at
+  frozen-gate bounds, with a runner for an MCP-capable agent and a scorer that needs none. No agent result is reported.
 - `rang-core lightcurve --stokes V` (#62, `research/ts-v-62.md`): light curves, snapshots and dynamic spectra of
   Stokes V, WSClean's `-pol V` for linear feeds (V = -i (XY - YX)/2, weight min(4 w_XY, 4 w_YX)). The default `I`
   is unchanged.

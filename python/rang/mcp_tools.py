@@ -237,6 +237,16 @@ def _fingerprint(path):
     )
 
 
+def _package_env():
+    """The environment for a child that must import this `rang`."""
+    env = dict(os.environ)
+    package_root = str(Path(__file__).resolve().parents[1])
+    env["PYTHONPATH"] = os.pathsep.join(
+        [package_root, *filter(None, [env.get("PYTHONPATH")])]
+    )
+    return env
+
+
 def job_status(job):
     """A job record with `state`: starting, running, done, failed or lost
     (the runner died without recording an exit code)."""
@@ -384,11 +394,21 @@ class Tools:
             out["created"] = state.get("created")
             out["updated"] = state.get("updated")
             out["stages"] = _json_safe(state.get("stages", {}))
-        ms_path = Path(out.get("ms") or ms) if (out.get("ms") or ms) else None
-        if ms_path is not None:
-            out["flag_versions"] = [
-                {"name": n, "comment": c} for n, c in flagversions.versions(ms_path)
-            ]
+        # The MS is the argument or the one state.json names; either way it
+        # passes the same root check as any other path argument.
+        named = ms or out.get("ms")
+        if named:
+            try:
+                ms_path = self._ms(named)
+            except ToolError as exc:
+                if ms:
+                    raise
+                out["flag_versions"] = None
+                out["flag_versions_note"] = str(exc)
+            else:
+                out["flag_versions"] = [
+                    {"name": n, "comment": c} for n, c in flagversions.versions(ms_path)
+                ]
         receipts = path / "receipts"
         out["receipts"] = (
             len(list(receipts.glob("*.rang-receipt.json"))) if receipts.is_dir() else 0
@@ -436,7 +456,9 @@ class Tools:
     def job_log(self, job, lines=200):
         """The last `lines` lines (at most 64 kB) of a job's log."""
         record = self._job(job)
-        log = Path(record["log"])
+        # The log path comes from the job file: it is checked like an
+        # argument, so a job file cannot point the tool outside the roots.
+        log = self._path(record.get("log"), "job log", must_exist=False)
         if not log.is_file():
             return {"job": job_status(record), "log": ""}
         with log.open("rb") as stream:
@@ -535,6 +557,35 @@ class Tools:
             return {"ra_deg": float(ra), "dec_deg": float(dec)}
         except Exception:  # noqa: BLE001 (a header without a celestial WCS)
             return None
+
+    def gemclean_options(self):
+        """The gemclean options the `gemclean` tool passes on, each with the
+        number of values it takes, and gemclean's own usage text (which also
+        lists options this server refuses). Runs `gemclean -h`; writes
+        nothing."""
+        try:
+            done = subprocess.run(
+                [self.python, "-m", "rang.gemclean", "-h"],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=120,
+                check=False,
+                env=_package_env(),
+            )
+            usage = (done.stderr or done.stdout).decode("utf-8", "replace")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            usage = f"gemclean -h did not run: {exc}"
+        return {
+            "allowed": dict(sorted(GEMCLEAN_OPTIONS.items())),
+            "notes": [
+                "-weight takes one value, or two as `briggs <robust>`",
+                "give the image prefix as the tool's `name`, not -name",
+                "-model-column must name a column starting with MODEL",
+                "the model column is written unless -no-update-model-required",
+                "-predict writes the model column and makes no image",
+            ],
+            "usage": usage[-MAX_LOG:],
+        }
 
     # -- confirmation --------------------------------------------------------
 
@@ -651,6 +702,12 @@ class Tools:
         prefix = self._path(name, "image prefix", must_exist=False)
         if not prefix.parent.is_dir():
             raise ToolError(f"{prefix.parent} does not exist")
+        inside = [p for p in prefix.parents if (p / "table.dat").is_file()]
+        if inside:
+            raise ToolError(
+                f"image prefix {prefix} is inside the table {inside[0]}: "
+                "images are not written into a Measurement Set"
+            )
         options = [str(o) for o in options or ()]
         checked = self._gemclean_options(options)
         writes = self._gemclean_writes(options)
@@ -719,6 +776,12 @@ class Tools:
                 raise ToolError(f"gemclean option {opt} takes {n} value(s)")
             if opt in GEMCLEAN_PATH_OPTIONS:
                 values = [str(self._path(values[0], f"{opt} file"))]
+            if opt == "-model-column" and not values[0].upper().startswith("MODEL"):
+                raise ToolError(
+                    f"-model-column {values[0]}: through MCP the model goes into "
+                    "a column whose name starts with MODEL (visibility columns "
+                    "are not backed up)"
+                )
             out += [opt, *values]
             i += 1 + n
         return out
@@ -780,11 +843,7 @@ class Tools:
             )
         else:
             kwargs["start_new_session"] = True
-        env = dict(os.environ)
-        package_root = str(Path(__file__).resolve().parents[1])
-        env["PYTHONPATH"] = os.pathsep.join(
-            [package_root, *filter(None, [env.get("PYTHONPATH")])]
-        )
+        env = _package_env()
         self._runners.append(
             subprocess.Popen(
                 [self.python, "-m", "rang.mcp_tools", "--job", str(job_path)],

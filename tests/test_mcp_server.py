@@ -150,6 +150,106 @@ def test_roots_refuse_paths_outside(ms, tmp_path):
         tools.listobs(ms)
 
 
+def test_roots_bound_the_paths_tools_read_from_files(ms, config, tmp_path):
+    """A run directory or a job file inside the roots cannot send a read tool
+    outside them: the MS that state.json names and the log a job file names
+    pass the same check as an argument."""
+    from rang import core_cli
+
+    core_cli.dispatch(["run", str(config), str(ms)])
+    run_dir = Path(str(ms) + ".rang-run")
+    inside = tmp_path / "inside"
+    inside.mkdir()
+    moved = inside / "run"
+    run_dir.rename(moved)
+    tools = mcp_tools.Tools(roots=[inside])
+    status = tools.run_status(run_dir=moved)
+    assert status["stages"]["flag"]["status"] == "done"
+    assert status["flag_versions"] is None
+    assert "outside the server's roots" in status["flag_versions_note"]
+    with pytest.raises(mcp_tools.ToolError, match="outside the server's roots"):
+        tools.run_status(run_dir=moved, ms=ms)
+    # Without roots the same call lists the versions.
+    names = [v["name"] for v in mcp_tools.Tools().run_status(moved)["flag_versions"]]
+    assert names[0] == "rang_original"
+    secret = tmp_path / "secret.log"
+    secret.write_text("not for the client\n", encoding="utf-8")
+    job = inside / "job.json"
+    job.write_text(
+        json.dumps({"schema": mcp_tools.JOB_SCHEMA, "log": str(secret), "exit": 0}),
+        encoding="utf-8",
+    )
+    with pytest.raises(mcp_tools.ToolError, match="job log .* outside"):
+        tools.job_log(job)
+    assert mcp_tools.Tools().job_log(job)["log"] == "not for the client"
+
+
+def _tree(folder):
+    """Every file under `folder` with its size and content hash."""
+    import hashlib
+
+    return {
+        p.relative_to(folder).as_posix(): (
+            p.stat().st_size,
+            hashlib.sha256(p.read_bytes()).hexdigest(),
+        )
+        for p in sorted(folder.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_no_read_tool_changes_a_file(ms, config, tmp_path):
+    """Read-only as research/mcp-server.md section 2 defines it: after a
+    run (state, receipts, flag versions, a job, an image) every read tool,
+    and every refusal below, leaves the tree byte for byte as it was."""
+    from astropy.io import fits
+
+    tools = mcp_tools.Tools(allow_write=True)
+    token = tools.run(config, ms)["confirm"]
+    done = tools.run(config, ms, confirm=token, wait_seconds=300)
+    assert done["job"]["state"] == "done"
+    image = tmp_path / "img.fits"
+    fits.PrimaryHDU(np.arange(16, dtype=np.float32).reshape(4, 4)).writeto(image)
+    bad_state = tmp_path / "broken-run"
+    bad_state.mkdir()
+    (bad_state / "state.json").write_text("{not json", encoding="utf-8")
+    not_a_job = tmp_path / "other.json"
+    not_a_job.write_text('{"schema": "something.else"}', encoding="utf-8")
+    run_dir = Path(str(ms) + ".rang-run")
+    before = _tree(tmp_path)
+    read = mcp_tools.Tools()  # no write tools: what a default server has
+    calls = {
+        "listobs": lambda: read.listobs(ms, text=True),
+        "config_defaults": read.config_defaults,
+        "config_check": lambda: read.config_check(config, ms, all_stages=True),
+        "run_status": lambda: read.run_status(ms=ms),
+        "receipts": lambda: read.receipts(run_dir, full=True),
+        "job_log": lambda: read.job_log(done["job_file"]),
+        "fits_header": lambda: read.fits_header(image),
+        "fits_stats": lambda: read.fits_stats(image),
+        "gemclean_options": read.gemclean_options,
+    }
+    for name, call in calls.items():
+        json.dumps(call(), allow_nan=False)
+        assert _tree(tmp_path) == before, name
+    refusals = (
+        (lambda: read.fits_header(image, hdu=3), (IndexError, ValueError)),
+        (lambda: read.fits_stats(image, plane=7), mcp_tools.ToolError),
+        (lambda: read.run_status(run_dir=bad_state), ValueError),
+        (lambda: read.job_log(not_a_job), mcp_tools.ToolError),
+        (lambda: read.job_log(image), mcp_tools.ToolError),
+        (lambda: read.receipts(tmp_path / "none"), mcp_tools.ToolError),
+        (lambda: read.listobs(run_dir), mcp_tools.ToolError),
+        (lambda: read.config_check(config, ms, stages=["nope"]), mcp_tools.ToolError),
+        (lambda: read.run(config, ms), mcp_tools.ToolError),
+        (lambda: read.gemclean(ms, tmp_path / "g"), mcp_tools.ToolError),
+    )
+    for call, error in refusals:
+        with pytest.raises(error):
+            call()
+    assert _tree(tmp_path) == before
+
+
 # --- write tools: confirmation and the W1 rule ------------------------------------
 
 
@@ -233,6 +333,65 @@ def test_gemclean_allowlist(ms, tmp_path):
     assert "-no-reorder" in cmd and cmd[cmd.index("-temp-dir") + 1] == str(
         spill.resolve()
     )
+
+
+def test_gemclean_options_lists_the_allowlist_and_the_usage():
+    out = mcp_tools.Tools().gemclean_options()
+    assert out["allowed"] == dict(sorted(mcp_tools.GEMCLEAN_OPTIONS.items()))
+    assert out["allowed"]["-size"] == 2 and out["allowed"]["-predict"] == 0
+    assert "usage: gemclean" in out["usage"]
+    # What the benchmark's imaging tasks need is findable there.
+    for option in ("-predict", "-wgridder-accuracy", "-no-update-model-required"):
+        assert option in out["allowed"] and option in out["usage"], option
+    json.dumps(out, allow_nan=False)
+
+
+def test_gemclean_model_column_must_be_a_model_column(ms, tmp_path):
+    """Visibility columns have no backup: the model never goes into one
+    through MCP (gemclean itself refuses only DATA and the imaged column)."""
+    tools = mcp_tools.Tools(allow_write=True)
+    for column in ("CORRECTED_DATA", "DATA", "WEIGHT_SPECTRUM"):
+        with pytest.raises(mcp_tools.ToolError, match="starts with MODEL"):
+            tools.gemclean(ms, tmp_path / "img", ["-model-column", column])
+    plan = tools.gemclean(ms, tmp_path / "img", ["-model-column", "MODEL_2"])["plan"]
+    assert plan["ms_columns"] == ["MODEL_2"]
+
+
+def test_gemclean_prefix_inside_a_table_is_refused(ms):
+    tools = mcp_tools.Tools(allow_write=True)
+    for prefix in (ms / "img", ms / "ANTENNA" / "img"):
+        with pytest.raises(mcp_tools.ToolError, match="inside the table"):
+            tools.gemclean(ms, prefix, ["-no-update-model-required"])
+
+
+def test_every_stage_of_run_is_backed_up_before_the_job(ms, tmp_path):
+    """The W1 rule for the stages that save no flag version of their own
+    (`image` writes MODEL_DATA, E5-43): the server saves rang_original
+    before the job exists, whatever run.stages holds."""
+    w2 = _w2()
+    config = w2.write_config(
+        tmp_path, "run:\n  stages: [image]\n", gemclean=w2.fake_gemclean(tmp_path)
+    )
+    before = w2.column(ms, "FLAG"), w2.column(ms, "FLAG_ROW")
+    tools = mcp_tools.Tools(allow_write=True)
+    seen = []
+    start = tools._start
+
+    def recording(*args, **kwargs):
+        seen.append([n for n, _ in flagversions.versions(ms)])
+        return start(*args, **kwargs)
+
+    tools._start = recording
+    plan = tools.run(config, ms)
+    assert plan["plan"]["stages"] == ["image"]
+    assert plan["plan"]["writes_flags_in"] == []
+    assert plan["plan"]["flag_versions_saved_first"] == ["rang_original"]
+    assert flagversions.versions(ms) == []
+    out = tools.run(config, ms, confirm=plan["confirm"], wait_seconds=300)
+    assert seen == [["rang_original"]]
+    assert out["job"]["flag_versions_saved"] == ["rang_original"]
+    saved = flagversions.load(ms, "rang_original")
+    assert np.array_equal(saved[0], before[0]) and np.array_equal(saved[1], before[1])
 
 
 @pytest.mark.parametrize("writes", [False, True])
@@ -340,6 +499,7 @@ READ = {
     "job_log",
     "fits_header",
     "fits_stats",
+    "gemclean_options",
 }
 
 

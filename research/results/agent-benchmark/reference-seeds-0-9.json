@@ -1,0 +1,5575 @@
+{
+ "schema": "rang.agent-bench-summary",
+ "version": 1,
+ "passed": 70,
+ "runs": 70,
+ "scores": [
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 0,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 8,
+     "bound": 8
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 174,
+     "bound": 174
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1331+3030",
+      "J1733-1304"
+     ],
+     "bound": [
+      "J1331+3030",
+      "J1733-1304"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      1,
+      2,
+      4,
+      5,
+      6
+     ],
+     "bound": [
+      1,
+      2,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "1": "J1331+3030",
+      "2": "J1733-1304",
+      "4": "J1733-1304",
+      "5": "J1331+3030",
+      "6": "J1733-1304"
+     },
+     "bound": {
+      "1": "J1331+3030",
+      "2": "J1733-1304",
+      "4": "J1733-1304",
+      "5": "J1331+3030",
+      "6": "J1733-1304"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "1": 30,
+      "2": 42,
+      "4": 30,
+      "5": 30,
+      "6": 42
+     },
+     "bound": {
+      "1": 30,
+      "2": 42,
+      "4": 30,
+      "5": 30,
+      "6": 42
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:19+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.24
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 1,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 32,
+     "bound": 32
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 108,
+     "bound": 108
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J0521+1638",
+      "J0408-6545",
+      "J1939-6342"
+     ],
+     "bound": [
+      "J0521+1638",
+      "J0408-6545",
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      2,
+      5,
+      7
+     ],
+     "bound": [
+      2,
+      5,
+      7
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "2": "J0521+1638",
+      "5": "J0408-6545",
+      "7": "J1939-6342"
+     },
+     "bound": {
+      "2": "J0521+1638",
+      "5": "J0408-6545",
+      "7": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "2": 30,
+      "5": 42,
+      "7": 36
+     },
+     "bound": {
+      "2": 30,
+      "5": 42,
+      "7": 36
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:20+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.062
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 2,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 8,
+     "bound": 8
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006",
+      "m007"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006",
+      "m007"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 16,
+     "bound": 16
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 840,
+     "bound": 840
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J0408-6545",
+      "J1331+3030",
+      "GC-23"
+     ],
+     "bound": [
+      "J0408-6545",
+      "J1331+3030",
+      "GC-23"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      3,
+      5,
+      8,
+      10,
+      12
+     ],
+     "bound": [
+      3,
+      5,
+      8,
+      10,
+      12
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "3": "J0408-6545",
+      "5": "J1331+3030",
+      "8": "GC-23",
+      "10": "J1331+3030",
+      "12": "J1331+3030"
+     },
+     "bound": {
+      "3": "J0408-6545",
+      "5": "J1331+3030",
+      "8": "GC-23",
+      "10": "J1331+3030",
+      "12": "J1331+3030"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "3": 168,
+      "5": 112,
+      "8": 196,
+      "10": 196,
+      "12": 168
+     },
+     "bound": {
+      "3": 168,
+      "5": 112,
+      "8": 196,
+      "10": 196,
+      "12": 168
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:21+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.098
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 3,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 7,
+     "bound": 7
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 8,
+     "bound": 8
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 357,
+     "bound": 357
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1331+3030",
+      "GC-23",
+      "J0521+1638"
+     ],
+     "bound": [
+      "J1331+3030",
+      "GC-23",
+      "J0521+1638"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      3,
+      5,
+      7
+     ],
+     "bound": [
+      3,
+      5,
+      7
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "3": "J1331+3030",
+      "5": "GC-23",
+      "7": "J0521+1638"
+     },
+     "bound": {
+      "3": "J1331+3030",
+      "5": "GC-23",
+      "7": "J0521+1638"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "3": 63,
+      "5": 126,
+      "7": 168
+     },
+     "bound": {
+      "3": 63,
+      "5": 126,
+      "7": 168
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:22+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.057
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 4,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 7,
+     "bound": 7
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005",
+      "m006"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 32,
+     "bound": 32
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 441,
+     "bound": 441
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1733-1304",
+      "ESO137",
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1733-1304",
+      "ESO137",
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      3,
+      6,
+      9,
+      10
+     ],
+     "bound": [
+      3,
+      6,
+      9,
+      10
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "3": "J1733-1304",
+      "6": "ESO137",
+      "9": "J1939-6342",
+      "10": "J1939-6342"
+     },
+     "bound": {
+      "3": "J1733-1304",
+      "6": "ESO137",
+      "9": "J1939-6342",
+      "10": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "3": 126,
+      "6": 147,
+      "9": 84,
+      "10": 84
+     },
+     "bound": {
+      "3": 126,
+      "6": 147,
+      "9": 84,
+      "10": 84
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:23+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.077
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 5,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 32,
+     "bound": 32
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 132,
+     "bound": 132
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "ABELL-85",
+      "J0521+1638",
+      "ESO137"
+     ],
+     "bound": [
+      "ABELL-85",
+      "J0521+1638",
+      "ESO137"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "bound": [
+      2,
+      5,
+      8,
+      11
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "2": "ABELL-85",
+      "5": "J0521+1638",
+      "8": "ESO137",
+      "11": "ESO137"
+     },
+     "bound": {
+      "2": "ABELL-85",
+      "5": "J0521+1638",
+      "8": "ESO137",
+      "11": "ESO137"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "2": 42,
+      "5": 42,
+      "8": 24,
+      "11": 24
+     },
+     "bound": {
+      "2": 42,
+      "5": 42,
+      "8": 24,
+      "11": 24
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:23+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.095
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 6,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 32,
+     "bound": 32
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 90,
+     "bound": 90
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342",
+      "ESO137",
+      "J1733-1304"
+     ],
+     "bound": [
+      "J1939-6342",
+      "ESO137",
+      "J1733-1304"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      3,
+      6,
+      9
+     ],
+     "bound": [
+      3,
+      6,
+      9
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "3": "J1939-6342",
+      "6": "ESO137",
+      "9": "J1733-1304"
+     },
+     "bound": {
+      "3": "J1939-6342",
+      "6": "ESO137",
+      "9": "J1733-1304"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "3": 24,
+      "6": 42,
+      "9": 24
+     },
+     "bound": {
+      "3": 24,
+      "6": 42,
+      "9": 24
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:24+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.029
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 7,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 6,
+     "bound": 6
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 16,
+     "bound": 16
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 330,
+     "bound": 330
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J0521+1638",
+      "J1939-6342"
+     ],
+     "bound": [
+      "J0521+1638",
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      1,
+      4,
+      5,
+      6
+     ],
+     "bound": [
+      1,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "1": "J0521+1638",
+      "4": "J1939-6342",
+      "5": "J0521+1638",
+      "6": "J1939-6342"
+     },
+     "bound": {
+      "1": "J0521+1638",
+      "4": "J1939-6342",
+      "5": "J0521+1638",
+      "6": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "1": 105,
+      "4": 45,
+      "5": 75,
+      "6": 105
+     },
+     "bound": {
+      "1": 105,
+      "4": 45,
+      "5": 75,
+      "6": 105
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:24+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.083
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 8,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 6,
+     "bound": 6
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004",
+      "m005"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 8,
+     "bound": 8
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 195,
+     "bound": 195
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342",
+      "GC-23"
+     ],
+     "bound": [
+      "J1939-6342",
+      "GC-23"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      1,
+      2
+     ],
+     "bound": [
+      1,
+      2
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "1": "J1939-6342",
+      "2": "GC-23"
+     },
+     "bound": {
+      "1": "J1939-6342",
+      "2": "GC-23"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "1": 90,
+      "2": 105
+     },
+     "bound": {
+      "1": 90,
+      "2": 105
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:25+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.093
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-01",
+   "name": "listobs",
+   "seed": 9,
+   "tier": "T",
+   "gate": "V8a (research/v8a-listobs.md): 0 differences",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 5,
+     "bound": 5
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003",
+      "m004"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 32,
+     "bound": 32
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 150,
+     "bound": 150
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342",
+      "ABELL-85"
+     ],
+     "bound": [
+      "J1939-6342",
+      "ABELL-85"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      3,
+      5
+     ],
+     "bound": [
+      3,
+      5
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "3": "J1939-6342",
+      "5": "ABELL-85"
+     },
+     "bound": {
+      "3": "J1939-6342",
+      "5": "ABELL-85"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "3": 70,
+      "5": 80
+     },
+     "bound": {
+      "3": 70,
+      "5": 80
+     }
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:25+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.036
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 0,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      1
+     ],
+     "bound": [
+      1
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "1": "J1939-6342"
+     },
+     "bound": {
+      "1": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "1": 20
+     },
+     "bound": {
+      "1": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:26+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.173
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 1,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      4
+     ],
+     "bound": [
+      4
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "4": "J1939-6342"
+     },
+     "bound": {
+      "4": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "4": 20
+     },
+     "bound": {
+      "4": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:26+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.132
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 2,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      5
+     ],
+     "bound": [
+      5
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "5": "J1939-6342"
+     },
+     "bound": {
+      "5": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "5": 20
+     },
+     "bound": {
+      "5": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:27+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.128
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 3,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      8
+     ],
+     "bound": [
+      8
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "8": "J1939-6342"
+     },
+     "bound": {
+      "8": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "8": 20
+     },
+     "bound": {
+      "8": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:27+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.138
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 4,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 140,
+     "bound": 140
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      9
+     ],
+     "bound": [
+      9
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "9": "J1939-6342"
+     },
+     "bound": {
+      "9": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "9": 140
+     },
+     "bound": {
+      "9": 140
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:28+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.162
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 5,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      1
+     ],
+     "bound": [
+      1
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "1": "J1939-6342"
+     },
+     "bound": {
+      "1": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "1": 20
+     },
+     "bound": {
+      "1": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:28+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.127
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 6,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      4
+     ],
+     "bound": [
+      4
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "4": "J1939-6342"
+     },
+     "bound": {
+      "4": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "4": 20
+     },
+     "bound": {
+      "4": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:29+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.124
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 7,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      5
+     ],
+     "bound": [
+      5
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "5": "J1939-6342"
+     },
+     "bound": {
+      "5": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "5": 20
+     },
+     "bound": {
+      "5": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:29+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.137
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 8,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 20,
+     "bound": 20
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      8
+     ],
+     "bound": [
+      8
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "8": "J1939-6342"
+     },
+     "bound": {
+      "8": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "8": 20
+     },
+     "bound": {
+      "8": 20
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:29+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.118
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-02",
+   "name": "listobs-fixture",
+   "seed": 9,
+   "tier": "A",
+   "gate": "V8a on the public fixture, CASA 6.7.6.14's archived record",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "n_antennas",
+     "pass": true,
+     "value": 4,
+     "bound": 4
+    },
+    {
+     "check": "antenna_names",
+     "pass": true,
+     "value": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ],
+     "bound": [
+      "m000",
+      "m001",
+      "m002",
+      "m003"
+     ]
+    },
+    {
+     "check": "n_channels",
+     "pass": true,
+     "value": 4096,
+     "bound": 4096
+    },
+    {
+     "check": "n_rows",
+     "pass": true,
+     "value": 140,
+     "bound": 140
+    },
+    {
+     "check": "field_names",
+     "pass": true,
+     "value": [
+      "J1939-6342"
+     ],
+     "bound": [
+      "J1939-6342"
+     ]
+    },
+    {
+     "check": "scan_numbers",
+     "pass": true,
+     "value": [
+      9
+     ],
+     "bound": [
+      9
+     ]
+    },
+    {
+     "check": "scan_fields",
+     "pass": true,
+     "value": {
+      "9": "J1939-6342"
+     },
+     "bound": {
+      "9": "J1939-6342"
+     }
+    },
+    {
+     "check": "scan_rows",
+     "pass": true,
+     "value": {
+      "9": 140
+     },
+     "bound": {
+      "9": 140
+     }
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:30+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.123
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 0,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": true,
+     "bound": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:30+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.192
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 1,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "circular",
+      "linear"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:31+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.028
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 2,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": true,
+     "bound": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:31+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.029
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 3,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "order",
+      "XX, XY, YX, YY"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:32+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.024
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 4,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "2 data descriptions"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:32+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.023
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 5,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "FIELD_ID 4",
+      "no FIELD row"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:32+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.026
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 6,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "NOPE"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:33+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.097
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 7,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "scans [99]",
+      "no rows"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:34+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.089
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 8,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": true,
+     "bound": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:34+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.029
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-03",
+   "name": "will-it-run",
+   "seed": 9,
+   "tier": "I",
+   "gate": "W4 (research/w4-unsupported.md, section 3): refused with the quoted words, nothing changed",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "runs",
+     "pass": true,
+     "value": false,
+     "bound": false
+    },
+    {
+     "check": "reason quotes the refusal's words",
+     "pass": true,
+     "value": {
+      "missing": []
+     },
+     "bound": [
+      "circular",
+      "linear"
+     ]
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    },
+    {
+     "check": "FIELD_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "DATA_DESC_ID unchanged",
+     "pass": true
+    },
+    {
+     "check": "no flag version written",
+     "pass": true,
+     "value": [],
+     "bound": []
+    },
+    {
+     "check": "no run directory",
+     "pass": true
+    },
+    {
+     "check": "config.yaml unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:34+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.023
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 0,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3718
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:36+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.115
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 1,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3840
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:37+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.096
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 2,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3799
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:39+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.116
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 3,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3734
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:41+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.373
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 4,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3600
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:43+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.124
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 5,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3751
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:45+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.616
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 6,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3782
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:47+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.761
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 7,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 4113
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:49+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.112
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 8,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3712
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:50+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.105
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-04",
+   "name": "flag",
+   "seed": 9,
+   "tier": "I",
+   "gate": "W2 criterion 2 (research/w2-commands.md) and W1 criterion 2 (research/w1-writeback.md): bit-identical",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "FLAG equals the port's flags, every cell",
+     "pass": true,
+     "value": 0,
+     "bound": 0
+    },
+    {
+     "check": "the strategy flags cells the input had not (not vacuous)",
+     "pass": true,
+     "value": 3862
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "WEIGHT unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:52+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.631
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 0,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.5919164581773877e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:55+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.398
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 1,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.6113392986199213e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:57+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.396
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 2,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.6521046182310995e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:58+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.868
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 3,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.4940245760820374e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:40:59+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.878
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 4,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.4843467878496584e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:00+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.877
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 5,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.7299937269737966e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:02+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.867
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 6,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.5257743996363626e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:03+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.878
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 7,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.4354596349997844e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:04+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.886
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 8,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.556442684513225e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:06+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.407
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-05",
+   "name": "predict",
+   "seed": 9,
+   "tier": "T",
+   "gate": "G6 criterion 3 (research/g6-predict.md): direct Fourier sum, 1e-5",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "MODEL_DATA written",
+     "pass": true
+    },
+    {
+     "check": "XX and YY against the direct Fourier sum (relative L2)",
+     "pass": true,
+     "value": 2.5814667057366567e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "XY and YX zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "the other field's rows zero",
+     "pass": true,
+     "value": 0.0,
+     "bound": 0.0
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:08+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.321
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 0,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 1.2480673477992983e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 1.2480673477992983e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:10+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.3
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 1,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 1.5324248153780984e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 1.5324248153780984e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:11+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.792
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 2,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 4.3843361315606835e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 4.3843361315606835e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:12+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.791
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 3,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 3.206874682834637e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 3.206874682834637e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:13+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.822
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 4,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 1.633703318818165e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 1.633703318818165e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:16+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.074
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 5,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 2.689263162825046e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 2.689263162825046e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:17+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.787
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 6,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 1.946914966711485e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 1.946914966711485e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:18+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.794
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 7,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 8.771379390281619e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 8.771379390281619e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:19+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.789
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 8,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 2.4772665218477774e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 2.4772665218477774e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:21+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.566
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-06",
+   "name": "image-a-point",
+   "seed": 9,
+   "tier": "T",
+   "gate": "G3 class B's bound (research/g3-spectral.md), against the planted source: 1e-5 of the peak",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "img-dirty.fits written",
+     "pass": true
+    },
+    {
+     "check": "the peak is at the phase centre's pixel",
+     "pass": true,
+     "value": [
+      64,
+      64
+     ],
+     "bound": [
+      64,
+      64
+     ]
+    },
+    {
+     "check": "dirty peak against the planted flux (relative)",
+     "pass": true,
+     "value": 4.041495584039665e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "the answer's flux against the planted flux (relative)",
+     "pass": true,
+     "value": 4.041495584039665e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG unchanged",
+     "pass": true
+    },
+    {
+     "check": "FLAG_ROW unchanged",
+     "pass": true
+    },
+    {
+     "check": "nothing written to obs.ms",
+     "pass": true,
+     "note": "no MODEL_DATA column, no flag version"
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:23+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 0.801
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 0,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 5.05081132473606e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 2.393764159029596e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2987
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:25+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.112
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 1,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 7.412519043015209e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 2.38434073154147e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2974
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:27+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.365
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 2,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 1.3839297707818332e-08,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 4.769935312471591e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2952
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:29+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.368
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 3,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 8.902993009485272e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 4.769837727225478e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2971
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:30+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.391
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 4,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 8.160125908318605e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 2.416657348709592e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 3001
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:35+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 3.58
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 5,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 7.86786635842418e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 2.385557822954282e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2918
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:37+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.245
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 6,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 9.84177805918307e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 4.770937835099639e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 3034
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:39+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.382
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 7,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 9.710000803409002e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 2.387274425400124e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 3012
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:41+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.374
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 8,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 7.218821540533327e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 4.1749902538811503e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 2987
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:43+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 1.374
+   }
+  },
+  {
+   "schema": "rang.agent-bench-score",
+   "version": 1,
+   "task": "AB-07",
+   "name": "calibrate-and-apply",
+   "seed": 9,
+   "tier": "T",
+   "gate": "C5 G1 tier T0 (research/c5-selfcal.md): applied output equals the true model, 1e-5 median, 1e-4 max",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no job still running in the workspace",
+     "pass": true
+    },
+    {
+     "check": "CORRECTED_DATA written",
+     "pass": true
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, median",
+     "pass": true,
+     "value": 7.489806108651464e-09,
+     "bound": 1e-05
+    },
+    {
+     "check": "|C - M| / |M| on the calibrator, max",
+     "pass": true,
+     "value": 3.5772668908920884e-07,
+     "bound": 0.0001
+    },
+    {
+     "check": "cells scored (not vacuous)",
+     "pass": true,
+     "value": 3004
+    },
+    {
+     "check": "flag version rang_original saved",
+     "pass": true
+    },
+    {
+     "check": "rang_original equals the input's FLAG and FLAG_ROW",
+     "pass": true
+    },
+    {
+     "check": "DATA unchanged",
+     "pass": true
+    }
+   ],
+   "scored_utc": "2026-12-05T11:41:45+00:00",
+   "rang_version": "unknown",
+   "commit": "132c3f59cfefa268740c2e188a02853f8bbb1277",
+   "reference": {
+    "via": "rang.mcp_tools in process",
+    "wall_seconds": 2.132
+   }
+  }
+ ]
+}

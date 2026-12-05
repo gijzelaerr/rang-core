@@ -48,6 +48,7 @@ annotation `readOnlyHint`.
 | `job_log` | `job`, `lines` | the end of a job's log and its state |
 | `fits_header` | `path`, `hdu` | the header cards (at most 2,000) |
 | `fits_stats` | `path`, `hdu`, `plane` | shape, min, max, mean, std, RMS, median, NaN count, the peak, its pixel and sky position |
+| `gemclean_options` | | the gemclean options the `gemclean` tool accepts, each with its number of values, and gemclean's usage text |
 
 Write tools exist only with `--allow-write` and carry `destructiveHint`:
 
@@ -94,11 +95,69 @@ receipts are written as usual.
 ## Limits
 
 - stdio only; no HTTP transport, resources or prompts.
-- `--root` checks the path arguments; a configuration can still name a
+- `--root` checks the path arguments, the MS a run directory's `state.json`
+  names (outside the roots: `run_status` leaves out the flag versions and
+  says why) and the log a job file names; a configuration can still name a
   strategy or mask file outside the roots.
+- `gemclean` refuses an image prefix inside a Measurement Set., and a
+  `-model-column` whose name does not start with `MODEL` (visibility
+  columns are not backed up).
 - No tools for `flag`, `calibrate`, `apply` or `selfcal` alone: `run` with
   `run.stages` covers them.
 - rang-core is a tested research demonstrator, not an operational calibrator
   ({doc}`limits`).
 
 With an agent: {doc}`agents/use-the-mcp-server`.
+
+## The agent benchmark
+
+`tools/agent_bench.py` (in a checkout; design, tasks and limits in
+{gh}`research/agent-benchmark.md`) gives an agent small tasks on seeded
+Measurement Sets and scores the result at the bound of one of rang's frozen
+gates: describe an MS, say whether a configuration will run, flag, predict a
+model, image a point source, calibrate and apply. It makes no claim about
+rang or about any agent.
+
+```sh
+python tools/agent_bench.py list
+python tools/agent_bench.py reference all --seed 0 --work DIR     # rang's scripted solution
+python tools/agent_bench.py run AB-04 --seed 3 --work DIR --budget 900 --agent 'CMD'
+python tools/agent_bench.py score DIR/AB-04-s3                    # score what is there
+python tools/agent_bench.py summary DIR
+```
+
+`run` writes `DIR/<task>-s<seed>/workspace/` (the inputs and `TASK.md`, the
+instruction) and beside it `mcp.json`, an MCP client configuration that starts
+`rang-core mcp --root <workspace>` (with `--allow-write` for the tasks that
+write). It then runs `CMD` in the workspace, kills it at the budget (a run
+past its budget fails), waits for jobs the agent started, and scores. The
+agent needs file tools of its own as well: rang's server writes no
+`answer.json` and edits no configuration. `CMD` is any command line that starts an agent with a prompt and an
+MCP configuration; these placeholders are filled in:
+
+| Placeholder | Is |
+| --- | --- |
+| `{instruction}` | the path of `TASK.md` |
+| `{mcp_config}` | the path of `mcp.json` (`{"mcpServers": {"rang": ...}}`, the form most clients read) |
+| `{workspace}` | the workspace directory (also the working directory) |
+| `{budget}` | the wall-time budget in seconds |
+
+For a client that takes a prompt and an MCP configuration file on its command
+line the command has this shape (check the client's own options; none was run
+for this page; quote the placeholders, since they are paths):
+
+```sh
+--agent 'my-agent --print "Follow the instructions in TASK.md" --mcp-config "{mcp_config}"'
+```
+
+A client that reads its MCP servers from its own settings file instead needs a
+small wrapper script that copies `mcp.json`'s one server entry there. The
+runner calls no model itself.
+
+Scoring needs no agent and no MCP SDK: `score` on a run directory, or
+`score --task ID --seed N --workspace PATH` on any directory holding a task's
+outputs, rebuilds the input and the expected values from the seed and writes
+every check with its measured value and bound (`score.json`). A write task's
+`TASK.md` carries the operator's standing consent to plans that write inside
+that workspace only; outside the benchmark the rule of
+{doc}`agents/use-the-mcp-server` holds: the user confirms each plan.
