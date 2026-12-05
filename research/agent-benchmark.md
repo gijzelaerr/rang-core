@@ -211,17 +211,24 @@ first run, before any other use of the tasks:
 
 **The scripted reference** (rang's own solution through `rang.mcp_tools`, the
 operator's consent played by the script), seeds 0 to 9, glacier (Windows),
-one thread, the extension of `main` `83652bae`:
+one thread, not under the heavy lock (seconds per run). Python of this branch
+at `132c3f59`; the extension is the main checkout's build, a copy of its
+`_core.pyd` (main at `83652bae`; the binary carries no commit stamp, and
+the branch changes no Rust). The worktree's own build was still queued in the
+lock. CI ran the same reference on its own builds, Linux and Windows, for
+seed 1 of each task and all eight AB-03 cases (run 47514395088, green).
+Archive: [reference-seeds-0-9.json](results/agent-benchmark/reference-seeds-0-9.json)
+(every check with value and bound):
 
 | Task | Passed | Measured (worst of 10 seeds) | Bound | Reference wall, worst |
 | --- | --- | --- | --- | --- |
 | AB-01 `listobs` | 10 of 10 | exact | exact | 0.2 s |
-| AB-02 `listobs-fixture` | 10 of 10 (scans 1, 4, 5, 8, 9, each twice) | exact | exact | 0.6 s |
-| AB-03 `will-it-run` | 10 of 10 (the eight cases; two twice) | exact, words quoted | exact | 0.5 s |
-| AB-04 `flag` | 10 of 10 | 0 cells differ; backup equal | 0 | 4.2 s |
-| AB-05 `predict` | 10 of 10 | 2.7e-8 | 1e-5 | 2.3 s |
-| AB-06 `image-a-point` | 10 of 10 | 4.0e-8 | 1e-5 | 2.6 s |
-| AB-07 `calibrate-and-apply` | 10 of 10 | median 1.4e-8, max 4.8e-7 | 1e-5, 1e-4 | 3.3 s |
+| AB-02 `listobs-fixture` | 10 of 10 (scans 1, 4, 5, 8, 9, each twice) | exact | exact | 0.2 s |
+| AB-03 `will-it-run` | 10 of 10 (the eight cases; two twice) | exact, words quoted | exact | 0.2 s |
+| AB-04 `flag` | 10 of 10 | 0 cells differ; backup equal | 0 | 2.4 s |
+| AB-05 `predict` | 10 of 10 | 2.7e-8 | 1e-5 | 2.4 s |
+| AB-06 `image-a-point` | 10 of 10 | 4.0e-8 | 1e-5 | 2.1 s |
+| AB-07 `calibrate-and-apply` | 10 of 10 | median 1.4e-8, max 4.8e-7 | 1e-5, 1e-4 | 3.6 s |
 
 These are labelled small-input figures; the walls are not timings of rang.
 
@@ -231,6 +238,7 @@ seeds 0 to 9: AB-05's column is 1.9e-5 to 3.3e-5 from the direct sum and
 AB-06's dirty peak 1.75e-5 to 1.96e-5 from the planted flux; 0 of 10 within
 1e-5 in both, all within the 1e-4 asked for. G6 and G3 were measured at
 `-wgridder-accuracy 1e-6`, stated in their notes; nothing here bears on them.
+Archive: [default-accuracy-seeds-0-9.json](results/agent-benchmark/default-accuracy-seeds-0-9.json).
 
 **Checks in CI** (`tests/test_agent_bench.py`, inputs built in the test): for
 each of the six tasks that need no fixture, an untouched workspace fails, the

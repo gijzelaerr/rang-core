@@ -1412,14 +1412,28 @@ def _print(result, verbose=True):
             print(f"  {'ok  ' if c['pass'] else 'FAIL'} {c['check']}{extra}")
 
 
-def summary(work):
+def summary(work, out=None):
+    """Print the scores under `work`; `out` gets them as one JSON file (the
+    compact archive: every check with its value and bound, no paths)."""
     rows = []
     for path in sorted(Path(work).glob("*/score.json")):
         rows.append(json.loads(path.read_text(encoding="utf-8")))
+    rows.sort(key=lambda r: (r["task"], r["seed"]))
     for r in rows:
         _print(r, verbose=False)
     passed = sum(r["pass"] for r in rows)
     print(f"{passed} of {len(rows)} passed")
+    if out:
+        record = {
+            "schema": "rang.agent-bench-summary",
+            "version": 1,
+            "passed": passed,
+            "runs": len(rows),
+            "scores": rows,
+        }
+        Path(out).write_text(
+            json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n"
+        )
     return rows
 
 
@@ -1462,6 +1476,7 @@ def main(argv=None):
     s.add_argument("--out", help="with --workspace: where to write the score")
     s = sub.add_parser("summary", help="the scores under a work directory")
     s.add_argument("work")
+    s.add_argument("--out", help="also write the scores as one JSON file")
     a = p.parse_args(argv)
 
     if a.verb == "list":
@@ -1471,7 +1486,7 @@ def main(argv=None):
             )
         return 0
     if a.verb == "summary":
-        rows = summary(a.work)
+        rows = summary(a.work, a.out)
         return 0 if rows and all(r["pass"] for r in rows) else 1
     if a.verb == "score":
         if a.run:
