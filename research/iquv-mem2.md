@@ -94,8 +94,12 @@ one line per run in `nash/summary.txt`.
 run and every branch run (P3, P4, final), on nash and on glacier. Case Q: the same, 154 hashes,
 main against P3, P4 and final. G8's tiny-MS sweep (21 cases; main against the branch without and
 with `-reorder`): all identical for P3, P4 and final on nash, nothing left behind, the two
-refusal cases exit 2 in every leg (`nash/sweep*.json`). `gemclean` lib tests (96, Linux, 1.93.1)
-and the four `gemclean_memory` tests pass; clippy and fmt clean on Linux.
+refusal cases exit 2 in every leg (`nash/sweep*.json`). At the pushed code (`ec4a5ec5`), Linux,
+rustc 1.93.1 as CI: the whole `core` suite passes (371 lib tests, 5 `gemclean_memlimit`, 4
+`gemclean_memory`; `nash/t8.log`), clippy with warnings as errors and fmt are clean
+(`nash/tests.log`). nash's runs took the AVX2 bodies and glacier's the AVX-512 ones (`simd` in
+the reports), so both f32 gather bodies ran in an identical run; the scalar one only in the unit
+test.
 
 **Memory and time.**
 
@@ -116,8 +120,9 @@ and the four `gemclean_memory` tests pass; clippy and fmt clean on Linux.
   met, **2.31 ×** (main 5.16 ×; the cut 2.52 × against 5.14 ×).
 - **Wall bar (1.05 ×).** The mapped form failed it on Q (1.16 ×, 1.18 ×): 352 resyncs × 32
   entries, and each mapped view cost 24 ms beside a 69 ms convolution (the timing test, nash:
-  heap 72.5 and 68.2 ms, a view per convolution 94.0 ms). The final form meets it, narrowly on Q:
-  **1.048 ×** wall (2,059 against 1,966 s), 1.024 × on the cut. The timing test puts the
+  heap 72.5 and 68.2 ms, a view per convolution 94.0 ms). The final form is **at the bar** on Q:
+  **1.048 ×** wall (2,059 against 1,966 s), one pair, with a margin to 1.05 smaller than main's
+  own spread over its three runs (1.1 %); 1.024 × on the cut. The timing test puts the
   spectrum's column reads at no cost (68.9 against 67.8-69.3 ms per convolution), but the
   resync seconds of the report are still 1.10 × main on Q (877 against 800 s, 7 ms per entry and
   resync) and the first dirty images and major cycles are 2 % longer. P4 had no bar of its own;
@@ -154,7 +159,8 @@ that order in one hold.
 Peak private bytes **0.499 ×** main (the build phase, as on nash). All eight runs give the same
 154 hashes (`c20dc057...`, the list of [iquv-mem.md](iquv-mem.md) plus the mask record); the sweep
 is identical for both builds, both legs; `gemclean` and `wgridder` lib tests (106) and the four
-memory tests pass on Windows. The walls were taken beside other sessions' jobs (main alone spans
+memory tests pass on Windows (`glacier/hold5.log`; its `clippy rc=101` is the host's default
+1.99 toolchain on files this branch does not touch, not the pinned 1.93.1). The walls were taken beside other sessions' jobs (main alone spans
 191-347 s), so the wall bars are **not judged on glacier**.
 
 ## 5. Not done
@@ -171,14 +177,16 @@ memory tests pass on Windows. The walls were taken beside other sessions' jobs (
 - `-memory-limit`'s estimate (single-image and multiscale paths) still sizes a beam's exterior at
   8 B per value: it now over-estimates by 16 B per pixel of the image in single precision, on
   the safe side. Refit at the next release gate.
+- The issue's own cases (E2-B's three calibrator runs, 10-22 × WSClean) were not run again: the
+  factors here are case Q's and the cut's own before and after, with WSClean on the same host.
 
 ## For the coordinator
 
 - #32, second pass. Joined IQUV at 2048² × 8 channels, peak RSS on nash: case Q (E2-N
   J1331+3030) 7.28 → 3.25 GB, **2.31 × WSClean 3.7** (was 5.16 ×); the small cut 7.20 → 3.53 GB,
   2.52 × (was 5.14 ×). FITS byte-identical on the cut, Q and the 21-case sweep. Wall 1.048 × on
-  Q and 1.024 × on the cut, side by side on a loaded host (bar 1.05 ×: met narrowly; the first,
-  mapped form was 1.16 × and is recorded as rejected).
+  Q and 1.024 × on the cut, side by side on a loaded host (bar 1.05 ×: at the bar on Q, one
+  pair; the first, mapped form was 1.16 × and is recorded as rejected).
 - What changed: beam exteriors and residuals held as the f32 the single-precision gridder
   produced (every path with a beam, Stokes I too; `-double` stays f64, decided per image from
   the values); with `-reorder`, beam spectra and each cycle's residuals in temporary files, read
