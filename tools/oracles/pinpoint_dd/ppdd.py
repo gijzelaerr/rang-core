@@ -206,23 +206,46 @@ def k2(root):
         return core.predict_components(uvw, freq, [[l, m]], [kind], [1.0], [[alpha]], [True],
                                        [REF_FREQ], [shape])  # fmt: skip
 
+    from pinpoint.coords import radec_to_lmn
+
+    def lm_of(d):  # amendment A1: both predictors get the same (l, m)
+        lp, mp, _ = radec_to_lmn(
+            np.deg2rad(d["ra_deg"]), np.deg2rad(d["dec_deg"]), ra0, dec0
+        )
+        mas = np.rad2deg(1) * 3.6e6
+        lm_diff.append(
+            {
+                "dir": d["name"],
+                "dl_mas": (d["l"] - lp) * mas,
+                "dm_mas": (d["m"] - mp) * mas,
+            }
+        )
+        return float(lp), float(mp)
+
+    lm_diff = []
     cases = []
     for d in dirs:
         comp = Component(d["id"], "point", np.deg2rad(d["ra_deg"]), np.deg2rad(d["dec_deg"]),
                          Spectrum("logpol", REF_FREQ, [1.0]))  # fmt: skip
-        cases.append((f"point {d['name']}", pp([comp]), rg(d["l"], d["m"])))
+        cases.append((f"point {d['name']}", pp([comp]), rg(*lm_of(d))))
     d2 = dirs[1]
     comp = Component("a", "point", np.deg2rad(d2["ra_deg"]), np.deg2rad(d2["dec_deg"]),
                      Spectrum("logpol", REF_FREQ, [1.0, -0.7]))  # fmt: skip
-    cases.append(("point alpha -0.7 d2", pp([comp]), rg(d2["l"], d2["m"], alpha=-0.7)))
+    cases.append(("point alpha -0.7 d2", pp([comp]), rg(*lm_of(d2), alpha=-0.7)))
     d1 = dirs[0]
     for pa in (30.0, 120.0):
         comp = Component("g", "gauss", np.deg2rad(d1["ra_deg"]), np.deg2rad(d1["dec_deg"]),
                          Spectrum("logpol", REF_FREQ, [1.0]), maj=20 * arc, min=8 * arc,
                          pa=np.deg2rad(pa))  # fmt: skip
         cases.append((f"gauss 20x8 PA {pa:.0f} d1", pp([comp]),
-                      rg(d1["l"], d1["m"], 1, 0.0, (20 * arc, 8 * arc, np.deg2rad(pa)))))  # fmt: skip
-    rec = {"rows": len(rows), "channels": len(freq), "dft": [], "grid": []}
+                      rg(*lm_of(d1), 1, 0.0, (20 * arc, 8 * arc, np.deg2rad(pa)))))  # fmt: skip
+    rec = {
+        "rows": len(rows),
+        "channels": len(freq),
+        "dft": [],
+        "grid": [],
+        "lm_catalogue_minus_pinpoint": lm_diff,
+    }
     for name, a, b in cases:
         peak = float(np.abs(b).max())
         rec["dft"].append({"case": name, "max_abs_over_peak": float(np.abs(a - b).max() / peak),

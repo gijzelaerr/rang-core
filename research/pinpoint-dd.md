@@ -309,4 +309,18 @@ Not yet measured.
 
 ## Amendments
 
-None yet.
+**A1, 2026-12-05, set-up fix of gate K2's harness, before any fit, image or
+arm.** The first K2 run (`results/pinpoint-dd/K2-first.json`) failed its DFT
+bound: pinpoint against `core.predict_components` differed by 8.6-8.7e-4 of the
+peak for the points (7.7e-5 and 1.9e-4 for the Gaussians), while every
+mirrored comparison gave 2.0 (so no sign flip) and the grid comparison, where
+both predictors get the position from one WCS, agreed to 2.5e-10-9.9e-9. The
+harness fed the two predictors different positions: rang got DD4's stored
+catalogue (l, m), pinpoint the catalogue's RA/Dec, which the selection file
+rounds to 1e-6 deg (up to 3.6 mas), about a 1e-3 rad phase on the longest
+baselines. K2 now gives both predictors the (l, m) of pinpoint's
+`radec_to_lmn` of the same RA/Dec, and records the stored-minus-recomputed
+offsets in mas. Bounds, cases and rows are unchanged. Also corrected: section
+5 gives the wgridder ε as 1e-6; the loop's `dd4.EPS` is 1e-7 (the 1e-4 bound
+is unchanged). GF passed (FLAG equal on both copies, 49.8 % of the
+two-correlation cells flagged, as DD16's G2).
