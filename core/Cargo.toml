@@ -27,6 +27,10 @@ path = "src/bin/gram_solver_bench.rs"
 name = "p10_bench"
 path = "src/bin/p10_bench.rs"
 
+[[bin]]
+name = "stage0_bench"
+path = "src/bin/stage0_bench.rs"
+
 [dependencies]
 rang-sim = { path = ".." }
 rayon = "1.12.0"

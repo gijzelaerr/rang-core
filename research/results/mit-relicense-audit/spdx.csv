@@ -22,6 +22,7 @@ core/src/aipsio.rs,c-src,GPL-3.0-or-later
 core/src/bin/gemclean.rs,a,MIT
 core/src/bin/gram_solver_bench.rs,a,MIT
 core/src/bin/gridder_gram_bench.rs,a,MIT
+core/src/bin/stage0_bench.rs,a,MIT
 core/src/blosc.rs,b-permissive,MIT AND BSD-3-Clause
 core/src/cal/apply.rs,b-copyleft,GPL-3.0-or-later
 core/src/cal/bandpass.rs,b-copyleft,GPL-3.0-or-later
@@ -523,6 +524,7 @@ tools/e2e/run.py,a,MIT
 tools/gain_hash_gate.py,a,MIT
 tools/githooks/pre-push,a,MIT
 tools/heavy_lock.py,a,MIT
+tools/multiscale_trace.py,a,MIT
 tools/oracles/aoflagger/build.sh,a,MIT
 tools/oracles/aoflagger/f3_aoflag.py,a,MIT
 tools/oracles/aoflagger/posthoc/probe11.py,a,MIT

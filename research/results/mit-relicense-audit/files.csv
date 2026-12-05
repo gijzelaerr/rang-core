@@ -699,6 +699,7 @@ research/results/iquv-mem/make_cut.py,28,a,-,-,-,0,-,-
 research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
 research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-
 core/py/src/filterbank.rs,57,a,-,-,-,0,-,-
+core/src/bin/stage0_bench.rs,326,a,-,-,-,0,-,-
 core/src/filterbank.rs,358,a,-,-,-,0,-,-
 python/rang/filterbank.py,79,a,-,-,-,0,-,-
 tests/test_bf_filterbank.py,168,a,-,-,-,0,-,-
@@ -712,3 +713,4 @@ research/results/iquv-mem2/summ.py,29,a,-,-,-,0,-,-
 research/results/msv4-scope/roundtrip.py,322,a,-,-,-,0,-,-
 research/results/msv4-scope/xradio_side.py,153,a,-,-,-,0,-,-
 research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
+tools/multiscale_trace.py,135,a,-,-,-,0,-,-

@@ -206,6 +206,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
                             border, which keep the per-loop resync and log a line; given
                             explicitly, those are refused
   -no-multiscale-fourier-resync the per-loop resync
+  -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
+                            flux, and every scale's exact peak after it (the same
+                            image; the run is slower, so not for timings)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels
@@ -664,6 +667,10 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     return Err("-multiscale-cache-gb must be positive".into());
                 }
                 ms.cache = Some((gib * memlimit::GIB) as usize);
+                ms_option = Some(flag);
+            }
+            "-multiscale-trace" => {
+                ms.trace = Some(value(&mut i)?.into());
                 ms_option = Some(flag);
             }
             "-multiscale-fourier-resync" => {
