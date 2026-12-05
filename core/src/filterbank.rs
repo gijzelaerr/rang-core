@@ -5,8 +5,9 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 //!
-//! Written from the SIGPROC format description (Lorimer, SIGPROC user guide,
-//! "header" section): the header is a sequence of keywords, each an int32
+//! The layout was written from memory of the SIGPROC format and the keyword
+//! set cross-checked against sigpyproc 2.0.0's `SIGPROC_SCHEMA` (no code
+//! copied); the parity run is `tools/oracles/bf/`. The header is a sequence of keywords, each an int32
 //! little-endian length followed by that many bytes of ASCII, between
 //! `HEADER_START` and `HEADER_END`. A keyword's value follows it with a type
 //! fixed by the keyword (int32, float64, a length-prefixed string, or one

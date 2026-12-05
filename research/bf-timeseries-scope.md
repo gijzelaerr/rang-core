@@ -44,12 +44,14 @@ port of a published tool.
    profile) against PRESTO at looser bounds, because conventions differ.
    GPU against CPU: bit-identical for integer (8-bit, 16-bit) input, a
    written relative bound for float input.
-5. **Kernel** (section 6): brute force first, in integer arithmetic where the
+5. **B0's reader is built** (section 10): `rang.filterbank`, equal to
+   sigpyproc 2.0.0 on header, length and data for five generated files.
+6. **Kernel** (section 6): brute force first, in integer arithmetic where the
    input allows (exact), parallel over DM trials; FDMT later as a speed-up
    with brute force as its oracle; the tree algorithm not planned.
-6. **Effort** (section 7): about 4-6 weeks of agent time for B0-B3 with
+7. **Effort** (section 7): about 4-6 weeks of agent time for B0-B3 with
    oracles, CPU and GPU; B0 alone is about one day.
-7. **Owner decisions** (section 8): whether to open #19 now and gate on
+8. **Owner decisions** (section 8): whether to open #19 now and gate on
    simulations plus non-MeerKAT public files (which bends "MeerKAT first");
    whether to ask MeerTRAP or search the SARAO archive for MeerKAT
    filterbanks; which oracles to build; Heimdall's GPU; licence handling.
@@ -75,7 +77,7 @@ read directly). Each is to be checked again before a protocol quotes it.
 | Source | Content | Size, licence | Note |
 | --- | --- | --- | --- |
 | PRESTO search tutorial file `GBT_Lband_PSR.fil` (cv.nrao.edu/~sransom) | GBT L band search-mode data of a known pulsar, the input of PRESTO's own tutorial (readfile, rfifind, prepsubband, prepfold) | about 25 MB (search summary); licence not stated | the natural B0-B3 real-data development file: PRESTO's own commands on it are documented. Link not yet tested |
-| `your` test data, Zenodo 3905426 *(fetched)* | `FRB180417.fil` (ASKAP, incoherent sum), `B0329+54.fil` (two single pulses, GBT Greenburst) | 1.7 MB and 33.6 MB, CC BY 4.0 | an FRB and a pulsar pulse in two different headers; small enough for CI-adjacent checks |
+| `your` test data, Zenodo 3905426 *(fetched)* | `FRB180417.fil` (ASKAP, incoherent sum), `B0329+54.fil` (two single pulses, Greenburst backend; the page names no telescope) | 1.7 MB and 33.6 MB, CC BY 4.0 | an FRB and a pulsar pulse in two different headers; small enough for CI-adjacent checks |
 | Lovell FRB 20121102A pulses, Zenodo 3974768 *(fetched)* | single-pulse SIGPROC filterbanks with a list of pulse times | 4.1 GB tar, CC BY 4.0 | a held-out real set for B2 (known pulse times, a published DM) |
 | Zenodo 7555187 (FRB 20200120E burst storm) | 60 bursts, Stokes I filterbanks, **coherently dedispersed** at 87.7527, 5.12 µs | 16.6 GB, CC BY 4.0 | not MeerKAT (M81 is at Dec +69°, out of MeerKAT's sky); already dedispersed: not useful for B1 |
 | LOFAR LTA beamformed | not checked (V1 named it as the natural LOFAR source) | ? | LOFAR in mind only (vision.md) |
@@ -94,10 +96,13 @@ From the MeerKAT pipelines in use and what V1's survey found:
   FETCH-style classification) on 1024-channel filterbanks; offline, people
   rerun **PRESTO** (`prepsubband`, `single_pulse_search.py`), **Heimdall**
   and **TransientX** on candidate files, and 2025 papers run TransientX and
-  Heimdall side by side (V1 section 1).
+  Heimdall side by side (V1 section 1). The AstroAccelerate and FETCH
+  names are from memory, not verified this session.
 - **TRAPUM** searches with PEASOUP (GPU acceleration search) and folds with
   PRESTO `prepfold` and PulsarX; MeerTime folds with DSPSR and times with
-  PSRCHIVE/tempo2 (search summaries).
+  PSRCHIVE/tempo2. From memory, not verified this session; only "PTUSE
+  records MeerTime's fold-mode data" and "APSUSE records TRAPUM's
+  filterbanks" come from this session's search summaries.
 - What a user of an agentic repository asks for first: "read this `.fil`,
   show me the dynamic spectrum, dedisperse it at DM x, is there a pulse,
   fold it at this ephemeris". Readers, a dedispersed time series, a
@@ -143,8 +148,11 @@ compute, and it makes no scientific claim; it merges on ordinary checks
 | Heimdall | SourceForge `heimdall-astro`, no releases, last update 2023-06-14: pin a commit; licence not stated on the page | ? | B2 GPU cross-check, non-gating | needs CUDA; glacier's GPU is booked (F8); nash's GPUs not checked |
 | `your` | 0.6.7 (PyPI; GitHub tag 0.6.8) | GPL-3.0 | B4 PSRFITS search-mode parity | venv |
 
-**Licence rule.** rang's core crate is GPL-3.0-only today and the project
-aims at MIT where possible (vision.md, memory). Kernels are written from the
+**Licence rule.** Every rang source file carries an SPDX MIT line and the
+pre-push hook enforces the MIT relicense register
+(`research/results/mit-relicense-audit/files.csv`), while
+`core/Cargo.toml` still declares `GPL-3.0-only`; the aim is MIT where
+possible (vision.md). Kernels are written from the
 format documents, the published algorithms (Zackay & Ofek for FDMT) and the
 oracles' observed behaviour, as V8 decided for CASA; no oracle source is
 copied.
@@ -291,7 +299,8 @@ files total under 5 GB, the Lovell set being 4.1 GB of it).
 3. **Oracles.** Build PRESTO 6.4.0 and TransientX images in WSL (1.5 days,
    a few GB on D:); DSPSR later for B3. Heimdall: non-gating unless a CUDA
    GPU is booked for it (glacier's is booked; nash's not checked).
-4. **Licence.** PRESTO is GPL-2.0 (whether "or later" applies is not
+4. **Licence.** rang's files are SPDX MIT (Cargo.toml still says
+   GPL-3.0-only). PRESTO is GPL-2.0 (whether "or later" applies is not
    established) and TransientX and `your` GPL-3.0: oracles only, run as
    binaries, nothing copied; rang's kernels written from documents and
    papers. Confirm, given the MIT aim.
@@ -349,18 +358,32 @@ Engineering, no claim; merges on ordinary checks.
   [results/bf-b0/sigpyproc-parity.json](results/bf-b0/sigpyproc-parity.json)
   (wall 0.55 s, glacier). The generated files (6 MB) are not archived;
   the dump script regenerates them from its seed.
-- **Checks.** `tools/check_all.py --quick` PASS (1,165 s, lock wait of
+- **Checks.** `pytest tests/test_bf_filterbank.py`: 19 passed, none skipped (worktree venv, glacier). `tools/check_all.py --quick` PASS (1,165 s, lock wait of
   about 95 min excluded; glacier); branch CI `tests` and `docs` green on
   the B0 commit.
+- **Known gap:** a file with a frequency table (`fchannel` entries) and no
+  `fch1`/`foff` parses, but `frequencies_mhz()` raises KeyError; such
+  files are not yet supported.
 - **Not done:** PRESTO `readfile` parity (needs the PRESTO image, owner
   decision 3); public real files (`your` test set, PRESTO's tutorial file):
   no download made for this piece.
 
 ## 11. For the coordinator
 
-- No compute, no downloads beyond web pages (the Zenodo index fetch
-  returned the HTML page, not the file).
-- B0 is the only piece that can start without an owner decision; it is
-  infrastructure and merges on ordinary checks.
+- **Implemented and measured:** B0's reader half (section 10), engineering,
+  no claim; merges on ordinary checks. Everything else in this note is
+  proposed.
+- **Compute:** one quick check, cargo and pytest runs, the sigpyproc
+  oracle (seconds). Downloads: web pages and sigpyproc 2.0.0 into an
+  isolated scratch venv; no data (the Zenodo index fetch returned the HTML
+  page, not the file).
+- **Remaining B0 work** (no owner decision needed except the PRESTO
+  image): the writer; 1-, 2-, 4-bit data with the bit order checked against
+  sigpyproc and PRESTO; PRESTO `readfile` parity; a first read of a real
+  public file (the `your` test set, 35 MB, CC BY 4.0), the most likely place
+  for the reader to fail first, since unknown keywords are refused and both
+  test writers share one keyword list.
+- **No new dependencies:** sigpyproc lives only in the oracle's isolated
+  venv.
 - Owner decisions 1-5 above; decision 2 is the only way to a MeerKAT
   real-data read.
