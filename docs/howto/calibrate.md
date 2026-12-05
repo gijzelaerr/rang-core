@@ -63,6 +63,16 @@ apply:
       interp: [linear, linear, linear]
 ```
 
+`interp` is CASA's time interpolation per table: `linear` (the default) or
+`nearest`, optionally `<time>,<freq>`. As in CASA's `applycal`, `linear` flags
+a sample when either solution around it in time is flagged, so a flagged
+solution at the edge of a calibrator scan flags the target scan next to it
+for that antenna. rang also has `linearvalid` (not a CASA mode): linear over
+the unflagged solutions only, flagged only where an antenna has no unflagged
+solution ({gh}`research/calinterp-edge.md`). Use it, or `solint: inf` on the
+gain-calibrator terms, when short solution intervals leave flagged solutions
+at scan edges.
+
 `calibrate.model.source` also takes `manual` (Stokes I, Q, U, V, spectral
 index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).

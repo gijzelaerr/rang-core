@@ -874,7 +874,7 @@ TERM_KEYS = {
     "minsnr": _k(None, "float?", "overrides calibrate.minsnr"),
     "minblperant": _k(None, "int?", "overrides calibrate.minblperant"),
     "preapply": _k([], "strs", "terms applied while solving, by name"),
-    "interp": _k([], "strs", "per pre-applied term: linear or nearest"),
+    "interp": _k([], "strs", "per pre-applied term: linear, nearest or linearvalid"),
     "gainfield": _k([], "strs", "per pre-applied term: a field, nearest or empty"),
     "fillgaps": _k(None, "int?", "B: channels bridged (CARACal: 70)"),
     "solnorm": _k(None, "bool?", "B: normalise"),
@@ -949,7 +949,7 @@ TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
     "tables": _k(None, "strs", "terms applied, by name, in order", required=True),
     "gainfield": _k([], "strs", "per table: a field, nearest or empty"),
-    "interp": _k([], "strs", "per table: linear or nearest"),
+    "interp": _k([], "strs", "per table: linear, nearest or linearvalid"),
 }
 
 # The configuration sections each stage depends on: a finished stage is
