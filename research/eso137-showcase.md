@@ -66,28 +66,32 @@ with the original Tricolour widths was stopped after flagging (79 %, above).
 
 ## 3. Results
 
-rms: MAD of the residual in a 12′-25′ annulus (std agrees within 2 %); dynamic range
+rms: MAD of the residual in a 12′-25′ annulus (std within 3 %); dynamic range
 peak / std. Apparent flux, no primary-beam correction.
 
 | Image | Beam | rms (µJy/beam) | Peak (Jy/beam) | DR |
 | --- | --- | --- | --- | --- |
-| E2-A image (2026-11-15, full band, earlier pipeline) | 11.1″ × 7.3″ | 43 | | 13,400 |
 | P round 1 (DI only, 1,043 MHz) | 9.8″ × 5.6″ | 104 | 0.545 | 5,081 |
 | P final (Sp, Sp, Sa) | 9.8″ × 5.6″ | 45.6 | 0.551 | 12,133 |
-| L round 1 (DI only, 1,284 MHz) | 6.7″ × 4.1″ | 28.3 | | 8,491 |
+| L round 1 (DI only, 1,284 MHz) | 6.7″ × 4.1″ | 27.4 | 0.240 | 8,491 |
 | L rounds 2, 3 | 6.7″ × 4.1″ | 21.8, 20.3 | | |
 | **L final** | 6.7″ × 4.1″, PA 30° | **19.8** | 0.241 | **12,150** |
+| L attempt A final (15/61 antennas lost) | 15.8″ × 4.1″ | 66 | | |
 
 L model flux 66.27 / 66.34 / 66.31 Jy over the rounds (Sa changed it by −0.06 %);
 P 90.43 → 90.75 Jy (+0.35 %, lower frequency). The threads between the lobes are
-resolved in both P and L, independent scans. L final minimum −0.73 mJy/beam (artefacts
-near the core at about 3 ‰ of the peak).
+resolved in both P and L, independent scans. L final minimum −0.73 mJy/beam, 16′ from
+ESO 137-006 (not at its core).
 
 FITS: `lband/run/selfcal/ESO137-001/final/image-MFS-{image,residual}.fits`,
 `sc1/run/selfcal/ESO137-pilot/final/`. PNGs (`eso137_showcase_render.py`, asinh, inferno,
 floor 1σ): `eso137_showcase_lband_{wide,zoom,threads}.png` (`--k-wide 3 --vmax-wide 0.1
---k 12 --vmax-zoom 1.0 --vmax-threads 0.7`), the same for `pilot`, and `pilot_r1` (no
-selfcal) for comparison. Best: `eso137_showcase_lband_zoom.png`.
+--k 12 --vmax-zoom 1.0 --vmax-threads 0.7`), the same for `pilot`, and `pilot_r1`,
+`lband_r1` (round 1, no selfcal) with the same stretch for before/after. Best: `eso137_showcase_lband_zoom.png`.
+
+Scratch after cleanup 104 GB: the copies `cal2.ms` (original in
+`20261103-gemclean-heldout/real/`) and `pilot4.ms` were deleted on 2026-12-05 to keep
+150 GB free on D:; `lband/eso137-lband.ms` (73 GB, about 2.5 h to rebuild) is kept.
 
 ## 4. For the coordinator
 
