@@ -87,7 +87,10 @@ Ranking: [ranking-2026-12-05.md](ranking-2026-12-05.md). Tags: [full] full
 text read, [abs] abstract only, [search] search summary only, [digest] not
 read again today. Issue state: #21 was closed as a duplicate of #6; #6 is
 closed (arms 1-2 measured); arm 3, this proposal, has no open issue of its
-own and is listed under #20 and beside #65 in the roadmap.
+own. [roadmap.md](../roadmap.md) lists it under #6 ("depends on #6 arms
+1-2, #24's outcome") and calls joint gain-and-image solving "a maybe,
+re-evaluated at #45". #24's step 1 has since come out against the
+regularised imager.
 
 ### What the cited paper is (Ikeda et al. 2024, 2412.03183 [full])
 
@@ -105,9 +108,11 @@ own and is listed under #20 and beside #65 in the roadmap.
   quantitative comparison with CASA self-calibration and CLEAN, no run
   time.** Hyperparameters by Bayesian optimisation, 30 trials.
 - Code: PRIISM is public (GPL-3.0, v0.16.3 of 2026-09-08); the
-  self-calibration part "will soon" be provided. A code search of the
-  repository for "selfcal" on 2026-12-05 returned four files, all imaging
-  drivers by name (not opened).
+  self-calibration part "will soon" be provided. On 2026-12-05 the main
+  branch's file list has no path with "self", "gain" or "calib" in it,
+  the README does not mention self-calibration, and no branch is named
+  for it (GitHub API; files not opened). So the published method is not a
+  runnable arm, unlike pfb `sara` in rml-gap.
 
 ### Prior art the stub missed
 
@@ -177,7 +182,8 @@ own and is listed under #20 and beside #65 in the roadmap.
   polarisation, or that a pass on 32 antennas and 64 channels carries to a
   full track.
 - **Stage 0, existing code only: is the good solution a fixed point?**
-  Start the shipped loop from arm T's model (imaged from truly corrected
+  Its two rules are frozen in a short note before it runs. Start the
+  shipped loop from arm T's model (imaged from truly corrected
   data) and run 5 rounds on the development cases.
   - **Stays inside T2:** the loop's limit is its starting model. Then the
     cheap candidate is a better start (a catalogue model, or the long

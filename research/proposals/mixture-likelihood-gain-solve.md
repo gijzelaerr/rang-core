@@ -132,6 +132,10 @@ Freezing is the owner's or coordinator's call; a frozen note would be
   for the base solver; `calibrate.solver_flags` (#58) added QuartiCal's
   `mad_flags` rule per solve and was **null twice** on E2-N
   ([solver-flags.md](../solver-flags.md), [solver-flags-2.md](../solver-flags-2.md)).
+- QuartiCal's robust mode has been run once here, as a weight estimator
+  (arm Q of [weights-48.md](../weights-48.md) 8.1: e 1.0509 clean and
+  1.0964 with RFI, against 1.0087 and 1.0088 for the clipped statistic,
+  47 s). It has not been scored on gain error under RFI.
 - F-SIM has headroom, and Tricolour is not the bar to beat there: on
   f2sim-v calibrators the gain-product error is T 0.0318, no flags 0.0232,
   residual flags from a solve 0.0163, truth mask 0.0038
@@ -148,16 +152,23 @@ Freezing is the owner's or coordinator's call; a frozen note would be
 - **Oracle:** QuartiCal 0.2.7 (WSL venv, uv) with `solver.robust` on and
   off, Tricolour 0.2.1 through rang's port. No newer QuartiCal release
   (GitHub, 2026-12-05).
-- **Data, to be registered before any run:** one new F-SIM observation
-  (`f2flag_sim`, seeds outside `simtruth.SEEDS` and outside F2-F8's lists;
-  6 min 24 s and 4.3 GB peak per observation at 2 threads on glacier,
-  [tool-timings.md](../tool-timings.md) 2026-11-06); and one real calibrator
-  scan that no flagger note has read, with injections of known mask, scored
-  against the solve on the same scan before injection. #64 (F8) is
-  acquiring new held-out data: ask the coordinator, do not take F8's.
+- **Data for stage 0 (nothing is tuned, so read sets may be used):**
+  F2's F-SIM observations (f2sim-1 to -3 are under `D:/rang/outputs`,
+  12 GB each, checked today; f2sim-v and the test observations not
+  checked, regenerated from their seeds if gone), and F2/F3's LUNO
+  1934−638 injections (from their seeds), scored against the solve on
+  the same scan before injection. No new data set.
+- **Data for stage 2, to be registered before stage 1:** one new F-SIM
+  observation (`f2flag_sim`, seeds outside `simtruth.SEEDS` and outside
+  F2-F8's lists; 6 min 24 s and 4.3 GB peak at 2 threads on glacier,
+  [tool-timings.md](../tool-timings.md) 2026-11-06; about 12 GB on disk,
+  above glacier's 10 GB rule, so with the coordinator's word or on nash),
+  and one real calibrator scan that no flagger note has read, with
+  injections of known mask. #64 (F8) is acquiring new held-out data: ask
+  the coordinator, do not take F8's.
 - **Cost:** stage 0 about 1 agent-day, under 2 h of shared slots on glacier
   (`--slots 4 --mem 12`; QuartiCal solves took 28-71 s each on C5's size),
-  under 10 GB. Stages 1-2 add 3-4 agent-days (E step, a Student-t arm in
+  outputs under 1 GB. Stages 1-2 add 3-4 agent-days (E step, a Student-t arm in
   Rust for an equal-language time, parity against QuartiCal). No GPU, no
   nash.
 - **Claim class (AGENTS.md):** a calibration-quality claim, so the full
@@ -171,17 +182,19 @@ Freezing is the owner's or coordinator's call; a frozen note would be
   RFI, at ≤ 1.5 × the plain solve's time.
 - **Not claimed:** better flags, better images, novelty, anything on
   targets or on UHF/S band.
-- **Stage 0, upstream tools only (no rang code): the headroom test.** Arms
-  N (no flags), T, R, TR, O as in the stub's table, on f2sim-v
-  (development) and the new sets. Measure: gain-product error, median and
-  p95 over antennas and intervals.
-  - **Stop, no headroom:** best of {R, TR} ≤ 1.10 × O on the real-scan
-    set. Recorded as "QuartiCal's robust mode already takes the gain";
+- **Stage 0, upstream tools only (no rang code): the headroom test.** Its
+  own short note, with the three rules below, is frozen before it runs
+  (as [rml-gap.md](../rml-gap.md) was, with no rang code). Arms N (no
+  flags), T, R, TR, O as in the stub's table, on the stage 0 data above.
+  Measure: gain-product error, median and p95 over antennas and intervals.
+  - **Stop, no headroom:** best of {R, TR} ≤ 1.10 × O on the LUNO
+    injections. Recorded as "QuartiCal's robust mode already takes the gain";
     follow-up is an engineering port of `solver.robust` to
     `core/src/solve.rs` with QuartiCal parity, not this method.
-  - **Stop, no signal:** O > 0.90 × N on the real-scan set (removing the
+  - **Stop, no signal:** O > 0.90 × N on the LUNO injections (removing the
     true RFI barely moves the gains): the measure has no power; recorded.
-  - **Go:** otherwise, and only then is the note frozen for stages 1-2.
+  - **Go:** otherwise, and only then is a second note frozen for stages
+    1-2, with the unread sets.
 - **Stage 1.** Mixture E step and a Student-t arm in Rust; parity of the
   Student-t arm with QuartiCal robust (products within 1e-6 where the
   iteration recipes can be matched, else a tolerance written at freeze).
@@ -200,7 +213,8 @@ Freezing is the owner's or coordinator's call; a frozen note would be
 - **Tolerances to freeze:** the 0.90, ± 5 %, 1.10 and 1.5 above; the real
   scan and injection seeds; σ_b's and π's search ranges.
 - **Owner decisions:** approve stage 0 (touches the closed flagging line
-  only through the solver); the real held-out calibrator scan.
+  only through the solver). The real held-out calibrator scan is needed
+  only if stage 0 says go.
 
 ### Assessment
 

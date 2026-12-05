@@ -103,8 +103,16 @@ Tags: [full] full text read (first 100 k of 114 k characters).
   1,391 MHz (a waveguide mode).
 - Per-antenna and Jones (polarised) models are future work. Nothing on
   UHF.
-- Code: "will be made publicly available upon publication". One GitHub
-  search on 2026-12-05 found no repository.
+- Code: the paper says "will be made publicly available upon
+  publication". **A repository is public:** `MortezaPasha/GAMBIT-beam-model`
+  (GitHub API, 2026-12-05: package `gambit` 0.1.0, created 2026-10-08,
+  last push 2026-12-04, **no licence file**, depends on numpy and JAX). It
+  ships the fitted L-band array-average Stokes I model (base beam 131 kB,
+  per-channel scale and shifts for 900 channels 43 kB, Zernike
+  coefficients 7 kB) and the code to rebuild a beam from it. The file
+  list holds no fitting code. Its README: other bands "(e.g. S, UHF),
+  single antennas and other Stokes parameters can be added later in the
+  same way".
 
 ### Corrections to the stub
 
@@ -113,8 +121,12 @@ Tags: [full] full text read (first 100 k of 114 k characters).
   paper's figure is not a held-out one. As written the stub's success bar
   would fail for the paper's own model. The bar must be stated against an
   inflated noise fixed in advance, or as a mean squared deviation.
-- "The paper's model (e) if released": it is L band, array-averaged,
-  Stokes I. Even released, it gives no UHF beam; only the code would help.
+- "The paper's model (e) if released": it is released, for L band,
+  array-averaged, Stokes I. It gives no UHF beam, and the fitting code is
+  not in the repository. Arm (e) can run at L band (stage 0) as a tool
+  (`pip install git+...`, optional, never vendored: no licence). The
+  authors name UHF as a later addition, so an upstream UHF model may
+  arrive without any work here.
 - The 34.9 GB UHF file holds all antennas; the paper's 400:1 is per
   antenna on a 60 MB cube.
 
@@ -138,7 +150,8 @@ Tags: [full] full text read (first 100 k of 114 k characters).
 ### Oracle, data, cost
 
 - **Oracle:** the UHF holography itself (held-out channels), katbeam 0.1's
-  UHF JimBeam as the published baseline, GAMBIT when its code is public.
+  UHF JimBeam as the published baseline, `gambit` 0.1.0 at L band (stage
+  0) and at UHF if its authors add one.
 - **Data:** `MeerKAT_U_band_primary_beam.npz` (34.9 GB, CC BY-NC 4.0); its
   layout (per antenna, per polarisation, grid) has not been read, only the
   metrics file is on nash.
@@ -160,8 +173,9 @@ Tags: [full] full text read (first 100 k of 114 k characters).
 - **Stage 0 (L band, data on disk, no fetch):** reproduce the paper's
   order of magnitude on the B1-0 L-band product with rang's own fit (least
   squares on a Zernike or spline base): mean squared deviation within 3 ×
-  the paper's 0.0005 summed over 856-1,607 MHz. **Stop if not:** the
-  simple fit is not the paper's method, and the port waits for GAMBIT.
+  the paper's 0.0005 summed over 856-1,607 MHz, with `gambit` 0.1.0's
+  released model scored by the same code beside it. **Stop if not:** the
+  simple fit is not the paper's method, and UHF waits for upstream.
 - **Stage 1 (UHF fetch on nash).** Fit on every other channel; noise level
   for χ² fixed before the fit at 5 × the per-channel MAD, as the paper.
 - **Stage 2, one held-out read** (the other channels and both band edges).
@@ -172,7 +186,8 @@ Tags: [full] full text read (first 100 k of 114 k characters).
     katbeam wiring only.
   - **Failure:** worse than JimBeam-UHF in the main lobe.
 - **Owner decisions:** the licence of derived coefficients; whether
-  anything in v0.6.0 needs a UHF beam; whether to wait for GAMBIT.
+  anything in v0.6.0 needs a UHF beam; whether to wait for upstream's UHF
+  model or ask its authors (and for a licence on the repository).
 
 ### Assessment
 
@@ -180,4 +195,4 @@ P(pass under this rule) about 0.6: it is a fit to smooth data and the
 paper shows the form works at L band. Value is low until something applies
 a beam, and two blockers are the owner's. **Recommendation: wire katbeam's
 UHF JimBeam now as ordinary engineering; hold the fit until a consumer
-exists and GAMBIT's code is out.**
+exists, and watch `GAMBIT-beam-model` for a UHF model and a licence.**

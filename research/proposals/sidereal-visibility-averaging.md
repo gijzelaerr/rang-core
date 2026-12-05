@@ -85,16 +85,21 @@ text read, [abs] abstract only, [search] search summary only.
 
 ### Corrections to the stub
 
-- **The stub's cost bar cannot be met at N = 4 by the paper's own
-  numbers.** Volume shrinks by `N · Δt / Δt₀`. For MeerKAT L band (θ_res
-  6″, field radius 0.7-1°, Δt₀ 8 s; my arithmetic from the paper's
-  formula, unit convention checked only against the paper's own 3.6 s):
+- **The stub's cost bar is more than the paper measured.** Fact: at
+  N = 4 the paper has imaging 1.6 × faster (0.63 × the joint time), on
+  LOFAR; the stub asks ≤ 0.4 × at N = 4. Estimate for MeerKAT, not a
+  measurement: volume shrinks by `N · Δt / Δt₀`; for L band (θ_res 6″,
+  field radius 0.7-1°, Δt₀ 8 s; my arithmetic from the paper's formula,
+  whose convention for θ I could check only to a factor of about two
+  against the paper's own 3.6 s, so every figure below may be off by
+  that factor either way):
   - τ = 0.95: Δt 11-15 s, volume ÷ 5-8 at N = 4, but with a 5 % peak
     loss, which breaks the stub's 0.5 % flux bound, and most of the
     factor is plain time averaging that any imager can do per track;
   - τ = 0.995 (the stub's 0.5 %): Δt 3.4-4.9 s, volume ÷ 1.7-2.4 at
-    N = 4. "≤ 0.4 × joint" needs ÷ 2.5 before any overhead.
-  The SVA-specific factor is N, so the test belongs at N ≥ 8.
+    N = 4. "≤ 0.4 × joint" needs ÷ 2.5 before any overhead, so at
+    N = 4 the bar is at the edge of the estimate.
+  The SVA-specific factor is N, so the test is decisive at N ≥ 8.
 - The stub's "matching (u, v, w)" is nearest-neighbour in the reference
   code, and the paper names the repeated interpolation as its noise cost.
 - For rang it conflicts with `rang-core lightcurve`: the averaged set has
