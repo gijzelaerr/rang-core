@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/calwt-l0-48/.venv/bin/python -I /home/gijs/Worktrees/rang/calwt-l0-48/research/results/calwt-l0-48/cl48_score.py /home/gijs/rang-data/outputs/20261205-calwt-l0-48/e2n/e2n.ms F /home/gijs/rang-data/outputs/20261205-calwt-l0-48/e2n/score/A.json --fields ASKAPJ1745 J1744-5144"
+	User time (seconds): 181.59
+	System time (seconds): 161.01
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:45.50
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 10006644
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 64527701
+	Voluntary context switches: 983
+	Involuntary context switches: 984
+	Swaps: 0
+	File system inputs: 2281768
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

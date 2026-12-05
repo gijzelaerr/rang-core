@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/calwt-l0-48/.venv/bin/python /home/gijs/Worktrees/rang/calwt-l0-48/research/results/dl0-profile/scripts/dl0_restore.py /home/gijs/rang-data/outputs/20261205-calwt-l0-48/uhf/uhf.ms cl48_start /home/gijs/rang-data/outputs/20261205-calwt-l0-48/uhf/state/restore1.json"
+	User time (seconds): 29.17
+	System time (seconds): 7.81
+	Percent of CPU this job got: 92%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:40.19
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 210660
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 2931708
+	Voluntary context switches: 407
+	Involuntary context switches: 62
+	Swaps: 0
+	File system inputs: 243240
+	File system outputs: 483208
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,5 +1,9 @@
 # Written unit weights on native MeerKAT L0 data (`data.write_weights`, issue #48)
 
+Status 2026-12-05: **measured (below): E passes on both blocks; rule 4, no default change.** Unit
+weights written by `data.write_weights` cost 3.7 % in natural-weighting thermal noise on E2-N's target and
+gain 2.4 % on the held-out UHF target; neither reaches the 5 % bar.
+
 Status at freeze, 2026-12-05: **proposed; nothing in this note was run.** Branch `calwt-l0-48` from
 origin/main `83652bae`, committed before the scripts that measure it. Host: **nash** (`nice -n 19
 ionice -c3`, the main checkout's `tools/heavy_lock.py run`, shared slots with measured figures). Run
@@ -135,4 +139,87 @@ key on for an MS rang already calibrated needs `--force all` (calwt-48 already n
 
 ## Measured result
 
-(not yet run)
+All on nash, 2026-12-05, branch `calwt-l0-48` at `39e69a11` (rang-core 0.5.0 from this worktree, built with
+`maturin develop --release`), 8 threads per run stage, shared slots. Archive:
+[results/calwt-l0-48/](results/calwt-l0-48/) (scripts, both blocks' configurations, state, score and image
+JSON, `/usr/bin/time` files, driver logs; `cl48_launch.sh` started each driver once the extension existed).
+
+### Inputs
+
+- **E2N:** copy of `e2n-20261116/e2n.ms` (14 min 29 s), flags restored to `rang_calibrate_20261117T022650Z`
+  (flagged 0.638).
+- **UHF:** [cl48_uhfcut.py](results/calwt-l0-48/cl48_uhfcut.py), 720,657 rows (source rows 0-720,656), 512
+  channels at 816.0-883.9 MHz, 998 s; FLAG from `rang_calibrate_20261127T170456Z`, flagged 0.138 as built
+  ([uhf/state/cut-manifest.json](results/calwt-l0-48/uhf/state/cut-manifest.json) holds every column's
+  SHA-256). rang warns that UHF is outside the validated L band; the frozen UHF gate configuration was run as
+  it is.
+
+### E, the write at scale: **pass on both blocks**
+
+| Block | rows | WEIGHT, SIGMA, WEIGHT_SPECTRUM ≠ 1 after W | SIGMA_SPECTRUM | CORRECTED_DATA, FLAG W vs A | DATA vs before A | calibrate tables (270 files) | A's weights vs before A |
+| --- | ---: | --- | --- | --- | --- | --- | --- |
+| E2N | 2,229,489 | 0 of 8.9 M, 8.9 M, 9.13 G values | absent (as before) | SHA-256 identical | identical | identical | untouched |
+| UHF | 720,657 | 0 of 2.9 M, 2.9 M, 1.48 G values | absent (as before) | SHA-256 identical | identical | identical | untouched |
+
+Calibrate reran in W (A1: `--force all`) and produced byte-identical tables, so arm W's CORRECTED_DATA is
+A's and every difference between the arms is the weights alone. E2N's arm A also reproduces apply-calwt's
+2026-11-20 scores (rang 0.3.0) to the last printed digit (target F 1.0394757487, U 1.0783217453).
+
+### N, natural-weighting noise efficiency (decides H)
+
+e = sqrt(S(w)/S(1/σ̂²)), lower is better; F = katdal's raw WEIGHT_SPECTRUM (arm A's MS), U = unity in the
+same pass, W = what arm W's MS holds. e(W) equals e(U) to every digit on all four fields (the consistency
+check, bound 1e-6).
+
+| Block, field | cells | F: raw | W: written ones | W / F | quintiles of \|d\|²w, F |
+| --- | ---: | ---: | ---: | ---: | --- |
+| E2N ASKAPJ1745 (target) | 141,119,350 | 1.0395 | 1.0783 | **1.037 (3.7 % worse)** | [1.01 1.21 1.01 0.89 0.88] |
+| E2N J1744−5144 | 20,126,942 | 0.7501 | 0.7755 | 1.034 | [1.00 1.08 1.06 0.95 0.92] |
+| UHF ILTJ153010 (target) | 55,892,379 | 1.0263 | 1.0017 | **0.976 (2.4 % better)** | [0.72 0.86 0.98 1.10 1.34] |
+| UHF J1609+2641 | 2,235,269 | 0.8829 | 0.8626 | 0.977 | [0.72 0.87 0.98 1.10 1.33] |
+
+On UHF the raw weights over-weight their top quintile by 1.34 (#48's symptom in the same direction, milder than
+the reporter's 1.95); unit weights are better there, by 2.4 %, against the 5 % bar. On E2N the raw weights track
+the noise and unit weights cost 3.7 %, as apply-calwt measured. J1744−5144 and J1609+2641 sit below 1 for every
+arm (short scans, noisy held-out ideal; apply-calwt section 6); the arms still compare on the same cells.
+
+### I, dirty Stokes V of the target (reported, not gating)
+
+gemclean `-niter 0`, MS weights, robust rms over the inner quarter (whole image in brackets), µJy/beam:
+
+| Block | natural A (raw) / W | W / A | Briggs −0.5 A / W | W / A |
+| --- | --- | ---: | --- | ---: |
+| E2N, 4,096² at 3″ | 12.55 / 13.21 (10.16 / 11.05) | 1.053 | 10.43 / 10.13 (10.37 / 10.09) | 0.971 |
+| UHF, 4,096² at 4″ | 21.05 / 20.41 (19.62 / 19.04) | 0.970 | 31.76 / 31.83 (31.68 / 31.75) | 1.002 |
+
+On UHF the natural image follows N (−3.0 % against −2.4 %). On E2N the natural rms exceeds the Briggs −0.5 rms in
+both arms, which thermal noise does not do: the natural V image there holds structure (weights-48 A2's
+short-baseline V), so its +5.3 % and Briggs −2.9 % say how the weights redistribute it, not the thermal noise.
+At the reporter's Briggs −0.5 the written ones are within 3 % of raw on both blocks.
+
+### Verdict by section 6: **rule 4**
+
+E passes on both blocks. Neither target reaches e(W) ≤ 0.95 e(F): E2N 1.037, UHF 0.976. So `data.write_weights`
+stays off by default, no native-L0 detector is built, and `docs/limits.md` gets the numbers. What each block says
+for a user: on E2N's L-band block katdal's raw weights are the better choice (3.7 %); on the UHF block unit
+weights are (2.4 %), and the raw weights show #48's top-quintile excess at a third of the reporter's size. The
+difference between blocks is not explained here (band, correlator mode, or katdal's weight scaling per block are
+candidates); the reporter's 18 % (1680477139, `--chanbin 4`) is still not reproduced on any block held here.
+
+Wall times (nash, shared, 8 threads): E2N calibrate 2,246 / 1,823 s and apply 1,328 / 1,660 s (A / W; 59 min 41 s
+and 58 min 9 s per run, peak 5.5 GiB); UHF calibrate 865 / 739 s, apply 244 / 257 s (18 min 32 s, 16 min 39 s,
+7.8 GiB). Rows in [tool-timings.md](tool-timings.md).
+
+## For the coordinator
+
+- #48, native-L0 check: done. `data.write_weights` works at scale (E2N 2.23 M rows, UHF 0.72 M rows: every weight
+  1, CORRECTED_DATA, FLAG, DATA and all calibrate tables byte-identical to the unwritten run). Noise: E2N target
+  +3.7 % (worse), UHF target −2.4 % (better); rule 4, no default change, no detector.
+- Turning the key on for an MS rang already calibrated needs `rang-core run --force all` (A1); the refusal names
+  the sections, so it is not silent.
+- Suggested answer on #48 (owner's words decide): on two native-L0 blocks the written unit weights change the
+  natural-weighting thermal noise by +3.7 % (L band, E2-N) and −2.4 % (UHF, 1752418159), and by under 3 % at
+  Briggs −0.5; the UHF block shows the reporter's over-weighted top quintile (1.34), but not 18 %; `apply.reweight`
+  (stokes_v) beat both raw and unit weights in N on E2-N (weights-48; not run on UHF); the key stays opt-in.
+- The UHF cut builder's peak RSS was 56 GiB against 8 GB booked (casacore's slice reads of the 4,096-channel
+  source); book 64 GB if it is rerun.
