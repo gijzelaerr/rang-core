@@ -22,6 +22,7 @@
 //! of weight one the picks and components are those of [`super::run`].
 
 use super::narrow::{self, Image};
+use super::scratch::TempFile;
 use super::spectral::PolynomialFit;
 use super::{
     Beam, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings, Since, StopReason, Timings,
@@ -31,6 +32,7 @@ use crate::clean::{CleanStep, argmax_abs};
 use crate::clean_certified::Measurement;
 use kernels::Level;
 use rayon::prelude::*;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// The outcome of [`run_joined`].
@@ -68,17 +70,19 @@ pub(crate) struct JoinedCompact {
 }
 
 impl JoinedCompact {
-    fn expand(self) -> Joined {
-        let wide = |v: Vec<Image>| v.into_iter().map(Image::into_vec).collect();
-        Joined {
+    fn expand(self) -> Result<Joined, String> {
+        let wide = |v: Vec<Image>| -> Result<Vec<Vec<f64>>, String> {
+            v.into_iter().map(Image::into_vec).collect()
+        };
+        Ok(Joined {
             integrated: self.integrated,
-            dirty: wide(self.dirty),
-            model: wide(self.model),
-            residual: wide(self.residual),
+            dirty: wide(self.dirty)?,
+            model: wide(self.model)?,
+            residual: wide(self.residual)?,
             q_final: self.q_final,
             auto: self.auto,
             auto_mask: self.auto_mask,
-        }
+        })
     }
 }
 
@@ -251,10 +255,9 @@ fn spill_write(path: &std::path::Path, images: &[Image]) -> Result<(), String> {
     let file = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut out = std::io::BufWriter::with_capacity(1 << 22, file);
     for img in images {
-        for start in (0..img.len()).step_by(1 << 16) {
-            let bytes: Vec<u8> = (start..(start + (1 << 16)).min(img.len()))
-                .flat_map(|i| img.get(i).to_le_bytes())
-                .collect();
+        let values = img.dense()?;
+        for chunk in values.chunks(1 << 16) {
+            let bytes: Vec<u8> = chunk.iter().flat_map(|v| v.to_le_bytes()).collect();
             out.write_all(&bytes)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
         }
@@ -303,7 +306,7 @@ impl State<'_> {
         models: &Models,
         touched: &Touched,
         residuals: &[Image],
-    ) {
+    ) -> Result<(), String> {
         let [delta, conv] = &mut self.buffers;
         for k in 0..maps.len() {
             delta.resize(models.slot.len(), 0.0);
@@ -312,11 +315,12 @@ impl State<'_> {
             self.beams[k]
                 .convolver
                 .apply_into_with(delta, conv, &mut self.conv_work);
-            residuals[k].minus_into(conv, &mut maps[k]);
+            residuals[k].minus_into(conv, &mut maps[k])?;
             since[k].clear();
         }
         work.r = integrate(maps, &self.a);
         work.refresh_all();
+        Ok(())
     }
 }
 
@@ -408,10 +412,10 @@ pub fn run_joined_spilling<M: Measurement>(
     masking: Option<&super::mask::Masking>,
     spill: Option<&std::path::Path>,
 ) -> Result<Joined, String> {
-    Ok(joined(
+    joined(
         entries, npol, weights, norm, fit, settings, masking, spill, true,
     )?
-    .expand())
+    .expand()
 }
 
 /// [`run_joined_spilling`] that leaves the dirty images in the file `spill`
@@ -502,6 +506,27 @@ fn joined<M: Measurement>(
     let mut timings = Timings::default();
     let mut models = Models::new(n * n, kc);
     let t = Instant::now();
+    // With the dirty images kept in their file (`-reorder`), the residuals
+    // of each major cycle wait in a temporary file of their own beside it,
+    // and are read where the page cache holds them (research/iquv-mem2.md):
+    // once per cycle for the working maps and the integrated map, and one
+    // at a time in each resync. A cycle's file goes when its last residual
+    // has been replaced.
+    let residual_file = |cycle: usize| -> Result<Option<Arc<TempFile>>, String> {
+        match spill {
+            Some(path) if !read_back => Ok(Some(Arc::new(TempFile::create(
+                path.with_extension(format!("residual-{cycle}.tmp")),
+            )?))),
+            _ => Ok(None),
+        }
+    };
+    let keep = |r: Image, file: &Option<Arc<TempFile>>| -> Result<Image, String> {
+        match file {
+            Some(f) => r.filed(f),
+            None => Ok(r),
+        }
+    };
+    let generation = residual_file(0)?;
     let mut residuals = Vec::with_capacity(kc);
     let mut qs = Vec::with_capacity(kc);
     for (k, (m, _)) in channels.iter().enumerate() {
@@ -509,7 +534,7 @@ fn joined<M: Measurement>(
         // A parked plan goes back to its file until the next major cycle
         // (research/iquv-mem.md), unless the next entry shares it.
         release_unless_next_shares(channels, k)?;
-        residuals.push(Image::from_vec(r));
+        residuals.push(keep(Image::from_vec(r), &generation)?);
         qs.push(q);
     }
     timings.initial = t.elapsed().as_secs_f64();
@@ -520,7 +545,8 @@ fn joined<M: Measurement>(
         }
         None => residuals.clone(),
     };
-    let mut residual_int = narrow::integrate(&residuals, &a);
+    drop(generation);
+    let mut residual_int = narrow::integrate(&residuals, &a)?;
     let dirty_int = residual_int.clone();
     let weighted = |q: &[f64]| q.iter().zip(&a).map(|(q, a)| a * q).sum::<f64>();
     let q0 = weighted(&qs);
@@ -589,7 +615,10 @@ fn joined<M: Measurement>(
         if stage_mask.is_some() {
             work.set_mask(stage_mask.as_deref());
         }
-        let mut maps: Vec<Vec<f64>> = residuals.iter().map(Image::to_vec).collect();
+        let mut maps: Vec<Vec<f64>> = residuals
+            .iter()
+            .map(Image::to_vec)
+            .collect::<Result<_, _>>()?;
         let mut since: Vec<Since> = (0..kc).map(|_| Since::default()).collect();
         let mut predicted = 0.0;
         let mut resyncs = Resyncs::default();
@@ -609,7 +638,7 @@ fn joined<M: Measurement>(
                 let tr = Instant::now();
                 st.resync(
                     &mut work, &mut maps, &mut since, &models, &touched, &residuals,
-                );
+                )?;
                 ct.resync += tr.elapsed().as_secs_f64();
             }};
         }
@@ -776,14 +805,16 @@ fn joined<M: Measurement>(
         drop(touched);
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
         let tm = Instant::now();
+        let generation = residual_file(cycles.len() + 1)?;
         for (k, (m, _)) in channels.iter().enumerate() {
             let (r, qk) = m.residual(&models.dense(k))?;
             release_unless_next_shares(channels, k)?;
-            residuals[k] = Image::from_vec(r);
+            residuals[k] = keep(Image::from_vec(r), &generation)?;
             qs[k] = qk;
         }
+        drop(generation);
         ct.major = tm.elapsed().as_secs_f64();
-        let next_int = narrow::integrate(&residuals, &a);
+        let next_int = narrow::integrate(&residuals, &a)?;
         let q_next = weighted(&qs);
         let stale_linf = next_int
             .par_iter()
@@ -875,7 +906,11 @@ fn joined<M: Measurement>(
         },
         dirty,
         model: models,
-        residual: residuals,
+        // The last residuals back in memory: their file goes with this run.
+        residual: residuals
+            .into_iter()
+            .map(Image::resident)
+            .collect::<Result<_, _>>()?,
         q_final: qs,
         auto,
         auto_mask: auto_pixels,

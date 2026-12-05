@@ -4400,7 +4400,7 @@ fn run_polarizations(
         write_image(
             &PathBuf::from(format!("{prefix}{}-psf.fits", chan(k))),
             n,
-            &out.psf[k].dense(),
+            &out.psf[k].dense()?,
             args.bitpix,
             &header(first, args.pols[0]),
             &[],
@@ -4411,7 +4411,7 @@ fn run_polarizations(
             write_image(
                 &path("dirty"),
                 n,
-                &out.dirty[e].dense(),
+                &out.dirty[e].dense()?,
                 args.bitpix,
                 &header(e, pol),
                 &[],
@@ -4434,7 +4434,7 @@ fn run_polarizations(
                     "major cycles",
                 ),
             ]);
-            let (model, residual) = (out.model[e].dense(), out.residual[e].dense());
+            let (model, residual) = (out.model[e].dense()?, out.residual[e].dense()?);
             write_image(
                 &path("model"),
                 n,
@@ -4455,7 +4455,7 @@ fn run_polarizations(
         // MFS: every polarisation's means use the channel weights WSClean's
         // per-channel info holds at the end, the last polarisation's.
         let wl: Vec<f64> = (0..kout).map(|k| meta[k * npol + npol - 1].1).collect();
-        let psf_mfs = narrow::weighted_mean(&out.psf.iter().collect::<Vec<_>>(), &wl);
+        let psf_mfs = narrow::weighted_mean(&out.psf.iter().collect::<Vec<_>>(), &wl)?;
         let mfs_estimate = out
             .fit_estimates
             .iter()
@@ -4500,7 +4500,7 @@ fn run_polarizations(
             &[],
         )?;
         for (p, &pol) in args.pols.iter().enumerate() {
-            let pick = |v: &[Image]| -> Vec<f64> {
+            let pick = |v: &[Image]| -> Result<Vec<f64>, String> {
                 let of: Vec<&Image> = (0..kout).map(|k| &v[k * npol + p]).collect();
                 narrow::weighted_mean(&of, &wl)
             };
@@ -4511,11 +4511,11 @@ fn run_polarizations(
                 .unwrap_or(0);
             let h = header(pol, comps, majors);
             let path = |kind: &str| PathBuf::from(format!("{prefix}-MFS-{pol}-{kind}.fits"));
-            let dirty = pick(&out.dirty);
+            let dirty = pick(&out.dirty)?;
             write_image(&path("dirty"), n, &dirty, args.bitpix, &h, &[])?;
             drop(dirty);
-            let model = pick(&out.model);
-            let residual = pick(&out.residual);
+            let model = pick(&out.model)?;
+            let residual = pick(&out.residual)?;
             write_image(&path("model"), n, &model, args.bitpix, &jy_pixel(&h), &[])?;
             write_image(&path("residual"), n, &residual, args.bitpix, &h, &[])?;
             if args.restore {

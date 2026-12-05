@@ -161,6 +161,26 @@ impl<V: Plain> std::ops::Deref for Viewed<V> {
     }
 }
 
+/// Plain values while they are read: a borrowed slice, a view of a
+/// temporary file, or (where files are not mapped) a copy read from it.
+pub enum Kept<'a, V: Plain> {
+    Borrowed(&'a [V]),
+    Viewed(Viewed<V>),
+    Read(Vec<V>),
+}
+
+impl<V: Plain> std::ops::Deref for Kept<'_, V> {
+    type Target = [V];
+
+    fn deref(&self) -> &[V] {
+        match self {
+            Kept::Borrowed(s) => s,
+            Kept::Viewed(v) => v,
+            Kept::Read(v) => v,
+        }
+    }
+}
+
 /// An append-only temporary file, read back at recorded offsets.
 pub struct TempFile {
     path: PathBuf,
@@ -325,6 +345,15 @@ impl TempFile {
                 len: n,
                 values: std::marker::PhantomData,
             })
+    }
+
+    /// The `n` values written by [`TempFile::append_plain_aligned`] at
+    /// `offset`, for reading: a view where files are mapped, else a copy.
+    pub fn kept<V: Plain>(&self, offset: u64, n: usize) -> Result<Kept<'static, V>, String> {
+        match self.view(offset, n) {
+            Some(v) => Ok(Kept::Viewed(v)),
+            None => Ok(Kept::Read(self.read_plain(offset, n)?)),
+        }
     }
 
     /// Read `n` values written by [`TempFile::append_plain`] at `offset`,

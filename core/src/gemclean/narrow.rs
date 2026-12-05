@@ -12,7 +12,9 @@
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
 
+use super::scratch::{Kept, TempFile};
 use rayon::prelude::*;
+use std::sync::Arc;
 
 /// Whether `v` comes back from `f32` with the same bits.
 #[inline]
@@ -34,8 +36,9 @@ pub(crate) enum Table<'a> {
 }
 
 /// An image of `f64` values, stored as `f64`, as the `f32` they widen
-/// from, or (a model) as the values that are not `+0.0`.
-#[derive(Clone, Debug)]
+/// from, (a model) as the values that are not `+0.0`, or in a temporary
+/// file.
+#[derive(Clone)]
 pub(crate) enum Image {
     Wide(Vec<f64>),
     Narrow(Vec<f32>),
@@ -45,6 +48,20 @@ pub(crate) enum Image {
         pixels: Vec<usize>,
         values: Vec<f64>,
     },
+    /// `len` values at `offset` of `file` ([`Image::filed`]): `f32` when
+    /// `single`, else `f64`. The file lives as long as an image names it.
+    Filed {
+        file: Arc<TempFile>,
+        offset: u64,
+        len: usize,
+        single: bool,
+    },
+}
+
+/// An image's values while they are read ([`Image::values`]).
+pub(crate) enum Values<'a> {
+    Wide(Kept<'a, f64>),
+    Narrow(Kept<'a, f32>),
 }
 
 impl Default for Image {
@@ -63,8 +80,8 @@ impl Image {
         }
     }
 
-    /// `v` in the smallest of the three forms: sparse when at most one
-    /// value in four is not `+0.0` (a model image), else as
+    /// `v` in the smallest of the three forms in memory: sparse when at most
+    /// one value in four is not `+0.0` (a model image), else as
     /// [`Image::from_vec`].
     pub(crate) fn compact(v: Vec<f64>) -> Image {
         let set = v
@@ -106,11 +123,46 @@ impl Image {
         }
     }
 
+    /// A dense image moved to `file`, as its bytes, to be read where the
+    /// page cache holds it; a sparse or filed image as it is.
+    pub(crate) fn filed(self, file: &Arc<TempFile>) -> Result<Image, String> {
+        let (offset, len, single) = match &self {
+            Image::Wide(v) => (file.append_plain_aligned(v)?, v.len(), false),
+            Image::Narrow(v) => (file.append_plain_aligned(v)?, v.len(), true),
+            _ => return Ok(self),
+        };
+        Ok(Image::Filed {
+            file: Arc::clone(file),
+            offset,
+            len,
+            single,
+        })
+    }
+
+    /// A filed image read back into memory; any other as it is.
+    pub(crate) fn resident(self) -> Result<Image, String> {
+        match self {
+            Image::Filed {
+                file,
+                offset,
+                len,
+                single: true,
+            } => Ok(Image::Narrow(file.read_plain(offset, len)?)),
+            Image::Filed {
+                file,
+                offset,
+                len,
+                single: false,
+            } => Ok(Image::Wide(file.read_plain(offset, len)?)),
+            other => Ok(other),
+        }
+    }
+
     pub(crate) fn len(&self) -> usize {
         match self {
             Image::Wide(v) => v.len(),
             Image::Narrow(v) => v.len(),
-            Image::Sparse { len, .. } => *len,
+            Image::Sparse { len, .. } | Image::Filed { len, .. } => *len,
         }
     }
 
@@ -119,31 +171,30 @@ impl Image {
         matches!(self, Image::Narrow(_))
     }
 
-    /// Value `i` (of a dense image: a sparse one is read through
-    /// [`Image::dense`]).
+    /// Value `i` of an image held dense in memory (a beam's exterior).
     #[inline]
     pub(crate) fn get(&self, i: usize) -> f64 {
         match self {
             Image::Wide(v) => v[i],
             Image::Narrow(v) => v[i] as f64,
-            Image::Sparse { .. } => unreachable!("a sparse image is read as a whole"),
+            _ => unreachable!("read through Image::values"),
         }
     }
 
-    /// The values as a gather table (a beam's exterior, never sparse).
+    /// The values as a gather table (a beam's exterior, dense in memory).
     pub(crate) fn table(&self) -> Table<'_> {
         match self {
             Image::Wide(v) => Table::Wide(v),
             Image::Narrow(v) => Table::Narrow(v),
-            Image::Sparse { .. } => unreachable!("a sparse image is not a table"),
+            _ => unreachable!("a beam's exterior is dense and in memory"),
         }
     }
 
-    /// The values as `f64`.
-    pub(crate) fn to_vec(&self) -> Vec<f64> {
-        match self {
-            Image::Wide(v) => v.clone(),
-            Image::Narrow(v) => v.par_iter().map(|&x| x as f64).collect(),
+    /// The values for reading, at the width they are stored in.
+    pub(crate) fn values(&self) -> Result<Values<'_>, String> {
+        Ok(match self {
+            Image::Wide(v) => Values::Wide(Kept::Borrowed(v)),
+            Image::Narrow(v) => Values::Narrow(Kept::Borrowed(v)),
             Image::Sparse {
                 len,
                 pixels,
@@ -153,28 +204,49 @@ impl Image {
                 for (&p, &v) in pixels.iter().zip(values) {
                     out[p] = v;
                 }
-                out
+                Values::Wide(Kept::Read(out))
             }
-        }
+            Image::Filed {
+                file,
+                offset,
+                len,
+                single: true,
+            } => Values::Narrow(file.kept(*offset, *len)?),
+            Image::Filed {
+                file,
+                offset,
+                len,
+                single: false,
+            } => Values::Wide(file.kept(*offset, *len)?),
+        })
+    }
+
+    /// The values as `f64`.
+    pub(crate) fn to_vec(&self) -> Result<Vec<f64>, String> {
+        Ok(match self.values()? {
+            Values::Wide(Kept::Read(v)) => v,
+            Values::Wide(v) => v.to_vec(),
+            Values::Narrow(v) => v.par_iter().map(|&x| x as f64).collect(),
+        })
     }
 
     /// The values as `f64`, borrowed when they are stored so.
-    pub(crate) fn dense(&self) -> std::borrow::Cow<'_, [f64]> {
-        match self {
+    pub(crate) fn dense(&self) -> Result<std::borrow::Cow<'_, [f64]>, String> {
+        Ok(match self {
             Image::Wide(v) => std::borrow::Cow::Borrowed(v),
-            other => std::borrow::Cow::Owned(other.to_vec()),
-        }
+            other => std::borrow::Cow::Owned(other.to_vec()?),
+        })
     }
 
     /// The values as `f64`, without a copy when they are stored so.
-    pub(crate) fn into_vec(self) -> Vec<f64> {
+    pub(crate) fn into_vec(self) -> Result<Vec<f64>, String> {
         match self {
-            Image::Wide(v) => v,
-            narrow => narrow.to_vec(),
+            Image::Wide(v) => Ok(v),
+            other => other.to_vec(),
         }
     }
 
-    /// Bytes held.
+    /// Bytes held in memory.
     pub(crate) fn bytes(&self) -> usize {
         match self {
             Image::Wide(v) => super::memory::bytes_of(v),
@@ -182,71 +254,70 @@ impl Image {
             Image::Sparse { pixels, values, .. } => {
                 super::memory::bytes_of(pixels) + super::memory::bytes_of(values)
             }
+            Image::Filed { .. } => 0,
         }
     }
 
     /// `out[i] = self[i] − c[i]`.
-    pub(crate) fn minus_into(&self, c: &[f64], out: &mut [f64]) {
-        match self {
-            Image::Wide(r) => out
+    pub(crate) fn minus_into(&self, c: &[f64], out: &mut [f64]) -> Result<(), String> {
+        match self.values()? {
+            Values::Wide(r) => out
                 .par_iter_mut()
-                .zip(r)
+                .zip(r.par_iter())
                 .zip(c.par_iter())
                 .for_each(|((w, r), c)| *w = r - c),
-            Image::Narrow(r) => out
+            Values::Narrow(r) => out
                 .par_iter_mut()
-                .zip(r)
+                .zip(r.par_iter())
                 .zip(c.par_iter())
                 .for_each(|((w, r), c)| *w = *r as f64 - c),
-            sparse => Image::Wide(sparse.to_vec()).minus_into(c, out),
         }
+        Ok(())
     }
 }
 
-/// `Σ_k a_k x_k` per pixel, added in the order of `images`.
-pub(crate) fn integrate(images: &[Image], a: &[f64]) -> Vec<f64> {
-    const CHUNK: usize = 1 << 14;
-    if images.iter().any(|i| matches!(i, Image::Sparse { .. })) {
-        let dense: Vec<Image> = images.iter().map(|i| Image::Wide(i.to_vec())).collect();
-        return integrate(&dense, a);
-    }
+/// `Σ_k a_k x_k` per pixel, added in the order of `images`: per pixel
+/// `((0 + a_0 x_0) + a_1 x_1) + …`, one image at a time.
+pub(crate) fn integrate(images: &[Image], a: &[f64]) -> Result<Vec<f64>, String> {
     let mut out = vec![0.0; images[0].len()];
-    out.par_chunks_mut(CHUNK).enumerate().for_each(|(c, o)| {
-        let (i0, i1) = (c * CHUNK, c * CHUNK + o.len());
-        // Per pixel `((0 + a_0 x_0) + a_1 x_1) + …`, one image at a time.
-        for (img, &ak) in images.iter().zip(a) {
-            match img {
-                Image::Wide(v) => {
-                    for (s, &x) in o.iter_mut().zip(&v[i0..i1]) {
-                        *s += ak * x;
-                    }
-                }
-                Image::Narrow(v) => {
-                    for (s, &x) in o.iter_mut().zip(&v[i0..i1]) {
-                        *s += ak * x as f64;
-                    }
-                }
-                Image::Sparse { .. } => unreachable!("made dense by the caller"),
-            }
+    for (img, &ak) in images.iter().zip(a) {
+        match img.values()? {
+            Values::Wide(v) => out
+                .par_iter_mut()
+                .zip(v.par_iter())
+                .for_each(|(s, &x)| *s += ak * x),
+            Values::Narrow(v) => out
+                .par_iter_mut()
+                .zip(v.par_iter())
+                .for_each(|(s, &x)| *s += ak * x as f64),
         }
-    });
-    out
+    }
+    Ok(out)
 }
 
 /// `Σ_k w_k x_k / Σ_k w_k` per pixel, added in the order of `images`: the
 /// arithmetic of the writer's weighted mean of `f64` images.
-pub(crate) fn weighted_mean(images: &[&Image], weights: &[f64]) -> Vec<f64> {
+pub(crate) fn weighted_mean(images: &[&Image], weights: &[f64]) -> Result<Vec<f64>, String> {
     let sum: f64 = weights.iter().sum();
     let mut out = vec![0.0; images[0].len()];
     for (img, &w) in images.iter().zip(weights) {
-        for (o, v) in out.iter_mut().zip(img.dense().iter()) {
-            *o += v * w;
+        match img.values()? {
+            Values::Wide(v) => {
+                for (o, v) in out.iter_mut().zip(v.iter()) {
+                    *o += v * w;
+                }
+            }
+            Values::Narrow(v) => {
+                for (o, &v) in out.iter_mut().zip(v.iter()) {
+                    *o += v as f64 * w;
+                }
+            }
         }
     }
     for o in &mut out {
         *o /= sum;
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -266,6 +337,10 @@ mod tests {
             .collect()
     }
 
+    fn same(a: &[f64], b: &[f64]) -> bool {
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
+    }
+
     #[test]
     fn single_values_are_narrowed_and_come_back() {
         let mut x = values(3, 70_000, true);
@@ -275,16 +350,10 @@ mod tests {
         let img = Image::from_vec(x.clone());
         assert!(img.is_narrow());
         assert_eq!(img.bytes(), 4 * x.len());
-        let back = img.to_vec();
-        assert!(back.iter().zip(&x).all(|(a, b)| a.to_bits() == b.to_bits()));
+        assert!(same(&img.to_vec().unwrap(), &x));
         assert!((0..x.len()).all(|i| img.get(i).to_bits() == x[i].to_bits()));
         let made = Image::from_fn(x.len(), true, |i| x[i]);
-        assert!(
-            made.into_vec()
-                .iter()
-                .zip(&x)
-                .all(|(a, b)| a.to_bits() == b.to_bits())
-        );
+        assert!(same(&made.into_vec().unwrap(), &x));
     }
 
     #[test]
@@ -292,15 +361,11 @@ mod tests {
         let mut x = values(5, 70_000, true);
         x[69_999] = 0.1;
         let img = Image::from_vec(x.clone());
-        assert!(!img.is_narrow());
-        assert!(
-            img.into_vec()
-                .iter()
-                .zip(&x)
-                .all(|(a, b)| a.to_bits() == b.to_bits())
-        );
-        assert!(!fits_f32(f64::NAN) || f64::NAN.to_bits() == (f64::NAN as f32 as f64).to_bits());
+        assert!(matches!(img, Image::Wide(_)));
+        assert!(same(&img.into_vec().unwrap(), &x));
         assert!(!fits_f32(1e300));
+        assert!(!fits_f32(0.1));
+        assert!(fits_f32(0.5) && fits_f32(-0.0) && fits_f32(f64::NEG_INFINITY));
     }
 
     /// A model comes back from its sparse form bit for bit, `-0.0` included,
@@ -315,13 +380,7 @@ mod tests {
         model[500] = -0.0;
         let sparse = Image::compact(model.clone());
         assert!(matches!(&sparse, Image::Sparse { pixels, .. } if pixels.len() == 6));
-        assert!(
-            sparse
-                .to_vec()
-                .iter()
-                .zip(&model)
-                .all(|(a, b)| a.to_bits() == b.to_bits())
-        );
+        assert!(same(&sparse.to_vec().unwrap(), &model));
         let single = values(21, len, true);
         let double = values(22, len, false);
         assert!(Image::compact(single.clone()).is_narrow());
@@ -338,24 +397,24 @@ mod tests {
             *o /= sum;
         }
         let images = [sparse, Image::compact(single), Image::compact(double)];
-        let got = weighted_mean(&images.iter().collect::<Vec<_>>(), &w);
-        assert!(
-            got.iter()
-                .zip(&want)
-                .all(|(a, b)| a.to_bits() == b.to_bits())
-        );
-        let a = [0.2, 0.5, 0.3];
-        let wide: Vec<Image> = images.iter().map(|i| Image::Wide(i.to_vec())).collect();
-        let (x, y) = (integrate(&images, &a), integrate(&wide, &a));
-        assert!(x.iter().zip(&y).all(|(a, b)| a.to_bits() == b.to_bits()));
+        let got = weighted_mean(&images.iter().collect::<Vec<_>>(), &w).unwrap();
+        assert!(same(&got, &want));
+        let wide: Vec<Image> = images
+            .iter()
+            .map(|i| Image::Wide(i.to_vec().unwrap()))
+            .collect();
+        assert!(same(
+            &integrate(&images, &w).unwrap(),
+            &integrate(&wide, &w).unwrap()
+        ));
     }
 
     /// The integrated image and the resync's difference have the bits of the
-    /// `f64` loops they replace.
+    /// `f64` loops they replace, from memory and from a temporary file.
     #[test]
-    fn narrow_arithmetic_has_the_wide_bits() {
+    fn narrow_and_filed_arithmetic_has_the_wide_bits() {
         let len = 40_000;
-        let wide: Vec<Vec<f64>> = (0..5).map(|k| values(11 + k, len, true)).collect();
+        let wide: Vec<Vec<f64>> = (0..5).map(|k| values(11 + k, len, k != 3)).collect();
         let a = [0.3, 0.1, 0.25, 0.2, 0.15];
         let mut want = vec![0.0; len];
         for (i, o) in want.iter_mut().enumerate() {
@@ -366,33 +425,41 @@ mod tests {
             *o = s;
         }
         let narrow: Vec<Image> = wide.iter().map(|v| Image::from_vec(v.clone())).collect();
-        assert!(narrow.iter().all(Image::is_narrow));
-        let mixed: Vec<Image> = wide
-            .iter()
-            .enumerate()
-            .map(|(k, v)| {
-                if k % 2 == 0 {
-                    Image::Wide(v.clone())
-                } else {
-                    Image::from_vec(v.clone())
-                }
-            })
-            .collect();
-        for images in [&narrow, &mixed] {
-            let got = integrate(images, &a);
-            assert!(
-                got.iter()
-                    .zip(&want)
-                    .all(|(x, y)| x.to_bits() == y.to_bits())
-            );
-        }
-        let c = values(99, len, false);
-        let mut got = vec![0.0; len];
-        narrow[0].minus_into(&c, &mut got);
-        assert!(
-            got.iter()
-                .zip(wide[0].iter().zip(&c))
-                .all(|(g, (r, c))| g.to_bits() == (r - c).to_bits())
+        assert_eq!(narrow.iter().filter(|i| i.is_narrow()).count(), 4);
+        let path = super::super::scratch::temp_path(
+            Some(&std::env::temp_dir()),
+            "narrow-test",
+            "residual",
         );
+        let file = Arc::new(TempFile::create(path.clone()).unwrap());
+        let filed: Vec<Image> = narrow
+            .iter()
+            .map(|i| i.clone().filed(&file).unwrap())
+            .collect();
+        assert!(filed.iter().all(|i| i.bytes() == 0 && i.len() == len));
+        let c = values(99, len, false);
+        for images in [&narrow, &filed] {
+            assert!(same(&integrate(images, &a).unwrap(), &want));
+            for (img, w) in images.iter().zip(&wide) {
+                let mut got = vec![0.0; len];
+                img.minus_into(&c, &mut got).unwrap();
+                assert!(
+                    got.iter()
+                        .zip(w.iter().zip(&c))
+                        .all(|(g, (r, c))| g.to_bits() == (r - c).to_bits())
+                );
+                assert!(same(&img.to_vec().unwrap(), w));
+                assert!(same(&img.dense().unwrap(), w));
+            }
+        }
+        let back: Vec<Image> = filed.into_iter().map(|i| i.resident().unwrap()).collect();
+        assert_eq!(back.iter().filter(|i| i.is_narrow()).count(), 4);
+        assert!(
+            back.iter()
+                .zip(&wide)
+                .all(|(i, w)| same(&i.to_vec().unwrap(), w))
+        );
+        drop(file);
+        assert!(!path.exists());
     }
 }

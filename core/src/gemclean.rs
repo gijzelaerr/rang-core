@@ -181,26 +181,6 @@ const COLUMN_PAD: usize = 16;
 
 type ConvolverWork = (Vec<C64>, Vec<C64>);
 
-/// A convolver's spectrum while a convolution reads it: its own vector, or
-/// its values in a temporary file ([`Convolver::park_spectrum`]).
-enum SpectrumRef<'a> {
-    Held(&'a [C64]),
-    Viewed(scratch::Viewed<C64>),
-    Read(Vec<C64>),
-}
-
-impl std::ops::Deref for SpectrumRef<'_> {
-    type Target = [C64];
-
-    fn deref(&self) -> &[C64] {
-        match self {
-            SpectrumRef::Held(s) => s,
-            SpectrumRef::Viewed(v) => v,
-            SpectrumRef::Read(v) => v,
-        }
-    }
-}
-
 /// Linear convolution of an `n × n` image with a kernel given on the
 /// `2n × 2n` grid centred on pixel `(n, n)`, by one real FFT pair on the `2n`
 /// grid: `out(y, x) = Σ in(y', x') k(y − y', x − x')` for every output pixel
@@ -426,17 +406,14 @@ impl Convolver {
             .map_or(0, |p| p.2 * std::mem::size_of::<C64>())
     }
 
-    /// The spectrum for one convolution.
-    fn spectrum(&self) -> SpectrumRef<'_> {
+    /// The spectrum for one convolution: its own vector, or its values in
+    /// the temporary file.
+    fn spectrum(&self) -> scratch::Kept<'_, C64> {
         match &self.parked {
-            None => SpectrumRef::Held(&self.spectrum),
-            Some((file, offset, len)) => match file.view(*offset, *len) {
-                Some(v) => SpectrumRef::Viewed(v),
-                None => SpectrumRef::Read(
-                    file.read_plain(*offset, *len)
-                        .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}")),
-                ),
-            },
+            None => scratch::Kept::Borrowed(&self.spectrum),
+            Some((file, offset, len)) => file
+                .kept(*offset, *len)
+                .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}")),
         }
     }
 
