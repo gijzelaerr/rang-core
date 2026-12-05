@@ -41,7 +41,23 @@ beams (4.3 GB) are in all of them, so a cut has to lower every phase.
   written before it is measured.
 - **P3, the end of the clean and the write.** Models returned at their touched pixels, residuals
   and dirty images at their own width, so the phases after the last major cycle stay below the
-  minor cycle's peak.
+  minor cycle's peak. The PSF crops kept for the PSF files are narrowed as in P1. The writer makes
+  each image dense while it writes it (`PolImages` holds `narrow::Image`s).
+- **P4, residuals in a file** (added 2026-12-05 after P1-P3 were coded, before any measurement;
+  with `-reorder`). The joined loop reads its residuals in three places, each from first pixel to
+  last: the working maps at the start of a cycle, the integrated map, and each resync
+  (`r̃_k = r_k − B_k Δm_k`). With P4 each major cycle's residuals go to a temporary file of their
+  own beside the dirty-image file (`<name>-dirty-<n>.residual-<cycle>.tmp`), as their f32 (or
+  f64) bytes, and are read through a mapped view, one entry at a time. A cycle's file is removed
+  when its last residual has been replaced. Expected: a further −0.54 GB on the cut.
+
+How P2 and P4 read: `core/src/gemclean/mapped.rs` maps the byte range read-only (`mmap` with
+`MAP_SHARED | MAP_POPULATE` on Linux, `mmap` on macOS, `MapViewOfFile` on Windows) for the length
+of one convolution or one pass and unmaps it after, so at most one beam's spectrum (134 MB at
+2048²) and one residual are mapped at a time. The pages are the page cache's: they count in the
+resident set while mapped and are the kernel's to drop otherwise, as every other temporary of
+`-reorder` is. Where a file cannot be mapped the range is read into a vector (same values). The
+temporary file grows by the spectra, 16 B × (n+1) × 2n per beam (2.15 GB for the cut's 16 beams).
 
 ## 3. Targets and bars (written 2026-12-05, before any measurement of this branch)
 
