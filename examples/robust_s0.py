@@ -497,7 +497,10 @@ def qc(args):
                 tb.flush()
                 gd = scratch / f"gains-{name}"
                 ld = scratch / f"logs-{name}"
+                # QuartiCal waits on our write lock: close the table while it runs.
+                tb.close()
                 res, wall = run_qc(ms, column, robust, gd, ld, args.threads)
+                tb = table(str(ms), readonly=False, ack=False)
                 (gdir / f"{name}.log").write_text(res.stdout + res.stderr)
                 if res.returncode != 0:
                     print(name, "FAILED rc", res.returncode, flush=True)
