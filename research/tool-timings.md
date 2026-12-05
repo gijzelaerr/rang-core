@@ -2964,3 +2964,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450`, 1024² 2″, `-j 4` (Docker on WSL, ext4), arms ms / unit, 4 slots `--no-lend` (host glacier, shared) | 450 snapshots × 64 ch | dev 79 / 67 s; held 66 / 66 s | held 108 / 102 MB | `tools/oracles/ts-v/wsclean_v.sh` |
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450 -channels-out 16`, 1024² 2″, `-j 4`, arms ms / unit (host glacier, shared) | 7,650 images | dev 609 / 501 s; held 515 / 503 s | held 104 / 103 MB | |
 | 2026-12-04 | ts-v-62: `examples/ts_v_measure.py --teeth` with both WSClean sets (FITS over `\\wsl.localhost`), 4 slots (host glacier) | 450 intervals, 7,650 + 450 images | dev 399 / 362 s; held 390 / 365 s | – | |
+| 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batch d01 (`tfcrop_probe.sh`, 2 arms) (host glacier) | 1,104-plane probe MS, 40 x 256 | 10 s (2.9 s per arm) | 1.0 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: template candidate on V8c probes c01-c12 + d01 (`s2.py`-`s7.py`, NumPy) (host glacier) | about 200 groups, 280 M cells | about 10 s per candidate | about 3 GB | 1 slot |
+| 2026-12-05 | tfcrop-8: N1 check per candidate (`n1s.py`, NumPy) (host glacier) | V8 b05 N1, 1,104 planes, one arm | about 25 s per candidate | under 1 GB | 1 slot |

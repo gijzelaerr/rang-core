@@ -1,0 +1,28 @@
+line line x3 clip 1.5                         wrong  62024 eq 153 P 0.7976 R 0.9867
+line line x3 clip 2.0                         wrong   5700 eq 924 P 0.9995 R 0.9762
+line line x3 clip 2.5                         wrong  73682 eq 474 P 0.9899 R 0.6938
+line line x3 clip 3.0                         wrong 114450 eq 471 P 0.9826 R 0.5227
+line line x3 twosided                         wrong  41831 eq 338 P 0.8720 R 0.9637
+line line,2,2 (deg)                           wrong   5700 eq 924 P 0.9995 R 0.9762
+p1 degs [2, 3, 3]                           wrong   5178 eq 1013 P 0.9581 R 0.9699
+p1 degs [2, 3, 3, 3]                        wrong  13259 eq 439 P 0.8834 R 0.9381
+p1 degs [1, 2, 3]                           wrong  17127 eq 134 P 0.8751 R 0.8866
+p1 degs [2, 2, 3]                           wrong  16937 eq 239 P 0.8718 R 0.8943
+p1 degs [2, 3]                              wrong  17540 eq 267 P 0.8889 R 0.8620
+p1 233 clip 1.8                             wrong   8755 eq 369 P 0.9202 R 0.9606
+p1 233 clip 2.2                             wrong   9009 eq 465 P 0.9388 R 0.9347
+p1 233 clip 2.5                             wrong  12180 eq 314 P 0.9223 R 0.9056
+p1 233 fresh                                wrong   6553 eq 685 P 0.9502 R 0.9584
+p1 233 sigma all                            wrong   7957 eq 906 P 0.9381 R 0.9513
+p1 233 negclip 3                            wrong   5842 eq 776 P 0.9531 R 0.9657
+p7 degs [2, 3, 3]                           wrong   5903 eq 810 P 0.9516 R 0.9160
+p7 degs [2, 3, 3, 3]                        wrong   6019 eq 648 P 0.9462 R 0.9192
+p7 degs [1, 2, 3]                           wrong   4229 eq 654 P 0.9632 R 0.9425
+p7 degs [2, 2, 3]                           wrong   5213 eq 695 P 0.9509 R 0.9328
+p7 degs [2, 3]                              wrong   6901 eq 497 P 0.9417 R 0.9033
+p7 233 clip 1.8                             wrong   6348 eq 445 P 0.9434 R 0.9145
+p7 233 clip 2.2                             wrong   6677 eq 502 P 0.9445 R 0.9055
+p7 233 clip 2.5                             wrong   7999 eq 294 P 0.9327 R 0.8871
+p7 233 fresh                                wrong   6013 eq 810 P 0.9500 R 0.9152
+p7 233 sigma all                            wrong   6340 eq 589 P 0.9476 R 0.9101
+p7 233 negclip 3                            wrong   6945 eq 611 P 0.9396 R 0.9045

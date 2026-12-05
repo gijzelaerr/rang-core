@@ -144,3 +144,63 @@ V8c's template and readout tooling (`tools/oracles/casa/tfcrop_readout.py`,
 ## 8. Results (filled in as work proceeds)
 
 (empty at the freeze)
+
+### 8.1 d01 and the first fit (2026-12-05)
+
+Scripts and outputs: `research/results/tfcrop-8/` (`lib8d.py` builds
+batches on V8c's readout, `corpus.py` caches every V8c probe group c01-c12
+and d01 with CASA's flags, `cand.py` holds the candidate template rule and
+the scorer: wrong cells of D1's flags on the readout planes against CASA's;
+`n1.py`, `n1s.py` run a candidate on V8's N1 probe, b05, already seen in V8
+and V8c, never a gate case). Probe data in
+`D:ang\outputs	fcrop-8-20261205\probes`.
+
+- **d01 (eta ladder, cubB and x3, `maxnpieces` 7 and 1).** The bias of
+  CASA's F at the curved end, in units of eta, is not constant in eta
+  (cubB p7 channel 0: -0.41, -0.69, -0.79 at eta 1e-3, 3e-3, 1e-2; the
+  1/3e-2 groups' brackets cross, not read): E-b (a rule in units of q) is
+  rejected; E-a predicted this dependence.
+- **E-a confirmed in this form: the first fit is a quadratic, the mask is
+  cumulative.** Schedules scored on the c-corpus (wrong cells summed over
+  the probe groups; V8c's rule `[(m,3)] x 3` gives 67,378 on the subset of
+  `s2.py`):
+
+  | Schedule (pieces, degree) per fit, clip 2, one-sided | fresh mask | cumulative mask |
+  | --- | ---: | ---: |
+  | (m,3), (m,3), (m,3) (V8c) | 67,378 | 67,378 |
+  | (1,1), (m,3), (m,3) | 59,144 | 67,344 |
+  | (m,1), (m,3), (m,3) | 43,560 | 42,535 |
+  | (m,1), (m,2), (m,3), (m,3) | 20,847 | 17,360 |
+  | **(m,2), (m,3), (m,3)** | 20,651 | **11,113** |
+
+  With it: c12.p1 6,966 -> 0, c09.p1 50,290 -> 3,365, c08.M32 280 -> 2,
+  d01.p1 1,452 -> 200; the one-unknown membership groups (c07, c08, c10,
+  c11 RS) stay at 1-2 wrong cells. A sharp optimum: 2 or 4 fits, a
+  degree schedule (2,2,3), (2,3), (1,2,3), a first fit with fewer pieces
+  (1, m/2, 2), no piece overlap, a 10 % stop rule, clip 1.8/2.2/2.5, a
+  two-sided or wider negative clip, sigma over all channels, the residual
+  against the unsmoothed fit and smoothing only at the end are all worse
+  (`s3.py`, `s4.py`, `s7.py`, `n1s-v1.txt`). The documentation's "begins
+  with a straight line fit" is not what the probes show for `poly`.
+- **Per group** (`s5-pergroup.txt`): left in the hundreds or thousands are
+  c01.p7 pw3 (2,876), c01.p7 noisy0.01 (787), c03.p7 and c06.p2 downward
+  features (186-406 per group; exact designs, which V8c found not to be
+  schedule evidence), c09.p1 three of eight bandpasses (755-1,463), c09.p7
+  six of eight (65-1,924), c12.p7 cubB (441) and x3 (267). As frozen, HP
+  needs 0-2 per one-unknown group and is not met yet.
+- **N1 (seen probe, not P5)** with the rule (`n1-233.txt`): `maxnpieces`
+  1: 1,013/1,104 planes equal, precision 0.958, recall 0.970 (V8c's rule
+  0.72/0.84); 2: 0.974/0.955; 3: 0.963/0.917; 5: 0.960/0.931; 7: 810
+  planes, 0.952/0.916; CARACal's call 0.966/0.945; `line` unchanged
+  (924 planes, 0.9995/0.976).
+- **Where N1 still differs.** Splitting the planes by whether the band
+  passes near zero (V8b's recipe takes |bandpass|, so 107 of 1,104 planes
+  have a V-shaped dip, min(A) < 0.15 median(A)): `maxnpieces` 1, smooth
+  planes 80 differ with 147 wrong cells, V planes 11 with 5,031; 7: smooth
+  330 wrong cells on 239 planes, V planes 5,573 on 55. On smooth
+  planes the polynomial is at the level of near-threshold cells; the V
+  planes carry about 97 % of the rest. The line arm is the reverse: smooth
+  planes 5,131 wrong cells on 170 planes, all at steep band ends where
+  CASA flags more (D1's stop rule and pass count re-tested there: 0.1
+  absolute and 5 passes stay best; extra clips inside a fit and a lagged
+  sigma do not help, `v8.py`, `v9.py`).
