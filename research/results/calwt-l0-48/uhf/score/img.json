@@ -1,0 +1,50 @@
+{
+ "A-b05-dirty.fits": {
+  "inner": {
+   "robust_rms_Jy": 3.176376179347402e-05,
+   "rms_Jy": 3.1760226075107894e-05,
+   "pixels": 4194304
+  },
+  "whole": {
+   "robust_rms_Jy": 3.1679633850566536e-05,
+   "rms_Jy": 3.167585694565359e-05,
+   "pixels": 16777216
+  }
+ },
+ "A-nat-dirty.fits": {
+  "inner": {
+   "robust_rms_Jy": 2.1052558006482513e-05,
+   "rms_Jy": 2.1783688247598495e-05,
+   "pixels": 4194304
+  },
+  "whole": {
+   "robust_rms_Jy": 1.9618199139819124e-05,
+   "rms_Jy": 1.9928706704692632e-05,
+   "pixels": 16777216
+  }
+ },
+ "W-b05-dirty.fits": {
+  "inner": {
+   "robust_rms_Jy": 3.183116088130191e-05,
+   "rms_Jy": 3.183204150524831e-05,
+   "pixels": 4194304
+  },
+  "whole": {
+   "robust_rms_Jy": 3.175106329050301e-05,
+   "rms_Jy": 3.1752810577707986e-05,
+   "pixels": 16777216
+  }
+ },
+ "W-nat-dirty.fits": {
+  "inner": {
+   "robust_rms_Jy": 2.0413927183267333e-05,
+   "rms_Jy": 2.1218254171383663e-05,
+   "pixels": 4194304
+  },
+  "whole": {
+   "robust_rms_Jy": 1.9035996970072233e-05,
+   "rms_Jy": 1.9365114055379147e-05,
+   "pixels": 16777216
+  }
+ }
+}

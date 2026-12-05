@@ -3009,3 +3009,9 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | multinode-4: case W, `w3.ms`, O / D1 / D2 / D4 / D8 (Dask LocalCluster, 2 rayon threads per worker), totals (host nash, shared, nice 19) | 40,320 rows x 4,096 ch | 1441 / 2560 / 1427 / 868 / 601 s | largest process 6.9 GB (O), 1.6 GB (D) | research/multinode-4.md 3.4 |
 | 2026-12-05 | multinode-4: case W, `w3.ms`, O / D1 / D2 totals (host glacier, shared) | 40,320 rows x 4,096 ch | 623 / 1015 / 595 s | – | D4 not obtained (lock full) |
 | 2026-12-05 | multinode-4: `dask_slurm_containers.sh`, podman Slurm 24.11 up + SLURMCluster pytest (host nash, shared) | synthetic MS | 12 min 8 s with lock wait; cluster up ~40 s, pytest 8.4 s | – | |
+| 2026-12-05 | calwt-l0-48: `cl48_uhfcut.py` (python-casacore 3.8, `getcolslice`), host nash, 2 slots booked | UHF run D MS, scans 1-5, 512 of 4,096 channels, 720,657 rows | 998 s | 56.1 GiB | RSS far above the 8 GB booked: book 64 GB on a rerun |
+| 2026-12-05 | calwt-l0-48: `rang-core run` calibrate + apply, E2-N full-Stokes chain, 8 threads (host nash, shared) | E2-N copy, 2.23 M rows × 1,024 ch | A 3,581 s (cal 2,246, apply 1,328); W `--force all` 3,489 s (1,823, 1,660) | 5.5 GiB | W writes unit weights first; tables byte-identical |
+| 2026-12-05 | calwt-l0-48: `rang-core run` calibrate + apply, UHF gate chain, 8 threads (host nash, shared) | UHF cut, 720,657 rows × 512 ch | A 1,112 s (865, 244); W 999 s (739, 257) | 7.8 GiB | |
+| 2026-12-05 | calwt-l0-48: gemclean dirty V, `-niter 0`, 4,096², `-j 8` (host nash) | E2-N target / UHF target | 600-610 s / 173-180 s per image | 36.6 / 9.9 GiB | natural and Briggs −0.5, two arms |
+| 2026-12-05 | calwt-l0-48: `cl48_score.py` (N), 2 slots (host nash) | E2-N target + J1744−5144 / UHF target + J1609+2641 | 346 / 64 s | 9.5 / 3.9 GiB | |
+| 2026-12-05 | calwt-l0-48: `cp -a` E2-N MS (host nash) | 105 GiB | 869 s | – | |
