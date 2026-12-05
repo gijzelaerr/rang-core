@@ -7,7 +7,7 @@ simulated pulses and on public MeerTRAP or MeerTime data". Branch
 `bf-scope-19`, host glacier, written 2026-12-05.
 
 **Status: proposed. Nothing here is built or measured, except the probes in
-section 9.** AGENTS.md makes time series "new scope, scoped in a note before
+section 9 and B0's reader half (section 10, engineering, no claim).** AGENTS.md makes time series "new scope, scoped in a note before
 anything is built"; this is that note for the beamformed path. It follows
 [v1-timeseries-scope.md](v1-timeseries-scope.md) (V1, 2026-11-11), which put
 image-plane light curves first and deferred this path because no public
@@ -312,7 +312,43 @@ files total under 5 GB, the Lovell set being 4.1 GB of it).
 | MNRAS 540 1685 (FRB 20240619D) data availability | "will be shared on reasonable request" *(fetched)* |
 | arXiv:2606.10807 HTML | TPA single pulses: PSRFITS, dedispersed, 16 channels, 1024 bins *(fetched)* |
 
-## 10. For the coordinator
+## 10. B0, first piece: the SIGPROC reader (implemented 2026-12-05)
+
+Engineering, no claim; merges on ordinary checks.
+
+- **Code.** `core/src/filterbank.rs` (header parser and unpacker, written
+  from the SIGPROC format description), bindings
+  `rang._core.filterbank_header` and `filterbank_read`
+  (`core/py/src/filterbank.rs`), `rang.filterbank.read_header` and `read`
+  (`python/rang/filterbank.py`): float32 data `(samples, nifs, nchans)`,
+  channel frequencies `fch1 + i·foff`.
+- **Scope of this piece.** `nbits` 8 (unsigned, or signed with `signed` =
+  1), 16 (unsigned), 32 (float); any `nifs`; either sign of `foff`;
+  `FREQUENCY_START`/`END` skipped. `nsamples` from the file size (the
+  header's value kept as read); a trailing partial sample is not read and
+  warns. Refused with ValueError: 1, 2 and 4 bits (bit order differs
+  between writers, unchecked), unknown keywords (sigpyproc 2.0.0 instead
+  keeps them as raw bytes under `unknown_keys`), signed 16-bit, a file
+  without `HEADER_START`. The writer (B0's second half) is not built yet.
+- **Tests.** Rust: 5 unit tests (`cargo test -p rang-core filterbank`).
+  Python: `tests/test_bf_filterbank.py`, 16 round trips through an
+  independent struct-based writer (`nbits` 8/8 signed/16/32 × `nifs` 1, 2
+  × `foff` ±), header `nsamples` kept and file size used with a trailing
+  partial sample, frequency flags, refusals.
+- **Oracle (sigpyproc 2.0.0, isolated venv, public PyPI).**
+  `tools/oracles/bf/sigpyproc_dump.py` writes five files with sigpyproc's
+  own header encoder (a second independent writer: 1024 × 600 u8 with
+  negative `foff`, 64 × 257 u8 with positive `foff`, 64 × 129 signed i8,
+  4096 × 33 u16, 256 × 100 f32; seed 20261205) and reads them with
+  sigpyproc (`parse_header`, `FilReader.read_block`): it reads its own
+  writing back equal in all five (wall 5.0 s, glacier).
+  `tools/oracles/bf/compare_filterbank.py` reads the same files with
+  rang: RESULT_PENDING
+- **Not done:** PRESTO `readfile` parity (needs the PRESTO image, owner
+  decision 3); public real files (`your` test set, PRESTO's tutorial file):
+  no download made for this piece.
+
+## 11. For the coordinator
 
 - No compute, no downloads beyond web pages (the Zenodo index fetch
   returned the HTML page, not the file).
