@@ -2964,3 +2964,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450`, 1024² 2″, `-j 4` (Docker on WSL, ext4), arms ms / unit, 4 slots `--no-lend` (host glacier, shared) | 450 snapshots × 64 ch | dev 79 / 67 s; held 66 / 66 s | held 108 / 102 MB | `tools/oracles/ts-v/wsclean_v.sh` |
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450 -channels-out 16`, 1024² 2″, `-j 4`, arms ms / unit (host glacier, shared) | 7,650 images | dev 609 / 501 s; held 515 / 503 s | held 104 / 103 MB | |
 | 2026-12-04 | ts-v-62: `examples/ts_v_measure.py --teeth` with both WSClean sets (FITS over `\\wsl.localhost`), 4 slots (host glacier) | 450 intervals, 7,650 + 450 images | dev 399 / 362 s; held 390 / 365 s | – | |
+| 2026-12-05 | proposals-20: `tools/check_all.py --quick` (host glacier, shared 4) | d82bdc04, research notes only, fresh venv | 1,160 s (lock wait excluded) | – | PASS |
