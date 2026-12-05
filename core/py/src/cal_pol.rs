@@ -66,8 +66,10 @@ pub fn cal_parang_rotate(
     let ap = exact(&angle_p, "angle_p", nrow)?;
     let aq = exact(&angle_q, "angle_q", nrow)?;
     let out = exact_mut(&mut out, "out", 8 * n)?;
-    detach(py, || parang::rotate(data, nrow, nchan, ap, aq, inverse, out))
-        .map_err(PyValueError::new_err)
+    detach(py, || {
+        parang::rotate(data, nrow, nchan, ap, aq, inverse, out)
+    })
+    .map_err(PyValueError::new_err)
 }
 
 struct Inputs<'a> {

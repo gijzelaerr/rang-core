@@ -245,7 +245,9 @@ pub fn cal_bandpass_fill_gaps(
         .map(|c| Complex32::new(c[0], c[1]))
         .collect();
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
-    detach(py, || bandpass::fill_gaps(&mut s, &mut f, nrow, nchan, npar, maxgap));
+    detach(py, || {
+        bandpass::fill_gaps(&mut s, &mut f, nrow, nchan, npar, maxgap)
+    });
     for (o, v) in sol.chunks_exact_mut(2).zip(&s) {
         o[0] = v.re;
         o[1] = v.im;
