@@ -141,3 +141,19 @@ Tolerance: the three numbers above (0.95, 1.0 per note, 10 s). No other reading 
 ## 9. Cost
 
 Seconds per note; no host time beyond the test suite; no new dependency.
+
+## Registration, 2026-12-05 (before any checker code)
+
+- Injector: `tools/provenance_inject.py`. P has **170 notes**. Development notes:
+  `core-i-imaging-replay`, `dd4b-eso137`, `dd6-d0`, `dl4s-screen`, `flagging-luno-solved`,
+  `flagging-response-precision`, `gemclean-memory`, `msv4-flag-write`, `sband-gate`, `ts-p3`.
+- **Held-out manifest SHA256: `36de00675a2018d64324a65c89fb8b30aeaa0b182b715f8430038021f9a659c1`** (10 notes, 50 defects; seed, notes and defects not
+  seen).
+- The injector's assertions were run, without writing or printing a copy, over all 170 notes
+  (two throwaway seeds each, ten on the development notes): 0 failures; per 2,100 defects W 400,
+  O 420, U 387, S 420, D 420, substitutions 53, `chance_cited` 68.
+- **A1, clarifications made while writing the injector (no checker exists):** a hyphen directly
+  after a letter, `)`, `]` or `_` makes the number part of a name (`pilot-512`), not a token; a
+  hyphen directly after a date, time or version is a range; a number followed by a letter or digit
+  (superscripts included, `4096²`) is not a token; class O looks at the first five matching leaves
+  of a token; archives are read from the working tree and their hashes are in the manifest.
