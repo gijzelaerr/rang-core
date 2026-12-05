@@ -23,7 +23,8 @@ from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-HIGH = Path("D:/rang/outputs/20261205-racs-66/catalogue/racs-high.tsv")
+# RACS-high, SHA-256 in research/results/racs-66/QUERY.md
+HIGH = REPO / "research" / "results" / "racs-66" / "racs-high.tsv"
 SEED = 6601
 NU = 1043.15
 NU_L, NU_D, NU_H = 887.5, 1367.5, 1655.5
