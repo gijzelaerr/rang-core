@@ -57,6 +57,7 @@ pub mod measure;
 pub mod memlimit;
 pub mod memory;
 pub mod multiscale;
+pub(crate) mod narrow;
 pub mod predict;
 pub mod replay;
 pub mod scratch;
@@ -963,8 +964,10 @@ pub struct Beam {
     /// `ring[d]`: the largest `|b|` in the patch at `∞`-norm distance `≥ d`.
     ring: Vec<f64>,
     /// `(2n − 1)²` values, `[dy + n − 1][dx + n − 1]`, zero inside the patch;
-    /// empty in a beam made only to convolve ([`Beam::convolving`]).
-    exterior: Vec<f64>,
+    /// empty in a beam made only to convolve ([`Beam::convolving`]). Held as
+    /// `f32` when the PSF's values are (the single-precision gridder's are):
+    /// they widen to the same `f64` (research/iquv-mem2.md).
+    exterior: narrow::Image,
     /// `max |b(Δ)| / b(0)` outside the patch (Theorem 6's `f`).
     pub f: f64,
     convolver: Convolver,
@@ -1024,19 +1027,18 @@ impl Beam {
         let w = 2 * n - 1;
         let off = (n - 1) as isize;
         let h = patch as isize;
-        let mut exterior = vec![0.0; if keep_exterior { w * w } else { 0 }];
-        exterior
-            .par_chunks_mut(w)
-            .enumerate()
-            .for_each(|(row, out)| {
-                let dy = row as isize - off;
-                for (col, v) in out.iter_mut().enumerate() {
-                    let dx = col as isize - off;
-                    if dx.abs() > h || dy.abs() > h {
-                        *v = at(dx, dy);
-                    }
+        let exterior = narrow::Image::from_fn(
+            if keep_exterior { w * w } else { 0 },
+            keep_exterior && narrow::all_fit_f32(psf2n),
+            |i| {
+                let (dy, dx) = ((i / w) as isize - off, (i % w) as isize - off);
+                if dx.abs() > h || dy.abs() > h {
+                    at(dx, dy)
+                } else {
+                    0.0
                 }
-            });
+            },
+        );
         let pw = 2 * patch + 1;
         let mut patch_values = vec![0.0; pw * pw];
         for dy in -h..=h {
@@ -1088,7 +1090,7 @@ impl Beam {
         use memory::bytes_of;
         let buffers = self.convolver.buffers.lock().expect("no panic in a resync");
         vec![
-            ("beam: exterior", bytes_of(&self.exterior)),
+            ("beam: exterior", self.exterior.bytes()),
             (
                 "beam: patch and rings",
                 bytes_of(&self.patch_values) + bytes_of(&self.ring),
@@ -1115,7 +1117,7 @@ impl Beam {
         } else {
             let w = 2 * self.n - 1;
             let off = (self.n - 1) as isize;
-            self.exterior[(dy + off) as usize * w + (dx + off) as usize]
+            self.exterior.get((dy + off) as usize * w + (dx + off) as usize)
         }
     }
 
@@ -2088,9 +2090,9 @@ pub fn run_masked<M: Measurement>(
                     0.0
                 } else {
                     correction_terms += since.keys.len() as u64;
-                    kernels::gather_sum(
+                    kernels::gather_sum_table(
                         level,
-                        &beam.exterior,
+                        beam.exterior.table(),
                         beam.base(p),
                         &since.keys,
                         &since.flux,

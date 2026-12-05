@@ -21,6 +21,7 @@
 //! value at the pick is the same gather as in [`super::run`]; with one channel
 //! of weight one the picks and components are those of [`super::run`].
 
+use super::narrow::{self, Image};
 use super::spectral::PolynomialFit;
 use super::{
     Beam, Cycle, CycleStop, MinorStop, Outcome, Resyncs, Settings, Since, StopReason, Timings,
@@ -203,14 +204,17 @@ impl Touched {
 
 /// The dirty images of a run, kept in a file until the run ends
 /// (research/gemclean-memory.md): the raw `f64` bits, so they come back as
-/// they went.
-fn spill_write(path: &std::path::Path, images: &[Vec<f64>]) -> Result<(), String> {
+/// they went. The residuals are held at their own width
+/// (research/iquv-mem2.md) and written widened.
+fn spill_write(path: &std::path::Path, images: &[Image]) -> Result<(), String> {
     use std::io::Write;
     let file = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut out = std::io::BufWriter::with_capacity(1 << 22, file);
     for img in images {
-        for chunk in img.chunks(1 << 16) {
-            let bytes: Vec<u8> = chunk.iter().flat_map(|v| v.to_le_bytes()).collect();
+        for start in (0..img.len()).step_by(1 << 16) {
+            let bytes: Vec<u8> = (start..(start + (1 << 16)).min(img.len()))
+                .flat_map(|i| img.get(i).to_le_bytes())
+                .collect();
             out.write_all(&bytes)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
         }
@@ -257,7 +261,7 @@ impl State<'_> {
         since: &mut [Since],
         models: &Models,
         touched: &Touched,
-        residuals: &[Vec<f64>],
+        residuals: &[Image],
     ) {
         let [delta, conv] = &mut self.buffers;
         for k in 0..maps.len() {
@@ -267,11 +271,7 @@ impl State<'_> {
             self.beams[k]
                 .convolver
                 .apply_into_with(delta, conv, &mut self.conv_work);
-            maps[k]
-                .par_iter_mut()
-                .zip(&residuals[k])
-                .zip(conv.par_iter())
-                .for_each(|((w, r), c)| *w = r - c);
+            residuals[k].minus_into(conv, &mut maps[k]);
             since[k].clear();
         }
         work.r = integrate(maps, &self.a);
@@ -466,7 +466,7 @@ fn joined<M: Measurement>(
         // A parked plan goes back to its file until the next major cycle
         // (research/iquv-mem.md), unless the next entry shares it.
         release_unless_next_shares(channels, k)?;
-        residuals.push(r);
+        residuals.push(Image::from_vec(r));
         qs.push(q);
     }
     timings.initial = t.elapsed().as_secs_f64();
@@ -475,9 +475,9 @@ fn joined<M: Measurement>(
             spill_write(path, &residuals)?;
             Vec::new()
         }
-        None => residuals.clone(),
+        None => residuals.iter().map(Image::to_vec).collect(),
     };
-    let mut residual_int = integrate(&residuals, &a);
+    let mut residual_int = narrow::integrate(&residuals, &a);
     let dirty_int = residual_int.clone();
     let weighted = |q: &[f64]| q.iter().zip(&a).map(|(q, a)| a * q).sum::<f64>();
     let q0 = weighted(&qs);
@@ -546,7 +546,7 @@ fn joined<M: Measurement>(
         if stage_mask.is_some() {
             work.set_mask(stage_mask.as_deref());
         }
-        let mut maps = residuals.clone();
+        let mut maps: Vec<Vec<f64>> = residuals.iter().map(Image::to_vec).collect();
         let mut since: Vec<Since> = (0..kc).map(|_| Since::default()).collect();
         let mut predicted = 0.0;
         let mut resyncs = Resyncs::default();
@@ -585,7 +585,13 @@ fn joined<M: Measurement>(
                         0.0
                     } else {
                         correction_terms += sk.keys.len() as u64;
-                        kernels::gather_sum(level, &beam.exterior, beam.base(p), &sk.keys, &sk.flux)
+                        kernels::gather_sum_table(
+                            level,
+                            beam.exterior.table(),
+                            beam.base(p),
+                            &sk.keys,
+                            &sk.flux,
+                        )
                     };
                     exact[k] = maps[k][p] - corr;
                     r += a[k] * exact[k];
@@ -730,11 +736,11 @@ fn joined<M: Measurement>(
         for (k, (m, _)) in channels.iter().enumerate() {
             let (r, qk) = m.residual(&models.dense(k))?;
             release_unless_next_shares(channels, k)?;
-            residuals[k] = r;
+            residuals[k] = Image::from_vec(r);
             qs[k] = qk;
         }
         ct.major = tm.elapsed().as_secs_f64();
-        let next_int = integrate(&residuals, &a);
+        let next_int = narrow::integrate(&residuals, &a);
         let q_next = weighted(&qs);
         let stale_linf = next_int
             .par_iter()
@@ -818,7 +824,7 @@ fn joined<M: Measurement>(
         },
         dirty,
         model: models,
-        residual: residuals,
+        residual: residuals.into_iter().map(Image::into_vec).collect(),
         q_final: qs,
         auto,
         auto_mask: auto_pixels,
