@@ -343,7 +343,15 @@ Engineering, no claim; merges on ordinary checks.
   sigpyproc (`parse_header`, `FilReader.read_block`): it reads its own
   writing back equal in all five (wall 5.0 s, glacier).
   `tools/oracles/bf/compare_filterbank.py` reads the same files with
-  rang: RESULT_PENDING
+  rang: **pass in all five**: every header keyword sigpyproc parsed equal
+  (13 or 14 per file), header length and `nsamples` equal, data equal
+  element by element (max |Δ| 0). Receipt
+  [results/bf-b0/sigpyproc-parity.json](results/bf-b0/sigpyproc-parity.json)
+  (wall 0.55 s, glacier). The generated files (6 MB) are not archived;
+  the dump script regenerates them from its seed.
+- **Checks.** `tools/check_all.py --quick` PASS (1,165 s, lock wait of
+  about 95 min excluded; glacier); branch CI `tests` and `docs` green on
+  the B0 commit.
 - **Not done:** PRESTO `readfile` parity (needs the PRESTO image, owner
   decision 3); public real files (`your` test set, PRESTO's tutorial file):
   no download made for this piece.

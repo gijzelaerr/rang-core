@@ -1,0 +1,107 @@
+{
+ "oracle": "sigpyproc 2.0.0",
+ "seed": 20261205,
+ "cases": {
+  "u8_neg_foff": {
+   "keys_compared": 13,
+   "keys_differ": [],
+   "header_bytes": [
+    254,
+    254
+   ],
+   "nsamples": [
+    600,
+    600
+   ],
+   "shape": [
+    600,
+    1,
+    1024
+   ],
+   "data_equal": true,
+   "max_abs_diff": 0.0,
+   "pass": true
+  },
+  "u8_pos_foff": {
+   "keys_compared": 13,
+   "keys_differ": [],
+   "header_bytes": [
+    254,
+    254
+   ],
+   "nsamples": [
+    257,
+    257
+   ],
+   "shape": [
+    257,
+    1,
+    64
+   ],
+   "data_equal": true,
+   "max_abs_diff": 0.0,
+   "pass": true
+  },
+  "i8_signed": {
+   "keys_compared": 14,
+   "keys_differ": [],
+   "header_bytes": [
+    265,
+    265
+   ],
+   "nsamples": [
+    129,
+    129
+   ],
+   "shape": [
+    129,
+    1,
+    64
+   ],
+   "data_equal": true,
+   "max_abs_diff": 0.0,
+   "pass": true
+  },
+  "u16": {
+   "keys_compared": 13,
+   "keys_differ": [],
+   "header_bytes": [
+    254,
+    254
+   ],
+   "nsamples": [
+    33,
+    33
+   ],
+   "shape": [
+    33,
+    1,
+    4096
+   ],
+   "data_equal": true,
+   "max_abs_diff": 0.0,
+   "pass": true
+  },
+  "f32": {
+   "keys_compared": 13,
+   "keys_differ": [],
+   "header_bytes": [
+    254,
+    254
+   ],
+   "nsamples": [
+    100,
+    100
+   ],
+   "shape": [
+    100,
+    1,
+    256
+   ],
+   "data_equal": true,
+   "max_abs_diff": 0.0,
+   "pass": true
+  }
+ },
+ "pass": true
+}
