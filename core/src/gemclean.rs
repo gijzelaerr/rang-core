@@ -57,6 +57,7 @@ pub mod measure;
 pub mod memlimit;
 pub mod memory;
 pub mod multiscale;
+pub(crate) mod narrow;
 pub mod predict;
 pub mod replay;
 pub mod scratch;
@@ -177,7 +178,35 @@ const COLUMN_BLOCK: usize = 8;
 /// power of two the columns do not all fall in the same cache sets.
 const COLUMN_PAD: usize = 16;
 
-type ConvolverWork = (Vec<C64>, Vec<C64>);
+/// Per thread: a block of columns, the FFT's scratch, and one column of a
+/// spectrum read from a temporary file.
+type ConvolverWork = (Vec<C64>, Vec<C64>, Vec<C64>);
+
+/// A convolver's spectrum while one convolution reads it.
+#[derive(Clone, Copy)]
+enum Spectrum<'a> {
+    Own(&'a [C64]),
+    /// In a temporary file from this offset on.
+    Filed(&'a scratch::TempFile, u64),
+}
+
+impl Spectrum<'_> {
+    /// Values `at..at + m`: the slice itself, or read into `buffer` (a
+    /// column of 64 KiB at `m` = 4,096, which stays in the thread's cache,
+    /// with the bits it was written with).
+    fn column<'b>(&'b self, at: usize, m: usize, buffer: &'b mut Vec<C64>) -> &'b [C64] {
+        match self {
+            Spectrum::Own(v) => &v[at..at + m],
+            Spectrum::Filed(file, offset) => {
+                buffer.resize(m, ZERO);
+                let from = offset + (at * std::mem::size_of::<C64>()) as u64;
+                file.read_at_into(from, buffer)
+                    .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}"));
+                buffer
+            }
+        }
+    }
+}
 
 /// Linear convolution of an `n × n` image with a kernel given on the
 /// `2n × 2n` grid centred on pixel `(n, n)`, by one real FFT pair on the `2n`
@@ -197,8 +226,11 @@ pub struct Convolver {
     /// The grid side: `2n`, or for a compact kernel the smaller grid of
     /// [`Convolver::compact`].
     m: usize,
-    /// The kernel's half spectrum, `[kx][ky]`, `keep × m`.
+    /// The kernel's half spectrum, `[kx][ky]`, `keep × m`; empty once it is
+    /// in a temporary file ([`Convolver::park_spectrum`]).
     spectrum: Vec<C64>,
+    /// The spectrum's place in a temporary file: (file, offset, values).
+    parked: Option<(Arc<scratch::TempFile>, u64, usize)>,
     /// Half-spectrum columns kept, the lowest `kx`, at most `m/2 + 1`.
     keep: usize,
     /// The rms over the `2n` grid of the part of the kernel left out.
@@ -290,6 +322,7 @@ impl Convolver {
             n,
             m,
             spectrum: Vec::new(),
+            parked: None,
             keep: m / 2 + 1,
             dropped_rms: 0.0,
             forward,
@@ -380,6 +413,35 @@ impl Convolver {
         (self.keep, self.n + 1)
     }
 
+    /// Move the spectrum to `file` (research/iquv-mem2.md): it is written
+    /// once, as its bytes, and each convolution then reads it a column at a
+    /// time ([`scratch::TempFile::read_at_into`]), so the values and
+    /// everything computed from them keep their bits.
+    pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
+        if self.parked.is_none() && !self.spectrum.is_empty() {
+            let offset = file.append_plain(&self.spectrum)?;
+            self.parked = Some((Arc::clone(file), offset, self.spectrum.len()));
+            self.spectrum = Vec::new();
+        }
+        Ok(())
+    }
+
+    /// Bytes of the spectrum in a temporary file.
+    pub fn parked_bytes(&self) -> usize {
+        self.parked
+            .as_ref()
+            .map_or(0, |p| p.2 * std::mem::size_of::<C64>())
+    }
+
+    /// The spectrum for one convolution: its own vector, or its place in
+    /// the temporary file.
+    fn spectrum(&self) -> Spectrum<'_> {
+        match &self.parked {
+            None => Spectrum::Own(&self.spectrum),
+            Some((file, offset, _)) => Spectrum::Filed(file, *offset),
+        }
+    }
+
     /// The rms over the `2n` grid of the part of the kernel left out.
     pub fn dropped_rms(&self) -> f64 {
         self.dropped_rms
@@ -407,7 +469,7 @@ impl Convolver {
             .for_each_init(
                 || self.lease(),
                 |work, (pair, (chunk, marks))| {
-                    let (z, s) = &mut **work;
+                    let (z, s, _) = &mut **work;
                     let z = &mut z[..m];
                     let (ya, yb) = (2 * pair, 2 * pair + 1);
                     let two = chunk.len() == 2 * keep;
@@ -445,6 +507,7 @@ impl Convolver {
             (
                 vec![ZERO; (m + COLUMN_PAD) * COLUMN_BLOCK],
                 vec![ZERO; self.scratch],
+                Vec::new(),
             )
         })
     }
@@ -617,7 +680,7 @@ impl Convolver {
         let scale = 1.0 / (m * m) as f64;
         let stride = m + COLUMN_PAD;
         let nonzero: &[bool] = nonzero;
-        let spectrum: &[C64] = &self.spectrum;
+        let spectrum = self.spectrum();
         let shared = SyncPtr(rows.as_mut_ptr());
         // Each task takes a block of columns out of the half spectra of the
         // rows, convolves them, and puts the first n rows of the result back.
@@ -626,7 +689,7 @@ impl Convolver {
             .for_each_init(
                 || self.lease(),
                 |work, block| {
-                    let (columns, s) = &mut **work;
+                    let (columns, s, kept) = &mut **work;
                     let c0 = block * COLUMN_BLOCK;
                     let h = COLUMN_BLOCK.min(keep - c0);
                     let at = |r: usize| shared.get().wrapping_add(r * keep + c0);
@@ -648,7 +711,7 @@ impl Convolver {
                         let col = &mut columns[c * stride..c * stride + m];
                         col[n..].fill(ZERO);
                         forward.process_with_scratch(col, s);
-                        let spec = &spectrum[(c0 + c) * m..(c0 + c + 1) * m];
+                        let spec = spectrum.column((c0 + c) * m, m, kept);
                         match factor {
                             None => {
                                 for (v, k) in col.iter_mut().zip(spec) {
@@ -688,7 +751,7 @@ impl Convolver {
             .for_each_init(
                 || self.lease(),
                 |work, (chunk, o)| {
-                    let (z, s) = &mut **work;
+                    let (z, s, _) = &mut **work;
                     let z = &mut z[..m];
                     let two = chunk.len() == 2 * keep;
                     let (a, b) = chunk.split_at(keep);
@@ -963,8 +1026,10 @@ pub struct Beam {
     /// `ring[d]`: the largest `|b|` in the patch at `∞`-norm distance `≥ d`.
     ring: Vec<f64>,
     /// `(2n − 1)²` values, `[dy + n − 1][dx + n − 1]`, zero inside the patch;
-    /// empty in a beam made only to convolve ([`Beam::convolving`]).
-    exterior: Vec<f64>,
+    /// empty in a beam made only to convolve ([`Beam::convolving`]). Held as
+    /// `f32` when the PSF's values are (the single-precision gridder's are):
+    /// they widen to the same `f64` (research/iquv-mem2.md).
+    exterior: narrow::Image,
     /// `max |b(Δ)| / b(0)` outside the patch (Theorem 6's `f`).
     pub f: f64,
     convolver: Convolver,
@@ -1024,19 +1089,18 @@ impl Beam {
         let w = 2 * n - 1;
         let off = (n - 1) as isize;
         let h = patch as isize;
-        let mut exterior = vec![0.0; if keep_exterior { w * w } else { 0 }];
-        exterior
-            .par_chunks_mut(w)
-            .enumerate()
-            .for_each(|(row, out)| {
-                let dy = row as isize - off;
-                for (col, v) in out.iter_mut().enumerate() {
-                    let dx = col as isize - off;
-                    if dx.abs() > h || dy.abs() > h {
-                        *v = at(dx, dy);
-                    }
+        let exterior = narrow::Image::from_fn(
+            if keep_exterior { w * w } else { 0 },
+            keep_exterior && narrow::all_fit_f32(psf2n),
+            |i| {
+                let (dy, dx) = ((i / w) as isize - off, (i % w) as isize - off);
+                if dx.abs() > h || dy.abs() > h {
+                    at(dx, dy)
+                } else {
+                    0.0
                 }
-            });
+            },
+        );
         let pw = 2 * patch + 1;
         let mut patch_values = vec![0.0; pw * pw];
         for dy in -h..=h {
@@ -1083,17 +1147,26 @@ impl Beam {
         self.convolver.columns()
     }
 
+    /// Keep the spectrum in `file` from here on ([`Convolver::park_spectrum`]).
+    pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
+        self.convolver.park_spectrum(file)
+    }
+
     /// Bytes held, by buffer (for the memory report).
     pub fn memory(&self) -> Vec<(&'static str, usize)> {
         use memory::bytes_of;
         let buffers = self.convolver.buffers.lock().expect("no panic in a resync");
         vec![
-            ("beam: exterior", bytes_of(&self.exterior)),
+            ("beam: exterior", self.exterior.bytes()),
             (
                 "beam: patch and rings",
                 bytes_of(&self.patch_values) + bytes_of(&self.ring),
             ),
             ("beam: spectrum", bytes_of(&self.convolver.spectrum)),
+            (
+                "beam: spectrum in the temporary file (not held)",
+                self.convolver.parked_bytes(),
+            ),
             (
                 "beam: row spectra (resync work space)",
                 bytes_of(&buffers.rows) + bytes_of(&buffers.nonzero),
@@ -1115,7 +1188,8 @@ impl Beam {
         } else {
             let w = 2 * self.n - 1;
             let off = (self.n - 1) as isize;
-            self.exterior[(dy + off) as usize * w + (dx + off) as usize]
+            self.exterior
+                .get((dy + off) as usize * w + (dx + off) as usize)
         }
     }
 
@@ -2088,9 +2162,9 @@ pub fn run_masked<M: Measurement>(
                     0.0
                 } else {
                     correction_terms += since.keys.len() as u64;
-                    kernels::gather_sum(
+                    kernels::gather_sum_table(
                         level,
-                        &beam.exterior,
+                        beam.exterior.table(),
                         beam.base(p),
                         &since.keys,
                         &since.flux,
@@ -2840,6 +2914,79 @@ mod tests {
         for (a, b) in fast.iter().zip(&reference.apply(&model)) {
             assert!((a - b).abs() < 1e-12, "{a} against {b}");
         }
+    }
+
+    #[test]
+    fn parked_spectrum_convolves_to_the_same_bits() {
+        let s = sampling(150, 4);
+        let psf = clean::psf(&s, &GRID);
+        let own = Convolver::new(GRID.n, &double(&psf)).unwrap();
+        let mut parked = Convolver::new(GRID.n, &double(&psf)).unwrap();
+        let path = std::env::temp_dir().join(format!("rang-parked-{}.tmp", std::process::id()));
+        let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
+        parked.park_spectrum(&file).unwrap();
+        assert!(parked.spectrum.is_empty() && parked.parked_bytes() > 0);
+        let mut rng = Rng(11);
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for round in 0..3 {
+            let model: Vec<f64> = (0..GRID.pixels())
+                .map(|i| {
+                    if i % 7 == round {
+                        rng.next() - 0.5
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            let want = bits(&own.apply(&model));
+            assert_eq!(want, bits(&parked.apply(&model)));
+            assert_eq!(want, bits(&parked.apply(&model)));
+        }
+        drop(parked);
+        drop(file);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// Timing only (research/iquv-mem2.md): convolutions of a sparse image
+    /// of 2048² with the spectrum on the heap and in a temporary file.
+    #[test]
+    #[ignore = "timing; run by hand"]
+    fn parked_spectrum_timing() {
+        let n = 2048usize;
+        let mut rng = Rng(5);
+        let kernel: Vec<f64> = (0..4 * n * n).map(|_| rng.next() - 0.5).collect();
+        let own = Convolver::new(n, &kernel).unwrap();
+        let mut parked = Convolver::new(n, &kernel).unwrap();
+        drop(kernel);
+        let path = std::env::temp_dir().join(format!("rang-timing-{}.tmp", std::process::id()));
+        let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
+        parked.park_spectrum(&file).unwrap();
+        let mut model = vec![0.0; n * n];
+        for _ in 0..200 {
+            let p = (rng.next() * (n * n) as f64) as usize % (n * n);
+            model[p] = rng.next() - 0.5;
+        }
+        let mut out = vec![0.0; n * n];
+        let mut buffers = ConvolverBuffers::default();
+        let reps = 20;
+        let mut time = |c: &Convolver, label: &str| {
+            c.apply_into_with(&model, &mut out, &mut buffers);
+            let t = std::time::Instant::now();
+            for _ in 0..reps {
+                c.apply_into_with(&model, &mut out, &mut buffers);
+            }
+            println!(
+                "{label}: {:.1} ms per convolution",
+                t.elapsed().as_secs_f64() * 1e3 / reps as f64
+            );
+        };
+        time(&own, "heap");
+        time(&parked, "parked");
+        time(&own, "heap");
+        time(&parked, "parked");
+        drop(parked);
+        drop(file);
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

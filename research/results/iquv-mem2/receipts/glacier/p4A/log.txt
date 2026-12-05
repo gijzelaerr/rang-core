@@ -1,0 +1,312 @@
+D:/rang/tmp/20261205-iquv-mem2/cut.ms: 907200 rows (DATA, field 0), 64 channels into 8 output channels, polarisations I,Q,U,V joined, MF weighting, channels joined, 26.28 s read, 5.00 s weights
+gemclean cycle 1: peak 1.5126e-2, threshold 1.9583e-4, 1023 components so far, 69.9 s
+gemclean cycle 2: peak 1.4995e-3, threshold 1.1538e-4, 3567 components so far, 127.0 s
+gemclean cycle 3: peak 1.4795e-4, threshold 1.1491e-4, 3599 components so far, 168.5 s
+auto-mask: major iteration 1, sigma 3.916508e-5 Jy, threshold 1.958254e-4 Jy; continued in the mask at gain 0.9000, threshold 1.958254e-4 Jy
+auto-mask: major iteration 2, sigma 3.845898e-5 Jy, threshold 1.922949e-4 Jy; continued in the mask at gain 0.2199, threshold 1.153769e-4 Jy
+auto-mask: major iteration 3, sigma 3.830310e-5 Jy, threshold 1.149093e-4 Jy, in the mask
+auto-mask: threshold reached in major iteration 2
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.056  most   0.184  rss   0.063  peak rss   0.174  swap    NaN
+  weights                    held   0.056  most   0.056  rss   0.063  peak rss   0.174  swap    NaN
+  entry 0: psf and beam      held   0.182  most   1.693  rss   0.207  peak rss   1.700  swap    NaN
+  entry 4: psf and beam      held   0.307  most   1.819  rss   0.322  peak rss   1.831  swap    NaN
+  entry 8: psf and beam      held   0.432  most   1.943  rss   0.451  peak rss   1.956  swap    NaN
+  entry 12: psf and beam     held   0.558  most   2.067  rss   0.571  peak rss   2.100  swap    NaN
+  entry 16: psf and beam     held   0.683  most   2.192  rss   0.702  peak rss   2.228  swap    NaN
+  entry 20: psf and beam     held   0.809  most   2.316  rss   0.855  peak rss   2.358  swap    NaN
+  entry 24: psf and beam     held   0.934  most   2.441  rss   0.952  peak rss   2.491  swap    NaN
+  entry 28: psf and beam     held   1.060  most   2.567  rss   1.077  peak rss   2.586  swap    NaN
+  entry 1: psf and beam      held   1.081  most   1.331  rss   1.100  peak rss   2.586  swap    NaN
+  entry 5: psf and beam      held   1.103  most   1.353  rss   1.122  peak rss   2.586  swap    NaN
+  entry 9: psf and beam      held   1.125  most   1.375  rss   1.144  peak rss   2.586  swap    NaN
+  entry 13: psf and beam     held   1.147  most   1.396  rss   1.166  peak rss   2.586  swap    NaN
+  entry 17: psf and beam     held   1.169  most   1.418  rss   1.187  peak rss   2.586  swap    NaN
+  entry 21: psf and beam     held   1.190  most   1.440  rss   1.209  peak rss   2.586  swap    NaN
+  entry 25: psf and beam     held   1.212  most   1.462  rss   1.231  peak rss   2.586  swap    NaN
+  entry 29: psf and beam     held   1.234  most   1.484  rss   1.253  peak rss   2.586  swap    NaN
+  entry 2: psf and beam      held   1.342  most   2.869  rss   1.399  peak rss   2.918  swap    NaN
+  entry 6: psf and beam      held   1.451  most   2.978  rss   1.514  peak rss   3.033  swap    NaN
+  entry 10: psf and beam     held   1.560  most   3.084  rss   1.582  peak rss   3.099  swap    NaN
+  entry 14: psf and beam     held   1.668  most   3.191  rss   1.685  peak rss   3.250  swap    NaN
+  entry 18: psf and beam     held   1.777  most   3.301  rss   1.794  peak rss   3.358  swap    NaN
+  entry 22: psf and beam     held   1.886  most   3.409  rss   1.949  peak rss   3.468  swap    NaN
+  entry 26: psf and beam     held   1.994  most   3.516  rss   2.056  peak rss   3.577  swap    NaN
+  entry 30: psf and beam     held   2.103  most   3.625  rss   2.167  peak rss   3.687  swap    NaN
+  entry 3: psf and beam      held   2.038  most   2.372  rss   2.102  peak rss   3.687  swap    NaN
+  entry 7: psf and beam      held   1.972  most   2.306  rss   2.037  peak rss   3.687  swap    NaN
+  entry 11: psf and beam     held   1.907  most   2.241  rss   1.972  peak rss   3.687  swap    NaN
+  entry 15: psf and beam     held   1.842  most   2.176  rss   1.906  peak rss   3.687  swap    NaN
+  entry 19: psf and beam     held   1.776  most   2.110  rss   1.841  peak rss   3.687  swap    NaN
+  entry 23: psf and beam     held   1.711  most   2.045  rss   1.776  peak rss   3.687  swap    NaN
+  entry 27: psf and beam     held   1.646  most   1.980  rss   1.710  peak rss   3.687  swap    NaN
+  entry 31: psf and beam     held   1.581  most   1.914  rss   1.645  peak rss   3.687  swap    NaN
+  residual: grid             held   2.150  most   2.237  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.150  most   2.238  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.148  most   2.233  rss   2.219  peak rss   3.687  swap    NaN
+  residual: grid             held   2.148  most   2.233  rss   2.219  peak rss   3.687  swap    NaN
+  residual: grid             held   2.152  most   2.237  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.152  most   2.235  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.150  most   2.231  rss   2.219  peak rss   3.687  swap    NaN
+  residual: grid             held   2.150  most   2.232  rss   2.219  peak rss   3.687  swap    NaN
+  residual: grid             held   2.154  most   2.237  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.154  most   2.234  rss   2.223  peak rss   3.687  swap    NaN
+  residual: grid             held   2.152  most   2.233  rss   2.177  peak rss   3.687  swap    NaN
+  residual: grid             held   2.152  most   2.233  rss   2.190  peak rss   3.687  swap    NaN
+  residual: grid             held   2.156  most   2.237  rss   2.195  peak rss   3.687  swap    NaN
+  residual: grid             held   2.156  most   2.237  rss   2.196  peak rss   3.687  swap    NaN
+  residual: grid             held   2.154  most   2.233  rss   2.192  peak rss   3.687  swap    NaN
+  residual: grid             held   2.154  most   2.233  rss   2.193  peak rss   3.687  swap    NaN
+  residual: grid             held   2.158  most   2.237  rss   2.197  peak rss   3.687  swap    NaN
+  residual: grid             held   2.158  most   2.239  rss   2.197  peak rss   3.687  swap    NaN
+  residual: grid             held   2.156  most   2.231  rss   2.194  peak rss   3.687  swap    NaN
+  residual: grid             held   2.156  most   2.234  rss   2.194  peak rss   3.687  swap    NaN
+  residual: grid             held   2.160  most   2.239  rss   2.197  peak rss   3.687  swap    NaN
+  residual: grid             held   2.160  most   2.236  rss   2.197  peak rss   3.687  swap    NaN
+  residual: grid             held   2.158  most   2.233  rss   2.194  peak rss   3.687  swap    NaN
+  residual: grid             held   2.158  most   2.234  rss   2.194  peak rss   3.687  swap    NaN
+  residual: grid             held   2.162  most   2.237  rss   2.198  peak rss   3.687  swap    NaN
+  residual: grid             held   2.162  most   2.241  rss   2.199  peak rss   3.687  swap    NaN
+  residual: grid             held   2.160  most   2.237  rss   2.195  peak rss   3.687  swap    NaN
+  residual: grid             held   2.160  most   2.234  rss   2.196  peak rss   3.687  swap    NaN
+  residual: grid             held   2.164  most   2.237  rss   2.199  peak rss   3.687  swap    NaN
+  residual: grid             held   2.164  most   2.239  rss   2.199  peak rss   3.687  swap    NaN
+  residual: grid             held   2.162  most   2.234  rss   2.196  peak rss   3.687  swap    NaN
+  residual: grid             held   2.162  most   2.234  rss   2.196  peak rss   3.687  swap    NaN
+  cycle 1: minor             held   1.800  most   2.912  rss   1.834  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.516  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.511  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.514  rss   2.456  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.525  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.508  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.525  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.508  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.530  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.509  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.530  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.509  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.525  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.503  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.505  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.530  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.508  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.530  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.508  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.502  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.504  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.505  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.509  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.500  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.501  rss   2.454  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.503  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.506  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.497  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.503  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.507  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.502  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.498  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.499  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.503  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.499  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.496  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.496  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.499  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.409  most   2.498  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.494  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.477  most   2.503  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.405  most   2.494  rss   2.455  peak rss   3.687  swap    NaN
+  cycle 2: minor             held   1.801  most   2.913  rss   1.850  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.532  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.512  rss   2.459  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.532  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.515  rss   2.459  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.505  rss   2.456  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.528  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.509  rss   2.456  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.532  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.512  rss   2.459  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.533  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.511  rss   2.432  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.501  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.505  rss   2.446  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.518  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.506  rss   2.448  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.525  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.508  rss   2.452  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.525  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.511  rss   2.452  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.506  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.504  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.505  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.507  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.503  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.501  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.506  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.503  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.502  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.503  rss   2.449  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.506  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.503  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.502  rss   2.450  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.521  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.501  rss   2.450  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.502  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.500  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.522  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.496  rss   2.450  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.522  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.499  rss   2.450  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.501  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.483  most   2.509  rss   2.526  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.500  rss   2.453  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.522  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.495  rss   2.450  peak rss   3.687  swap    NaN
+  residual: predict          held   2.478  most   2.504  rss   2.522  peak rss   3.687  swap    NaN
+  residual: grid             held   2.406  most   2.496  rss   2.450  peak rss   3.687  swap    NaN
+  cycle 3: minor             held   1.805  most   2.916  rss   1.849  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.515  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.531  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.516  rss   2.459  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.511  rss   2.455  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.527  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.513  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.533  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.514  rss   2.460  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.533  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.511  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.508  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.507  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.510  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.513  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.509  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.482  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.507  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.511  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.509  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.504  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.508  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.510  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.507  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.503  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.504  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.509  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.508  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.506  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.502  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.510  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.508  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.503  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.500  rss   2.458  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.503  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.486  most   2.512  rss   2.534  peak rss   3.687  swap    NaN
+  residual: grid             held   2.413  most   2.503  rss   2.461  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.498  rss   2.457  peak rss   3.687  swap    NaN
+  residual: predict          held   2.481  most   2.508  rss   2.529  peak rss   3.687  swap    NaN
+  residual: grid             held   2.410  most   2.498  rss   2.457  peak rss   3.687  swap    NaN
+  group of 1: clean          held   2.178  most   2.443  rss   2.226  peak rss   3.687  swap    NaN
+  measurements and beams dropped held   0.772  most   2.178  rss   0.793  peak rss   3.687  swap    NaN
+  write                      held   1.208  most   1.719  rss   1.234  peak rss   3.687  swap    NaN
+memory by buffer (GB):
+  measurement: visibilities (32 entries)          0.000
+  measurement: visibilities in the temporary file (not held) (32 entries)    1.784
+  measurement: weights (32 entries)               0.000
+  measurement: weights parked in the temporary file (not held) (32 entries)    0.446
+  measurement: uvw (32 entries)                   0.000
+  measurement: residual visibilities (32 entries)    0.000
+  gridder: baselines (uvw per row) (32 entries)    0.000
+  gridder: sorted visibility index (32 entries)    0.000
+  gridder: blocks and tiles (32 entries)          0.004
+  gridder: tables (32 entries)                    0.270
+  gridder: grids (32 entries)                     0.000
+  gridder: stored sorted values (32 entries)      0.000
+  gridder: visibility-order permutation (32 entries)    0.000
+  gridder: parked in the temporary file (not held) (32 entries)    1.240
+  beam: exterior (16 beams)                       1.073
+  beam: patch and rings (16 beams)                0.002
+  beam: spectrum (16 beams)                       0.000
+  beam: spectrum in the temporary file (not held) (16 beams)    2.149
+  beam: row spectra (resync work space) (16 beams)    0.000
+  psf n x n crops (8 channels)                    0.134
+  one n x n f64 image                             0.034
+heap at its highest: 3.624 GB, during the phase ended by "entry 30: psf and beam"; blocks of 1 MiB or more then:
+      4 x     303564800 bytes     1.214 GB
+     15 x      67076100 bytes     1.006 GB
+     25 x      21772800 bytes     0.544 GB
+     30 x       8405000 bytes     0.252 GB
+      8 x      16777216 bytes     0.134 GB
+      2 x      55148680 bytes     0.110 GB
+      3 x      33587208 bytes     0.101 GB
+      1 x      67108864 bytes     0.067 GB
+      1 x      58060800 bytes     0.058 GB
+      1 x      30720000 bytes     0.031 GB
+      1 x      29030400 bytes     0.029 GB
+      1 x      24206400 bytes     0.024 GB
+      1 x       1280000 bytes     0.001 GB
+  smaller blocks                             0.051 GB
+1 groups deconvolved; wall 263.74 s
+{"exit": 0, "wall_s": 264.6, "peak_rss_gb": 3.4, "peak_working_set_gib": 3.43, "peak_private_gib": 3.44, "cpu_s": 772.2, "mean_cores": 2.92}

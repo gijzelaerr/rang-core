@@ -1,0 +1,29 @@
+== ec4a5ec5
+4:# repository: ruff and ruff format, cargo fmt, clippy and cargo test for the
+96:      - name: cargo test
+98:          cargo test --locked --release -q
+99:          cargo test --locked --release -q --manifest-path core/Cargo.toml
+     Running unittests src/lib.rs (core/target/release/deps/rang_core-d907ac2e7ce79006)
+test blosc::tests::span_rows_outside_the_decoded_blocks_are_an_error ... ok
+test cal::diag_stream::tests::a_short_file_is_an_io_error ... ok
+test ffi_ms_write::tests::strings_unpack_and_errors_are_reported ... ok
+test cal::delay::tests::errors_scale_with_noise ... ok
+test cal::delay_offset::tests::errors_scale_with_noise ... ok
+test gridder_gram::tests::expansion_error_shrinks_with_the_stencil ... ok
+test gemclean::tests::long_minor_cycles_do_not_fit_the_beam_error ... ok
+test result: ok. 371 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 25.68s
+     Running unittests src/bin/gemclean.rs (core/target/release/deps/gemclean-de90a214ee25cd0a)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/gram_solver_bench.rs (core/target/release/deps/gram_solver_bench-11c0ce035de5efac)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/gridder_gram_bench.rs (core/target/release/deps/gridder_gram_bench-ddee069883903588)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/p10_bench.rs (core/target/release/deps/p10_bench-fd1e94674daadf4e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gemclean_memlimit.rs (core/target/release/deps/gemclean_memlimit-6c73980046a2edd2)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 108.16s
+     Running tests/gemclean_memory.rs (core/target/release/deps/gemclean_memory-21a61ba0b6ede2cf)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.18s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+core rc=0
+T8-DONE

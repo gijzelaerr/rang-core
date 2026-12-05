@@ -350,6 +350,33 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
         );
     }
     assert!(buffer(&report_reorder, "gridder: parked in the temporary file") > 0);
+    // With -reorder the resyncs read each beam's spectrum from the file
+    // (research/iquv-mem2.md); without it the beam holds it.
+    assert_eq!(buffer(&report_reorder, "beam: spectrum ("), 0);
+    assert!(buffer(&report_reorder, "beam: spectrum in the temporary file") > 0);
+    assert!(buffer(&report_plain, "beam: spectrum (") > 0);
+    assert_eq!(
+        buffer(&report_plain, "beam: spectrum in the temporary file"),
+        0
+    );
+    // Single-precision PSFs: the exteriors are held as f32 either way,
+    // (2n − 1)² × 4 bytes per beam.
+    let key = "\"label\": \"beam: exterior (";
+    let at = report_reorder.find(key).expect("the exteriors' buffer") + key.len();
+    let beams: u64 = report_reorder[at..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .unwrap();
+    let one = ((2 * REORDER_SIDE - 1) * (2 * REORDER_SIDE - 1) * 4) as u64;
+    for report in [&report_reorder, &report_plain] {
+        assert_eq!(
+            buffer(report, "beam: exterior ("),
+            beams * one,
+            "the {beams} beam exteriors are not held as f32"
+        );
+    }
     // GEMCLEAN_MEMORY_KEEP keeps the case's MS for the identity sweeps
     // (research/gemclean-memory3.md).
     if std::env::var_os("GEMCLEAN_MEMORY_KEEP").is_some() {
@@ -375,7 +402,17 @@ const IMAGE_SIDE: usize = 512;
 /// 84.35 after (176,898,150); a return of the per-beam row spectra alone (3 × 2 images) or
 /// of the dense models (16 images) exceeds it. With `-reorder`, so the dirty
 /// images do not come back beside the beams at the end.
-const IMAGE_BOUND_IMAGES: f64 = 89.0;
+///
+/// Lowered from 89 on 2026-12-05 (research/iquv-mem2.md): with the beam
+/// exteriors and residuals held as `f32`, the beam spectra read from the
+/// temporary file and the models returned at their touched pixels, the case
+/// peaks at 46.20 images (Linux, `HugePageAlloc`, 96,893,522 bytes). The
+/// spectra coming back (4 images per beam) or the exteriors as `f64`
+/// (2 per beam) exceed 55. Lowered again the same day to 44: with the
+/// residuals in a file of their own the case peaks at 38.27 images
+/// (80,248,959 bytes); the residuals coming back to the heap (8 images as
+/// `f32`) exceed 44.
+const IMAGE_BOUND_IMAGES: f64 = 44.0;
 
 /// The gemclean binary under test: this build's, or `GEMCLEAN_MEMORY_BIN`
 /// (to measure another build on the same case).

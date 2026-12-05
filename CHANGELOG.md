@@ -27,6 +27,14 @@ the release notes are the section of this file for that version.
   2,048² IQUV × 8-channel cut (9.53 to 6.89 GiB), major cycles 1-2 % longer (wall time within run-to-run
   spread), FITS byte-identical.
   The temporary file grows by those arrays (about 1.7 GB on that cut).
+- GeMClean memory, second pass (#32, `research/iquv-mem2.md`): beam exteriors and residuals are held as the `f32`
+  values the single-precision gridder produced (every path with a beam; `-double` stays `f64`), and with
+  `-reorder` the beams' spectra and each major cycle's residuals wait in temporary files and are read at an
+  offset. Joined IQUV at 2,048² × 8 channels, peak resident memory on Linux: 7.28 to 3.25 GB on E2-N J1331+3030
+  (2.31 × WSClean 3.7's, was 5.16 ×) and 7.20 to 3.53 GB on the small cut; wall time 1.05 × and 1.02 ×
+  (side by side on a shared host); FITS byte-identical. The temporary files grow by 16 B × (n+1) × 2n per beam
+  (2.15 GB at that size) and 4 B × n² per image and major cycle
+  (`<name>-dirty-<n>.residual-<cycle>.tmp`, removed as the cycle ends).
 - **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
   several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
   PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB

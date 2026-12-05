@@ -1,0 +1,28 @@
+== head 0791a375 dirty=0
+== clippy
+321 |         for (k, row) in table.chunks_exact_mut(STEP_WIDTH).enumerate() {
+652 |             .chunks_exact(2)
+653 |             .zip(b.chunks_exact(2))
+653 |             .zip(b.chunks_exact(2))
+2216 |         for cell in synthetic.weights.chunks_exact_mut(4) {
+clippy rc=101
+P5-BUILT
+== lib tests
+running 107 tests
+test gemclean::tests::parked_spectrum_timing ... ignored, timing; run by hand
+gemclean cycle 2: peak 9.2901e-2, threshold 2.0000e-4, 48 components so far, 0.3 s
+gemclean cycle 1: peak 9.9938e-1, threshold 1.0000e-3, 92 components so far, 0.0 s
+gemclean cycle 2: peak 5.1440e-2, threshold 1.0000e-3, 400 components so far, 0.0 s
+test result: ok. 106 passed; 0 failed; 1 ignored; 0 measured; 266 filtered out; finished in 14.07s
+== memory tests
+running 4 tests
+peak heap 96389649 bytes, peak resident Some(91201536) bytes
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+clean peak heap 80249694 bytes, 38.27 images of 512²
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test single_image_keeps_only_the_active_visibilities ... ok
+peak heap 350410786 bytes without -reorder, 232364245 with;          in the clean 95800702 and 24175015
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.68s
+HOLD5-DONE

@@ -13,7 +13,7 @@ use crate::clean_certified::Complex;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Bytes moved per read or write call.
 const BLOCK: usize = 1 << 22;
@@ -29,6 +29,8 @@ unsafe impl Plain for u32 {}
 unsafe impl Plain for f32 {}
 unsafe impl Plain for f64 {}
 unsafe impl Plain for [f64; 3] {}
+// `repr(C)` of two `f64`.
+unsafe impl Plain for Complex<f64> {}
 
 /// Where a vector of plain values was written: its file, offset and length.
 pub struct Home {
@@ -140,11 +142,60 @@ impl<V: Plain> Parked<V> {
     }
 }
 
+/// Plain values while they are read: a borrowed slice, or a copy read
+/// from a temporary file.
+pub enum Kept<'a, V: Plain> {
+    Borrowed(&'a [V]),
+    Read(Vec<V>),
+}
+
+impl<V: Plain> std::ops::Deref for Kept<'_, V> {
+    type Target = [V];
+
+    fn deref(&self) -> &[V] {
+        match self {
+            Kept::Borrowed(s) => s,
+            Kept::Read(v) => v,
+        }
+    }
+}
+
 /// An append-only temporary file, read back at recorded offsets.
 pub struct TempFile {
     path: PathBuf,
     file: Mutex<Option<File>>,
     written: Mutex<u64>,
+    /// Handles for reads at an offset ([`TempFile::read_at_into`]), opened
+    /// when first used, one per thread of the pool up to their number.
+    readers: Vec<OnceLock<File>>,
+}
+
+/// Handles of [`TempFile::read_at_into`]: threads beyond share them.
+const READERS: usize = 64;
+
+/// Fill `buf` from `file` at `offset`, without the file's cursor.
+#[cfg(unix)]
+fn read_exact_at(file: &File, buf: &mut [u8], offset: u64) -> std::io::Result<()> {
+    std::os::unix::fs::FileExt::read_exact_at(file, buf, offset)
+}
+
+/// Fill `buf` from `file` at `offset`. The handle's cursor moves, which
+/// nothing reads: these handles are read only here.
+#[cfg(windows)]
+fn read_exact_at(file: &File, mut buf: &mut [u8], mut offset: u64) -> std::io::Result<()> {
+    use std::os::windows::fs::FileExt;
+    while !buf.is_empty() {
+        match file.seek_read(buf, offset) {
+            Ok(0) => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+            Ok(n) => {
+                buf = &mut buf[n..];
+                offset += n as u64;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
 }
 
 impl TempFile {
@@ -161,6 +212,7 @@ impl TempFile {
             path,
             file: Mutex::new(Some(file)),
             written: Mutex::new(0),
+            readers: (0..READERS).map(|_| OnceLock::new()).collect(),
         })
     }
 
@@ -277,6 +329,38 @@ impl TempFile {
         Ok(offset)
     }
 
+    /// Fill `out` with the values written at `offset` (their bytes, so
+    /// their bits), through a handle of the calling thread's own where the
+    /// platform reads at an offset: threads of the pool read side by side,
+    /// and nothing is allocated.
+    pub fn read_at_into<V: Plain>(&self, offset: u64, out: &mut [V]) -> Result<(), String> {
+        #[cfg(any(unix, windows))]
+        {
+            let slot = &self.readers[rayon::current_thread_index().unwrap_or(0) % READERS];
+            let file = match slot.get() {
+                Some(f) => f,
+                None => {
+                    let f = File::open(&self.path).map_err(|e| self.err(e))?;
+                    slot.get_or_init(|| f)
+                }
+            };
+            // SAFETY: the bytes of initialised `Plain` values, written
+            // through as bytes; any bytes make a `Plain` value.
+            let bytes = unsafe {
+                std::slice::from_raw_parts_mut(
+                    out.as_mut_ptr().cast::<u8>(),
+                    std::mem::size_of_val(out),
+                )
+            };
+            read_exact_at(file, bytes, offset).map_err(|e| self.err(e))
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            out.copy_from_slice(&self.read_plain(offset, out.len())?);
+            Ok(())
+        }
+    }
+
     /// Read `n` values written by [`TempFile::append_plain`] at `offset`,
     /// straight into a new vector, with the bits they were written with.
     pub fn read_plain<V: Plain>(&self, offset: u64, n: usize) -> Result<Vec<V>, String> {
@@ -325,6 +409,7 @@ impl Drop for TempFile {
         if let Ok(f) = self.file.get_mut() {
             drop(f.take());
         }
+        self.readers.clear();
         let _ = std::fs::remove_file(&self.path);
     }
 }
@@ -398,6 +483,25 @@ mod tests {
         assert!(x.iter().zip(&x2).all(|(a, b)| a.to_bits() == b.to_bits()));
         assert_eq!(x.len(), x2.len());
         assert_eq!(c, c2);
+        // Read at an offset into a slice, part of the values too, also
+        // after later appends.
+        let z: Vec<Complex<f64>> = (0..200_000)
+            .map(|i| Complex::new((i as f64).sin(), -(i as f64).sqrt()))
+            .chain([Complex::new(f64::NAN, -0.0)])
+            .collect();
+        let oz = f.append_plain(&z).unwrap();
+        let bits = |v: &[Complex<f64>]| -> Vec<(u64, u64)> {
+            v.iter().map(|c| (c.re.to_bits(), c.im.to_bits())).collect()
+        };
+        f.append_plain(&x).unwrap();
+        let mut z2 = vec![Complex::new(0.0, 0.0); z.len()];
+        f.read_at_into(oz, &mut z2).unwrap();
+        assert_eq!(bits(&z2), bits(&z));
+        let mut part = vec![Complex::new(0.0, 0.0); 1000];
+        f.read_at_into(oz + 16 * 199_001, &mut part).unwrap();
+        assert_eq!(bits(&part), bits(&z[199_001..]));
+        // Past the end of the file: an error, not a short read.
+        assert!(f.read_at_into(f.len() - 16, &mut part).is_err());
         let w: Vec<u32> = (0..5000).map(|i| i * 7).collect();
         let mut p = Parked::new(w.clone());
         assert!(!p.has_home());
