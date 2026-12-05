@@ -13,7 +13,7 @@ in about a second with the standard library only:
   research/results/mit-relicense-audit/files.csv, and every row a file
   (tests/test_licence_register.py);
 - `ruff check` and `ruff format --check` on python, examples and tests, as CI,
-  when ruff is installed.
+  with the ruff version CI pins (a different version is a failure).
 
 Exit 1 with a list of what to fix. Skip it once with `git push --no-verify`
 only when the push is meant to show a red run."""
@@ -30,6 +30,7 @@ SPDX_DIRS = ("python/rang", "core/src", "src", "tools")
 SPDX_SUFFIXES = {".py", ".sh", ".rs", ".cc"}
 RUFF_PATHS = ("python", "examples", "tests")  # as .github/workflows/tests.yml
 SPDX = re.compile(r"SPDX-License-Identifier: \S")
+WORKFLOW = ROOT / ".github" / "workflows" / "tests.yml"
 REGISTER = ROOT / "research" / "results" / "mit-relicense-audit" / "files.csv"
 REGISTER_DIRS = ("python/rang", "core/src", "core/py/src", "src", "tools")
 REGISTER_SUFFIXES = {".py", ".sh", ".rs", ".cc", ".wgsl"}
@@ -78,14 +79,62 @@ def register_gaps(tracked=None) -> tuple[list[str], list[str]]:
     return sorted(files - rows), gone
 
 
+def pinned_ruff() -> str | None:
+    """The ruff version CI installs (RUFF_VERSION in tests.yml)."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    m = re.search(r'RUFF_VERSION:\s*"?([0-9][^"\s]*)', text)
+    return m.group(1) if m else None
+
+
+def main_checkout() -> Path:
+    """The main checkout: ROOT itself, or the one a worktree belongs to."""
+    r = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute"]
+        + ["--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    common = Path(r.stdout.strip()) if r.returncode == 0 else None
+    return common.parent if common and common.name == ".git" else ROOT
+
+
+def find_ruff() -> str | None:
+    """ruff from this checkout's .venv, the main checkout's .venv, next to the
+    running python, or on PATH, in that order."""
+    bindir = "Scripts" if sys.platform == "win32" else "bin"
+    dirs = [ROOT / ".venv" / bindir, main_checkout() / ".venv" / bindir]
+    dirs.append(Path(sys.executable).parent)
+    for d in dirs:
+        for cand in (d / "ruff.exe", d / "ruff"):
+            if cand.is_file():
+                return str(cand)
+    return shutil.which("ruff")
+
+
 def ruff() -> list[str]:
-    exe = shutil.which("ruff")
-    venv = ROOT / ".venv" / ("Scripts" if sys.platform == "win32" else "bin")
-    for cand in (venv / "ruff.exe", venv / "ruff"):
-        if cand.exists():
-            exe = str(cand)
+    """ruff as CI runs it; a ruff of another version than CI's pin is a
+    failure, never a silent pass or a spurious one (2026-12-05: a worktree
+    hook found an unpinned ruff 0.16.8 on PATH while CI pinned 0.17.3)."""
+    exe = find_ruff()
+    pinned = pinned_ruff()
     if exe is None:
+        print(
+            f"pre-push: ruff not found, lint skipped (CI pins ruff {pinned}: "
+            f'python -m pip install "ruff=={pinned}" into the .venv)',
+            file=sys.stderr,
+        )
         return []
+    r = subprocess.run([exe, "--version"], check=False, capture_output=True, text=True)
+    words = r.stdout.split() if r.returncode == 0 else []
+    have = words[-1] if words else "unknown"
+    if pinned and have != pinned:
+        msg = (
+            f"ruff {have} at {exe}, but CI pins ruff {pinned} (RUFF_VERSION in "
+            ".github/workflows/tests.yml), so its verdict is not CI's: "
+            f'python -m pip install "ruff=={pinned}" into that environment'
+        )
+        return [msg]
     problems = []
     for args in (["check", "-q"], ["format", "--check", "-q"]):
         args = [*args, *RUFF_PATHS]

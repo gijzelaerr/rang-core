@@ -18,6 +18,7 @@ goes to a log, never to this process's stdout (the MCP channel).
 start: it runs the job's argv, then records its exit code in JOBFILE.
 """
 
+import functools
 import hashlib
 import json
 import math
@@ -209,9 +210,86 @@ def _retry_sharing(call):
             delay = min(2 * delay, 0.05)
 
 
+def _read_text(path):
+    """The text of `path`. On Windows the file is opened with FILE_SHARE_DELETE
+    as well as read and write sharing, which Python's open() does not ask for:
+    a writer's os.replace onto it then succeeds while it is read (the reader
+    keeps the old content). In stress runs under CPU and file load
+    (2026-12-05), a reader polling with open() starved the writer's 10 s
+    retry in 16 of 360 rounds; with this open, in none of 540."""
+    if os.name != "nt":
+        return Path(path).read_text(encoding="utf-8")
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    k32 = _kernel32()
+    generic_read, share_all, open_existing, normal = 0x80000000, 0x7, 3, 0x80
+    handle = k32.CreateFileW(
+        str(path), generic_read, share_all, None, open_existing, normal, None
+    )
+    if handle in (None, wintypes.HANDLE(-1).value):
+        # winerror 2/3 -> FileNotFoundError, 5/32 -> PermissionError
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY)
+    except OSError:
+        k32.CloseHandle(handle)
+        raise
+    with open(fd, encoding="utf-8") as fh:
+        return fh.read()
+
+
+@functools.cache
+def _kernel32():
+    import ctypes
+    from ctypes import wintypes
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    return k32
+
+
+# On Windows the name of a file being replaced can be missing for a moment
+# while its `<name>.tmp` still exists: a reader saw FileNotFoundError for up to
+# 0.06 s in stress runs under load (tests/test_mcp_chain.py
+# ::test_run_state_survives_a_polling_reader failed so once in a full check,
+# 2026-12-05). A reader retries only while that .tmp exists, so a file that is
+# really missing raises at once.
+_REPLACE_RETRY_S = 2.0
+
+
 def _read_json(path):
     path = Path(path)
-    return json.loads(_retry_sharing(lambda: path.read_text(encoding="utf-8")))
+    tmp = path.with_name(path.name + ".tmp")
+    now = time.monotonic()
+    sharing_deadline, replace_deadline = now + _SHARING_RETRY_S, now + _REPLACE_RETRY_S
+    delay = 0.001
+    while True:
+        try:
+            return json.loads(_read_text(path))
+        except PermissionError:
+            if os.name != "nt" or time.monotonic() >= sharing_deadline:
+                raise
+        except FileNotFoundError:
+            if (
+                os.name != "nt"
+                or time.monotonic() >= replace_deadline
+                or not tmp.exists()
+            ):
+                raise
+        time.sleep(delay)
+        delay = min(2 * delay, 0.05)
 
 
 def _write_json(path, payload):
