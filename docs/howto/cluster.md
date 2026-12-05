@@ -119,6 +119,13 @@ limits on array size, and Torque.
 
 ## With Dask
 
+Experimental. Tested: outputs bit-identical to one process on the public
+fixture and on a small cut at 1, 2, 4 and 8 workers (total speed-up 1.79,
+2.95 and 4.26 at 2, 4 and 8 workers on a shared 36-core host; the spool gave
+4.67 at 8), and SLURMCluster on a one-node and a two-node test Slurm. Not yet
+tested: a real multi-node cluster, and PBS with Dask. For production runs the
+spool is the tested route.
+
 `data.executor: dask` ({gh}`research/multinode-4.md`) submits the same
 chunk tasks to Dask workers through `distributed`, an optional dependency:
 
