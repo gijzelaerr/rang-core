@@ -48,6 +48,10 @@ FREQ_CODE = {v: k for k, v in FREQ_REF.items()}
 CODES_CORR = {v: k for k, v in msv4.CORR_CODES.items()}
 NAN_C = np.complex64(complex(np.nan, 0.0))
 DEFAULT_TIME_ROWS = 64
+# A store chunk holds `time_rows` whole times; by default as many as keep one
+# VISIBILITY chunk under this many bytes (at least 1, at most 64 times), well
+# inside Blosc's 2 GiB buffer limit.
+CHUNK_BYTES = 256 * 2**20
 DEFAULT_BLOCK_ROWS = 8192
 
 
@@ -150,9 +154,9 @@ def _exact_unix(t, what):
     return unix
 
 
-def plan_export(ms, time_rows=DEFAULT_TIME_ROWS):
+def plan_export(ms, time_rows=None):
     """The partitions of `ms` and the `msv4-export` chunk specs of each, in
-    write order: (partitions, specs)."""
+    write order: (partitions, specs). `time_rows` None: by `CHUNK_BYTES`."""
     from . import core_tasks
 
     with core_ms.open_table(ms) as t:
@@ -240,7 +244,12 @@ def plan_export(ms, time_rows=DEFAULT_TIME_ROWS):
             "nrows": len(rows),
         }
         parts.append(part)
-        step = max(1, int(time_rows))
+        if time_rows:
+            step = max(1, int(time_rows))
+        else:
+            per_time = max(1, len(pairs) * len(freq) * len(corr) * 8)
+            step = int(min(DEFAULT_TIME_ROWS, max(1, CHUNK_BYTES // per_time)))
+        part["time_rows"] = step
         for t0 in range(0, len(times), step):
             t1 = min(t0 + step, len(times))
             sel = (ti >= t0) & (ti < t1)
@@ -312,11 +321,13 @@ def run_export(spec, source):
     out["WEIGHT"] = grid(spectrum, np.nan, "float32")
     if p["sigma_spectrum"]:
         try:
-            out["SIGMA_SPECTRUM"] = grid(
-                _read(source, "SIGMA_SPECTRUM", rows)[:, perm], np.nan, "float32"
-            )
-        except Exception:  # noqa: BLE001 - unwritten: not kept
-            out["sigma_from"] = None
+            sigma = _read(source, "SIGMA_SPECTRUM", rows)
+        except Exception as exc:
+            raise ValueError(
+                f"{spec.ms}: SIGMA_SPECTRUM cannot be read ({exc}); unwritten "
+                "SIGMA_SPECTRUM cells are refused (research/msv4-scope.md)"
+            ) from exc
+        out["SIGMA_SPECTRUM"] = grid(sigma[:, perm], np.nan, "float32")
     out["UVW"] = grid(_read(source, "UVW", rows), np.nan, "float64")
     out["EFFECTIVE_INTEGRATION_TIME"] = grid(
         _read(source, "EXPOSURE", rows), np.nan, "float64"
@@ -568,11 +579,11 @@ def _block_dataset(layout, part, block, t0, t1, first):
     return xr.Dataset(data, coords=coords)
 
 
-def ms_to_store(ms, store, time_rows=DEFAULT_TIME_ROWS, executor=None, overwrite=False):
+def ms_to_store(ms, store, time_rows=None, executor=None, overwrite=False):
     """Write MSv2 `ms` as a processing set at `store`; returns a summary.
     `executor` (a `core_tasks.Executor`) runs the export tasks; the parent
     writes each block, in plan order, as whole zarr chunks of `time_rows`
-    times."""
+    times (None: by `CHUNK_BYTES`)."""
     import zarr
 
     from . import core_tasks
@@ -614,7 +625,7 @@ def ms_to_store(ms, store, time_rows=DEFAULT_TIME_ROWS, executor=None, overwrite
             for v in ds.data_vars:
                 if "time" in ds[v].dims:
                     chunks = tuple(
-                        int(time_rows) if d == "time" else ds.sizes[d]
+                        part["time_rows"] if d == "time" else ds.sizes[d]
                         for d in ds[v].dims
                     )
                     enc[v] = {"chunks": chunks, "compressors": (_compressor(),)}

@@ -244,16 +244,21 @@ oracle venv was rebuilt and resolved 2026.12.0.
   `CORRECTED_DATA` and `MODEL_DATA` on c11 and c12, `CHAN_FREQ`,
   `CHAN_WIDTH`, `CORR_TYPE`, `FIELD::NAME`, `PHASE_DIR`).
 - **X2's miss is xradio's base weight.** On c11 and c12 (both have
-  `CORRECTED_DATA`) xradio 1.3.1 writes the base group's `WEIGHT` from
-  `SIGMA` and the MSv2 `WEIGHT_SPECTRUM` as `WEIGHT_CORRECTED`, the rule
-  [msv4-weights.md](msv4-weights.md) measured; rang writes `WEIGHT_SPECTRUM`
-  as the one `WEIGHT` every group names. X1, where `rang.msv4` takes xradio's
-  `WEIGHT_CORRECTED` under the msv4-weights rule, matches on both cases, so
-  the values a rang stage reads are the same from either store. This was not
-  listed under section 5's expected differences, so the frozen rule gives
-  **partial**; it is named here and not changed post hoc. Copying xradio's
-  rule would make rang's base weight differ from the MSv2 weight its own
-  stages use.
+  `CORRECTED_DATA`) xradio 1.3.1 writes the MSv2 `WEIGHT_SPECTRUM` as
+  `WEIGHT_CORRECTED` and a base-group `WEIGHT` derived from sigma: on c11 it
+  equals 1/`SIGMA_SPECTRUM`² within 1e-6 relative in 137 of 140 rows, on c12
+  (no `SIGMA_SPECTRUM`) 1/`SIGMA`² in 139 of 140 rows (a diagnostic read on
+  2026-12-05 after the run; the remaining rows were not examined). This is
+  the rule [msv4-weights.md](msv4-weights.md) measured. rang writes
+  `WEIGHT_SPECTRUM` as the one `WEIGHT` every group names. X1, where
+  `rang.msv4` takes xradio's `WEIGHT_CORRECTED` under the msv4-weights rule,
+  matches on both cases, so a rang stage reads the same values from either
+  store. This difference was not listed under section 5's expected
+  differences, so the frozen rule gives **partial**. It is named here and not
+  changed post hoc. Copying xradio's rule would make rang's base weight
+  differ from the MSv2 weight its own stages use; an xradio-based reader
+  meanwhile gets a different base weight from rang's store than from
+  xradio's (owner decision D-weight below).
 - **X3:** xradio's stores written back by rang (no extras: rows in time,
   partition, baseline order) equal the source row by row in `DATA`, `FLAG`,
   `UVW`, `TIME`, antenna names and (ascending channels) `WEIGHT_SPECTRUM`
@@ -269,6 +274,38 @@ oracle venv was rebuilt and resolved 2026.12.0.
 - **Sizes:** rang's c5 store 36 MB against xradio's 27 MB (rang keeps
   `SIGMA_SPECTRUM` and the extras), c6x 52 MB against 52 MB.
 
+**Departures from section 2, post hoc (2026-12-05), none changing a compared
+value:**
+
+- The store also carries `MSV2_CHAN_WIDTH` (frequency) and a partition
+  attribute `rang_msv2` (MSv2 `OBSERVATION_ID`, `DATA_DESC_ID`, `FIELD_ID`,
+  window and polarization ids, and whether `WEIGHT_SPECTRUM` and
+  `SIGMA_SPECTRUM` were present). R2's `DATA_DESC_ID` and `CHAN_WIDTH`
+  matches depend on them; xradio's schema check accepts them.
+- Blocks are appended along `time` by xarray (`append_dim`) in plan order,
+  not written as pre-created regions; each block is still whole zarr chunks.
+- After the run, `time_rows` defaults to a byte budget (`CHUNK_BYTES`,
+  256 MiB of `VISIBILITY` per chunk, 1 to 64 times) instead of a fixed 64:
+  a full MeerKAT dump (2016 baselines × 4096 channels × 4 correlations,
+  about 264 MB per time) would otherwise make 17 GB chunks, beyond Blosc's
+  2 GiB buffer. Every measured case gives 64 under the budget, so run-01's
+  stores are what the new default writes; chunking does not change values
+  (P1).
+- An unreadable `SIGMA_SPECTRUM` is now refused instead of silently left
+  out. **Not covered by any case:** `WEIGHT_SPECTRUM` or `SIGMA_SPECTRUM`
+  present but unwritten (the `WEIGHT` fallback runs per block, so a
+  partition with both kinds of block gets `WEIGHT` repeated where unwritten
+  and loses `WEIGHT_SPECTRUM` on the way back); no full-size dump was
+  converted.
+
+**run-02 (2026-12-05, final code: byte-budget `time_rows`, `SIGMA_SPECTRUM`
+refusal):** R1, R2, X1, X3 and P1 repeated on all 13 cases, all as in run-01
+(`receipt-02.json`). X2 was not rerun: run-01's stores are what the final
+code writes (64 times per chunk on every case).
+
+**Extra check, post hoc (not in the rule):** python-casacore 3.8.1 (WSL)
+read rang's written-back MSs of c5, c6x, c8, c9, c10, c11, c13 and c14 from run-01: `DATA`, `FLAG`, `WEIGHT`, `WEIGHT_SPECTRUM`, `SIGMA`, `UVW`, `TIME`, `ANTENNA1/2`, `FIELD_ID`, `SCAN_NUMBER`, `CORRECTED_DATA` per `DATA_DESC_ID`, and `ANTENNA::NAME` and `POSITION`, equal the source read the same way, byte for byte, on all eight (`casacore-read.json`).
+
 Unit tests (`tests/test_msv4_convert.py`) repeat R1, X1, X3 and P1 on m05
 (c9's MS and xradio's store of it, `tests/data/msv4/m05.zip`) in CI.
 
@@ -276,6 +313,9 @@ Unit tests (`tests/test_msv4_convert.py`) repeat R1, X1, X3 and P1 on m05
 
 - Offered for merge as **partial**: X2's `WEIGHT` on c11 and c12 is xradio's
   base-weight convention (section 7); everything else passes.
-- Open owner decision: D-arcae (section 3). Nothing posted on #5.
+- Open owner decisions: D-arcae (section 3); D-weight: the base group's
+  weight in a rang-written store with `CORRECTED_DATA` (now the MSv2
+  `WEIGHT_SPECTRUM`, as rang's stages use; xradio writes a sigma-derived
+  weight there). Nothing posted on #5.
 - Not done: a CLI command (`rang-core convert`), a Rust `zarrs` path,
   object storage, the `POINTING`/`SOURCE`/`STATE` subtables.
