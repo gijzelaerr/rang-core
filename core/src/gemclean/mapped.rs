@@ -154,7 +154,7 @@ mod imp {
         // `unmap` (or here, when the view fails).
         unsafe {
             let mapping = CreateFileMappingW(
-                file.as_raw_handle().cast::<c_void>(),
+                file.as_raw_handle(),
                 std::ptr::null_mut(),
                 PAGE_READONLY,
                 0,
