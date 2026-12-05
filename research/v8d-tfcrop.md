@@ -242,7 +242,8 @@ of the cascade (`tab-d02.py`, `rat.py`, `d02eval*.py`, `d0xeval.py`):
   overall rule for the line arm is still three fits (32,914 wrong cells on
   N1 and d02 together); every alternative gains on d02 and loses more on
   N1.
-- **Noise in the average breaks the exact agreement** (d04): with 0.3 % of
+- **[Withdrawn 2026-12-05, see 8.4: scored on the group average, not per
+  plane.]** Noise in the average breaks the exact agreement (d04): with 0.3 % of
   noise no fit count of the cascade reproduces CASA on (0.3, 30) (best 538
   cells at `maxnpieces=1`, 64 for the line), and the best count drifts from
   five or six towards three as the noise grows to 3 %. So the cascade with
@@ -361,31 +362,94 @@ the commit hash is recorded in 8.5 with d05's scores.
     (section 6). A rule built after seeing d05 is labelled "found from
     d05".
 
-## 9. Verdict (2026-12-05)
+### 8.5 d05 results and the searches that followed (2026-12-05/06)
 
-**HP not met; the null branch of section 6 so far.** The template rule is
-identified on smooth bands: a quadratic first fit, a cumulative mask, two
-cubic fits, with V8c's smoothing, piece edges, overlap and one-sided
-2-sigma clip. It reproduces the membership probes (0-2 cells per group) and
-N1's smooth planes to near-threshold cells (`maxnpieces` 1: 147 wrong cells
-on 997 planes; 7: 330). It does not reproduce CASA at steep band ends,
-where CASA leaves out more channels than any 2-sigma cascade or stop rule
-tried (8.2), nor on bands through zero, nor the line arm at steep ends.
-These dominate the remaining N1 differences, so the P5 guard (precision
-and recall >= 0.98 on every arm) cannot pass: N1 `maxnpieces` 1 0.958 /
-0.970, 7 0.952 / 0.916, line 0.9995 / 0.976, CARACal's call 0.966 / 0.945.
-By section 6 no gate run was spent, P5's seeds were not generated, the
-held-out cases stay closed, `rang.tasks.flagdata` keeps refusing
-`mode='tfcrop'`, and no Rust kernel was written.
+d05's design was committed in `d84d22ae` (pushed, CI green) before
+`make-d05.py` was run; CASA 6.7.6.14 batch 17 s. Scored by `sc05.py`
+(`sc05.txt`); everything after the first table is **found from d05**
+(post hoc in the sense of section 6).
 
-This session stopped on 2026-12-05 with the second session of the budget
-(to the end of 2026-12-06) unspent; the coordinator decides whether to
-continue or to close V8d as null.
+- **Line arm.** The 4-fit cascade reproduces CASA on 30 of 35 groups to
+  0-4 wrong cells (31-32 planes each), including both dips, all ten
+  adjacency groups and both amplitude scales; misses: h 0.3 W 90 (268),
+  h 0.7-2.0 at W 30 (25-50), the frozen-noise groups (0-19). N1's smooth
+  planes want three fits (5,131 wrong cells at three, 37,818 at four).
+- **`maxnpieces=1`.** Best at five fits on 20 groups and six on 9; neither
+  count serves both (e.g. `adj-t4.0-c23` 0 at five, 259 at six;
+  `adj-t2.5-c23` 330 at five, 0 at six); N1 wants three (147 cells at
+  three, 5,741 at five).
+- **`maxnpieces=7`** (`p7scan.py`, `p7diag.py`, `p7rec.py`). Far from CASA
+  on steep groups at every fit count (h 1.0 W 20: 2,561-16,000 cells; the
+  cascade converges after two fits). CASA's kept set there is a ramp
+  block: excluding channels 0-12 and keeping the rest gives 0 wrong cells
+  on `amp-h1.0-W20` (both scales) and d03 h 1.0 W 20, where the 7-piece
+  quadratic first fit excludes only 0-2 and 22-30. The ramp channels 3-12
+  have residual <= 0.9 sigma (down to -3.7) under that first fit, so no
+  one-sided clip on it removes them. Greedy single-channel recovery from
+  the best block (`p7rec.txt`) reaches 0-6 cells on 13 noise-free groups
+  with blocks of 7-15 channels plus a few scattered ones; on the dip groups
+  of (1.0, 20) the best mask is the whole first piece (channels 0-37),
+  still 183-384 cells off.
+- **Readings of the outcome table (8.4).** G4: identical cascades and
+  boundaries at x0.01, x1 and x100, so a threshold in data units is ruled
+  out. G2: one cascade serves every adjacency offset and the far field
+  (line arm), so no neighbourhood rule. G1, post hoc: as designed it does
+  not decide membership (a channel at the flat level gives the same fit
+  kept or excluded); it does show that the ramp channels beyond the dip
+  stay excluded, so exclusion does not need contiguity. G3: the line
+  arm's boundary follows the 4-fit cascade across the h and W ladders
+  except W 90. G5: per group, the frozen-noise groups keep the noise-free
+  fit count (line four).
+- **Stop rules, again (`rules2.py`-`rules4.py` on per-fit tables of N1,
+  d03 and d05, `v25.py`).** Fixed counts; sd ratio; absolute sd change;
+  convergence; the count of newly excluded channels (absolute and
+  relative); the largest kept residual r/sigma (one- and two-sided, 2-8);
+  sigma over all channels; mean |r|; the change of the fit. Best line arm:
+  stop when the kept sd changes by less than 30 % after at least three fits
+  (10,446 cells against 25,485 at three fits; d05 1,170 against 458 at
+  four). Best `maxnpieces=1`: stop on a 2 % change of the all-channel sigma
+  (18,756 against 24,275 at six; N1 2,951 against 147 at three). The
+  largest-kept-residual statistic overlaps between N1 planes that stop at
+  three (r/sigma up to 3.3) and d05 groups that go on (2.1-2.4), so no
+  statistic of this cascade's state separates them; the fit count is
+  standing in for a different exclusion rule.
+- **p7 alternatives (`p7kept.py`, `p7s.py`).** Piece edges over the kept
+  channels: no gain (d05 54,012-73,069 cells over five fit counts, d03
+  24,109-25,539). A mask from a stiffer cascade (1-4 pieces, first degree
+  1 or 2, then 1-3, smoothed or not, 1-6 fits) followed by one 7-piece cubic
+  fit: best 13,122 cells over 43 groups, 8 groups within 10 cells; the
+  7-piece cascade itself about 98,000. Single masks reproduce single groups
+  (one-piece masks give 0 on both (1.0, 20) dips and W 15), but no one
+  schedule serves the set.
 
-**Next probe, if continued.** In d04 the best-matching fit count moves from
-six to three as noise in the average grows from 0 to 3 %, while the sd
-ratios between fits barely move; so the unknown is the per-channel
-exclusion test at a steep end, not an sd-based stop. Read it with V8c
-c07-style membership probes (a few channels raised by t sigma) placed on
-the ramp of a steep end, with and without noise in the average, at
-`maxnpieces` 1 and the line arm.
+## 9. Verdict (2026-12-06, closes V8d)
+
+**HP not met: V8d closes on the null branch of section 6.** Identified: on
+smooth bands the polynomial template is a quadratic first fit, a
+cumulative mask and two cubic fits, with V8c's smoothing, piece edges,
+overlap and one-sided 2-sigma clip (8.1). It reproduces the membership
+probes (0-2 cells per group) and N1's smooth planes to near-threshold
+cells (`maxnpieces` 1: 147 wrong cells on 997 planes; 7: 330). Not
+identified: the exclusion at steep band ends and on bands through zero.
+The line arm there behaves as a 4-fit cascade (d05, 0-4 cells on 30 of 35
+groups) where N1 wants three; `maxnpieces=1` as five or six; and
+`maxnpieces=7` excludes a ramp block that no 7-piece or stiffer-stage
+cascade produces (8.5). No stop rule or sigma tried reconciles the steep
+ends with N1. The P5 guard cannot pass (N1 `maxnpieces` 1 0.958 / 0.970, 7
+0.952 / 0.916, line 0.9995 / 0.976, CARACal's call 0.966 / 0.945), so by
+section 6: no gate run spent, P5's seeds not drawn, the held-out cases stay
+closed, `rang.tasks.flagdata` keeps refusing `mode='tfcrop'`, no Rust
+kernel. The `rang.tfcrop` reference keeps the 8.1 template.
+
+**Withdrawn.** The 8.2 claim that noise in the average breaks the exact
+agreement and moves the best fit count from six to three, and the session-1
+inference built on it ("the unknown is not an sd-based stop"), came from
+scoring d04's per-plane averages as one group average (8.4). Per plane,
+the line arm stays at four fits up to 3 % noise.
+
+**If reopened** (a new note, not this one): the steep-end exclusion
+probably depends on the band's whole residual pattern rather than on a
+per-fit count. The next reading would be membership probes whose dips and
+raises sit at, not on, the 7-piece first piece's edge (channels 30-45),
+on (1.0, 20), where CASA's kept set is the 0-12 block exactly. P5 and the
+gate wait for that rule.
