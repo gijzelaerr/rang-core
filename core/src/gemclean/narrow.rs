@@ -448,7 +448,8 @@ mod tests {
     /// `f64` loops they replace, from memory and from a temporary file.
     #[test]
     fn narrow_and_filed_arithmetic_has_the_wide_bits() {
-        let len = 40_000;
+        // Over three of `minus_into`'s blocks, and not a multiple of one.
+        let len = 100_003;
         let wide: Vec<Vec<f64>> = (0..5).map(|k| values(11 + k, len, k != 3)).collect();
         let a = [0.3, 0.1, 0.25, 0.2, 0.15];
         let mut want = vec![0.0; len];
