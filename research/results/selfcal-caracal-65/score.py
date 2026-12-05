@@ -288,7 +288,7 @@ def cmd_final(pre_r, pre_o, sources, out, *opts):
     src = src["sources"] if isinstance(src, dict) else src
     rows = []
     for s in src:
-        ra, dec = s["ra"], s["dec"]
+        ra, dec = s["ra_deg"], s["dec_deg"]
         fo, po = aperture_flux(*imgs["O"], ra, dec)
         fr, _ = aperture_flux(*imgs["R"], ra, dec)
         if fo is None or fr is None:
@@ -296,7 +296,7 @@ def cmd_final(pre_r, pre_o, sources, out, *opts):
         used = po >= 10 * res["O"]["q2_robust_rms"]
         rows.append({"ra": ra, "dec": dec, "flux_O": fo, "flux_R": fr, "peak_O": po,
                      "used": bool(used), "ratio": fr / fo if fo else None,
-                     "flux_D": s.get("flux")})  # fmt: skip
+                     "peak_D": s.get("d_peak_jy")})  # fmt: skip
     used = [r for r in rows if r["used"] and r["ratio"] is not None]
     ratios = np.array([r["ratio"] for r in used])
     res["q2_ratio"] = res["R"]["q2_robust_rms"] / res["O"]["q2_robust_rms"]
