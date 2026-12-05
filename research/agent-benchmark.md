@@ -136,7 +136,7 @@ python tools/agent_bench.py reference AB-04 --seed 3 --work DIR # rang's scripte
 - `prepare` writes `workspace/` (the inputs, `TASK.md`, `mcp.json` with the
   server command and `--root workspace`) and `bench.json` beside it.
 - `run` = prepare, the agent command with a wall-time budget (killed at the
-  budget; the time is recorded), score. The command is the operator's: any
+  budget; the time is recorded; past the budget is a fail), score. The command is the operator's: any
   MCP-capable agent that can be started from a command line with a prompt
   and an MCP configuration. There is no default command, the runner calls no
   model API, and no test starts one.
@@ -165,6 +165,11 @@ This is a property of the benchmark, not a change to the procedure.
   strategy, a solution interval or a mask).
 - One pass or fail per task and seed; no partial credit, no cost metric
   beyond the wall time recorded.
+- "Any MCP-capable agent" needs qualifying: the agent must also be able to
+  write `answer.json` and edit a configuration file in the workspace, which
+  rang's server does not do for it. Clients with file tools of their own
+  (the usual case) qualify; a client with rang's tools only can do none of
+  the tasks.
 - An agent with a shell can do every task without the MCP server; the scorer
   cannot tell. The record keeps the agent's command and log for a reader who
   wants to know.
@@ -184,12 +189,22 @@ section 7.
 **Changes to section 4, post hoc (2026-12-05).** Found when the reference was
 first run, before any other use of the tasks:
 
-- AB-05 and AB-06: with gemclean's default `-wgridder-accuracy` the reference
-  did **not** meet the 1e-5 bound on these inputs (table below). The bound
-  was kept. The instruction of both tasks now states the bound and asks the
-  agent to choose settings that meet it; the reference passes
-  `-wgridder-accuracy 1e-8`. So both tasks also test whether an agent sets an
-  accuracy when it is told one.
+- AB-05 and AB-06: gemclean's default `-wgridder-accuracy` is 1e-4 (since
+  G7), and with it the reference did not meet the 1e-5 bound, as one would
+  expect (below). The bound was kept. The instruction of both tasks now
+  states the bound and asks the agent to choose settings that meet it; the
+  reference passes `-wgridder-accuracy 1e-8`. So both tasks also test
+  whether an agent sets an accuracy when it is told one.
+- AB-03 also checks that `config.yaml` is unchanged, and AB-06 that nothing
+  was written into the MS (no MODEL_DATA column, no flag version): both
+  instructions say so, and an instruction should not ask for more than the
+  scorer checks.
+- Every score: a workspace with an MCP job still running fails (a detached
+  job can outlive the agent), and a run that passed its budget fails. `run`
+  waits for the workspace's jobs, inside the budget, before it scores.
+- Piece 1 gained the read tool `gemclean_options`: without it a client
+  could not learn through the server which gemclean options exist
+  ([mcp-server.md](mcp-server.md), section 7).
 - AB-05's input has four antennas and twenty one-integration scans that
   alternate between the two fields; AB-06's model is at the centre pixel of
   whatever size the agent images. Details section 4 left open.
@@ -210,23 +225,23 @@ one thread, the extension of `main` `83652bae`:
 
 These are labelled small-input figures; the walls are not timings of rang.
 
-**Not met with default settings (recorded, not a gate result).** The same
-reference without `-wgridder-accuracy`, seeds 0 to 9: AB-05's column is
-1.9e-5 to 3.3e-5 from the direct sum (0 of 10 within 1e-5) and AB-06's dirty
-peak 1.75e-5 to 1.96e-5 from the planted flux (0 of 10). The inputs are W1's
-test MS: UVW drawn uniformly in a ±4 km cube, so |w| is as large as |u| and
-|v|, which no array observes. G6 and G3 passed their bounds on A1's and the
-simulated MeerKAT geometry at default accuracy, and nothing here contradicts
-them. Whether the requested accuracy of 1e-6 should hold as a relative L2
-error on such a geometry was not looked into.
+**With gemclean's default accuracy (recorded; expected, not a gate result).**
+The same reference without `-wgridder-accuracy`, so at the default 1e-4,
+seeds 0 to 9: AB-05's column is 1.9e-5 to 3.3e-5 from the direct sum and
+AB-06's dirty peak 1.75e-5 to 1.96e-5 from the planted flux; 0 of 10 within
+1e-5 in both, all within the 1e-4 asked for. G6 and G3 were measured at
+`-wgridder-accuracy 1e-6`, stated in their notes; nothing here bears on them.
 
 **Checks in CI** (`tests/test_agent_bench.py`, inputs built in the test): for
 each of the six tasks that need no fixture, an untouched workspace fails, the
 reference passes, and one deliberately wrong output fails on the check it
 should; AB-03's eight cases each; a read and a write task through a real
 `rang-core mcp` process over stdio; a seed's answer fails another seed; a
-broken `answer.json` fails without an exception; `run` with a stand-in command
-(a Python one-liner) records exit, wall time and a kill at the budget. AB-02
+broken `answer.json` fails without an exception; what an instruction forbids
+fails (AB-03's configuration edited, AB-06's MS written); a right answer after
+the budget fails, and so does a workspace with a job still running; `run`
+with a stand-in command (a Python one-liner) records exit, wall time and a
+kill at the budget. AB-02
 runs where the public fixture is present and skips in the `tests` job.
 
 **Not done.**

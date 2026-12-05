@@ -237,6 +237,16 @@ def _fingerprint(path):
     )
 
 
+def _package_env():
+    """The environment for a child that must import this `rang`."""
+    env = dict(os.environ)
+    package_root = str(Path(__file__).resolve().parents[1])
+    env["PYTHONPATH"] = os.pathsep.join(
+        [package_root, *filter(None, [env.get("PYTHONPATH")])]
+    )
+    return env
+
+
 def job_status(job):
     """A job record with `state`: starting, running, done, failed or lost
     (the runner died without recording an exit code)."""
@@ -548,6 +558,35 @@ class Tools:
         except Exception:  # noqa: BLE001 (a header without a celestial WCS)
             return None
 
+    def gemclean_options(self):
+        """The gemclean options the `gemclean` tool passes on, each with the
+        number of values it takes, and gemclean's own usage text (which also
+        lists options this server refuses). Runs `gemclean -h`; writes
+        nothing."""
+        try:
+            done = subprocess.run(
+                [self.python, "-m", "rang.gemclean", "-h"],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=120,
+                check=False,
+                env=_package_env(),
+            )
+            usage = (done.stderr or done.stdout).decode("utf-8", "replace")
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            usage = f"gemclean -h did not run: {exc}"
+        return {
+            "allowed": dict(sorted(GEMCLEAN_OPTIONS.items())),
+            "notes": [
+                "-weight takes one value, or two as `briggs <robust>`",
+                "give the image prefix as the tool's `name`, not -name",
+                "-model-column must name a column starting with MODEL",
+                "the model column is written unless -no-update-model-required",
+                "-predict writes the model column and makes no image",
+            ],
+            "usage": usage[-MAX_LOG:],
+        }
+
     # -- confirmation --------------------------------------------------------
 
     def _issue(self, tool, payload):
@@ -737,6 +776,12 @@ class Tools:
                 raise ToolError(f"gemclean option {opt} takes {n} value(s)")
             if opt in GEMCLEAN_PATH_OPTIONS:
                 values = [str(self._path(values[0], f"{opt} file"))]
+            if opt == "-model-column" and not values[0].upper().startswith("MODEL"):
+                raise ToolError(
+                    f"-model-column {values[0]}: through MCP the model goes into "
+                    "a column whose name starts with MODEL (visibility columns "
+                    "are not backed up)"
+                )
             out += [opt, *values]
             i += 1 + n
         return out
@@ -798,11 +843,7 @@ class Tools:
             )
         else:
             kwargs["start_new_session"] = True
-        env = dict(os.environ)
-        package_root = str(Path(__file__).resolve().parents[1])
-        env["PYTHONPATH"] = os.pathsep.join(
-            [package_root, *filter(None, [env.get("PYTHONPATH")])]
-        )
+        env = _package_env()
         self._runners.append(
             subprocess.Popen(
                 [self.python, "-m", "rang.mcp_tools", "--job", str(job_path)],

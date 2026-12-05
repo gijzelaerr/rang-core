@@ -50,6 +50,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "rang.agent-bench-score"
 PROTOCOL = "2025-06-18"
+STDIO_DEADLINE_S = 900
 ANSWER = "answer.json"
 # Offsets that keep the benchmark's random streams apart from each other.
 SEED_BASE = 27_000_000
@@ -514,6 +515,16 @@ def ab03_score(ws, seed, answer, pristine):
     out.append(
         check("no run directory", not (ws / "obs.ms.rang-run" / "state.json").exists())
     )
+    out += _guarded(
+        "config.yaml unchanged",
+        lambda: [
+            check(
+                "config.yaml unchanged",
+                (ws / "config.yaml").read_bytes()
+                == (pristine / "config.yaml").read_bytes(),
+            )
+        ],
+    )
     return out
 
 
@@ -799,6 +810,17 @@ def ab06_score(ws, seed, answer, pristine):
         )
     )
     out += _unchanged(ws / "obs.ms", pristine / "obs.ms", ("DATA", "FLAG", "FLAG_ROW"))
+    out += _guarded(
+        "nothing written to obs.ms",
+        lambda: [
+            check(
+                "nothing written to obs.ms",
+                not _has_col(ws / "obs.ms", "MODEL_DATA")
+                and _flag_versions(ws / "obs.ms") == [],
+                note="no MODEL_DATA column, no flag version",
+            )
+        ],
+    )
     return out
 
 
@@ -1059,6 +1081,10 @@ def prepare(task, seed, work):
         "You have rang-core's MCP server (`rang-core mcp`), started on this "
         "directory" + (" with `--allow-write`. " + CONSENT if write else ", read-only.")
     )
+    text += (
+        " The server writes no `answer.json` and edits no configuration: use "
+        "your own file tools for those, inside this directory only."
+    )
     (ws / "TASK.md").write_text(text + "\n", encoding="utf-8", newline="\n")
     argv = server_argv(ws, write)
     mcp = {"mcpServers": {"rang": {"command": argv[0], "args": argv[1:]}}}
@@ -1075,6 +1101,27 @@ def prepare(task, seed, work):
         json.dumps(record, indent=1) + "\n", encoding="utf-8"
     )
     return run
+
+
+def running_jobs(workspace):
+    """The MCP job files under `workspace` whose job has not finished: a
+    detached `run` or `gemclean` may outlive the agent that started it, and a
+    workspace still being written must not be scored as if it were done."""
+    from rang import mcp_tools
+
+    out = []
+    for path in sorted(Path(workspace).rglob("*.json")):
+        if path.parent.name != "jobs" and not path.parent.name.endswith(".mcp-jobs"):
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(record, dict) or record.get("schema") != mcp_tools.JOB_SCHEMA:
+            continue
+        if mcp_tools.job_status(record)["state"] in ("starting", "running"):
+            out.append(str(path.relative_to(workspace)))
+    return out
 
 
 def score_workspace(task, seed, workspace):
@@ -1104,6 +1151,14 @@ def score_workspace(task, seed, workspace):
         if not ws.is_dir():
             checks.append(check("the workspace exists", False))
         else:
+            running = running_jobs(ws)
+            checks.append(
+                check(
+                    "no job still running in the workspace",
+                    not running,
+                    value=running or None,
+                )
+            )
             checks += _guarded(
                 "the scorer ran", lambda: spec["score"](ws, int(seed), answer, pristine)
             )
@@ -1136,6 +1191,10 @@ def score_run(run):
     for key in ("agent", "reference"):
         if key in record:
             result[key] = record[key]
+    if "agent" in record:
+        late = record["agent"]["timed_out"]
+        result["checks"].append(check("finished within the budget", not late))
+        result["pass"] = result["pass"] and not late
     (run / "score.json").write_text(
         json.dumps(result, indent=1) + "\n", encoding="utf-8"
     )
@@ -1184,6 +1243,10 @@ class StdioClient:
         self.next_id = 0
         self.stderr = []
         threading.Thread(target=self._drain, daemon=True).start()
+        # A hung server would block readline for ever: kill it after a while.
+        self.watchdog = threading.Timer(STDIO_DEADLINE_S, self.proc.kill)
+        self.watchdog.daemon = True
+        self.watchdog.start()
         self.request(
             "initialize",
             {
@@ -1225,6 +1288,7 @@ class StdioClient:
         return result["structuredContent"]
 
     def close(self):
+        self.watchdog.cancel()
         try:
             self.proc.stdin.close()
             self.proc.wait(timeout=30)
@@ -1311,6 +1375,12 @@ def run_agent(task, seed, work, agent, budget):
             timed_out = True
             _kill_tree(proc)
             code = None
+    # Jobs the agent started run detached: they count against the budget too.
+    while running_jobs(ws):
+        if time.monotonic() - started >= budget:
+            timed_out = True
+            break
+        time.sleep(0.5)
     _annotate(
         run,
         "agent",

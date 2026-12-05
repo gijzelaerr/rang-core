@@ -129,9 +129,13 @@ covers them); restoring flag versions through MCP; the agent benchmark
 A review of piece 1 against the issue's three conditions, before the agent
 benchmark ([agent-benchmark.md](agent-benchmark.md)) was built on it.
 
-- **Read tools complete.** The eight tools of section 2 cover what the issue
-  lists; the benchmark's seven reference solutions need no other. None added.
-- **Read tools change nothing: now tested for all eight** (a byte-for-byte
+- **Read tools complete: one added.** The eight tools of section 2 cover
+  what the issue lists, but nothing told a client which gemclean options the
+  `gemclean` tool accepts or what they mean; the benchmark's predict and
+  imaging tasks need `-predict` and `-wgridder-accuracy`. `gemclean_options`
+  (read-only) returns the allowlist with each option's number of values and
+  gemclean's usage text.
+- **Read tools change nothing: now tested for all nine** (a byte-for-byte
   snapshot of the tree after a run, around every read tool and ten
   refusals), not for `run_status` alone.
 - **Roots (fixed).** `run_status` listed the flag versions of the MS that
@@ -143,6 +147,10 @@ benchmark ([agent-benchmark.md](agent-benchmark.md)) was built on it.
   tool; no token, no write. `gemclean` now refuses an image prefix inside a
   Measurement Set (it would have written FITS files into the table's
   directory).
+- **`-model-column` (fixed).** gemclean refuses DATA and the column being
+  imaged; imaging DATA with `-model-column CORRECTED_DATA` would have
+  overwritten calibrated visibilities, which no flag version restores. The
+  tool now refuses a model column whose name does not start with `MODEL`.
 - **No MS write without a flag version.** Checked for every route: `run`
   saves `rang_original` before the job starts whatever `run.stages` holds
   (now tested for an `image`-only run, which saves no version of its own, by

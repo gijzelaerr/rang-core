@@ -227,6 +227,7 @@ def test_no_read_tool_changes_a_file(ms, config, tmp_path):
         "job_log": lambda: read.job_log(done["job_file"]),
         "fits_header": lambda: read.fits_header(image),
         "fits_stats": lambda: read.fits_stats(image),
+        "gemclean_options": read.gemclean_options,
     }
     for name, call in calls.items():
         json.dumps(call(), allow_nan=False)
@@ -332,6 +333,28 @@ def test_gemclean_allowlist(ms, tmp_path):
     assert "-no-reorder" in cmd and cmd[cmd.index("-temp-dir") + 1] == str(
         spill.resolve()
     )
+
+
+def test_gemclean_options_lists_the_allowlist_and_the_usage():
+    out = mcp_tools.Tools().gemclean_options()
+    assert out["allowed"] == dict(sorted(mcp_tools.GEMCLEAN_OPTIONS.items()))
+    assert out["allowed"]["-size"] == 2 and out["allowed"]["-predict"] == 0
+    assert "usage: gemclean" in out["usage"]
+    # What the benchmark's imaging tasks need is findable there.
+    for option in ("-predict", "-wgridder-accuracy", "-no-update-model-required"):
+        assert option in out["allowed"] and option in out["usage"], option
+    json.dumps(out, allow_nan=False)
+
+
+def test_gemclean_model_column_must_be_a_model_column(ms, tmp_path):
+    """Visibility columns have no backup: the model never goes into one
+    through MCP (gemclean itself refuses only DATA and the imaged column)."""
+    tools = mcp_tools.Tools(allow_write=True)
+    for column in ("CORRECTED_DATA", "DATA", "WEIGHT_SPECTRUM"):
+        with pytest.raises(mcp_tools.ToolError, match="starts with MODEL"):
+            tools.gemclean(ms, tmp_path / "img", ["-model-column", column])
+    plan = tools.gemclean(ms, tmp_path / "img", ["-model-column", "MODEL_2"])["plan"]
+    assert plan["ms_columns"] == ["MODEL_2"]
 
 
 def test_gemclean_prefix_inside_a_table_is_refused(ms):
@@ -476,6 +499,7 @@ READ = {
     "job_log",
     "fits_header",
     "fits_stats",
+    "gemclean_options",
 }
 
 

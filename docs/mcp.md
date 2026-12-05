@@ -48,6 +48,7 @@ annotation `readOnlyHint`.
 | `job_log` | `job`, `lines` | the end of a job's log and its state |
 | `fits_header` | `path`, `hdu` | the header cards (at most 2,000) |
 | `fits_stats` | `path`, `hdu`, `plane` | shape, min, max, mean, std, RMS, median, NaN count, the peak, its pixel and sky position |
+| `gemclean_options` | | the gemclean options the `gemclean` tool accepts, each with its number of values, and gemclean's usage text |
 
 Write tools exist only with `--allow-write` and carry `destructiveHint`:
 
@@ -98,7 +99,9 @@ receipts are written as usual.
   names (outside the roots: `run_status` leaves out the flag versions and
   says why) and the log a job file names; a configuration can still name a
   strategy or mask file outside the roots.
-- `gemclean` refuses an image prefix inside a Measurement Set.
+- `gemclean` refuses an image prefix inside a Measurement Set., and a
+  `-model-column` whose name does not start with `MODEL` (visibility
+  columns are not backed up).
 - No tools for `flag`, `calibrate`, `apply` or `selfcal` alone: `run` with
   `run.stages` covers them.
 - rang-core is a tested research demonstrator, not an operational calibrator
@@ -126,8 +129,10 @@ python tools/agent_bench.py summary DIR
 `run` writes `DIR/<task>-s<seed>/workspace/` (the inputs and `TASK.md`, the
 instruction) and beside it `mcp.json`, an MCP client configuration that starts
 `rang-core mcp --root <workspace>` (with `--allow-write` for the tasks that
-write). It then runs `CMD` in the workspace, kills it at the budget, and
-scores. `CMD` is any command line that starts an agent with a prompt and an
+write). It then runs `CMD` in the workspace, kills it at the budget (a run
+past its budget fails), waits for jobs the agent started, and scores. The
+agent needs file tools of its own as well: rang's server writes no
+`answer.json` and edits no configuration. `CMD` is any command line that starts an agent with a prompt and an
 MCP configuration; these placeholders are filled in:
 
 | Placeholder | Is |
@@ -139,10 +144,10 @@ MCP configuration; these placeholders are filled in:
 
 For a client that takes a prompt and an MCP configuration file on its command
 line the command has this shape (check the client's own options; none was run
-for this page):
+for this page; quote the placeholders, since they are paths):
 
 ```sh
---agent 'my-agent --print "Follow the instructions in {instruction}" --mcp-config {mcp_config}'
+--agent 'my-agent --print "Follow the instructions in TASK.md" --mcp-config "{mcp_config}"'
 ```
 
 A client that reads its MCP servers from its own settings file instead needs a
