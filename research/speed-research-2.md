@@ -34,8 +34,8 @@ repeat them.
   single-precision FFTs for increments and peak searches (N3, 20-30 % of an
   image [E]); twice-convolved PSFs of large scales held decimated (N2, 12-15 %
   [E]); the beam on a smaller cyclic grid or band-limited by default (N6,
-  10-15 %, more on wide fields [E]); lazy evaluation of scales from provable
-  bounds (N4, 4-8 %, byte-identical [E]); the previous round's beams in the next
+  10-15 %, more on wide fields [E]); scale evaluations skipped on a provable
+  bound instead of radler's heuristic (N4, 2-5 % [E]); the previous round's beams in the next
   selfcal round (N1, 3-4 % here, more on wide fields [E]; its byte-identical
   form was checked and does not apply: the PSF differs in every round [M]).
 - **One instrumented run feeds four of them** (section 5): per-scale timers and a
@@ -258,10 +258,14 @@ peak plus the accumulated `κ Σ|c|`) and recompute a scale only when
 `bias_j U_j` could reach the best exact biased peak. The selection is then the
 same as today's: same scale, same components, same bytes.
 
-- This is the lazy greedy rule of submodular maximisation (Minoux 1978) applied
-  to matching pursuit; whether it is published for CLEAN is in section 6.
-- Saving: bounded by 215 s; scales far from the one in use (0 against 414) and
-  the empty top scales are skipped: **4-8 %**.
+- Related to lazy greedy selection (CELF), but that rests on submodularity,
+  which matching pursuit lacks; here the bound is the triangle inequality on
+  the update. No published use for CLEAN scales was found (section 6).
+- GeMClean already copies radler's `ActivateScales`, which skips scales on
+  their stale maxima without a bound (section 6), so part of this is taken.
+  What the bound adds: the skip becomes exact, and it can hold a scale out for
+  longer than the heuristic dares. Saving beyond today's: **2-5 %**, to be read
+  from the trace.
 - The bound is one line of the triangle inequality and fits the Lean
   development in `formal/` (the same shape as `Clean.gapForm_le`).
 - Stage 0: a per-loop trace (selected scale, each scale's exact peak, the
@@ -283,8 +287,9 @@ the position set the loop is exact Clark.
   would produce. Cheap first arm, config only: `sub_minor_gain` 0.2, 0.35, 0.5
   on one real image.
 - Risk: DD12 found multiscale sensitive in a loop ([dd12-msclean.md](dd12-msclean.md));
-  a different sequence of scales can change the model's character. Class T
-  with the image tolerance of P2, then one gate image. Low prior.
+  a different sequence of scales can change the model's character, and
+  WSClean's own help calls 0.2 already a sign of instability (section 6).
+  Class T with the image tolerance of P2, then one gate image. Low prior.
 
 ### N6. Use the exact beam, or stop paying for it
 
@@ -377,7 +382,7 @@ Then, by ceiling over effort on 2.1's profile:
 | 1 | N3 f32 increments and searches | 20-30 % of an image | T | 3-5 d | 0.6 |
 | 2 | N2 decimated twice-convolved sets | 12-15 % | T | 3-5 d | 0.5 |
 | 3 | N6c `-beam-band` default, then N6b 1.5n beam | 10-15 %; 25 % more on 5° fields | T | 1 d; 3-5 d | 0.6; 0.4 |
-| 4 | N4 lazy scales | 4-8 % | B | 2-3 d | 0.6 |
+| 4 | N4 lazy scales from a bound | 2-5 % | B against a bound-exact reference; T against today's heuristic | 2-3 d | 0.5 |
 | 5 | N1 previous round's beams | 3-4 % of selfcal; 2 of 3 beam builds on wide fields | T | 2-3 d | 0.4 |
 | 6 | N6a measured rule instead of `-mgain` | 4-5 % | G-lite | 1 d | 0.5 |
 | 7 | N5 bound-driven loops | unknown | T | 1-2 w | 0.2 |
@@ -388,12 +393,39 @@ N3, N2, N6c and N4 touch different parts of the loop. If each delivers its
 middle figure they compound to roughly half of an image's wall, 1.7-2.2× on
 imaging and 1.5-1.8× on the chain of 2.1 **[E; compounded estimates, each to be
 measured on its own]**. None is a novelty claim: radler already runs single
-precision on a smaller grid; this is GeMClean reaching the cost of the method
+precision on image-size and 1.5n grids; this is GeMClean reaching the cost of the method
 it matches while keeping the exact pass.
 
 ## 6. Literature
 
-LITERATURE_PLACEHOLDER
+Checked 2026-12-05 by two web searches (primary sources fetched unless
+marked **[unverified]**; radler read at `git.astron.nl/RD/radler`, `main` and
+`v1.2.0`). Nothing found gives a measured speed-up for this profile; what the
+sources do settle:
+
+| Item | What the source states | Bears on |
+| --- | --- | --- |
+| radler `cpp/math/fft_convolver.cc`, `multiscale_transforms.cc` (LGPL-3.0-only) | The minor cycle is **single precision** throughout (`fftwf_`, float images); scale convolutions at image size, circular; the PSF is image-size | N3: GeMClean is the outlier at f64 on 2n |
+| radler `main` after seven multiscale merge requests of 2026-10-26 ([MR 224](https://git.astron.nl/RD/radler/-/merge_requests/224), a merge-request description, not a publication) | Residual update by direct subtraction of the truncated PSF for ≤ 32 components, else an FFT padded to 1.5n; the scale search as one forward FFT and one inverse per active scale. Deconvolution 552 → 159 s on 12 channels, 4,292 × 7,292, 11 scales, in sub-images; the residual-update change alone −14 % and a changed output | N6b (1.5n; radler's comment argues it for an image-size PSF and records divergence from too little padding); which radler commit WSClean 3.8 pins is [unverified] |
+| radler `multiscale_algorithm.cc`, `ActivateScales` | Scales are re-convolved only while their **stale** stored maximum is within `1 − gain` of the cleaned scale's: a heuristic, no bound. GeMClean copies it | N4: the gain over the heuristic is smaller than `find_maxima`'s 215 s suggests; the bound would make the skip exact and could skip more |
+| WSClean `commandline.cpp`, help of `-multiscale-gain` | "Default currently 0.2, but shows sign of instability. A value of 0.1 might be more stable." | N5: deeper sub-minor loops go against upstream's own warning |
+| Offringa & Smirnov 2017, [arXiv:1706.06786](https://arxiv.org/abs/1706.06786) | Cost O(N_i N_p + N_m N_s N_p log N_p) with N_m the number of sub-minor loops | section 2: the 817 loops are the term |
+| Lazy greedy: Leskovec et al. 2007 ([CELF](https://www.cs.cmu.edu/~jure/pubs/detect-kdd07.pdf)), up to 700× over plain greedy | Stale gains are bounds **by submodularity**, which matching pursuit lacks | N4 must use its own bound (the triangle inequality on the update), not staleness. No use of bounds to skip scales in radio deconvolution was found |
+| Müller, Hsieh & Bhatnagar 2025, [arXiv:2511.17410](https://arxiv.org/abs/2511.17410) | CG and momentum on the major-loop update: 3-5× fewer major cycles on real VLA and VLBA data; no wall times, no code (CASA `tclean` calls) | section 3: acts on the 9 %; the candidate for the facet and full-track regime (speed-research P13, now with numbers) |
+| Hsieh, Bhatnagar & Rau 2026 (WAsp), [arXiv:2604.22691](https://arxiv.org/abs/2604.22691) | G055.7+3.4: MS-MFS 7 major cycles and 56 min, WAsp 5 and 33 min; per-iteration cost about 5× MS-MFS | a gain on a major-cycle-dominated dataset; not this profile |
+| DDFacet `--Comp-Sparsification` (Tasse et al. 2018, [arXiv:1712.02078](https://arxiv.org/abs/1712.02078) 5.3) | Random blocks dropped in early major cycles, typically 100, 100, 30, 10, 1; no timing table; above 100 I/O dominates | N8 is prior art in radio; gridding only |
+| WSClean `-reuse-psf`, `-continue`; DDFacet `[Cache] PSF`; ddf-pipeline (`reuse_psf=True`, `dirty_from_resid=True`, 1-2 major cycles per call, continuing from the model); CASA `calcpsf=False` | Reuse exists everywhere; **no source measures the saving** or the quality cost of carrying a model between rounds | N1; P6's failed gate here is the only measurement found |
+| WSClean docs (basic cleaning); oxkat `WSC_MGAIN = 0.9`; flint 0.7; CASA `cyclefactor` | "With a reasonable good PSF, using 0.9 is possible without loss of accuracy"; no source gives the cycle count against the minor cycle's PSF size | N6a: clean-major-cycles is the only such measurement found |
+| Multi-resolution CLEAN (Wakker & Schwarz 1988, through Cornwell 2008, [arXiv:0806.2228](https://arxiv.org/abs/0806.2228); original [unverified]); Kumar & Donatelli 2026, [arXiv:2603.28756](https://arxiv.org/abs/2603.28756) (CT, coarse-to-fine about 5×) | Smoothed, decimated dirty image and PSF, scales in sequence. **No multiscale CLEAN that convolves large scales on a decimated grid, with a measured cost, was found** (2020-2026) | N2, N7: unclaimed as far as searched; also unproven |
+| Cornwell 2008; Batch-OMP (Rubinstein et al. 2008); efficient Asp-Clean ([arXiv:1606.07872](https://arxiv.org/abs/1606.07872)); Autocorr-CLEAN ([arXiv:2504.16058](https://arxiv.org/abs/2504.16058), "up to a magnitude faster than the classical CLEAN", in LibRA) | Minor loops without FFTs from precomputed cross-scale terms or PSF patches; tested on small or simulated images | a further candidate after section 5's split: at 439 components per loop radler's ≤ 32-component direct path rarely applies here |
+| MRI: Fessler et al. 2005; Baron et al. 2018 ([PMC6755916](https://pmc.ncbi.nlm.nih.gov/articles/PMC6755916)) | Toeplitz embedding of the Gram operator on a 2× grid, 2× over NUFFT on GPU; off-resonance costs L FFT pairs per product | already in radio as the PSF minor cycle; with w it is the Gram operator of gridder-theory, ruled out |
+| Mixed precision: Nagy & Onisk, [arXiv:2409.08335](https://arxiv.org/abs/2409.08335) | Iterative refinement for inverse problems, accuracy near double; no timings. No published f32-inner, f64-residual CLEAN found; the major cycle already has that structure | N3 |
+| Flagging: AOFlagger 3 ([arXiv:2301.01562](https://arxiv.org/abs/2301.01562)), Tricolour ([arXiv:2206.09179](https://arxiv.org/abs/2206.09179)), Pal & Kale 2026 ([arXiv:2610.21158](https://arxiv.org/abs/2610.21158)) | SIMD and threads; 370 MB/s near disk speed; GPU SumThreshold no faster than CPU in the one measurement | N9: nothing to borrow; profile first |
+| Safe screening (Ndiaye et al. 2017), ordered subsets (Kim et al. 2015), multilevel FISTA for RI (Lauga et al. 2024, [arXiv:2403.13385](https://arxiv.org/abs/2403.13385)) | Gains on unstructured designs, on data passes, or on the proximal solver | not this profile |
+
+Not verified: the original Wakker & Schwarz and Starck papers, StOMP's
+content, the 2021 Asp memo, minor-cycle precision in DDFacet and CASA,
+CARACal's default `-mgain`.
 
 ## 7. For the coordinator
 
