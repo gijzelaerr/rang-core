@@ -137,7 +137,8 @@ if ! shard imgA; then image A; mark imgA; fi
 # --- back to A's starting flags, arm W ---------------------------------------
 if ! shard restore1; then restore restore1; mark restore1; fi
 if ! shard runW; then
-  timed runW "$THREADS" 16 env RAYON_NUM_THREADS=$THREADS "$PY" -m rang.core_cli run "$R/cfg/W.yaml" "$MS"
+  # A1: the changed data section makes run refuse the finished stages; force them.
+  timed runW "$THREADS" 16 env RAYON_NUM_THREADS=$THREADS "$PY" -m rang.core_cli run --force all "$R/cfg/W.yaml" "$MS"
   tables W
   mark runW
 fi

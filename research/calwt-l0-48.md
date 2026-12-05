@@ -126,7 +126,12 @@ the wall times (research/tool-timings.md, host nash).
 
 ## Amendments
 
-(none)
+**A1, 2026-12-05 15:15 SAST, procedural (after UHF arm A's N was read; no arm W had run).** Section 4 step 4
+assumed `rang-core run` would rerun calibrate when `data.write_weights` changes its hash. It refuses instead
+("calibrate finished with a different configuration ... run it again with `--force`"), so arm W runs
+`rang-core run --force all`, which first restores the flags saved before each stage (the same state step 3
+restores). Nothing else changes; the measures and the rule are as frozen. Worth knowing for users: turning the
+key on for an MS rang already calibrated needs `--force all` (calwt-48 already named the hash move).
 
 ## Measured result
 
