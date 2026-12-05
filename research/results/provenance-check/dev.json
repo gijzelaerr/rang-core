@@ -1,0 +1,1968 @@
+{
+ "commit": "fabe7f985b57cb1c427a48898ebe84bea836f7a8",
+ "summary": {
+  "notes": 30,
+  "bar_defects": 124,
+  "bar_detected": 38,
+  "bar_misses": 86,
+  "misses_allowed": 6,
+  "recall": 0.3064516129032258,
+  "false_alarms_mean": 0.4,
+  "false_alarms_max": 2,
+  "false_alarms_per_note": {
+   "dev-0/core-i-imaging-replay.md": 0,
+   "dev-0/dd4b-eso137.md": 0,
+   "dev-0/dd6-d0.md": 1,
+   "dev-0/dl4s-screen.md": 0,
+   "dev-0/flagging-luno-solved.md": 0,
+   "dev-0/flagging-response-precision.md": 0,
+   "dev-0/gemclean-memory.md": 0,
+   "dev-0/msv4-flag-write.md": 0,
+   "dev-0/sband-gate.md": 1,
+   "dev-0/ts-p3.md": 2,
+   "dev-1/core-i-imaging-replay.md": 0,
+   "dev-1/dd4b-eso137.md": 0,
+   "dev-1/dd6-d0.md": 1,
+   "dev-1/dl4s-screen.md": 0,
+   "dev-1/flagging-luno-solved.md": 0,
+   "dev-1/flagging-response-precision.md": 0,
+   "dev-1/gemclean-memory.md": 0,
+   "dev-1/msv4-flag-write.md": 0,
+   "dev-1/sband-gate.md": 1,
+   "dev-1/ts-p3.md": 2,
+   "dev-2/core-i-imaging-replay.md": 0,
+   "dev-2/dd4b-eso137.md": 0,
+   "dev-2/dd6-d0.md": 1,
+   "dev-2/dl4s-screen.md": 0,
+   "dev-2/flagging-luno-solved.md": 0,
+   "dev-2/flagging-response-precision.md": 0,
+   "dev-2/gemclean-memory.md": 0,
+   "dev-2/msv4-flag-write.md": 0,
+   "dev-2/sband-gate.md": 1,
+   "dev-2/ts-p3.md": 2
+  },
+  "seconds_max": 0.49578359999577515,
+  "uncited_share": 0.5633074935400517,
+  "recall_by_class": {
+   "W": [
+    0,
+    27
+   ],
+   "O": [
+    0,
+    30
+   ],
+   "U": [
+    0,
+    26
+   ],
+   "S": [
+    28,
+    30
+   ],
+   "D": [
+    10,
+    37
+   ]
+  },
+  "recall_sig3": [
+   15,
+   74
+  ],
+  "recall_sig4plus": [
+   23,
+   50
+  ],
+  "recall_not_chance_cited": [
+   38,
+   119
+  ],
+  "met_recall": false,
+  "met_false_alarms": true,
+  "met_time": true,
+  "outcome": "not useful"
+ },
+ "notes": {
+  "dev-0/core-i-imaging-replay.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 280,
+     "old": "8.31e-07",
+     "new": "14.96",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 210,
+     "old": "62.7",
+     "new": "60.5",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 60,
+     "old": "512",
+     "new": "512",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 246,
+     "old": "1.43e-7",
+     "new": "-1.43e-7",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 279,
+     "old": "0.001402",
+     "new": "6.001402",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.07209800000418909,
+   "tokens": 210,
+   "cited": 175
+  },
+  "dev-0/dd4b-eso137.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 119,
+     "old": "304",
+     "new": "150",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 146,
+     "old": "500",
+     "new": "303",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": "U",
+     "sig": 3,
+     "chance_cited": false,
+     "line": 122,
+     "old": "428",
+     "new": "128",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 17,
+     "old": "150",
+     "new": "-150",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 39,
+     "old": "500",
+     "new": "300",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.022953400010010228,
+   "tokens": 36,
+   "cited": 24
+  },
+  "dev-0/dd6-d0.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 378,
+     "old": "544",
+     "new": "1,327",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 334,
+     "old": "0.862",
+     "new": "0.857",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 48,
+     "old": "47.8",
+     "new": "47.8",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 318,
+     "old": "0.794",
+     "new": "-0.794",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 9,
+     "old": "0.752",
+     "new": "0.792",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 107,
+     "text": "2,000,000",
+     "kind": "digit",
+     "why": "0,000,000 at research/results/dd6-d0/deep/deep-b.json: returncode"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.1131967999972403,
+   "tokens": 159,
+   "cited": 124
+  },
+  "dev-0/dl4s-screen.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 176,
+     "old": "580",
+     "new": "703",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 231,
+     "old": "339",
+     "new": "325",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 36,
+     "old": "2,291",
+     "new": "2,291",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 103,
+     "old": "325",
+     "new": "-325",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 46,
+     "old": "475",
+     "new": "175",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.10683529998641461,
+   "tokens": 128,
+   "cited": 47
+  },
+  "dev-0/flagging-luno-solved.md": {
+   "defects": [
+    {
+     "class": "D",
+     "substituted_for": "W",
+     "sig": 3,
+     "chance_cited": false,
+     "line": 70,
+     "old": "389",
+     "new": "383",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 120,
+     "old": "432",
+     "new": "389",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 125,
+     "old": "98.3",
+     "new": "98.3",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 134,
+     "old": "432",
+     "new": "-432",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 136,
+     "old": "751",
+     "new": "851",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.02449749999505002,
+   "tokens": 40,
+   "cited": 12
+  },
+  "dev-0/flagging-response-precision.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 31,
+     "old": "7.577272143066693e-15",
+     "new": "7.879712106676592e-15",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 28,
+     "old": "6.884505334999802e-15",
+     "new": "7.548754398627655e-15",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": "U",
+     "sig": 16,
+     "chance_cited": false,
+     "line": 26,
+     "old": "6.988730482830058e-15",
+     "new": "6.988730482860058e-15",
+     "detected": true
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 33,
+     "old": "7.984650069228706e-15",
+     "new": "-7.984650069228706e-15",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 30,
+     "old": "8.252985906614684e-15",
+     "new": "8.252985906614984e-15",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.013775600004009902,
+   "tokens": 20,
+   "cited": 8
+  },
+  "dev-0/gemclean-memory.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 107,
+     "old": "20.25",
+     "new": "3.49",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 252,
+     "old": "416.6",
+     "new": "1407.0",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 279,
+     "old": "416.6",
+     "new": "416.6",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 256,
+     "old": "398.3",
+     "new": "-398.3",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 129,
+     "old": "20.25",
+     "new": "40.25",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.06736760000057984,
+   "tokens": 166,
+   "cited": 34
+  },
+  "dev-0/msv4-flag-write.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 7,
+     "chance_cited": false,
+     "line": 210,
+     "old": "2,228,224",
+     "new": "775,622",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 223,
+     "old": "1664",
+     "new": "4",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 255,
+     "old": "18.5",
+     "new": "18.5",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 207,
+     "old": "111,726",
+     "new": "-111,726",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 208,
+     "old": "775,622",
+     "new": "675,622",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.017157599999336526,
+   "tokens": 24,
+   "cited": 21
+  },
+  "dev-0/sband-gate.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 497,
+     "old": "224",
+     "new": "101",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 45,
+     "old": "101",
+     "new": "7",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 238,
+     "old": "10.4",
+     "new": "10.4",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 11,
+     "chance_cited": false,
+     "line": 646,
+     "old": "10,048,428,288",
+     "new": "-10,048,428,288",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 645,
+     "old": "3,264",
+     "new": "3,267",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 27,
+     "text": "1729932377",
+     "kind": "digit",
+     "why": "1729932777 at research/results/uhf-s-fetch/meta/1729932377.json: scans/1/start"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.46451649999653455,
+   "tokens": 325,
+   "cited": 25
+  },
+  "dev-0/ts-p3.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 264,
+     "old": "14,220",
+     "new": "0.141",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 196,
+     "old": "−318",
+     "new": "444",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 189,
+     "old": "1.22",
+     "new": "1.22",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 246,
+     "old": "1.318",
+     "new": "-1.318",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 254,
+     "old": "10.3",
+     "new": "90.3",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 171,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    },
+    {
+     "line": 290,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 2,
+   "seconds": 0.034272400007466786,
+   "tokens": 53,
+   "cited": 37
+  },
+  "dev-1/core-i-imaging-replay.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 7,
+     "chance_cited": false,
+     "line": 258,
+     "old": "0.9969156",
+     "new": "1.0000176",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 243,
+     "old": "3.81e-8",
+     "new": "1.03e-14",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 60,
+     "old": "512",
+     "new": "512",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 7,
+     "chance_cited": false,
+     "line": 257,
+     "old": "−0.2242123",
+     "new": "0.2242123",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 277,
+     "old": "4.05",
+     "new": "4.03",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.0418474000034621,
+   "tokens": 210,
+   "cited": 175
+  },
+  "dev-1/dd4b-eso137.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 103,
+     "old": "150",
+     "new": "500",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 39,
+     "old": "500",
+     "new": "266",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 146,
+     "old": "337",
+     "new": "337",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 118,
+     "old": "150",
+     "new": "-150",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 119,
+     "old": "304",
+     "new": "904",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.021092599999974482,
+   "tokens": 36,
+   "cited": 24
+  },
+  "dev-1/dd6-d0.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 358,
+     "old": "5.41e-5",
+     "new": "500",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 397,
+     "old": "0.750",
+     "new": "0.753",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 292,
+     "old": "92.6",
+     "new": "92.6",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 50,
+     "old": "0.956",
+     "new": "-0.956",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 340,
+     "old": "0.753",
+     "new": "0.353",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 107,
+     "text": "2,000,000",
+     "kind": "digit",
+     "why": "0,000,000 at research/results/dd6-d0/deep/deep-b.json: returncode"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.10259270000096876,
+   "tokens": 159,
+   "cited": 124
+  },
+  "dev-1/dl4s-screen.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 176,
+     "old": "580",
+     "new": "276",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 101,
+     "old": "286",
+     "new": "138",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 202,
+     "old": "2,335",
+     "new": "2,335",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 232,
+     "old": "344",
+     "new": "-344",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 149,
+     "old": "319",
+     "new": "318",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.07120730000315234,
+   "tokens": 128,
+   "cited": 47
+  },
+  "dev-1/flagging-luno-solved.md": {
+   "defects": [
+    {
+     "class": "D",
+     "substituted_for": "W",
+     "sig": 3,
+     "chance_cited": false,
+     "line": 120,
+     "old": "432",
+     "new": "232",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 134,
+     "old": "116,805",
+     "new": "117,556",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 127,
+     "old": "59.0",
+     "new": "59.0",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 125,
+     "old": "98.3",
+     "new": "-98.3",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 24,
+     "old": "1024",
+     "new": "1020",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.013041600002907217,
+   "tokens": 40,
+   "cited": 12
+  },
+  "dev-1/flagging-response-precision.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 32,
+     "old": "7.548754398627655e-15",
+     "new": "8.252985906614684e-15",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 28,
+     "old": "6.884505334999802e-15",
+     "new": "7.577272143066693e-15",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": "U",
+     "sig": 16,
+     "chance_cited": false,
+     "line": 31,
+     "old": "7.577272143066693e-15",
+     "new": "7.277272143066693e-15",
+     "detected": true
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 26,
+     "old": "6.988730482830058e-15",
+     "new": "-6.988730482830058e-15",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 29,
+     "old": "7.879712106676592e-15",
+     "new": "7.879712106666592e-15",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.013490199999068864,
+   "tokens": 20,
+   "cited": 8
+  },
+  "dev-1/gemclean-memory.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 107,
+     "old": "20.25",
+     "new": "3.49",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 252,
+     "old": "20.25",
+     "new": "20.21",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 128,
+     "old": "416.6",
+     "new": "416.6",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 254,
+     "old": "10.19",
+     "new": "-10.19",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 15,
+     "old": "9.22",
+     "new": "9.52",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.07139339999412186,
+   "tokens": 166,
+   "cited": 34
+  },
+  "dev-1/msv4-flag-write.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 208,
+     "old": "775,622",
+     "new": "784,619",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 223,
+     "old": "1664",
+     "new": "4",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 255,
+     "old": "18.5",
+     "new": "18.5",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 214,
+     "old": "775,622",
+     "new": "-775,622",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 207,
+     "old": "111,726",
+     "new": "119,726",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.009713899999042042,
+   "tokens": 24,
+   "cited": 21
+  },
+  "dev-1/sband-gate.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 11,
+     "chance_cited": false,
+     "line": 645,
+     "old": "41,547,816,960",
+     "new": "818",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 211,
+     "old": "100",
+     "new": "5",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 238,
+     "old": "10.7",
+     "new": "10.7",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 128,
+     "old": "33.0",
+     "new": "-33.0",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 7,
+     "chance_cited": false,
+     "line": 497,
+     "old": "1,056,267",
+     "new": "1,856,267",
+     "detected": true
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 27,
+     "text": "1729932377",
+     "kind": "digit",
+     "why": "1729932777 at research/results/uhf-s-fetch/meta/1729932377.json: scans/1/start"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.42427699999825563,
+   "tokens": 325,
+   "cited": 25
+  },
+  "dev-1/ts-p3.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 264,
+     "old": "4,661",
+     "new": "0.141",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 187,
+     "old": "−1.61",
+     "new": "4.14",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 227,
+     "old": "764",
+     "new": "764",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 196,
+     "old": "−240",
+     "new": "240",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 260,
+     "old": "0.953",
+     "new": "0.903",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 171,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    },
+    {
+     "line": 290,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 2,
+   "seconds": 0.02050680000684224,
+   "tokens": 53,
+   "cited": 37
+  },
+  "dev-2/core-i-imaging-replay.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 278,
+     "old": "4.03",
+     "new": "8.15e-10",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 206,
+     "old": "3.96",
+     "new": "4.09",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 210,
+     "old": "60.7",
+     "new": "60.7",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 273,
+     "old": "4.07",
+     "new": "-4.07",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 276,
+     "old": "8.08e-07",
+     "new": "9.08e-07",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.04847929999232292,
+   "tokens": 210,
+   "cited": 175
+  },
+  "dev-2/dd4b-eso137.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 121,
+     "old": "1736",
+     "new": "608",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 41,
+     "old": "500",
+     "new": "57",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 146,
+     "old": "337",
+     "new": "337",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 19,
+     "old": "500",
+     "new": "-500",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 119,
+     "old": "304",
+     "new": "374",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.01879509999707807,
+   "tokens": 36,
+   "cited": 24
+  },
+  "dev-2/dd6-d0.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 286,
+     "old": "0.956",
+     "new": "0.964",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 379,
+     "old": "381",
+     "new": "51",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 378,
+     "old": "544",
+     "new": "544",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 340,
+     "old": "0.753",
+     "new": "-0.753",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 318,
+     "old": "0.752",
+     "new": "0.702",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 107,
+     "text": "2,000,000",
+     "kind": "digit",
+     "why": "0,000,000 at research/results/dd6-d0/deep/deep-b.json: returncode"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.10190059999877121,
+   "tokens": 159,
+   "cited": 124
+  },
+  "dev-2/dl4s-screen.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 176,
+     "old": "580",
+     "new": "296",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 152,
+     "old": "2,335",
+     "new": "1",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 153,
+     "old": "2,291",
+     "new": "2,291",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 45,
+     "old": "305",
+     "new": "-305",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": true,
+     "line": 231,
+     "old": "339",
+     "new": "330",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.050733299998682924,
+   "tokens": 128,
+   "cited": 47
+  },
+  "dev-2/flagging-luno-solved.md": {
+   "defects": [
+    {
+     "class": "D",
+     "substituted_for": "W",
+     "sig": 3,
+     "chance_cited": false,
+     "line": 120,
+     "old": "432",
+     "new": "433",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 134,
+     "old": "432",
+     "new": "72",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 127,
+     "old": "59.0",
+     "new": "59.0",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 24,
+     "old": "1024",
+     "new": "-1024",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 137,
+     "old": "592",
+     "new": "593",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.006800699993618764,
+   "tokens": 40,
+   "cited": 12
+  },
+  "dev-2/flagging-response-precision.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 26,
+     "old": "6.988730482830058e-15",
+     "new": "7.548754398627655e-15",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 30,
+     "old": "8.252985906614684e-15",
+     "new": "7.984650069228706e-15",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": "U",
+     "sig": 16,
+     "chance_cited": false,
+     "line": 28,
+     "old": "6.884505334999802e-15",
+     "new": "6.884505334999202e-15",
+     "detected": true
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 33,
+     "old": "7.984650069228706e-15",
+     "new": "-7.984650069228706e-15",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 16,
+     "chance_cited": false,
+     "line": 31,
+     "old": "7.577272143066693e-15",
+     "new": "7.577272143066695e-15",
+     "detected": true
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.009827399990172125,
+   "tokens": 20,
+   "cited": 8
+  },
+  "dev-2/gemclean-memory.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 255,
+     "old": "9.18",
+     "new": "9.51",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 110,
+     "old": "3.49",
+     "new": "9.22",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 305,
+     "old": "398",
+     "new": "398",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 279,
+     "old": "419.0",
+     "new": "-419.0",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 256,
+     "old": "9.20",
+     "new": "5.20",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.09649379999609664,
+   "tokens": 166,
+   "cited": 34
+  },
+  "dev-2/msv4-flag-write.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 208,
+     "old": "140",
+     "new": "784,619",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 5,
+     "chance_cited": false,
+     "line": 232,
+     "old": "12480",
+     "new": "140",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 255,
+     "old": "18.5",
+     "new": "18.5",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 6,
+     "chance_cited": false,
+     "line": 207,
+     "old": "327,680",
+     "new": "-327,680",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 132,
+     "old": "140",
+     "new": "142",
+     "detected": false
+    }
+   ],
+   "clean_flags": [],
+   "extra_flags": [],
+   "false_alarms": 0,
+   "seconds": 0.009952699998393655,
+   "tokens": 24,
+   "cited": 21
+  },
+  "dev-2/sband-gate.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 645,
+     "old": "3,264",
+     "new": "10,048,428,288",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 81,
+     "old": "101",
+     "new": "7",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 238,
+     "old": "10.4",
+     "new": "10.4",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 498,
+     "old": "101",
+     "new": "-101",
+     "detected": false
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 497,
+     "old": "224",
+     "new": "254",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 27,
+     "text": "1729932377",
+     "kind": "digit",
+     "why": "1729932777 at research/results/uhf-s-fetch/meta/1729932377.json: scans/1/start"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 1,
+   "seconds": 0.49578359999577515,
+   "tokens": 325,
+   "cited": 25
+  },
+  "dev-2/ts-p3.md": {
+   "defects": [
+    {
+     "class": "W",
+     "substituted_for": null,
+     "sig": 4,
+     "chance_cited": false,
+     "line": 260,
+     "old": "1.318",
+     "new": "14,220",
+     "detected": false
+    },
+    {
+     "class": "O",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 195,
+     "old": "444",
+     "new": "27",
+     "detected": false
+    },
+    {
+     "class": "U",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 246,
+     "old": "0.953",
+     "new": "0.953",
+     "detected": false
+    },
+    {
+     "class": "S",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 254,
+     "old": "10.3",
+     "new": "-10.3",
+     "detected": true
+    },
+    {
+     "class": "D",
+     "substituted_for": null,
+     "sig": 3,
+     "chance_cited": false,
+     "line": 186,
+     "old": "4.14",
+     "new": "2.14",
+     "detected": false
+    }
+   ],
+   "clean_flags": [
+    {
+     "line": 171,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    },
+    {
+     "line": 290,
+     "text": "100,000",
+     "kind": "digit",
+     "why": "000,000 at research/results/ts-p3/score-run-arm.json: D3/per_source/B"
+    }
+   ],
+   "extra_flags": [],
+   "false_alarms": 2,
+   "seconds": 0.026306200001272373,
+   "tokens": 53,
+   "cited": 37
+  }
+ }
+}
