@@ -689,3 +689,8 @@ research/results/iquv-mem/cut.sh,24,a,-,-,-,0,-,-
 research/results/iquv-mem/make_cut.py,28,a,-,-,-,0,-,-
 research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
 research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-
+core/src/gemclean/narrow.rs,501,a,-,-,-,0,-,-
+research/results/iquv-mem2/cut.sh,24,a,-,-,-,0,-,-
+research/results/iquv-mem2/make_cut.py,28,a,-,-,-,0,-,-
+research/results/iquv-mem2/q.sh,31,a,-,-,-,0,-,-
+research/results/iquv-mem2/summ.py,29,a,-,-,-,0,-,-

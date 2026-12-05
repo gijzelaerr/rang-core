@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: MIT
+"""research/iquv-mem2.md: one line per run of q.sh on nash (peak RSS, wall,
+hash of the sorted hash list, the report's seconds, the heap's highest point).
+
+    summ.py TAG ...   -> receipts/nash/summary.txt
+"""
+
 import json, os, re, hashlib, sys
 R=os.path.expanduser('~/rang-data/outputs/20261205-iquv-mem2-32')
 for t in sys.argv[1:]:
