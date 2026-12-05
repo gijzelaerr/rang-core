@@ -26,6 +26,16 @@ the release notes are the section of this file for that version.
   chunk tasks. Works on Windows, where xradio's converter (arcae) does not install. On the fixture, a 12,480-row cut
   and seven edge cases the round trip is bit-identical, and rang's stores equal xradio 1.3.1's cell for cell and
   pass its schema check.
+- `data.executor: dask` (#4, `research/multinode-4.md`): flag, the `complex` solve and `complex` apply hand their
+  chunk tasks to Dask workers through `distributed` (optional: `rang-core[dask]`; `rang-core[dask-hpc]` adds
+  dask-jobqueue): a LocalCluster of `data.processes` workers, a running scheduler (`data.dask_address`), or one Slurm or
+  PBS job per worker (`data.dask_cluster: slurm | pbs`, `rang-core dask script` prints the job script). One Dask thread
+  x N rayon threads per worker; results bit-identical to one process. SLURMCluster tested on CI's one-node Slurm and a
+  two-node Slurm in containers; PBS and real sites not tested.
+- Seven extension bindings now release the GIL while their kernel runs (`cal_parang_rotate`, `cal_kcross_solve`,
+  `cal_xf_solve`, `cal_df_solve`, `cal_fluxscale_scale`, `cal_gain_apply_refant`, `cal_bandpass_fill_gaps`); results
+  unchanged.
+- `tools/apptainer/rang-core.def`: an Apptainer image of rang-core from its wheels, with distributed and dask-jobqueue.
 - `rang-core lightcurve --stokes V` (#62, `research/ts-v-62.md`): light curves, snapshots and dynamic spectra of
   Stokes V, WSClean's `-pol V` for linear feeds (V = -i (XY - YX)/2, weight min(4 w_XY, 4 w_YX)). The default `I`
   is unchanged.

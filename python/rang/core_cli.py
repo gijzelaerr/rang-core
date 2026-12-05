@@ -1042,6 +1042,7 @@ TOP_LEVEL = {
     "mcp": "[--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)",
     "watch": "PATH... [--once] [--json]: follow run or output directories, read-only",
     "spool": "submit | status | stop SPOOL: spool workers, local or by Slurm or PBS",
+    "dask": "script CONFIG: the Dask executor's Slurm or PBS worker job script",
 }
 # The stage functions that `run` (and `trend mirror`) call, looked up at call
 # time; the cabs call the same functions.
@@ -1790,6 +1791,10 @@ def dispatch(argv=None):
         from . import core_launch
 
         return core_launch.main(argv[1:])
+    if argv[0] == "dask":
+        from . import core_dask
+
+        return core_dask.main(argv[1:])
     if argv[0] == "research":
         return _research(argv[1:], options, pinned)
     if argv[0] in STAGES or argv[0] in RESEARCH_TOP_LEVEL:

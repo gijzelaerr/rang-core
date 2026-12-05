@@ -1,0 +1,18 @@
+{
+ "case": "W",
+ "arm": "O",
+ "code": "/home/gijs/Worktrees/rang/mn4-oracle-83652bae/python",
+ "data": [],
+ "workers": 0,
+ "threads": null,
+ "rayon": 4,
+ "kill": false,
+ "source": "/home/gijs/rang-data/outputs/20261205-multinode-4/inputs/w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "84698e96f37b1ed1ca423f898ac028593c0114bc9b74dbc33ea37115a1224e22"
+ },
+ "cluster": null,
+ "dask": null,
+ "host": "nash"
+}

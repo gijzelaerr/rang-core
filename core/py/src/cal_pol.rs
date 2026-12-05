@@ -11,7 +11,7 @@
 //! must be C-contiguous with the stated length (a ValueError names it). A
 //! kernel error raises ValueError.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::{crosshand, leakage, parang};
@@ -52,6 +52,7 @@ fn cells(nrow: usize, nchan: usize) -> PyResult<usize> {
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_parang_rotate(
+    py: Python<'_>,
     nrow: usize,
     nchan: usize,
     data: Ro<'_, f32>,
@@ -65,7 +66,10 @@ pub fn cal_parang_rotate(
     let ap = exact(&angle_p, "angle_p", nrow)?;
     let aq = exact(&angle_q, "angle_q", nrow)?;
     let out = exact_mut(&mut out, "out", 8 * n)?;
-    parang::rotate(data, nrow, nchan, ap, aq, inverse, out).map_err(PyValueError::new_err)
+    detach(py, || {
+        parang::rotate(data, nrow, nchan, ap, aq, inverse, out)
+    })
+    .map_err(PyValueError::new_err)
 }
 
 struct Inputs<'a> {
@@ -111,6 +115,7 @@ fn inputs<'a>(
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_kcross_solve(
+    py: Python<'_>,
     nrow: usize,
     nchan: usize,
     ntime: usize,
@@ -146,7 +151,7 @@ pub fn cal_kcross_solve(
         time_bin: i.time_bin,
         freq,
     };
-    let sol = crosshand::kcross(&p).map_err(PyValueError::new_err)?;
+    let sol = detach(py, || crosshand::kcross(&p)).map_err(PyValueError::new_err)?;
     let delay = exact_mut(&mut delay, "delay", ntime)?;
     for (d, s) in delay.iter_mut().zip(&sol) {
         *d = s.delay_ns;
@@ -174,6 +179,7 @@ pub fn cal_kcross_solve(
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_xf_solve(
+    py: Python<'_>,
     nrow: usize,
     nchan: usize,
     ntime: usize,
@@ -208,7 +214,7 @@ pub fn cal_xf_solve(
         time_bin: i.time_bin,
         freq,
     };
-    let sol = crosshand::xf(&p).map_err(PyValueError::new_err)?;
+    let sol = detach(py, || crosshand::xf(&p)).map_err(PyValueError::new_err)?;
     let n = ntime * nchan;
     let x = exact_mut(&mut x, "x", 2 * n)?;
     let ok = exact_mut(&mut ok, "ok", n)?;
@@ -232,6 +238,7 @@ pub fn cal_xf_solve(
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_df_solve(
+    py: Python<'_>,
     nrow: usize,
     nchan: usize,
     ntime: usize,
@@ -278,7 +285,7 @@ pub fn cal_df_solve(
         gauge,
         refants: &refants,
     };
-    let sol = leakage::solve(&p, &s).map_err(PyValueError::new_err)?;
+    let sol = detach(py, || leakage::solve(&p, &s)).map_err(PyValueError::new_err)?;
     let n = ntime * nchan;
     exact_mut(&mut d, "d", 4 * n * nant)?.copy_from_slice(&sol.d);
     for (o, &f) in exact_mut(&mut flags, "flags", 2 * n * nant)?

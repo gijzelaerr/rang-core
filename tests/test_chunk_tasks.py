@@ -72,7 +72,7 @@ def test_the_executor_keys_are_resource_keys():
     assert core_tasks.settings(a) == ("local", 1, None)
     assert core_tasks.settings(b) == ("local", 4, 8)
     _, errors = core_config.resolve(
-        {"version": 1, "data": {"executor": "dask", "processes": 0, "threads": 0}}
+        {"version": 1, "data": {"executor": "ray", "processes": 0, "threads": 0}}
     )
     assert {p for p, _ in errors} == {
         "data.executor",
@@ -97,7 +97,7 @@ def test_threads_are_shared_out(monkeypatch):
     assert core_tasks.Executor(4).threads_per_process == 3
     assert core_tasks.Executor(4, threads=2).threads_per_process == 1
     with pytest.raises(core_tasks.ExecutorError):
-        core_tasks.Executor(1, kind="dask")
+        core_tasks.Executor(1, kind="ray")
 
 
 # -- the executor ---------------------------------------------------------------------

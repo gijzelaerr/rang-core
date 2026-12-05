@@ -103,6 +103,7 @@ other commands:
   mcp             [--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)
   watch           PATH... [--once] [--json]: follow run or output directories, read-only
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
+  dask            script CONFIG: the Dask executor's Slurm or PBS worker job script
 
 `rang-core COMMAND -h` describes a command. `rang-core config defaults`
 prints every configuration key with its default.
@@ -287,10 +288,21 @@ data:
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
   memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
-  executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md)
+  executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md); dask, Dask workers through distributed, an optional dependency (research/multinode-4.md)
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
   spool_wait_s: 600.0  # executor spool: seconds to wait with no live worker before failing
-  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for); each plans its chunks under memory_limit_gb / processes; results do not depend on it
+  dask_address: null  # executor dask: the scheduler of workers you started (tcp://host:8786; null: start the cluster data.dask_cluster names)
+  dask_cluster: local  # executor dask without dask_address: local, data.processes worker processes on this machine; slurm or pbs, one dask-jobqueue job per worker (docs/howto/cluster.md)
+  dask_threads: null  # executor dask: the rayon threads (cores) of each worker, which runs one Dask thread; needed for slurm and pbs (null with local: data.threads shared out among the workers)
+  dask_memory_gb: null  # dask_cluster slurm or pbs: memory of each worker job, GB (null: memory_limit_gb / processes + 2)
+  dask_walltime: "04:00:00"  # dask_cluster slurm or pbs: each worker job's walltime
+  dask_queue: null  # dask_cluster slurm or pbs: the partition or queue
+  dask_account: null  # dask_cluster slurm or pbs: the account or project
+  dask_directives: []  # dask_cluster slurm or pbs: more #SBATCH or #PBS header lines, as given
+  dask_prologue: []  # dask_cluster slurm or pbs: shell lines run before the worker starts (module load, source of a venv)
+  dask_interface: null  # dask_cluster slurm or pbs: the network interface workers and the scheduler use (such as ib0)
+  dask_wait_s: 600.0  # executor dask: seconds to wait for a first worker before failing
+  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)

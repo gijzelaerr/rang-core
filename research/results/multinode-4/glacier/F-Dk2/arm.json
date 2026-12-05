@@ -1,0 +1,35 @@
+{
+ "case": "F",
+ "arm": "Dk2",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\multinode-4\\python",
+ "data": [
+  "executor: dask",
+  "dask_wait_s: 120",
+  "processes: 2",
+  "threads: 2"
+ ],
+ "workers": 0,
+ "threads": 1,
+ "rayon": 1,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\cta-20261113-inputs\\fixture\\outer_scans\\1672727931_sdp_l0_scan_9.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "dask_wait_s: 120",
+   "processes: 2",
+   "threads: 2"
+  ],
+  "external": 0,
+  "nanny": true,
+  "kill": false,
+  "threads": 1,
+  "rayon": 1
+ },
+ "host": "GLACIER"
+}

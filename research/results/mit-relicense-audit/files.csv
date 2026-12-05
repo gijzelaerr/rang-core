@@ -712,3 +712,6 @@ research/results/iquv-mem2/summ.py,29,a,-,-,-,0,-,-
 research/results/msv4-scope/roundtrip.py,322,a,-,-,-,0,-,-
 research/results/msv4-scope/xradio_side.py,153,a,-,-,-,0,-,-
 research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
+python/rang/core_dask.py,399,a,-,-,-,0,-,-
+tools/oracles/multinode/dask_arms.py,162,a,-,-,-,0,-,-
+tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-

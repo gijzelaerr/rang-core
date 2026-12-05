@@ -130,7 +130,7 @@ jobs:
           echo "PY=$PWD/$py" >> "$GITHUB_ENV"
           "$py" -m pip install -q "maturin==$MATURIN_VERSION"
           VIRTUAL_ENV=$PWD/.venv "$py" -m maturin develop --release --locked \
-            --extras test,imaging,formats,casacure,pointing,beam,mcp,msv4,stimela-ninja
+            --extras test,imaging,formats,casacure,pointing,beam,mcp,msv4,stimela-ninja,dask-hpc
           "$py" -c "import rang.core as c; print('backend', c.backend_name())"
       # A one-node Slurm cluster, so tests/test_spool_launch.py submits real
       # spool workers with sbatch --array (research/multinode-2.md 1.3). The
