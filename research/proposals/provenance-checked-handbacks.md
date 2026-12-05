@@ -2,8 +2,9 @@
 
 Status: **proposed, 2026-11-11 (digest [2026-11-11](../digests/2026-11-11.md), rank 5);
 DRAFT protocol added 2026-12-05 (last section), not frozen.
-Nothing built or measured. Process tooling for agent work; no science or
-novelty claim.**
+Frozen and measured 2026-12-05 in [provenance-check.md](../provenance-check.md):
+not useful (held-out recall 11 of 41, 2.6 false alarms per note). Process tooling
+for agent work; no science or novelty claim.**
 
 ## Hypothesis
 
