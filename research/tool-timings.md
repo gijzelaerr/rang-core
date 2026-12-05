@@ -2970,3 +2970,5 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | iquv-mem2-32: GeMClean branch, final form `26184cf2`, same (host nash, shared) | cut / case Q | 619 / 2,059 s | 3.53 / 3.25 GB RSS | FITS byte-identical to main |
 | 2026-12-05 | iquv-mem2-32: `research/results/iquv-mem/sweep.py` main vs branch, 21 cases × 3 legs, 2 slots (host nash, shared) | G8 tiny MS | 50, 48, 48 s (three branch binaries; from the MS to `sweep.json`) | – | all identical |
 | 2026-12-05 | iquv-mem2-32: `cargo build --profile gemclean --bin gemclean` (host nash, 8 slots, nice 19) | – | 321-364 s | – | |
+| 2026-12-05 | iquv-mem2-32: GeMClean on the small cut, `-j 4`, main ×4 / branch mapped ×2 / branch final ×2, in two shared 8-slot holds beside other jobs (host glacier) | 907,200 rows × 64 ch, 2048², IQUV × 8 | 250, 191, 281, 347 / 265, 218 / 289, 273 s | 6.89 / 3.44 / 3.44 GiB private | walls not comparable (shared) |
+| 2026-12-05 | iquv-mem2-32: `cargo build --release --bin gemclean` in `core/` (host glacier, 8 slots, shared) | – | 313, 346 s | – | |

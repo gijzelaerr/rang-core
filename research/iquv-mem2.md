@@ -141,7 +141,21 @@ and the four `gemclean_memory` tests pass; clippy and fmt clean on Linux.
   exteriors at 4 B per value; the `-reorder` clean peaks at 24.2 MB against 95.8 MB without.
 
 Host glacier (Windows, shared hold, `-j 4`; peak private bytes by `memtime.py`):
-GLACIER_ROWS
+the cut, main `83652bae` against the P4 build `59f02700` (mapped views; `mainA`, `p4A`, `p4B`,
+`mainB`) and against the final form at `0791a375` (`mainC`, `p5A`, `p5B`, `mainD`), each set in
+that order in one hold.
+
+| Run | Wall (s) | Peak private (GiB) | Peak working set (GiB) | Heap peak (GB) |
+| --- | ---: | ---: | ---: | ---: |
+| mainA, mainB, mainC, mainD | 250, 191, 281, 347 | 6.89, 6.88, 6.89, 6.89 | 6.88, 6.87, 6.88, 6.88 | 7.35 |
+| p4A, p4B (mapped) | 265, 218 | 3.44, 3.43 | 3.43, 3.42 | 3.62 |
+| **p5A, p5B (final)** | 289, 273 | **3.44, 3.44** | 3.43, 3.43 | 3.62 |
+
+Peak private bytes **0.499 ×** main (the build phase, as on nash). All eight runs give the same
+154 hashes (`c20dc057...`, the list of [iquv-mem.md](iquv-mem.md) plus the mask record); the sweep
+is identical for both builds, both legs; `gemclean` and `wgridder` lib tests (106) and the four
+memory tests pass on Windows. The walls were taken beside other sessions' jobs (main alone spans
+191-347 s), so the wall bars are **not judged on glacier**.
 
 ## 5. Not done
 

@@ -1,0 +1,10 @@
+2026-12-05T15:09:27+02:00 mainA rc=0 secs=257 temp_left=0
+2026-12-05T15:13:59+02:00 p4A rc=0 secs=272 temp_left=0
+2026-12-05T15:17:43+02:00 p4B rc=0 secs=224 temp_left=0
+2026-12-05T15:21:00+02:00 mainB rc=0 secs=197 temp_left=0
+sweep rc=0
+2026-12-05T16:15:34+02:00 mainC rc=0 secs=287 temp_left=0
+2026-12-05T16:20:32+02:00 p5A rc=0 secs=298 temp_left=0
+2026-12-05T16:25:13+02:00 p5B rc=0 secs=281 temp_left=0
+2026-12-05T16:31:09+02:00 mainD rc=0 secs=356 temp_left=0
+sweep p5 rc=0
