@@ -1,7 +1,8 @@
 # Proposal: a compact frequency-transformed beam model for MeerKAT UHF
 
 Status: **proposed, 2026-11-25 (digest [2026-11-25](../digests/2026-11-25.md), rank 1;
-issue [#61](https://github.com/gijzelaerr/rang-core/issues/61), v0.5.0).
+issue [#61](https://github.com/gijzelaerr/rang-core/issues/61), now v0.6.0);
+DRAFT protocol added 2026-12-05 (last section), not frozen.
 Nothing built or measured. A storage and accuracy claim for a beam model;
 no calibration claim. Beam and pointing calibration (B1-3) stays closed.**
 
@@ -77,3 +78,106 @@ fit (`--slots 4 --mem 16`).
 - Whether #11 needs a UHF beam model before UHF data links arrive.
 - CC BY-NC 4.0 on derived beam coefficients: may they ship in a wheel?
 - Whether to ask the authors for their code or fitted model.
+
+## Homework and draft protocol, 2026-12-05 (DRAFT, not frozen)
+
+Task proposals-20 (#20; issue #61). Desk work only: nothing built, fetched,
+run or measured. Ranking: [ranking-2026-12-05.md](ranking-2026-12-05.md).
+Tags: [full] full text read (first 100 k of 114 k characters).
+
+### What the paper did (Pashapour-Ahmadabadi et al. 2026, 2611.26713 [full])
+
+- GAMBIT: one base beam (a correlated Gaussian field, NIFTy, variational
+  inference) shared over frequency; per channel one scale factor and two
+  centre shifts.
+- Data: de Villiers (2023), DOI 10.48479/wdb0-h061, **L band,
+  array-averaged, Stokes I**: 128 × 128 pixels over 8° × 8°, 1,024
+  channels of which 900 are used; comparison up to 1,607 MHz.
+- **χ²/dof ≈ 1 is reached with the noise set to 8e-4, about 5 × the
+  measured σ_MAD of 1.57e-4**, and appears to be computed on the fitted
+  data: no held-out channels are described. Residuals reach several
+  posterior standard deviations near the first sidelobe.
+- Mean squared deviation summed over the band about 0.0005 against 0.0042
+  for Eidos, the next best; in the main lobe JimBeam beats Eidos.
+- 400:1 is 60 MB to 150 kB per antenna. A break in the scale factor near
+  1,391 MHz (a waveguide mode).
+- Per-antenna and Jones (polarised) models are future work. Nothing on
+  UHF.
+- Code: "will be made publicly available upon publication". One GitHub
+  search on 2026-12-05 found no repository.
+
+### Corrections to the stub
+
+- **"χ²/dof ≤ 1.2 against the holography noise" is about 25 × stricter in
+  χ² than what the paper reached** (it needed 5 × the noise), and the
+  paper's figure is not a held-out one. As written the stub's success bar
+  would fail for the paper's own model. The bar must be stated against an
+  inflated noise fixed in advance, or as a mean squared deviation.
+- "The paper's model (e) if released": it is L band, array-averaged,
+  Stokes I. Even released, it gives no UHF beam; only the code would help.
+- The 34.9 GB UHF file holds all antennas; the paper's 400:1 is per
+  antenna on a 60 MB cube.
+
+### Novelty, consumer, blockers
+
+- No novelty claimed: a published method on another band. Against the
+  novelty rule this is a port.
+- **No consumer today.** `rang-core run` and gemclean apply no primary
+  beam ([uhf-gate.md](../uhf-gate.md): "nothing in the chain applies a
+  primary beam"); `rang.simtruth` simulates without one;
+  `python/rang/dd_facets.py` uses a nominal beam. katbeam's
+  `MKAT-AA-UHF-JIM-2020` is installed and unused because rang's wrapper is
+  hard-coded to the L model: wiring it is hours of engineering and gives a
+  UHF beam now.
+- **Blockers:** CC BY-NC 4.0 on coefficients derived from the holography
+  (roadmap: owner decision; ra-ng's licence aim is MIT, so shipped
+  NC-derived coefficients would need a separate data file fetched at run
+  time); the 34.9 GB fetch breaks glacier's 10 GB rule, so it goes on
+  nash (within the 300 GB per-task allowance).
+
+### Oracle, data, cost
+
+- **Oracle:** the UHF holography itself (held-out channels), katbeam 0.1's
+  UHF JimBeam as the published baseline, GAMBIT when its code is public.
+- **Data:** `MeerKAT_U_band_primary_beam.npz` (34.9 GB, CC BY-NC 4.0); its
+  layout (per antenna, per polarisation, grid) has not been read, only the
+  metrics file is on nash.
+- **Cost:** 2 agent-days; on nash `--slots 4 --mem 16`, a few CPU-hours
+  (the paper gives no fit time; an 8k × 8k base beam evaluates in under a
+  minute on 32 cores). No GPU.
+- **Claim class (AGENTS.md):** an accuracy and storage claim about a
+  model, no image or calibration claim: ordinary checks with a tolerance
+  written in the pull request. The skeleton below is that tolerance.
+
+### Draft protocol
+
+- **Hypothesis.** A scaled-and-shifted base pattern fitted to the UHF
+  holography reproduces held-out channels with a mean squared deviation at
+  most 0.25 × JimBeam-UHF's over the measured extent, at ≥ 100:1 against
+  the per-antenna cube.
+- **Not claimed:** any image or calibration gain, per-antenna or polarised
+  accuracy unless fitted, validity outside the holography's radius.
+- **Stage 0 (L band, data on disk, no fetch):** reproduce the paper's
+  order of magnitude on the B1-0 L-band product with rang's own fit (least
+  squares on a Zernike or spline base): mean squared deviation within 3 ×
+  the paper's 0.0005 summed over 856-1,607 MHz. **Stop if not:** the
+  simple fit is not the paper's method, and the port waits for GAMBIT.
+- **Stage 1 (UHF fetch on nash).** Fit on every other channel; noise level
+  for χ² fixed before the fit at 5 × the per-channel MAD, as the paper.
+- **Stage 2, one held-out read** (the other channels and both band edges).
+  - **Pass:** mean squared deviation ≤ 0.25 × JimBeam-UHF's; main-lobe
+    power error ≤ 1 % of peak; χ²/dof ≤ 1.5 at the fixed noise;
+    ≥ 100:1; one 4,096² evaluation ≤ 0.1 s on one core.
+  - **Null:** not better than JimBeam-UHF beyond the first null: ship the
+    katbeam wiring only.
+  - **Failure:** worse than JimBeam-UHF in the main lobe.
+- **Owner decisions:** the licence of derived coefficients; whether
+  anything in v0.6.0 needs a UHF beam; whether to wait for GAMBIT.
+
+### Assessment
+
+P(pass under this rule) about 0.6: it is a fit to smooth data and the
+paper shows the form works at L band. Value is low until something applies
+a beam, and two blockers are the owner's. **Recommendation: wire katbeam's
+UHF JimBeam now as ordinary engineering; hold the fit until a consumer
+exists and GAMBIT's code is out.**
