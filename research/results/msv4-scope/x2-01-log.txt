@@ -1,0 +1,9 @@
+c1 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 327680, 'cells_xradio': 327680, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match', '
+c2 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 327680, 'cells_xradio': 327680, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match', '
+c3 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 327680, 'cells_xradio': 327680, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match', '
+c4 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 327680, 'cells_xradio': 327680, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match', '
+c5 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 2293760, 'cells_xradio': 2293760, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match',
+c6x {'schema_ok': True, 'open_processing_set': 'ok, 4 partitions', 'xradio_summary_rows': 4, 'cells_rang': 6389760, 'cells_xradio': 6389760, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match'
+c8 {'schema_ok': True, 'open_processing_set': 'ok, 1 partitions', 'xradio_summary_rows': 1, 'cells_rang': 2228224, 'cells_xradio': 2228224, 'coverage': 'match', 'VISIBILITY': 'match', 'FLAG': 'match',
+    raise ValueError(f"{name}: cell {key} twice")
+ValueError: c9_1: cell (1493283200.0, 'A0', 'A1') twice

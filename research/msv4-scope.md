@@ -1,8 +1,8 @@
 # MSv4 scope: rang writes a processing set and writes an MSv2 back
 
 2026-12-05, branch `msv4-5`, gijzelaerr/rang-core issue #5. Status:
-**proposed** (sections 1 to 6 frozen in the commit that adds this note,
-before any code of the converter exists). Later changes are dated and
+**measured, partial** (section 7; sections 1 to 6 frozen in fb0c6eb4,
+before any code of the converter existed). Later changes are dated and
 labelled post hoc. Engineering only: the note checks that a conversion
 keeps the bits; it makes no image, calibration or speed claim.
 
@@ -190,6 +190,92 @@ contents; zarr chunking and codecs. None of these is compared.
   is recorded with its number and the rule applies to the last run on the
   final code. A changed case list, field list or tolerance is post hoc.
 
+## 7. Measured result (2026-12-05)
+
+Status: **measured, partial under the frozen rule** (R1, X1, P1 hold on every
+case; X2 misses `WEIGHT` on c11 and c12, a writer convention named below).
+Run root `D:/rang/outputs/20261205-msv4-5` (glacier, shared heavy-lock
+slots); archive [results/msv4-scope/](results/msv4-scope/): `receipt-01.json`
+(R1, R2, X1, X3, P1, T1), `x2-02.json` (X2), `xradio-convert.json` (xradio's
+conversions and the oracle versions), `receipt-00-dev.json`,
+`x2-01-log.txt`. Code `rang.msv4_convert` at the commit before this section;
+harness `roundtrip.py` (Windows, the worktree's venv: Python 3.13.16, xarray
+2026.12.0, zarr 3.4.2) and `xradio_side.py` (WSL: xradio 1.3.1, arcae 0.5.9,
+zarr 3.4.2, xarray 2026.12.0, numcodecs 0.17.1, python-casacore 3.8.1). The
+section 5 note on xarray 2026.9.0 for the earlier notes no longer holds: the
+oracle venv was rebuilt and resolved 2026.12.0.
+
+**Runs, all recorded:**
+
+- **run-00 (development, not deciding):** main checkout's venv with the
+  worktree on `PYTHONPATH`, started while xradio was still converting, so X1
+  and X3 read half-written xradio stores on c4 and c6x (coverage "mismatch",
+  0 xradio rows) and X3 failed on a harness bug (0-d string cells used as
+  keys). R1 matched on all 13 cases.
+- **run-01 (deciding for R1, R2, X1, X3, P1, T1):** the worktree's venv after
+  every xradio store was complete, harness bug fixed (no converter change
+  since run-00). A first launch of run-01 did not start (the lock wrapper
+  found WSL's `bash`); nothing ran.
+- **X2 attempt 01:** stopped at c9 on a harness bug: the cell key lacked the
+  window, so c9's two windows collided at one time. c1-c8 had all matched.
+  **X2 attempt 02** (key includes the window, same stores) decides.
+
+| case | rows | partitions (rang / xradio) | R1 | R2 | X1 | X2 schema / open / values | X3 | P1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| c1-c4 | 20 each | 1 / 1 | match | match | match | 0 issues / ok / match | match | |
+| c5 | 140 | 1 / 1 | match | match | match | 0 / ok / match | match | match |
+| c6x | 12,480 | 4 / 4 | match | match | match | 0 / ok / match | match | match |
+| c8 (pads) | 136 | 1 / 1 | match | match | match | 0 / ok / match | match | |
+| c9 (two windows) | 36 | 2 / 2 | match | match | match | 0 / ok / match | match | |
+| c10 (`FLAG_ROW`) | 140 | 1 / 1 | match | match | match | 0 / ok / match | match | |
+| c11 (corrected, model) | 140 | 1 / 1 | match | match | match | 0 / ok / **WEIGHT mismatch** (1,070,235 of 2,293,760 cells) | match | |
+| c12 (`SIGMA` only) | 140 | 1 / 1 | match | match | match | 0 / ok / **WEIGHT mismatch** (all cells) | match | |
+| c13 (no spectral weights) | 140 | 1 / 1 | match (`WEIGHT_SPECTRUM` absent in both) | match | match | 0 / ok / match | match (no source `WEIGHT_SPECTRUM`) | |
+| c14 (decreasing) | 140 | 1 / 1 | match | match | match | 0 / ok / match | match | |
+
+- **R1:** `DATA`, `FLAG`, `WEIGHT`, `WEIGHT_SPECTRUM`, `UVW`, `TIME`,
+  `ANTENNA1`, `ANTENNA2`, `ANTENNA::NAME` and `::POSITION` bit-identical as
+  whole columns in MSv2 row order on all 13 cases, including the fixture's
+  autocorrelations-first order, c6x's interleaved fields and c14's
+  decreasing channels.
+- **R2:** every reported column present in the source matches too (`SIGMA`,
+  `SIGMA_SPECTRUM`, `FLAG_ROW` on c10, `INTERVAL`, `EXPOSURE`,
+  `TIME_CENTROID`, `SCAN_NUMBER`, `FIELD_ID`, `DATA_DESC_ID`,
+  `CORRECTED_DATA` and `MODEL_DATA` on c11 and c12, `CHAN_FREQ`,
+  `CHAN_WIDTH`, `CORR_TYPE`, `FIELD::NAME`, `PHASE_DIR`).
+- **X2's miss is xradio's base weight.** On c11 and c12 (both have
+  `CORRECTED_DATA`) xradio 1.3.1 writes the base group's `WEIGHT` from
+  `SIGMA` and the MSv2 `WEIGHT_SPECTRUM` as `WEIGHT_CORRECTED`, the rule
+  [msv4-weights.md](msv4-weights.md) measured; rang writes `WEIGHT_SPECTRUM`
+  as the one `WEIGHT` every group names. X1, where `rang.msv4` takes xradio's
+  `WEIGHT_CORRECTED` under the msv4-weights rule, matches on both cases, so
+  the values a rang stage reads are the same from either store. This was not
+  listed under section 5's expected differences, so the frozen rule gives
+  **partial**; it is named here and not changed post hoc. Copying xradio's
+  rule would make rang's base weight differ from the MSv2 weight its own
+  stages use.
+- **X3:** xradio's stores written back by rang (no extras: rows in time,
+  partition, baseline order) equal the source row by row in `DATA`, `FLAG`,
+  `UVW`, `TIME`, antenna names and (ascending channels) `WEIGHT_SPECTRUM`
+  on all 13 cases (c11, c12: xradio's `WEIGHT_CORRECTED`, by the weights rule).
+- **P1:** c5 and c6x at `time_rows` 3, `block_rows` 97 and 2 processes:
+  the MSv2 written back equals run-01's in every R1 and R2 column, and every
+  decoded store variable equals the default run's.
+- **T1 (glacier, 2 shared slots, small cases, labelled as such):** MSv2 →
+  store 0.28-1.42 s per case (6.4 s for the first case, imports included),
+  store → MSv2 0.32-1.20 s; c6x 1.42 s and 1.20 s for 12,480 rows × 64
+  channels; P1 at 2 processes 3.7 s (c5) and 7.4 s (c6x), process start-up
+  included. xradio's converter in WSL: 2.6-8.5 s per case. No speed claim.
+- **Sizes:** rang's c5 store 36 MB against xradio's 27 MB (rang keeps
+  `SIGMA_SPECTRUM` and the extras), c6x 52 MB against 52 MB.
+
+Unit tests (`tests/test_msv4_convert.py`) repeat R1, X1, X3 and P1 on m05
+(c9's MS and xradio's store of it, `tests/data/msv4/m05.zip`) in CI.
+
 ## For the coordinator
 
-Open owner decision: D-arcae (section 3). Nothing posted on #5.
+- Offered for merge as **partial**: X2's `WEIGHT` on c11 and c12 is xradio's
+  base-weight convention (section 7); everything else passes.
+- Open owner decision: D-arcae (section 3). Nothing posted on #5.
+- Not done: a CLI command (`rang-core convert`), a Rust `zarrs` path,
+  object storage, the `POINTING`/`SOURCE`/`STATE` subtables.

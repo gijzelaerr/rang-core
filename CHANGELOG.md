@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang.msv4_convert` (#5, `research/msv4-scope.md`; `[msv4]` extra, no new dependency): rang's own MSv2 → MSv4
+  converter (`ms_to_store`, an xradio 4.0.1 processing set, with `MSV2_*` variables so the MS comes back exactly) and
+  store → MSv2 (`store_to_ms`, through rang's table writer, for rang's, xradio's and xarray-ms's stores), both as
+  chunk tasks. Works on Windows, where xradio's converter (arcae) does not install. On the fixture, a 12,480-row cut
+  and seven edge cases the round trip is bit-identical, and rang's stores equal xradio 1.3.1's cell for cell and
+  pass its schema check.
 - `rang-core lightcurve --stokes V` (#62, `research/ts-v-62.md`): light curves, snapshots and dynamic spectra of
   Stokes V, WSClean's `-pol V` for linear feeds (V = -i (XY - YX)/2, weight min(4 w_XY, 4 w_YX)). The default `I`
   is unchanged.

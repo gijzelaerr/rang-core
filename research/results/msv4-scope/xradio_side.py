@@ -3,14 +3,14 @@
 xradio 1.3.1 and no rang:
 
     python xradio_side.py convert RUN_ROOT       # xradio's stores of the cases
-    python xradio_side.py x2 RUN_ROOT RUN_NAME   # gate X2 on rang's stores
+    python xradio_side.py x2 RUN_ROOT RUN_NAME TAG  # gate X2 on rang's stores
 
 `convert` writes `RUN_ROOT/xradio/<case>.ps.zarr` with
 `convert_msv2_to_processing_set(in, out, persistence_mode="w")`, all else
 default. `x2` runs xradio's `check_datatree` and `open_processing_set` on
 `RUN_ROOT/RUN_NAME/<case>.ps.zarr` and compares VISIBILITY, FLAG, WEIGHT and
 UVW with xradio's store cell by cell at equal (time, antenna names, frequency,
-polarization); writes `RUN_ROOT/RUN_NAME/x2.json`.
+polarization); writes `RUN_ROOT/RUN_NAME/x2-<TAG>.json`.
 """
 
 import importlib.metadata as md
@@ -83,13 +83,15 @@ def cells(tree):
         pol = [str(p) for p in ds["polarization"].values]
         pad = np.isnan(uvw).all(axis=2) & np.isnan(vis).all(axis=(2, 3))
         for t, b in zip(*np.nonzero(~pad)):
-            key = (float(times[t]), a1[b], a2[b])
+            # The window (its lowest frequency and size) keeps two windows
+            # cells at one time apart.
+            key = (float(times[t]), a1[b], a2[b], float(freq.min()), len(freq))
             if key in uvw_cells:
                 raise ValueError(f"{name}: cell {key} twice")
             uvw_cells[key] = uvw[t, b].tobytes()
             for f in range(len(freq)):
                 for p in range(len(pol)):
-                    vis_cells[key + (float(freq[f]), pol[p])] = (
+                    vis_cells[key[:3] + (float(freq[f]), pol[p])] = (
                         vis[t, b, f, p].tobytes(),
                         bool(flag[t, b, f, p]),
                         weight[t, b, f, p].tobytes(),
@@ -97,7 +99,7 @@ def cells(tree):
     return vis_cells, uvw_cells
 
 
-def x2(root, run):
+def x2(root, run, tag):
     import xarray as xr
     import xradio.measurement_set.schema  # noqa: F401 - registers the types
     from xradio.measurement_set import open_processing_set
@@ -140,7 +142,7 @@ def x2(root, run):
             rec["X2 values"] = "not measured (no xradio store)"
         out["cases"][case] = rec
         print(case, {k: v for k, v in rec.items() if k != "schema_issues"}, flush=True)
-    (root / run / "x2.json").write_text(json.dumps(out, indent=1) + "\n")
+    (root / run / f"x2-{tag}.json").write_text(json.dumps(out, indent=1) + "\n")
 
 
 if __name__ == "__main__":
@@ -148,4 +150,4 @@ if __name__ == "__main__":
     if action == "convert":
         convert(root)
     else:
-        x2(root, sys.argv[3])
+        x2(root, sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "01")
