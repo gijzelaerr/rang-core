@@ -2957,3 +2957,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | iquv-mem: ABBA main / second commit ×2 / main, same cut | 2.8 GB MS | 232.0 / 231.9 / 232.1 / 229.9 s | 9.53 / 6.89 / 6.89 / 9.52 GiB | glacier, exclusive |
 | 2026-12-04 | iquv-mem: G8 identity sweep (`sweep.py`, 21 cases × 3 runs) | tiny MS | about 3 min | - | glacier, shared 2 slots |
 | 2026-12-04 | iquv-mem: `cargo test --release` gemclean + wgridder lib tests, `gemclean_memory` | repo | 9.3 s + 36 s run (build several min) | - | glacier, shared 8 slots |
+| 2026-12-05 | eso137-showcase: `rang-core flagdata mode=manual` (145 baselines) on a cal2.ms copy | 823,500 rows x 256 ch, 2 corr | 26 s | - | glacier |
+| 2026-12-05 | eso137-showcase: `eso137_showcase.py expand` (2 to 4 correlations) | the same | 29 s | - | glacier, shared 2 slots |
+| 2026-12-05 | eso137-showcase: `rang-core selfcal`, 3 rounds Sp60/Sp60/Sa60 + final, gemclean 5760² x 1.5″, 4 ch joined, multiscale | pilot4.ms | 4,415 s (each gemclean about 857 s) | 32 GB (gemclean) | glacier, shared 12 slots |
+| 2026-12-05 | eso137-showcase: `eso137_showcase.py build-avg` (e2_convert build, 8x channel average) | ESO137 zarr scans 9-11, 1,047,614 rows x 4,096 ch | 1,308 s | 0.9 GB | glacier, shared 1 slot; first build discarded (cross hands with weight 0 flagged) |
+| 2026-12-05 | eso137-showcase: `rang-core run` flag (Tricolour + known_rfi meerkat_l), failed attempt 1 | eso137-lband.ms, 512 ch | 664 s; calibrate failed after 13 min | 2.4 GB | glacier, shared 4 slots; K0 98 % flagged (cross hands) |
