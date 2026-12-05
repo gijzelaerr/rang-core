@@ -21,19 +21,22 @@ repeat them.
   4,800², 6 channels joined; section 2) imaging is 81 % of the whole chain and
   **67 % of an image is f64 FFT convolutions inside the multiscale minor loop**;
   gridding (7 major cycles) is 9 %.
-- **Major cycles: the count is the schedule, not the physics.** 7 cycles =
-  `ln(DR)/ln(1/(1 − mgain))` + the auto-mask phase, at a measured Gram gap of
-  2e-4. Going from 7 to 3 saves about 5 % of an image at this size. A cycle is
+- **Major cycles: the count is the schedule.** 7 cycles =
+  `ln(DR)/ln(1/(1 − mgain))` + the auto-mask phase. The exact pass moves the
+  working residual by 1.3-1.8 % of the cycle's peak in the first two cycles and
+  6-15 % later, against `-mgain 0.8`'s 20 % (section 3). Going from 7 to 3
+  saves about 5 % of an image at this size. A cycle is
   cheap; what is expensive is the 817 sub-minor loops, each about 1.3 s of FFTs.
   The cycle count becomes the lever again only where gridding dominates (full
   tracks, facets); section 3.
-- **GeMClean pays for an exact minor cycle and then does not use it:** the 2n
-  beam (27 % of an image in the resync, and 40 % of a 5° UHF image in the PSF
-  build) buys a gap of 2e-4, while `-mgain 0.8` needs only about 0.2.
-- **Seven new items** (section 4), none in the earlier notes. Ranked first:
+- **GeMClean pays for a near-exact minor cycle and uses part of it:** the 2n
+  beam is 27 % of an image in the resync. Its build was 40 % of the wall on one
+  5° UHF cut (300 s of data, 2 cycles forced; the full-size share is not
+  known). How much of the 2n grid the early cycles need is a stage 0 (N6b).
+- **Nine new items** (section 4), none in the earlier notes. Ranked first:
   single-precision FFTs for increments and peak searches (N3, 20-30 % of an
-  image [E]); twice-convolved PSFs of large scales held decimated (N2, 12-15 %
-  [E]); the beam on a smaller cyclic grid or band-limited by default (N6,
+  image [E]); twice-convolved PSFs of large scales held decimated (N2, up to
+  12-15 % where the memory limit binds, nothing where it does not [E]); the beam on a smaller cyclic grid or band-limited by default (N6,
   10-15 %, more on wide fields [E]); scale evaluations skipped on a provable
   bound instead of radler's heuristic (N4, 2-5 % [E]); the previous round's beams in the next
   selfcal round (N1, 3-4 % here, more on wide fields [E]; its byte-identical
@@ -49,6 +52,7 @@ repeat them.
 | Idea | Note | State |
 | --- | --- | --- |
 | Duplicate image (H1), core averaging (H2), cache to memory (P1), n+K scale grids (P2), predict recurrence (P5), one-pass replay (P8), Fourier resync (P10), channel-parallel convolutions | [run-speed](run-speed.md), [p10-fourier-minor](p10-fourier-minor.md) | **merged** |
+| Cap the empty large scales (P7, `-multiscale-max-scales`) | speed-research 2 | option exists; **not set in the showcase run** (`max_scales` 0: scales of 827 and 1,654 px active, 0 components) |
 | No MODEL_DATA/CORRECTED_DATA in selfcal (P9: `write_model: false`, `apply_in_imager`) | [selfcal-io](selfcal-io.md), selfcal-strategy "For the coordinator" | **merged** |
 | Shallow intermediate rounds (P3), warm start (P6), all three together | [selfcal-strategy](selfcal-strategy.md) | **failed their gate** (flux median 0.979; scatter 1.18 % and 1.09 % against 1 %) |
 | Selfcal on a channel-averaged copy (P4) | same | failed on M4 only, a faulty frozen measure; **worth one retest** on new data |
@@ -72,7 +76,7 @@ repeat them.
 ([eso137-showcase.md](eso137-showcase.md)): 512 channels, 61 antennas,
 `rang-core run` then `rang-core selfcal` (Sp, Sp, Sa at 60 s), GeMClean 4,800²
 at 1.5″, 6 channels joined, multiscale, auto-mask 4, auto-threshold 1,
-`-mgain 0.8`, memory limit 31, 12 threads. **A shared host: these are shares,
+`-mgain 0.8`, memory limit 31, 8 threads (the report's `threads`). **A shared host: these are shares,
 not timings.** Stage walls from [tool-timings.md](tool-timings.md) and
 `selfcal/summary.json`:
 
@@ -106,8 +110,10 @@ convolutions, 485 twice-convolved PSF sets built for 7 used scales):
 | read, weights, write | 37 | 2.3 % |
 
 The other three images have the same shares within a few points. The two
-largest scales (827 and 1,654 px) took 0 components in all four images and are
-still convolved in every `find_maxima`.
+largest scales (827 and 1,654 px) took 0 components in all four images; how
+often `activate()` still had them convolved is not in the report (section 5,
+step 1). The twice-convolved builds depend on the memory limit: P10's set a
+(6,144², limit 44) built 6 sets in 3.5 s, set b (limit 20) 170 in 100 s.
 
 ### 2.2 A 5° UHF image on a small cut [M]
 
@@ -142,22 +148,29 @@ the report's timers, before anything in section 4 is ranked for UHF.
   DR 2,940; at `-mgain 0.8` each cycle lowers the peak fivefold:
   ln 2,940 / ln 5 = 5.0, plus the auto-mask phase and the last check [E for
   the 2] = 7. At `-mgain 0.9` the same sum gives 3.5 + 2, D's 4-5.
-- **It is not accuracy.** The report's `max_abs_gap_relative` is 2.1e-4 in all
-  four images [M]: what the minor cycle believes it removed from the misfit and
-  what the exact pass finds differ by 2e-4. The schedule spends a visibility
-  pass each time the peak has fallen by 5.
-- **Ceiling.** 7 → 3 cycles saves 4 × 18.6 = 74 s, **4.6 % of the image**
-  [E]. On the UHF cut 2 cycles are 77 s of 777.
+- **How much of it is accuracy [M].** Two measures from the report's cycles. In
+  misfit, `gap_relative` is 2.1e-4 at most. Pointwise, which is what binds
+  (clean-major-cycles 6.3), `stale_linf` is the largest difference between the
+  minor cycle's working residual and the exact one at the cycle's end: 0.67 mJy
+  on a 52.3 mJy starting peak (1.3 %), 0.19 on 10.3 (1.8 %), then 6.0, 11.2,
+  12.4, 14.7 and 10.9 % in cycles 3 to 7, where the peak is within a factor of
+  30 of the noise and the 1e-4 single-precision gridder shows. So the first two
+  cycles have a tenfold margin under `-mgain 0.8` and the later ones less than
+  twofold: the early cycles could be merged, the late ones not on this
+  evidence.
+- **Ceiling.** 7 → 3 cycles would save 4 × 18.6 = 74 s, **4.6 % of the image**
+  [E]; merging only the first two or three, 1-2 %. On the UHF cut 2 cycles are 77 s of 777.
 - **Already measured here:** 2-3 passes for a 2n PSF run to the threshold
   (512² and 1,024² simulations, Högbom); 3 cycles for GeMClean multiscale
   without `-mgain` on S2 and H4; −1.25 cycles from `-stop-tolerance 0.02`.
-  **Not measured:** GeMClean's own rule on real data with multiscale and
-  auto-mask. The pipeline's configs set `-mgain` to match CARACal's, for the
-  parity gates.
+  **Not measurable as configured:** the measured rule is refused with
+  `-auto-mask` (`core_config.py`: radler's mask stages are defined on
+  `-mgain`), so every pipeline image runs on `-mgain`.
 - **Where the count matters again.** When gridding is the larger share: a full
   track at 4,096 channels, IQUV, and above all facets with per-facet gains
   (each facet a predict and a grid). There the levers are, in order: the
-  measured rule instead of `-mgain` (config, N6a), `-stop-tolerance`, and
+  a higher or boosted `-mgain` in the first cycles (N6a), CG or momentum on
+  the major-loop update (section 6), `-stop-tolerance`, and
   early cycles on a subset of the data (N8).
 - **What limits "one pass".** Not the misfit gap but single pixels: after the
   first pass the exact peak is 15.6-24.2 mJy against a 15 mJy threshold
@@ -192,8 +205,8 @@ the bytes of round r and could be kept under a hash key.
 - Saving: 3 × about 70-85 s of 6,195, **3-4 % of the selfcal stage** on 2.1; on a
   5° UHF image the 2n build is 40 % of a 2-cycle image and 661 s per image on
   D, so two of three images lose most of it.
-- Stage 0: on a dump of two rounds, the gap and cycle count of round 2 run
-  with round 1's beams. Go if the cycle count is unchanged.
+- Stage 0: on a dump of two rounds, `stale_linf` over the peak and the cycle
+  count of round 2 run with round 1's beams. Go on the same rule as N6b.
 - Effort 2-3 days. Prior art: WSClean `-reuse-psf` (section 6).
 
 ### N2. Twice-convolved PSFs of large scales held decimated (T)
@@ -210,7 +223,9 @@ bytes. The bytes themselves can shrink:
   stays cached: about 7 builds instead of 485.
 - Or, simpler and weaker: hold the sets as f32 (twice as many fit).
 - Saving: most of 261 s less the interpolation in the inner loop (large scales
-  are 17 % of the components): **12-15 %**.
+  are 17 % of the components): **12-15 % where the limit binds**, as here at
+  limit 31 and at the default limit of 8; about nothing at a roomy limit
+  (2.1's last line). The control arm is simply a larger cache.
 - The interpolation error adds to the Gram gap (now 2e-4) and is removed at
   the next exact pass; components are no longer the same bits, as with P2.
 - Stage 0 (no product code): from a dump, the max error of the decimated,
@@ -246,17 +261,19 @@ Every minor-loop FFT is f64 (`rustfft`, `Convolver` in
   writes the DR bound.
 - Prior art: section 6. Effort 3-5 days after the go.
 
-### N4. Lazy scale evaluation from a provable bound (B)
+### N4. Scale evaluation skipped on a provable bound (T against today's heuristic)
 
 Each loop convolves the integrated map with every active scale to find the
-next scale (215 s; two of nine scales never win). After a loop at scale `s`
+next scale (215 s). Which scales are active is radler's `ActivateScales`, a
+test on stale maxima. After a loop at scale `s`
 with components `c_i`, the map at scale `j` changes by
 `−Σ_i c_i (B ∗ S_s ∗ S_j)(· − p_i)`, so its peak moves by at most
 `κ_sj Σ_i |c_i|` with `κ_sj = max |B ∗ S_s ∗ S_j|`, one number per pair of
 scales, computed once. Keep for each scale an upper bound `U_j` (last exact
 peak plus the accumulated `κ Σ|c|`) and recompute a scale only when
-`bias_j U_j` could reach the best exact biased peak. The selection is then the
-same as today's: same scale, same components, same bytes.
+`bias_j U_j` could reach the best exact biased peak. The selection is then
+that of evaluating every scale in every loop, provably; it need not equal
+today's, which rests on the heuristic.
 
 - Related to lazy greedy selection (CELF), but that rests on submodularity,
   which matching pursuit lacks; here the bound is the triangle inequality on
@@ -293,27 +310,31 @@ the position set the loop is exact Clark.
 
 ### N6. Use the exact beam, or stop paying for it
 
-The resync convolves on the 2n grid so that the beam never wraps. That gives a
-gap of 2e-4 where `-mgain 0.8` tolerates about 0.2.
+The resync convolves on the 2n grid so that the beam never wraps. Pointwise the
+working residual is then within 1.3-1.8 % of the exact one in the first two
+cycles, where `-mgain 0.8` allows 20 % (section 3).
 
-- **N6a, use it (config, G-lite).** GeMClean's measured rule instead of
-  `-mgain` in `image:` and `selfcal:`, on the showcase MS and on dev-img-3k:
-  cycles, wall, model flux, residual rms, compact fluxes. Saving 4-5 % here
-  (section 3), more where gridding dominates. Not parity with CARACal's
-  schedule, so an option first.
+- **N6a, use it (config, G-lite).** `-mgain` 0.9 and 0.95 (the measured rule is
+  refused with `-auto-mask`), or a first-cycle boost as WSClean's
+  `-mgain-boosting`, on the showcase MS and on dev-img-3k: cycles, wall,
+  `stale_linf` per cycle, model flux, residual rms, compact fluxes. Saving
+  1-5 % here (section 3), more where gridding dominates.
 - **N6b, pay less (T).** The beam on a cyclic grid of 1.5n: offsets up to
   0.75n stay exact, and only pairs of sources more than 0.75n apart along an
   axis see an aliased far sidelobe. Transform points fall to 0.56×: resync
   beam 434 → about 245 s, **10-12 %**; and the PSF build falls from about 16×
   to about 5× a dirty image (2.25× pixels, 2.25× planes), which on the 5°
-  cut is 307 → about 100 s, **25 % of that image**. The gap rises; by how much
+  cut is 307 → about 100 s (25 % of that 2-cycle run; less of a full image). The gap rises; by how much
   is the stage 0.
 - **N6c, `-beam-band` as the default (T, exists).** Measured at 11-16 % on H2
   and H3 before multiscale and P10, kept off for lack of a settled timing. The
   resync is now 27 % of a multiscale image; one exclusive pair on S3 and
   dev-img-3k re-reads it.
-- Stage 0 for N6b: on a dump, `max |gap|` and the cycle count at 2n, 1.5n and
-  1.25n with `-mgain 0.8`; go if the cycle count is unchanged.
+- Stage 0 for N6b: on a dump, `stale_linf` over the cycle's peak and the cycle
+  count at 2n, 1.5n and 1.25n with `-mgain 0.8`; go if the ratio stays under
+  half of `1 − mgain` in every cycle and the count is unchanged. The late
+  cycles' 11-15 % leave little room, so the likely form is a 1.5n beam for the
+  early cycles only.
 - N6a and N6b pull in opposite directions; the dump decides which one a field
   gets. Effort: N6a and N6c a day each; N6b 3-5 days.
 
@@ -380,19 +401,21 @@ Then, by ceiling over effort on 2.1's profile:
 | Rank | Item | Saving [E] | Class | Effort | P(pass) |
 | --- | --- | ---: | --- | --- | --- |
 | 1 | N3 f32 increments and searches | 20-30 % of an image | T | 3-5 d | 0.6 |
-| 2 | N2 decimated twice-convolved sets | 12-15 % | T | 3-5 d | 0.5 |
-| 3 | N6c `-beam-band` default, then N6b 1.5n beam | 10-15 %; 25 % more on 5° fields | T | 1 d; 3-5 d | 0.6; 0.4 |
+| 2 | N2 decimated twice-convolved sets | 12-15 % at a binding memory limit, else 0 | T | 3-5 d | 0.5 |
+| 3 | N6c `-beam-band` default, then N6b 1.5n beam | 10-15 %; the 2n build on wide fields | T | 1 d; 3-5 d | 0.6; 0.3 |
 | 4 | N4 lazy scales from a bound | 2-5 % | B against a bound-exact reference; T against today's heuristic | 2-3 d | 0.5 |
 | 5 | N1 previous round's beams | 3-4 % of selfcal; 2 of 3 beam builds on wide fields | T | 2-3 d | 0.4 |
-| 6 | N6a measured rule instead of `-mgain` | 4-5 % | G-lite | 1 d | 0.5 |
+| 6 | N6a higher or boosted `-mgain` | 1-5 % | G-lite | 1 d | 0.5 |
 | 7 | N5 bound-driven loops | unknown | T | 1-2 w | 0.2 |
 | 8 | N7 coarse grids for large scales | 30-50 % if loops are spread | T | 3-4 w | 0.2 |
 | 9 | N8 subset cycles, N9 flag profile, P4 retest | ≤ 5 %; unknown; ≤ 12 % | T; –; G | – | – |
 
-N3, N2, N6c and N4 touch different parts of the loop. If each delivers its
-middle figure they compound to roughly half of an image's wall, 1.7-2.2× on
-imaging and 1.5-1.8× on the chain of 2.1 **[E; compounded estimates, each to be
-measured on its own]**. None is a novelty claim: radler already runs single
+The items overlap: N3's 1,086 s contain N2's builds and N6's beam
+convolutions. Applied in sequence on 2.1's seconds at middle figures (N2
+removes 230 s; N6 0.6× on the beam; N3 1/1.7 on what transforms remain; N4
+30 s): 1,628 → about 1,400 → 1,225 → 925 → 895 s, **about 45 % of an image,
+1.8× on imaging and 1.6× on the chain of 2.1 [E; each step to be measured on
+its own, and N2's part only at a binding limit]**. None is a novelty claim: radler already runs single
 precision on image-size and 1.5n grids; this is GeMClean reaching the cost of the method
 it matches while keeping the exact pass.
 
@@ -440,5 +463,7 @@ CARACal's default `-mgain`.
 - **Owner decisions:** (1) whether GeMClean may differ from radler's schedule
   by default (N6a, N5), or only behind options; (2) whether a gap-raising beam
   grid (N6b) is acceptable while `-mgain` is in use; (3) P4's retest.
-- **Correction to carry:** "reduce the major cycles" saves about 5 % at
+- **Correction to carry:** "reduce the major cycles" saves at most about 5 % at
   single-scan sizes on main; the minor loop's transforms are 67 %.
+- **Not done:** `tools/check_all.py` (notes only: this file, a README line and a
+  STATE paragraph); nothing pushed.
