@@ -136,3 +136,16 @@ def test_quick_tests_follow_the_diff(tmp_path):
 def test_the_lock_is_a_heavy_lock_helper():
     lock = ca.heavy_lock_script()
     assert lock.name == "heavy_lock.py" and lock.is_file()
+
+
+def test_ci_pins_parse_the_workflow():
+    """check_all's .venv and the pre-push check both read CI's ruff pin from
+    tests.yml; a pin they fail to parse would let any ruff through."""
+    pins = ca.ci_pins()
+    assert set(pins) == {"ruff", "maturin"}
+    spec = importlib.util.spec_from_file_location(
+        "prepush_check", ROOT / "tools" / "prepush_check.py"
+    )
+    prepush = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prepush)
+    assert prepush.pinned_ruff() == pins["ruff"]

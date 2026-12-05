@@ -207,20 +207,26 @@ def test_read_json_missing_file_raises_at_once(tmp_path, monkeypatch):
     from rang import mcp_tools
 
     monkeypatch.setattr(mcp_tools, "_REPLACE_RETRY_S", 0.3)
+    sleeps = []
+    real_sleep = mcp_tools.time.sleep
+
+    def sleep(s):
+        sleeps.append(s)
+        real_sleep(s)
+
+    monkeypatch.setattr(mcp_tools.time, "sleep", sleep)
     path = tmp_path / "state.json"
-    t0 = time.monotonic()
     with pytest.raises(FileNotFoundError):
         mcp_tools._read_json(path)
-    assert time.monotonic() - t0 < 0.2
+    assert sleeps == []
     path.with_name("state.json.tmp").write_text("{}", encoding="utf-8")
     t0 = time.monotonic()
     with pytest.raises(FileNotFoundError):
         mcp_tools._read_json(path)
-    waited = time.monotonic() - t0
     if os.name == "nt":
-        assert waited >= 0.3
+        assert sleeps and time.monotonic() - t0 >= 0.3
     else:
-        assert waited < 0.2
+        assert sleeps == []
     path.write_text('{"i": 0}', encoding="utf-8")
     assert mcp_tools._read_json(path) == {"i": 0}
 
