@@ -96,7 +96,7 @@ def _killer(address, record, halt):
                 if any(str(k).startswith("rang-") for k in keys)
             }
             if busy:
-                worker = sorted(busy)[0]
+                worker = min(busy)
                 pid = client.run(os.getpid, workers=[worker])[worker]
                 if os.name == "nt":
                     subprocess.run(["taskkill", "/F", "/PID", str(pid)],

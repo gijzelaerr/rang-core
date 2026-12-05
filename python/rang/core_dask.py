@@ -86,12 +86,15 @@ def problems(config):
     out = []
     if opts["cluster"] not in CLUSTERS:
         out.append(f"data.dask_cluster {opts['cluster']!r}: one of {list(CLUSTERS)}")
-    if not opts["address"] and opts["cluster"] in ("slurm", "pbs"):
-        if not opts["threads"]:
-            out.append(
-                f"data.dask_cluster {opts['cluster']}: set data.dask_threads, "
-                "the cores (rayon threads) of each worker job"
-            )
+    if (
+        not opts["address"]
+        and opts["cluster"] in ("slurm", "pbs")
+        and not opts["threads"]
+    ):
+        out.append(
+            f"data.dask_cluster {opts['cluster']}: set data.dask_threads, "
+            "the cores (rayon threads) of each worker job"
+        )
     try:
         import distributed  # noqa: F401
     except ImportError:
@@ -292,8 +295,10 @@ class Session:
         elif opts["cluster"] == "local":
             from distributed import LocalCluster
 
+            # memory_limit=0 switches the memory manager off (the nanny sets
+            # `env` after dask has read its configuration, so MEMORY_ENV
+            # would not).
             env = {"RAYON_NUM_THREADS": str(int(self.rayon_threads))}
-            env.update(MEMORY_ENV)
             self.cluster = LocalCluster(
                 n_workers=self.processes,
                 threads_per_worker=1,

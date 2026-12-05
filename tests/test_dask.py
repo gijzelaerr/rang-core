@@ -9,6 +9,10 @@ chunk task runs release the GIL. The comparisons on the public fixture and
 on w3.ms are `tools/oracles/multinode/run.py` (arms Dk*)."""
 
 import importlib.util
+import itertools
+import os
+import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -86,7 +90,9 @@ def test_the_executor_shares_threads_among_local_dask_workers():
     opts = dict(core_dask.options({}), threads=3)
     assert core_tasks.Executor(4, 16, kind="dask", dask=opts).threads_per_process == 3
     opts = dict(core_dask.options({}), address="tcp://x:1")
-    assert core_tasks.Executor(4, 16, kind="dask", dask=opts).threads_per_process is None
+    assert (
+        core_tasks.Executor(4, 16, kind="dask", dask=opts).threads_per_process is None
+    )
 
 
 def test_a_worker_of_another_build_refuses_its_task():
@@ -111,7 +117,10 @@ def _hpc(cluster, **data):
             "dask_walltime": "06:00:00",
             "dask_queue": "Main",
             "dask_account": "b42",
-            "dask_prologue": ["module load python", "source /scratch/me/venv/bin/activate"],
+            "dask_prologue": [
+                "module load python",
+                "source /scratch/me/venv/bin/activate",
+            ],
             **data,
         },
     }
@@ -123,7 +132,9 @@ def _hpc(cluster, **data):
 @needs_jobqueue
 def test_the_slurm_worker_job_script():
     config = _hpc("slurm", dask_directives=["--exclusive"])
-    text = core_dask.job_script(config, "tcp://10.1.2.3:8786", "/scratch/me/venv/bin/python")
+    text = core_dask.job_script(
+        config, "tcp://10.1.2.3:8786", "/scratch/me/venv/bin/python"
+    )
     lines = text.splitlines()
     for want in (
         "#SBATCH -J rang-worker",
@@ -141,7 +152,9 @@ def test_the_slurm_worker_job_script():
     ):
         assert want in lines, want
     worker = lines[-1]
-    assert worker.startswith("/scratch/me/venv/bin/python -m distributed.cli.dask_worker")
+    assert worker.startswith(
+        "/scratch/me/venv/bin/python -m distributed.cli.dask_worker"
+    )
     assert "tcp://10.1.2.3:8786" in worker
     assert "--nthreads 1" in worker
     # The prologue runs before the worker.
@@ -164,7 +177,9 @@ def test_the_pbs_worker_job_script():
     ):
         assert want in lines, want
     assert "--nthreads 1" in lines[-1]
-    assert lines[-1].startswith("/opt/py -m distributed.cli.dask_worker tcp://10.1.2.3:8786")
+    assert lines[-1].startswith(
+        "/opt/py -m distributed.cli.dask_worker tcp://10.1.2.3:8786"
+    )
 
 
 @needs_jobqueue
@@ -253,20 +268,15 @@ def test_flag_tasks_through_a_scheduler_address(tmp_path):
     assert record["dask_cluster"] is None
 
 
-@needs_dask
-@needs_writer
-def test_the_stages_through_dask_workers_equal_one_process(tmp_path):
+def _stages_against_one_process(tmp_path, dask_data):
+    """flag, calibrate and apply with `data: {executor: dask, ...}` against
+    one process; returns the Dask arm's `chunking` records."""
     out = {}
     for arm in ("one", "dask"):
         work = tmp_path / arm
         work.mkdir()
         ms = w2.make_ms(work / "x.ms")
-        data = (
-            "data: {executor: dask, processes: 2, threads: 2, chunk_rows: 7, "
-            "dask_wait_s: 120}\n"
-            if arm == "dask"
-            else ""
-        )
+        data = f"data: {{executor: dask, {dask_data}}}\n" if arm == "dask" else ""
         config = w3._config(work, w3.CONFIG, data)
         out[arm] = cta._run(
             work,
@@ -278,8 +288,53 @@ def test_the_stages_through_dask_workers_equal_one_process(tmp_path):
     cta._equal(out["one"], out["dask"])
     chunking = out["dask"]["chunking"]
     assert all(chunking[s]["executor"] == "dask" for s in chunking)
+    return chunking
+
+
+@needs_dask
+@needs_writer
+def test_the_stages_through_dask_workers_equal_one_process(tmp_path):
+    chunking = _stages_against_one_process(
+        tmp_path, "processes: 2, threads: 2, chunk_rows: 7, dask_wait_s: 120"
+    )
     assert max(p["chunks"] for p in chunking["calibrate"]["partitions"]) > 1
     assert max(chunking["flag"]["blocks"]) > 1
+    assert chunking["flag"]["dask_workers"] == 2
+
+
+def _slurm_idle():
+    if not (shutil.which("sbatch") and shutil.which("sinfo")):
+        return False
+    try:
+        out = subprocess.run(
+            ["sinfo", "-h", "-o", "%T"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(s.strip().startswith(("idle", "mix")) for s in out.splitlines())
+
+
+@needs_dask
+@needs_jobqueue
+@needs_writer
+@pytest.mark.skipif(
+    os.name != "posix" or not _slurm_idle(), reason="no Slurm cluster answers here"
+)
+def test_slurm_dask_workers_equal_one_process(tmp_path, monkeypatch):
+    """dask-jobqueue's SLURMCluster for real: CI's one-node Slurm runs the
+    worker jobs (research/multinode-4.md)."""
+    monkeypatch.chdir(tmp_path)  # the jobs' slurm-*.out
+    chunking = _stages_against_one_process(
+        tmp_path,
+        "processes: 2, chunk_rows: 7, dask_cluster: slurm, dask_threads: 1, "
+        "dask_memory_gb: 1, dask_walltime: '00:20:00', dask_wait_s: 300",
+    )
+    assert chunking["flag"]["dask_cluster"] == "slurm"
+    assert chunking["flag"]["dask_threads_per_worker"] == [1]
 
 
 # -- the GIL ------------------------------------------------------------------------
@@ -306,7 +361,7 @@ def _longest_stall(fn, *args):
     t.join()
     inside = [x for x in ticks if t0 <= x <= t1]
     edges = [t0, *inside, t1]
-    return t1 - t0, max(b - a for a, b in zip(edges, edges[1:]))
+    return t1 - t0, max(b - a for a, b in itertools.pairwise(edges))
 
 
 def test_the_polarisation_kernels_release_the_gil():
@@ -320,6 +375,6 @@ def test_the_polarisation_kernels_release_the_gil():
     p = rng.uniform(-1, 1, nrow)
     q = rng.uniform(-1, 1, nrow)
     took, stall = _longest_stall(cal_pol.rotate, data, p, q)
-    if took < 0.05:
+    if took < 0.02:
         pytest.skip(f"the kernel ran {took:.3f} s, too short to tell")
     assert stall < 0.5 * took, (took, stall)
