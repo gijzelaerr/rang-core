@@ -3,7 +3,7 @@
 Status, 2026-12-06: **measured: null as frozen.** The exact choice lowers the compact-source
 offset (−33 % on D, −19 % on H) and the residual rms (−1.7 %, −2.5 %) on both fields, but not by
 the frozen 25 % on H, and the worst A1 ratio rises on both. By the rule the flag is removed
-(code in `3ce46990`, reverted on the branch). Branch `scale-choice`.
+(code in `7b217bf0`, reverted on the branch). Branch `scale-choice`.
 
 ## 1. What and why
 
@@ -60,7 +60,7 @@ count of choices that differ from the heuristic's on the same residual.
 
 ## 3. Measured (2026-12-06, glacier, 4 shared slots)
 
-Binary of `3ce46990` (+ an index-only commit), runs in `D:/rang/outputs/20261206-scale-choice`,
+Binary of `3ce46990` (the same tree as `7b217bf0` before a rebase, + an index-only commit), runs in `D:/rang/outputs/20261206-scale-choice`,
 measure files in `research/results/scale-choice/`, scored with the test bed's `decide.summary`.
 The control reproduces the archive: `gc-multiscale-64` gives +16.0 µJy and 1.4447 µJy on D and
 +18.1 µJy on H, the archived `gc-multiscale` figures.
@@ -100,5 +100,5 @@ fields before any claim; it is not proposed here.
 ## 4. For the coordinator
 
 Branch `scale-choice` (on `mask-scales`): this note, six measure files, the index line; the
-option's code is in `3ce46990` and reverted in the next commit, so the merge adds no code. Runs in
+option's code is in `7b217bf0` and reverted in the next commit, so the merge adds no code. Runs in
 `D:/rang/outputs/20261206-scale-choice` (can go after the merge).
