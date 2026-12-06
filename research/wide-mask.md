@@ -69,6 +69,27 @@ any default changes.
 
 Cost: five images of about 30 to 40 minutes at 8 slots.
 
+## 2a. Recipe check (2026-12-06, before any arm; glacier, 7 s)
+
+The two mask recipes on the final image of glacier's `run-single` (the image
+of `research/dr-limit.md`), to see that they give islands; no imaging.
+
+| mask | pixels | islands | largest island | model of that image inside, + / − Jy | outside, + / − Jy |
+| --- | --- | --- | --- | --- | --- |
+| m1 (4σ, dilate 2, holes filled) | 536,854 (2.33 %) | 8,035 | 136,666 | +68.51 / −1.08 | +5.91 / −7.09 |
+| smoothed to 30", 4σ, box 400 | 483,096 (2.10 %) | 211 | 131,837 | +68.23 / −1.15 | +6.19 / −7.01 |
+| m2 (the two merged) | 725,042 (3.15 %) | 6,841 | 150,037 | +69.02 / −1.16 | +5.41 / −7.00 |
+
+- Both m1 and m2 hold the two lobes and the jets in one island (looked at
+  over the image), so the recipes stand as written.
+- m1's small islands follow the ripples around the source as well as real
+  compact sources; m2 inherits them.
+- Of the −8.16 Jy of negative model in the automatic-mask image, −7.0 Jy
+  lies outside every one of these masks, with +5.4 to +6.2 Jy of positive
+  model beside it. So term 5 will fall in M1 to M3 almost by construction
+  (centres are confined to the mask); the terms that decide are the residual
+  ones (1 to 3) and the peaks (4).
+
 ## 3. Measured
 
 Not run.
