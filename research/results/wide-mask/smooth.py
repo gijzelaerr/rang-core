@@ -21,7 +21,9 @@ def main(src, dst, fwhm):
     cell = abs(head["CDELT2"]) * 3600
     plane = data.reshape(-1, *data.shape[-2:])[0]
     smooth = ndimage.gaussian_filter(plane, fwhm / cell / 2.3548200450309493)
-    fits.writeto(dst, smooth.astype(np.float32).reshape(data.shape), head, overwrite=True)
+    fits.writeto(
+        dst, smooth.astype(np.float32).reshape(data.shape), head, overwrite=True
+    )
 
 
 if __name__ == "__main__":
