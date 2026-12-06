@@ -108,7 +108,7 @@ F8_CRITICAL=0 F8_JOB=B-calibrator-tau c 1 "F8_CRITICAL=0: the old path" 8 48
 st 44 300 '  16 slots 96 GB pid 2: x f8-20261128/y
 '; F8_JOB=B-calibrator-tau c 1 "F8's own cap of 16 slots still holds" 8 48
 # the coordinator, 2026-12-06 23:40: S-calibrator's train shards critical; the UHF reserve dropped (default 0)
-rm -f $T/*-shards-train.*; F8_JOB=S-calibrator-shards-train c 0 "S-calibrator's train shards: critical" 8 64
+rm -f $T/*-shards-train.*; st 44 300 "$h4"; F8_JOB=S-calibrator-shards-train c 0 "S-calibrator's train shards: critical" 8 64
 F8_JOB=A-calibrator-shards-train c 1 "another arm's train shards: not critical" 8 64
 st 32 176 '  12 slots 96 GB pid 3: x sband
 '; F8_UHF_SLOTS= F8_UHF_GB= F8_JOB=X-target-shards-validation t 0 "no reserve: 8 slots fit at 32 booked" 8 64
