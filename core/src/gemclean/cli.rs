@@ -2712,6 +2712,9 @@ struct ChannelImages {
     memory_estimate: String,
 }
 
+/// A channel's measurement with its start model (`-start-model`), if any.
+type StartedGrid<'a, T> = Started<'a, GridMeasurement<T>>;
+
 fn deconvolve_channels<T: Real + Send + Sync>(
     args: &Args,
     chans: Vec<ChannelData>,
@@ -2834,7 +2837,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         ));
     }
     // -start-model: the residuals are those of start + model from here on.
-    let measurements: Vec<Started<GridMeasurement<T>>> = grids
+    let measurements: Vec<StartedGrid<T>> = grids
         .iter()
         .enumerate()
         .map(|(k, m)| Started {
@@ -2861,7 +2864,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             .map(|terms| PolynomialFit::new(terms, central.to_vec(), weights.to_vec()));
         let mut runs = Vec::new();
         if args.join_channels {
-            let triples: Vec<(&Started<GridMeasurement<T>>, &Beam, &[f64])> = measurements
+            let triples: Vec<(&StartedGrid<T>, &Beam, &[f64])> = measurements
                 .iter()
                 .zip(&beams)
                 .zip(&psfs)
@@ -4827,7 +4830,7 @@ fn read_start_model(
         }
         out.push(m.pixels);
     }
-    memory::note("start model images", out.iter().map(|m| bytes_of(m)).sum());
+    memory::note("start model images", out.iter().map(bytes_of).sum());
     println!(
         "start model: {} image(s) from {prefix}, {:.6} Jy{}",
         out.len(),

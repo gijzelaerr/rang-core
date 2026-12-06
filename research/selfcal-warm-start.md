@@ -85,3 +85,65 @@ brightest maxima above 50σ whose 5 x 5 box holds more than half of the 15 x 15 
 So the tolerance of section 2 reads: peaks within 1 %; gains within 0.09° rms and 0.43° at most
 in phase, 0.054 % rms and 0.33 % at most in amplitude; image difference within 0.27σ off source
 and 4.6σ on source, unless B on nash against `run-single` moves the yardstick up.
+
+## 3. Implementation notes (2026-12-06; built and tested, not measured)
+
+**Design.** `gemclean::measure::Started` wraps a `Measurement` and adds the channel's start model to
+the model in `residual`; `gram_apply`, `release` and `shares_parked` are the inner one's. Every
+deconvolution is generic over `Measurement`, so the loops are untouched: they work on the increment,
+their first residual is that of the start model, and each major cycle's residual is taken against
+start + increment. `cli.rs` adds the start model to the models before anything is written, so the
+per-channel and MFS model images, the restored images, the report's `run.model_flux` and the model
+column (predicted from the files just written) are the sum. Without the flag the wrapper holds no
+start model and forwards every call. The images are read with `predict::read_model` at
+`predict::model_paths(prefix, channels_out)`: `<prefix>-model.fits` for one channel,
+`<prefix>-NNNN-model.fits` otherwise; a missing file, another size, pixel scale (1e-9 relative) or
+phase centre (1e-9 rad) is refused before anything is written. The channel frequencies of the
+start images are not compared with this run's.
+
+**Paths.** Taken: Stokes I, Högbom and multiscale, one channel or `-channels-out` joined or not,
+with or without `-fit-spectral-pol`, the masks, `-single` and `-double`. Refused with a message:
+`-predict`, `-replay`, `-replay-dump`, any `-pol` other than I (so also several polarisations),
+`-stop-rule certified`, `-gram-operator`, `-floor-iterations`, `-audit`.
+
+**What a user sees.** `<name>-dirty.fits` (per channel and MFS) is the residual of the start
+model, not the dirty image. `<name>-report.json` gets `start_model` (`prefix`, `flux`: the MFS
+model's sum of the start, `channel_flux`), only with the flag. The log has a line `start model:`.
+
+**Limits found while testing** (for the measurement's reading):
+
+- `-auto-threshold` is computed on the residual each major cycle. Continuing a converged
+  `-auto-threshold` run with the same sigma is therefore not a no-op where the residual's robust
+  sigma still falls as sidelobes go (small simulated MS: one run to 1σ ends at a peak of 2.3σ of
+  its own final residual; continued, 1,057 more components). With an absolute `-threshold` the
+  continued run adds 0 components and returns the same model and residual.
+- `-auto-mask`: the mask's second phase covers the components of this run only, not the start
+  model's. Flux left at the start model's positions below the automatic mask's sigma is then not
+  cleaned to the automatic threshold. A FITS mask (`cleanmask_method: breizorro` or a path) does
+  not have this limit. Not changed here (section 1: the masks are computed on the residual as
+  before).
+- The start images (one n² f64 image per channel, and one more during each residual) are not in
+  the `-memory-limit` estimate; they are in the report's memory buffers.
+
+**Pipeline.** `selfcal.warm_start` (bool, default false, out of the stage hash at its default):
+`_selfcal_image` puts `-start-model <prefix of the image before>` before `-name` for images 2, ...,
+rounds + 1; the image's record gets `start_model`. The selfcal stage directory is made fresh on
+every run and every image is made again, so there is no resumed round whose prefix could be
+missing; image 1 copied from the `image` stage keeps the round-1 prefix.
+
+**Tests** (`tests/test_gemclean_start_model.py`, a 128² simulated MS with two point sources and
+a Gaussian, off centre; multiscale, two joined channels, `-fit-spectral-pol 2`):
+
+- `test_a_shallow_run_continued_equals_one_run_to_the_threshold`: `-threshold 0.05` continued to
+  0.002 Jy against one run to 0.002 Jy. Measured: model flux 3.9955 against 3.9872 Jy (+0.21 %),
+  residual difference 0.076 rms and 0.39 at most in units of the residual's robust sigma, sigma
+  ratio 0.982 (asserted: 1 %, 0.10, 0.5, 3 %). Högbom, one channel: +0.07 % flux, 0.051 rms.
+  The residual here is sidelobe-limited, not thermal; "a few per cent of the noise" was the aim
+  and 5 to 8 % is what the test image gives.
+- `test_a_converged_model_continued_adds_nothing`: 0 components, the same model and residual
+  (also with `-auto-mask 5`).
+- `test_other_paths_take_a_start_model`, `test_a_start_model_on_another_grid_or_missing_is_refused`
+  (size, scale, channel count, single-channel name, phase centre moved by 1″),
+  `test_warm_start_is_off_by_default_and_out_of_the_hash`,
+  `test_the_stage_starts_images_2_on_from_the_image_before` (the real stage, both settings).
+- Rust: `start_model_is_refused_where_it_is_not_implemented` (`cli.rs`).

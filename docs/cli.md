@@ -464,6 +464,7 @@ selfcal:
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
   apply_in_imager: false  # rounds before the last write FLAG only, not output_column; the next round's image reads input_column with the round's gains applied by GeMClean's reader, the same values (P9 apply half, research/p9-selfcal-io.md section 6); false: every round writes output_column
+  warm_start: false  # images 2, 3, ... and the final image start from the model of the image before (gemclean's -start-model): the residual of that model is cleaned to the image's threshold and the model written is the sum; false: every image starts from an empty model (research/selfcal-warm-start.md)
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)
@@ -1384,6 +1385,14 @@ Model column (research/g6-predict.md; WSClean's options):
                             -channels-out n, <name>-0000-model.fits ...) into the model column
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
+  -start-model <prefix>     start from the model images of an earlier run, <prefix>-model.fits
+                            (with -channels-out n, <prefix>-0000-model.fits ...) on this run's
+                            grid (size, scale and phase centre; refused otherwise): the
+                            residual is taken against start + what this run adds, the model
+                            images written and predicted are the sum, and -dirty.fits holds
+                            the residual of the start model. Stokes I; not with -predict,
+                            -replay, -replay-dump, -stop-rule certified, -gram-operator,
+                            -floor-iterations or -audit (research/selfcal-warm-start.md)
 
 Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
   -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
