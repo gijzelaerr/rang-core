@@ -357,6 +357,43 @@ def cmd_final(pre_r, pre_o, sources, out, *opts):
     print(json.dumps({k: v for k, v in res.items() if k != "sources"}))
 
 
+def cmd_expand(pre, out, n, base):
+    """Amendment 1: the final model's three planes (WSClean/GeMClean
+    `-fit-spectral-pol 2`, so linear in frequency per pixel) are fitted per pixel
+    and evaluated at the mean frequency of each of `n` equal channel groups (as
+    WSClean's -channels-out n divides the MS's channels); written as
+    `<out>-NNNN-model.fits` for `wsclean -predict -channels-out n`."""
+    from astropy.io import fits
+
+    pt = _pt()
+    n = int(n)
+    freq = pt.table(str(Path(base) / "SPECTRAL_WINDOW"), ack=False).getcell(
+        "CHAN_FREQ", 0
+    )
+    planes, nu, heads = [], [], []
+    for k in range(3):
+        with fits.open(f"{pre}-{k:04d}-model.fits") as h:
+            planes.append(np.asarray(h[0].data, np.float64))
+            nu.append(float(h[0].header["CRVAL3"]))
+            heads.append(h[0].header.copy())
+    p = np.stack(planes)
+    nu = np.array(nu)
+    x = (nu - nu.mean()).reshape((3,) + (1,) * (p.ndim - 1))
+    slope = (p * x).sum(0) / (x**2).sum()
+    mean = p.mean(0)
+    linear_residual = float(np.abs(p - (mean + slope * x)).max())
+    for j, g in enumerate(np.array_split(np.arange(len(freq)), n)):
+        f = float(freq[g].mean())
+        img = (mean + slope * (f - nu.mean())).astype(np.float32)
+        hd = heads[1].copy()
+        hd["CRVAL3"] = f
+        hd["CDELT3"] = float(freq[g[-1]] - freq[g[0]] + (freq[1] - freq[0]))
+        fits.writeto(f"{out}-{j:04d}-model.fits", img, hd, overwrite=True)
+    print(json.dumps({"planes_freq_hz": nu.tolist(), "groups": n,
+                      "max_linear_fit_residual_jy": linear_residual,
+                      "model_sum_jy": [float(q.sum()) for q in planes]}))  # fmt: skip
+
+
 def word(ratio, lo=0.80, hi=1.20):
     """E3's words for a measure where lower is better (ratio R / O)."""
     if ratio is None:
@@ -371,5 +408,5 @@ def word(ratio, lo=0.80, hi=1.20):
 if __name__ == "__main__":
     verb, *args = sys.argv[1:]
     cmds = {"gains": cmd_gains, "c1": cmd_c1, "mask": cmd_mask, "resid": cmd_resid,
-            "rms": cmd_rms, "final": cmd_final}  # fmt: skip
+            "rms": cmd_rms, "final": cmd_final, "expand": cmd_expand}  # fmt: skip
     cmds[verb](*args)

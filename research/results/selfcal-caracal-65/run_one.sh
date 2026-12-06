@@ -32,6 +32,9 @@ esac
   env | grep -E '^(RANG_HEAVY|RAYON|OMP|NUMBA)' || true
 } > "$run/provenance.txt"
 rc=0
+# Note 4.2: a run longer than 3x the first R run is stopped and recorded as
+# censored (CENSOR_S seconds; timeout's rc 124).
+[ -n "${CENSOR_S:-}" ] && cmd=(timeout --signal=TERM --kill-after=60 "$CENSOR_S" "${cmd[@]}")
 taskset -c 20-35 nice -n 19 ionice -c3 python3 "$H/measure.py" "$run/measure.json" -- "${cmd[@]}" || rc=$?
 echo "rc=$rc" >> "$run/provenance.txt"
 exit $rc

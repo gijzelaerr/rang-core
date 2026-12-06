@@ -72,9 +72,12 @@ $PY "$H/score.py" rms "$S/T-dirty.fits" 1.0 | tee "$S/T.json"
 # 4. Per run: predict its final model, then F with and without its gains.
 for t in "${tags[@]}"; do
   pre=$(final_of "$t")
-  for n in 0000 0001 0002; do cp "$pre-$n-model.fits" "$S/m-$t-$n-model.fits"; done
-  wsc -predict -name "$S/m-$t" -field 3 -channels-out 3 -j 16 -use-wgridder \
+  # Amendment 1: the 3 model planes are linear in frequency (-fit-spectral-pol
+  # 2); expanded to 64 sub-bands so the predict follows the spectrum.
+  $PY "$H/score.py" expand "$pre" "$S/m-$t" 64 "$base" | tee "$S/expand-$t.json"
+  wsc -predict -name "$S/m-$t" -field 3 -channels-out 64 -j 16 -use-wgridder \
     "$S/score.ms" > "$S/predict-$t.log" 2>&1
+  rm -f "$S"/m-"$t"-00*-model.fits
   $PY "$H/score.py" resid "$S/score.ms" "$S/$t.npz"
   dirty "F-$t" SCORE_DATA I
   $PY "$H/score.py" rms "$S/F-$t-dirty.fits" 1.0 | tee "$S/F-$t.json"
