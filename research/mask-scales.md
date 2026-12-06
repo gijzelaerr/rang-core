@@ -91,8 +91,10 @@ all at scale 0; 120,137 at 13 px; 87,997 at 26; 47,169 at 52; 13,819 at 103; non
 | model per scale 0, 13, 26, 52, 103, 207, 414 px, Jy | 4.3, 3.1, 10.0, 17.6, 22.3, 18.2, 2.2 | 5.7, 4.0, 16.4, 23.1, 17.9, 0, 0 | 3.5, 2.3, 8.1, 17.0, 21.4, 13.9, 0.2 |
 | wall, s (not a same-hour pair) | 1,265 | 880 | 865 |
 
-By the rule: the model outside the mask is transform round-off (7.8e-10 Jy/pixel against a model
-peak of 0.086, with f32 transforms), Σ|m| beyond 10′ is 71 % lower, the peak and the negative
+By the rule: "no nonzero model pixel outside the mask" is not met to the letter, since the model
+is built with FFTs: outside the mask it is transform round-off (at most 7.8e-10 Jy/pixel against a
+model peak of 0.086, with f32 transforms). Reading the term as "round-off only" is post hoc. With
+that reading, Σ|m| beyond 10′ is 71 % lower, the peak and the negative
 terms are met, **the rms term is not (1.23 times). Null**: the image is not better. The model
 loses 10 Jy, the 207 and 414 px scales' share, and that emission is in the residual. A mask that
 bounds the shapes needs islands as wide as the emission; a 4σ threshold mask does not have them

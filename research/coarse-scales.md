@@ -40,11 +40,13 @@ rebuilt.
 
 ## 3. Stage 0: the quality question first, at no speed (hours)
 
-The image effect of the lattice can be measured without the coarse-grid code: restrict the
-component centres of scale `s` to multiples of `d_s` on the full grid, through the per-scale masks
-of `-fits-mask-scales` ([mask-scales.md](mask-scales.md)). Everything else is today's path. If the
-image holds, the coarse-grid arithmetic is worth writing; if not, N7 is closed as a null at the
-cost of one afternoon.
+The image effect of the lattice can be measured without the coarse-grid arithmetic: restrict the
+component centres of scale `s` to multiples of `d_s` on the full grid. That is new code, small: a
+per-scale lattice mask intersected with whatever mask is in force (the FITS mask, the eroded masks
+of `-fits-mask-scales` in [mask-scales.md](mask-scales.md), or the automatic per-scale masks,
+which otherwise replace the others after the switch), behind a research flag. Everything else is
+today's path. If the image holds, the coarse-grid arithmetic is worth writing; if not, N7 is closed
+as a null at the cost of a day.
 
 - Arms: `d_s = 1` (control), `d_s = largest power of two <= s / 13` (1, 2, 4, 4, 8, 16, 32 for
   scales 13 to 827 px at ESO 137-006's settings), and `<= s / 6` (2, 4, 8, 16, 32, 64, 128).
@@ -76,5 +78,6 @@ changes only on an owner decision, as for f32.
 
 ## 5. For the coordinator
 
-Proposal only. Stage 0 needs `-fits-mask-scales` merged or this branch's binary, and about three
-full-size images (25 minutes each on 8 slots).
+Proposal only. Stage 0 needs the lattice restriction written first (a per-scale mask
+intersected with the mask in force, automatic masks included; about a day), then three full-size
+images (15 to 25 minutes each on 8 slots) and three on the simulated sky.
