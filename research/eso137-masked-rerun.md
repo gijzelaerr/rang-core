@@ -1,7 +1,8 @@
 # ESO 137-006 L band: selfcal with a clean mask (rerun of the showcase)
 
-Status: **run 1 measured, negative** (not quicker, off-source rms 7 % higher).
-Diagnosis measured from the files of run 1. Run 2 proposed below; its decision
+Status: **run 1 measured, negative** (not quicker, off-source rms 7 % higher);
+**diagnostic measured**: the masked selfcal calibrated the same as the baseline.
+Run 2 not run; its settings are open (see the end); its decision
 rule was written on 2026-12-06, before run 2 and after run 1, so for run 1 every
 comparison here is post hoc.
 
@@ -83,13 +84,31 @@ against 220.
 What did improve: the residual inside the source halved and the deepest
 negative went from -0.73 to -0.49 mJy/beam.
 
-## Diagnostic (running)
+## Diagnostic, measured
 
 The calibrated data of run 1 imaged with the baseline's final settings
-(`-auto-mask 4 -auto-threshold 1`), trace on: `diag-automask/` in run 1's root.
-It separates calibration from clean depth: rms <= 19.79 uJy and peak/std >=
-12,150 means the masked selfcal calibrated at least as well and run 1's deficit
-is imaging depth; worse means the masks starved the model.
+(`-auto-mask 4 -auto-threshold 1`), `diag-automask/` in run 1's root. It
+separates calibration from clean depth.
+
+| | baseline | run 1 data, baseline imaging |
+| --- | --- | --- |
+| rms, uJy/beam | 19.79 | 19.68 |
+| peak / std | 12,150 | 12,246 |
+| peak, Jy/beam | 0.24094 | 0.24144 |
+| deepest negative, mJy/beam | -0.727 | -0.717 |
+| residual peaks > 5 sigma outside run 1's final mask | 14 | 7 |
+| model flux, Jy | 66.31 | 66.44 |
+| components, major cycles | 432,331, 7 | 429,353, 7 |
+
+Wall 2,354 s with the per-loop trace on (the trace searches every scale every
+loop), so not a timing.
+
+**Reading.** Selfcal on masked models calibrated the same as selfcal on
+auto-masked models: 0.5 % in rms and 0.8 % in peak/std, inside what one run can
+resolve. Run 1's deficit was clean depth in its images, not its gains. On this
+field the mask before selfcal is neither a quality gain nor a speed gain; the
+haze question is a deconvolution one (scales reaching outside the mask), not a
+calibration one.
 
 ## Run 2, proposed
 
@@ -102,4 +121,9 @@ Decision rule, frozen 2026-12-06 before run 2:
   same grid and channels. Between 4,130 s and 5,900 s: quicker, not much.
 - Report every image's wall time, components and ring rms, and any arm dropped.
 
-Settings follow from the diagnosis and are fixed after the diagnostic is read.
+Not run. After the diagnostic a second selfcal cannot pass "much quicker" by
+settings alone: the four images are 92 % of selfcal and 84 % of an image is
+the multiscale minor loop, which a mask does not shorten at equal depth. The
+time is in the imager (`research/speed-research-2.md`, stage 0, branch
+`speed-research-2`). A run 2 that keeps the rule would use a deeper mask (4
+sigma, as the auto-mask) with that branch's imager.
