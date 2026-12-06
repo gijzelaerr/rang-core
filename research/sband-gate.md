@@ -684,6 +684,34 @@ watchers fired. `run` had not begun, and no visibility was read.
 - Before the restart the source is checked to open with 1 DATA_DESCRIPTION row. That the
   new copy does too is checked by the chain's `config-check`, which refuses otherwise.
 
+**2026-12-06, S0's restart and S1's start (records; protocol and configurations unchanged).**
+
+- **S0** restarted on 2026-12-04 with the `copy-ms` fix (`c3c63329`, tree
+  `~/Worktrees/rang/sband-run` on nash, `python/`, `core/`, `src/` equal to `6c4ee849`).
+  `copy` 2,953 s, then `config-check`, `data-state` and `columns-before` rc 0; `run`
+  120,932 s (33.6 h, 12 slots); `c3-run` 20,056 s; `ws3c-clean` 18,811 s; every step rc 0
+  through `drop-corrected-inplace` (2026-12-06 11:38); `qc-avg` running. No ALERT, no WARN.
+  S0's footprint at that point: 543 GiB (MS 458, flag versions 11, run dir 26, `R/` 50).
+- **S1's development chain started 2026-12-06 12:40:18 (nash local time)** on the
+  coordinator's instruction of the same day, from the same tree and wheel as S0's restart
+  (`SG_BLOCK=S1 SLOT_CAP=12 OTHERS_GIB=900 bash sg_start.sh`; `launch.txt` differs from
+  S0's only in the block's names, `R` and `OTHERS_GIB`). The configurations in `S1/cfg/`
+  hash equal to `results/sband-gate/s1-dev*.yaml`; the strategy hash is checked by the chain.
+- **Quota at the start:** 7,894 G of 10,240 G used, room 2,346 GiB. `OTHERS_GIB=900`:
+  S0's remaining growth (its frozen peak 850 less 543 now, about 310, chiefly CASA's
+  corrected column), S0's held-out chunks and MS (about 100), and the other 12-05 tasks on
+  nash (about 500 between them). 2,346 − 840 − 900 = 606 ≥ S1's peak of 460.
+- **Order (section 8.4).** 8.4 reads "S0 … then S1 the same way". The two development
+  chains now overlap; each block's held-out MS is still made, and its held-out rows read,
+  only after every development row of that block is recorded (sections 2 and 8.4 per block,
+  unchanged). This is scheduling, and is the coordinator's decision of 2026-12-06.
+- **One shared path, checked:** `e2_post.py`'s `qc-selfcal` writes its small MSs as
+  `~/e2a-qc/round-<k>.ms` (not per block). S0 is at `qc-avg`, one step before; S1 reaches
+  that step only after its `run`, `c3-run` and the WSClean cleans (more than a day). If S0
+  has not finished `qc-selfcal` when S1 nears it, S1 is held before that step. No other
+  path outside `$R` and the MS was found in `sg.py`, `ug.py`, `e2n_nash.py` or `e2_post.py`
+  (containers run with a private `/tmp`).
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
