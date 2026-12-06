@@ -11,6 +11,7 @@ Anything unreadable counts as waiting.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -53,15 +54,25 @@ def p10_quiet():
     return why
 
 
-def waiting(text):
+# Critical priority (the coordinator, 2026-12-06: F8 is on v0.6.0's critical path): F8's own ticket is
+# served before every normal ticket, so a waiting normal shared ticket no longer holds the gate; an
+# exclusive hold or a waiting exclusive ticket (timing runs) still does.
+CRITICAL = os.environ.get("F8_GATE_CRITICAL") == "1"
+
+
+def waiting(text, critical=None):
     """Why F8 must not start, from `heavy_lock.py status` output, or None."""
+    critical = CRITICAL if critical is None else critical
     lines = [x.strip() for x in text.splitlines()]
     head = [x for x in lines if x.startswith("exclusive:")]
     if len(head) != 1 or not any(x.startswith("shared:") for x in lines):
         return "lock status unreadable"
     if head[0] != "exclusive: free":
         return "an exclusive hold"
-    if any(x.startswith("queue ") for x in lines):
+    queue = [x for x in lines if x.startswith("queue ")]
+    if critical:
+        queue = [x for x in queue if "(exclusive" in x]
+    if queue:
         return "a ticket waits"
     return None
 

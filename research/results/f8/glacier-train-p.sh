@@ -4,6 +4,7 @@
 # P's train and train-twins shards, sends B's validation shards (P's validation, as on nash) the same way, checks every
 # hash once more, then trains as glacier-train-cal.sh would (same command, gate, 44 GB) and writes nash's marker.
 set -u
+export F8_GATE_CRITICAL=1  # the coordinator, 2026-12-06: critical priority (v0.6.0 critical path); see gpu_gate.py
 G=/d/rang/outputs/20261128-f8; GW=/mnt/d/rang/outputs/20261128-f8; R='~/rang-data/outputs/f8-20261128'
 N="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o ServerAliveInterval=30 gijs@nash.ru.ac.za"
 F=C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8
@@ -20,7 +21,7 @@ train(){ a=$1; sh=$2; extra=$3; n=$a-calibrator-train
   while :; do
     until python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py check > /dev/null 2>&1; do sleep 120; done
     log "$n gpu start"
-    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 44 -- \
+    (cd /c/Users/gijsm/Github/rang && MSYS_NO_PATHCONV=1 python tools/heavy_lock.py run --slots 4 --mem 44 --priority critical -- \
       python C:/Users/gijsm/Worktrees/rang/f8-flagger/research/results/f8/gpu_gate.py exec -- python C:/Users/gijsm/.gpu/gpu_run.py run --owner rang --vram 12 --hours 3 -- \
       wsl -e bash $GW/train-cal-wsl.sh $GW/$sh/shards/calibrator $GW/$a-calibrator/train/seed-2 $extra) >> $G/$n.log 2>&1 < /dev/null; rc=$?
     log "$n gpu rc $rc"; [ $rc = 75 ] && { sleep 120; continue; }; [ $rc = 3 ] || break; sleep 600; done

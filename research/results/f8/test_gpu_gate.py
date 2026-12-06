@@ -61,3 +61,13 @@ if __name__ == "__main__":
     test_p10()
     test_quiet()
     print("ok")
+
+
+def test_critical_ignores_waiting_shared_tickets_only():
+    shared = "exclusive: free\nshared: 8/16 slots, 30/48 GB\nqueue 1: x-windows-1 (8 slots 30 GB, waited 33 min)\n"
+    excl = "exclusive: free\nshared: 8/16 slots, 30/48 GB\nqueue 1: x-windows-2 (exclusive, waited 3 min)\n"
+    held = "exclusive: pid 5 timing\nshared: 0/16 slots, 0/48 GB\n"
+    assert g.waiting(shared, critical=False) == "a ticket waits"
+    assert g.waiting(shared, critical=True) is None
+    assert g.waiting(excl, critical=True) == "a ticket waits"
+    assert g.waiting(held, critical=True) == "an exclusive hold"

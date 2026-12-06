@@ -784,3 +784,27 @@ are that wait); none was touched. Relaunched on glacier, same scripts, appending
 every shard against nash's sidecars before training. `guard.sh` is not restarted: its 8 h rule would fire at once on B's shards (done
 2026-12-04 14:03); the F8 agent watches instead. *e2n-dl2.failed* (2026-12-02 22:42) is the stop at E2-N's removed MVF (entry of
 2026-12-02, item 4); arm D is not built (owner, 2026-12-04), so it is not rerun.
+
+**Coordinator's decisions of 2026-12-06 (recorded 15:05 SAST; scheduling and disk only, no byte, seed, bar or selection change).**
+1. *Disk:* the D: copies of A0- and A-calibrator's shards are removed (31 + 55 GB; nash keeps the originals; `train/` kept,
+   `SHARDS-REMOVED.txt` in each), their step 1 being read as a fail (below). D: 186 → 271 GB free. S-target's copy stays until its read is
+   recorded. D: must stay ≥ 150 GB free after S-calibrator's shards are copied.
+2. *Priority:* F8 is on v0.6.0's critical path; on the coordinator's word the GPU trainers enter glacier's lock with `--priority critical`
+   (served before every normal ticket, never preempting). `gpu_gate.py` with `F8_GATE_CRITICAL=1` (set by both drivers) no longer waits for a
+   queued *normal shared* ticket; an exclusive hold or a queued exclusive ticket still holds it (`test_gpu_gate.py`, 4 cases). *Memory:*
+   the booking stays 44 GB. The trainer's private memory is small (B-target: 0.93 GB anonymous of 41 GB resident, entry of 2026-12-03 10:02),
+   but the rest is page cache of the memory-mapped shards held by WSL as host memory up to its 44 GB cap, so 44 GB is the trainer's real
+   host-level peak; a lower figure would need the planned `MemoryMax` timing first. It therefore starts when the 8-slot / 30 GB job ends,
+   ahead of the queue.
+3. The two drivers relaunched at 15:00 (still hashing, nothing trained) were stopped and started again at this entry's commit: their
+   scripts were edited, and bash reads a running script as it goes.
+
+**Measured: section 7 step 1 screens, calibrators, arms A0 and A, seed 2 (2026-12-03 23:37 and 2026-12-04 14:58 SAST; LUNO MAIN_7,
+validation; worst of draws 20265301-03; bold fails).**
+
+| Arm | τ | G-drop k = 1 / 4 / 8 (limit 0.040 / 0.16 / 0.20) | R3 (limit ≤ 1.35, lower bound 0.5) | R5 (reported) | val loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A0 | −3.5 | 0.020 / 0.077 / 0.107 | **10.60** (N5 adds 2.22 M cells, T 0.21 M) | 0.985 | 0.1288 |
+| A | −4.5 | **0.165** / 0.089 / 0.189 | **30.37** (N5 adds 6.35 M cells) | 0.999 | 0.1091 |
+
+Both fail step 1 on R3 (A also on k = 1). B, C and P train on the GPU now; S-calibrator's shards follow B's screen in val-bsp.
