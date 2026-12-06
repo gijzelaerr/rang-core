@@ -148,6 +148,10 @@ pub struct MultiscaleSettings {
     /// shape's spectra, the model built once per major cycle. The same image
     /// up to rounding; on by default where it is exact.
     pub fourier_resync: FourierResync,
+    /// `-multiscale-trace`: a line of JSON per sub-minor loop in this file
+    /// (research/speed-research-2.md, section 8). The images are the same;
+    /// the run takes longer, so its timings are not those of a plain run.
+    pub trace: Option<std::path::PathBuf>,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -171,6 +175,7 @@ impl Default for MultiscaleSettings {
             allow_negative: true,
             cache: None,
             fourier_resync: FourierResync::Auto,
+            trace: None,
             budget: None,
         }
     }
@@ -502,9 +507,35 @@ pub fn loop_bytes(n: usize, kc: usize) -> usize {
     (6 * kc + 7) * 8 * n * n
 }
 
+/// The items the three caches hold under `ms`: convolvers, twice-convolved
+/// PSFs and (with the Fourier resync) `2n` shape spectra. Each has its share
+/// ([`cache_each`]); what the convolvers and the spectra leave of theirs goes
+/// to the twice-convolved PSFs, the largest items and the ones rebuilt most
+/// (research/speed-research-2.md, stage 0). At least one of each, the one in
+/// use; a rebuilt item has the same bits, so this changes no image.
+pub fn cache_capacities(
+    ms: &MultiscaleSettings,
+    n: usize,
+    kc: usize,
+    count: usize,
+    conv: usize,
+) -> (usize, usize, usize) {
+    let each = cache_each(ms);
+    let twice = (kc * n * n * 8).max(1);
+    let convolvers = cache_items(each, conv, count);
+    let (shares, spectra) = if ms.uses_fourier() {
+        (3, cache_items(each, shape2n_bytes(n), count))
+    } else {
+        (2, 0)
+    };
+    let used = convolvers * conv + spectra * shape2n_bytes(n);
+    let pooled = (shares * each).saturating_sub(used) / twice;
+    let twices = pooled.max(cache_items(each, twice, count)).min(count);
+    (convolvers, twices, spectra)
+}
+
 /// The most the caches of a run with `count` scales and `kc` channels hold
-/// under `ms`, a convolver being `conv` bytes: the items that fit each cache's
-/// budget, at least one.
+/// under `ms`, a convolver being `conv` bytes ([`cache_capacities`]).
 pub fn cache_hold(
     ms: &MultiscaleSettings,
     n: usize,
@@ -512,14 +543,8 @@ pub fn cache_hold(
     count: usize,
     conv: usize,
 ) -> usize {
-    let each = cache_each(ms);
-    let fourier = if ms.uses_fourier() {
-        cache_items(each, shape2n_bytes(n), count) * shape2n_bytes(n)
-    } else {
-        0
-    };
-    let twice = kc * n * n * 8;
-    cache_items(each, conv, count) * conv + cache_items(each, twice, count) * twice + fourier
+    let (convolvers, twices, spectra) = cache_capacities(ms, n, kc, count, conv);
+    convolvers * conv + twices * kc * n * n * 8 + spectra * shape2n_bytes(n)
 }
 
 /// How many of the `kc` channels run at once in the multiscale loop: all
@@ -650,6 +675,27 @@ pub struct ScaleReport {
     pub gain: f64,
     pub components: usize,
     pub flux: f64,
+    pub work: ScaleWork,
+}
+
+/// What a scale cost (research/speed-research-2.md, section 8): counts, and
+/// wall seconds that add up over the scales to the same parts of [`Split`].
+#[derive(Clone, Debug, Default)]
+pub struct ScaleWork {
+    /// Sub-minor loops that selected the scale.
+    pub loops: usize,
+    /// Pixels those loops selected.
+    pub positions: usize,
+    /// Times `find_maxima` convolved the integrated map with the scale.
+    pub maxima: usize,
+    pub maxima_seconds: f64,
+    pub map_convolutions: f64,
+    pub positions_seconds: f64,
+    pub components: f64,
+    /// The resync after the scale's loops (shape and beam).
+    pub resync: f64,
+    pub twice_builds: usize,
+    pub twice_builds_seconds: f64,
 }
 
 /// Why the multiscale run ended, beyond [`StopReason`].
@@ -893,6 +939,8 @@ struct Run<'a> {
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
     split: Split,
+    /// Per scale ([`ScaleWork`]).
+    work: Vec<ScaleWork>,
     /// The shapes' real half spectra on the `2n` grid
     /// (`-multiscale-fourier-resync`, research/p10-fourier-minor.md).
     shape2n: Cache<Vec<f64>>,
@@ -1005,6 +1053,7 @@ impl Run<'_> {
             if !self.scales[s].active {
                 continue;
             }
+            let t = Instant::now();
             let border = (self.scales[s].scale * 0.5).ceil() as usize;
             let conv = self.convolve(s, integrated)?;
             let found = match self.mask_of(s) {
@@ -1014,6 +1063,8 @@ impl Run<'_> {
             let (value, pixel) = found.unwrap_or((0.0, 0));
             self.scales[s].value = value;
             self.scales[s].pixel = pixel;
+            self.work[s].maxima += 1;
+            self.work[s].maxima_seconds += t.elapsed().as_secs_f64();
         }
         Ok(())
     }
@@ -1071,7 +1122,10 @@ impl Run<'_> {
                 self.convolutions += 2 * out.len() as u64;
             }
             self.twice.built += 1;
-            self.split.twice_builds += t.elapsed().as_secs_f64();
+            let seconds = t.elapsed().as_secs_f64();
+            self.split.twice_builds += seconds;
+            self.work[s].twice_builds += 1;
+            self.work[s].twice_builds_seconds += seconds;
             return Ok(out);
         }
         Ok(self.twice.items[s].take().expect("held"))
@@ -1383,11 +1437,11 @@ pub fn run_multiscale_masked<M: Measurement>(
     // n × n per channel.
     let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
     let convolver_bytes = convolver_bytes(n, widest);
-    let twice_bytes = kc * n * n * 8;
     let count = scales.len();
     // The channels at once that the budget holds beside the caches
     // (research/gemclean-memlimit.md, section 8).
     let hold = cache_hold(ms, n, kc, count, convolver_bytes);
+    let capacities = cache_capacities(ms, n, kc, count, convolver_bytes);
     let width = channels_at_once(ms.budget, n, kc, hold);
     if let Some(b) = ms.budget {
         let gib = |x: usize| x as f64 / (1u64 << 30) as f64;
@@ -1409,8 +1463,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         beams: channels.iter().map(|c| c.1).collect(),
         psfs: channels.iter().map(|c| c.2).collect(),
         scales,
-        convolvers: Cache::new(count, cache_each(ms) / convolver_bytes),
-        twice: Cache::new(count, cache_each(ms) / twice_bytes),
+        convolvers: Cache::new(count, capacities.0),
+        twice: Cache::new(count, capacities.1),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1418,7 +1472,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         use_masks: false,
         negative: ms.allow_negative,
         split: Split::default(),
-        shape2n: Cache::new(count, cache_each(ms) / shape2n_bytes(n)),
+        work: vec![ScaleWork::default(); count],
+        shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
@@ -1441,6 +1496,10 @@ pub fn run_multiscale_masked<M: Measurement>(
     for sc in run.scales.iter_mut() {
         sc.gain = s.gain / sc.psf_peak;
     }
+    let mut tracer = match &ms.trace {
+        Some(path) => Some(Tracer::new(path, &run)?),
+        None => None,
+    };
     let peaks: Vec<f64> = run.scales.iter().map(|sc| sc.psf_peak).collect();
     for (sc, b) in run
         .scales
@@ -1503,6 +1562,9 @@ pub fn run_multiscale_masked<M: Measurement>(
             sc.active = true;
         }
         run.find_maxima(&residual_int)?;
+        if let Some(tr) = tracer.as_mut() {
+            tr.sub_minor_loop(&run, &residual_int, &[("cycle", index.to_string())])?;
+        }
         let Some(mut sel) = run.select() else {
             end = MultiscaleEnd::Stalled;
             break StopReason::Threshold;
@@ -1573,7 +1635,12 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // convolved PSFs.
                 let t_maps = Instant::now();
                 let conv = run.convolve_maps(sel, &maps)?;
-                run.split.map_convolutions += t_maps.elapsed().as_secs_f64();
+                let seconds = t_maps.elapsed().as_secs_f64();
+                run.split.map_convolutions += seconds;
+                run.work[sel].map_convolutions += seconds;
+                let loop_peak = sc_peak;
+                let flux_before = abs_flux;
+                let steps_before = steps.len();
                 let t_positions = Instant::now();
                 let bias = run.scales[sel].bias;
                 let gain_s = run.scales[sel].gain;
@@ -1613,9 +1680,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                     break;
                 }
                 sub_minor_loops += 1;
-                run.split.positions += t_positions.elapsed().as_secs_f64();
+                let seconds = t_positions.elapsed().as_secs_f64();
+                run.split.positions += seconds;
                 let t_components = Instant::now();
                 let np = positions.len();
+                run.work[sel].positions_seconds += seconds;
+                run.work[sel].loops += 1;
+                run.work[sel].positions += np;
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
                     .collect();
@@ -1671,7 +1742,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                     }
                 }
                 run.put_twice(sel, twice);
-                run.split.components += t_components.elapsed().as_secs_f64();
+                let seconds = t_components.elapsed().as_secs_f64();
+                run.split.components += seconds;
+                run.work[sel].components += seconds;
                 if run.track {
                     for (i, &p) in positions.iter().enumerate() {
                         if sub_model.iter().any(|m| m[i] != 0.0) {
@@ -1795,9 +1868,29 @@ pub fn run_multiscale_masked<M: Measurement>(
                     run.convolutions += kc as u64;
                 }
                 work_int = integrate(&maps, &a);
-                ct.resync += tr.elapsed().as_secs_f64();
+                let seconds = tr.elapsed().as_secs_f64();
+                ct.resync += seconds;
+                run.work[sel].resync += seconds;
                 run.activate(sel, gain);
                 run.find_maxima(&work_int)?;
+                if let Some(tr) = tracer.as_mut() {
+                    tr.sub_minor_loop(
+                        &run,
+                        &work_int,
+                        &[
+                            ("cycle", index.to_string()),
+                            ("stage", stage.to_string()),
+                            ("loop", sub_minor_loops.to_string()),
+                            ("scale", sel.to_string()),
+                            ("positions", np.to_string()),
+                            ("components", (steps.len() - steps_before).to_string()),
+                            ("abs_flux", super::json::num(abs_flux - flux_before)),
+                            ("peak", super::json::num(loop_peak)),
+                            ("level", super::json::num(level_now)),
+                            ("end_value", super::json::num(maxv.abs() * bias)),
+                        ],
+                    )?;
+                }
                 match run.select() {
                     Some(next) => sel = next,
                     None => {
@@ -1837,6 +1930,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                         sc.active = true;
                     }
                     run.find_maxima(&work_int)?;
+                    if let Some(tr) = tracer.as_mut() {
+                        tr.sub_minor_loop(
+                            &run,
+                            &work_int,
+                            &[("cycle", index.to_string()), ("stage", "1".to_string())],
+                        )?;
+                    }
                     if let Some(next) = run.select() {
                         sel = next;
                         first_peak = (run.scales[sel].value * run.scales[sel].bias).abs();
@@ -1981,7 +2081,8 @@ pub fn run_multiscale_masked<M: Measurement>(
     let scales = run
         .scales
         .iter()
-        .map(|sc| ScaleReport {
+        .zip(&run.work)
+        .map(|(sc, w)| ScaleReport {
             scale: sc.scale,
             kernel_side: sc.kernel_side,
             kernel_peak: sc.kernel_peak,
@@ -1990,6 +2091,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             gain: sc.gain,
             components: sc.components,
             flux: sc.flux,
+            work: w.clone(),
         })
         .collect();
     Ok(Multiscale {
@@ -2035,6 +2137,131 @@ pub fn run_multiscale_masked<M: Measurement>(
     })
 }
 
+/// `-multiscale-trace` (research/speed-research-2.md, section 8): what every
+/// scale's search would have found after each sub-minor loop, with convolvers
+/// and work space of its own so the run's caches, counts and values are those
+/// of a run without it.
+struct Tracer {
+    out: std::io::BufWriter<std::fs::File>,
+    convolvers: Vec<Option<Convolver>>,
+    work: ConvolverBuffers,
+}
+
+impl Tracer {
+    /// Opens the file and writes the head line: the scales, their biases and
+    /// `kappa[s][j]`, the largest over the channels of
+    /// `max |PSF * shape_s * shape_j|`, which bounds the change of scale `j`'s
+    /// convolved integrated map per unit of `abs_flux` cleaned at scale `s`.
+    fn new(path: &std::path::Path, run: &Run) -> Result<Tracer, String> {
+        use super::json::*;
+        use std::io::Write;
+        let n = run.n;
+        let count = run.scales.len();
+        let mut convolvers = Vec::with_capacity(count);
+        for sc in &run.scales {
+            convolvers.push(if sc.scale == 0.0 {
+                None
+            } else {
+                Some(Convolver::compact(n, sc.kernel_side, &sc.kernel)?)
+            });
+        }
+        let mut work = ConvolverBuffers::default();
+        let mut kappa = vec![vec![0.0_f64; count]; count];
+        let mut once = vec![0.0; n * n];
+        let mut both = vec![0.0; n * n];
+        for psf in &run.psfs {
+            for s in 0..count {
+                match &convolvers[s] {
+                    None => once.copy_from_slice(psf),
+                    Some(c) => c.apply_into_with(psf, &mut once, &mut work),
+                }
+                for j in s..count {
+                    match &convolvers[j] {
+                        None => both.copy_from_slice(&once),
+                        Some(c) => c.apply_into_with(&once, &mut both, &mut work),
+                    }
+                    let m = both.par_iter().map(|v| v.abs()).reduce(|| 0.0, f64::max);
+                    kappa[s][j] = kappa[s][j].max(m);
+                    kappa[j][s] = kappa[s][j];
+                }
+            }
+        }
+        let file = std::fs::File::create(path)
+            .map_err(|e| format!("-multiscale-trace {}: {e}", path.display()))?;
+        let mut out = std::io::BufWriter::new(file);
+        let nums = |v: &mut dyn Iterator<Item = f64>| arr(&v.map(num).collect::<Vec<_>>());
+        let head = obj(&[
+            ("n", n.to_string()),
+            ("channels", run.psfs.len().to_string()),
+            ("scales", nums(&mut run.scales.iter().map(|s| s.scale))),
+            ("bias", nums(&mut run.scales.iter().map(|s| s.bias))),
+            ("psf_peak", nums(&mut run.scales.iter().map(|s| s.psf_peak))),
+            (
+                "kappa",
+                arr(&kappa
+                    .iter()
+                    .map(|row| nums(&mut row.iter().copied()))
+                    .collect::<Vec<_>>()),
+            ),
+        ]);
+        writeln!(out, "{head}").map_err(|e| format!("-multiscale-trace: {e}"))?;
+        Ok(Tracer {
+            out,
+            convolvers,
+            work,
+        })
+    }
+
+    /// One line: `fields`, then per scale the search's stored value and
+    /// whether it is active (as [`Run::find_maxima`] left them), the value a
+    /// search of `integrated` now gives (`exact`, the search's mask and
+    /// border) and the same without a mask (`free`); all signed and unbiased.
+    fn sub_minor_loop(
+        &mut self,
+        run: &Run,
+        integrated: &[f64],
+        fields: &[(&str, String)],
+    ) -> Result<(), String> {
+        use super::json::*;
+        use std::io::Write;
+        let n = run.n;
+        let mut exact = Vec::with_capacity(run.scales.len());
+        let mut free = Vec::with_capacity(run.scales.len());
+        let mut conv = vec![0.0; n * n];
+        for (s, sc) in run.scales.iter().enumerate() {
+            let x: &[f64] = match &self.convolvers[s] {
+                None => integrated,
+                Some(c) => {
+                    c.apply_into_with(integrated, &mut conv, &mut self.work);
+                    &conv
+                }
+            };
+            let border = (sc.scale * 0.5).ceil() as usize;
+            let open = peak(x, n, border, run.negative).map_or(0.0, |f| f.0);
+            free.push(open);
+            exact.push(match run.mask_of(s) {
+                None => open,
+                Some(m) => peak_masked(x, n, border, m, run.negative).map_or(0.0, |f| f.0),
+            });
+        }
+        let nums = |v: &mut dyn Iterator<Item = f64>| arr(&v.map(num).collect::<Vec<_>>());
+        let mut all: Vec<(&str, String)> = fields.to_vec();
+        all.push(("masked", run.mask_of(0).is_some().to_string()));
+        all.push(("stored", nums(&mut run.scales.iter().map(|s| s.value))));
+        all.push((
+            "active",
+            arr(&run
+                .scales
+                .iter()
+                .map(|s| s.active.to_string())
+                .collect::<Vec<_>>()),
+        ));
+        all.push(("exact", nums(&mut exact.into_iter())));
+        all.push(("free", nums(&mut free.into_iter())));
+        writeln!(self.out, "{}", obj(&all)).map_err(|e| format!("-multiscale-trace: {e}"))
+    }
+}
+
 impl Multiscale {
     /// The multiscale part of the report.
     pub fn to_json(&self, settings: &MultiscaleSettings, beam_rad: Option<f64>) -> String {
@@ -2052,6 +2279,21 @@ impl Multiscale {
                     ("gain", num(s.gain)),
                     ("components", s.components.to_string()),
                     ("flux", num(s.flux)),
+                    ("sub_minor_loops", s.work.loops.to_string()),
+                    ("positions", s.work.positions.to_string()),
+                    ("maxima", s.work.maxima.to_string()),
+                    ("twice_builds", s.work.twice_builds.to_string()),
+                    (
+                        "seconds",
+                        obj(&[
+                            ("find_maxima", num(s.work.maxima_seconds)),
+                            ("map_convolutions", num(s.work.map_convolutions)),
+                            ("positions", num(s.work.positions_seconds)),
+                            ("components", num(s.work.components)),
+                            ("resync", num(s.work.resync)),
+                            ("twice_builds", num(s.work.twice_builds_seconds)),
+                        ]),
+                    ),
                 ])
             })
             .collect();
@@ -2691,6 +2933,124 @@ mod tests {
         assert!(c.gap_relative.abs() < 1e-3, "{}", c.gap_relative);
     }
 
+    /// research/speed-research-2.md, section 8: `trace` leaves the run as it is
+    /// (bits, counts), and between two lines of a cycle no scale's peak moves
+    /// by more than `kappa` times the flux cleaned.
+    #[test]
+    fn the_trace_leaves_the_run_alone_and_kappa_bounds_the_peaks() {
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.02 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let path = std::env::temp_dir().join(format!("rang-trace-{}.jsonl", std::process::id()));
+        let run = |trace: Option<std::path::PathBuf>| {
+            let ms = MultiscaleSettings {
+                scales: vec![0.0, 4.0, 8.0],
+                trace,
+                ..MultiscaleSettings::default()
+            };
+            run_multiscale(&[(&m, &beam, &psf[..])], &[1.0], None, &settings, &ms, 1.0).unwrap()
+        };
+        let plain = run(None);
+        let traced = run(Some(path.clone()));
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(plain.joined.model, traced.joined.model);
+        assert_eq!(plain.joined.residual, traced.joined.residual);
+        let picks = |o: &Multiscale| -> Vec<(usize, f64)> {
+            let steps = &o.joined.integrated.steps;
+            steps.iter().map(|st| (st.pixel, st.peak)).collect()
+        };
+        assert_eq!(picks(&plain), picks(&traced));
+        assert_eq!(plain.convolutions, traced.convolutions);
+        assert_eq!(plain.convolvers_built, traced.convolvers_built);
+        assert_eq!(plain.twice_built, traced.twice_built);
+        let loops: usize = plain.scales.iter().map(|s| s.work.loops).sum();
+        assert_eq!(loops, plain.sub_minor_loops);
+
+        // `"key": value` of a line, the value up to its closing bracket.
+        fn field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+            let at = line.find(&format!("\"{key}\": "))? + key.len() + 4;
+            let rest = &line[at..];
+            let end = if rest.starts_with("[[") {
+                rest.find("]]")? + 2
+            } else if rest.starts_with('[') {
+                rest.find(']')? + 1
+            } else {
+                rest.find([',', '}'])?
+            };
+            Some(&rest[..end])
+        }
+        fn numbers(v: &str) -> Vec<f64> {
+            v.split(|c: char| "[], ".contains(c))
+                .filter(|t| !t.is_empty())
+                .map(|t| t.parse().unwrap())
+                .collect()
+        }
+        let mut lines = text.lines();
+        let head = lines.next().unwrap();
+        let kappa = numbers(field(head, "kappa").unwrap());
+        let count = 3;
+        assert_eq!(kappa.len(), count * count);
+        // Scale 0 with itself: the PSF's peak.
+        assert!((kappa[0] - 1.0).abs() < 1e-9, "{}", kappa[0]);
+        let mut before: Option<(String, Vec<f64>)> = None;
+        let mut checked = 0;
+        for line in lines {
+            let cycle = field(line, "cycle").unwrap().to_string();
+            let free = numbers(field(line, "free").unwrap());
+            assert_eq!(free, numbers(field(line, "exact").unwrap()));
+            let stored = numbers(field(line, "stored").unwrap());
+            let active: Vec<&str> = field(line, "active")
+                .unwrap()
+                .trim_matches(['[', ']'])
+                .split(", ")
+                .collect();
+            for j in 0..count {
+                if active[j] == "true" {
+                    assert_eq!(stored[j], free[j], "{line}");
+                }
+            }
+            if let (Some(flux), Some((c, b))) = (field(line, "abs_flux"), &before)
+                && *c == cycle
+            {
+                let flux: f64 = flux.parse().unwrap();
+                let sel: usize = field(line, "scale").unwrap().parse().unwrap();
+                for j in 0..count {
+                    let moved = (free[j].abs() - b[j].abs()).abs();
+                    let bound = kappa[sel * count + j] * flux;
+                    assert!(
+                        moved <= bound * (1.0 + 1e-9) + 1e-12,
+                        "{moved} {bound} {line}"
+                    );
+                }
+                checked += 1;
+            }
+            before = Some((cycle, free));
+        }
+        assert_eq!(checked, plain.sub_minor_loops);
+    }
+
     /// Two points and a box mask around one (task G4): Högbom and multiscale
     /// put every component inside the box, and the point outside stays in
     /// the residual.
@@ -3108,6 +3468,17 @@ mod tests {
             // n + 10 + 1 = 111, on 112 = 2^4 7.
             3 * (112 * 57 * 16) + 3 * 2 * n * n * 8
         );
+        // The twice-convolved PSFs take what the other caches leave: at 4800²
+        // and six channels with 7 GB, five of nine instead of three.
+        let big = MultiscaleSettings {
+            cache: Some(7_543_815_452),
+            ..MultiscaleSettings::default()
+        };
+        let conv = convolver_bytes(4800, 1657);
+        let (c, t, f) = cache_capacities(&big, 4800, 6, 9, conv);
+        assert_eq!((c, f), (9, 9));
+        assert_eq!(t, 5);
+        assert!(cache_hold(&big, 4800, 6, 9, conv) <= 3 * cache_each(&big));
         let capped = MultiscaleSettings {
             cache: Some(2000),
             ..MultiscaleSettings::default()

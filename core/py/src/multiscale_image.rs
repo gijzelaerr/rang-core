@@ -141,6 +141,7 @@ pub fn multiscale_image<'py>(
         // The per-loop resync, which the DD loops were measured with.
         fourier_resync: FourierResync::Off,
         budget: None,
+        trace: None,
     };
     let masking = Masking {
         fits: Some(mask.iter().map(|&v| v != 0).collect()),

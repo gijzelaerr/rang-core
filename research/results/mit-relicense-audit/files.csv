@@ -699,6 +699,7 @@ research/results/iquv-mem/make_cut.py,28,a,-,-,-,0,-,-
 research/results/iquv-mem/memtime.py,58,a,-,-,-,0,-,-
 research/results/iquv-mem/sweep.py,134,a,-,-,-,0,-,-
 core/py/src/filterbank.rs,57,a,-,-,-,0,-,-
+core/src/bin/stage0_bench.rs,326,a,-,-,-,0,-,-
 core/src/filterbank.rs,358,a,-,-,-,0,-,-
 python/rang/filterbank.py,79,a,-,-,-,0,-,-
 tests/test_bf_filterbank.py,168,a,-,-,-,0,-,-
@@ -720,3 +721,4 @@ tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-
 python/rang/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses the published GAMBIT zoom-and-shift transform (an affine resample, arXiv:2611.26713) as a comparison control, no code copied; its repository has no licence (research/beam-model-61.md, owner decision 3)"
 tests/test_beam_compact.py,79,a,-,-,-,0,-,-
 tools/beam_compact_measure.py,379,a,-,-,-,0,-,-
+tools/multiscale_trace.py,135,a,-,-,-,0,-,-
