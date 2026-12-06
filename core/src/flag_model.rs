@@ -144,7 +144,7 @@ pub fn subtract_smooth_model(
                     for f in 0..nchan {
                         let (sr, si) = (s_re[f] as f64, s_im[f] as f64);
                         let den = sr * sr + si * si;
-                        if !(den > 0.0) || !den.is_finite() {
+                        if den <= 0.0 || !den.is_finite() {
                             continue;
                         }
                         if let Some((re, im)) = valid(r, f, c) {
