@@ -57,7 +57,7 @@ def image_terms(d):
 
 
 def compact_peaks(img, sigma, count=20):
-    """The brightest local maxima whose 3x3 box holds most of a 9x9 box's flux."""
+    """The brightest local maxima whose 5x5 box holds over half of a 15x15 box's flux."""
     top = (img == ndimage.maximum_filter(img, 15)) & (img > 50 * sigma)
     ys, xs = np.nonzero(top)
     keep = []
