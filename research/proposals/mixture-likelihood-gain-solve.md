@@ -2,8 +2,9 @@
 
 Status: **proposed, 2026-11-11 (digest [2026-11-11](../digests/2026-11-11.md), rank 2);
 DRAFT protocol added 2026-12-05 (last section), not frozen.
-Nothing built or measured. Owner approval needed; it touches the closed
-flagging line (see "Why this is not a reopened flagger").**
+Stage 0 (owner-approved) measured 2026-12-06 in [robust-solve-s0.md](../robust-solve-s0.md):
+go (headroom 7.1 x the truth mask on the LUNO injections; QuartiCal robust does not take it on
+real data). The method is not built; stages 1-2 need a new frozen note and an unread calibrator scan.**
 
 ## Hypothesis
 

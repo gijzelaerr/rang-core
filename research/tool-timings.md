@@ -3031,3 +3031,12 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | tfcrop-8: main and branch references on V8 probes b04, b06, b07, b09 (`pf.py`, NumPy) (host glacier) | 13 arms x 1,104 planes x 2 | about 6 min | under 2 GB | 1 slot |
 | 2026-12-05 | tfcrop-8: CASA 6.7.6.14 probe batch d05 (`tfcrop_probe.sh`, 3 arms) (host glacier) | 1,104-plane probe MS, 40 x 256 | 17 s | 1.0 GB | 1 slot |
 | 2026-12-05 | tfcrop-8: d05 analyses (`d04pp.py`, `bnd.py`, `sc05.py`, `v25.py`, `rules2-4.py`, `p7scan.py`, `p7s.py`, `p7rec.py`; NumPy) (host glacier) | probe planes d02-d05, N1 | 1-10 min each, about 40 min in all (lock wait excluded) | under 3 GB | 1 slot each |
+| 2026-12-05 | robust-solve-s0: `examples/f2_measure.py` (F2 Q3 reproduction, all six arms), WSL rang venv, 4 slots (host glacier, shared) | f2sim-v calibrator scans 1, 2, 4 | 302 s | 8.6 GB | exact reproduction |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py prep-sim` (shared, T, O flags; two rang solves per scan), 4 slots (host glacier) | 3 scans | 102 s | 7.5 GB | |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py qc sim`, QuartiCal 0.2.7 complex G (2, 32), 4 dask threads, 18 solves incl. MS writes (host glacier, shared) | 3 scans, 32/16/16 dumps x 2,048 ch, 32 ant | 611 s (13-74 s per solve) | 4.9 GB | |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py prep-luno 1830` (decode, N0/T0, 12 injections with shared and T flags) (host glacier) | 15,400 rows x 2,048 ch | 338 s | 4.4 GB | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1830`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 15,400 rows x 2,048 ch, 56 ant | 7,630 s (85-171 s per solve) | 2.9 GB driver | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py prep-luno 1934` (host glacier) | 41,786 rows x 2,048 ch | 718 s | 11.6 GB | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1934`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 41,786 rows x 2,048 ch | 8,900 s (69-296 s per solve) | 7.7 GB driver | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py score` (host glacier) | 146 gain sets | 39 s | 2.2 GB | |
+| 2026-12-06 | robust-solve-s0: `tools/check_all.py --quick` (host glacier, shared, 4 slots, fresh worktree venv) | branch | 1,158 s | – | PASS |
