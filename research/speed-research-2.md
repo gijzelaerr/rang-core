@@ -568,6 +568,37 @@ Of the 1.85x: about 1.1x is from the same-bytes steps and 1.55x from single
 precision on the final image (4c); the rest is the host being idle (the same
 f64 work took 1,628 s in the baseline and 1,556 s here).
 
+## 4e. f32 multiscale as the default (2026-12-06, post hoc to 4b)
+
+*Dated amendment, post hoc.* The difference tolerance frozen in 4b failed as frozen (4c). On
+2026-12-06 the owner adopted the f64 rounding-level control of 4c as the yardstick instead: two f64
+runs that differ only in rounding (`-no-multiscale-fourier-resync` against the default) depart by
+0.109σ off source and 1.03σ on source on ESO 137-006, and f32 against f64 departs by 0.101σ and
+0.99σ. On that reading f32 changes the image no more than rounding does, and the owner asked for it
+as the default with an opt-out (`-multiscale-double`), subject to one check at high dynamic range.
+
+### High dynamic range check: rule (frozen before any image number of these runs was read)
+
+Field: J1939-6342 (field 0, scans 9 and 11 of the ESO 137 L-band MS, `CORRECTED_DATA` after the
+crosscal and the target's selfcal tables; no selfcal on the calibrator itself). Settings as 4c
+(4800², 1.5″, 6 channels joined, `-auto-mask 4 -auto-threshold 1 -mgain 0.8 -multiscale`, `-j 8`),
+one binary from main `91397465`, three runs: `hdr-f64` (default), `hdr-f32` (`-multiscale-single`),
+`hdr-yard` (`-no-multiscale-fourier-resync`, f64). Only wall times and logs' cycle lines were seen
+before this rule was committed. Each report's `single` key is checked.
+
+1. *Reach.* `hdr-f64` has peak / rms ≥ 1e5 (rms in the 12-25′ ring of the restored MFS image). If
+   not, the field does not test the owner's condition; the figure reached is stated and a simulated
+   point source with noise set for 1e5 to 1e6 takes its place.
+2. *Image.* f32's ring rms and peak / rms within 2 % of f64's; peak within 0.1 %.
+3. *Difference.* rms of (f32 − f64) off source and on source, and max |f32 − f64|, each at most
+   1.5 times the same figure for (yard − f64).
+
+All three met: f32 is the default with no bound stated beyond the DR reached. 2 or 3 not met: f32
+stays the default only below the highest DR at which it has passed (12,000, 4c), and the help and
+`docs/limits.md` say to use `-multiscale-double` above it. The scales that carried the flux are
+reported, because scale 0 reads the f64 PSFs in place and a point source may exercise the f32
+twice-convolved PSFs little.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
