@@ -307,6 +307,23 @@ SCHEMA = {
             "600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L)",
             ("none", "meerkat_l"),
         ),
+        "calibrator_model": {
+            "mode": _k(
+                "none",
+                "choice",
+                "none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), "
+                "the strategy flags the visibilities minus a per-baseline smooth "
+                "model a(t) S(f) (research/cal-avg-flag.md), so that the "
+                "uncalibrated band shape does not exceed noise-relative thresholds",
+                ("none", "smooth"),
+            ),
+            "width_mhz": _k(
+                16.0,
+                "float",
+                "smooth: the running-median width of S(f) in MHz; features "
+                "narrower than half of it stay out of the model",
+            ),
+        },
         "residual": {
             "mode": _k(
                 "off",
@@ -2392,7 +2409,11 @@ HASH_DEFAULTS = {
     # Issue #48 (research/calwt-48.md): unit weights written at apply, off by default.
     "data": {"write_weights": False},
     # Issue #59: the known-RFI preset at its default leaves flag's hash.
-    "flag": {"known_rfi": "none"},
+    # cal-avg-flag: no calibrator model at its default leaves flag's hash.
+    "flag": {
+        "known_rfi": "none",
+        "calibrator_model": {"mode": "none", "width_mhz": 16.0},
+    },
     "calibrate": {
         # Issue #58: flags at the solve, at their default (off), leave calibrate's hash.
         "solver_flags": {

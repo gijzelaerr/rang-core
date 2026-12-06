@@ -1365,6 +1365,10 @@ def stage_flag_store(ctx):
 
     config, store, run = ctx["config"], ctx["ms"], ctx["run"]
     cfg = config["flag"]
+    if (cfg.get("calibrator_model") or {}).get("mode", "none") != "none":
+        raise StageFailed(
+            "flag.calibrator_model: Measurement Sets only, not an MSv4 store"
+        )
     restored = restore_before_store(store, ctx["entry"])
     try:
         plan = msv4.prepare_flag(store, config, ctx["config_path"])
@@ -1424,6 +1428,10 @@ def stage_flag_store(ctx):
     return summary
 
 
+# The roles `flag.calibrator_model` acts on (research/cal-avg-flag.md).
+CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
+
+
 def stage_flag(ctx):
     config, info, ms = ctx["config"], ctx["info"], ctx["ms"]
     cfg = config["flag"]
@@ -1450,8 +1458,29 @@ def stage_flag(ctx):
     # chunk task (research/chunk-task-api.md); the partials are written here,
     # in plan order, through the stage's one session.
     by_group = _groups(columns, rows)
+    model = cfg.get("calibrator_model") or {"mode": "none"}
+    model_fields = ()
+    if model["mode"] == "smooth":
+        # research/cal-avg-flag.md: the calibrator roles only, never a target
+        model_fields = set(
+            resolve_fields(
+                [r for r in CALIBRATOR_ROLES if config["fields"].get(r)],
+                config,
+                info,
+                "flag.calibrator_model",
+            )
+        )
     specs, blocks = core_tasks.plan_flag(
-        ms, info, by_group, max_rows, cfg["column"], cfg["write"], text, masks
+        ms,
+        info,
+        by_group,
+        max_rows,
+        cfg["column"],
+        cfg["write"],
+        text,
+        masks,
+        model_fields=model_fields,
+        model_mhz=model.get("width_mhz"),
     )
     totals = [[0, 0, 0.0] for _ in by_group]
     known = known_rfi_masks(ms, cfg["known_rfi"])  # issue #59
@@ -1524,6 +1553,11 @@ def stage_flag(ctx):
     }
     if known_record is not None:
         summary["known_rfi"] = known_record
+    if model_fields:
+        summary["calibrator_model"] = {
+            **model,
+            "field_ids": sorted(int(f) for f in model_fields),
+        }
     _write_json(ctx["run"].stage_dir("flag") / "summary.json", summary)
     return summary
 

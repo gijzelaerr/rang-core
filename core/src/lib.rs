@@ -46,6 +46,7 @@ pub mod ffi_weights;
 pub mod ffi_wgridder;
 pub mod filterbank;
 pub mod flag_extend;
+pub mod flag_model;
 pub mod flag_residual;
 pub mod fluxstd;
 pub mod fused;
