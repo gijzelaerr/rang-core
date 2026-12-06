@@ -869,3 +869,11 @@ priority; LUNO MAIN_7, validation; worst of draws 20265301-03; bold fails). Five
   `admit.sh` afresh on each retry, so a changed rule takes effect without stopping a process. `s-release.sh` (glacier) waits for them, sends them by `zcopy.sh`, marks the set
   started (zcopy checked the space), removes `S-calibrator-train.gaveup` and starts `glacier-train-cal.sh` through
   `run-driver.sh`, then `gate-looker.sh` (after the driver: the looker ends when it sees none); restarted 23:14 with that order.
+
+**S-calibrator's train shards at critical priority; the UHF reserve dropped (2026-12-06 23:40; the coordinator's decisions;
+scheduling only, no byte, seed, bar or selection change).** (1) "S-calibrator-shards-train books --priority critical (8 slots /
+64 GB, honest)." (2) "Drop admit.sh's 16-slot UHF reserve: no UHF gate job runs and none is planned before v0.6.0. Keep the
+empty-queue rule only for jobs that aren't critical." `admit.sh` (c5c79e98): `crit` also takes `S-calibrator-shards-train`; the
+reserve is `F8_UHF_SLOTS` / `F8_UHF_GB`, default 0 (16 / 48 before); jobs that are not critical keep the empty-queue rule.
+`test_admit.sh`: 82 cases on nash (old cases pinned to the old reserve, 5 new). val-bsp's `job()` calls `admit.sh` afresh on each
+retry, so no process was stopped; the next retry submitted S's shards at 23:32:32 and they started at once.
