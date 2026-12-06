@@ -464,7 +464,7 @@ selfcal:
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
   apply_in_imager: false  # rounds before the last write FLAG only, not output_column; the next round's image reads input_column with the round's gains applied by GeMClean's reader, the same values (P9 apply half, research/p9-selfcal-io.md section 6); false: every round writes output_column
-  warm_start: false  # images 2, 3, ... and the final image start from the model of the image before (gemclean's -start-model): the residual of that model is cleaned to the image's threshold and the model written is the sum; false: every image starts from an empty model (research/selfcal-warm-start.md)
+  warm_start: false  # images 2, 3, ... and the final image start from the model of the image before (gemclean's -start-model): the residual of that model is cleaned to the image's threshold and the model written is the sum; images with an automatic mask save their masks (-save-masks) and the next image continues them; false: every image starts from an empty model (research/selfcal-warm-start.md)
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)
@@ -1392,7 +1392,10 @@ Model column (research/g6-predict.md; WSClean's options):
                             images written and predicted are the sum, and -dirty.fits holds
                             the residual of the start model. Stokes I; not with -predict,
                             -replay, -replay-dump, -stop-rule certified, -gram-operator,
-                            -floor-iterations or -audit (research/selfcal-warm-start.md)
+                            -floor-iterations or -audit. The images' frequencies must be
+                            this run's output channels' (within 1 kHz). With an automatic
+                            mask and no <prefix>-masks.fits the masks start empty, with a
+                            warning (research/selfcal-warm-start.md)
 
 Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
   -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
@@ -1491,6 +1494,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
   -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
+                            they stand at the end to <name>-masks.fits (BITPIX 8, one plane
+                            per scale with -multiscale, else one plane; what the masked phase
+                            would use when the run ended before it). -start-model continues
+                            them when <prefix>-masks.fits exists (same grid and scales, else
+                            refused): the masked phase cleans inside the earlier masks and
+                            what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)
 ```
 

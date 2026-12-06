@@ -3441,6 +3441,7 @@ def _selfcal_image(
     gains=None,
     previous=None,
     start=None,
+    save_masks=False,
 ):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
@@ -3453,7 +3454,9 @@ def _selfcal_image(
     then copied instead of made again when `_image_stage_reuse` allows.
     `previous`: the prefix of the image before, for a breizorro mask.
     `start` (`selfcal.warm_start`, research/selfcal-warm-start.md): the
-    prefix of the image whose model this image starts from (`-start-model`)."""
+    prefix of the image whose model this image starts from (`-start-model`);
+    `save_masks`: an image with an automatic mask writes its masks
+    (`-save-masks`), which the image that starts from it continues."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
@@ -3479,6 +3482,8 @@ def _selfcal_image(
     if start is not None:
         at = argv.index("-name")
         argv[at:at] = ["-start-model", str(start)]
+    if save_masks and ("-auto-mask" in argv or "-abs-auto-mask" in argv):
+        argv.insert(argv.index("-name"), "-save-masks")
     log = where / "gemclean.log"
     found = None
     if same_column is not None:
@@ -3668,6 +3673,7 @@ def stage_selfcal(ctx):
                 same_column=same_input if k == 1 else None, gains=row_gains,
                 previous=before,
                 start=before if sc["warm_start"] else None,
+                save_masks=sc["warm_start"],
             )  # fmt: skip
             before = prefix
             memory = None
@@ -3759,6 +3765,7 @@ def stage_selfcal(ctx):
             sc["rounds"] + 1,
             previous=before,
             start=before if sc["warm_start"] else None,
+            save_masks=sc["warm_start"],
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}

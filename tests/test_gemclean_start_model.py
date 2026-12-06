@@ -6,11 +6,14 @@ writes the sum. On a small simulated MS, on the pipeline's path (multiscale,
 joined channels, a spectral fit): a shallow run continued to a threshold
 against one run to that threshold; a converged model continued (nothing
 added, the same model and residual); grids that differ and missing images
-refused. The selfcal stage passes `-start-model` from image 2 on only with
+refused. The automatic masks are carried (`-save-masks`): the masked phase
+of the continued run covers the earlier run's masks. The selfcal stage passes
+`-start-model` from image 2 on, and `-save-masks`, only with
 `selfcal.warm_start`."""
 
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -204,6 +207,127 @@ def test_a_start_model_on_another_grid_or_missing_is_refused(ms, deep):
     assert "phase centre" in log, log
 
 
+# The automatic mask in Jy: phase 1 cleans everywhere to the mask's level,
+# the masked phase to the threshold, with major cycles enough to get there.
+# The second run's mask level is above what the first run left, so that its
+# own phase 1 marks nothing at the first run's positions.
+FIRST = ["-abs-auto-mask", "0.3", "-threshold", "0.05", "-auto-mask-nmiter", "20"]
+SECOND = ["-abs-auto-mask", "0.06", "-threshold", "0.002", "-auto-mask-nmiter", "20"]
+
+
+def _masks(prefix):
+    fits = pytest.importorskip("astropy.io.fits")
+    with fits.open(f"{prefix}-masks.fits") as hdul:
+        return hdul[0].data.astype(bool), hdul[0].header
+
+
+@pytest.fixture(scope="module")
+def masked(ms):
+    """A shallow run with an automatic mask that saves its masks."""
+    prefix = ms.parent / "masked-first" / "img"
+    log = _run(ms, prefix, *PATH, *FIRST, "-save-masks")
+    assert "masks: " in log
+    return prefix
+
+
+def test_the_continued_run_cleans_inside_the_earlier_masks(ms, masked):
+    planes, header = _masks(masked)
+    assert planes.dtype == bool and planes.shape[1:] == (128, 128)
+    assert header["BITPIX"] == 8 and header["NSCALES"] == planes.shape[0]
+    assert header["SCALE000"] == 0.0 and planes.any()
+    first = planes.any(axis=0)
+    # With the masks: the masked phase covers the first run's positions.
+    carried = ms.parent / "masked-carried" / "img"
+    log = _run(ms, carried, *PATH, *SECOND, "-start-model", str(masked), "-save-masks")
+    assert "start masks: " in log and "warning: -start-model" not in log
+    assert _report(carried)["start_model"]["masks_continued"] is True
+    # The masks only grow.
+    grown, _ = _masks(carried)
+    assert (grown | planes == grown).all() and grown.sum() >= planes.sum()
+    # Without the masks file: a warning, and this run's own masks only.
+    bare = ms.parent / "masked-bare" / "img"
+    bare.parent.mkdir()
+    for k in range(2):
+        name = f"-000{k}-model.fits"
+        shutil.copyfile(f"{masked}{name}", f"{bare}{name}")
+    empty = ms.parent / "masked-empty" / "img"
+    log = _run(ms, empty, *PATH, *SECOND, "-start-model", str(bare))
+    assert "the automatic masks start empty" in log
+    assert _report(empty)["start_model"]["masks_continued"] is False
+    assert not Path(f"{empty}-masks.fits").exists()
+    peak = {
+        p.parent.name: float(np.abs(_fits(p, "MFS-residual"))[first].max())
+        for p in (masked, carried, empty)
+    }
+    # Inside the first run's masks the carried run is at the threshold; the
+    # run whose masks started empty stays where the first run left it
+    # (measured 2026-12-06: 0.0466 Jy after the first run, 0.0018 carried,
+    # 0.0472 with empty masks).
+    assert peak["masked-carried"] < 1.05 * 0.002, peak
+    assert peak["masked-empty"] > 5 * peak["masked-carried"], peak
+
+
+def test_start_masks_of_another_grid_or_scale_list_are_refused(ms, masked):
+    out = ms.parent / "masks-refused" / "img"
+    start = ["-start-model", str(masked)]
+    # Another scale list, and a run without scales.
+    for options in (
+        [*PATH, *SECOND, "-multiscale-scales", "0,5,12"],
+        ["-channels-out", "2", "-join-channels", *SECOND],
+    ):
+        log = _run(ms, out, *options, *start, expect=1)
+        assert "the start masks have scales" in log, log
+    # Masks of another size beside models of this one.
+    small = ms.parent / "masks-small" / "img"
+    _run(ms, small, *PATH, *FIRST, "-save-masks", size=64)
+    mixed = ms.parent / "masks-mixed" / "img"
+    mixed.parent.mkdir()
+    for k in range(2):
+        name = f"-000{k}-model.fits"
+        shutil.copyfile(f"{masked}{name}", f"{mixed}{name}")
+    shutil.copyfile(f"{small}-masks.fits", f"{mixed}-masks.fits")
+    log = _run(ms, out, *PATH, *SECOND, "-start-model", str(mixed), expect=1)
+    assert "masks of 64 x 64 pixels, but -size 128" in log, log
+    # -save-masks needs an automatic mask.
+    log = _run(ms, out, *PATH, *DEEP, "-save-masks", expect=1)
+    assert "-save-masks needs -auto-mask" in log, log
+
+
+def test_without_the_flags_nothing_is_added(ms, deep):
+    # No masks file and no start model in the report; an automatic mask
+    # alone writes no masks file either.
+    assert not Path(f"{deep}-masks.fits").exists()
+    assert "start_model" not in _report(deep)
+    plain = ms.parent / "masked-plain" / "img"
+    log = _run(ms, plain, *PATH, *FIRST)
+    assert "masks: " not in log and "start m" not in log
+    assert not Path(f"{plain}-masks.fits").exists()
+    assert "start_model" not in _report(plain)
+    # Saving the masks does not change the images.
+    saved = ms.parent / "masked-first" / "img"
+    for kind in ("MFS-model", "MFS-residual", "0000-model", "0001-residual"):
+        a = Path(f"{plain}-{kind}.fits").read_bytes()
+        assert a == Path(f"{saved}-{kind}.fits").read_bytes(), kind
+
+
+def test_a_plain_run_carries_its_mask(ms):
+    # Högbom, joined channels: one plane, the model's nonzero pixels.
+    options = ["-channels-out", "2", "-join-channels"]
+    first = ms.parent / "plain-first" / "img"
+    _run(ms, first, *options, *FIRST, "-save-masks")
+    planes, header = _masks(first)
+    assert planes.shape == (1, 128, 128) and header["SCALE000"] == 0.0
+    union = (_fits(first, "0000-model") != 0) | (_fits(first, "0001-model") != 0)
+    assert (planes[0] == union).all()
+    second = ms.parent / "plain-second" / "img"
+    log = _run(ms, second, *options, *SECOND, "-start-model", str(first), "-save-masks")
+    assert "start masks: 1 plane(s)" in log
+    grown, _ = _masks(second)
+    assert (grown[0] | planes[0] == grown[0]).all()
+    peak = float(np.abs(_fits(second, "MFS-residual"))[planes[0]].max())
+    assert peak < 1.5 * 0.002, peak
+
+
 def test_warm_start_is_off_by_default_and_out_of_the_hash():
     config, errors = core_config.resolve({"version": 1})
     assert not errors
@@ -225,8 +349,13 @@ def _starts(image):
 def test_the_stage_starts_images_2_on_from_the_image_before(tmp_path, warm):
     p9._extension()
     ms, _, _ = p9.c5.make_ms(tmp_path / "x.ms", "pa", noise=0.05)
-    extra = "  warm_start: true\n" if warm else ""
+    # CARACal's automatic mask (gemclean's -auto-mask) on every image.
+    extra = "  cleanmask_method: [wsclean]\n  cleanmask_thr: [6.0]\n"
+    extra += "  clean_cutoff: [3.0]\n"
+    extra += "  warm_start: true\n" if warm else ""
     config = p9.write_config(tmp_path, extra + "data: {weights: uniform}\n")
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace("niter: 200", "niter: 200, mgain: 0.8"))
     with wb.WriteBack(ms, stage="test") as w:
         w.ensure_column("CORRECTED_DATA", init="data")
     run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
@@ -242,10 +371,16 @@ def test_the_stage_starts_images_2_on_from_the_image_before(tmp_path, warm):
     if not warm:
         assert [_starts(im) for im in images] == [None, None, None]
         assert all("start_model" not in im for im in images)
+        assert all("-save-masks" not in im["argv"] for im in images)
+        assert not list((run.path / "selfcal").rglob("*-masks.fits"))
         return
     # Image 1 starts empty; images 2 and 3 (the final one) from the one before.
     assert [_starts(im) for im in images] == [None, prefixes[0], prefixes[1]]
     assert [im.get("start_model") for im in images] == [None, *prefixes[:2]]
+    # Every image saves its masks, and images 2 and 3 continue them.
+    assert all("-auto-mask" in im["argv"] for im in images)
+    assert all("-save-masks" in im["argv"] for im in images)
+    assert all(Path(f"{p}-masks.fits").is_file() for p in prefixes)
     # Each image's start is the model of the one before; its own is the sum.
     fits = pytest.importorskip("astropy.io.fits")
     flux = [float(fits.getdata(f"{p}-model.fits").sum()) for p in prefixes]
@@ -253,5 +388,6 @@ def test_the_stage_starts_images_2_on_from_the_image_before(tmp_path, warm):
     for k in (1, 2):
         report = json.loads(Path(f"{prefixes[k]}-report.json").read_text())
         assert report["start_model"]["prefix"] == images[k]["start_model"]
+        assert report["start_model"]["masks_continued"] is True
         assert report["start_model"]["flux"] == pytest.approx(flux[k - 1], rel=1e-5)
         assert report["run"]["model_flux"] == pytest.approx(flux[k], rel=1e-5)

@@ -15,6 +15,13 @@ the release notes are the section of this file for that version.
   centre is refused), takes every residual against start + what the run adds and writes and predicts the sum;
   `-dirty.fits` then holds the residual of the start model. Stokes I, on the Högbom and multiscale paths, one or
   several channels, joined or not; refused with `-predict`, `-replay`, `-replay-dump`, `-stop-rule certified`,
+  `-gram-operator`, `-floor-iterations` and `-audit`; start images of other frequencies than the run's output
+  channels (1 kHz) are refused. `gemclean -save-masks` writes the automatic masks as they stand at the end to
+  `<name>-masks.fits` (one plane per scale with `-multiscale`), and `-start-model` continues them when
+  `<prefix>-masks.fits` exists (same grid and scale list, else refused; absent: a warning and empty masks), so the
+  masked phase also covers the earlier image's components. `selfcal.warm_start: true` gives `-start-model` to images
+  2, 3, ... and the final image, each from the image before, and `-save-masks` to every image with an automatic
+  mask. Without the flags and the key nothing changes (same bytes, same stage hash).
   `-gram-operator`, `-floor-iterations` and `-audit`. `selfcal.warm_start: true` gives it to images 2, 3, ... and the
   final image, each from the image before. Without the flag and the key nothing changes (same bytes, same stage
   hash).

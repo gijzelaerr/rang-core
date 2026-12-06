@@ -19,6 +19,10 @@ no novelty.
   written model is the sum, everything else is unchanged. Without the flag: same bytes.
 - `selfcal.warm_start: true` (default false): images 2.. get `-start-model` of the image before.
 
+Post hoc, 2026-12-06, before any full-size run: the automatic masks are carried between images
+(`-save-masks`), because a start model's positions were otherwise outside phase 2's masks
+(section 3).
+
 Known risk: a component placed wrongly in round 1 (on a calibration artefact) is never removed by
 a restart; it can only be cancelled by negative components. The tolerance below is what decides.
 
@@ -133,8 +137,9 @@ model's sum of the start, `channel_flux`), only with the flag. The log has a lin
   threshold stays. Seeding the automatic mask with the start model's nonzero pixels would lift
   it; that is a change to the mask, not made. Not changed here (section 1: the masks are computed on the residual as
   before).
-- The start images (one n² f64 image per channel, and one more during each residual) are not in
-  the `-memory-limit` estimate; they are in the report's memory buffers.
+- The start images (one n² f64 image per channel) are read before the `-memory-limit` estimate is
+  made, so they are in its measured resident part; the one n² sum made during each residual is
+  not. (An earlier version of this line said the images were not in the estimate; wrong.)
 
 **Pipeline.** `selfcal.warm_start` (bool, default false, out of the stage hash at its default):
 `_selfcal_image` puts `-start-model <prefix of the image before>` before `-name` for images 2, ...,
@@ -158,3 +163,48 @@ a Gaussian, off centre; multiscale, two joined channels, `-fit-spectral-pol 2`):
   `test_warm_start_is_off_by_default_and_out_of_the_hash`,
   `test_the_stage_starts_images_2_on_from_the_image_before` (the real stage, both settings).
 - Rust: `start_model_is_refused_where_it_is_not_implemented` (`cli.rs`).
+
+### 3a. The automatic masks are carried (2026-12-06, post hoc, before any full-size run)
+
+The second limit above made arm W unreadable under the protocol's `cleanmask_method: [wsclean]`,
+so the masks are carried:
+
+- `gemclean -save-masks` (with `-auto-mask` or `-abs-auto-mask`) writes `<name>-masks.fits`:
+  BITPIX 8, one n x n plane per scale with `-multiscale` (the per-scale masks `Run.masks`, the
+  component centres cleaned while the masks were tracked), one plane of scale 0 for Högbom (the
+  nonzero pixels of what the run added, with the masks it continued). The header has the image's
+  CRVAL, CRPIX and CDELT, `NSCALES` and `SCALEnnn` in pixels. A run that ended before its masked
+  phase writes what that phase would have used (multiscale tracks from the first component), so
+  the planes can be empty only when nothing was cleaned.
+- `-start-model <prefix>` with an automatic mask reads `<prefix>-masks.fits` when it exists.
+  Where the seed is OR-ed in: multiscale, at the one place the per-scale masks are made
+  (`run.masks` in `run_multiscale_masked`, before the loop), so phase 1 tracks into the seeded
+  planes and phase 2 (`use_masks`) cleans inside seed OR this run's marks; Högbom and joined
+  Högbom, where radler's mask is made at its first use (`mask::seeded(from_models(..), seed)` in
+  `gemclean::run_masked` and `joined::joined`, two places each). The FITS mask and
+  `-fits-mask-scales` paths are untouched (`clean_scales` is read only while the scale masks are
+  not in use, as before).
+- Refused: masks of another size, pixel scale or phase centre; another scale list (count, or a
+  scale differing by more than 1 %: the automatic scales follow the theoretic beam, which moves
+  a little with the flags between rounds, so exact equality would refuse the pipeline's own
+  rounds; the 1 % is a choice, not measured); `-save-masks` without an automatic mask, with
+  several polarisations, with `-predict` or `-replay`, or with `-channels-out` above 1 not
+  joined. No file: one warning line and empty masks, as before. Channels cleaned one by one
+  never carry masks (a warning).
+- Also added: start images whose `CRVAL3` differs from the run's output channel by more than
+  1 kHz are refused (images without a frequency axis are not checked).
+- Pipeline: with `selfcal.warm_start` every image whose argv has `-auto-mask` or
+  `-abs-auto-mask` gets `-save-masks`. Image 1 is then not copied from the `image` stage
+  (`_image_stage_reuse` compares argv), so it is made again; the protocol forces selfcal only,
+  where this plays no part.
+- Tests (same file): `test_the_continued_run_cleans_inside_the_earlier_masks` (first run to
+  0.05 Jy in its masks; continued to 0.002 Jy with a mask level its own phase 1 does not reach:
+  largest |residual| inside the first run's masks 0.0466 Jy before, 0.0018 Jy with the masks
+  carried, 0.0472 Jy with the masks file absent; the masks only grow),
+  `test_start_masks_of_another_grid_or_scale_list_are_refused`,
+  `test_without_the_flags_nothing_is_added` (no masks file, report without `start_model`, and
+  `-save-masks` leaves the images' bytes as they are), `test_a_plain_run_carries_its_mask`
+  (joined Högbom), and the stage test now with `cleanmask_method: [wsclean]`. Not run:
+  single-channel multiscale and single-channel Högbom with masks saved.
+- The `-auto-threshold` limit (first bullet of the limits) stands: the threshold is still
+  computed on each run's own residual.

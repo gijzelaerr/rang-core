@@ -725,6 +725,7 @@ python/rang/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses
 tests/test_beam_compact.py,79,a,-,-,-,0,-,-
 tools/beam_compact_measure.py,379,a,-,-,-,0,-,-
 tools/multiscale_trace.py,135,a,-,-,-,0,-,-
+tests/test_gemclean_start_model.py,393,a,-,-,-,0,-,-
 tests/test_gemclean_start_model.py,257,a,-,-,-,0,-,-
 tests/test_gemclean_start_model.py,243,a,-,-,-,0,-,-
 tests/test_gemclean_start_model.py,232,a,-,-,-,0,-,-

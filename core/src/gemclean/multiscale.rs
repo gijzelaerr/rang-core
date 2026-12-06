@@ -755,6 +755,8 @@ pub struct Multiscale {
     /// Per channel and integrated, as [`super::joined::run_joined`] gives them;
     /// one channel of weight one is the plain run.
     pub joined: Joined,
+    /// The per-scale automatic masks at the end (empty without `-auto-mask`).
+    pub auto_masks: Vec<Vec<bool>>,
     pub beam_pixels: f64,
     pub scales: Vec<ScaleReport>,
     pub end: MultiscaleEnd,
@@ -1594,7 +1596,19 @@ pub fn run_multiscale_masked<M: Measurement>(
         None => 0.0,
     };
     if auto.is_some() {
-        run.masks = vec![vec![false; n * n]; count];
+        // The masks of an earlier run are continued (`-start-model` with its
+        // masks file): phase 1 tracks into them, phase 2 cleans inside them.
+        run.masks = match masking.and_then(|m| m.seed.as_ref()) {
+            Some(seed) => {
+                let scales: Vec<f64> = run.scales.iter().map(|sc| sc.scale).collect();
+                seed.check(&scales)?;
+                if seed.planes.iter().any(|p| p.len() != n * n) {
+                    return Err("the start masks are not of this image's size".into());
+                }
+                seed.planes.clone()
+            }
+            None => vec![vec![false; n * n]; count],
+        };
     }
     let mut another_prev = true;
     for sc in run.scales.iter_mut() {
@@ -2269,6 +2283,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             // Multiscale keeps one mask per scale (task G4).
             auto_mask: None,
         },
+        auto_masks: std::mem::take(&mut run.masks),
         beam_pixels: beam,
         scales,
         end,
@@ -3227,6 +3242,7 @@ mod tests {
             }
         }
         let masking = Masking {
+            seed: None,
             fits: Some(fits.clone()),
             auto: None,
         };
@@ -3326,6 +3342,7 @@ mod tests {
         let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
         for (k, auto) in [(1, None), (2, None), (1, Some(auto)), (2, Some(auto))] {
             let masking = Masking {
+                seed: None,
                 fits: Some(fits.clone()),
                 auto,
             };
@@ -3424,6 +3441,7 @@ mod tests {
                 ..MultiscaleSettings::default()
             };
             let masking = Masking {
+                seed: None,
                 fits: Some(fits.clone()),
                 auto: None,
             };
@@ -3469,6 +3487,7 @@ mod tests {
         let psf2n = m.psf_image(2 * n).unwrap();
         let beam = Beam::from_double(n, &psf2n, 16).unwrap();
         let masking = Masking {
+            seed: None,
             fits: None,
             auto: Some(AutoMask {
                 sigma: None,
@@ -3537,6 +3556,7 @@ mod tests {
             ..Settings::default()
         };
         let auto = Masking {
+            seed: None,
             fits: None,
             auto: Some(AutoMask {
                 sigma: None,

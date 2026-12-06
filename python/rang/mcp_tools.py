@@ -68,6 +68,7 @@ GEMCLEAN_OPTIONS = {
             "-multiscale-single",
             "-multiscale-double",
             "-fits-mask-scales",
+            "-save-masks",
             "-reorder",
             "-no-reorder",
         ),

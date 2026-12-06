@@ -276,10 +276,11 @@ learned stage that you can turn on:
   ({gh}`research/gemclean-ms-mask.md`, issue #35; {gh}`research/mask-scales.md`).
 - **A start model is never taken back.** With `-start-model`
   (`selfcal.warm_start`) a component of the earlier image stays in the model
-  unless negative components cancel it; the automatic mask's second phase
-  covers only what this run adds, `-dirty.fits` is the residual of the start
-  model, and the start images are not in the `-memory-limit` estimate (one
-  n² f64 image per channel). Stokes I only
+  unless negative components cancel it. The automatic mask's second phase
+  covers the earlier image's masks only when that image saved them
+  (`-save-masks`, which the pipeline passes); otherwise only what this run
+  adds, with a warning. `-dirty.fits` is the residual of the start model.
+  Stokes I only; masks of channels cleaned one by one are not carried
   ({gh}`research/selfcal-warm-start.md`).
 - **Joined polarisations peak on the linear sum**, as WSClean 3.7 and radler
   do: with `-pol QU -join-polarizations`, components whose Q and U cancel are

@@ -863,7 +863,9 @@ SCHEMA = {
             "images 2, 3, ... and the final image start from the model of the "
             "image before (gemclean's -start-model): the residual of that model "
             "is cleaned to the image's threshold and the model written is the "
-            "sum; false: every image starts from an empty model "
+            "sum; images with an automatic mask save their masks (-save-masks) "
+            "and the next image continues them; false: every image starts from "
+            "an empty model "
             "(research/selfcal-warm-start.md)",
         ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),

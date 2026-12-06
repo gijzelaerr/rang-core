@@ -159,7 +159,10 @@ Model column (research/g6-predict.md; WSClean's options):
                             images written and predicted are the sum, and -dirty.fits holds
                             the residual of the start model. Stokes I; not with -predict,
                             -replay, -replay-dump, -stop-rule certified, -gram-operator,
-                            -floor-iterations or -audit (research/selfcal-warm-start.md)
+                            -floor-iterations or -audit. The images' frequencies must be
+                            this run's output channels' (within 1 kHz). With an automatic
+                            mask and no <prefix>-masks.fits the masks start empty, with a
+                            warning (research/selfcal-warm-start.md)
 
 Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
   -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
@@ -258,6 +261,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
   -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
+                            they stand at the end to <name>-masks.fits (BITPIX 8, one plane
+                            per scale with -multiscale, else one plane; what the masked phase
+                            would use when the run ended before it). -start-model continues
+                            them when <prefix>-masks.fits exists (same grid and scales, else
+                            refused): the masked phase cleans inside the earlier masks and
+                            what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)";
 
 struct Args {
@@ -326,6 +336,12 @@ struct Args {
     /// `run_parsed`, once the phase centre is known).
     start_model: Option<String>,
     start_images: Vec<Vec<f64>>,
+    /// `CRVAL3` of each start image, when it has one.
+    start_frequencies: Vec<Option<f64>>,
+    /// `-save-masks`, and the phase centre the masks file carries (known
+    /// once the data are read).
+    save_masks: bool,
+    phase_dir: (f64, f64),
     scans: Vec<i32>,
     unit_weights: bool,
     multiscale: Option<MultiscaleSettings>,
@@ -445,6 +461,9 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         model_column: "MODEL_DATA".into(),
         start_model: None,
         start_images: Vec::new(),
+        start_frequencies: Vec::new(),
+        save_masks: false,
+        phase_dir: (0.0, 0.0),
         scans: Vec::new(),
         unit_weights: false,
         multiscale: None,
@@ -637,6 +656,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-no-update-model-required" => a.update_model = false,
             "-model-column" => a.model_column = value(&mut i)?,
             "-start-model" => a.start_model = Some(value(&mut i)?),
+            "-save-masks" => a.save_masks = true,
             "-fit-spectral-log-pol" => {
                 return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear                     power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
                     .into());
@@ -927,6 +947,24 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             absolute: am_abs,
             nmiter: am_nmiter,
         });
+    }
+    if a.save_masks {
+        let why = if a.auto_mask.is_none() {
+            Some("needs -auto-mask or -abs-auto-mask")
+        } else if a.pols.len() > 1 {
+            Some("is not implemented with several polarisations")
+        } else if a.channels_out > 1 && !a.join_channels {
+            Some("needs -join-channels with -channels-out above 1 (one set of masks)")
+        } else if a.predict || a.replay {
+            Some("does not go with -predict or -replay")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            return Err(format!(
+                "-save-masks {why} (research/selfcal-warm-start.md)"
+            ));
+        }
     }
     // Masks on several polarisations need them joined (radler's mask acts on
     // the joined set's integrated residual; research/e2b-misses.md, arm A5).
@@ -1259,6 +1297,9 @@ fn deconvolve<T: Real + Send + Sync>(
         )?;
         print_multiscale(&out, theoretic);
         report_masking(args, &[out.joined.auto.as_ref()], &[&out.joined.integrated])?;
+        if args.save_masks {
+            save_masks(args, scale_masks(&out))?;
+        }
         memory::mark("clean: end");
         memory::note("psf 2n image (freed before the run)", psf2n_bytes);
         memory::note("psf n x n crop", bytes_of(&psf));
@@ -1326,6 +1367,9 @@ fn deconvolve<T: Real + Send + Sync>(
     }
     let image = n * n * std::mem::size_of::<f64>();
     memory::note("one n x n f64 image", image);
+    if args.save_masks {
+        save_masks(args, plain_masks(args, &[&outcome.model])?)?;
+    }
     Ok(Cleaned {
         psf,
         beam,
@@ -1661,8 +1705,13 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         return run_polarizations(&args, raw, &selection, &column, wall);
     }
     let mut data = input::read_ms(&args.ms, &selection)?;
-    if let Some(prefix) = &args.start_model {
-        args.start_images = read_start_model(prefix, &args, data.phase_dir)?;
+    args.phase_dir = data.phase_dir;
+    if let Some(prefix) = args.start_model.clone() {
+        (args.start_images, args.start_frequencies) =
+            read_start_model(&prefix, &args, data.phase_dir)?;
+        if args.masking.auto.is_some() {
+            args.masking.seed = read_start_masks(&prefix, &args)?;
+        }
     }
     // Channel selection and averaging come before the weights, as WSClean's
     // -channel-range does; without them the data are as read.
@@ -1769,6 +1818,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         do_wgridding: args.wgridding,
         ..Options::default()
     };
+    check_start_frequencies(&args, &[fits::band_centre(&freq)])?;
     let memory_estimate = match args.memory_limit {
         Some(limit) if unestimated(&args).is_none() => {
             check_memory(&args, limit, &opts, &uvw, &freq, &vis, &wgt, weights.count)?
@@ -1998,7 +2048,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     ];
     // Only with -start-model, so that other reports are unchanged.
     if let Some(p) = &args.start_model {
-        fields.push(("start_model", start_json(p, &args.start_images, None)));
+        fields.push(("start_model", start_json(&args, p, None)));
     }
     let report = obj(&fields);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
@@ -2897,6 +2947,9 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         for r in &runs {
             print_multiscale(r, theoretic);
         }
+        if args.save_masks {
+            save_masks(args, scale_masks(&runs[0]))?;
+        }
         report_masking(
             args,
             &runs
@@ -2954,6 +3007,10 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             run_joined(&pairs, weights, fit.as_ref(), &settings)?
         };
         report_masking(args, &[j.auto.as_ref()], &[&j.integrated])?;
+        if args.save_masks {
+            let models: Vec<&[f64]> = j.model.iter().map(|m| &m[..]).collect();
+            save_masks(args, plain_masks(args, &models)?)?;
+        }
         memory::mark("clean: end");
         Ok(ChannelImages {
             psf: psfs,
@@ -3272,6 +3329,8 @@ fn run_channels(
             )
         })
         .collect();
+    let centres: Vec<f64> = meta.iter().map(|m| (m.1 + m.2) / 2.0).collect();
+    check_start_frequencies(args, &centres)?;
     println!(
         "{}: {} rows ({column}, field {}), {} channels into {} output channels, {} weighting{}, {:.2} s read, {:.2} s weights",
         args.ms.display(),
@@ -3544,10 +3603,7 @@ fn run_channels(
     ];
     // Only with -start-model, so that other reports are unchanged.
     if let Some(p) = &args.start_model {
-        fields.push((
-            "start_model",
-            start_json(p, &args.start_images, Some(&weights)),
-        ));
+        fields.push(("start_model", start_json(args, p, Some(&weights))));
     }
     let report = obj(&fields);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
@@ -4777,14 +4833,18 @@ fn run_polarizations(
     Ok(())
 }
 
+/// The start images in the gridder's layout and the `CRVAL3` of each.
+type StartImages = (Vec<Vec<f64>>, Vec<Option<f64>>);
+
 /// `-start-model`: the model images of `prefix`, one per output channel in
 /// the gridder's layout, on this run's grid (refused otherwise).
 fn read_start_model(
     prefix: &str,
     args: &Args,
     phase_dir: (f64, f64),
-) -> Result<Vec<Vec<f64>>, String> {
+) -> Result<StartImages, String> {
     let mut out = Vec::new();
+    let mut frequencies = Vec::new();
     for path in predict::model_paths(prefix, args.channels_out) {
         if !path.is_file() {
             return Err(format!(
@@ -4828,6 +4888,7 @@ fn read_start_model(
                 path.display()
             ));
         }
+        frequencies.push(m.frequency);
         out.push(m.pixels);
     }
     memory::note("start model images", out.iter().map(bytes_of).sum());
@@ -4841,7 +4902,94 @@ fn read_start_model(
             ""
         }
     );
-    Ok(out)
+    Ok((out, frequencies))
+}
+
+/// `-start-model`: refuse start images of other frequencies than this run's
+/// output channels (`centres`: the middle of each channel's band, Hz).
+fn check_start_frequencies(args: &Args, centres: &[f64]) -> Result<(), String> {
+    for (k, (f, c)) in args.start_frequencies.iter().zip(centres).enumerate() {
+        if let Some(f) = f
+            && (f - c).abs() > 1e3
+        {
+            return Err(format!(
+                "-start-model: the model image of output channel {k} is at {:.6} MHz, but \
+                 this run's channel is at {:.6} MHz (another channel selection?)",
+                f / 1e6,
+                c / 1e6
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// `-start-model` with an automatic mask: the masks the earlier run saved
+/// (`-save-masks`), or none with a warning.
+fn read_start_masks(prefix: &str, args: &Args) -> Result<Option<mask::MaskSeed>, String> {
+    let path = PathBuf::from(format!("{prefix}-masks.fits"));
+    if args.channels_out > 1 && !args.join_channels {
+        println!(
+            "warning: -start-model: the automatic masks of channels cleaned one by one are \
+             not carried; they start empty"
+        );
+        return Ok(None);
+    }
+    if !path.is_file() {
+        println!(
+            "warning: -start-model {prefix}: no {} (the earlier run's -save-masks); the \
+             automatic masks start empty, so the masked phase covers this run's components only",
+            path.display()
+        );
+        return Ok(None);
+    }
+    let seed = mask::read_masks(&path, args.size, args.scale, args.phase_dir)
+        .map_err(|e| format!("-start-model: {e}"))?;
+    println!(
+        "start masks: {} plane(s) from {}, scales {:?} px, {:?} pixels",
+        seed.planes.len(),
+        path.display(),
+        seed.scales,
+        seed.planes
+            .iter()
+            .map(|p| p.iter().filter(|&&v| v).count())
+            .collect::<Vec<_>>()
+    );
+    Ok(Some(seed))
+}
+
+/// `-save-masks`: write `<name>-masks.fits`.
+fn save_masks(args: &Args, masks: mask::MaskSeed) -> Result<(), String> {
+    let path = PathBuf::from(format!("{}-masks.fits", args.name));
+    mask::write_masks(&path, args.size, args.scale, args.phase_dir, &masks)?;
+    println!(
+        "masks: {} plane(s) written to {}, {:?} pixels",
+        masks.planes.len(),
+        path.display(),
+        masks
+            .planes
+            .iter()
+            .map(|p| p.iter().filter(|&&v| v).count())
+            .collect::<Vec<_>>()
+    );
+    Ok(())
+}
+
+/// The masks a multiscale run ends with.
+fn scale_masks(out: &multiscale::Multiscale) -> mask::MaskSeed {
+    mask::MaskSeed {
+        scales: out.scales.iter().map(|s| s.scale).collect(),
+        planes: out.auto_masks.clone(),
+    }
+}
+
+/// The mask a run without scales ends with: the nonzero pixels of what it
+/// added, with the masks it continued.
+fn plain_masks(args: &Args, models: &[&[f64]]) -> Result<mask::MaskSeed, String> {
+    let plane = mask::seeded(mask::from_models(models), args.masking.plain_seed()?);
+    Ok(mask::MaskSeed {
+        scales: vec![0.0],
+        planes: vec![plane],
+    })
 }
 
 /// The flux of the start model: the weighted mean of the channels' sums
@@ -4855,9 +5003,11 @@ fn start_flux(images: &[Vec<f64>], weights: Option<&[f64]>) -> f64 {
 }
 
 /// The report's `start_model` (only with `-start-model`).
-fn start_json(prefix: &str, images: &[Vec<f64>], weights: Option<&[f64]>) -> String {
+fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
+    let images = &args.start_images;
     obj(&[
         ("prefix", text(prefix)),
+        ("masks_continued", args.masking.seed.is_some().to_string()),
         ("flux", num(start_flux(images, weights))),
         (
             "channel_flux",

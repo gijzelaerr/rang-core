@@ -1572,7 +1572,12 @@ pub fn run_masked<M: Measurement>(
         )),
         None => None,
     };
-    // radler's Högbom mask: the model's nonzero pixels when first used.
+    // radler's Högbom mask: the model's nonzero pixels when first used,
+    // with the mask of an earlier run when this one continues it.
+    let seed = match masking {
+        Some(m) if m.auto.is_some() => m.plain_seed()?,
+        _ => None,
+    };
     let mut auto_pixels: Option<Vec<bool>> = None;
     let mut another_prev = true;
     let stop = loop {
@@ -1590,7 +1595,7 @@ pub fn run_masked<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::from_models(&[&model]));
+                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
                     }
                     (c.threshold, auto_pixels.clone())
                 } else {
@@ -1811,7 +1816,7 @@ pub fn run_masked<M: Measurement>(
                         ct.resync += tr.elapsed().as_secs_f64();
                     }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(mask::from_models(&[&model]));
+                        auto_pixels = Some(mask::seeded(mask::from_models(&[&model]), seed));
                     }
                     work.set_mask(auto_pixels.as_deref());
                     let (p, rt) = work.argmax();
