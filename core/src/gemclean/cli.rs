@@ -201,9 +201,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
-  -multiscale-exact-scale   search every scale after every sub-minor loop, so each choice
-                            is the scale of largest |peak x bias| (default: radler's
-                            activation rule; research/scale-choice.md)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
@@ -694,10 +691,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-fits-mask-scales" => {
                 ms.mask_bounds_scales = true;
-                ms_option = Some(flag);
-            }
-            "-multiscale-exact-scale" => {
-                ms.exact_scale = true;
                 ms_option = Some(flag);
             }
             "-multiscale-single" => {
