@@ -293,7 +293,8 @@ not no-ops: on main, f32 and f64 differ and the two resyncs differ in all 32 com
 makes; 3 cycles place 44,215 to 44,259 components, 15 of the first 2,057 at a shaped scale;
 with `-fits-mask-scales` the log lists eight different per-scale masks (3,141,521 pixels at scale 0 down
 to 296,185 at 1,383 px). Under `-memory-limit 14.5` the budget leaves one scale at once, under 20 all of
-them (budget 7.58 and 13.08 GiB, caches up to 5.37 GiB, lanes 0.38 GiB); both give the bytes of the run
+them (computed with `maxima_at_once` from the f32 log's budget of 7.58 and 13.08 GiB, caches up to
+5.37 GiB and lanes of 0.38 GiB; the run does not print it); both give the bytes of the run
 without a limit.
 
 **Timing**, rough: one main/branch pair per cell, same session, `-j 16` under a shared 16-slot hold (not
@@ -307,7 +308,9 @@ exclusive: the hold books all 16 slots), 3 cycles, `find_maxima` seconds:
 | wall, main → branch (s) | 38.0 → 35.6 | 49.9 → 48.2 | 50.0 → 47.3 | 63.7 → 62.3 |
 
 With `-auto-mask 5`: 9.40 → 4.82 s (f32) and 10.64 → 7.42 s (f64); under `-memory-limit 20`
-6.54 → 5.31 s (f32) and 8.69 → 8.31 s (f64), the maps being dropped after each call. Single runs: the
+6.54 → 5.31 s (f32) and 8.69 → 8.31 s (f64), and under 14.5 6.63 → 5.51 s and 8.63 → 8.37 s: a
+smaller gain under a limit, where the maps are dropped after each call (the cause was not measured).
+Single runs: the
 `-j 8` and `-j 1` phases shared the host with other jobs and their times are in the receipt only. No claim
 beyond these pairs; the verdict of section 6 stands (a small gain where the budget leaves room).
 
