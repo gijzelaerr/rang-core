@@ -142,8 +142,7 @@ pub fn distance_squared_to_outside(mask: &[bool], n: usize) -> Vec<f64> {
 /// The centres scale shapes of half-width `reach` pixels may take so that the
 /// whole shape lies in `mask`: where the nearest pixel outside is further
 /// than `reach` (`distance`: [`distance_squared_to_outside`]).
-pub fn eroded(mask: &[bool], distance: &[f64], reach: usize) -> Vec<bool> {
-    let r2 = (reach * reach) as f64;
+pub fn eroded(mask: &[bool], distance: &[f64], r2: f64) -> Vec<bool> {
     mask.iter()
         .zip(distance)
         .map(|(&m, &d)| m && d > r2)
@@ -557,7 +556,7 @@ mod tests {
         }
         // A shape of half-width 3 fits where the nearest outside pixel is
         // more than 3 away.
-        let inside = super::eroded(&mask, &got, 3);
+        let inside = super::eroded(&mask, &got, 9.0);
         assert!(inside[12 * n + 9] && !inside[12 * n + 15] && !inside[n + 20]);
         assert!(super::distance_squared_to_outside(&vec![true; 9], 3)[4] >= 1e19);
     }

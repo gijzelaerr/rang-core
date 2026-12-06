@@ -350,6 +350,21 @@ pub fn shape_function(scale: f64, max_side: usize, shape: Shape) -> (usize, Vec<
     }
 }
 
+/// The largest squared distance from a shape's centre to a nonzero element
+/// of its kernel: `-fits-mask-scales` keeps a centre this far from every
+/// pixel outside the mask.
+fn support_radius_squared(sc: &Scale) -> f64 {
+    let (side, c) = (sc.kernel_side, (sc.kernel_side / 2) as isize);
+    let mut r2 = 0isize;
+    for (i, &v) in sc.kernel.iter().enumerate() {
+        if v != 0.0 {
+            let (dy, dx) = ((i / side) as isize - c, (i % side) as isize - c);
+            r2 = r2.max(dy * dy + dx * dx);
+        }
+    }
+    r2 as f64
+}
+
 /// The scales in pixels, as radler's `InitializeScales` chooses them for a
 /// theoretic beam of `beam` pixels on an `n × n` image.
 pub fn scale_list(beam: f64, n: usize, settings: &MultiscaleSettings) -> Vec<f64> {
@@ -1554,7 +1569,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         run.clean_scales = run
             .scales
             .iter()
-            .map(|sc| mask::eroded(fits, &distance, sc.kernel_side / 2))
+            .map(|sc| mask::eroded(fits, &distance, support_radius_squared(sc)))
             .collect();
         for (sc, m) in run.scales.iter().zip(&run.clean_scales) {
             println!(
@@ -3353,6 +3368,90 @@ mod tests {
             }
             for r in &out.joined.residual {
                 assert!(r[62 * n + 66] > 0.5 * dirty[62 * n + 66], "{case}");
+            }
+        }
+    }
+
+    /// `-fits-mask-scales` (`research/mask-scales.md`): a scale's components
+    /// only where its whole shape lies in the mask, so the model outside the
+    /// mask is FFT round-off, and scales above 0 are still used.
+    #[test]
+    fn a_scale_bounding_mask_keeps_the_model_inside() {
+        use crate::gemclean::mask::Masking;
+        let n = 96;
+        let mut sky = vec![0.0; n * n];
+        for (cx, cy, sigma, flux) in [(34.0, 38.0, 3.0, 1.0), (66.0, 62.0, 5.0, 1.0)] {
+            let mut w = vec![0.0; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    let r2 = (x as f64 - cx).powi(2) + (y as f64 - cy).powi(2);
+                    w[y * n + x] = (-0.5 * r2 / (sigma * sigma)).exp();
+                }
+            }
+            let sum: f64 = w.iter().sum();
+            for (v, wi) in sky.iter_mut().zip(&w) {
+                *v += flux * wi / sum;
+            }
+        }
+        sky[28 * n + 38] += 0.3;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        // A disc, so that the erosion is tested off the axes too.
+        let fits: Vec<bool> = (0..n * n)
+            .map(|p| {
+                let (y, x) = ((p / n) as f64, (p % n) as f64);
+                (x - 33.0).powi(2) + (y - 35.0).powi(2) <= 16.0 * 16.0
+            })
+            .collect();
+        let settings = Settings {
+            threshold: 2e-3,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        for single in [false, true] {
+            let ms = MultiscaleSettings {
+                scales: vec![0.0, 4.0, 8.0, 16.0],
+                mask_bounds_scales: true,
+                single,
+                ..MultiscaleSettings::default()
+            };
+            let masking = Masking {
+                fits: Some(fits.clone()),
+                auto: None,
+            };
+            let out = run_multiscale_masked(
+                &[(&m, &beam, &psf[..])],
+                &[1.0],
+                None,
+                &settings,
+                &ms,
+                1.0,
+                Some(&masking),
+            )
+            .unwrap();
+            assert!(
+                out.scales.iter().any(|s| s.scale > 0.0 && s.components > 0),
+                "{:?}",
+                out.scales
+            );
+            let model = &out.joined.integrated.model;
+            let peak = model.iter().fold(0.0_f64, |a, v| a.max(v.abs()));
+            let tolerance = if single { 1e-5 } else { 1e-9 };
+            for (p, v) in model.iter().enumerate() {
+                assert!(
+                    fits[p] || v.abs() <= tolerance * peak,
+                    "single {single}: model {v} at ({}, {})",
+                    p % n,
+                    p / n
+                );
             }
         }
     }
