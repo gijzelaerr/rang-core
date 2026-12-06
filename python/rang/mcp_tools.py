@@ -65,6 +65,8 @@ GEMCLEAN_OPTIONS = {
             "-multiscale",
             "-multiscale-fourier-resync",
             "-no-multiscale-fourier-resync",
+            "-multiscale-single",
+            "-multiscale-double",
             "-reorder",
             "-no-reorder",
         ),

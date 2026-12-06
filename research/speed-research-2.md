@@ -568,6 +568,77 @@ Of the 1.85x: about 1.1x is from the same-bytes steps and 1.55x from single
 precision on the final image (4c); the rest is the host being idle (the same
 f64 work took 1,628 s in the baseline and 1,556 s here).
 
+## 4e. f32 multiscale as the default (2026-12-06, post hoc to 4b)
+
+*Dated amendment, post hoc.* The difference tolerance frozen in 4b failed as frozen (4c). On
+2026-12-06 the owner adopted the f64 rounding-level control of 4c as the yardstick instead: two f64
+runs that differ only in rounding (`-no-multiscale-fourier-resync` against the default) depart by
+0.109σ off source and 1.03σ on source on ESO 137-006, and f32 against f64 departs by 0.101σ and
+0.99σ. On that reading f32 changes the image no more than rounding does, and the owner asked for it
+as the default with an opt-out (`-multiscale-double`), subject to one check at high dynamic range.
+
+### High dynamic range check: rule (frozen before any image number of these runs was read)
+
+Field: J1939-6342 (field 0, scans 9 and 11 of the ESO 137 L-band MS, `CORRECTED_DATA` after the
+crosscal and the target's selfcal tables; no selfcal on the calibrator itself). Settings as 4c
+(4800², 1.5″, 6 channels joined, `-auto-mask 4 -auto-threshold 1 -mgain 0.8 -multiscale`, `-j 8`),
+one binary from main `91397465`, three runs: `hdr-f64` (default), `hdr-f32` (`-multiscale-single`),
+`hdr-yard` (`-no-multiscale-fourier-resync`, f64). Only wall times and logs' cycle lines were seen
+before this rule was committed. Each report's `single` key is checked.
+
+1. *Reach.* `hdr-f64` has peak / rms ≥ 1e5 (rms in the 12-25′ ring of the restored MFS image). If
+   not, the field does not test the owner's condition; the figure reached is stated and a simulated
+   point source with noise set for 1e5 to 1e6 takes its place.
+2. *Image.* f32's ring rms and peak / rms within 2 % of f64's; peak within 0.1 %.
+3. *Difference.* rms of (f32 − f64) off source and on source, and max |f32 − f64|, each at most
+   1.5 times the same figure for (yard − f64).
+
+All three met: f32 is the default with no bound stated beyond the DR reached. 2 or 3 not met: f32
+stays the default only below the highest DR at which it has passed (12,000, 4c), and the help and
+`docs/limits.md` say to use `-multiscale-double` above it. The scales that carried the flux are
+reported, because scale 0 reads the f64 PSFs in place and a point source may exercise the f32
+twice-convolved PSFs little.
+
+### High dynamic range check: measured (2026-12-06)
+
+Runs in `D:/rang/outputs/20261205-eso137-masked/hdr-{f64,f32,yard}`, glacier, 8 shared slots,
+binary `D:/rang/tmp/20261206-hdr/gemclean.exe` built from `91397465` before the default was
+changed in this branch (the reports' `single` key: absent, true, absent). Wall 1,179, 977 and
+1,190 s, not same-hour pairs: no ratio is claimed. σ is the 12-25′ ring MAD of the f64 residual,
+86.9 µJy.
+
+| | f64 | f32 | yard (f64) |
+| --- | ---: | ---: | ---: |
+| peak, Jy/beam | 14.75232 | 14.75263 | 14.75225 |
+| ring rms, µJy | 85.81 | 86.16 (+0.41 %) | 85.94 (+0.15 %) |
+| ring MAD σ, µJy | 86.89 | 87.36 (+0.54 %) | 87.01 (+0.13 %) |
+| peak / rms | 171,926 | 171,224 (−0.41 %) | 171,662 (−0.15 %) |
+| deepest negative, mJy | −8.20 | −8.35 | −8.18 |
+| model, Jy | 15.6327 | 15.5908 (−0.27 %) | 15.6364 (+0.02 %) |
+| components / sub-minor loops | 869,683 / 338 | 854,191 / 341 | 866,483 / 341 |
+| difference from f64, whole image rms | | 0.151σ | 0.109σ |
+| off source (|I| < 5σ) | | 0.129σ | 0.096σ |
+| on source (|I| > 5σ, 166,595 px) | | 0.929σ | 0.619σ |
+| maximum | | 9.45σ | 9.08σ |
+
+1. *Reach:* met, 1.7e5.
+2. *Image:* met (rms +0.41 %, MAD +0.54 %, peak / rms −0.41 %, peak +2.1e-5).
+3. *Difference:* off source 1.34 times the control, maximum 1.04 times: met. On source 1.50
+   times with |I| > 5σ, and 1.55, 1.50, 1.54 with |I| > 20σ, r < 1′, r < 5′ (the rule did not
+   define "on source"; these four were chosen after the numbers were seen). **At the limit; taken
+   as not met.** One control run: its own scatter is not known.
+
+Reach of the test: scale 0 carried 15.38 of 15.63 Jy and reads the f64 PSFs in place; scales 13
+and 26 px carried 0.26 Jy in 73 of 338 loops; no larger scale was used. The f32 twice-convolved
+PSFs were exercised little, the f32 transforms of the resync in every loop. An extended source at
+this dynamic range is not tested.
+
+**Outcome, by the rule:** f32 is the default; the help and `docs/limits.md` state that it has
+passed at a dynamic range of 12,000 and that at 170,000 the image departs 1.3 to 1.5 times as
+much as rounding does (0.9σ on source, 4.5e-6 of the peak), with `-multiscale-double` as the
+choice above about 1e4 when that matters. No automatic switch. The Python kernel binding
+`rang._core.multiscale_image` (a synthetic-image test entry, `tests/test_dd12.py`) keeps f64.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
@@ -636,6 +707,23 @@ content, the 2021 Asp memo, minor-cycle precision in DDFacet and CASA,
 CARACal's default `-mgain`.
 
 ## 7. For the coordinator
+
+- **Branch `single-default`** (from main 91397465; 4e): the command line's multiscale default is
+  the f32 minor loop, `-multiscale-double` the f64 path (pipeline: `image.extra_args`). The library
+  default and the Python kernel binding `rang._core.multiscale_image` stay f64. Every multiscale
+  image changes at the rounding-control level: dev-fixture image hashes (`dev-img-3k`) and
+  release-gate images will differ; the gain-hash gate is unchanged (PASS), no test asserts
+  multiscale bytes.
+- **High dynamic range check** (J1939-6342, DR 1.7e5): reach and image terms met; the on-source
+  difference is 1.50-1.55 times the rounding control's, at the frozen 1.5 limit, on one control
+  run; taken as not met. By the rule the default stays f32 and the help, `docs/limits.md` and the
+  CHANGELOG advise `-multiscale-double` above about 1e4; nothing switches by itself. The calibrator
+  used scales 0, 13 and 26 px only, so the f32 twice-convolved PSFs were exercised little.
+  **Owner decision:** accept this, or ask for an extended source above 1e5 or more control runs.
+- Runs in `D:/rang/outputs/20261205-eso137-masked/hdr-{f64,f32,yard}` (2 GB each); scratch
+  `D:/rang/tmp/20261206-hdr` removed.
+
+Earlier, merged:
 
 - **Branch `faster-image`** (from main 4c4407ad): scale 0 reads the PSFs in
   place; the convolver's body compiled for f64 and f32

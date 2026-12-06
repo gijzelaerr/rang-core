@@ -238,12 +238,25 @@ learned stage that you can turn on:
   resync up to rounding, not byte for byte, for a third cache (4 channels: 0.2 GiB
   more at 3,072² with limit 8 and 1.0 with limit 44, 0.8 at 4,096²; at 6,144² 2.8 with limit 44 and
   none with limit 20, where the caches shrink to the limit; the wall time was 11 to 24 % lower in exclusive runs).
+  The figures of this entry are the f64 path's (`-multiscale-double`), not re-measured for the default.
   Its estimate at 6,144² is 19.4 GiB with 4 channels and 31.1 with 8, per loop 18.8 and 32.2. A clean into noise or artefacts
   can give another model after any change of 1e-6 in its input, whatever caused it: 0.14 % in net
   flux on one real field, 31 % on an image with no source ({gh}`research/selfcal-sensitivity.md`).
   `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
   per-loop resync. `-multiscale-shape gaussian` always uses it
   ({gh}`research/p10-fourier-minor.md`).
+- **Multiscale's minor loop is single precision by default** (since 2026-12-06):
+  f32 transforms and f32 twice-convolved PSFs, with images, model and major
+  cycles in f64; 1.55 times faster and 4.9 GiB less at 4800² with 6 channels.
+  Not the bytes of 0.5.0. At a dynamic range of 12,000 (ESO 137-006) the image
+  differs from the f64 one by 0.10σ off source and 0.99σ on source, as two f64
+  runs that differ only in rounding do (0.11σ, 1.03σ). At 170,000 (J1939-6342)
+  it differs 1.3 to 1.5 times as much as rounding does (0.93σ against 0.62σ on
+  source), with rms +0.4 to +0.5 %; an extended source at that dynamic range is not
+  tested. `-multiscale-double` (in a run, `image.extra_args`) gives the f64
+  path; use it above about 1e4 when sub-σ differences on the brightest sources
+  matter. Nothing switches by itself
+  ({gh}`research/speed-research-2.md` 4c-4e).
 - **Multiscale over-estimates compact sources**: a median +9 to +18 µJy on
   sources ≥ 20σ_ap on DF5-O's field, in WSClean 3.7 and GeMClean alike; no
   tested setting fixes it on both fields. Automatic scales come nearest;

@@ -3069,3 +3069,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | cal-avg-flag: `extract.py` E2-N scans 1-4, 14 (host nash) | 472,750 rows | 71.3 s | – | from `e2n-native.json` |
 | 2026-12-05 | cal-avg-flag: `diag.py` exploration runs (host nash) | ESO 9, E2-N 14, D 1 | 193-1594 s | 15-64 GB | section 2; ESO 9 1266 s 40.1 GB, D 1 1594 s 64.1 GB |
 | 2026-12-06 | cal-avg-flag: `maturin develop --release --uv` (host nash, 8 slots) | worktree | 354.9 s | – | |
+| 2026-12-06 | single-default: `gemclean` on the calibrator, f64, `-multiscale-single`, per-loop resync (host glacier, shared 8, not same-hour) | J1939-6342, scans 9 and 11, 4800², 6 channels | 1,179, 977, 1,190 s | 20.5, 15.6, 20.0 GiB | `hdr-{f64,f32,yard}`, `research/speed-research-2.md` 4e; no ratio claimed |
