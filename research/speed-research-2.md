@@ -611,6 +611,7 @@ changed in this branch (the reports' `single` key: absent, true, absent). Wall 1
 | --- | ---: | ---: | ---: |
 | peak, Jy/beam | 14.75232 | 14.75263 | 14.75225 |
 | ring rms, µJy | 85.81 | 86.16 (+0.41 %) | 85.94 (+0.15 %) |
+| ring MAD σ, µJy | 86.89 | 87.36 (+0.54 %) | 87.01 (+0.13 %) |
 | peak / rms | 171,926 | 171,224 (−0.41 %) | 171,662 (−0.15 %) |
 | deepest negative, mJy | −8.20 | −8.35 | −8.18 |
 | model, Jy | 15.6327 | 15.5908 (−0.27 %) | 15.6364 (+0.02 %) |
@@ -621,7 +622,7 @@ changed in this branch (the reports' `single` key: absent, true, absent). Wall 1
 | maximum | | 9.45σ | 9.08σ |
 
 1. *Reach:* met, 1.7e5.
-2. *Image:* met (rms +0.41 %, peak / rms −0.41 %, peak +2.1e-5).
+2. *Image:* met (rms +0.41 %, MAD +0.54 %, peak / rms −0.41 %, peak +2.1e-5).
 3. *Difference:* off source 1.34 times the control, maximum 1.04 times: met. On source 1.50
    times with |I| > 5σ, and 1.55, 1.50, 1.54 with |I| > 20σ, r < 1′, r < 5′ (the rule did not
    define "on source"; these four were chosen after the numbers were seen). **At the limit; taken
@@ -706,6 +707,23 @@ content, the 2021 Asp memo, minor-cycle precision in DDFacet and CASA,
 CARACal's default `-mgain`.
 
 ## 7. For the coordinator
+
+- **Branch `single-default`** (from main 91397465; 4e): the command line's multiscale default is
+  the f32 minor loop, `-multiscale-double` the f64 path (pipeline: `image.extra_args`). The library
+  default and the Python kernel binding `rang._core.multiscale_image` stay f64. Every multiscale
+  image changes at the rounding-control level: dev-fixture image hashes (`dev-img-3k`) and
+  release-gate images will differ; the gain-hash gate is unchanged (PASS), no test asserts
+  multiscale bytes.
+- **High dynamic range check** (J1939-6342, DR 1.7e5): reach and image terms met; the on-source
+  difference is 1.50-1.55 times the rounding control's, at the frozen 1.5 limit, on one control
+  run; taken as not met. By the rule the default stays f32 and the help, `docs/limits.md` and the
+  CHANGELOG advise `-multiscale-double` above about 1e4; nothing switches by itself. The calibrator
+  used scales 0, 13 and 26 px only, so the f32 twice-convolved PSFs were exercised little.
+  **Owner decision:** accept this, or ask for an extended source above 1e5 or more control runs.
+- Runs in `D:/rang/outputs/20261205-eso137-masked/hdr-{f64,f32,yard}` (2 GB each); scratch
+  `D:/rang/tmp/20261206-hdr` removed.
+
+Earlier, merged:
 
 - **Branch `faster-image`** (from main 4c4407ad): scale 0 reads the PSFs in
   place; the convolver's body compiled for f64 and f32
