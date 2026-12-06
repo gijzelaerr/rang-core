@@ -2,7 +2,7 @@
 
 Status: **frozen 2026-12-06**, before the code that tests it is committed.
 Later changes are dated and labelled post hoc. Branch `cal-avg-flag`.
-Measured 2026-12-06 (section 8): **no pass**. WM restores survival and the
+Measured 2026-12-06 (section 8): **no pass, recorded as null**. WM restores survival and the
 solve on ESO 11 and passes (a) and (b), but fails (c) on antenna-local RFI;
 M fails (b) and (c). Default stays `none`; the option is experimental.
 
@@ -179,10 +179,10 @@ against N's 0.319; pooled 0.525 against 0.415); `evaluate.json` has both.
 
 **Outcome: no pass.** WM fails (c) only, M fails (b) and (c): section 7 does
 not name this combination ("both fail on (c) only" is false for M, "both fail
-(a) or (b)" is false for WM). Whether to read it as partial or null is an
-owner decision; both readings give the same action: `flag.calibrator_model`
-stays `none` by default, is not recommended, and is documented as
-experimental. With a stock strategy file `mode: smooth` is the M arm, which
+(a) or (b)" is false for WM). Recorded as **null** on the coordinator's
+word (2026-12-06); a partial reading would give the same action:
+`flag.calibrator_model` stays `none` by default, is not recommended, and is
+documented as experimental. With a stock strategy file `mode: smooth` is the M arm, which
 on E2-N 1, 3 and 4 flags 74-82 % where native flags 61-63 %.
 
 ### 8.4 Observations (post hoc, 2026-12-06; not part of the frozen rule)
