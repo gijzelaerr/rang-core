@@ -98,6 +98,7 @@ def cmd_gains(arm, store, solint, base, out, *opts):
     # Bin centres must fall inside the scorer's bins.
     centre = np.array([time[bins == b].mean() for b in range(nb)])
     info["bin_time_offset_s"] = float(np.abs(centre - gt).max())
+    g, valid, info["delay_model"] = held_out_gains(g, valid, freq)
     if "--plant-phase" in opts:
         deg = float(opts[opts.index("--plant-phase") + 1])
         rng = np.random.default_rng(SEED)
@@ -106,6 +107,47 @@ def cmd_gains(arm, store, solint, base, out, *opts):
         info["planted_phase_deg"] = deg
     np.savez(out, gains=g, valid=valid, bins=bins, freq=freq)
     print(json.dumps(info))
+
+
+def held_out_gains(g, valid, freq, tol=1e-6):
+    """Amendment 1 (smoke): neither store holds usable gains at flagged
+    channels (B), so each (interval, antenna, hand)'s phase offset and delay are
+    rebuilt from the valid A channels (phase = c0 + c1 nu, unwrapped over the
+    valid A channels in order) and evaluated on every B channel; amplitudes 1
+    (both terms are phase only). The fit must reproduce the valid A phases to
+    `tol` rad, else the interval is invalid on B. A channels keep the store's
+    values and flags."""
+    ch = np.arange(len(freq))
+    a_set = np.isin(ch % 8, A_MOD)
+    b_set = ~a_set
+    amp_dev = float(np.abs(np.abs(g[:, a_set][valid[:, a_set]]) - 1).max())
+    g = g.copy()
+    valid = valid.copy()
+    valid[:, b_set] = False
+    worst, fitted, refused = 0.0, 0, 0
+    for b in range(g.shape[0]):
+        for a in range(g.shape[2]):
+            k = a_set & valid[b, :, a]
+            if k.sum() < 2:
+                continue
+            ok = True
+            new = np.empty((b_set.sum(), 2), complex)
+            for h in range(2):
+                ph = np.unwrap(np.angle(g[b, k, a, h]))
+                c = np.polyfit(freq[k], ph, 1)
+                err = float(np.abs(np.polyval(c, freq[k]) - ph).max())
+                worst = max(worst, err)
+                ok &= err <= tol
+                new[:, h] = np.exp(1j * np.polyval(c, freq[b_set]))
+            if ok:
+                g[b, b_set, a] = new
+                valid[b, b_set, a] = True
+                fitted += 1
+            else:
+                refused += 1
+    return g, valid, {"intervals_fitted": fitted, "intervals_refused": refused,
+                      "max_fit_residual_rad": worst,
+                      "max_amplitude_deviation_on_a": amp_dev}  # fmt: skip
 
 
 def _load(npz):
