@@ -293,7 +293,7 @@ def one(arm: str, ds: str, j: str, rep: str, tag: str = "") -> int:
         shutil.rmtree(d / "tmp", ignore_errors=True)
     if arm == "O":
         for f in (S / "run").iterdir():
-            if not f.name.endswith(".uvtab"):
+            if f.is_file() and not f.name.endswith(".uvtab"):
                 shutil.copy2(f, d)
         (d / "input-sha.txt").write_text(
             f"{sha(UVDIR / f'{ds}.uvtab')}  D-copy\n{sha(S / 'uv' / f'{ds}.uvtab')}  run-copy\n"
