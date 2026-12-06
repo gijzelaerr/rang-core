@@ -314,7 +314,10 @@ SCHEMA = {
                 "none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), "
                 "the strategy flags the visibilities minus a per-baseline smooth "
                 "model a(t) S(f) (research/cal-avg-flag.md), so that the "
-                "uncalibrated band shape does not exceed noise-relative thresholds",
+                "uncalibrated band shape does not exceed noise-relative thresholds; "
+                "experimental: measured no pass (loses antenna-local RFI; with a "
+                "strategy whose windows are not scaled for averaging it flags more "
+                "than native)",
                 ("none", "smooth"),
             ),
             "width_mhz": _k(

@@ -2,6 +2,9 @@
 
 Status: **frozen 2026-12-06**, before the code that tests it is committed.
 Later changes are dated and labelled post hoc. Branch `cal-avg-flag`.
+Measured 2026-12-06 (section 8): **no pass**. WM restores survival and the
+solve on ESO 11 and passes (a) and (b), but fails (c) on antenna-local RFI;
+M fails (b) and (c). Default stays `none`; the option is experimental.
 
 ## 1. Problem
 
@@ -117,4 +120,108 @@ Outcomes:
 
 ## 8. Results
 
-(to be filled from `research/results/cal-avg-flag/measure-*.json`)
+Measured 2026-12-06 on nash (8 slots each under the heavy lock, nice 19),
+extension built at 3ac4994e (`rang.core_flag.subtract_calibrator_model`, the
+Rust kernel; the later commit changes tests and comments only). Receipts:
+`research/results/cal-avg-flag/measure/<set>-<scan>.json`, the rule applied by
+`evaluate.py` into `evaluate.json`. Fractions are of cross cells; "fails" is
+the survival proxy of section 2 (antennas failing in some 60 s interval).
+N is the native fraction; the N fraction expanded to the 8x grid is in the
+JSON (`fraction_on_a8_grid`).
+
+### 8.1 Fraction and survival
+
+| scan | N | T | M | WM | fails N / T / M / WM |
+| --- | ---: | ---: | ---: | ---: | --- |
+| ESO 137 scan 11 | 90.7 % | 97.1 % | 74.1 % | 63.9 % | 1 / 11 / 1 / 1 |
+| E2-N 1 (J0408-6545) | 63.4 % | 60.5 % | 73.8 % | 58.7 % | 0 / 0 / 0 / 0 |
+| E2-N 2 (3C286) | 70.6 % | 78.8 % | 75.0 % | 57.4 % | 0 / 0 / 0 / 0 |
+| E2-N 3 (gain cal) | 62.0 % | 61.7 % | 80.3 % | 59.2 % | 0 / 0 / 0 / 0 |
+| E2-N 4 (gain cal) | 61.0 % | 61.8 % | 81.9 % | 59.1 % | 0 / 0 / 0 / 0 |
+| D 2 (UHF) | 82.8 % | 80.7 % | 26.1 % | (= M) | 0 / 0 / 0 |
+| D 3 | 60.1 % | 68.1 % | 29.2 % | (= M) | 0 / 0 / 0 |
+| D 5 | 52.4 % | 63.0 % | 22.5 % | (= M) | 0 / 0 / 0 |
+| D 10 | 32.0 % | 30.4 % | 19.5 % | (= M) | 0 / 0 / 0 |
+
+On D there is no width-scaled strategy, so T is the UHF strategy as it is and
+WM is T plus the model, which is the M arm. Solve on ESO 11 (6.4,
+`cal_gain.solve`, calmode ap, 60 s, minblperant 4): T keeps 50 of 61 antennas
+in every interval (49 antenna-intervals lost), WM 60 of 61 (7 lost, the one
+antenna N also loses). T reproduces the problem on held-out data (11 failing
+antennas against N's 1).
+
+### 8.2 Recall (6.3), pooled over ESO 11 and E2-N 1-4, gated convention
+
+Recall / chance (the arm's clean-data fraction on the eligible native cells)
+and recall minus chance:
+
+| morphology | N | T | WM | M |
+| --- | --- | --- | --- | --- |
+| narrowband | 0.946 / 0.418 = 0.528 | 0.984 / 0.574 = 0.410 | 0.944 / 0.288 = 0.656 | 0.948 / 0.562 = 0.386 |
+| time-burst | 0.882 / 0.417 = 0.465 | 0.988 / 0.561 = 0.427 | 0.999 / 0.292 = 0.706 | 0.999 / 0.569 = 0.430 |
+| antenna-local | 0.805 / 0.417 = 0.388 | 0.891 / 0.576 = 0.316 | 0.432 / 0.287 = **0.145** | 0.472 / 0.560 = **-0.089** |
+| single-baseline | 1.000 / 0.421 = 0.579 | 0.986 / 0.555 = 0.432 | 0.906 / 0.297 = 0.609 | 0.880 / 0.573 = 0.307 |
+| pooled | 0.891 / 0.418 = 0.473 | 0.962 / 0.570 = 0.391 | 0.830 / 0.289 = 0.541 | 0.842 / 0.564 = 0.278 |
+
+F1's shared-phasor convention gives the same picture (WM antenna-local 0.094
+against N's 0.319; pooled 0.525 against 0.415); `evaluate.json` has both.
+
+### 8.3 The rule
+
+- **WM**: (a) passes (fails never above N or T; solve 60 against T's 50);
+  (b) passes on every scan (tightest E2-N 4, 59.1 % against a bound of 66.0 %
+  with N native, 59.6 % with N on the averaged grid); (c) fails on
+  antenna-local (0.145 against N's 0.388 - 0.10 = 0.288), passes pooled
+  (0.541 against 0.423) and on the other three morphologies.
+- **M**: (a) passes; (b) fails on E2-N 1, 3 and 4 (73.8-81.9 % against
+  bounds of 66.0-68.4 %, on either N grid); (c) fails pooled (0.278 against
+  0.423) and on narrowband, antenna-local and single-baseline.
+
+**Outcome: no pass.** WM fails (c) only, M fails (b) and (c): section 7 does
+not name this combination ("both fail on (c) only" is false for M, "both fail
+(a) or (b)" is false for WM). Whether to read it as partial or null is an
+owner decision; both readings give the same action: `flag.calibrator_model`
+stays `none` by default, is not recommended, and is documented as
+experimental. With a stock strategy file `mode: smooth` is the M arm, which
+on E2-N 1, 3 and 4 flags 74-82 % where native flags 61-63 %.
+
+### 8.4 Observations (post hoc, 2026-12-06; not part of the frozen rule)
+
+- WM restores survival and the gain solve on ESO 11 and lowers the flagged
+  fraction below N on every L-band scan, but it loses more than half of the
+  antenna-local RFI (recall 0.43 against 0.81). A plausible cause, not tested:
+  RFI that persists on all baselines of one antenna has the a(t) S(f) form
+  per baseline and goes into the model.
+- D (UHF, do-no-harm): M passes (b) by the letter, but it flags 20-29 % where
+  N flags 32-83 %; with no recall measured on D that is not evidence of no
+  harm. N is 52-83 % on D scans 2, 3 and 5, so section 2's "no over-flagging
+  seen" on D scan 1 does not carry over to them.
+- Section 2's model columns came from `calflag.smooth_model`, a NumPy model
+  that fills flagged and absent cells with `nan + 0j`, so zeros entered its
+  imaginary medians; the kernel does not. The kernel on ESO scan 9
+  (`measure/eso-9-section2-rerun.json`, no injection): N 89.7 % (1 fail),
+  T 96.3 % (6), M 71.0 % (1), WM 60.1 % (1), against section 2's 79.9 % (1)
+  and 64.3 % (1) for the model columns. Section 2 is left as written.
+- Hole filling (section 2 diagnosis, `diag/eso-9-fill.json`): on ESO 9,
+  filling only the cells the averaging left empty with that NumPy model and
+  subtracting nothing gives 81.8 % with the unscaled strategy and 71.5 % with
+  the width scaling (against 98.5 % and 96.3 % without the fill). The empty
+  cells are a large part of the over-flagging; not tested on held-out data.
+- Kernel limits found while fixing its tests: the running-median window is
+  truncated at the band edges (bias within width/2 channels of each edge),
+  and the real and imaginary medians taken apart are exact for a rank-one
+  baseline only while the gain phase does not wind (1 rad over a scan leaves
+  a few per cent of |V|); raw-phase calibrators such as ESO 137's wind.
+- Follow-ups for the owner, none started: a complex-robust rank-one fit
+  (phase-aligned or iterated a(t)/S(f)); an antenna-local guard (fit the
+  model on baselines without the antenna, or cap a(t) changes); hole filling
+  alone as its own proposal; recall on UHF D.
+
+### 8.5 Cost
+
+Wall time per measurement (8 threads, nash): ESO 11 with injection and solve
+64.0 min (49.7 GB peak), E2-N 1 and 2 22.6 min (16 GB), E2-N 3 and 4 5.4 min
+(3.2 GB), D 3.4-14.7 min (8-38 GB, no injection). The model adds 0-25 % to
+a Tricolour pass on the averaged data (ESO 11: T 25.0 s, WM 30.9 s; D 10:
+T 55.4 s, M 63.1 s; the native pass N is 7-8x longer). Rows in
+`research/tool-timings.md`.

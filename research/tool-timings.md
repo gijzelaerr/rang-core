@@ -3023,3 +3023,12 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | beam-model-61: `beam_compact_measure.py tune` (6 fits × 4 rounds, nash, 2 slots) | L 427 fit ch., UHF 488 | 380 s, 414 s | 0.83 GB | 50-83 s per fit |
 | 2026-12-05 | beam-model-61: `fit` (factor 2, λ 1e-3, 4 rounds, nash, 2 slots) | L 635 ch., UHF 712 | 105.7 s, 116.7 s | 0.83 GB | |
 | 2026-12-05 | beam-model-61: `score` (held-out read, all arms + 8 antennas, nash) | L 247 ch., UHF 270 | 12.1 s, 8.7 s | 1.27 GB | one 4,096² evaluation on one core 2.18 s |
+| 2026-12-06 | cal-avg-flag: `measure.py` ESO 137 scan 11 (N, T, M, WM, 3 seeds x 2 conventions injected, solve; host nash, 8 slots) | ms1_primary MAIN_5 | 3840 s | 49.7 GB | one Tricolour pass: N 222 s native, T 25 s, WM 31 s at 8x |
+| 2026-12-06 | cal-avg-flag: `measure.py` E2-N scans 1, 2 (host nash, 8 slots) | e2n-native.ms cut | 1357 s, 1360 s | 15.9 GB | N 79 s, T 9 s, WM 10 s per pass |
+| 2026-12-06 | cal-avg-flag: `measure.py` E2-N scans 3, 4 (host nash, 8 slots) | e2n-native.ms cut | 324 s, 325 s | 3.2 GB | N 21 s, T 3 s, WM 3 s per pass |
+| 2026-12-06 | cal-avg-flag: `measure.py --no-inject` UHF D scans 2, 3, 5, 10 (host nash, 8 slots) | cal-native.ms cut | 433 s, 204 s, 204 s, 879 s | 19.3, 8.2, 8.2, 38.1 GB | D 10: N 451 s, T 55 s, M 63 s |
+| 2026-12-06 | cal-avg-flag: `measure.py --no-inject` ESO 137 scan 9, kernel rerun of section 2 (host nash, 8 slots) | ms1_primary | 659 s | 32.8 GB | |
+| 2026-12-05 | cal-avg-flag: `extract.py` UHF D scans 1, 2, 3, 5, 10 into an own MS (host nash) | 427,707 rows | 242.4 s | – | from `cal-native.json` |
+| 2026-12-05 | cal-avg-flag: `extract.py` E2-N scans 1-4, 14 (host nash) | 472,750 rows | 71.3 s | – | from `e2n-native.json` |
+| 2026-12-05 | cal-avg-flag: `diag.py` exploration runs (host nash) | ESO 9, E2-N 14, D 1 | 193-1594 s | 15-64 GB | section 2; ESO 9 1266 s 40.1 GB, D 1 1594 s 64.1 GB |
+| 2026-12-06 | cal-avg-flag: `maturin develop --release --uv` (host nash, 8 slots) | worktree | 354.9 s | – | |

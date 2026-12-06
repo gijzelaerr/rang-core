@@ -26,6 +26,12 @@
 //! Tricolour's `flag_nans_zeros` flags) and where the model exists. Medians
 //! follow NumPy's: the mean of the two middle values for an even count, in
 //! double precision, rounded to float32.
+//!
+//! Known limits (research/cal-avg-flag.md section 8): the running-median
+//! window is truncated, not centred, within `width / 2` channels of the band
+//! edges, so the model is biased there; and real and imaginary medians taken
+//! apart are exact for a rank-one baseline only while the gain phase does not
+//! wind over the scan (1 rad of winding leaves a few per cent of |V|).
 
 use rayon::prelude::*;
 
@@ -205,7 +211,9 @@ mod tests {
         assert_eq!(y, vec![1.0, 2.0, 6.5, 5.0, 7.5]);
     }
 
-    /// A rank-one baseline (gain times spectrum) is removed exactly, a
+    /// A rank-one baseline (gain times spectrum, no phase winding) is
+    /// removed exactly away from the band edges (truncated window) and from
+    /// the channels whose time median a spike or a flagged cell shifts; a
     /// narrow spike stays, flagged-empty zeros stay zero.
     #[test]
     fn rank_one_is_removed_and_a_spike_stays() {
@@ -236,18 +244,24 @@ mod tests {
         flags[empty / 2] = 1;
         let n = subtract_smooth_model(&mut data, &flags, nrow, nchan, ncorr, &bl, nbl, 5).unwrap();
         assert_eq!(n, nrow * nchan * ncorr - 1);
-        // The spike shifts its channel's time median, which the running
-        // median replaces by a neighbour's: that channel is off by about one
-        // channel's slope, every other cell is exact to rounding.
-        let mut exact = 0;
+        // Width 5 (h = 2): channels 0, 1, 30 and 31 see a truncated window;
+        // the spike (baseline 0, channel 10) and the flagged cell (baseline
+        // 1, channel 20) shift their channel's time median, which reaches
+        // h channels either side through the running median. Every other
+        // cell is exact to rounding, every cell within 0.05.
+        let h = 2;
         for (i, v) in data.iter().enumerate() {
             if i == spike {
                 assert!((v - 50.0).abs() < 0.1, "spike {v}");
-            } else {
-                assert!(v.abs() < 0.05, "cell {i}: {v}");
-                exact += (v.abs() < 1e-4) as usize;
+                continue;
+            }
+            assert!(v.abs() < 0.05, "cell {i}: {v}");
+            let (r, f) = (i / 2 / nchan, i / 2 % nchan);
+            let near = |c: usize| f + h >= c && f <= c + h;
+            let shifted = if r % nbl == 0 { near(10) } else { near(20) };
+            if f >= h && f + h < nchan && !shifted {
+                assert!(v.abs() < 1e-4, "cell {i} (channel {f}): {v}");
             }
         }
-        assert!(exact >= data.len() - 1 - 2 * ntime, "{exact}");
     }
 }

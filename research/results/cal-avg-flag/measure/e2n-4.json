@@ -1,0 +1,283 @@
+{
+ "set": "e2n",
+ "scan": 4,
+ "k": 8,
+ "model_mhz": 16.0,
+ "rows": 26474,
+ "input_native": 0.39683904933850195,
+ "N": {
+  "seconds": 21.9,
+  "fraction": 0.6103690103379731,
+  "survival": {
+   "intervals": 2,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.33999572354666197,
+  "fraction_on_a8_grid": 0.5463231614036413,
+  "recall": {
+   "indep": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 358921,
+     "recall": 0.9997688048044033
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 326554,
+     "recall": 0.9994582699529583
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 205296,
+     "recall": 0.9927752792688235
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 891040,
+     "recall": 0.9980353810621487
+    }
+   },
+   "f1": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 358723,
+     "recall": 0.9992172789161123
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 325948,
+     "recall": 0.9976035331817306
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 204424,
+     "recall": 0.9885584409304125
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 889364,
+     "recall": 0.9961581283028336
+    }
+   }
+  }
+ },
+ "input_a8": 0.337382608880411,
+ "T": {
+  "seconds": 3.4,
+  "fraction": 0.6180804751831986,
+  "survival": {
+   "intervals": 2,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.37342829092579594,
+  "recall": {
+   "indep": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 357821,
+     "recall": 0.9967047720916759
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 325949,
+     "recall": 0.9976065938034653
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 205408,
+     "recall": 0.9933168915324726
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 889447,
+     "recall": 0.9962510948774297
+    }
+   },
+   "f1": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 358329,
+     "recall": 0.998119798108099
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 325052,
+     "recall": 0.99486121610744
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 205324,
+     "recall": 0.9929106823347357
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 888974,
+     "recall": 0.9957212974101528
+    }
+   }
+  }
+ },
+ "M": {
+  "seconds": 3.4,
+  "fraction": 0.8192867294326509,
+  "survival": {
+   "intervals": 2,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.7078383815561141,
+  "recall": {
+   "indep": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 351157,
+     "recall": 0.9781423048211162
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 326467,
+     "recall": 0.9991919958620394
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 141174,
+     "recall": 0.6826925866821413
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 261,
+     "recall": 0.9702602230483272
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 819059,
+     "recall": 0.917410959303042
+    }
+   },
+   "f1": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 352261,
+     "recall": 0.9812174794709808
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 326128,
+     "recall": 0.9981544450939764
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 146641,
+     "recall": 0.7091300353015136
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 265,
+     "recall": 0.9851301115241635
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 825295,
+     "recall": 0.9243957732690856
+    }
+   }
+  }
+ },
+ "WM": {
+  "seconds": 3.2,
+  "fraction": 0.5909881511105235,
+  "survival": {
+   "intervals": 2,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.325365491795883,
+  "recall": {
+   "indep": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 335529,
+     "recall": 0.9346107564261122
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 326372,
+     "recall": 0.998901236797243
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 132337,
+     "recall": 0.6399584119154698
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 794507,
+     "recall": 0.8899107744899719
+    }
+   },
+   "f1": {
+    "narrowband": {
+     "cells": 359004,
+     "flagged": 334881,
+     "recall": 0.9328057626098873
+    },
+    "time-burst": {
+     "cells": 326731,
+     "flagged": 325365,
+     "recall": 0.9958191907104009
+    },
+    "antenna-local": {
+     "cells": 206790,
+     "flagged": 125664,
+     "recall": 0.6076889598143044
+    },
+    "single-baseline": {
+     "cells": 269,
+     "flagged": 269,
+     "recall": 1.0
+    },
+    "pooled": {
+     "cells": 892794,
+     "flagged": 786179,
+     "recall": 0.8805827548124203
+    }
+   }
+  }
+ },
+ "seconds": 324.5
+}

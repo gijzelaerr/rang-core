@@ -48,7 +48,7 @@ def reference(data, flags, a1, a2, width):
         for c in range(ncorr):
             v = data[rows, :, c].astype(np.complex128)
             good = ~flags[rows, :, c] & np.isfinite(v)
-            vv = np.where(good, v, np.nan + 0j)
+            vv = np.where(good, v, complex(np.nan, np.nan))  # NaN in both parts
             s0 = _nanmedian(vv.real, 0) + 1j * _nanmedian(vv.imag, 0)
             s = np.empty(nchan, np.complex128)
             for f in range(nchan):
@@ -62,7 +62,7 @@ def reference(data, flags, a1, a2, width):
     return out
 
 
-def _case(seed=7, ntime=9, nant=5, nchan=40, ncorr=4):
+def _case(seed=7, ntime=9, nant=5, nchan=40, ncorr=4, wind=0.1, empty=True):
     rng = np.random.default_rng(seed)
     pairs = [(p, q) for p in range(nant) for q in range(p + 1, nant)]
     a1 = np.array([p for _ in range(ntime) for p, _ in pairs], np.int32)
@@ -70,7 +70,7 @@ def _case(seed=7, ntime=9, nant=5, nchan=40, ncorr=4):
     nrow = len(a1)
     t = np.repeat(np.arange(ntime), len(pairs))
     f = np.arange(nchan)
-    gain = (1 + 0.05 * t)[:, None, None] * np.exp(1j * 0.1 * t)[:, None, None]
+    gain = (1 + 0.05 * t)[:, None, None] * np.exp(1j * wind * t)[:, None, None]
     band = (3 + np.sin(f / 7.0))[None, :, None] * np.exp(1j * 0.03 * f)[None, :, None]
     data = gain * band * (1 + 0.2 * np.arange(ncorr))[None, None, :]
     data = data + 0.01 * (
@@ -79,7 +79,8 @@ def _case(seed=7, ntime=9, nant=5, nchan=40, ncorr=4):
     )
     data = data.astype(np.complex64)
     flags = rng.random((nrow, nchan, ncorr)) < 0.1
-    data[flags & (rng.random(flags.shape) < 0.5)] = 0  # emptied cells
+    if empty:
+        data[flags & (rng.random(flags.shape) < 0.5)] = 0  # emptied cells
     return data, flags, a1, a2
 
 
@@ -97,16 +98,29 @@ def test_the_kernel_matches_the_numpy_reference():
 
 
 def test_a_rank_one_calibrator_leaves_noise_and_keeps_a_spike():
-    data, flags, a1, a2 = _case(ntime=11, nchan=64)
+    """Exact to the noise for a gain without phase winding, away from the
+    band edges (the window is truncated there, not centred)."""
+    data, flags, a1, a2 = _case(ntime=11, nchan=64, wind=0.0, empty=False)
     flags[:] = False
-    data[data == 0] = 1  # no empty cells here
     data[5, 20, :] += 5.0  # a narrow, one-dump spike
     out = core_flag.subtract_calibrator_model(data, flags, a1, a2, np.full(64, 1e6), 9)
     rest = np.abs(out).copy()
     assert rest[5, 20].min() > 4.5
     rest[5, 20] = 0
     # the smooth band and gains are gone; what is left is noise-sized
-    assert np.median(rest) < 0.03 and np.percentile(rest, 99) < 0.2
+    inner = rest[:, 4:-4]
+    assert np.median(inner) < 0.03 and np.percentile(inner, 99) < 0.2
+
+
+def test_phase_winding_leaves_a_residual():
+    """A known limitation (research/cal-avg-flag.md section 8): real and
+    imaginary medians taken apart are not exact when the gain phase winds
+    (here 1 rad over the scan); the residual is a few per cent of |V|."""
+    data, flags, a1, a2 = _case(ntime=11, nchan=64, wind=0.1, empty=False)
+    flags[:] = False
+    out = core_flag.subtract_calibrator_model(data, flags, a1, a2, np.full(64, 1e6), 9)
+    inner = np.abs(out)[:, 4:-4]
+    assert 0.03 < np.median(inner) < 0.1
 
 
 def test_width_is_odd_and_at_least_one():

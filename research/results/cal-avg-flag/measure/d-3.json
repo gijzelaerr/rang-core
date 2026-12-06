@@ -1,0 +1,47 @@
+{
+ "set": "d",
+ "scan": 3,
+ "k": 8,
+ "model_mhz": 16.0,
+ "rows": 29295,
+ "input_native": 0.24947524974931728,
+ "N": {
+  "seconds": 109.8,
+  "fraction": 0.6005489267979818,
+  "survival": {
+   "intervals": 2,
+   "antennas": 63,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.46554888163700725,
+  "fraction_on_a8_grid": 0.5667385379330944
+ },
+ "input_a8": 0.2381681094256699,
+ "T": {
+  "seconds": 14.2,
+  "fraction": 0.6805792237369859,
+  "survival": {
+   "intervals": 2,
+   "antennas": 63,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.576570319889065
+ },
+ "M": {
+  "seconds": 15.8,
+  "fraction": 0.292085360129715,
+  "survival": {
+   "intervals": 2,
+   "antennas": 63,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0
+  },
+  "chance": 0.06767105274102905
+ },
+ "seconds": 203.6
+}
