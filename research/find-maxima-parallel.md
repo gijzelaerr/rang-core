@@ -233,3 +233,88 @@ that exceeds the caches' real need, as in dev-smoke (budget 6.7 GiB, caches up t
 stage time is set by the sub-minor components. At D with the default 8 GiB no gain is expected [E].
 **Verdict: safe to merge (byte-identical, no more memory under a limit), but a small gain in few runs;
 not urgent, and not for the release.** Giving the scales a share of the budget before the caches was not tried.
+
+## 7. Rebased on the f32 minor loop, 2026-12-06
+
+Main gained the f32 minor loop (the convolver compiled for f64 and f32 behind one `Convolver`, f32 the
+command line's default since `4c3365c4`, `-multiscale-double` for f64), the Fourier resync as the default
+(`-no-multiscale-fourier-resync` for the per-loop resync), per-scale timers, and `-fits-mask-scales`
+(per-scale eroded masks behind `mask_of`). The branch was merged with `origin/main` three times, no rebase:
+`435e6fbb` (on `2cc71fe4`), `6ca3c590` (on `0333a671`, mask-scales and scale-choice) and `effd70f2` (on
+`18eb2519`, notes only; `core/` and `python/` as at `0333a671`).
+
+**What changed in the code.**
+
+- **One path for both precisions.** `Convolver::apply_into_with` takes and returns f64 images for either
+  precision and writes every pixel (`Combine::Set`); its work space (`ConvolverBuffers`) holds both
+  precisions' FFT rows and serves convolvers of several grids, as main's channel lanes already do. So a
+  `MaximaLane` (work space and an `n × n` f64 map) serves either precision unchanged, and the bits of each
+  scale's map are main's for that precision. The convolver is made by main's `ensure_convolver`
+  (`compact_in(.., single)`), in the serial loop's order.
+- **Masks through `mask_of`.** The branch had copied `mask_of`'s body so the lanes could be borrowed beside
+  it. That copy would have merged cleanly with mask-scales and ignored the per-scale masks. The lanes are
+  now taken out of the run for a group and each scale asks `mask_of(s)`, as the serial loop does.
+- **Per-scale timers.** `work[s].maxima` counts as on main. `maxima_seconds` is measured inside each
+  scale's task, so the scales of a group overlap and their sum exceeds `Split::find_maxima` (the wall time
+  of the step, unchanged in meaning). `-multiscale-trace` and the per-scale report print it; nothing reads
+  it back.
+- **Unit test** `scales_at_once_give_the_serial_loops_bits`: now also `single` false and true, the Fourier
+  resync automatic and off, and a FITS mask with `mask_bounds_scales`; the cache sizes come from
+  `convolver_bytes` of the widest scale and the test asserts through `cache_capacities` that the cache
+  holds one, two and all convolvers (the old sizes assumed a 2n convolver). 8 mask and sign arms × 2
+  precisions × 2 resyncs × 5 cache and budget cases, the serial reference at one thread against the new
+  code at one and four threads. `cargo test --lib gemclean::multiscale`: 22 passed.
+
+**S3 replays** (4096², 4 channels, the settings of 4.1; `s3-f32.sh`, `collect-f32.py`, `mask.py` and the
+receipt `s3-f32-runs.json` in `research/results/find-maxima-parallel/`; glacier, shared slots of the heavy
+lock, not exclusive). Main = `0333a671`, branch = `6ca3c590`, both `cargo +1.93 build --release` (rustc
+1.93.1, the toolchain of the check), run from copies of the two `gemclean.exe`
+(SHA-256 `7931ccb8…` and `f13a433e…`). The dump is from `2cc71fe4`'s binary (PSF and dirty images only).
+"Default" is the Fourier resync, "per-loop" is `-no-multiscale-fourier-resync`; f32 is the default,
+f64 is `-multiscale-double`.
+
+**36 of 36 main/branch pairs identical**: the eight FITS (model and residual per channel) byte for byte,
+and the components, model sum, convolution and convolver-build counts. The digest is `fits_set` in the
+receipt (SHA-256 of the eight FITS digests in file-name order), first 12 hex digits; it is the same at
+every thread count of a row.
+
+| options | cycles | `-j` | f32, default | f32, per-loop | f64, default | f64, per-loop |
+| --- | ---: | --- | --- | --- | --- | --- |
+| – | 1 | 1, 8, 16 | `bc7210cef965` | `e1422f468382` | `1a1d2fa70283` | `4b7c7b9b1cc9` |
+| – | 3 | 1, 8, 16 | `bb5436fb86c4` | `faacb05fed3f` | `4f9daa74fd73` | `5cfd0f388cfd` |
+| `-auto-mask 5` | 3 | 16 | `671c623d039d` | `17515f34a627` | `11c209f046f5` | `b06bdaf6ab85` |
+| `-fits-mask` (disc of 1,000 px) | 3 | 16 | `edd2f62bf0bb` | – | `7a72a5b17502` | – |
+| `-fits-mask` and `-fits-mask-scales` | 3 | 16 | `998b96e0e4bc` | – | `5b4c6d0fd931` | – |
+| `-memory-limit 14.5` | 3 | 16 | `bb5436fb86c4` | – | `4f9daa74fd73` | – |
+| `-memory-limit 20` | 3 | 16 | `bb5436fb86c4` | – | `4f9daa74fd73` | – |
+
+Each cell is one main run and one branch run (24 pairs in the first two rows, 12 below). The options are
+not no-ops: on main, f32 and f64 differ and the two resyncs differ in all 32 comparisons the collector
+makes; 3 cycles place 44,215 to 44,259 components, 15 of the first 2,057 at a shaped scale;
+with `-fits-mask-scales` the log lists eight different per-scale masks (3,141,521 pixels at scale 0 down
+to 296,185 at 1,383 px). Under `-memory-limit 14.5` the budget leaves one scale at once, under 20 all of
+them (budget 7.58 and 13.08 GiB, caches up to 5.37 GiB, lanes 0.38 GiB); both give the bytes of the run
+without a limit.
+
+**Timing**, rough: one main/branch pair per cell, same session, `-j 16` under a shared 16-slot hold (not
+exclusive: the hold books all 16 slots), 3 cycles, `find_maxima` seconds:
+
+| | f32, default | f32, per-loop | f64, default | f64, per-loop |
+| --- | ---: | ---: | ---: | ---: |
+| main | 6.67 | 6.73 | 8.68 | 8.63 |
+| branch | 3.90 | 4.12 | 6.16 | 6.16 |
+| ratio | 0.58 | 0.61 | 0.71 | 0.71 |
+| wall, main → branch (s) | 38.0 → 35.6 | 49.9 → 48.2 | 50.0 → 47.3 | 63.7 → 62.3 |
+
+With `-auto-mask 5`: 9.40 → 4.82 s (f32) and 10.64 → 7.42 s (f64); under `-memory-limit 20`
+6.54 → 5.31 s (f32) and 8.69 → 8.31 s (f64), the maps being dropped after each call. Single runs: the
+`-j 8` and `-j 1` phases shared the host with other jobs and their times are in the receipt only. No claim
+beyond these pairs; the verdict of section 6 stands (a small gain where the budget leaves room).
+
+**Not done.** dev-smoke: the fixture copy and D's cfg of 4.2 (`D:/rang/tmp/20261130-run-speed`) are no
+longer on glacier and the dev fixtures live on nash, so the pipeline comparison was not repeated. Peak
+memory was not measured again. An exclusive timing was not taken.
+
+**Dropped.** A first pass against `2cc71fe4` with rustc 1.99.1 builds (8 pairs at `-j 8`, all identical)
+was discarded when main moved; during it the quick check rebuilt the branch's `gemclean.exe` under the
+runs with rustc 1.93.1, which is why the runs above use copies built with one toolchain.

@@ -14,7 +14,10 @@ for d in sorted(p for p in runs.iterdir() if p.is_dir()):
     if not rep.exists():
         continue
     r = json.loads(rep.read_text())
-    fits = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(d.glob("*.fits"))}
+    fits = {
+        f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in sorted(d.glob("*.fits"))
+    }
     m = r["multiscale"]
     out[d.name] = {
         "components": r["components"],
@@ -31,7 +34,7 @@ for d in sorted(p for p in runs.iterdir() if p.is_dir()):
 pairs = {}
 for name, v in out.items():
     if name.startswith("branch-"):
-        key = name[len("branch-"):]
+        key = name[len("branch-") :]
         main = out.get("main-" + key)
         if main is None:
             continue
@@ -44,7 +47,8 @@ for name, v in out.items():
             and main["convolvers_built"] == v["convolvers_built"]
         )
         pairs[key] = same
-json.dump({"runs": out, "identical": pairs}, open(sys.argv[2], "w"), indent=1)
+with open(sys.argv[2], "w") as f:
+    json.dump({"runs": out, "identical": pairs}, f, indent=1)
 print(f"{sum(pairs.values())}/{len(pairs)} pairs identical")
 for k, same in pairs.items():
     if not same:
