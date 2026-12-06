@@ -3031,20 +3031,20 @@ mod tests {
                     assert_eq!(stored[j], free[j], "{line}");
                 }
             }
-            if let (Some(flux), Some((c, b))) = (field(line, "abs_flux"), &before) {
-                if *c == cycle {
-                    let flux: f64 = flux.parse().unwrap();
-                    let sel: usize = field(line, "scale").unwrap().parse().unwrap();
-                    for j in 0..count {
-                        let moved = (free[j].abs() - b[j].abs()).abs();
-                        let bound = kappa[sel * count + j] * flux;
-                        assert!(
-                            moved <= bound * (1.0 + 1e-9) + 1e-12,
-                            "{moved} {bound} {line}"
-                        );
-                    }
-                    checked += 1;
+            if let (Some(flux), Some((c, b))) = (field(line, "abs_flux"), &before)
+                && *c == cycle
+            {
+                let flux: f64 = flux.parse().unwrap();
+                let sel: usize = field(line, "scale").unwrap().parse().unwrap();
+                for j in 0..count {
+                    let moved = (free[j].abs() - b[j].abs()).abs();
+                    let bound = kappa[sel * count + j] * flux;
+                    assert!(
+                        moved <= bound * (1.0 + 1e-9) + 1e-12,
+                        "{moved} {bound} {line}"
+                    );
                 }
+                checked += 1;
             }
             before = Some((cycle, free));
         }
