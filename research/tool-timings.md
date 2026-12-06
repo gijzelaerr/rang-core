@@ -2966,3 +2966,11 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | ts-v-62: `examples/ts_v_measure.py --teeth` with both WSClean sets (FITS over `\\wsl.localhost`), 4 slots (host glacier) | 450 intervals, 7,650 + 450 images | dev 399 / 362 s; held 390 / 365 s | – | |
 | 2026-12-05 | mcp-bench-27 (#27): `tools/agent_bench.py reference all --seed 0..9`, 70 runs (prepare, scripted reference through `rang.mcp_tools`, score), one thread, not under the lock (seconds per run; host glacier, shared, busy) | seeded W1-style MSs of 60 to 840 rows; fixture scans for AB-02 | 141 s and 88 s in all (two passes); worst single reference 4.2 s (AB-04 flag) | – | small-input figures, not timings of rang |
 | 2026-12-05 | proposals-20: `tools/check_all.py --quick` (host glacier, shared 4) | d82bdc04, research notes only, fresh venv | 1,160 s (lock wait excluded) | – | PASS |
+| 2026-12-05 | robust-solve-s0: `examples/f2_measure.py` (F2 Q3 reproduction, all six arms), WSL rang venv, 4 slots (host glacier, shared) | f2sim-v calibrator scans 1, 2, 4 | 302 s | 8.6 GB | exact reproduction |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py prep-sim` (shared, T, O flags; two rang solves per scan), 4 slots (host glacier) | 3 scans | 102 s | 7.5 GB | |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py qc sim`, QuartiCal 0.2.7 complex G (2, 32), 4 dask threads, 18 solves incl. MS writes (host glacier, shared) | 3 scans, 32/16/16 dumps x 2,048 ch, 32 ant | 611 s (13-74 s per solve) | 4.9 GB | |
+| 2026-12-05 | robust-solve-s0: `robust_s0.py prep-luno 1830` (decode, N0/T0, 12 injections with shared and T flags) (host glacier) | 15,400 rows x 2,048 ch | 338 s | 4.4 GB | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1830`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 15,400 rows x 2,048 ch, 56 ant | 7,630 s (85-171 s per solve) | 2.9 GB driver | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py prep-luno 1934` (host glacier) | 41,786 rows x 2,048 ch | 718 s | 11.6 GB | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1934`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 41,786 rows x 2,048 ch | 8,900 s (69-296 s per solve) | 7.7 GB driver | |
+| 2026-12-06 | robust-solve-s0: `robust_s0.py score` (host glacier) | 146 gain sets | 39 s | 2.2 GB | |

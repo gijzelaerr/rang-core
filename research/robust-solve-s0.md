@@ -1,7 +1,9 @@
 # Robust-solve headroom test: stage 0 of the mixture-likelihood stub (protocol)
 
-Status, 2026-12-05: **protocol frozen; nothing run.** Results go under section 8; nothing above it
-changes except by dated, labelled amendment.
+Status, 2026-12-06: **measured; outcome GO by the frozen rule** (section 8): headroom exists (best
+baseline 7.1 × the truth mask on the LUNO injections) and QuartiCal's robust mode does not take it on
+real data (1.56 × Tricolour-then-solve pooled). Protocol frozen 2026-12-05 before any code or run;
+nothing above section 8 changed.
 
 Task robust-solve-s0, branch `robust-solve-s0` from main `b702c40e`. The owner approved proposal 2 of
 [proposals/ranking-2026-12-05.md](proposals/ranking-2026-12-05.md): stage 0 of
@@ -123,6 +125,79 @@ under 3 h of shared slots (the DRAFT said under 2 h for L1 only; L2 adds about a
 [results/robust-solve-s0/](results/robust-solve-s0/). Code: `examples/robust_s0.py` (flags, rang
 reference solves, MS export, QuartiCal driver, scoring), committed after this note.
 
-## 8. Measured result
+## 8. Measured result (2026-12-05/06, glacier, WSL, heavy lock 4 slots / 20 GB)
 
-Not run.
+**Outcome by the frozen rule: GO** (L1 + L2 pooled, 24 cases, matched references): O/N 0.059
+(signal), best of {T, R, TR} = T at 7.1 × O (headroom), min(R, TR)/T 1.00. The common-reference
+reading also says go (best/O 12.8), and so does S (reported). Development reads only; no claim.
+
+Run root `/home/gijsm/Build/tmp/20261205-robust-solve-s0` (WSL ext4; MSs deleted, per-job gains
+kept, 962 MB); code `examples/robust_s0.py` at `9b520c2a`; archive
+[results/robust-solve-s0/](results/robust-solve-s0/) (`score.json` with every arm, case and control;
+`f2measure-cal-q3.json`; per-case injection records; runner scripts; `t-flag-changes.json`). L2 was
+scored once before L1 finished (the go reading on L2 alone); nothing was changed after it.
+
+### 8.1 Harness (section 6): passed
+
+- (a) `examples/f2_measure.py` unchanged reproduces F2's archived f2sim-v calibrator Q3 to 1e-15
+  (T 0.031817, N 0.023163, O 0.003781; [results/f2-flagger.json](results/f2-flagger.json)
+  `stage2_validation`).
+- (b) QuartiCal robust off: T 0.031282 (0.983 × rang), N 1.000 ×, O 1.000 ×; order O < N < T kept.
+- (c) QuartiCal N against rang N, same cells: RMS 6.4e-9, 2.8e-7 × rang's N Q3.
+
+One plumbing fix before any QuartiCal result: the first launch deadlocked (QuartiCal waited on the
+driver's MS write lock; 0 CPU; killed, booking released); the driver now closes the table while
+QuartiCal runs (`9b520c2a`). No setting changed. The lock booking was 20 GB, not section 7's 16.
+
+### 8.2 Gain-product error Q
+
+| Set (reference) | N | T | R | TR | O | reading |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **L1 + L2 pooled (matched), gated** | 0.00834 | **0.00350** | 0.00545 | 0.00351 | 0.00049 | **go** |
+| L1 1934−638 (matched) | 0.00796 | 0.00142 | 0.00575 | 0.00135 | 0.00053 | go |
+| L2 1830−211 (matched) | 0.00940 | 0.00658 | 0.00444 | 0.00663 | 0.00035 | go |
+| L1 + L2 pooled (common, N0) | 0.00834 | 0.00644 | 0.00628 | 0.00714 | 0.00049 | go |
+| S f2sim-v (F2's reference), reported | 0.02316 | 0.03128 | **0.00816** | 0.03185 | 0.00378 | go |
+
+Median over (interval, baseline) is 0 for N and O on L (most intervals hold no injected cell); p95
+pooled matched: N 5.3e-4, T 5.0e-4, R 1.7e-4, TR 4.7e-4, O 8.1e-5. Controls on uninjected DATA
+against N0 (section 4), L1 / L2: T0 0.0060 / 0.0031, R0 0.0027 / 0.0042, TR0 0.0066 / 0.0051.
+Support: 785 k of 1.41 M (L1) and 259-262 k of 493 k (L2) interval-baselines valid for every arm.
+Cases whose injection lies wholly under the shared flags (N = O = 0): L1 narrowband-20,
+antenna-local-20, single-baseline-20; L2 narrowband-21, time-burst-20, antenna-local-20,
+single-baseline-19, -20. They enter the sums as frozen.
+
+### 8.3 What the numbers say (reading, not gated)
+
+- **The headroom is real on both data kinds**: the truth mask's error is 7 × below the best
+  baseline on real data and 2.2 × on simulation.
+- **QuartiCal's robust mode does not take it on real data.** Pooled, R is 1.56 × T. By set it
+  splits: on 1830−211 R beats T (0.67 ×), on 1934−638 R is 4.0 × T. By morphology R does well on
+  narrowband (L1 0.0013-0.0056 against N 0.0099-0.0118) and poorly on time bursts (0.0096-0.0105,
+  near N): a burst over every channel and baseline of a dump fills whole solution intervals, which a
+  per-visibility reweighting with one covariance per chunk cannot separate from the signal (an
+  interpretation, not tested). On F-SIM (mostly narrowband carriers) R is the best baseline,
+  0.26 × T: F2's pattern of simulation wins that do not carry over holds again.
+- **Robust after Tricolour adds nothing**: TR is within 5 % of T on every set.
+- **Why T stays 7 × above O.** T's recall of the injected cells is 1.00 in 21 of 24 cases (0.44,
+  0.92, 0.96 in the others), but its flags also change elsewhere: on injected DATA it flags up to
+  0.86 M cells outside the injection that T0 did not (up to 2.7 × the injected count) and unflags up
+  to 49 k (`t-flag-changes.json`, post hoc). Most of the gap between T and O is the cost of
+  Tricolour's collateral flags, not of RFI it misses. A solve-side method can win only by keeping
+  those cells, which is the mixture's premise.
+- **Not shown:** strengths other than 10 σ_b, targets, unread data, images; QuartiCal robust
+  variants other than the frozen one (256-channel chunks, recipe [50,50,50]).
+
+### 8.4 Consequence
+
+By section 5 a stage 1-2 note may be frozen (the coordinator's or owner's call). It needs an
+unread real calibrator scan with injections (not F8's), registered before stage 1, and should carry
+two points from 8.3: (1) on real data the baseline to beat is T, set by its collateral flags, not R;
+(2) time bursts are where per-visibility reweighting fails, so the mixture's π per antenna and
+interval should be scored on them separately. No port of `solver.robust` is proposed: it is not
+better than Tricolour-then-solve on real data as a whole. The ranking's P(stage 2 passes) ≈ 0.1 is
+not raised by this read.
+
+Cost (reported, Numba, not a claim): QuartiCal 13-74 s per f2sim-v solve, 85-171 s per 1830 job
+(5 × 64 intervals, 56 antennas), 69-296 s per 1934 job (16 × 64); the whole run 5.2 h of 4 shared
+slots, against section 7's estimate of under 3 h.
