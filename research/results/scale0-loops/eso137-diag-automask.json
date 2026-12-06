@@ -1,0 +1,54 @@
+{
+ "loops": 803,
+ "per_scale": {
+  "2": {
+   "loops": 91,
+   "runs": 81,
+   "components": 16305
+  },
+  "3": {
+   "loops": 84,
+   "runs": 78,
+   "components": 13353
+  },
+  "4": {
+   "loops": 77,
+   "runs": 73,
+   "components": 17890
+  },
+  "0": {
+   "loops": 381,
+   "runs": 137,
+   "components": 356425
+  },
+  "5": {
+   "loops": 69,
+   "runs": 67,
+   "components": 9455
+  },
+  "1": {
+   "loops": 77,
+   "runs": 75,
+   "components": 14329
+  },
+  "6": {
+   "loops": 24,
+   "runs": 24,
+   "components": 1596
+  }
+ },
+ "scale0_followed_by_scale0": 244,
+ "scale0_ends_proven_by_bound": {
+  "exact": 40,
+  "free": 34
+ },
+ "scale0_components_per_loop": {
+  "median": 142,
+  "p10": 8,
+  "p90": 2489,
+  "max": 24156,
+  "at_most_200": 211
+ },
+ "median_bound_over_end_value_scale1": 11.857397047716496,
+ "median_best_other_over_end_value": 0.5990147834561537
+}
