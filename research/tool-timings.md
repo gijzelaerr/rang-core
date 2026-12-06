@@ -2964,3 +2964,14 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450`, 1024² 2″, `-j 4` (Docker on WSL, ext4), arms ms / unit, 4 slots `--no-lend` (host glacier, shared) | 450 snapshots × 64 ch | dev 79 / 67 s; held 66 / 66 s | held 108 / 102 MB | `tools/oracles/ts-v/wsclean_v.sh` |
 | 2026-12-04 | ts-v-62: WSClean 3.7 `-pol V -intervals-out 450 -channels-out 16`, 1024² 2″, `-j 4`, arms ms / unit (host glacier, shared) | 7,650 images | dev 609 / 501 s; held 515 / 503 s | held 104 / 103 MB | |
 | 2026-12-04 | ts-v-62: `examples/ts_v_measure.py --teeth` with both WSClean sets (FITS over `\\wsl.localhost`), 4 slots (host glacier) | 450 intervals, 7,650 + 450 images | dev 399 / 362 s; held 390 / 365 s | – | |
+| 2026-12-05 | pinpoint-dd: `ppdd.py setup` (copies, flags, GF) (host glacier, shared) | DD16 ESO137 subset, 823,500 rows × 64 ch | 54.8 s | – | GF pass |
+| 2026-12-05 | pinpoint-dd: K2 (pinpoint `predict_stokes_i` against `core.predict_components` and the loop's wgridder), 4 slots (host glacier) | 2,000 rows × 64 ch | 11.4 s (13 s step) | – | pass after A1 |
+| 2026-12-05 | pinpoint-dd: GeMClean `fit` (2880², 3″, 4 sub-bands, multiscale, `-j 8`), 8 slots 16 GB (host glacier, shared) | img.ms | 251 s | – | |
+| 2026-12-05 | pinpoint-dd: pinpoint 0.1.0 (ea38297c) `fit`, 6 regions, 4 slots 8 GB (host glacier) | 4 sub-band images | 17.4 s | – | |
+| 2026-12-05 | pinpoint-dd: K3 (pinpoint predict 7.5 s, GeMClean `rt` `-niter 1000` 68 s, refit 13.3 s) (host glacier) | img.ms | 89 s | – | K3 stop fired (A3) |
+| 2026-12-05 | pinpoint-dd: K3a, six sources each predicted, imaged by GeMClean `-niter 1000000 -auto-threshold 1` and refitted (host glacier, shared) | img.ms | 5,376 s (GeMClean 1,556, 622, 699, 520, 1,756, 165 s) | GeMClean 5.8-7.5 GB | every run stopped on the component cap |
+| 2026-12-05 | pinpoint-dd: `ppdd.py model` (mask, variants, pinpoint predicts, export) (host glacier) | 2,470,500 rows | 57.3 s (predicts 2.7-4.9 s each) | – | |
+| 2026-12-05 | pinpoint-dd: oracle O-C (WSClean 3.7 predicts 54 s, residual route, WSClean image 33 s; DD16's QuartiCal gains reused) (host glacier) | same | 113 s | – | GR pass |
+| 2026-12-05 | pinpoint-dd: rang arms C, P, Pc, Pcs, Ps, Pk (predict, GS DD solve cap 500, one-longer solve, image), 8 slots 18 GB, `RAYON_NUM_THREADS=8` (host glacier, shared) | same | 984, 1,218, 1,237, 1,219, 1,227, 1,357 s (solves 463, 573, 584, 576, 579, 609 s) | – | C and P ran concurrently with QuartiCal O-P |
+| 2026-12-05 | pinpoint-dd: oracle O-P (WSClean predicts 71 s, pinpoint `--mode add` 10 s, QuartiCal 0.2.7 single-threaded cap 500, route) (host glacier, shared) | same | 1,831 s (QuartiCal 1,660 s) | QuartiCal 8.4 GB | conv 0.824 |
+| 2026-12-05 | pinpoint-dd: `ppdd.py score` (host glacier) | 8 arms | 33 s | – | |

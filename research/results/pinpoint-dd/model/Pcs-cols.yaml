@@ -1,0 +1,33 @@
+meta: {images: /mnt/d/rang/outputs/20261205-pinpoint-dd/img/fit, regions: /mnt/d/rang/outputs/20261205-pinpoint-dd/regions.reg,
+  created: '2026-12-05T14:32:13+00:00', pinpoint_version: 0.1.0}
+sources:
+- name: RACS_1633-62A_8326
+  column: PPPCS_D2
+  components:
+  - name: RACS_1633-62A_8326_c0
+    type: point
+    ra_deg: -116.75131774886587
+    dec_deg: -60.63137936973195
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.0982903105891346, -1.161951786740921]
+      coeff_errors: [0.0004273387503990447, 0.6345494583807717]
+    errors: {ra_arcsec: 0.022447422808449833, dec_arcsec: 0.02133884732874805}
+- name: RACS_1633-62A_7234
+  column: PPPCS_D3
+  components:
+  - name: RACS_1633-62A_7234_c0
+    type: gauss
+    ra_deg: -114.53573156556084
+    dec_deg: -60.75463008537554
+    maj_arcsec: 7.155961455933514
+    min_arcsec: 1.9766193900629982
+    pa_deg: 177.72969742567213
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.08116474183802035, -3.15260654783495]
+      coeff_errors: [0.0020995813459339526, 3.7043676628586013]
+    errors: {ra_arcsec: 0.10989862737221187, dec_arcsec: 0.1311119430055705, maj_arcsec: 0.711233730703423,
+      min_arcsec: 1.137225300942293, pa_deg: 5.69219842296642}

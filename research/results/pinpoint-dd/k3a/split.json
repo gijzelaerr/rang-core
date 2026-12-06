@@ -1,0 +1,38 @@
+[
+ {
+  "i": 0,
+  "name": "RACS_1633-62A_8326",
+  "type": "point",
+  "radius_arcsec": 18.0
+ },
+ {
+  "i": 1,
+  "name": "RACS_1633-62A_8020",
+  "type": "gauss",
+  "radius_arcsec": 114.0950199747137
+ },
+ {
+  "i": 2,
+  "name": "RACS_1633-62A_8021",
+  "type": "gauss",
+  "radius_arcsec": 54.52178285213279
+ },
+ {
+  "i": 3,
+  "name": "RACS_1633-62A_8018",
+  "type": "gauss",
+  "radius_arcsec": 88.56631462760146
+ },
+ {
+  "i": 4,
+  "name": "RACS_1633-62A_8019",
+  "type": "gauss",
+  "radius_arcsec": 18.0
+ },
+ {
+  "i": 5,
+  "name": "RACS_1633-62A_7234",
+  "type": "gauss",
+  "radius_arcsec": 18.0
+ }
+]

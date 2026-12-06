@@ -1,0 +1,101 @@
+meta: {images: /mnt/d/rang/outputs/20261205-pinpoint-dd/img/fit, regions: /mnt/d/rang/outputs/20261205-pinpoint-dd/regions.reg,
+  created: '2026-12-05T14:32:13+00:00', pinpoint_version: 0.1.0}
+sources:
+- name: RACS_1633-62A_8326
+  column: MODEL_D2
+  components:
+  - name: RACS_1633-62A_8326_c0
+    type: point
+    ra_deg: 243.24923477312223
+    dec_deg: -60.63148705244718
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.09822168451894654, -1.161951786740921]
+      coeff_errors: [0.0004273387503990447, 0.6345494583807717]
+    errors: {ra_arcsec: 0.022447422808449833, dec_arcsec: 0.02133884732874805}
+- name: RACS_1633-62A_8020
+  column: MODEL_D1
+  components:
+  - name: RACS_1633-62A_8020_c0
+    type: gauss
+    ra_deg: 243.8047572579026
+    dec_deg: -60.64801384326586
+    maj_arcsec: 114.0950199747137
+    min_arcsec: 23.568184067291135
+    pa_deg: 102.65310054075437
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [1.945435388873958, -2.747802155273693]
+      coeff_errors: [0.1965172790088784, 14.089413720552294]
+    errors: {ra_arcsec: 4.34609079565912, dec_arcsec: 0.9810955266028991, maj_arcsec: 18.676933258738377,
+      min_arcsec: 1.1376773376204043, pa_deg: 0.7358174659798984}
+- name: RACS_1633-62A_8021
+  column: MODEL_D1
+  components:
+  - name: RACS_1633-62A_8021_c0
+    type: gauss
+    ra_deg: 243.8329182961711
+    dec_deg: -60.6566064051046
+    maj_arcsec: 54.52178285213279
+    min_arcsec: 17.371786536927235
+    pa_deg: 115.25689657348642
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [1.4843913744408834, 0.6364412214819346]
+      coeff_errors: [0.05111847291333104, 4.83697970375383]
+    errors: {ra_arcsec: 0.5403506119324268, dec_arcsec: 0.2541403523556153, maj_arcsec: 2.8132608186582746,
+      min_arcsec: 0.47855202016843795, pa_deg: 0.6456825583450125}
+- name: RACS_1633-62A_8018
+  column: MODEL_D1
+  components:
+  - name: RACS_1633-62A_8018_c0
+    type: gauss
+    ra_deg: 243.85054101349306
+    dec_deg: -60.658811699365934
+    maj_arcsec: 88.56631462760146
+    min_arcsec: 11.016893838495264
+    pa_deg: 105.46475952528257
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.9649771953974627, 0.9872508525161134]
+      coeff_errors: [0.10182570534941683, 7.836674563771514]
+    errors: {ra_arcsec: 1.3064571919148702, dec_arcsec: 0.3749609579270937, maj_arcsec: 10.362132400432188,
+      min_arcsec: 0.2979973050825153, pa_deg: 0.38480819347251255}
+- name: RACS_1633-62A_8019
+  column: MODEL_D1
+  components:
+  - name: RACS_1633-62A_8019_c0
+    type: gauss
+    ra_deg: 243.88880762180753
+    dec_deg: -60.66513601624801
+    maj_arcsec: 8.358542412060663
+    min_arcsec: 0.6088512296767842
+    pa_deg: 107.10574874969247
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.24829315121719617, 0.21042266951620706]
+      coeff_errors: [0.011467756016041096, 6.625958299785107]
+    errors: {ra_arcsec: 0.2573453243267472, dec_arcsec: 0.19302657194830847, maj_arcsec: 1.5537090259059612,
+      min_arcsec: 2.275967382277845, pa_deg: 18.887360472217672}
+- name: RACS_1633-62A_7234
+  column: MODEL_D3
+  components:
+  - name: RACS_1633-62A_7234_c0
+    type: gauss
+    ra_deg: 245.46346710767153
+    dec_deg: -60.754948102839926
+    maj_arcsec: 7.155961455933514
+    min_arcsec: 1.9766193900629982
+    pa_deg: 177.72969742567213
+    spectrum:
+      kind: logpol
+      ref_freq_hz: 1043145507.8125
+      coeffs: [0.08250806354804943, -3.15260654783495]
+      coeff_errors: [0.0020995813459339526, 3.7043676628586013]
+    errors: {ra_arcsec: 0.10989862737221187, dec_arcsec: 0.1311119430055705, maj_arcsec: 0.711233730703423,
+      min_arcsec: 1.137225300942293, pa_deg: 5.69219842296642}

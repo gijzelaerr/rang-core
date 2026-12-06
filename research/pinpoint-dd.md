@@ -305,7 +305,127 @@ no port is made in this study.
 
 ## 10. Measured result
 
-Not yet measured.
+Written 2026-12-06 from stage 3 (glacier, 2026-12-05 18:30-22:04), after
+A1-A3. Receipts: `results/pinpoint-dd/` (`score.json`, the gate files, the
+K3a comparisons, every arm's `info.json` under `arms/`, the model YAMLs and
+records under `model/`, the stage scripts and logs under `logs/`, `times.log`,
+pinpoint's `pinpoint-freeze.txt`). Every step returned rc 0 except the frozen
+K3 stage (`logs/stage2.out`: rc 1 on K3's stop clause); stage 3: K3a, model,
+O-C, arms C, P, Pc, Pcs, Ps, Pk, O-P and score all rc 0; O-Pc not run (Pc
+against C did not read "better", A3).
+
+### 10.1 Outcome
+
+**Frozen outcome (sections 5-7 as frozen at cdc18ecf): Setup / stop.** K3 as
+frozen fired its stop clause (largest offset 8.83 px, flux ratio off by up to
+5.57; `K3-first.json`, `K3-rows.json`). By the frozen rule no arm should be
+read. `score.json` records `gates_pass: false` and `outcome: "Setup / stop"`.
+
+**Under A3 (post hoc).** A3 replaced K3 by K3a after the K3 failure and before
+any arm. Read with K3a in K3's place:
+
+- Gates: K2 pass (A1, A2). K3a: no stop, pinpoint's bar **not met** (a
+  precision miss by section 5's wording): all offsets ≤ 0.0084 px, but 7234's
+  flux ratio 0.980 (2.0 %, bar 1e-3) and its PA −1.23° (bar 1°); 8019's minor
+  axis ratio 1.087. The other five sources: flux ratios 0.994-1.001, |ΔPA|
+  ≤ 0.07°. GC pass (arm C equals DD16's R to rel. dev. 0.0 in d1-d3). GR pass
+  (rms of O-C minus DD16's O over DD16 O's rms 0.0011, 0.0016, 0.0009 against
+  the 0.02 bound). GF pass.
+- **Section 7's table, first matching row: Worse (post hoc, A3).** P against
+  C: ρ_d1 = 11.28, ρ_d2 = 3.04 ("worse"). The oracle agrees: O-P against O-C
+  11.18, 3.01 ("worse"). Held-out m5(P)/m5(C) = 2.001, m5(O-P)/m5(O-C) =
+  2.004 (guard missed on both paths).
+- P against O-P (reported): 1.004, 1.004 "parity"; C against O-C: 0.995,
+  0.995 "parity". rang's path tracks the oracle with both models.
+
+### 10.2 Arms (rms in mJy/beam, annulus 5-40 px; d3 "uncalibrated")
+
+| Arm | rms d1 | rms d2 | rms d3 | field rms | DR | m5 held-out | m5 / C | rang converged (global) | per direction d0-d3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| C | 1.594 | 0.517 | 0.472 | 0.282 | 4,450 | 0.1744 | 1 | 0.974 | 0.997, 0.978, 0.967, 0.956 |
+| P | 17.98 | 1.572 | 0.795 | 0.444 | 2,825 | 0.3490 | 2.001 | 0.743 | 0.818, 0.746, 0.726, 0.684 |
+| Pc (A2) | 1.587 | 0.698 | 0.446 | 0.276 | 4,544 | 0.1759 | 1.008 | 0.937 | 0.985, 0.942, 0.916, 0.906 |
+| Pcs (A3) | 1.583 | 0.634 | 0.502 | 0.279 | 4,500 | 0.1757 | 1.007 | 0.946 | 0.985, 0.948, 0.932, 0.921 |
+| Ps | 18.30 | 1.560 | 0.851 | 0.445 | 2,817 | 0.3477 | 1.993 | 0.727 | 0.827, 0.721, 0.696, 0.664 |
+| Pk | 16.68 | 1.521 | 2.200 | 0.479 | 2,618 | 0.3850 | 2.207 | 0.297 | 0.443, 0.286, 0.253, 0.209 |
+| O-C | 1.602 | 0.520 | 0.472 | 0.282 | 4,451 | 0.1745 | (O) 1 | QuartiCal 0.981 (DD16's gains) | |
+| O-P | 17.90 | 1.566 | 0.823 | 0.444 | 2,828 | 0.3497 | (O) 2.004 | QuartiCal 0.824 | |
+
+Every rang solve and both QuartiCal solves stopped at the 500-iteration cap.
+Flagged solution cells per direction (d0-d3): C 113, 113, 113, 118; P 113,
+113, 120, 130; Pk 113, 113, 138, 201.
+
+Reported pair readings (DD16's rule on d1, d2; d3 in brackets, deciding
+nothing):
+- **Pc against C: "worse"** (0.996, 1.349; d3 0.944). The case pinpoint is
+  made for (d2, an isolated 0.098 Jy point) did not lower the residual: d2's
+  annulus rms rose by 35 %. O-Pc was therefore not run, as pre-committed, and
+  Pc supports no statement beyond this reading.
+- **Pcs against Pc: "better"** (0.998, 0.909; d3 1.126): the same two
+  components snapped to the pixel centre gave a lower d2 rms than at their
+  fitted sub-pixel positions. Pcs against C (derived after scoring, not a
+  pre-registered pair): 0.993, 1.226, "worse".
+- **Ps against P: "parity"** (1.018, 0.992; d3 1.070): position precision
+  does not show through P's d1 model.
+- **Pk against P: "better" by the pair rule** (0.928, 0.968), but its d3 rms
+  is 2.77 × P's, global convergence 0.297, held-out 0.385 (P 0.349) and 201
+  d3 cells flagged: not a better arm. Pk against C: 10.46, 2.94, "worse".
+- m3, flux (restored-aperture ε against the catalogue, d1-d3): C 0.040,
+  −0.324, −0.006; P 1.069, −0.446, 0.890; O-P 1.069, −0.444, 0.779;
+  |ε(P) − ε(O-P)| = 0.0002, 0.0017, 0.111.
+
+### 10.3 Model records
+
+- Flux the mask removed and pinpoint added, per facet (`model/net-flux.json`):
+  d1 removed 2.388 Jy (four regions, 246 pixels), added 5.488 Jy; d2 removed
+  0.1030 Jy (4 pixels), added 0.0983 Jy; d3 removed 0.0958 Jy (9 pixels),
+  added 0.0812 Jy. P's d1 thus carries about 3.1 Jy more than M₁₂ in that
+  facet, as A3 foresaw (18″ circles on an extended source whose fitted
+  Gaussians are 55-114″).
+- Sub-pixel offsets of the fitted components from the pixel centre
+  (`model/variants.json`): 8326 (+0.33, +0.13) px, 7234 (−0.48, +0.37) px.
+  Pins-kept scales (Pk): 8326 0.999, 8018 0.533, 7234 1.017.
+- Types (`types.json`): 8326 point; 8018, 8019, 8020, 8021, 7234 Gaussian.
+
+### 10.4 Deviations recorded at scoring (2026-12-06)
+
+- **K3a's GeMClean runs did not reach their threshold.** A3 says each source
+  is imaged "cleaned to its threshold". All six `rt` runs stopped on the
+  component cap ("stop Components", 1,000,000 components, 7-11 major cycles;
+  `k3a/rt*-tail.txt`, `rt*-report.json`). For five sources the remaining
+  residual peak is 3e-7-2.2e-5 Jy (Q/Q0 1.0e-7-1.9e-5), far below anything
+  that moves a fit. For 7234 it is 0.0152 Jy on a 0.081 Jy source (Q/Q0
+  19.0): that run was not converged, and 7234 is the source whose flux and PA
+  missed pinpoint's bar. K3a's stop decision (offsets ≤ 0.0084 px, flux within
+  5 %) does not change; its precision miss on 7234 may be the imaging and not
+  the round trip.
+- **Run root reduced beyond section 9.** Section 9 keeps models, gains and
+  residuals in the run root. On the coordinator's instruction (D: nearly
+  full) the run root was reduced to `logs/` and `score.json` after the
+  archive was made, and the WSL copies, `img.ms` and pinpoint's venv were
+  deleted. The arms cannot be re-scored without rerunning them; the scored
+  numbers and each arm's records are in the archive.
+
+### 10.5 Cost (glacier, lock waits excluded; `times.log`, arm records)
+
+pinpoint fit 17.4 s; pinpoint predict 2.7-4.9 s per variant (rang arms) and
+9.5 s (O-P, `--mode add`, 2,470,500 rows); GeMClean `fit` 251 s, `rt` 68 s;
+K3a 5,376 s (six GeMClean runs 165-1,756 s, each to the component cap); rang
+arms 984-1,357 s each (solve 463-609 s, one-longer solve 453-656 s, image
+32-56 s); WSClean predicts 54 s (O-C) and 71 s (O-P); QuartiCal O-P 1,660 s,
+peak RSS 8.4 GB, run concurrently with arms C and P. No speed claim.
+
+### 10.6 Reading
+
+Measured: with pinpoint's fitted model in place of the pixel model, the facet
+DD solve's near-source residual got worse in d1 (11×) and d2 (3×) in rang's
+path and in the oracle's, and the held-out residual doubled. The compact-only
+arm (Pc), which avoids the d1 region problem, also read worse in d2 (+35 %),
+and the pixel-snapped control (Pcs) was better than Pc. Interpretation, not
+measured: P's d1 result is dominated by the region rule (double-counted flux),
+as A3 said; why the compact d2 fit raises the d2 annulus rms was not
+investigated here. Nothing is adopted; no port of pinpoint's predict is
+proposed on this result.
 
 ## Amendments
 

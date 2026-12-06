@@ -1,0 +1,26 @@
+{
+ "RACS_1633-62A_8326": {
+  "pixels_zeroed": 4,
+  "flux_removed": 0.10304259153781459
+ },
+ "RACS_1633-62A_8020": {
+  "pixels_zeroed": 59,
+  "flux_removed": 0.4679852623376064
+ },
+ "RACS_1633-62A_8021": {
+  "pixels_zeroed": 66,
+  "flux_removed": 0.8607551731402054
+ },
+ "RACS_1633-62A_8018": {
+  "pixels_zeroed": 58,
+  "flux_removed": 0.8089556662453106
+ },
+ "RACS_1633-62A_8019": {
+  "pixels_zeroed": 63,
+  "flux_removed": 0.24991253773623612
+ },
+ "RACS_1633-62A_7234": {
+  "pixels_zeroed": 9,
+  "flux_removed": 0.09577971801627427
+ }
+}

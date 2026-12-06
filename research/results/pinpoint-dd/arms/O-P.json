@@ -1,0 +1,33 @@
+{
+ "arm": "O-P",
+ "seconds_wsclean_predict": 71.45265370000561,
+ "pinpoint_add": "MODEL_D2: 1 component(s), mode=add\nMODEL_D1: 4 component(s), mode=add\nMODEL_D3: 1 component(s), mode=add\nrows predicted: 2470500, rows zero-filled: 0, created: none\ntime: read 2.6s  compute 6.1s  write 0.7s  (total 9.5s)\n",
+ "seconds_pinpoint_add": 10.350082100005238,
+ "qc": {
+  "iterations": 500,
+  "fraction": 0.8244578846437528,
+  "iters": 500,
+  "seconds": 1660.4899504999921,
+  "time": "1660.09 8365112 0"
+ },
+ "untrusted_share": [
+  0.01639344262295082,
+  0.1568257652691136,
+  0.02654867256637168,
+  0.0986508051646598
+ ],
+ "d3_amp": {
+  "p99": 3.8169144605854726,
+  "max": 6.388988506736338,
+  "cells_gt10": 0
+ },
+ "h5_roundtrip": true,
+ "seconds_route_image": 46.62872710000374,
+ "route": {
+  "rows": 823500,
+  "ndir": 4,
+  "max_abs_residual": 66.20805311767346
+ },
+ "heldout": 0.34972061480165223,
+ "seconds": 1830.7072705000028
+}

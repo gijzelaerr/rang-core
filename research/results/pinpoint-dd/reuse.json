@@ -1,0 +1,14 @@
+{
+ "D:\\rang\\outputs\\20261129-dd16\\loop\\R-K12\\cycle-11\\next_model.npy": "3e6aa2fb5c52cec79cf2b94decd3a9db99b3bc65147ccbf1e024ff8ed48cd3f6",
+ "D:\\rang\\outputs\\20261129-dd16\\points\\M12\\O\\qc-gains.npz": "a131e8da1441826d9309b7fc13c82bf0b55a8f76f14bc4901f42efeee88f4f81",
+ "D:\\rang\\outputs\\20261129-dd16\\points\\M12\\O\\qc.json": "79cca2d643e4b9e437106138f16a63d53297bbfed340ffd6f394ad04eb7b28dc",
+ "D:\\rang\\outputs\\20261129-dd16\\points\\M12\\R\\residual.npy": "af7b6a42193148b20ec32dea23283cec58ce42fe28532b4d28d9de8f36b17cfd",
+ "D:\\rang\\outputs\\20261129-dd16\\points\\M12\\O\\residual.npy": "ed8f2f8e7bcd709d353a718dfc4c315c1f1dc329e99fbf612be8137b4d666ff3",
+ "D:\\rang\\outputs\\20261129-dd16\\psf\\real.npy": "b32a3b954edff3f5f734d76e6b50e5b9c4a000a55290122a1306b84d74135a30",
+ "D:\\rang\\outputs\\20261129-dd16\\gate\\G0.json": "0dfb37e9d4f19266df06c965607a7ec50598d6c77dc962d086b921427a241268",
+ "D:\\rang\\outputs\\dd7-20261125\\real\\facets.reg": "cd449b858ffb5b97dc05be187d6622f0496cab1e4679b3503bb0e3d68a4073d1",
+ "D:\\rang\\outputs\\dd7-20261125\\real\\header.json": "33e8193c0eedf65189705104cb05148c754dfd4592007703a9610f34b93296d9",
+ "C:\\Users\\gijsm\\Worktrees\\rang\\pinpoint-dd\\research\\results\\dd4-eso137\\catalogue-selection.json": "8ad90abd12bb02bf90e6a96a6fec7095fc78c89d5aa524e9481fdcccb23458e1",
+ "subms": "D:\\rang\\outputs\\dd7-20261125\\real\\sub.ms",
+ "pinpoint_commit": "ea38297c16ea2c8ae87731637388a0da485adcc5"
+}

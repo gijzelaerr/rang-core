@@ -1,0 +1,11 @@
+{"RACS_1633-62A_8326": "point", "RACS_1633-62A_8020": "gauss", "RACS_1633-62A_8021": "gauss", "RACS_1633-62A_8018": "gauss", "RACS_1633-62A_8019": "gauss", "RACS_1633-62A_7234": "gauss"}
+
+RACS_1633-62A_8326_c0 -> RACS_1633-62A_8326_c0: dRA -0.339 mas, dDec +0.249 mas, flux ratio 1.00391  (-0.02, +0.01 sigma)
+RACS_1633-62A_8020_c0 -> RACS_1633-62A_8018_c0: dRA -19803.991 mas, dDec -14630.154 mas, flux ratio 6.57174  (-4.56, -14.91 sigma), maj x1.5180, min x0.5401, dPA +1.32 deg
+RACS_1633-62A_8021_c0 -> RACS_1633-62A_8021_c0: dRA +4607.847 mas, dDec -819.739 mas, flux ratio 1.87955  (+8.53, -3.23 sigma), maj x1.1793, min x0.8963, dPA -3.71 deg
+RACS_1633-62A_8018_c0 -> RACS_1633-62A_8021_c0: dRA -26481.121 mas, dDec +7116.388 mas, flux ratio 1.54135  (-20.27, +18.98 sigma), maj x0.7260, min x1.4134, dPA +6.08 deg
+RACS_1633-62A_8019_c0 -> RACS_1633-62A_8019_c0: dRA -651.042 mas, dDec +573.132 mas, flux ratio 1.18602  (-2.53, +2.97 sigma), maj x1.3665, min x3.8179, dPA +5.34 deg
+RACS_1633-62A_7234_c0 -> RACS_1633-62A_7234_c0: dRA -7.044 mas, dDec -4.160 mas, flux ratio 1.00508  (-0.06, -0.03 sigma), maj x1.0038, min x0.9487, dPA -0.68 deg
+
+{"max_offset_px": 8.827040206762804, "max_flux_ratio_dev": 5.5717350952076385, "max_dpa_deg": 6.083051412106067, "bar_met": false, "stop": true}
+K3: conventions disagree, stop (section 5)

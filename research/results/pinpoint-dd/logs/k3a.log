@@ -1,0 +1,3 @@
+[{"i": 0, "name": "RACS_1633-62A_8326", "type": "point", "radius_arcsec": 18.0}, {"i": 1, "name": "RACS_1633-62A_8020", "type": "gauss", "radius_arcsec": 114.0950199747137}, {"i": 2, "name": "RACS_1633-62A_8021", "type": "gauss", "radius_arcsec": 54.52178285213279}, {"i": 3, "name": "RACS_1633-62A_8018", "type": "gauss", "radius_arcsec": 88.56631462760146}, {"i": 4, "name": "RACS_1633-62A_8019", "type": "gauss", "radius_arcsec": 18.0}, {"i": 5, "name": "RACS_1633-62A_7234", "type": "gauss", "radius_arcsec": 18.0}]
+
+{"amendment": "A3", "max_offset_px": 0.008400159916062827, "max_flux_ratio_dev": 0.02005593030031705, "max_dpa_deg": 1.227294532870907, "bar_met": false, "stop": false, "seconds": 5375.970622699999}

@@ -1,0 +1,63 @@
+{
+ "arm": "Ps",
+ "seconds_predict": 34.0601963000081,
+ "threads": "8",
+ "solve": {
+  "iterations": 500,
+  "global_fraction": 0.7268634686346863,
+  "flagged": [
+   113,
+   113,
+   117,
+   129
+  ],
+  "perdir_converged": [
+   0.8266961651917404,
+   0.7213864306784661,
+   0.6962809917355371,
+   0.6635127143701951
+  ]
+ },
+ "seconds_solve": 579.2897244000051,
+ "seconds_second": 581.1064446999953,
+ "plan": {
+  "policy": "report",
+  "threshold": 0.5,
+  "b_nom": [
+   1.0,
+   0.9175212268384582,
+   0.8128722100272581,
+   0.3606549396368342
+  ],
+  "low": [
+   3
+  ],
+  "solved": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "flux": {
+   "d0": "calibrated",
+   "d1": "calibrated",
+   "d2": "calibrated",
+   "d3": "uncalibrated: B_nom 0.361 < 0.5 (solved, not held)"
+  },
+  "rule": "research/dd15-beam-gate.md section 12"
+ },
+ "untrusted_share": [
+  0.01639344262295082,
+  0.15203829972435803,
+  0.02596837371246192,
+  0.12679529957928334
+ ],
+ "d3_amp": {
+  "p99": 4.031904527786417,
+  "max": 25.812900687391544,
+  "cells_gt10": 8
+ },
+ "heldout": 0.347722365667478,
+ "seconds_image": 31.78966969999601,
+ "seconds": 1227.2600431000028
+}
