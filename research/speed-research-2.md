@@ -477,6 +477,61 @@ by default until a deeper field is measured.
 
 **Speed** is read from the same-hour pair: wall, and the timers and counts.
 
+## 4c. `faster-image`, measured (2026-12-06)
+
+ESO 137-006 L band, the calibrated data of the masked rerun, 4800² x 6
+channels joined, 9 scales, `-auto-mask 4 -auto-threshold 1 -memory-limit 31
+-j 8`, glacier, 8 shared slots, runs back to back between 10:43 and 13:00.
+Outputs under `D:/rang/outputs/20261205-eso137-masked/`.
+
+| run | binary | wall, s | minor, s | twice builds | peak GiB | bytes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pair-f64` | step 1 (scale 0 reads the PSFs) | 1,556 | 1,259 | 213 | 26.6 | = `diag-cache5`, 35 of 35 files |
+| `pair-f32` | the same, `-multiscale-single` | 1,101 | 813 | 6 | 21.7 | – |
+| `pair2-f64` | + chunk 2,048, maps reused | 1,409 | 1,124 | 213 | 26.7 | = `pair-f64`, 35 of 35 |
+| `pair2-f32` | the same, `-multiscale-single` | 908 | 647 | 6 | 21.8 | = `pair-f32`, 35 of 35 |
+| `yard-f64` | the same, `-no-multiscale-fourier-resync` | 1,621 | 1,339 | 6 | 27.0 | – |
+
+**Same bytes, quicker:** 1,556 s to 1,409 s (1.10x) from the chunk and the
+reused maps; the components timer (it includes the twice builds) 328 s to
+224 s. Step 1's gain against main is not timed in the same hour: 364 to 213
+builds, 234 s to 135 s on the timers.
+
+**`-multiscale-single`:** 1,409 s to 908 s (1.55x), 4.9 GiB less. Timers, f64
+to f32: find maxima 221 to 136, map convolutions 137 to 85, resync 486 to 287,
+twice builds 142 to 3, components less the builds 82 to 85.
+
+**Tolerance of 4b: failed as frozen, on the difference terms.**
+
+| | f64 | f32 | f64, per-loop resync (yardstick) |
+| --- | --- | --- | --- |
+| ring rms, uJy/beam | 19.68 | 19.63 | 19.63 |
+| peak / std | 12,246 | 12,284 | 12,271 |
+| deepest negative, mJy/beam | -0.717 | -0.717 | -0.709 |
+| residual peaks > 5 sigma outside the mask | 7 | 7 | 4 |
+| model flux, Jy | 66.440 | 66.188 (-0.38 %) | 66.494 (+0.08 %) |
+| components | 429,353 | 482,215 | 466,025 |
+| restored image minus f64: rms off source, sigma | – | 0.101 | 0.109 |
+| the same on source (in the mask), sigma | – | 0.99 | 1.03 |
+| largest difference, sigma | – | 17.9 | 34.8 |
+
+The image rule passes (rms, peak/std, negative, peaks). The difference terms
+do not: 0.10 sigma against 0.02, 17.9 sigma against 0.5, model 0.38 % against
+0.1 %. The component counts agree through major cycle 2 and part at cycle 3.
+
+**Yardstick, post hoc (2026-12-06, after the result).** The per-loop resync is
+the Fourier resync up to `f64` rounding. That run departs from the f64 run by
+as much as the f32 run does (0.109 sigma off source, 1.03 on source, 8.5 %
+more components). So a 430,000-component clean to 1 sigma is not reproducible
+to better than about 0.1 sigma off source and 1 sigma on source under a
+rounding-level change, and the frozen difference terms were set below what
+`f64` itself meets. The f32 run is inside that spread; its model flux
+(-0.38 % against +0.08 %) is the one term where it sits further out. One
+field, one run each: no claim beyond this image.
+
+**Standing.** `-multiscale-single` stays off by default. Evidence to switch
+the default: a field with dynamic range above 1e5 and the same table.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
