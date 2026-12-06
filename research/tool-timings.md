@@ -3040,3 +3040,6 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1934`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 41,786 rows x 2,048 ch | 8,900 s (69-296 s per solve) | 7.7 GB driver | |
 | 2026-12-06 | robust-solve-s0: `robust_s0.py score` (host glacier) | 146 gain sets | 39 s | 2.2 GB | |
 | 2026-12-06 | robust-solve-s0: `tools/check_all.py --quick` (host glacier, shared, 4 slots, fresh worktree venv) | branch | 1,158 s | – | PASS |
+| 2026-12-05 | breizorro-mask: `rang-core mask` against breizorro 0.2.0, four option sets (host glacier, 1 thread) | 4800² MFS image | 1.6-3.2 s; breizorro 4.6-5.6 s with process start | – | the same pixels |
+| 2026-12-05 | eso137 masked rerun: build of the MS by the showcase recipe (host glacier, shared 8) | ESO 137-006 L band, 73 GB | 1,164 s | – | `D:/rang/outputs/20261205-eso137-masked` |
+| 2026-12-05 | eso137 masked rerun: `rang-core run`, flag, calibrate, apply, selfcal with 6.5 sigma masks (host glacier, shared 8) | as above, 4800², 6 channels, 4 images | 248.7 s, 218.0 s, 99.6 s, 6,898 s (images 1,141, 1,441, 1,515, 2,307 s) | 25.1 GiB peak | negative; `research/eso137-masked-rerun.md` |

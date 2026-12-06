@@ -218,6 +218,7 @@ python/rang/learned_torch.py,a,MIT
 python/rang/lightcurve.py,a,MIT
 python/rang/listobs.py,c,MIT
 python/rang/lsm.py,a,MIT
+python/rang/mask.py,b-copyleft,GPL-3.0-or-later
 python/rang/mcp_server.py,a,MIT
 python/rang/mcp_tools.py,a,MIT
 python/rang/measures.py,a,MIT
@@ -450,6 +451,7 @@ tests/test_l5_solver.py,a,MIT
 tests/test_l5c.py,a,MIT
 tests/test_licence_register.py,a,MIT
 tests/test_lsm.py,a,MIT
+tests/test_mask.py,a,MIT
 tests/test_mcp_chain.py,a,MIT
 tests/test_mcp_server.py,a,MIT
 tests/test_mk1_meerkat.py,a,MIT

@@ -873,6 +873,8 @@ SCHEMA = {
             [],
             "strs",
             "per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), "
+            "breizorro (from image 2: rang.mask on the image before, above "
+            "cleanmask_thr times its noise map), "
             "none, or a FITS mask path (relative to this file; {field} is the "
             "field name); the last "
             "repeating (CARACal's cleanmask_method); []: image's mask settings",
@@ -880,8 +882,20 @@ SCHEMA = {
         "cleanmask_thr": _k(
             [],
             "floats",
-            "per image, the automatic mask's sigma where cleanmask_method is wsclean, "
+            "per image, the automatic mask's sigma where cleanmask_method is wsclean "
+            "and the mask threshold where it is breizorro (there 6.5 when not given), "
             "the last repeating (CARACal's cleanmask_thr)",
+        ),
+        "cleanmask_boxsize": _k(
+            50, "int", "breizorro masks: the side of the noise map's box in pixels"
+        ),
+        "cleanmask_dilate": _k(
+            0,
+            "int",
+            "breizorro masks: grow the mask by a disc of this radius in pixels",
+        ),
+        "cleanmask_fill_holes": _k(
+            False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
     },
     "run": {
@@ -1441,7 +1455,8 @@ def _selfcal_errors(sc):
 
 
 # CARACal's cleanmask_method values (workers/selfcal_worker.py, `image`); a
-# FITS path stands for its mask-prefix form. sofia and breizorro are refused.
+# FITS path stands for its mask-prefix form. sofia is refused; breizorro is
+# rang.mask on the image before (research/breizorro-mask.md).
 CLEANMASK_METHODS = ("wsclean", "none", "sofia", "breizorro")
 
 
@@ -1474,6 +1489,10 @@ def selfcal_image_settings(config, k, field=None):
         if method == "wsclean":
             thr = selfcal_image_index(sc["cleanmask_thr"], k)
             img["auto_mask"] = None if thr is None else float(thr)
+        elif method == "breizorro":
+            # The stage makes the mask from the image before and sets
+            # fits_mask (core_pipeline._selfcal_image).
+            pass
         elif method not in CLEANMASK_METHODS:
             img["fits_mask"] = (
                 method if field is None else method.replace("{field}", field)
@@ -1983,7 +2002,8 @@ def _learned_refusals(config, stages):
 def _selfcal_image_refusals(config):
     """What selfcal's per-image lists cannot do (task C5b): each image's
     merged settings (`selfcal_image_settings`) meet the image section's mask
-    rules (G4); sofia and breizorro masks are not ported. Nothing is checked
+    rules (G4); sofia masks are not ported, and a breizorro mask needs an
+    image before it. Nothing is checked
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
@@ -1992,21 +2012,32 @@ def _selfcal_image_refusals(config):
     if not _is_int(sc["rounds"]) or sc["rounds"] < 1:
         return out
     for i, method in enumerate(sc["cleanmask_method"]):
-        if method in ("sofia", "breizorro"):
+        if method == "sofia":
             out.append(
                 Refusal(
                     f"selfcal.cleanmask_method[{i}]",
                     "",
-                    f"{method} masks are not ported (CARACal runs {method} on the "
-                    "previous image); use wsclean, none or a FITS mask",
+                    "sofia masks are not ported (CARACal runs sofia on the "
+                    "previous image); use wsclean, breizorro, none or a FITS mask",
                 )
             )
-    if sc["cleanmask_thr"] and "wsclean" not in sc["cleanmask_method"]:
+    if selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+        out.append(
+            Refusal(
+                "selfcal.cleanmask_method[0]",
+                "",
+                "image 1 has no image before it to make a breizorro mask from; "
+                "give it wsclean, none or a FITS mask (rang-core mask makes one)",
+            )
+        )
+    if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
+        sc["cleanmask_method"]
+    ):
         out.append(
             Refusal(
                 "selfcal.cleanmask_thr",
                 "",
-                "read only where cleanmask_method is wsclean",
+                "read only where cleanmask_method is wsclean or breizorro",
             )
         )
     seen = set()

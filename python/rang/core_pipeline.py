@@ -3364,7 +3364,41 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
     return where, record, imaged
 
 
-def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains=None):
+def _selfcal_breizorro(config, k, previous, where):
+    """The breizorro mask of selfcal image `k` (`cleanmask_method: breizorro`,
+    research/breizorro-mask.md): `rang.mask` on the restored image at prefix
+    `previous` (its MFS image when there is one), written in `where`:
+    (path, record)."""
+    from . import mask as _mask
+
+    sc = config["selfcal"]
+    if previous is None:
+        raise StageFailed(
+            f"selfcal: image {k}: no image before it for a breizorro mask"
+        )
+    names = [previous.name + "-MFS-image.fits", previous.name + "-image.fits"]
+    restored = next(
+        (previous.with_name(n) for n in names if previous.with_name(n).is_file()), None
+    )
+    if restored is None:
+        raise StageFailed(f"selfcal: image {k}: no restored image at {previous}")
+    thr = core_config.selfcal_image_index(sc["cleanmask_thr"], k)
+    started = time.perf_counter()
+    record = _mask.mask_file(
+        restored,
+        where / "breizorro-mask.fits",
+        threshold=_mask.DEFAULT_THRESHOLD if thr is None else float(thr),
+        boxsize=sc["cleanmask_boxsize"],
+        dilate=sc["cleanmask_dilate"],
+        fill_holes=sc["cleanmask_fill_holes"],
+    )
+    record["seconds"] = time.perf_counter() - started
+    return Path(record["mask"]), record
+
+
+def _selfcal_image(
+    ctx, binary, column, field, where, k, same_column=None, gains=None, previous=None
+):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
     (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
@@ -3373,13 +3407,20 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains
     research/p9-selfcal-io.md section 6).
     `same_column(name)` (image 1 only, research/run-speed.md H1): whether
     column `name` holds what `column` holds; the `image` stage's images are
-    then copied instead of made again when `_image_stage_reuse` allows."""
+    then copied instead of made again when `_image_stage_reuse` allows.
+    `previous`: the prefix of the image before, for a breizorro mask."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
     scans = config["data"]["scans"] or ()
     unit = config["data"]["weights"] == "uniform"
     where.mkdir()
+    masked = {}
+    method = core_config.selfcal_image_index(config["selfcal"]["cleanmask_method"], k)
+    if method == "breizorro":
+        path, record = _selfcal_breizorro(config, k, previous, where)
+        img = {**img, "fits_mask": str(path)}
+        masked = {"breizorro": record}
     prefix = where / img["name"]
     argv = [
         *binary.argv,
@@ -3428,6 +3469,7 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains
         "image": k,
         "column": column,
         **applied,
+        **masked,
         "argv": argv,
         "auto_threshold": img["auto_threshold"],
         "auto_mask": img["auto_mask"],
@@ -3565,6 +3607,7 @@ def stage_selfcal(ctx):
         # P9's apply half (research/p9-selfcal-io.md section 6): the gains of
         # the round before, applied by GeMClean as it reads the input column.
         row_gains = None
+        before = None
 
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
@@ -3573,7 +3616,9 @@ def stage_selfcal(ctx):
             prefix, imaged = _selfcal_image(
                 ctx, binary, column, field, where, k,
                 same_column=same_input if k == 1 else None, gains=row_gains,
+                previous=before,
             )  # fmt: skip
+            before = prefix
             memory = None
             if not sc["write_model"]:
                 started = time.perf_counter()
@@ -3661,6 +3706,7 @@ def stage_selfcal(ctx):
             field,
             field_dir / "final",
             sc["rounds"] + 1,
+            previous=before,
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}

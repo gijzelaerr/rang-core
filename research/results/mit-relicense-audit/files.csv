@@ -713,6 +713,8 @@ research/results/msv4-scope/roundtrip.py,322,a,-,-,-,0,-,-
 research/results/msv4-scope/xradio_side.py,153,a,-,-,-,0,-,-
 research/results/msv4-scope/casacore_read.py,65,a,-,-,-,0,-,-
 python/rang/core_dask.py,399,a,-,-,-,0,-,-
+python/rang/mask.py,428,b-copyleft,breizorro,GPL-3.0 (metadata "GNU GPL v3"; silent on later versions),breizorro 0.2.0 breizorro/breizorro.py make_noise_map and the mask steps of main,150,"noise map (DDFacet minimum filter, by breizorro's comment), threshold and morphology steps",-
+tests/test_mask.py,260,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_arms.py,162,a,-,-,-,0,-,-
 tools/oracles/multinode/dask_slurm_containers.sh,29,a,-,-,-,0,-,-
 python/rang/beam_compact.py,368,a,-,-,-,0,-,"own code; gambit_power re-expresses the published GAMBIT zoom-and-shift transform (an affine resample, arXiv:2611.26713) as a comparison control, no code copied; its repository has no licence (research/beam-model-61.md, owner decision 3)"
