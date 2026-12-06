@@ -808,3 +808,24 @@ validation; worst of draws 20265301-03; bold fails).**
 | A | −4.5 | **0.165** / 0.089 / 0.189 | **30.37** (N5 adds 6.35 M cells) | 0.999 | 0.1091 |
 
 Both fail step 1 on R3 (A also on k = 1). B, C and P train on the GPU now; S-calibrator's shards follow B's screen in val-bsp.
+
+**Calibrator training of B, P and C on glacier's GPU (2026-12-06; times as glacier's logs give them; seed 2, 30,000 steps, the
+drivers' arguments; no screen of B, C, P or S read yet).** Every shard was re-hashed against nash's sidecars after the relaunch
+(15:32-15:46): P train 223 and twins 214, B train 223 and validation 63, 0 bad.
+
+| Arm | Trainer arguments | Weights | GPU held | Training (s) | Validation loss |
+| --- | --- | ---: | --- | ---: | ---: |
+| B | `--balance-real` | 3,201 | 16:49:50-17:51:02 | 3,407 | 0.1083 |
+| P | `--balance-real --pairs` (λ = 1) | 3,201 | 17:51:06-20:00:33 | 7,491 | 0.1049 |
+| C | `--balance-real --hidden 12` (B's shards) | 6,961 | 20:13:23-21:14:23 | 3,401 | 0.0909 |
+
+Weights and `train/` were copied back and `*-calibrator-train.gpu-done` written on nash for all three (17:51, 20:00, 21:14).
+*Plumbing:* at 16:21 both drivers got glacier's lock and `gpu_gate.py` gave it back (rc 75, "P10 absent, 600 s of the wait
+left"). Its P10-quiet count restarts when two looks are more than 300 s apart, and nobody looks while a driver waits in the
+lock, so any lock wait over 5 min ended in rc 75 (no P10 run existed). From 16:22 `gate-looker.sh` (copy in `results/f8/`)
+calls `gpu_gate.py check` every 2 min while a driver runs, so the count stays continuous; it writes only the gate's own
+`p10-absent.json`. No rc 75 since. Glacier's lock also served other sessions' 8-slot / 30 GB jobs between the drivers' tries.
+*nash, the calibrator screens:* `now3.sh` submitted B's tau at 17:52; at 21:15 it had not started. `admit.sh` submits only when
+no ticket waits in nash's lock, and before 19:25 the host was full (40 of 44 slots) and another session's bench ticket waited; since about 19:25 a 16-slot / 96 GB ticket waits (12 of 44 slots free,
+about 9-16 of 36 cores busy). P's and C's tau and screens queue behind B's; S's calibrator train shards (val-bsp) come after B's
+screen. Not changed (the 2026-12-03 rule: no nash process restarted without the coordinator's go).
