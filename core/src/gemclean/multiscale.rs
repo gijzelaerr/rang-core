@@ -163,6 +163,10 @@ pub struct MultiscaleSettings {
     /// the shape's half-width), so the model has no flux outside the mask.
     /// Without it the mask confines the centres only (radler's rule).
     pub mask_bounds_scales: bool,
+    /// `-multiscale-exact-scale`: every scale stays active, so each choice
+    /// is the scale of largest `|peak · bias|` (research/scale-choice.md);
+    /// radler's `ActivateScales` otherwise.
+    pub exact_scale: bool,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -189,6 +193,7 @@ impl Default for MultiscaleSettings {
             trace: None,
             single: false,
             mask_bounds_scales: false,
+            exact_scale: false,
             budget: None,
         }
     }
@@ -981,6 +986,8 @@ struct Run<'a> {
     /// each scale while tracking (empty without `-auto-mask`).
     masks: Vec<Vec<bool>>,
     track: bool,
+    /// `-multiscale-exact-scale`: no scale is deactivated.
+    exact_scale: bool,
     use_masks: bool,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
@@ -1156,7 +1163,9 @@ impl Run<'_> {
         let reference =
             (self.scales[last].value).abs() * (1.0 - minor_gain) * self.scales[last].bias;
         for i in 0..self.scales.len() {
-            let on = i == last || self.scales[i].value.abs() * self.scales[i].bias > reference;
+            let on = self.exact_scale
+                || i == last
+                || self.scales[i].value.abs() * self.scales[i].bias > reference;
             self.scales[i].active = on;
         }
     }
@@ -1553,6 +1562,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         clean_scales: Vec::new(),
+        exact_scale: ms.exact_scale,
         masks: Vec::new(),
         track: false,
         use_masks: false,

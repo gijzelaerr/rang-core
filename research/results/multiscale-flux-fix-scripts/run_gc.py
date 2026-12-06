@@ -44,6 +44,9 @@ def arms(field):
         "gc-gauss": common + listed + ["-multiscale-shape", "gaussian"],
         "gc-s48": common + [*ms, "-multiscale-scales", "0,48,96,192"],
         "gc-sauto": common + ms,
+        # research/scale-choice.md (2026-12-06): the f64 control and the exact scale choice.
+        "gc-multiscale-64": common + listed + ["-multiscale-double"],
+        "gc-exact": common + listed + ["-multiscale-exact-scale"],
     }
 
 
