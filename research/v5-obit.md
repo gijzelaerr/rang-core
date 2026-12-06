@@ -388,3 +388,30 @@ rule with `ccfLim 0.2`, and the TDF defaults of section 3 (`Reuse`, `noNeg`).
   - write `research/results/v5-obit.json`;
   - remove `~/Build/tmp/20261111-v5-wsctmp` and `~/Build/tmp/20261111-v5-obit`.
 - No heavy_lock ticket is queued.
+
+## 11. Post hoc, 2026-12-06: the timed runs on nash
+
+Everything in this section is **post hoc, dated 2026-12-06**, written before any timed or CLEAN
+run of this section. Sections 1-6 (settings, measures, tolerances, the 4 h and 8 h rules) stand
+unchanged; section 9's fails are kept as measured. The work moved to branch `v5-obit` (from
+`main` 0333a671); the V5 files were brought over unchanged from `c8adbbc`, except that
+`MFImage.TDF` (Obit's own GPL-2.0+ file) is no longer in the repository: the driver reads it
+from the built image, and its sha256 is logged.
+
+**Why the departures.** The owner approved finishing V5 on 2026-12-06. On glacier the inputs of
+sections 7-10 are gone (`D:\rang\outputs\v5-20261111-01`, S1's MS, G7's pilot run and the
+`select/` masks were cleaned to free `D:`), glacier's GPU and timing windows belong to F8, and an
+exclusive hold on nash would wait for S band (#18) and #65, which run for days.
+
+| what | frozen | post hoc (2026-12-06) |
+| --- | --- | --- |
+| host | glacier, 16 threads, Windows 11 + WSL 2 | nash, 36 cores (Xeon E5-2695 v4), 503 GB, Linux; every job `nice -n 19 ionice -c3` |
+| lock | one exclusive hold per plan, load probe spoils a run | **shared** slots (`--slots j`, honest memory), one ticket per run; load average, lock status and `top` logged before and after each run, no spoil rule (it cannot hold on a shared host). Times are therefore upper bounds under foreign load and are reported with their spread over repeats |
+| repeats | S1 and pilot `-j16` twice, `-j1` once | S1 `-j16` **three** times (G W O, O W G, G W O); the pilot and `-j1` as frozen, with the 4 h contingency and the 8 h cap |
+| GeMClean | `gemclean-sb-ed836ec.exe`, native Windows | `gemclean` built from this branch (main 0333a671; `.cargo/config.toml`'s x86-64-v3, `cargo build --release --locked`), Linux, under GNU `time -v` like the others. Since `ed836ec`: Fourier resync is the multiscale default (2026-12-03) and the f32 multiscale minor loop the default (2026-12-06, `-multiscale-double` for f64); **neither applies here**, since the frozen settings have no `-multiscale` |
+| WSClean | `rang-wsclean-native:3.7` (`4f395b2`), Docker in WSL | the same recipe built on nash 2026-11-18 (`PORTABLE=OFF`), run under Apptainer |
+| MFImage | `rang-obit:dc26694-p1`, Docker in WSL, ext4 staging | the same Dockerfile and patch rebuilt on nash (`-march=native`) with rootless podman, run under Apptainer; each run still works on its own copy of the uvtab (MFImage opens it read-write), copied outside the timed command. All three imagers now share one OS and file system, so the times are same-OS figures, which section 5 did not have |
+| S1 | `D:\rang\outputs\20261102-gemclean\bench\data\s1.ms` | regenerated with `examples/gemclean_bench_simulate.py --sky S1` (seeds unchanged); its DATA file must hash to `e40c8801b5cf85c1…` (gemclean-benchmark.md section 2) |
+| pilot | `D:\rang\outputs\20261103-gemclean-heldout\real\cal.ms` | the same directory copied to nash (tar over ssh); check (a) must again give 823,500 rows and 302,978,293 unflagged values |
+| noise masks | `select/` from G7's WM-j16 run and S1's truth | remade by the frozen `select_sources.py` (unchanged) from G7's WM command rerun on nash and S1's regenerated catalogue; the frozen `v5-obit-sources.json` is kept, and the remade sources and mask pixel counts are compared with it (S1 1,203,665 px; pilot 6 sources, 7,138,477 px) |
+| outputs | `D:\rang\outputs\v5-20261111-01` | nash `~/rang-data/outputs/20261206-v5-obit`; driver [`nash/v5_nash.py`](results/v5-obit-scripts/nash/v5_nash.py), which imports the frozen `inp`, `common`, `DS` and plans from `v5_run.py` |
