@@ -61,3 +61,27 @@ removed unless a term fails only against a yardstick that B itself fails.
 
 Reported, not gated: components, sub-minor loops and major cycles per image, model flux per round,
 negative model flux, wall time per image.
+
+## 2a. Yardstick, measured 2026-12-06 before any warm-start run
+
+`research/results/selfcal-warm-start-scripts/compare_runs.py` on the f64 showcase run
+(`D:/rang/outputs/20261205-eso137-showcase/lband/run`) against `run-single` (f32), both on
+glacier. On source is |I| > 5σ of the first run's final image; compact sources are the 20
+brightest maxima above 50σ whose 5 x 5 box holds more than half of the 15 x 15 box's flux
+(faintest 6.7 mJy/beam).
+
+| | f64 showcase | `run-single` (f32) |
+| --- | ---: | ---: |
+| ring rms, µJy | 19.83 | 19.77 |
+| peak / rms | 12,150 | 12,187 |
+| deepest negative, mJy | −0.727 | −0.736 |
+| residual peaks above 5σ within 55′ | 25 | 19 |
+
+- **Y_img:** 0.135σ off source, 2.32σ on source, largest 44σ.
+- **Y_peak:** 0.20 % (median 0.04 %).
+- **Y_gain:** phase rms 0.027°, 0.045°, 0.021° (rounds 1 to 3), largest 0.21°; amplitude (round
+  3, Sa) rms 0.027 %, largest 0.17 %.
+
+So the tolerance of section 2 reads: peaks within 1 %; gains within 0.09° rms and 0.43° at most
+in phase, 0.054 % rms and 0.33 % at most in amplitude; image difference within 0.27σ off source
+and 4.6σ on source, unless B on nash against `run-single` moves the yardstick up.
