@@ -42,7 +42,11 @@ brief(){ [[ $jobname =~ ^[A-Z0-9]+-(target|calibrator)-(tau|screen-.*)$ ]] && [ 
 # take 8-11 min): a brief step is submitted at once with --priority critical (served before every normal ticket, never
 # preempting) and waits in the host lock, instead of waiting here for an empty queue. Booking, nice 19 and ionice -c3
 # are unchanged; F8's own cap (capped) still holds. F8_CRITICAL=0 gives the old path.
-crit(){ [ "${F8_CRITICAL:-1}" = 1 ] && brief; }
+crit(){ [ "${F8_CRITICAL:-1}" = 1 ] && { brief || [ "$jobname" = S-calibrator-shards-train ]; }; }
+# The coordinator, 2026-12-06 23:40: S-calibrator's train shards book critical too (8 slots / 64 GB, about 4 h), and the
+# reserve kept for the UHF gate's serial chain (16 slots / 48 GB when none of its jobs holds the lock) is dropped: no gate
+# job runs or is planned before v0.6.0. F8_UHF_SLOTS / F8_UHF_GB give the old reserve (the tests pin 16 / 48).
+US=${F8_UHF_SLOTS:-0}; UM=${F8_UHF_GB:-0}
 # every path: F8's holds in the host lock, with this one, stay within 16 slots and 220 GB
 capped(){ lockstatus | awk -v s=$s -v m=$m '/^ +[0-9]+ slots [0-9.]+ GB/ && /f8-20261128/{fs+=$1; fm+=$3} END{exit !(fs+s<=16 && fm+m<=220)}'; }
 # Order of the shard jobs (the coordinator, 2026-12-03): a begun, unfinished job earlier in the list goes
@@ -55,11 +59,11 @@ turn(){ case $jobname in *-shards-train) ;; *) return 0;; esac
     [ -f $O/$n.begun ] && [ ! -f $O/$n.done ] && [ ! -f $O/$n.failed ] && return 1; done; return 0; }
 rebook(){ x=$(awk -v n="$jobname" '$1==n{print $2}' $O/rebook 2>/dev/null | tail -1); [ -n "$x" ] && m=$x; return 0; }
 lockstatus(){ if [ -n "$LOCK_STATUS" ]; then cat "$LOCK_STATUS"; else python3 $L status --sample 1 2>/dev/null; fi; }
-room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m '
+room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v s=$s -v m=$m -v US=$US -v UM=$UM '
   /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
   /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
-  END{rs=16-hs; if(rs<0)rs=0; rm=48-hm; if(rm<0)rm=0
+  END{rs=US-hs; if(rs<0)rs=0; rm=UM-hm; if(rm<0)rm=0
       if (es>0 && 44-us>=es && 320-um>=em) exit 1
       exit !(ok && !q && us+s+rs<=44 && um+m+rm<=320)}'; }
 # Lent CPU (2026-12-03, the coordinator): a job on the list below may also start on slots the lock would
@@ -68,13 +72,13 @@ room(){ read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0
 # F7 calibrator validation shards 4,535 s, tau 582 s, screens 78-99 s; target train shards of B and S about
 # 1 h, A0 about 1.7 h (scaled from the loader test and the validation shards; not measured whole).
 short(){ [ $m -le 48 ] && [[ $jobname =~ ^((B|S|A0)-target-shards-train|B-calibrator-shards-validation|[A-Z0-9]+-(target|calibrator)-(tau|screen-.*))$ ]]; }
-lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v m=$m -v br=$(brief && echo 1 || echo 0) '
+lentroom(){ short || return 1; read -r es em < <(e3need); lockstatus | awk -v es=${es:-0} -v em=${em:-0} -v m=$m -v br=$(brief && echo 1 || echo 0) -v US=$US -v UM=$UM '
   /^queue /{q=1} /^exclusive:/ && !/free/{q=1}
   /^shared:/{split($2,a,"/"); split($4,b,"/"); us=a[1]; um=b[1]; ok=1}
   /^ +[0-9]+ slots [0-9.]+ GB/ && /uhf-gate/{hs+=$1; hm+=$3}
-  END{rm=48-hm; if(rm<0)rm=0
+  END{rm=UM-hm; if(rm<0)rm=0
       if (es>0 && 44-us>=es && 320-um>=em) exit 1
-      exit !(ok && !q && (hs>=16 || br) && um+m+rm<=320)}' || return 1
+      exit !(ok && !q && (hs>=US || br) && um+m+rm<=320)}' || return 1
   ${BORROW:-python3 $(dirname $0)/borrow.py} $s $m > /dev/null 2>&1; }
 # Smaller reserve for the UHF gate's H chain (2026-12-03, the coordinator): 8 slots until its `restore`
 # step is done (its own marker H/R/done/restore; done/ unreadable or empty: 16), 16 after; its next

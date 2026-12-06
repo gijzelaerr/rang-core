@@ -1,6 +1,6 @@
 #!/bin/bash
 # F8: admission rules of admit.sh against made-up lock states (no job is started, nothing is queued).
-A=$(dirname $0)/admit.sh; T=$(mktemp -d); export F8_O=$T LOCK_STATUS=$T/status E3C_STATUS=$T/e3c.md; f=0
+A=$(dirname $0)/admit.sh; T=$(mktemp -d); export F8_UHF_SLOTS=16 F8_UHF_GB=48 F8_O=$T LOCK_STATUS=$T/status E3C_STATUS=$T/e3c.md; f=0
 st(){ printf 'exclusive: free\nshared: %s/44 slots, %s/320 GB\n%b' "$1" "$2" "$3" > $LOCK_STATUS; }
 t(){ want=$1; shift; bash $A "$2" "$3" --room-test; rc=$?; [ $rc = $want ] && echo "ok   $1" || { echo "FAIL $1: rc $rc, want $want"; f=1; }; }
 wait3c='- waiting for headroom: 8 slots, 48 GB (+8 slots, +32 GB for the UHF gate)'
@@ -107,6 +107,15 @@ F8_JOB=B-calibrator-shards-train c 1 "a shard job keeps the old path" 8 48
 F8_CRITICAL=0 F8_JOB=B-calibrator-tau c 1 "F8_CRITICAL=0: the old path" 8 48
 st 44 300 '  16 slots 96 GB pid 2: x f8-20261128/y
 '; F8_JOB=B-calibrator-tau c 1 "F8's own cap of 16 slots still holds" 8 48
+# the coordinator, 2026-12-06 23:40: S-calibrator's train shards critical; the UHF reserve dropped (default 0)
+rm -f $T/*-shards-train.*; F8_JOB=S-calibrator-shards-train c 0 "S-calibrator's train shards: critical" 8 64
+F8_JOB=A-calibrator-shards-train c 1 "another arm's train shards: not critical" 8 64
+st 32 176 '  12 slots 96 GB pid 3: x sband
+'; F8_UHF_SLOTS= F8_UHF_GB= F8_JOB=X-target-shards-validation t 0 "no reserve: 8 slots fit at 32 booked" 8 64
+F8_JOB=X-target-shards-validation t 1 "with the old reserve of 16 they do not" 8 64
+st 32 176 '  12 slots 96 GB pid 3: x sband
+queue 1: ticket
+'; F8_UHF_SLOTS= F8_UHF_GB= F8_JOB=X-target-shards-validation t 1 "no reserve, a ticket waits: a job that is not critical waits" 8 64
 # a shard job run out of order: only with its claim and as the claiming runner
 rm -f $T/*-shards-train.*; touch $T/B-calibrator-shards-train.begun $T/allow-P-calibrator; st 8 40 ""
 PC=P-calibrator-shards-train
