@@ -2974,3 +2974,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-06 | robust-solve-s0: `robust_s0.py prep-luno 1934` (host glacier) | 41,786 rows x 2,048 ch | 718 s | 11.6 GB | |
 | 2026-12-06 | robust-solve-s0: `robust_s0.py qc luno-1934`, 64 QuartiCal solves (host glacier, shared, 4 slots) | 41,786 rows x 2,048 ch | 8,900 s (69-296 s per solve) | 7.7 GB driver | |
 | 2026-12-06 | robust-solve-s0: `robust_s0.py score` (host glacier) | 146 gain sets | 39 s | 2.2 GB | |
+| 2026-12-06 | robust-solve-s0: `tools/check_all.py --quick` (host glacier, shared, 4 slots, fresh worktree venv) | branch | 1,158 s | – | PASS |
