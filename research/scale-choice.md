@@ -1,6 +1,9 @@
 # Rang: the exact best scale in every sub-minor loop (`-multiscale-exact-scale`)
 
-Status, 2026-12-06: **proposed; protocol frozen before the code.** Branch `scale-choice`.
+Status, 2026-12-06: **measured: null as frozen.** The exact choice lowers the compact-source
+offset (−33 % on D, −19 % on H) and the residual rms (−1.7 %, −2.5 %) on both fields, but not by
+the frozen 25 % on H, and the worst A1 ratio rises on both. By the rule the flag is removed
+(code in `3ce46990`, reverted on the branch). Branch `scale-choice`.
 
 ## 1. What and why
 
@@ -54,3 +57,48 @@ Arms, one binary from this branch, `-j 4`, glacier, 4 shared slots:
 
 Reported, not gated: per-scale components and flux, sub-minor loops, searches, wall time, the
 count of choices that differ from the heuristic's on the same residual.
+
+## 3. Measured (2026-12-06, glacier, 4 shared slots)
+
+Binary of `3ce46990` (+ an index-only commit), runs in `D:/rang/outputs/20261206-scale-choice`,
+measure files in `research/results/scale-choice/`, scored with the test bed's `decide.summary`.
+The control reproduces the archive: `gc-multiscale-64` gives +16.0 µJy and 1.4447 µJy on D and
++18.1 µJy on H, the archived `gc-multiscale` figures.
+
+| field | arm | A1 failures | worst A1 ratio | median point ΔS, µJy | inner rms, µJy | wall, s |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| D | gc-multiscale-64 | p23 | 1.03 | +16.0 | 1.4447 | 139 |
+| D | gc-multiscale (f32) | p16, p26 | 1.01 | +17.8 | 1.4448 | 108 |
+| D | gc-exact | p23, p26 | 1.02 | +12.0 | 1.4207 | 126 |
+| H | gc-multiscale-64 | – | 0.71 | +18.1 | 1.4681 | 152 |
+| H | gc-multiscale (f32) | – | 0.71 | +18.0 | 1.4669 | 117 |
+| H | gc-exact | – | 0.79 | +14.6 | 1.4302 | 130 |
+
+Model per scale 0, 24, 48, 96, 192 px, mJy. D: default 77.4, 24.5, 9.2, −13.2, 1.8; exact 82.6,
+16.5, 4.0, −7.3, 3.8. H: default 106.2, 25.5, 15.9, −20.8, 1.9; exact 111.9, 15.8, 13.9, −18.2,
+5.3. The exact choice moves flux from the 24 px scale to scale 0 and roughly halves the negative
+flux at 96 px on D; scale 0 takes 23-25 % fewer components. A2 passes everywhere; total flux
+ratios 0.9996-1.0004.
+
+**By the rule.**
+
+- *Fix:* no. D still fails A1 on two sources (worst ratio 1.02), and the offset is not halved
+  (+12.0 against a limit of +8.9 on D; +14.6 against +9.0 on H).
+- *Better:* no. The offset falls 33 % on D and 19 % on H (25 % needed on both), and the worst A1
+  ratio rises on both (1.01 to 1.02, 0.71 to 0.79). The inner rms is within the bounds and lower
+  than the default's on both fields (−1.7 %, −2.5 %).
+- **Null.** The flag is not "at least as good on every recorded figure" (worst ratio; wall +12 to
+  +17 % with every scale searched), so it is removed. ESO 137-006 was not run: the rule asks for it
+  only after "better".
+
+What it does show: radler's activation rule is not neutral. Leaving the best scale inactive puts
+about 8 mJy more in the 24 px scale and costs 2 % in residual rms on these fields. One run per arm;
+the f64 and f32 defaults differ by 1.8 µJy in the offset on D, which is the size of rounding-level
+scatter here, so the −3.4 µJy on H is about two such steps. A follow-up would need repeats or more
+fields before any claim; it is not proposed here.
+
+## 4. For the coordinator
+
+Branch `scale-choice` (on `mask-scales`): this note, six measure files, the index line; the
+option's code is in `3ce46990` and reverted in the next commit, so the merge adds no code. Runs in
+`D:/rang/outputs/20261206-scale-choice` (can go after the merge).
