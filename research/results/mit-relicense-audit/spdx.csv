@@ -278,6 +278,7 @@ research/results/dl6-retrain/dryrun-scripts/dl6_check_loader.py,a,MIT
 research/results/dl6-retrain/dryrun-scripts/dl6_export.py,a,MIT
 research/results/dl6-retrain/dryrun-scripts/dl6_load_ms.py,a,MIT
 research/results/dl6-retrain/dryrun-scripts/dl6_run.py,a,MIT
+research/results/dr-limit/diagnose.py,a,MIT
 research/results/e2a-kzero/nash/kz_3b_now.sh,a,MIT
 research/results/gemclean-mem-32/sweep.py,a,MIT
 research/results/gemclean-memory3/compare.py,a,MIT
