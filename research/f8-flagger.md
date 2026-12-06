@@ -769,7 +769,8 @@ zstd binary there); every shard is hashed against its sidecar afterwards. P-cali
 plain one (3 MB/s; 14:37-14:42). B's stream is not switched: if its tar is stopped, `glacier-train-cal.sh`'s fetch at once sends the rest
 again as plain tar, which would write the same files as a zstd copy. P trains first, by `glacier-train-p.sh` (started 14:44:18; gate,
 44 GB, the driver's command), after its set and B's validation shards (P's validation) are hashed; `P-calibrator-train.gaveup` keeps the
-driver from training it a second time. *Slip:* its listing step reads `tr -d ''` where the drivers have `tr -d ''`; ssh's output there has no
+driver from training it a second time. *Slip:* its listing step reads `tr -d ''` where the drivers have `tr -d '
+'`; ssh's output there has no
 carriage returns (checked with `od -c`) and `tr -d ''` passes text unchanged, so it works as written; the script is not edited while it runs.
 
 **Stall of 2026-12-04 20:21 to 2026-12-06: glacier crashed; GPU drivers relaunched (2026-12-06 15:20 SAST; plumbing only, no protocol
@@ -853,14 +854,18 @@ priority; LUNO MAIN_7, validation; worst of draws 20265301-03; bold fails). Five
 
 - **No calibrator arm read so far passes step 1.** Every arm fails R3 on MAIN_7 by 3.8-22 × the limit: each adds 1.1-6.4 M cells
   where T adds 0.21 M. B, C and P also fail G-drop at k = 1 (0.053-0.055) and at k = 8; A0 passes every G-drop screen and fails R3
-  only. R3 falls with the validation loss across B, P, C (7.33, 6.09, 5.17 at 0.108, 0.105, 0.091) but stays far above 1.35.
+  only. *Post hoc, deciding nothing:* R3 falls with the validation loss across B, P, C (7.33, 6.09, 5.17 at 0.108, 0.105,
+  0.091) but stays far above 1.35.
 - *Screens' records:* `nash:~/rang-data/outputs/f8-20261128/{B,C,P}-calibrator/screen-luno-MAIN_7.json`,
   `screen-r3-luno-MAIN_7.json`, `method.json`; A0's and A's numbers re-read from their records the same way and equal to the table
   above (2026-12-03/04).
 - *D: on the coordinator's go (22:00):* B's calibrator train shards (125 GB) removed after its read (22:28), P's train and
   train-twins (122 + 114 GB) after its read (23:11); nash keeps the originals; `SHARDS-REMOVED.txt` in each; B's validation shards
   kept (S and P hard-link them). D: 258 → 614 GB free.
-- *S:* val-bsp's S-calibrator train shards (8 slots / 64 GB, about 4 h, normal path in `admit.sh`) have waited since 22:27 behind
-  another session's queued 16-slot ticket. `s-release.sh` (glacier) waits for them, sends them by `zcopy.sh`, marks the set
+- *S:* val-bsp's S-calibrator train shards (8 slots / 64 GB, about 4 h, normal path in `admit.sh`) have waited since 22:27. The
+  normal path needs an empty queue (another session's 16-slot ticket waits since 22:26) and keeps 16 slots / 48 GB for the UHF
+  gate when none of its jobs is in the lock (none is): S starts only at 20 slots / 208 GB booked or less; nash sat at 32-40 slots
+  all evening. Run root 810 G of `admit.sh`'s 1,062 G cap and quota 8,432 G of 9,100: S's about 113 GB fits both. `job()` calls
+  `admit.sh` afresh on each retry, so a changed rule takes effect without stopping a process. `s-release.sh` (glacier) waits for them, sends them by `zcopy.sh`, marks the set
   started (zcopy checked the space), removes `S-calibrator-train.gaveup` and starts `glacier-train-cal.sh` through
-  `run-driver.sh` with `gate-looker.sh` beside it.
+  `run-driver.sh`, then `gate-looker.sh` (after the driver: the looker ends when it sees none); restarted 23:14 with that order.

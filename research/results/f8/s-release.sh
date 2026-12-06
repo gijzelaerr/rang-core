@@ -13,6 +13,7 @@ until $N "test -f $R/S-calibrator-shards-train.done" < /dev/null; do
 bash $F/zcopy.sh S-calibrator train || log "s-release: zcopy rc $? (the driver's fetch sends the rest)"
 touch $G/S-calibrator-set.started  # copy done and space-checked by zcopy: the driver's 150 + 170 GB check is for a copy not yet made
 rm -f $G/S-calibrator-train.gaveup; log "s-release: S-calibrator-train.gaveup removed"
-nohup bash $G/gate-looker.sh > /dev/null 2>&1 < /dev/null &
 nohup bash $G/run-driver.sh glacier-train-cal > /dev/null 2>&1 < /dev/null &
-sleep 5; log "s-release: glacier-train-cal and gate-looker started"
+sleep 5  # the looker ends at once if it sees no run-driver.sh
+nohup bash $G/gate-looker.sh > /dev/null 2>&1 < /dev/null &
+ log "s-release: glacier-train-cal and gate-looker started"
