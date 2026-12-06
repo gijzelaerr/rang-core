@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 # Configure and build ObitSystem/Obit (library and tasks) against Ubuntu's libraries.
 set -eu
 cd /src/Obit/ObitSystem/Obit

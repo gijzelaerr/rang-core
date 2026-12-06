@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 # Build Obit's Python 3 module in place (ObitSystem/Obit/python) and add python-casacore.
 set -eu
 cd /src/Obit/ObitSystem/Obit/python

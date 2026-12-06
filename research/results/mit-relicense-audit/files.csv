@@ -728,3 +728,5 @@ tools/multiscale_trace.py,135,a,-,-,-,0,-,-
 tools/oracles/pinpoint_dd/ppdd.py,720,a,-,-,-,0,-,-
 tools/oracles/pinpoint_dd/pp_wsl.py,252,a,-,-,-,0,-,-
 tools/oracles/pinpoint_dd/step_pp.sh,61,a,-,-,-,0,-,-
+tools/oracles/obit/build.sh,40,a,-,-,-,0,-,-
+tools/oracles/obit/build_py.sh,15,a,-,-,-,0,-,-
