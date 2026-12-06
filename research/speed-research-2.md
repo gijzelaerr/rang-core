@@ -532,6 +532,42 @@ field, one run each: no claim beyond this image.
 **Standing.** `-multiscale-single` stays off by default. Evidence to switch
 the default: a field with dynamic range above 1e5 and the same table.
 
+## 4d. The showcase selfcal with `faster-image` and `-multiscale-single` (2026-12-06)
+
+The rule frozen in `research/eso137-masked-rerun.md` before this run: selfcal
+wall <= 4,130 s on 8 shared slots of glacier; ring rms <= 20.2 uJy/beam;
+peak/std >= 11,900; deepest negative no deeper than -0.727 mJy/beam; at most
+30 residual peaks above 5 sigma outside the mask.
+
+Run: `D:/rang/outputs/20261205-eso137-masked/run-single`, `config-single.yaml`
+(the showcase's config, `image.gemclean` the step 5 binary, `image.extra_args:
+[-multiscale-single]`), flag and calibrate of the masked rerun kept, apply and
+selfcal forced. 12:47-13:46, 8 shared slots, the host otherwise idle; the
+baseline ran the evening before with other jobs on the host.
+
+| | baseline | this run |
+| --- | --- | --- |
+| selfcal, s | 6,195 | **3,351** (1.85x) |
+| images, s | 1,173, 1,411, 1,490, 1,628 | 614, 700, 735, 865 |
+| components | 184,597, 301,124, 405,302, 432,331 | 185,894, 301,918, 404,697, 450,431 |
+| ring rms per image, uJy/beam | 27.44, 21.8, 20.3, 19.79 | 27.47, 21.56, 20.31, **19.72** |
+| peak / std | 12,150 | 12,187 |
+| peak, Jy/beam | 0.24094 | 0.24094 |
+| deepest negative, mJy/beam | -0.727 | **-0.736** |
+| residual peaks > 5 sigma outside the mask | 14 | 9 |
+| model flux, Jy | 66.31 | 66.26 |
+
+**By the rule:** quicker passes (3,351 s against 4,130 s); rms, peak/std and
+peaks pass; the deepest negative fails by 0.009 mJy/beam (0.46 sigma). Two
+`f64` runs of 4c that differ at rounding level have -0.717 and -0.709, so the
+term is inside one run's scatter, but the rule was frozen and it is not met:
+**same image within the run-to-run spread, 1.85x quicker; not "same or
+better" on every term.**
+
+Of the 1.85x: about 1.1x is from the same-bytes steps and 1.55x from single
+precision on the final image (4c); the rest is the host being idle (the same
+f64 work took 1,628 s in the baseline and 1,556 s here).
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
@@ -601,25 +637,23 @@ CARACal's default `-mgain`.
 
 ## 7. For the coordinator
 
-- **Stage 0 is measured** (section 4a). Branch `speed-research-2`: timers,
-  `-multiscale-trace`, `stage0_bench`, `tools/multiscale_trace.py`, and one
-  product change, `cache_capacities` (byte-identical on the full-size image,
-  35 of 35 files; the memory estimate under a limit rises by one PSF set,
-  about 1 GiB at 4800² x 6).
-- **Verdicts:** N2 at s/6 no-go; N4 no-go for speed at full size; N7's ceiling
-  confirmed at about 30 %; the FFT bench (N3) not run, it needs an idle host.
-  Next: twice-convolved PSFs stored in f32 (17 % of an image, tolerance, not
-  bytes).
-- **Runs** (rows in `research/tool-timings.md`): two full-size images under
-  `D:/rang/outputs/20261205-eso137-masked/` (`diag-automask`, `diag-cache5`),
-  the small cut under `D:/rang/tmp/20261205-stage0` (deleted).
-- **Checked:** `cargo test --lib gemclean::multiscale` (20 pass),
-  `tools/check_all.py --quick`; not the full check. Local clippy 1.99 flags
-  `chunks_exact` in files this branch does not touch, as on main.
-- **Owner decisions, unchanged:** (1) whether GeMClean may differ from radler's
-  schedule by default (N6a, N5), or only behind options; (2) whether a
-  gap-raising beam grid (N6b) is acceptable while `-mgain` is in use; (3) P4's
-  retest. New: (4) whether the scale heuristic picking a non-best scale in
-  15 % of loops is worth a quality test.
-- Wall times on shared slots differ by 40 % between hours on glacier; compare
-  counts or same-hour pairs.
+- **Branch `faster-image`** (from main 4c4407ad): scale 0 reads the PSFs in
+  place; the convolver's body compiled for f64 and f32
+  (`gemclean/convolver_body.rs`, register rows added); `-multiscale-single`
+  (off by default, also `Beam::convolving_in`, `Convolver::*_in`); sub-minor
+  chunk 2,048; convolved maps reused. Default path: same bytes, 35 of 35
+  files at 4800² x 6, 1.10x plus the scale-0 step.
+- **Measured** (4c, 4d): `-multiscale-single` 1.55x per image, 4.9 GiB less;
+  the showcase selfcal 6,195 s to 3,351 s; image rule met except the deepest
+  negative by 0.46 sigma; the 4b difference terms failed as frozen, and an
+  f64 rounding-level run fails them as much (post hoc).
+- **Verdicts so far:** N2 at s/6 no-go; N4 no-go for speed; N3 go as an
+  option; N7 ceiling about 30 % of what is left.
+- **Owner decisions:** (1) `-multiscale-single` as the default for selfcal's
+  intermediate images, or everywhere, after a field above 1e5 dynamic range;
+  (2)-(4) as before: radler's schedule (N5, N6a), a gap-raising beam grid
+  (N6b), P4's retest, and the scale heuristic's 15 % non-best picks.
+- **Data:** `D:/rang/outputs/20261205-eso137-masked` holds the MS (73 GB) and
+  every run named here; scratch `D:/rang/tmp/20261206-faster` removed.
+- Wall times on shared slots differ by up to 40 % between hours on glacier;
+  compare same-hour pairs or counts.
