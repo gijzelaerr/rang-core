@@ -3,6 +3,8 @@
 # #65 arm O: CARACal 8f7bb363's selfcal sequence (cal_niter 2) by hand with
 # WSClean 3.7 and QuartiCal 0.2.7 (research/selfcal-caracal-65.md 3.3).
 # Usage: oracle_arm.sh MS OUT GRID LAYOUT SIZE CELL SOLINT
+# -field 3: the cut keeps D's FIELD table, its rows are field 3 (CARACal's split
+# would renumber it 0); WSClean images field 0 unless told.
 #   GRID ws (w-stacking, as shipped) or wg (-use-wgridder)
 #   LAYOUT L1 (time_chunk SOLINT, 2 dask x 8 solver threads) or
 #          L2 (time_chunk 0, 1 dask x 16 solver threads)
@@ -30,7 +32,7 @@ gridopt=()
 [ "$grid" = wg ] && gridopt=(-use-wgridder)
 image() {  # k column automask
   ( cd "$out" && apptainer exec "$CASA" wsclean -name "$out/img-$1" \
-      -data-column "$2" -weight briggs 0 -size "$size" "$size" -padding 1.3 \
+      -field 3 -data-column "$2" -weight briggs 0 -size "$size" "$size" -padding 1.3 \
       -scale "$cell" -niter 1000000 -gain 0.1 -mgain 0.9 -pol I \
       -channels-out 3 -join-channels -auto-threshold 0.5 -auto-mask "$3" \
       -fit-spectral-pol 2 -save-source-list -no-mfs-weighting \

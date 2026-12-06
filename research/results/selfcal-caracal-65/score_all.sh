@@ -34,7 +34,7 @@ exec > >(tee -a "$S/score.log") 2>&1
 echo "$(date --iso-8601=seconds) score $name ${tags[*]} harness $(git -C "$H" rev-parse HEAD)"
 wsc() { apptainer exec "$CASA" wsclean "$@"; }
 dirty() {  # name column pol
-  wsc -name "$S/$1" -data-column "$2" -pol "$3" -size "$size" "$size" -scale "$cell" \
+  wsc -name "$S/$1" -field 3 -data-column "$2" -pol "$3" -size "$size" "$size" -scale "$cell" \
     -weight briggs 0 -niter 0 -j 16 -use-wgridder -no-update-model-required \
     "$S/score.ms" > "$S/$1.log" 2>&1
 }
@@ -73,7 +73,7 @@ $PY "$H/score.py" rms "$S/T-dirty.fits" 1.0 | tee "$S/T.json"
 for t in "${tags[@]}"; do
   pre=$(final_of "$t")
   for n in 0000 0001 0002; do cp "$pre-$n-model.fits" "$S/m-$t-$n-model.fits"; done
-  wsc -predict -name "$S/m-$t" -channels-out 3 -j 16 -use-wgridder \
+  wsc -predict -name "$S/m-$t" -field 3 -channels-out 3 -j 16 -use-wgridder \
     "$S/score.ms" > "$S/predict-$t.log" 2>&1
   $PY "$H/score.py" resid "$S/score.ms" "$S/$t.npz"
   dirty "F-$t" SCORE_DATA I
