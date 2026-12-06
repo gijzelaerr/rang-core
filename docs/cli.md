@@ -1430,6 +1430,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
                             the available memory, at least 3.7; the same image)
+  -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
+                            where its whole shape lies in the mask, so the model has no
+                            flux outside it (default: the mask confines the centres)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
