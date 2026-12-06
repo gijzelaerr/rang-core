@@ -1,0 +1,13 @@
+{
+ "exit": 0,
+ "datasets": 7,
+ "rows": 1056267,
+ "finite": {
+  "DATA": 17305878528,
+  "CORRECTED_DATA": 17305878528,
+  "MODEL_DATA": 17305878528,
+  "WEIGHT_SPECTRUM": 17305878528
+ },
+ "flagged": 4684399732,
+ "met": true
+}

@@ -1,0 +1,170 @@
+[
+ {
+  "gate": "1",
+  "reading": "rc 0, every stage in the receipt",
+  "tolerance": "as A0",
+  "met": true
+ },
+ {
+  "gate": "2a after g2a",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after g3a-restore",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after final-restore",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2b casacore",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b casa-ro",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b wsclean",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b daskms",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b applycal vs rang (in place)",
+  "reading": "3,155,369,699 cells, 0 over class C (max 8.45 eps), flags 0 differ",
+  "tolerance": "class C",
+  "met": true
+ },
+ {
+  "gate": "2c",
+  "reading": "astropy WCS",
+  "tolerance": "valid",
+  "met": true
+ },
+ {
+  "gate": "3a",
+  "reading": "460 of 4,326,469,632 cells differ (2 rang only, 458 Tricolour only)",
+  "tolerance": "0 cells, or the chunk-edge rule",
+  "met": false
+ },
+ {
+  "gate": "3b K",
+  "reading": "median 0.00113 ns, p95 0.00318 ns (n 116)",
+  "tolerance": "<= 0.01, <= 0.03 ns",
+  "met": true
+ },
+ {
+  "gate": "3b KCROSS",
+  "reading": "max 8.47e-05 ns (n 58)",
+  "tolerance": "<= 0.02 ns",
+  "met": true
+ },
+ {
+  "gate": "3b Xf",
+  "reading": "median 0.0698 deg, p95 0.509 deg (n 3683)",
+  "tolerance": "<= 0.5, <= 2 deg",
+  "met": true
+ },
+ {
+  "gate": "3b Df",
+  "reading": "median 0.000367, p95 0.000833 (n 23297732)",
+  "tolerance": "<= 1e-3, <= 5e-3",
+  "met": true
+ },
+ {
+  "gate": "3b Gpol",
+  "reading": "median 0.00113 deg (n 1160)",
+  "tolerance": "<= 0.1 deg",
+  "met": true
+ },
+ {
+  "gate": "3b fcal K G B composite",
+  "reading": "median 2.16e-06, p95 0.000341 (n 135,413,760, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": true
+ },
+ {
+  "gate": "3b gcal K F B composite",
+  "reading": "median 5.27e-05, p95 0.000355 (n 582,279,168, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": true
+ },
+ {
+  "gate": "3c dirty L-inf / peak",
+  "reading": "0.000641",
+  "tolerance": "<= 1e-6",
+  "met": false
+ },
+ {
+  "gate": "3c compact (inner 0.4 deg)",
+  "reading": "n 237, median 0.9995, robust scatter 0.53 %",
+  "tolerance": "within 0.5 %, <= 1 %",
+  "met": true
+ },
+ {
+  "gate": "Secondary",
+  "reading": "8 bins scored; max |dI| 0.003 %, max |dp| 0.003 point, max |dchi| 0.663 deg",
+  "tolerance": "I 1 %, |dp| 0.1 point, |dchi| 1 deg",
+  "met": true
+ },
+ {
+  "gate": "3C 286 parity",
+  "reading": "8 bins scored; max |dI| 0.001 %, max |dp| 0.018 point, max |dchi| 0.055 deg",
+  "tolerance": "|dp| 0.1 point, |dchi| 0.5 deg",
+  "met": true
+ },
+ {
+  "gate": "Target compact (inner 0.4 deg)",
+  "reading": "n 237, median 1.0001, robust scatter 0.63 %",
+  "tolerance": "within 1 %, <= 1.5 %",
+  "met": true
+ },
+ {
+  "gate": "Target noise, dynamic range",
+  "reading": "rms 1.000 x, peak/rms 1.000 x",
+  "tolerance": "<= 1.2 x; >= 0.8 x",
+  "met": true
+ },
+ {
+  "gate": "Self-calibration rms",
+  "reading": "after/before 0.910",
+  "tolerance": "<= 1.02",
+  "met": true
+ },
+ {
+  "gate": "Self-calibration gains vs QuartiCal (averaged form, labelled)",
+  "reading": "Sp: median 1.2e-10, p95 2.3e-09; Sa: median 1.1e-16, p95 4.4e-16",
+  "tolerance": "class B (7e-4, 3e-3)",
+  "met": true
+ },
+ {
+  "gate": "Primary model row",
+  "reading": "max 9.74e-08 of the peak (2000 rows x 4096 ch x 4 corr)",
+  "tolerance": "<= 1e-5",
+  "met": true
+ },
+ {
+  "gate": "3C 286 model row",
+  "reading": "max 6.29e-11 of the peak (2000 rows)",
+  "tolerance": "<= 1e-5",
+  "met": true
+ }
+]
