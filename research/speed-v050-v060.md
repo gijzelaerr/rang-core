@@ -30,12 +30,14 @@ Dev-fixture timings on nash, shared host, 8 slots `--no-lend`, `--threads 8`, me
 | stage | v0.5.0 s | main s | main / v0.5.0 | main + `-multiscale-single` s | / v0.5.0 | / main | hashes, main against v0.5.0 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | image | 2141.6 (2, 2131-2152) | 1327.6 (2, 1322-1333) | **0.62** | 1105.3 (1) | **0.52** | 0.83 | dirty and PSF equal; model, residual and restored differ |
-| peak RSS | 25.1 GB | 21.8 GB | 0.87 | 17.8 GB | 0.71 | | |
+| peak RSS | 25.1 GiB | 21.8 GiB | 0.87 | 17.8 GiB | 0.71 | | |
 
-Peak RSS on dev-smoke: image 2.27 → 1.92 GB (1.69 with `-multiscale-single`); other stages unchanged.
+Peak RSS (`/usr/bin/time`, GiB) on dev-smoke: image 2.27 → 1.92 (1.69 with `-multiscale-single`); other stages
+unchanged. On dev-img-3k v0.5.0 peaked at 25.1 GiB under `data.memory_limit_gb: 24`; main stays under it.
 
-- **Speed.** Imaging is the change: 0.62 × on both fixtures, so selfcal (which images) is 0.79 × and
-  dev-smoke's chain is 0.87 ×. Flag, calibrate and apply are unchanged within 2 % (dev-smoke and dev-cal).
+- **Speed.** Imaging is the change: 0.62 × on both fixtures. Selfcal is 0.79 ×, from its own imaging and
+  from `selfcal.write_model: false` (the CHANGELOG gives −7 % on dev-smoke with one round); the two were
+  not separated. dev-smoke's chain is 0.87 ×. Flag, calibrate and apply are unchanged within 2 % (dev-smoke and dev-cal).
   `-multiscale-single` takes a further 0.83 × off imaging on dev-img-3k (0.52 × v0.5.0) and 3 % off
   dev-smoke's image stage, which has no field source to clean.
 - **Which stages differ.** Flag, calibrate and apply are byte-identical, every MS column, table and JSON
@@ -61,7 +63,9 @@ Peak RSS on dev-smoke: image 2.27 → 1.92 GB (1.69 with `-multiscale-single`); 
   the peak, 4 cycles and the threshold stop in both. A deconvolution to its own stop amplifies any
   rounding change ([dev-smoke-source.md](dev-smoke-source.md) 10: 7.6e-7 moves the restored image by up to
   1.75 σ), so this is not a quality verdict. dev-smoke's deconvolved images hold no field source and are
-  compared by hash only.
+  compared by hash only. There, against main, flag, calibrate and apply are equal and image and selfcal
+  differ: every image FITS (dirty and PSF only in `WSCNITER`), the Sp gains and `gain_flags`, and three MS
+  files (`table.f13_TSM0` besides f17 and f18; its column not identified).
 
 ## Setup
 
@@ -77,7 +81,7 @@ Peak RSS on dev-smoke: image 2.27 → 1.92 GB (1.69 with `-multiscale-single`); 
 - **Order and host.** One hold per fixture (`heavy_lock.py run --no-lend --slots 8`, `--mem` 16, 48 and 32
   GB), `nice -n 19 ionice -c3`, arms interleaved inside each hold
   ([all.sh](results/speed-v050-v060/all.sh)): dev-smoke v050, main, single, v050, main, resync-off,
-  v050, main (16:39-18:20); dev-cal v050, main, v050, main (19:26-22:00); dev-img-3k v050, main, single,
+  v050, main (16:39-18:20); dev-cal v050, main, v050, main (19:26-21:40); dev-img-3k v050, main, single,
   v050, main (22:26-01:00). Beside them S-band S0/S1 and #65 held 29-40 of the 44 slots, so absolute
   seconds are those of a shared host. The ratios are the result.
 - **Controls.** Every repeat compares against its own build's first run. v0.5.0's repeats are
@@ -112,6 +116,6 @@ The MS copies, run directories, worktrees and wheels on nash were deleted after 
 - For the v0.6.0 notes: on the dev fixtures (nash, 8 threads, shared), imaging takes 0.62 × v0.5.0's time
   and the dev-smoke chain 0.87 ×. Flag, calibrate and apply are unchanged in time and bytes. Images
   differ from v0.5.0 at rounding level (2e-4 σ). `-multiscale-single` brings imaging to 0.52 × with
-  17.8 GB instead of 25.1 GB peak, but it moves a clean to its own stop by up to 1.8 σ.
+  17.8 GiB instead of 25.1 GiB peak, but it moves a clean to its own stop by up to 1.8 σ.
 - Open: the `VOLATILE` fix above (one line in `tools/dev_bench.py`). Separating the resync's share on
   dev-img-3k would take one more `multiscale_fourier_resync: false` run (about 25 min at 8 slots).
