@@ -272,7 +272,9 @@ python/rang/uncertainty.py,26,a,-,-,-,0,-,-
 python/rang/watch.py,440,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_rang.sh,29,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/pipeline.sh,39,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/v5_nash.py,392,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/v5_score.py,169,a,-,-,-,0,-,-
 src/lib.rs,976,a,-,-,-,0,-,-
 src/linalg.rs,483,a,-,-,-,0,-,-
 src/main.rs,11,a,-,-,-,0,-,-
