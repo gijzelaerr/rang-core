@@ -143,6 +143,7 @@ pub fn multiscale_image<'py>(
         budget: None,
         trace: None,
         single: false,
+        mask_bounds_scales: false,
     };
     let masking = Masking {
         fits: Some(mask.iter().map(|&v| v != 0).collect()),

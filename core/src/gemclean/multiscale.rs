@@ -158,6 +158,11 @@ pub struct MultiscaleSettings {
     /// loop's arithmetic and the major cycles stay `f64`
     /// (research/speed-research-2.md, N3). Not the same bytes.
     pub single: bool,
+    /// `-fits-mask-scales`: with a FITS mask, a scale's components are placed
+    /// only where its whole shape lies inside the mask (the mask eroded by
+    /// the shape's half-width), so the model has no flux outside the mask.
+    /// Without it the mask confines the centres only (radler's rule).
+    pub mask_bounds_scales: bool,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -183,6 +188,7 @@ impl Default for MultiscaleSettings {
             fourier_resync: FourierResync::Auto,
             trace: None,
             single: false,
+            mask_bounds_scales: false,
             budget: None,
         }
     }
@@ -954,6 +960,8 @@ struct Run<'a> {
     convolutions: u64,
     /// The FITS mask (task G4); ignored while the scale masks are used.
     clean: Option<Vec<bool>>,
+    /// `-fits-mask-scales`: the FITS mask eroded per scale; else empty.
+    clean_scales: Vec<Vec<bool>>,
     /// radler's per-scale automatic masks: the component centres cleaned at
     /// each scale while tracking (empty without `-auto-mask`).
     masks: Vec<Vec<bool>>,
@@ -1076,6 +1084,8 @@ impl Run<'_> {
     fn mask_of(&self, s: usize) -> Option<&[bool]> {
         if self.use_masks {
             Some(&self.masks[s])
+        } else if !self.clean_scales.is_empty() {
+            Some(&self.clean_scales[s])
         } else {
             self.clean.as_deref()
         }
@@ -1527,6 +1537,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         spare: Vec::new(),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
+        clean_scales: Vec::new(),
         masks: Vec::new(),
         track: false,
         use_masks: false,
@@ -1536,6 +1547,24 @@ pub fn run_multiscale_masked<M: Measurement>(
         shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
     };
+    if ms.mask_bounds_scales
+        && let Some(fits) = run.clean.as_ref()
+    {
+        let distance = mask::distance_squared_to_outside(fits, n);
+        run.clean_scales = run
+            .scales
+            .iter()
+            .map(|sc| mask::eroded(fits, &distance, sc.kernel_side / 2))
+            .collect();
+        for (sc, m) in run.scales.iter().zip(&run.clean_scales) {
+            println!(
+                "multiscale: scale {:.0} px may centre on {} of the mask's {} pixels",
+                sc.scale,
+                m.iter().filter(|&&v| v).count(),
+                fits.iter().filter(|&&v| v).count()
+            );
+        }
+    }
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
             am,
