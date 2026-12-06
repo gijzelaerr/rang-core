@@ -143,6 +143,7 @@ scored once before L1 finished (the go reading on L2 alone); nothing was changed
   (T 0.031817, N 0.023163, O 0.003781; [results/f2-flagger.json](results/f2-flagger.json)
   `stage2_validation`).
 - (b) QuartiCal robust off: T 0.031282 (0.983 × rang), N 1.000 ×, O 1.000 ×; order O < N < T kept.
+  The 1.7 % on T alone (same flags, same grid) is not traced.
 - (c) QuartiCal N against rang N, same cells: RMS 6.4e-9, 2.8e-7 × rang's N Q3.
 
 One plumbing fix before any QuartiCal result: the first launch deadlocked (QuartiCal waited on the
@@ -162,15 +163,16 @@ QuartiCal runs (`9b520c2a`). No setting changed. The lock booking was 20 GB, not
 Median over (interval, baseline) is 0 for N and O on L (most intervals hold no injected cell); p95
 pooled matched: N 5.3e-4, T 5.0e-4, R 1.7e-4, TR 4.7e-4, O 8.1e-5. Controls on uninjected DATA
 against N0 (section 4), L1 / L2: T0 0.0060 / 0.0031, R0 0.0027 / 0.0042, TR0 0.0066 / 0.0051.
-Support: 785 k of 1.41 M (L1) and 259-262 k of 493 k (L2) interval-baselines valid for every arm.
+Support: 778-785 k of 1.41 M (L1) and 259-262 k of 493 k (L2) interval-baselines valid for every arm.
 Cases whose injection lies wholly under the shared flags (N = O = 0): L1 narrowband-20,
 antenna-local-20, single-baseline-20; L2 narrowband-21, time-burst-20, antenna-local-20,
 single-baseline-19, -20. They enter the sums as frozen.
 
 ### 8.3 What the numbers say (reading, not gated)
 
-- **The headroom is real on both data kinds**: the truth mask's error is 7 × below the best
-  baseline on real data and 2.2 × on simulation.
+- **Headroom on both data kinds**: the truth mask's error is 7 × below the best baseline on real
+  data and 2.2 × on simulation. On LUNO, Q is the shift an arm's gains make against the same arm on
+  the uninjected scan, not an error against true gains.
 - **QuartiCal's robust mode does not take it on real data.** Pooled, R is 1.56 × T. By set it
   splits: on 1830−211 R beats T (0.67 ×), on 1934−638 R is 4.0 × T. By morphology R does well on
   narrowband (L1 0.0013-0.0056 against N 0.0099-0.0118) and poorly on time bursts (0.0096-0.0105,
@@ -178,13 +180,19 @@ single-baseline-19, -20. They enter the sums as frozen.
   per-visibility reweighting with one covariance per chunk cannot separate from the signal (an
   interpretation, not tested). On F-SIM (mostly narrowband carriers) R is the best baseline,
   0.26 × T: F2's pattern of simulation wins that do not carry over holds again.
-- **Robust after Tricolour adds nothing**: TR is within 5 % of T on every set.
-- **Why T stays 7 × above O.** T's recall of the injected cells is 1.00 in 21 of 24 cases (0.44,
-  0.92, 0.96 in the others), but its flags also change elsewhere: on injected DATA it flags up to
-  0.86 M cells outside the injection that T0 did not (up to 2.7 × the injected count) and unflags up
-  to 49 k (`t-flag-changes.json`, post hoc). Most of the gap between T and O is the cost of
-  Tricolour's collateral flags, not of RFI it misses. A solve-side method can win only by keeping
-  those cells, which is the mixture's premise.
+- **Robust after Tricolour adds nothing per set**: TR is within 5 % of T on every set; per case it
+  can (L1 antenna-local-19: TR 0.0005 against T 0.0019).
+- **Negative cases.** R is worse than no flags on L1 antenna-local-19 (0.0079 against 0.0064) and
+  L2 antenna-local-21 (0.0092 against 0.0082); T is worse than no flags on L2 antenna-local-19 and -21
+  (0.0103, 0.0112 against 0.0042, 0.0082) and about equal on L2 narrowband-20 (0.0154 against 0.0163).
+- **Why T stays 7 × above O (interpretation, not tested).** T's recall of the injected cells is
+  1.00 in 21 of 24 cases (0.44, 0.92, 0.96 in the others), but its flags also change elsewhere: on
+  injected DATA it flags up to 0.86 M cells outside the injection that T0 did not (0.04-4.5 × the
+  injected count in cases with more than 1,000 injected cells; 7.3 × in L1 single-baseline-19) and
+  unflags up to 49 k (`t-flag-changes.json`, post hoc). That suggests most of the gap between T and O
+  is the cost of Tricolour's collateral flags rather than RFI it misses; an arm solving on T0 plus the
+  injected cells would test it and was not run. If so, a solve-side method wins by keeping those
+  cells, which is the mixture's premise.
 - **Not shown:** strengths other than 10 σ_b, targets, unread data, images; QuartiCal robust
   variants other than the frozen one (256-channel chunks, recipe [50,50,50]).
 
@@ -192,12 +200,26 @@ single-baseline-19, -20. They enter the sums as frozen.
 
 By section 5 a stage 1-2 note may be frozen (the coordinator's or owner's call). It needs an
 unread real calibrator scan with injections (not F8's), registered before stage 1, and should carry
-two points from 8.3: (1) on real data the baseline to beat is T, set by its collateral flags, not R;
+two points from 8.3: (1) the baseline to beat is the best of {T, R, TR} per set (T pooled and on
+L1, R on L2), and the collateral-flag reading should be tested (T0 plus the injected cells) first;
 (2) time bursts are where per-visibility reweighting fails, so the mixture's π per antenna and
 interval should be scored on them separately. No port of `solver.robust` is proposed: it is not
 better than Tricolour-then-solve on real data as a whole. The ranking's P(stage 2 passes) ≈ 0.1 is
 not raised by this read.
 
+The DRAFT's headroom rule ({R, TR} only) gives go as well (min(R, TR) = TR at 7.2 × O).
+
 Cost (reported, Numba, not a claim): QuartiCal 13-74 s per f2sim-v solve, 85-171 s per 1830 job
 (5 × 64 intervals, 56 antennas), 69-296 s per 1934 job (16 × 64); the whole run 5.2 h of 4 shared
 slots, against section 7's estimate of under 3 h.
+
+## For the coordinator
+
+- Outcome: **go** (O/N 0.059, best/O 7.1, robust/T 1.00); development only, no claim. Robust
+  against no flags 0.35 × (f2sim-v) and 0.65 × (LUNO pooled); against Tricolour 0.26 × and 1.56 ×
+  (0.67 × on 1830−211, 4.0 × on 1934−638).
+- Open owner decisions: whether to freeze a stage 1-2 note; the unread real calibrator scan it needs
+  (not F8's); whether to first run the untested T0-plus-injection arm (half an hour of 4 slots).
+- Kept: per-job gains (962 MB) under WSL `~/Build/tmp/20261205-robust-solve-s0`, so further readings
+  need no re-solve; delete when stage 1-2 is decided. The QuartiCal venv is DD15's, unchanged.
+- Full local check left to the merge; branch had the quick check and CI.
