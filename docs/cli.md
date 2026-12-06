@@ -313,6 +313,9 @@ flag:
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there
   known_rfi: none  # a known-RFI preset OR-ed into FLAG before the strategy (issue #59, research/solver-flags.md 3.3): none; meerkat_l: MeerKAT L band, three ranges on all baselines and 15 satellite and transmitter bands below 600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L)
+  calibrator_model:
+    mode: none  # none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), the strategy flags the visibilities minus a per-baseline smooth model a(t) S(f) (research/cal-avg-flag.md), so that the uncalibrated band shape does not exceed noise-relative thresholds; experimental: measured no pass (loses antenna-local RFI; with a strategy whose windows are not scaled for averaging it flags more than native)
+    width_mhz: 16.0  # smooth: the running-median width of S(f) in MHz; features narrower than half of it stay out of the model
   residual:
     mode: "off"  # residual flagging inside calibrate, then a re-solve (issue #51, research/flag-residual.md): off; calibrators: the calibrator fields against their per-scan median
     method: rang  # rang: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual

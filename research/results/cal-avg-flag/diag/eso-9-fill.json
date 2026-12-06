@@ -1,0 +1,90 @@
+{
+ "scan": 9,
+ "set": "eso",
+ "k": 8,
+ "strategy": "/home/gijs/Worktrees/rang/cal-avg-flag/research/results/e2-acceptance-scripts/mk_rfi_flagging_calibrator_fields_firstpass.yaml",
+ "received_cross_a8": 0.44376157589848675,
+ "leak_a8": {
+  "median_I": 5.011919021606445,
+  "median_pol": 5.132754325866699,
+  "median_pol_over_I": 1.0266691446304321,
+  "median_absQ_over_I": 1.0260062217712402
+ },
+ "A8_input": 0.5236948995441887,
+ "A8fill": {
+  "seconds": 36.8,
+  "final": 0.8179320108895545,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.7587,
+   "03-uvcontsub_flagger": 0.1214,
+   "04-flag_nans_zeros": 0.2314,
+   "05-apply_static_mask": 0.3578,
+   "06-sum_threshold": 0.61,
+   "07-sum_threshold": 0.6667,
+   "08-sum_threshold": 0.6947,
+   "09-uvcontsub_flagger": 0.7438,
+   "10-flag_autos": 0.7438,
+   "11-combine_with_input_flags": 0.8238
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 177,
+  "nchan": 512,
+  "filled_cells": 55905380
+ },
+ "A8wsfill": {
+  "seconds": 35.2,
+  "final": 0.7149479125617382,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8627,
+   "03-uvcontsub_flagger": 0.1295,
+   "04-flag_nans_zeros": 0.239,
+   "05-apply_static_mask": 0.3661,
+   "06-sum_threshold": 0.5164,
+   "07-sum_threshold": 0.5789,
+   "08-sum_threshold": 0.6084,
+   "09-uvcontsub_flagger": 0.6295,
+   "10-flag_autos": 0.6295,
+   "11-combine_with_input_flags": 0.7241
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 151,
+  "nchan": 512,
+  "filled_cells": 55905380
+ }
+}

@@ -74,6 +74,7 @@ mod f4flag;
 mod f5flag;
 mod filterbank;
 mod flag_extend;
+mod flag_model;
 mod flag_residual;
 mod gemclean_cli;
 mod gemclean_predict;
@@ -3016,6 +3017,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     // Task E0: CASA's flagdata mode=extend (research/e0-refant-extend.md).
     m.add_function(wrap_pyfunction!(flag_extend::flag_extend, m)?)?;
+    m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_rang, m)?)?;
     m.add_function(wrap_pyfunction!(flag_residual::flag_residual_quartical, m)?)?;
     // Issue #58: flags at the gain solve (research/solver-flags.md).

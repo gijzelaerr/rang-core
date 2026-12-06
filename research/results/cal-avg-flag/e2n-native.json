@@ -1,0 +1,18 @@
+{
+ "source": "/home/gijs/rang-data/outputs/e2n-20261116/e2n.ms",
+ "scans": [
+  1,
+  2,
+  3,
+  4,
+  14
+ ],
+ "rows": 472750,
+ "rows_first_last": [
+  0,
+  2229488
+ ],
+ "flag": "flags.rang_flag_20261117T015729Z",
+ "flag_d": "flags.rang_calibrate_20261117T022650Z",
+ "seconds": 71.3
+}

@@ -168,6 +168,18 @@ def _run_flag(spec, source):
     data = core_chunks.read_rows(source, p["column"], block)
     flag = core_chunks.read_rows(source, "FLAG", block)
     masks = [a[f"mask{i}"] for i in range(int(p["masks"]))]
+    if "model_mhz" in p:
+        # flag.calibrator_model: smooth (research/cal-avg-flag.md); the
+        # baselines of a block are whole, so the per-baseline model is the
+        # group's.
+        data = core_flag.subtract_calibrator_model(
+            data,
+            flag,
+            a["antenna1"],
+            a["antenna2"],
+            a["chan_width"],
+            p["model_mhz"],
+        )
     result = core_flag.flag_rows(
         data,
         flag,
@@ -465,12 +477,15 @@ def chain_field_spec(recipe, index):
 # -- plans ---------------------------------------------------------------------------
 
 
-def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
+def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
+              model_fields=(), model_mhz=None):  # fmt: skip
     """The flag stage's specs: per (field, ddid, scan) group (`groups`, an
     ordered {key: row indices}) one block, or blocks of consecutive
     baselines in Tricolour's order when the group has more than `max_rows`
-    rows, each on the group's whole time grid. Returns (specs, blocks per
-    group)."""
+    rows, each on the group's whole time grid. Groups of `model_fields` are
+    flagged with the smooth calibrator model of `model_mhz` removed first
+    (`flag.calibrator_model`, research/cal-avg-flag.md). Returns (specs,
+    blocks per group)."""
     from . import core_chunks, core_flag
 
     rows_meta = info["rows"]
@@ -506,6 +521,14 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
                 for chosen in core_chunks.baseline_blocks(bl, len(ubl), max_rows)
             ]
         nblocks.append(len(parts))
+        params = {
+            "column": column,
+            "write": write,
+            "strategy": strategy_text,
+            "masks": len(masks),
+        }
+        if int(field_id) in model_fields:
+            params["model_mhz"] = float(model_mhz)
         for b, block in enumerate(parts):
             specs.append(
                 ChunkSpec(
@@ -521,12 +544,7 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
                         "block": b,
                         "blocks": len(parts),
                     },
-                    {
-                        "column": column,
-                        "write": write,
-                        "strategy": strategy_text,
-                        "masks": len(masks),
-                    },
+                    dict(params),
                     {
                         "rows": np.asarray(block, np.int64),
                         "antenna1": rows_meta["ANTENNA1"][block],
