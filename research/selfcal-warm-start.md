@@ -101,8 +101,15 @@ start model and forwards every call. The images are read with `predict::read_mod
 phase centre (1e-9 rad) is refused before anything is written. The channel frequencies of the
 start images are not compared with this run's.
 
-**Paths.** Taken: Stokes I, Högbom and multiscale, one channel or `-channels-out` joined or not,
-with or without `-fit-spectral-pol`, the masks, `-single` and `-double`. Refused with a message:
+**Paths.** Run in the tests: Stokes I; multiscale with two joined channels and
+`-fit-spectral-pol 2` (also with `-auto-mask`); Högbom with one channel; Högbom with two channels
+cleaned one by one and `-single`; the selfcal stage's own images (Högbom, one channel). Taken by
+construction, not run: multiscale with one channel or channels not joined, joined Högbom, a FITS
+mask, and the model column written after imaging (it is predicted from the model files, which
+hold the sum; every test passes `-no-update-model-required`, as the pipeline's selfcal images
+do not need the column). Without the flag the bytes are the same by construction (the wrapper
+forwards); the suite's byte and hash tests pass, no comparison against a build without the
+change was made. Refused with a message:
 `-predict`, `-replay`, `-replay-dump`, any `-pol` other than I (so also several polarisations),
 `-stop-rule certified`, `-gram-operator`, `-floor-iterations`, `-audit`.
 
@@ -120,7 +127,11 @@ model's sum of the start, `channel_flux`), only with the flag. The log has a lin
 - `-auto-mask`: the mask's second phase covers the components of this run only, not the start
   model's. Flux left at the start model's positions below the automatic mask's sigma is then not
   cleaned to the automatic threshold. A FITS mask (`cleanmask_method: breizorro` or a path) does
-  not have this limit. Not changed here (section 1: the masks are computed on the residual as
+  not have this limit. The protocol's configuration has `cleanmask_method: [wsclean]`
+  (`cleanmask_thr` 6, 5, 4, 4 against `clean_cutoff` 3, 2, 1.5, 1), so arm W meets exactly this:
+  in images 2 to 4 the residual at the start model's positions between the cutoff and the mask
+  threshold stays. Seeding the automatic mask with the start model's nonzero pixels would lift
+  it; that is a change to the mask, not made. Not changed here (section 1: the masks are computed on the residual as
   before).
 - The start images (one n² f64 image per channel, and one more during each residual) are not in
   the `-memory-limit` estimate; they are in the report's memory buffers.

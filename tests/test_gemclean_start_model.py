@@ -100,7 +100,7 @@ def test_a_shallow_run_continued_equals_one_run_to_the_threshold(ms, deep):
     assert "start model: 2 image(s)" in log
     # The shallow run left something to do, and the continued run did it.
     flux = {p.parent.name: _fits(p, "MFS-model").sum() for p in (shallow, deep, warm)}
-    assert flux["shallow"] < 0.97 * flux["deep"], flux
+    assert 0.5 * flux["deep"] < flux["shallow"] < 0.97 * flux["deep"], flux
     assert abs(flux["warm"] / flux["deep"] - 1) < 0.01, flux
     for k in range(2):
         a, b = _fits(deep, f"000{k}-model").sum(), _fits(warm, f"000{k}-model").sum()
@@ -155,9 +155,23 @@ def test_other_paths_take_a_start_model(ms):
     whole = ms.parent / "single-whole" / "img"
     _run(ms, whole, *DEEP)
     a, b, c = (_fits(p, "model").sum() for p in (first, second, whole))
-    assert a < 0.97 * c and abs(b / c - 1) < 0.01, (a, b, c)
+    assert 0.5 * c < a < 0.97 * c and abs(b / c - 1) < 0.01, (a, b, c)
     assert _report(second)["start_model"]["channel_flux"] == [pytest.approx(a)]
     assert _report(second)["run"]["model_flux"] == pytest.approx(b, rel=1e-6)
+    # Two channels cleaned one by one, the gridder in single precision.
+    apart = ["-channels-out", "2", "-single"]
+    first = ms.parent / "apart-first" / "img"
+    _run(ms, first, *apart, *SHALLOW)
+    second = ms.parent / "apart-second" / "img"
+    _run(ms, second, *apart, *DEEP, "-start-model", str(first))
+    whole = ms.parent / "apart-whole" / "img"
+    _run(ms, whole, *apart, *DEEP)
+    for k, channel in enumerate(_report(second)["channels"]):
+        a, b, c = (_fits(p, f"000{k}-model").sum() for p in (first, second, whole))
+        assert 0.5 * c < a < 0.97 * c and abs(b / c - 1) < 0.01, (k, a, b, c)
+        assert channel["run"]["model_flux"] == pytest.approx(b, rel=1e-6)
+    b, c = (_fits(p, "MFS-model").sum() for p in (second, whole))
+    assert abs(b / c - 1) < 0.01, (b, c)
 
 
 def test_a_start_model_on_another_grid_or_missing_is_refused(ms, deep):
