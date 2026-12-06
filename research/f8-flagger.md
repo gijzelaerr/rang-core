@@ -829,3 +829,38 @@ calls `gpu_gate.py check` every 2 min while a driver runs, so the count stays co
 no ticket waits in nash's lock, and before 19:25 the host was full (40 of 44 slots) and another session's bench ticket waited; since about 19:25 a 16-slot / 96 GB ticket waits (12 of 44 slots free,
 about 9-16 of 36 cores busy). P's and C's tau and screens queue behind B's; S's calibrator train shards (val-bsp) come after B's
 screen. Not changed (the 2026-12-03 rule: no nash process restarted without the coordinator's go).
+
+**Tau and screens at critical priority on nash (2026-12-06 22:00; the coordinator's decision; scheduling only, no byte, seed,
+bar or selection change).** "Yes, on my word: F8's tau and screens on nash book --priority critical (served first, never
+preempting)", with the honest booking (8 slots / 48 GB) and nice 19 + ionice -c3; the other session's ticket is not
+touched. `admit.sh` (c571d274): a brief step (tau or screen, at most 48 GB) is submitted at once with `--priority critical`
+and waits in nash's lock instead of waiting in `admit.sh` for an empty queue; F8's own cap (16 slots / 220 GB) and the shard
+order still hold; `F8_CRITICAL=0` gives the old path. `test_admit.sh`: 77 cases on nash (6 new). The file was replaced as a new
+inode (`git pull`), so the running admit.sh kept its old code; on the go, `now3.sh` (pid 1630063) and its waiting admit.sh
+(3740345, B-calibrator-tau, no ticket in the lock) were stopped at 22:05:19 (their claims removed by now3.sh's exit trap) and
+`now3.sh B C P` started again; B's tau started at once (22:05:23).
+
+**Measured: section 7 step 1 screens, calibrators, arms B, C and P, seed 2 (2026-12-06 22:05-23:10, nash, `now3.sh` at critical
+priority; LUNO MAIN_7, validation; worst of draws 20265301-03; bold fails). Five of the six arms; S's train shards are not built yet.**
+
+| Arm | τ | G-drop k = 1 / 4 / 8 (limit 0.040 / 0.16 / 0.20) | R3 (limit ≤ 1.35, lower bound 0.5) | N5 added cells (T 0.21 M) | R5 (reported) | val loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0 | −3.5 | 0.020 / 0.077 / 0.107 | **10.60** | 2.22 M | 0.985 | 0.1288 |
+| A | −4.5 | **0.165** / 0.089 / 0.189 | **30.37** | 6.35 M | 0.999 | 0.1091 |
+| B | −5.0 | **0.055** / 0.156 / **0.223** | **7.33** | 1.53 M | 0.976 | 0.1083 |
+| C | −5.0 | **0.054** / 0.159 / **0.231** | **5.17** | 1.08 M | 0.982 | 0.0909 |
+| P | −4.5 | **0.053** / **0.169** / **0.213** | **6.09** | 1.27 M | 0.968 | 0.1049 |
+
+- **No calibrator arm read so far passes step 1.** Every arm fails R3 on MAIN_7 by 3.8-22 × the limit: each adds 1.1-6.4 M cells
+  where T adds 0.21 M. B, C and P also fail G-drop at k = 1 (0.053-0.055) and at k = 8; A0 passes every G-drop screen and fails R3
+  only. R3 falls with the validation loss across B, P, C (7.33, 6.09, 5.17 at 0.108, 0.105, 0.091) but stays far above 1.35.
+- *Screens' records:* `nash:~/rang-data/outputs/f8-20261128/{B,C,P}-calibrator/screen-luno-MAIN_7.json`,
+  `screen-r3-luno-MAIN_7.json`, `method.json`; A0's and A's numbers re-read from their records the same way and equal to the table
+  above (2026-12-03/04).
+- *D: on the coordinator's go (22:00):* B's calibrator train shards (125 GB) removed after its read (22:28), P's train and
+  train-twins (122 + 114 GB) after its read (23:11); nash keeps the originals; `SHARDS-REMOVED.txt` in each; B's validation shards
+  kept (S and P hard-link them). D: 258 → 614 GB free.
+- *S:* val-bsp's S-calibrator train shards (8 slots / 64 GB, about 4 h, normal path in `admit.sh`) have waited since 22:27 behind
+  another session's queued 16-slot ticket. `s-release.sh` (glacier) waits for them, sends them by `zcopy.sh`, marks the set
+  started (zcopy checked the space), removes `S-calibrator-train.gaveup` and starts `glacier-train-cal.sh` through
+  `run-driver.sh` with `gate-looker.sh` beside it.
