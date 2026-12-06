@@ -72,6 +72,11 @@ def cmd_base(fixture, base):
     t = pt.table(str(base), readonly=False, ack=False)
     t.removecols(["DATA"])
     t.renamecol("CORRECTED_DATA", "DATA")
+    # WSClean needs FLAG_CATEGORY, which the fixture's writer leaves out (empty).
+    desc = pt.makearrcoldesc(
+        "FLAG_CATEGORY", False, ndim=3, keywords={"CATEGORY": [""]}
+    )
+    t.addcols(pt.maketabdesc(desc))
     cols = t.colnames()
     nrows = t.nrows()
     t.close()
