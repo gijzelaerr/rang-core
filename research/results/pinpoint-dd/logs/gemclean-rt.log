@@ -1,0 +1,18 @@
+D:/rang/outputs/20261205-pinpoint-dd/img.ms: 823500 rows (PINPOINT_TEST, field 0), 64 channels into 4 output channels, MF weighting, joined, 2.70 s read, 1.86 s weights
+memory estimate: 9.22 GiB (multiscale cycles, x1.03 margin) against -memory-limit 16 GiB; GiB by phase: read and weights 1.61, psfs and beams 3.99, multiscale cycles 8.95, images written 2.26; caches up to 4.20 GiB, 4 of 4 channels at once
+multiscale memory: 4 of 4 channels at once (lane 0.19 GiB each; caches up to 4.20 GiB; budget 11.52 GiB)
+gemclean cycle 1: peak 1.8986e-1, threshold 2.7317e-4, 149 components so far, 15.4 s
+gemclean cycle 2: peak 3.7859e-2, threshold 1.2659e-4, 624 components so far, 27.4 s
+gemclean cycle 3: peak 7.6334e-3, threshold 3.1275e-5, 1000 components so far, 35.8 s
+multiscale: theoretic beam 7.6050" (2.5350 pixels), 9 scales, 38 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.100000, kernel peak 7.818848e-2, 705 components, 1.295255 Jy
+multiscale: scale 10 px, bias factor 1.6667, psf peak 0.138319, gain 0.722964, kernel peak 2.456914e-2, 180 components, 1.729306 Jy
+multiscale: scale 20 px, bias factor 2.7778, psf peak 0.040666, gain 2.459049, kernel peak 8.093280e-3, 115 components, 2.135857 Jy
+multiscale: scale 41 px, bias factor 4.6296, psf peak 0.006948, gain 14.392933, kernel peak 2.374312e-3, 0 components, 0.000000 Jy
+multiscale: scale 81 px, bias factor 7.7160, psf peak 0.001066, gain 93.830431, kernel peak 6.472322e-4, 0 components, 0.000000 Jy
+multiscale: scale 162 px, bias factor 12.8601, psf peak 0.000118, gain 845.772454, kernel peak 1.654698e-4, 0 components, 0.000000 Jy
+multiscale: scale 324 px, bias factor 21.4335, psf peak 0.000016, gain 6137.090951, kernel peak 4.231705e-5, 0 components, 0.000000 Jy
+multiscale: scale 649 px, bias factor 35.7225, psf peak 0.000001, gain 108082.154870, kernel peak 1.070235e-5, 0 components, 0.000000 Jy
+multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy
+joined: 1000 components, 3 major cycles, 0 resyncs, stop Components; Q/Q0 6.5441e-3
+wall 66.54 s

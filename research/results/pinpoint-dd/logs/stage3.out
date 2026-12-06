@@ -1,0 +1,16 @@
+heavy_lock: waiting for head 01796485783854882400-windows-40764.json (no room to backfill)
+heavy_lock: waiting for head 01796485885641115200-windows-3252.json (no room to backfill)
+heavy_lock: waiting for head 01796485885641115200-windows-3252.json, which fits
+heavy_lock: waiting for shared jobs to fit
+k3a D:/rang/outputs/20261205-pinpoint-dd rc=0 5377 s
+model D:/rang/outputs/20261205-pinpoint-dd rc=0 58 s
+oracle D:/rang/outputs/20261205-pinpoint-dd O-C rc=0 114 s
+arm D:/rang/outputs/20261205-pinpoint-dd C rc=0 984 s
+arm D:/rang/outputs/20261205-pinpoint-dd P rc=0 1219 s
+arm D:/rang/outputs/20261205-pinpoint-dd Pc rc=0 1239 s
+arm D:/rang/outputs/20261205-pinpoint-dd Pcs rc=0 1220 s
+arm D:/rang/outputs/20261205-pinpoint-dd Ps rc=0 1228 s
+arm D:/rang/outputs/20261205-pinpoint-dd Pk rc=0 1358 s
+oracle D:/rang/outputs/20261205-pinpoint-dd O-P rc=0 1832 s
+score D:/rang/outputs/20261205-pinpoint-dd rc=0 33 s
+Pc not better than C: O-Pc not run (A3)

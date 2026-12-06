@@ -1,0 +1,61 @@
+{
+ "rows": 2000,
+ "channels": 64,
+ "dft": [
+  {
+   "case": "point d1",
+   "max_abs_over_peak": 0.0008697565333833294,
+   "mirrored_max_over_peak": 1.9999999985762054
+  },
+  {
+   "case": "point d2",
+   "max_abs_over_peak": 0.0008728226637412734,
+   "mirrored_max_over_peak": 1.999999999890084
+  },
+  {
+   "case": "point d3",
+   "max_abs_over_peak": 0.0008613345351748721,
+   "mirrored_max_over_peak": 1.9999999999904223
+  },
+  {
+   "case": "point alpha -0.7 d2",
+   "max_abs_over_peak": 0.000857534510272551,
+   "mirrored_max_over_peak": 1.999999991753744
+  },
+  {
+   "case": "gauss 20x8 PA 30 d1",
+   "max_abs_over_peak": 7.740479241649521e-05,
+   "mirrored_max_over_peak": 1.9987138460035017
+  },
+  {
+   "case": "gauss 20x8 PA 120 d1",
+   "max_abs_over_peak": 0.0001876354795614738,
+   "mirrored_max_over_peak": 1.9991494812976944
+  }
+ ],
+ "grid": [
+  {
+   "pin": "d1",
+   "y": 1736,
+   "x": 1407,
+   "max_abs_over_peak": 9.928929961201203e-09,
+   "mirrored_max_over_peak": 2.0000000039225676
+  },
+  {
+   "pin": "d2",
+   "y": 1768,
+   "x": 1763,
+   "max_abs_over_peak": 4.40960937592006e-09,
+   "mirrored_max_over_peak": 2.0000000024763254
+  },
+  {
+   "pin": "d3",
+   "y": 1609,
+   "x": 463,
+   "max_abs_over_peak": 2.469232688756669e-10,
+   "mirrored_max_over_peak": 2.0000000000242166
+  }
+ ],
+ "pass": false,
+ "seconds": 12.282298599995556
+}

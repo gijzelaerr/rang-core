@@ -1,0 +1,12 @@
+{
+ "P": "PPP_D2: 1 component(s), mode=overwrite\nPPP_D1: 4 component(s), mode=overwrite\nPPP_D3: 1 component(s), mode=overwrite\nrows predicted: 2470500, rows zero-filled: 0, created: ['PPP_D2', 'PPP_D1', 'PPP_D3']\ntime: read 0.1s  compute 2.9s  write 1.0s  (total 4.0s)\n",
+ "P_seconds": 4.800644300004933,
+ "Ps": "PPPS_D2: 1 component(s), mode=overwrite\nPPPS_D1: 4 component(s), mode=overwrite\nPPPS_D3: 1 component(s), mode=overwrite\nrows predicted: 2470500, rows zero-filled: 0, created: ['PPPS_D2', 'PPPS_D1', 'PPPS_D3']\ntime: read 0.0s  compute 2.9s  write 1.1s  (total 4.1s)\n",
+ "Ps_seconds": 4.62018949999765,
+ "Pk": "PPPK_D2: 1 component(s), mode=overwrite\nPPPK_D1: 4 component(s), mode=overwrite\nPPPK_D3: 1 component(s), mode=overwrite\nrows predicted: 2470500, rows zero-filled: 0, created: ['PPPK_D2', 'PPPK_D1', 'PPPK_D3']\ntime: read 0.0s  compute 3.1s  write 1.1s  (total 4.3s)\n",
+ "Pk_seconds": 4.930941400001757,
+ "Pc": "PPPC_D2: 1 component(s), mode=overwrite\nPPPC_D3: 1 component(s), mode=overwrite\nrows predicted: 1647000, rows zero-filled: 0, created: ['PPPC_D2', 'PPPC_D3']\ntime: read 0.0s  compute 1.9s  write 0.8s  (total 2.7s)\n",
+ "Pc_seconds": 3.273873199999798,
+ "Pcs": "PPPCS_D2: 1 component(s), mode=overwrite\nPPPCS_D3: 1 component(s), mode=overwrite\nrows predicted: 1647000, rows zero-filled: 0, created: ['PPPCS_D2', 'PPPCS_D3']\ntime: read 0.0s  compute 2.1s  write 0.8s  (total 2.9s)\n",
+ "Pcs_seconds": 3.4244622999976855
+}
