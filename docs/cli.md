@@ -1427,11 +1427,18 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
                             the available memory, at least 3.7; the same image)
-  -multiscale-single        the minor loop's convolutions on f32 transforms and its
-                            twice-convolved PSFs held in f32; images, model and major
-                            cycles stay f64. About 2e-7 of a convolved image's peak per
-                            convolution, so not the same bytes; not for dynamic ranges
-                            near 1e6 (research/speed-research-2.md, N3)
+  -multiscale-double        the minor loop's convolutions on f64 transforms and its
+                            twice-convolved PSFs held in f64: the images of versions up
+                            to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
+                            Use it above a dynamic range of about 1e4 when differences
+                            below 1σ on the brightest sources matter
+  -multiscale-single        the default since 2026-12-06: those convolutions on f32
+                            transforms and the twice-convolved PSFs in f32; images, model
+                            and major cycles stay f64. At a dynamic range of 12,000 the
+                            image departs from the f64 one as much as two f64 runs that
+                            differ in rounding do; at 170,000 1.3 to 1.5 times as much
+                            (0.9σ on source), rms +0.5 % (research/speed-research-2.md,
+                            4c-4e)
   -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
                             and the shape's spectra, the model built once per major
                             cycle, with a third cache (research/p10-fourier-minor.md;

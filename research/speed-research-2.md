@@ -599,6 +599,45 @@ stays the default only below the highest DR at which it has passed (12,000, 4c),
 reported, because scale 0 reads the f64 PSFs in place and a point source may exercise the f32
 twice-convolved PSFs little.
 
+### High dynamic range check: measured (2026-12-06)
+
+Runs in `D:/rang/outputs/20261205-eso137-masked/hdr-{f64,f32,yard}`, glacier, 8 shared slots,
+binary `D:/rang/tmp/20261206-hdr/gemclean.exe` built from `91397465` before the default was
+changed in this branch (the reports' `single` key: absent, true, absent). Wall 1,179, 977 and
+1,190 s, not same-hour pairs: no ratio is claimed. σ is the 12-25′ ring MAD of the f64 residual,
+86.9 µJy.
+
+| | f64 | f32 | yard (f64) |
+| --- | ---: | ---: | ---: |
+| peak, Jy/beam | 14.75232 | 14.75263 | 14.75225 |
+| ring rms, µJy | 85.81 | 86.16 (+0.41 %) | 85.94 (+0.15 %) |
+| peak / rms | 171,926 | 171,224 (−0.41 %) | 171,662 (−0.15 %) |
+| deepest negative, mJy | −8.20 | −8.35 | −8.18 |
+| model, Jy | 15.6327 | 15.5908 (−0.27 %) | 15.6364 (+0.02 %) |
+| components / sub-minor loops | 869,683 / 338 | 854,191 / 341 | 866,483 / 341 |
+| difference from f64, whole image rms | | 0.151σ | 0.109σ |
+| off source (|I| < 5σ) | | 0.129σ | 0.096σ |
+| on source (|I| > 5σ, 166,595 px) | | 0.929σ | 0.619σ |
+| maximum | | 9.45σ | 9.08σ |
+
+1. *Reach:* met, 1.7e5.
+2. *Image:* met (rms +0.41 %, peak / rms −0.41 %, peak +2.1e-5).
+3. *Difference:* off source 1.34 times the control, maximum 1.04 times: met. On source 1.50
+   times with |I| > 5σ, and 1.55, 1.50, 1.54 with |I| > 20σ, r < 1′, r < 5′ (the rule did not
+   define "on source"; these four were chosen after the numbers were seen). **At the limit; taken
+   as not met.** One control run: its own scatter is not known.
+
+Reach of the test: scale 0 carried 15.38 of 15.63 Jy and reads the f64 PSFs in place; scales 13
+and 26 px carried 0.26 Jy in 73 of 338 loops; no larger scale was used. The f32 twice-convolved
+PSFs were exercised little, the f32 transforms of the resync in every loop. An extended source at
+this dynamic range is not tested.
+
+**Outcome, by the rule:** f32 is the default; the help and `docs/limits.md` state that it has
+passed at a dynamic range of 12,000 and that at 170,000 the image departs 1.3 to 1.5 times as
+much as rounding does (0.9σ on source, 4.5e-6 of the peak), with `-multiscale-double` as the
+choice above about 1e4 when that matters. No automatic switch. The Python kernel binding
+`rang._core.multiscale_image` (a synthetic-image test entry, `tests/test_dd12.py`) keeps f64.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on

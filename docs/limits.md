@@ -244,6 +244,17 @@ learned stage that you can turn on:
   `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) is the
   per-loop resync. `-multiscale-shape gaussian` always uses it
   ({gh}`research/p10-fourier-minor.md`).
+- **Multiscale's minor loop is single precision by default** (since 2026-12-06):
+  f32 transforms and f32 twice-convolved PSFs, with images, model and major
+  cycles in f64; 1.55 times faster and 4.9 GiB less at 4800² with 6 channels.
+  Not the bytes of 0.5.0. At a dynamic range of 12,000 (ESO 137-006) the image
+  differs from the f64 one by 0.10σ off source and 0.99σ on source, as two f64
+  runs that differ only in rounding do (0.11σ, 1.03σ). At 170,000 (J1939-6342)
+  it differs 1.3 to 1.5 times as much as rounding does (0.93σ against 0.62σ on
+  source), with rms +0.4 %; an extended source at that dynamic range is not
+  tested. `-multiscale-double` gives the f64 path; use it above about 1e4 when
+  sub-σ differences on the brightest sources matter
+  ({gh}`research/speed-research-2.md` 4c-4e).
 - **Multiscale over-estimates compact sources**: a median +9 to +18 µJy on
   sources ≥ 20σ_ap on DF5-O's field, in WSClean 3.7 and GeMClean alike; no
   tested setting fixes it on both fields. Automatic scales come nearest;
