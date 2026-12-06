@@ -1195,9 +1195,9 @@ unsafe impl Sync for Shared {}
 /// compared value, so its scan ends on the first of the largest unless
 /// position 0 is NaN.
 #[allow(clippy::too_many_arguments)]
-fn subtract_and_max(
+fn subtract_and_max<S, E>(
     vals: &mut [Vec<f64>],
-    twice: &[Vec<f64>],
+    twice: &[S],
     pos_xy: &[(isize, isize)],
     centre: (isize, isize),
     n: usize,
@@ -1205,7 +1205,11 @@ fn subtract_and_max(
     a: &[f64],
     scratch: &mut [f64],
     negative: bool,
-) -> (usize, f64) {
+) -> (usize, f64)
+where
+    S: AsRef<[E]> + Sync,
+    E: Copy + Into<f64> + Sync,
+{
     let np = pos_xy.len();
     assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
     let half = (n / 2) as isize;
@@ -1219,12 +1223,12 @@ fn subtract_and_max(
             // SAFETY: this task alone touches positions lo..hi of channel k,
             // and every channel holds at least np >= hi values (asserted).
             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
-            let t = &twice[k];
+            let t = twice[k].as_ref();
             let ck = values[k];
             for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
                 let (px, py) = (x - mx + half, y - my + half);
                 if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                    *val -= t[py as usize * n + px as usize] * ck;
+                    *val -= t[py as usize * n + px as usize].into() * ck;
                 }
             }
         }
@@ -1695,7 +1699,14 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let mut scratch = vec![0.0; np];
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
                 let start_value = maxv.abs();
-                let twice = run.take_twice(sel)?;
+                // Scale 0's twice-convolved PSFs are the PSFs: read in place,
+                // no copy and no place in the cache.
+                let psfs = run.psfs.clone();
+                let twice = if run.scales[sel].scale == 0.0 {
+                    None
+                } else {
+                    Some(run.take_twice(sel)?)
+                };
                 let pos_xy: Vec<(isize, isize)> = positions
                     .iter()
                     .map(|&p| ((p % n) as isize, (p / n) as isize))
@@ -1726,22 +1737,37 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
-                    (mc, maxv) = subtract_and_max(
-                        &mut vals,
-                        &twice,
-                        &pos_xy,
-                        (mx, my),
-                        n,
-                        &values_ch,
-                        &a,
-                        &mut scratch,
-                        run.negative,
-                    );
+                    (mc, maxv) = match &twice {
+                        Some(t) => subtract_and_max(
+                            &mut vals,
+                            t,
+                            &pos_xy,
+                            (mx, my),
+                            n,
+                            &values_ch,
+                            &a,
+                            &mut scratch,
+                            run.negative,
+                        ),
+                        None => subtract_and_max(
+                            &mut vals,
+                            &psfs,
+                            &pos_xy,
+                            (mx, my),
+                            n,
+                            &values_ch,
+                            &a,
+                            &mut scratch,
+                            run.negative,
+                        ),
+                    };
                     if ms.divergence_limit != 0.0 {
                         diverging = maxv.abs() > start_value * ms.divergence_limit;
                     }
                 }
-                run.put_twice(sel, twice);
+                if let Some(t) = twice {
+                    run.put_twice(sel, t);
+                }
                 let seconds = t_components.elapsed().as_secs_f64();
                 run.split.components += seconds;
                 run.work[sel].components += seconds;
