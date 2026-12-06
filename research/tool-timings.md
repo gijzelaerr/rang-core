@@ -3069,3 +3069,7 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-05 | cal-avg-flag: `extract.py` E2-N scans 1-4, 14 (host nash) | 472,750 rows | 71.3 s | – | from `e2n-native.json` |
 | 2026-12-05 | cal-avg-flag: `diag.py` exploration runs (host nash) | ESO 9, E2-N 14, D 1 | 193-1594 s | 15-64 GB | section 2; ESO 9 1266 s 40.1 GB, D 1 1594 s 64.1 GB |
 | 2026-12-06 | cal-avg-flag: `maturin develop --release --uv` (host nash, 8 slots) | worktree | 354.9 s | – | |
+| 2026-12-06 | speed-v050-v060: `tools/wheel/build.py`, v0.5.0 and main (host nash, shared 8 slots, `CARGO_BUILD_JOBS=8`) | checkout | 353 / 386 s | 1.9 GB | the two built side by side |
+| 2026-12-06 | speed-v050-v060: `tools/dev_bench.py dev-smoke`, v0.5.0 × 3 / main × 3 / main `-multiscale-single` / main resync off (host nash, shared 8 slots no-lend, `--threads 8`) | flag, calibrate, apply, image, selfcal | 645 / 562 / 562 / 560 s of stages (medians) | image 2.27 / 1.92 / 1.69 / 1.88 GB | image 117 / 72 / 70 / 74 s; speed-v050-v060.md |
+| 2026-12-06 | speed-v050-v060: `tools/dev_bench.py dev-cal`, v0.5.0 × 2 / main × 2 (host nash, shared 8 slots no-lend, `--threads 8`) | calibrate | 1646-1651 / 1655-1660 s | 5.4 GB | copy 164 s; hashes equal; third pair stopped |
+| 2026-12-06 | speed-v050-v060: `tools/dev_bench.py dev-img-3k`, v0.5.0 × 2 / main × 2 / main `-multiscale-single` (host nash, shared 8 slots no-lend, `--threads 8`) | image, 3,072², 8 ch out | 2131-2152 / 1322-1333 / 1105 s | 25.1 / 21.8 / 17.8 GB | dirty and PSF byte-identical |
