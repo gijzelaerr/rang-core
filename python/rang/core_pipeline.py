@@ -3431,7 +3431,16 @@ def _selfcal_breizorro(config, k, previous, where):
 
 
 def _selfcal_image(
-    ctx, binary, column, field, where, k, same_column=None, gains=None, previous=None
+    ctx,
+    binary,
+    column,
+    field,
+    where,
+    k,
+    same_column=None,
+    gains=None,
+    previous=None,
+    start=None,
 ):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
@@ -3442,7 +3451,9 @@ def _selfcal_image(
     `same_column(name)` (image 1 only, research/run-speed.md H1): whether
     column `name` holds what `column` holds; the `image` stage's images are
     then copied instead of made again when `_image_stage_reuse` allows.
-    `previous`: the prefix of the image before, for a breizorro mask."""
+    `previous`: the prefix of the image before, for a breizorro mask.
+    `start` (`selfcal.warm_start`, research/selfcal-warm-start.md): the
+    prefix of the image whose model this image starts from (`-start-model`)."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
@@ -3465,6 +3476,9 @@ def _selfcal_image(
     if gains is not None:
         at = argv.index("-data-column") + 2
         argv[at:at] = ["-apply-diagonal-gains", str(gains)]
+    if start is not None:
+        at = argv.index("-name")
+        argv[at:at] = ["-start-model", str(start)]
     log = where / "gemclean.log"
     found = None
     if same_column is not None:
@@ -3499,6 +3513,8 @@ def _selfcal_image(
         raise StageFailed(f"selfcal: field {name}: {exc}") from exc
     files = sorted(p for p in where.iterdir() if p.is_file() and p != log)
     applied = {} if gains is None else {"gains_applied": str(gains)}
+    if start is not None:
+        applied["start_model"] = str(start)
     return prefix, {
         "image": k,
         "column": column,
@@ -3651,6 +3667,7 @@ def stage_selfcal(ctx):
                 ctx, binary, column, field, where, k,
                 same_column=same_input if k == 1 else None, gains=row_gains,
                 previous=before,
+                start=before if sc["warm_start"] else None,
             )  # fmt: skip
             before = prefix
             memory = None
@@ -3741,6 +3758,7 @@ def stage_selfcal(ctx):
             field_dir / "final",
             sc["rounds"] + 1,
             previous=before,
+            start=before if sc["warm_start"] else None,
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}

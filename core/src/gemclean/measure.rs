@@ -640,6 +640,45 @@ impl<T: Real + Send + Sync> Measurement for GridMeasurement<T> {
     }
 }
 
+/// A measurement whose residual is taken against `start + model`
+/// (`-start-model`, research/selfcal-warm-start.md): the deconvolution works
+/// on the increment and its first residual is that of the start model.
+/// Without a start model every call is the inner one's, unchanged.
+pub struct Started<'a, M: Measurement> {
+    pub inner: &'a M,
+    /// The start model in the gridder's layout (`side²` pixels).
+    pub start: Option<&'a [f64]>,
+}
+
+impl<M: Measurement> Measurement for Started<'_, M> {
+    fn side(&self) -> usize {
+        self.inner.side()
+    }
+
+    fn residual(&self, model: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        match self.start {
+            None => self.inner.residual(model),
+            Some(start) => {
+                let sum: Vec<f64> = start.iter().zip(model).map(|(s, m)| s + m).collect();
+                self.inner.residual(&sum)
+            }
+        }
+    }
+
+    /// Linear in `x`: the start model plays no part.
+    fn gram_apply(&self, x: &[f64]) -> Result<Vec<f64>, String> {
+        self.inner.gram_apply(x)
+    }
+
+    fn release(&self) -> Result<(), String> {
+        self.inner.release()
+    }
+
+    fn shares_parked(&self, other: &Self) -> bool {
+        self.inner.shares_parked(other.inner)
+    }
+}
+
 impl<T: Real + Send + Sync> GridMeasurement<T> {
     /// [`Measurement::residual`] with the work grids kept.
     fn residual_kept(&self, model: &[f64]) -> Result<(Vec<f64>, f64), String> {

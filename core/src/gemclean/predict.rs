@@ -154,7 +154,7 @@ pub fn read_model(path: &Path) -> Result<ModelImage, String> {
     })
 }
 
-fn angle_gap(a: f64, b: f64) -> f64 {
+pub(crate) fn angle_gap(a: f64, b: f64) -> f64 {
     let d = (a - b).rem_euclid(std::f64::consts::TAU);
     d.min(std::f64::consts::TAU - d)
 }

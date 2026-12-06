@@ -9,6 +9,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Selfcal images that start from the model before (`research/selfcal-warm-start.md`; an option, off by default, not
+  yet measured): `gemclean -start-model <prefix>` reads the model images of an earlier run on the same grid
+  (`<prefix>-model.fits`, or `<prefix>-0000-model.fits` ... with `-channels-out`; another size, pixel scale or phase
+  centre is refused), takes every residual against start + what the run adds and writes and predicts the sum;
+  `-dirty.fits` then holds the residual of the start model. Stokes I, on the Högbom and multiscale paths, one or
+  several channels, joined or not; refused with `-predict`, `-replay`, `-replay-dump`, `-stop-rule certified`,
+  `-gram-operator`, `-floor-iterations` and `-audit`. `selfcal.warm_start: true` gives it to images 2, 3, ... and the
+  final image, each from the image before. Without the flag and the key nothing changes (same bytes, same stage
+  hash).
 - GeMClean (`research/speed-research-2.md` 4c-4e). **Behaviour change:** with `-multiscale` (`image.multiscale: true`) the
   minor loop's convolutions run on f32 transforms and the twice-convolved PSFs are held in f32; images, model and major
   cycles stay f64. 1.55 times faster and 4.9 GiB less at 4800² with 6 channels; a selfcal of four images 6,195 s to
