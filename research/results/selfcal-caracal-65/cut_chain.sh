@@ -35,6 +35,12 @@ for k in $(seq 1 "$rounds"); do
   done
   rc=0; lock nice -n 19 ionice -c3 "$H/score_all.sh" "cut$k" cut "c$k-R" "c$k-Owg" "c$k-Ows" || rc=$?
   echo "$(date --iso-8601=seconds) scored round $k rc=$rc"
+  if [ "$k" = 1 ]; then  # amendment 1: Q1's planted-phase check on the cut
+    rc=0; lock nice -n 19 ionice -c3 "$H/score_all.sh" cut1-plant cut c1-R c1-Owg \
+      -- --plant-phase 10 --plant-flux 1.05 || rc=$?
+    echo "$(date --iso-8601=seconds) planted check rc=$rc"
+    rm -rf "$R/score/cut1-plant/score.ms"
+  fi
   for arm in R Owg Ows; do
     d=$R/runs/c$k-$arm
     [ -d "$d/run.ms" ] && chmod -R u+w "$d/run.ms" && rm -rf "$d/run.ms"

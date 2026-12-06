@@ -329,3 +329,73 @@ its written columns about 50 GB; at most three copies at once; each copy deleted
 after its scorer inputs are extracted: the store, the images, the CORRECTED_DATA
 sample of check C1). Scope about two days: if the full set does not finish, the
 note, the harness and the runs done are shipped with what is missing named.
+
+## Amendment 1 (2026-12-06 17:00 SAST, after the smoke, before any cut run; not post hoc for the cut)
+
+Engineering on the 300 s smoke cut only. No cut run has started. Section 2 says
+smoke results are never scored for the decision. Its walls were still seen
+and are given here, so that nothing seen goes unrecorded.
+
+- **Build:** wheel `rang_core-0.5.0-cp310-abi3-manylinux_2_35_x86_64.whl` from
+  main `7bf6b053` (`tools/wheel/build.py` on nash, `RUSTFLAGS=-C
+  target-cpu=x86-64`, 366 s), SHA-256
+  `2d9cd475de993916de9301a35f77b8d9be30260d25cfb28f1a5272bc532c863f`; venv
+  `~/Build/tmp/20261205-selfcal-caracal-65/venv` (the wheel, python-casacore,
+  astropy, scipy from public PyPI). QuartiCal 0.2.7 (`rang-formats-oracle_20261030.sif`),
+  WSClean 3.7 (`rang-o-casa_6.7.6.14.sif`).
+- **Base:** `base.ms` 21 GB (manifest `base.ms.manifest.json` beside it), smoke
+  base 74,214 rows.
+- **Fixes, found by the smoke, the same for every arm:**
+  1. the fixture has no FLAG_CATEGORY column, which WSClean needs: the base
+     gets an empty one (`prep.py base`);
+  2. the cut keeps D's FIELD table and its rows are field 3, while WSClean
+     images field 0 by default ("Gridded visibility count: 0"). Every WSClean
+     call in arm O and in the scorer gets `-field 3`. CARACal's split would
+     renumber the field 0, so this is the same selection;
+  3. **held-out gains:** both stores flag their gains on the flagged B channels,
+     and the values stored there are not on the delay line: 0.09 rad median and
+     0.25-0.27 rad maximum from a linear fit to the valid A channels, in both tools
+     alike. On A the gains are exactly a phase offset plus a delay: fit
+     residual ≤ 5e-16 rad and amplitudes 1 within 2e-16, in both tools. The scorer
+     therefore rebuilds each interval's offset and delay from its valid A
+     channels and evaluates them on B. On the smoke this applied to 189 of 189
+     intervals per arm, none refused. Check C1 passes: median relative
+     difference 2.2e-8 for R, O-wg and O-ws;
+  4. **predictor:** the final model's three planes are linear in frequency per
+     pixel (fit residual ≤ 1.5e-8 Jy). For the Q1 predict they are evaluated on
+     64 equal channel groups (`score.py expand`), not 3, so the model follows
+     the spectrum across the 2:1 band. This moved F by 1 % on the smoke.
+- **QuartiCal layout (section 3.3 rule):** warm runs on the smoke: L1 376 s
+  (solves 96 + 93 s), L2 500 s (159 + 153 s). **L1 is used** in every cut run.
+  The cold first L1 run took 500 s (round-1 solve 214 s, numba compile); the
+  cache is kept warm from now on.
+- **Smoke walls and peaks** (shared 16-slot hold, pinned 20-35, neighbour load
+  2.5-3.2 cores; engineering): R 520 s, 14.2 GB (each image 41-43 s, Sd solves
+  143 + 144 s, applies 65 + 36 s); O-wg 376 s, 14.2 GB (images 61-65 s); O-ws
+  385 s, 14.2 GB.
+- **Scorer checks (section 5):** (a) R against itself: Q2, DR and Q3 ratios
+  exactly 1, and Q1 equal. (b) A planted 5 % flux scale moves Q3's median from
+  0.9557 to 1.0035, a factor of 1.050: **passes**. A planted 10° random phase
+  per antenna and hand (seed 65) raises E_R by a factor of only about 1.08
+  (F 2.88e-4 to 3.10e-4 Jy/beam, T 4.71e-5): **fails** the 1.2 bar. On the
+  smoke the held-out residual sits about 6 times above thermal and hardly
+  depends on the gains. E_N/E is about 1.02 for every arm, so selfcal itself
+  moves it little. The floor does not depend on the gains; sky outside the
+  1.7° smoke image (UHF's primary beam is wider) is the likely source, not
+  verified.
+- **Rule for Q1 (fixed now, before any cut run):** the planted-phase check is
+  repeated once on cut round 1 (`score/cut1-plant`, R's gains with the same
+  plant). If E_R rises by at least a factor of 1.2 there, Q1 is gated as in
+  section 5. If not, **Q1 is reported and not gated**: quality is then
+  "matched" on Q2 and Q3 alone, and the result says that the held-out test was
+  insensitive on this cut.
+- **Q3's sources need care:** on the smoke, 11 sources were used and R / O-wg
+  gave a median of 0.956 with a robust scatter of 0.11. The 34″ × 11″ smoke
+  beam and 300 s depth make that engineering only. On the cut the rule
+  stands as frozen.
+- **Q2/Q3 pair:** `score_all.sh` scores R against O-wg; R against O-ws is
+  computed with the same `score.py final` once O\* is known.
+- **Timing tier:** S-band S0 and S1 hold 24 of nash's 44 slots, so no exclusive
+  hold is expected. The cut runs start as tier 2 (indicative, `cut_chain.sh`,
+  each run in its own 16-slot hold, `--mem 96`), and a censor at 3 times the
+  first R run's wall is set.
