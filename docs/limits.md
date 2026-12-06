@@ -268,8 +268,12 @@ learned stage that you can turn on:
   islands, the large scales take that emission up: after one major iteration
   on a simulated sky, 2.7 Jy lies outside a 3,394-pixel mask in GeMClean and
   2.9 Jy in WSClean. Cleaned deep (about 1.6σ), both imagers can diverge. When
-  nothing may be cleaned outside the mask, use Högbom, cap the scales, or erode
-  the mask ({gh}`research/gemclean-ms-mask.md`, issue #35).
+  nothing may be cleaned outside the mask, use Högbom, cap the scales, or give
+  `-fits-mask-scales`, which places a scale only where its whole shape lies in
+  the mask. Scales wider than the mask's islands are then not used: on
+  ESO 137-006 with a 4σ mask the model outside the mask went from 15.4 Jy to
+  round-off and the residual rms rose by 23 %
+  ({gh}`research/gemclean-ms-mask.md`, issue #35; {gh}`research/mask-scales.md`).
 - **Joined polarisations peak on the linear sum**, as WSClean 3.7 and radler
   do: with `-pol QU -join-polarizations`, components whose Q and U cancel are
   not cleaned ({gh}`research/g9-stokes.md`, {gh}`research/v030-readiness.md`

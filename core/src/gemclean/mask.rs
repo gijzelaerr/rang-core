@@ -63,6 +63,92 @@ impl Masking {
     }
 }
 
+/// One pass of the squared Euclidean distance transform (Felzenszwalb and
+/// Huttenlocher 2012): `d[i] = min_j (f[j] + (i − j)²)`.
+fn distance_pass(f: &[f64], d: &mut [f64], v: &mut [usize], z: &mut [f64]) {
+    let n = f.len();
+    let meet = |p: usize, q: usize| {
+        ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64))
+    };
+    let mut k = 0;
+    v[0] = 0;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        let mut s = meet(v[k], q);
+        while s <= z[k] {
+            k -= 1;
+            s = meet(v[k], q);
+        }
+        k += 1;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = f64::INFINITY;
+    }
+    k = 0;
+    for (q, out) in d.iter_mut().enumerate() {
+        while z[k + 1] < q as f64 {
+            k += 1;
+        }
+        let p = v[k];
+        *out = f[p] + (q as f64 - p as f64).powi(2);
+    }
+}
+
+/// "No pixel outside on this line" in [`distance_squared_to_outside`]:
+/// finite, so the parabolas always meet, and far above any image's size.
+const FAR: f64 = 1e20;
+
+/// For every pixel of an `n × n` mask, the squared distance in pixels to the
+/// nearest pixel outside it (0 outside; at least [`FAR`] when the mask is everything).
+/// The image's edge is not outside.
+pub fn distance_squared_to_outside(mask: &[bool], n: usize) -> Vec<f64> {
+    use rayon::prelude::*;
+    assert_eq!(mask.len(), n * n);
+    // Along the rows, then along the columns.
+    let mut rows = vec![0.0; n * n];
+    rows.par_chunks_mut(n)
+        .zip(mask.par_chunks(n))
+        .for_each_init(
+            || (vec![0.0; n], vec![0usize; n], vec![0.0; n + 1]),
+            |(f, v, z), (out, m)| {
+                for (x, &inside) in f.iter_mut().zip(m) {
+                    *x = if inside { FAR } else { 0.0 };
+                }
+                distance_pass(f, out, v, z);
+            },
+        );
+    let mut columns = vec![0.0; n * n];
+    // Column x of `rows` to row x of `columns`, transformed.
+    columns.par_chunks_mut(n).enumerate().for_each_init(
+        || (vec![0.0; n], vec![0usize; n], vec![0.0; n + 1]),
+        |(f, v, z), (x, out)| {
+            for (y, value) in f.iter_mut().enumerate() {
+                *value = rows[y * n + x];
+            }
+            distance_pass(f, out, v, z);
+        },
+    );
+    // Back to row-major.
+    let mut out = vec![0.0; n * n];
+    out.par_chunks_mut(n).enumerate().for_each(|(y, row)| {
+        for (x, value) in row.iter_mut().enumerate() {
+            *value = columns[x * n + y];
+        }
+    });
+    out
+}
+
+/// The centres scale shapes of half-width `reach` pixels may take so that the
+/// whole shape lies in `mask`: where the nearest pixel outside is further
+/// than `reach` (`distance`: [`distance_squared_to_outside`]).
+pub fn eroded(mask: &[bool], distance: &[f64], r2: f64) -> Vec<bool> {
+    mask.iter()
+        .zip(distance)
+        .map(|(&m, &d)| m && d > r2)
+        .collect()
+}
+
 /// radler's noise estimate: `1.48260221850560 · MAD` of the finite pixels,
 /// in single precision, the two middle values averaged for an even count.
 pub fn radler_stddev(x: &[f64]) -> f64 {
@@ -443,6 +529,38 @@ pub fn read_fits_mask(path: &Path, n: usize) -> Result<Vec<bool>, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_distance_transform_is_the_brute_force_one() {
+        let n = 23;
+        let mut mask = vec![false; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let (dx, dy) = (x as f64 - 9.0, y as f64 - 12.0);
+                mask[y * n + x] = dx * dx + dy * dy <= 49.0 || (x > 17 && y < 4);
+            }
+        }
+        let got = super::distance_squared_to_outside(&mask, n);
+        for y in 0..n {
+            for x in 0..n {
+                let mut want = f64::INFINITY;
+                for v in 0..n {
+                    for u in 0..n {
+                        if !mask[v * n + u] {
+                            let d = (x as f64 - u as f64).powi(2) + (y as f64 - v as f64).powi(2);
+                            want = want.min(d);
+                        }
+                    }
+                }
+                assert_eq!(got[y * n + x], want, "{x} {y}");
+            }
+        }
+        // A shape of half-width 3 fits where the nearest outside pixel is
+        // more than 3 away.
+        let inside = super::eroded(&mask, &got, 9.0);
+        assert!(inside[12 * n + 9] && !inside[12 * n + 15] && !inside[n + 20]);
+        assert!(super::distance_squared_to_outside(&[true; 9], 3)[4] >= 1e19);
+    }
+
     use super::*;
 
     #[test]
