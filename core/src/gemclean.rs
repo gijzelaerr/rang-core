@@ -2421,7 +2421,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("rang-parked-{}.tmp", std::process::id()));
         let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
         parked.park_spectrum(&file).unwrap();
-        assert!(parked.spectrum.is_empty() && parked.parked_bytes() > 0);
+        assert!(parked.held_bytes().0 == 0 && parked.parked_bytes() > 0);
         let mut rng = Rng(11);
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for round in 0..3 {

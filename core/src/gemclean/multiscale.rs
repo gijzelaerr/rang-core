@@ -948,6 +948,9 @@ struct Run<'a> {
     convolvers: Cache<Convolver>,
     twice: Cache<TwiceSet>,
     single: bool,
+    /// The convolved maps of the last sub-minor loop, for the next one
+    /// ([`Run::recycle`]); empty between minor cycles.
+    spare: Vec<Vec<f64>>,
     convolutions: u64,
     /// The FITS mask (task G4); ignored while the scale masks are used.
     clean: Option<Vec<bool>>,
@@ -1016,8 +1019,12 @@ impl Run<'_> {
             let t = Instant::now();
             let sc = &self.scales[s];
             // P2 (research/run-speed.md): the scale's own grid, not 2n.
-            self.convolvers.items[s] =
-                Some(Convolver::compact_in(self.n, sc.kernel_side, &sc.kernel, self.single)?);
+            self.convolvers.items[s] = Some(Convolver::compact_in(
+                self.n,
+                sc.kernel_side,
+                &sc.kernel,
+                self.single,
+            )?);
             self.convolvers.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
@@ -1035,18 +1042,33 @@ impl Run<'_> {
             None
         };
         let n = self.n;
-        let out = map_by_lanes(maps, &mut self.lanes, |map, lane| match conv {
-            None => map.clone(),
-            Some(c) => {
-                let mut out = vec![0.0; n * n];
-                c.apply_into_with(map, &mut out, &mut lane.work);
-                out
-            }
-        });
+        // The images of the loop before, when the caller gave them back
+        // ([`Run::recycle`]): every value is rewritten, so the result is that
+        // of fresh images without their allocation and first touch.
+        let mut out = std::mem::take(&mut self.spare);
+        out.truncate(maps.len());
+        out.retain(|o| o.len() == n * n);
+        out.resize_with(maps.len(), || vec![0.0; n * n]);
+        let w = self.lanes.len();
+        for (group, outs) in maps.chunks(w).zip(out.chunks_mut(w)) {
+            group
+                .par_iter()
+                .zip(outs.par_iter_mut())
+                .zip(self.lanes.par_iter_mut())
+                .for_each(|((map, o), lane)| match conv {
+                    None => o.copy_from_slice(map),
+                    Some(c) => c.apply_into_with(map, o, &mut lane.work),
+                });
+        }
         if shaped {
             self.convolutions += maps.len() as u64;
         }
         Ok(out)
+    }
+
+    /// Give [`Run::convolve_maps`]' images back for the next loop.
+    fn recycle(&mut self, images: Vec<Vec<f64>>) {
+        self.spare = images;
     }
 
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
@@ -1205,7 +1227,10 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
 /// Positions per task of [`subtract_and_max`]; the result does not depend
 /// on it (each value is updated alone, and the maximum is the first of the
 /// largest), so neither on the thread count.
-const SUB_CHUNK: usize = 8192;
+/// 2,048 since 2026-12-06: the deep point-source loops of a 4800² image hold
+/// 20-30 thousand positions for tens of thousands of components, which
+/// 8,192 split over three tasks (research/speed-research-2.md, 4c).
+const SUB_CHUNK: usize = 2048;
 
 /// A pointer shared by the tasks of [`subtract_and_max`], each of which
 /// writes its own range of positions only.
@@ -1499,6 +1524,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         convolvers: Cache::new(count, capacities.0),
         twice: Cache::new(count, capacities.1),
         single: ms.single,
+        spare: Vec::new(),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1668,7 +1694,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
                 let t_maps = Instant::now();
-                let conv = run.convolve_maps(sel, &maps)?;
+                // Scale 0's convolved maps are the maps: read in place.
+                let mut made = if run.scales[sel].scale == 0.0 {
+                    None
+                } else {
+                    Some(run.convolve_maps(sel, &maps)?)
+                };
+                let conv: &[Vec<f64>] = made.as_deref().unwrap_or(&maps);
                 let seconds = t_maps.elapsed().as_secs_f64();
                 run.split.map_convolutions += seconds;
                 run.work[sel].map_convolutions += seconds;
@@ -1696,7 +1728,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let positions: Vec<usize> = (lo..hi)
                     .into_par_iter()
                     .flat_map_iter(|row| {
-                        let conv = &conv;
                         (lo..hi).filter_map(move |col| {
                             let p = row * n + col;
                             let mut v = 0.0;
@@ -1724,7 +1755,9 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
                     .collect();
-                drop(conv);
+                if let Some(images) = made.take() {
+                    run.recycle(images);
+                }
                 let mut sub_model: Vec<Vec<f64>> = vec![vec![0.0; np]; kc];
                 let mut scratch = vec![0.0; np];
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
@@ -2061,6 +2094,8 @@ pub fn run_multiscale_masked<M: Measurement>(
             }
             ct.resync += tr.elapsed().as_secs_f64();
         }
+        // Not held through the major cycle.
+        run.spare = Vec::new();
         ct.minor = minor_start.elapsed().as_secs_f64() - ct.resync;
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
         // The predicted misfit change, exact for the image-domain beams, as
