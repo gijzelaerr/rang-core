@@ -97,6 +97,16 @@ J=$(mktemp -d); mkdir -p $J/lock; rm -f $J/ran; n=X-target-tau
   touch $J/$n.outside; ( sleep 4; touch $J/$n.done; rm $J/$n.outside ) &
   sleep(){ command sleep 2; }; job $n 8 48 touch $J/ran ) > $J/out 2>&1; rc=$?
 [ $rc = 0 ] && [ ! -e $J/ran ] && [ -f $J/$n.done ] && echo "ok   chain job(): submitted before now.sh finished, ends well, command never run" || { echo "FAIL chain job(): rc $rc $(ls $J) $(tail -3 $J/out)"; f=1; }
+# critical priority for tau and screens (2026-12-06): submitted at once even with a ticket waiting and no room
+c(){ want=$1; shift; bash $A "$2" "$3" --crit-test; rc=$?; [ $rc = $want ] && echo "ok   $1" || { echo "FAIL $1: rc $rc, want $want"; f=1; }; }
+rm -f $T/*.outside $T/*.done; st 44 300 "$h4"'queue 1: ticket
+'; F8_JOB=B-calibrator-tau c 0 "tau, a ticket waits and no room: submitted at critical priority" 8 48
+F8_JOB=B-calibrator-screen-r3-luno-7 c 0 "a screen too" 8 48
+F8_JOB=B-calibrator-tau c 1 "more than 48 GB is not a brief step" 8 64
+F8_JOB=B-calibrator-shards-train c 1 "a shard job keeps the old path" 8 48
+F8_CRITICAL=0 F8_JOB=B-calibrator-tau c 1 "F8_CRITICAL=0: the old path" 8 48
+st 44 300 '  16 slots 96 GB pid 2: x f8-20261128/y
+'; F8_JOB=B-calibrator-tau c 1 "F8's own cap of 16 slots still holds" 8 48
 # a shard job run out of order: only with its claim and as the claiming runner
 rm -f $T/*-shards-train.*; touch $T/B-calibrator-shards-train.begun $T/allow-P-calibrator; st 8 40 ""
 PC=P-calibrator-shards-train
