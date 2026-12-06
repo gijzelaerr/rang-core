@@ -796,6 +796,13 @@ one fix of a missed development row by a dated amendment, rerun on the developme
 declined the fix (2026-12-01) for that gate only. Open for the coordinator (below). The
 chunks are verified on nash, so S0's held-out conversion can start on the word.
 
+**Decision, 2026-12-07 (the coordinator's, on the owner's standing "do what you think is
+best"; the UHF precedent of 2026-12-01): S0 takes no fix.** The one fix that 8.4 allows is
+not used. 3a (460 cells, Tricolour only) and 3c dirty L∞ (6.4e-4; missed on UHF D and H too)
+stand as read and go to the release notes as known limitations. S0's development rows are
+recorded as of `c6ac5b13`; `S0/HELDOUT-GO` (written 2026-12-07 on nash) names that commit,
+and S0's held-out MS is made and its rows read from here on.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
