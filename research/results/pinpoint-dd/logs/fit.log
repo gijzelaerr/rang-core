@@ -1,0 +1,8 @@
+heavy_lock: waiting for head 01796475720253359600-windows-39620.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796475800366027800-windows-35272.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796475800826205200-windows-38720.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796475899037834100-windows-16472.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796476636683201900-windows-35240.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+{"RACS_1633-62A_8326": "point", "RACS_1633-62A_8020": "gauss", "RACS_1633-62A_8021": "gauss", "RACS_1633-62A_8018": "gauss", "RACS_1633-62A_8019": "gauss", "RACS_1633-62A_7234": "gauss"}
+

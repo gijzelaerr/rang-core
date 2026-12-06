@@ -1,0 +1,134 @@
+[
+ {
+  "gate": "1",
+  "reading": "rc 0, every stage in the receipt",
+  "tolerance": "as A0",
+  "met": false
+ },
+ {
+  "gate": "2a after g2a",
+  "reading": "-",
+  "tolerance": "equal",
+  "met": null
+ },
+ {
+  "gate": "2a after g3a-restore",
+  "reading": "-",
+  "tolerance": "equal",
+  "met": null
+ },
+ {
+  "gate": "2a after final-restore",
+  "reading": "-",
+  "tolerance": "equal",
+  "met": null
+ },
+ {
+  "gate": "2b casacore",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b casa-ro",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b wsclean",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b daskms",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b applycal vs rang (in place)",
+  "reading": "-",
+  "tolerance": "class C",
+  "met": null
+ },
+ {
+  "gate": "2c",
+  "reading": "astropy WCS",
+  "tolerance": "valid",
+  "met": true
+ },
+ {
+  "gate": "3a",
+  "reading": "-",
+  "tolerance": "0 cells, or the chunk-edge rule",
+  "met": null
+ },
+ {
+  "gate": "3b",
+  "reading": "-",
+  "tolerance": "section 5",
+  "met": null
+ },
+ {
+  "gate": "3c",
+  "reading": "-",
+  "tolerance": "section 5",
+  "met": null
+ },
+ {
+  "gate": "Secondary",
+  "reading": "-",
+  "tolerance": "I 1 %, |dp| 0.1 point, |dchi| 1 deg",
+  "met": null
+ },
+ {
+  "gate": "3C 286 parity",
+  "reading": "-",
+  "tolerance": "|dp| 0.1 point, |dchi| 0.5 deg",
+  "met": null
+ },
+ {
+  "gate": "J0408-6545 flux transfer",
+  "reading": "-",
+  "tolerance": "I within 1 %",
+  "met": null
+ },
+ {
+  "gate": "Target compact",
+  "reading": "-",
+  "tolerance": "median 1 %, scatter 1.5 %",
+  "met": null
+ },
+ {
+  "gate": "Target noise, dynamic range",
+  "reading": "-",
+  "tolerance": "rms <= 1.2 x, peak/rms >= 0.8 x",
+  "met": null
+ },
+ {
+  "gate": "Self-calibration rms",
+  "reading": "-",
+  "tolerance": "<= 1.02",
+  "met": null
+ },
+ {
+  "gate": "Self-calibration gains vs QuartiCal",
+  "reading": "-",
+  "tolerance": "class B",
+  "met": null
+ },
+ {
+  "gate": "Model row",
+  "reading": "max 3.27e-08 of the peak (2000 rows x 4096 ch x 4 corr)",
+  "tolerance": "<= 1e-5",
+  "met": true
+ },
+ {
+  "gate": "J0408-6545 leakage",
+  "reading": "-",
+  "tolerance": "each <= 0.5 %, rang <= 1.2 x CASA",
+  "met": null
+ }
+]

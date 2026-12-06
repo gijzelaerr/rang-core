@@ -1,0 +1,21 @@
+{
+ "field": "HD142184",
+ "image_1": {
+  "rms_jy": 2.9156951265572633e-05,
+  "peak_jy": 0.27640998363494873,
+  "dynamic_range": 9480.071531392332
+ },
+ "final": {
+  "rms_jy": 2.6526200942874248e-05,
+  "peak_jy": 0.274461567401886,
+  "dynamic_range": 10346.810234641414
+ },
+ "ratio_after_before": 0.9097727914439164,
+ "limit": 1.02,
+ "met": true,
+ "field_limit_deg": 1.0,
+ "sigma_jy": 1.8632579704262753e-05,
+ "pixels": 2171860,
+ "masked": 2351933,
+ "gains": "qc-selfcal.json (E2-A 9.10's amended form)"
+}

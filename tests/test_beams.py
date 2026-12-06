@@ -44,19 +44,28 @@ def test_cosine_taper_center_half_power_and_removable_pole():
     assert cosine_taper(4.0) < 0
 
 
+KATBEAM_CASES = {
+    None: ("MKAT-AA-L-JIM-2020", [900.0, 975.0, 1150.0, 1284.0, 1550.0, 1650.0]),
+    "UHF": ("MKAT-AA-UHF-JIM-2020", [550.0, 600.0, 725.0, 816.0, 975.0, 1050.0]),
+}
+
+
+@pytest.mark.parametrize("band", list(KATBEAM_CASES))
 @pytest.mark.parametrize("pol", ["H", "V"])
-def test_beam_matches_pinned_katbeam(pol):
+def test_beam_matches_pinned_katbeam(pol, band):
     katbeam = pytest.importorskip("katbeam")
-    table, metadata = load_katbeam(pol)
+    name, frequencies = KATBEAM_CASES[band]
+    table, metadata = load_katbeam(pol, band=band)
+    assert metadata["model"] == name
     rng = np.random.default_rng(8)
     x, y = rng.uniform(-2, 2, (6, 25)), rng.uniform(-2, 2, (6, 25))
-    frequencies = np.array([900.0, 975.0, 1150.0, 1284.0, 1550.0, 1650.0])
+    frequencies = np.array(frequencies)
     actual = np.asarray(
         voltage_beam(
             jnp.deg2rad(x), jnp.deg2rad(y), jnp.asarray(frequencies * 1e6), table
         )
     )
-    model = katbeam.JimBeam("MKAT-AA-L-JIM-2020")
+    model = katbeam.JimBeam(name)
     evaluate = model.HH if pol == "H" else model.VV
     expected = np.stack([evaluate(x[i], y[i], f) for i, f in enumerate(frequencies)])
     # Upstream 0.1 rounds the radius scale to eight decimal places.
@@ -410,3 +419,13 @@ def test_chromatic_shape_lifts_the_gaussian_gauge(fixture, pointing_full_referen
         sky, obs, 8, predictor=make_beam_predictor(fixed, "gaussian"), **kwargs
     )
     assert null["observable_common_modes"] == 0
+
+
+def test_load_katbeam_selects_the_band_from_the_channels():
+    pytest.importorskip("katbeam")
+    uhf = np.linspace(544e6, 1088e6, 64, endpoint=False)
+    lband = np.linspace(856e6, 1712e6, 64, endpoint=False)
+    assert load_katbeam(chan_freq=uhf)[1]["model"] == "MKAT-AA-UHF-JIM-2020"
+    assert load_katbeam(chan_freq=lband)[1] == load_katbeam()[1]
+    with pytest.raises(ValueError, match="no katbeam model covers MeerKAT S band"):
+        load_katbeam(chan_freq=np.linspace(1.75e9, 3.5e9, 8, endpoint=False))

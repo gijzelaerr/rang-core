@@ -1,0 +1,10 @@
+{
+ "RACS_1633-62A_8326": {
+  "pixels_zeroed": 4,
+  "flux_removed": 0.10304259153781459
+ },
+ "RACS_1633-62A_7234": {
+  "pixels_zeroed": 9,
+  "flux_removed": 0.09577971801627427
+ }
+}

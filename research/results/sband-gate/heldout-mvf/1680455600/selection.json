@@ -1,0 +1,21 @@
+{
+ "cbid": "1680455600",
+ "katdal": "0.23",
+ "scans": [
+  {
+   "scan": 43,
+   "state": [
+    "track"
+   ],
+   "dumps": 37,
+   "targets": [
+    "PKS 0408-658"
+   ],
+   "chunks": 818
+  }
+ ],
+ "chunks": 818,
+ "in_first_fetch": 818,
+ "lost_in_first_fetch": [],
+ "unknown": []
+}

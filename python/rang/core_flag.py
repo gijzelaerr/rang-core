@@ -214,6 +214,45 @@ def _bool_view(flags):
     return flags.view(bool)
 
 
+def model_channels(chan_width, width_mhz):
+    """The running-median window of `subtract_calibrator_model` in channels:
+    `width_mhz` over the median channel width, rounded, made odd."""
+    step = float(np.median(np.abs(np.asarray(chan_width, np.float64))))
+    return max(1, round(width_mhz * 1e6 / step)) | 1
+
+
+def subtract_calibrator_model(data, flags, antenna1, antenna2, chan_width, width_mhz):
+    """`flag.calibrator_model: smooth` (research/cal-avg-flag.md): `data`
+    `(row, chan, corr)` complex64 minus, per baseline and correlation, the
+    rank-one model `a(t) S(f)` (`S` the time-median spectrum under a running
+    median of `width_mhz`, `a` the per-row median of `V / S`), computed in
+    the Rust core (`core/src/flag_model.rs`). Exact zeros (cells averaging
+    left empty) stay zero. Returns a new array; `data` is not changed."""
+    out = np.array(data, dtype=np.complex64, order="C", copy=True)
+    nrow, nchan, ncorr = out.shape
+    flags = np.require(flags, dtype=bool, requirements=["C", "A"])
+    if flags.shape != out.shape:
+        raise ValueError("flags must match data")
+    a1 = np.asarray(antenna1, np.int64)
+    a2 = np.asarray(antenna2, np.int64)
+    if a1.shape != (nrow,) or a2.shape != (nrow,):
+        raise ValueError("antenna1 and antenna2 must have one entry per row")
+    key = a1 * (int(max(a1.max(initial=0), a2.max(initial=0))) + 1) + a2
+    ubl, baseline_index = np.unique(key, return_inverse=True)
+    baseline_index = baseline_index.astype(np.uint32).ravel()
+    core.extension().subtract_smooth_model(
+        out.view(np.float32),
+        flags.view(np.uint8),
+        nrow,
+        nchan,
+        ncorr,
+        baseline_index,
+        len(ubl),
+        model_channels(chan_width, width_mhz),
+    )
+    return out
+
+
 def unique_baselines(antenna1, antenna2):
     """Tricolour's baseline order: unique pairs sorted as 64-bit (a1, a2) words."""
     stacked = np.stack([antenna1, antenna2], axis=1).astype(np.int32)

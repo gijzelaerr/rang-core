@@ -33,9 +33,8 @@ TF = {
     # residual (one-sided: points above the fit are left out).
     "line_fits": 3,
     "fit_clip": 2.0,
-    # The piecewise polynomial (not identified yet): stage schedule.
-    "poly_degree": 3,
-    "pieces_mode": "index",
+    # The piecewise polynomial (V8d 8.1): the degree of each fit.
+    "poly_degrees": (2, 3, 3),
     "window_min_live": 2,
     "piece_min": 2,
     "piece_scope": "pass",
@@ -55,46 +54,67 @@ def _lsq(x, y, w, deg):
     return np.polyval(co, x)
 
 
+def _piece_edges(n, npieces):
+    """V8c c05: pieces of floor(n / npieces) channels, the remainder split
+    floor/ceil between the first and the last piece."""
+    w = n // npieces
+    off = (n - npieces * w) // 2
+    return [0] + [off + k * w for k in range(1, npieces)] + [n]
+
+
 def _pieces(y, w, npieces, deg):
+    """Independent least-squares polynomials per piece; each piece's fit
+    also uses the first channel of the next piece (V8c c06, c10)."""
     n = len(y)
     x = np.arange(n, dtype=np.float64)
+    if npieces <= 1:
+        return _lsq(x, y, w, deg)
     out = np.empty(n)
-    mode = TF["pieces_mode"]
-    if mode.startswith("min"):
-        npieces = max(1, min(npieces, int(w.sum()) // int(mode[3:])))
-        if npieces == 1:
-            return _lsq(x, y, w, deg)
-    edges = np.linspace(0, n, npieces + 1).round().astype(int)
-    if mode == "live":
-        idx = np.flatnonzero(w)
-        cuts = idx[np.linspace(0, len(idx), npieces + 1).round().astype(int)[1:-1]]
-        edges = np.concatenate([[0], cuts, [n]])
-    for lo, hi in itertools.pairwise(edges):
-        out[lo:hi] = _lsq(x[lo:hi], y[lo:hi], w[lo:hi], deg)
+    for lo, hi in itertools.pairwise(_piece_edges(n, npieces)):
+        top = min(n, hi + 1)
+        out[lo:hi] = _lsq(x[lo:top], y[lo:top], w[lo:top], deg)[: hi - lo]
     return out
 
 
+def _smooth(y):
+    """V8c c02, c06: in-place 5-point running mean over channels 2..n-3 in
+    increasing order (smoothed values enter later windows); the two
+    channels at each end keep the fit."""
+    y = np.array(y, dtype=np.float64)
+    for f in range(2, len(y) - 2):
+        y[f] = y[f - 2 : f + 3].sum() / 5.0
+    return y
+
+
 def _schedule(kind, maxnpieces):
-    """(npieces, degree) of each fit stage."""
+    """(npieces, degree) of each fit (V8 D2 for 'line'; V8d 8.1 for 'poly':
+    a quadratic first fit, then two cubic fits, all at `maxnpieces`)."""
     if kind == "line":
         return [(1, 1)] * TF["line_fits"]
-    deg = TF["poly_degree"]
-    return [(1, 1)] + [(max(1, int(maxnpieces)), deg)] * (TF["line_fits"] - 1)
+    m = max(1, int(maxnpieces))
+    return [(m, d) for d in TF["poly_degrees"]]
 
 
 def robust_fit(avg, valid, kind, maxnpieces):
-    """The band template of a 1-D average `avg` over its `valid` points
-    (D2 for 'line'; the 'poly' schedule is provisional)."""
-    x = np.arange(len(avg), dtype=np.float64)
+    """The band template of a 1-D average `avg` over its `valid` points:
+    least-squares fits per the schedule; after each fit but the last the
+    points whose residual exceeds FIT_CLIP times the rms residual (about 0,
+    over the points the fit used) leave the fit (one-sided: only points
+    above the template). 'line' takes a fresh mask each fit (V8 D2);
+    'poly' a cumulative one and the 5-point smoothing (V8d 8.1, V8c)."""
     w = valid.copy()
     fit = np.zeros_like(avg)
-    for p, deg in _schedule(kind, maxnpieces):
-        fit = _lsq(x, avg, w, deg) if p == 1 else _pieces(avg, w, p, deg)
-        res = avg - fit
-        if not w.any():
+    sched = _schedule(kind, maxnpieces)
+    for s, (p, deg) in enumerate(sched):
+        fit = _pieces(avg, w, p, deg)
+        if kind != "line":
+            fit = _smooth(fit)
+        if s == len(sched) - 1 or not w.any():
             break
+        res = avg - fit
         sd = float(np.sqrt(np.mean(res[w] ** 2)))
-        w = valid & (res <= TF["fit_clip"] * sd)
+        keep = res <= TF["fit_clip"] * sd
+        w = (w & keep) if kind != "line" else (valid & keep)
     return fit
 
 

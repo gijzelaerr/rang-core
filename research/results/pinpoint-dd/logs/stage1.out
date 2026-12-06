@@ -1,0 +1,7 @@
+heavy_lock: waiting for head 01796474538155034700-windows-37452.json (no room to backfill)
+heavy_lock: waiting for head 01796474538155034700-windows-37452.json, which fits
+heavy_lock: waiting for shared jobs to fit
+setup kept
+k2 rc=0 13 s
+gemclean fit 251 s
+rc=0

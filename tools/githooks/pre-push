@@ -2,11 +2,25 @@
 # SPDX-License-Identifier: MIT
 # Fast checks before every push (tools/prepush_check.py). Enabled for the
 # main checkout and its worktrees with: git config core.hooksPath tools/githooks
+#
+# Python: this checkout's .venv, else the main checkout's .venv (a worktree
+# usually has none), else a python on PATH that actually runs (the Windows
+# Store `python3` stub is on PATH but only prints an error). The check itself
+# refuses a ruff whose version differs from the one CI pins.
 root=$(git rev-parse --show-toplevel) || exit 0
 [ -f "$root/tools/prepush_check.py" ] || exit 0
-for py in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
-  if command -v "$py" >/dev/null 2>&1 || [ -x "$py" ]; then
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+main=${common%/.git}
+for py in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" \
+  "$main/.venv/Scripts/python.exe" "$main/.venv/bin/python"; do
+  if [ -x "$py" ]; then
     exec "$py" "$root/tools/prepush_check.py"
   fi
 done
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "" >/dev/null 2>&1; then
+    exec "$py" "$root/tools/prepush_check.py"
+  fi
+done
+echo "pre-push: no working python (no .venv here or in $main); checks skipped" >&2
 exit 0

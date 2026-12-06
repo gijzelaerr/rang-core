@@ -451,14 +451,19 @@ class HolographyBeam(_Sampler):
 
 
 class KatBeam(_Sampler):
-    """katbeam `MKAT-AA-L-JIM-2020`: diagonal Jones (HH, VV), co-polar only."""
+    """katbeam's model for a MeerKAT band (`meerkat.katbeam_model`: `band`
+    "L" or "UHF" overrides, else the band of `chan_freq` or of `ms`'s
+    channels, else L, `MKAT-AA-L-JIM-2020`): diagonal Jones (HH, VV),
+    co-polar only. No katbeam model covers S band (ValueError)."""
 
     name = "katbeam"
 
-    def __init__(self):
+    def __init__(self, band=None, chan_freq=None, ms=None):
         from katbeam import JimBeam
 
-        self.model = JimBeam("MKAT-AA-L-JIM-2020")
+        from .meerkat import katbeam_model
+
+        self.model = JimBeam(katbeam_model(band, chan_freq, ms))
         self.band_hz = (
             self.model.freqMHzlist[0] * 1e6,
             self.model.freqMHzlist[-1] * 1e6,
@@ -466,7 +471,11 @@ class KatBeam(_Sampler):
 
     def _raw(self, antenna, x, y, freq_hz):
         if not self.band_hz[0] <= freq_hz <= self.band_hz[1]:
-            raise ValueError("frequency outside the katbeam table")
+            raise ValueError(
+                f"frequency outside the katbeam table: {freq_hz / 1e6:.1f} MHz, "
+                f"{self.model.name} covers {self.band_hz[0] / 1e6:.0f}-"
+                f"{self.band_hz[1] / 1e6:.0f} MHz"
+            )
         mhz = freq_hz / 1e6
         out = np.zeros(x.shape + (2, 2), complex)
         out[..., 0, 0] = self.model.HH(x, y, mhz)

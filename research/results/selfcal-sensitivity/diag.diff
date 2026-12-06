@@ -1,0 +1,57 @@
+diff --git a/core/src/gemclean/multiscale.rs b/core/src/gemclean/multiscale.rs
+index 8feecc17..4af67b61 100644
+--- a/core/src/gemclean/multiscale.rs
++++ b/core/src/gemclean/multiscale.rs
+@@ -1344,6 +1344,9 @@ pub fn run_multiscale_masked<M: Measurement>(
+     let mut cycles: Vec<Cycle> = Vec::new();
+     let mut end = MultiscaleEnd::Normal;
+     let mut sub_minor_loops = 0usize;
++    // Diagnostic of research/selfcal-sensitivity.md, not for main.
++    let diag_tie: f64 = std::env::var("RANG_DIAG_TIE").ok().map_or(0.0, |v| v.parse().unwrap());
++    let mut diag = std::env::var("RANG_DIAG_LOOPS").ok().map(|f| std::io::BufWriter::new(std::fs::File::create(f).unwrap()));
+     let mut values_ch = vec![0.0; kc];
+     let fourier = ms.fourier_resync;
+     // Per scale the cycle's components (pixels, then per pixel one value per
+@@ -1499,7 +1502,9 @@ pub fn run_multiscale_masked<M: Measurement>(
+                     .iter()
+                     .map(|&p| ((p % n) as isize, (p / n) as isize))
+                     .collect();
+-                while maxv.abs() > thr && steps.len() < s.max_components && !diverging {
++                let mut diag_min_rel = f64::INFINITY;
++                let (diag_start, diag_steps, diag_first) = (maxv, steps.len(), positions[mc]);
++                while maxv.abs() > thr * (1.0 + diag_tie) && steps.len() < s.max_components && !diverging {
+                     for k in 0..kc {
+                         values_ch[k] = vals[k][mc] * gain_s;
+                     }
+@@ -1536,11 +1541,17 @@ pub fn run_multiscale_masked<M: Measurement>(
+                         &mut scratch,
+                         run.negative,
+                     );
++                    diag_min_rel = diag_min_rel.min((maxv.abs() / thr - 1.0).abs());
+                     if ms.divergence_limit != 0.0 {
+                         diverging = maxv.abs() > start_value * ms.divergence_limit;
+                     }
+                 }
+                 run.put_twice(sel, twice);
++                if let Some(w) = diag.as_mut() {
++                    use std::io::Write;
++                    let min_rel = diag_min_rel;
++                    writeln!(w, "{index} {stage} {sel} {np} {thr:e} {sub_gain_level:e} {level_now:e} {diag_start:e} {maxv:e} {} {diag_first} {mc} {min_rel:e}", steps.len() - diag_steps).unwrap();
++                }
+                 run.split.components += t_components.elapsed().as_secs_f64();
+                 if run.track {
+                     for (i, &p) in positions.iter().enumerate() {
+@@ -1857,6 +1868,13 @@ pub fn run_multiscale_masked<M: Measurement>(
+             flux: sc.flux,
+         })
+         .collect();
++    if let Ok(f) = std::env::var("RANG_DIAG_PICKS") {
++        use std::io::Write;
++        let mut w = std::io::BufWriter::new(std::fs::File::create(f).unwrap());
++        for st in &steps {
++            writeln!(w, "{} {:e}", st.pixel, st.peak).unwrap();
++        }
++    }
+     Ok(Multiscale {
+         joined: Joined {
+             integrated: Outcome {

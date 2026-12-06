@@ -1,0 +1,441 @@
+{
+ "scan": 9,
+ "set": "eso",
+ "k": 8,
+ "strategy": "/home/gijs/Worktrees/rang/cal-avg-flag/research/results/e2-acceptance-scripts/mk_rfi_flagging_calibrator_fields_firstpass.yaml",
+ "field": 0,
+ "rows": 98332,
+ "leak_native": {
+  "median_I": 5.024960041046143,
+  "median_pol": 5.100858211517334,
+  "median_pol_over_I": 1.0129162073135376,
+  "median_absQ_over_I": 1.0120407342910767
+ },
+ "N": {
+  "seconds": 223.9,
+  "final": 0.8971009096111154,
+  "input": 0.8460995302525024,
+  "stages": {
+   "00-flag_nans_zeros": 0.8511,
+   "01-apply_static_mask": 0.886,
+   "02-sum_threshold": 0.8864,
+   "03-uvcontsub_flagger": 0.1986,
+   "04-flag_nans_zeros": 0.1986,
+   "05-apply_static_mask": 0.3017,
+   "06-sum_threshold": 0.5422,
+   "07-sum_threshold": 0.5786,
+   "08-sum_threshold": 0.5977,
+   "09-uvcontsub_flagger": 0.6141,
+   "10-flag_autos": 0.6141,
+   "11-combine_with_input_flags": 0.9004
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 2024,
+  "nchan": 4096,
+  "received_cross": 0.8206120930784336
+ },
+ "received_cross_a8": 0.44376157589848675,
+ "leak_a8": {
+  "median_I": 5.011919021606445,
+  "median_pol": 5.132754325866699,
+  "median_pol_over_I": 1.0266691446304321,
+  "median_absQ_over_I": 1.0260062217712402
+ },
+ "A8_input": 0.5236948995441887,
+ "A8": {
+  "seconds": 25.0,
+  "final": 0.9850997251339849,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.7587,
+   "03-uvcontsub_flagger": 0.0835,
+   "04-flag_nans_zeros": 0.4789,
+   "05-apply_static_mask": 0.5288,
+   "06-sum_threshold": 0.92,
+   "07-sum_threshold": 0.9645,
+   "08-sum_threshold": 0.9827,
+   "09-uvcontsub_flagger": 0.9842,
+   "10-flag_autos": 0.9842,
+   "11-combine_with_input_flags": 0.9856
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 11,
+   "fail_every_interval": 4,
+   "failed_antenna_intervals": 40,
+   "per_interval": [
+    8,
+    5,
+    4,
+    5,
+    5,
+    5,
+    8
+   ]
+  },
+  "channels_over_90pct": 512,
+  "nchan": 512
+ },
+ "A8w": {
+  "seconds": 23.6,
+  "final": 0.9599240957663409,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8526,
+   "03-uvcontsub_flagger": 0.0894,
+   "04-flag_nans_zeros": 0.4847,
+   "05-apply_static_mask": 0.5349,
+   "06-sum_threshold": 0.8925,
+   "07-sum_threshold": 0.9375,
+   "08-sum_threshold": 0.9542,
+   "09-uvcontsub_flagger": 0.9565,
+   "10-flag_autos": 0.9565,
+   "11-combine_with_input_flags": 0.9612
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 6,
+   "fail_every_interval": 2,
+   "failed_antenna_intervals": 23,
+   "per_interval": [
+    3,
+    3,
+    3,
+    4,
+    4,
+    2,
+    4
+   ]
+  },
+  "channels_over_90pct": 426,
+  "nchan": 512
+ },
+ "A8ws": {
+  "seconds": 25.0,
+  "final": 0.963256168886612,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8627,
+   "03-uvcontsub_flagger": 0.0891,
+   "04-flag_nans_zeros": 0.4845,
+   "05-apply_static_mask": 0.5349,
+   "06-sum_threshold": 0.8924,
+   "07-sum_threshold": 0.9412,
+   "08-sum_threshold": 0.9583,
+   "09-uvcontsub_flagger": 0.9608,
+   "10-flag_autos": 0.9608,
+   "11-combine_with_input_flags": 0.9644
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 6,
+   "fail_every_interval": 2,
+   "failed_antenna_intervals": 23,
+   "per_interval": [
+    3,
+    3,
+    3,
+    4,
+    4,
+    2,
+    4
+   ]
+  },
+  "channels_over_90pct": 448,
+  "nchan": 512
+ },
+ "A8frac": {
+  "seconds": 25.5,
+  "final": 0.973728231563945,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8984,
+   "03-uvcontsub_flagger": 0.1179,
+   "04-flag_nans_zeros": 0.5124,
+   "05-apply_static_mask": 0.5594,
+   "06-sum_threshold": 0.9027,
+   "07-sum_threshold": 0.944,
+   "08-sum_threshold": 0.9676,
+   "09-uvcontsub_flagger": 0.9723,
+   "10-flag_autos": 0.9723,
+   "11-combine_with_input_flags": 0.9746
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 4,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 10,
+   "per_interval": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  "channels_over_90pct": 504,
+  "nchan": 512
+ },
+ "sigma_a8_median": 0.07031069240906743,
+ "A8noise": {
+  "seconds": 24.8,
+  "final": 0.9784827445223834,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.7659,
+   "03-uvcontsub_flagger": 0.0757,
+   "04-flag_nans_zeros": 0.472,
+   "05-apply_static_mask": 0.5229,
+   "06-sum_threshold": 0.9177,
+   "07-sum_threshold": 0.9585,
+   "08-sum_threshold": 0.9762,
+   "09-uvcontsub_flagger": 0.9774,
+   "10-flag_autos": 0.9774,
+   "11-combine_with_input_flags": 0.9792
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 10,
+   "fail_every_interval": 3,
+   "failed_antenna_intervals": 35,
+   "per_interval": [
+    5,
+    5,
+    3,
+    5,
+    5,
+    4,
+    8
+   ]
+  },
+  "channels_over_90pct": 512,
+  "nchan": 512
+ },
+ "A8model16": {
+  "seconds": 26.7,
+  "final": 0.798511614484815,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8123,
+   "03-uvcontsub_flagger": 0.1883,
+   "04-flag_nans_zeros": 0.5824,
+   "05-apply_static_mask": 0.6028,
+   "06-sum_threshold": 0.7755,
+   "07-sum_threshold": 0.7906,
+   "08-sum_threshold": 0.8023,
+   "09-uvcontsub_flagger": 0.8028,
+   "10-flag_autos": 0.8028,
+   "11-combine_with_input_flags": 0.805
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 212,
+  "nchan": 512,
+  "model_channels": 11,
+  "model_seconds": 101.1
+ },
+ "A8wsmodel16": {
+  "seconds": 26.8,
+  "final": 0.642748848978037,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.7066,
+   "03-uvcontsub_flagger": 0.1892,
+   "04-flag_nans_zeros": 0.5843,
+   "05-apply_static_mask": 0.6045,
+   "06-sum_threshold": 0.6399,
+   "07-sum_threshold": 0.6465,
+   "08-sum_threshold": 0.6523,
+   "09-uvcontsub_flagger": 0.653,
+   "10-flag_autos": 0.653,
+   "11-combine_with_input_flags": 0.6543
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 142,
+  "nchan": 512,
+  "model_channels": 11,
+  "model_seconds": 102.3
+ },
+ "A8wmodel16": {
+  "seconds": 25.8,
+  "final": 0.6351150980913725,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.6993,
+   "03-uvcontsub_flagger": 0.1893,
+   "04-flag_nans_zeros": 0.5842,
+   "05-apply_static_mask": 0.6044,
+   "06-sum_threshold": 0.6399,
+   "07-sum_threshold": 0.6426,
+   "08-sum_threshold": 0.6446,
+   "09-uvcontsub_flagger": 0.6453,
+   "10-flag_autos": 0.6453,
+   "11-combine_with_input_flags": 0.6469
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 138,
+  "nchan": 512,
+  "model_channels": 11,
+  "model_seconds": 101.5
+ },
+ "A8fracmodel16": {
+  "seconds": 26.9,
+  "final": 0.795403075248266,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8127,
+   "03-uvcontsub_flagger": 0.1879,
+   "04-flag_nans_zeros": 0.5821,
+   "05-apply_static_mask": 0.6025,
+   "06-sum_threshold": 0.7718,
+   "07-sum_threshold": 0.7873,
+   "08-sum_threshold": 0.7992,
+   "09-uvcontsub_flagger": 0.7997,
+   "10-flag_autos": 0.7997,
+   "11-combine_with_input_flags": 0.802
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 212,
+  "nchan": 512,
+  "model_channels": 11,
+  "model_seconds": 104.1
+ },
+ "A8model4": {
+  "seconds": 26.7,
+  "final": 0.8045047075320513,
+  "input": 0.5236948995441887,
+  "stages": {
+   "00-flag_nans_zeros": 0.5391,
+   "01-apply_static_mask": 0.69,
+   "02-sum_threshold": 0.8117,
+   "03-uvcontsub_flagger": 0.1839,
+   "04-flag_nans_zeros": 0.5778,
+   "05-apply_static_mask": 0.6007,
+   "06-sum_threshold": 0.7835,
+   "07-sum_threshold": 0.7973,
+   "08-sum_threshold": 0.8086,
+   "09-uvcontsub_flagger": 0.809,
+   "10-flag_autos": 0.809,
+   "11-combine_with_input_flags": 0.8108
+  },
+  "survival": {
+   "intervals": 7,
+   "antennas": 61,
+   "fail_any_interval": 1,
+   "fail_every_interval": 1,
+   "failed_antenna_intervals": 7,
+   "per_interval": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "channels_over_90pct": 206,
+  "nchan": 512,
+  "model_channels": 3,
+  "model_seconds": 102.2
+ }
+}

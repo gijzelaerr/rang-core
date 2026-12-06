@@ -11,11 +11,13 @@ pip install rang-core
 [GitHub release](https://github.com/gijzelaerr/rang-core/releases). To build it yourself, install
 [from source](#from-source).
 
-The current release is **0.4.0** (2026-11-22). Its known
+The current release is **0.5.0** (2026-12-02). Its known
 limitations are in the
 [changelog](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md).
-0.4.0 adds the contract for learned stages ({doc}`learned`), with no weights shipped; 0.3.0
-(2026-11-19) added native-data runs, the MSv4 read path and the MCP server. 0.2.0 (2026-11-14) was the first with the user chain (`rang-core run`,
+0.5.0 adds MeerKAT UHF runs (not yet validated: the UHF gate is read in
+part, issue #11) and calibrate, apply and image on MSv4 stores; 0.4.0
+(2026-11-22) added the contract for learned stages ({doc}`learned`), with no
+weights shipped; 0.3.0 (2026-11-19) added native-data runs, the MSv4 read path and the MCP server. 0.2.0 (2026-11-14) was the first with the user chain (`rang-core run`,
 `flag`, `calibrate`, `apply`, `image`, `selfcal`, `config`) and `gemclean`;
 0.1.0 (2026-11-02) predates the chain. There are no pre-releases.
 
@@ -76,6 +78,7 @@ suite, the examples, the notebooks, the recipes and `research/` are in the
 | `test` | pytest | the test suite |
 | `docs` | Sphinx, furo, myst-nb, papermill | this site |
 | `recipes` | Stimela 2.1.4 | the Stimela2 recipes in `recipes/` (Python 3.13 or older; installs nothing on 3.14): `rang-chain.yaml` runs `rang-core flag`, `calibrate`, `apply` and `image` on your MS ({doc}`cli`); `core-*.yaml` are research recipes |
+| `stimela-ninja` | stimela-ninja 0.1.0 | `recipes/rang_ninja.py`, the same chain as a Stimela Ninja (Stimela 3.0) recipe (Python 3.11+, Linux or macOS; installs nothing on Windows or 3.10) ({doc}`howto/stimela`) |
 
 ```sh
 pip install 'rang-core[notebook,imaging]'
@@ -89,6 +92,10 @@ that has rang installed:
 ```sh
 stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms
 ```
+
+The Stimela Ninja recipe, from the `stimela-ninja` extra:
+`ninja run recipes/rang_ninja.py:chain --config config.yaml --ms my.ms`
+({doc}`howto/stimela`).
 
 The frozen
 campaigns in `history/` ran on QuartiCal 0.2.7, Stimela 2.1.4 and
@@ -135,7 +142,7 @@ without docker ({gh}`research/wheel.md`).
 ## Check the install
 
 ```sh
-rang-core --version                                           # rang-core 0.4.0
+rang-core --version                                           # rang-core 0.5.0
 python -c "import rang; print(rang.__version__)"
 python -c "import rang.core as c; print(c.backend_name())"   # extension
 rang-core -h

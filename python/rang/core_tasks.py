@@ -19,7 +19,9 @@ explicit tasks:
   source; above 1, a spawn process pool with `data.threads` rayon threads
   shared out among the workers); `data.executor: spool` with
   `data.spool`, a directory on a shared filesystem served by workers on any
-  number of nodes (`core_spool`, research/multinode-executor.md).
+  number of nodes (`core_spool`, research/multinode-executor.md);
+  `data.executor: dask`, Dask workers through `distributed` (`core_dask`,
+  research/multinode-4.md).
 
 Splitting changes no arithmetic: every stage gives the bit-identical result
 at any process count (the gate of research/chunk-task-api.md, section 3).
@@ -38,7 +40,7 @@ from pathlib import Path
 
 import numpy as np
 
-EXECUTORS = ("local", "spool")
+EXECUTORS = ("local", "spool", "dask")
 
 
 class ExecutorError(ValueError):
@@ -136,7 +138,7 @@ def run(spec, source=None):
     `WriteBack` session) or, when None, from a reader of `spec.ms` opened
     for this task."""
     fn = RUNNERS[spec.kind]
-    if source is not None:
+    if source is not None or spec.kind in SELF_READING:
         return fn(spec, source)
     store = spec.params.get("msv4")
     if store:  # a partition of an MSv4 store (research/msv4-flag-write.md)
@@ -166,6 +168,18 @@ def _run_flag(spec, source):
     data = core_chunks.read_rows(source, p["column"], block)
     flag = core_chunks.read_rows(source, "FLAG", block)
     masks = [a[f"mask{i}"] for i in range(int(p["masks"]))]
+    if "model_mhz" in p:
+        # flag.calibrator_model: smooth (research/cal-avg-flag.md); the
+        # baselines of a block are whole, so the per-baseline model is the
+        # group's.
+        data = core_flag.subtract_calibrator_model(
+            data,
+            flag,
+            a["antenna1"],
+            a["antenna2"],
+            a["chan_width"],
+            p["model_mhz"],
+        )
     result = core_flag.flag_rows(
         data,
         flag,
@@ -390,7 +404,21 @@ def _run_chain_field(spec, source):
     return fn(ms, term, field_id, tables, common)
 
 
+def _run_msv4_export(spec, source):
+    from . import msv4_convert
+
+    return msv4_convert.run_export(spec, source)
+
+
+def _run_msv4_import(spec, source):
+    from . import msv4_convert
+
+    return msv4_convert.run_import(spec, source)
+
+
 RUNNERS = {
+    "msv4-export": _run_msv4_export,
+    "msv4-import": _run_msv4_import,
     "flag-block": _run_flag,
     "solve": _run_solve,
     "apply-rows": _run_apply,
@@ -398,6 +426,8 @@ RUNNERS = {
     "chain-chunk": _run_chain_chunk,
     "chain-field": _run_chain_field,
 }
+# Kinds whose task opens its own reader (an MSv4 store, research/msv4-scope.md).
+SELF_READING = ("msv4-import",)
 
 
 def _iterations(value):
@@ -447,12 +477,15 @@ def chain_field_spec(recipe, index):
 # -- plans ---------------------------------------------------------------------------
 
 
-def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
+def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
+              model_fields=(), model_mhz=None):  # fmt: skip
     """The flag stage's specs: per (field, ddid, scan) group (`groups`, an
     ordered {key: row indices}) one block, or blocks of consecutive
     baselines in Tricolour's order when the group has more than `max_rows`
-    rows, each on the group's whole time grid. Returns (specs, blocks per
-    group)."""
+    rows, each on the group's whole time grid. Groups of `model_fields` are
+    flagged with the smooth calibrator model of `model_mhz` removed first
+    (`flag.calibrator_model`, research/cal-avg-flag.md). Returns (specs,
+    blocks per group)."""
     from . import core_chunks, core_flag
 
     rows_meta = info["rows"]
@@ -488,6 +521,14 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
                 for chosen in core_chunks.baseline_blocks(bl, len(ubl), max_rows)
             ]
         nblocks.append(len(parts))
+        params = {
+            "column": column,
+            "write": write,
+            "strategy": strategy_text,
+            "masks": len(masks),
+        }
+        if int(field_id) in model_fields:
+            params["model_mhz"] = float(model_mhz)
         for b, block in enumerate(parts):
             specs.append(
                 ChunkSpec(
@@ -503,12 +544,7 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks):
                         "block": b,
                         "blocks": len(parts),
                     },
-                    {
-                        "column": column,
-                        "write": write,
-                        "strategy": strategy_text,
-                        "masks": len(masks),
-                    },
+                    dict(params),
                     {
                         "rows": np.asarray(block, np.int64),
                         "antenna1": rows_meta["ANTENNA1"][block],
@@ -692,10 +728,19 @@ class Executor:
     process pool, each worker reading through its own reader, with at most
     2 x processes tasks in flight. `kind="spool"` hands them to the workers
     of a spool directory (`core_spool`) instead, `processes` being the number
-    of workers planned for (it sets the window and the per-worker memory)."""
+    of workers planned for (it sets the window and the per-worker memory).
+    `kind="dask"` submits them to Dask workers (`core_dask`, with `dask` the
+    options of `core_dask.options`)."""
 
     def __init__(
-        self, processes=1, threads=None, kind="local", spool=None, spool_wait_s=600.0
+        self,
+        processes=1,
+        threads=None,
+        kind="local",
+        spool=None,
+        spool_wait_s=600.0,
+        dask=None,
+        memory_limit_gb=8.0,
     ):
         if kind not in EXECUTORS:
             raise ExecutorError(f"data.executor {kind!r}: one of {list(EXECUTORS)}")
@@ -708,8 +753,11 @@ class Executor:
         self.threads = threads
         self.spool = spool
         self.spool_wait_s = spool_wait_s
+        self.dask = dask
+        self.memory_limit_gb = memory_limit_gb
         self._pool = None
         self._spool = None
+        self._dask = None
         # Tasks mapped, by kind (the stage's `chunking` record).
         self.counts = collections.Counter()
 
@@ -719,8 +767,16 @@ class Executor:
 
     @property
     def threads_per_process(self):
-        if self.kind == "spool" or self.processes == 1:
+        if self.kind == "spool":
             return None  # spool workers bring their own (--threads)
+        if self.kind == "dask":
+            opts = self.dask or {}
+            if opts.get("address"):
+                return None  # the workers' own RAYON_NUM_THREADS
+            if opts.get("threads"):
+                return int(opts["threads"])
+        if self.processes == 1 and self.kind == "local":
+            return None
         return max(1, total_threads(self.threads) // self.processes)
 
     def describe(self):
@@ -735,6 +791,8 @@ class Executor:
             out["spool"] = str(self.spool)
             if self._spool is not None:
                 out["spool_counts"] = self._spool.record()
+        if self.kind == "dask" and self._dask is not None:
+            out.update(self._dask.record())
         return out
 
     def _start(self):
@@ -759,6 +817,9 @@ class Executor:
             return
         if self.kind == "spool":
             yield from self._map_spool(specs)
+            return
+        if self.kind == "dask":
+            yield from self._map_dask(specs)
             return
         pool = self._start()
         pending = collections.deque()
@@ -794,7 +855,21 @@ class Executor:
             if pending:
                 sp.discard()
 
+    def _map_dask(self, specs):
+        from . import core_dask
+
+        if self._dask is None:
+            self._dask = core_dask.Session(
+                self.dask or core_dask.options({}),
+                self.processes,
+                self.threads_per_process,
+                self.memory_limit_gb,
+            )
+        yield from self._dask.map(specs)
+
     def close(self):
+        if self._dask is not None:
+            self._dask.close()
         if self._pool is not None:
             self._pool.shutdown(wait=True, cancel_futures=True)
             self._pool = None
@@ -810,7 +885,13 @@ def executor(config):
     """The executor `config['data']` asks for, closed on exit."""
     kind, processes, threads = settings(config)
     spool, wait_s = spool_settings(config)
-    ex = Executor(processes, threads, kind, spool, wait_s)
+    dask = None
+    if kind == "dask":
+        from . import core_dask
+
+        dask = core_dask.options(config)
+    limit = (config.get("data", {}) if config else {}).get("memory_limit_gb") or 8.0
+    ex = Executor(processes, threads, kind, spool, wait_s, dask, float(limit))
     try:
         yield ex
     finally:
@@ -830,7 +911,11 @@ def problems(config):
         out.append(
             f"data.spool {spool!r} must be an absolute path (every worker opens it)"
         )
-    if (kind == "spool" or processes > 1) and os.environ.get("RANG_SOLVE_TRACE"):
+    if kind == "dask":
+        from . import core_dask
+
+        out += core_dask.problems(config)
+    if (kind != "local" or processes > 1) and os.environ.get("RANG_SOLVE_TRACE"):
         out.append(
             "RANG_SOLVE_TRACE writes one trace file per solve; it needs "
             "data.processes: 1 (research/chunk-task-api.md 1.1)"

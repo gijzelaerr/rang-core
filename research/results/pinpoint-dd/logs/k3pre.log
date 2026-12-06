@@ -1,0 +1,4 @@
+PINPOINT_TEST: 6 component(s), mode=overwrite
+rows predicted: 823500, rows zero-filled: 0, created: ['PINPOINT_TEST']
+time: read 0.2s  compute 1.7s  write 3.9s  (total 5.8s)
+

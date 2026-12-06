@@ -123,3 +123,43 @@ HTTP or SSE transport; MCP resources and prompts; tools for `flag`,
 `calibrate`, `apply` or `selfcal` on their own (`run` with `run.stages`
 covers them); restoring flag versions through MCP; the agent benchmark
 (piece 2 of issue 27, v0.6.0).
+
+## 7. Audit, 2026-12-05 (branch `mcp-bench-27`; post hoc, engineering)
+
+A review of piece 1 against the issue's three conditions, before the agent
+benchmark ([agent-benchmark.md](agent-benchmark.md)) was built on it.
+
+- **Read tools complete: one added.** The eight tools of section 2 cover
+  what the issue lists, but nothing told a client which gemclean options the
+  `gemclean` tool accepts or what they mean; the benchmark's predict and
+  imaging tasks need `-predict` and `-wgridder-accuracy`. `gemclean_options`
+  (read-only) returns the allowlist with each option's number of values and
+  gemclean's usage text.
+- **Read tools change nothing: now tested for all nine** (a byte-for-byte
+  snapshot of the tree after a run, around every read tool and ten
+  refusals), not for `run_status` alone.
+- **Roots (fixed).** `run_status` listed the flag versions of the MS that
+  `state.json` names, or of the `ms` argument next to an explicit `run_dir`,
+  without the root check; `job_log` read the log a job file names without
+  it. Both paths now pass the check an argument passes. A `state.json`
+  naming an MS outside the roots gives `flag_versions: null` and the reason.
+- **Write tools behind confirmation.** Unchanged: no `--allow-write`, no
+  tool; no token, no write. `gemclean` now refuses an image prefix inside a
+  Measurement Set (it would have written FITS files into the table's
+  directory).
+- **`-model-column` (fixed).** gemclean refuses DATA and the column being
+  imaged; imaging DATA with `-model-column CORRECTED_DATA` would have
+  overwritten calibrated visibilities, which no flag version restores. The
+  tool now refuses a model column whose name does not start with `MODEL`.
+- **No MS write without a flag version.** Checked for every route: `run`
+  saves `rang_original` before the job starts whatever `run.stages` holds
+  (now tested for an `image`-only run, which saves no version of its own, by
+  recording the versions at the moment the job is started; `data.write_weights`,
+  merged after the server, writes inside `apply` and is covered the same
+  way); `gemclean` with any model write saves two versions first;
+  `-model-column DATA` or the imaged column is refused by gemclean itself.
+- **Not changed, known:** the plan of `run` says `writes_ms: true` and the
+  flag versions, not the list of columns each stage writes; `run` takes its
+  stages from the configuration only, so an agent without a way to edit a
+  file cannot choose them.
+

@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# An Apptainer image of rang-core from its published wheels (issue #4,
+# research/multinode-4.md section 4), for spool or Dask workers on Slurm or
+# PBS sites (ilifu runs Singularity/Apptainer). From public PyPI only.
+#
+#   apptainer build rang-core.sif rang-core.def
+#   apptainer build --build-arg RANG=0.5.0 rang-core.sif rang-core.def
+#
+# A wheel built here (tools/wheel/build.sh writes manylinux_2_28 wheels):
+#
+#   apptainer build --build-arg WHEEL=/path/to/rang_core-...-manylinux_2_28_x86_64.whl \
+#       rang-core.sif rang-core.def
+#
+# Run a stage, or a worker, with the MS, the spool and the run directory
+# bind-mounted at the same paths as on the parent:
+#
+#   apptainer exec --bind /scratch rang-core.sif rang-core run config.yaml my.ms
+#   apptainer exec --bind /scratch rang-core.sif python -m rang.core_spool worker /scratch/me/spool
+#   apptainer exec --bind /scratch rang-core.sif dask worker tcp://head:8786 --nthreads 1
+#
+# The image holds rang-core and its Python dependencies, distributed and
+# dask-jobqueue; no CASA, WSClean or QuartiCal (the oracles stay outside).
+
+Bootstrap: docker
+From: python:3.12-slim-bookworm
+
+%arguments
+    RANG=0.5.0
+    WHEEL=
+
+%setup
+    if [ -n "{{ WHEEL }}" ]; then
+        cp "{{ WHEEL }}" "${APPTAINER_ROOTFS}/tmp/"
+    fi
+
+%post
+    set -eu
+    export PIP_INDEX_URL=https://pypi.org/simple PIP_NO_CACHE_DIR=1
+    python -m pip install --upgrade pip
+    if ls /tmp/rang_core-*.whl >/dev/null 2>&1; then
+        python -m pip install /tmp/rang_core-*.whl
+        rm -f /tmp/rang_core-*.whl
+    else
+        python -m pip install "rang-core=={{ RANG }}"
+    fi
+    python -m pip install "distributed>=2024.8" "dask-jobqueue>=0.9"
+    python -c "import rang, rang._core; print('rang', rang.__version__)"
+
+%environment
+    export PYTHONNOUSERSITE=1
+    # Rayon follows the job's booking; set RAYON_NUM_THREADS per worker.
+
+%runscript
+    exec rang-core "$@"
+
+%test
+    rang-core --help >/dev/null
+    python -c "import distributed, dask_jobqueue"
+
+%labels
+    org.opencontainers.image.source https://github.com/gijzelaerr/rang-core
+    org.opencontainers.image.licenses GPL-3.0-only

@@ -1,0 +1,140 @@
+{
+ "amendment": "A3",
+ "max_offset_px": 0.008400159916062827,
+ "max_flux_ratio_dev": 0.02005593030031705,
+ "max_dpa_deg": 1.227294532870907,
+ "bar_met": false,
+ "stop": false,
+ "rows": [
+  {
+   "a": "RACS_1633-62A_8326_c0",
+   "b": "RACS_1633-62A_8326_c0",
+   "dRA_mas": -3.162257983602113,
+   "dDec_mas": 1.2918605166160182,
+   "sep_mas": 3.415959477108402,
+   "flux_ratio": 0.9995714054273256,
+   "dRA_sigma": -0.14087398854588115,
+   "dDec_sigma": 0.060540313950116796,
+   "dRA_px": -0.0010540859945340376,
+   "dDec_px": 0.0004306201722053394,
+   "name": "RACS_1633-62A_8326",
+   "radius_arcsec": 18.0,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 10 major cycles, 0 resyncs, stop Components; Q/Q0 2.7576e-6",
+    "wall 1556.14 s"
+   ]
+  },
+  {
+   "a": "RACS_1633-62A_8020_c0",
+   "b": "RACS_1633-62A_8020_c0",
+   "dRA_mas": -9.89835069831532,
+   "dDec_mas": 3.6049761828668423,
+   "sep_mas": 10.534381796094005,
+   "flux_ratio": 0.9936149812105621,
+   "dRA_sigma": -0.00227752966141476,
+   "dDec_sigma": 0.003674439527157242,
+   "maj_ratio": 0.9993373078718778,
+   "min_ratio": 0.994994982754687,
+   "dPA_deg": -0.024512702699108106,
+   "dRA_px": -0.0032994502327717734,
+   "dDec_px": 0.0012016587276222808,
+   "name": "RACS_1633-62A_8020",
+   "radius_arcsec": 114.0950199747137,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 10 major cycles, 0 resyncs, stop Components; Q/Q0 1.8602e-5",
+    "wall 621.74 s"
+   ]
+  },
+  {
+   "a": "RACS_1633-62A_8021_c0",
+   "b": "RACS_1633-62A_8021_c0",
+   "dRA_mas": 0.14704218808605998,
+   "dDec_mas": -0.19667882869798217,
+   "sep_mas": 0.24556865992049237,
+   "flux_ratio": 0.9999892786055304,
+   "dRA_sigma": 0.0002721236634861963,
+   "dDec_sigma": -0.0007738984654541284,
+   "maj_ratio": 0.9986787675850765,
+   "min_ratio": 0.9995460256484837,
+   "dPA_deg": -0.06608062011535863,
+   "dRA_px": 4.9014062695353326e-05,
+   "dDec_px": -6.555960956599405e-05,
+   "name": "RACS_1633-62A_8021",
+   "radius_arcsec": 54.52178285213279,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 10 major cycles, 0 resyncs, stop Components; Q/Q0 1.1934e-6",
+    "wall 698.97 s"
+   ]
+  },
+  {
+   "a": "RACS_1633-62A_8018_c0",
+   "b": "RACS_1633-62A_8018_c0",
+   "dRA_mas": -1.695745320724502,
+   "dDec_mas": 0.15231682348971584,
+   "sep_mas": 1.7025723501446395,
+   "flux_ratio": 0.9997900347129715,
+   "dRA_sigma": -0.0012979723570116012,
+   "dDec_sigma": 0.00040622048847904817,
+   "maj_ratio": 0.9993539594479419,
+   "min_ratio": 0.998652239598148,
+   "dPA_deg": -0.05967498280785133,
+   "dRA_px": -0.0005652484402415007,
+   "dDec_px": 5.0772274496571944e-05,
+   "name": "RACS_1633-62A_8018",
+   "radius_arcsec": 88.56631462760146,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 10 major cycles, 0 resyncs, stop Components; Q/Q0 6.1416e-6",
+    "wall 520.43 s"
+   ]
+  },
+  {
+   "a": "RACS_1633-62A_8019_c0",
+   "b": "RACS_1633-62A_8019_c0",
+   "dRA_mas": -0.5994434588799689,
+   "dDec_mas": 1.1655983212658712,
+   "sep_mas": 1.3107066441167519,
+   "flux_ratio": 1.000931002128318,
+   "dRA_sigma": -0.0023293349527456933,
+   "dDec_sigma": 0.006038538163429709,
+   "maj_ratio": 1.0019654862308403,
+   "min_ratio": 1.0874865040112813,
+   "dPA_deg": -0.024382287416342772,
+   "dRA_px": -0.00019981448629332295,
+   "dDec_px": 0.0003885327737552904,
+   "name": "RACS_1633-62A_8019",
+   "radius_arcsec": 18.0,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 11 major cycles, 0 resyncs, stop Components; Q/Q0 1.0180e-7",
+    "wall 1755.67 s"
+   ]
+  },
+  {
+   "a": "RACS_1633-62A_7234_c0",
+   "b": "RACS_1633-62A_7234_c0",
+   "dRA_mas": -25.20047974818848,
+   "dDec_mas": 12.137709861868776,
+   "sep_mas": 27.971202695446777,
+   "flux_ratio": 0.979944069699683,
+   "dRA_sigma": -0.2293065923638686,
+   "dDec_sigma": 0.09257516579823004,
+   "maj_ratio": 0.9592998706383917,
+   "min_ratio": 1.204977949017036,
+   "dPA_deg": -1.227294532870907,
+   "dRA_px": -0.008400159916062827,
+   "dDec_px": 0.004045903287289592,
+   "name": "RACS_1633-62A_7234",
+   "radius_arcsec": 18.0,
+   "stop_line": [
+    "multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy",
+    "joined: 1000000 components, 7 major cycles, 0 resyncs, stop Components; Q/Q0 1.9010e1",
+    "wall 164.68 s"
+   ]
+  }
+ ],
+ "seconds": 5375.970622699999
+}

@@ -213,7 +213,9 @@ The images are not corrected for the primary beam, and rang does not
 correct them. {gh}`examples/gc-mosaic/gc_mosaic.py` does it as the paper did:
 the Stokes I power beam at the image frequency, azimuthally averaged, blanked
 below B = 0.5. The beam comes from SARAO's katbeam model `MKAT-AA-L-JIM-2020`
-in place of the paper's eidos. `--beam mauch` uses Mauch et al.'s (2020)
+in place of the paper's eidos. The model follows the image's MeerKAT band
+(`MKAT-AA-UHF-JIM-2020` for a UHF image; L inside the 856-1088 MHz overlap,
+`--band UHF` to override); katbeam has no S-band model. `--beam mauch` uses Mauch et al.'s (2020)
 analytic beam instead. At 1,284 MHz the two put half power at 0.555° and
 0.560° from the centre.
 

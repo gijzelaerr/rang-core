@@ -17,6 +17,12 @@ fields:
   gcal: [J1830-3602]
   target: [GC17]
 
+# GeMClean refuses an image whose estimated peak is above this limit (default 8). 8 channels at
+# 6,144^2 need about 32 GiB on a 300 s cut (research/multiscale-memlimit.md); a whole track needs more.
+# 90 is rcw41.yaml's figure on a 96 GB booking: lower it to what your machine has.
+data:
+  memory_limit_gb: 90
+
 # CARACal's first-pass calibrator strategy, the copy E2-N used (relative to
 # this file; copy both elsewhere and fix this path). rang's
 # meerkat_l preset adds oxkat's known-RFI bands (all baselines: three

@@ -1,0 +1,47 @@
+{
+ "case": "F",
+ "arm": "O",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\mn4-oracle-83652bae\\python",
+ "data": [],
+ "workers": 0,
+ "threads": null,
+ "rayon": 4,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\cta-20261113-inputs\\fixture\\outer_scans\\1672727931_sdp_l0_scan_9.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": null,
+ "host": "GLACIER",
+ "stages": {
+  "flag": {
+   "exit": 0,
+   "wall_s": 2.07,
+   "stage": {
+    "stage": "flag",
+    "workers": [],
+    "driver_wall_s": 1.75
+   }
+  },
+  "calibrate": {
+   "exit": 0,
+   "wall_s": 1.8,
+   "stage": {
+    "stage": "calibrate",
+    "workers": [],
+    "driver_wall_s": 1.46
+   }
+  },
+  "apply": {
+   "exit": 0,
+   "wall_s": 2.28,
+   "stage": {
+    "stage": "apply",
+    "workers": [],
+    "driver_wall_s": 1.87
+   }
+  }
+ }
+}

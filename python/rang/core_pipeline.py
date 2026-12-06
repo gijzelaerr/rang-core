@@ -1196,6 +1196,8 @@ def store_apply_problems(config):
         out.append(
             f"apply.reweight.mode {cfg['reweight']['mode']}: not built for a store"
         )
+    if config["data"]["write_weights"]:
+        out.append("data.write_weights: not built for a store")
     return out
 
 
@@ -1363,6 +1365,10 @@ def stage_flag_store(ctx):
 
     config, store, run = ctx["config"], ctx["ms"], ctx["run"]
     cfg = config["flag"]
+    if (cfg.get("calibrator_model") or {}).get("mode", "none") != "none":
+        raise StageFailed(
+            "flag.calibrator_model: Measurement Sets only, not an MSv4 store"
+        )
     restored = restore_before_store(store, ctx["entry"])
     try:
         plan = msv4.prepare_flag(store, config, ctx["config_path"])
@@ -1422,6 +1428,10 @@ def stage_flag_store(ctx):
     return summary
 
 
+# The roles `flag.calibrator_model` acts on (research/cal-avg-flag.md).
+CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
+
+
 def stage_flag(ctx):
     config, info, ms = ctx["config"], ctx["info"], ctx["ms"]
     cfg = config["flag"]
@@ -1448,8 +1458,29 @@ def stage_flag(ctx):
     # chunk task (research/chunk-task-api.md); the partials are written here,
     # in plan order, through the stage's one session.
     by_group = _groups(columns, rows)
+    model = cfg.get("calibrator_model") or {"mode": "none"}
+    model_fields = ()
+    if model["mode"] == "smooth":
+        # research/cal-avg-flag.md: the calibrator roles only, never a target
+        model_fields = set(
+            resolve_fields(
+                [r for r in CALIBRATOR_ROLES if config["fields"].get(r)],
+                config,
+                info,
+                "flag.calibrator_model",
+            )
+        )
     specs, blocks = core_tasks.plan_flag(
-        ms, info, by_group, max_rows, cfg["column"], cfg["write"], text, masks
+        ms,
+        info,
+        by_group,
+        max_rows,
+        cfg["column"],
+        cfg["write"],
+        text,
+        masks,
+        model_fields=model_fields,
+        model_mhz=model.get("width_mhz"),
     )
     totals = [[0, 0, 0.0] for _ in by_group]
     known = known_rfi_masks(ms, cfg["known_rfi"])  # issue #59
@@ -1522,6 +1553,11 @@ def stage_flag(ctx):
     }
     if known_record is not None:
         summary["known_rfi"] = known_record
+    if model_fields:
+        summary["calibrator_model"] = {
+            **model,
+            "field_ids": sorted(int(f) for f in model_fields),
+        }
     _write_json(ctx["run"].stage_dir("flag") / "summary.json", summary)
     return summary
 
@@ -2777,6 +2813,14 @@ def stage_apply(ctx):
         core_tasks.executor(config) as ex,
         writeback_session(ctx, "apply") as (w, written),
     ):
+        initialised = None
+        if config["data"]["write_weights"]:
+            # Issue #48 (research/calwt-48.md): CARACal's prep.specweights: uniform,
+            # CASA initweights(wtmode='ones', dowtsp=True) on every row, before the
+            # tables, so a calwt reset starts from SIGMA = 1 as CASA's would.
+            from . import initweights
+
+            initialised = initweights.ones(w, plan.rows("apply"))
         for i, (fields, names, target) in enumerate(targets):
             if all(made[n].get("format") == "casa" for n in names):
                 kinds = [made[n]["type"] for n in names]
@@ -2855,6 +2899,7 @@ def stage_apply(ctx):
         "applied": applied,
         "warnings": warnings,
         **({"reweight": reweighted} if reweighted is not None else {}),
+        **({"weights_initialised": initialised} if initialised is not None else {}),
         **written,
     }
     _write_json(run.stage_dir("apply", fresh=True) / "summary.json", summary)
@@ -2975,6 +3020,11 @@ def gemclean_arguments(
                 args += [flag, str(img[key])]
         if img["multiscale_shape"] != "tapered-quadratic":
             args += ["-multiscale-shape", img["multiscale_shape"]]
+        # Off and on explicitly; null leaves GeMClean's default
+        # (research/p10-fourier-minor.md section 9).
+        if img["multiscale_fourier_resync"] is not None:
+            no = "" if img["multiscale_fourier_resync"] else "no-"
+            args.append(f"-{no}multiscale-fourier-resync")
     args += ["-data-column", column, "-field", str(field_id)]
     # data.scans and data.weights: uniform (task W6, research/w6-imaging-inputs.md).
     if scans:
@@ -3348,7 +3398,41 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
     return where, record, imaged
 
 
-def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains=None):
+def _selfcal_breizorro(config, k, previous, where):
+    """The breizorro mask of selfcal image `k` (`cleanmask_method: breizorro`,
+    research/breizorro-mask.md): `rang.mask` on the restored image at prefix
+    `previous` (its MFS image when there is one), written in `where`:
+    (path, record)."""
+    from . import mask as _mask
+
+    sc = config["selfcal"]
+    if previous is None:
+        raise StageFailed(
+            f"selfcal: image {k}: no image before it for a breizorro mask"
+        )
+    names = [previous.name + "-MFS-image.fits", previous.name + "-image.fits"]
+    restored = next(
+        (previous.with_name(n) for n in names if previous.with_name(n).is_file()), None
+    )
+    if restored is None:
+        raise StageFailed(f"selfcal: image {k}: no restored image at {previous}")
+    thr = core_config.selfcal_image_index(sc["cleanmask_thr"], k)
+    started = time.perf_counter()
+    record = _mask.mask_file(
+        restored,
+        where / "breizorro-mask.fits",
+        threshold=_mask.DEFAULT_THRESHOLD if thr is None else float(thr),
+        boxsize=sc["cleanmask_boxsize"],
+        dilate=sc["cleanmask_dilate"],
+        fill_holes=sc["cleanmask_fill_holes"],
+    )
+    record["seconds"] = time.perf_counter() - started
+    return Path(record["mask"]), record
+
+
+def _selfcal_image(
+    ctx, binary, column, field, where, k, same_column=None, gains=None, previous=None
+):
     """Image `k` (1-based; rounds + 1 is the final image) of `field` from
     `column` in directory `where` (task C5), with that image's settings
     (`core_config.selfcal_image_settings`, task C5b): `(prefix, record)`.
@@ -3357,13 +3441,20 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains
     research/p9-selfcal-io.md section 6).
     `same_column(name)` (image 1 only, research/run-speed.md H1): whether
     column `name` holds what `column` holds; the `image` stage's images are
-    then copied instead of made again when `_image_stage_reuse` allows."""
+    then copied instead of made again when `_image_stage_reuse` allows.
+    `previous`: the prefix of the image before, for a breizorro mask."""
     config, ms = ctx["config"], ctx["ms"]
     img = core_config.selfcal_image_settings(config, k, ctx["info"]["fields"][field])
     img = _with_mask(img, ctx.get("config_path"), ctx.get("log"))
     scans = config["data"]["scans"] or ()
     unit = config["data"]["weights"] == "uniform"
     where.mkdir()
+    masked = {}
+    method = core_config.selfcal_image_index(config["selfcal"]["cleanmask_method"], k)
+    if method == "breizorro":
+        path, record = _selfcal_breizorro(config, k, previous, where)
+        img = {**img, "fits_mask": str(path)}
+        masked = {"breizorro": record}
     prefix = where / img["name"]
     argv = [
         *binary.argv,
@@ -3412,6 +3503,7 @@ def _selfcal_image(ctx, binary, column, field, where, k, same_column=None, gains
         "image": k,
         "column": column,
         **applied,
+        **masked,
         "argv": argv,
         "auto_threshold": img["auto_threshold"],
         "auto_mask": img["auto_mask"],
@@ -3549,6 +3641,7 @@ def stage_selfcal(ctx):
         # P9's apply half (research/p9-selfcal-io.md section 6): the gains of
         # the round before, applied by GeMClean as it reads the input column.
         row_gains = None
+        before = None
 
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
@@ -3557,7 +3650,9 @@ def stage_selfcal(ctx):
             prefix, imaged = _selfcal_image(
                 ctx, binary, column, field, where, k,
                 same_column=same_input if k == 1 else None, gains=row_gains,
+                previous=before,
             )  # fmt: skip
+            before = prefix
             memory = None
             if not sc["write_model"]:
                 started = time.perf_counter()
@@ -3645,6 +3740,7 @@ def stage_selfcal(ctx):
             field,
             field_dir / "final",
             sc["rounds"] + 1,
+            previous=before,
         )
         fields.append(
             {"field_id": field, "field": name, "rounds": rounds, "final_image": final}

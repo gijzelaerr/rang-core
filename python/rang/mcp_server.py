@@ -118,6 +118,12 @@ def build(roots=(), allow_write=False, tools=None):
         and sky position."""
         return tools.fits_stats(path, hdu, plane)
 
+    def gemclean_options() -> dict[str, Any]:
+        """The gemclean options the gemclean tool accepts (name -> number of
+        values) and gemclean's usage text, which explains each. Read this
+        before planning an image or a predict."""
+        return tools.gemclean_options()
+
     for fn in (
         listobs,
         config_defaults,
@@ -127,6 +133,7 @@ def build(roots=(), allow_write=False, tools=None):
         job_log,
         fits_header,
         fits_stats,
+        gemclean_options,
     ):
         register(fn, read)
     if not tools.allow_write:

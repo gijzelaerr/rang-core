@@ -1,0 +1,21 @@
+2026-12-02T07:26:34+02:00 done wheel
+2026-12-02T07:26:36+02:00 done oracle
+2026-12-02T07:36:37+02:00 done copy
+2026-12-02T07:37:26+02:00 done hash-copy
+2026-12-02T07:40:54+02:00 done restore
+2026-12-02T07:40:55+02:00 done cfg
+2026-12-02T21:41:58+02:00 done run
+2026-12-02T21:41:59+02:00 done s49
+2026-12-02T21:45:19+02:00 done imgstate
+2026-12-02T21:45:25+02:00 done unit
+2026-12-02T21:45:25+02:00 done c3
+2026-12-02T21:45:25+02:00 done argvdiff
+2026-12-02T22:59:38+02:00 done dirty (score and V1 by hand after the missing-extension failure)
+2026-12-03T10:19:12+02:00 done w2-clean
+2026-12-03T12:51:33+02:00 done d-clean
+2026-12-03T18:21:17+02:00 done ws-n-clean
+2026-12-03T18:21:18+02:00 done clean
+2026-12-03T18:23:43+02:00 done score-w1
+2026-12-03T18:26:01+02:00 done score-w2
+2026-12-03T18:27:26+02:00 done read
+2026-12-03T18:27:26+02:00 finished

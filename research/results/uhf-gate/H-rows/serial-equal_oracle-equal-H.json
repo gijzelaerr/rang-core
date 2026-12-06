@@ -1,0 +1,1087 @@
+{
+ "serial": "/home/gijs/rang-data/outputs/uhf-gate-20261126/H/R",
+ "branch": "/home/gijs/rang-data/outputs/uhf-gate-20261126/H/oracle/R",
+ "items": {
+  "g3a.json": {
+   "equal": true,
+   "diff": []
+  },
+  "g3b.json": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/B": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Df": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Df.raw": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/F": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/G": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Gapp": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Gpol": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Gsec": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/K": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Kcross": {
+   "equal": true,
+   "diff": []
+  },
+  "casa/tables/Xf": {
+   "equal": true,
+   "diff": []
+  },
+  "casa-applycal-result.json": {
+   "equal": true,
+   "diff": []
+  },
+  "rows-casa.npy": {
+   "equal": true,
+   "diff": []
+  },
+  "leakage/casa-0000-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.629e-06, cells differ 4109759"
+   ],
+   "max_diff_over_peak": 1.8056897283339803e-07
+  },
+  "leakage/casa-0000-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.629e-06, cells differ 4109759"
+   ],
+   "max_diff_over_peak": 1.8056897283339803e-07
+  },
+  "leakage/casa-0000-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.043e-07, cells differ 4061276"
+   ],
+   "max_diff_over_peak": 4.5269923535865583e-07
+  },
+  "leakage/casa-0000-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.043e-07, cells differ 4061276"
+   ],
+   "max_diff_over_peak": 4.5269923535865583e-07
+  },
+  "leakage/casa-0000-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.574e-07, cells differ 4085398"
+   ],
+   "max_diff_over_peak": 5.420956171986346e-07
+  },
+  "leakage/casa-0000-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.574e-07, cells differ 4085398"
+   ],
+   "max_diff_over_peak": 5.420956171986346e-07
+  },
+  "leakage/casa-0000-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.290e-07, cells differ 4064570"
+   ],
+   "max_diff_over_peak": 3.724118425610732e-07
+  },
+  "leakage/casa-0000-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.290e-07, cells differ 4064570"
+   ],
+   "max_diff_over_peak": 3.724118425610732e-07
+  },
+  "leakage/casa-0000-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.384e-07, cells differ 4091706"
+   ],
+   "max_diff_over_peak": 2.384185791015625e-07
+  },
+  "leakage/casa-0001-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.144e-05, cells differ 4136930"
+   ],
+   "max_diff_over_peak": 2.9309277060302957e-07
+  },
+  "leakage/casa-0001-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.144e-05, cells differ 4136930"
+   ],
+   "max_diff_over_peak": 2.9309277060302957e-07
+  },
+  "leakage/casa-0001-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 8.941e-08, cells differ 4087426"
+   ],
+   "max_diff_over_peak": 4.769860586514777e-07
+  },
+  "leakage/casa-0001-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 8.941e-08, cells differ 4087426"
+   ],
+   "max_diff_over_peak": 4.769860586514777e-07
+  },
+  "leakage/casa-0001-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.012e-07, cells differ 4127964"
+   ],
+   "max_diff_over_peak": 4.420351638540724e-07
+  },
+  "leakage/casa-0001-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.012e-07, cells differ 4127964"
+   ],
+   "max_diff_over_peak": 4.420351638540724e-07
+  },
+  "leakage/casa-0001-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.319e-07, cells differ 4127287"
+   ],
+   "max_diff_over_peak": 6.262996962452e-07
+  },
+  "leakage/casa-0001-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.319e-07, cells differ 4127287"
+   ],
+   "max_diff_over_peak": 6.262996962452e-07
+  },
+  "leakage/casa-0001-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.384e-07, cells differ 4139844"
+   ],
+   "max_diff_over_peak": 2.384185791015625e-07
+  },
+  "leakage/casa-0002-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.629e-06, cells differ 4134677"
+   ],
+   "max_diff_over_peak": 2.1829733319245878e-07
+  },
+  "leakage/casa-0002-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.629e-06, cells differ 4134677"
+   ],
+   "max_diff_over_peak": 2.1829733319245878e-07
+  },
+  "leakage/casa-0002-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.901e-08, cells differ 4081145"
+   ],
+   "max_diff_over_peak": 4.0290012756219983e-07
+  },
+  "leakage/casa-0002-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.901e-08, cells differ 4081145"
+   ],
+   "max_diff_over_peak": 4.0290012756219983e-07
+  },
+  "leakage/casa-0002-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.637e-08, cells differ 4087646"
+   ],
+   "max_diff_over_peak": 5.424765488711037e-07
+  },
+  "leakage/casa-0002-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.637e-08, cells differ 4087646"
+   ],
+   "max_diff_over_peak": 5.424765488711037e-07
+  },
+  "leakage/casa-0002-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.446e-08, cells differ 4041150"
+   ],
+   "max_diff_over_peak": 4.809304074463209e-07
+  },
+  "leakage/casa-0002-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.446e-08, cells differ 4041150"
+   ],
+   "max_diff_over_peak": 4.809304074463209e-07
+  },
+  "leakage/casa-0002-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.912e-07, cells differ 4115971"
+   ],
+   "max_diff_over_peak": 1.9115395843982697e-07
+  },
+  "leakage/casa-0003-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.007e-06, cells differ 4119954"
+   ],
+   "max_diff_over_peak": 1.594706715817249e-07
+  },
+  "leakage/casa-0003-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.007e-06, cells differ 4119954"
+   ],
+   "max_diff_over_peak": 1.594706715817249e-07
+  },
+  "leakage/casa-0003-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.549e-08, cells differ 4097290"
+   ],
+   "max_diff_over_peak": 3.845909609955223e-07
+  },
+  "leakage/casa-0003-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.549e-08, cells differ 4097290"
+   ],
+   "max_diff_over_peak": 3.845909609955223e-07
+  },
+  "leakage/casa-0003-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.452e-08, cells differ 4071322"
+   ],
+   "max_diff_over_peak": 6.343123036306025e-07
+  },
+  "leakage/casa-0003-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.452e-08, cells differ 4071322"
+   ],
+   "max_diff_over_peak": 6.343123036306025e-07
+  },
+  "leakage/casa-0003-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.882e-09, cells differ 3969826"
+   ],
+   "max_diff_over_peak": 2.716173962802701e-07
+  },
+  "leakage/casa-0003-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.882e-09, cells differ 3969826"
+   ],
+   "max_diff_over_peak": 2.716173962802701e-07
+  },
+  "leakage/casa-0003-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.770e-07, cells differ 4138070"
+   ],
+   "max_diff_over_peak": 1.7695128917694092e-07
+  },
+  "leakage/casa-0004-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.722e-06, cells differ 4118044"
+   ],
+   "max_diff_over_peak": 1.9778048107069386e-07
+  },
+  "leakage/casa-0004-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.722e-06, cells differ 4118044"
+   ],
+   "max_diff_over_peak": 1.9778048107069386e-07
+  },
+  "leakage/casa-0004-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.927e-08, cells differ 4073037"
+   ],
+   "max_diff_over_peak": 3.5330439473607446e-07
+  },
+  "leakage/casa-0004-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.927e-08, cells differ 4073037"
+   ],
+   "max_diff_over_peak": 3.5330439473607446e-07
+  },
+  "leakage/casa-0004-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.139e-08, cells differ 3985974"
+   ],
+   "max_diff_over_peak": 2.0998936086823394e-07
+  },
+  "leakage/casa-0004-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.139e-08, cells differ 3985974"
+   ],
+   "max_diff_over_peak": 2.0998936086823394e-07
+  },
+  "leakage/casa-0004-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.219e-09, cells differ 4022348"
+   ],
+   "max_diff_over_peak": 6.695924697244003e-07
+  },
+  "leakage/casa-0004-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.219e-09, cells differ 4022348"
+   ],
+   "max_diff_over_peak": 6.695924697244003e-07
+  },
+  "leakage/casa-0004-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 4111566"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "leakage/casa-0005-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.537e-06, cells differ 4088603"
+   ],
+   "max_diff_over_peak": 3.561888054275195e-07
+  },
+  "leakage/casa-0005-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.537e-06, cells differ 4088603"
+   ],
+   "max_diff_over_peak": 3.561888054275195e-07
+  },
+  "leakage/casa-0005-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.842e-08, cells differ 4038811"
+   ],
+   "max_diff_over_peak": 3.3870080643799867e-07
+  },
+  "leakage/casa-0005-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.842e-08, cells differ 4038811"
+   ],
+   "max_diff_over_peak": 3.3870080643799867e-07
+  },
+  "leakage/casa-0005-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.012e-08, cells differ 4033897"
+   ],
+   "max_diff_over_peak": 4.32098501740551e-07
+  },
+  "leakage/casa-0005-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.012e-08, cells differ 4033897"
+   ],
+   "max_diff_over_peak": 4.32098501740551e-07
+  },
+  "leakage/casa-0005-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.905e-08, cells differ 4066101"
+   ],
+   "max_diff_over_peak": 4.684440405523983e-07
+  },
+  "leakage/casa-0005-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.905e-08, cells differ 4066101"
+   ],
+   "max_diff_over_peak": 4.684440405523983e-07
+  },
+  "leakage/casa-0005-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.980e-07, cells differ 4090398"
+   ],
+   "max_diff_over_peak": 2.980232238769531e-07
+  },
+  "leakage/casa-0006-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.815e-06, cells differ 4077220"
+   ],
+   "max_diff_over_peak": 1.5828520144166162e-07
+  },
+  "leakage/casa-0006-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.815e-06, cells differ 4077220"
+   ],
+   "max_diff_over_peak": 1.5828520144166162e-07
+  },
+  "leakage/casa-0006-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.024e-07, cells differ 4124607"
+   ],
+   "max_diff_over_peak": 7.055290903754544e-07
+  },
+  "leakage/casa-0006-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.024e-07, cells differ 4124607"
+   ],
+   "max_diff_over_peak": 7.055290903754544e-07
+  },
+  "leakage/casa-0006-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.127e-07, cells differ 4147892"
+   ],
+   "max_diff_over_peak": 7.608687778289327e-07
+  },
+  "leakage/casa-0006-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.127e-07, cells differ 4147892"
+   ],
+   "max_diff_over_peak": 7.608687778289327e-07
+  },
+  "leakage/casa-0006-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 6.321e-08, cells differ 4106114"
+   ],
+   "max_diff_over_peak": 4.2157052825560394e-07
+  },
+  "leakage/casa-0006-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 6.321e-08, cells differ 4106114"
+   ],
+   "max_diff_over_peak": 4.2157052825560394e-07
+  },
+  "leakage/casa-0006-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 4109528"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "leakage/casa-0007-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.537e-06, cells differ 4098113"
+   ],
+   "max_diff_over_peak": 4.123690594216392e-07
+  },
+  "leakage/casa-0007-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.537e-06, cells differ 4098113"
+   ],
+   "max_diff_over_peak": 4.123690594216392e-07
+  },
+  "leakage/casa-0007-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.936e-08, cells differ 4074038"
+   ],
+   "max_diff_over_peak": 3.442849018104657e-07
+  },
+  "leakage/casa-0007-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.936e-08, cells differ 4074038"
+   ],
+   "max_diff_over_peak": 3.442849018104657e-07
+  },
+  "leakage/casa-0007-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.451e-08, cells differ 4078055"
+   ],
+   "max_diff_over_peak": 4.902351530568073e-07
+  },
+  "leakage/casa-0007-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.451e-08, cells differ 4078055"
+   ],
+   "max_diff_over_peak": 4.902351530568073e-07
+  },
+  "leakage/casa-0007-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.753e-08, cells differ 4077416"
+   ],
+   "max_diff_over_peak": 3.499313705768927e-07
+  },
+  "leakage/casa-0007-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.753e-08, cells differ 4077416"
+   ],
+   "max_diff_over_peak": 3.499313705768927e-07
+  },
+  "leakage/casa-0007-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.384e-07, cells differ 4083549"
+   ],
+   "max_diff_over_peak": 2.384185791015625e-07
+  },
+  "leakage/casa-MFS-I-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.722e-06, cells differ 4140237"
+   ],
+   "max_diff_over_peak": 2.007495855692097e-07
+  },
+  "leakage/casa-MFS-I-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.722e-06, cells differ 4140237"
+   ],
+   "max_diff_over_peak": 2.007495855692097e-07
+  },
+  "leakage/casa-MFS-Q-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.996e-08, cells differ 4100854"
+   ],
+   "max_diff_over_peak": 2.608695633649358e-07
+  },
+  "leakage/casa-MFS-Q-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.996e-08, cells differ 4100854"
+   ],
+   "max_diff_over_peak": 2.608695633649358e-07
+  },
+  "leakage/casa-MFS-U-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.678e-08, cells differ 4123615"
+   ],
+   "max_diff_over_peak": 3.5524306138016886e-07
+  },
+  "leakage/casa-MFS-U-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.678e-08, cells differ 4123615"
+   ],
+   "max_diff_over_peak": 3.5524306138016886e-07
+  },
+  "leakage/casa-MFS-V-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.328e-08, cells differ 4087904"
+   ],
+   "max_diff_over_peak": 3.445734478427166e-07
+  },
+  "leakage/casa-MFS-V-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.328e-08, cells differ 4087904"
+   ],
+   "max_diff_over_peak": 3.445734478427166e-07
+  },
+  "leakage/casa-MFS-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 4142767"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "target-applycal-result.json": {
+   "equal": true,
+   "diff": []
+  },
+  "oracle-c3/HD142184-clean-0000-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.192e-07, cells differ 37183254"
+   ],
+   "max_diff_over_peak": 1.5143483369161554e-07
+  },
+  "oracle-c3/HD142184-clean-0000-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.152e-04, cells differ 37748716"
+   ],
+   "max_diff_over_peak": 0.00054049262513185
+  },
+  "oracle-c3/HD142184-clean-0000-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.240e-02, cells differ 37748449"
+   ],
+   "max_diff_over_peak": 0.04446921296066227
+  },
+  "oracle-c3/HD142184-clean-0000-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.192e-07, cells differ 37501155"
+   ],
+   "max_diff_over_peak": 1.1920928955078125e-07
+  },
+  "oracle-c3/HD142184-clean-0000-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.189e-03, cells differ 37748705"
+   ],
+   "max_diff_over_peak": 0.011284264465246179
+  },
+  "oracle-c3/HD142184-clean-0001-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.192e-07, cells differ 37481227"
+   ],
+   "max_diff_over_peak": 1.978683249615245e-07
+  },
+  "oracle-c3/HD142184-clean-0001-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.908e-04, cells differ 37748710"
+   ],
+   "max_diff_over_peak": 0.0006528211241247224
+  },
+  "oracle-c3/HD142184-clean-0001-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.051e-02, cells differ 37748323"
+   ],
+   "max_diff_over_peak": 0.040104078612371634
+  },
+  "oracle-c3/HD142184-clean-0001-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.384e-07, cells differ 37702244"
+   ],
+   "max_diff_over_peak": 2.384185791015625e-07
+  },
+  "oracle-c3/HD142184-clean-0001-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 8.113e-04, cells differ 37748721"
+   ],
+   "max_diff_over_peak": 0.022048224069454062
+  },
+  "oracle-c3/HD142184-clean-0002-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.960e-08, cells differ 37305094"
+   ],
+   "max_diff_over_peak": 1.4685442592438803e-07
+  },
+  "oracle-c3/HD142184-clean-0002-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.607e-04, cells differ 37748699"
+   ],
+   "max_diff_over_peak": 0.0006135082077240865
+  },
+  "oracle-c3/HD142184-clean-0002-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 8.610e-03, cells differ 37748365"
+   ],
+   "max_diff_over_peak": 0.035136215702369474
+  },
+  "oracle-c3/HD142184-clean-0002-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.192e-07, cells differ 37582327"
+   ],
+   "max_diff_over_peak": 1.1920928955078125e-07
+  },
+  "oracle-c3/HD142184-clean-0002-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 6.595e-04, cells differ 37748713"
+   ],
+   "max_diff_over_peak": 0.02090344719931439
+  },
+  "oracle-c3/HD142184-clean-0003-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.960e-08, cells differ 37567270"
+   ],
+   "max_diff_over_peak": 2.095621753685439e-07
+  },
+  "oracle-c3/HD142184-clean-0003-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.389e-04, cells differ 37748706"
+   ],
+   "max_diff_over_peak": 0.000831453912260359
+  },
+  "oracle-c3/HD142184-clean-0003-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 6.714e-03, cells differ 37748480"
+   ],
+   "max_diff_over_peak": 0.029431742680335576
+  },
+  "oracle-c3/HD142184-clean-0003-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 37634735"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "oracle-c3/HD142184-clean-0003-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.070e-04, cells differ 37748715"
+   ],
+   "max_diff_over_peak": 0.009688935705728256
+  },
+  "oracle-c3/HD142184-clean-0004-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.451e-08, cells differ 37600429"
+   ],
+   "max_diff_over_peak": 2.9436997407424765e-07
+  },
+  "oracle-c3/HD142184-clean-0004-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.149e-04, cells differ 37748713"
+   ],
+   "max_diff_over_peak": 0.0008393553104019209
+  },
+  "oracle-c3/HD142184-clean-0004-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 4.818e-03, cells differ 37748460"
+   ],
+   "max_diff_over_peak": 0.022813589233969468
+  },
+  "oracle-c3/HD142184-clean-0004-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.576e-07, cells differ 37646976"
+   ],
+   "max_diff_over_peak": 3.5762786865234375e-07
+  },
+  "oracle-c3/HD142184-clean-0004-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.274e-04, cells differ 37748705"
+   ],
+   "max_diff_over_peak": 0.006574118376471567
+  },
+  "oracle-c3/HD142184-clean-0005-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.886e-08, cells differ 37487865"
+   ],
+   "max_diff_over_peak": 3.406967812153247e-07
+  },
+  "oracle-c3/HD142184-clean-0005-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.355e-04, cells differ 37748714"
+   ],
+   "max_diff_over_peak": 0.0014329039803330336
+  },
+  "oracle-c3/HD142184-clean-0005-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.923e-03, cells differ 37748374"
+   ],
+   "max_diff_over_peak": 0.015043213859051007
+  },
+  "oracle-c3/HD142184-clean-0005-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 2.492e-07, cells differ 37630347"
+   ],
+   "max_diff_over_peak": 2.4923065211623907e-07
+  },
+  "oracle-c3/HD142184-clean-0005-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.940e-04, cells differ 37748718"
+   ],
+   "max_diff_over_peak": 0.03638245303200073
+  },
+  "oracle-c3/HD142184-clean-0006-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.960e-08, cells differ 37612942"
+   ],
+   "max_diff_over_peak": 3.111850002606174e-07
+  },
+  "oracle-c3/HD142184-clean-0006-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 7.066e-04, cells differ 37748710"
+   ],
+   "max_diff_over_peak": 0.0036729449401995415
+  },
+  "oracle-c3/HD142184-clean-0006-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.262e-03, cells differ 37748522"
+   ],
+   "max_diff_over_peak": 0.01839078611562764
+  },
+  "oracle-c3/HD142184-clean-0006-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 37691633"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "oracle-c3/HD142184-clean-0006-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.001e-03, cells differ 37748717"
+   ],
+   "max_diff_over_peak": 0.0424115479018523
+  },
+  "oracle-c3/HD142184-clean-0007-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 6.646e-08, cells differ 37511696"
+   ],
+   "max_diff_over_peak": 3.521321383079776e-07
+  },
+  "oracle-c3/HD142184-clean-0007-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 9.961e-04, cells differ 37748708"
+   ],
+   "max_diff_over_peak": 0.0053338344300567705
+  },
+  "oracle-c3/HD142184-clean-0007-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.834e-03, cells differ 37748251"
+   ],
+   "max_diff_over_peak": 0.023892503643086784
+  },
+  "oracle-c3/HD142184-clean-0007-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.747e-07, cells differ 37553692"
+   ],
+   "max_diff_over_peak": 1.747175701893866e-07
+  },
+  "oracle-c3/HD142184-clean-0007-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.952e-03, cells differ 37748693"
+   ],
+   "max_diff_over_peak": 0.023939369680673155
+  },
+  "oracle-c3/HD142184-clean-MFS-dirty.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 8.941e-08, cells differ 37532820"
+   ],
+   "max_diff_over_peak": 3.144899020961486e-07
+  },
+  "oracle-c3/HD142184-clean-MFS-image.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 3.583e-04, cells differ 37748704"
+   ],
+   "max_diff_over_peak": 0.0012714750464296743
+  },
+  "oracle-c3/HD142184-clean-MFS-model.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 5.767e-03, cells differ 37748456"
+   ],
+   "max_diff_over_peak": 0.026251682423953572
+  },
+  "oracle-c3/HD142184-clean-MFS-psf.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.788e-07, cells differ 37705279"
+   ],
+   "max_diff_over_peak": 1.7881393432617188e-07
+  },
+  "oracle-c3/HD142184-clean-MFS-residual.fits": {
+   "equal": false,
+   "diff": [
+    "max |diff| 1.374e-04, cells differ 37748718"
+   ],
+   "max_diff_over_peak": 0.662941885694412
+  }
+ },
+ "pending": [],
+ "fits_max_diff_over_peak": {
+  "leakage": 7.608687778289327e-07,
+  "oracle-c3": 0.662941885694412
+ },
+ "compared": 142,
+ "differ": [
+  "leakage/casa-0000-I-dirty.fits",
+  "leakage/casa-0000-I-image.fits",
+  "leakage/casa-0000-Q-dirty.fits",
+  "leakage/casa-0000-Q-image.fits",
+  "leakage/casa-0000-U-dirty.fits",
+  "leakage/casa-0000-U-image.fits",
+  "leakage/casa-0000-V-dirty.fits",
+  "leakage/casa-0000-V-image.fits",
+  "leakage/casa-0000-psf.fits",
+  "leakage/casa-0001-I-dirty.fits",
+  "leakage/casa-0001-I-image.fits",
+  "leakage/casa-0001-Q-dirty.fits",
+  "leakage/casa-0001-Q-image.fits",
+  "leakage/casa-0001-U-dirty.fits",
+  "leakage/casa-0001-U-image.fits",
+  "leakage/casa-0001-V-dirty.fits",
+  "leakage/casa-0001-V-image.fits",
+  "leakage/casa-0001-psf.fits",
+  "leakage/casa-0002-I-dirty.fits",
+  "leakage/casa-0002-I-image.fits",
+  "leakage/casa-0002-Q-dirty.fits",
+  "leakage/casa-0002-Q-image.fits",
+  "leakage/casa-0002-U-dirty.fits",
+  "leakage/casa-0002-U-image.fits",
+  "leakage/casa-0002-V-dirty.fits",
+  "leakage/casa-0002-V-image.fits",
+  "leakage/casa-0002-psf.fits",
+  "leakage/casa-0003-I-dirty.fits",
+  "leakage/casa-0003-I-image.fits",
+  "leakage/casa-0003-Q-dirty.fits",
+  "leakage/casa-0003-Q-image.fits",
+  "leakage/casa-0003-U-dirty.fits",
+  "leakage/casa-0003-U-image.fits",
+  "leakage/casa-0003-V-dirty.fits",
+  "leakage/casa-0003-V-image.fits",
+  "leakage/casa-0003-psf.fits",
+  "leakage/casa-0004-I-dirty.fits",
+  "leakage/casa-0004-I-image.fits",
+  "leakage/casa-0004-Q-dirty.fits",
+  "leakage/casa-0004-Q-image.fits",
+  "leakage/casa-0004-U-dirty.fits",
+  "leakage/casa-0004-U-image.fits",
+  "leakage/casa-0004-V-dirty.fits",
+  "leakage/casa-0004-V-image.fits",
+  "leakage/casa-0004-psf.fits",
+  "leakage/casa-0005-I-dirty.fits",
+  "leakage/casa-0005-I-image.fits",
+  "leakage/casa-0005-Q-dirty.fits",
+  "leakage/casa-0005-Q-image.fits",
+  "leakage/casa-0005-U-dirty.fits",
+  "leakage/casa-0005-U-image.fits",
+  "leakage/casa-0005-V-dirty.fits",
+  "leakage/casa-0005-V-image.fits",
+  "leakage/casa-0005-psf.fits",
+  "leakage/casa-0006-I-dirty.fits",
+  "leakage/casa-0006-I-image.fits",
+  "leakage/casa-0006-Q-dirty.fits",
+  "leakage/casa-0006-Q-image.fits",
+  "leakage/casa-0006-U-dirty.fits",
+  "leakage/casa-0006-U-image.fits",
+  "leakage/casa-0006-V-dirty.fits",
+  "leakage/casa-0006-V-image.fits",
+  "leakage/casa-0006-psf.fits",
+  "leakage/casa-0007-I-dirty.fits",
+  "leakage/casa-0007-I-image.fits",
+  "leakage/casa-0007-Q-dirty.fits",
+  "leakage/casa-0007-Q-image.fits",
+  "leakage/casa-0007-U-dirty.fits",
+  "leakage/casa-0007-U-image.fits",
+  "leakage/casa-0007-V-dirty.fits",
+  "leakage/casa-0007-V-image.fits",
+  "leakage/casa-0007-psf.fits",
+  "leakage/casa-MFS-I-dirty.fits",
+  "leakage/casa-MFS-I-image.fits",
+  "leakage/casa-MFS-Q-dirty.fits",
+  "leakage/casa-MFS-Q-image.fits",
+  "leakage/casa-MFS-U-dirty.fits",
+  "leakage/casa-MFS-U-image.fits",
+  "leakage/casa-MFS-V-dirty.fits",
+  "leakage/casa-MFS-V-image.fits",
+  "leakage/casa-MFS-psf.fits",
+  "oracle-c3/HD142184-clean-0000-dirty.fits",
+  "oracle-c3/HD142184-clean-0000-image.fits",
+  "oracle-c3/HD142184-clean-0000-model.fits",
+  "oracle-c3/HD142184-clean-0000-psf.fits",
+  "oracle-c3/HD142184-clean-0000-residual.fits",
+  "oracle-c3/HD142184-clean-0001-dirty.fits",
+  "oracle-c3/HD142184-clean-0001-image.fits",
+  "oracle-c3/HD142184-clean-0001-model.fits",
+  "oracle-c3/HD142184-clean-0001-psf.fits",
+  "oracle-c3/HD142184-clean-0001-residual.fits",
+  "oracle-c3/HD142184-clean-0002-dirty.fits",
+  "oracle-c3/HD142184-clean-0002-image.fits",
+  "oracle-c3/HD142184-clean-0002-model.fits",
+  "oracle-c3/HD142184-clean-0002-psf.fits",
+  "oracle-c3/HD142184-clean-0002-residual.fits",
+  "oracle-c3/HD142184-clean-0003-dirty.fits",
+  "oracle-c3/HD142184-clean-0003-image.fits",
+  "oracle-c3/HD142184-clean-0003-model.fits",
+  "oracle-c3/HD142184-clean-0003-psf.fits",
+  "oracle-c3/HD142184-clean-0003-residual.fits",
+  "oracle-c3/HD142184-clean-0004-dirty.fits",
+  "oracle-c3/HD142184-clean-0004-image.fits",
+  "oracle-c3/HD142184-clean-0004-model.fits",
+  "oracle-c3/HD142184-clean-0004-psf.fits",
+  "oracle-c3/HD142184-clean-0004-residual.fits",
+  "oracle-c3/HD142184-clean-0005-dirty.fits",
+  "oracle-c3/HD142184-clean-0005-image.fits",
+  "oracle-c3/HD142184-clean-0005-model.fits",
+  "oracle-c3/HD142184-clean-0005-psf.fits",
+  "oracle-c3/HD142184-clean-0005-residual.fits",
+  "oracle-c3/HD142184-clean-0006-dirty.fits",
+  "oracle-c3/HD142184-clean-0006-image.fits",
+  "oracle-c3/HD142184-clean-0006-model.fits",
+  "oracle-c3/HD142184-clean-0006-psf.fits",
+  "oracle-c3/HD142184-clean-0006-residual.fits",
+  "oracle-c3/HD142184-clean-0007-dirty.fits",
+  "oracle-c3/HD142184-clean-0007-image.fits",
+  "oracle-c3/HD142184-clean-0007-model.fits",
+  "oracle-c3/HD142184-clean-0007-psf.fits",
+  "oracle-c3/HD142184-clean-0007-residual.fits",
+  "oracle-c3/HD142184-clean-MFS-dirty.fits",
+  "oracle-c3/HD142184-clean-MFS-image.fits",
+  "oracle-c3/HD142184-clean-MFS-model.fits",
+  "oracle-c3/HD142184-clean-MFS-psf.fits",
+  "oracle-c3/HD142184-clean-MFS-residual.fits"
+ ],
+ "equal": false
+}

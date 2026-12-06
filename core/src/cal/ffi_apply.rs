@@ -161,10 +161,12 @@ unsafe fn with_terms<R>(
             kind: Kind::from_code(kind[t]).ok_or(format!("term {t}: unknown kind {}", kind[t]))?,
             time_interp: Interp::from_code(ti[t])
                 .ok_or(format!("term {t}: unknown time interpolation {}", ti[t]))?,
-            freq_interp: Interp::from_code(fi[t]).ok_or(format!(
-                "term {t}: unknown frequency interpolation {}",
-                fi[t]
-            ))?,
+            freq_interp: Interp::from_code(fi[t])
+                .filter(|&m| m != Interp::LinearValid)
+                .ok_or(format!(
+                    "term {t}: unknown frequency interpolation {}",
+                    fi[t]
+                ))?,
             slot_start: &slot_starts[t],
             slot_time: &times[so[t]..so[t + 1]],
             nchan_sol: qo[t + 1] - qo[t],

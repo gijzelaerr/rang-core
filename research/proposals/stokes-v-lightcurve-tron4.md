@@ -2,7 +2,8 @@
 
 Status: **proposed, 2026-11-25 (digest [2026-11-25](../digests/2026-11-25.md), rank 2;
 issue [#62](https://github.com/gijzelaerr/rang-core/issues/62), v0.6.0).
-Nothing built or measured. A correctness and detection claim on one
+Step 1 measured and merged 2026-12-04 ([ts-v-62.md](../ts-v-62.md)): met; step 2 (TRON IV) frozen,
+not read. Below is the stub as proposed. A correctness and detection claim on one
 published event; no novelty claim.**
 
 ## Hypothesis

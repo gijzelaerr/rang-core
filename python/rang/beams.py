@@ -48,17 +48,22 @@ def beam_table(frequency_hz, squint_rad, fwhm_rad):
     return BeamTable(*(jnp.asarray(x) for x in (frequency, squint, fwhm)))
 
 
-def load_katbeam(polarization="H"):
-    """Read the MKAT-AA-L-JIM-2020 co-polar voltage model's parameter table.
+def load_katbeam(polarization="H", band=None, chan_freq=None, ms=None):
+    """Read a katbeam co-polar voltage model's parameter table.
 
+    The model is the band's (`meerkat.katbeam_model`): `band` ("L", "UHF")
+    overrides, else the band of `chan_freq` or of `ms`'s channels, else L
+    (MKAT-AA-L-JIM-2020). No katbeam model covers S band (ValueError).
     H and V are separate scalar experiments, not full-polarization calibration.
     Upstream squint/FWHM attributes use degrees; Rang uses radians.
     """
     from katbeam import JimBeam
 
+    from .meerkat import katbeam_model
+
     if polarization not in ("H", "V"):
         raise ValueError("polarization must be H or V")
-    model = JimBeam("MKAT-AA-L-JIM-2020")
+    model = JimBeam(katbeam_model(band, chan_freq, ms))
     columns = slice(0, 2) if polarization == "H" else slice(2, 4)
     table = beam_table(
         model.freqMHzlist * 1e6,

@@ -1,0 +1,121 @@
+{
+ "case": "F",
+ "arm": "DkKill",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\multinode-4\\python",
+ "data": [
+  "executor: dask",
+  "dask_wait_s: 120",
+  "processes: 2",
+  "chunk_rows: 7"
+ ],
+ "workers": 0,
+ "threads": 1,
+ "rayon": 1,
+ "kill": true,
+ "source": "D:\\rang\\outputs\\cta-20261113-inputs\\fixture\\outer_scans\\1672727931_sdp_l0_scan_9.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "dask_wait_s: 120",
+   "processes: 2",
+   "chunk_rows: 7"
+  ],
+  "external": 2,
+  "nanny": false,
+  "kill": true,
+  "threads": 1,
+  "rayon": 1,
+  "port": 56532
+ },
+ "host": "GLACIER",
+ "stages": {
+  "flag": {
+   "exit": 0,
+   "wall_s": 4.78,
+   "stage": {
+    "stage": "flag",
+    "address": "tcp://127.0.0.1:56532",
+    "pids": [
+     37168,
+     33820,
+     37292
+    ],
+    "killed": {
+     "pid": 10836,
+     "worker": "tcp://127.0.0.1:56542",
+     "keys": [
+      "rang-flag-flag-block-41658380-0"
+     ],
+     "unix": 1796474912.4856093
+    },
+    "driver_wall_s": 4.3,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "calibrate": {
+   "exit": 0,
+   "wall_s": 7.06,
+   "stage": {
+    "stage": "calibrate",
+    "address": "tcp://127.0.0.1:56532",
+    "pids": [
+     8508,
+     20764,
+     38476
+    ],
+    "killed": {
+     "pid": 11368,
+     "worker": "tcp://127.0.0.1:56570",
+     "keys": [
+      "rang-calibrate-solve-f8e2ca26-0",
+      "rang-calibrate-solve-f8e2ca26-2"
+     ],
+     "unix": 1796474917.488338
+    },
+    "driver_wall_s": 6.52,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "apply": {
+   "exit": 0,
+   "wall_s": 5.65,
+   "stage": {
+    "stage": "apply",
+    "address": "tcp://127.0.0.1:56532",
+    "pids": [
+     36440,
+     38020,
+     38532
+    ],
+    "killed": {
+     "pid": 38952,
+     "worker": "tcp://127.0.0.1:62109",
+     "keys": [
+      "rang-apply-apply-rows-ba0f1a25-2",
+      "rang-apply-apply-rows-ba0f1a25-0"
+     ],
+     "unix": 1796474925.1521845
+    },
+    "driver_wall_s": 5.08,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  }
+ }
+}

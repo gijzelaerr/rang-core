@@ -1,0 +1,58 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261205-calwt-l0-48/uhf/uhf.ms",
+ "columns": {
+  "CORRECTED_DATA": {
+   "sha256": "23659eb669f990c4d64a1aeaa3738321317a5704859d86cae23b324ee4e84a50",
+   "cell_shape": [
+    512,
+    4
+   ],
+   "dtype": "complex64",
+   "cells": 1475905536
+  },
+  "FLAG": {
+   "sha256": "f77bb6b9a3e4bce209d7036d2676adf27aeb97e65e7e5311603fb10863a1cfb9",
+   "cell_shape": [
+    512,
+    4
+   ],
+   "dtype": "bool",
+   "cells": 1475905536,
+   "flagged_fraction": 0.15407982858870448
+  },
+  "WEIGHT": {
+   "sha256": "8c3f905e432ced3c9fab7ebd08589c5032b86058c3373d9a9263e02b849316a9",
+   "cell_shape": [
+    4
+   ],
+   "dtype": "float32",
+   "cells": 2882628,
+   "not_one": 2882628
+  },
+  "SIGMA": {
+   "sha256": "cd3e8485becf4d4c36642ac4fcaf449f7961545969a723f80bb4022968b23db3",
+   "cell_shape": [
+    4
+   ],
+   "dtype": "float32",
+   "cells": 2882628,
+   "not_one": 2882628
+  },
+  "WEIGHT_SPECTRUM": {
+   "sha256": "ba6224ac917f24cfac2dbb7137b4bc40c88c6bdc890ef417ba33726bd876c747",
+   "cell_shape": [
+    512,
+    4
+   ],
+   "dtype": "float32",
+   "cells": 1475905536,
+   "not_one": 1475905536
+  }
+ },
+ "rows": 720657,
+ "has": {
+  "SIGMA_SPECTRUM": false,
+  "CORRECTED_DATA": true
+ },
+ "seconds": 145.83970847399905
+}

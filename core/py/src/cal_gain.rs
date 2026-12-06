@@ -334,6 +334,7 @@ pub fn cal_gain_minblperant(
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 pub fn cal_gain_apply_refant(
+    py: Python<'_>,
     ntime: usize,
     nant: usize,
     npar: usize,
@@ -353,9 +354,11 @@ pub fn cal_gain_apply_refant(
     let mut s: Vec<C64> = sol.chunks(2).map(|c| C64::new(c[0], c[1])).collect();
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
     let mode = if strict { Mode::Strict } else { Mode::Flex };
-    let out = reference::apply_refant(
-        &mut s, &mut f, ntime, nant, npar, nchan, positions, &refants, mode,
-    )
+    let out = detach(py, || {
+        reference::apply_refant(
+            &mut s, &mut f, ntime, nant, npar, nchan, positions, &refants, mode,
+        )
+    })
     .map_err(|e| PyValueError::new_err(e.0))?;
     for (c, v) in sol.chunks_mut(2).zip(&s) {
         c[0] = v.re;

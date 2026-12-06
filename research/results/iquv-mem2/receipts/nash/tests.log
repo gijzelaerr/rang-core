@@ -1,0 +1,97 @@
+== fe9008bc
+     Running unittests src/lib.rs (core/target/release/build/rang-core/62551253dc5339c2/out/rang_core-62551253dc5339c2)
+
+running 2 tests
+test gemclean::tests::parked_spectrum_timing ... ignored, timing; run by hand
+test gemclean::tests::parked_spectrum_convolves_to_the_same_bits ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 372 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.41s
+     Running unittests src/lib.rs (core/target/release/build/rang-core/62551253dc5339c2/out/rang_core-62551253dc5339c2)
+
+running 1 test
+heap: 72.5 ms per convolution
+parked, a view each: 94.0 ms per convolution
+parked, view held: 63.7 ms per convolution
+heap: 68.2 ms per convolution
+test gemclean::tests::parked_spectrum_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 373 filtered out; finished in 7.35s
+
+T5-DONE
+== 26184cf2
+running 13 tests
+test gemclean::tests::parked_spectrum_timing ... ignored, timing; run by hand
+test gemclean::narrow::tests::one_double_value_keeps_the_image_wide ... ok
+test gemclean::narrow::tests::single_values_are_narrowed_and_come_back ... ok
+test gemclean::narrow::tests::compact_images_come_back_and_average_alike ... ok
+test gemclean::tests::parked_spectrum_convolves_to_the_same_bits ... ok
+test gemclean::narrow::tests::narrow_and_filed_arithmetic_has_the_wide_bits ... ok
+test gemclean::scratch::tests::plain_values_and_parked_vectors_come_back_bit_for_bit ... FAILED
+test gemclean::scratch::tests::values_come_back_bit_for_bit_and_the_file_goes ... ok
+test gemclean::joined::tests::one_channel_is_the_single_run ... ok
+test gemclean::joined::tests::two_channels_with_a_linear_fit ... ok
+test gemclean::joined::tests::one_entry_masked_is_run_masked ... ok
+test gemclean::joined::tests::two_polarisations_joined_recover_each_sky ... ok
+test gemclean::joined::tests::joined_polarisations_auto_mask_follows_radler ... ok
+
+failures:
+
+---- gemclean::scratch::tests::plain_values_and_parked_vectors_come_back_bit_for_bit stdout ----
+
+thread 'gemclean::scratch::tests::plain_values_and_parked_vectors_come_back_bit_for_bit' (2621693) panicked at src/gemclean/scratch.rs:503:9:
+assertion failed: f.read_at_into(oz + 16 * 199_002, &mut part).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gemclean::scratch::tests::plain_values_and_parked_vectors_come_back_bit_for_bit
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 360 filtered out; finished in 0.24s
+
+error: test failed, to rerun pass `--lib`
+    Finished `release` profile [optimized] target(s) in 0.04s
+     Running unittests src/lib.rs (core/target/release/build/rang-core/62551253dc5339c2/out/rang_core-62551253dc5339c2)
+
+running 1 test
+heap: 69.3 ms per convolution
+parked: 68.9 ms per convolution
+heap: 67.8 ms per convolution
+parked: 68.9 ms per convolution
+test gemclean::tests::parked_spectrum_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 372 filtered out; finished in 6.73s
+
+    Finished `gemclean` profile [optimized] target(s) in 5m 27s
+BUILT gemclean-p5
+
+running 4 tests
+peak heap 106875526 bytes, peak resident Some(98172928) bytes
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test single_image_keeps_only_the_active_visibilities ... ok
+clean peak heap 80248959 bytes, 38.27 images of 512²
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+peak heap 400781463 bytes without -reorder, 282695390 with;          in the clean 95801104 and 24173671
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.03s
+
+T6-DONE
+== 1c4acbc8
+fmt rc=0
+clippy rc=0
+     Running unittests src/lib.rs (core/target/release/build/rang-core/62551253dc5339c2/out/rang_core-62551253dc5339c2)
+
+running 97 tests
+test gemclean::tests::parked_spectrum_timing ... ignored, timing; run by hand
+gemclean cycle 1: peak 1.0211e0, threshold 1.0000e-3, 500 components so far, 0.0 s
+gemclean cycle 2: peak 4.7980e-2, threshold 1.0000e-3, 298 components so far, 0.1 s
+gemclean cycle 1: peak 9.9938e-1, threshold 1.0000e-3, 92 components so far, 0.0 s
+gemclean cycle 1: peak 1.0259e0, threshold 1.0000e-3, 43 components so far, 0.0 s
+gemclean cycle 2: peak 5.1440e-2, threshold 1.0000e-3, 400 components so far, 0.1 s
+
+test result: ok. 96 passed; 0 failed; 1 ignored; 0 measured; 276 filtered out; finished in 23.22s
+
+T7-DONE

@@ -1,0 +1,12 @@
+heavy_lock: waiting for head 01796477627647684000-windows-30940.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796477656168082900-windows-13108.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796477847429896500-windows-33444.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796477917086616300-windows-37944.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796478143679489200-windows-35260.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796478336889275000-windows-35712.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796478920469582800-windows-3540.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796481124541850500-windows-36308.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+k3pre rc=0 8 s
+gemclean rt rc=0 68 s
+rc=1

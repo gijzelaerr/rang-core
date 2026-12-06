@@ -1,6 +1,11 @@
 # gemclean-57: SIGSEGV at gridding start on a 10.6 h MeerKAT track (#57)
 
-Status: **open, not reproduced** (2026-11-25). Every simulated run at the reported options completed cleanly. Two of them match the
+Status (2026-12-05): **crash still not reproduced; cause suspected, not proven: worker stack overflow at
+128 threads.** At the reported shape one -j 128 run on nash used 1,867 KiB of a worker's 2 MiB stack
+(section "Stack high-water marks at the reported shape"). Branch `gridding-segv-57` gives every gemclean
+pool 64 MiB worker stacks (hardening, images byte-identical).
+
+Status (2026-11-25): **open, not reproduced**. Every simulated run at the reported options completed cleanly. Two of them match the
 failing run's rows and visibilities per output channel. An audit found no 32-bit index or size in the
 path that this shape could overflow. No fix is merged. The next step is the reporter's backtrace
 (draft request in `outputs/drafts/gemclean-57-reply.md`).
@@ -128,6 +133,64 @@ What they do not cover:
 - the reporter's machine under concurrent I/O load;
 - real uv coverage, with 31 antennas and the field-3 selection from a multi-field MS.
 
+### Stack high-water marks at the reported shape (measured 2026-12-04/05, nash)
+
+**Method.** A measurement-only build (not merged; patch kept in the run root as `hwm.patch`) on
+origin/main 7f3b24c4. With `RANG_STACK_HWM=1` it builds the global pool with a `start_handler` that
+fills each worker's unused stack with a pattern, and at every `RANG_GEMCLEAN_TRACE` line and at exit
+it reports the deepest byte each worker changed. Readings include about 64 KiB of the worker's own
+start-up frames, so they overstate slightly.
+
+**Input.** `simf512.ms` from `sim57 ... 870 512 10.6 flagged`: 1,753,920 rows x 512 channels x 4
+correlations, flagged as `simf256` (dead antennas, two RFI bands, 20 % random, NaN under zero
+weights); 41 GB, 486 s to write, 70 GB peak RSS. The reported options with `-niter 0` (read, weights,
+theoretic beams, eight channels of 2n PSF, plan, compaction and the first residual: the stage that
+crashed), `-data-column DATA`, the Linux binary, pinned to 32 cores (`taskset -c 4-35`), host
+Xeon E5-2695 v4 (AVX2), with S0 running beside it. 5.3e7 to 7.9e7 visibilities per output channel.
+
+| run | threads | wall | peak RSS | deepest worker | p90 | p50 | where it peaked |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| main-j32 | 32 | 2,092 s | 76 GB | 129 KiB | 121 | 85 | first residual grid |
+| main-j72 | 72 | 2,202 s | - | 380 KiB | 306 | 218 | 2n PSF layout, then residual grid |
+| main-j128 | 128 | 2,153 s | - | **1,867 KiB** | 536 | 319 | first residual grid (895 KiB already at a 2n PSF layout) |
+
+All three exited 0. The -j 128 run came within 181 KiB of rayon's 2 MiB default: one worker was 3.5x
+deeper than the next but two (1,867, 1,146, 895 KiB). The depth is set by work stealing: a worker
+waiting in a `join` runs stolen jobs on top of its stack (the nested `par_iter` in `grid_group` and
+the layout passes), so it grows with the thread count and with scheduling, which explains an
+intermittent failure on fixed input. The reporter's machine runs 128 threads by default, under load
+from other jobs. The earlier ladder (16 cores, 128 threads, 1 to 4 MiB all clean) did not sample this
+tail; this measurement replaces its "margin at least 2x" reading.
+
+**Small case for the distribution** (`simf-small.ms`, `-size 512`, `-niter 0`, 25 runs per thread
+count, pinned to 32 cores; deepest worker per run, KiB): -j 32: 69-111 (median 69); -j 64: 110-176
+(150); -j 128: 155-272 (196); -j 256: 176-371 (240); -j 512: 93-183 (5 runs, stopped: the loop
+oversubscribed the shared host, load average 411, at the coordinator's request). All 105 runs exited
+0. The small case does not reach the tail of the full-size run; the tail needs the full-size layouts.
+
+**Debug assertions at full size.** The same build with `RUSTFLAGS="-C debug-assertions -C
+overflow-checks"` (release otherwise), the same start-up run at -j 32: exit 0, 2,391 s, no assertion
+or overflow fired, deepest worker 131 KiB. This covers the full shape that the 2026-11-25 debug run
+(-size 1024, -j 4) did not.
+
+**Crash rate observed:** 0 of 4 full-size start-up runs (one with debug assertions), 0 of 105 small
+runs. No crash was produced; the reported crash rate (1 in 4 on the reporter's host) is not
+reproduced at 32 physical cores.
+
+**Fix (hardening, branch `gridding-segv-57`).** `cli::run` builds the pool for every run, with or
+without `-j`, through `worker_pool`, with `stack_size(WORKER_STACK)`, 64 MiB: 35x the deepest worker
+measured. The private pool of a second run in one process gets the same. A stack is reserved address
+space; untouched pages are not committed. The thread count is unchanged (rayon's default without
+`-j`). Test `worker_pool_stacks_hold_deep_frames` runs 8 MiB of frames on a worker of that pool
+(four times the old default). Images: main 7f3b24c4 against the branch on `simf-small.ms` with the
+reported clean options (`-niter 2000`, multiscale, auto-mask, 8 joined channels), `-j 8` and without
+`-j`: all 90 FITS byte-identical; main's `-j 8` and default images are also identical to each other.
+Run root `nash:~/rang-data/outputs/20261204-segv57/` (`ident.sh`, `results.txt`, `small-results.txt`).
+
+What it does not show: that #57 was a stack overflow. Only the reporter's core file (fault address
+just below `$rsp` under rayon frames) or a crash under the trace wheel at the residual or a 2n PSF
+layout would.
+
 ### Repeats and ThreadSanitizer (measured)
 
 **Repeated runs at -j128** (options as the report except `-size 2048 -scale 5.5asec -channels-out 2
@@ -159,11 +222,8 @@ No report involves the gridder, the CLEAN kernels, the convolver or the allocato
 1. **The reporter's backtrace** (running on their side 2026-11-25), with `si_addr` against `$rsp` and the
    frame count of the faulting thread. If it is clean, rerun with `RUST_MIN_STACK=1073741824` and with
    `-j 8`. The draft follow-up is in `outputs/drafts/gemclean-57-reply.md`; the owner approves posting.
-2. **If it is a stack overflow:** give every pool gemclean runs in an explicit `stack_size` (in
-   `cli::run`, both the global and the private branch, also without `-j`), sized from the table above
-   with a wide margin (for example 64 MiB, reserved rather than committed). Add a regression test that
-   builds its pool through the same function, and consider the same for the extension's other rayon
-   users.
-3. **Full-shape run on nash** (8 x 64 channels, about 100 GB) with the Linux binary under gdb, once
-   the queue has room. `sim::simulate` holds the cube several times over, so 512 or more channels
-   needs a chunked writer.
+2. **Done on branch `gridding-segv-57` (2026-12-05):** every gemclean pool has 64 MiB worker stacks
+   (section "Stack high-water marks"). Open: the same for the extension's other rayon users
+   (calibration, flagging), whose depth at 128 threads is not measured.
+3. **Done:** full-shape start-up runs on nash (`simf512.ms`, above); `sim57 flagged` wrote 512
+   channels in 70 GB RSS without a chunked writer.

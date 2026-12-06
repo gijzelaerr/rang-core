@@ -1,0 +1,14 @@
+wc1 rss_kB=1401100 elapsed=9:12.84 files=153 hash=72f36fa0327e
+mc1 rss_kB=7194688 elapsed=10:57.02 files=154 hash=4af517cfcc21 initial_dirty=58 minor=8 correction=2 resync=27 major=286 total=383 heap=7.346 at "cycle 3: minor" minor_most=7.346 build_most=6.779
+bc1 rss_kB=3534444 elapsed=11:23.67 files=154 hash=4af517cfcc21 initial_dirty=60 minor=8 correction=1 resync=34 major=296 total=401 heap=3.625 at "entry 30: psf and beam" minor_most=3.453 build_most=3.625
+mc2 rss_kB=7196588 elapsed=10:08.19 files=154 hash=4af517cfcc21 initial_dirty=57 minor=9 correction=2 resync=26 major=289 total=387 heap=7.346 at "cycle 3: minor" minor_most=7.346 build_most=6.78
+pc2 rss_kB=3547052 elapsed=10:04.23 files=154 hash=4af517cfcc21 initial_dirty=59 minor=6 correction=1 resync=34 major=283 total=387 heap=3.626 at "entry 30: psf and beam" minor_most=2.916 build_most=3.626
+mc3 rss_kB=7196856 elapsed=10:04.49 files=154 hash=4af517cfcc21 initial_dirty=57 minor=6 correction=1 resync=25 major=282 total=376 heap=7.346 at "cycle 3: minor" minor_most=7.346 build_most=6.78
+pc3 rss_kB=3534220 elapsed=10:19.13 files=154 hash=4af517cfcc21 initial_dirty=58 minor=7 correction=1 resync=27 major=289 total=387 heap=3.624 at "entry 30: psf and beam" minor_most=2.92 build_most=3.625
+wq1 rss_kB=1411228 elapsed=21:56.36 files=153 hash=847c4d31b8d5
+mq1 rss_kB=7276264 elapsed=32:52.31 files=154 hash=11c9dea1fd4d initial_dirty=86 minor=36 correction=1 resync=799 major=701 total=1630 heap=7.348 at "cycle 5: minor" minor_most=7.348 build_most=6.468
+bq1 rss_kB=3572952 elapsed=38:07.96 files=154 hash=11c9dea1fd4d initial_dirty=90 minor=37 correction=1 resync=1099 major=711 total=1941 heap=3.455 at "cycle 5: minor" minor_most=3.455 build_most=3.31
+mq2 rss_kB=7279460 elapsed=33:08.44 files=154 hash=11c9dea1fd4d initial_dirty=85 minor=35 correction=1 resync=793 major=697 total=1618 heap=7.348 at "cycle 5: minor" minor_most=7.348 build_most=6.465
+pq2 rss_kB=3253244 elapsed=38:59.44 files=154 hash=11c9dea1fd4d initial_dirty=87 minor=35 correction=1 resync=1129 major=707 total=1963 heap=3.308 at "entry 30: psf and beam" minor_most=2.918 build_most=3.308
+mq3 rss_kB=7279404 elapsed=32:45.60 files=154 hash=11c9dea1fd4d initial_dirty=84 minor=35 correction=1 resync=800 major=705 total=1632 heap=7.348 at "cycle 5: minor" minor_most=7.348 build_most=6.466
+pq3 rss_kB=3254484 elapsed=34:19.00 files=154 hash=11c9dea1fd4d initial_dirty=86 minor=35 correction=1 resync=877 major=718 total=1725 heap=3.308 at "entry 30: psf and beam" minor_most=2.922 build_most=3.309

@@ -1,0 +1,7 @@
+L/logs/o2-casa.log:real	15m24.030s
+L/logs/run-A.log:real	12m29.522s
+L/logs/run-U.log:real	26m9.266s
+L/logs/run-Wf.log:real	9m40.981s
+L/logs/run-Wt.log:real	1m11.020s
+L/logs/score-A.log:real	16m13.159s
+L/logs/score-Wf.log:real	15m14.586s

@@ -1,0 +1,25 @@
+2026-12-03T07:53:37Z start
+2026-12-03T07:54:03Z selection checked
+2026-12-03T07:54:04Z fetch 1680455600 43 start
+2026-12-03T07:58:13Z restart without a lock slot, cap 8 MB/s
+2026-12-03T07:58:13Z fetch 1680455600 43 start
+2026-12-03T08:18:29Z fetch 1680455600 rc 0
+2026-12-03T08:18:29Z fetch 1747682474 17 35 start
+2026-12-03T08:27:58Z paused: P10 holds the lock exclusively
+2026-12-03T08:27:58Z fetch 1747682474 rc 127
+2026-12-03T08:27:58Z job exit rc 127
+2026-12-03T08:28:34Z resumed: timing_run.sh has ended (b-on1 rc 75 at 08:28:04Z), lock free
+2026-12-03T08:28:34Z restart without a lock slot, cap 8 MB/s
+2026-12-03T08:28:34Z fetch 1680455600 43 start
+2026-12-03T08:28:52Z paused: P10 holds the lock exclusively
+2026-12-03T08:28:54Z fetch 1680455600 rc 127
+2026-12-03T08:28:54Z job exit rc 127
+2026-12-03T11:30:00Z resumed: P10's timing runs are done (its status file, driver gone), lock free
+2026-12-03T11:30:00Z restart without a lock slot, cap 8 MB/s
+2026-12-03T11:30:00Z fetch 1680455600 43 start
+2026-12-03T11:30:07Z fetch 1680455600 rc 0
+2026-12-03T11:30:07Z fetch 1747682474 17 35 start
+2026-12-03T12:47:19Z fetch 1747682474 rc 0
+2026-12-03T12:47:19Z job exit rc 0
+2026-12-03T12:47:50Z verify 1680455600 rc 0 18 s
+2026-12-03T12:49:00Z verify 1747682474 rc 0 70 s

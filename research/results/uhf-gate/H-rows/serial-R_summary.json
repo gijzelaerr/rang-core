@@ -1,0 +1,176 @@
+[
+ {
+  "gate": "1",
+  "reading": "rc 0, every stage in the receipt",
+  "tolerance": "as A0",
+  "met": false
+ },
+ {
+  "gate": "2a after g2a",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after g3a-restore",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2a after final-restore",
+  "reading": "FLAG, FLAG_ROW hashes",
+  "tolerance": "equal",
+  "met": true
+ },
+ {
+  "gate": "2b casacore",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b casa-ro",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b wsclean",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b daskms",
+  "reading": "exit 0",
+  "tolerance": "exit 0",
+  "met": true
+ },
+ {
+  "gate": "2b applycal vs rang (in place)",
+  "reading": "5,958,884,289 cells, 1 over class C (max 11.44 eps), flags 0 differ",
+  "tolerance": "class C",
+  "met": false
+ },
+ {
+  "gate": "2c",
+  "reading": "astropy WCS",
+  "tolerance": "valid",
+  "met": true
+ },
+ {
+  "gate": "3a",
+  "reading": "0 of 8,533,155,840 cells differ (0 rang only, 0 Tricolour only)",
+  "tolerance": "0 cells, or the chunk-edge rule",
+  "met": true
+ },
+ {
+  "gate": "3b K",
+  "reading": "median 0.0119 ns, p95 0.0426 ns (n 240)",
+  "tolerance": "<= 0.01, <= 0.03 ns",
+  "met": false
+ },
+ {
+  "gate": "3b KCROSS",
+  "reading": "max 0.0128 ns (n 120)",
+  "tolerance": "<= 0.02 ns",
+  "met": true
+ },
+ {
+  "gate": "3b Xf",
+  "reading": "median 0.695 deg, p95 5.33 deg (n 3605)",
+  "tolerance": "<= 0.5, <= 2 deg",
+  "met": false
+ },
+ {
+  "gate": "3b Df",
+  "reading": "median 0.000228, p95 0.000773 (n 23301432)",
+  "tolerance": "<= 1e-3, <= 5e-3",
+  "met": true
+ },
+ {
+  "gate": "3b Gpol",
+  "reading": "median 0.0586 deg (n 1192)",
+  "tolerance": "<= 0.1 deg",
+  "met": true
+ },
+ {
+  "gate": "3b fcal K G B composite",
+  "reading": "median 0.00507, p95 0.0929 (n 275,496,960, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": false
+ },
+ {
+  "gate": "3b gcal K F B composite",
+  "reading": "median 0.00634, p95 0.0922 (n 2,957,967,360, flags 0 differ)",
+  "tolerance": "median 7e-4, p95 3e-3",
+  "met": false
+ },
+ {
+  "gate": "3c dirty L-inf / peak",
+  "reading": "0.000355",
+  "tolerance": "<= 1e-6",
+  "met": false
+ },
+ {
+  "gate": "3c compact (inner 1.0 deg)",
+  "reading": "n 398, median 0.9993, robust scatter 1.23 %",
+  "tolerance": "within 0.5 %, <= 1 %",
+  "met": false
+ },
+ {
+  "gate": "Secondary",
+  "reading": "5 bins scored; max |dI| 2.909 %, max |dp| 0.036 point, max |dchi| 3.146 deg",
+  "tolerance": "I 1 %, |dp| 0.1 point, |dchi| 1 deg",
+  "met": false
+ },
+ {
+  "gate": "3C 286 parity",
+  "reading": "5 bins scored; max |dI| 0.483 %, max |dp| 0.038 point, max |dchi| 0.769 deg",
+  "tolerance": "|dp| 0.1 point, |dchi| 0.5 deg",
+  "met": false
+ },
+ {
+  "gate": "J0408-6545 flux transfer",
+  "reading": "5 bins scored; max |dI| 0.424 %",
+  "tolerance": "I within 1 %",
+  "met": true
+ },
+ {
+  "gate": "Target compact (inner 1.0 deg)",
+  "reading": "n 397, median 0.9941, robust scatter 2.13 %",
+  "tolerance": "within 1 %, <= 1.5 %",
+  "met": false
+ },
+ {
+  "gate": "Target noise, dynamic range",
+  "reading": "rms 0.952 x, peak/rms 1.046 x",
+  "tolerance": "<= 1.2 x; >= 0.8 x",
+  "met": true
+ },
+ {
+  "gate": "Self-calibration rms",
+  "reading": "after/before 0.910",
+  "tolerance": "<= 1.02",
+  "met": true
+ },
+ {
+  "gate": "Self-calibration gains vs QuartiCal (averaged form, labelled)",
+  "reading": "Sp: median 7.1e-15, p95 1.3e-09; Sa: median 1.4e-08, p95 6.9e-08",
+  "tolerance": "class B (7e-4, 3e-3)",
+  "met": true
+ },
+ {
+  "gate": "Model row",
+  "reading": "max 3.27e-08 of the peak (2000 rows x 4096 ch x 4 corr)",
+  "tolerance": "<= 1e-5",
+  "met": true
+ },
+ {
+  "gate": "J0408-6545 leakage",
+  "reading": "Q rang 0.277 % / CASA 0.268 %, U rang 0.255 % / CASA 0.264 %, V rang 0.239 % / CASA 0.237 %",
+  "tolerance": "each <= 0.5 %, rang <= 1.2 x CASA",
+  "met": true
+ }
+]

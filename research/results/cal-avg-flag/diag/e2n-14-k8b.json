@@ -1,0 +1,104 @@
+{
+ "scan": 14,
+ "set": "e2n",
+ "k": 8,
+ "strategy": "/home/gijs/Worktrees/rang/cal-avg-flag/research/results/e2-acceptance-scripts/mk_rfi_flagging_calibrator_fields_firstpass.yaml",
+ "field": 4,
+ "rows": 139934,
+ "leak_native": {
+  "median_I": 8.424457550048828,
+  "median_pol": 0.22931437194347382,
+  "median_pol_over_I": 0.02738339826464653,
+  "median_absQ_over_I": 0.013067739084362984
+ },
+ "leak_a8": {
+  "median_I": 8.416977882385254,
+  "median_pol": 0.19283616542816162,
+  "median_pol_over_I": 0.023034032434225082,
+  "median_absQ_over_I": 0.010037852451205254
+ },
+ "A8_input": 0.24412178241170837,
+ "sigma_a8_median": 0.04570500136601711,
+ "A8noise": {
+  "seconds": 12.2,
+  "final": 0.7814678482355968,
+  "input": 0.24412178241170837,
+  "stages": {
+   "00-flag_nans_zeros": 0.2484,
+   "01-apply_static_mask": 0.6172,
+   "02-sum_threshold": 0.8156,
+   "03-uvcontsub_flagger": 0.038,
+   "04-flag_nans_zeros": 0.2777,
+   "05-apply_static_mask": 0.3727,
+   "06-sum_threshold": 0.7098,
+   "07-sum_threshold": 0.7479,
+   "08-sum_threshold": 0.7807,
+   "09-uvcontsub_flagger": 0.781,
+   "10-flag_autos": 0.781,
+   "11-combine_with_input_flags": 0.7815
+  },
+  "survival": {
+   "intervals": 10,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0,
+   "per_interval": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "channels_over_90pct": 28,
+  "nchan": 128
+ },
+ "A8wmodel16": {
+  "seconds": 11.1,
+  "final": 0.5425271355603356,
+  "input": 0.24412178241170837,
+  "stages": {
+   "00-flag_nans_zeros": 0.2484,
+   "01-apply_static_mask": 0.6172,
+   "02-sum_threshold": 0.6311,
+   "03-uvcontsub_flagger": 0.1208,
+   "04-flag_nans_zeros": 0.3606,
+   "05-apply_static_mask": 0.4387,
+   "06-sum_threshold": 0.5306,
+   "07-sum_threshold": 0.5394,
+   "08-sum_threshold": 0.542,
+   "09-uvcontsub_flagger": 0.5423,
+   "10-flag_autos": 0.5423,
+   "11-combine_with_input_flags": 0.5425
+  },
+  "survival": {
+   "intervals": 10,
+   "antennas": 62,
+   "fail_any_interval": 0,
+   "fail_every_interval": 0,
+   "failed_antenna_intervals": 0,
+   "per_interval": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "channels_over_90pct": 29,
+  "nchan": 128,
+  "model_channels": 3,
+  "model_seconds": 38.3
+ }
+}

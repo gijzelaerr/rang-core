@@ -22,6 +22,7 @@ core/src/aipsio.rs,c-src,GPL-3.0-or-later
 core/src/bin/gemclean.rs,a,MIT
 core/src/bin/gram_solver_bench.rs,a,MIT
 core/src/bin/gridder_gram_bench.rs,a,MIT
+core/src/bin/stage0_bench.rs,a,MIT
 core/src/blosc.rs,b-permissive,MIT AND BSD-3-Clause
 core/src/cal/apply.rs,b-copyleft,GPL-3.0-or-later
 core/src/cal/bandpass.rs,b-copyleft,GPL-3.0-or-later
@@ -63,6 +64,7 @@ core/src/fluxstd.rs,c,MIT
 core/src/fused.rs,a,MIT
 core/src/gemclean.rs,b-copyleft,GPL-3.0-or-later
 core/src/gemclean/cli.rs,c-src,GPL-3.0-or-later
+core/src/gemclean/convolver_body.rs,a,MIT
 core/src/gemclean/fits.rs,a,MIT
 core/src/gemclean/host.rs,a,MIT
 core/src/gemclean/input.rs,b-copyleft,GPL-3.0-or-later
@@ -218,6 +220,7 @@ python/rang/learned_torch.py,a,MIT
 python/rang/lightcurve.py,a,MIT
 python/rang/listobs.py,c,MIT
 python/rang/lsm.py,a,MIT
+python/rang/mask.py,b-copyleft,GPL-3.0-or-later
 python/rang/mcp_server.py,a,MIT
 python/rang/mcp_tools.py,a,MIT
 python/rang/measures.py,a,MIT
@@ -450,6 +453,7 @@ tests/test_l5_solver.py,a,MIT
 tests/test_l5c.py,a,MIT
 tests/test_licence_register.py,a,MIT
 tests/test_lsm.py,a,MIT
+tests/test_mask.py,a,MIT
 tests/test_mcp_chain.py,a,MIT
 tests/test_mcp_server.py,a,MIT
 tests/test_mk1_meerkat.py,a,MIT
@@ -523,6 +527,7 @@ tools/e2e/run.py,a,MIT
 tools/gain_hash_gate.py,a,MIT
 tools/githooks/pre-push,a,MIT
 tools/heavy_lock.py,a,MIT
+tools/multiscale_trace.py,a,MIT
 tools/oracles/aoflagger/build.sh,a,MIT
 tools/oracles/aoflagger/f3_aoflag.py,a,MIT
 tools/oracles/aoflagger/posthoc/probe11.py,a,MIT

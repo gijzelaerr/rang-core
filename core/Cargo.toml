@@ -1,6 +1,6 @@
 [package]
 name = "rang-core"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 license = "GPL-3.0-only"
 publish = false
@@ -26,6 +26,10 @@ path = "src/bin/gram_solver_bench.rs"
 [[bin]]
 name = "p10_bench"
 path = "src/bin/p10_bench.rs"
+
+[[bin]]
+name = "stage0_bench"
+path = "src/bin/stage0_bench.rs"
 
 [dependencies]
 rang-sim = { path = ".." }

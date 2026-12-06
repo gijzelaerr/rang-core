@@ -149,6 +149,16 @@ SCHEMA = {
             "prep.specweights), used in memory by calibrate",
             ("as_is", "uniform"),
         ),
+        "write_weights": _k(
+            False,
+            "bool",
+            "true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA "
+            "and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as "
+            "CASA initweights(wtmode='ones', dowtsp=True) and CARACal's "
+            "prep.specweights: uniform, so tools reading the MS later see the weights "
+            "rang used; the original weights are not kept (issue #48, "
+            "research/calwt-48.md)",
+        ),
         "scans": _k([], "ints", "SCAN_NUMBERs to use (empty: every scan)"),
         "memory_limit_gb": _k(
             8.0,
@@ -169,8 +179,9 @@ SCHEMA = {
             "choice",
             "where chunk tasks run: local, this machine (research/chunk-task-api.md); "
             "spool, workers on any nodes serving data.spool "
-            "(research/multinode-executor.md)",
-            ("local", "spool"),
+            "(research/multinode-executor.md); dask, Dask workers through "
+            "distributed, an optional dependency (research/multinode-4.md)",
+            ("local", "spool", "dask"),
         ),
         "spool": _k(
             None,
@@ -183,11 +194,71 @@ SCHEMA = {
             "float",
             "executor spool: seconds to wait with no live worker before failing",
         ),
+        "dask_address": _k(
+            None,
+            "str?",
+            "executor dask: the scheduler of workers you started (tcp://host:8786; "
+            "null: start the cluster data.dask_cluster names)",
+        ),
+        "dask_cluster": _k(
+            "local",
+            "choice",
+            "executor dask without dask_address: local, data.processes worker "
+            "processes on this machine; slurm or pbs, one dask-jobqueue job per "
+            "worker (docs/howto/cluster.md)",
+            ("local", "slurm", "pbs"),
+        ),
+        "dask_threads": _k(
+            None,
+            "int?",
+            "executor dask: the rayon threads (cores) of each worker, which runs "
+            "one Dask thread; needed for slurm and pbs (null with local: data.threads "
+            "shared out among the workers)",
+        ),
+        "dask_memory_gb": _k(
+            None,
+            "float?",
+            "dask_cluster slurm or pbs: memory of each worker job, GB (null: "
+            "memory_limit_gb / processes + 2)",
+        ),
+        "dask_walltime": _k(
+            "04:00:00", "str", "dask_cluster slurm or pbs: each worker job's walltime"
+        ),
+        "dask_queue": _k(
+            None, "str?", "dask_cluster slurm or pbs: the partition or queue"
+        ),
+        "dask_account": _k(
+            None, "str?", "dask_cluster slurm or pbs: the account or project"
+        ),
+        "dask_directives": _k(
+            [],
+            "strs",
+            "dask_cluster slurm or pbs: more #SBATCH or #PBS header lines, as given",
+        ),
+        "dask_prologue": _k(
+            [],
+            "strs",
+            "dask_cluster slurm or pbs: shell lines run before the worker starts "
+            "(module load, source of a venv)",
+        ),
+        "dask_interface": _k(
+            None,
+            "str?",
+            "dask_cluster slurm or pbs: the network interface workers and the "
+            "scheduler use (such as ib0)",
+        ),
+        "dask_wait_s": _k(
+            600.0,
+            "float",
+            "executor dask: seconds to wait for a first worker before failing",
+        ),
         "processes": _k(
             1,
             "int",
             "processes for the chunk tasks of flag, the complex solve and complex "
-            "apply (1: in this process; executor spool: the workers planned for); "
+            "apply (1: in this process; executor spool: the workers planned for; "
+            "executor dask: the workers planned for, and started by a local, slurm "
+            "or pbs cluster); "
             "each plans its chunks under memory_limit_gb / processes; results do "
             "not depend on it",
         ),
@@ -236,6 +307,26 @@ SCHEMA = {
             "600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L)",
             ("none", "meerkat_l"),
         ),
+        "calibrator_model": {
+            "mode": _k(
+                "none",
+                "choice",
+                "none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), "
+                "the strategy flags the visibilities minus a per-baseline smooth "
+                "model a(t) S(f) (research/cal-avg-flag.md), so that the "
+                "uncalibrated band shape does not exceed noise-relative thresholds; "
+                "experimental: measured no pass (loses antenna-local RFI; with a "
+                "strategy whose windows are not scaled for averaging it flags more "
+                "than native)",
+                ("none", "smooth"),
+            ),
+            "width_mhz": _k(
+                16.0,
+                "float",
+                "smooth: the running-median width of S(f) in MHz; features "
+                "narrower than half of it stay out of the model",
+            ),
+        },
         "residual": {
             "mode": _k(
                 "off",
@@ -710,6 +801,13 @@ SCHEMA = {
         "multiscale_gain": _k(
             None, "float?", "a sub-minor loop takes its peak down by this (null: 0.2)"
         ),
+        "multiscale_fourier_resync": _k(
+            None,
+            "bool?",
+            "the minor loop's resync as one Fourier product per channel: the same image "
+            "up to rounding, faster, one more cache (null: on where it applies, else the "
+            "per-loop resync; true: refused where it cannot; false: the per-loop resync)",
+        ),
         "pol": _k("I", "str", "polarisations, such as I or IQUV"),
         "join_polarizations": _k(False, "bool", "join the polarisations"),
         "write_model": _k(
@@ -795,6 +893,8 @@ SCHEMA = {
             [],
             "strs",
             "per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), "
+            "breizorro (from image 2: rang.mask on the image before, above "
+            "cleanmask_thr times its noise map), "
             "none, or a FITS mask path (relative to this file; {field} is the "
             "field name); the last "
             "repeating (CARACal's cleanmask_method); []: image's mask settings",
@@ -802,8 +902,20 @@ SCHEMA = {
         "cleanmask_thr": _k(
             [],
             "floats",
-            "per image, the automatic mask's sigma where cleanmask_method is wsclean, "
+            "per image, the automatic mask's sigma where cleanmask_method is wsclean "
+            "and the mask threshold where it is breizorro (there 6.5 when not given), "
             "the last repeating (CARACal's cleanmask_thr)",
+        ),
+        "cleanmask_boxsize": _k(
+            50, "int", "breizorro masks: the side of the noise map's box in pixels"
+        ),
+        "cleanmask_dilate": _k(
+            0,
+            "int",
+            "breizorro masks: grow the mask by a disc of this radius in pixels",
+        ),
+        "cleanmask_fill_holes": _k(
+            False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
     },
     "run": {
@@ -857,7 +969,7 @@ TERM_KEYS = {
     "minsnr": _k(None, "float?", "overrides calibrate.minsnr"),
     "minblperant": _k(None, "int?", "overrides calibrate.minblperant"),
     "preapply": _k([], "strs", "terms applied while solving, by name"),
-    "interp": _k([], "strs", "per pre-applied term: linear or nearest"),
+    "interp": _k([], "strs", "per pre-applied term: linear, nearest or linearvalid"),
     "gainfield": _k([], "strs", "per pre-applied term: a field, nearest or empty"),
     "fillgaps": _k(None, "int?", "B: channels bridged (CARACal: 70)"),
     "solnorm": _k(None, "bool?", "B: normalise"),
@@ -932,7 +1044,7 @@ TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
     "tables": _k(None, "strs", "terms applied, by name, in order", required=True),
     "gainfield": _k([], "strs", "per table: a field, nearest or empty"),
-    "interp": _k([], "strs", "per table: linear or nearest"),
+    "interp": _k([], "strs", "per table: linear, nearest or linearvalid"),
 }
 
 # The configuration sections each stage depends on: a finished stage is
@@ -1363,7 +1475,8 @@ def _selfcal_errors(sc):
 
 
 # CARACal's cleanmask_method values (workers/selfcal_worker.py, `image`); a
-# FITS path stands for its mask-prefix form. sofia and breizorro are refused.
+# FITS path stands for its mask-prefix form. sofia is refused; breizorro is
+# rang.mask on the image before (research/breizorro-mask.md).
 CLEANMASK_METHODS = ("wsclean", "none", "sofia", "breizorro")
 
 
@@ -1396,6 +1509,10 @@ def selfcal_image_settings(config, k, field=None):
         if method == "wsclean":
             thr = selfcal_image_index(sc["cleanmask_thr"], k)
             img["auto_mask"] = None if thr is None else float(thr)
+        elif method == "breizorro":
+            # The stage makes the mask from the image before and sets
+            # fits_mask (core_pipeline._selfcal_image).
+            pass
         elif method not in CLEANMASK_METHODS:
             img["fits_mask"] = (
                 method if field is None else method.replace("{field}", field)
@@ -1420,6 +1537,21 @@ def resolve(raw):
         errors.append(("data.spool", "executor spool needs a directory"))
     if _is_num(data["spool_wait_s"]) and not data["spool_wait_s"] > 0:
         errors.append(("data.spool_wait_s", "must be above 0"))
+    if _is_num(data["dask_wait_s"]) and not data["dask_wait_s"] > 0:
+        errors.append(("data.dask_wait_s", "must be above 0"))
+    if _is_int(data["dask_threads"]) and data["dask_threads"] < 1:
+        errors.append(("data.dask_threads", "must be at least 1"))
+    if _is_num(data["dask_memory_gb"]) and not data["dask_memory_gb"] > 0:
+        errors.append(("data.dask_memory_gb", "must be above 0"))
+    if (
+        data["executor"] == "dask"
+        and not data["dask_address"]
+        and data["dask_cluster"] in ("slurm", "pbs")
+        and not data["dask_threads"]
+    ):
+        errors.append(
+            ("data.dask_threads", f"dask_cluster {data['dask_cluster']} needs it")
+        )
     names = {}
     for section in CALIBRATE_SECTIONS:
         for i, term in enumerate(config["calibrate"][section]["terms"]):
@@ -1505,6 +1637,15 @@ def refusals(config, stages):
         out.append(Refusal(path, task, text))
 
     stages = set(stages)
+    if config["data"]["write_weights"] and config["data"]["weights"] != "uniform":
+        out.append(
+            Refusal(
+                "data.write_weights",
+                "",
+                "needs data.weights: uniform (with as_is a later calibrate would read "
+                "the written ones instead of the weights the first run used)",
+            )
+        )
     if "flag" in stages and config["flag"]["strategy"] is None:
         out.append(Refusal("flag.strategy", "", "required"))
     if "calibrate" in stages:
@@ -1767,12 +1908,22 @@ def refusals(config, stages):
                         "needs two or more polarisations in image.pol",
                     )
                 )
+        if img["multiscale_fourier_resync"] and img["multiscale_shape"] == "gaussian":
+            out.append(
+                Refusal(
+                    "image.multiscale_fourier_resync",
+                    "",
+                    "true needs multiscale_shape: tapered-quadratic (a Gaussian's box is "
+                    "wider than its scale's border); null keeps the per-loop resync",
+                )
+            )
         if not img["multiscale"]:
             for key in (
                 "multiscale_scales",
                 "multiscale_max_scales",
                 "multiscale_scale_bias",
                 "multiscale_gain",
+                "multiscale_fourier_resync",
             ):
                 if img[key] is not None:
                     out.append(Refusal(f"image.{key}", "", "needs multiscale: true"))
@@ -1871,7 +2022,8 @@ def _learned_refusals(config, stages):
 def _selfcal_image_refusals(config):
     """What selfcal's per-image lists cannot do (task C5b): each image's
     merged settings (`selfcal_image_settings`) meet the image section's mask
-    rules (G4); sofia and breizorro masks are not ported. Nothing is checked
+    rules (G4); sofia masks are not ported, and a breizorro mask needs an
+    image before it. Nothing is checked
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
@@ -1880,21 +2032,32 @@ def _selfcal_image_refusals(config):
     if not _is_int(sc["rounds"]) or sc["rounds"] < 1:
         return out
     for i, method in enumerate(sc["cleanmask_method"]):
-        if method in ("sofia", "breizorro"):
+        if method == "sofia":
             out.append(
                 Refusal(
                     f"selfcal.cleanmask_method[{i}]",
                     "",
-                    f"{method} masks are not ported (CARACal runs {method} on the "
-                    "previous image); use wsclean, none or a FITS mask",
+                    "sofia masks are not ported (CARACal runs sofia on the "
+                    "previous image); use wsclean, breizorro, none or a FITS mask",
                 )
             )
-    if sc["cleanmask_thr"] and "wsclean" not in sc["cleanmask_method"]:
+    if selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+        out.append(
+            Refusal(
+                "selfcal.cleanmask_method[0]",
+                "",
+                "image 1 has no image before it to make a breizorro mask from; "
+                "give it wsclean, none or a FITS mask (rang-core mask makes one)",
+            )
+        )
+    if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
+        sc["cleanmask_method"]
+    ):
         out.append(
             Refusal(
                 "selfcal.cleanmask_thr",
                 "",
-                "read only where cleanmask_method is wsclean",
+                "read only where cleanmask_method is wsclean or breizorro",
             )
         )
     seen = set()
@@ -2259,6 +2422,17 @@ RESOURCE_KEYS = {
         "threads",
         "spool",
         "spool_wait_s",
+        "dask_address",
+        "dask_cluster",
+        "dask_threads",
+        "dask_memory_gb",
+        "dask_walltime",
+        "dask_queue",
+        "dask_account",
+        "dask_directives",
+        "dask_prologue",
+        "dask_interface",
+        "dask_wait_s",
     )
 }
 
@@ -2266,8 +2440,14 @@ RESOURCE_KEYS = {
 # Keys left out of the stage hash at their default, so that adding them did
 # not change the hash of an existing configuration (task E2).
 HASH_DEFAULTS = {
+    # Issue #48 (research/calwt-48.md): unit weights written at apply, off by default.
+    "data": {"write_weights": False},
     # Issue #59: the known-RFI preset at its default leaves flag's hash.
-    "flag": {"known_rfi": "none"},
+    # cal-avg-flag: no calibrator model at its default leaves flag's hash.
+    "flag": {
+        "known_rfi": "none",
+        "calibrator_model": {"mode": "none", "width_mhz": 16.0},
+    },
     "calibrate": {
         # Issue #58: flags at the solve, at their default (off), leave calibrate's hash.
         "solver_flags": {

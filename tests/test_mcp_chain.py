@@ -200,6 +200,37 @@ def test_run_state_survives_a_polling_reader(tmp_path):
     assert mcp_tools._read_json(path) == {"i": 199}
 
 
+def test_read_json_missing_file_raises_at_once(tmp_path, monkeypatch):
+    """A file that is really missing (no `<name>.tmp` beside it) raises
+    FileNotFoundError without waiting; one with a .tmp beside it (a replace
+    under way, on Windows) is retried until the short deadline, then raises."""
+    from rang import mcp_tools
+
+    monkeypatch.setattr(mcp_tools, "_REPLACE_RETRY_S", 0.3)
+    sleeps = []
+    real_sleep = mcp_tools.time.sleep
+
+    def sleep(s):
+        sleeps.append(s)
+        real_sleep(s)
+
+    monkeypatch.setattr(mcp_tools.time, "sleep", sleep)
+    path = tmp_path / "state.json"
+    with pytest.raises(FileNotFoundError):
+        mcp_tools._read_json(path)
+    assert sleeps == []
+    path.with_name("state.json.tmp").write_text("{}", encoding="utf-8")
+    t0 = time.monotonic()
+    with pytest.raises(FileNotFoundError):
+        mcp_tools._read_json(path)
+    if os.name == "nt":
+        assert sleeps and time.monotonic() - t0 >= 0.3
+    else:
+        assert sleeps == []
+    path.write_text('{"i": 0}', encoding="utf-8")
+    assert mcp_tools._read_json(path) == {"i": 0}
+
+
 def _trim(value):
     """Long lists of numbers or strings (4,096 channel frequencies) cut to
     their first four items; lists of records (the transcript) kept whole."""

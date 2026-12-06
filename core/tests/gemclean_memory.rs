@@ -215,7 +215,7 @@ fn run_reorder_case(
     ms: &Path,
     tag: &str,
     extra: &[&str],
-) -> (Vec<(String, Vec<u8>)>, u64, u64) {
+) -> (Vec<(String, Vec<u8>)>, u64, u64, String) {
     let out_dir = dir.join(tag);
     std::fs::create_dir_all(&out_dir).unwrap();
     let side = REORDER_SIDE.to_string();
@@ -261,7 +261,23 @@ fn run_reorder_case(
         })
         .collect();
     files.sort();
-    (files, heap, peak_of_clean(&report))
+    let clean = peak_of_clean(&report);
+    (files, heap, clean, report)
+}
+
+/// The bytes of the report's buffer whose label starts with `label`.
+fn buffer(report: &str, label: &str) -> u64 {
+    let at = report
+        .find(&format!("\"label\": \"{label}"))
+        .unwrap_or_else(|| panic!("no buffer {label}"));
+    let rest = &report[at..];
+    let b = rest.find("\"bytes\": ").expect("bytes") + 9;
+    rest[b..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .unwrap()
 }
 
 #[test]
@@ -272,8 +288,9 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
     write_case(&ms, NANT, REORDER_DUMPS, REORDER_NCHAN);
     let tmp = dir.join("tmp");
     std::fs::create_dir_all(&tmp).unwrap();
-    let (plain, heap_plain, clean_plain) = run_reorder_case(&dir, &ms, "plain", &["-no-reorder"]);
-    let (reorder, heap_reorder, clean_reorder) = run_reorder_case(
+    let (plain, heap_plain, clean_plain, report_plain) =
+        run_reorder_case(&dir, &ms, "plain", &["-no-reorder"]);
+    let (reorder, heap_reorder, clean_reorder, report_reorder) = run_reorder_case(
         &dir,
         &ms,
         "reorder",
@@ -306,6 +323,60 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
         clean_reorder * 4 <= clean_plain * 3,
         "-reorder's clean peaks at {clean_reorder} bytes, over 0.75 × {clean_plain}"
     );
+    // With the plans parked between residuals (research/iquv-mem.md) the
+    // clean holds less again: on Windows 2026-12-04 the -reorder clean peaked
+    // at 29,649,148 bytes, against 60,007,282 with main's binary at 850df5c7
+    // and 98,148,981 without -reorder, so at most 0.45 of the latter
+    // separates the two (0.30 and 0.61).
+    assert!(
+        clean_reorder * 20 <= clean_plain * 9,
+        "-reorder's clean peaks at {clean_reorder} bytes, over 0.45 × {clean_plain}: are the plans parked?"
+    );
+    // With -reorder the plans' sorted index and the sorted weights wait in
+    // the file between residuals (research/iquv-mem.md); without it they are
+    // held.
+    for label in [
+        "measurement: weights (",
+        "gridder: sorted visibility index (",
+    ] {
+        assert_eq!(
+            buffer(&report_reorder, label),
+            0,
+            "{label} held with -reorder"
+        );
+        assert!(
+            buffer(&report_plain, label) > 0,
+            "{label} not held without -reorder"
+        );
+    }
+    assert!(buffer(&report_reorder, "gridder: parked in the temporary file") > 0);
+    // With -reorder the resyncs read each beam's spectrum from the file
+    // (research/iquv-mem2.md); without it the beam holds it.
+    assert_eq!(buffer(&report_reorder, "beam: spectrum ("), 0);
+    assert!(buffer(&report_reorder, "beam: spectrum in the temporary file") > 0);
+    assert!(buffer(&report_plain, "beam: spectrum (") > 0);
+    assert_eq!(
+        buffer(&report_plain, "beam: spectrum in the temporary file"),
+        0
+    );
+    // Single-precision PSFs: the exteriors are held as f32 either way,
+    // (2n − 1)² × 4 bytes per beam.
+    let key = "\"label\": \"beam: exterior (";
+    let at = report_reorder.find(key).expect("the exteriors' buffer") + key.len();
+    let beams: u64 = report_reorder[at..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .unwrap();
+    let one = ((2 * REORDER_SIDE - 1) * (2 * REORDER_SIDE - 1) * 4) as u64;
+    for report in [&report_reorder, &report_plain] {
+        assert_eq!(
+            buffer(report, "beam: exterior ("),
+            beams * one,
+            "the {beams} beam exteriors are not held as f32"
+        );
+    }
     // GEMCLEAN_MEMORY_KEEP keeps the case's MS for the identity sweeps
     // (research/gemclean-memory3.md).
     if std::env::var_os("GEMCLEAN_MEMORY_KEEP").is_some() {
@@ -331,7 +402,17 @@ const IMAGE_SIDE: usize = 512;
 /// 84.35 after (176,898,150); a return of the per-beam row spectra alone (3 × 2 images) or
 /// of the dense models (16 images) exceeds it. With `-reorder`, so the dirty
 /// images do not come back beside the beams at the end.
-const IMAGE_BOUND_IMAGES: f64 = 89.0;
+///
+/// Lowered from 89 on 2026-12-05 (research/iquv-mem2.md): with the beam
+/// exteriors and residuals held as `f32`, the beam spectra read from the
+/// temporary file and the models returned at their touched pixels, the case
+/// peaks at 46.20 images (Linux, `HugePageAlloc`, 96,893,522 bytes). The
+/// spectra coming back (4 images per beam) or the exteriors as `f64`
+/// (2 per beam) exceed 55. Lowered again the same day to 44: with the
+/// residuals in a file of their own the case peaks at 38.27 images
+/// (80,248,959 bytes); the residuals coming back to the heap (8 images as
+/// `f32`) exceed 44.
+const IMAGE_BOUND_IMAGES: f64 = 44.0;
 
 /// The gemclean binary under test: this build's, or `GEMCLEAN_MEMORY_BIN`
 /// (to measure another build on the same case).

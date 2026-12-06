@@ -26,7 +26,8 @@ leaves FLAG alone and saves none).
 The Stimela2 recipe `recipes/rang-chain.yaml` runs `flag`, `calibrate`,
 `apply` and `image` in order, each as the command above
 (`stimela run recipes/rang-chain.yaml config=config.yaml ms=my.ms`; the cabs
-are in `recipes/rang-cabs.yaml`, {gh}`research/w5-stimela.md`). The tutorial
+are in `recipes/rang-cabs.yaml`, {gh}`research/w5-stimela.md`), and so does
+the Stimela Ninja recipe `recipes/rang_ninja.py` ({doc}`howto/stimela`). The tutorial
 {doc}`tutorials/notebooks/00-ms-to-image` runs `rang-core run` and `gemclean`
 on a simulated MS and explains each section of the configuration and each
 output ({gh}`examples/ms-to-image/config.yaml`).
@@ -95,6 +96,7 @@ other commands:
   config          defaults | check CONFIG [MS]: the configuration schema
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
+  mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
   research        STAGE VERB ARGS...: the research chains (rang-core research -h)
   check           [--rust | --python | --all]: the full local checks, portable
@@ -102,6 +104,7 @@ other commands:
   mcp             [--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)
   watch           PATH... [--once] [--json]: follow run or output directories, read-only
   spool           submit | status | stop SPOOL: spool workers, local or by Slurm or PBS
+  dask            script CONFIG: the Dask executor's Slurm or PBS worker job script
 
 `rang-core COMMAND -h` describes a command. `rang-core config defaults`
 prints every configuration key with its default.
@@ -282,13 +285,25 @@ fields:
   target: []  # targets: FIELD names or ids
 data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
+  write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are not kept (issue #48, research/calwt-48.md)
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
   memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
-  executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md)
+  executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md); dask, Dask workers through distributed, an optional dependency (research/multinode-4.md)
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
   spool_wait_s: 600.0  # executor spool: seconds to wait with no live worker before failing
-  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for); each plans its chunks under memory_limit_gb / processes; results do not depend on it
+  dask_address: null  # executor dask: the scheduler of workers you started (tcp://host:8786; null: start the cluster data.dask_cluster names)
+  dask_cluster: local  # executor dask without dask_address: local, data.processes worker processes on this machine; slurm or pbs, one dask-jobqueue job per worker (docs/howto/cluster.md)
+  dask_threads: null  # executor dask: the rayon threads (cores) of each worker, which runs one Dask thread; needed for slurm and pbs (null with local: data.threads shared out among the workers)
+  dask_memory_gb: null  # dask_cluster slurm or pbs: memory of each worker job, GB (null: memory_limit_gb / processes + 2)
+  dask_walltime: "04:00:00"  # dask_cluster slurm or pbs: each worker job's walltime
+  dask_queue: null  # dask_cluster slurm or pbs: the partition or queue
+  dask_account: null  # dask_cluster slurm or pbs: the account or project
+  dask_directives: []  # dask_cluster slurm or pbs: more #SBATCH or #PBS header lines, as given
+  dask_prologue: []  # dask_cluster slurm or pbs: shell lines run before the worker starts (module load, source of a venv)
+  dask_interface: null  # dask_cluster slurm or pbs: the network interface workers and the scheduler use (such as ib0)
+  dask_wait_s: 600.0  # executor dask: seconds to wait for a first worker before failing
+  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
@@ -298,6 +313,9 @@ flag:
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there
   known_rfi: none  # a known-RFI preset OR-ed into FLAG before the strategy (issue #59, research/solver-flags.md 3.3): none; meerkat_l: MeerKAT L band, three ranges on all baselines and 15 satellite and transmitter bands below 600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L)
+  calibrator_model:
+    mode: none  # none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), the strategy flags the visibilities minus a per-baseline smooth model a(t) S(f) (research/cal-avg-flag.md), so that the uncalibrated band shape does not exceed noise-relative thresholds; experimental: measured no pass (loses antenna-local RFI; with a strategy whose windows are not scaled for averaging it flags more than native)
+    width_mhz: 16.0  # smooth: the running-median width of S(f) in MHz; features narrower than half of it stay out of the model
   residual:
     mode: "off"  # residual flagging inside calibrate, then a re-solve (issue #51, research/flag-residual.md): off; calibrators: the calibrator fields against their per-scan median
     method: rang  # rang: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual
@@ -431,6 +449,7 @@ image:
   multiscale_scale_bias: null  # bias towards larger scales, lower is stronger (null: 0.6)
   multiscale_shape: tapered-quadratic  # the scale shape
   multiscale_gain: null  # a sub-minor loop takes its peak down by this (null: 0.2)
+  multiscale_fourier_resync: null  # the minor loop's resync as one Fourier product per channel: the same image up to rounding, faster, one more cache (null: on where it applies, else the per-loop resync; true: refused where it cannot; false: the per-loop resync)
   pol: I  # polarisations, such as I or IQUV
   join_polarizations: false  # join the polarisations
   write_model: false  # predict the model images into MODEL_DATA after imaging, as WSClean does (through write-back; task G6)
@@ -451,8 +470,11 @@ selfcal:
   gain_clip: [0.5, 2.0]  # gain amplitudes kept, [low, high] (CARACal's cal_gain_cliplow and cliphigh); [] for none
   minuvw_m: 0.0  # baselines shorter than this (metres) are not solved
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
-  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
-  cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean, the last repeating (CARACal's cleanmask_thr)
+  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (from image 2: rang.mask on the image before, above cleanmask_thr times its noise map), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
+  cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
+  cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
+  cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
+  cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
@@ -473,7 +495,7 @@ run:
 #   minsnr: null  # overrides calibrate.minsnr
 #   minblperant: null  # overrides calibrate.minblperant
 #   preapply: []  # terms applied while solving, by name
-#   interp: []  # per pre-applied term: linear or nearest
+#   interp: []  # per pre-applied term: linear, nearest or linearvalid
 #   gainfield: []  # per pre-applied term: a field, nearest or empty
 #   fillgaps: null  # B: channels bridged (CARACal: 70)
 #   solnorm: null  # B: normalise
@@ -602,7 +624,7 @@ usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
                             [--device {cpu,gpu}] [--channels-out M]
-                            [--weights {ms,unit}]
+                            [--weights {ms,unit}] [--stokes {I,V}]
                             ms
 
 Light curves at given positions from the residual (data column minus
@@ -653,6 +675,10 @@ options:
                         -unit-weights; or ms, the MS's WEIGHT_SPECTRUM (else
                         WEIGHT), the default before 0.5.0, which reproduces
                         earlier light curves (research/ts-p3.md, ts-p4.md)
+  --stokes {I,V}        the Stokes parameter of every output: I (the default),
+                        or V, WSClean's -pol V for linear feeds, -i (XY -
+                        YX)/2 with weight min(4 w_XY, 4 w_YX)
+                        (research/ts-v-62.md)
 ```
 
 ## `mcp`
@@ -1345,9 +1371,10 @@ gemclean: usage: gemclean [options] <ms>
   -memory-report            print the heap held per phase and the main buffers' sizes
                             (always in -report.json)
   -memory-limit <GiB>       stop before the PSF pass when the estimated peak resident memory is
-                            above GiB (rang-core passes data.memory_limit_gb); estimated on the
-                            single-image path of one polarisation only, elsewhere not checked
-                            (research/gemclean-memlimit.md)
+                            above GiB (rang-core passes data.memory_limit_gb); estimated with one
+                            polarisation on the single-image path and for -multiscale with
+                            -channels-out above 1, elsewhere not checked
+                            (research/gemclean-memlimit.md, research/multiscale-memlimit.md)
 
 Model column (research/g6-predict.md; WSClean's options):
   -update-model-required    after imaging, predict the model images just written into the
@@ -1403,10 +1430,29 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
                             the available memory, at least 3.7; the same image)
+  -multiscale-double        the minor loop's convolutions on f64 transforms and its
+                            twice-convolved PSFs held in f64: the images of versions up
+                            to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
+                            Use it above a dynamic range of about 1e4 when differences
+                            below 1σ on the brightest sources matter
+  -multiscale-single        the default since 2026-12-06: those convolutions on f32
+                            transforms and the twice-convolved PSFs in f32; images, model
+                            and major cycles stay f64. At a dynamic range of 12,000 the
+                            image departs from the f64 one as much as two f64 runs that
+                            differ in rounding do; at 170,000 1.3 to 1.5 times as much
+                            (0.9σ on source), rms +0.5 % (research/speed-research-2.md,
+                            4c-4e)
   -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
                             and the shape's spectra, the model built once per major
-                            cycle (research/p10-fourier-minor.md; the same image up to
-                            rounding; tapered-quadratic only; default off)
+                            cycle, with a third cache (research/p10-fourier-minor.md;
+                            the same image up to rounding). The default, except with
+                            -multiscale-shape gaussian or a kernel wider than its scale's
+                            border, which keep the per-loop resync and log a line; given
+                            explicitly, those are refused
+  -no-multiscale-fourier-resync the per-loop resync
+  -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
+                            flux, and every scale's exact peak after it (the same
+                            image; the run is slower, so not for timings)
   -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
                             first-scale (the first non-zero scale as radler's first
                             automatic scale 4b) or a size in pixels

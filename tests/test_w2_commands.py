@@ -941,6 +941,7 @@ def test_the_multiscale_image_options_reach_gemclean():
         "multiscale_scale_bias": 0.7,
         "multiscale_shape": "gaussian",
         "multiscale_gain": 0.1,
+        "multiscale_fourier_resync": False,
     }
     config, errors = core_config.resolve({"version": 1, "image": image})
     assert errors == []
@@ -955,6 +956,7 @@ def test_the_multiscale_image_options_reach_gemclean():
     assert ("-multiscale-scale-bias", "0.7") in pairs
     assert ("-multiscale-shape", "gaussian") in pairs
     assert ("-multiscale-gain", "0.1") in pairs
+    assert "-no-multiscale-fourier-resync" in args
     assert args[-1] == "x.ms"
     plain, _ = core_config.resolve(
         {"version": 1, "image": {"size": [64, 64], "scale": "2asec"}}
@@ -971,7 +973,32 @@ def test_the_multiscale_image_options_reach_gemclean():
         "image.multiscale_scale_bias",
         "image.multiscale_shape",
         "image.multiscale_gain",
+        "image.multiscale_fourier_resync",
     } <= refused
+    # The Fourier resync (P10): null passes nothing, true is explicit and
+    # refused with a Gaussian shape.
+    for value, shape, want in (
+        (None, "gaussian", []),
+        (True, "tapered-quadratic", ["-multiscale-fourier-resync"]),
+        (True, "gaussian", None),
+    ):
+        one, _ = core_config.resolve(
+            {
+                "version": 1,
+                "image": {
+                    **image,
+                    "multiscale_shape": shape,
+                    "multiscale_fourier_resync": value,
+                },
+            }
+        )
+        bad = [r.path for r in core_config.refusals(one, ["image"])]
+        if want is None:
+            assert "image.multiscale_fourier_resync" in bad
+            continue
+        assert "image.multiscale_fourier_resync" not in bad
+        got = pipe.gemclean_arguments(one["image"], "DATA", 0, "out/img", "x.ms")
+        assert [f for f in got if "fourier" in f] == want
     assert "G5" not in core_config.TASKS
 
 

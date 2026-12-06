@@ -1,0 +1,1011 @@
+{
+ "run": "run-00",
+ "host": "glacier",
+ "python": "3.14.10",
+ "cases": {
+  "c1": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\outer_scans\\1672727931_sdp_l0_scan_1.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c1.ps.zarr",
+    "partitions": [
+     "1672727931_sdp_l0_scan_1_0"
+    ],
+    "rows": 20,
+    "tasks": 1,
+    "weight_from": {
+     "1672727931_sdp_l0_scan_1_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 7.038,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c1.back.ms",
+    "rows": 20,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.5,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 20,
+    "rows_xradio": 20,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c1.xradio-back.ms",
+    "rows": 20,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c2": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\outer_scans\\1672727931_sdp_l0_scan_4.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c2.ps.zarr",
+    "partitions": [
+     "1672727931_sdp_l0_scan_4_0"
+    ],
+    "rows": 20,
+    "tasks": 1,
+    "weight_from": {
+     "1672727931_sdp_l0_scan_4_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.305,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c2.back.ms",
+    "rows": 20,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.352,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 20,
+    "rows_xradio": 20,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c2.xradio-back.ms",
+    "rows": 20,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c3": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\outer_scans\\1672727931_sdp_l0_scan_5.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c3.ps.zarr",
+    "partitions": [
+     "1672727931_sdp_l0_scan_5_0"
+    ],
+    "rows": 20,
+    "tasks": 1,
+    "weight_from": {
+     "1672727931_sdp_l0_scan_5_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.314,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c3.back.ms",
+    "rows": 20,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.371,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 20,
+    "rows_xradio": 20,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c3.xradio-back.ms",
+    "rows": 20,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c4": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\outer_scans\\1672727931_sdp_l0_scan_8.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c4.ps.zarr",
+    "partitions": [
+     "1672727931_sdp_l0_scan_8_0"
+    ],
+    "rows": 20,
+    "tasks": 1,
+    "weight_from": {
+     "1672727931_sdp_l0_scan_8_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.354,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c4.back.ms",
+    "rows": 20,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.355,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 20,
+    "rows_xradio": 0,
+    "coverage": "mismatch",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3": "refused: ValueError: D:\\rang\\outputs\\20261205-msv4-5\\xradio\\c4.ps.zarr: no visibility partition"
+  },
+  "c5": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\outer_scans\\1672727931_sdp_l0_scan_9.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c5.ps.zarr",
+    "partitions": [
+     "1672727931_sdp_l0_scan_9_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "1672727931_sdp_l0_scan_9_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.418,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c5.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.53,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": "not measured (no xradio store)",
+   "X3": "not measured (no xradio store)",
+   "P1_s": 3.402,
+   "P1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "store values": "match"
+   }
+  },
+  "c6x": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c6x.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c6x.ps.zarr",
+    "partitions": [
+     "c6x_0",
+     "c6x_1",
+     "c6x_2",
+     "c6x_3"
+    ],
+    "rows": 12480,
+    "tasks": 4,
+    "weight_from": {
+     "c6x_0": [
+      "WEIGHT_SPECTRUM"
+     ],
+     "c6x_1": [
+      "WEIGHT_SPECTRUM"
+     ],
+     "c6x_2": [
+      "WEIGHT_SPECTRUM"
+     ],
+     "c6x_3": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 1.358,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c6x.back.ms",
+    "rows": 12480,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 4,
+    "tasks": 2,
+    "fixed_shape": true
+   },
+   "import_s": 1.15,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "absent in both",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 12480,
+    "rows_xradio": 0,
+    "coverage": "mismatch",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3": "refused: ValueError: D:\\rang\\outputs\\20261205-msv4-5\\xradio\\c6x.ps.zarr: no visibility partition",
+   "P1_s": 6.855,
+   "P1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "absent in both",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "store values": "match"
+   }
+  },
+  "c8": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c8-scan9-gaps.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c8.ps.zarr",
+    "partitions": [
+     "c8-scan9-gaps_0"
+    ],
+    "rows": 136,
+    "tasks": 1,
+    "weight_from": {
+     "c8-scan9-gaps_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 5.594,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c8.back.ms",
+    "rows": 136,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.627,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 136,
+    "rows_xradio": 136,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c8.xradio-back.ms",
+    "rows": 136,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c9": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c9.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c9.ps.zarr",
+    "partitions": [
+     "c9_0",
+     "c9_1"
+    ],
+    "rows": 36,
+    "tasks": 2,
+    "weight_from": {
+     "c9_0": [
+      "WEIGHT_SPECTRUM"
+     ],
+     "c9_1": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.523,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c9.back.ms",
+    "rows": 36,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 2,
+    "tasks": 6,
+    "fixed_shape": false
+   },
+   "import_s": 0.441,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "absent in both",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 36,
+    "rows_xradio": 36,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c9.xradio-back.ms",
+    "rows": 36,
+    "rows_from": "time, partition, baseline",
+    "partitions": 2,
+    "tasks": 6,
+    "fixed_shape": false
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c10": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c10-flag-row.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c10.ps.zarr",
+    "partitions": [
+     "c10-flag-row_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "c10-flag-row_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.434,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c10.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.465,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 140,
+    "rows_xradio": 140,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c10.xradio-back.ms",
+    "rows": 140,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c11": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c11-corrected-model.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c11.ps.zarr",
+    "partitions": [
+     "c11-corrected-model_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "c11-corrected-model_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.567,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c11.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.603,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "match",
+    "MODEL_DATA": "match",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 140,
+    "rows_xradio": 140,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c11.xradio-back.ms",
+    "rows": 140,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c12": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c12-sigma-row.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c12.ps.zarr",
+    "partitions": [
+     "c12-sigma-row_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "c12-sigma-row_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.626,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c12.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.607,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "absent in both",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "match",
+    "MODEL_DATA": "match",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 140,
+    "rows_xradio": 140,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c12.xradio-back.ms",
+    "rows": 140,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c13": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c13-no-spectrum-weights.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c13.ps.zarr",
+    "partitions": [
+     "c13-no-spectrum-weights_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "c13-no-spectrum-weights_0": [
+      "WEIGHT"
+     ]
+    }
+   },
+   "export_s": 0.396,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c13.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.364,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "absent in both",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "absent in both",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 140,
+    "rows_xradio": 140,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c13.xradio-back.ms",
+    "rows": 140,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  },
+  "c14": {
+   "source": "D:\\rang\\outputs\\20261205-msv4-5\\in\\c14-decreasing-freq.ms",
+   "export": {
+    "store": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c14.ps.zarr",
+    "partitions": [
+     "c14-decreasing-freq_0"
+    ],
+    "rows": 140,
+    "tasks": 1,
+    "weight_from": {
+     "c14-decreasing-freq_0": [
+      "WEIGHT_SPECTRUM"
+     ]
+    }
+   },
+   "export_s": 0.401,
+   "import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c14.back.ms",
+    "rows": 140,
+    "rows_from": "MSV2_ROW_ID",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "import_s": 0.441,
+   "R1": {
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match",
+    "ANTENNA1": "match",
+    "ANTENNA2": "match",
+    "ANTENNA::NAME": "match",
+    "ANTENNA::POSITION": "match"
+   },
+   "R2": {
+    "SIGMA": "match",
+    "SIGMA_SPECTRUM": "match",
+    "FLAG_ROW": "match",
+    "INTERVAL": "match",
+    "EXPOSURE": "match",
+    "TIME_CENTROID": "match",
+    "SCAN_NUMBER": "match",
+    "FIELD_ID": "match",
+    "DATA_DESC_ID": "match",
+    "CORRECTED_DATA": "absent in both",
+    "MODEL_DATA": "absent in both",
+    "SPECTRAL_WINDOW::CHAN_FREQ": "match",
+    "SPECTRAL_WINDOW::CHAN_WIDTH": "match",
+    "POLARIZATION::CORR_TYPE": "match",
+    "FIELD::NAME": "match",
+    "FIELD::PHASE_DIR": "match"
+   },
+   "X1": {
+    "rows_rang": 140,
+    "rows_xradio": 140,
+    "coverage": "match",
+    "DATA": "match",
+    "FLAG": "match",
+    "WEIGHT_SPECTRUM": "match",
+    "UVW": "match",
+    "TIME": "match"
+   },
+   "X3_import": {
+    "ms": "D:\\rang\\outputs\\20261205-msv4-5\\run-00\\c14.xradio-back.ms",
+    "rows": 140,
+    "rows_from": "time, partition, baseline",
+    "partitions": 1,
+    "tasks": 1,
+    "fixed_shape": true
+   },
+   "X3": "refused: TypeError: cannot use 'tuple' as a dict key (unhashable type: 'numpy.ndarray')"
+  }
+ }
+}

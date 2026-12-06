@@ -1,0 +1,10 @@
+6cd2314c92dbfdbc7956ee363f77d6a17bc0220ba05a8850168d4d5b991c2a79  /home/gijs/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif
+
+WSClean version 3.7 (2026-02-16)
+Git commit hash: not available
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+IDG is available.
+WGridder is available.
+f098c035443a78e811ac35a3333ebca65cddd389e1f3e40191b2ea95b29d3498  /usr/bin/wsclean

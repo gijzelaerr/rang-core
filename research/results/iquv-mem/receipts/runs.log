@@ -1,0 +1,11 @@
+2026-12-04T14:32:02+02:00 main0 rc=1 secs=0 temp_left=0
+2026-12-04T14:36:52+02:00 main0 rc=0 secs=251 temp_left=0
+2026-12-04T14:47:30+02:00 br0 rc=0 secs=266 temp_left=0
+2026-12-04T15:18:38+02:00 mainA rc=0 secs=244 temp_left=0
+2026-12-04T15:22:52+02:00 brA rc=0 secs=254 temp_left=0
+2026-12-04T15:26:56+02:00 brB rc=0 secs=244 temp_left=0
+2026-12-04T15:30:49+02:00 mainB rc=0 secs=233 temp_left=0
+2026-12-04T15:54:30+02:00 mainC rc=0 secs=238 temp_left=0
+2026-12-04T15:58:27+02:00 br2C rc=0 secs=237 temp_left=0
+2026-12-04T16:02:25+02:00 br2D rc=0 secs=238 temp_left=0
+2026-12-04T16:06:21+02:00 mainD rc=0 secs=236 temp_left=0

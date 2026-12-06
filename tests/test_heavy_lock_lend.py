@@ -336,6 +336,7 @@ def test_meter_record_feeds_lender_use(monkeypatch):
     assert rec["tree_peak"] == pytest.approx(6.0)
     assert rec["host_peak"] == pytest.approx(9.0) and rec["host_cores"] == 36
     assert rec["tree_covered_s"] >= 600 and rec["blind"] is None
+    rec["job"] = hl.JOB_MARK  # no job here; a Windows record needs the mark
     hold = {"slots": 32, "mem": 1.0, "lend": True, "_cpu": rec}
     assert hl.lender_use(hold) == 8  # 6 + max(2, 1.5)
     # The series are trimmed to about the window.

@@ -17,6 +17,7 @@ Cases: F (the public fixture, chunk-task-api's case F configuration) and W
            first claim of each stage is killed after it claims
     I      W: inline, memory_limit_gb 2, RAYON_NUM_THREADS 2 (section 4)
     S<N>   W: spool, N workers x 2 threads, processes N, memory_limit_gb 2N
+    Dk*, D<N>  the Dask executor (research/multinode-4.md, dask_arms.py)
 
 Every worker is a child of `stage` in a session (POSIX) or process group
 (Windows) of its own: one "node" each. On Linux each stage is one reading of
@@ -46,6 +47,7 @@ sys.path.insert(0, str(HERE.parent / "chunk_tasks"))
 sys.path.insert(0, str(HERE.parent / "nash"))
 
 import cluster_arms
+import dask_arms
 import run as cta
 
 STAGES = ("flag", "calibrate", "apply")
@@ -57,6 +59,9 @@ W_GB = 2  # per worker (section 4)
 
 def arm_settings(case, arm):
     """(data lines, workers, threads per worker, RAYON_NUM_THREADS, kill)."""
+    dk = dask_arms.spec(case, arm)
+    if dk:
+        return dk["data"], 0, dk["threads"], dk["rayon"], dk["kill"]
     sp = cluster_arms.spec(case, arm)
     if sp and sp["workers"]:  # research/multinode-2.md: workers from a scheduler
         return sp["data"], sp["workers"], sp["threads"], sp["threads"], False
@@ -95,8 +100,10 @@ def _python():
     return os.environ.get("RANG_MN_PYTHON") or sys.executable
 
 
-def config_text(case, arm, d, ms):
+def config_text(case, arm, d, ms, dask_port=None):
     lines, workers, *_ = arm_settings(case, arm)
+    if dask_port:
+        lines = [*lines, f"dask_address: tcp://127.0.0.1:{dask_port}"]
     if workers:
         spool = (d / "spool").resolve().as_posix()
         lines = ["executor: spool", f"spool: {json.dumps(spool)}"] + lines
@@ -170,6 +177,8 @@ def stage(d, name):
     if a.get("cluster"):
         return cluster_arms.stage(d, name, a, py, code)
     env = dict(os.environ, PYTHONPATH=str(code), RAYON_NUM_THREADS=str(a["rayon"]))
+    if (a.get("dask") or {}).get("external"):
+        return dask_arms.stage(d, name, a, py, env)
     spool = d / "spool"
     if spool.exists():
         shutil.rmtree(spool)
@@ -234,14 +243,20 @@ def arm(run, case, arm_name):
     if _protected(ms):
         raise SystemExit(f"refused: {ms} is under a protected path")
     shutil.copytree(source, ms)
-    (d / "config.yaml").write_text(config_text(case, arm_name, d, ms), encoding="utf-8")
+    dk = dask_arms.spec(case, arm_name)
+    if dk and dk["external"]:
+        dk["port"] = dask_arms.free_port()
+    port = dk.get("port") if dk else None
+    (d / "config.yaml").write_text(
+        config_text(case, arm_name, d, ms, port), encoding="utf-8"
+    )
     lines, workers, threads, rayon, kill = arm_settings(case, arm_name)
     code = _code(arm_name)
     py = _python()
     a = {"case": case, "arm": arm_name, "code": str(code), "data": lines,
          "workers": workers, "threads": threads, "rayon": rayon, "kill": kill,
          "source": str(source), "build": _build(py, code),
-         "cluster": cluster_arms.spec(case, arm_name),
+         "cluster": cluster_arms.spec(case, arm_name), "dask": dk,
          "host": os.uname().nodename if hasattr(os, "uname") else os.environ.get("COMPUTERNAME")}  # fmt: skip
     (d / "arm.json").write_text(json.dumps(a, indent=1) + "\n")
     record = dict(a, stages={})
@@ -335,16 +350,20 @@ def verdict(run):
             for stage in STAGES:
                 s = _summary_raw(d, stage)
                 if s and "chunking" in s:
-                    chunking[stage] = s["chunking"].get("spool_counts")
+                    c = s["chunking"]
+                    chunking[stage] = c.get("spool_counts") or {
+                        k: v for k, v in c.items() if k.startswith(("dask_", "rayon_"))
+                    }
+            killed = {s: v.get("stage", {}).get("killed")
+                      for s, v in done_a["stages"].items()}  # fmt: skip
+            if done_a.get("kill") and not all(killed.get(s) for s in STAGES):
+                diffs.append("kill test: a stage killed no worker")
             out[name] = {
                 "pass": not diffs,
                 "differences": diffs,
                 "files_compared": len(fo),
                 "walls_s": {s: v["wall_s"] for s, v in done_a["stages"].items()},
-                "killed": {
-                    s: v.get("stage", {}).get("killed")
-                    for s, v in done_a["stages"].items()
-                },
+                "killed": killed,
                 "spool_counts": chunking,
             }
             report["pass"] &= not diffs
@@ -375,13 +394,15 @@ def report(run):
         row["total_wall_s"] = round(sum(r["wall_s"] for r in p["stages"].values()), 2)
         out["points"][name] = row
     # Step 1's S<N> points, or multinode-2's Sl<N> (Slurm) and Pb<N> (PBS),
-    # both against Sl1 (no Pb1 is run).
+    # both against Sl1 (no Pb1 is run); multinode-4's D<N> (Dask) against D1.
     one = "Sl1" if "Sl1" in out["points"] else "S1"
+    if "D1" in out["points"] and one not in out["points"]:
+        one = "D1"
     s1 = out["points"].get(one)
     if s1:
         for name, row in out["points"].items():
-            m = re.fullmatch(r"(S|Sl|Pb)(\d+)", name)
-            if not m:
+            m = re.fullmatch(r"(S|Sl|Pb|D)(\d+)", name)
+            if not m or (m.group(1) == "D") != (one == "D1"):
                 continue
             n = int(m.group(2))
             sc = {}

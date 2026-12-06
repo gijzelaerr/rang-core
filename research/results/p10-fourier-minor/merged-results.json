@@ -1,0 +1,1067 @@
+{
+ "identity": {
+  "final": {
+   "switched off = main": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "gaussian (auto) = main": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "default = explicit on": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "default = main": {
+    "fits": 15,
+    "identical": 12,
+    "all": false
+   }
+  },
+  "image": {
+   "switched off = main": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "gaussian (auto) = main": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "default = explicit on": {
+    "fits": 15,
+    "identical": 15,
+    "all": true
+   },
+   "default = main": {
+    "fits": 15,
+    "identical": 6,
+    "all": false
+   }
+  },
+  "3k": {
+   "switched off = main": {
+    "fits": 25,
+    "identical": 25,
+    "all": true
+   },
+   "gaussian (auto) = main": {
+    "fits": 25,
+    "identical": 25,
+    "all": true
+   },
+   "default = explicit on": {
+    "fits": 25,
+    "identical": 25,
+    "all": true
+   },
+   "default = main": {
+    "fits": 25,
+    "identical": 10,
+    "all": false
+   }
+  },
+  "s3": {
+   "switched off = archived off1": {
+    "fits": 25,
+    "identical": 25,
+    "all": true
+   },
+   "default = archived on1": {
+    "fits": 25,
+    "identical": 25,
+    "all": true
+   }
+  }
+ },
+ "score": {
+  "final": {
+   "restored_mfs_max_abs_diff": 0.0,
+   "bound_sigma_mad": 0.0061865690230742424,
+   "c1": true,
+   "mfs_model_flux": [
+    0.19197466132738575,
+    0.19197466132738655
+   ],
+   "rel_flux": 4.192801733769307e-15,
+   "c2": true,
+   "components": [
+    27782,
+    27782
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    7.988600399999999,
+    5.4504494
+   ],
+   "c4": true,
+   "minor": [
+    5.1801338999999995,
+    4.0656723999999995
+   ],
+   "resync": [
+    2.8084665,
+    1.3847770000000001
+   ],
+   "wall": [
+    24.89637,
+    20.621585
+   ],
+   "pass": true
+  },
+  "image": {
+   "restored_mfs_max_abs_diff": 3.073364496231079e-08,
+   "bound_sigma_mad": 0.010758278363028955,
+   "c1": true,
+   "mfs_model_flux": [
+    8.595317954935403,
+    8.595317955195915
+   ],
+   "rel_flux": 3.0308548636372294e-11,
+   "c2": true,
+   "components": [
+    315684,
+    315684
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    35.0878446,
+    32.322953299999995
+   ],
+   "c4": false,
+   "minor": [
+    29.8714744,
+    29.663818699999997
+   ],
+   "resync": [
+    5.2163702,
+    2.6591346000000007
+   ],
+   "wall": [
+    53.5981667,
+    50.6817888
+   ],
+   "pass": false
+  },
+  "3k": {
+   "restored_mfs_max_abs_diff": 1.4901161193847656e-08,
+   "bound_sigma_mad": 0.00022892198460798787,
+   "c1": true,
+   "mfs_model_flux": [
+    4.140297756107693,
+    4.140297756135772
+   ],
+   "rel_flux": 6.781848604723733e-12,
+   "c2": true,
+   "components": [
+    7157,
+    7157
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    122.6906609,
+    76.9912904
+   ],
+   "c4": true,
+   "minor": [
+    43.75242900000001,
+    38.2997198
+   ],
+   "resync": [
+    78.93823189999999,
+    38.691570600000006
+   ],
+   "wall": [
+    189.9613939,
+    137.9750798
+   ],
+   "pass": true
+  },
+  "s3": {
+   "restored_mfs_max_abs_diff": 7.450580596923828e-09,
+   "bound_sigma_mad": 2.411011179390994e-05,
+   "c1": true,
+   "mfs_model_flux": [
+    7.8572175650924265,
+    7.857217554577936
+   ],
+   "rel_flux": 1.3381951720703305e-09,
+   "c2": true,
+   "components": [
+    22900,
+    22900
+   ],
+   "major_cycles": [
+    3,
+    3
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    128.7303651,
+    102.12788050000002
+   ],
+   "c4": true,
+   "minor": [
+    41.89326970000001,
+    44.75451530000001
+   ],
+   "resync": [
+    86.83709539999998,
+    57.37336520000001
+   ],
+   "wall": [
+    189.2246014,
+    165.2209004
+   ],
+   "pass": true
+  },
+  "sky image ILTJ153010": {
+   "restored_mfs_max_abs_diff": 4.656612873077393e-10,
+   "bound_sigma_mad": 0.0002198043557593765,
+   "c1": true,
+   "mfs_model_flux": [
+    4.336173637427286,
+    4.336173637427285
+   ],
+   "rel_flux": 2.0482999389920517e-16,
+   "c2": true,
+   "components": [
+    7989,
+    7989
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    15.15185,
+    11.338507499999999
+   ],
+   "c4": true,
+   "minor": [
+    6.430867599999999,
+    6.6158497999999994
+   ],
+   "resync": [
+    8.7209824,
+    4.722657699999999
+   ],
+   "wall": [
+    30.5656956,
+    26.4328556
+   ],
+   "pass": true
+  },
+  "sky selfcal ILTJ153010/final": {
+   "restored_mfs_max_abs_diff": 3.725290298461914e-09,
+   "bound_sigma_mad": 0.00021879865685027534,
+   "c1": true,
+   "mfs_model_flux": [
+    4.332613681637195,
+    4.332613676753538
+   ],
+   "rel_flux": 1.1271849726702369e-09,
+   "c2": true,
+   "components": [
+    8554,
+    8554
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    17.133078400000002,
+    12.2790973
+   ],
+   "c4": true,
+   "minor": [
+    7.646170499999998,
+    7.1969643
+   ],
+   "resync": [
+    9.486907900000002,
+    5.082132999999999
+   ],
+   "wall": [
+    32.9249031,
+    27.5897839
+   ],
+   "pass": true
+  },
+  "sky selfcal ILTJ153010/round-1": {
+   "restored_mfs_max_abs_diff": 4.656612873077393e-10,
+   "bound_sigma_mad": 0.0002198043557593765,
+   "c1": true,
+   "mfs_model_flux": [
+    4.336173637427286,
+    4.336173637427285
+   ],
+   "rel_flux": 2.0482999389920517e-16,
+   "c2": true,
+   "components": [
+    7989,
+    7989
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    15.15185,
+    11.338507499999999
+   ],
+   "c4": true,
+   "minor": [
+    6.430867599999999,
+    6.6158497999999994
+   ],
+   "resync": [
+    8.7209824,
+    4.722657699999999
+   ],
+   "wall": [
+    30.5656956,
+    26.4328556
+   ],
+   "pass": true
+  },
+  "k8": {
+   "restored_mfs_max_abs_diff": 1.4901161193847656e-08,
+   "bound_sigma_mad": 0.00022386227424808783,
+   "c1": true,
+   "mfs_model_flux": [
+    4.155057458643215,
+    4.155057457924537
+   ],
+   "rel_flux": 1.7296474410710778e-10,
+   "c2": true,
+   "components": [
+    7118,
+    7118
+   ],
+   "major_cycles": [
+    2,
+    2
+   ],
+   "c3": true,
+   "minor_plus_resync": [
+    328.4903039,
+    295.11059250000005
+   ],
+   "c4": true,
+   "minor": [
+    100.58290920000005,
+    132.77719829999998
+   ],
+   "resync": [
+    227.90739469999997,
+    162.33339420000004
+   ],
+   "wall": [
+    498.0953346,
+    498.8825196
+   ],
+   "pass": true
+  }
+ },
+ "memory": {
+  "default-branch/3k/off-default": {
+   "M": 9.511,
+   "E": null,
+   "E/M": null
+  },
+  "default-branch/3k/off-explicit": {
+   "M": 9.492,
+   "E": null,
+   "E/M": null
+  },
+  "default-branch/3k/off-gauss": {
+   "M": 8.684,
+   "E": null,
+   "E/M": null
+  },
+  "default-branch/3k/off-plain": {
+   "M": 8.522,
+   "E": null,
+   "E/M": null
+  },
+  "default-branch/final/off-default": {
+   "M": 1.929,
+   "E": 2.4679,
+   "E/M": 1.2792
+  },
+  "default-branch/final/off-explicit": {
+   "M": 1.93,
+   "E": 2.4661,
+   "E/M": 1.2778
+  },
+  "default-branch/final/off-gauss": {
+   "M": 1.862,
+   "E": 2.2719,
+   "E/M": 1.2198
+  },
+  "default-branch/final/off-plain": {
+   "M": 1.819,
+   "E": 2.1417,
+   "E/M": 1.1771
+  },
+  "default-branch/image/off-default": {
+   "M": 1.974,
+   "E": 2.5762,
+   "E/M": 1.3049
+  },
+  "default-branch/image/off-explicit": {
+   "M": 1.975,
+   "E": 2.577,
+   "E/M": 1.3051
+  },
+  "default-branch/image/off-gauss": {
+   "M": 1.948,
+   "E": 2.3808,
+   "E/M": 1.2219
+  },
+  "default-branch/image/off-plain": {
+   "M": 1.9,
+   "E": 2.251,
+   "E/M": 1.1849
+  },
+  "default-branch/s3/off-default": {
+   "M": 12.241,
+   "E": null,
+   "E/M": null
+  },
+  "default-branch/s3/off-plain": {
+   "M": 11.486,
+   "E": null,
+   "E/M": null
+  },
+  "default-main/3k/off-gauss": {
+   "M": 8.691,
+   "E": null,
+   "E/M": null
+  },
+  "default-main/3k/off-plain": {
+   "M": 8.523,
+   "E": null,
+   "E/M": null
+  },
+  "default-main/final/off-gauss": {
+   "M": 1.862,
+   "E": 2.272,
+   "E/M": 1.2201
+  },
+  "default-main/final/off-plain": {
+   "M": 1.822,
+   "E": 2.1413,
+   "E/M": 1.1751
+  },
+  "default-main/image/off-gauss": {
+   "M": 1.954,
+   "E": 2.3815,
+   "E/M": 1.2188
+  },
+  "default-main/image/off-plain": {
+   "M": 1.9,
+   "E": 2.2501,
+   "E/M": 1.184
+  }
+ },
+ "smoke-off": [
+  "image/ILTJ153010/image-report.json: e61b2889f161 -> eb2358c3a94f",
+  "image/summary.json: 4f8106b2da84 -> 6264fce98b57",
+  "selfcal/ILTJ153010/final/image-report.json: 3a017db0212a -> a8c3974b4463",
+  "selfcal/ILTJ153010/round-1/image-report.json: e61b2889f161 -> eb2358c3a94f",
+  "selfcal/summary.json: 1606b4847f6f -> 48869978ea83"
+ ],
+ "smoke-default": [
+  "image/ILTJ153010/image-report.json: 8fdfd2881b04 -> 8e971142dbb3",
+  "image/summary.json: 00ae725e7f0d -> 01b7e9e3a5e2",
+  "selfcal/ILTJ153010/final/image-report.json: 3915501436b6 -> 62986d0b6d28",
+  "selfcal/ILTJ153010/round-1/image-report.json: 8fdfd2881b04 -> 8e971142dbb3",
+  "selfcal/summary.json: bfd2c2819395 -> eac1250083f6"
+ ],
+ "sky-default": [
+  "image/ILTJ153010/image-0000-image.fits: f344e5545017 -> 5d97cf2b0b3e",
+  "image/ILTJ153010/image-0000-model.fits: a0182ae8e688 -> 6f30f4c13f0c",
+  "image/ILTJ153010/image-0000-residual.fits: 4ed1a35bb180 -> caa264230521",
+  "image/ILTJ153010/image-0001-model.fits: e9c470d1d2cc -> 17069bd3638b",
+  "image/ILTJ153010/image-MFS-image.fits: baf2d28bca5d -> 4ede2ed1ee83",
+  "image/ILTJ153010/image-MFS-model.fits: c5961e71b2b0 -> 3280fbdd6945",
+  "image/ILTJ153010/image-MFS-residual.fits: 4c4589afe8c1 -> 33b8e9364b24",
+  "image/ILTJ153010/image-report.json: e1699051ccbf -> 3cbe68c37954",
+  "image/summary.json: e6292d034984 -> 2e984b447e1d",
+  "selfcal/ILTJ153010/final/image-0000-dirty.fits: 5415b834b79d -> 433886cf894f",
+  "selfcal/ILTJ153010/final/image-0000-image.fits: c671d178cd6f -> 9e12ba2e1e8b",
+  "selfcal/ILTJ153010/final/image-0000-model.fits: d4013f96ede5 -> 626721762d1d",
+  "selfcal/ILTJ153010/final/image-0000-residual.fits: f04a3fbc90e1 -> 8b4db598a67a",
+  "selfcal/ILTJ153010/final/image-0001-dirty.fits: e6c1e9ea4721 -> 93e2a646f782",
+  "selfcal/ILTJ153010/final/image-0001-image.fits: 09c7fd7c89e0 -> 8c593c4bee47",
+  "selfcal/ILTJ153010/final/image-0001-model.fits: 5fd12d3cdb2c -> 5288b57dc37f",
+  "selfcal/ILTJ153010/final/image-0001-residual.fits: 0be70a2b424c -> e01c7f599be9",
+  "selfcal/ILTJ153010/final/image-MFS-dirty.fits: 87723f77987e -> c0c59d9c507f",
+  "selfcal/ILTJ153010/final/image-MFS-image.fits: 72880f2ffb40 -> 3c01607942d8",
+  "selfcal/ILTJ153010/final/image-MFS-model.fits: ca64d929196f -> a749a02f9514",
+  "selfcal/ILTJ153010/final/image-MFS-residual.fits: 95891b5a2048 -> b495ef9b6937",
+  "selfcal/ILTJ153010/final/image-mask.json: bf072c3da6ae -> 9dbca1beb030",
+  "selfcal/ILTJ153010/final/image-report.json: 0ad071a602ad -> ad843e3182d6",
+  "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gains/0.0.0.0.0: 6315b55f3a5d -> adec74c3eaf3",
+  "selfcal/ILTJ153010/round-1/image-0000-image.fits: f344e5545017 -> 5d97cf2b0b3e",
+  "selfcal/ILTJ153010/round-1/image-0000-model.fits: a0182ae8e688 -> 6f30f4c13f0c",
+  "selfcal/ILTJ153010/round-1/image-0000-residual.fits: 4ed1a35bb180 -> caa264230521",
+  "selfcal/ILTJ153010/round-1/image-0001-model.fits: e9c470d1d2cc -> 17069bd3638b",
+  "selfcal/ILTJ153010/round-1/image-MFS-image.fits: baf2d28bca5d -> 4ede2ed1ee83",
+  "selfcal/ILTJ153010/round-1/image-MFS-model.fits: c5961e71b2b0 -> 3280fbdd6945",
+  "selfcal/ILTJ153010/round-1/image-MFS-residual.fits: 4c4589afe8c1 -> 33b8e9364b24",
+  "selfcal/ILTJ153010/round-1/image-report.json: e1699051ccbf -> 3cbe68c37954",
+  "selfcal/summary.json: e504bcd9a7da -> 01190606f1ab",
+  "selfcal ms/table.f18_TSM1: 18661c2190cd -> 1f064c6ecf65"
+ ],
+ "runs": {
+  "k8/default": {
+   "exit": 0,
+   "wall": 499.2,
+   "exe": "58e5ac60",
+   "M": 15.274,
+   "E": 16.5915,
+   "E/M": 1.0863,
+   "components": 7118,
+   "lines": [
+    "memory estimate: 16.59 GiB (multiscale cycles, x1.03 margin) against -memory-limit 24 GiB; GiB by phase: read and weights 2.58, psfs and beams 6.64, multiscale cycles 16.11, images written 3.67; caches up to 6.71 GiB, 8 of 8 channels at once",
+    "multiscale memory: 8 of 8 channels at once (lane 0.21 GiB each; caches up to 6.71 GiB; budget 15.59 GiB)",
+    "heap at its highest: 16.371 GB, during the phase ended by \"residual: predict\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "6a68a37b468be71d085d5f02901d9544da9869b8885e46ab6e7edfa027b390c4",
+    "img-0000-image.fits": "64768598b84d00c0615f653b94523eb740bac9e5cbf89f168eff3f20b7018c46",
+    "img-0000-model.fits": "50c6de60e6968a2f3d1306dd97a6f955279841b3d5bdb7ada0bbc9ebb1d522ca",
+    "img-0000-psf.fits": "7b8f32e038272af2ad65c9b0d7e4fdf071cf6376543efca3dd2189700bb92968",
+    "img-0000-residual.fits": "03630cd82ea3657c4c4fe6dd09565bd1c2f14e68743c069fe4ff3179570bbc7d",
+    "img-0001-dirty.fits": "c8d2c6c551c79d2a37ab52fa9d242243e2e9e03c177d0ab35c761c478c15947f",
+    "img-0001-image.fits": "b1ad503db822198d178f7899c16775229108746be12cd66d47d5bcca16c58096",
+    "img-0001-model.fits": "e81573bfee6f439235e765949e77caeb4307a662be1a2febcd71d8af9d0467d9",
+    "img-0001-psf.fits": "65165b8bbe678a2893c329398d24ee7aa2748c7481f8b8d98054101f6e84816f",
+    "img-0001-residual.fits": "71d838780d71ebc0abd34903f7a50d43b0a035f8afb3bff3ce9bfa71aa1bfab2",
+    "img-0002-dirty.fits": "1dbab6cdeef6144630d8b6fc3b4425469709ec4957c6d4ab95ddf4c9e5f431d5",
+    "img-0002-image.fits": "039efeb8af95ab71d9e00bf60850bd23bd8f2d32fff0bf493b36a5322d95ece7",
+    "img-0002-model.fits": "3e75ecc071a0531c259ea7560ba167d22b16568b38bd4bd1c636c01ea802adf9",
+    "img-0002-psf.fits": "ca982fe0e151b19dbaf4e0925e49db481acbc23b884cf9d75a43d9c89235feb4",
+    "img-0002-residual.fits": "b79d90a6fc790699f5046e4fac807eada2284605d350ce2175119bd20d25ad09",
+    "img-0003-dirty.fits": "604a892819fd26588a6e10cf7b3dd0e6907385589131fc88094006433e938a57",
+    "img-0003-image.fits": "4c4d8a2fecf9b786ae41806ae24fc022a27f9ed35bf72080115e9fc3920aa098",
+    "img-0003-model.fits": "7239e8ca1fbfcd279edc5f0ee2f86dec74174c9228ca506dcf2ddb66c6cd2679",
+    "img-0003-psf.fits": "a34675abc4d99809ab2206b1b8f599c16844164aad48f8c27e78780275b1abe6",
+    "img-0003-residual.fits": "835ae7dd687aaece104de097ef09db3ed4d8ee733ef715723b6ba33f77132a08",
+    "img-0004-dirty.fits": "d30f392894f94d8fcb2bf76eb1fb918d60e872c9e23a01665fa088cb618dc4e5",
+    "img-0004-image.fits": "748e84d2ce05d2e3b823ab89a4ed0889deb586f23977c0e994d5fbec6ea54903",
+    "img-0004-model.fits": "5952af6fd8781c7e1a47473c6d7b2ab594eac167b060a3fceef7efcee929bdf5",
+    "img-0004-psf.fits": "5e2ad40c1d43e97faa97cc609446721fcca4692ab191a86a6e52e4bee791bb6f",
+    "img-0004-residual.fits": "79f7f4d61e148ca5849783ab9fdaada15ce8e752146713408f598ba01b1f546a",
+    "img-0005-dirty.fits": "9553b0f3c996237f133b08f1ac4d7a7eb379137e6d0d50762d736342f941de51",
+    "img-0005-image.fits": "87bb971d3ab2c392519f07369367c3121baf779526bbba4104334bbdcc40b811",
+    "img-0005-model.fits": "ba59c642a65871c11caaa51367b1c05d38fb5b7a34138e2be68e2cf5cb4ed700",
+    "img-0005-psf.fits": "f24460933839d1aa280061f46d01287318148ffb6b667d2d16f5e02ee6d4df5f",
+    "img-0005-residual.fits": "2292329c0833ccb73a62202f8ac801e45e9de8bc4b825b13e2af41b1bb9f1888",
+    "img-0006-dirty.fits": "61f572d892fb90902f221149032b1aa57785e44dc0e50c532e6384e3fe070e9c",
+    "img-0006-image.fits": "f26f405fd777ea92855d33d7d5877b18dbab07a4582778aa7ade52133a649085",
+    "img-0006-model.fits": "2dcf3b17a4676c797afba2c9f6e6b319299558a6d3e226cea1426610efa08d96",
+    "img-0006-psf.fits": "453722fd569827fc35fb16567b16682eaffdda206b324ab775550618f326a75d",
+    "img-0006-residual.fits": "afb03741ad96ce08b82674a71410ce632a7e872edb8724b21f2da8d0afb601a6",
+    "img-0007-dirty.fits": "8ed8774cd555d7d9ca4f36ea8070119cfcdfca388bf15bfc825565eac766145a",
+    "img-0007-image.fits": "694cf49551b5d68e85c351a0cb82a0c882b2ff5005d31e6136e6e955ed205b65",
+    "img-0007-model.fits": "62c0b236f646c7e6038ddbca08a2385b3b3af55aa9e2ef4c575c0ae0235d94a5",
+    "img-0007-psf.fits": "7232f9b6e710e61fdb516561b0a5f83f5b2f30092dbea7e7df90c996ab62afe4",
+    "img-0007-residual.fits": "d405dad38945aa76b7a5951619e53f8c87cb46b3efdbe1b2fa4f6b243e12f54b",
+    "img-MFS-dirty.fits": "417aac59b279f570d72bbbe3f22921ccdb5b65c21ac5fa203bfc3315051b356b",
+    "img-MFS-image.fits": "a127ac094e974c7c63fd3ed25c191f26c0e1b3f695fd54d8db781cb5a9150f60",
+    "img-MFS-model.fits": "9bb43c651adce4d385c4b74ca13fada8e4746bbc155eeabf5368b46318f17dce",
+    "img-MFS-psf.fits": "fd9b26fdc90f73c78ee5799a3d7d253db784d6e12b1f06da1041202376eef6e2",
+    "img-MFS-residual.fits": "c71a2958ca742fb26fabf6b7b4ef46930413e5c2961d8aba33aa8823f4dba0a4"
+   }
+  },
+  "k8/main": {
+   "exit": 0,
+   "wall": 472.3,
+   "exe": "6421fa3a",
+   "M": 14.701,
+   "E": 16.0595,
+   "E/M": 1.0924,
+   "components": 7118,
+   "lines": [
+    "memory estimate: 16.06 GiB (multiscale cycles, x1.03 margin) against -memory-limit 24 GiB; GiB by phase: read and weights 2.58, psfs and beams 6.64, multiscale cycles 15.59, images written 3.67; caches up to 6.01 GiB, 8 of 8 channels at once",
+    "multiscale memory: 8 of 8 channels at once (lane 0.21 GiB each; caches up to 6.01 GiB; budget 15.40 GiB)",
+    "heap at its highest: 15.748 GB, during the phase ended by \"cycle 2: minor\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "6a68a37b468be71d085d5f02901d9544da9869b8885e46ab6e7edfa027b390c4",
+    "img-0000-image.fits": "6c531adf517ea3ba2004d684fe38d75adf77ba8c9e85a4b5921c68e149b48581",
+    "img-0000-model.fits": "76a86026c5325d9deac49f9f2e58734827485a55808c46150651d62c89a77cee",
+    "img-0000-psf.fits": "7b8f32e038272af2ad65c9b0d7e4fdf071cf6376543efca3dd2189700bb92968",
+    "img-0000-residual.fits": "7b682d885ef074cb0a9837686e628d25de9a2c0a24b260bb6e696cad1cb2f0d4",
+    "img-0001-dirty.fits": "c8d2c6c551c79d2a37ab52fa9d242243e2e9e03c177d0ab35c761c478c15947f",
+    "img-0001-image.fits": "23e74e5e71dcea40c4f190bffc7533737668233c71ea2632df900ae6eca45889",
+    "img-0001-model.fits": "90fca406dc7f459637b7c838c8318cd3c928a5c0057b64be5da09ad4336ee054",
+    "img-0001-psf.fits": "65165b8bbe678a2893c329398d24ee7aa2748c7481f8b8d98054101f6e84816f",
+    "img-0001-residual.fits": "15973dd1c5065094e0a28e86bcad179b53631a76114aac4309ef5ae45342f235",
+    "img-0002-dirty.fits": "1dbab6cdeef6144630d8b6fc3b4425469709ec4957c6d4ab95ddf4c9e5f431d5",
+    "img-0002-image.fits": "8272a70289725bd914b364af09abb89367bd697b0addf74692c1255d5943b2d4",
+    "img-0002-model.fits": "ad43b01ef040edd7626dc9f3c912fec0c4435137cdc7ef56ab71fbb37e490079",
+    "img-0002-psf.fits": "ca982fe0e151b19dbaf4e0925e49db481acbc23b884cf9d75a43d9c89235feb4",
+    "img-0002-residual.fits": "64843149ab4cc41ec50b3585a1b3d6df5eb03aeb6bb704d93aab29ebca6b427a",
+    "img-0003-dirty.fits": "604a892819fd26588a6e10cf7b3dd0e6907385589131fc88094006433e938a57",
+    "img-0003-image.fits": "5c906703b94889b4200fc97d9eafae65274dbe337f51a9e6bfb3babfd6d89848",
+    "img-0003-model.fits": "fa2ccfe5cdfd0bb3f35330ffd5281cfeb229339e12dd58ce6e9ac013846378d2",
+    "img-0003-psf.fits": "a34675abc4d99809ab2206b1b8f599c16844164aad48f8c27e78780275b1abe6",
+    "img-0003-residual.fits": "534708052b3980260b72dd0d58b0be7308747b1fc7d6cdb34a02c818b828371f",
+    "img-0004-dirty.fits": "d30f392894f94d8fcb2bf76eb1fb918d60e872c9e23a01665fa088cb618dc4e5",
+    "img-0004-image.fits": "14ab69316ae0dc16021d84454e21e4ee0a4a1cc73a7f213ed2dce34829005ceb",
+    "img-0004-model.fits": "ef38e816af283171c8455ec7b34284e18b8b2737dc8f0ba1e84d2ee4d22fc08a",
+    "img-0004-psf.fits": "5e2ad40c1d43e97faa97cc609446721fcca4692ab191a86a6e52e4bee791bb6f",
+    "img-0004-residual.fits": "7586c16820e6b94f0c11086a0489adcf8132e3c23960b6f1e94d43077e88d348",
+    "img-0005-dirty.fits": "9553b0f3c996237f133b08f1ac4d7a7eb379137e6d0d50762d736342f941de51",
+    "img-0005-image.fits": "e3c8ab7fd74bf23862458f6ee41b564a063104c7f9a38414e55aaaadcb5a9770",
+    "img-0005-model.fits": "40dee7c83b6e2ab0094a8dac099902ecd0ebbe56941d5d321e1ac66abd5311de",
+    "img-0005-psf.fits": "f24460933839d1aa280061f46d01287318148ffb6b667d2d16f5e02ee6d4df5f",
+    "img-0005-residual.fits": "e39c7db2d9da710d617a43d83e9fca23519c56611d53814530ec6934c507dfca",
+    "img-0006-dirty.fits": "61f572d892fb90902f221149032b1aa57785e44dc0e50c532e6384e3fe070e9c",
+    "img-0006-image.fits": "144a7f5fc876e841542ab28b629229ef82631e872a949a62525ea5c17f623ec4",
+    "img-0006-model.fits": "5d191fbf6341595fb0de47ce853f6ff17bfb21762eecd5ddde40fd664aa8746a",
+    "img-0006-psf.fits": "453722fd569827fc35fb16567b16682eaffdda206b324ab775550618f326a75d",
+    "img-0006-residual.fits": "a90aade3d873182a14fae4eb6eab32ebacb356ce6e08533245fe53ccd519b4a2",
+    "img-0007-dirty.fits": "8ed8774cd555d7d9ca4f36ea8070119cfcdfca388bf15bfc825565eac766145a",
+    "img-0007-image.fits": "78ca5dd76e4ee8df3259d0806072b4ae7b2b3cb206c14737f55541cc04f1f58f",
+    "img-0007-model.fits": "f499dcd38010689871ae8c0e9046b73fb7ee83a4145505a27c1cadfae8d7451a",
+    "img-0007-psf.fits": "7232f9b6e710e61fdb516561b0a5f83f5b2f30092dbea7e7df90c996ab62afe4",
+    "img-0007-residual.fits": "3d16caa5c33c0335db270ea65b3aed955b65c5634a4483eb22670d75f367acd0",
+    "img-MFS-dirty.fits": "417aac59b279f570d72bbbe3f22921ccdb5b65c21ac5fa203bfc3315051b356b",
+    "img-MFS-image.fits": "5435981c0cf92fe8bd6f3026eee4b0c018eef30839f4ddb29f58095e65c18928",
+    "img-MFS-model.fits": "111a072c950b9ee8b530d8243ed885049bd2a5a352217f439412f361ece44e0b",
+    "img-MFS-psf.fits": "fd9b26fdc90f73c78ee5799a3d7d253db784d6e12b1f06da1041202376eef6e2",
+    "img-MFS-residual.fits": "2d533d053f4fcc642105f40834c839d7d6ca22216bade0e13fc66fcbada2e45e"
+   }
+  },
+  "k8/off": {
+   "exit": 0,
+   "wall": 498.3,
+   "exe": "58e5ac60",
+   "M": 14.694,
+   "E": 16.0519,
+   "E/M": 1.0924,
+   "components": 7118,
+   "lines": [
+    "memory estimate: 16.05 GiB (multiscale cycles, x1.03 margin) against -memory-limit 24 GiB; GiB by phase: read and weights 2.58, psfs and beams 6.63, multiscale cycles 15.58, images written 3.66; caches up to 6.01 GiB, 8 of 8 channels at once",
+    "multiscale memory: 8 of 8 channels at once (lane 0.21 GiB each; caches up to 6.01 GiB; budget 15.41 GiB)",
+    "heap at its highest: 15.748 GB, during the phase ended by \"cycle 2: minor\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "6a68a37b468be71d085d5f02901d9544da9869b8885e46ab6e7edfa027b390c4",
+    "img-0000-image.fits": "6c531adf517ea3ba2004d684fe38d75adf77ba8c9e85a4b5921c68e149b48581",
+    "img-0000-model.fits": "76a86026c5325d9deac49f9f2e58734827485a55808c46150651d62c89a77cee",
+    "img-0000-psf.fits": "7b8f32e038272af2ad65c9b0d7e4fdf071cf6376543efca3dd2189700bb92968",
+    "img-0000-residual.fits": "7b682d885ef074cb0a9837686e628d25de9a2c0a24b260bb6e696cad1cb2f0d4",
+    "img-0001-dirty.fits": "c8d2c6c551c79d2a37ab52fa9d242243e2e9e03c177d0ab35c761c478c15947f",
+    "img-0001-image.fits": "23e74e5e71dcea40c4f190bffc7533737668233c71ea2632df900ae6eca45889",
+    "img-0001-model.fits": "90fca406dc7f459637b7c838c8318cd3c928a5c0057b64be5da09ad4336ee054",
+    "img-0001-psf.fits": "65165b8bbe678a2893c329398d24ee7aa2748c7481f8b8d98054101f6e84816f",
+    "img-0001-residual.fits": "15973dd1c5065094e0a28e86bcad179b53631a76114aac4309ef5ae45342f235",
+    "img-0002-dirty.fits": "1dbab6cdeef6144630d8b6fc3b4425469709ec4957c6d4ab95ddf4c9e5f431d5",
+    "img-0002-image.fits": "8272a70289725bd914b364af09abb89367bd697b0addf74692c1255d5943b2d4",
+    "img-0002-model.fits": "ad43b01ef040edd7626dc9f3c912fec0c4435137cdc7ef56ab71fbb37e490079",
+    "img-0002-psf.fits": "ca982fe0e151b19dbaf4e0925e49db481acbc23b884cf9d75a43d9c89235feb4",
+    "img-0002-residual.fits": "64843149ab4cc41ec50b3585a1b3d6df5eb03aeb6bb704d93aab29ebca6b427a",
+    "img-0003-dirty.fits": "604a892819fd26588a6e10cf7b3dd0e6907385589131fc88094006433e938a57",
+    "img-0003-image.fits": "5c906703b94889b4200fc97d9eafae65274dbe337f51a9e6bfb3babfd6d89848",
+    "img-0003-model.fits": "fa2ccfe5cdfd0bb3f35330ffd5281cfeb229339e12dd58ce6e9ac013846378d2",
+    "img-0003-psf.fits": "a34675abc4d99809ab2206b1b8f599c16844164aad48f8c27e78780275b1abe6",
+    "img-0003-residual.fits": "534708052b3980260b72dd0d58b0be7308747b1fc7d6cdb34a02c818b828371f",
+    "img-0004-dirty.fits": "d30f392894f94d8fcb2bf76eb1fb918d60e872c9e23a01665fa088cb618dc4e5",
+    "img-0004-image.fits": "14ab69316ae0dc16021d84454e21e4ee0a4a1cc73a7f213ed2dce34829005ceb",
+    "img-0004-model.fits": "ef38e816af283171c8455ec7b34284e18b8b2737dc8f0ba1e84d2ee4d22fc08a",
+    "img-0004-psf.fits": "5e2ad40c1d43e97faa97cc609446721fcca4692ab191a86a6e52e4bee791bb6f",
+    "img-0004-residual.fits": "7586c16820e6b94f0c11086a0489adcf8132e3c23960b6f1e94d43077e88d348",
+    "img-0005-dirty.fits": "9553b0f3c996237f133b08f1ac4d7a7eb379137e6d0d50762d736342f941de51",
+    "img-0005-image.fits": "e3c8ab7fd74bf23862458f6ee41b564a063104c7f9a38414e55aaaadcb5a9770",
+    "img-0005-model.fits": "40dee7c83b6e2ab0094a8dac099902ecd0ebbe56941d5d321e1ac66abd5311de",
+    "img-0005-psf.fits": "f24460933839d1aa280061f46d01287318148ffb6b667d2d16f5e02ee6d4df5f",
+    "img-0005-residual.fits": "e39c7db2d9da710d617a43d83e9fca23519c56611d53814530ec6934c507dfca",
+    "img-0006-dirty.fits": "61f572d892fb90902f221149032b1aa57785e44dc0e50c532e6384e3fe070e9c",
+    "img-0006-image.fits": "144a7f5fc876e841542ab28b629229ef82631e872a949a62525ea5c17f623ec4",
+    "img-0006-model.fits": "5d191fbf6341595fb0de47ce853f6ff17bfb21762eecd5ddde40fd664aa8746a",
+    "img-0006-psf.fits": "453722fd569827fc35fb16567b16682eaffdda206b324ab775550618f326a75d",
+    "img-0006-residual.fits": "a90aade3d873182a14fae4eb6eab32ebacb356ce6e08533245fe53ccd519b4a2",
+    "img-0007-dirty.fits": "8ed8774cd555d7d9ca4f36ea8070119cfcdfca388bf15bfc825565eac766145a",
+    "img-0007-image.fits": "78ca5dd76e4ee8df3259d0806072b4ae7b2b3cb206c14737f55541cc04f1f58f",
+    "img-0007-model.fits": "f499dcd38010689871ae8c0e9046b73fb7ee83a4145505a27c1cadfae8d7451a",
+    "img-0007-psf.fits": "7232f9b6e710e61fdb516561b0a5f83f5b2f30092dbea7e7df90c996ab62afe4",
+    "img-0007-residual.fits": "3d16caa5c33c0335db270ea65b3aed955b65c5634a4483eb22670d75f367acd0",
+    "img-MFS-dirty.fits": "417aac59b279f570d72bbbe3f22921ccdb5b65c21ac5fa203bfc3315051b356b",
+    "img-MFS-image.fits": "5435981c0cf92fe8bd6f3026eee4b0c018eef30839f4ddb29f58095e65c18928",
+    "img-MFS-model.fits": "111a072c950b9ee8b530d8243ed885049bd2a5a352217f439412f361ece44e0b",
+    "img-MFS-psf.fits": "fd9b26fdc90f73c78ee5799a3d7d253db784d6e12b1f06da1041202376eef6e2",
+    "img-MFS-residual.fits": "2d533d053f4fcc642105f40834c839d7d6ca22216bade0e13fc66fcbada2e45e"
+   }
+  },
+  "mem/3k-l44-default": {
+   "exit": 0,
+   "wall": 143.1,
+   "exe": "58e5ac60",
+   "M": 9.761,
+   "E": 11.2394,
+   "E/M": 1.1515,
+   "components": 7157,
+   "lines": [
+    "memory estimate: 11.24 GiB (multiscale cycles, x1.03 margin) against -memory-limit 44 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 10.91, images written 2.54; caches up to 4.74 GiB, 4 of 4 channels at once",
+    "multiscale memory: 4 of 4 channels at once (lane 0.21 GiB each; caches up to 4.74 GiB; budget 37.39 GiB)",
+    "heap at its highest: 10.453 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7a1a9710d2d966542dff3fa0ab0f816e561f24a7c9701d7559e0dfe00e121f82",
+    "img-0000-image.fits": "5dcd2bf5d866896a33afc67c19b816e855d41d8bbff533fa90d896a7f54b02d7",
+    "img-0000-model.fits": "49d983d165abf71fee425efec67035bc5f9dd48ccaf268a86ae6b9081068625f",
+    "img-0000-psf.fits": "b50daa33a53751149d175ed34bf9dd61cf7d2cfb898ce4b159c23c236bc9e14e",
+    "img-0000-residual.fits": "669aa49c8e58d34f8be45a8290ec074edc590f7b5b8d65c80012b90fdff4f41b",
+    "img-0001-dirty.fits": "de93ff84ee41aff756d5176a7c3d539e88b78883ae5da9c71eccb7f85529ffb9",
+    "img-0001-image.fits": "bd178966b5ed343e3582ad4f927ad646cb8675efc0714599386889571bf5b491",
+    "img-0001-model.fits": "208da85f06e9f4c35af0eebd79676e0190826d30c8b5e4a5e0b04252abbdcdba",
+    "img-0001-psf.fits": "5aba194c935002203d8008382c28eeaaa247a7ae950b95a2656e8b266d721035",
+    "img-0001-residual.fits": "dedba58abe48d6d311646c21beb9ab5fa255989b3239e93fa68c360f5170c14a",
+    "img-0002-dirty.fits": "79f0b638538d1e5686b0b353df7a953ae74b0bea7e838121379d3e7cec8bd275",
+    "img-0002-image.fits": "c75f4116de2e03957629971c1b838812fc9c9173b0970c7709a61f0a7a59aad0",
+    "img-0002-model.fits": "dacaca95c1b08bb10eef67028d28f25b9c206c5c64fc1a36dee6c2856f1bade8",
+    "img-0002-psf.fits": "b24687692641f612b718ca68696927a490a27c8fc9426842305b35d3c9b515c8",
+    "img-0002-residual.fits": "38047bbac583a3796cb8eafbbe2f7326c01a37c414765d9eab089a8414759978",
+    "img-0003-dirty.fits": "9d7ddc7cfdb794614d951b2b264f9faa09194aa61ae8a9af88f22b114eb3f3d0",
+    "img-0003-image.fits": "779cb42ee7bf37bcb860cb1cbf4e500456e8f97bdce3d62e73f5a74304501bd7",
+    "img-0003-model.fits": "993002d6d709ca90cf06f01f544c0911d5c5c468ae2d2ee2cb0e9a534766276e",
+    "img-0003-psf.fits": "abd98ed30b836020337b9c35561bdbd5837a14265216b6e5f0a09ce3c8fb6a8b",
+    "img-0003-residual.fits": "7cdd0b98495bd4ba478875906acab4fab52a78354d97d4c4d32aa99057a7e4f9",
+    "img-MFS-dirty.fits": "3443782fe80beb8587a9ca64fa9bc409f3c1895217d86bde8343d7827cb23d05",
+    "img-MFS-image.fits": "a70483b0a421c5b053390e7d0f3188b1772e6930323035a672c53a4bc0dbcae5",
+    "img-MFS-model.fits": "66015ac533161eb8095e70623100b0d122318f94a15bd3b257517f6fe6fee6fb",
+    "img-MFS-psf.fits": "105c62b4ff581bc1e0f85793b562afdaca2e561f113e1b04600054458929910f",
+    "img-MFS-residual.fits": "c158ae15a74557bf5d60a5efe2666284e9600117cfb00e1fcc8f701ceb343666"
+   },
+   "equal archived": [
+    "b3-3k-l44-on",
+    "b3-3k-l8-on",
+    "b3k-l8-on",
+    "m3k-l8-on",
+    "main-3k-l44-on",
+    "rep1-l44-on-b4",
+    "rep1-l44-on-main",
+    "rep2-l44-on-b4",
+    "rep2-l44-on-main"
+   ]
+  },
+  "mem/3k-l44-gauss": {
+   "exit": 0,
+   "wall": 168.8,
+   "exe": "58e5ac60",
+   "M": 8.66,
+   "E": 10.4622,
+   "E/M": 1.2081,
+   "components": 7137,
+   "lines": [
+    "memory estimate: 10.46 GiB (multiscale cycles, x1.03 margin) against -memory-limit 44 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 10.16, images written 2.55; caches up to 3.91 GiB, 4 of 4 channels at once",
+    "multiscale memory: 4 of 4 channels at once (lane 0.21 GiB each; caches up to 3.91 GiB; budget 37.32 GiB)",
+    "heap at its highest: 9.277 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7f1637e659c254dc7720ddd187710cf9c8eb6c6ce224cc21bea04094db2514cd",
+    "img-0000-image.fits": "234e05d997dba36d7d6632d3ac5c340a8e928d47a1a6d01262c242a856ae98fa",
+    "img-0000-model.fits": "efd5ac6adff611ecf202d03ebba2c81a425895fa395d2ddbe1b736e651fc5737",
+    "img-0000-psf.fits": "a29950ea2fc2b3e6dfba98e1fb7d7595e8334b14691fa1d804184eeaeb15f5e7",
+    "img-0000-residual.fits": "92d9c076c6efceb1126575b26cf66732659065c2dfd6d9f3d59252af0ac518f6",
+    "img-0001-dirty.fits": "d5a83abaffc51e460b7ae90b8c98defc7cb57b7f8ec92a15294e05877acf71a7",
+    "img-0001-image.fits": "249b0cd1ba161780de96ea28b86c9fc7e7ecc43a0cb09a3805a8f487e116245c",
+    "img-0001-model.fits": "5c55db12c757805f614697baa6185189031fca9947c302a25bd299708059167e",
+    "img-0001-psf.fits": "9eec81e7731c4ab1188d271f88c1564e5af48000d911530f1592862e415671c9",
+    "img-0001-residual.fits": "8e5dbcaf5cdf4d41e33f232c20ddfc277bee3bece027ee0d937a69cd9d6e3453",
+    "img-0002-dirty.fits": "bca755bb7c0d52a17782bad7d40cbdc6e1e048d3ce64908a14bf7c57103e2530",
+    "img-0002-image.fits": "384b67fa1e13eed89362d5e7539bb4e9437f43d0d9edf53f039d7a2ac29ceec3",
+    "img-0002-model.fits": "f9c2a0d27a9286bdf00a92638f2e55b88d9d847ee77605f869d7a2e3fdf563c2",
+    "img-0002-psf.fits": "905e657c79197c6b89c3d27eb04587740e726699c97ed2656ccc764dda6ddf77",
+    "img-0002-residual.fits": "80b23982cc6dea5f6ded5996d7b85349cb36bc1c6ea48771147c9b43dece4799",
+    "img-0003-dirty.fits": "03b796024b394a929bc0d171da55c7c2e241e54a781cef0b1454ec61a5e42aa8",
+    "img-0003-image.fits": "f7bf91551f5d53a338d00c64b8c5e31046a3e2943d76f32106db1479d289c981",
+    "img-0003-model.fits": "da4068561282e2267bada53e1ca423271ade1b2bc6a50988f4e5fa1c72ece276",
+    "img-0003-psf.fits": "1d59a5e008ab3fa975f832a247d2e10fd1cc599d480e413ca265759989320330",
+    "img-0003-residual.fits": "1c027a55a080f1fbb191053f9df1061eabc717bae6cf540c5a4f941b094cb606",
+    "img-MFS-dirty.fits": "329a4e627882ea05f4e770170a4ef9411d7d7de45340efdfb332399dd930ddce",
+    "img-MFS-image.fits": "dff59ebdae3cba072c5509b8c310074bc36752dd1100fbc9518a50d503aa6e0b",
+    "img-MFS-model.fits": "897fbdaf6c515e5a2a152328bc5467be5226603e68b25ecd2e08d8d4e0793d22",
+    "img-MFS-psf.fits": "db6deb44cb29cf48989936357339df06f01a007d36c39b7135e7a09091a4aaf9",
+    "img-MFS-residual.fits": "c489f09e7d86154969ce1e6b422cb32f5db96dc0d089ecd339e9ac18098246b3"
+   }
+  },
+  "mem/3k-l44-off": {
+   "exit": 0,
+   "wall": 178.0,
+   "exe": "58e5ac60",
+   "M": 8.782,
+   "E": 9.9428,
+   "E/M": 1.1322,
+   "components": 7157,
+   "lines": [
+    "memory estimate: 9.94 GiB (multiscale cycles, x1.03 margin) against -memory-limit 44 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 9.65, images written 2.55; caches up to 3.47 GiB, 4 of 4 channels at once",
+    "multiscale memory: 4 of 4 channels at once (lane 0.21 GiB each; caches up to 3.47 GiB; budget 37.38 GiB)",
+    "heap at its highest: 9.392 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7a1a9710d2d966542dff3fa0ab0f816e561f24a7c9701d7559e0dfe00e121f82",
+    "img-0000-image.fits": "26449579041ac0cccf684304ba373250a55b75ac65e8e50a2877df6c95e62845",
+    "img-0000-model.fits": "9ac50fb17e13982e95cc0d8a5145f2ad88cb35ebab61815240322ff39f27349e",
+    "img-0000-psf.fits": "b50daa33a53751149d175ed34bf9dd61cf7d2cfb898ce4b159c23c236bc9e14e",
+    "img-0000-residual.fits": "45b1d79a8685bfc9483977d2bfe400a5b316f0ae3a123659b0b030b8ea1781f0",
+    "img-0001-dirty.fits": "de93ff84ee41aff756d5176a7c3d539e88b78883ae5da9c71eccb7f85529ffb9",
+    "img-0001-image.fits": "3c55710896afe5d5be1ba3b9f586bd0066353790fbee066f5b117f36495f1dfd",
+    "img-0001-model.fits": "72209fd1a990f6435e2bc3dbc12cec1a00f234e9bc532b986c165139161bfb86",
+    "img-0001-psf.fits": "5aba194c935002203d8008382c28eeaaa247a7ae950b95a2656e8b266d721035",
+    "img-0001-residual.fits": "2a5e3b8f2c26a224ea9afae10c95a6ae1508cddde0b955b5cbb42074413fcc1c",
+    "img-0002-dirty.fits": "79f0b638538d1e5686b0b353df7a953ae74b0bea7e838121379d3e7cec8bd275",
+    "img-0002-image.fits": "90f8f0522c772baedccc0d71fae208f3342a2deb41a7e0fc651612ccbd333d3d",
+    "img-0002-model.fits": "ca58dedde59b3d8a08c98c13c7900a070996699e33e2f64a0c8bd17f7537daf7",
+    "img-0002-psf.fits": "b24687692641f612b718ca68696927a490a27c8fc9426842305b35d3c9b515c8",
+    "img-0002-residual.fits": "fbfe041303e8596aadc1799c89a8be899ba0311e35ce8072b0a9396c585645fc",
+    "img-0003-dirty.fits": "9d7ddc7cfdb794614d951b2b264f9faa09194aa61ae8a9af88f22b114eb3f3d0",
+    "img-0003-image.fits": "e274ac0cb5054f9717b1e170be76e2ffe95ae7bff9c2176f983a3c7b6357c372",
+    "img-0003-model.fits": "cc2053a444b8c3d919cbf0d422527ad2d5f15d4b6518462c396884b32a1e43c2",
+    "img-0003-psf.fits": "abd98ed30b836020337b9c35561bdbd5837a14265216b6e5f0a09ce3c8fb6a8b",
+    "img-0003-residual.fits": "988806ea858ac548793fcb60cf037940ddd8b5f2f971977f73089f94db9c7cf4",
+    "img-MFS-dirty.fits": "3443782fe80beb8587a9ca64fa9bc409f3c1895217d86bde8343d7827cb23d05",
+    "img-MFS-image.fits": "8ca30e817df45b80219e43694e9927681834fe0fa2f29cae95ac2078c8435b9b",
+    "img-MFS-model.fits": "0f1260272ecf208f71a32ebf3c062d39b30dc6c09025ec1e06f1a5c11b325a32",
+    "img-MFS-psf.fits": "105c62b4ff581bc1e0f85793b562afdaca2e561f113e1b04600054458929910f",
+    "img-MFS-residual.fits": "026b143060d4507cb22f2e9927aefe1f4d9815c3c3b5532bda81aff2bc643284"
+   },
+   "equal archived": [
+    "b3-3k-l44-off",
+    "b3-3k-l8-off",
+    "b3k-l8-off",
+    "m3k-l8-off",
+    "main-3k-l44-off"
+   ]
+  },
+  "mem/3k-l8-default": {
+   "exit": 0,
+   "wall": 170.2,
+   "exe": "58e5ac60",
+   "M": 7.248,
+   "E": 7.9874,
+   "E/M": 1.1021,
+   "components": 7157,
+   "lines": [
+    "memory estimate: 7.99 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 7.75, images written 2.54; caches up to 2.00 GiB, 2 of 4 channels at once",
+    "multiscale memory: 2 of 4 channels at once (lane 0.21 GiB each; caches up to 2.00 GiB; budget 2.43 GiB)",
+    "heap at its highest: 7.766 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7a1a9710d2d966542dff3fa0ab0f816e561f24a7c9701d7559e0dfe00e121f82",
+    "img-0000-image.fits": "5dcd2bf5d866896a33afc67c19b816e855d41d8bbff533fa90d896a7f54b02d7",
+    "img-0000-model.fits": "49d983d165abf71fee425efec67035bc5f9dd48ccaf268a86ae6b9081068625f",
+    "img-0000-psf.fits": "b50daa33a53751149d175ed34bf9dd61cf7d2cfb898ce4b159c23c236bc9e14e",
+    "img-0000-residual.fits": "669aa49c8e58d34f8be45a8290ec074edc590f7b5b8d65c80012b90fdff4f41b",
+    "img-0001-dirty.fits": "de93ff84ee41aff756d5176a7c3d539e88b78883ae5da9c71eccb7f85529ffb9",
+    "img-0001-image.fits": "bd178966b5ed343e3582ad4f927ad646cb8675efc0714599386889571bf5b491",
+    "img-0001-model.fits": "208da85f06e9f4c35af0eebd79676e0190826d30c8b5e4a5e0b04252abbdcdba",
+    "img-0001-psf.fits": "5aba194c935002203d8008382c28eeaaa247a7ae950b95a2656e8b266d721035",
+    "img-0001-residual.fits": "dedba58abe48d6d311646c21beb9ab5fa255989b3239e93fa68c360f5170c14a",
+    "img-0002-dirty.fits": "79f0b638538d1e5686b0b353df7a953ae74b0bea7e838121379d3e7cec8bd275",
+    "img-0002-image.fits": "c75f4116de2e03957629971c1b838812fc9c9173b0970c7709a61f0a7a59aad0",
+    "img-0002-model.fits": "dacaca95c1b08bb10eef67028d28f25b9c206c5c64fc1a36dee6c2856f1bade8",
+    "img-0002-psf.fits": "b24687692641f612b718ca68696927a490a27c8fc9426842305b35d3c9b515c8",
+    "img-0002-residual.fits": "38047bbac583a3796cb8eafbbe2f7326c01a37c414765d9eab089a8414759978",
+    "img-0003-dirty.fits": "9d7ddc7cfdb794614d951b2b264f9faa09194aa61ae8a9af88f22b114eb3f3d0",
+    "img-0003-image.fits": "779cb42ee7bf37bcb860cb1cbf4e500456e8f97bdce3d62e73f5a74304501bd7",
+    "img-0003-model.fits": "993002d6d709ca90cf06f01f544c0911d5c5c468ae2d2ee2cb0e9a534766276e",
+    "img-0003-psf.fits": "abd98ed30b836020337b9c35561bdbd5837a14265216b6e5f0a09ce3c8fb6a8b",
+    "img-0003-residual.fits": "7cdd0b98495bd4ba478875906acab4fab52a78354d97d4c4d32aa99057a7e4f9",
+    "img-MFS-dirty.fits": "3443782fe80beb8587a9ca64fa9bc409f3c1895217d86bde8343d7827cb23d05",
+    "img-MFS-image.fits": "a70483b0a421c5b053390e7d0f3188b1772e6930323035a672c53a4bc0dbcae5",
+    "img-MFS-model.fits": "66015ac533161eb8095e70623100b0d122318f94a15bd3b257517f6fe6fee6fb",
+    "img-MFS-psf.fits": "105c62b4ff581bc1e0f85793b562afdaca2e561f113e1b04600054458929910f",
+    "img-MFS-residual.fits": "c158ae15a74557bf5d60a5efe2666284e9600117cfb00e1fcc8f701ceb343666"
+   },
+   "equal archived": [
+    "b3-3k-l44-on",
+    "b3-3k-l8-on",
+    "b3k-l8-on",
+    "m3k-l8-on",
+    "main-3k-l44-on",
+    "rep1-l44-on-b4",
+    "rep1-l44-on-main",
+    "rep2-l44-on-b4",
+    "rep2-l44-on-main"
+   ]
+  },
+  "mem/3k-l8-gauss": {
+   "exit": 0,
+   "wall": 197.6,
+   "exe": "58e5ac60",
+   "M": 7.023,
+   "E": 7.9659,
+   "E/M": 1.1343,
+   "components": 7137,
+   "lines": [
+    "memory estimate: 7.97 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 7.73, images written 2.54; caches up to 1.92 GiB, 2 of 4 channels at once",
+    "multiscale memory: 2 of 4 channels at once (lane 0.21 GiB each; caches up to 1.92 GiB; budget 2.37 GiB)",
+    "heap at its highest: 7.509 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7f1637e659c254dc7720ddd187710cf9c8eb6c6ce224cc21bea04094db2514cd",
+    "img-0000-image.fits": "234e05d997dba36d7d6632d3ac5c340a8e928d47a1a6d01262c242a856ae98fa",
+    "img-0000-model.fits": "efd5ac6adff611ecf202d03ebba2c81a425895fa395d2ddbe1b736e651fc5737",
+    "img-0000-psf.fits": "a29950ea2fc2b3e6dfba98e1fb7d7595e8334b14691fa1d804184eeaeb15f5e7",
+    "img-0000-residual.fits": "92d9c076c6efceb1126575b26cf66732659065c2dfd6d9f3d59252af0ac518f6",
+    "img-0001-dirty.fits": "d5a83abaffc51e460b7ae90b8c98defc7cb57b7f8ec92a15294e05877acf71a7",
+    "img-0001-image.fits": "249b0cd1ba161780de96ea28b86c9fc7e7ecc43a0cb09a3805a8f487e116245c",
+    "img-0001-model.fits": "5c55db12c757805f614697baa6185189031fca9947c302a25bd299708059167e",
+    "img-0001-psf.fits": "9eec81e7731c4ab1188d271f88c1564e5af48000d911530f1592862e415671c9",
+    "img-0001-residual.fits": "8e5dbcaf5cdf4d41e33f232c20ddfc277bee3bece027ee0d937a69cd9d6e3453",
+    "img-0002-dirty.fits": "bca755bb7c0d52a17782bad7d40cbdc6e1e048d3ce64908a14bf7c57103e2530",
+    "img-0002-image.fits": "384b67fa1e13eed89362d5e7539bb4e9437f43d0d9edf53f039d7a2ac29ceec3",
+    "img-0002-model.fits": "f9c2a0d27a9286bdf00a92638f2e55b88d9d847ee77605f869d7a2e3fdf563c2",
+    "img-0002-psf.fits": "905e657c79197c6b89c3d27eb04587740e726699c97ed2656ccc764dda6ddf77",
+    "img-0002-residual.fits": "80b23982cc6dea5f6ded5996d7b85349cb36bc1c6ea48771147c9b43dece4799",
+    "img-0003-dirty.fits": "03b796024b394a929bc0d171da55c7c2e241e54a781cef0b1454ec61a5e42aa8",
+    "img-0003-image.fits": "f7bf91551f5d53a338d00c64b8c5e31046a3e2943d76f32106db1479d289c981",
+    "img-0003-model.fits": "da4068561282e2267bada53e1ca423271ade1b2bc6a50988f4e5fa1c72ece276",
+    "img-0003-psf.fits": "1d59a5e008ab3fa975f832a247d2e10fd1cc599d480e413ca265759989320330",
+    "img-0003-residual.fits": "1c027a55a080f1fbb191053f9df1061eabc717bae6cf540c5a4f941b094cb606",
+    "img-MFS-dirty.fits": "329a4e627882ea05f4e770170a4ef9411d7d7de45340efdfb332399dd930ddce",
+    "img-MFS-image.fits": "dff59ebdae3cba072c5509b8c310074bc36752dd1100fbc9518a50d503aa6e0b",
+    "img-MFS-model.fits": "897fbdaf6c515e5a2a152328bc5467be5226603e68b25ecd2e08d8d4e0793d22",
+    "img-MFS-psf.fits": "db6deb44cb29cf48989936357339df06f01a007d36c39b7135e7a09091a4aaf9",
+    "img-MFS-residual.fits": "c489f09e7d86154969ce1e6b422cb32f5db96dc0d089ecd339e9ac18098246b3"
+   }
+  },
+  "mem/3k-l8-off": {
+   "exit": 0,
+   "wall": 190.4,
+   "exe": "58e5ac60",
+   "M": 7.005,
+   "E": 7.8352,
+   "E/M": 1.1186,
+   "components": 7157,
+   "lines": [
+    "memory estimate: 7.84 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.62, psfs and beams 5.09, multiscale cycles 7.61, images written 2.54; caches up to 2.07 GiB, 1 of 4 channels at once",
+    "multiscale memory: 1 of 4 channels at once (lane 0.21 GiB each; caches up to 2.07 GiB; budget 2.44 GiB)",
+    "heap at its highest: 7.504 GB, during the phase ended by \"residual: grid\"; blocks of 1 MiB or more then:"
+   ],
+   "fits": {
+    "img-0000-dirty.fits": "7a1a9710d2d966542dff3fa0ab0f816e561f24a7c9701d7559e0dfe00e121f82",
+    "img-0000-image.fits": "26449579041ac0cccf684304ba373250a55b75ac65e8e50a2877df6c95e62845",
+    "img-0000-model.fits": "9ac50fb17e13982e95cc0d8a5145f2ad88cb35ebab61815240322ff39f27349e",
+    "img-0000-psf.fits": "b50daa33a53751149d175ed34bf9dd61cf7d2cfb898ce4b159c23c236bc9e14e",
+    "img-0000-residual.fits": "45b1d79a8685bfc9483977d2bfe400a5b316f0ae3a123659b0b030b8ea1781f0",
+    "img-0001-dirty.fits": "de93ff84ee41aff756d5176a7c3d539e88b78883ae5da9c71eccb7f85529ffb9",
+    "img-0001-image.fits": "3c55710896afe5d5be1ba3b9f586bd0066353790fbee066f5b117f36495f1dfd",
+    "img-0001-model.fits": "72209fd1a990f6435e2bc3dbc12cec1a00f234e9bc532b986c165139161bfb86",
+    "img-0001-psf.fits": "5aba194c935002203d8008382c28eeaaa247a7ae950b95a2656e8b266d721035",
+    "img-0001-residual.fits": "2a5e3b8f2c26a224ea9afae10c95a6ae1508cddde0b955b5cbb42074413fcc1c",
+    "img-0002-dirty.fits": "79f0b638538d1e5686b0b353df7a953ae74b0bea7e838121379d3e7cec8bd275",
+    "img-0002-image.fits": "90f8f0522c772baedccc0d71fae208f3342a2deb41a7e0fc651612ccbd333d3d",
+    "img-0002-model.fits": "ca58dedde59b3d8a08c98c13c7900a070996699e33e2f64a0c8bd17f7537daf7",
+    "img-0002-psf.fits": "b24687692641f612b718ca68696927a490a27c8fc9426842305b35d3c9b515c8",
+    "img-0002-residual.fits": "fbfe041303e8596aadc1799c89a8be899ba0311e35ce8072b0a9396c585645fc",
+    "img-0003-dirty.fits": "9d7ddc7cfdb794614d951b2b264f9faa09194aa61ae8a9af88f22b114eb3f3d0",
+    "img-0003-image.fits": "e274ac0cb5054f9717b1e170be76e2ffe95ae7bff9c2176f983a3c7b6357c372",
+    "img-0003-model.fits": "cc2053a444b8c3d919cbf0d422527ad2d5f15d4b6518462c396884b32a1e43c2",
+    "img-0003-psf.fits": "abd98ed30b836020337b9c35561bdbd5837a14265216b6e5f0a09ce3c8fb6a8b",
+    "img-0003-residual.fits": "988806ea858ac548793fcb60cf037940ddd8b5f2f971977f73089f94db9c7cf4",
+    "img-MFS-dirty.fits": "3443782fe80beb8587a9ca64fa9bc409f3c1895217d86bde8343d7827cb23d05",
+    "img-MFS-image.fits": "8ca30e817df45b80219e43694e9927681834fe0fa2f29cae95ac2078c8435b9b",
+    "img-MFS-model.fits": "0f1260272ecf208f71a32ebf3c062d39b30dc6c09025ec1e06f1a5c11b325a32",
+    "img-MFS-psf.fits": "105c62b4ff581bc1e0f85793b562afdaca2e561f113e1b04600054458929910f",
+    "img-MFS-residual.fits": "026b143060d4507cb22f2e9927aefe1f4d9815c3c3b5532bda81aff2bc643284"
+   },
+   "equal archived": [
+    "b3-3k-l44-off",
+    "b3-3k-l8-off",
+    "b3k-l8-off",
+    "m3k-l8-off",
+    "main-3k-l44-off"
+   ]
+  },
+  "mem/6k-k4-l8-default": {
+   "exit": 2,
+   "wall": 6.1,
+   "exe": "58e5ac60",
+   "M": 0.0,
+   "E": null,
+   "E/M": null,
+   "components": null,
+   "lines": [
+    "memory estimate: 19.37 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.62, psfs and beams 10.99, multiscale cycles 18.80, images written 10.13; caches up to 2.11 GiB, 1 of 4 channels at once",
+    "gemclean: the estimated peak memory, 19.37 GiB (in the multiscale cycles), is above -memory-limit 8 GiB; raise the limit to at least 19.4 (rang-core: data.memory_limit_gb), or image fewer pixels or cells (research/gemclean-memlimit.md)"
+   ],
+   "fits": {}
+  },
+  "mem/6k-k4-l8-off": {
+   "exit": 2,
+   "wall": 6.4,
+   "exe": "58e5ac60",
+   "M": 0.0,
+   "E": null,
+   "E/M": null,
+   "components": null,
+   "lines": [
+    "memory estimate: 18.80 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.62, psfs and beams 10.99, multiscale cycles 18.25, images written 10.14; caches up to 1.54 GiB, 1 of 4 channels at once",
+    "gemclean: the estimated peak memory, 18.80 GiB (in the multiscale cycles), is above -memory-limit 8 GiB; raise the limit to at least 18.8 (rang-core: data.memory_limit_gb), or image fewer pixels or cells (research/gemclean-memlimit.md)"
+   ],
+   "fits": {}
+  },
+  "mem/6k-k8-l8-default": {
+   "exit": 2,
+   "wall": 6.5,
+   "exe": "58e5ac60",
+   "M": 0.0,
+   "E": null,
+   "E/M": null,
+   "components": null,
+   "lines": [
+    "memory estimate: 31.11 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.58, psfs and beams 17.33, multiscale cycles 30.20, images written 14.63; caches up to 3.23 GiB, 1 of 8 channels at once",
+    "gemclean: the estimated peak memory, 31.11 GiB (in the multiscale cycles), is above -memory-limit 8 GiB; raise the limit to at least 31.2 (rang-core: data.memory_limit_gb), or image fewer pixels or cells (research/gemclean-memlimit.md)"
+   ],
+   "fits": {}
+  },
+  "mem/6k-k8-l8-off": {
+   "exit": 2,
+   "wall": 6.5,
+   "exe": "58e5ac60",
+   "M": 0.0,
+   "E": null,
+   "E/M": null,
+   "components": null,
+   "lines": [
+    "memory estimate: 32.16 GiB (multiscale cycles, x1.03 margin) against -memory-limit 8 GiB; GiB by phase: read and weights 2.58, psfs and beams 17.34, multiscale cycles 31.23, images written 14.64; caches up to 2.67 GiB, 1 of 8 channels at once",
+    "gemclean: the estimated peak memory, 32.16 GiB (in the multiscale cycles), is above -memory-limit 8 GiB; raise the limit to at least 32.2 (rang-core: data.memory_limit_gb), or image fewer pixels or cells (research/gemclean-memlimit.md)"
+   ],
+   "fits": {}
+  }
+ },
+ "k8 off = main": [
+  45,
+  45
+ ]
+}

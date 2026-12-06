@@ -1,0 +1,33 @@
+# calwt-48 (#48), research/calwt-48.md section 5: LUNO development scans 1-2,
+# channels 2176-2687. Arm A: data.weights as_is, nothing written, calwt false.
+# Arms U, Wf, Wt differ only in data.weights / data.write_weights / apply.calwt
+# (c48_luno.sh writes them with sed and checks each edit).
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  target: [J1331+3030]
+data:
+  weights: uniform
+  write_weights: false
+  memory_limit_gb: 12
+calibrate:
+  model: {source: setjy, standard: Stevens-Reynolds 2016}
+  refant: auto
+  uvrange: ">150"
+  primary:
+    field: [fcal]
+    terms:
+      - {type: K, name: K, solint: 120s}
+      - {type: G, name: G, solint: 120s, calmode: ap, preapply: [K], interp: [linear]}
+      - {type: B, name: B, solint: inf, preapply: [K, G], interp: [linear, linear]}
+apply:
+  calwt: false
+  targets:
+    - field: [fcal, target]
+      tables: [K, G, B]
+      gainfield: [J1939-6342, J1939-6342, J1939-6342]
+      interp: [linear, linear, linear]
+run:
+  stages: [calibrate, apply]

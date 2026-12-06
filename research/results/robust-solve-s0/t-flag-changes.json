@@ -1,0 +1,125 @@
+{
+ "note": "Cells T flags on injected DATA outside the injected cells and not flagged by T0 (added), and cells T0 flags that T does not (removed); per case. Post hoc diagnostic, not gated.",
+ "cases": {
+  "luno-1830/narrowband-19": {
+   "T_added_outside_injection": 685457,
+   "T_removed": 38681,
+   "injected": 151271
+  },
+  "luno-1830/narrowband-20": {
+   "T_added_outside_injection": 403699,
+   "T_removed": 8575,
+   "injected": 89196
+  },
+  "luno-1830/narrowband-21": {
+   "T_added_outside_injection": 28658,
+   "T_removed": 8933,
+   "injected": 44428
+  },
+  "luno-1830/time-burst-19": {
+   "T_added_outside_injection": 530051,
+   "T_removed": 32531,
+   "injected": 122749
+  },
+  "luno-1830/time-burst-20": {
+   "T_added_outside_injection": 137172,
+   "T_removed": 15989,
+   "injected": 48860
+  },
+  "luno-1830/time-burst-21": {
+   "T_added_outside_injection": 378487,
+   "T_removed": 28443,
+   "injected": 107330
+  },
+  "luno-1830/antenna-local-19": {
+   "T_added_outside_injection": 70821,
+   "T_removed": 4196,
+   "injected": 140646
+  },
+  "luno-1830/antenna-local-20": {
+   "T_added_outside_injection": 9226,
+   "T_removed": 1198,
+   "injected": 60513
+  },
+  "luno-1830/antenna-local-21": {
+   "T_added_outside_injection": 96280,
+   "T_removed": 4552,
+   "injected": 146747
+  },
+  "luno-1830/single-baseline-19": {
+   "T_added_outside_injection": 42,
+   "T_removed": 18,
+   "injected": 80
+  },
+  "luno-1830/single-baseline-20": {
+   "T_added_outside_injection": 63,
+   "T_removed": 7,
+   "injected": 80
+  },
+  "luno-1830/single-baseline-21": {
+   "T_added_outside_injection": 49,
+   "T_removed": 75,
+   "injected": 80
+  },
+  "luno-1934/narrowband-19": {
+   "T_added_outside_injection": 477879,
+   "T_removed": 49023,
+   "injected": 375086
+  },
+  "luno-1934/narrowband-20": {
+   "T_added_outside_injection": 122446,
+   "T_removed": 1317,
+   "injected": 200252
+  },
+  "luno-1934/narrowband-21": {
+   "T_added_outside_injection": 55216,
+   "T_removed": 17974,
+   "injected": 94968
+  },
+  "luno-1934/time-burst-19": {
+   "T_added_outside_injection": 864883,
+   "T_removed": 45454,
+   "injected": 322926
+  },
+  "luno-1934/time-burst-20": {
+   "T_added_outside_injection": 367376,
+   "T_removed": 48466,
+   "injected": 144086
+  },
+  "luno-1934/time-burst-21": {
+   "T_added_outside_injection": 804517,
+   "T_removed": 41236,
+   "injected": 304601
+  },
+  "luno-1934/antenna-local-19": {
+   "T_added_outside_injection": 75262,
+   "T_removed": 6253,
+   "injected": 391539
+  },
+  "luno-1934/antenna-local-20": {
+   "T_added_outside_injection": 3849,
+   "T_removed": 3713,
+   "injected": 92970
+  },
+  "luno-1934/antenna-local-21": {
+   "T_added_outside_injection": 48320,
+   "T_removed": 2483,
+   "injected": 336615
+  },
+  "luno-1934/single-baseline-19": {
+   "T_added_outside_injection": 1791,
+   "T_removed": 123,
+   "injected": 247
+  },
+  "luno-1934/single-baseline-20": {
+   "T_added_outside_injection": 32,
+   "T_removed": 0,
+   "injected": 157
+  },
+  "luno-1934/single-baseline-21": {
+   "T_added_outside_injection": 128,
+   "T_removed": 0,
+   "injected": 246
+  }
+ }
+}

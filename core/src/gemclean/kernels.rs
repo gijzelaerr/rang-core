@@ -265,6 +265,97 @@ pub(crate) fn gather_sum(
     }
 }
 
+/// [`gather_sum`] over a table stored as `f64` or as the `f32` values it
+/// widens from ([`super::narrow::Table`]). The `f32` bodies gather, widen
+/// (exact) and then do what the `f64` body of the same level does, in the
+/// same order, so a narrowed table gives that level's bits.
+pub(crate) fn gather_sum_table(
+    level: Level,
+    table: super::narrow::Table<'_>,
+    base: i64,
+    keys: &[i64],
+    flux: &[f64],
+) -> f64 {
+    let table = match table {
+        super::narrow::Table::Wide(t) => return gather_sum(level, t, base, keys, flux),
+        super::narrow::Table::Narrow(t) => t,
+    };
+    assert_eq!(keys.len(), flux.len());
+    debug_assert!(
+        keys.iter()
+            .all(|&k| base - k >= 0 && ((base - k) as usize) < table.len())
+    );
+    match effective(level) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: the CPU has AVX-512F/VL; the indices are in bounds by the
+        // caller's guarantee and `keys`, `flux` have equal lengths.
+        Level::Avx512 => unsafe { gather_sum_f32_avx512(table, base, keys, flux) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: as above, for AVX2.
+        Level::Avx2 => unsafe { gather_sum_f32_avx2(table, base, keys, flux) },
+        _ => gather_sum_f32_scalar(table, base, keys, flux),
+    }
+}
+
+fn gather_sum_f32_scalar(table: &[f32], base: i64, keys: &[i64], flux: &[f64]) -> f64 {
+    let mut sum = 0.0;
+    for (&k, &c) in keys.iter().zip(flux) {
+        sum += c * table[(base - k) as usize] as f64;
+    }
+    sum
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn gather_sum_f32_avx2(table: &[f32], base: i64, keys: &[i64], flux: &[f64]) -> f64 {
+    let n = keys.len();
+    let basev = _mm256_set1_epi64x(base);
+    let mut acc = _mm256_setzero_pd();
+    let mut i = 0;
+    while i + 4 <= n {
+        // SAFETY: `i + 4 <= n` for the loads; the gathered indices are in
+        // bounds by the caller's guarantee.
+        unsafe {
+            let k = _mm256_loadu_si256(keys.as_ptr().add(i) as *const __m256i);
+            let idx = _mm256_sub_epi64(basev, k);
+            let g = _mm256_cvtps_pd(_mm256_i64gather_ps::<4>(table.as_ptr(), idx));
+            let f = _mm256_loadu_pd(flux.as_ptr().add(i));
+            acc = _mm256_fmadd_pd(g, f, acc);
+        }
+        i += 4;
+    }
+    let mut lanes = [0.0; 4];
+    // SAFETY: `lanes` holds four values.
+    unsafe { _mm256_storeu_pd(lanes.as_mut_ptr(), acc) };
+    let mut sum = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3]);
+    sum += gather_sum_f32_scalar(table, base, &keys[i..], &flux[i..]);
+    sum
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx512f,avx512vl,avx2,fma")]
+unsafe fn gather_sum_f32_avx512(table: &[f32], base: i64, keys: &[i64], flux: &[f64]) -> f64 {
+    let n = keys.len();
+    let basev = _mm512_set1_epi64(base);
+    let mut acc = _mm512_setzero_pd();
+    let mut i = 0;
+    while i + 8 <= n {
+        // SAFETY: `i + 8 <= n` for the loads; the gathered indices are in
+        // bounds by the caller's guarantee.
+        unsafe {
+            let k = _mm512_loadu_si512(keys.as_ptr().add(i) as *const __m512i);
+            let idx = _mm512_sub_epi64(basev, k);
+            let g = _mm512_cvtps_pd(_mm512_i64gather_ps::<4>(idx, table.as_ptr()));
+            let f = _mm512_loadu_pd(flux.as_ptr().add(i));
+            acc = _mm512_fmadd_pd(g, f, acc);
+        }
+        i += 8;
+    }
+    let mut sum = _mm512_reduce_add_pd(acc);
+    sum += gather_sum_f32_scalar(table, base, &keys[i..], &flux[i..]);
+    sum
+}
+
 fn gather_sum_scalar(table: &[f64], base: i64, keys: &[i64], flux: &[f64]) -> f64 {
     let mut sum = 0.0;
     for (&k, &c) in keys.iter().zip(flux) {
@@ -409,6 +500,28 @@ mod tests {
                     (got - want).abs() <= 1e-12 * scale.max(f64::MIN_POSITIVE),
                     "{level:?}, count {count}: {got} against {want}"
                 );
+            }
+        }
+    }
+
+    /// A table narrowed to `f32` gives, at every level, the bits that level
+    /// gives on the widened table (research/iquv-mem2.md).
+    #[test]
+    fn gather_sum_of_a_narrowed_table_is_bit_identical_per_level() {
+        use crate::gemclean::narrow::Table;
+        let mut rng = Rng(17);
+        let narrow: Vec<f32> = (0..5000).map(|_| (rng.next() - 0.5) as f32).collect();
+        let wide: Vec<f64> = narrow.iter().map(|&v| v as f64).collect();
+        for count in [0, 1, 3, 4, 5, 7, 8, 9, 17, 1000] {
+            let base = 4999;
+            let keys: Vec<i64> = (0..count).map(|_| (rng.next() * 4999.0) as i64).collect();
+            let flux: Vec<f64> = (0..count).map(|_| rng.next() - 0.5).collect();
+            for level in levels() {
+                let want = gather_sum(level, &wide, base, &keys, &flux);
+                let same = gather_sum_table(level, Table::Wide(&wide), base, &keys, &flux);
+                let got = gather_sum_table(level, Table::Narrow(&narrow), base, &keys, &flux);
+                assert_eq!(same.to_bits(), want.to_bits(), "{level:?}, count {count}");
+                assert_eq!(got.to_bits(), want.to_bits(), "{level:?}, count {count}");
             }
         }
     }

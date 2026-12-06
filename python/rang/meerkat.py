@@ -164,6 +164,79 @@ def band(chan_freq):
     return None
 
 
+_band_of = band
+
+# katbeam's (SARAO, BSD-3-Clause) beam models by MeerKAT band. katbeam 0.1
+# has no S-band model. Each table is narrower than its band (L 900-1650 MHz,
+# UHF 550-1050 MHz); the beam wrappers refuse a frequency outside the table,
+# as before.
+KATBEAM_MODELS = {
+    "L": "MKAT-AA-L-JIM-2020",
+    "UHF": "MKAT-AA-UHF-JIM-2020",
+}
+
+
+def ms_chan_freq(ms):
+    """Every channel centre of every spectral window of `ms`, Hz."""
+    from . import core_ms
+
+    with core_ms.open_table(Path(ms) / "SPECTRAL_WINDOW") as sw:
+        return np.concatenate(
+            [
+                np.asarray(sw.getcol("CHAN_FREQ", s, 1)[0], np.float64).ravel()
+                for s in range(sw.nrows)
+            ]
+        )
+
+
+def katbeam_model(band=None, chan_freq=None, ms=None):
+    """The katbeam model name for a MeerKAT band.
+
+    `band` ("L", "UHF" or "S") is the explicit override. Otherwise the band
+    is that of `chan_freq`, or of every channel of `ms` (`band()`); give the
+    whole spectral window, not a channel selection. L wins inside the
+    856-1088 MHz overlap, so UHF data confined to it needs `band="UHF"`.
+    With none of the three the model is L's. Raises ValueError when no
+    katbeam model covers the band."""
+    if band is None:
+        if chan_freq is None and ms is not None:
+            chan_freq = ms_chan_freq(ms)
+        if chan_freq is None:
+            band = "L"
+        else:
+            freq = np.asarray(chan_freq, np.float64).ravel()
+            band = _band_of(freq)
+            if band is None:
+                span = (
+                    f"channels at {freq.min() / 1e6:.1f}-{freq.max() / 1e6:.1f} MHz"
+                    if freq.size
+                    else "no channels"
+                )
+                raise ValueError(
+                    f"no katbeam model for {span}: not inside one MeerKAT band "
+                    f"({_bands_text()}); katbeam has {_models_text()}"
+                )
+    if band not in BANDS_HZ:
+        raise ValueError(f"band must be one of {', '.join(BANDS_HZ)}, not {band!r}")
+    if band not in KATBEAM_MODELS:
+        lo, hi = BANDS_HZ[band]
+        raise ValueError(
+            f"no katbeam model covers MeerKAT {band} band ({lo / 1e6:.0f}-"
+            f"{hi / 1e6:.0f} MHz); katbeam has {_models_text()}"
+        )
+    return KATBEAM_MODELS[band]
+
+
+def _bands_text():
+    return ", ".join(
+        f"{k} {lo / 1e6:.0f}-{hi / 1e6:.0f} MHz" for k, (lo, hi) in BANDS_HZ.items()
+    )
+
+
+def _models_text():
+    return " and ".join(f"{k} ({v})" for k, v in KATBEAM_MODELS.items())
+
+
 def has_katdal():
     """True when the `[meerkat]` extra is installed."""
     try:

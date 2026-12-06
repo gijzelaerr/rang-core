@@ -1,0 +1,15 @@
+2026-12-05T11:05:43Z built gemclean-main from 83652bae in 321 s
+2026-12-05T12:19:50Z wc1 (wsclean) rc=0 553 s peak  Maximum resident set size (kbytes): 1401100 left=0
+2026-12-05T12:21:24Z mc1 (gemclean-main) rc=0 657 s peak  Maximum resident set size (kbytes): 7194688 left=0
+2026-12-05T12:21:51Z bc1 (gemclean-p3) rc=0 684 s peak  Maximum resident set size (kbytes): 3534444 left=0
+2026-12-05T12:32:23Z wq1 (wsclean) rc=0 1316 s peak  Maximum resident set size (kbytes): 1411228 left=0
+2026-12-05T12:43:19Z mq1 (gemclean-main) rc=0 1972 s peak  Maximum resident set size (kbytes): 7276264 left=0
+2026-12-05T12:48:35Z bq1 (gemclean-p3) rc=0 2288 s peak  Maximum resident set size (kbytes): 3572952 left=0
+2026-12-05T12:48:38Z pc2 (gemclean-p4) rc=0 604 s peak  Maximum resident set size (kbytes): 3547052 left=0
+2026-12-05T12:48:42Z mc2 (gemclean-main) rc=0 608 s peak  Maximum resident set size (kbytes): 7196588 left=0
+2026-12-05T13:12:52Z mq2 (gemclean-main) rc=0 1988 s peak  Maximum resident set size (kbytes): 7279460 left=0
+2026-12-05T13:18:43Z pq2 (gemclean-p4) rc=0 2339 s peak  Maximum resident set size (kbytes): 3253244 left=0
+2026-12-05T13:31:19Z mc3 (gemclean-main) rc=0 604 s peak  Maximum resident set size (kbytes): 7196856 left=0
+2026-12-05T13:31:34Z pc3 (gemclean-p5) rc=0 619 s peak  Maximum resident set size (kbytes): 3534220 left=0
+2026-12-05T13:49:40Z mq3 (gemclean-main) rc=0 1965 s peak  Maximum resident set size (kbytes): 7279404 left=0
+2026-12-05T13:51:14Z pq3 (gemclean-p5) rc=0 2059 s peak  Maximum resident set size (kbytes): 3254484 left=0

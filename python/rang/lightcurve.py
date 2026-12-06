@@ -34,6 +34,13 @@ other data description is refused (one spectral window per MS: split it
 first). Linear feeds with four correlations only (MeerKAT). The MS is only
 read.
 
+With `polarization="V"` (`--stokes V`; issue #62, research/ts-v-62.md) every
+output is of Stokes V in place of I: WSClean 3.7's `-pol V` for linear feeds,
+`V = -i (XY - YX) / 2`, weight `min(4 w_XY, 4 w_YX)`, zero when a hand is
+flagged (`rang._core.lightcurve_stokes`, gemclean's own rule); FLAG_ROW, the
+weights options, the DFT, snapshots and dynamic spectra as for I. The
+default `"I"` is the I path unchanged.
+
 `lightcurve.json` is strict JSON: a value that is not a finite number (the
 flux of an interval whose samples are all flagged, for one) is written as
 `null`, never as a bare `NaN` or `Infinity`. `lightcurve.csv` leaves such a
@@ -58,6 +65,7 @@ __all__ = [
     "light_curves",
     "lm_from_radec",
     "parse_position",
+    "stokes",
     "write_outputs",
 ]
 
@@ -69,6 +77,8 @@ MAD_TO_SIGMA = 1.482602218505602
 # (gemclean's -unit-weights); "ms" reads WEIGHT_SPECTRUM (else WEIGHT), the
 # earlier default.
 WEIGHTS = ("ms", "unit")
+# --stokes (research/ts-v-62.md): the polarisations a light curve is made of.
+POLARIZATIONS = ("I", "V")
 CSV_COLUMNS = (
     "interval",
     "time_mjd_s",
@@ -212,7 +222,27 @@ def _read(t, name, rows):
     return t.getcol_rows(name, rows)
 
 
-def _residual(t, rows, column, model_column, weight_column, nchan):
+def stokes(data, weights, flags, polarization="I"):
+    """(vis, weight) of `polarization` from (..., 4) XX, XY, YX, YY cells:
+    I by `core_weights.stokes_i`, V by `rang._core.lightcurve_stokes`."""
+    if polarization == "I":
+        return core_weights.stokes_i(data, weights, flags)
+    if polarization not in POLARIZATIONS:
+        raise LightcurveError(
+            f"stokes must be one of {', '.join(POLARIZATIONS)}, not {polarization!r}"
+        )
+    data = np.ascontiguousarray(data, np.complex64)
+    weights = np.ascontiguousarray(weights, np.float32)
+    flags = np.ascontiguousarray(flags, np.uint8)
+    if data.shape[-1] != 4 or weights.shape != data.shape or flags.shape != data.shape:
+        raise LightcurveError("data, weights and flags with four correlations required")
+    vis = np.zeros(data.shape[:-1], np.complex64)
+    weight = np.zeros(data.shape[:-1], np.float32)
+    core.extension().lightcurve_stokes(polarization, data, weights, flags, vis, weight)
+    return vis, weight
+
+
+def _residual(t, rows, column, model_column, weight_column, nchan, polarization="I"):
     data = _read(t, column, rows)
     if model_column is not None:
         data = data - _read(t, model_column, rows)
@@ -223,7 +253,7 @@ def _residual(t, rows, column, model_column, weight_column, nchan):
     if weights.ndim == 2:  # WEIGHT: one value per correlation
         weights = np.broadcast_to(weights[:, None, :], data.shape)
     flags = _read(t, "FLAG", rows)
-    vis, weight = core_weights.stokes_i(data, weights, flags)
+    vis, weight = stokes(data, weights, flags, polarization)
     weight[_read(t, "FLAG_ROW", rows).astype(bool)] = 0.0
     uvw = np.ascontiguousarray(_read(t, "UVW", rows), np.float64)
     if vis.shape[1] != nchan:
@@ -433,6 +463,7 @@ def light_curves(
     candidate_sigma=None,
     channels_out=None,
     weights="unit",
+    polarization="I",
 ):
     """Light curves of `positions` ((name, ra_deg, dec_deg) tuples) in the
     residual of `field` (id or name). `model_column=None` uses the data
@@ -455,6 +486,10 @@ def light_curves(
         raise LightcurveError(f"weights must be one of {', '.join(WEIGHTS)}")
     if weights == "unit":
         weight_column = None
+    if polarization not in POLARIZATIONS:
+        raise LightcurveError(
+            f"stokes must be one of {', '.join(POLARIZATIONS)}, not {polarization!r}"
+        )
     freq, corr, centre = core_model.band(ms, field_id)
     groups = None if channels_out is None else channel_groups(freq, channels_out)
     if list(corr) != LINEAR:
@@ -473,6 +508,8 @@ def light_curves(
     if not len(rows):
         raise LightcurveError(f"no cross-correlation rows of field {field_name}")
     header = core_grid.wcs_header(centre, size, size, scale_arcsec, freq)
+    if polarization == "V":
+        header["CRVAL4"] = 4.0  # the FITS STOKES code of V (WSClean's too)
     out = {
         "schema": "rang.lightcurve",
         "version": 1,
@@ -488,7 +525,7 @@ def light_curves(
             "scale_arcsec": float(scale_arcsec),
             "epsilon": float(epsilon),
             "weighting": "natural",
-            "polarization": "I",
+            "polarization": polarization,
             "gridder": gridder,
             "device": device,
             "candidate_sigma": candidate_sigma,
@@ -549,7 +586,7 @@ def light_curves(
             lo = hi
             t0 = time.perf_counter()
             uvw, vis, weight = _residual(
-                t, sel, column, model_column, weight_column, len(freq)
+                t, sel, column, model_column, weight_column, len(freq), polarization
             )
             t1 = time.perf_counter()
             flux, wsum, samples = dft(uvw, freq, vis, weight, lm)

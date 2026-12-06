@@ -275,7 +275,10 @@ def _interpolate(times, values, flags, at, mode="linear"):
     """CTTimeInterp1 `linear` (or `nearest`) for one (antenna, window)
     series: `values` (slot, ...) float32 (amp/phase stacked for complex),
     `times` sorted float64; returns the values and flags at each time of
-    `at`."""
+    `at`. `linearvalid` (rang's, research/calinterp-edge.md) is `linear`
+    over each element's unflagged slots."""
+    if mode == "linearvalid":
+        return _interpolate_valid(times, values, flags, at)
     if mode not in ("linear", "nearest"):
         raise ValueError(f"unsupported time interpolation {mode!r}")
     ref = np.floor(times[0] - 1.0)
@@ -305,6 +308,49 @@ def _interpolate(times, values, flags, at, mode="linear"):
             out[k] = y0 + (x - x0) * (y1 - y0) / (x1 - x0)
             fout[k] = flags[i] | flags[i + 1]
     return out, fout
+
+
+def _interpolate_valid(times, values, flags, at):
+    """`linearvalid`: per element of `flags`' trailing shape, `linear` over the
+    slots where it is unflagged (unflagged result), or over every slot
+    (flagged result) when none is. Times are relative to `floor(t_r - 1)`,
+    `t_r` the first slot with any unflagged element. The Python reference of
+    `apply.rs`'s `interpolate_valid`."""
+    flags = np.asarray(flags, bool)
+    n = len(times)
+    lead = flags.reshape(n, -1)
+    ok_rows = np.flatnonzero(~lead.all(axis=1))
+    r0 = int(ok_rows[0]) if len(ok_rows) else 0
+    ref = np.floor(times[r0] - 1.0)
+    ft = (np.asarray(at, float) - ref).astype(np.float32)
+    nel = lead.shape[1]
+    vals = values.reshape((n, nel) + values.shape[flags.ndim :])
+    out = np.empty((len(ft),) + vals.shape[1:], np.float32)
+    fout = np.empty((len(ft), nel), bool)
+    for e in range(nel):
+        good = np.flatnonzero(~lead[:, e])
+        none = len(good) == 0
+        idx = np.arange(n) if none else good
+        tl = (times[idx] - ref).astype(np.float32)
+        m = len(idx)
+        for k, x in enumerate(ft):
+            if m == 1 or x <= tl[0]:
+                j, exact = 0, True
+            elif x >= tl[-1]:
+                j, exact = m - 1, True
+            else:
+                j = int(np.searchsorted(tl, x, side="right") - 1)
+                exact = bool(tl[j] == x)
+            if exact:
+                out[k, e] = vals[idx[j], e]
+            else:
+                x0, x1 = tl[j], tl[j + 1]
+                y0, y1 = vals[idx[j], e], vals[idx[j + 1], e]
+                out[k, e] = y0 + (x - x0) * (y1 - y0) / (x1 - x0)
+            fout[k, e] = none
+    return out.reshape((len(ft),) + values.shape[1:]), fout.reshape(
+        (len(ft),) + flags.shape[1:]
+    )
 
 
 def _series(table, antenna, spw, field_id):

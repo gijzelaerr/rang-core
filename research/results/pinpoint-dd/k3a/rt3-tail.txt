@@ -1,0 +1,3 @@
+multiscale: scale 1298 px, bias factor 59.5374, psf peak 0.000000, gain 2269962.680467, kernel peak 2.692843e-6, 0 components, 0.000000 Jy
+joined: 1000000 components, 10 major cycles, 0 resyncs, stop Components; Q/Q0 6.1416e-6
+wall 520.43 s

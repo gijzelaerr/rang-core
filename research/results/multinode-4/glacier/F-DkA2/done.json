@@ -1,0 +1,93 @@
+{
+ "case": "F",
+ "arm": "DkA2",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\multinode-4\\python",
+ "data": [
+  "executor: dask",
+  "dask_wait_s: 120",
+  "processes: 2"
+ ],
+ "workers": 0,
+ "threads": 1,
+ "rayon": 1,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\cta-20261113-inputs\\fixture\\outer_scans\\1672727931_sdp_l0_scan_9.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "dask_wait_s: 120",
+   "processes: 2"
+  ],
+  "external": 2,
+  "nanny": true,
+  "kill": false,
+  "threads": 1,
+  "rayon": 1,
+  "port": 56443
+ },
+ "host": "GLACIER",
+ "stages": {
+  "flag": {
+   "exit": 0,
+   "wall_s": 6.02,
+   "stage": {
+    "stage": "flag",
+    "address": "tcp://127.0.0.1:56443",
+    "pids": [
+     20692,
+     38208,
+     39604
+    ],
+    "driver_wall_s": 5.57,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "calibrate": {
+   "exit": 0,
+   "wall_s": 5.73,
+   "stage": {
+    "stage": "calibrate",
+    "address": "tcp://127.0.0.1:56443",
+    "pids": [
+     35352,
+     39760,
+     38476
+    ],
+    "driver_wall_s": 5.3,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "apply": {
+   "exit": 0,
+   "wall_s": 4.64,
+   "stage": {
+    "stage": "apply",
+    "address": "tcp://127.0.0.1:56443",
+    "pids": [
+     35016,
+     31220,
+     36936
+    ],
+    "driver_wall_s": 4.27,
+    "exits": [
+     1,
+     1,
+     1
+    ]
+   }
+  }
+ }
+}

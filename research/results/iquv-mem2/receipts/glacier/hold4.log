@@ -1,0 +1,44 @@
+== build head 59f02700 dirty=0
+    Finished `release` profile [optimized] target(s) in 5m 13s
+P4-BUILT
+== lib tests
+test gemclean::measure::tests::f64_path_equals_the_certified_measurement_and_f32_is_close ... ok
+test wgridder::tests::polynomial_kernel_matches_es ... ok
+test wgridder::tests::adjoint_and_thread_independent ... ok
+test wgridder::tests::rejects_bad_input ... ok
+test gemclean::joined::tests::one_channel_is_the_single_run ... ok
+test wgridder::tests::table_and_sizes ... ok
+test wgridder::tests::product_weights_match_their_product ... ok
+test wgridder::tests::single_precision_matches_dft ... ok
+test gemclean::measure::tests::single_precision_keeps_the_amplitudes_exact ... ok
+test wgridder::tests::vis2dirty_matches_dft ... ok
+test gemclean::joined::tests::two_channels_with_a_linear_fit ... ok
+test gemclean::joined::tests::one_entry_masked_is_run_masked ... ok
+test gemclean::joined::tests::two_polarisations_joined_recover_each_sky ... ok
+test gemclean::joined::tests::joined_polarisations_auto_mask_follows_radler ... ok
+test gemclean::measure::tests::compacted_and_shared_measurements_keep_the_bits ... ok
+test gemclean::measure::tests::sorted_residual_has_the_bits_of_the_dense_one ... ok
+test wgridder::tests::plane_groups_and_kept_work_change_no_bit ... ok
+test gemclean::tests::long_minor_cycles_do_not_fit_the_beam_error ... ok
+test gemclean::tests::stale_bound_holds_for_exact_columns ... ok
+test gemclean::tests::stop_tolerance_cuts_the_default_run ... ok
+test gemclean::tests::certified_rule_holds_on_a_strong_w_term ... ok
+test gemclean::tests::a_centre_batch_measures_nothing_about_the_next_cycle ... ok
+
+test result: ok. 49 passed; 0 failed; 1 ignored; 0 measured; 324 filtered out; finished in 10.42s
+
+== memory tests
+
+running 4 tests
+peak heap 96389316 bytes, peak resident Some(91447296) bytes
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+clean peak heap 80116197 bytes, 38.20 images of 512²
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test single_image_keeps_only_the_active_visibilities ... ok
+peak heap 350449365 bytes without -reorder, 232363204 with;          in the clean 95800376 and 24138771
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.84s
+
+HOLD4-DONE

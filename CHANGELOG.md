@@ -9,29 +9,377 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean (`research/speed-research-2.md` 4c-4e). **Behaviour change:** with `-multiscale` (`image.multiscale: true`) the
+  minor loop's convolutions run on f32 transforms and the twice-convolved PSFs are held in f32; images, model and major
+  cycles stay f64. 1.55 times faster and 4.9 GiB less at 4800² with 6 channels; a selfcal of four images 6,195 s to
+  3,351 s. Not the bytes of 0.5.0: the image differs from the f64 one by 0.10σ off source and 0.99σ on source at a
+  dynamic range of 12,000, as two f64 runs that differ in rounding do, and 1.3 to 1.5 times as much as that at
+  170,000. `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) gives the f64 path. Scale 0
+  reads the PSFs in place and the convolved maps are reused (same bytes, 1.10 times).
+- Clean masks (`research/breizorro-mask.md`): `rang.mask` and `rang-core mask IMAGE` make breizorro 0.2.0's mask of a
+  restored image (the same pixels on the test image; NumPy and astropy only), with breizorro's option names; region
+  files, the catalogue, the GUI and `--sum-peak` are not ported. **Behaviour change:** `selfcal.cleanmask_method:
+  breizorro` is no longer refused from image 2 on: the mask is made from the image before at `cleanmask_thr`, with the
+  new keys `cleanmask_boxsize`, `cleanmask_dilate` and `cleanmask_fill_holes`. Other runs are unchanged.
+- katbeam by band: `rang.beams.load_katbeam`, `rang.beam_holography.KatBeam` and `examples/gc-mosaic/gc_mosaic.py`
+  (`--band`) take katbeam's model for the MeerKAT band (`rang.meerkat.katbeam_model`): `MKAT-AA-UHF-JIM-2020` for UHF
+  channels, `MKAT-AA-L-JIM-2020` for L, chosen from the channel frequencies (L inside the 856-1088 MHz overlap) or
+  given with `band=`; S band and channels spanning bands are refused (katbeam 0.1 has no S-band model). Without a
+  band or frequencies the model is L's, as before; L outputs are byte-identical.
+- Time interpolation `linearvalid` for `apply.targets[].interp` and pre-applied tables (`research/calinterp-edge.md`;
+  not a CASA mode): linear over each antenna's unflagged solutions, flagged only where none is unflagged. `linear`
+  is unchanged and stays the default; it flags a sample where either solution around it is flagged, as CASA
+  6.7.6.14's `applycal` does.
+- `rang-core mcp` (#27, `research/mcp-server.md` section 7): a read tool `gemclean_options` (the options the
+  `gemclean` tool accepts, and gemclean's usage). **Behaviour change:** `--root` now also bounds the MS a run
+  directory's `state.json` names and the log a job file names; the `gemclean` tool refuses an image prefix inside a
+  Measurement Set and a `-model-column` whose name does not start with `MODEL`.
+- `tools/agent_bench.py` (#27, `research/agent-benchmark.md`): an agent benchmark of seven small tasks scored at
+  frozen-gate bounds, with a runner for an MCP-capable agent and a scorer that needs none. No agent result is reported.
+- `rang.msv4_convert` (#5, `research/msv4-scope.md`; `[msv4]` extra, no new dependency): rang's own MSv2 → MSv4
+  converter (`ms_to_store`, an xradio 4.0.1 processing set, with `MSV2_*` variables so the MS comes back exactly) and
+  store → MSv2 (`store_to_ms`, through rang's table writer, for rang's, xradio's and xarray-ms's stores), both as
+  chunk tasks. Works on Windows, where xradio's converter (arcae) does not install. On the fixture, a 12,480-row cut
+  and seven edge cases the round trip is bit-identical, and rang's stores equal xradio 1.3.1's cell for cell and
+  pass its schema check.
+- `data.executor: dask` (#4, `research/multinode-4.md`): flag, the `complex` solve and `complex` apply hand their
+  chunk tasks to Dask workers through `distributed` (optional: `rang-core[dask]`; `rang-core[dask-hpc]` adds
+  dask-jobqueue): a LocalCluster of `data.processes` workers, a running scheduler (`data.dask_address`), or one Slurm or
+  PBS job per worker (`data.dask_cluster: slurm | pbs`, `rang-core dask script` prints the job script). One Dask thread
+  x N rayon threads per worker; results bit-identical to one process. SLURMCluster tested on CI's one-node Slurm and a
+  two-node Slurm in containers; PBS and real sites not tested.
+- Seven extension bindings now release the GIL while their kernel runs (`cal_parang_rotate`, `cal_kcross_solve`,
+  `cal_xf_solve`, `cal_df_solve`, `cal_fluxscale_scale`, `cal_gain_apply_refant`, `cal_bandpass_fill_gaps`); results
+  unchanged.
+- `tools/apptainer/rang-core.def`: an Apptainer image of rang-core from its wheels, with distributed and dask-jobqueue.
+- `rang-core lightcurve --stokes V` (#62, `research/ts-v-62.md`): light curves, snapshots and dynamic spectra of
+  Stokes V, WSClean's `-pol V` for linear feeds (V = -i (XY - YX)/2, weight min(4 w_XY, 4 w_YX)). The default `I`
+  is unchanged.
+- `data.write_weights` (off by default; needs `data.weights: uniform`; #48, `research/calwt-48.md`): the apply stage first
+  writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 on every row, as CASA `initweights(wtmode='ones', dowtsp=True)` and
+  CARACal's `prep.specweights: uniform`, so tools that read the MS afterwards see the weights rang used. CASA removes
+  SIGMA_SPECTRUM; rang sets it to 1. The original weights are not kept.
+- GeMClean with `-join-polarizations` (where `-reorder` is the default) keeps the gridder plans, sorted weights
+  and uvw in its temporary file between residuals (#32, `research/iquv-mem.md`): peak memory 0.72 × on a
+  2,048² IQUV × 8-channel cut (9.53 to 6.89 GiB), major cycles 1-2 % longer (wall time within run-to-run
+  spread), FITS byte-identical.
+  The temporary file grows by those arrays (about 1.7 GB on that cut).
+- GeMClean memory, second pass (#32, `research/iquv-mem2.md`): beam exteriors and residuals are held as the `f32`
+  values the single-precision gridder produced (every path with a beam; `-double` stays `f64`), and with
+  `-reorder` the beams' spectra and each major cycle's residuals wait in temporary files and are read at an
+  offset. Joined IQUV at 2,048² × 8 channels, peak resident memory on Linux: 7.28 to 3.25 GB on E2-N J1331+3030
+  (2.31 × WSClean 3.7's, was 5.16 ×) and 7.20 to 3.53 GB on the small cut; wall time 1.05 × and 1.02 ×
+  (side by side on a shared host); FITS byte-identical. The temporary files grow by 16 B × (n+1) × 2n per beam
+  (2.15 GB at that size) and 4 B × n² per image and major cycle
+  (`<name>-dirty-<n>.residual-<cycle>.tmp`, removed as the cycle ends).
+- **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
+  several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
+  PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB
+  with 4 channels and 31.1 with 8 (estimates on a 300 s cut; 18.8 and 32.2 with
+  `-no-multiscale-fourier-resync`), so the limit must be raised.
+  The same path's peak is lower, with byte-identical FITS for the same resync: 3,072², 4 channels, limit 8:
+  9.36 to 7.0 GiB per loop, 10.06 to 7.25 with the Fourier resync.
+- **Behaviour change:** `selfcal.write_model` (default false): the rounds' models are predicted in memory
+  inside the solve, so after `selfcal` the target's MODEL_DATA still holds calibrate's model. Selfcal
+  stage −7 % with one round and −16 % with two on dev-smoke.
+- `selfcal.apply_in_imager` (off by default): rounds before the last write FLAG only, and the next round's
+  image applies the gains as it reads. About 1 s on dev-smoke with two rounds.
+- **Behaviour change:** `gemclean -multiscale` runs the minor loop's resync as one Fourier product per channel
+  (`research/p10-fourier-minor.md`): wall time −16 % at 6,144² (4 channels, limit 44 GiB),
+  −11 % at limit 20, −19 % on S3 (4,096², 4 channels) and −24 % at 3,072² with 8 channels (glacier, exclusive, 16 threads, a 300 s cut;
+  one or two valid runs per arm). Restored images within
+  3e-4 σ of before but not byte-identical. The third cache takes 0.2 to 1.0 GiB more memory at 3,072², 0.8 at
+  4,096² and 2.8 at 6,144² with a roomy limit (none at limit 20, where the caches shrink), and it counts in the estimate against
+  `-memory-limit`, so a limit that just fits the previous path can be refused. `-no-multiscale-fourier-resync` (`image.multiscale_fourier_resync: false`) gives the
+  previous images byte for byte. `-multiscale-shape gaussian` and a kernel wider than its scale's border keep the
+  previous path and log a line; with an explicit `-multiscale-fourier-resync` they are refused.
+- GeMClean's multiscale loop runs the per-channel convolutions of all channels at once
+  (`research/conv-channel-parallel.md`): byte-identical, a 3-cycle S3 run takes 0.84 × the time.
+- With `-memory-limit`, the multiscale loop counts its working images and runs fewer channels at once when they
+  do not fit (`research/gemclean-memlimit.md` section 8): byte-identical; S3 at 12 GiB peaks at 12.01 GiB instead
+  of 14.19. A binding limit lengthens the clean by 3-12.5 % (one run each).
+
+- `tools/heavy_lock.py` on Windows measures jobs started below Git Bash, which read 0 cores and lent their
+  slots: a named outer Job Object holds every hold's processes and `status` reads it. A missing reading or an
+  older copy's Windows measurement does not lend; on Linux, orphans left in the job's process groups count
+  (`research/lock-msys.md`).
+
+## 0.5.0 (2026-12-02)
+
+0.5.0 brings a faster pipeline, calibration and imaging on MSv4 stores, the testers' list
+(#57-#60, #48) and self-calibration within 8 GB. It also runs MeerKAT UHF end to end, and
+**UHF is not yet validated** ([#11](https://github.com/gijzelaerr/rang-core/issues/11)):
+`rang-core run` takes two public UHF tracks (D 1752418159; H 1726220298, resumed once) through every
+stage, but the gate frozen in `research/uhf-gate.md` before any UHF visibility was read is not met:
+rows on both tracks miss their tolerances. Every row read so far is listed under Known limitations,
+met or missed. The rows of H still open are finished after the release and reported on #11.
+
+### Highlights
+
+- **Faster runs**: the whole pipeline 5.2 × faster than 0.4.0 on dev-smoke, a 256-channel cut of
+  UHF D (1,281 / 1,294 s against 261 / 235 s; calibrate 16.9 ×, image −28 %, selfcal −61 %; glacier,
+  exclusive, 16 threads, Df left out of both arms because 0.4.0 fails it). Flags, tables and
+  CORRECTED_DATA are byte-identical to 0.4.0's, the image within P2's tolerance; the self-calibrated
+  image is not (below, Known limitations). Full-size timings come with the next release. Byte-identical
+  to the slower path unless a tolerance is named:
+  - the sky-model predict by phase recurrence across channels: 4.5 × per term on one thread,
+    9.4 × at 8 threads on D's rows, within 1e-9 of the direct loop (measured 9.2e-15);
+  - GeMClean's multiscale shapes convolved on the smallest sufficient FFT grid (P2): on a 6,144² cut
+    of D minor loop + resync −32 %, wall −25 %, within its frozen tolerance (restored image 7.5e-9 Jy
+    against a 9.7e-5 Jy noise σ, model flux 6e-11, same components);
+  - time averaging for the gain solves in Rust, antenna-parallel solve sums and a disk cache of the
+    first replay pass: on dev-smoke calibrate −15 %, the self-calibration solve −68 %;
+  - the component model step in parallel: 6.6 × at 16 threads; UHF D's model step 2.8 h on nash,
+    against about 77 h projected before;
+  - self-calibration reads its input column once and drops the copy pass: stage −4.0 % with one
+    chunk, −16.2 % with four (E2 pilot, exclusive, 8 threads; [#49](https://github.com/gijzelaerr/rang-core/issues/49),
+    [#50](https://github.com/gijzelaerr/rang-core/issues/50));
+  - self-calibration round 1 reuses the `image` stage's files when they are provably the same image:
+    one GeMClean run less, 28,587 s on D, so D's run would take about 154 ks instead of 182.5 ks
+    (projected from D's own products, not rerun);
+  - GeMClean's multiscale cache sized to memory: minor loop −45 %, wall −22 % on a 4,096² cut
+    (one run per arm, shared hold; not measured at D's 6,144²);
+  - chunk tasks over processes ([#3](https://github.com/gijzelaerr/rang-core/issues/3)): calibrate
+    1.65 × and apply 1.38 × at 8 processes; peak RSS 17.0 → 1.8 GB.
+- **MSv4 stores ([#5](https://github.com/gijzelaerr/rang-core/issues/5))**, written by xradio 1.3.1 or
+  xarray-ms 0.5.14, without conversion:
+  - `flag`: bit-identical to the converted MS on 9 cases, with flag versions;
+  - `calibrate` (complex terms, unity or column model): 130 of 130 deciding solutions bit-identical
+    to the MSv2 stage on 10 cases;
+  - `apply`: CORRECTED_DATA and FLAG bit-identical on 10 of 10 cases for both writers;
+  - `image`: within 1.6e-6 of the peak of the MSv2 image, 36 of 36 arms.
+- **MeerKAT UHF runs end to end, not validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**: band detection (UHF
+  544-1088 MHz, L, S), PKS 0408−65 as CARACal models it (setjy standard `caracal`), and a frozen
+  gate against CASA 6.7.6, Tricolour 0.2.1, WSClean 3.7, QuartiCal 0.2.7 and CARACal. Block D:
+  `rang-core run` rc 0 in 182,501 s on nash (flag 4,890, calibrate 38,991, apply 2,991, image
+  28,105, selfcal 107,331 s; peak 67 GB). On both blocks rang's flags after its flag
+  stage equal Tricolour's cell for cell; K, Xf and the two calibrator composites differ from CASA's by more than the frozen
+  tolerances. All values are under Known limitations.
+- **Self-calibration in 8 GB ([#34](https://github.com/gijzelaerr/rang-core/issues/34))**: the default
+  `selfcal` on the E2 pilot peaks at 7.53 GiB instead of 9.30. GeMClean checks its own peak
+  estimate (1.03-1.08 × the measured peak on 9 cases) against `data.memory_limit_gb` before the PSF
+  pass and stops with the figure to raise it to.
+- **Light curves ([#9](https://github.com/gijzelaerr/rang-core/issues/9))**: `rang-core lightcurve`
+  agrees with WSClean 3.7 `-intervals-out` and an exact DFT on held-out data, read once: 1.5e-7 of
+  the peak, within 3.1e-6 σ, 7 of 7 injected pulses. Dynamic spectra with `--channels-out`.
+- **Cluster runs ([#4](https://github.com/gijzelaerr/rang-core/issues/4))**: `rang-core spool submit`
+  on Slurm and PBS; flag, calibrate and apply bit-identical to one process, killed workers recovered.
+- **Direction-dependent calibration ([#15](https://github.com/gijzelaerr/rang-core/issues/15)), in the
+  library only**: QuartiCal's DD solve ported (parity 7e-16), facet imaging matched to WSClean 3.7
+  (7.3e-8), and on the real ESO 137-006 field rang's facet DD path reads at oracle level against
+  QuartiCal 0.2.7 + WSClean 3.7 (ρ 0.994 and 0.997); DD lowers the held-out residual to 0.69 × DI's.
+  No pipeline stage calls it yet.
+- **The testers' list** (Killick for Oleg Smirnov), worst first:
+  - #57, GeMClean segfault: not reproduced; `RANG_GEMCLEAN_TRACE` names the stage of a crash;
+  - #58, flags at the gain solve: `calibrate.solver_flags`, cell for cell QuartiCal's `mad_flags`,
+    outcome null, off by default;
+  - #48, empirical weights: `apply.reweight` with the `clipped` statistic, off by default (5 % worse
+    at Briggs −0.5 on E2-N's target);
+  - #59, known RFI: `flag.known_rfi: meerkat_l`, off by default;
+  - #60, K with the reference antenna's baselines flagged: met by 0.4.0's `refantmode: flex`.
+- **A Galactic Centre tutorial** (`docs/tutorials/galactic-centre.md`): RCW 41 from public MMGPS-L
+  data, 14 pointings, 8:40:56 on nash, robust σ 42 µJy/beam.
+
+### Behaviour changes
+
+- GeMClean refuses a run whose peak estimate is above `data.memory_limit_gb` (default 8), naming the
+  figure. Campaigns that image lightly flagged data at the default must raise it.
+- `rang-core lightcurve` uses unit weights by default; `--weights ms` gives the old output byte for
+  byte.
+- On an xradio store, the base data group with CORRECTED_DATA reads the store's weights W, not
+  1/σ².
+- `gemclean -j`, `image.threads` and `data.threads` left unset follow `RAYON_NUM_THREADS` (all cores
+  when it is unset).
+- GeMClean's multiscale cache takes `-multiscale-cache-gb`, else the headroom under `-memory-limit`,
+  else half the available memory (never below the old 2 + 2 GB). Images are unchanged.
+- `-report.json` drops `memory_estimate.phase`.
+- `apply.reweight` (off by default): `clipped` is the default statistic, and `smooth` fills only short
+  blocks.
+- Model visibilities from a component list (calibrate's model step, casa-model) change at rounding
+  level (within 1e-9; the phase recurrence above). `RANG_PREDICT_METHOD=direct` gives 0.4.0's values.
+- GeMClean multiscale images change at rounding level (P2, above); a component pick can flip, so a
+  clean run into the noise can end elsewhere (Known limitations).
+- Df under `calibrate.average_time` now detects an unpolarised calibrator's gauge when the XX and YY
+  weights differ (one shared weight in the gauge test). Before, the gauge stayed free: on UHF D Df's
+  median SNR was 11.5 with `gauge_fixed` false; on dev-smoke every Df solution was flagged and
+  calibrate stopped. Tables of the other terms are byte-identical (`research/df-gauge.md`).
+
+### Measured, nothing shipped
+
+- F7 flagger: F for both classes ([#64](https://github.com/gijzelaerr/rang-core/issues/64), [#1](https://github.com/gijzelaerr/rang-core/issues/1)).
+  Targets passed validation and failed three gates on the one held-out read (G-drop 0.060 against
+  0.05, R5 0.758 against 0.80, R3 17.1). F8 is drafted for v0.6.0.
+- Flags at the gain solve ([#58](https://github.com/gijzelaerr/rang-core/issues/58)): null twice. On E2-N they lowered J1744−5144's flux
+  by 1.0 % (0.5 % with the preset as the only raw flagging).
+- Gate 3c on native data ([#7](https://github.com/gijzelaerr/rang-core/issues/7)): explained, not met. Averaging n channels scales each
+  visibility by sin(nπx)/(n sin πx); at n = 2 the dirty-peak loss at E2-N's half-width is 8.1 %
+  (natural). GeMClean now reports the predicted loss and warns above 1 %.
+- DD: a multi-scale minor cycle in the DD loop hurts (DD12); facets below half power hold no
+  calibrated flux under any rule tried (DD14, DD15).
+- DL4s stage 3 screening ([#44](https://github.com/gijzelaerr/rang-core/issues/44)): outcome pilot by the
+  frozen count (9 unflagged outlier pairs), thin class by class; the pilot is on v0.8.0. The −2,392 ns delay on block 1678312253 is in the data (m054 alternates sign
+  channel to channel from scan 50), not a solver defect; K now warns on such delays.
+
+### Known limitations
+
+- **UHF not yet validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**. Rows read so
+  far, against `research/uhf-gate.md` section 5. The gate is not met: it needs every gated row on H
+  met (section 9), and four of H's 3b rows miss.
+  - D, met: 1 (every stage); 2a (flags equal after each restore); 2b readers (casacore, casa-ro,
+    WSClean, dask-ms exit 0); 2c; 3a (0 of 5,887,623,168 cells differ); 3b KCROSS (max 0.0185 ns
+    against 0.02); 3b Df (median 2.1e-4, p95 7.4e-4); 3b Gpol (median 0.077 deg); 3c compact (n 66,
+    median 0.9999, scatter 0.71 %); 3C 286 parity (max |dchi| 0.05 deg); target compact (n 68,
+    median 1.0006, scatter 0.75 %); target noise and dynamic range (rms 0.998x, peak/rms 1.002x);
+    self-calibration rms (0.953 against 1.02); self-calibration gains against QuartiCal (class B);
+    model row (3.3e-8 of the peak against 1e-5).
+  - D, missed: 2b applycal against rang (1.16e9 of 4.0e9 cells over class C, max 29.5 eps); 3b K
+    (median 0.013 ns, p95 0.042 ns against 0.01 and 0.03); 3b Xf (p95 10.7 deg against 2); the
+    fcal and gcal composites (medians 6.2e-3 and 2.9e-3, p95 0.057 and 0.056, against 7e-4 and
+    3e-3); 3c dirty L-inf (1.3e-3 of the peak against 1e-6); secondary |dchi| (28.7 deg against 1;
+    the source is unpolarised). The 3b misses are diagnosed in `research/uhf-3b-diag.md`: estimator
+    definition and gap-filled channels, no code fix; no amendment was taken.
+  - H, met: 2b readers (casacore, casa-ro, WSClean, dask-ms); 2c; 3a (0 of 8,533,155,840 cells
+    differ); 3b KCROSS (max 0.0128 ns against 0.02); 3b Df (median 2.3e-4, p95 7.7e-4); 3b Gpol
+    (median 0.059 deg); model row (3.3e-8 of the peak against 1e-5).
+  - H, missed: 3b K (median 0.0119 ns, p95 0.0426 ns against 0.01 and 0.03); 3b Xf (median 0.695 deg,
+    p95 5.33 deg against 0.5 and 2); the fcal and gcal composites (medians 5.1e-3 and 6.3e-3, p95
+    0.093 and 0.092, against 7e-4 and 3e-3). Gate 1 as scored: every stage is done, but the run was
+    resumed once, after a full disk quota stopped `apply`, and left two receipts where the frozen
+    reader wants one. The diagnosis of D's misses has not been repeated on H.
+
+  Still open on H: 2a on the run's own MS, 2b applycal, 3c, the secondary, 3C 286 parity,
+  J0408-6545 leakage and flux transfer, the target rows and the self-calibration rows; gate 4 is
+  reported only. They are finished after this release and reported on #11, and cannot change the
+  outcome.
+- **MSv4 stores**: `calibrate` takes complex terms only, with a unity or column model (no K, B, F,
+  polarisation terms or setjy on a store); `selfcal`, `write_model` and GeMClean's memory limit
+  are refused or unchecked on a store; chunk tasks re-read the store (402 s against 25 s at
+  `chunk_rows` 7).
+- **Native data, gate 3c ([#7](https://github.com/gijzelaerr/rang-core/issues/7))**: E2-A and E2-N do not meet it with rang's channel
+  averaging (dirty L∞ 4.97e-3 and 5.46e-2; 9.19e-6 and 1.13e-6 without). E2-N's unaveraged compact scatter, 1.31 %, is not reproduced in simulation
+  and stays unattributed. E2-N outside tolerance after the corrected CASA chain: J1744−5144 χ 4.88°
+  (limit 1°), target compact scatter 2.40 % (limit 1.5 %).
+- **Direction-dependent calibration** is library code, not a stage. Facet flux against RACS is not
+  claimed: apertures −38 % to +22 % on ESO 137-006 ([#66](https://github.com/gijzelaerr/rang-core/issues/66)).
+- **S band** is not validated; its gate is frozen (`research/sband-gate.md`).
+- **#57** (GeMClean exit −11 on a 10.6 h track) is not reproduced.
+- **No learned stage ships weights**; DL6's agent test still waits for a stage that passes ([#46](https://github.com/gijzelaerr/rang-core/issues/46)).
+- **GeMClean's memory check** covers the single-image path of one polarisation only; other paths log
+  that they are not checked.
+- **Speed figures** above are from cuts and single runs; full-size timings come with the next
+  release (the UHF gate's D and H runs used builds without this release's later speed-ups).
+- **Self-calibrated image on dev-smoke differs from 0.4.0's by 7.1 σ** (model flux −7.2 %,
+  components −1.9 %). The input gains differ by 7.8e-7 (the predict's rounding), and a final clean
+  run to q_final/q0 0.978 with about 290,000 components amplifies it. Not judged better or worse
+  (`research/run-speed.md` 8.3).
+- **On 16 × channel-averaged UHF data the CARACal flag strategy leaves GSM-900 RFI** (931-959 MHz)
+  on baselines over 700 m, where its static mask stops. On dev-smoke, a 256-channel cut of D, that
+  stops Gsec converging on one secondary scan, and F with interpolation then flags 98.5 % of the
+  target; with the mask on every baseline Gsec converges and the target is 22.1 % flagged. D at full
+  resolution is not affected: Gsec converged on all four secondary scans and F flagged no antenna
+  (`research/gsec-scan3.md`).
+- 0.4.0's limitations still hold (below), apart from those listed as fixed here.
+
+### Issues
+
+From `gh issue list -R gijzelaerr/rang-core` on 2026-11-30: issues closed since 0.4.0, and the open
+issues on the v0.5.0 milestone. Open issues are moved at the tag, as each outcome says.
+
+| # | Title | Outcome | Note |
+| --- | --- | --- | --- |
+| 3 | Chunk task API, multi-process on one node | done: identity exact; calibrate 1.65 ×, apply 1.38 × at 8 processes; criterion 6 (wording) not passed as frozen | [chunk-task-api-1b.md](https://github.com/gijzelaerr/rang-core/blob/main/research/chunk-task-api-1b.md) |
+| 7 | Native MeerKAT data (E2-N) | progressed: CASA chain rerun, 3b within tolerance; gate 3c explained, not met; to v0.6.0 | [gate3c-averaging.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gate3c-averaging.md) |
+| 9 | Light curves from residual snapshots | closed 2026-11-29: met under protocol 3 | [ts-p1.md](https://github.com/gijzelaerr/rang-core/blob/main/research/ts-p1.md) |
+| 11 | UHF band | not yet validated: gate not met, rows read on D and H in Known limitations; the rest of H after the release, reported here | [uhf-gate.md](https://github.com/gijzelaerr/rang-core/blob/main/research/uhf-gate.md) |
+| 34 | Self-cal memory | closed 2026-11-28: default selfcal 7.53 GiB; GeMClean memory limit | [gemclean-memlimit.md](https://github.com/gijzelaerr/rang-core/blob/main/research/gemclean-memlimit.md) |
+| 48 | Native L0 weights | `clipped` statistic shipped, off by default (5 % worse at Briggs −0.5 on the target) | [weights-48.md](https://github.com/gijzelaerr/rang-core/blob/main/research/weights-48.md) |
+| 50 | One averaged read for Sp and Sa | closed 2026-11-28: selfcal reads its input once | [selfcal-io.md](https://github.com/gijzelaerr/rang-core/blob/main/research/selfcal-io.md) |
+| 58 | Flagging inside the solver | closed 2026-11-26: shipped off by default, outcome null | [solver-flags.md](https://github.com/gijzelaerr/rang-core/blob/main/research/solver-flags.md) |
+| 60 | K fallback without a baseline to the refant | closed 2026-11-26: met by `refantmode: flex` | [k-fallback-60.md](https://github.com/gijzelaerr/rang-core/blob/main/research/k-fallback-60.md) |
+
+Also closed since the 0.4.0 tag, shipped in 0.4.0: #40, #42 (F), #51, #55, #56. Progressed on other
+milestones: #4 (Slurm and PBS), #5 (MSv4 stages), #15 (DD16 at oracle level), #57 (trace), #59
+(preset shipped, off by default), #67 (thread caps in the heavy lock).
+
+### Changes since 0.4.0
+
+#### MeerKAT bands
+
+- MeerKAT band detection (#11, `research/uhf-11.md`): `rang.meerkat.BANDS_HZ` names UHF (544-1088 MHz),
+  L (856-1712) and S (1750-3500); a stage given channels outside L warns once, naming the band. On
+  CARACal's `firstpass_UHF.yaml` the Tricolour port equals Tricolour 0.2.1 flag for flag (0 of
+  1.18e9 cells differ, P1).
+- PKS 0408−65 has a flux model: setjy standard `caracal` (CARACal's 2016 cubic from
+  `southern_calibrators.txt`, valid 843 MHz-20 GHz, evaluated exactly; below 843 MHz only with
+  `extrapolate=True`), aliases `J0408-6545`, `PKS0408-65` and `0408-658`, and `rang.fluxstd.CARACAL_0408`,
+  the `setjy(standard='manual')` fit CARACal gives CASA (#11).
+- `calibrate.polcal.model.source: pb2013`: Perley and Butler (2013) for 3C 286 at 1.45-3.75 GHz
+  (`rang.calmodels.PB2013_XCAL`), for S band; other sources are refused (#18, `research/sband-gate.md`).
+- The UHF gate (#11, `research/uhf-gate.md`) and the S-band gate (#18, `research/sband-gate.md`) are
+  frozen before any read of their data; UHF blocks D 1752418159 and H 1726220298, S-band S0
+  1747682474 and S1 1680455600.
+
+#### MSv4 stores
+
+- `rang-core calibrate` and `apply` (and `run` with those stages) take an MSv4 store (#5,
+  `research/msv4-calibrate.md`, `research/msv4-apply.md`). Calibrate takes `complex` terms with a
+  `unity` or `column` model, in the store's row order; K, G, B, A, F, the polarisation terms, setjy,
+  `manual` and `lsm` models are refused by name. On 10 cases with xradio 1.3.1 deciding and xarray-ms
+  0.5.14 reported, all 130 deciding solutions are bit-identical to the MSv2 stage (flags, iterations),
+  also at `processes` 2 and `chunk_rows` 7. Apply writes CORRECTED_DATA and FLAG into the store's
+  `corrected` group per chunk, with flag versions; bit-identical to the MSv2 stage on 10 of 10 cases
+  for both writers.
+- MSv4 weights (#5 M5, `research/msv4-weights.md`): a store's weights are bit-identical to the MSv2
+  WEIGHT_SPECTRUM for every data group on 13 cases; σ comes from SIGMA_SPECTRUM on xarray-ms stores
+  and is refused on xradio stores, which keep none. **Behaviour change:** xradio's base group with
+  CORRECTED_DATA now reads W, not 1/σ².
 - `rang-core image` and `run` take an MSv4 store (#5, `research/msv4-image.md`): GeMClean reads the store's
   base or `corrected` group through `rang.msv4.ImageSource` and the extension, in the store's row order, with
   the MSv2 path's Stokes and weight code; the store is not written (`write_model`, `-predict`, a gemclean
   binary by path and selfcal are refused on a store).
-- GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
-  `memory_estimate` figures, the per-phase heap, resident and swap figures of `memory`): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
-  resident memory that changed between identical runs; it drives no decision and stays in the log line and the
-  refusal message), and multiscale CLEAN's reported `dq_predicted`, `gap` and `gap_relative` are summed in a
-  fixed order (rayon's `sum` followed its work split). Images are unchanged.
-- `tools/heavy_lock.py` lends idle booked CPU: shared holds measure their own sustained use (peak of 1-minute
-  means over 10 minutes, reaped children included) and the host's, and a shared ticket whose booking does not
-  fit may start on the measured gap within a margin, the host's cores and an overbooking cap
-  (`RANG_HEAVY_LEND_MAX`, 0.25; 0 turns it off). Memory is never lent. `run --no-lend` for timing runs; holds
-  and waiters of older copies neither lend nor borrow (`research/lock-lend.md`).
-- GeMClean has `-memory-limit <GiB>` (#34): on the single-image path of one polarisation it estimates its
-  own peak resident memory after the read and stops before the PSF pass, naming the figure, when the
-  estimate is above the limit; other paths log that they are not checked. `image` and `selfcal` pass
-  `data.memory_limit_gb` (default 8). Images are unchanged when the limit is not binding.
-  **Behaviour change:** a run whose estimate is above the limit, default included, now fails with the
-  figure to raise `data.memory_limit_gb` to (`research/gemclean-memlimit.md`).
+- `rang-core flag CONFIG STORE` (and `rang-core run` with `run.stages: [flag]`) on an MSv4
+  processing set: the flag stage through `rang.msv4.flag` with the MSv2 command's run directory,
+  flag versions (`<store>.flagversions/`, byte copies of each partition's flag variable;
+  `rang.msv4_flags.restore_flags`) and write-back journal. Other stages refused a store at that merge; calibrate, apply and image now take one
+  (above) (#5, `research/msv4-cli.md`).
+- On an xradio 1.3.1 store `flag.fields` takes the MSv2 field name (`J1939-6342`), the stored
+  `<name>_<FIELD_ID>` (`J1939-6342_0`) staying an alias, and the flag summary's groups report the
+  MSv2 `field`, `field_id` and `store_field`, so the run directory equals the MSv2 run's on both
+  writers; the flags written are unchanged (#5, `research/msv4-cli.md` amendment A3).
+
+#### Calibration and self-calibration
+
+- Calibrate and apply run as chunk tasks over `data.processes` (#3, `research/chunk-task-api-1b.md`):
+  every term (K, G, B, F, Gpol, KCROSS, Xf, Df) and apply bit-identical to one process; at 8
+  processes calibrate 1.65 × (681 to 417 s) and apply 1.38 × faster; peak RSS 17.0 → 1.8 GB (nash,
+  exclusive, one repeat).
+- Self-calibration I/O (#49, #50, `research/selfcal-io.md`): the input column is read once per stage
+  (twice or four times before), round 2 reads none of it, and the separate copy pass is gone (its write
+  runs inside round 1's apply). Bit-identical on the E2 pilot at one and four chunks (gain stores,
+  CORRECTED_DATA, CORRECTED_1GC, MODEL_DATA, FLAG, all 15 FITS). Stage 609.5 → 585.0 s with one chunk
+  (−4.0 %), 702.3 → 588.4 s with four (−16.2 %); glacier, exclusive, 8 threads.
+- The copy now inside round 1's apply makes that step look 2.6 × slower than 0.4.0's on dev-smoke
+  (4.6 → 12.0 s); 0.4.0 copied in an untimed pass, and copy plus apply is 9 % faster
+  (`research/run-speed.md` 8.4).
+- Self-calibration round 1 takes the `image` stage's files when they are provably the same image
+  (same GeMClean binary and argv up to `-name` and `-data-column`, same column, no mask or written
+  model, every file's SHA-256 as recorded); the round's record gains `reused_from` and
+  `reused_column`. On UHF D the two hold the same 45 FITS: one GeMClean run less, 28,587 s
+  (`research/run-speed.md` 6.1).
 - `core.predict_components` (calibrate's and casa-model's component model step) runs in parallel over blocks
   of rows on rayon's pool (`RAYON_NUM_THREADS`, or the new `threads=` argument), bit for bit the
   single-threaded result at any thread count (`research/predict-par.md`).
+- The component predict runs by phase recurrence across channels (exact cos/sin every 64 channels):
+  4.5 × per term on one thread, 9.4 × at 8 threads on 2,000 of D's rows, within 1e-9 of the direct
+  loop (measured 9.2e-15). `RANG_PREDICT_METHOD=direct` keeps the old loop
+  (`research/speed-research.md`).
+- Time averaging for the gain solves (`calibrate.average_time`, selfcal) sums in the Rust core;
+  the solve sums run over antennas in parallel for intervals of at least 65,536 cells; a replay in more
+  than one chunk keeps its first pass's arrays in `.npy` files beside the MS (removed after the solve).
+  All byte-identical on dev-smoke: calibrate −15 %, the self-calibration solve −68 %, the bench −10 %
+  (glacier, 6 slots; `research/run-speed.md` 6.5).
+- Df's unpolarised-gauge test under `average_time` uses one weight for XX and YY
+  (`research/df-gauge.md`; Behaviour changes).
 - `calibrate.k_zero_start` (off by default): a K solved in chunks is now bit for bit the one-call K
   with the key on. The chunked replay traced the FFT start's stop only and gave the zero start the
   same iteration count, so delays differed by ~3e-6 ns and near-tie intervals could switch runs; both
@@ -62,34 +410,13 @@ the release notes are the section of this file for that version.
   `zero_start_intervals` (the intervals taken from the zero start), and a field solved in chunks
   reports every chunk's intervals in the field's numbering, not the first chunk's only. K tables are
   unchanged (`research/k-ambiguity.md`).
-- `rang-core spool submit | status | stop` (`rang.core_launch`): start the workers of the spool
-  executor (`data.executor: spool`) as a Slurm job array (`sbatch --array`), a PBS Professional /
-  OpenPBS array job (`qsub -J`), a Torque array job (`qsub -t`, untested) or local processes;
-  follow them and stop or cancel them. Spool workers record their scheduler job ids and print their
-  CPU-seconds on exit. On Slurm 24.11 and OpenPBS clusters in containers, flag, calibrate and apply
-  are bit-identical to one process, with a cancelled worker or a killed node recovered by the
-  lease. How-to: `docs/howto/cluster.md` (#4, `research/multinode-2.md`).
-- `rang.cal_gain.solve_dd(..., direction_update="gauss-seidel")` (`diag_dd::DirectionUpdate::GaussSeidel`,
-  the extension's `cal_gain_solve_dd(..., direction_update=1)`): an optional Gauss-Seidel sweep over
-  directions in the direction-dependent `diag_complex` kernel, each direction updated from the
-  residual after the ones before it, then the flag ladder on every gain. DD9 found QuartiCal's
-  Jacobi DD update linearly unstable at the solution on a deep off-axis sky; the sweep is stable
-  there. `ap` only; no QuartiCal counterpart. The default (`"jacobi"`) is unchanged, bit for bit
-  (#15, `research/dd10-gs.md`).
-- `rang-core flag CONFIG STORE` (and `rang-core run` with `run.stages: [flag]`) on an MSv4
-  processing set: the flag stage through `rang.msv4.flag` with the MSv2 command's run directory,
-  flag versions (`<store>.flagversions/`, byte copies of each partition's flag variable;
-  `rang.msv4_flags.restore_flags`) and write-back journal. Other stages refuse a store (M5)
-  (#5, `research/msv4-cli.md`).
-- On an xradio 1.3.1 store `flag.fields` takes the MSv2 field name (`J1939-6342`), the stored
-  `<name>_<FIELD_ID>` (`J1939-6342_0`) staying an alias, and the flag summary's groups report the
-  MSv2 `field`, `field_id` and `store_field`, so the run directory equals the MSv2 run's on both
-  writers; the flags written are unchanged (#5, `research/msv4-cli.md` amendment A3).
-- **`RANG_GEMCLEAN_TRACE`** (new, output only): one unbuffered stderr line as each gemclean and
-  w-gridder stage starts (read, weights, each channel's 2n PSF, each grid, degrid and layout pass with
-  its grid, support, planes and visibility count, each residual), with seconds, threads and resident
-  set, so the last line before a crash names the stage. For #57 (an intermittent SIGSEGV, not yet
-  reproduced; `research/gemclean-57.md`). Images are unchanged.
+
+#### Flagging
+
+- `calibrate.solver_flags.terms` takes a type (`G`, `B`) or the name of a G or B term: `terms: [B,
+  Gsec]` flags the bandpass and the secondary's G and leaves the primary's G alone. With the preset as
+  the only raw flagging the calibrators' noise is 3-9 × lower than the preset alone, but 4-7 % above
+  CARACal's harsh strategy, and J1744−5144's flux 0.5 % lower: null (#58, `research/solver-flags-2.md`).
 - `calibrate.solver_flags` (off by default; #58, `research/solver-flags.md`): residual flags at the gain
   solve. After each G or B solve, the residual `d - g_p m g_q^*` of the unaveraged cells is flagged per
   solution interval by QuartiCal 0.2.7's `mad_flags` rule (`mode: quartical`) or the antenna-factorised
@@ -109,15 +436,50 @@ the release notes are the section of this file for that version.
   mild raw strategy of #58's measurement. It is not mild: on A1 it flags 53 % of cells, against 29 %
   for the full strategy.
 
-- **Behaviour change: `rang-core lightcurve` now uses unit weights by default** (`--weights unit`:
-  every correlation weighs 1, flags still applied, as `gemclean -unit-weights`). Every flux, σ_meas,
-  snapshot and candidate of a run without `--weights` changes on a Measurement Set whose weights
-  are not all equal. `--weights ms` (the MS's WEIGHT_SPECTRUM, else WEIGHT) reproduces earlier
-  outputs byte for byte. Why: on E2-A's ESO137 scan 10 unit weights cut the snapshot rms by 28 %
-  and the residual's offsets at forced positions from up to 1.19 to at most 0.15 mJy (#9,
-  `research/ts-p3.md`, `research/ts-p4.md`).
-- `rang-core lightcurve --channels-out M`: dynamic spectra, the DFT flux per interval in M equal
-  channel groups; `--weights unit|ms` (#9, `research/ts-p2.md`, `research/ts-p3.md`).
+#### Imaging
+
+- GeMClean reports the flux loss its channel averaging predicts (#7, `research/gate3c-averaging.md`):
+  n channels averaged at their mean frequency scale a visibility by sin(nπx)/(n sin πx). `-report.json`
+  gives the predicted peak loss at the image half-width, with a warning above 1 %; opt-in
+  `-average-channels-max-loss <f>` (`image.average_channels_max_loss`, default null) takes the largest
+  factor within f. GeMClean's predictor matches its dirty images within 6e-4. Byte-identical when
+  unset. On E2-N at n = 2 the dirty-peak loss at the 1.707° half-width is 8.1 % (natural), 11.7 %
+  (Briggs 0.5).
+- GeMClean's multiscale cache is sized to memory: `-multiscale-cache-gb`, else the memory
+  `-memory-limit` leaves above the resident set, else half the available memory (Linux `MemAvailable`,
+  Windows `GlobalMemoryStatusEx`), never under the old 2 + 2 GB. A rebuilt convolver has the same bits,
+  so only the rebuild count changes: on a 4,096² cut (S3, 4 channels joined, multiscale, `-j 6`) all
+  25 FITS are byte-identical, convolvers built 172 → 7, minor loop 127.7 → 69.7 s (−45 %), wall 284.1
+  → 222.0 s (−22 %); Windows, shared 6-slot hold, one run per arm (`research/run-speed.md` 6.2).
+  `cache_bytes` in the report is a measured key.
+- Multiscale shapes are convolved on the smallest 2-3-5-7 grid from `n + side/2 + 1` up to `2n`
+  instead of `2n` (P2). Within its frozen tolerance on S3 (4,096²) and a 6,144² cut of D: restored
+  image within 7.5e-9 Jy, model flux within 6e-11, components and major cycles equal; minor loop
+  + resync −22 % and −32 %, wall −20 % and −25 % (`research/run-speed.md` 7).
+- `gemclean -replay-dump <dir>` also writes each channel's dirty image and 2n PSF (f64), and
+  `-replay` cleans from such a directory without visibilities, for A/B tests of the minor loop (additive;
+  `research/speed-research.md`).
+- `gemclean -j`, `image.threads` and `data.threads` left unset follow `RAYON_NUM_THREADS`, else all
+  cores (#67, `research/lock-threads.md`).
+- GeMClean's report is deterministic outside its measured keys (timings, `peak_memory_bytes`, the measured
+  `memory_estimate` figures, the per-phase heap, resident and swap figures of `memory`): `memory_estimate.phase` is removed from `-report.json` (an argmax over measured
+  resident memory that changed between identical runs; it drives no decision and stays in the log line and the
+  refusal message), and multiscale CLEAN's reported `dq_predicted`, `gap` and `gap_relative` are summed in a
+  fixed order (rayon's `sum` followed its work split). Images are unchanged.
+- **`RANG_GEMCLEAN_TRACE`** (new, output only): one unbuffered stderr line as each gemclean and
+  w-gridder stage starts (read, weights, each channel's 2n PSF, each grid, degrid and layout pass with
+  its grid, support, planes and visibility count, each residual), with seconds, threads and resident
+  set, so the last line before a crash names the stage. For #57 (an intermittent SIGSEGV, not yet
+  reproduced; `research/gemclean-57.md`). Images are unchanged.
+
+#### Memory
+
+- GeMClean has `-memory-limit <GiB>` (#34): on the single-image path of one polarisation it estimates its
+  own peak resident memory after the read and stops before the PSF pass, naming the figure, when the
+  estimate is above the limit; other paths log that they are not checked. `image` and `selfcal` pass
+  `data.memory_limit_gb` (default 8). Images are unchanged when the limit is not binding.
+  **Behaviour change:** a run whose estimate is above the limit, default included, now fails with the
+  figure to raise `data.memory_limit_gb` to (`research/gemclean-memlimit.md`).
 - GeMClean: a Stokes I run keeps only each channel's active visibilities and weights, sorted, after
   its PSF (as the polarisation path does): case I (E2-N, 4096² multiscale, 8 channels) peaks at 37.9
   GB instead of 40.2 (0.944 ×), wall 0.993 ×, images byte-identical (#32, `research/gemclean-mem-32b.md`).
@@ -127,6 +489,79 @@ the release notes are the section of this file for that version.
   instead of 9.30, within the default `data.memory_limit_gb: 8`; images and gain stores byte-identical.
   GeMClean still reads no memory limit; a lightly flagged MS of that size needs about 11 GB (estimate)
   (#34, `research/selfcal-mem-34.md`).
+
+#### Light curves
+
+- **Behaviour change: `rang-core lightcurve` now uses unit weights by default** (`--weights unit`:
+  every correlation weighs 1, flags still applied, as `gemclean -unit-weights`). Every flux, σ_meas,
+  snapshot and candidate of a run without `--weights` changes on a Measurement Set whose weights
+  are not all equal. `--weights ms` (the MS's WEIGHT_SPECTRUM, else WEIGHT) reproduces earlier
+  outputs byte for byte. Why: on E2-A's ESO137 scan 10 unit weights cut the snapshot rms by 28 %
+  and the residual's offsets at forced positions from up to 1.19 to at most 0.15 mJy (#9,
+  `research/ts-p3.md`, `research/ts-p4.md`).
+- `rang-core lightcurve --channels-out M`: dynamic spectra, the DFT flux per interval in M equal
+  channel groups; `--weights unit|ms` (#9, `research/ts-p2.md`, `research/ts-p3.md`).
+
+#### Direction-dependent calibration
+
+- Direction-dependent calibration in the library (#15; no pipeline stage calls it yet):
+  `rang.cal_gain.solve_dd`, QuartiCal 0.2.7's `diag_complex` DD solve ported to Rust (parity 7e-16 on
+  P1-P4) and its `phase` term (`calmode="p"`, QuartiCal's last-direction quirk kept by default,
+  `research/dd3b-flux-pin.md`); `rang._core.multiscale_image`; and `rang.dd_facets`, the owner's
+  convention (beam in the model, catalogue pins kept, facets below half the nominal beam reported, or
+  merged into direction 0 with `low_beam="exclude"`; `research/dd15-beam-gate.md`). On the real ESO
+  137-006 subset the facet DD path reads at oracle level against QuartiCal 0.2.7 + WSClean 3.7 (ρ 0.994
+  and 0.997), and DD lowers the held-out residual to 0.69 × DI's; Jacobi matches QuartiCal's
+  iteration counts exactly (`research/dd16-real.md`).
+- `rang.cal_gain.solve_dd(..., direction_update="gauss-seidel")` (`diag_dd::DirectionUpdate::GaussSeidel`,
+  the extension's `cal_gain_solve_dd(..., direction_update=1)`): an optional Gauss-Seidel sweep over
+  directions in the direction-dependent `diag_complex` kernel, each direction updated from the
+  residual after the ones before it, then the flag ladder on every gain. DD9 found QuartiCal's
+  Jacobi DD update linearly unstable at the solution on a deep off-axis sky; the sweep is stable
+  there. `ap` only; no QuartiCal counterpart. The default (`"jacobi"`) is unchanged, bit for bit
+  (#15, `research/dd10-gs.md`).
+
+#### Clusters and shared hosts
+
+- `tools/heavy_lock.py run` exports `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and
+  `OPENBLAS_NUM_THREADS` equal to the hold's slots where the command leaves them unset, also into WSL
+  (`RANG_HEAVY_THREADS_SET` records them); explicit settings above the hold run with a warning;
+  `status` marks CPU OVER. Measured: 1.96 cores at 2 slots. `rang.check` sizes pytest workers to the
+  hold (#67, `research/lock-threads.md`).
+- `tools/heavy_lock.py` lends idle booked CPU: shared holds measure their own sustained use (peak of 1-minute
+  means over 10 minutes, reaped children included) and the host's, and a shared ticket whose booking does not
+  fit may start on the measured gap within a margin, the host's cores and an overbooking cap
+  (`RANG_HEAVY_LEND_MAX`, 0.25; 0 turns it off). Memory is never lent. `run --no-lend` for timing runs; holds
+  and waiters of older copies neither lend nor borrow (`research/lock-lend.md`).
+- `tools/heavy_lock.py lend <pid>` and `lend --off` turn lending on or off for a running hold (a
+  detached meter; memory is never lent). `run` keeps its hold until the job's process group is empty
+  and forwards signals to it, so a job's children no longer outlive its booking.
+- `rang-core spool submit | status | stop` (`rang.core_launch`): start the workers of the spool
+  executor (`data.executor: spool`) as a Slurm job array (`sbatch --array`), a PBS Professional /
+  OpenPBS array job (`qsub -J`), a Torque array job (`qsub -t`, untested) or local processes;
+  follow them and stop or cancel them. Spool workers record their scheduler job ids and print their
+  CPU-seconds on exit. On Slurm 24.11 and OpenPBS clusters in containers, flag, calibrate and apply
+  are bit-identical to one process, with a cancelled worker or a killed node recovered by the
+  lease. How-to: `docs/howto/cluster.md` (#4, `research/multinode-2.md`).
+
+#### Project and documentation
+
+- Dev fixtures (`tools/dev_fixtures.py`, `tools/dev_bench.py`, `docs/agents/dev-fixtures.md`): frozen
+  cuts of UHF D (dev-smoke, dev-cal, dev-img-3k, dev-img-replay) that time a change on main and a
+  branch and hash every MS file after each stage; dev-smoke runs end to end in about 4 minutes on 6
+  threads, two main runs byte-identical over 635 files.
+- Verification (`AGENTS.md`, owner 2026-11-30): a frozen note, an oracle and a full-size run are for
+  releases and scientific claims only. Speed-ups, I/O, memory, refactors and formats merge on the test
+  suite plus byte-identical outputs (or a written tolerance) on a small cut, timed on that cut.
+- A per-file licence register (`research/results/mit-relicense-audit/files.csv`), enforced by
+  `tests/test_licence_register.py`; GPL headers corrected on `meerkat.py` and `reweight.*`.
+  `tools/githooks/pre-push` (`tools/prepush_check.py`) refuses a push that CI would fail on an
+  unindexed research note, a missing SPDX line or ruff.
+- The Galactic Centre tutorial (`docs/tutorials/galactic-centre.md`, `examples/gc-mosaic/`): the SARAO
+  archive to a Heywood et al. (2022)-style mosaic, measured on RCW 41 (MMGPS-L block 1658556374, 16
+  ten-minute snapshots, 1GC and one 4,096² image per pointing): `rang-core run` 8:40:56 on nash at 7
+  slots, peak 45.9 GiB; 14 contiguous pointings mosaicked, 6,849 × 7,840, robust σ 42 µJy/beam;
+  spokes and ripples remain without self-calibration (`research/gc-mosaic-tutorial.md`).
 
 ## 0.4.0 (2026-11-22)
 

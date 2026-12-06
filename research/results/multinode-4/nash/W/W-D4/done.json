@@ -1,0 +1,243 @@
+{
+ "case": "W",
+ "arm": "D4",
+ "code": "/home/gijs/Worktrees/rang/multinode-4/python",
+ "data": [
+  "executor: dask",
+  "processes: 4",
+  "memory_limit_gb: 8",
+  "dask_threads: 2"
+ ],
+ "workers": 0,
+ "threads": 2,
+ "rayon": 2,
+ "kill": false,
+ "source": "/home/gijs/rang-data/outputs/20261205-multinode-4/inputs/w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "84698e96f37b1ed1ca423f898ac028593c0114bc9b74dbc33ea37115a1224e22"
+ },
+ "cluster": null,
+ "dask": {
+  "data": [
+   "executor: dask",
+   "processes: 4",
+   "memory_limit_gb: 8",
+   "dask_threads: 2"
+  ],
+  "external": 0,
+  "nanny": true,
+  "kill": false,
+  "threads": 2,
+  "rayon": 2
+ },
+ "host": "nash",
+ "stages": {
+  "flag": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D4",
+    "flag"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 9.56,
+   "load1_before": 10.04,
+   "users_cpu_before": {
+    "gijs": 1033.9,
+    "netdata": 9.0,
+    "root": 7.4
+   },
+   "started": "2026-12-05T16:53:21+0200",
+   "started_unix": 1796482401.107744,
+   "exit": 0,
+   "wall_s": 297.02,
+   "own_cpu_s": 1897.3,
+   "max_rss_kb": 661992,
+   "host_busy_cpu_s": 4197.2,
+   "foreign_cores": 7.74,
+   "host_busy_cores_10s": [
+    12.45,
+    9.45,
+    12.83,
+    18.76,
+    12.94,
+    13.26,
+    12.77,
+    13.22,
+    13.11,
+    13.16,
+    12.59,
+    12.85,
+    13.09,
+    14.55,
+    12.24,
+    12.74,
+    12.87,
+    12.86,
+    12.72,
+    15.95,
+    18.26,
+    18.44,
+    18.75,
+    18.93,
+    17.2,
+    15.22,
+    14.96,
+    13.04,
+    12.14
+   ],
+   "load1_after": 14.35,
+   "users_cpu_after": {
+    "gijs": 1094.1,
+    "netdata": 8.6,
+    "root": 7.6
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "flag",
+    "workers": [],
+    "driver_wall_s": 296.87
+   }
+  },
+  "calibrate": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D4",
+    "calibrate"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 10.73,
+   "load1_before": 11.64,
+   "users_cpu_before": {
+    "gijs": 1070.2,
+    "netdata": 9.2,
+    "root": 23.4
+   },
+   "started": "2026-12-05T17:00:03+0200",
+   "started_unix": 1796482803.319346,
+   "exit": 0,
+   "wall_s": 450.24,
+   "own_cpu_s": 2547.4,
+   "max_rss_kb": 644116,
+   "host_busy_cpu_s": 4632.4,
+   "foreign_cores": 4.63,
+   "host_busy_cores_10s": [
+    11.79,
+    11.44,
+    10.87,
+    7.43,
+    5.15,
+    9.63,
+    11.43,
+    11.17,
+    11.74,
+    21.8,
+    16.43,
+    14.98,
+    11.56,
+    11.43,
+    11.47,
+    11.21,
+    8.51,
+    9.24,
+    10.86,
+    10.8,
+    11.05,
+    10.65,
+    10.82,
+    13.29,
+    10.98,
+    10.7,
+    11.47,
+    6.83,
+    10.16,
+    8.93,
+    9.85,
+    9.3,
+    9.98,
+    8.81,
+    10.37,
+    5.67,
+    5.18,
+    9.83,
+    8.88,
+    9.81,
+    9.29,
+    9.67,
+    8.93,
+    8.89,
+    4.83
+   ],
+   "load1_after": 8.79,
+   "users_cpu_after": {
+    "gijs": 203.2,
+    "netdata": 8.6,
+    "root": 7.8
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "calibrate",
+    "workers": [],
+    "driver_wall_s": 450.08
+   }
+  },
+  "apply": {
+   "cmd": [
+    "/home/gijs/Worktrees/rang/multinode-4/.venv/bin/python",
+    "/home/gijs/Worktrees/rang/multinode-4/tools/oracles/multinode/run.py",
+    "stage",
+    "/home/gijs/rang-data/outputs/20261205-multinode-4/W/W-D4",
+    "apply"
+   ],
+   "quiet_wait_s": 30.0,
+   "busy_cores_before_30s": 9.17,
+   "load1_before": 6.83,
+   "users_cpu_before": {
+    "gijs": 1229.4,
+    "netdata": 8.8,
+    "root": 16.9
+   },
+   "started": "2026-12-05T17:09:52+0200",
+   "started_unix": 1796483392.913804,
+   "exit": 0,
+   "wall_s": 120.83,
+   "own_cpu_s": 229.1,
+   "max_rss_kb": 1626604,
+   "host_busy_cpu_s": 1405.6,
+   "foreign_cores": 9.74,
+   "host_busy_cores_10s": [
+    11.74,
+    7.48,
+    13.69,
+    8.67,
+    12.55,
+    13.62,
+    7.74,
+    16.15,
+    10.48,
+    11.35,
+    16.06,
+    10.49
+   ],
+   "load1_after": 11.99,
+   "users_cpu_after": {
+    "gijs": 711.7,
+    "netdata": 8.6,
+    "root": 4.6
+   },
+   "max_foreign": 1000000000.0,
+   "void": false,
+   "stage": {
+    "stage": "apply",
+    "workers": [],
+    "driver_wall_s": 120.66
+   }
+  }
+ }
+}

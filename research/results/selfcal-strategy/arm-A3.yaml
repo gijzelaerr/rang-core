@@ -1,0 +1,37 @@
+# selfcal-strategy arm A3 (research/selfcal-strategy.md section 2): UHF run D's
+# frozen uhf-dev.yaml (research/results/uhf-gate/uhf-dev.yaml) on the cut of
+# section 3, with run.stages [selfcal], image.size 3,072 (section 3) and this
+# arm's option keys only.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1609+2641]
+  xcal: [J1331+3030]
+  target: [ILTJ153010]
+data:
+  weights: uniform
+  memory_limit_gb: 32  # amendment 2: gemclean -memory-limit and the chunk budget; the lock booking
+image:
+  fields: [target]
+  column: CORRECTED_DATA
+  size: [3072, 3072]
+  scale: 3asec
+  weight: briggs
+  robust: 0.5
+  average_channels: 4
+  channels_out: 8
+  join_channels: true
+  fit_spectral_pol: 2
+  mgain: 0.9
+  auto_mask: 5.0
+  auto_threshold: 3.0
+  multiscale: true
+selfcal:
+  rounds: 2
+  average_time: true
+  terms: [{type: Sp, solint: 120}, {type: Sa, solint: 120}]
+  intermediate_nmiter: 2
+run:
+  stages: [selfcal]

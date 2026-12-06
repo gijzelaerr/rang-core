@@ -61,7 +61,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN = "1.93"
 TARGETS = ("target", "core/target", "core/target/feature-gpu", "core/py/target")
 STAMP = ".rang-rustc-vV"
-EXTRAS = "pointing,beam,test,imaging,formats,casacure,docs,notebook,mcp,msv4"
+EXTRAS = (
+    "pointing,beam,test,imaging,formats,casacure,docs,notebook,mcp,msv4,stimela-ninja"
+)
 GPU_STEPS = ("core-clippy-gpu", "core-test-gpu")
 INDEX = "https://pypi.org/simple"
 HELD_VAR = "RANG_HEAVY_LOCK_HELD"  # set by heavy_lock.py run for its child
@@ -92,11 +94,47 @@ def heavy_lock_script(root: Path = ROOT) -> Path:
     return main if main.is_file() else root / "tools" / "heavy_lock.py"
 
 
+def ci_pins(root: Path = ROOT) -> dict[str, str]:
+    """The tool versions CI pins in .github/workflows/tests.yml, e.g.
+    {"ruff": "0.17.3", "maturin": "1.16.0"}."""
+    workflow = root / ".github" / "workflows" / "tests.yml"
+    if not workflow.is_file():
+        return {}
+    text = workflow.read_text(encoding="utf-8")
+    pat = r'^\s*(RUFF|MATURIN)_VERSION:\s*"?([^"\s]+)'
+    return {k.lower(): v for k, v in re.findall(pat, text, re.MULTILINE)}
+
+
+def _ruff_version(py: Path) -> str | None:
+    exe = py.parent / ("ruff.exe" if os.name == "nt" else "ruff")
+    if not exe.is_file():
+        return None
+    r = subprocess.run([str(exe), "--version"], check=False, capture_output=True)
+    words = r.stdout.decode("utf-8", "replace").split()
+    return words[-1] if r.returncode == 0 and words else None
+
+
 def ensure_venv(root: Path, extras: str, dry_run: bool) -> Path:
+    """This checkout's .venv, created with uv if missing, with ruff and
+    maturin at CI's pins: an unpinned ruff (0.17.6 against CI's 0.17.3 on
+    2026-12-05) can pass or fail where CI does the opposite, and the
+    pre-push hook refuses it."""
     py = venv_python(root)
-    if py.exists():
-        return py
+    pins = ci_pins(root)
+    tools = [f"{t}=={pins[t]}" if t in pins else t for t in ("ruff", "maturin")]
     uv = shutil.which("uv")
+    if py.exists():
+        have = _ruff_version(py)
+        if "ruff" in pins and have != pins["ruff"]:
+            if uv is None:
+                print(f"check_all: ruff {have} in {py.parent}, CI pins {pins['ruff']}")
+            else:
+                command = [uv, "pip", "install", "--python", str(py)]
+                command += ["--index-url", INDEX, tools[0]]
+                print("check_all: " + " ".join(command), flush=True)
+                if not dry_run:
+                    subprocess.run(command, cwd=root, check=True)
+        return py
     if uv is None:
         raise SystemExit(f"check_all: {py} missing and uv not on PATH")
     commands = [
@@ -104,7 +142,7 @@ def ensure_venv(root: Path, extras: str, dry_run: bool) -> Path:
         [uv, "pip", "install", "--python", str(py), "--index-url", INDEX]
         + ["-r", str(root / "pyproject.toml")]
         + [a for e in extras.split(",") if e for a in ("--extra", e)]
-        + ["ruff", "maturin"],
+        + tools,
     ]
     for command in commands:
         print("check_all: " + " ".join(command), flush=True)

@@ -1,0 +1,18 @@
+{
+ "case": "W",
+ "arm": "O",
+ "code": "C:\\Users\\gijsm\\Worktrees\\rang\\mn4-oracle-83652bae\\python",
+ "data": [],
+ "workers": 0,
+ "threads": null,
+ "rayon": 4,
+ "kill": false,
+ "source": "D:\\rang\\outputs\\w3\\data\\w3.ms",
+ "build": {
+  "version": "0.5.0",
+  "core_sha256": "f757e0dd11bfd8fbda921a702355eb2755012a075e8a3cd9d8c8a4b8eac35f93"
+ },
+ "cluster": null,
+ "dask": null,
+ "host": "GLACIER"
+}

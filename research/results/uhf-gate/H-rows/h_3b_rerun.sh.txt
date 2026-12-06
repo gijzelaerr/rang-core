@@ -1,0 +1,12 @@
+#!/bin/bash
+# uhf-gate H 3b, second call (2026-12-02): h_3b_wait.sh called the frozen scorer without the E2N_* field
+# names ug_chain.sh/ug_oracle.sh export for H; the first call died in field_id before writing g3b.json.
+set -u
+O=$HOME/rang-data/outputs/uhf-gate-20261126; B=$O/H/oracle/R; OMS=$O/H/oracle/1726220298.ms
+W=$HOME/Worktrees/rang/uhf-gate; N=$W/research/results/e2n-scripts
+export RANG_HEAVY_LOCK=/home/gijs/rang-data/locks/heavy RANG_HEAVY_LOCK_SLOTS=44 RANG_HEAVY_LOCK_MEM_GB=320 RANG_HEAVY_LEND_MAX=0.6
+export UG_BLOCK=H UG_ORACLE=1 E2N_FCAL=J1939-6342 E2N_XCAL=J1331+3030 E2N_GCAL=J1605-1734 E2N_TARGET=HD142184 E2N_LEAK=J0408-6545
+cd $W
+python3 $HOME/Github/rang/tools/heavy_lock.py run --priority critical --slots 1 --mem 32 -- nice -n 19 ionice -c3 \
+  /usr/bin/time -v -o $B/time-score3b-2.txt $W/.venv/bin/python $N/e2n_nash.py e2n_score3b $B $OMS >> $B/chain.out 2>&1
+rc=$?; echo "$(date -Is) score3b second call (E2N_* exported) rc=$rc" | tee -a $B/chain-steps.log
