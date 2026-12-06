@@ -11,6 +11,7 @@ core/py/src/f3flag.rs,88,a,-,-,-,0,-,-
 core/py/src/f4flag.rs,88,a,-,-,-,0,-,-
 core/py/src/f5flag.rs,210,a,-,-,-,0,-,-
 core/py/src/flag_extend.rs,62,a,-,-,-,0,-,-
+core/py/src/flag_model.rs,39,a,-,-,-,0,-,-
 core/py/src/flag_residual.rs,219,a,-,-,-,0,-,-
 core/py/src/gemclean_cli.rs,24,a,-,-,-,0,-,-
 core/py/src/gemclean_predict.rs,90,a,-,-,-,0,-,-
@@ -60,6 +61,7 @@ core/src/ffi_ms_write.rs,634,a,-,-,-,0,-,-
 core/src/ffi_weights.rs,233,a,-,-,-,0,-,-
 core/src/ffi_wgridder.rs,759,a,-,-,-,0,-,-
 core/src/flag_extend.rs,345,b-copyleft,CASA,LGPL-2.1-or-later,casa6 9269a52 FlagAgentExtension.cc computeAntennaPairFlags,125,computeAntennaPairFlags (flagdata extend),-
+core/src/flag_model.rs,253,a,-,-,-,0,-,-
 core/src/flag_residual.rs,1118,b-permissive,QuartiCal,MIT,"QuartiCal 0.2.7 quartical/flagging/flagging_kernels.py (compute_bl_mad_and_med, compute_gbl_mad_and_med, compute_mad_flags)",140,"flags_quartical, med_mad, qc_bl_id (mad_flags port); flags_rang and solver_flags own",-
 core/src/fluxstd.rs,225,c,-,-,"Perley and Butler 2017, Baars 1977 coefficients (papers)",0,-,-
 core/src/fused.rs,962,a,-,-,-,0,-,-
