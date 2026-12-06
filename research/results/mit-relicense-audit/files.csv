@@ -65,6 +65,7 @@ core/src/fluxstd.rs,225,c,-,-,"Perley and Butler 2017, Baars 1977 coefficients (
 core/src/fused.rs,962,a,-,-,-,0,-,-
 core/src/gemclean.rs,3148,b-copyleft,schaapcommon,GPL-3.0-or-later; WSClean GPL-3.0,schaapcommon b553fd25 gaussianfitter.cc Fit2DGaussianCentred; WSClean 3.7 imageoperations.cpp FitBeamSize; radler Perform glue (c-src),65,"restoring-beam fit (Fit2DGaussianCentred, FitBeamSize); radler Perform glue (c-src)",-
 core/src/gemclean/cli.rs,4208,c-src,WSClean,GPL-3.0,"WSClean 3.7 commandline.cpp, wsclean.cpp, settings.cpp behaviour (option names: interface; help text own; one error phrase)",300,WSClean option behaviour and messages,-
+core/src/gemclean/convolver_body.rs,771,a,-,-,-,0,-,-
 core/src/gemclean/fits.rs,342,a,-,-,-,0,-,-
 core/src/gemclean/host.rs,366,a,-,-,-,0,-,-
 core/src/gemclean/input.rs,1052,b-copyleft,schaapcommon,GPL-3.0-or-later,"schaapcommon b553fd25 reordering.cc ExtractData, ExtractWeights (stokes_cell); WSClean selection rules c-src",24,"stokes_cell (ExtractData, ExtractWeights)",-

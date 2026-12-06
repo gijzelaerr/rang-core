@@ -64,6 +64,7 @@ core/src/fluxstd.rs,c,MIT
 core/src/fused.rs,a,MIT
 core/src/gemclean.rs,b-copyleft,GPL-3.0-or-later
 core/src/gemclean/cli.rs,c-src,GPL-3.0-or-later
+core/src/gemclean/convolver_body.rs,a,MIT
 core/src/gemclean/fits.rs,a,MIT
 core/src/gemclean/host.rs,a,MIT
 core/src/gemclean/input.rs,b-copyleft,GPL-3.0-or-later

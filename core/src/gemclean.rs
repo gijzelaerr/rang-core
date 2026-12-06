@@ -537,7 +537,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, true)
+        Beam::build(n, psf2n, patch, columns, true, false)
     }
 
     /// [`Beam::from_double_band`] without the exterior, four `n × n` images:
@@ -550,7 +550,19 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false)
+        Beam::build(n, psf2n, patch, columns, false, false)
+    }
+
+    /// [`Beam::convolving`] whose convolutions use `f32` transforms when
+    /// `single` (`-multiscale-single`; [`Convolver::with_band_in`]).
+    pub fn convolving_in(
+        n: usize,
+        psf2n: &[f64],
+        patch: usize,
+        columns: usize,
+        single: bool,
+    ) -> Result<Beam, String> {
+        Beam::build(n, psf2n, patch, columns, false, single)
     }
 
     fn build(
@@ -559,6 +571,7 @@ impl Beam {
         patch: usize,
         columns: usize,
         keep_exterior: bool,
+        single: bool,
     ) -> Result<Beam, String> {
         let m = 2 * n;
         if n < 2 || psf2n.len() != m * m {
@@ -615,7 +628,7 @@ impl Beam {
             })
             .reduce(|| 0.0, f64::max);
         let f = outside / peak;
-        let convolver = Convolver::with_band(n, psf2n, columns)?;
+        let convolver = Convolver::with_band_in(n, psf2n, columns, single)?;
         Ok(Beam {
             n,
             peak,

@@ -198,6 +198,11 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-cache-gb <G>  GiB the shape convolvers and twice-convolved PSFs may hold
                             (default: the memory left under -memory-limit, else half
                             the available memory, at least 3.7; the same image)
+  -multiscale-single        the minor loop's convolutions on f32 transforms and its
+                            twice-convolved PSFs held in f32; images, model and major
+                            cycles stay f64. About 2e-7 of a convolved image's peak per
+                            convolution, so not the same bytes; not for dynamic ranges
+                            near 1e6 (research/speed-research-2.md, N3)
   -multiscale-fourier-resync the resync as one 2n FFT pair per channel with the beam's
                             and the shape's spectra, the model built once per major
                             cycle, with a third cache (research/p10-fourier-minor.md;
@@ -669,6 +674,10 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms.cache = Some((gib * memlimit::GIB) as usize);
                 ms_option = Some(flag);
             }
+            "-multiscale-single" => {
+                ms.single = true;
+                ms_option = Some(flag);
+            }
             "-multiscale-trace" => {
                 ms.trace = Some(value(&mut i)?.into());
                 ms_option = Some(flag);
@@ -959,8 +968,8 @@ fn make_beam(
     patch: usize,
     columns: usize,
 ) -> Result<Beam, String> {
-    if args.multiscale.is_some() {
-        Beam::convolving(n, psf2n, patch, columns)
+    if let Some(ms) = &args.multiscale {
+        Beam::convolving_in(n, psf2n, patch, columns, ms.single)
     } else {
         Beam::from_double_band(n, psf2n, patch, columns)
     }

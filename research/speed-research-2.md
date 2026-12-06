@@ -437,6 +437,46 @@ for the first three images and 2,307 s for the last with the same binary. Wall
 times of shared-slot runs on this host differ by 40 % between hours; only
 counts and same-hour pairs are compared above.
 
+## 4b. N3 as `-multiscale-single`: proposal and tolerance (frozen 2026-12-06, before the first full-size run)
+
+Branch `faster-image`. Three steps, each its own commit:
+
+1. Scale 0 reads the PSFs in place instead of a cached copy. Same bytes
+   (1600² x 2 cut of the ESO 137-006 MS, 35-file check at full size below).
+2. The convolver's body compiled for `f64` and `f32` behind one wrapper
+   (`gemclean/convolver_body.rs`). The `f64` path: same bytes on the cut.
+3. `-multiscale-single`, off by default: the shape convolvers and the beam's
+   resync convolver transform in `f32`, the twice-convolved PSFs are held in
+   `f32`. Images, the sub-minor loop's arithmetic, the model and the major
+   cycles stay `f64`; the residual written is an exact `f64` major cycle after
+   the last minor loop, so single precision can only change which components
+   are picked and by how much.
+
+Bench (`stage0_bench fft 4800 m 5`, glacier, exclusive, 8 and 16 threads):
+f64/f32 time 1.82 at m = 4864, 1.85 at 6480, 2.32 at 9600 (1.79, 1.90, 2.38
+at 16 threads); error 1.4-1.8e-7 of the convolved image's peak.
+
+**Hypothesis.** The timers' convolution items (find maxima, map convolutions,
+resync, twice builds) are 69 % of the minor loop; at 1.8-2.3x and a cache
+that holds every scale, an image is 30-38 % quicker.
+
+**Tolerance**, the same data imaged with and without the flag by one binary,
+back to back, ESO 137-006 L band 4800² x 6 with the showcase's final settings:
+
+- the frozen image rule of `research/eso137-masked-rerun.md` against the f64
+  run: ring rms within +2 %, peak/std within -2 %, deepest negative no deeper,
+  at most 30 residual peaks above 5 sigma outside the mask;
+- restored MFS image, f32 run minus f64 run: rms <= 0.02 sigma and largest
+  absolute difference <= 0.5 sigma, sigma the f64 run's ring rms;
+- model flux within 0.1 %.
+
+**Scope.** The error per convolution is about 2e-7 of the convolved image's
+peak, against a noise of 8e-5 of the peak here: three decades of room. At a
+dynamic range near 1e6 there is none; the flag is not for that, and stays off
+by default until a deeper field is measured.
+
+**Speed** is read from the same-hour pair: wall, and the timers and counts.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
