@@ -152,6 +152,12 @@ pub struct MultiscaleSettings {
     /// (research/speed-research-2.md, section 8). The images are the same;
     /// the run takes longer, so its timings are not those of a plain run.
     pub trace: Option<std::path::PathBuf>,
+    /// `-multiscale-single`: the shape convolvers (and the beams the caller
+    /// made, [`Beam::convolving_in`]) transform in `f32` and the
+    /// twice-convolved PSFs are held in `f32`; every image, the sub-minor
+    /// loop's arithmetic and the major cycles stay `f64`
+    /// (research/speed-research-2.md, N3). Not the same bytes.
+    pub single: bool,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -176,6 +182,7 @@ impl Default for MultiscaleSettings {
             cache: None,
             fourier_resync: FourierResync::Auto,
             trace: None,
+            single: false,
             budget: None,
         }
     }
@@ -507,6 +514,18 @@ pub fn loop_bytes(n: usize, kc: usize) -> usize {
     (6 * kc + 7) * 8 * n * n
 }
 
+/// One scale's twice-convolved PSFs, every channel: `f64`, or `f32` with
+/// `-multiscale-single`.
+fn twice_bytes(ms: &MultiscaleSettings, n: usize, kc: usize) -> usize {
+    kc * n * n * if ms.single { 4 } else { 8 }
+}
+
+/// A scale's twice-convolved PSFs as the cache holds them.
+enum TwiceSet {
+    Double(Vec<Vec<f64>>),
+    Single(Vec<Vec<f32>>),
+}
+
 /// The items the three caches hold under `ms`: convolvers, twice-convolved
 /// PSFs and (with the Fourier resync) `2n` shape spectra. Each has its share
 /// ([`cache_each`]); what the convolvers and the spectra leave of theirs goes
@@ -521,7 +540,7 @@ pub fn cache_capacities(
     conv: usize,
 ) -> (usize, usize, usize) {
     let each = cache_each(ms);
-    let twice = (kc * n * n * 8).max(1);
+    let twice = twice_bytes(ms, n, kc).max(1);
     let convolvers = cache_items(each, conv, count);
     let (shares, spectra) = if ms.uses_fourier() {
         (3, cache_items(each, shape2n_bytes(n), count))
@@ -544,7 +563,7 @@ pub fn cache_hold(
     conv: usize,
 ) -> usize {
     let (convolvers, twices, spectra) = cache_capacities(ms, n, kc, count, conv);
-    convolvers * conv + twices * kc * n * n * 8 + spectra * shape2n_bytes(n)
+    convolvers * conv + twices * twice_bytes(ms, n, kc) + spectra * shape2n_bytes(n)
 }
 
 /// How many of the `kc` channels run at once in the multiscale loop: all
@@ -927,7 +946,11 @@ struct Run<'a> {
     psfs: Vec<&'a [f64]>,
     scales: Vec<Scale>,
     convolvers: Cache<Convolver>,
-    twice: Cache<Vec<Vec<f64>>>,
+    twice: Cache<TwiceSet>,
+    single: bool,
+    /// The convolved maps of the last sub-minor loop, for the next one
+    /// ([`Run::recycle`]); empty between minor cycles.
+    spare: Vec<Vec<f64>>,
     convolutions: u64,
     /// The FITS mask (task G4); ignored while the scale masks are used.
     clean: Option<Vec<bool>>,
@@ -996,8 +1019,12 @@ impl Run<'_> {
             let t = Instant::now();
             let sc = &self.scales[s];
             // P2 (research/run-speed.md): the scale's own grid, not 2n.
-            self.convolvers.items[s] =
-                Some(Convolver::compact(self.n, sc.kernel_side, &sc.kernel)?);
+            self.convolvers.items[s] = Some(Convolver::compact_in(
+                self.n,
+                sc.kernel_side,
+                &sc.kernel,
+                self.single,
+            )?);
             self.convolvers.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
@@ -1015,18 +1042,33 @@ impl Run<'_> {
             None
         };
         let n = self.n;
-        let out = map_by_lanes(maps, &mut self.lanes, |map, lane| match conv {
-            None => map.clone(),
-            Some(c) => {
-                let mut out = vec![0.0; n * n];
-                c.apply_into_with(map, &mut out, &mut lane.work);
-                out
-            }
-        });
+        // The images of the loop before, when the caller gave them back
+        // ([`Run::recycle`]): every value is rewritten, so the result is that
+        // of fresh images without their allocation and first touch.
+        let mut out = std::mem::take(&mut self.spare);
+        out.truncate(maps.len());
+        out.retain(|o| o.len() == n * n);
+        out.resize_with(maps.len(), || vec![0.0; n * n]);
+        let w = self.lanes.len();
+        for (group, outs) in maps.chunks(w).zip(out.chunks_mut(w)) {
+            group
+                .par_iter()
+                .zip(outs.par_iter_mut())
+                .zip(self.lanes.par_iter_mut())
+                .for_each(|((map, o), lane)| match conv {
+                    None => o.copy_from_slice(map),
+                    Some(c) => c.apply_into_with(map, o, &mut lane.work),
+                });
+        }
         if shaped {
             self.convolutions += maps.len() as u64;
         }
         Ok(out)
+    }
+
+    /// Give [`Run::convolve_maps`]' images back for the next loop.
+    fn recycle(&mut self, images: Vec<Vec<f64>>) {
+        self.spare = images;
     }
 
     /// The mask scale `s` may clean in (task G4): its own automatic mask when
@@ -1096,7 +1138,7 @@ impl Run<'_> {
 
     /// The twice-convolved `n × n` PSF of every channel at scale `s` (scale 0:
     /// the PSF), taken out of the cache; [`Run::put_twice`] returns it.
-    fn take_twice(&mut self, s: usize) -> Result<Vec<Vec<f64>>, String> {
+    fn take_twice(&mut self, s: usize) -> Result<TwiceSet, String> {
         if self.twice.reserve(s) {
             let t = Instant::now();
             // Both convolutions of each channel's PSF, the channels at once
@@ -1121,6 +1163,15 @@ impl Run<'_> {
             if shaped {
                 self.convolutions += 2 * out.len() as u64;
             }
+            let out = if self.single {
+                TwiceSet::Single(
+                    out.into_par_iter()
+                        .map(|v| v.iter().map(|&x| x as f32).collect())
+                        .collect(),
+                )
+            } else {
+                TwiceSet::Double(out)
+            };
             self.twice.built += 1;
             let seconds = t.elapsed().as_secs_f64();
             self.split.twice_builds += seconds;
@@ -1131,7 +1182,7 @@ impl Run<'_> {
         Ok(self.twice.items[s].take().expect("held"))
     }
 
-    fn put_twice(&mut self, s: usize, t: Vec<Vec<f64>>) {
+    fn put_twice(&mut self, s: usize, t: TwiceSet) {
         self.twice.items[s] = Some(t);
     }
 
@@ -1176,7 +1227,10 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
 /// Positions per task of [`subtract_and_max`]; the result does not depend
 /// on it (each value is updated alone, and the maximum is the first of the
 /// largest), so neither on the thread count.
-const SUB_CHUNK: usize = 8192;
+/// 2,048 since 2026-12-06: the deep point-source loops of a 4800² image hold
+/// 20-30 thousand positions for tens of thousands of components, which
+/// 8,192 split over three tasks (research/speed-research-2.md, 4c).
+const SUB_CHUNK: usize = 2048;
 
 /// A pointer shared by the tasks of [`subtract_and_max`], each of which
 /// writes its own range of positions only.
@@ -1195,9 +1249,9 @@ unsafe impl Sync for Shared {}
 /// compared value, so its scan ends on the first of the largest unless
 /// position 0 is NaN.
 #[allow(clippy::too_many_arguments)]
-fn subtract_and_max(
+fn subtract_and_max<S, E>(
     vals: &mut [Vec<f64>],
-    twice: &[Vec<f64>],
+    twice: &[S],
     pos_xy: &[(isize, isize)],
     centre: (isize, isize),
     n: usize,
@@ -1205,7 +1259,11 @@ fn subtract_and_max(
     a: &[f64],
     scratch: &mut [f64],
     negative: bool,
-) -> (usize, f64) {
+) -> (usize, f64)
+where
+    S: AsRef<[E]> + Sync,
+    E: Copy + Into<f64> + Sync,
+{
     let np = pos_xy.len();
     assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
     let half = (n / 2) as isize;
@@ -1219,12 +1277,12 @@ fn subtract_and_max(
             // SAFETY: this task alone touches positions lo..hi of channel k,
             // and every channel holds at least np >= hi values (asserted).
             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
-            let t = &twice[k];
+            let t = twice[k].as_ref();
             let ck = values[k];
             for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
                 let (px, py) = (x - mx + half, y - my + half);
                 if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                    *val -= t[py as usize * n + px as usize] * ck;
+                    *val -= t[py as usize * n + px as usize].into() * ck;
                 }
             }
         }
@@ -1465,6 +1523,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         scales,
         convolvers: Cache::new(count, capacities.0),
         twice: Cache::new(count, capacities.1),
+        single: ms.single,
+        spare: Vec::new(),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1634,7 +1694,13 @@ pub fn run_multiscale_masked<M: Measurement>(
                 // The convolved channel residuals at this scale, and its twice-
                 // convolved PSFs.
                 let t_maps = Instant::now();
-                let conv = run.convolve_maps(sel, &maps)?;
+                // Scale 0's convolved maps are the maps: read in place.
+                let mut made = if run.scales[sel].scale == 0.0 {
+                    None
+                } else {
+                    Some(run.convolve_maps(sel, &maps)?)
+                };
+                let conv: &[Vec<f64>] = made.as_deref().unwrap_or(&maps);
                 let seconds = t_maps.elapsed().as_secs_f64();
                 run.split.map_convolutions += seconds;
                 run.work[sel].map_convolutions += seconds;
@@ -1662,7 +1728,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let positions: Vec<usize> = (lo..hi)
                     .into_par_iter()
                     .flat_map_iter(|row| {
-                        let conv = &conv;
                         (lo..hi).filter_map(move |col| {
                             let p = row * n + col;
                             let mut v = 0.0;
@@ -1690,12 +1755,21 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let mut vals: Vec<Vec<f64>> = (0..kc)
                     .map(|k| positions.iter().map(|&p| conv[k][p]).collect())
                     .collect();
-                drop(conv);
+                if let Some(images) = made.take() {
+                    run.recycle(images);
+                }
                 let mut sub_model: Vec<Vec<f64>> = vec![vec![0.0; np]; kc];
                 let mut scratch = vec![0.0; np];
                 let (mut mc, mut maxv) = sub_max(&vals, &a, &mut scratch, run.negative);
                 let start_value = maxv.abs();
-                let twice = run.take_twice(sel)?;
+                // Scale 0's twice-convolved PSFs are the PSFs: read in place,
+                // no copy and no place in the cache.
+                let psfs = run.psfs.clone();
+                let twice = if run.scales[sel].scale == 0.0 {
+                    None
+                } else {
+                    Some(run.take_twice(sel)?)
+                };
                 let pos_xy: Vec<(isize, isize)> = positions
                     .iter()
                     .map(|&p| ((p % n) as isize, (p / n) as isize))
@@ -1726,22 +1800,48 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
-                    (mc, maxv) = subtract_and_max(
-                        &mut vals,
-                        &twice,
-                        &pos_xy,
-                        (mx, my),
-                        n,
-                        &values_ch,
-                        &a,
-                        &mut scratch,
-                        run.negative,
-                    );
+                    (mc, maxv) = match &twice {
+                        Some(TwiceSet::Double(t)) => subtract_and_max(
+                            &mut vals,
+                            t,
+                            &pos_xy,
+                            (mx, my),
+                            n,
+                            &values_ch,
+                            &a,
+                            &mut scratch,
+                            run.negative,
+                        ),
+                        Some(TwiceSet::Single(t)) => subtract_and_max(
+                            &mut vals,
+                            t,
+                            &pos_xy,
+                            (mx, my),
+                            n,
+                            &values_ch,
+                            &a,
+                            &mut scratch,
+                            run.negative,
+                        ),
+                        None => subtract_and_max(
+                            &mut vals,
+                            &psfs,
+                            &pos_xy,
+                            (mx, my),
+                            n,
+                            &values_ch,
+                            &a,
+                            &mut scratch,
+                            run.negative,
+                        ),
+                    };
                     if ms.divergence_limit != 0.0 {
                         diverging = maxv.abs() > start_value * ms.divergence_limit;
                     }
                 }
-                run.put_twice(sel, twice);
+                if let Some(t) = twice {
+                    run.put_twice(sel, t);
+                }
                 let seconds = t_components.elapsed().as_secs_f64();
                 run.split.components += seconds;
                 run.work[sel].components += seconds;
@@ -1994,6 +2094,8 @@ pub fn run_multiscale_masked<M: Measurement>(
             }
             ct.resync += tr.elapsed().as_secs_f64();
         }
+        // Not held through the major cycle.
+        run.spare = Vec::new();
         ct.minor = minor_start.elapsed().as_secs_f64() - ct.resync;
         memory::mark(&format!("cycle {}: minor", cycles.len() + 1));
         // The predicted misfit change, exact for the image-domain beams, as
@@ -2343,6 +2445,9 @@ impl Multiscale {
         // Only with the Fourier resync: without it the report is as it was.
         if self.fourier_resync {
             fields.push(("fourier_resync", "true".to_string()));
+        }
+        if settings.single {
+            fields.push(("single", "true".to_string()));
         }
         fields.extend(extra);
         obj(&fields)

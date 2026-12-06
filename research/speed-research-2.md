@@ -437,6 +437,137 @@ for the first three images and 2,307 s for the last with the same binary. Wall
 times of shared-slot runs on this host differ by 40 % between hours; only
 counts and same-hour pairs are compared above.
 
+## 4b. N3 as `-multiscale-single`: proposal and tolerance (frozen 2026-12-06, before the first full-size run)
+
+Branch `faster-image`. Three steps, each its own commit:
+
+1. Scale 0 reads the PSFs in place instead of a cached copy. Same bytes
+   (1600² x 2 cut of the ESO 137-006 MS, 35-file check at full size below).
+2. The convolver's body compiled for `f64` and `f32` behind one wrapper
+   (`gemclean/convolver_body.rs`). The `f64` path: same bytes on the cut.
+3. `-multiscale-single`, off by default: the shape convolvers and the beam's
+   resync convolver transform in `f32`, the twice-convolved PSFs are held in
+   `f32`. Images, the sub-minor loop's arithmetic, the model and the major
+   cycles stay `f64`; the residual written is an exact `f64` major cycle after
+   the last minor loop, so single precision can only change which components
+   are picked and by how much.
+
+Bench (`stage0_bench fft 4800 m 5`, glacier, exclusive, 8 and 16 threads):
+f64/f32 time 1.82 at m = 4864, 1.85 at 6480, 2.32 at 9600 (1.79, 1.90, 2.38
+at 16 threads); error 1.4-1.8e-7 of the convolved image's peak.
+
+**Hypothesis.** The timers' convolution items (find maxima, map convolutions,
+resync, twice builds) are 69 % of the minor loop; at 1.8-2.3x and a cache
+that holds every scale, an image is 30-38 % quicker.
+
+**Tolerance**, the same data imaged with and without the flag by one binary,
+back to back, ESO 137-006 L band 4800² x 6 with the showcase's final settings:
+
+- the frozen image rule of `research/eso137-masked-rerun.md` against the f64
+  run: ring rms within +2 %, peak/std within -2 %, deepest negative no deeper,
+  at most 30 residual peaks above 5 sigma outside the mask;
+- restored MFS image, f32 run minus f64 run: rms <= 0.02 sigma and largest
+  absolute difference <= 0.5 sigma, sigma the f64 run's ring rms;
+- model flux within 0.1 %.
+
+**Scope.** The error per convolution is about 2e-7 of the convolved image's
+peak, against a noise of 8e-5 of the peak here: three decades of room. At a
+dynamic range near 1e6 there is none; the flag is not for that, and stays off
+by default until a deeper field is measured.
+
+**Speed** is read from the same-hour pair: wall, and the timers and counts.
+
+## 4c. `faster-image`, measured (2026-12-06)
+
+ESO 137-006 L band, the calibrated data of the masked rerun, 4800² x 6
+channels joined, 9 scales, `-auto-mask 4 -auto-threshold 1 -memory-limit 31
+-j 8`, glacier, 8 shared slots, runs back to back between 10:43 and 13:00.
+Outputs under `D:/rang/outputs/20261205-eso137-masked/`.
+
+| run | binary | wall, s | minor, s | twice builds | peak GiB | bytes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `pair-f64` | step 1 (scale 0 reads the PSFs) | 1,556 | 1,259 | 213 | 26.6 | = `diag-cache5`, 35 of 35 files |
+| `pair-f32` | the same, `-multiscale-single` | 1,101 | 813 | 6 | 21.7 | – |
+| `pair2-f64` | + chunk 2,048, maps reused | 1,409 | 1,124 | 213 | 26.7 | = `pair-f64`, 35 of 35 |
+| `pair2-f32` | the same, `-multiscale-single` | 908 | 647 | 6 | 21.8 | = `pair-f32`, 35 of 35 |
+| `yard-f64` | the same, `-no-multiscale-fourier-resync` | 1,621 | 1,339 | 6 | 27.0 | – |
+
+**Same bytes, quicker:** 1,556 s to 1,409 s (1.10x) from the chunk and the
+reused maps; the components timer (it includes the twice builds) 328 s to
+224 s. Step 1's gain against main is not timed in the same hour: 364 to 213
+builds, 234 s to 135 s on the timers.
+
+**`-multiscale-single`:** 1,409 s to 908 s (1.55x), 4.9 GiB less. Timers, f64
+to f32: find maxima 221 to 136, map convolutions 137 to 85, resync 486 to 287,
+twice builds 142 to 3, components less the builds 82 to 85.
+
+**Tolerance of 4b: failed as frozen, on the difference terms.**
+
+| | f64 | f32 | f64, per-loop resync (yardstick) |
+| --- | --- | --- | --- |
+| ring rms, uJy/beam | 19.68 | 19.63 | 19.63 |
+| peak / std | 12,246 | 12,284 | 12,271 |
+| deepest negative, mJy/beam | -0.717 | -0.717 | -0.709 |
+| residual peaks > 5 sigma outside the mask | 7 | 7 | 4 |
+| model flux, Jy | 66.440 | 66.188 (-0.38 %) | 66.494 (+0.08 %) |
+| components | 429,353 | 482,215 | 466,025 |
+| restored image minus f64: rms off source, sigma | – | 0.101 | 0.109 |
+| the same on source (in the mask), sigma | – | 0.99 | 1.03 |
+| largest difference, sigma | – | 17.9 | 34.8 |
+
+The image rule passes (rms, peak/std, negative, peaks). The difference terms
+do not: 0.10 sigma against 0.02, 17.9 sigma against 0.5, model 0.38 % against
+0.1 %. The component counts agree through major cycle 2 and part at cycle 3.
+
+**Yardstick, post hoc (2026-12-06, after the result).** The per-loop resync is
+the Fourier resync up to `f64` rounding. That run departs from the f64 run by
+as much as the f32 run does (0.109 sigma off source, 1.03 on source, 8.5 %
+more components). So a 430,000-component clean to 1 sigma is not reproducible
+to better than about 0.1 sigma off source and 1 sigma on source under a
+rounding-level change, and the frozen difference terms were set below what
+`f64` itself meets. The f32 run is inside that spread; its model flux
+(-0.38 % against +0.08 %) is the one term where it sits further out. One
+field, one run each: no claim beyond this image.
+
+**Standing.** `-multiscale-single` stays off by default. Evidence to switch
+the default: a field with dynamic range above 1e5 and the same table.
+
+## 4d. The showcase selfcal with `faster-image` and `-multiscale-single` (2026-12-06)
+
+The rule frozen in `research/eso137-masked-rerun.md` before this run: selfcal
+wall <= 4,130 s on 8 shared slots of glacier; ring rms <= 20.2 uJy/beam;
+peak/std >= 11,900; deepest negative no deeper than -0.727 mJy/beam; at most
+30 residual peaks above 5 sigma outside the mask.
+
+Run: `D:/rang/outputs/20261205-eso137-masked/run-single`, `config-single.yaml`
+(the showcase's config, `image.gemclean` the step 5 binary, `image.extra_args:
+[-multiscale-single]`), flag and calibrate of the masked rerun kept, apply and
+selfcal forced. 12:47-13:46, 8 shared slots, the host otherwise idle; the
+baseline ran the evening before with other jobs on the host.
+
+| | baseline | this run |
+| --- | --- | --- |
+| selfcal, s | 6,195 | **3,351** (1.85x) |
+| images, s | 1,173, 1,411, 1,490, 1,628 | 614, 700, 735, 865 |
+| components | 184,597, 301,124, 405,302, 432,331 | 185,894, 301,918, 404,697, 450,431 |
+| ring rms per image, uJy/beam | 27.44, 21.8, 20.3, 19.79 | 27.47, 21.56, 20.31, **19.72** |
+| peak / std | 12,150 | 12,187 |
+| peak, Jy/beam | 0.24094 | 0.24094 |
+| deepest negative, mJy/beam | -0.727 | **-0.736** |
+| residual peaks > 5 sigma outside the mask | 14 | 9 |
+| model flux, Jy | 66.31 | 66.26 |
+
+**By the rule:** quicker passes (3,351 s against 4,130 s); rms, peak/std and
+peaks pass; the deepest negative fails by 0.009 mJy/beam (0.46 sigma). Two
+`f64` runs of 4c that differ at rounding level have -0.717 and -0.709, so the
+term is inside one run's scatter, but the rule was frozen and it is not met:
+**same image within the run-to-run spread, 1.85x quicker; not "same or
+better" on every term.**
+
+Of the 1.85x: about 1.1x is from the same-bytes steps and 1.55x from single
+precision on the final image (4c); the rest is the host being idle (the same
+f64 work took 1,628 s in the baseline and 1,556 s here).
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
@@ -506,25 +637,23 @@ CARACal's default `-mgain`.
 
 ## 7. For the coordinator
 
-- **Stage 0 is measured** (section 4a). Branch `speed-research-2`: timers,
-  `-multiscale-trace`, `stage0_bench`, `tools/multiscale_trace.py`, and one
-  product change, `cache_capacities` (byte-identical on the full-size image,
-  35 of 35 files; the memory estimate under a limit rises by one PSF set,
-  about 1 GiB at 4800² x 6).
-- **Verdicts:** N2 at s/6 no-go; N4 no-go for speed at full size; N7's ceiling
-  confirmed at about 30 %; the FFT bench (N3) not run, it needs an idle host.
-  Next: twice-convolved PSFs stored in f32 (17 % of an image, tolerance, not
-  bytes).
-- **Runs** (rows in `research/tool-timings.md`): two full-size images under
-  `D:/rang/outputs/20261205-eso137-masked/` (`diag-automask`, `diag-cache5`),
-  the small cut under `D:/rang/tmp/20261205-stage0` (deleted).
-- **Checked:** `cargo test --lib gemclean::multiscale` (20 pass),
-  `tools/check_all.py --quick`; not the full check. Local clippy 1.99 flags
-  `chunks_exact` in files this branch does not touch, as on main.
-- **Owner decisions, unchanged:** (1) whether GeMClean may differ from radler's
-  schedule by default (N6a, N5), or only behind options; (2) whether a
-  gap-raising beam grid (N6b) is acceptable while `-mgain` is in use; (3) P4's
-  retest. New: (4) whether the scale heuristic picking a non-best scale in
-  15 % of loops is worth a quality test.
-- Wall times on shared slots differ by 40 % between hours on glacier; compare
-  counts or same-hour pairs.
+- **Branch `faster-image`** (from main 4c4407ad): scale 0 reads the PSFs in
+  place; the convolver's body compiled for f64 and f32
+  (`gemclean/convolver_body.rs`, register rows added); `-multiscale-single`
+  (off by default, also `Beam::convolving_in`, `Convolver::*_in`); sub-minor
+  chunk 2,048; convolved maps reused. Default path: same bytes, 35 of 35
+  files at 4800² x 6, 1.10x plus the scale-0 step.
+- **Measured** (4c, 4d): `-multiscale-single` 1.55x per image, 4.9 GiB less;
+  the showcase selfcal 6,195 s to 3,351 s; image rule met except the deepest
+  negative by 0.46 sigma; the 4b difference terms failed as frozen, and an
+  f64 rounding-level run fails them as much (post hoc).
+- **Verdicts so far:** N2 at s/6 no-go; N4 no-go for speed; N3 go as an
+  option; N7 ceiling about 30 % of what is left.
+- **Owner decisions:** (1) `-multiscale-single` as the default for selfcal's
+  intermediate images, or everywhere, after a field above 1e5 dynamic range;
+  (2)-(4) as before: radler's schedule (N5, N6a), a gap-raising beam grid
+  (N6b), P4's retest, and the scale heuristic's 15 % non-best picks.
+- **Data:** `D:/rang/outputs/20261205-eso137-masked` holds the MS (73 GB) and
+  every run named here; scratch `D:/rang/tmp/20261206-faster` removed.
+- Wall times on shared slots differ by up to 40 % between hours on glacier;
+  compare same-hour pairs or counts.

@@ -112,41 +112,6 @@ type C64 = Complex<f64>;
 
 const ZERO: C64 = Complex { re: 0.0, im: 0.0 };
 
-// ---------------------------------------------------------------------------
-// The 2n FFT convolver.
-
-/// `dst[c * dst_stride + r] = src[r * src_stride + c]` for `r < rows`,
-/// `c < cols`; the rest of each `dst` row (`dst_stride > rows`) becomes zero.
-/// Blocked over destination rows, so the source is read along its rows.
-fn transpose_into(
-    src: &[C64],
-    src_stride: usize,
-    rows: usize,
-    cols: usize,
-    dst: &mut [C64],
-    dst_stride: usize,
-) {
-    const BLOCK: usize = 16;
-    dst[..cols * dst_stride]
-        .par_chunks_mut(BLOCK * dst_stride)
-        .enumerate()
-        .for_each(|(block, chunk)| {
-            let c0 = block * BLOCK;
-            let h = chunk.len() / dst_stride;
-            for r in 0..rows {
-                let s = &src[r * src_stride + c0..r * src_stride + c0 + h];
-                for (dc, v) in s.iter().enumerate() {
-                    chunk[dc * dst_stride + r] = *v;
-                }
-            }
-            if dst_stride > rows {
-                for row in chunk.chunks_exact_mut(dst_stride) {
-                    row[rows..].fill(ZERO);
-                }
-            }
-        });
-}
-
 /// How a convolution's result `r` joins its output image
 /// ([`Convolver::apply_combine_with`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -159,87 +124,56 @@ pub(crate) enum Combine {
     Sub,
 }
 
-/// The reusable work space of a [`Convolver`]. One can serve several
-/// convolvers used one after another ([`Convolver::apply_into_with`]): every
-/// call rewrites what it reads (research/gemclean-memory3.md, arm A).
+/// The convolver with `f64` transforms: the default, and the values every
+/// result before `-multiscale-single` had.
+#[allow(clippy::unnecessary_cast, dead_code)]
+mod conv64 {
+    use super::*;
+    type R = f64;
+    include!("gemclean/convolver_body.rs");
+}
+
+/// The same code with `f32` transforms around `f64` images
+/// (`-multiscale-single`; research/speed-research-2.md, N3).
+#[allow(dead_code)]
+mod conv32 {
+    use super::*;
+    type R = f32;
+    include!("gemclean/convolver_body.rs");
+}
+
+// `repr(C)` of two `f32`.
+unsafe impl scratch::Plain for Complex<f32> {}
+
+/// The reusable work space of a [`Convolver`], for either precision. One can
+/// serve several convolvers used one after another
+/// ([`Convolver::apply_into_with`]).
 #[derive(Default)]
 pub(crate) struct ConvolverBuffers {
-    /// `rows × keep`: half spectra of the rows, as far as the kernel reaches.
-    rows: Vec<C64>,
-    /// Per row of the input: not all zero. A zero row's spectrum is not stored.
-    nonzero: Vec<bool>,
+    double: conv64::ConvolverBuffers,
+    single: conv32::ConvolverBuffers,
 }
 
-/// Columns of the half spectrum transformed together: a task's work space then
-/// stays in the second-level cache, and its rows are read and written whole.
-const COLUMN_BLOCK: usize = 8;
-
-/// Stride of a column in the work space: `m + COLUMN_PAD`, so that with `m` a
-/// power of two the columns do not all fall in the same cache sets.
-const COLUMN_PAD: usize = 16;
-
-/// Per thread: a block of columns, the FFT's scratch, and one column of a
-/// spectrum read from a temporary file.
-type ConvolverWork = (Vec<C64>, Vec<C64>, Vec<C64>);
-
-/// A convolver's spectrum while one convolution reads it.
-#[derive(Clone, Copy)]
-enum Spectrum<'a> {
-    Own(&'a [C64]),
-    /// In a temporary file from this offset on.
-    Filed(&'a scratch::TempFile, u64),
+enum Precise {
+    Double(conv64::Convolver),
+    Single(conv32::Convolver),
 }
 
-impl Spectrum<'_> {
-    /// Values `at..at + m`: the slice itself, or read into `buffer` (a
-    /// column of 64 KiB at `m` = 4,096, which stays in the thread's cache,
-    /// with the bits it was written with).
-    fn column<'b>(&'b self, at: usize, m: usize, buffer: &'b mut Vec<C64>) -> &'b [C64] {
-        match self {
-            Spectrum::Own(v) => &v[at..at + m],
-            Spectrum::Filed(file, offset) => {
-                buffer.resize(m, ZERO);
-                let from = offset + (at * std::mem::size_of::<C64>()) as u64;
-                file.read_at_into(from, buffer)
-                    .unwrap_or_else(|e| panic!("a parked beam spectrum: {e}"));
-                buffer
-            }
+/// Linear convolution of an `n × n` image with a kernel by one real FFT pair
+/// (the body and its notes: `gemclean/convolver_body.rs`). The transforms are
+/// `f64` unless the convolver was made with `single` set
+/// ([`Convolver::with_band_in`], [`Convolver::compact_in`]): then they are
+/// `f32`, the images stay `f64`, and a result differs from the `f64` one by
+/// about 2e-7 of its peak.
+pub struct Convolver(Precise);
+
+macro_rules! either {
+    ($self:expr, $c:ident => $e:expr) => {
+        match &$self.0 {
+            Precise::Double($c) => $e,
+            Precise::Single($c) => $e,
         }
-    }
-}
-
-/// Linear convolution of an `n × n` image with a kernel given on the
-/// `2n × 2n` grid centred on pixel `(n, n)`, by one real FFT pair on the `2n`
-/// grid: `out(y, x) = Σ in(y', x') k(y − y', x − x')` for every output pixel
-/// of the `n × n` image (offsets up to `±(n − 1)` never wrap). Row-major,
-/// rows are the slow index (`dy`).
-///
-/// Real input means half the spectrum: two real rows travel as one complex
-/// row (`z = a + i b`) and only `m/2 + 1` columns are transformed. Input rows
-/// `n..2n` are zero and output rows `n..2n` are dropped, and an all-zero pair
-/// of rows skips its transform. Columns beyond the kernel's band need not be
-/// transformed or stored: a PSF is band-limited by the longest baseline, so an
-/// image with oversampled pixels can drop the outer columns
-/// ([`Convolver::with_band`]). Work space is kept between calls.
-pub struct Convolver {
-    n: usize,
-    /// The grid side: `2n`, or for a compact kernel the smaller grid of
-    /// [`Convolver::compact`].
-    m: usize,
-    /// The kernel's half spectrum, `[kx][ky]`, `keep × m`; empty once it is
-    /// in a temporary file ([`Convolver::park_spectrum`]).
-    spectrum: Vec<C64>,
-    /// The spectrum's place in a temporary file: (file, offset, values).
-    parked: Option<(Arc<scratch::TempFile>, u64, usize)>,
-    /// Half-spectrum columns kept, the lowest `kx`, at most `m/2 + 1`.
-    keep: usize,
-    /// The rms over the `2n` grid of the part of the kernel left out.
-    dropped_rms: f64,
-    forward: Arc<dyn Fft<f64>>,
-    inverse: Arc<dyn Fft<f64>>,
-    scratch: usize,
-    buffers: std::sync::Mutex<ConvolverBuffers>,
-    work: Pool<ConvolverWork>,
+    };
 }
 
 impl Convolver {
@@ -249,378 +183,131 @@ impl Convolver {
     }
 
     /// [`Convolver::new`] with only the lowest `columns` of the `n + 1` columns
-    /// of the half spectrum. The result's error is the part of the kernel left
-    /// out, whose rms is [`Convolver::dropped_rms`], convolved with the input.
+    /// of the half spectrum.
     pub fn with_band(n: usize, kernel: &[f64], columns: usize) -> Result<Convolver, String> {
-        let m = 2 * n;
-        if n == 0 || kernel.len() != m * m {
-            return Err("the kernel must be 2n × 2n".into());
-        }
-        // Shift the centre to index 0: row r holds kernel[(r + n) % m][(· + n) % m].
-        Convolver::on_grid(
-            n,
-            m,
-            |r, x| kernel[((r + n) % m) * m + (x + n) % m],
-            m,
-            columns,
-        )
+        Convolver::with_band_in(n, kernel, columns, false)
     }
 
-    /// The linear convolution with a `side × side` kernel `values` (odd
-    /// side, centred) on the smallest grid of 2, 3, 5 and 7 factors from
-    /// `n + side / 2 + 1` up to `2n` (research/run-speed.md P2, as WSClean
-    /// pads by a factor, not to `2n`): offsets reach at most `side / 2`, so
-    /// nothing wraps into the `n × n` result. The same convolution as
-    /// [`Convolver::new`] on the kernel embedded in `2n × 2n`, up to rounding.
+    /// [`Convolver::with_band`], with `f32` transforms when `single`.
+    pub fn with_band_in(
+        n: usize,
+        kernel: &[f64],
+        columns: usize,
+        single: bool,
+    ) -> Result<Convolver, String> {
+        Ok(Convolver(if single {
+            Precise::Single(conv32::Convolver::with_band(n, kernel, columns)?)
+        } else {
+            Precise::Double(conv64::Convolver::with_band(n, kernel, columns)?)
+        }))
+    }
+
+    /// The linear convolution with a `side × side` kernel on its compact grid.
     pub fn compact(n: usize, side: usize, values: &[f64]) -> Result<Convolver, String> {
-        if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
-            return Err("the kernel must be side × side with an odd side".into());
-        }
-        let h = side / 2;
-        let m = Convolver::compact_side(n, side);
-        let value = move |r: usize, x: usize| -> f64 {
-            // Grid index to offset: 0..=h, then -(m - r).
-            let off = |i: usize| -> Option<usize> {
-                if i <= h {
-                    Some(h + i)
-                } else if m - i <= h {
-                    Some(h - (m - i))
-                } else {
-                    None
-                }
-            };
-            match (off(r), off(x)) {
-                (Some(ky), Some(kx)) => values[ky * side + kx],
-                _ => 0.0,
-            }
-        };
-        Convolver::on_grid(n, m, value, h, m / 2 + 1)
+        Convolver::compact_in(n, side, values, false)
+    }
+
+    /// [`Convolver::compact`], with `f32` transforms when `single`.
+    pub fn compact_in(
+        n: usize,
+        side: usize,
+        values: &[f64],
+        single: bool,
+    ) -> Result<Convolver, String> {
+        Ok(Convolver(if single {
+            Precise::Single(conv32::Convolver::compact(n, side, values)?)
+        } else {
+            Precise::Double(conv64::Convolver::compact(n, side, values)?)
+        }))
     }
 
     /// The grid side of [`Convolver::compact`].
     pub fn compact_side(n: usize, side: usize) -> usize {
-        smooth_at_least(n + side / 2 + 1).min(2 * n)
+        conv64::Convolver::compact_side(n, side)
+    }
+
+    /// True with `f32` transforms.
+    pub fn is_single(&self) -> bool {
+        matches!(self.0, Precise::Single(_))
     }
 
     /// The grid side this convolver transforms on.
     pub fn grid(&self) -> usize {
-        self.m
-    }
-
-    /// The FFT plans of an `m × m` grid, without a kernel.
-    fn planned(n: usize, m: usize) -> Result<Convolver, String> {
-        if n == 0 || m < n {
-            return Err("the grid must hold the image".into());
-        }
-        let mut planner = FftPlanner::new();
-        let forward = planner.plan_fft_forward(m);
-        let inverse = planner.plan_fft_inverse(m);
-        let scratch = forward
-            .get_inplace_scratch_len()
-            .max(inverse.get_inplace_scratch_len());
-        Ok(Convolver {
-            n,
-            m,
-            spectrum: Vec::new(),
-            parked: None,
-            keep: m / 2 + 1,
-            dropped_rms: 0.0,
-            forward,
-            inverse,
-            scratch,
-            buffers: std::sync::Mutex::new(ConvolverBuffers::default()),
-            work: Pool::new(),
-        })
-    }
-
-    /// The half spectrum of `kernel`, whose rows further than `reach` from
-    /// row 0 (around the grid) are zero, handed out column by column:
-    /// `put(column of out, values)` with `out` in columns of `m`. Only the
-    /// rows within `reach` are held, in the pairs the forward pass would make
-    /// of them on the whole grid, so the values are those of the whole grid
-    /// (research/multiscale-memlimit.md).
-    fn kernel_columns<F, V, P>(&self, kernel: F, reach: usize, out: &mut [V], put: P)
-    where
-        F: Fn(usize, usize) -> f64 + Sync,
-        V: Send,
-        P: Fn(&mut [V], &[C64]) + Sync,
-    {
-        let m = self.m;
-        let half = m / 2 + 1;
-        let held: Vec<usize> = (0..m.div_ceil(2))
-            .map(|p| [2 * p, 2 * p + 1])
-            .filter(|pair| pair.iter().any(|&r| r < m && r.min(m - r) <= reach))
-            .flatten()
-            .filter(|&r| r < m)
-            .collect();
-        let mut rows = vec![ZERO; held.len() * half];
-        self.forward_rows(
-            held.len(),
-            |y, x| kernel(held[y], x),
-            m,
-            &mut rows,
-            &mut vec![false; held.len()],
-        );
-        const BLOCK: usize = 16;
-        out.par_chunks_mut(BLOCK * m).enumerate().for_each_init(
-            || (vec![ZERO; BLOCK * m], vec![ZERO; self.scratch]),
-            |(columns, s), (block, chunk)| {
-                let c0 = block * BLOCK;
-                let h = chunk.len() / m;
-                let columns = &mut columns[..h * m];
-                columns.fill(ZERO);
-                for (line, &r) in rows.chunks_exact(half).zip(&held) {
-                    for (c, v) in line[c0..c0 + h].iter().enumerate() {
-                        columns[c * m + r] = *v;
-                    }
-                }
-                for (col, o) in columns.chunks_exact_mut(m).zip(chunk.chunks_exact_mut(m)) {
-                    self.forward.process_with_scratch(col, s);
-                    put(o, col);
-                }
-            },
-        );
-    }
-
-    /// `reach`: the kernel's rows further than this from row 0 (around the
-    /// grid) are zero.
-    fn on_grid<F>(
-        n: usize,
-        m: usize,
-        kernel: F,
-        reach: usize,
-        columns: usize,
-    ) -> Result<Convolver, String>
-    where
-        F: Fn(usize, usize) -> f64 + Sync,
-    {
-        let mut c = Convolver::planned(n, m)?;
-        let half = m / 2 + 1;
-        let mut spectrum = vec![ZERO; half * m];
-        c.kernel_columns(kernel, reach, &mut spectrum, |o, col| {
-            o.copy_from_slice(col)
-        });
-        c.keep = columns.clamp(1, half);
-        c.dropped_rms = dropped_rms(&spectrum, m, c.keep);
-        spectrum.truncate(c.keep * m);
-        spectrum.shrink_to_fit();
-        c.spectrum = spectrum;
-        Ok(c)
+        either!(self, c => c.grid())
     }
 
     /// Half-spectrum columns kept and their number without the band limit.
     pub fn columns(&self) -> (usize, usize) {
-        (self.keep, self.n + 1)
+        either!(self, c => c.columns())
     }
 
-    /// Move the spectrum to `file` (research/iquv-mem2.md): it is written
-    /// once, as its bytes, and each convolution then reads it a column at a
-    /// time ([`scratch::TempFile::read_at_into`]), so the values and
-    /// everything computed from them keep their bits.
+    /// Move the spectrum to `file`; each convolution then reads it a column
+    /// at a time, with the bits it was written with.
     pub fn park_spectrum(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
-        if self.parked.is_none() && !self.spectrum.is_empty() {
-            let offset = file.append_plain(&self.spectrum)?;
-            self.parked = Some((Arc::clone(file), offset, self.spectrum.len()));
-            self.spectrum = Vec::new();
+        match &mut self.0 {
+            Precise::Double(c) => c.park_spectrum(file),
+            Precise::Single(c) => c.park_spectrum(file),
         }
-        Ok(())
     }
 
     /// Bytes of the spectrum in a temporary file.
     pub fn parked_bytes(&self) -> usize {
-        self.parked
-            .as_ref()
-            .map_or(0, |p| p.2 * std::mem::size_of::<C64>())
+        either!(self, c => c.parked_bytes())
     }
 
-    /// The spectrum for one convolution: its own vector, or its place in
-    /// the temporary file.
-    fn spectrum(&self) -> Spectrum<'_> {
-        match &self.parked {
-            None => Spectrum::Own(&self.spectrum),
-            Some((file, offset, _)) => Spectrum::Filed(file, *offset),
-        }
+    /// Bytes of the spectrum held, and of this convolver's own work space.
+    pub(crate) fn held_bytes(&self) -> (usize, usize) {
+        either!(self, c => c.held_bytes())
     }
 
     /// The rms over the `2n` grid of the part of the kernel left out.
     pub fn dropped_rms(&self) -> f64 {
-        self.dropped_rms
-    }
-
-    /// Half spectra of `rows` real rows of width `width` (padded to `m`):
-    /// `out[y][kx]`, `kx < keep`. A pair of zero rows leaves `out` as it was and
-    /// is marked in `nonzero`.
-    fn forward_rows<F>(
-        &self,
-        rows: usize,
-        value: F,
-        width: usize,
-        out: &mut [C64],
-        nonzero: &mut [bool],
-    ) where
-        F: Fn(usize, usize) -> f64 + Sync,
-    {
-        let m = self.m;
-        let keep = self.keep;
-        out[..rows * keep]
-            .par_chunks_mut(2 * keep)
-            .zip(nonzero[..rows].par_chunks_mut(2))
-            .enumerate()
-            .for_each_init(
-                || self.lease(),
-                |work, (pair, (chunk, marks))| {
-                    let (z, s, _) = &mut **work;
-                    let z = &mut z[..m];
-                    let (ya, yb) = (2 * pair, 2 * pair + 1);
-                    let two = chunk.len() == 2 * keep;
-                    let mut any = false;
-                    for (x, cell) in z.iter_mut().enumerate().take(width) {
-                        let a = value(ya, x);
-                        let b = if two { value(yb, x) } else { 0.0 };
-                        any |= a != 0.0 || b != 0.0;
-                        *cell = Complex::new(a, b);
-                    }
-                    marks.fill(any);
-                    if !any {
-                        return;
-                    }
-                    z[width..].fill(ZERO);
-                    self.forward.process_with_scratch(z, s);
-                    let (first, second) = chunk.split_at_mut(keep);
-                    for k in 0..keep {
-                        let p = z[k];
-                        let q = z[(m - k) % m].conj();
-                        first[k] = (p + q) * 0.5;
-                        if two {
-                            // (p − q) / 2i
-                            let d = (p - q) * 0.5;
-                            second[k] = Complex::new(d.im, -d.re);
-                        }
-                    }
-                },
-            );
-    }
-
-    fn lease(&self) -> Lease<'_, ConvolverWork> {
-        let m = self.m;
-        self.work.lease(|| {
-            (
-                vec![ZERO; (m + COLUMN_PAD) * COLUMN_BLOCK],
-                vec![ZERO; self.scratch],
-                Vec::new(),
-            )
-        })
+        either!(self, c => c.dropped_rms())
     }
 
     pub fn side(&self) -> usize {
-        self.n
+        either!(self, c => c.side())
     }
 
     /// The kernel convolved with `input` (`n × n`), on the `n × n` image.
     pub fn apply(&self, input: &[f64]) -> Vec<f64> {
-        let mut out = vec![0.0; self.n * self.n];
-        self.apply_into(input, &mut out);
-        out
+        either!(self, c => c.apply(input))
     }
 
-    /// [`Convolver::apply`] into `out`, without allocating after the first
-    /// call (rayon's per-thread scratch aside).
+    /// [`Convolver::apply`] into `out`.
     pub fn apply_into(&self, input: &[f64], out: &mut [f64]) {
-        let mut guard = self.buffers.lock().expect("no panic while convolving");
-        self.apply_into_with(input, out, &mut guard);
+        either!(self, c => c.apply_into(input, out))
     }
 
-    /// [`Convolver::apply_into`] with the caller's work space `buffers`
-    /// instead of this convolver's own: the same values. The rows the
-    /// forward pass leaves as they were are marked zero and not read, and
-    /// the column pass rewrites every row it hands on, so what `buffers`
-    /// held before (another convolver's work) changes nothing.
+    /// [`Convolver::apply_into`] with the caller's work space: the same values.
     pub(crate) fn apply_into_with(
         &self,
         input: &[f64],
         out: &mut [f64],
         buffers: &mut ConvolverBuffers,
     ) {
-        self.apply_core(input, out, buffers, None);
+        match &self.0 {
+            Precise::Double(c) => c.apply_into_with(input, out, &mut buffers.double),
+            Precise::Single(c) => c.apply_into_with(input, out, &mut buffers.single),
+        }
     }
 
     /// [`Convolver::apply_into`] with the kernel's spectrum times the real
-    /// `factor` (a second kernel's half spectrum on this grid, `[kx][ky]`,
-    /// at least `keep × m` values; [`Convolver::real_spectrum`]): the
-    /// convolution with both kernels in one FFT pair
+    /// `factor` ([`Convolver::real_spectrum`]): both kernels in one FFT pair
     /// (research/p10-fourier-minor.md).
     pub fn apply_scaled_into(&self, input: &[f64], factor: &[f64], out: &mut [f64]) {
-        assert!(
-            factor.len() >= self.keep * self.m,
-            "factor must be keep × m"
-        );
-        let mut guard = self.buffers.lock().expect("no panic while convolving");
-        self.apply_core(input, out, &mut guard, Some(factor));
+        either!(self, c => c.apply_scaled_into(input, factor, out))
     }
 
     /// The real part of the half spectrum, `[kx][ky]`, all `n + 1` columns,
-    /// of a `side × side` kernel (odd side, centred) on the `2n` grid, for
-    /// [`Convolver::apply_scaled_into`] with a `2n` convolver (the beam's);
-    /// and the largest magnitude of the imaginary part left out. An even
-    /// kernel (radler's shapes) has a real spectrum, so that part is rounding.
+    /// of a `side × side` kernel on the `2n` grid, and the largest magnitude
+    /// of the imaginary part left out. Always from `f64` transforms.
     pub fn real_spectrum(n: usize, side: usize, values: &[f64]) -> Result<(Vec<f64>, f64), String> {
-        if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
-            return Err("the kernel must be side × side with an odd side".into());
-        }
-        let h = side / 2;
-        if h >= n {
-            return Err("the kernel must be narrower than the image".into());
-        }
-        let m = 2 * n;
-        let value = move |r: usize, x: usize| -> f64 {
-            // Grid index to offset, as in `compact`.
-            let off = |i: usize| -> Option<usize> {
-                if i <= h {
-                    Some(h + i)
-                } else if m - i <= h {
-                    Some(h - (m - i))
-                } else {
-                    None
-                }
-            };
-            match (off(r), off(x)) {
-                (Some(ky), Some(kx)) => values[ky * side + kx],
-                _ => 0.0,
-            }
-        };
-        let c = Convolver::planned(n, m)?;
-        let mut spectrum = vec![0.0; (n + 1) * m];
-        let im = std::sync::Mutex::new(0.0_f64);
-        c.kernel_columns(value, h, &mut spectrum, |o, col| {
-            let mut top = 0.0_f64;
-            for (o, v) in o.iter_mut().zip(col) {
-                *o = v.re;
-                top = top.max(v.im.abs());
-            }
-            let mut im = im.lock().expect("no panic under the lock");
-            *im = im.max(top);
-        });
-        Ok((spectrum, im.into_inner().expect("no panic under the lock")))
+        conv64::Convolver::real_spectrum(n, side, values)
     }
 
-    fn apply_core(
-        &self,
-        input: &[f64],
-        out: &mut [f64],
-        buffers: &mut ConvolverBuffers,
-        factor: Option<&[f64]>,
-    ) {
-        let n = self.n;
-        assert_eq!(input.len(), n * n, "input must be n × n");
-        assert_eq!(out.len(), n * n, "output must be n × n");
-        self.spectral_pass(input, buffers, factor);
-        self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set);
-    }
-
-    /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
-    /// combined into `out` by `mode`: `out = r`, `out += r` or `out −= r` for
-    /// the result `r`, each the one rounding of a separate output followed by
-    /// that update, without the separate image (research/conv-channel-parallel.md).
+    /// A convolution combined into `out` by `mode`
+    /// (research/conv-channel-parallel.md).
     pub(crate) fn apply_combine_with(
         &self,
         input: &[f64],
@@ -629,230 +316,45 @@ impl Convolver {
         factor: Option<&[f64]>,
         mode: Combine,
     ) {
-        let n = self.n;
-        assert_eq!(input.len(), n * n, "input must be n × n");
-        assert_eq!(out.len(), n * n, "output must be n × n");
-        if let Some(f) = factor {
-            assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
+        match &self.0 {
+            Precise::Double(c) => {
+                c.apply_combine_with(input, out, &mut buffers.double, factor, mode)
+            }
+            Precise::Single(c) => {
+                c.apply_combine_with(input, out, &mut buffers.single, factor, mode)
+            }
         }
-        self.spectral_pass(input, buffers, factor);
-        self.rows_to_image(&buffers.rows[..n * self.keep], out, mode);
     }
 
-    /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
-    /// in place: `buf` is the input and receives the result, the same values
-    /// as with a separate output (the forward pass reads all of `buf` before
-    /// the last pass writes it). For per-channel convolutions run at once
-    /// (research/conv-channel-parallel.md): each channel brings its own `buf`
-    /// and `buffers`, and no lock is taken.
+    /// A convolution in place, in the caller's work space.
     pub(crate) fn apply_in_place_with(
         &self,
         buf: &mut [f64],
         buffers: &mut ConvolverBuffers,
         factor: Option<&[f64]>,
     ) {
-        assert_eq!(buf.len(), self.n * self.n, "input must be n × n");
-        if let Some(f) = factor {
-            assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
+        match &self.0 {
+            Precise::Double(c) => c.apply_in_place_with(buf, &mut buffers.double, factor),
+            Precise::Single(c) => c.apply_in_place_with(buf, &mut buffers.single, factor),
         }
-        self.spectral_pass(buf, buffers, factor);
-        self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set);
     }
 
-    /// The forward row pass and the column pass of a convolution of `input`;
-    /// [`Convolver::rows_to_image`] finishes it from `buffers.rows`.
-    fn spectral_pass(&self, input: &[f64], buffers: &mut ConvolverBuffers, factor: Option<&[f64]>) {
-        let n = self.n;
-        let m = self.m;
-        let keep = self.keep;
-        let ConvolverBuffers { rows, nonzero } = buffers;
-        // Grown, never shrunk: a work space shared by convolvers of several
-        // grids (a channel's lane, research/conv-channel-parallel.md) is not
-        // zero-filled again each time a wider one follows a narrower one.
-        // Only the first `n × keep` values are used, and every one read is
-        // written first (the forward pass or the column pass's zero rows).
-        if rows.len() < n * keep {
-            rows.resize(n * keep, ZERO);
-        }
-        nonzero.resize(n, false);
-        self.forward_rows(n, |y, x| input[y * n + x], n, rows, nonzero);
-        let (forward, inverse) = (&self.forward, &self.inverse);
-        let scale = 1.0 / (m * m) as f64;
-        let stride = m + COLUMN_PAD;
-        let nonzero: &[bool] = nonzero;
-        let spectrum = self.spectrum();
-        let shared = SyncPtr(rows.as_mut_ptr());
-        // Each task takes a block of columns out of the half spectra of the
-        // rows, convolves them, and puts the first n rows of the result back.
-        (0..keep.div_ceil(COLUMN_BLOCK))
-            .into_par_iter()
-            .for_each_init(
-                || self.lease(),
-                |work, block| {
-                    let (columns, s, kept) = &mut **work;
-                    let c0 = block * COLUMN_BLOCK;
-                    let h = COLUMN_BLOCK.min(keep - c0);
-                    let at = |r: usize| shared.get().wrapping_add(r * keep + c0);
-                    for (r, &hit) in nonzero.iter().enumerate() {
-                        if !hit {
-                            for c in 0..h {
-                                columns[c * stride + r] = ZERO;
-                            }
-                            continue;
-                        }
-                        // SAFETY: inside `rows`; this task alone touches these
-                        // columns.
-                        let line = unsafe { std::slice::from_raw_parts(at(r), h) };
-                        for (c, v) in line.iter().enumerate() {
-                            columns[c * stride + r] = *v;
-                        }
-                    }
-                    for c in 0..h {
-                        let col = &mut columns[c * stride..c * stride + m];
-                        col[n..].fill(ZERO);
-                        forward.process_with_scratch(col, s);
-                        let spec = spectrum.column((c0 + c) * m, m, kept);
-                        match factor {
-                            None => {
-                                for (v, k) in col.iter_mut().zip(spec) {
-                                    *v *= k * scale;
-                                }
-                            }
-                            Some(f) => {
-                                let f = &f[(c0 + c) * m..(c0 + c + 1) * m];
-                                for ((v, k), g) in col.iter_mut().zip(spec).zip(f) {
-                                    *v *= k * (g * scale);
-                                }
-                            }
-                        }
-                        inverse.process_with_scratch(col, s);
-                    }
-                    for r in 0..n {
-                        // SAFETY: as above.
-                        let line = unsafe { std::slice::from_raw_parts_mut(at(r), h) };
-                        for (c, v) in line.iter_mut().enumerate() {
-                            *v = columns[c * stride + r];
-                        }
-                    }
-                },
-            );
-    }
-
-    /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
-    /// of the column-inverted half spectra) to the `n × n` image.
-    fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine) {
-        let n = self.n;
-        let m = self.m;
-        let half = m / 2 + 1;
-        let keep = self.keep;
-        let inverse = &self.inverse;
-        rows.par_chunks(2 * keep)
-            .zip(out.par_chunks_mut(2 * n))
-            .for_each_init(
-                || self.lease(),
-                |work, (chunk, o)| {
-                    let (z, s, _) = &mut **work;
-                    let z = &mut z[..m];
-                    let two = chunk.len() == 2 * keep;
-                    let (a, b) = chunk.split_at(keep);
-                    for (k, cell) in z.iter_mut().enumerate() {
-                        let (ka, conj) = if k < half { (k, false) } else { (m - k, true) };
-                        if ka >= keep {
-                            *cell = ZERO;
-                            continue;
-                        }
-                        let mut p = a[ka];
-                        let mut q = if two { b[ka] } else { ZERO };
-                        if conj {
-                            p = p.conj();
-                            q = q.conj();
-                        }
-                        // z = p + i q
-                        *cell = Complex::new(p.re - q.im, p.im + q.re);
-                    }
-                    inverse.process_with_scratch(z, s);
-                    let (first, second) = o.split_at_mut(n);
-                    match mode {
-                        Combine::Set => {
-                            for x in 0..n {
-                                first[x] = z[x].re;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v = z[x].im;
-                            }
-                        }
-                        Combine::Add => {
-                            for x in 0..n {
-                                first[x] += z[x].re;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v += z[x].im;
-                            }
-                        }
-                        Combine::Sub => {
-                            for x in 0..n {
-                                first[x] -= z[x].re;
-                            }
-                            for (x, v) in second.iter_mut().enumerate() {
-                                *v -= z[x].im;
-                            }
-                        }
-                    }
-                },
-            );
-    }
-
-    /// The forward half of a convolution: the half spectrum of the `n × n`
-    /// `input` on this grid, `[kx][ky]`, `keep × m` (research/p10-fourier-minor.md,
-    /// find_maxima form (b)). [`Convolver::inverse_scaled`] takes it back.
+    /// The forward half of a convolution: the half spectrum of `input` on
+    /// this grid (research/p10-fourier-minor.md). `f64` transforms only.
     pub fn spectrum_of(&self, input: &[f64]) -> Vec<C64> {
-        let (n, m, keep) = (self.n, self.m, self.keep);
-        assert_eq!(input.len(), n * n, "input must be n × n");
-        let mut rows = vec![ZERO; n * keep];
-        let mut nonzero = vec![false; n];
-        self.forward_rows(n, |y, x| input[y * n + x], n, &mut rows, &mut nonzero);
-        let mut spec = vec![ZERO; keep * m];
-        transpose_into(&rows, keep, n, keep, &mut spec, m);
-        drop(rows);
-        let forward = &self.forward;
-        let scratch = self.scratch;
-        spec.par_chunks_mut(m).for_each_init(
-            || vec![ZERO; scratch],
-            |s, col| forward.process_with_scratch(col, s),
-        );
-        spec
+        match &self.0 {
+            Precise::Double(c) => c.spectrum_of(input),
+            Precise::Single(_) => panic!("spectrum_of: f64 transforms only"),
+        }
     }
 
-    /// The inverse half: the `n × n` image of the half spectrum `spec`
-    /// ([`Convolver::spectrum_of`]) times the real `factor` (`keep × m` at
-    /// least), not times this convolver's own kernel.
+    /// The inverse half ([`Convolver::spectrum_of`]) times the real `factor`.
+    /// `f64` transforms only.
     pub fn inverse_scaled(&self, spec: &[C64], factor: &[f64], out: &mut [f64]) {
-        let (n, m, keep) = (self.n, self.m, self.keep);
-        assert_eq!(spec.len(), keep * m, "spec must be keep × m");
-        assert!(factor.len() >= keep * m, "factor must be keep × m");
-        assert_eq!(out.len(), n * n, "output must be n × n");
-        let scale = 1.0 / (m * m) as f64;
-        let mut rows = vec![ZERO; n * keep];
-        let shared = SyncPtr(rows.as_mut_ptr());
-        let inverse = &self.inverse;
-        (0..keep).into_par_iter().for_each_init(
-            || (vec![ZERO; m], vec![ZERO; self.scratch]),
-            |(col, s), c| {
-                for ((v, z), g) in col
-                    .iter_mut()
-                    .zip(&spec[c * m..(c + 1) * m])
-                    .zip(&factor[c * m..(c + 1) * m])
-                {
-                    *v = z * (g * scale);
-                }
-                inverse.process_with_scratch(col, s);
-                for (r, v) in col.iter().take(n).enumerate() {
-                    // SAFETY: column c of `rows` is this task's alone.
-                    unsafe { *shared.get().wrapping_add(r * keep + c) = *v };
-                }
-            },
-        );
-        self.rows_to_image(&rows, out, Combine::Set);
+        match &self.0 {
+            Precise::Double(c) => c.inverse_scaled(spec, factor, out),
+            Precise::Single(_) => panic!("inverse_scaled: f64 transforms only"),
+        }
     }
 }
 
@@ -871,22 +373,6 @@ fn smooth_at_least(at: usize) -> usize {
         }
         m += 1;
     }
-}
-
-/// The rms over the `m × m` grid of the columns from `keep` of a half spectrum
-/// `[kx][ky]` (Parseval; each column but the self-conjugate last one stands for
-/// its mirror too).
-fn dropped_rms(spectrum: &[C64], m: usize, keep: usize) -> f64 {
-    let power: f64 = spectrum
-        .par_chunks(m)
-        .enumerate()
-        .skip(keep)
-        .map(|(k, column)| {
-            let weight = if k == m / 2 { 1.0 } else { 2.0 };
-            weight * column.iter().map(|v| v.norm_sqr()).sum::<f64>()
-        })
-        .sum();
-    power.sqrt() / (m * m) as f64
 }
 
 /// The first implementation of [`Convolver`] on complex transforms of the
@@ -1051,7 +537,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, true)
+        Beam::build(n, psf2n, patch, columns, true, false)
     }
 
     /// [`Beam::from_double_band`] without the exterior, four `n × n` images:
@@ -1064,7 +550,19 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false)
+        Beam::build(n, psf2n, patch, columns, false, false)
+    }
+
+    /// [`Beam::convolving`] whose convolutions use `f32` transforms when
+    /// `single` (`-multiscale-single`; [`Convolver::with_band_in`]).
+    pub fn convolving_in(
+        n: usize,
+        psf2n: &[f64],
+        patch: usize,
+        columns: usize,
+        single: bool,
+    ) -> Result<Beam, String> {
+        Beam::build(n, psf2n, patch, columns, false, single)
     }
 
     fn build(
@@ -1073,6 +571,7 @@ impl Beam {
         patch: usize,
         columns: usize,
         keep_exterior: bool,
+        single: bool,
     ) -> Result<Beam, String> {
         let m = 2 * n;
         if n < 2 || psf2n.len() != m * m {
@@ -1129,7 +628,7 @@ impl Beam {
             })
             .reduce(|| 0.0, f64::max);
         let f = outside / peak;
-        let convolver = Convolver::with_band(n, psf2n, columns)?;
+        let convolver = Convolver::with_band_in(n, psf2n, columns, single)?;
         Ok(Beam {
             n,
             peak,
@@ -1155,22 +654,19 @@ impl Beam {
     /// Bytes held, by buffer (for the memory report).
     pub fn memory(&self) -> Vec<(&'static str, usize)> {
         use memory::bytes_of;
-        let buffers = self.convolver.buffers.lock().expect("no panic in a resync");
+        let (spectrum, work) = self.convolver.held_bytes();
         vec![
             ("beam: exterior", self.exterior.bytes()),
             (
                 "beam: patch and rings",
                 bytes_of(&self.patch_values) + bytes_of(&self.ring),
             ),
-            ("beam: spectrum", bytes_of(&self.convolver.spectrum)),
+            ("beam: spectrum", spectrum),
             (
                 "beam: spectrum in the temporary file (not held)",
                 self.convolver.parked_bytes(),
             ),
-            (
-                "beam: row spectra (resync work space)",
-                bytes_of(&buffers.rows) + bytes_of(&buffers.nonzero),
-            ),
+            ("beam: row spectra (resync work space)", work),
         ]
     }
 
@@ -2925,7 +2421,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("rang-parked-{}.tmp", std::process::id()));
         let file = Arc::new(scratch::TempFile::create(path.clone()).unwrap());
         parked.park_spectrum(&file).unwrap();
-        assert!(parked.spectrum.is_empty() && parked.parked_bytes() > 0);
+        assert!(parked.held_bytes().0 == 0 && parked.parked_bytes() > 0);
         let mut rng = Rng(11);
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         for round in 0..3 {
