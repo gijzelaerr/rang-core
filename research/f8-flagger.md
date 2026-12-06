@@ -771,3 +771,16 @@ again as plain tar, which would write the same files as a zstd copy. P trains fi
 44 GB, the driver's command), after its set and B's validation shards (P's validation) are hashed; `P-calibrator-train.gaveup` keeps the
 driver from training it a second time. *Slip:* its listing step reads `tr -d ''` where the drivers have `tr -d ''`; ssh's output there has no
 carriage returns (checked with `od -c`) and `tr -d ''` passes text unchanged, so it works as written; the script is not edited while it runs.
+
+**Stall of 2026-12-04 20:21 to 2026-12-06: glacier crashed; GPU drivers relaunched (2026-12-06 15:20 SAST; plumbing only, no protocol
+change; no network output of B, C, S or P calibrators exists).** glacier rebooted uncleanly at 2026-12-04 20:23 (System events 41 and
+6008: no clean shutdown). That ended `glacier-train-p.sh` (P-calibrator's trainer had asked glacier's lock at 20:13:56 and was still
+"waiting for shared jobs to fit"), `glacier-train-cal.sh` (B-calibrator's train and validation shards complete and hashed at 20:15-20:16,
+not yet started) and `guard.sh` (last line 20:20:58). Nothing on glacier restarted them, and `guard.sh` itself was among the dead, so the
+stall went unreported for 42 h. On nash nothing failed: val-bsp, val-ac, screens-r and `now3.sh A B C P` wait in `common.sh`'s
+`.external` loop for `B-`, `C-` and `P-calibrator-train.gpu-done` (the 0-byte `*-calibrator-train.log` files re-created every minute
+are that wait); none was touched. Relaunched on glacier, same scripts, appending to the same logs: `glacier-train-p.sh`, then
+`glacier-train-cal.sh` with `SBAND` at 0 (the coordinator's 2026-12-04 10:23 ruling; the script's default now says 0). Both re-hash
+every shard against nash's sidecars before training. `guard.sh` is not restarted: its 8 h rule would fire at once on B's shards (done
+2026-12-04 14:03); the F8 agent watches instead. *e2n-dl2.failed* (2026-12-02 22:42) is the stop at E2-N's removed MVF (entry of
+2026-12-02, item 4); arm D is not built (owner, 2026-12-04), so it is not rerun.

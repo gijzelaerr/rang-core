@@ -6,7 +6,7 @@
 # ARM-calibrator-train.gpu-done (admit.sh reads it), or .gpu-failed. B's shards serve C; S and P take B's
 # validation shards. One F8 GPU job in glacier's lock at a time. Nothing is removed or killed.
 set -u
-SBAND=${SBAND:-180}  # GB on D: reserved for the S-band data (the coordinator, 2026-12-03)
+SBAND=${SBAND:-0}  # GB on D: reserved for S-band data: 180 on 2026-12-03, 0 since the coordinator's 2026-12-04 10:23 ruling (S band's data is on D:)
 G=/d/rang/outputs/20261128-f8; GW=/mnt/d/rang/outputs/20261128-f8; R='~/rang-data/outputs/f8-20261128'
 N="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o ServerAliveInterval=30 gijs@nash.ru.ac.za"
 log(){ echo "$(date +%FT%T) $*" >> $G/chain-cal.log; }
