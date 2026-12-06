@@ -507,9 +507,35 @@ pub fn loop_bytes(n: usize, kc: usize) -> usize {
     (6 * kc + 7) * 8 * n * n
 }
 
+/// The items the three caches hold under `ms`: convolvers, twice-convolved
+/// PSFs and (with the Fourier resync) `2n` shape spectra. Each has its share
+/// ([`cache_each`]); what the convolvers and the spectra leave of theirs goes
+/// to the twice-convolved PSFs, the largest items and the ones rebuilt most
+/// (research/speed-research-2.md, stage 0). At least one of each, the one in
+/// use; a rebuilt item has the same bits, so this changes no image.
+pub fn cache_capacities(
+    ms: &MultiscaleSettings,
+    n: usize,
+    kc: usize,
+    count: usize,
+    conv: usize,
+) -> (usize, usize, usize) {
+    let each = cache_each(ms);
+    let twice = (kc * n * n * 8).max(1);
+    let convolvers = cache_items(each, conv, count);
+    let (shares, spectra) = if ms.uses_fourier() {
+        (3, cache_items(each, shape2n_bytes(n), count))
+    } else {
+        (2, 0)
+    };
+    let used = convolvers * conv + spectra * shape2n_bytes(n);
+    let pooled = (shares * each).saturating_sub(used) / twice;
+    let twices = pooled.max(cache_items(each, twice, count)).min(count);
+    (convolvers, twices, spectra)
+}
+
 /// The most the caches of a run with `count` scales and `kc` channels hold
-/// under `ms`, a convolver being `conv` bytes: the items that fit each cache's
-/// budget, at least one.
+/// under `ms`, a convolver being `conv` bytes ([`cache_capacities`]).
 pub fn cache_hold(
     ms: &MultiscaleSettings,
     n: usize,
@@ -517,14 +543,8 @@ pub fn cache_hold(
     count: usize,
     conv: usize,
 ) -> usize {
-    let each = cache_each(ms);
-    let fourier = if ms.uses_fourier() {
-        cache_items(each, shape2n_bytes(n), count) * shape2n_bytes(n)
-    } else {
-        0
-    };
-    let twice = kc * n * n * 8;
-    cache_items(each, conv, count) * conv + cache_items(each, twice, count) * twice + fourier
+    let (convolvers, twices, spectra) = cache_capacities(ms, n, kc, count, conv);
+    convolvers * conv + twices * kc * n * n * 8 + spectra * shape2n_bytes(n)
 }
 
 /// How many of the `kc` channels run at once in the multiscale loop: all
@@ -1417,11 +1437,11 @@ pub fn run_multiscale_masked<M: Measurement>(
     // n × n per channel.
     let widest = scales.iter().map(|sc| sc.kernel_side).max().unwrap_or(1);
     let convolver_bytes = convolver_bytes(n, widest);
-    let twice_bytes = kc * n * n * 8;
     let count = scales.len();
     // The channels at once that the budget holds beside the caches
     // (research/gemclean-memlimit.md, section 8).
     let hold = cache_hold(ms, n, kc, count, convolver_bytes);
+    let capacities = cache_capacities(ms, n, kc, count, convolver_bytes);
     let width = channels_at_once(ms.budget, n, kc, hold);
     if let Some(b) = ms.budget {
         let gib = |x: usize| x as f64 / (1u64 << 30) as f64;
@@ -1443,8 +1463,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         beams: channels.iter().map(|c| c.1).collect(),
         psfs: channels.iter().map(|c| c.2).collect(),
         scales,
-        convolvers: Cache::new(count, cache_each(ms) / convolver_bytes),
-        twice: Cache::new(count, cache_each(ms) / twice_bytes),
+        convolvers: Cache::new(count, capacities.0),
+        twice: Cache::new(count, capacities.1),
         convolutions: 0,
         clean: masking.and_then(|m| m.fits.clone()),
         masks: Vec::new(),
@@ -1453,7 +1473,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         negative: ms.allow_negative,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
-        shape2n: Cache::new(count, cache_each(ms) / shape2n_bytes(n)),
+        shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
     };
     let mut auto = match masking.and_then(|m| m.auto) {
@@ -3448,6 +3468,17 @@ mod tests {
             // n + 10 + 1 = 111, on 112 = 2^4 7.
             3 * (112 * 57 * 16) + 3 * 2 * n * n * 8
         );
+        // The twice-convolved PSFs take what the other caches leave: at 4800²
+        // and six channels with 7 GB, five of nine instead of three.
+        let big = MultiscaleSettings {
+            cache: Some(7_543_815_452),
+            ..MultiscaleSettings::default()
+        };
+        let conv = convolver_bytes(4800, 1657);
+        let (c, t, f) = cache_capacities(&big, 4800, 6, 9, conv);
+        assert_eq!((c, f), (9, 9));
+        assert_eq!(t, 5);
+        assert!(cache_hold(&big, 4800, 6, 9, conv) <= 3 * cache_each(&big));
         let capped = MultiscaleSettings {
             cache: Some(2000),
             ..MultiscaleSettings::default()

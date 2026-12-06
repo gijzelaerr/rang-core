@@ -383,6 +383,60 @@ post hoc). It needs a position estimator tested on known shifts, data not used
 before, an exclusive timing, and current main as baseline (the model writes it
 saved are gone, so its 12 % may be less).
 
+## 4a. Stage 0, measured (2026-12-06)
+
+Branch `speed-research-2`: per-scale timers in the report, `-multiscale-trace`
+(per sub-minor loop, with the bound kappa), `stage0_bench`, and
+`tools/multiscale_trace.py`. Instrumented and traced runs give the same bytes
+as main on the small cut (cal2.ms, 1440², 2 channels, headers and data).
+Full-size run: ESO 137-006 L band, 4800², 6 channels joined, 9 scales,
+`-auto-mask 4 -auto-threshold 1`, glacier, 8 shared slots, in
+`D:/rang/outputs/20261205-eso137-masked/diag-automask` (trace, report,
+`trace-analysis.json`). 803 sub-minor loops, 429,353 components, 7 major cycles.
+
+**Where the time is** (seconds as the report's per-scale timers give them; wall 2,354 s traced, 1,628 s for the same work in the
+showcase run):
+
+| scale, px | loops | components | find maxima | map conv. | components | resync | twice builds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 381 | 356,425 | 27 | 31 | 215 | 255 | 7 |
+| 13 | 77 | 14,329 | 34 | 26 | 54 | 53 | 46 |
+| 26 | 91 | 16,305 | 34 | 31 | 61 | 63 | 52 |
+| 52 | 84 | 13,353 | 31 | 29 | 63 | 58 | 53 |
+| 103 | 77 | 17,890 | 40 | 34 | 78 | 54 | 59 |
+| 207 | 69 | 9,455 | 33 | 25 | 55 | 48 | 44 |
+| 414 | 24 | 1,596 | 23 | 8 | 18 | 16 | 16 |
+| 827, 1654 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+
+The major cycles are 18-23 s each, 8 % of the image; reading, weights, PSFs
+and beams 7 %; the minor loop is 84 %.
+
+| item | measured | verdict |
+| --- | --- | --- |
+| N2 decimated twice-convolved PSFs | cubic error over peak at d = s/6: 1.2-3.3 %; under 1e-3 only at d = 2 (scale 26), 4 (52), 8 (103), 16 (207, 414); none at 13 | **no-go** at s/6; the memory gain at the passing factors is real (4-256x per scale above 26) but the error rule wants a proof per scale |
+| N3 f32 | storing the twice-convolved PSF in f32: 3-5e-8 of peak. FFT bench not run (needs an idle host; another session held the lock all night) | open |
+| N4 lazy scales from the bound | kappa bound: 0 violations in 803 loops (377 on the cut), tightest ratio 0.45. Searches: today's heuristic 3,650, lazy exact 3,652 (224.6 s against 220.0 s). On the cut 1,621 against 1,331 | **no-go** for speed at full size (0 %). Side result: today's pick is not the exact best scale in 125 of 816 lines, each time because the best scale was inactive |
+| N5 loop ends | scale 0 takes 381 loops for 356 k components at 0.67 s of resync per loop | input only |
+| N7 coarse grids for scales >= 52 | 254 of 803 loops, about 785 s of the timers, a third of the image | ceiling 30 %, as estimated |
+| new: cache | the twice-convolved PSFs (1.1 GB each) are rebuilt 457 times, 277 s; the cache held 3 of the 7 used. A replay of the trace gives 457 at 3 (as measured), 364 at 4, 227 at 5, 76 at 6, 7 at 7 | done in part, below |
+
+**Cache change (in this branch, byte-identical).** What the convolver and
+spectrum caches leave of their shares goes to the twice-convolved PSFs
+(`cache_capacities`). Under `-memory-limit 31` that is 4 held instead of 3:
+364 builds (the replay's number), 234 s against 277 s, 35 of 35 FITS files the
+same bytes as the run before it, estimate 29.95 against 28.89 GiB, peak
+resident 28.3 against 26.6 GiB. 2 % of the image. Holding all seven needs 4.4
+GB more, or f32 storage (same memory as today's three, error 3-5e-8 of peak,
+not byte-identical): 270 s, 17 % of the showcase's final image. That is N3's
+cheapest piece and the next thing to try.
+
+**Timing caveat.** The same work took 1,628 s in the showcase run and 2,291 s
+here untraced, both on 8 shared slots; run 1 of the masked rerun
+(`research/eso137-masked-rerun.md`, branch `breizorro-mask`) saw 1,141-1,515 s
+for the first three images and 2,307 s for the last with the same binary. Wall
+times of shared-slot runs on this host differ by 40 % between hours; only
+counts and same-hour pairs are compared above.
+
 ## 5. Order of work
 
 One run with report keys only (class B, as P0), on the showcase MS and on
@@ -452,18 +506,25 @@ CARACal's default `-mgain`.
 
 ## 7. For the coordinator
 
-- **Nothing was run**, so no tool-timings row. Reads only: the repository,
-  `D:/rang/outputs/20261205-eso137-showcase/` reports, the P10 archive.
-- **No overlap with running work:** no product code, no host time. The items
-  touch `core/src/gemclean/multiscale.rs` and `core/src/gemclean.rs`; #32's
-  memory work is in the same files.
-- **Ask of the next free slot:** section 5 steps 1-3 as one branch (report keys
-  and a bench binary only, byte-identical images), about a day, then freeze N3
-  and N2.
-- **Owner decisions:** (1) whether GeMClean may differ from radler's schedule
-  by default (N6a, N5), or only behind options; (2) whether a gap-raising beam
-  grid (N6b) is acceptable while `-mgain` is in use; (3) P4's retest.
-- **Correction to carry:** "reduce the major cycles" saves at most about 5 % at
-  single-scan sizes on main; the minor loop's transforms are 67 %.
-- **Not done:** `tools/check_all.py` (notes only: this file, a README line and a
-  STATE paragraph); nothing pushed.
+- **Stage 0 is measured** (section 4a). Branch `speed-research-2`: timers,
+  `-multiscale-trace`, `stage0_bench`, `tools/multiscale_trace.py`, and one
+  product change, `cache_capacities` (byte-identical on the full-size image,
+  35 of 35 files; the memory estimate under a limit rises by one PSF set,
+  about 1 GiB at 4800² x 6).
+- **Verdicts:** N2 at s/6 no-go; N4 no-go for speed at full size; N7's ceiling
+  confirmed at about 30 %; the FFT bench (N3) not run, it needs an idle host.
+  Next: twice-convolved PSFs stored in f32 (17 % of an image, tolerance, not
+  bytes).
+- **Runs** (rows in `research/tool-timings.md`): two full-size images under
+  `D:/rang/outputs/20261205-eso137-masked/` (`diag-automask`, `diag-cache5`),
+  the small cut under `D:/rang/tmp/20261205-stage0` (deleted).
+- **Checked:** `cargo test --lib gemclean::multiscale` (20 pass),
+  `tools/check_all.py --quick`; not the full check. Local clippy 1.99 flags
+  `chunks_exact` in files this branch does not touch, as on main.
+- **Owner decisions, unchanged:** (1) whether GeMClean may differ from radler's
+  schedule by default (N6a, N5), or only behind options; (2) whether a
+  gap-raising beam grid (N6b) is acceptable while `-mgain` is in use; (3) P4's
+  retest. New: (4) whether the scale heuristic picking a non-best scale in
+  15 % of loops is worth a quality test.
+- Wall times on shared slots differ by 40 % between hours on glacier; compare
+  counts or same-hour pairs.
