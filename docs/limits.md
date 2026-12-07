@@ -25,9 +25,13 @@ limit, not solved (below).
 - **MeerKAT L band; UHF not yet validated.** The UHF gate
   ({gh}`research/uhf-gate.md`) is not met as frozen: on the two public tracks
   rang's K, Xf and calibrator composites differ from CASA's by more than the
-  tolerances, while its flags equal Tricolour's cell for cell. Every row read is in
-  the 0.5.0 changelog; the rows of H still open are reported on issue #11. S band is
-  not validated (its gate is frozen, {gh}`research/sband-gate.md`). A stage
+  tolerances, while its flags equal Tricolour's cell for cell. Every row of both
+  tracks is read (H on 2026-12-04, issue #11); gate 4 waits for H's CARACal arm.
+  S band is not validated: its first block, S0, reads B by
+  {gh}`research/sband-gate.md` section 9, with three rows not met (3a on
+  development, 460 cells; 3c dirty L∞ 6.4e-4 against 1e-6; held-out flux
+  transfer on scan 35 +2.05 to +2.28 % in 2250-2550 MHz against 2 %); the
+  second block, S1, is not read yet (issue #18). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
   page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
@@ -48,7 +52,10 @@ limit, not solved (below).
   outside remain the J1744−5144 χ (4.88° against 1°) and the target's compact
   scatter (2.40 % against 1.5 %) ({gh}`research/e2n-followup.md`). Gate 3c
   is not met with rang's channel averaging; the loss is explained, and
-  GeMClean reports it ({gh}`research/gate3c-averaging.md`). The polarisation claim still rests on LUNO (processed
+  GeMClean reports it ({gh}`research/gate3c-averaging.md`). With a component
+  cap that cannot bind, GeMClean against WSClean 3.7 still scatters 1.20 %
+  (limit 1 %), 1.00 % above WSClean against itself (limit 0.5 %), and no
+  stratum carries the excess ({gh}`research/gate3c-e2n.md`). The polarisation claim still rests on LUNO (processed
   data) plus simulation ({gh}`research/e2n-native.md`, issue #7).
 - **Direction-dependent calibration is library code, not a stage**
   (`rang.cal_gain.solve_dd`, `rang.dd_facets`; issue #15). On the real
@@ -92,6 +99,8 @@ learned stage that you can turn on:
     calibrators flag 16.9 × the Tricolour port's cells.
   - F7 (0.5.0): F for both classes. Targets passed validation and failed
     three gates on the one held-out read ({gh}`research/f7-flagger.md`).
+  - F8 (issue #64): F on validation for both classes; no held-out set was
+    read ({gh}`research/f8-flagger.md`).
 
   Every `learned:` mode other than `off` therefore needs your own weights file
   and, without passed gates, `force: true`.

@@ -128,7 +128,7 @@ weights), and six issues and four pull requests on DDFacet and killMS
 
 ## 7. Learned flaggers, stopped or failed as frozen
 
-Seven follow-ups to the flagging verdict, each with its protocol frozen
+Eight follow-ups to the flagging verdict, each with its protocol frozen
 first; none changed `rang-core flag`.
 
 - **F1, a flagger trained on gain TV:** NO-GO at its go/no-go test, before any
@@ -149,6 +149,8 @@ first; none changed `rang-core flag`.
 - **F6:** outcome F for both classes on validation ({gh}`research/f6-flagger.md`).
 - **F7:** outcome F for both classes; targets passed validation and failed three
   gates on the one held-out read ({gh}`research/f7-flagger.md`).
+- **F8:** outcome F for both classes on validation; no held-out set was read
+  ({gh}`research/f8-flagger.md`).
 
 ## 8. GeMClean and the user chain
 
@@ -169,8 +171,9 @@ self-calibration loop does not meet its truth limits because the model absorbs
 part of the gain error ({gh}`research/c5-selfcal.md`,
 {gh}`research/c5b-selfcal-masks.md`). The acceptance runs on real data (E2) and
 the comparison with CARACal (E3) are the v0.2.0 gates
-({gh}`research/finish-plan.md`, {gh}`research/e2-acceptance.md`); their
-results are not on `main` yet. {doc}`../limits` lists what is known.
+({gh}`research/finish-plan.md`, {gh}`research/e2-acceptance.md`); E2-A,
+E2-B and E2-N are not met as frozen, and {doc}`../limits` lists their misses
+with what else is known.
 
 ## How to read a report
 

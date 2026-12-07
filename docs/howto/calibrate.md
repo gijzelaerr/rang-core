@@ -157,8 +157,9 @@ case is on record, in one of eleven MeerKAT observations
 
 ## Self-calibration
 
-`rang-core selfcal` runs CARACal's rounds: image, predict MODEL_DATA, solve one
-term, apply; a final image follows. Defaults: two rounds, `Sp` then `Sa`,
+`rang-core selfcal` runs CARACal's rounds: image, predict the model, solve one
+term, apply; a final image follows. The model is predicted in memory inside the
+solve, so MODEL_DATA keeps calibrate's model unless `selfcal.write_model: true`. Defaults: two rounds, `Sp` then `Sa`,
 solving `CORRECTED_1GC` (a copy of apply's output) into CORRECTED_DATA, gains
 clipped to [0.5, 2.0]. Per-image `clean_cutoff`, `cleanmask_method` and
 `cleanmask_thr` follow CARACal ({gh}`research/c5b-selfcal-masks.md`).
