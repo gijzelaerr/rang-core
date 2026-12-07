@@ -9,6 +9,20 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** a KCROSS or Xf term with `solint: inf` and
+  no `combine` now combines scans (`combine: scan`): one cross-hand delay and one cross-hand phase spectrum over all
+  the polarisation calibrator's scans, instead of one per scan. Xf now matches CARACal (`combine='scan'`) and CASA's
+  polcal default (`'obs,scan'`); KCROSS departs from CARACal and CASA's gaincal (both `''`), as the delay is
+  instrumental. Results change only where the polarisation calibrator has more than one scan (on the fixtures:
+  Kcross, Xf and Df move on two scans; every table the same bytes on one). `combine: ''` written out gives the
+  earlier per-scan solve and the earlier bytes; earlier configurations that leave `combine` out of KCROSS (E2-B's
+  among them) need it to reproduce their runs.
+- Calibrate (issue #74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional
+  `scan:` (such as `21`, `17,21~23` or a list) and `timerange:` (such as `2026/03/01/20:10:00~20:40:00` or
+  `20:10:00+00:30:00`), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
+  configuration errors), restricting the rows that term solves on within `data.scans`; applying the table is
+  unchanged. Refused on `complex`. Without the keys the configuration, its stage hash and the outputs are as before.
+
 - GeMClean can start from an earlier run's model (`research/selfcal-warm-start.md`; research flags, off by default.
   In selfcal measured as a null and not wired into the pipeline: 0.67 times the stage time on ESO 137-006, but the
   deepest negative 5.9σ deeper against a limit of 1σ): `gemclean -start-model <prefix>` reads the model images of an earlier run on the same grid

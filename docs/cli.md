@@ -487,7 +487,9 @@ run:
 #   field: null  # fields solved (default: the section's)
 #   solint: "inf"  # inf, int, N integrations, or Ns (CASA seconds)
 #   freqint: "inf"  # complex, Sp, Sa: inf or N channels per solution
-#   combine: ""  # CASA combine, such as scan
+#   combine: ""  # CASA combine, such as scan (KCROSS and Xf at solint inf: scan unless given; combine: '' solves per scan)
+#   scan: null  # the scans the term solves on, CASA's gaincal scan: 21, 17,21~23 or a list (default every scan)
+#   timerange: null  # the times the term solves on, CASA's gaincal timerange, such as 2026/03/01/20:10:00~20:40:00 or 20:10:00+00:30:00 (default all)
 #   calmode: null  # ap, p or a
 #   refant: null  # overrides calibrate.refant
 #   refantmode: null  # flex or strict

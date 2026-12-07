@@ -127,7 +127,8 @@ def test_chain_terms_give_the_polcal_specs(tmp_path):
     assert pol["Xf"]["interp"] == ["linear", "linear", "linear", "nearest"]
     assert pol["Df"]["interp"] == ["linear", "linear", "nearest", "nearest"]
     assert pol["Df"]["clip"] == 0.6 and pol["Df"]["model"] == "unit"
-    assert pol["Kc"]["estimator"] == "casa" and pol["Kc"]["combine"] == ""
+    # Issue #75: KCROSS at solint inf combines scans unless combine is given.
+    assert pol["Kc"]["estimator"] == "casa" and pol["Kc"]["combine"] == "scan"
     assert pol["Xf"]["model_column"] == "MODEL_DATA"
     assert all(t["parang"] and t["frame"] == "casa" for t in pol.values())
     assert core_pipeline.polcal_models(config, info) == [(1, "3C286")]

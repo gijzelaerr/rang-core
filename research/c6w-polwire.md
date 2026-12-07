@@ -99,6 +99,8 @@ Not touched: `solve.rs`, `jones.rs`, `correct.rs`, `core.solve_complex`, any Rus
 | Df clip | CARACal's `[-0.6, 0.6]` | `clip: [-a, a]` or `[]` | CARACal |
 | Parallactic frame | `casa` (C6 decision 1) | `rang` | CASA's `parang=True` |
 
+2026-12-07 (post hoc, issue #75, [cal-select.md](cal-select.md)): decision 4 reversed: KCROSS and Xf at `solint: inf` without `combine` now combine scans; `combine: ''` keeps the per-scan default recorded here.
+
 ## 4. Gates (frozen before the first comparison)
 
 ### Gate 1: `rang-core calibrate` equals C6's library chain, bit for bit

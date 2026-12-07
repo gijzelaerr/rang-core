@@ -17,8 +17,8 @@ tables ({gh}`research/c2e-calibrate.md`, {gh}`research/c6w-polwire.md`).
 | `A` | flags the corrected calibrator with a Tricolour `strategy` | secondary | CARACal's autoflag step |
 | `F` | flux scale: the gain calibrator's G rescaled to the flux calibrator's scale, as `fluxscale` | secondary | `smodel: [1, 0, 0, 0]` |
 | `Gpol` | gain on the polarised calibrator | polcal, `xcal` | |
-| `KCROSS` | X–Y delay | polcal, `xcal` | `estimator: casa` (default) or `refined` |
-| `Xf` | X–Y phase per channel | polcal, `xcal` | |
+| `KCROSS` | X–Y delay | polcal, `xcal` | `estimator: casa` (default) or `refined`; at `solint: inf` `combine: scan` unless given |
+| `Xf` | X–Y phase per channel | polcal, `xcal` | at `solint: inf` `combine: scan` unless given |
 | `Df` | leakage per channel | polcal, `field: [fcal]` | `clip` (default CARACal's [−0.6, 0.6]) |
 | `complex` | QuartiCal's full-Jones term into a QuartiCal store | primary | not mixed with the CASA terms; never transferred to a target |
 | `Sp`, `Sa`, `Sd` | phase, amplitude, delay | `selfcal.terms` | one per round, the last repeating |
@@ -27,6 +27,32 @@ Every term takes `solint` (`inf`, `int`, N integrations or `Ns`), `combine`,
 `preapply` (earlier terms by name) with one `interp` (`linear`, `nearest`) and
 optionally one `gainfield` (a field, `nearest` or empty) per pre-applied term.
 `refant`, `uvrange`, `minsnr` and `minblperant` override the section's.
+KCROSS and Xf at `solint: inf` combine scans when `combine` is not given: one
+X–Y delay and one X–Y phase spectrum over all the polarisation calibrator's
+scans (CARACal combines Xf; CASA's gaincal default, and CARACal, solve KCROSS
+per scan). `combine: ''` solves them per scan, as rang did before
+({gh}`research/cal-select.md`).
+
+## Solving a term on some scans or times
+
+A K, G, B, F, Gpol, KCROSS, Xf or Df term takes `scan` and `timerange`, CASA
+`gaincal`'s selection: the term solves on those rows only, within
+`data.scans`; the table is applied as any other. For example, Xf on the first
+of two 3C 286 scans while Gpol and KCROSS keep both:
+
+```yaml
+      - {type: Xf, name: Xf, solint: inf, scan: 21, parang: true,
+         preapply: [K, G, B, Gpol, Kcross], interp: [linear, linear, linear, linear, nearest]}
+```
+
+`scan`: `21`, `17,21~23` (ranges include both ends), `<N`, `<=N`, `>N`, `>=N`,
+`>=N&<=M`, `>N&<M`, or a list of numbers. `timerange`: times
+`YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]` (the date of the first row), as
+`T0~T1` (both ends included), `T0+hh:mm:ss`, `>T`, `<T` (both include the
+bound) or a single `T` (within half an integration), joined by commas.
+These are casacore's MSSelection rules; `hh:mm` (which casacore reads as
+minutes and seconds), wildcards and other forms are configuration errors.
+A selection that leaves no row of a field the term solves on stops the stage.
 
 ## The 1GC chain in Stokes I
 
@@ -87,6 +113,8 @@ frozen for E2-B on LUNO, scans 17–20, is a complete example
 follows. Its `feed_angle_rotation: -90` is CARACal's and suits stores whose
 FEED holds −90 (ESO137); on LUNO's calibrator product the fitted angle is +8.2°,
 which excludes −90, so leave the key unset there (FEED holds 0) ({gh}`research/chi-offset.md` section 11). E2-B keeps −90 as frozen.
+Its KCROSS gives no `combine`, which since issue #75 combines scans; E2-B ran
+it per scan (`combine: ''`).
 
 ```yaml
   polcal:

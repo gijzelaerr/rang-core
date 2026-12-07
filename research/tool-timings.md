@@ -3173,3 +3173,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | flux-gap-65: GeMClean final image of R's argv on O-ws's MS / on R's MS with O-ws's flags (nash, shared 16) | #65 cut | 395 / 362 s | 14.1 GB | Xg, Rf |
 | 2026-12-07 | flux-gap-65: WSClean 3.7 image-3 argv on R's MS (nash, shared 16) | #65 cut | 633 s | 3.0 GB | Xw |
 | 2026-12-07 | flux-gap-65: `flux.py pair` × 5 / PyBDSF 1.14.1 × 2 (numpy 2.2 venv; nash, shared 4) | 4,096² MFS images | 100 s / 128 s | 1.7 GB / – | PyBDSF fails under numpy 2.5 (`np.cross` on 2-vectors) |
+| 2026-12-07 | cal-select: `research/results/cal-select/fixtures.py` main and branch (Windows workstation, shared 2) | two synthetic fixtures, 4 arms each | 13 s | – | issue #75: Kcross, Xf, Df move only on two xcal scans with combine not given |

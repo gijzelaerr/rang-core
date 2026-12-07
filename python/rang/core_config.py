@@ -961,7 +961,24 @@ TERM_KEYS = {
     "field": _k(None, "fields?", "fields solved (default: the section's)"),
     "solint": _k("inf", "solint", "inf, int, N integrations, or Ns (CASA seconds)"),
     "freqint": _k("inf", "solint", "complex, Sp, Sa: inf or N channels per solution"),
-    "combine": _k("", "str", "CASA combine, such as scan"),
+    "combine": _k(
+        "",
+        "str",
+        "CASA combine, such as scan (KCROSS and Xf at solint inf: scan unless "
+        "given; combine: '' solves per scan)",
+    ),
+    "scan": _k(
+        None,
+        "scansel?",
+        "the scans the term solves on, CASA's gaincal scan: 21, 17,21~23 or a "
+        "list (default every scan)",
+    ),
+    "timerange": _k(
+        None,
+        "timerange?",
+        "the times the term solves on, CASA's gaincal timerange, such as "
+        "2026/03/01/20:10:00~20:40:00 or 20:10:00+00:30:00 (default all)",
+    ),
     "calmode": _k(None, "choice?", "ap, p or a", ("ap", "p", "a")),
     "refant": _k(None, "refant", "overrides calibrate.refant"),
     "refantmode": _k(None, "choice?", "flex or strict", ("flex", "strict")),
@@ -1008,6 +1025,8 @@ _CASA = {
     "field",
     "solint",
     "combine",
+    "scan",
+    "timerange",
     "refant",
     "refantmode",
     "uvrange",
@@ -1017,6 +1036,12 @@ _CASA = {
     "interp",
     "gainfield",
 }
+# Term keys left out of the resolved term when not given (issue #74), so a
+# configuration without them hashes as before (`stage_hash`).
+ABSENT_TERM_KEYS = frozenset({"scan", "timerange"})
+# Issue #75 (research/cal-select.md): KCROSS and Xf at solint inf combine
+# scans unless `combine` is given.
+COMBINE_SCAN_DEFAULT = ("KCROSS", "Xf")
 _SOLVER = {"freqint", "max_iterations", "stop_criterion", "stop_fraction"}
 ALLOWED_TERM_KEYS = {
     "complex": _CASA | _SOLVER,
@@ -1273,6 +1298,21 @@ def _check_value(path, key, value, errors):
         if _is_int(value) and value > 0:
             return value
         return bad("inf, int, a positive integer or seconds such as 60s")
+    if base in ("scansel", "timerange"):
+        from . import cal_select
+
+        try:
+            if base == "scansel":
+                return cal_select.scan_text(value)
+            if not isinstance(value, str):
+                return bad(f"a string ({cal_select.TIME_FORMS})")
+            if not value.strip():
+                return None
+            cal_select.parse_timerange(value)
+            return value
+        except (TypeError, ValueError) as err:
+            errors.append((path, str(err)))
+            return value
     if base == "stages":
         if isinstance(value, list) and all(v in STAGES for v in value):
             if len(set(value)) != len(value):
@@ -1355,6 +1395,14 @@ def _terms(path, value, errors):
                 term[name] = _check(f"{where}.{name}", key, raw[name], errors)
             else:
                 term[name] = copy.deepcopy(key.default)
+            if name in ABSENT_TERM_KEYS and term[name] is None:
+                del term[name]
+        if (
+            kind in COMBINE_SCAN_DEFAULT
+            and "combine" not in raw
+            and term.get("solint") == "inf"
+        ):
+            term["combine"] = "scan"
         if term.get("name") is None:
             term["name"] = kind
         for name in ("interp", "gainfield"):
@@ -2220,6 +2268,9 @@ def _term_refusals(where, term, cal, no):
             errors.append((name, f"{name} ({origin}: {_as_yaml(value)})"))
     if term["refantmode"] is not None:
         errors.append(("refantmode", "refantmode"))
+    for name in ("scan", "timerange"):
+        if term.get(name) is not None:
+            errors.append((name, f"{name} selection (issue #74)"))
     if term["preapply"]:
         errors.append(("preapply", "tables pre-applied while solving"))
     for name, what in errors:
