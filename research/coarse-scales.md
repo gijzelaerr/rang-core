@@ -66,6 +66,41 @@ as a null at the cost of a day.
 
 `s / 13` passes and `s / 6` fails: build with `s / 13`. Both fail: null, recorded here, N7 closed.
 
+## 3a. Stage 0 on the simulated sky: settings, fixed 2026-12-07 before the first run
+
+Dated additions to section 3; the rule is as frozen. Committed before the flag's code and before
+any arm ran.
+
+- **The flag.** `-multiscale-lattice <13|6>`: a component of scale `s` is centred only on pixels
+  whose x and y, relative to the centre pixel `n / 2`, are multiples of `d_s`.
+- **Reading of `d_s`.** The largest power of two `<= round(s) / rule`, `s` rounded to whole pixels
+  as the log prints it, at least 1. Only this reading gives section 3's lists: ESO 137-006's
+  scales are 12.92, 25.85, 51.70, 103.39, 206.78, 413.56, 827.13 px, and 25.85 / 13 < 2.
+- **Field and settings.** H4 (`20261103-gemclean-heldout/sim/data/h4.ms`, 30 points, 31 Gaussians
+  of FWHM 28-156″, 7.817 Jy) with the settings of G5's H4 run
+  ([g5-multiscale.md](g5-multiscale.md), section 3): `-size 2048 2048 -scale 1.5asec -weight
+  briggs 0.5 -niter 1000000 -gain 0.1 -mgain 0.8 -nmiter 1000 -abs-threshold 0.0001 -multiscale`,
+  no mask, `-j 8`, shared slots on glacier. Not the S arms of [mask-scales.md](mask-scales.md):
+  their control (S0, a mask of discs on the points) diverges, and S1 uses scale 0 only, where the
+  lattice is no restriction. H4's scales are 0, 14, 29, 58, 115, 230, 461, 922 px: `d_s` is 1, 1,
+  2, 4, 8, 16, 32, 64 with rule 13 and 1, 2, 4, 8, 16, 32, 64, 128 with rule 6.
+- **Gated set (P).** Control, rule 13, rule 6 with the command line's default precision (the f32
+  minor loop), one binary built from a committed tree, back to back.
+- **Reported sets, judged by the same rule against their own control, not gated.** D: the same
+  with `-multiscale-double` (f64). A: f32 with `-auto-mask 6 -auto-threshold 1` and no
+  `-abs-threshold` (G4's A2), for the automatic per-scale masks.
+- **Rule 1's quantities.** Model flux: the sum of the model image. The rms is over the whole
+  image, of the restored image less the truth convolved with the control's fitted restoring beam
+  (analytic: points and circular Gaussians at their true sub-pixel positions). Reported beside
+  it: the same rms over the central 2N/3, inside discs of 2 FWHM on the Gaussians and outside
+  them; the residual's rms; the largest difference.
+- **A control that tests nothing is reported as such, not as a pass:** the control must end
+  `Normal` and carry components at scales whose `d_s` is above 1.
+- **Automatic masks.** While tracking, a scale's mask records the pixels where it placed
+  components, as today; with the flag those are lattice pixels, so after the switch the scale
+  cleans inside lattice pixels only.
+- Scripts: `research/results/coarse-scales/`.
+
 ## 4. If stage 0 passes: the build (weeks, not started)
 
 Compact convolvers at `n / d` for shapes of scale >= 4d (the spectrum of the shape truncated at
