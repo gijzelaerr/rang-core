@@ -1,0 +1,41 @@
+{
+ "config_path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/c1-R/out/config.yaml",
+ "created": "2026-12-06T14:42:30+00:00",
+ "ms": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/c1-R/run.ms",
+ "schema": "rang.run-state",
+ "stages": {
+  "selfcal": {
+   "attempts": 1,
+   "config_sha256": "d485432cc2accf7c9bf8aed577b5d2b7e75ab12cec7fce25727af8bac8e4d679",
+   "finished": "2026-12-06T17:26:18+00:00",
+   "flag_version": "rang_selfcal_20261206T155651Z",
+   "host": "nash",
+   "pid": 3695775,
+   "previous": null,
+   "seconds": 9827.690756422002,
+   "sections": [
+    "fields",
+    "data",
+    "image",
+    "selfcal"
+   ],
+   "started": "2026-12-06T14:42:30+00:00",
+   "status": "done",
+   "summary": {
+    "flag_version": "rang_selfcal_20261206T155651Z",
+    "gemclean": "/home/gijs/Build/tmp/20261205-selfcal-caracal-65/venv/bin/python -m rang.gemclean",
+    "gemclean_sha256": "83990c38a7901fd9343249bdeaac3a1a631e6bc5bdc8ee67447ca56f68f0fa8e",
+    "input_column": "DATA",
+    "model_column": "MODEL_DATA",
+    "output_column": "CORRECTED_DATA",
+    "rang_original_saved_now": true,
+    "refant": 0,
+    "restored_before": null,
+    "rounds": 2
+   }
+  }
+ },
+ "telescope": "MeerKAT",
+ "updated": "2026-12-06T17:26:18+00:00",
+ "version": 1
+}

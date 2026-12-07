@@ -1,0 +1,16 @@
+{
+ "finished": "2026-12-06T13:15:32+00:00",
+ "flag_backup": "rang_selfcal_20261206T131053Z",
+ "host": "nash",
+ "initialising": [],
+ "ms": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/run.ms",
+ "pid": 3612826,
+ "stage": "selfcal",
+ "started": "2026-12-06T13:14:56+00:00",
+ "state": "closed",
+ "written": [
+  "CORRECTED_DATA",
+  "FLAG"
+ ],
+ "written_before_put": true
+}

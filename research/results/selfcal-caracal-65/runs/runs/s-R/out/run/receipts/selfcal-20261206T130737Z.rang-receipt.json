@@ -1,0 +1,139 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "selfcal",
+  "--run-dir",
+  "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/out/run",
+  "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/out/config.yaml",
+  "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/run.ms"
+ ],
+ "stage": "selfcal",
+ "verb": null,
+ "started_utc": "2026-12-06T13:07:37+00:00",
+ "commit": null,
+ "source": {
+  "checkout": null,
+  "distribution": "rang-core",
+  "version": "0.5.0",
+  "extension_sha256": "83990c38a7901fd9343249bdeaac3a1a631e6bc5bdc8ee67447ca56f68f0fa8e"
+ },
+ "environment": {
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "executable": "/home/gijs/Build/tmp/20261205-selfcal-caracal-65/venv/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.5.0",
+  "extension": {
+   "path": "/home/gijs/Build/tmp/20261205-selfcal-caracal-65/venv/lib/python3.12/site-packages/rang/_core.abi3.so",
+   "sha256": "83990c38a7901fd9343249bdeaac3a1a631e6bc5bdc8ee67447ca56f68f0fa8e"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "16",
+   "NUMBA_NUM_THREADS": "16"
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "16:64",
+   "RANG_HEAVY_LOCK_PID": "3612291",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/out/config.yaml",
+   "kind": "file",
+   "bytes": 841,
+   "sha256": "43330c59dc0a719f3be782d21a124dc425de68a4b082545d780c0b830a9380a6"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/run.ms",
+   "kind": "directory",
+   "files": 75,
+   "bytes": 3701029257,
+   "listing_sha256": "38dd6863ba86549ffaf00d4b6d2f04936c328dc15e9b02b02d754665cad20ac3"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/run.ms",
+   "kind": "directory",
+   "files": 77,
+   "bytes": 6133726366,
+   "listing_sha256": "e088ecea4e38b3c4bb4e1b1e29ad81a92695923f1faa40aafd73cdd846c4476e",
+   "modified": true
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/run.ms.flagversions",
+   "kind": "directory",
+   "files": 14,
+   "bytes": 76571124,
+   "tree_sha256": "b847304e218ed6d28728b206b28f92bc949fcd259562f4ef0618cf1769beb946"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/runs/s-R/out/run",
+   "kind": "directory",
+   "files": 157,
+   "bytes": 302209010,
+   "tree_sha256": "55048fc368b3e190f50f9b339d47041db00a740b5d8ace8a2da0f7bdb7194e70"
+  }
+ ],
+ "timings": {
+  "wall_seconds": 516.7401400008239,
+  "cpu_seconds": 790.8456980000001,
+  "peak_rss_mb": 13586.32421875
+ },
+ "exit": 0,
+ "verdict": null
+}
