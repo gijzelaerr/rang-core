@@ -741,3 +741,6 @@ research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
 research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
 research/results/sd-parallel/smoke.sh,37,a,-,-,-,0,-,-
 research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile.py,130,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-smoke.sh,21,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-cut.sh,28,a,-,-,-,0,-,-
