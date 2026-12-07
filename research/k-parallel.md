@@ -1,6 +1,6 @@
 # Calibrate terms limited to per-interval parallelism (k-parallel)
 
-2026-12-07, in progress. Engineering change (AGENTS.md, Claims): a speed-up
+2026-12-07, measured. Engineering change (AGENTS.md, Claims): a speed-up
 that must not change results. No scientific claim; byte-identity is the
 validation. Follows [sd-parallel.md](sd-parallel.md), which made
 `core/src/cal/delay_offset.rs` parallel over antennas inside a solution
@@ -116,3 +116,95 @@ null by construction holds only for `delay.rs`).
    `differences: []` and the calibrate stage wall (a cut timing, two runs per
    arm); and the added `kind="delay"` arm on `dev-cal`'s MS: solutions
    bit-identical, kernel wall main against branch.
+
+## 4. Changes
+
+1. **`delay.rs`** (plain K): section 3 item 1, as planned. `Interval` keeps
+   per antenna the ranges of `cells` of its rows (`ant_rows`); `accumulate`
+   runs one rayon task per antenna over them (each cell's residual computed
+   once per side), and the serial loop with one thread in the pool;
+   `delay_errors` computes `(w |V - v|^2, w x^2 |v|^2)` per cell and hand in
+   chunks of 2^14 cells in parallel and folds them serially in groups of
+   2^20 cells in main's order. Tests (`cal::delay::tests`): main's
+   `accumulate` and `delay_errors` as of 26f1d0fb verbatim in the tests;
+   the parallel paths against them bit for bit at 1, 2, 4 and 8 threads on a
+   sim with 13 antennas (one dead), 3 time bins, 2 frequency bins,
+   autocorrelations, 10 % flagged cells and 5 % zero weights; whole
+   `Solution`s (delays, gains, both flag sets, iterations, fraction) equal at
+   1, 2, 4 and 8 threads with and without the estimate and the referencing.
+2. **SIGMA weights** (`cal_gain.sigma_weights`, used by `cal_gain._Field`
+   and `cal_pol._PolField`): with pre-applied tables a solve's weights are
+   `1/SIGMA^2`; main broadcast a per-row SIGMA (rows, correlations) over the
+   channels and evaluated `np.where(sigma > 0, 1 / sigma**2, 0)` per
+   channel in float64. The helper evaluates the same expression once per
+   row and copies the float32 result to every channel: element-wise, so the
+   same bytes by construction. Test
+   (`test_sigma_weights_are_main_byte_for_byte`): main's expression verbatim
+   against the helper, per-row and per-channel SIGMA, with 0, negative, NaN,
+   ±inf, subnormal and overflowing values: equal bytes, dtype, shape,
+   C-contiguous and writable. 20,000 rows × 1,024 channels on glacier:
+   0.47 -> 0.10 s.
+
+Not changed: `row_weights` (86 s; branch `selfcal-fastest` changes it),
+Df's gauge averages in `cal_chunks._load_averaged` (about 200 s; numpy's
+reduction order, not byte-identical by construction; a follow-up with a
+bit-compare test), the MS reads and writes (about 670 s).
+
+## 5. Results (2026-12-07, nash)
+
+Builds (`results/k-parallel/build.sh` = sd-parallel's, each in a shared
+6-slot hold): main `26f1d0fb` (398 s), branch `3be25c4a` (`delay.rs`, 406
+s), branch `65908fd7` (`delay.rs` and the SIGMA weights; Rust unchanged,
+the same extension bytes as `3be25c4a`). Receipts in
+[results/k-parallel/runs/](results/k-parallel/runs/) (`bench.json` per run,
+`*.profile.json.gz` with the per-term segments and CPU samples,
+`*.pyspy.txt.gz`, `kdelay-*.json` and `*.time`, the chain logs).
+
+### 5.1 Identity
+
+| Check | Arms | Result |
+| --- | --- | --- |
+| unit tests | `delay.rs` parallel against main's verbatim code, 1/2/4/8 threads; `sigma_weights` against main's expression | bit-identical |
+| gain-hash gate, `check_all --quick` | branch (glacier) | PASS (514 passed, 26 skipped) |
+| `dev-cal` (calibrate, K on every calibrator) | main against main (`prof-cal-main`, `spy-cal-main`) | `differences: []` |
+| `dev-cal` | branch run 1 against main run 1, branch run 2 against main run 2 | `differences: []` (300 files) |
+| `dev-smoke` (flag, calibrate, apply, image, selfcal) | branch against main, runs 1 and 2 | equal but 5 JSON reports (`image/summary.json`, three `image-report.json`, `selfcal/summary.json`), which differ only in venv and output paths, the GeMClean binary's SHA-256, timers and heap/RSS byte counts (read with `diff`), as in sd-parallel |
+| `kind="delay"` arm (`kdelay_arm.py`: `cal_delay.gaincal(kind="delay")`, field 0 of dev-cal's MS read only, solint inf, every sample: 2 intervals) | main ×2, branch ×2 | solution arrays, iterations, converged fraction and table columns: equal SHA-256 in all four |
+
+### 5.2 Timing (cut timings, nash shared, 8 threads in 8-slot holds, nice 19, ionice -c3, 37-44 of 44 slots booked; single runs per row)
+
+| Run | main (s) | branch (s) | branch / main |
+| --- | ---: | ---: | ---: |
+| `dev-cal` calibrate, run 1 | 1,721.7 | 1,493.4 | 0.87 |
+| `dev-cal` calibrate, run 2 | 1,863.0 | 1,510.7 | 0.81 |
+| `dev-smoke` calibrate, run 1 | 218.9 | 208.3 | |
+| `dev-smoke` calibrate, run 2 | 214.5 | 252.9 | |
+| `kind="delay"` kernel (`cal_delay_solve`), run 1 / 2 | 1,282 / 1,134 | 584 / 583 | 0.48 |
+| `kind="delay"` whole `gaincal` (with the read), run 1 / 2 | 1,514 / 1,339 | 788 / 773 | 0.55 |
+| `kind="delay"` process CPU use | 176 / 179 % | 584 / 594 % | |
+
+Per term on `dev-cal` (wall s, segment ending with the term's table; main
+`cal-main-2` against branch `cal-branch-1` / `cal-branch-2`): G 163 ->
+104 / 103, B 195 -> 109 / 105, Gsec 62 -> 43 / 42, Asec + F 349 -> 319 /
+317, Gpol 292 -> 248 / 280, KCROSS 78 -> 59 / 59, Xf 70 -> 58 / 55, Df 352
+-> 299 / 299, K 291 -> 248 / 242 (K has no pre-applied table, so neither
+change runs in it; its 291 s is main's run-2 spread: run 1 252 s).
+
+Reading: on `dev-cal` the calibrate stage is 16 % shorter (1,792 -> 1,502 s,
+mean of two runs per arm), more than the 173 s of SIGMA weights the profile
+showed (main's run 2 was slow on the shared host; the terms without a
+pre-apply moved by the same spread). On `dev-smoke` (256 channels) the
+change is inside the run-to-run spread (run 2's branch includes about 50 s
+of zero-CPU stalls writing F's table). The plain K's kernel is 2.1 × faster
+at 8 threads on 2 intervals (CPU 1.8 -> 5.9 cores), with no pipeline effect
+(section 1). Peak RSS of the `kind="delay"` arm 56.1 GB in both arms
+(booked 40 GB in the first main run, 60 GB after).
+
+### 5.3 For the coordinator
+
+- The calibrate stage is not kernel-bound: on `dev-cal` the solve kernels
+  are about 3 % of the main thread. The next byte-identical wins are
+  outside this task's lane: MS reads (342 s of `read_rows`: every term
+  re-reads its field) and writes (208 s), Df's gauge averages (about 200 s
+  of numpy `reduceat`), `row_weights` (86 s; `selfcal-fastest`).
+- `delay.rs`'s speed-up reaches only API users of `kind="delay"`.

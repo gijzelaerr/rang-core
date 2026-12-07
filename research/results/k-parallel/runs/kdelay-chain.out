@@ -1,0 +1,34 @@
+2026-12-07T14:22:15+02:00 start main 1
+heavy_lock: waiting for head 01796644796413615344-linux-961679.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796645082869661103-linux-989198.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796645408921860943-linux-992861.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796645996857767549-linux-1000903.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646124653961442-linux-1003061.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+{"kernel_seconds": [1282.19], "gaincal_seconds": 1513.8}
+2026-12-07T16:17:21+02:00 end main rc=0
+2026-12-07T16:17:21+02:00 start branch 2
+heavy_lock: waiting for head 01796650920353961574-linux-1053914.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796651323857633581-linux-1060619.json, past its 15 min drain limit (draining)
+2026-12-07T16:29:02+02:00 start branch-2
+heavy_lock: waiting for head 01796651323857633581-linux-1060619.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796651324967967645-linux-1060674.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796653385951428694-linux-1084513.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+{"kernel_seconds": [584.425], "gaincal_seconds": 788.2}
+2026-12-07T17:07:31+02:00 end branch-2 rc=0
+2026-12-07T17:07:31+02:00 start main-3
+heavy_lock: waiting for head 01796654887990929869-linux-1099918.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796655494221405494-linux-1106125.json, which fits
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+{"kernel_seconds": [1133.928], "gaincal_seconds": 1338.7}
+2026-12-07T17:40:41+02:00 end main-3 rc=0
+2026-12-07T17:40:41+02:00 start branch-4
+heavy_lock: waiting for head 01796656401487195241-linux-1114650.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796656932789978076-linux-1119861.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796657164515001367-linux-1121917.json (no room to backfill)
+heavy_lock: waiting for head 01796657164515001367-linux-1121917.json, past its 15 min drain limit (draining)
+{"kernel_seconds": [583.096], "gaincal_seconds": 773.0}
+2026-12-07T17:55:44+02:00 end branch-4 rc=0
