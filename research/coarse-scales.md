@@ -8,6 +8,9 @@ fail rule 2 on ESO 137-006 (section 3c): arm minus control 4.7σ and 5.3σ rms o
 multi-resolution CLEAN is Wakker and Schwarz (1988); the question is only whether GeMClean's
 sub-minor loops can use it without changing the image more than rounding does.
 
+Status, 2026-12-07 (later): the flag `-multiscale-lattice` was removed from gemclean in commit 12d2c502
+(branch `dead-flags`); the measurements below were made with it, before that commit.
+
 ## 1. What is proposed
 
 A sub-minor loop at scale `s` works on maps that are low-pass: the residual convolved with the

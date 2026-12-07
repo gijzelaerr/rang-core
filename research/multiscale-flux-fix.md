@@ -6,6 +6,9 @@ Results will be added as section 8; any later change to sections 1-7 is dated an
 Status, 2026-11-16 (later): **measured, null.** No arm passes on both fields under section 6
 (section 8.1). Sections 1-7 are unchanged.
 
+Status, 2026-12-07: the flags `-multiscale-bias-reference` and `-multiscale-point-cap` were removed from
+gemclean in commit 12d2c502 (branch `dead-flags`); `-no-negative` stays. The runs below predate that commit.
+
 Issue [gijzelaerr/rang-core#23](https://github.com/gijzelaerr/rang-core/issues/23), step 4.
 Steps 1-3: [multiscale-df5o-a1.md](multiscale-df5o-a1.md) and
 [results/multiscale-df5o-a1.json](results/multiscale-df5o-a1.json).

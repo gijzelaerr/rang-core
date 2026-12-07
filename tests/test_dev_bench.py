@@ -3,6 +3,7 @@
 
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -96,3 +97,41 @@ def test_mask_all_baselines_refuses_another_strategy(tmp_path):
         (tmp_path / "s.yaml").write_text(text)
         with pytest.raises(ValueError, match="uvrange"):
             dev_bench.mask_all_baselines(tmp_path / "s.yaml", tmp_path / "o.yaml")
+
+
+def test_memory_estimate_is_hashed_without_measured_memory(tmp_path):
+    """gemclean's `memory_estimate` holds the resident memory at the check and
+    what is made from it; two runs differing only there hash the same, and
+    `bytes` outside the estimate still counts."""
+
+    def report(resident, top=7):
+        return {
+            "bytes": top,
+            "memory_estimate": {
+                "limit_gib": 8,
+                "bytes": 3e9 + resident,
+                "gib": (3e9 + resident) / 2**30,
+                "margin": 1.15,
+                "phases": [{"phase": "psf 2n", "bytes": 2e9 + resident}],
+                "inputs": {
+                    "n": 512,
+                    "kept_cells": [10],
+                    "resident": resident,
+                    "resident_peak": resident + 1,
+                    "cache_hold": resident // 2,
+                    "channels_at_once": 1 + resident % 2,
+                    "threads": 8,
+                },
+            },
+        }
+
+    paths = []
+    for i, r in enumerate((report(1000), report(2001), report(1000, top=8))):
+        paths.append(tmp_path / f"r{i}.json")
+        paths[-1].write_text(json.dumps(r))
+    a, b, c = (dev_bench.file_hash(p) for p in paths)
+    assert a == b
+    assert a != c
+    kept = dev_bench._stable(report(1000))["memory_estimate"]
+    assert kept["inputs"] == {"n": 512, "kept_cells": [10], "threads": 8}
+    assert kept["phases"] == [{"phase": "psf 2n"}]
