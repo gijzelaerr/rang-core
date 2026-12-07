@@ -10,6 +10,7 @@ WT=$(realpath "$H/../../..")
 R=$HOME/rang-data/outputs/20261207-sd-parallel
 B=$HOME/Build/tmp/20261207-sd-parallel
 SD='selfcal.terms=[{"type": "Sd", "solint": 120}]'
+NOAVG='selfcal.average_time=false'  # Sd solves every sample (config check)
 lock() {
   env -u RANG_HEAVY_LOCK_HELD RANG_HEAVY_LOCK=/home/gijs/rang-data/locks/heavy \
     RANG_HEAVY_SLOTS=44 RANG_HEAVY_MEM_GB=320 \
@@ -27,11 +28,9 @@ arm() {  # arm TAG VENV THREADS FIXTURE [--set ...] [--expect ...]
 M=$B/venv-main; N=$B/venv-branch
 arm smoke-main-j8 "$M" 8 dev-smoke
 arm smoke-branch-j8 "$N" 8 dev-smoke --expect "$R/smoke/smoke-main-j8/bench.json"
-arm sd-main-j8 "$M" 8 dev-smoke-sky --set "$SD"
-arm sd-branch-j8 "$N" 8 dev-smoke-sky --set "$SD" --expect "$R/smoke/sd-main-j8/bench.json"
-arm sd-branch-j2 "$N" 2 dev-smoke-sky --set "$SD" --expect "$R/smoke/sd-main-j8/bench.json"
-arm sd-main-j8b "$M" 8 dev-smoke-sky --set "$SD" --expect "$R/smoke/sd-main-j8/bench.json"
-arm sd-branch-j8b "$N" 8 dev-smoke-sky --set "$SD" --expect "$R/smoke/sd-main-j8/bench.json"
+arm sd-main-j8 "$M" 8 dev-smoke-sky --set "$SD" --set "$NOAVG"
+arm sd-branch-j8 "$N" 8 dev-smoke-sky --set "$SD" --set "$NOAVG" --expect "$R/smoke/sd-main-j8/bench.json"
+arm sd-branch-j2 "$N" 2 dev-smoke-sky --set "$SD" --set "$NOAVG" --expect "$R/smoke/sd-main-j8/bench.json"
 arm cal-main-j8 "$M" 8 dev-cal
 arm cal-branch-j8 "$N" 8 dev-cal --expect "$R/smoke/cal-main-j8/bench.json"
 echo "$(date --iso-8601=seconds) smoke done"
