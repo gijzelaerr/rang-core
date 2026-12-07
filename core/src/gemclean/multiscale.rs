@@ -163,6 +163,12 @@ pub struct MultiscaleSettings {
     /// the shape's half-width), so the model has no flux outside the mask.
     /// Without it the mask confines the centres only (radler's rule).
     pub mask_bounds_scales: bool,
+    /// `-multiscale-lattice <rule>` (a research flag, `research/coarse-scales.md`
+    /// stage 0): a component of scale `s` is centred only on pixels whose x and
+    /// y, relative to the centre pixel `n / 2`, are multiples of
+    /// [`lattice_step`]`(s, rule)`, on top of whatever mask is in force.
+    /// Everything else is the run without it. None: no restriction.
+    pub lattice: Option<u32>,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -189,6 +195,7 @@ impl Default for MultiscaleSettings {
             trace: None,
             single: false,
             mask_bounds_scales: false,
+            lattice: None,
             budget: None,
         }
     }
@@ -723,6 +730,9 @@ pub struct ScaleReport {
     pub gain: f64,
     pub components: usize,
     pub flux: f64,
+    /// The step of the lattice the scale's components are centred on
+    /// (`-multiscale-lattice`; 1 without it).
+    pub lattice_step: usize,
     pub work: ScaleWork,
 }
 
@@ -768,6 +778,9 @@ pub struct Multiscale {
     pub joined: Joined,
     pub beam_pixels: f64,
     pub scales: Vec<ScaleReport>,
+    /// Per step of the integrated outcome's `steps`, the index in `scales` of
+    /// the scale that placed it.
+    pub step_scales: Vec<u32>,
     pub end: MultiscaleEnd,
     /// Sub-minor loops run.
     pub sub_minor_loops: usize,
@@ -845,6 +858,67 @@ fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
         }
     }
     k
+}
+
+/// The lattice step of a scale of `scale` pixels under `-multiscale-lattice
+/// rule` (`research/coarse-scales.md`, sections 3 and 3a): the largest power
+/// of two at most `round(scale) / rule`, at least 1 (no restriction). The
+/// scale is rounded to whole pixels, as the log prints it: only that gives the
+/// note's steps for ESO 137-006's scales (25.85 px with rule 13 is 2).
+pub fn lattice_step(scale: f64, rule: u32) -> usize {
+    let q = (scale.round() / f64::from(rule.max(1))).floor();
+    if q >= 2.0 {
+        1usize << (q as u64).ilog2().min(usize::BITS - 2)
+    } else {
+        1
+    }
+}
+
+/// The first coordinate at or after `lo` on the lattice of step `step`
+/// through the centre pixel `n / 2`; `lo` itself for step 1.
+fn lattice_first(lo: usize, n: usize, step: usize) -> usize {
+    lo + (n / 2 + step - lo % step) % step
+}
+
+/// Whether pixel `p` of an `n × n` image is on the lattice of step `step`
+/// through the centre pixel (tests and checks; the scans step over it).
+#[cfg(test)]
+fn on_lattice(p: usize, n: usize, step: usize) -> bool {
+    (p % n) % step == (n / 2) % step && (p / n) % step == (n / 2) % step
+}
+
+/// [`peak`] and [`peak_masked`] over the lattice pixels only
+/// (`-multiscale-lattice`): the mask in force, when there is one, intersected
+/// with the lattice of step `step`. The first in raster order on ties.
+fn peak_on_lattice(
+    x: &[f64],
+    n: usize,
+    border: usize,
+    mask: Option<&[bool]>,
+    step: usize,
+    negative: bool,
+) -> Option<(f64, usize)> {
+    if 2 * border >= n {
+        return None;
+    }
+    let hi = n - border;
+    let first = lattice_first(border, n, step);
+    let (_, p) = (first..hi)
+        .into_par_iter()
+        .step_by(step)
+        .map(|row| {
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for col in (first..hi).step_by(step) {
+                let p = row * n + col;
+                let v = if negative { x[p].abs() } else { x[p] };
+                if mask.is_none_or(|m| m[p]) && v > best.0 {
+                    best = (v, p);
+                }
+            }
+            best
+        })
+        .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
+    (p != usize::MAX).then(|| (x[p], p))
 }
 
 /// The signed value of the largest `|x|` inside the border, and its pixel;
@@ -993,6 +1067,9 @@ struct Run<'a> {
     masks: Vec<Vec<bool>>,
     track: bool,
     use_masks: bool,
+    /// `-multiscale-lattice`: per scale the step of the lattice its components
+    /// are centred on ([`lattice_step`]); 1 everywhere without the flag.
+    lattice: Vec<usize>,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
     split: Split,
@@ -1139,6 +1216,23 @@ impl Run<'_> {
         }
     }
 
+    /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
+    /// border, the mask in force ([`Run::mask_of`]) and, with
+    /// `-multiscale-lattice`, on its lattice. Every search for a scale's peak
+    /// goes through here; the sub-minor loop's position scan applies the same
+    /// three.
+    fn scale_peak(&self, s: usize, conv: &[f64]) -> Option<(f64, usize)> {
+        let border = (self.scales[s].scale * 0.5).ceil() as usize;
+        let mask = self.mask_of(s);
+        if self.lattice[s] > 1 {
+            return peak_on_lattice(conv, self.n, border, mask, self.lattice[s], self.negative);
+        }
+        match mask {
+            None => peak(conv, self.n, border, self.negative),
+            Some(m) => peak_masked(conv, self.n, border, m, self.negative),
+        }
+    }
+
     /// `FindActiveScaleConvolvedMaxima` on the integrated working map.
     fn find_maxima(&mut self, integrated: &[f64]) -> Result<(), String> {
         let t = Instant::now();
@@ -1193,14 +1287,12 @@ impl Run<'_> {
                 lanes.push(MaximaLane::default());
             }
             let this = &*self;
-            let negative = self.negative;
             let found: Vec<(Option<(f64, usize)>, f64)> = members
                 .par_iter()
                 .zip(lanes.par_iter_mut())
                 .map(|(&s, lane)| {
                     let t = Instant::now();
                     let sc = &this.scales[s];
-                    let border = (sc.scale * 0.5).ceil() as usize;
                     let conv: &[f64] = if sc.scale == 0.0 {
                         integrated
                     } else {
@@ -1216,11 +1308,7 @@ impl Run<'_> {
                         c.apply_into_with(integrated, &mut lane.map, &mut lane.work);
                         &lane.map
                     };
-                    let found = match this.mask_of(s) {
-                        None => peak(conv, n, border, negative),
-                        Some(m) => peak_masked(conv, n, border, m, negative),
-                    };
-                    (found, t.elapsed().as_secs_f64())
+                    (this.scale_peak(s, conv), t.elapsed().as_secs_f64())
                 })
                 .collect();
             self.maxima_lanes = lanes;
@@ -1249,13 +1337,8 @@ impl Run<'_> {
                 continue;
             }
             let t = Instant::now();
-            let border = (self.scales[s].scale * 0.5).ceil() as usize;
             let conv = self.convolve(s, integrated)?;
-            let found = match self.mask_of(s) {
-                None => peak(&conv, n, border, self.negative),
-                Some(m) => peak_masked(&conv, n, border, m, self.negative),
-            };
-            let (value, pixel) = found.unwrap_or((0.0, 0));
+            let (value, pixel) = self.scale_peak(s, &conv).unwrap_or((0.0, 0));
             self.scales[s].value = value;
             self.scales[s].pixel = pixel;
             self.work[s].maxima += 1;
@@ -1685,6 +1768,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         masks: Vec::new(),
         track: false,
         use_masks: false,
+        lattice: vec![1; count],
         negative: ms.allow_negative,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
@@ -1710,6 +1794,18 @@ pub fn run_multiscale_masked<M: Measurement>(
                 fits.iter().filter(|&&v| v).count()
             );
         }
+    }
+    if let Some(rule) = ms.lattice {
+        run.lattice = run
+            .scales
+            .iter()
+            .map(|sc| lattice_step(sc.scale, rule))
+            .collect();
+        let steps: Vec<String> = run.lattice.iter().map(|d| d.to_string()).collect();
+        println!(
+            "multiscale: -multiscale-lattice {rule}: component centres of the scales on lattices of {} px",
+            steps.join(", ")
+        );
     }
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -1764,6 +1860,7 @@ pub fn run_multiscale_masked<M: Measurement>(
     let mut q = q0;
     let mut stale_per_flux = 0.0_f64;
     let mut steps: Vec<CleanStep> = Vec::new();
+    let mut step_scales: Vec<u32> = Vec::new();
     let mut cycles: Vec<Cycle> = Vec::new();
     let mut end = MultiscaleEnd::Normal;
     let mut sub_minor_loops = 0usize;
@@ -1900,10 +1997,15 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let mask = run.mask_of(sel);
                 let negative = run.negative;
                 let aw = &a[..];
-                let positions: Vec<usize> = (lo..hi)
+                // `-multiscale-lattice`: the scale's lattice pixels only (step
+                // 1 without it: every pixel from `lo`, as before).
+                let step = run.lattice[sel];
+                let first = lattice_first(lo, n, step);
+                let positions: Vec<usize> = (first..hi.max(first))
                     .into_par_iter()
+                    .step_by(step)
                     .flat_map_iter(|row| {
-                        (lo..hi).filter_map(move |col| {
+                        (first..hi).step_by(step).filter_map(move |col| {
                             let p = row * n + col;
                             let mut v = 0.0;
                             for k in 0..kc {
@@ -1972,6 +2074,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         pixel: positions[mc],
                         peak: maxv,
                     });
+                    step_scales.push(sel as u32);
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
@@ -2359,7 +2462,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         .scales
         .iter()
         .zip(&run.work)
-        .map(|(sc, w)| ScaleReport {
+        .enumerate()
+        .map(|(i, (sc, w))| ScaleReport {
             scale: sc.scale,
             kernel_side: sc.kernel_side,
             kernel_peak: sc.kernel_peak,
@@ -2368,6 +2472,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             gain: sc.gain,
             components: sc.components,
             flux: sc.flux,
+            lattice_step: run.lattice[i],
             work: w.clone(),
         })
         .collect();
@@ -2402,6 +2507,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         },
         beam_pixels: beam,
         scales,
+        step_scales,
         end,
         sub_minor_loops,
         convolutions: run.convolutions,
@@ -2516,9 +2622,10 @@ impl Tracer {
             let border = (sc.scale * 0.5).ceil() as usize;
             let open = peak(x, n, border, run.negative).map_or(0.0, |f| f.0);
             free.push(open);
-            exact.push(match run.mask_of(s) {
-                None => open,
-                Some(m) => peak_masked(x, n, border, m, run.negative).map_or(0.0, |f| f.0),
+            exact.push(if run.mask_of(s).is_none() && run.lattice[s] == 1 {
+                open
+            } else {
+                run.scale_peak(s, x).map_or(0.0, |f| f.0)
             });
         }
         let nums = |v: &mut dyn Iterator<Item = f64>| arr(&v.map(num).collect::<Vec<_>>());
@@ -2547,7 +2654,7 @@ impl Multiscale {
             .scales
             .iter()
             .map(|s| {
-                obj(&[
+                let mut fields = vec![
                     ("scale_pixels", num(s.scale)),
                     ("kernel_side", s.kernel_side.to_string()),
                     ("kernel_peak", num(s.kernel_peak)),
@@ -2571,7 +2678,12 @@ impl Multiscale {
                             ("twice_builds", num(s.work.twice_builds_seconds)),
                         ]),
                     ),
-                ])
+                ];
+                // Only with -multiscale-lattice: without it the report is as it was.
+                if settings.lattice.is_some() {
+                    fields.push(("lattice_step", s.lattice_step.to_string()));
+                }
+                obj(&fields)
             })
             .collect();
         // Issue #23 step 4's options, only when set (the default report is unchanged).
@@ -2623,6 +2735,9 @@ impl Multiscale {
         }
         if settings.single {
             fields.push(("single", "true".to_string()));
+        }
+        if let Some(rule) = settings.lattice {
+            fields.push(("lattice_rule", rule.to_string()));
         }
         fields.extend(extra);
         obj(&fields)
@@ -4115,6 +4230,237 @@ mod tests {
                         assert!(picks(&got) == picks(&reference), "{case}");
                         assert!(bits(&got) == bits(&reference), "{case}");
                     }
+                }
+            }
+        }
+    }
+
+    /// `-multiscale-lattice` (`research/coarse-scales.md`, sections 3 and 3a):
+    /// the steps of the note for ESO 137-006's scales as its report holds
+    /// them, and H4's; scale 0 and small scales are not restricted.
+    #[test]
+    fn lattice_steps_are_the_notes() {
+        let eso = [
+            0.0,
+            12.923829293004482,
+            25.847658586008965,
+            51.69531717201793,
+            103.39063434403586,
+            206.78126868807172,
+            413.56253737614344,
+            827.1250747522869,
+        ];
+        let steps =
+            |rule: u32| -> Vec<usize> { eso.iter().map(|&s| lattice_step(s, rule)).collect() };
+        assert_eq!(steps(13), [1, 1, 2, 4, 4, 8, 16, 32]);
+        assert_eq!(steps(6), [1, 2, 4, 8, 16, 32, 64, 128]);
+        let h4 = [0.0, 14.4, 28.8, 57.6, 115.2, 230.4, 460.8, 921.7];
+        let steps =
+            |rule: u32| -> Vec<usize> { h4.iter().map(|&s| lattice_step(s, rule)).collect() };
+        assert_eq!(steps(13), [1, 1, 2, 4, 8, 16, 32, 64]);
+        assert_eq!(steps(6), [1, 2, 4, 8, 16, 32, 64, 128]);
+        // The lattice goes through the centre pixel, whatever n / 2 is.
+        assert_eq!(lattice_first(0, 100, 4), 2);
+        assert_eq!(lattice_first(3, 100, 4), 6);
+        assert_eq!(lattice_first(6, 100, 4), 6);
+        assert_eq!(lattice_first(7, 96, 8), 8);
+        assert_eq!(lattice_first(5, 96, 1), 5);
+        assert!(on_lattice(50 * 100 + 50, 100, 4) && on_lattice(46 * 100 + 54, 100, 4));
+        assert!(!on_lattice(50 * 100 + 52, 100, 4) && !on_lattice(48 * 100 + 50, 100, 4));
+        // The lattice peak is the masked peak over lattice pixels.
+        let n = 20;
+        let x: Vec<f64> = (0..n * n).map(|p| ((p * 37) % 101) as f64 - 50.0).collect();
+        let mask: Vec<bool> = (0..n * n).map(|p| p % 3 != 0).collect();
+        for (border, step, negative) in [(0, 4, true), (3, 4, false), (2, 8, true), (1, 2, true)] {
+            for m in [None, Some(&mask[..])] {
+                let mut want: Option<(f64, usize)> = None;
+                for p in 0..n * n {
+                    let (c, r) = (p % n, p / n);
+                    let inside = c >= border && c < n - border && r >= border && r < n - border;
+                    if !inside || !on_lattice(p, n, step) || m.is_some_and(|m| !m[p]) {
+                        continue;
+                    }
+                    let v = if negative { x[p].abs() } else { x[p] };
+                    if want.is_none_or(|(b, _)| v > b) {
+                        want = Some((v, p));
+                    }
+                }
+                let got = peak_on_lattice(&x, n, border, m, step, negative);
+                assert_eq!(got.map(|g| g.1), want.map(|w| w.1), "{border} {step}");
+            }
+        }
+    }
+
+    /// `-multiscale-lattice`: every component of a scale lies on that scale's
+    /// lattice, in f64 and f32, with both resyncs, without a mask, with a FITS
+    /// mask (plain and bounding the shapes) and with the automatic mask
+    /// (before and after its switch); the sources are off the lattices, so
+    /// the picks differ from the run without it. A rule that leaves every step
+    /// at 1 gives the bits of the run without the flag.
+    #[test]
+    fn a_lattice_confines_each_scales_centres() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        // n / 2 = 50 is not a multiple of 4: the lattice is x = 2 (mod 4).
+        let n = 100;
+        let mut sky = vec![0.0; n * n];
+        for (cx, cy, sigma, flux) in [(37.0, 41.0, 3.0, 1.0), (63.0, 57.0, 6.0, 2.0)] {
+            let mut w = vec![0.0; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    let r2 = (x as f64 - cx).powi(2) + (y as f64 - cy).powi(2);
+                    w[y * n + x] = (-0.5 * r2 / (sigma * sigma)).exp();
+                }
+            }
+            let sum: f64 = w.iter().sum();
+            for (v, wi) in sky.iter_mut().zip(&w) {
+                *v += flux * wi / sum;
+            }
+        }
+        sky[29 * n + 39] += 0.3;
+        let m = measurement(n, &sky);
+        let psf2n = m.psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        // A box around both blobs and the point.
+        let fits: Vec<bool> = (0..n * n)
+            .map(|p| (20..82).contains(&(p % n)) && (18..80).contains(&(p / n)))
+            .collect();
+        let auto = AutoMask {
+            sigma: None,
+            absolute: Some(0.02),
+            nmiter: 2,
+        };
+        let settings = Settings {
+            threshold: 2e-3,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            ..Settings::default()
+        };
+        let scales = vec![0.0, 6.0, 12.0, 24.0];
+        let want_steps = [1usize, 1, 2, 4];
+        let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
+        // (FITS mask, bounding the shapes, automatic mask)
+        let maskings = [
+            (false, false, false),
+            (true, false, false),
+            (true, true, false),
+            (false, false, true),
+            (true, false, true),
+        ];
+        for single in [false, true] {
+            for fourier in [FourierResync::Off, FourierResync::On] {
+                for (mi, &(with_fits, bounds, with_auto)) in maskings.iter().enumerate() {
+                    // Two channels on the first masking, one on the others.
+                    let k = if mi == 0 { 2 } else { 1 };
+                    let masking = Masking {
+                        fits: with_fits.then(|| fits.clone()),
+                        auto: with_auto.then_some(auto),
+                    };
+                    let run = |lattice: Option<u32>| {
+                        let ms = MultiscaleSettings {
+                            scales: scales.clone(),
+                            single,
+                            fourier_resync: fourier,
+                            mask_bounds_scales: bounds,
+                            lattice,
+                            ..MultiscaleSettings::default()
+                        };
+                        run_multiscale_masked(
+                            &channels[..k],
+                            &vec![1.0; k],
+                            None,
+                            &settings,
+                            &ms,
+                            1.0,
+                            (with_fits || with_auto).then_some(&masking),
+                        )
+                        .unwrap()
+                    };
+                    let case = format!("single {single}, {fourier:?}, masking {mi}");
+                    let (plain, on) = (run(None), run(Some(6)));
+                    let steps = &on.joined.integrated.steps;
+                    assert_eq!(steps.len(), on.step_scales.len(), "{case}");
+                    assert!(!steps.is_empty(), "{case}");
+                    let got: Vec<usize> = on.scales.iter().map(|s| s.lattice_step).collect();
+                    assert_eq!(got, want_steps, "{case}");
+                    assert!(plain.scales.iter().all(|s| s.lattice_step == 1), "{case}");
+                    let mut per_scale = vec![0usize; scales.len()];
+                    for (st, &s) in steps.iter().zip(&on.step_scales) {
+                        let d = want_steps[s as usize];
+                        assert!(
+                            on_lattice(st.pixel, n, d),
+                            "{case}: scale {s} at ({}, {}) off the lattice of {d}",
+                            st.pixel % n,
+                            st.pixel / n
+                        );
+                        if with_fits {
+                            assert!(fits[st.pixel], "{case}: a centre outside the mask");
+                        }
+                        per_scale[s as usize] += 1;
+                    }
+                    for (s, sc) in on.scales.iter().enumerate() {
+                        assert_eq!(per_scale[s], sc.components, "{case}");
+                    }
+                    // The restricted scales are used, or the test says nothing.
+                    assert!(per_scale[2] + per_scale[3] > 0, "{case}: {per_scale:?}");
+                    // Without the flag some centre of those scales is off the
+                    // lattice: the restriction changes the picks.
+                    let off = plain
+                        .joined
+                        .integrated
+                        .steps
+                        .iter()
+                        .zip(&plain.step_scales)
+                        .filter(|(st, s)| !on_lattice(st.pixel, n, want_steps[**s as usize]))
+                        .count();
+                    assert!(off > 0, "{case}");
+                    if with_auto {
+                        // The mask finished and the run cleaned inside it.
+                        let state = on.joined.auto.as_ref().expect("the automatic mask");
+                        let fin = state.finishing.expect("the mask threshold is reached");
+                        assert!(on.joined.integrated.cycles.len() > fin, "{case}");
+                        assert!(state.masked_picks > 0, "{case}");
+                        assert_eq!(state.outside_picks, 0, "{case}");
+                    }
+                    // The model holds the flux of the run without the flag
+                    // (3.3 Jy in the sky).
+                    let flux: f64 = on.joined.integrated.model.iter().sum();
+                    let flux_plain: f64 = plain.joined.integrated.model.iter().sum();
+                    assert!(
+                        (flux - flux_plain).abs() < 0.05 * flux_plain && flux > 2.9,
+                        "{case}: {flux} {flux_plain}"
+                    );
+                    // A rule with every step 1 is the run without the flag, bit for bit.
+                    let unit = run(Some(1000));
+                    assert!(unit.scales.iter().all(|s| s.lattice_step == 1), "{case}");
+                    let same = |a: &[f64], b: &[f64]| {
+                        a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
+                    };
+                    assert!(
+                        same(
+                            &unit.joined.integrated.model,
+                            &plain.joined.integrated.model
+                        ),
+                        "{case}"
+                    );
+                    assert!(
+                        same(
+                            &unit.joined.integrated.residual,
+                            &plain.joined.integrated.residual
+                        ),
+                        "{case}"
+                    );
+                    assert_eq!(unit.step_scales, plain.step_scales, "{case}");
+                    assert_eq!(
+                        unit.joined.integrated.steps.len(),
+                        plain.joined.integrated.steps.len(),
+                        "{case}"
+                    );
                 }
             }
         }

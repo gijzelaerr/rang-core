@@ -201,6 +201,11 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
+  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
+                            components are centred only on pixels whose x and y from the
+                            centre pixel are multiples of d, the largest power of two at
+                            most the scale / 13 (or / 6), scale in whole pixels, at least
+                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
@@ -691,6 +696,16 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             }
             "-fits-mask-scales" => {
                 ms.mask_bounds_scales = true;
+                ms_option = Some(flag);
+            }
+            "-multiscale-lattice" => {
+                ms.lattice = match value(&mut i)?.as_str() {
+                    "13" => Some(13),
+                    "6" => Some(6),
+                    other => {
+                        return Err(format!("-multiscale-lattice takes 13 or 6, not {other}"));
+                    }
+                };
                 ms_option = Some(flag);
             }
             "-multiscale-single" => {
@@ -5145,6 +5160,16 @@ mod tests {
         assert_eq!(a.multiscale, Some(single));
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-double x.ms").unwrap();
         assert_eq!(a.multiscale, Some(MultiscaleSettings::default()));
+        // The research flag of research/coarse-scales.md: rules 13 and 6 only.
+        for (rule, want) in [("13", 13), ("6", 6)] {
+            let a = parse(&format!(
+                "-size 64 64 -scale 2asec -multiscale -multiscale-lattice {rule} x.ms"
+            ))
+            .unwrap();
+            assert_eq!(a.multiscale.unwrap().lattice, Some(want));
+        }
+        assert!(parse("-size 64 64 -scale 2asec -multiscale -multiscale-lattice 8 x.ms").is_err());
+        assert!(parse("-size 64 64 -scale 2asec -multiscale-lattice 13 x.ms").is_err());
         use multiscale::FourierResync::{Auto, Off, On};
         for (flags, want) in [
             ("", Auto),
