@@ -133,9 +133,11 @@ with `rang-smoke.yaml` (`rang_chain.sh`, runs `rang/r{1,2}-{baseline,native}`):
 r1-native, every FITS image of both rounds and the final, the gain store and
 the masks among them, and all 78 files of the self-calibrated MS equal by
 SHA-256 (`ms-sha256.txt`). The 9 that differ (gemclean logs, image reports,
-summary, state, selfcal log) differ the same way between two runs of one wheel:
-wall times, heap counters, paths, timestamps and the gemclean script's path and
-hash. The rule's first clause holds; no tolerance is needed.
+summary, state, selfcal log) differ the same way between two runs of one wheel
+(wall times, heap counters, paths, timestamps), plus `gemclean` and
+`gemclean_sha256` in the summary, which differ between the two wheels and not
+between two runs of one wheel, so the two venvs did run different builds. The
+rule's first clause holds; no tolerance is needed.
 
 **WSClean, both native images against the KERN build: within the rules by
 two orders of magnitude or more.** `wsc_chain.sh`, #65's cut argv for image 1
@@ -152,10 +154,11 @@ smoke, runs `wsc/r1-{kern,native,nfftw}-{ws,wg}`, `compare.py wsclean`
 | KERN r1 vs KERN r2 (run-to-run) | – | ≤ 1.9e-6 | ≤ 1e-8, ≤ 1.1e-7 | 1,123 = 1,123 |
 
 The largest differences are in channel 0000 and the MFS plane, the others
-≤ 4.3e-7. The dirty and PSF planes are those written by the cleaned runs: the
-separate `-niter 0` runs refused the argv (`-save-source-list` needs cleaning,
-exit 255), so they give nothing, and the first major cycle's dirty image and
-the PSF of the cleaned runs are the same products.
+≤ 4.3e-7. **Deviation from section 3 (2026-12-07, before any comparison was read):** the
+`-niter 0` runs refused the argv (`-save-source-list` needs cleaning, exit 255)
+and gave nothing. The dirty-image rule is applied instead to the `-dirty.fits`
+and `-psf.fits` planes the cleaned runs write (the first major cycle's dirty
+image and the PSF, the same products).
 
 ## 6. Timing on #65's smoke (small cut, shared hold, indicative)
 
@@ -178,9 +181,10 @@ reversed:
 | native + FFTW | w-stacking | 163.6 / 169.9 | 506 / 509 | 78 + 43 + 23 |
 
 - Native WSClean is 5-8 % faster in wall than KERN's in both rounds and both
-  gridders, and uses 15-19 % less CPU time. FFTW built for the CPU adds
-  nothing on top (between native and KERN in wall and CPU), so the image with
-  Ubuntu's FFTW is the faster oracle here.
+  gridders, and uses 15-19 % less CPU time.
+- FFTW built for the CPU: no measurable difference from the native image with
+  Ubuntu's FFTW on the smoke (slower in r1, 1 s faster in r2; one build's
+  r1-to-r2 spread is about 13 s). Both images go to the repeat.
 - On this cut WSClean averages only about 3.5 busy cores of the 16 (CPU / wall);
   the gridding is not what bounds the wall, so the gap on #65's full cut
   (6x the rows, 573-595 s per image in #65) may differ. The tier-1 repeat
@@ -196,15 +200,18 @@ rang `rang-core selfcal` (`rang-smoke.yaml`, 2 rounds of Sd and GeMClean at
 
 - **Null for rang:** the native wheel is not faster (+2-4 % wall, within the
   spread of the two runs of one wheel) and its outputs are byte-identical. The
-  hot kernels already pick AVX2 at run time in the baseline wheel. The
-  distributable wheel is therefore rang's native build for this comparison.
+  GeMClean image reports of both wheels record `"simd": "avx2"`: the baseline
+  wheel already selects AVX2 kernels at run time, which likely accounts for
+  the null. The distributable wheel is as fast as a native build here.
 
 ## 7. For the tier-1 #65 repeat
 
 - Oracle arm O: WSClean from
   `/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif`
-  (SHA-256 `d6b77253...91a6`) in place of `rang-o-casa_6.7.6.14.sif`, the same
-  argv; QuartiCal unchanged (numba compiles for broadwell).
+  (SHA-256 `d6b77253...91a6`) and `rang-wsclean-native-nash-fftw_3.7.sif`
+  (`022dd7f9...67bd`) in place of `rang-o-casa_6.7.6.14.sif`, the same argv;
+  the repeat takes the faster of the two as #65 takes the faster gridder.
+  QuartiCal unchanged (numba compiles for broadwell).
 - Arm R: either venv in `/home/gijs/rang-data/oracles/rang-nash/` (same outputs);
   `venv-native` names the claim more plainly. Both are at `17a5646b`, which has
   sd-parallel; a repeat at a later main needs a rebuild with `build_rang.sh`.
