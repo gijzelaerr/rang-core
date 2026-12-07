@@ -8,10 +8,10 @@ of the term, `bootstrap`: F, `applycal` and `flag_corrected`: A); the term
 type comes from the stack where it can (`cal_delay`, `cal_gain`,
 `cal_bandpass`, `cal_pol`). The leaf is `kernel` when its source line calls
 the extension (`ext.` or `_core.`), `casacore` or `numpy` by file, else
-`python`. Samples at 20 Hz with idle frames, so counts / 20 are seconds of
-the main thread.
+`python`. Samples at RATE Hz (profile.sh: 10) with idle frames, so counts / RATE are
+seconds of the main thread.
 
-Usage: pyspy_split.py RAW [RAW...]
+Usage: pyspy_split.py RATE RAW [RAW...]
 """
 
 import collections
@@ -69,19 +69,21 @@ def split(raw):
 
 
 def main():
-    for raw in sys.argv[1:]:
+    rate = float(sys.argv[1])
+    for raw in sys.argv[2:]:
         c = split(raw)
         total = sum(c.values())
-        print(f"# {raw}: {total / 20:.0f} s of main-thread samples")
+        print(f"# {raw}: {total / rate:.0f} s of main-thread samples")
         steps = collections.defaultdict(dict)
         for (s, k), n in c.items():
             steps[s][k] = n
         for s, ks in sorted(steps.items(), key=lambda x: -sum(x[1].values())):
             tot = sum(ks.values())
             parts = ", ".join(
-                f"{k} {v / 20:.0f}" for k, v in sorted(ks.items(), key=lambda x: -x[1])
+                f"{k} {v / rate:.0f}"
+                for k, v in sorted(ks.items(), key=lambda x: -x[1])
             )
-            print(f"{s:40s} {tot / 20:7.0f} s  ({parts})")
+            print(f"{s:40s} {tot / rate:7.0f} s  ({parts})")
 
 
 if __name__ == "__main__":

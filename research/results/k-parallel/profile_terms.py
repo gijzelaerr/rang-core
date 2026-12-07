@@ -7,7 +7,8 @@ entry (depth 1 and 2) under WATCH (`<out>/run/calibrate`, where the chain
 writes each term's table as soon as it is solved). A term's segment runs from
 the previous new entry (or the stage's start) to its table. The stage runs
 from the appearance of LOG (`<out>/calibrate.log`) to that of `LOG` with
-`.time` (dev_bench.py runs the stage under /usr/bin/time -o). Writes OUT
+`.time` being written (dev_bench.py runs the stage under /usr/bin/time -o,
+which writes it at the exit). Writes OUT
 (JSON: samples, events, segments with wall seconds and mean cores). Linux
 only.
 
@@ -75,7 +76,8 @@ def main():
             samples.append((now, round(tree_cpu(proc.pid), 2)))
         if born is None and os.path.exists(log):
             born = now
-        if done is None and os.path.exists(tfile):
+        # time -o opens the file at the start and writes it at the exit
+        if done is None and os.path.exists(tfile) and os.path.getsize(tfile) > 0:
             done = now
         if born is not None and done is None:
             new = entries(watch) - seen
