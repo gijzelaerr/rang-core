@@ -80,6 +80,17 @@ Where the main thread is (py-spy, 1,658 s of samples), by leaf frame:
 | `cal_chunks.py:427` `accumulate` | 37 | time-average kernel (Rust) |
 | every solve kernel (`ext.cal_*`) | ~50 | K, G, B, F, Gpol, KCROSS, Xf, Df kernels together |
 
+`dev-smoke` (`spy-smoke-main`, `--stages flag calibrate`, 8 threads;
+calibrate 212 s, 729 CPU-s): K's segment 91 s at 5.0 cores (it holds the
+lsm predict of the calibrator model before K), G, B, Gsec 7 s each, Asec +
+F 60 s at 3.0 cores, Gpol 13 s, KCROSS and Xf 5 s each, Df 16 s, the
+solves at 1.5-1.9 cores. A first `dev-smoke` profile was stopped in its
+queue (its profiler marked the stage's exit wrongly, since `/usr/bin/time
+-o` creates its file at the start, and py-spy did not follow the stage
+through `/usr/bin/time`; both fixed, `profile_terms.py` and `profile.sh`);
+the first `dev-cal` profile ran with the same two defects, so its per-term
+walls are reconstructed from the tables' directory times.
+
 **Reading.** The solve kernels take about 50 s of the 1,664 s stage (3 %):
 none of K, G, B, Gpol, KCROSS, Xf or Df is limited by its kernel's
 parallelism, so the sd-parallel pattern in `leakage.rs`, `crosshand.rs` or
@@ -152,7 +163,7 @@ bit-compare test), the MS reads and writes (about 670 s).
 
 ## 5. Results (2026-12-07, nash)
 
-Builds (`results/k-parallel/build.sh` = sd-parallel's, each in a shared
+Builds ([results/sd-parallel/build.sh](results/sd-parallel/build.sh), each in a shared
 6-slot hold): main `26f1d0fb` (398 s), branch `3be25c4a` (`delay.rs`, 406
 s), branch `65908fd7` (`delay.rs` and the SIGMA weights; Rust unchanged,
 the same extension bytes as `3be25c4a`). Receipts in
@@ -177,6 +188,7 @@ the same extension bytes as `3be25c4a`). Receipts in
 | --- | ---: | ---: | ---: |
 | `dev-cal` calibrate, run 1 | 1,721.7 | 1,493.4 | 0.87 |
 | `dev-cal` calibrate, run 2 | 1,863.0 | 1,510.7 | 0.81 |
+| `dev-cal` calibrate, main under py-spy (`spy-cal-main`) | 1,665.0 | | |
 | `dev-smoke` calibrate, run 1 | 218.9 | 208.3 | |
 | `dev-smoke` calibrate, run 2 | 214.5 | 252.9 | |
 | `kind="delay"` kernel (`cal_delay_solve`), run 1 / 2 | 1,282 / 1,134 | 584 / 583 | 0.48 |
@@ -190,17 +202,32 @@ Per term on `dev-cal` (wall s, segment ending with the term's table; main
 -> 299 / 299, K 291 -> 248 / 242 (K has no pre-applied table, so neither
 change runs in it; its 291 s is main's run-2 spread: run 1 252 s).
 
-Reading: on `dev-cal` the calibrate stage is 16 % shorter (1,792 -> 1,502 s,
-mean of two runs per arm), more than the 173 s of SIGMA weights the profile
-showed (main's run 2 was slow on the shared host; the terms without a
-pre-apply moved by the same spread). On `dev-smoke` (256 channels) the
+Reading: on `dev-cal` the calibrate stage went from 1,665-1,863 s (three
+main runs, one of them sampled by py-spy) to 1,493-1,511 s (two branch
+runs). The profile bounds the change at the 173 s of SIGMA weights, about
+10 % of the stage: against the fastest main run the branch saves 154-172 s,
+and the per-term walls of the terms with a pre-apply move by about 160 s
+in total. Read it as about 10 %; the larger gap to main's run 2 (1,863 s)
+is the shared host's spread (K, which neither change touches, took 291 s
+there and 252 s in run 1). On `dev-smoke` (256 channels) the
 change is inside the run-to-run spread (run 2's branch includes about 50 s
 of zero-CPU stalls writing F's table). The plain K's kernel is 2.1 × faster
 at 8 threads on 2 intervals (CPU 1.8 -> 5.9 cores), with no pipeline effect
-(section 1). Peak RSS of the `kind="delay"` arm 56.1 GB in both arms
+(section 1). Its CPU went up with it: about 4,600 CPU-s against 2,400-2,700
+for main (elapsed × CPU use), the cost of computing every residual twice.
+Peak RSS of the `kind="delay"` arm 56.1 GB in both arms
 (booked 40 GB in the first main run, 60 GB after).
 
-### 5.3 For the coordinator
+### 5.3 Known limitation (not measured)
+
+The `kind="delay"` timing is the best case for the change: 2 intervals at 8
+threads. With as many intervals as threads, the pool is already full from
+the per-interval parallelism and the per-antenna split only adds the second
+residual per cell, so the plain K can then be slower than main's; with one
+thread it runs main's serial loop (as `delay_offset.rs`, sd-parallel
+section 3.4). Not measured here.
+
+### 5.4 For the coordinator
 
 - The calibrate stage is not kernel-bound: on `dev-cal` the solve kernels
   are about 3 % of the main thread. The next byte-identical wins are
