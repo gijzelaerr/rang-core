@@ -3,7 +3,9 @@
 # k-parallel (research/k-parallel.md): per-term walls and CPU use of the
 # calibrate stage on the dev fixtures, one arm (a venv), on nash, each run in
 # its own shared hold, nice 19 + ionice -c3. The branch's dev_bench.py is the
-# harness for every arm.
+# harness for every arm. With SPY=1 the run is also sampled by py-spy (20 Hz,
+# idle frames kept, the stage's subprocess followed): which Python frame
+# (kernel call or not) the time is in.
 # Usage: profile.sh TAG VENV THREADS FIXTURE [dev_bench args...]
 set -uo pipefail
 H=$(dirname "$(realpath "$0")")
