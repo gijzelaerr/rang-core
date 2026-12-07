@@ -854,6 +854,73 @@ C. Rows not met: 3a and 3c dirty L∞ (development, first read, no fix) and the 
 scan 35 (held out). **S0 reads B**: "S band runs; not validated", with those three misses by
 row. The gate's outcome is read when S1 is in (A is already excluded).
 
+### S1's development rows (read 2026-12-08, nash; frozen tolerances of section 5)
+
+S1's chain wrote OK at 2026-12-08 01:17:58: all 52 steps rc 0 (the `run` step with the
+2026-12-07 hand record above), no WARN, no container non-zero in `post.log`. The table is
+`sg_summary.py`'s, verbatim, in [S1-rows/summary.md](results/sband-gate/S1-rows/summary.md);
+step JSONs in [S1-rows/](results/sband-gate/S1-rows/).
+
+**8.2's probe, first: native, unphased** (coherence of I 0.040 on PKS0408-658 and 0.044 on
+3C138; XX phase scatter over baselines 100° and 99°).
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 1 | rc 0, every stage in the receipt | as A0 | met |
+| 2a after g2a, g3a-restore, final-restore | FLAG, FLAG_ROW hashes | equal | met (all three) |
+| 2b casacore, casa-ro, wsclean, daskms | exit 0 | exit 0 | met (all four) |
+| 2b applycal vs rang (in place) | 1,515,550,411 cells, 0 over class C (max 10.41 eps), flags 0 differ | class C | met |
+| 2c | astropy WCS | valid | met |
+| 3a | 46 of 2,176,892,928 cells differ (45 rang only, 1 Tricolour only, 0 partial) | 0 cells, or the chunk-edge rule | **not met** |
+| 3b K | median 0.00193 ns, p95 0.00928 ns (n 114) | ≤ 0.01, ≤ 0.03 ns | met |
+| 3b KCROSS | max 1.64e-4 ns (n 57) | ≤ 0.02 ns | met |
+| 3b Xf | median 0.0765°, p95 0.244° (n 3,683) | ≤ 0.5°, ≤ 2° | met |
+| 3b Df | median 3.1e-4, p95 6.92e-4 (n 23,417,896) | ≤ 1e-3, ≤ 5e-3 | met |
+| 3b Gpol | median 0.00123° (n 570) | ≤ 0.1° | met |
+| 3b fcal K G B composite | median 2.3e-6, p95 4.02e-4 (n 65,372,160, flags 0 differ) | class B | met |
+| 3b gcal K F B composite | median 2.31e-5, p95 4.03e-4 (n 719,093,760, flags 0 differ) | class B | met |
+| 3c dirty L∞ / peak | 5.35e-4 | ≤ 1e-6 | **not met** |
+| 3c compact (inner 0.4°) | n 156, median 1.0001, robust scatter 0.56 % | within 0.5 %, ≤ 1 % | met |
+| Secondary (J0825-5010), 8 bins | max \|ΔI\| 0.001 %, max \|Δp\| 0.000 point, max \|Δχ\| 0.021° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | met |
+| 3C 138 parity, 8 bins | max \|ΔI\| 0.016 %, max \|Δp\| 0.001 point, max \|Δχ\| 0.004° | \|Δp\| 0.1 point, \|Δχ\| 0.5° | met |
+| Target compact (inner 0.4°) | n 156, median 1.0000, robust scatter 0.48 % | within 1 %, ≤ 1.5 % | met |
+| Target noise, dynamic range | rms 1.001 ×, peak/rms 0.999 × | ≤ 1.2 ×; ≥ 0.8 × | met |
+| Self-calibration rms | after/before 0.780 | ≤ 1.02 | met |
+| Self-calibration gains vs QuartiCal (averaged form, labelled) | Sp median 2.1e-17, p95 1.8e-16; Sa median 4.6e-13, p95 9.9e-8 | class B | met |
+| Primary model row (5.2) | max 4.59e-8 of the peak (2,000 rows × 4,096 ch × 4 corr) | ≤ 1e-5 | met |
+| 3C 138 model row (reported) | max 0 of the peak (2,000 rows) | ≤ 1e-5 | met |
+
+**S1's development rows are recorded as of this commit.** Not met at first read: **3a** and
+**3c dirty L∞**, the same two rows as S0; every other gated development row is met.
+
+**On the two misses (described; nothing rerun).**
+- **3a:** 45 cells flagged by rang only on MS scan 2 (PKS 0408-658) and 1 by Tricolour only on
+  scan 4 (NGC2997); 0 on every other scan. On S0 the split was the other way (458 Tricolour
+  only, mostly on the target). Tricolour's flags are not kept, so the cells were not located.
+- **3c dirty L∞:** per output channel 1.2e-4 to 5.3e-4 of the peak, MFS 1.0e-4; the reported
+  profile gives 1.7e-6 inside the inner two thirds, 1.6e-6 within 0.7°, 4.3e-6 on the 5 %
+  border, and a median of per-image maxima of 2.4e-7: the maxima lie outside the inner field.
+
+**Reported (not gated, 5.4).**
+- **3C 138, "variable source, 2010 epoch, not a check":** rang's p per bin 9.66-10.36 % and χ
+  −14.1° to −12.7° (2020-2720 MHz bin centres); CASA within 0.0002 and 0.004°. The model used
+  (NRAO_XCAL, flat 7.8 %, −9.6°) is 1.9-2.6 points below; PB2013's December 2010 values are
+  9.0 %, −10° at 1.95 GHz and 10.4 %, −9° at 2.45 GHz.
+- CASA `fluxscale` J0825-5010: 5.291 ± 0.006 Jy at 2406.1 MHz (114 solutions); rang's record
+  is empty. Flags 11.4 % → 19.8 % after the flag stage.
+- `run` stage times: flag 1,835, calibrate 7,150, apply 1,126, image 13,669, selfcal 49,131 s
+  (73,062 s, peak RSS 57.6 GB). "fcal second scan over model": no second primary scan (NaN,
+  as designed). CARACal arm: not run (no script).
+- **Cross-block Df overlap (5.4): not produced.** No script computes it; it is reported only
+  and outside section 9.
+
+**HELDOUT-GO for S1 (decided 2026-12-08 by this task, on the coordinator's instruction to
+decide by the frozen rule).** Section 8.4 makes S1's held-out MS depend only on every
+development row being recorded, which this commit does; the one fix is optional. It is not
+taken, for the reasons the coordinator gave for S0 on 2026-12-07: the misses are the same two
+rows, they were missed on UHF D and H (3c) or are a few dozen cells (3a), and no fix can
+change the gate's outcome, since S0 already reads B. `S1/HELDOUT-GO` names this commit.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal

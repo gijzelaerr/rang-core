@@ -1,0 +1,21 @@
+{
+ "field": "NGC2997",
+ "image_1": {
+  "rms_jy": 1.018834312837356e-05,
+  "peak_jy": 0.10193251818418503,
+  "dynamic_range": 10004.817947317923
+ },
+ "final": {
+  "rms_jy": 7.943439278164916e-06,
+  "peak_jy": 0.10223210602998734,
+  "dynamic_range": 12870.00535284571
+ },
+ "ratio_after_before": 0.7796595754655335,
+ "limit": 1.02,
+ "met": true,
+ "field_limit_deg": 0.4,
+ "sigma_jy": 7.504671257720474e-06,
+ "pixels": 5467318,
+ "masked": 1046963,
+ "gains": "qc-selfcal.json (E2-A 9.10's amended form)"
+}
