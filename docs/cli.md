@@ -464,7 +464,6 @@ selfcal:
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
   apply_in_imager: false  # rounds before the last write FLAG only, not output_column; the next round's image reads input_column with the round's gains applied by GeMClean's reader, the same values (P9 apply half, research/p9-selfcal-io.md section 6); false: every round writes output_column
-  warm_start: false  # images 2, 3, ... and the final image start from the model of the image before (gemclean's -start-model): the residual of that model is cleaned to the image's threshold and the model written is the sum; images with an automatic mask save their masks (-save-masks) and the next image continues them; false: every image starts from an empty model (research/selfcal-warm-start.md)
   output_column: CORRECTED_DATA  # the column written
   refant: null  # reference antenna (null: calibrate.refant); auto: the first of CARACal's choice
   average_time: false  # Sp and Sa solve on data and model averaged in time within each solution interval (calibrate.average_time's estimator; CubiCal solves every sample); false: every row solved (task E2)
@@ -1445,11 +1444,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
-  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
-                            components are centred only on pixels whose x and y from the
-                            centre pixel are multiples of d, the largest power of two at
-                            most the scale / 13 (or / 6), scale in whole pixels, at least
-                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.

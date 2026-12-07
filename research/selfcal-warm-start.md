@@ -1,6 +1,8 @@
 # Rang: selfcal images that start from the previous round's model
 
-Status, 2026-12-06: **proposed; protocol and tolerances frozen before the code.** Branch
+Status, 2026-12-07: **measured, null (section 4): 0.67 times the selfcal stage, but the deepest
+negative 5.9σ deeper against a limit of 1σ; `selfcal.warm_start` removed.** Protocol and
+tolerances were frozen before the code (2026-12-06). Branch
 `selfcal-speed`. A speed claim that changes results, so it carries a tolerance
 (coordinator, 2026-12-06: image rms, peak flux of the bright sources, gain difference).
 
@@ -208,3 +210,75 @@ so the masks are carried:
   single-channel multiscale and single-channel Högbom with masks saved.
 - The `-auto-threshold` limit (first bullet of the limits) stands: the threshold is still
   computed on each run's own residual.
+
+## 4. Measured, 2026-12-07 (host nash, shared and loaded): null
+
+**Verdict by section 2: tolerance not met, so null; `selfcal.warm_start` is removed** (the schema
+key, its pipeline plumbing and the two stage tests). The stage is 0.67 times the baseline's, a
+"go" on speed alone, but the deepest negative is 5.9σ deeper against a limit of 1σ, a fixed term
+that no yardstick moves. `gemclean -start-model` and `-save-masks` stay as research flags, off by
+default (not what the rule names; the coordinator may overrule).
+
+Run root `nash:~/rang-data/outputs/20261206-imager-next/` (`run-B`, `run-W`), binary of commit
+5684f5ad, 8 slots under the heavy lock, nice 19. Compact archive:
+`research/results/selfcal-warm-start/` (both comparisons, per-image counts, configurations,
+receipts, logs, `/usr/bin/time`).
+
+**Deviations from section 2, dated 2026-12-07, post hoc.** B was a full run (flag, calibrate,
+apply, selfcal) and not `--force apply --force selfcal`: the run state copied from glacier names
+Windows paths. W was seeded with B's `flag`, `calibrate` and `apply` directories and forced apply
+and selfcal on the same MS. That the inputs are equal shows in round 1: the same 178,833
+components, 6 major cycles and model flux 65.194 Jy, and round-1 gains equal to 5e-16°.
+
+**Speed (selfcal stage, back to back).**
+
+| | B | W | W / B |
+| --- | ---: | ---: | ---: |
+| selfcal stage, s | 8,688.4 | 5,782.8 | 0.67 |
+| the four images, s | 7,112 | 4,265 | 0.60 |
+| major cycles, images 1 to 4 | 6, 7, 7, 7 | 6, 3, 3, 3 | 27 → 15 |
+| components per run | 178,833; 298,378; 411,453; 469,638 | 178,833; 88,531; 135,918; 107,321 | |
+| image wall, s | 1,498; 1,713; 1,834; 2,068 | 1,483; 969; 871; 943 | |
+| apply stage, s (same work, load only) | 314.9 | 390.5 | |
+| whole run, wall and peak RSS | 2:46:45, 22.3 GiB (with flag 417 s, calibrate 523 s) | 1:43:00, 22.7 GiB | |
+
+Sub-minor loops were not read.
+
+**Yardstick.** B on nash against `run-single` on glacier gives larger figures than section 2a, so
+by section 2 these are the yardstick (`compare-runsingle-B.json`; the pair also differs in host,
+binary and the crosscal run): Y_img 0.275σ off source, 6.16σ on source, largest 270σ; Y_peak
+1.13 %; Y_gain phase rms 0.071°, 0.069°, 0.046°, largest 0.27°; amplitude rms 0.061 %, largest
+0.29 %.
+
+**Tolerance, W against B** (`compare-B-W.json`):
+
+| term | B | W | limit | section 2a's limit | |
+| --- | ---: | ---: | --- | --- | --- |
+| ring rms, µJy | 19.84 | 19.50 | ≤ 1.02 × | | pass (0.983) |
+| peak / rms | 12,183 | 12,337 | ≥ 0.98 × | | pass (1.013) |
+| deepest negative, µJy | −745.0 | −861.9 | ≤ 1σ deeper | | **fail: 5.9σ deeper** |
+| residual peaks above 5σ | 21 | 1 | ≤ B + 10 % | | pass |
+| compact peaks, largest difference | | 0.66 % | 2.27 % | 1 % | pass |
+| gains round 2 (Sp), phase rms / largest | | 0.104° / 0.38° | 0.138° / 0.54° | 0.09° / 0.43° | pass (2a: fail) |
+| gains round 3 (Sa), phase rms / largest | | 0.122° / 0.42° | 0.092° / 0.54° | 0.042° / 0.43° | **fail** |
+| gains round 3 (Sa), amplitude rms / largest | | 0.082 % / 0.31 % | 0.122 % / 0.58 % | 0.054 % / 0.33 % | pass (2a: fail) |
+| image difference off / on source, σ | | 0.50 / 4.23 | 0.55 / 12.3 | 0.27 / 4.6 | pass (2a: off fails) |
+
+Two terms fail under either yardstick. Read per round as in 2a, round 3's phase rms limit is
+2 × 0.046°; with the largest of the three rounds (2 × 0.071° = 0.14°) it would pass, and the
+deepest negative alone decides.
+
+**Reported, not gated.** Model flux per image, Jy: B 65.19, 66.43, 66.30, 66.34; W 65.19, 65.57,
+65.59, 65.70 (final −1.0 %). Negative model flux, Jy: B −10.95, −6.39, −7.85, −8.22; W −10.95,
+−9.88, −10.61, −11.10. The deepest negative is the same pixel in both arms, 14.7′ from the centre,
+the negative-component artefact of `research/dr-limit.md`. The largest image difference is at the
+core (−3.2 mJy on 217 mJy/beam, 162σ).
+
+**Reading (post hoc).** A warm start never takes a component back, so round 1's negative
+components (−10.9 Jy, the first image's errors before any selfcal) stay in every later model,
+where the baseline's later images hold −6.4 to −8.2 Jy. The image is otherwise not worse: lower
+rms, one residual peak above 5σ against 21. Not claimed as better: the rule is not met.
+
+**If reopened.** A new frozen note on a new branch, after `research/wide-mask.md`'s arm M4 shows
+whether `-no-negative` removes the artefact: a warm start without negative components, or one
+that starts from round 2's model on.

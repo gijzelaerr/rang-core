@@ -857,17 +857,6 @@ SCHEMA = {
             "research/p9-selfcal-io.md section 6); false: every round writes "
             "output_column",
         ),
-        "warm_start": _k(
-            False,
-            "bool",
-            "images 2, 3, ... and the final image start from the model of the "
-            "image before (gemclean's -start-model): the residual of that model "
-            "is cleaned to the image's threshold and the model written is the "
-            "sum; images with an automatic mask save their masks (-save-masks) "
-            "and the next image continues them; false: every image starts from "
-            "an empty model "
-            "(research/selfcal-warm-start.md)",
-        ),
         "output_column": _k("CORRECTED_DATA", "column", "the column written"),
         "refant": _k(
             None,
@@ -2485,13 +2474,7 @@ HASH_DEFAULTS = {
         "df_calwt": False,
     },
     # P9: the in-memory model at its default leaves selfcal's hash.
-    # research/selfcal-warm-start.md: so does the warm start (off).
-    "selfcal": {
-        "average_time": False,
-        "write_model": False,
-        "apply_in_imager": False,
-        "warm_start": False,
-    },
+    "selfcal": {"average_time": False, "write_model": False, "apply_in_imager": False},
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

@@ -1,0 +1,10 @@
+heavy_lock: waiting for shared jobs to fit
+rang-core: flag: running
+rang-core: flag: done in 417.1 s
+rang-core: calibrate: running
+rang-core: calibrate: done in 522.6 s
+rang-core: apply: running
+rang-core: apply: done in 314.9 s
+rang-core: selfcal: running
+rang-core: selfcal: done in 8688.4 s
+rang-core: receipt run-B/receipts/run-20261207T003013Z.rang-receipt.json

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""GeMClean's `-start-model` and `selfcal.warm_start`
+"""GeMClean's `-start-model` and `-save-masks`
 (research/selfcal-warm-start.md, section 3): a clean that starts from the
 model images of an earlier run works on the residual of start + increment and
 writes the sum. On a small simulated MS, on the pipeline's path (multiscale,
@@ -7,9 +7,8 @@ joined channels, a spectral fit): a shallow run continued to a threshold
 against one run to that threshold; a converged model continued (nothing
 added, the same model and residual); grids that differ and missing images
 refused. The automatic masks are carried (`-save-masks`): the masked phase
-of the continued run covers the earlier run's masks. The selfcal stage passes
-`-start-model` from image 2 on, and `-save-masks`, only with
-`selfcal.warm_start`."""
+of the continued run covers the earlier run's masks. No pipeline key passes them:
+in selfcal the measurement was a null (section 4)."""
 
 import importlib.util
 import json
@@ -20,9 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from rang import core_cli, core_config, core_ms_write
-from rang import core_pipeline as pipe
-from rang import core_writeback as wb
+from rang import core_ms_write
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -326,68 +323,3 @@ def test_a_plain_run_carries_its_mask(ms):
     assert (grown[0] | planes[0] == grown[0]).all()
     peak = float(np.abs(_fits(second, "MFS-residual"))[planes[0]].max())
     assert peak < 1.5 * 0.002, peak
-
-
-def test_warm_start_is_off_by_default_and_out_of_the_hash():
-    config, errors = core_config.resolve({"version": 1})
-    assert not errors
-    assert config["selfcal"]["warm_start"] is False
-    assert core_config.HASH_DEFAULTS["selfcal"]["warm_start"] is False
-    warm, errors = core_config.resolve({"version": 1, "selfcal": {"warm_start": True}})
-    assert not errors
-    assert core_config.stage_hash(warm, "selfcal") != core_config.stage_hash(
-        config, "selfcal"
-    )
-
-
-def _starts(image):
-    argv = image["argv"]
-    return argv[argv.index("-start-model") + 1] if "-start-model" in argv else None
-
-
-@pytest.mark.parametrize("warm", [False, True])
-def test_the_stage_starts_images_2_on_from_the_image_before(tmp_path, warm):
-    p9._extension()
-    ms, _, _ = p9.c5.make_ms(tmp_path / "x.ms", "pa", noise=0.05)
-    # CARACal's automatic mask (gemclean's -auto-mask) on every image.
-    extra = "  cleanmask_method: [wsclean]\n  cleanmask_thr: [6.0]\n"
-    extra += "  clean_cutoff: [3.0]\n"
-    extra += "  warm_start: true\n" if warm else ""
-    config = p9.write_config(tmp_path, extra + "data: {weights: uniform}\n")
-    text = config.read_text(encoding="utf-8")
-    config.write_text(text.replace("niter: 200", "niter: 200, mgain: 0.8"))
-    with wb.WriteBack(ms, stage="test") as w:
-        w.ensure_column("CORRECTED_DATA", init="data")
-    run = pipe.RunDir(Path(str(ms) + ".rang-run"), ms)
-    with run.locked():
-        run.state["stages"]["apply"] = {"status": "done", "finished": "t1"}
-        run.save()
-    core_cli.dispatch(["selfcal", str(config), str(ms)])
-    summary = json.loads((run.path / "selfcal" / "summary.json").read_text())
-    (field,) = summary["fields"]
-    images = [r["image"] for r in field["rounds"]] + [field["final_image"]]
-    assert len(images) == 3
-    prefixes = [im["argv"][im["argv"].index("-name") + 1] for im in images]
-    if not warm:
-        assert [_starts(im) for im in images] == [None, None, None]
-        assert all("start_model" not in im for im in images)
-        assert all("-save-masks" not in im["argv"] for im in images)
-        assert not list((run.path / "selfcal").rglob("*-masks.fits"))
-        return
-    # Image 1 starts empty; images 2 and 3 (the final one) from the one before.
-    assert [_starts(im) for im in images] == [None, prefixes[0], prefixes[1]]
-    assert [im.get("start_model") for im in images] == [None, *prefixes[:2]]
-    # Every image saves its masks, and images 2 and 3 continue them.
-    assert all("-auto-mask" in im["argv"] for im in images)
-    assert all("-save-masks" in im["argv"] for im in images)
-    assert all(Path(f"{p}-masks.fits").is_file() for p in prefixes)
-    # Each image's start is the model of the one before; its own is the sum.
-    fits = pytest.importorskip("astropy.io.fits")
-    flux = [float(fits.getdata(f"{p}-model.fits").sum()) for p in prefixes]
-    assert min(flux) > 0
-    for k in (1, 2):
-        report = json.loads(Path(f"{prefixes[k]}-report.json").read_text())
-        assert report["start_model"]["prefix"] == images[k]["start_model"]
-        assert report["start_model"]["masks_continued"] is True
-        assert report["start_model"]["flux"] == pytest.approx(flux[k - 1], rel=1e-5)
-        assert report["run"]["model_flux"] == pytest.approx(flux[k], rel=1e-5)

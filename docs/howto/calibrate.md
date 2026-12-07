@@ -162,9 +162,6 @@ term, apply; a final image follows. Defaults: two rounds, `Sp` then `Sa`,
 solving `CORRECTED_1GC` (a copy of apply's output) into CORRECTED_DATA, gains
 clipped to [0.5, 2.0]. Per-image `clean_cutoff`, `cleanmask_method` and
 `cleanmask_thr` follow CARACal ({gh}`research/c5b-selfcal-masks.md`).
-`warm_start: true` (off by default, not yet measured) starts image 2 and
-later from the model of the image before (`gemclean -start-model`), so only
-the residual of that model is cleaned ({gh}`research/selfcal-warm-start.md`).
 
 ```{note}
 On simulated truth the loop does not meet its limits: the CLEAN model absorbs

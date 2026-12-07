@@ -274,13 +274,14 @@ learned stage that you can turn on:
   ESO 137-006 with a 4σ mask the model outside the mask went from 15.4 Jy to
   round-off and the residual rms rose by 23 %
   ({gh}`research/gemclean-ms-mask.md`, issue #35; {gh}`research/mask-scales.md`).
-- **A start model is never taken back.** With `-start-model`
-  (`selfcal.warm_start`) a component of the earlier image stays in the model
+- **A start model is never taken back.** With `-start-model` a component of the earlier image stays in the model
   unless negative components cancel it. The automatic mask's second phase
   covers the earlier image's masks only when that image saved them
-  (`-save-masks`, which the pipeline passes); otherwise only what this run
+  (`-save-masks`); otherwise only what this run
   adds, with a warning. `-dirty.fits` is the residual of the start model.
-  Stokes I only; masks of channels cleaned one by one are not carried
+  Stokes I only; masks of channels cleaned one by one are not carried.
+  In selfcal, starting each image from the one before was measured as a null
+  and is not offered
   ({gh}`research/selfcal-warm-start.md`).
 - **Joined polarisations peak on the linear sum**, as WSClean 3.7 and radler
   do: with `-pol QU -join-polarizations`, components whose Q and U cancel are
