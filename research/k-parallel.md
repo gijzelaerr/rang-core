@@ -235,3 +235,9 @@ section 3.4). Not measured here.
   re-reads its field) and writes (208 s), Df's gauge averages (about 200 s
   of numpy `reduceat`), `row_weights` (86 s; `selfcal-fastest`).
 - `delay.rs`'s speed-up reaches only API users of `kind="delay"`.
+- Merge: `sigma_weights` is inserted just above `row_weights` in
+  `cal_gain.py`, which `selfcal-fastest` changes; the two are not measured
+  together, so whichever merges second reruns `dev-cal` main against the
+  merge (`differences: []`). Quick check PASS on the branch; the full
+  `check_all.py` is left to the merge check. STATE.md's "delay.rs (plain K)
+  still parallel per interval only" goes stale with this merge.
