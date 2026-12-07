@@ -1,6 +1,8 @@
 # Rang: large multiscale scales on coarse grids (N7)
 
-Status, 2026-12-06: **proposed.** Nothing built, nothing measured. Follows
+Status, 2026-12-07: **stage 0 half measured.** The lattice flag exists (`-multiscale-lattice
+<13|6>`, a research flag) and both rules pass rule 1 on the simulated sky (section 3b). The
+ESO 137-006 arms (rule 2) have not run; no decision on N7 yet. Follows
 [speed-research-2.md](speed-research-2.md) N7 and its stage 0 (section 4a). No novelty claim:
 multi-resolution CLEAN is Wakker and Schwarz (1988); the question is only whether GeMClean's
 sub-minor loops can use it without changing the image more than rounding does.
@@ -101,6 +103,106 @@ any arm ran.
   cleans inside lattice pixels only.
 - Scripts: `research/results/coarse-scales/`.
 
+## 3b. Stage 0, simulated sky, measured (2026-12-07)
+
+glacier, 8 shared slots, twelve runs back to back in 7 minutes (03:23-03:30). Binary of
+`d3cddfa8` (branch `coarse-scales`); the base binary is `origin/main` `2bdf6177`. Settings as 3a.
+Results, scripts, logs and binary hashes: `research/results/coarse-scales/`. σ below is the
+control's residual rms, 24.5 µJy (set A: 23.9).
+
+**Rule 1: both rules pass in every set.** Model flux within 0.14 % of the control's (allowed
+0.5 %); rms of (restored − truth ⊛ beam) 0.9990 to 0.9999 times the control's (allowed 1.05).
+
+| arm | model, Jy (vs control) | rms, µJy (ratio) | ratio in / outside apertures | max abs, µJy | components | loops | majors | clean / wall, s | rule 1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| P-c (f32, gated set) | 7.8133 | 23.884 | – | 209 | 21,115 | 232 | 5 | 15.0 / 24.0 | control |
+| P-13 | 7.8145 (+0.015 %) | 23.874 (0.9996) | 0.9946 / 1.0003 | 210 | 21,201 | 239 | 5 | 14.8 / 23.7 | **pass** |
+| P-6 | 7.8062 (−0.091 %) | 23.860 (0.9990) | 0.9935 / 0.9998 | 209 | 20,733 | 235 | 5 | 14.5 / 23.5 | **pass** |
+| D-c (f64) | 7.8144 | 23.880 | – | 208 | 21,135 | 217 | 5 | 18.2 / 27.2 | control |
+| D-13 | 7.8144 (−0.001 %) | 23.864 (0.9993) | 0.9922 / 1.0004 | 209 | 21,033 | 240 | 5 | 19.4 / 28.4 | **pass** |
+| D-6 | 7.8061 (−0.107 %) | 23.861 (0.9992) | 0.9943 / 0.9999 | 207 | 20,886 | 232 | 5 | 20.1 / 29.7 | **pass** |
+| A-c (f32, automatic masks) | 7.8174 | 23.715 | – | 153 | 48,264 | 682 | 6 | 38.8 / 48.2 | control |
+| A-13 | 7.8090 (−0.106 %) | 23.708 (0.9997) | 1.0000 / 0.9997 | 149 | 49,600 | 792 | 7 | 41.8 / 50.9 | **pass** |
+| A-6 | 7.8068 (−0.135 %) | 23.714 (0.9999) | 1.0013 / 0.9997 | 156 | 48,805 | 714 | 7 | 38.1 / 47.4 | **pass** |
+
+Truth 7.8169 Jy. Every run ends `Normal` at the threshold. The controls are real controls: 7,721
+(P), 7,578 (D) and 11,933 (A) of their components are at scales that rule 13 restricts (29 px and
+above), and 6.09 to 6.10 Jy of the model. The restoring beam is the same in all nine runs
+(14.05″ × 8.31″). Wall times are shared-slot, single runs: no timing claim; the flag is not
+meant to be faster.
+
+**Components / sub-minor loops per scale** (rule 3).
+
+| arm | 0 px | 14 px | 29 px | 58 px | 115 px | 230 px | 461 px | 922 px |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `d_s`, rule 13 | 1 | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+| `d_s`, rule 6 | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 |
+| P-c | 12,556 / 99 | 838 / 7 | 4,002 / 33 | 3,056 / 41 | 388 / 23 | 234 / 23 | 41 / 6 | 0 / 0 |
+| P-13 | 12,544 / 110 | 806 / 5 | 3,850 / 31 | 3,232 / 39 | 477 / 24 | 266 / 26 | 26 / 4 | 0 / 0 |
+| P-6 | 12,455 / 105 | 807 / 8 | 3,495 / 32 | 3,137 / 39 | 562 / 23 | 262 / 25 | 15 / 3 | 0 / 0 |
+| D-c | 12,556 / 85 | 1,001 / 7 | 3,815 / 31 | 3,095 / 41 | 374 / 23 | 252 / 24 | 42 / 6 | 0 / 0 |
+| D-13 | 12,603 / 109 | 948 / 6 | 3,494 / 31 | 3,277 / 39 | 414 / 24 | 265 / 26 | 32 / 5 | 0 / 0 |
+| D-6 | 12,465 / 102 | 635 / 8 | 3,881 / 32 | 3,067 / 39 | 563 / 23 | 260 / 25 | 15 / 3 | 0 / 0 |
+| A-c | 33,388 / 313 | 2,943 / 52 | 7,068 / 107 | 3,844 / 99 | 577 / 53 | 403 / 49 | 41 / 9 | 0 / 0 |
+| A-13 | 34,868 / 385 | 2,563 / 56 | 6,398 / 105 | 4,566 / 109 | 845 / 76 | 329 / 53 | 31 / 8 | 0 / 0 |
+| A-6 | 33,582 / 335 | 2,834 / 53 | 7,003 / 101 | 4,102 / 112 | 965 / 74 | 319 / 39 | 0 / 0 | 0 / 0 |
+
+Rises above 20 % in loops at a scale, the cost rule 3 asks for: none in the gated set P (largest:
+scale 0 +11 %, 230 px +13 %); D-13 scale 0 +28 % (85 to 109); A-13 scale 0 +23 % (313 to 385) and
+115 px +43 % (53 to 76), with one more major cycle and +16 % loops in all (682 to 792); A-6
+115 px +40 % (53 to 74), one more major cycle, +5 % in all. With the automatic masks the 115 px
+scale places 1.5 to 1.7 times the components. The 922 px scale is used by no run, and A-6 does
+not use 461 px (41 components in A-c).
+
+**The run without the flag is the same bytes.** The three controls against the same commands with
+the `origin/main` binary: all five FITS files (dirty, image, model, PSF, residual) have the same
+SHA-256 in each of P, D and A (`identity.txt`; f32, f64, automatic masks). In the unit test a rule
+that leaves every step at 1 gives the model, the residual and the picks of the run without the
+flag bit for bit (20 cases).
+
+**What the test could see.** The rms is the noise: 23.9 µJy against a residual rms of 24.5. A
+5 % rise needs an added error of 7.6 µJy rms over the whole image (0.31σ). The gate is coarse on
+this field; the aperture ratios (0.992 to 1.001 on the 2 FWHM discs of the Gaussians, 10.7 % of
+the image's pixels) say the same and are not gated.
+
+*Post hoc, 2026-12-07 (`differences.py`; not part of the rule).* The restored image of each arm
+less its control, in the control's σ:
+
+| | rms | largest |
+| --- | ---: | ---: |
+| P-13 − P-c | 0.068σ | 2.8σ |
+| P-6 − P-c | 0.102σ | 2.8σ |
+| D-13 − D-c | 0.069σ | 2.3σ |
+| D-6 − D-c | 0.102σ | 2.9σ |
+| A-13 − A-c | 0.130σ | 4.3σ |
+| A-6 − A-c | 0.160σ | 4.7σ |
+| D-c − P-c (f64 against f32, no lattice) | 0.015σ | 0.44σ |
+
+So on this field the lattice changes the image 4.5 to 7 times as much as the precision of the
+minor loop does, and still by a tenth of the noise; neither arm is nearer the truth than the
+control by more than 0.1 %. H4 has no f64 rounding pair, so this is not section 3's yardstick
+(that is rule 2's, on ESO 137-006). Rule 2's off-source term allows 1.5 × 0.109σ = 0.16σ there:
+the simulated sky gives no margin to expect with the automatic masks (0.13σ, 0.16σ here) and
+some without them (0.07σ, 0.10σ).
+
+**Outcome.** Rule 1 is met by both rules in the gated set and in both reported sets. The stage 0
+decision (build with `s / 13`, or close N7) needs rule 2: the ESO 137-006 arms at 4800² × 6 have
+not run.
+
+**What the flag does** (`core/src/gemclean/multiscale.rs`). `Run::lattice` holds `d_s` per scale.
+`Run::scale_peak` is the one place a scale's peak is searched (`find_maxima`, its serial
+reference, the trace's `exact`): inside the border, the mask in force (`mask_of`: none, the FITS
+mask, the eroded masks of `-fits-mask-scales`, or the automatic mask after the switch) and the
+lattice. The sub-minor loop's position scan steps over the same lattice under the same mask, so
+the loop's components come from lattice pixels only. The automatic mask's tracking is unchanged:
+it marks the pixels where a scale placed components, which are lattice pixels, so no other pixel
+of a restricted scale enters its mask. Both precisions and both resyncs share this code. The
+report gains `lattice_rule` and per scale `lattice_step` with the flag only. Unit tests:
+`lattice_steps_are_the_notes`, `a_lattice_confines_each_scales_centres` (image side 100, so the
+lattice is not through pixel 0; f64 and f32, both resyncs, no mask, FITS mask, bounding mask,
+automatic mask with and without a FITS mask; every component on its scale's lattice, the picks
+differ from the run without the flag).
+
 ## 4. If stage 0 passes: the build (weeks, not started)
 
 Compact convolvers at `n / d` for shapes of scale >= 4d (the spectrum of the shape truncated at
@@ -113,6 +215,10 @@ changes only on an owner decision, as for f32.
 
 ## 5. For the coordinator
 
-Proposal only. Stage 0 needs the lattice restriction written first (a per-scale mask
-intersected with the mask in force, automatic masks included; about a day), then three full-size
-images (15 to 25 minutes each on 8 slots) and three on the simulated sky.
+Branch `coarse-scales` (from `2bdf6177`): the note's section 3a (committed before the code), the
+flag and its tests, section 3b. Opt-in research flag, same bytes without it; no pipeline key, no
+default changes. Left to do for stage 0: the three ESO 137-006 arms at 4800² × 6 with 4c's
+settings (control, `-multiscale-lattice 13`, `-multiscale-lattice 6`; 15 to 25 minutes each on 8
+slots, another host), scored by rule 2. Expect the off-source difference term to be the tight
+one (section 3b, post hoc). The scripts in `research/results/coarse-scales/` take `CS_OUT` and
+`CS_MS`; `score.py` is rule 1 only.

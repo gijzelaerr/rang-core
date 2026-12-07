@@ -1,0 +1,30 @@
+D:\rang\tmp\20261207-coarse-scales\data\h4.ms: 1814400 of 1814400 rows selected (field 0, DATA), 8 channels 1312.5000-1487.5000 MHz, 14515200 visibilities weighted, weight sum 2670288014.182778 (3.07 s read, 0.21 s weights)
+beam: peak 1.000000476837, patch ±64, f 8.9751e-3 outside the patch; 2049 of 2049 spectrum columns, -0.00e0 left out; restoring beam 14.046" × 8.305" PA -27.83° (2209 pixels fitted); PSF 1.34 s, FFT 0.03 s
+multiscale: -multiscale-lattice 13: component centres of the scales on lattices of 1, 1, 2, 4, 8, 16, 32, 64 px
+gemclean cycle 1: peak 5.3800e-2, threshold 3.8083e-3, 491 components so far, 3.4 s
+gemclean cycle 2: peak 1.0112e-2, threshold 1.1925e-3, 1938 components so far, 7.4 s
+gemclean cycle 3: peak 1.7696e-3, threshold 3.0806e-4, 6308 components so far, 13.1 s
+gemclean cycle 4: peak 4.5411e-4, threshold 1.6326e-4, 13267 components so far, 17.6 s
+gemclean cycle 5: peak 1.6932e-4, threshold 2.5234e-5, 21732 components so far, 21.6 s
+gemclean cycle 6: peak 1.3186e-4, threshold 2.4448e-5, 45096 components so far, 37.6 s
+gemclean cycle 7: peak 3.3409e-5, threshold 2.3781e-5, 49600 components so far, 41.8 s
+multiscale: theoretic beam 5.4005" (3.6003 pixels), 8 scales, 792 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.821489e-2, 34868 components, 1.720209 Jy
+multiscale: scale 14 px, bias factor 1.6667, psf peak 0.435306, gain 0.459447, kernel peak 1.453667e-2, 2563 components, 0.002215 Jy
+multiscale: scale 29 px, bias factor 2.7778, psf peak 0.251833, gain 0.794177, kernel peak 4.505117e-3, 6398 components, 0.152619 Jy
+multiscale: scale 58 px, bias factor 4.6296, psf peak 0.111743, gain 1.789818, kernel peak 1.269564e-3, 4566 components, 1.853399 Jy
+multiscale: scale 115 px, bias factor 7.7160, psf peak 0.034163, gain 5.854322, kernel peak 3.275130e-4, 845 components, 2.617138 Jy
+multiscale: scale 230 px, bias factor 12.8601, psf peak 0.008282, gain 24.150208, kernel peak 8.319198e-5, 329 components, 1.441936 Jy
+multiscale: scale 461 px, bias factor 21.4335, psf peak 0.001705, gain 117.308326, kernel peak 2.113586e-5, 31 components, 0.021521 Jy
+multiscale: scale 922 px, bias factor 35.7225, psf peak 0.000246, gain 813.017337, kernel peak 5.328275e-6, 0 components, 0.000000 Jy
+auto-mask: major iteration 1, sigma 6.347173e-4 Jy, threshold 3.808304e-3 Jy; continued in the mask at gain 0.8000, threshold 3.808304e-3 Jy
+auto-mask: major iteration 2, sigma 1.987425e-4 Jy, threshold 1.192455e-3 Jy; continued in the mask at gain 0.8000, threshold 1.192455e-3 Jy
+auto-mask: major iteration 3, sigma 5.134273e-5 Jy, threshold 3.080564e-4 Jy; continued in the mask at gain 0.8000, threshold 3.080564e-4 Jy
+auto-mask: major iteration 4, sigma 2.720936e-5 Jy, threshold 1.632562e-4 Jy; continued in the mask at gain 0.8000, threshold 1.632562e-4 Jy
+auto-mask: major iteration 5, sigma 2.523407e-5 Jy, threshold 1.514044e-4 Jy; continued in the mask at gain 0.3056, threshold 2.523407e-5 Jy
+auto-mask: major iteration 6, sigma 2.444781e-5 Jy, threshold 2.444781e-5 Jy, in the mask
+auto-mask: major iteration 7, sigma 2.378144e-5 Jy, threshold 2.378144e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 5
+49600 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 3.3437e-2; tau min NaN median NaN; minor 21.06 s (corrections 0.000 s), resync 12.77 s, major 6.54 s
+D:\rang\tmp\20261207-coarse-scales\data\h4.ms: 1814400 of 1814400 rows predicted into MODEL_DATA (8 channels from 1 model image(s), 1 blocks, 3.62 s)
+wall 50.87 s

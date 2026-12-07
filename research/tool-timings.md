@@ -3098,3 +3098,8 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-06 | selfcal-caracal-65 c1-Owg: WSClean 3.7 `-use-wgridder` x 3 + QuartiCal 0.2.7 delay_and_offset x 2 | the same | 2,713 s (images 578-595 s, solves 466-493 s) | 88.9 GB | nash, tier 2, neighbours mean 11.2 |
 | 2026-12-07 | selfcal-caracal-65 c1-Ows: WSClean 3.7 w-stacking x 3 + QuartiCal 0.2.7 x 2 | the same | 2,712 s (images 573-588 s, solves 459-507 s) | 90.5 GB | nash, tier 2, neighbours mean 12.1 |
 | 2026-12-07 | selfcal-caracal-65 scoring, round 1 (3 arms: gains, C1, 3 predicts, 7 dirty images) + planted check | the same | 2,290 s + 1,587 s (after 21 + 5 min lock waits) | – | nash, shared 16 slots |
+| 2026-12-07 | coarse-scales stage 0, set P: gemclean `-multiscale` (f32), control / `-multiscale-lattice 13` / `6`, `-j 8` | H4, 2048², 1,814,400 rows x 8 ch | 24.0 / 23.7 / 23.5 s (clean 15.0 / 14.8 / 14.5) | – | glacier, shared 8 slots, single runs back to back; the control with the `origin/main` binary 24.0 s |
+| 2026-12-07 | coarse-scales stage 0, set D: the same with `-multiscale-double` | the same | 27.2 / 28.4 / 29.7 s (clean 18.2 / 19.4 / 20.1) | – | glacier, shared 8 slots; `origin/main` binary 27.3 s |
+| 2026-12-07 | coarse-scales stage 0, set A: f32 with `-auto-mask 6 -auto-threshold 1` | the same | 48.2 / 50.9 / 47.4 s (clean 38.8 / 41.8 / 38.1) | – | glacier, shared 8 slots; `origin/main` binary 49.5 s |
+| 2026-12-07 | coarse-scales: `tools/check_all.py --quick` on the new worktree (venv and extension built) | repo at 2bdf6177 | 1,156 s | – | glacier, shared |
+| 2026-12-07 | coarse-scales: `cargo build --profile gemclean --bin gemclean` | core/ | 191 s, 186 s | – | glacier, shared 8 slots |

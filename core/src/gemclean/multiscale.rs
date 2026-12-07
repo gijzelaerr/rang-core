@@ -1331,7 +1331,6 @@ impl Run<'_> {
     /// its bits are tested against.
     #[cfg(test)]
     fn find_maxima_serial(&mut self, integrated: &[f64]) -> Result<(), String> {
-        let n = self.n;
         for s in 0..self.scales.len() {
             if !self.scales[s].active {
                 continue;

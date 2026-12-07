@@ -273,6 +273,11 @@ research/results/calchain-floor/cf_sim.py,a,MIT
 research/results/calwt-terms/calwt_terms.py,a,MIT
 research/results/calwt-terms/posthoc.py,a,MIT
 research/results/calwt-terms/summarise.py,a,MIT
+research/results/coarse-scales/arms.py,a,MIT
+research/results/coarse-scales/compare.sh,a,MIT
+research/results/coarse-scales/differences.py,a,MIT
+research/results/coarse-scales/job.sh,a,MIT
+research/results/coarse-scales/score.py,a,MIT
 research/results/dd7-cause/scripts/show.py,a,MIT
 research/results/dl6-retrain/dryrun-scripts/dl6_check_loader.py,a,MIT
 research/results/dl6-retrain/dryrun-scripts/dl6_export.py,a,MIT

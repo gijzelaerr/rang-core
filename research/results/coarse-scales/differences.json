@@ -1,0 +1,51 @@
+{
+ "P-13 minus P-c": {
+  "rms_jy": 1.6707502335680922e-06,
+  "max_abs_jy": 6.972253322601318e-05,
+  "control_residual_rms_jy": 2.452765657674514e-05,
+  "rms_sigma": 0.06811699390606045,
+  "max_abs_sigma": 2.8426088325175614
+ },
+ "P-6 minus P-c": {
+  "rms_jy": 2.4978079630388414e-06,
+  "max_abs_jy": 6.870366632938385e-05,
+  "control_residual_rms_jy": 2.452765657674514e-05,
+  "rms_sigma": 0.10183638845494243,
+  "max_abs_sigma": 2.8010693200312633
+ },
+ "D-13 minus D-c": {
+  "rms_jy": 1.6928277781922738e-06,
+  "max_abs_jy": 5.52590936422348e-05,
+  "control_residual_rms_jy": 2.4520404931633054e-05,
+  "rms_sigma": 0.06903751316147339,
+  "max_abs_sigma": 2.2535962924065203
+ },
+ "D-6 minus D-c": {
+  "rms_jy": 2.5011320365424126e-06,
+  "max_abs_jy": 6.996095180511475e-05,
+  "control_residual_rms_jy": 2.4520404931633054e-05,
+  "rms_sigma": 0.10200206903254586,
+  "max_abs_sigma": 2.8531727759055143
+ },
+ "A-13 minus A-c": {
+  "rms_jy": 3.1218781245599586e-06,
+  "max_abs_jy": 0.00010298937559127808,
+  "control_residual_rms_jy": 2.3943553441905542e-05,
+  "rms_sigma": 0.13038491267115382,
+  "max_abs_sigma": 4.301340477350704
+ },
+ "A-6 minus A-c": {
+  "rms_jy": 3.835450271941239e-06,
+  "max_abs_jy": 0.00011245254427194595,
+  "control_residual_rms_jy": 2.3943553441905542e-05,
+  "rms_sigma": 0.16018717861771128,
+  "max_abs_sigma": 4.696568725473041
+ },
+ "D-c minus P-c": {
+  "rms_jy": 3.567155455944653e-07,
+  "max_abs_jy": 1.0715797543525696e-05,
+  "control_residual_rms_jy": 2.452765657674514e-05,
+  "rms_sigma": 0.014543401016657666,
+  "max_abs_sigma": 0.4368863168805709
+ }
+}
