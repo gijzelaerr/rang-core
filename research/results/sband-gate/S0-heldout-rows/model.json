@@ -1,0 +1,32 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261202-sband-run/1747682474/heldout/1747682474-heldout.ms",
+ "column": "MODEL_DATA",
+ "spec": {
+  "kind": "standard",
+  "standard": "Stevens-Reynolds 2016",
+  "source": "1934-638",
+  "provenance": "Reynolds 1994 in GHz below 11.1496 GHz, a power law above; CASA 6.7.6 compiled value (float32), identified from setjy doubles",
+  "extrapolate": false
+ },
+ "fields": {
+  "J1939-6342": {
+   "field_id": 0,
+   "rows": 244644,
+   "spectral_windows": {
+    "0": {
+     "freq_hz": [
+      1750000000.0,
+      2187500000.0,
+      2624786376.953125
+     ],
+     "stokes_i_jy": [
+      13.87037919148036,
+      12.248136444734524,
+      10.700864418806818
+     ]
+    }
+   }
+  }
+ },
+ "column_added": true
+}
