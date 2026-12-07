@@ -250,3 +250,33 @@ decides nothing frozen and is labelled post hoc:
 - Spearman ρ of the per-source change (LS − base) of G − W̄ against d_GW;
 - **RES differential:** the inner rms of I_G − I_W̄ and I_W1 − I_W2 per channel in σ, and the
   spread of the fixed-centre source fits to them.
+
+## A2. Amendment, 2026-12-07 (Tier 1's cut; before any Tier 1 image)
+
+The calibrated E2-N MS is gone, and rebuilding a cut from the raw MS (copy, flag restore, apply
+with the kept tables) is engineering of several hours. STATE records the same compact-row miss on
+UHF H (scatter 1.23 %), so the effect is not E2-N's alone. Tier 1 therefore runs first on the
+frozen fixture `dev-img-3k` (UHF gate run D, target scan 4, 439,425 rows × 1,024 channels,
+CORRECTED_DATA = D's 1GC output; `~/rang-data/dev-fixtures/dev-img-3k`), read only, with no MS
+engineering. A Tier 1 result there is about the mechanism; it does not score E2-N.
+
+- **Argv (both imagers):** the 3c argv with the fixture's grid: `-size 3072 3072 -scale 3asec
+  -weight briggs 0.5 -niter 10000000 -mgain 0.9 -auto-threshold 3 -auto-mask 5 -multiscale
+  -channels-out 8 -join-channels -fit-spectral-pol 2 -wgridder-accuracy 1e-4
+  -data-column CORRECTED_DATA -no-update-model-required`, the fixture's target field. Weights are
+  the fixture's own (no `-unit-weights`: the fixture is read only and WSClean has no such option);
+  V1-cut checks that both see the same data. WSClean 3.7 from the 3c SIF, `-j 8`,
+  `-gridder wgridder -no-min-grid-resolution`; GeMClean from this branch's wheel.
+- **Order and gates.**
+  1. W1 and W2 (WSClean twice). **C-V:** s_WW (W2 against W1, inner 0.7°, the 3c scorer's
+     `compact` unchanged) ≥ 0.3 %. If not, stop: the cut reads like the simulation, which is reported
+     as a finding about depth, and the decisive full-size run is handed to the coordinator.
+  2. G (`RAYON_NUM_THREADS` 12). **V1-cut:** G's dirty against W1's, L∞ ≤ 1e-5 of the peak per
+     channel. C-V also needs s_GW > s_WW.
+  3. G′: `RAYON_NUM_THREADS` 8. If its FITS are byte-identical to G's, G′ is instead
+     `-wgridder-accuracy 9e-5` at 12 threads.
+- **Reading (section 4's rule, unchanged):** b² = s_GW² − (s_GG′² + s_WW²)/2 with s_GW the mean of
+  G/W1 and G/W2. b ≤ 0.5 %: H-PLAY-G holds on the cut; otherwise rejected. Reported: the cut's own
+  e, s_GG′ against s_WW, the SNR bins.
+- **Stop rule.** One job at a time, normal priority (GeMClean 12 slots / 40 GB, WSClean 8 / 32 GB).
+  An arm still running at 3 h is stopped and the reading is "not measured (wall cap)".
