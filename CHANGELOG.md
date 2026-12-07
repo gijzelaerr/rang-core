@@ -9,6 +9,19 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
+  `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation
+  calibrator's scans, instead of one per scan, as CARACal (`combine='scan'`) and CASA's polcal default
+  (`'obs,scan'`). Results change only for an Xf without `combine` on a polarisation calibrator with more than one
+  scan, and the Df solved after it; every configuration on record already writes `combine: scan` for Xf, so their
+  results and stage hashes are unchanged. `combine: ''` gives the earlier per-scan solve. KCROSS stays per scan by
+  default (CASA's gaincal, CARACal); `combine: scan` is recommended for it when the polarisation calibrator's scans
+  are hours apart (the calibrate how-to).
+- Calibrate (issue #74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional
+  `scan:` (such as `"21"`, `"17,21~23"` or a list) and `timerange:` (such as `"2026/03/01/20:10:00~20:40:00"` or
+  `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
+  configuration errors), restricting the rows that term solves on within `data.scans`; applying the table is
+  unchanged. Refused on `complex`. Without the keys the configuration, its stage hash and the outputs are as before.
 - Removed (research closed as null; off by default, so outputs without them are the same bytes):
   `gemclean -multiscale-lattice` (added earlier in this cycle; `research/coarse-scales.md`, N7 closed as null on
   2026-12-07, rule 2 failed for both lattices) and `gemclean -multiscale-bias-reference` and

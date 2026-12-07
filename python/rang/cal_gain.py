@@ -651,6 +651,8 @@ def _scan_keep(ms, scan, keep):
     selection as a list of numbers; None keeps `keep`; task C2e)."""
     if scan is None:
         return keep
+    if hasattr(scan, "keep"):  # a term's scan/timerange (issue #74, rang.cal_select)
+        return scan.keep(ms, keep)
     with core_ms.open_table(ms) as t:
         numbers = np.asarray(t.getcol("SCAN_NUMBER"))
     return keep & np.isin(numbers, [int(s) for s in np.atleast_1d(scan)])

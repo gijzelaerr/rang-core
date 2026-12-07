@@ -2149,6 +2149,7 @@ def chain_terms(config, info, config_path):
                 "stop_fraction": 0.99,
                 "model": primary_model if section == "primary" else "unit",
             }
+            _add_selection(spec, term)
             if kind in ("G", "F"):
                 spec["calmode"] = term["calmode"] or "ap"
             if kind == "B":
@@ -2164,6 +2165,14 @@ def chain_terms(config, info, config_path):
                 fields_of[name] = sorted(set(fields) | set(fields_of[spec["base"]]))
     terms += polcal_terms(config, info, types, primary_model)
     return terms
+
+
+def _add_selection(spec, term):
+    """A term's `scan` and `timerange` (issue #74) into its solve spec, only
+    when given: a term without them makes the spec it made before."""
+    for key in ("scan", "timerange"):
+        if term.get(key) is not None:
+            spec[key] = term[key]
 
 
 # The table kind each term writes (`caltable.CalTable.kind`), for the
@@ -2242,6 +2251,7 @@ def polcal_terms(config, info, types, primary_model):
             "frame": block["frame"],
             "receptor_angle": receptor,
         }
+        _add_selection(spec, term)
         if kind == "Df":
             written = cal["model"]["source"] in core_config.MODEL_SOURCES
             if written and not set(fields) <= primary_fields:

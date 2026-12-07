@@ -3192,3 +3192,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | V5 GeMClean `a8e0c630` (x86-64-v3), same matrix (host nash, shared) | as above | S1 158 s (157-162), `-j1` 917 s; pilot 823 s (798-848), `-j1` 8,111 s | 3.96 / 18.5 GB | as above |
 | 2026-12-07 | V5 ms_to_obit.py conversion (host nash, shared 1 slot) | S1; pilot | 316 s; 560 s | – | as above |
 | 2026-12-06 | V5 builds (host nash, shared 8): GeMClean `cargo build --release`; rang wheel; Obit image (podman) | – | 6:29; 6:57; 4:55 | 1.9 GB (wheel) | as above |
+| 2026-12-07 | cal-select: `research/results/cal-select/fixtures.py` main and branch (Windows workstation, shared 2) | two synthetic fixtures, 4 arms each | 13 s | – | issue #75: Kcross, Xf, Df move only on two xcal scans with combine not given |

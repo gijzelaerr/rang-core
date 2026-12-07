@@ -56,7 +56,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_gain, core_ms
+from . import cal_apply, cal_gain, cal_select, core_ms
 from .formats import caltable
 
 FRAMES = ("casa", "rang")
@@ -547,7 +547,7 @@ class _PolField:
             "frame": frame,
             "gaintable": [t.vis_cal for t in self.tables],
             "interp": interp,
-            **({} if scan is None else {"scan": [int(s) for s in np.atleast_1d(scan)]}),
+            **({} if scan is None else {"scan": cal_select.scan_setting(scan)}),
             **({} if receptor_angle is None else {"receptor_angle": receptor_angle}),
             **({"calwt": True} if self.calwt else {}),
             **({"solve_calwt": True} if self.solve_calwt else {}),
