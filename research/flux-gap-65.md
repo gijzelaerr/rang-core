@@ -204,3 +204,81 @@ Read once, after both arms and the scoring have ended. All on S23.
 Stop rules: run root under 200 GB (two run copies of about 50 GB, a score MS of
 about 25 GB, and the base copy of 21 GB); nash's user quota checked before each
 stage (`quota -s`). If an arm fails twice, the note ships with what ran.
+
+## Measured result (2026-12-07, nash; read once by section 6)
+
+**Status: measured. Frozen outcome: H2-additive (term t_R), so "not matched"
+(rule 5). The margin is small, and the cause is pointed at in amendment 1.**
+
+**Runs** (nash, shared 16-slot holds, normal priority, nice 19 / ionice -c3, not
+pinned; receipts in `results/flux-gap-65/runs/`; run root
+`~/rang-data/outputs/20261207-flux-gap-65/`, everything kept):
+
+| Step | Wall | Peak RSS | Note |
+| --- | ---: | ---: | --- |
+| venv build from `5f2f9eec` (`build.sh`, shared 8) | 396 s | 1.6 GB | `rang._core` from the branch (main `26f1d0fb` + note) |
+| base copy + check (`verify_base.py`) | about 3 min | – | DATA/FLAG/WEIGHT_SPECTRUM files equal #65's manifest; every file equals #65's base |
+| arm R, `rang-core selfcal` (`rang-cut.yaml`, 2 rounds) | 3,312 s | 44.0 GB | rc 0 |
+| arm O-ws (WSClean 3.7 w-stacking + QuartiCal L1) | 2,624 s | 87.5 GB | images 566, 566, 568 s; solves 478, 445 s |
+| #65 scoring (`score_all.sh`, Q1-Q3) | 1,534 s | 4.9 GB | C1 passes both arms (median rel. 2.2e-8) |
+| cross-imaging Xg (GeMClean, R's argv, O-ws's MS) / Xw (WSClean, image-3 argv, R's MS) | 395 / 633 s | 14.1 / 3.0 GB | rc 0 |
+| `flux.py` pairs (5) / PyBDSF (2 images, own venv) | 100 / 128 s | 1.7 GB / – | |
+
+The walls are not timings of the comparison: the host was shared and the runs were not pinned.
+
+**Reproduction (section 5):** R is **exact**: Q2, peak and all 23 M0 fluxes are
+bit-equal to #65. So main with sd-parallel gives #65's R images. O-ws is
+**reproduced, not exact**: Q2 +1.5e-5 relative, peak +1.3e-5, per-source
+flux robust scatter 1.5 µJy (limit 56), largest single change 1.4 %. #65's
+Q1-Q3 repeat: E_R / E_O\* = 1.004 (F 8.428e-5 / 8.396e-5, T 1.920e-5), Q2
+1.033, **Q3 = M0 = 1.0375**, scatter 0.057.
+
+**Measures, R against O\* (`runs/flux/main.json`):**
+
+| Measure | Value |
+| --- | --- |
+| M0 median R / O\* | 1.0375 |
+| M1 model flux, median R / O\* | **0.998** |
+| M4 Theil-Sen b (95 % bootstrap) | 0.0052 (−0.010, +0.034); a = +108 µJy |
+| M3 median ΔF on S23 against I_null (400 blanks, 1,049 tries) | **+123 µJy against [−114, +105] µJy** (blank ΔF robust sd 223 µJy) |
+| M2 median Δ per term | t_R +114 µJy, t_B +48 µJy, t_C −16 µJy |
+| K1 | 2.1e-16 |
+| M5 PyBDSF total flux, median R / O\* (23 of 23 matched) | **1.001** (0.949-1.107) |
+| M6 | not checked (no owner yes for the VizieR query) |
+
+**Reading by section 6:** neither b's interval nor M1 lies outside 2 %, so this is not H2-scale. The
+on-source median ΔF lies outside I_null, by 18 µJy, so rule 3 gives **H2-additive**. M2 names
+**t_R**, the residual inside the aperture. Rule 5: **not matched** on this
+note's measures. The model flux (M1) and PyBDSF's total flux (M5) agree within 0.2 %.
+
+**Cross-imaging (stage 4, reported, not gated; `runs/flux/*.json`):**
+
+| Pair | What differs | M0 | M1 | median ΔF / I_null (µJy) | flux.py outcome |
+| --- | --- | ---: | ---: | --- | --- |
+| R vs Xw | imager (GeMClean / WSClean), R's calibration | 1.023 | 1.000 | +98 / [−98, +107] | H1 |
+| Xg vs O\* | imager, O\*'s calibration | 1.022 | 0.998 | +92 / [−97, +97] | H1 |
+| R vs Xg | calibration (rang / QuartiCal), GeMClean | 1.004 | 1.001 | **+21 / [−21, +17]** | H2-additive (t_R) |
+| Xw vs O\* | calibration, WSClean | 1.004 | 1.002 | **+36 / [−22, +17]** | H2-additive (t_R) |
+
+The two parts separate. The imager accounts for about 2.2 of Q3's 3.8 %. That part is
+as large as the blank-position scatter allows (blank sd about 215 µJy), and both imager
+pairs read H1. The calibration accounts for about 0.4 %, a small excess of residual
+flux at the sources (+21 to +36 µJy) that blank positions do not show (their sd is about 38 µJy).
+It appears with either imager.
+
+## Amendment 1 (2026-12-07, after the read; post hoc, a diagnostic only)
+
+Seen after the read: QuartiCal's `mad_flags` (`output.flags true`, #65 section
+3.3) flagged 0.19 % more of the A cells in O-ws's run MS (24.37 % to 24.56 %).
+rang's selfcal flagged none (R's run MS equals the base, 24.37 %). CARACal's
+shipped settings carry CubiCal's madmax (`flag_madmax: true`, `madmax_flag_thr
+[0, 10]`). #65 gave arm O the QuartiCal equivalent, but rang's selfcal has no such
+pass: `calibrate.solver_flags` exists for G and B only (issue #58). So #65's arm R
+**lacks one of CARACal's settings**. This is a translation gap in #65 section 3.2.
+
+**Diagnostic Rf (registered before it runs):** a copy of R's run MS with O-ws's
+FLAG OR-ed in (R's CORRECTED_DATA unchanged), imaged by GeMClean with R's
+final-image argv. Pairs Rf vs Xg (calibration without the flag difference) and
+Rf vs R. Reading, reported only: if Rf vs Xg reads H1 with |median ΔF| inside
+I_null, the flag difference accounts for the calibration part. If not, the gains
+themselves do. This cannot change the frozen outcome above.
