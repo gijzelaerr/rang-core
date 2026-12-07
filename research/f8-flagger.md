@@ -877,3 +877,30 @@ empty-queue rule only for jobs that aren't critical." `admit.sh` (c5c79e98): `cr
 reserve is `F8_UHF_SLOTS` / `F8_UHF_GB`, default 0 (16 / 48 before); jobs that are not critical keep the empty-queue rule.
 `test_admit.sh`: 82 cases on nash (old cases pinned to the old reserve, 5 new). val-bsp's `job()` calls `admit.sh` afresh on each
 retry, so no process was stopped; the next retry submitted S's shards at 23:32:32 and they started at once.
+
+**Measured: section 7 step 1 screens, calibrators, all six arms, seed 2 (S on 2026-12-07 07:44-08:11, nash, critical priority;
+LUNO MAIN_7, validation; worst of draws 20265301-03; bold fails).** S trained on glacier's GPU 06:45:28-07:42:25 (3,144 s of
+training, after another GPU booking 06:05-06:45; `--balance-real`, 3,201 weights), its 223 shards re-hashed 0 bad.
+
+| Arm | τ | G-drop k = 1 / 4 / 8 (limit 0.040 / 0.16 / 0.20) | R3 (limit ≤ 1.35, lower bound 0.5) | N5 added cells (T 0.21 M) | R5 (reported) | val loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0 | −3.5 | 0.020 / 0.077 / 0.107 | **10.60** | 2.22 M | 0.985 | 0.1288 |
+| A | −4.5 | **0.165** / 0.089 / 0.189 | **30.37** | 6.35 M | 0.999 | 0.1091 |
+| B | −5.0 | **0.055** / 0.156 / **0.223** | **7.33** | 1.53 M | 0.976 | 0.1083 |
+| S | −5.5 | **0.050** / 0.136 / **0.205** | **8.80** | 1.84 M | 0.989 | 0.1124 |
+| P | −4.5 | **0.053** / **0.169** / **0.213** | **6.09** | 1.27 M | 0.968 | 0.1049 |
+| C | −5.0 | **0.054** / 0.159 / **0.231** | **5.17** | 1.08 M | 0.982 | 0.0909 |
+
+**Outcome, calibrators (section 7 as frozen): F on validation.** No calibrator arm passes step 1: every arm fails R3 on LUNO MAIN_7
+(5.17-30.37 against 1.35; each adds 1.08-6.35 M cells where T adds 0.21 M), and every arm but A0 also fails G-drop at k = 1
+(0.050-0.165). An arm that fails a step 1 screen cannot pass step 2 (the complete scorer applies R3 ≤ 1.5 and G-drop 0.05 at
+k = 1 to the same set), so the scorer is not run, as for the targets (ruling of 2026-12-03). Step 2's fallback, D built on S, is
+not built (owner, 2026-12-04: E2-N's MVF is not fetched). By step 7 the calibrator class is **F on validation**; its held-out sets
+(LUNO MAIN_0, 12, 14; the calibrator scans of 1678312253, 1674958551, 1579022459 and 1735892129; f4sim-t's calibrator scans)
+stay unread for a later protocol. With the targets' F (2026-12-04), **F8 ends F on validation for both classes**; no weights file
+is chosen and none ships.
+- *Post hoc, deciding nothing:* the sub-array (S) and pair (P) arms did not lower calibrator G-drop at k = 1 below B (0.050 and
+  0.053 against 0.055); only the set-pool arm A0 passes G-drop, at the highest R3 but one. On MAIN_7 every arm over-flags a
+  low-occupancy calibrator: it adds 5-30 times the cells T adds (B, C, P, S: 5-9 times).
+- *Records:* `nash:~/rang-data/outputs/f8-20261128/{A0,A,B,C,P,S}-calibrator/{method.json,screen-luno-MAIN_7.json,
+  screen-r3-luno-MAIN_7.json,train/seed-2/train.json}`. S's train shards remain on D: (113 GB) and nash; nothing else removed.
