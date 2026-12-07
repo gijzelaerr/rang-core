@@ -309,3 +309,13 @@ fluxes and backgrounds).
   large-scale map, local background, residual consistency) is 5-25 % larger than the same quantity
   between W1 and W2, and none alone carries the excess. That is what H-PLAY-G predicts if GeMClean's
   own play is somewhat larger than WSClean's; Tier 1 tests it.
+
+## A3. Amendment, 2026-12-07 17:05 SAST (before any Tier 1 image; nothing imaged)
+
+W1's first launch failed after 1 s: WSClean 3.7 refuses the fixture ("Table column FLAG_CATEGORY is
+unknown"; the fixture keeps only the columns it needs). The fixture is read only. Both imagers now
+read a copy of it in this task's run root (`t1/dev-img-3k.ms`, `cp -a`, so also safe from a
+clean-up of the fixture directory) with an empty `FLAG_CATEGORY` column (Bool, shape (1, 1024, 4),
+no cells written) added by python-casacore. Nothing else changes; the column is not read by either
+imager, and V1-cut still checks that both see the same data. The failed log is kept as
+`t1/logs/w1.failed-flagcat.out`.
