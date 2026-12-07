@@ -1,0 +1,30 @@
+{
+ "mask": "wide/m1.fits",
+ "source": "run-B/selfcal/ESO137-001/final/image-MFS-image.fits",
+ "threshold": 4.0,
+ "boxsize": 50,
+ "median_noise": 1.725050062486631e-05,
+ "islands": null,
+ "pixels": 560251,
+ "fraction": 0.024316449652777777
+}
+{
+ "mask": "wide/wide.fits",
+ "source": "wide/smooth30.fits",
+ "threshold": 4.0,
+ "boxsize": 400,
+ "median_noise": 8.282922621262426e-06,
+ "islands": null,
+ "pixels": 495663,
+ "fraction": 0.021513151041666668
+}
+{
+ "mask": "wide/m2.fits",
+ "source": "wide/m1.fits",
+ "threshold": null,
+ "boxsize": null,
+ "median_noise": null,
+ "islands": null,
+ "pixels": 751924,
+ "fraction": 0.03263559027777778
+}
