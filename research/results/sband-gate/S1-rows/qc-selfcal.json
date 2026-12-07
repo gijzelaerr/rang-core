@@ -1,0 +1,112 @@
+{
+ "oracle": "QuartiCal 0.2.7 (rang-formats-oracle:20261030) on averaged inputs (9.10)",
+ "class_b": {
+  "median": 0.0007,
+  "p95": 0.003
+ },
+ "refant": 20,
+ "model_control_met": true,
+ "unaveraged_form": {
+  "run": false,
+  "samples_per_interval": 3137863680,
+  "gb_per_interval_data_model_weights": 62.7572736,
+  "wsl_memory_gb": 44,
+  "reason": "one interval of unaveraged data, model and weights exceeds WSL's memory (6.5: not checked)"
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sp",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sp"
+   },
+   "shape_rang": [
+    2,
+    1,
+    57,
+    2
+   ],
+   "shape_qc": [
+    2,
+    1,
+    57,
+    2
+   ],
+   "qc_wall_s": 224.22,
+   "qc_max_rss_mb": 1330.23046875,
+   "conv_iter": [
+    [
+     [
+      44
+     ]
+    ],
+    [
+     [
+      44
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 6384,
+   "median": 2.0816681711721685e-17,
+   "p95": 1.8041124150158794e-16,
+   "max": 4.440892098500627e-16,
+   "pass": true,
+   "gain_times_equal": true
+  },
+  {
+   "round": 2,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sa",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sa"
+   },
+   "shape_rang": [
+    2,
+    1,
+    57,
+    2
+   ],
+   "shape_qc": [
+    2,
+    1,
+    57,
+    2
+   ],
+   "qc_wall_s": 157.6,
+   "qc_max_rss_mb": 1301.93359375,
+   "conv_iter": [
+    [
+     [
+      35
+     ]
+    ],
+    [
+     [
+      37
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 6384,
+   "median": 4.583320429951881e-13,
+   "p95": 9.866962818004503e-08,
+   "max": 1.6656804700449173e-07,
+   "pass": true,
+   "gain_times_equal": true
+  }
+ ]
+}
