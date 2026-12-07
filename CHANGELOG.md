@@ -9,6 +9,18 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean can start from an earlier run's model (`research/selfcal-warm-start.md`; research flags, off by default.
+  In selfcal measured as a null and not wired into the pipeline: 0.67 times the stage time on ESO 137-006, but the
+  deepest negative 5.9σ deeper against a limit of 1σ): `gemclean -start-model <prefix>` reads the model images of an earlier run on the same grid
+  (`<prefix>-model.fits`, or `<prefix>-0000-model.fits` ... with `-channels-out`; another size, pixel scale or phase
+  centre is refused), takes every residual against start + what the run adds and writes and predicts the sum;
+  `-dirty.fits` then holds the residual of the start model. Stokes I, on the Högbom and multiscale paths, one or
+  several channels, joined or not; refused with `-predict`, `-replay`, `-replay-dump`, `-stop-rule certified`,
+  `-gram-operator`, `-floor-iterations` and `-audit`; start images of other frequencies than the run's output
+  channels (1 kHz) are refused. `gemclean -save-masks` writes the automatic masks as they stand at the end to
+  `<name>-masks.fits` (one plane per scale with `-multiscale`), and `-start-model` continues them when
+  `<prefix>-masks.fits` exists (same grid and scale list, else refused; absent: a warning and empty masks), so the
+  masked phase also covers the earlier image's components. Without the flags nothing changes (same bytes).
 - GeMClean (`research/speed-research-2.md` 4c-4e). **Behaviour change:** with `-multiscale` (`image.multiscale: true`) the
   minor loop's convolutions run on f32 transforms and the twice-convolved PSFs are held in f32; images, model and major
   cycles stay f64. 1.55 times faster and 4.9 GiB less at 4800² with 6 channels; a selfcal of four images 6,195 s to

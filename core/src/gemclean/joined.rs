@@ -571,6 +571,10 @@ fn joined<M: Measurement>(
         )),
         None => None,
     };
+    let seed = match masking {
+        Some(m) if m.auto.is_some() => m.plain_seed()?,
+        _ => None,
+    };
     let mut auto_pixels: Option<Vec<bool>> = None;
     let mut another_prev = true;
     let stop = loop {
@@ -588,7 +592,7 @@ fn joined<M: Measurement>(
                 }
                 if c.use_auto {
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(models.mask());
+                        auto_pixels = Some(mask::seeded(models.mask(), seed));
                     }
                     (c.threshold, auto_pixels.clone())
                 } else {
@@ -780,7 +784,7 @@ fn joined<M: Measurement>(
                         resync!();
                     }
                     if auto_pixels.is_none() {
-                        auto_pixels = Some(models.mask());
+                        auto_pixels = Some(mask::seeded(models.mask(), seed));
                     }
                     work.set_mask(auto_pixels.as_deref());
                     let (p, rt) = work.argmax();
@@ -1053,6 +1057,7 @@ mod tests {
 
     fn masking(sigma: f64) -> super::super::mask::Masking {
         super::super::mask::Masking {
+            seed: None,
             fits: None,
             auto: Some(super::super::mask::AutoMask {
                 sigma: Some(sigma),

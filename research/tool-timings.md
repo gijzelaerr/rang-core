@@ -3104,3 +3104,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | coarse-scales: `tools/check_all.py --quick` on the new worktree (venv and extension built) | repo at 2bdf6177 | 1,156 s | – | glacier, shared |
 | 2026-12-07 | coarse-scales: `cargo build --profile gemclean --bin gemclean` | core/ | 191 s, 186 s | – | glacier, shared 8 slots |
 | 2026-12-07 | coarse-scales: `tools/check_all.py --quick` on the branch tip (PASS) | repo at 45baa193 | 976 s | – | glacier, shared; lock wait excluded |
+| 2026-12-07 | selfcal-warm-start: `rang-core run` arm B (full) and arm W (`--force apply --force selfcal`, warm start) (host nash, shared 8 slots, loaded, back to back) | ESO 137-006 L band, 4800², 6 channels, 3 rounds | B 2:46:45 (flag 417, calibrate 523, apply 315, selfcal 8,688 s); W 1:43:00 (apply 391, selfcal 5,783 s) | 22.3, 22.7 GiB | `nash:~/rang-data/outputs/20261206-imager-next/run-{B,W}`, `research/selfcal-warm-start.md` 4 |

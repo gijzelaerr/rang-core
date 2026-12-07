@@ -69,6 +69,8 @@ pub struct ModelImage {
     pub scale: f64,
     /// `CRVAL1`, `CRVAL2` in radians.
     pub centre: (f64, f64),
+    /// `CRVAL3` in Hz when the third axis is frequency.
+    pub frequency: Option<f64>,
     pub pixels: Vec<f64>,
 }
 
@@ -143,6 +145,10 @@ pub fn read_model(path: &Path) -> Result<ModelImage, String> {
             data.len()
         ));
     }
+    let frequency = match card(&cards, "CTYPE3").map(str::trim) {
+        Some(t) if t.starts_with("FREQ") => float(&cards, "CRVAL3", path).ok(),
+        _ => None,
+    };
     // `fits::gridder_to_fits` is a transpose, its own inverse.
     let pixels = fits::gridder_to_fits(n, &data);
     Ok(ModelImage {
@@ -150,11 +156,12 @@ pub fn read_model(path: &Path) -> Result<ModelImage, String> {
         n,
         scale: cdelt2.to_radians(),
         centre: (ra, dec),
+        frequency,
         pixels,
     })
 }
 
-fn angle_gap(a: f64, b: f64) -> f64 {
+pub(crate) fn angle_gap(a: f64, b: f64) -> f64 {
     let d = (a - b).rem_euclid(std::f64::consts::TAU);
     d.min(std::f64::consts::TAU - d)
 }
@@ -607,6 +614,7 @@ mod tests {
             n,
             scale: (2.0f64 / 3600.0).to_radians(),
             centre: (0.0, -0.5),
+            frequency: None,
             pixels,
         };
         let freq = vec![1.0e9, 1.1e9];

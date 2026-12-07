@@ -1,0 +1,162 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "run",
+  "config-W.yaml",
+  "eso137-lband.ms",
+  "--run-dir",
+  "run-W",
+  "--force",
+  "apply",
+  "--force",
+  "selfcal"
+ ],
+ "stage": "run",
+ "verb": null,
+ "started_utc": "2026-12-07T03:41:30+00:00",
+ "commit": {
+  "head": "5684f5ad228b9d333b61de5dd8f44c7b142983e6",
+  "dirty": false
+ },
+ "source": {
+  "checkout": "/home/gijs/Worktrees/rang/selfcal-speed",
+  "distribution": "rang-core",
+  "version": "0.5.0",
+  "extension_sha256": "8285352663eb4687d3be5666934f12646e38f075744816a5c3d6e28191a4cf86"
+ },
+ "environment": {
+  "python": "3.14.10 (main, Nov 11 2026, 00:18:44) [Clang 23.1.3 ]",
+  "executable": "/home/gijs/Worktrees/rang/selfcal-speed/.venv/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.5.0",
+  "extension": {
+   "path": "/home/gijs/Worktrees/rang/selfcal-speed/python/rang/_core.abi3.so",
+   "sha256": "8285352663eb4687d3be5666934f12646e38f075744816a5c3d6e28191a4cf86"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "8",
+   "NUMBA_NUM_THREADS": null
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "8:48",
+   "RANG_HEAVY_LOCK_PID": "340754",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=8,OMP_NUM_THREADS=8,MKL_NUM_THREADS=8,OPENBLAS_NUM_THREADS=8",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "config-W.yaml",
+   "kind": "file",
+   "bytes": 2310,
+   "sha256": "2d12d94c03097f6c3c894d3b9a9f9986eca95604fa659d0cd4c569eee7ca5dea"
+  },
+  {
+   "path": "eso137-lband.ms",
+   "kind": "directory",
+   "files": 71,
+   "bytes": 77687899681,
+   "listing_sha256": "e00b73ca3e66b535d46c7174b14d2fa4c49a2c74bd4b7176b8c429f30f2216c8"
+  },
+  {
+   "path": "eso137-lband.ms.flagversions",
+   "kind": "directory",
+   "files": 86,
+   "bytes": 3760214145,
+   "listing_sha256": "b95e982418ef9b4525d7ccf419cbc986928f4a57a6cf62a70fbda9e26161dc35"
+  },
+  {
+   "path": "run-W",
+   "kind": "directory",
+   "files": 166,
+   "bytes": 2574926,
+   "listing_sha256": "54b6aac8d64434f65bd651c27526cdba92008e9e28215b7ef261b0e62fa29efb"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "eso137-lband.ms",
+   "kind": "directory",
+   "files": 71,
+   "bytes": 77687899681,
+   "listing_sha256": "b8e632b16d5bf828ff7501e127d751f90af68437913d0c2a0c1957a90d093c07",
+   "modified": true
+  },
+  {
+   "path": "eso137-lband.ms.flagversions",
+   "kind": "directory",
+   "files": 104,
+   "bytes": 4565974264,
+   "listing_sha256": "4df7f31da735ab00e986ae4094b2ac81984d284392da26fa81705727a275ae5a",
+   "modified": true
+  },
+  {
+   "path": "run-W",
+   "kind": "directory",
+   "files": 449,
+   "bytes": 13736888461,
+   "listing_sha256": "1e0ef23153b7fa9ec617df04550984e4b29ef7b04e2758bd749a8c2d75db8138",
+   "modified": true
+  }
+ ],
+ "timings": {
+  "wall_seconds": 6178.910823241342,
+  "cpu_seconds": 4193.9264920000005,
+  "peak_rss_mb": 22496.5546875
+ },
+ "exit": 0,
+ "verdict": null
+}

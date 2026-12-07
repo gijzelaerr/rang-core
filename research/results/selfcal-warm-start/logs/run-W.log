@@ -1,0 +1,9 @@
+heavy_lock: waiting for head 01796612950716402630-linux-281210.json (no room to backfill)
+heavy_lock: waiting for head 01796612950716402630-linux-281210.json, past its 15 min drain limit (draining)
+rang-core: flag: done 2026-12-07T00:37:15+00:00, skipped
+rang-core: calibrate: done 2026-12-07T00:45:58+00:00, skipped
+rang-core: apply: running (was done)
+rang-core: apply: done in 390.5 s
+rang-core: selfcal: running (was stale)
+rang-core: selfcal: done in 5782.8 s
+rang-core: receipt run-W/receipts/run-20261207T034130Z.rang-receipt.json

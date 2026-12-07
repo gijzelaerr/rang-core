@@ -147,6 +147,7 @@ pub fn multiscale_image<'py>(
         lattice: None,
     };
     let masking = Masking {
+        seed: None,
         fits: Some(mask.iter().map(|&v| v != 0).collect()),
         auto: None,
     };
