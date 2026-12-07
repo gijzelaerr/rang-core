@@ -253,7 +253,14 @@ Findings:
     permutation width at 2^31 + 1, 2^32 - 1, 2^32 and 2^32 + 3, without allocating;
   - `wide_order_matches_narrow` forces the 64-bit order on 500 visibilities and checks that it equals
     the 32-bit order, survives a park and restore, and gives the same misfit sum bit for bit.
-- **Byte-identity:** see "Byte-identity" under this section.
+- **Byte-identity.** Two gemclean binaries were compared on `D:/rang/outputs/gemclean-57-20261125/simf-small.ms`
+  (glacier, Windows): main c0378137 and the branch.
+  - Options: the report's clean options (`-size 1024 -scale 5asec -niter 2000 -multiscale -auto-mask 4
+    -average-channels 2 -channels-out 8 -join-channels -fit-spectral-pol 4`) at `-j 8`.
+  - Both runs did 191 components in 4 major cycles, the same Q/Q0, and wrote 45 FITS. All 45 are
+    byte-identical (`cmp`).
+  - The script is `ident.sh` in `~/Build/tmp/20261207-gemclean-2g`, a scratch directory.
+  - A second arm with `-use-wgridder-f32` did not run: gemclean has no such option.
 
 ## Next
 
