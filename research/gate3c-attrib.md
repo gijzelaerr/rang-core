@@ -322,3 +322,5 @@ imager, and V1-cut still checks that both see the same data. The failed log is k
 - 17:41: W1's second launch failed in seconds on "Missing CATEGORY keyword in FLAG_CATEGORY"; the
   keyword (`["FLAG_CMD"]`) is added to the copy's column, nothing else changes
   (`t1/logs/w1.failed-category.out`).
+- 17:43: the third launch failed on the missing `-temp-dir` (`/p/tmp`); the driver now creates it
+  (`t1/logs/w1.failed-tempdir.out`). No image was made by any failed launch.

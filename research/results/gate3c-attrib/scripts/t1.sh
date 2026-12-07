@@ -33,7 +33,7 @@ with core_ms.open_table('$FIX/dev-img-3k.ms') as t:
     f = np.unique(np.asarray(t.getcol('FIELD_ID', 0, 20000)))
 print(int(f[0]) if len(f) == 1 else f)" > $R/field.txt; cat $R/field.txt ;;
     w1|w2)
-      mkdir -p $R/$s
+      mkdir -p $R/$s/tmp
       $LOCK --slots 8 --mem 32 -- nice -n 19 ionice -c3 /usr/bin/time -v -o $R/logs/$s.time timeout 3h \
         apptainer exec --containall --env HOME=/tmp --env OMP_NUM_THREADS=8 --pwd /tmp \
         --bind $R/dev-img-3k.ms:/c/dev-img-3k.ms:ro --bind $R/$s:/p $SIF sh -c \
