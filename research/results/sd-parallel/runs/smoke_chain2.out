@@ -1,0 +1,28 @@
+2026-12-07T08:34:00+02:00 start sd-main-j8
+heavy_lock: waiting for shared jobs to fit
+dev-smoke-sky flag: rc 0, 105.1 s
+dev-smoke-sky calibrate: rc 0, 215.6 s
+dev-smoke-sky apply: rc 0, 62.2 s
+dev-smoke-sky image: rc 0, 96.1 s
+dev-smoke-sky selfcal: rc 0, 319.2 s
+2026-12-07T09:15:07+02:00 end sd-main-j8 rc=0
+2026-12-07T09:15:07+02:00 start sd-branch-j8
+heavy_lock: waiting for head 01796626794172258057-linux-537524.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+dev-smoke-sky flag: rc 0, 104.6 s
+dev-smoke-sky calibrate: rc 0, 289.6 s
+dev-smoke-sky apply: rc 0, 60.5 s
+dev-smoke-sky image: rc 0, 91.8 s
+dev-smoke-sky selfcal: rc 0, 192.2 s
+5 differences from /home/gijs/rang-data/outputs/20261207-sd-parallel/smoke/sd-main-j8/bench.json
+2026-12-07T09:36:48+02:00 end sd-branch-j8 rc=0
+2026-12-07T09:36:48+02:00 start sd-branch-j2
+heavy_lock: waiting for head 01796628935968473957-linux-565332.json, which fits
+dev-smoke-sky flag: rc 0, 304.7 s
+dev-smoke-sky calibrate: rc 0, 431.4 s
+dev-smoke-sky apply: rc 0, 69.1 s
+dev-smoke-sky image: rc 0, 261.7 s
+dev-smoke-sky selfcal: rc 0, 488.6 s
+5 differences from /home/gijs/rang-data/outputs/20261207-sd-parallel/smoke/sd-main-j8/bench.json
+2026-12-07T10:05:16+02:00 end sd-branch-j2 rc=0
+2026-12-07T10:05:16+02:00 smoke done
