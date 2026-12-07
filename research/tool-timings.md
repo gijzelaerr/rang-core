@@ -3103,3 +3103,4 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | coarse-scales stage 0, set A: f32 with `-auto-mask 6 -auto-threshold 1` | the same | 48.2 / 50.9 / 47.4 s (clean 38.8 / 41.8 / 38.1) | – | glacier, shared 8 slots; `origin/main` binary 49.5 s |
 | 2026-12-07 | coarse-scales: `tools/check_all.py --quick` on the new worktree (venv and extension built) | repo at 2bdf6177 | 1,156 s | – | glacier, shared |
 | 2026-12-07 | coarse-scales: `cargo build --profile gemclean --bin gemclean` | core/ | 191 s, 186 s | – | glacier, shared 8 slots |
+| 2026-12-07 | coarse-scales: `tools/check_all.py --quick` on the branch tip (PASS) | repo at 45baa193 | 976 s | – | glacier, shared; lock wait excluded |
