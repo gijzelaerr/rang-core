@@ -1444,6 +1444,11 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
+  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
+                            components are centred only on pixels whose x and y from the
+                            centre pixel are multiples of d, the largest power of two at
+                            most the scale / 13 (or / 6), scale in whole pixels, at least
+                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.

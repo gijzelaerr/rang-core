@@ -4131,6 +4131,7 @@ mod tests {
             Some(Masking {
                 fits: Some(fits.clone()),
                 auto: None,
+                seed: None,
             }),
             Some(Masking {
                 fits: None,
@@ -4139,10 +4140,12 @@ mod tests {
                     absolute: Some(0.05),
                     nmiter: 2,
                 }),
+                seed: None,
             }),
             Some(Masking {
                 fits: Some(fits),
                 auto: None,
+                seed: None,
             }),
         ];
         let settings = Settings {
@@ -4379,6 +4382,7 @@ mod tests {
                     let masking = Masking {
                         fits: with_fits.then(|| fits.clone()),
                         auto: with_auto.then_some(auto),
+                        seed: None,
                     };
                     let run = |lattice: Option<u32>| {
                         let ms = MultiscaleSettings {
