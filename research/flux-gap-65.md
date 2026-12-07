@@ -12,7 +12,7 @@ tests it. Later changes are dated amendments, labelled post hoc for anything
 they could have seen. **#65's frozen reading is not reopened:** its LOSS stands
 whatever this note finds. This note decides what the gap is, and whether rang needs a fix.
 
-**Status: proposed. Nothing rerun.**
+**Status now (2026-12-07): measured. Frozen outcome H2-additive (t_R), "not matched"; gap diagnosed, not closed.** The calibration part is traced to missing madmax flags (amendment 1), and the imager part (about 2.2-2.7 %) is open (follow-up 2). Status at freeze: proposed, nothing rerun.
 
 ## 1. Already read (not blind)
 
@@ -310,18 +310,20 @@ O\*, R vs Xw, Rf vs O\*). M0 is 1.022-1.027. M1 (0.998-1.000) and PyBDSF (1.001)
 The on-source median ΔF is +92 to +112 µJy against nulls of about ±100 µJy. That is
 on the rule's edge: Xg and Rf are equal to within a few µJy per source, yet read H1
 and H2-additive. A median of 23 values with per-source scatter of about 280 µJy
-moves by about 20 µJy when the values move by a few µJy. Its sign: GeMClean images
-carry more residual flux inside the aperture (t_R) and a lower annulus level (t_B; median
-per-arm t_B +250 to +278 µJy against +51 µJy for WSClean). That is the pattern of
-slightly shallower cleaning, un-cleaned flux at the source plus the PSF's
-near-in negative sidelobe. It fits GeMClean's residual rms, 1.2-1.4 % above
-WSClean's on the same data, since both stop at 0.5 times their own rms
-(`-auto-threshold 0.5`). **Negative CLEAN components are not the cause here:**
-within 4 beams of the 23 sources both imagers hold the same two negative
-components (−1.4 mJy), in every pair. Not tested: whether GeMClean's higher rms
-comes from padding (WSClean `-padding 1.3`, GeMClean none), the gridder (WSClean
-w-stacking against GeMClean's exact gridder) or the minor loop. That is follow-up
-2 below.
+moves by about 20 µJy when the values move by a few µJy. The term that is consistent
+across all three imager pairs is t_B, the annulus level: the median Δt_B is +83 to
++103 µJy, so GeMClean's 3-4 beam annulus around the sources sits lower. t_R
+is not consistent: +2 µJy for R vs Xw, +52 to +55 µJy for the pairs with O\*'s
+flags. **Clean depth does not explain it:** on O-ws's MS, GeMClean (Xg) stopped at
+39.2 µJy against WSClean's 38.7 µJy. GeMClean used 4 major cycles against 5, and
+25,648 iterations against 26,557. The whole-image MFS model sum is 4.1145 against
+4.1206 Jy (0.15 %), and the negative model is −65 against −50 mJy over the whole
+image. **Negative CLEAN components near the sources are not the cause:** within
+4 beams of the 23 sources both imagers hold the same two negative components
+(−1.4 mJy), in every pair. Open, and hypotheses only: padding (WSClean
+`-padding 1.3`, GeMClean none), the gridder (w-stacking against GeMClean's exact
+gridder), the last major cycle, and the restoring of the MFS residual. This is follow-up 2
+below.
 
 ## Conclusion and follow-ups
 
@@ -330,18 +332,25 @@ w-stacking against GeMClean's exact gridder) or the minor loop. That is follow-u
 - The flux scales agree: M1 0.998, PyBDSF 1.001, Theil-Sen b 0.005. Q3's 3.8 % is
   additive (+108 µJy) and comes from two sources. One is calibration, about 0.4 %,
   traced to the missing madmax flags. The other is the imager, about 2.2-2.7 %, at
-  the edge of the blank-position null.
+  the edge of the blank-position null, visible as a lower annulus level
+  around sources in GeMClean's images; its cause is open.
 - **Follow-up 1 (proposed, frozen note [selfcal-madflags.md](selfcal-madflags.md)):**
   CARACal's madmax as a selfcal flag pass after each Sd solve. It is not implemented
   here, because the pass belongs in the Sd solve path
   (`python/rang/cal_delay.py`), which another task owns now.
 - **Follow-up 2 (owner decision, not proposed here):** GeMClean against WSClean on
-  one calibrated MS (O-ws's) with matched depth (the same absolute threshold
-  from WSClean's final rms), and with and without WSClean's padding. This would say
-  whether the remaining 2.2 % is clean depth or residual structure. Until then, a
+  one calibrated MS (O-ws's) with and without WSClean's padding, and with WSClean's
+  gridder (`-use-wgridder`) against w-stacking. This would locate the lower
+  annulus level in GeMClean's images. Until then, a
   matched selfcal comparison on this cut cannot pass #65's Q3 (2 %) even with
   follow-up 1. The rerun of Rf against O\* gives Q3 1.027.
 - **Measure:** this note's M1 and PyBDSF agree with each other and with the
   peaks. #65's aperture Q3 on sources of a few mJy carries about ±100 µJy of
   imager-dependent residual per source. For the next comparison the owner could adopt M1
   or PyBDSF as the flux measure.
+
+**Receipts note.** `runs/flux/bdsf-R.json` and `bdsf-O.json` were written before
+`flux.py` normalised PyBDSF's RA (reported in (−180, 180]); `bdsf-ratio` wraps
+RA differences, so `bdsf-ratio.json` is right as stored. Xw's WSClean run wrote
+MODEL_DATA into R's run MS after scoring, and nothing read it afterwards. The PyBDSF
+venv (numpy 2.2.6) is built by `build.sh`, and `post.sh` uses it.

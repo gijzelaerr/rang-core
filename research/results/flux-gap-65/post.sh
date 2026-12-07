@@ -20,7 +20,8 @@ for p in "R-Xw:$r:$xw" "Xg-O:$xg:$o" "R-Xg:$r:$xg" "Xw-O:$xw:$o"; do
   [ -f "$a-MFS-image.fits" ] && [ -f "$b-MFS-image.fits" ] && \
     $PY "$H/flux.py" pair "$a" "$b" "$SRC" "$F/$name.json"
 done
-$PY "$H/flux.py" bdsf "$r" "$F/bdsf-R.json"
-$PY "$H/flux.py" bdsf "$o" "$F/bdsf-O.json"
-$PY "$H/flux.py" bdsf-ratio "$F/main.json" "$F/bdsf-R.json" "$F/bdsf-O.json" "$F/bdsf-ratio.json"
+BPY=$B/bdsf-venv/bin/python  # PyBDSF 1.14.1 fails under numpy 2.5; build.sh makes this venv
+$BPY "$H/flux.py" bdsf "$r" "$F/bdsf-R.json"
+$BPY "$H/flux.py" bdsf "$o" "$F/bdsf-O.json"
+$BPY "$H/flux.py" bdsf-ratio "$F/main.json" "$F/bdsf-R.json" "$F/bdsf-O.json" "$F/bdsf-ratio.json"
 echo "post done"

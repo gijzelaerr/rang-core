@@ -54,3 +54,11 @@ Data and arms: #65's cut, round 1 of #65's protocol. Arm R+ is `rang-cut.yaml` p
 Outcome: **fix** when F1 is "same flags" and F2 is "closed"; **partial** when F1
 is "same flags" and F2 is "open"; **null** otherwise. A fix becomes the default
 only by owner decision (CARACal parity), because it changes results whenever it is on.
+
+## Amendment 1 (2026-12-07, before any code or run)
+
+F1 compared unlike sets: O-ws's run MS holds the flags of both rounds, and R+'s
+side named only round 2. F1 is now cumulative on both sides: the A cells
+flagged in R+'s run MS after selfcal and not in the base, against the A cells
+flagged in O-ws's run MS and not in the base (`results/flux-gap-65`, run root on
+nash). Thresholds unchanged.
