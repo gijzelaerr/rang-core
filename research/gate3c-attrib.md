@@ -180,3 +180,15 @@ A fix gets its own frozen note before code. Candidates by outcome:
 
 Timings in [tool-timings.md](tool-timings.md) (nash, shared). Archive under
 `results/gate3c-attrib/`: the Tier 0 json, the script, the run log. No FITS and no MS.
+
+## A0. Clarification, 2026-12-07 (before any Tier 0 number; nothing computed)
+
+- **Source sets.** Section 7 computed s1 over `g3c-w1.json`'s own inner set (n 319), s2 over
+  `g3c-w2.json`'s (n 320), and s_WW and the d statistics over the matched 310. Tier 0 does the
+  same for every variant, so V-a compares like with like; section 2's "n 310" applies to s_WW,
+  the SNR bins and the "reported beside" items. Fluxes are computed at the union of both sets'
+  candidate pixels.
+- **V-a's targets** are section 7's unrounded values (`reading.json`): s1 1.12552 %, s2 1.28418 %,
+  s_WW 0.94235 %, e 1.00382 %. The script also reports the largest relative difference of its
+  baseline per-channel fluxes from the stored scores.
+- **Booking.** 2 slots and 32 GB (the PSF convolution's FFT buffers), not 24 GB.
