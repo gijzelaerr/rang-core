@@ -1,0 +1,65 @@
+{
+ "note": "reconstructed from table directory mtimes (calibrate end = calibrate.time mtime, start = end - 1721.7 s) and the profiler CPU samples; profiler epoch = profile.json mtime - wall_seconds",
+ "segments": [
+  {
+   "term": "K",
+   "wall": 251.7,
+   "cpu": 351.5,
+   "cores": 1.4
+  },
+  {
+   "term": "G",
+   "wall": 132,
+   "cpu": 235.5,
+   "cores": 1.78
+  },
+  {
+   "term": "B",
+   "wall": 133,
+   "cpu": 254.9,
+   "cores": 1.92
+  },
+  {
+   "term": "Gsec",
+   "wall": 56,
+   "cpu": 102.1,
+   "cores": 1.82
+  },
+  {
+   "term": "Asec+F",
+   "wall": 343,
+   "cpu": 1214.5,
+   "cores": 3.54
+  },
+  {
+   "term": "Gpol",
+   "wall": 281,
+   "cpu": 417.5,
+   "cores": 1.49
+  },
+  {
+   "term": "Kcross",
+   "wall": 81,
+   "cpu": 162.5,
+   "cores": 2.01
+  },
+  {
+   "term": "Xf",
+   "wall": 76,
+   "cpu": 158.2,
+   "cores": 2.08
+  },
+  {
+   "term": "Df",
+   "wall": 361,
+   "cpu": 570.9,
+   "cores": 1.58
+  },
+  {
+   "term": "summary+exit",
+   "wall": 7,
+   "cpu": 7.8,
+   "cores": 1.12
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+2026-12-07T13:35:31+02:00 start prof-cal-main
+heavy_lock: waiting for head 01796643118411171424-linux-821489.json (no room to backfill)
+heavy_lock: waiting for head 01796643118411171424-linux-821489.json, which fits
+heavy_lock: waiting for shared jobs to fit
+py-spy> Sampling process 20 times a second. Press Control-C to exit.
+
+py-spy> 1.12s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.06s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.09s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.14s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.71s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.11s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.38s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.27s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.10s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.14s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.26s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.19s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.12s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.49s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.12s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.14s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.82s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.56s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.60s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.30s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.51s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.34s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.10s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 2.72s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.04s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.19s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.47s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.56s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.08s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 1.12s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+dev-cal calibrate: rc 0, 1721.7 s
+py-spy> 1.09s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 4.63s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+py-spy> 8.26s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote raw flamegraph data to '/home/gijs/rang-data/outputs/20261207-k-parallel/prof-cal-main.pyspy.txt'. Samples: 77853 Errors: 0
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG
+     0.0      0.0 s       0.0 cpu-s None cores  <stage exit>
+2026-12-07T14:19:20+02:00 end prof-cal-main rc=0
+2026-12-07T14:19:20+02:00 start prof-smoke-main
+heavy_lock: waiting for head 01796644340182424870-linux-862606.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796644796413615344-linux-961679.json, past its 15 min drain limit (draining)

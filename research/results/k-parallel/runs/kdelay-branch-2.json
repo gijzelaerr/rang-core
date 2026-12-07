@@ -1,0 +1,34 @@
+{
+ "ms": "/home/gijs/rang-data/dev-fixtures/dev-cal/dev-cal.ms",
+ "field": 0,
+ "solint": "inf",
+ "refant": 0,
+ "rayon_threads": "8",
+ "extension": "/home/gijs/Build/tmp/20261207-k-parallel/venv-branch/lib/python3.12/site-packages/rang/_core.abi3.so",
+ "kernel_seconds": [
+  584.425
+ ],
+ "gaincal_seconds": 788.2,
+ "shape": [
+  2,
+  1,
+  63,
+  2
+ ],
+ "solution_sha256": {
+  "delays": "7445d229c470bf4903f3ec513bf613a25220fc528859e4e5b59edaa666507d2d",
+  "flags": "e6b7ff240b34f911f6d8c46fb684d549b4fb0737c92071ef4574864e14259536",
+  "err": "21fee1be19103fdbf9c2ccb2000807afb0b27be0dcd0d8efab9d3a1b381c5a78",
+  "refant_used": "e41716d3f155cb93ffcf050eccf61dc4fd7f26fd0da50357c4e683fb497023a7",
+  "kernel_flags": "746ff51b9384e44b453e00b6af9934e36a349f9bb9e0bda6679574f260a7e538",
+  "gain_flags": "0339b8c8fbd716931740a94d99d0ecec6c387f6c32f74c72067d21df8746b278",
+  "offsets": "c3733c29eb3e23e7c2ac4924ae3bf97fc1b8cfedd78a1352573034ec8e529246",
+  "iterations": 50,
+  "converged_fraction": "0x0.0p+0"
+ },
+ "table_sha256": {
+  "flags": "b3c51d2c5caf3eb3a9b1804826d1e9906e0f3d3d04c552e93a91b08903c6ba1e",
+  "params": "7cbca7d0e2f2f8a4e506a81d8fe18567e566ef8281532ae871dbe1d54b2f8e1a",
+  "snr": "aeb494a73135a393af13198fcdcea30c390b6bab65b73922eff796c8cac5da94"
+ }
+}

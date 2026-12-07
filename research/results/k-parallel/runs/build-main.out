@@ -1,0 +1,20 @@
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: venv-main
+Activate with: source venv-main/bin/activate
+Using Python 3.12.3 environment at: venv-main
+Resolved 9 packages in 455ms
+   Building rang-core @ file:///home/gijs/Worktrees/rang/k-parallel-main
+      Built rang-core @ file:///home/gijs/Worktrees/rang/k-parallel-main
+Prepared 1 package in 6m 36s
+Installed 9 packages in 395ms
+ + astropy==8.0.3
+ + astropy-iers-data==0.2026.12.7.0.34.41
+ + numpy==2.5.5
+ + packaging==26.4
+ + pyerfa==2.0.1.5
+ + python-casacore==3.8.1
+ + pyyaml==6.0.4
+ + rang-core==0.5.0 (from file:///home/gijs/Worktrees/rang/k-parallel-main)
+ + scipy==1.18.1
+/home/gijs/Build/tmp/20261207-k-parallel/venv-main/lib/python3.12/site-packages/rang/_core.abi3.so
+398.18 s 1676120 KB
