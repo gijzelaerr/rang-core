@@ -590,11 +590,7 @@ class _PolField:
                 solved=self.solved,
                 channels=chans,
             )
-            sigma = np.asarray(c[self.sigma_column], np.float64)
-            if sigma.ndim == 2:
-                sigma = np.broadcast_to(sigma[:, None, :], data.shape)
-            with np.errstate(divide="ignore"):
-                weights = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+            weights = cal_gain.sigma_weights(c[self.sigma_column], data.shape)
         elif self.weight_column is None:
             weights = np.ones(data.shape, np.float32)
         else:

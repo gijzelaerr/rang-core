@@ -172,3 +172,34 @@ def test_table_applies_back_to_the_model(tmp_path):
     assert not flags.any()
     par = (0, 3)
     assert np.allclose(corrected[..., par], s["model"][..., par], rtol=1e-5, atol=1e-5)
+
+
+def _sigma_weights_main(sigma, shape):
+    # main's expression as of 26f1d0fb (cal_gain._Field.prepare and
+    # cal_pol._PolField.prepare), verbatim: the reference of sigma_weights.
+    sigma = np.asarray(sigma, np.float64)
+    if sigma.ndim == 2:
+        sigma = np.broadcast_to(sigma[:, None, :], shape)
+    with np.errstate(divide="ignore"):
+        return np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+
+
+@pytest.mark.parametrize("per_channel", [False, True])
+def test_sigma_weights_are_main_byte_for_byte(per_channel):
+    # research/k-parallel.md section 4: per-row SIGMA computed once per row,
+    # the same bytes, dtype, shape and layout as main's per-channel
+    # expression, with zeros, negatives, NaN, inf, tiny and huge sigmas.
+    rng = np.random.default_rng(20261207)
+    shape = (57, 33, 4)
+    sigma = rng.uniform(1e-3, 30.0, shape if per_channel else (shape[0], 4))
+    flat = sigma.reshape(-1)
+    special = [0.0, -1.0, np.nan, np.inf, -np.inf, 1e-200, 1e-160, 1e200, 5e-324]
+    flat[: len(special)] = special
+    sigma = sigma.astype(np.float32)
+    with np.errstate(over="ignore"):
+        want = _sigma_weights_main(sigma, shape)
+        got = cal_gain.sigma_weights(sigma, shape)
+    assert got.dtype == want.dtype == np.float32
+    assert got.shape == want.shape == shape
+    assert got.flags.c_contiguous and got.flags.writeable
+    assert got.tobytes() == want.tobytes()
