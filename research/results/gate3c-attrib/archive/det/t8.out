@@ -1,0 +1,17 @@
+/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms: 60543 rows (DATA, field 0), 256 channels into 4 output channels, MF weighting, joined, 4.91 s read, 1.05 s weights
+gemclean cycle 1: peak 4.2358e-2, threshold 2.4030e-2, 7458 components so far, 9.1 s
+gemclean cycle 2: peak 4.0287e-2, threshold 1.7993e-2, 10574 components so far, 14.5 s
+multiscale: theoretic beam 7.5688" (1.8922 pixels), 8 scales, 134 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 1.390800e-1, 928 components, 0.984328 Jy
+multiscale: scale 8 px, bias factor 1.6667, psf peak 0.620607, gain 0.322265, kernel peak 4.764250e-2, 1031 components, 0.887216 Jy
+multiscale: scale 15 px, bias factor 2.7778, psf peak 0.399393, gain 0.500760, kernel peak 1.439996e-2, 3772 components, 2.540878 Jy
+multiscale: scale 30 px, bias factor 4.6296, psf peak 0.212794, gain 0.939877, kernel peak 3.997429e-3, 3357 components, 2.477912 Jy
+multiscale: scale 61 px, bias factor 7.7160, psf peak 0.096705, gain 2.068145, kernel peak 1.118072e-3, 1312 components, -0.385363 Jy
+multiscale: scale 121 px, bias factor 12.8601, psf peak 0.037256, gain 5.368321, kernel peak 2.965736e-4, 156 components, 0.480585 Jy
+multiscale: scale 242 px, bias factor 21.4335, psf peak 0.011066, gain 18.074120, kernel peak 7.527570e-5, 18 components, 0.518832 Jy
+multiscale: scale 484 px, bias factor 35.7225, psf peak 0.002634, gain 75.935504, kernel peak 1.910940e-5, 0 components, 0.000000 Jy
+auto-mask: major iteration 1, sigma 8.010114e-3 Jy, threshold 4.005057e-2 Jy; continued in the mask at gain 0.2601, threshold 2.403034e-2 Jy
+auto-mask: major iteration 2, sigma 5.997808e-3 Jy, threshold 1.799342e-2 Jy, in the mask
+auto-mask: threshold reached in major iteration 1
+joined: 10574 components, 2 major cycles, 0 resyncs, stop Threshold; Q/Q0 9.1766e-1
+wall 27.34 s

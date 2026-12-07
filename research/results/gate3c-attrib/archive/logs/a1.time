@@ -1,0 +1,23 @@
+	Command being timed: "python3 /home/gijs/Worktrees/rang/gate3c-attrib/research/results/gate3c-attrib/scripts/attrib_a1.py /home/gijs/rang-data/outputs/20261207-gate3c-attrib/in /home/gijs/rang-data/outputs/20261207-gate3c-attrib/a1.json"
+	User time (seconds): 493.89
+	System time (seconds): 171.25
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 11:33.69
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11067120
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2308
+	Minor (reclaiming a frame) page faults: 72446452
+	Voluntary context switches: 10286
+	Involuntary context switches: 1141
+	Swaps: 0
+	File system inputs: 23703568
+	File system outputs: 3128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
