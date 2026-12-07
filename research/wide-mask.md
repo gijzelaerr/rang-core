@@ -1,6 +1,6 @@
 # Wide islands, a breizorro mask and no negative components on ESO 137-006
 
-2026-12-06. Status: **proposed; protocol frozen before any run.** Item (d) of
+2026-12-06. Status: **measured 2026-12-07, null: every arm worse than the automatic mask (section 3).** Protocol frozen before any run. Item (d) of
 the 2026-12-06 imager list. Changes after this commit are dated and labelled
 post hoc.
 
@@ -90,6 +90,62 @@ of `research/dr-limit.md`), to see that they give islands; no imaging.
   (centres are confined to the mask); the terms that decide are the residual
   ones (1 to 3) and the peaks (4).
 
-## 3. Measured
+## 3. Measured, 2026-12-07 (host nash, shared and loaded): null, every arm worse
 
-Not run.
+**Verdict by section 2: M1, M2, M3 and M4 are each worse than M0.** Every arm
+fails term 2 (residual rms inside 10') and term 4 (compact peaks), although
+M1 to M3 do remove negative components as intended (terms 5 and 6 pass). No
+pipeline proposal follows. `-no-negative` (M4) does not converge on this
+field: 766 Jy of model against 66 Jy, 3 h 02 min.
+
+Run root `nash:~/rang-data/outputs/20261206-imager-next/wide/`, data
+`eso137-lband-B.ms` (a copy of the MS after arm B's last round, taken before
+arm W ran), 8 slots, nice 19, one at a time. Archive:
+`research/results/wide-mask/` (`score.json`, `score.py`, `arms.sh`, logs).
+Masks from M0's image: m1 560,251 px, wide 495,663 px, m2 751,924 px.
+
+**Deviations from section 2, dated 2026-12-07, post hoc.** M0 is arm B's
+final image itself, not a rerun: the same command and data, so its wall time
+is the in-pipeline one. The binary is the `selfcal-speed` build (5684f5ad)
+that made M0, not main at the run. Term 3 counts maxima of the residual in a
+5 x 5 box, as `compare_runs.py` does.
+
+| term | M0 | M1 | M2 | M3 | M4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 ring rms, µJy (ratio) | 19.84 | 20.16 (1.016) | 24.59 (**1.239**) | 19.82 (0.999) | 27.74 (**1.398**) |
+| 2 residual rms inside 10', µJy (ratio) | 23.48 | 29.67 (**1.264**) | 32.45 (**1.382**) | 27.49 (**1.171**) | 137.9 (**5.87**) |
+| 3 residual peaks above 5σ, off source | 6 | **265** | **29** | **227** | **346** |
+| 4 compact peaks, largest difference | – | **1.72 %** | **1.76 %** | **1.57 %** | **66 %** |
+| 5 negative model, Jy (ratio) | −8.22 | −3.91 (0.48) | −0.79 (0.10) | −4.10 (0.50) | 0 |
+| 5 Σ\|model\| outside the mask, Jy | – | 15.40 | 0.0001 | 15.11 | – |
+| 6 deepest negative, µJy (ratio) | −745 at 14.7' | −523 at 14.5' (0.70) | −422 at 1.4' (0.57) | −444 at 14.7' (0.60) | −134 (0.18) |
+| 7 model flux, Jy | 66.34 | 77.58 | 67.48 | 77.64 | 766.1 |
+| 7 model beyond 10', Jy (+ / −) | 11.95 / −6.99 | 18.73 / −3.23 | 6.54 / −0.19 | 18.97 / −3.38 | 478.8 / 0 |
+| 8 components; major cycles | 469,638; 7 | 758,460; 7 | 696,017; 6 | 803,662; 7 | 1,137,230; 10 |
+| 8 wall, s; peak RSS, GiB | 2,068; – | 2,422; 22.0 | 1,672; 19.5 | 2,136; 22.0 | 10,926; 23.4 |
+| verdict | | worse | worse | worse | worse |
+
+Bold: the term fails.
+
+**Reading (post hoc).**
+
+- A fixed mask leaves what it does not cover: 221 to 259 more residual peaks
+  above 5σ in M1 and M3, and the residual near the source rises 17 to 26 %.
+  M0's automatic mask grows with the clean; a mask cut once at 4σ from M0's
+  image does not.
+- Bounding the shapes (M2) removes nearly all negative model (−0.79 Jy) and
+  model outside the mask, at 24 % more ring rms and 38 % more residual near
+  the source: the large scales cannot reach the faint emission.
+- M1 and M3 put 11 Jy more into the model than M0 (77.6 against 66.3 Jy),
+  6.8 Jy of it beyond 10'; with no truth this is reported, not judged.
+- The compact peaks move by 1.6 to 1.8 % in every masked arm, above the 1 %
+  term; B on nash against `run-single` on glacier moves them by 1.1 %
+  (`research/selfcal-warm-start.md` section 4), so the term is tight but
+  still failed.
+- M4: without negative components the model runs away. This also closes the
+  "warm start with `-no-negative`" retest named in
+  `research/selfcal-warm-start.md` section 4.
+
+**Open.** The breizorro-mask selfcal that Landman asked for (a mask per
+round, remade from each round's image) is a different test from these
+single final images and is not covered here.

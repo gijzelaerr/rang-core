@@ -312,6 +312,8 @@ research/results/msv4-interop/msv4_m3m2.py,a,MIT
 research/results/scale0-loops/replay.py,a,MIT
 research/results/selfcal-mem-34/compare_runs.py,a,MIT
 research/results/selfcal-mem-34/sweep.py,a,MIT
+research/results/wide-mask/arms.sh,a,MIT
+research/results/wide-mask/score.py,a,MIT
 research/results/wide-mask/smooth.py,a,MIT
 research/results/wsclean38-rebaseline-scripts/d_job.sh,a,MIT
 research/results/wsclean38-rebaseline-scripts/docker_shim.sh,a,MIT
