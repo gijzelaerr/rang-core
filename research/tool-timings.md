@@ -3152,3 +3152,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | sd-parallel: `tools/dev_bench.py dev-cal`, main / branch (nash, shared 8, `--threads 8`) | calibrate | 1,674 / 1,625 s | – | `differences: []` |
 | 2026-12-07 | sd-parallel: `rang-core selfcal`, #65 arm R with one round on #65's cut, main / branch (nash, shared 16, cores 20-35, 16 threads; load 10.7-19.1) | cut, 439,425 rows × 1,024 ch | 5,632 / 2,106 s; Sd solve 4,429 / 1,015 s | 42.95 / 42.96 GB | single runs, a cut timing (tier 2); 82 selfcal files and 65 MS files byte-identical |
 | 2026-12-07 | sd-parallel: SHA-256 of both cut MS copies after the run (nash, nice 19) | 2 × 34 GB | about 4 min | – | 65/65 files equal |
+| 2026-12-07 | flux-gap-65: venv build from the branch (`build.sh`: uv, maturin; nash, shared 8, nice 19) | rang `5f2f9eec` | 396 s | 1.6 GB | rc 0 |
+| 2026-12-07 | flux-gap-65: `rang-core selfcal`, #65 arm R (2 rounds; nash, shared 16, not pinned, 16 threads) | #65 cut, 439,425 rows × 1,024 ch | 3,312 s | 44.0 GB | bit-exact to #65's R images; not a timing of the comparison |
+| 2026-12-07 | flux-gap-65: #65 arm O-ws (WSClean 3.7 w-stacking + QuartiCal 0.2.7 L1; nash, shared 16, not pinned) | #65 cut | 2,624 s (images 566-568 s, solves 478 / 445 s) | 87.5 GB | reproduced #65 (flux scatter 1.5 µJy) |
+| 2026-12-07 | flux-gap-65: #65 `score_all.sh` (R, O-ws; nash, shared 16) | score MS, 256 ch | 1,534 s | 4.9 GB | C1 passes |
+| 2026-12-07 | flux-gap-65: GeMClean final image of R's argv on O-ws's MS / on R's MS with O-ws's flags (nash, shared 16) | #65 cut | 395 / 362 s | 14.1 GB | Xg, Rf |
+| 2026-12-07 | flux-gap-65: WSClean 3.7 image-3 argv on R's MS (nash, shared 16) | #65 cut | 633 s | 3.0 GB | Xw |
+| 2026-12-07 | flux-gap-65: `flux.py pair` × 5 / PyBDSF 1.14.1 × 2 (numpy 2.2 venv; nash, shared 4) | 4,096² MFS images | 100 s / 128 s | 1.7 GB / – | PyBDSF fails under numpy 2.5 (`np.cross` on 2-vectors) |

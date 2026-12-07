@@ -286,7 +286,7 @@ themselves do. This cannot change the frozen outcome above.
 ### Amendment 1 result (diagnostic, post hoc, reported only)
 
 Rf took 362 s (GeMClean, 14.1 GB) and added 1,742,420 flagged cells (0.16 % of
-R's 1.12e9 flagged cells); `runs/flux/Rf-*.json`, `runs/cross/Rf/`.
+R's 1.12e9 flagged cells, all channels and correlations); `runs/flux/Rf-*.json`, `runs/cross/Rf/`.
 
 | Pair | M0 | M1 | median ΔF / I_null (µJy) | rms (R-role / O-role, µJy/beam) | flux.py outcome |
 | --- | ---: | ---: | --- | --- | --- |
