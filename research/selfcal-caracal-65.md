@@ -330,7 +330,7 @@ after its scorer inputs are extracted: the store, the images, the CORRECTED_DATA
 sample of check C1). Scope about two days: if the full set does not finish, the
 note, the harness and the runs done are shipped with what is missing named.
 
-## Amendment 1 (2026-12-06 17:00 SAST, after the smoke, before any cut run; not post hoc for the cut)
+## Amendment 1 (2026-12-06 16:38 SAST, after the smoke, before any cut run; not post hoc for the cut)
 
 Engineering on the 300 s smoke cut only. No cut run has started. Section 2 says
 smoke results are never scored for the decision. Its walls were still seen
@@ -399,3 +399,81 @@ and are given here, so that nothing seen goes unrecorded.
   hold is expected. The cut runs start as tier 2 (indicative, `cut_chain.sh`,
   each run in its own 16-slot hold, `--mem 96`), and a censor at 3 times the
   first R run's wall is set.
+
+## Measured result: cut round 1 (2026-12-07, tier 2 on nash; partial set)
+
+**Planned set not complete.** One round of the three cut runs ran and was
+scored. No exclusive hold came (S-band, F8 and other jobs held 20-28 of 44
+slots throughout), so every timing is tier 2. Round 2 (`c2-*`) was queued and
+stopped before it started at 02:03 on 12-07 when the task's scope ran out
+(section 7). It would only have repeated tier-2 timings. What is missing:
+tier-1 timings (at least two valid runs per arm) and a second round.
+
+**Runs** (cut, 439,425 rows, B flagged; host nash, pinned to cores 20-35,
+16 threads, shared 16-slot hold; receipts in
+`results/selfcal-caracal-65/runs/runs/c1-*/measure.json` and `out/`):
+
+| Arm | Wall (s) | Peak RSS (GB) | CPU (s) | Neighbour cores, mean / p95 | Steps (s) |
+| --- | ---: | ---: | ---: | --- | --- |
+| R (`rang-core selfcal`) | 9,844 | 44.0 | 19,456 | 10.0 / 18.4 | images 378, 378, 381; Sd solves 4,033, 4,124; applies 336, 181; predicts 122 |
+| O-wg (WSClean `-use-wgridder` + QuartiCal L1) | 2,713 | 88.9 | 11,734 | 11.2 | images 578, 595, 580; solves 493, 466 |
+| O-ws (WSClean w-stacking as shipped + QuartiCal L1) | 2,712 | 90.5 | 11,754 | 12.1 | images 573, 588, 585; solves 507, 459 |
+
+All three runs are valid at tier 2 (mean neighbour load ≤ 18). **O\* = O-ws**
+(faster by 0.6 s, a tie; it is CARACal's shipped gridder). O-ws and O-wg give
+the same images: Q2 ratio 1.0000, Q3 median 1.0000 (scatter 5e-4).
+
+**Quality, R against O\*** (`score/cut1/`, `final-vs-Ows.json`):
+
+- C1 passes for every arm (median relative difference 2.2e-8); 126 of 126
+  intervals per arm rebuilt from A, none refused; no common cell was dropped
+  for flagged gains (fraction 0).
+- **Planted-phase check on the cut (amendment 1 rule):** R's gains with the 10°
+  plant raise E_R from 8.21e-5 to 1.161e-4 Jy/beam, a factor of 1.41 ≥ 1.2:
+  **passes, so Q1 is gated.** The planted 5 % flux check passes again
+  (1.0896 / 1.0377 = 1.050).
+- **Q1:** T = 1.920e-5; F_R 8.428e-5, F_O\* 8.397e-5; E_R 8.206e-5, E_O\*
+  8.174e-5, **ratio 1.004: comparable.** Valid: E < E_N in every arm (E_N R
+  8.691e-5, O-ws 8.672e-5, O-wg 8.672e-5).
+- **Q2:** robust rms R 8.142e-5, O\* 7.882e-5 Jy/beam, **ratio 1.033:
+  comparable.** Dynamic range ratio 0.970 (reported only).
+- **Q3:** 23 sources used, median R / O\* **1.0376**, robust scatter 0.057:
+  **outside 2 %, "different", read as worse** under section 5.
+
+**Reading under section 6, on round 1 only:** Q1 and Q2 are comparable, Q3 is
+worse, so **quality is "worse"**, and that alone makes the outcome **LOSS**. The
+timing does not decide (rule 4, tier 2). The indicative timings: R is **3.63
+times slower** than O\* (9,844 s against 2,712 s) at **0.49 times the
+memory** (44.0 against 90.5 GB). At tier 2 that is no reading. Even so,
+the gap is far outside the 1.5 band. **No novelty claim.**
+
+**Where the time goes (reported, section 6.6):** R's two Sd solves take 4,033
+and 4,124 s, 83 % of its wall. The process's own CPU use during the solves was
+about 1.0-1.5 cores of 16 (from `measure.json`'s samples): rang's
+delay-and-offset solve runs on one thread here. QuartiCal's solves take
+459-507 s each. GeMClean's three images (378-381 s) are **1.5 times faster**
+than WSClean 3.7's (573-595 s, both gridders) with the same argv equivalents.
+R's peak is half of O's. A parallel Sd solve at QuartiCal's speed would bring
+R to about 2,650 s (9,844 − 8,157 + 2 × 483; estimated, not measured), which would still be inside the
+1.5 band. So the timing does not show a speed win to chase without changing
+the imager share as well.
+
+**Post hoc, not used for the reading (2026-12-07):** the 3.8 % in Q3 does not
+show in other flux measures of the same images and sources:
+- the median ratio of the peaks within ±3 px is 1.002;
+- the median ratio of the clean-model sums in 51 × 51 px boxes is 0.998;
+- the restoring beams agree to 0.1 %;
+- the median of the mean MFS residual in those boxes is 3.9e-5 for R
+  against 3.6e-5 Jy/beam for O\*.
+The per-source aperture ratios run from 0.90 to 1.14, with one at 1.45. The
+aperture-minus-annulus estimate of section 5 likely picks up the arms'
+different low-level residual structure around the sources, not a flux-scale
+difference. This is a hypothesis, not tested. Q3's frozen rule stands, and
+the reading stays LOSS. Before a rerun, a new note should fix a model-based
+flux measure as well.
+
+**Next steps (owner decisions):** (1) parallelise rang's Sd solve (an
+engineering change, byte-identical gains as the check), then repeat this cut
+at tier 1 in a quiet window; (2) a native WSClean build for O, if a WIN ever
+appears (section 4.4); (3) Q3's measure, as above; (4) an external
+catalogue for flux (the section 5 gap).

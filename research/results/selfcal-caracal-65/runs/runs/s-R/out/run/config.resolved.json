@@ -1,0 +1,285 @@
+{
+ "apply": {
+  "applymode": "calflag",
+  "calwt": false,
+  "column": "CORRECTED_DATA",
+  "learned": {
+   "force": false,
+   "mode": "off",
+   "weights": null
+  },
+  "parang": false,
+  "parang_flags": "spread",
+  "reweight": {
+   "chanbin": 16,
+   "fill": true,
+   "minsamp": 200,
+   "mode": "off",
+   "smooth": 5,
+   "statistic": "clipped",
+   "timebin": "scan"
+  },
+  "targets": []
+ },
+ "calibrate": {
+  "average_freq": false,
+  "average_time": false,
+  "bandpass_model_divided": false,
+  "casa_phase_weights": false,
+  "df_calwt": false,
+  "g_calwt": false,
+  "gpol_calwt": false,
+  "k_calwt": false,
+  "k_zero_start": false,
+  "kcross_calwt": false,
+  "learned": {
+   "force": false,
+   "mode": "off",
+   "weights": null
+  },
+  "minblperant": null,
+  "minsnr": null,
+  "model": {
+   "column": "MODEL_DATA",
+   "flux_jy": null,
+   "lsm": null,
+   "polangle": null,
+   "polindex": null,
+   "reffreq_hz": null,
+   "rotmeas": null,
+   "source": "unity",
+   "spix": null,
+   "standard": null
+  },
+  "polcal": {
+   "extendflags": false,
+   "feed_angle_rotation": null,
+   "field": [
+    "xcal"
+   ],
+   "frame": "casa",
+   "model": {
+    "column": "MODEL_DATA",
+    "name": null,
+    "source": "nrao"
+   },
+   "terms": []
+  },
+  "primary": {
+   "field": [
+    "fcal"
+   ],
+   "terms": [
+    {
+     "combine": "",
+     "field": null,
+     "freqint": "inf",
+     "gainfield": [],
+     "interp": [],
+     "max_iterations": 50,
+     "minblperant": null,
+     "minsnr": null,
+     "name": "complex",
+     "preapply": [],
+     "refant": null,
+     "refantmode": null,
+     "solint": "inf",
+     "stop_criterion": 1e-07,
+     "stop_fraction": 0.99,
+     "type": "complex",
+     "uvrange": null
+    }
+   ]
+  },
+  "refant": null,
+  "refant_maxdist": 1000.0,
+  "refant_minbase": 150.0,
+  "refantmode": "flex",
+  "secondary": {
+   "field": [
+    "gcal"
+   ],
+   "terms": []
+  },
+  "solver_flags": {
+   "global_sigma": 10.0,
+   "guard": 0.8,
+   "min_cells": 8,
+   "mode": "off",
+   "persist": 3.0,
+   "rounds": 2,
+   "sigma": 5.0,
+   "terms": [
+    "G",
+    "B"
+   ],
+   "tripwire": 0.05
+  },
+  "uvrange": "",
+  "xf_calwt": false
+ },
+ "data": {
+  "chunk_rows": null,
+  "executor": "local",
+  "memory_limit_gb": 48.0,
+  "processes": 1,
+  "scans": [],
+  "spool": null,
+  "spool_wait_s": 600.0,
+  "threads": null,
+  "weights": "as_is",
+  "write_weights": false
+ },
+ "fields": {
+  "bpcal": [],
+  "fcal": [],
+  "gcal": [],
+  "target": [
+   "ILTJ153010"
+  ],
+  "xcal": []
+ },
+ "flag": {
+  "column": "DATA",
+  "fields": [
+   "all"
+  ],
+  "flagger": "tricolour",
+  "known_rfi": "none",
+  "learned": {
+   "force": false,
+   "mode": "off",
+   "weights": null
+  },
+  "residual": {
+   "global_sigma": 10.0,
+   "guard": 0.8,
+   "method": "rang",
+   "mode": "off",
+   "persist": 3.0,
+   "sigma": 5.0,
+   "tripwire": 0.05
+  },
+  "static_masks": "tricolour",
+  "strategy": null,
+  "write": "replace"
+ },
+ "image": {
+  "abs_auto_mask": null,
+  "auto_mask": null,
+  "auto_mask_nmiter": null,
+  "auto_threshold": 3.0,
+  "average_channels": 1,
+  "average_channels_max_loss": null,
+  "channels_out": 3,
+  "column": "auto",
+  "extra_args": [
+   "-no-mf-weighting"
+  ],
+  "fields": [
+   "target"
+  ],
+  "fit_spectral_pol": 2,
+  "fits_mask": null,
+  "gain": 0.1,
+  "gemclean": "auto",
+  "imager": "gemclean",
+  "join_channels": true,
+  "join_polarizations": false,
+  "learned": {
+   "force": false,
+   "mode": "off",
+   "weights": null
+  },
+  "maxuv_l": null,
+  "maxuvw_m": null,
+  "mgain": 0.9,
+  "minuv_l": null,
+  "minuvw_m": null,
+  "multiscale": false,
+  "multiscale_fourier_resync": null,
+  "multiscale_gain": null,
+  "multiscale_max_scales": null,
+  "multiscale_scale_bias": null,
+  "multiscale_scales": null,
+  "multiscale_shape": "tapered-quadratic",
+  "name": "image",
+  "niter": 1000000,
+  "nmiter": null,
+  "pol": "I",
+  "robust": 0.0,
+  "scale": "6asec",
+  "size": [
+   1024,
+   1024
+  ],
+  "taper_gaussian": null,
+  "taper_inner_tukey": null,
+  "taper_tukey": null,
+  "threads": 16,
+  "threshold": null,
+  "uvrange": "",
+  "weight": "briggs",
+  "wgridder_accuracy": 0.0001,
+  "write_model": false
+ },
+ "run": {
+  "stages": [
+   "selfcal"
+  ]
+ },
+ "schema": "rang-config",
+ "selfcal": {
+  "apply_in_imager": false,
+  "average_time": false,
+  "clean_cutoff": [
+   0.5,
+   0.5
+  ],
+  "cleanmask_method": [
+   "wsclean",
+   "wsclean"
+  ],
+  "cleanmask_thr": [
+   10.0,
+   6.0
+  ],
+  "gain_clip": [
+   0.5,
+   2.0
+  ],
+  "input_column": "DATA",
+  "learned": {
+   "force": false,
+   "mode": "off",
+   "weights": null
+  },
+  "minuvw_m": 0.0,
+  "model_column": "MODEL_DATA",
+  "output_column": "CORRECTED_DATA",
+  "refant": [
+   0
+  ],
+  "rounds": 2,
+  "terms": [
+   {
+    "max_iterations": 50,
+    "name": "Sd",
+    "solint": 16,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sd"
+   },
+   {
+    "max_iterations": 50,
+    "name": "Sd",
+    "solint": 16,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sd"
+   }
+  ],
+  "write_model": false
+ },
+ "version": 1
+}
