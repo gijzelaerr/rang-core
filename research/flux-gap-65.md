@@ -354,3 +354,9 @@ below.
 RA differences, so `bdsf-ratio.json` is right as stored. Xw's WSClean run wrote
 MODEL_DATA into R's run MS after scoring, and nothing read it afterwards. The PyBDSF
 venv (numpy 2.2.6) is built by `build.sh`, and `post.sh` uses it.
+Kept on nash for the follow-ups (60 GB, `~/rang-data/outputs/20261207-flux-gap-65/`):
+O-ws's run MS (48 GB, round-2 flags and CORRECTED_DATA), every final image,
+model and residual (R, O-ws, Xg, Xw, Rf), R's selfcal directory (gain stores,
+round images), and the score directory without its MS. Removed after the read:
+the base copy (#65's base stays), R's run MS, the score MS, Rf's MS and the
+build venvs.
