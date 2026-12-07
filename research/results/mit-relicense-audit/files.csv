@@ -736,6 +736,8 @@ research/results/find-maxima-parallel/s3-f32.sh,55,a,-,-,-,0,-,-
 research/results/coarse-scales/arms.py,79,a,-,-,-,0,-,-
 research/results/coarse-scales/compare.sh,14,a,-,-,-,0,-,-
 research/results/coarse-scales/differences.py,71,a,-,-,-,0,-,-
+research/results/coarse-scales/eso137/arms.sh,32,a,-,-,-,0,-,-
+research/results/coarse-scales/eso137/rule2.py,121,a,-,-,-,0,-,-
 research/results/coarse-scales/job.sh,20,a,-,-,-,0,-,-
 research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
 research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-

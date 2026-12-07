@@ -276,6 +276,8 @@ research/results/calwt-terms/summarise.py,a,MIT
 research/results/coarse-scales/arms.py,a,MIT
 research/results/coarse-scales/compare.sh,a,MIT
 research/results/coarse-scales/differences.py,a,MIT
+research/results/coarse-scales/eso137/arms.sh,a,MIT
+research/results/coarse-scales/eso137/rule2.py,a,MIT
 research/results/coarse-scales/job.sh,a,MIT
 research/results/coarse-scales/score.py,a,MIT
 research/results/dd7-cause/scripts/show.py,a,MIT

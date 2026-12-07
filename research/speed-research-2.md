@@ -353,6 +353,9 @@ Wakker and Schwarz's multi-resolution CLEAN (1988) and section 6.
 - Risk: the tapered quadratic is compact, so its spectrum has a tail; the
   truncation is an error per loop, removed at the exact pass. Weeks of work.
   Only after the per-scale split says the ceiling is real.
+- 2026-12-07: closed as a null. Stage 0 ([coarse-scales.md](coarse-scales.md) 3c): centres on
+  a lattice change the ESO 137-006 image by 4.7σ (`s / 13`) and 5.3σ (`s / 6`) rms on source
+  against 1.55σ allowed.
 
 ### N8. Early major cycles on a subset of the data (T)
 
@@ -663,7 +666,7 @@ Then, by ceiling over effort on 2.1's profile:
 | 5 | N1 previous round's beams | 3-4 % of selfcal; 2 of 3 beam builds on wide fields | T | 2-3 d | 0.4 |
 | 6 | N6a higher or boosted `-mgain` | 1-5 % | G-lite | 1 d | 0.5 |
 | 7 | N5 bound-driven loops | unknown | T | 1-2 w | 0.2 |
-| 8 | N7 coarse grids for large scales | 30-50 % if loops are spread | T | 3-4 w | 0.2 |
+| 8 | N7 coarse grids for large scales (closed as a null 2026-12-07, [coarse-scales.md](coarse-scales.md) 3c) | 30-50 % if loops are spread | T | 3-4 w | 0.2 |
 | 9 | N8 subset cycles, N9 flag profile, P4 retest | ≤ 5 %; unknown; ≤ 12 % | T; –; G | – | – |
 
 The items overlap: N3's 1,086 s contain N2's builds and N6's beam
