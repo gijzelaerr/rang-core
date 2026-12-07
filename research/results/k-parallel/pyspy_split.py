@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """k-parallel (research/k-parallel.md): split py-spy's raw stacks of a
 calibrate stage (profile.sh with SPY=1) by chain step and by what the main
-thread was in. Only the `rang-core calibrate` process is read. The step is
+thread was in (profile.sh records only the stage's own process). The step is
 the first frame below `cal_chain.run` (`_solve_fields`: the K/G/B/pol solve
 of the term, `bootstrap`: F, `applycal` and `flag_corrected`: A); the term
 type comes from the stack where it can (`cal_delay`, `cal_gain`,
@@ -11,7 +11,10 @@ the extension (`ext.` or `_core.`), `casacore` or `numpy` by file, else
 `python`. Samples at RATE Hz (profile.sh: 10) with idle frames, so counts / RATE are
 seconds of the main thread.
 
-Usage: pyspy_split.py RATE RAW [RAW...]
+py-spy writes the paths relative to site-packages; SITE is that directory
+(the venv's), to read the leaf's source line.
+
+Usage: pyspy_split.py RATE SITE RAW [RAW...]
 """
 
 import collections
@@ -30,7 +33,12 @@ TERMS = (
 )
 
 
+SITE = ""
+
+
 def leaf_kind(func, path, line):
+    if not path.startswith("/"):
+        path = f"{SITE}/{path}"
     src = linecache.getline(path, int(line))
     if "ext." in src or "_core." in src or "extension()" in src:
         return "kernel"
@@ -47,7 +55,7 @@ def split(raw):
         lines = f.readlines()
     for ln in lines:
         stack, _, n = ln.rstrip("\n").rpartition(" ")
-        if not stack or "calibrate" not in stack.split(";")[0]:
+        if not stack or ";" not in stack:
             continue
         frames = [FRAME.match(f) for f in stack.split(";")[1:]]
         frames = [f.groups() for f in frames if f]
@@ -69,8 +77,9 @@ def split(raw):
 
 
 def main():
-    rate = float(sys.argv[1])
-    for raw in sys.argv[2:]:
+    global SITE
+    rate, SITE = float(sys.argv[1]), sys.argv[2]
+    for raw in sys.argv[3:]:
         c = split(raw)
         total = sum(c.values())
         print(f"# {raw}: {total / rate:.0f} s of main-thread samples")
