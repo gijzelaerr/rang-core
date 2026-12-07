@@ -55,12 +55,192 @@ pub struct Masking {
     /// `-fits-mask`, `n × n` in the gridder's order.
     pub fits: Option<Vec<bool>>,
     pub auto: Option<AutoMask>,
+    /// The automatic masks of an earlier run, which this run's continue
+    /// (`-start-model` with `<prefix>-masks.fits`); read with `auto` only.
+    pub seed: Option<MaskSeed>,
 }
 
 impl Masking {
     pub fn is_active(&self) -> bool {
         self.fits.is_some() || self.auto.is_some()
     }
+
+    /// The seed of a run without scales (Högbom): its one plane.
+    pub fn plain_seed(&self) -> Result<Option<&[bool]>, String> {
+        match &self.seed {
+            None => Ok(None),
+            Some(seed) => {
+                seed.check(&[0.0])?;
+                Ok(Some(&seed.planes[0]))
+            }
+        }
+    }
+}
+
+/// The automatic masks of a run as they stand at its end (`-save-masks`,
+/// research/selfcal-warm-start.md): one plane per scale in the gridder's
+/// order, the component centres cleaned while the masks were tracked
+/// (multiscale); one plane of scale 0, the model's nonzero pixels (Högbom).
+/// A run that never came to use its masks saves what it would have used.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MaskSeed {
+    /// The scales in pixels.
+    pub scales: Vec<f64>,
+    pub planes: Vec<Vec<bool>>,
+}
+
+/// Scales of a seed and of a run agree within this fraction (the automatic
+/// scales follow the theoretic beam, which follows the flags).
+pub const SEED_SCALE_TOLERANCE: f64 = 0.01;
+
+impl MaskSeed {
+    /// Refuse a seed whose scales are not this run's.
+    pub fn check(&self, scales: &[f64]) -> Result<(), String> {
+        let same = self.scales.len() == scales.len()
+            && self.planes.len() == scales.len()
+            && self
+                .scales
+                .iter()
+                .zip(scales)
+                .all(|(a, b)| (a - b).abs() <= SEED_SCALE_TOLERANCE * a.abs().max(b.abs()));
+        if same {
+            Ok(())
+        } else {
+            Err(format!(
+                "the start masks have scales {:?} px, this run {:?} px: the automatic masks \
+                 of another scale list cannot be continued",
+                self.scales, scales
+            ))
+        }
+    }
+}
+
+/// `mask` with the seed's pixels added.
+pub fn seeded(mut mask: Vec<bool>, seed: Option<&[bool]>) -> Vec<bool> {
+    if let Some(seed) = seed {
+        for (m, &s) in mask.iter_mut().zip(seed) {
+            *m |= s;
+        }
+    }
+    mask
+}
+
+fn masks_float(cards: &super::fits::RawCards, key: &str, path: &Path) -> Result<f64, String> {
+    cards
+        .iter()
+        .find(|(k, _)| k == key)
+        .and_then(|(_, v)| v.trim().replace(['D', 'd'], "E").parse::<f64>().ok())
+        .ok_or_else(|| format!("{}: no numeric {key}", path.display()))
+}
+
+/// Write `<name>-masks.fits`: BITPIX 8, one plane per scale (1 inside the
+/// mask), the image geometry and `SCALEnnn` (pixels) in the header.
+pub fn write_masks(
+    path: &Path,
+    n: usize,
+    scale: f64,
+    phase_dir: (f64, f64),
+    masks: &MaskSeed,
+) -> Result<(), String> {
+    use super::fits::{self, Value, card};
+    let planes: Vec<Vec<u8>> = masks
+        .planes
+        .iter()
+        .map(|p| {
+            let mut out = vec![0u8; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    out[y * n + x] = u8::from(p[x * n + y]);
+                }
+            }
+            out
+        })
+        .collect();
+    let keep = ["CTYPE1", "CRPIX1", "CRVAL1", "CDELT1", "CUNIT1"];
+    let keep2 = ["CTYPE2", "CRPIX2", "CRVAL2", "CDELT2", "CUNIT2"];
+    let mut cards: Vec<fits::Card> =
+        fits::wcs_cards_band(phase_dir.0, phase_dir.1, n, scale, 0.0, 0.0)
+            .into_iter()
+            .filter(|(k, _, _)| keep.contains(&k.as_str()) || keep2.contains(&k.as_str()))
+            .collect();
+    cards.push(card(
+        "CTYPE3",
+        Value::Str("SCALE".into()),
+        "one plane per scale",
+    ));
+    cards.push(card(
+        "BTYPE",
+        Value::Str("Mask".into()),
+        "gemclean's automatic masks",
+    ));
+    cards.push(card("NSCALES", Value::Int(masks.scales.len() as i64), ""));
+    for (i, &s) in masks.scales.iter().enumerate() {
+        cards.push(card(&format!("SCALE{i:03}"), Value::Float(s), "pixels"));
+    }
+    cards.push(card(
+        "ORIGIN",
+        Value::Str("gemclean (rang-core)".into()),
+        "",
+    ));
+    fits::write_planes_u8(path, n, n, &planes, &cards)
+}
+
+/// Read `<prefix>-masks.fits` for a run of `n × n` pixels of `scale`
+/// radians at `phase_dir`; another grid is refused.
+pub fn read_masks(
+    path: &Path,
+    n: usize,
+    scale: f64,
+    phase_dir: (f64, f64),
+) -> Result<MaskSeed, String> {
+    let (cards, width, height, raw) = super::fits::read_planes_u8(path)?;
+    if width != n || height != n {
+        return Err(format!(
+            "{}: masks of {width} x {height} pixels, but -size {n}",
+            path.display()
+        ));
+    }
+    let cdelt = masks_float(&cards, "CDELT2", path)?.to_radians();
+    if (cdelt - scale).abs() > 1e-9 * scale {
+        return Err(format!(
+            "{}: pixels of {:.6} asec, but -scale {:.6} asec",
+            path.display(),
+            cdelt.to_degrees() * 3600.0,
+            scale.to_degrees() * 3600.0
+        ));
+    }
+    let ra = masks_float(&cards, "CRVAL1", path)?.to_radians();
+    let dec = masks_float(&cards, "CRVAL2", path)?.to_radians();
+    if super::predict::angle_gap(ra, phase_dir.0) > 1e-9 || (dec - phase_dir.1).abs() > 1e-9 {
+        return Err(format!(
+            "{}: the masks are not centred on the field's phase centre",
+            path.display()
+        ));
+    }
+    let count = masks_float(&cards, "NSCALES", path)? as usize;
+    if count != raw.len() || count == 0 {
+        return Err(format!(
+            "{}: {} planes for {count} scales",
+            path.display(),
+            raw.len()
+        ));
+    }
+    let scales = (0..count)
+        .map(|i| masks_float(&cards, &format!("SCALE{i:03}"), path))
+        .collect::<Result<Vec<_>, _>>()?;
+    let planes = raw
+        .iter()
+        .map(|p| {
+            let mut out = vec![false; n * n];
+            for y in 0..n {
+                for x in 0..n {
+                    out[x * n + y] = p[y * n + x] != 0;
+                }
+            }
+            out
+        })
+        .collect();
+    Ok(MaskSeed { scales, planes })
 }
 
 /// One pass of the squared Euclidean distance transform (Felzenszwalb and
@@ -529,6 +709,44 @@ pub fn read_fits_mask(path: &Path, n: usize) -> Result<Vec<bool>, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn saved_masks_read_back_and_other_grids_or_scales_are_refused() {
+        // research/selfcal-warm-start.md, section 3a.
+        let n = 6;
+        let mut a = vec![false; n * n];
+        a[n + 4] = true; // x = 1, y = 4: not symmetric
+        let mut b = vec![false; n * n];
+        b[3 * n] = true;
+        let masks = MaskSeed {
+            scales: vec![0.0, 7.25],
+            planes: vec![a, b],
+        };
+        let path = std::env::temp_dir().join(format!("rang-masks-{}.fits", std::process::id()));
+        let (scale, centre) = (1e-5, (4.0, -0.6));
+        write_masks(&path, n, scale, centre, &masks).unwrap();
+        assert_eq!(read_masks(&path, n, scale, centre).unwrap(), masks);
+        assert!(read_masks(&path, 8, scale, centre).is_err());
+        assert!(read_masks(&path, n, 1.1e-5, centre).is_err());
+        assert!(read_masks(&path, n, scale, (4.0, -0.6001)).is_err());
+        std::fs::remove_file(&path).unwrap();
+        assert!(masks.check(&[0.0, 7.3]).is_ok());
+        assert!(masks.check(&[0.0, 7.5]).is_err());
+        assert!(masks.check(&[0.0]).is_err());
+        let masking = Masking {
+            seed: Some(masks),
+            ..Masking::default()
+        };
+        assert!(masking.plain_seed().is_err());
+        assert_eq!(
+            seeded(vec![true, false], Some(&[false, false])),
+            [true, false]
+        );
+        assert_eq!(
+            seeded(vec![false, false], Some(&[false, true])),
+            [false, true]
+        );
+    }
+
     #[test]
     fn the_distance_transform_is_the_brute_force_one() {
         let n = 23;

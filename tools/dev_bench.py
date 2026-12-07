@@ -131,14 +131,30 @@ VOLATILE = re.compile(
     r"|_version$|\.json$)"
 )
 
+# Keys of gemclean's `memory_estimate` (and its `inputs` and `phases`) made
+# from the resident memory measured at the check, which changes run to run:
+# the estimate, the phases' bytes and, with -multiscale, the cache budget and
+# the channels at once planned from it (core/src/gemclean/memlimit.rs,
+# `Estimate::to_json`, and cli.rs, `check_memory_multiscale`; the same keys
+# as tests/test_gemclean_report_determinism.py leaves out). Generic names
+# such as `bytes`, so only inside `memory_estimate`.
+MEMORY_ESTIMATE_VOLATILE = frozenset(
+    ("bytes", "gib", "resident", "resident_peak", "cache_hold", "channels_at_once")
+)
 
-def _stable(value, out=None):
-    """`value` without `VOLATILE` keys, the arm's directory `out` (a str)
-    written as `<out>` in strings."""
+
+def _stable(value, out=None, in_estimate=False):
+    """`value` without `VOLATILE` keys (and, inside a `memory_estimate`,
+    without `MEMORY_ESTIMATE_VOLATILE` keys), the arm's directory `out` (a
+    str) written as `<out>` in strings."""
     if isinstance(value, dict):
-        return {k: _stable(v, out) for k, v in value.items() if not VOLATILE.search(k)}
+        return {
+            k: _stable(v, out, in_estimate or k == "memory_estimate")
+            for k, v in value.items()
+            if not VOLATILE.search(k) and not (in_estimate and k in MEMORY_ESTIMATE_VOLATILE)
+        }
     if isinstance(value, list):
-        return [_stable(v, out) for v in value]
+        return [_stable(v, out, in_estimate) for v in value]
     if out and isinstance(value, str):
         return value.replace(out, "<out>")
     return value

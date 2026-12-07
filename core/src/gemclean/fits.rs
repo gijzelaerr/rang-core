@@ -123,6 +123,101 @@ pub fn write(
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Write `planes` (each `height` rows of `width`, FITS order) as a
+/// three-axis image of unsigned bytes (BITPIX 8) with the given cards.
+pub fn write_planes_u8(
+    path: &Path,
+    width: usize,
+    height: usize,
+    planes: &[Vec<u8>],
+    cards: &[Card],
+) -> Result<(), String> {
+    if planes.iter().any(|p| p.len() != width * height) {
+        return Err("every plane must be width × height".into());
+    }
+    let mut header = String::new();
+    let mut put = |key: &str, value: Value, comment: &str| -> Result<(), String> {
+        header.push_str(&format_card(key, &value, comment)?);
+        Ok(())
+    };
+    put("SIMPLE", Value::Logical(true), "conforms to FITS")?;
+    put("BITPIX", Value::Int(8), "unsigned bytes")?;
+    put("NAXIS", Value::Int(3), "")?;
+    put("NAXIS1", Value::Int(width as i64), "")?;
+    put("NAXIS2", Value::Int(height as i64), "")?;
+    put("NAXIS3", Value::Int(planes.len() as i64), "")?;
+    for (k, v, c) in cards {
+        put(k, v.clone(), c)?;
+    }
+    header.push_str(&format!("{:<80}", "END"));
+    while !header.len().is_multiple_of(2880) {
+        header.push(' ');
+    }
+    let mut bytes = header.into_bytes();
+    for p in planes {
+        bytes.extend_from_slice(p);
+    }
+    while !bytes.len().is_multiple_of(2880) {
+        bytes.push(0);
+    }
+    std::fs::write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Read a file written by [`write_planes_u8`]: the cards, the width, the
+/// height and the planes.
+#[allow(clippy::type_complexity)]
+pub fn read_planes_u8(path: &Path) -> Result<(RawCards, usize, usize, Vec<Vec<u8>>), String> {
+    let at = |e: String| format!("{}: {e}", path.display());
+    let bytes = std::fs::read(path).map_err(|e| at(e.to_string()))?;
+    let mut cards = Vec::new();
+    let mut pos = 0;
+    loop {
+        if pos + 80 > bytes.len() {
+            return Err(at("no END card".into()));
+        }
+        let text: String = bytes[pos..pos + 80]
+            .iter()
+            .map(|&b| if b.is_ascii() { b as char } else { '?' })
+            .collect();
+        pos += 80;
+        let key = text[..8].trim().to_string();
+        if key == "END" {
+            break;
+        }
+        if &text[8..10] == "= " {
+            let rest = &text[10..];
+            let value = if rest.trim_start().starts_with('\'') {
+                let start = rest.find('\'').unwrap() + 1;
+                let end = rest[start..].find('\'').map_or(rest.len(), |e| start + e);
+                rest[start..end].trim_end().to_string()
+            } else {
+                rest.split('/').next().unwrap_or("").trim().to_string()
+            };
+            cards.push((key, value));
+        }
+    }
+    let get = |k: &str| -> Result<usize, String> {
+        cards
+            .iter()
+            .find(|(key, _)| key == k)
+            .ok_or(at(format!("{k} missing")))?
+            .1
+            .parse()
+            .map_err(|_| at(format!("{k} is not a count")))
+    };
+    if get("BITPIX")? != 8 || get("NAXIS")? != 3 {
+        return Err(at("BITPIX 8 with three axes is needed".into()));
+    }
+    let (width, height, count) = (get("NAXIS1")?, get("NAXIS2")?, get("NAXIS3")?);
+    let start = pos.div_ceil(2880) * 2880;
+    let size = width * height;
+    let raw = bytes
+        .get(start..start + size * count)
+        .ok_or(at("truncated data".into()))?;
+    let planes = raw.chunks_exact(size.max(1)).map(<[u8]>::to_vec).collect();
+    Ok((cards, width, height, planes))
+}
+
 /// Read a file written by [`write`]: the header cards as `(key, raw value
 /// text)` and the pixels as `f64` in FITS order.
 pub fn read(path: &Path) -> Result<(RawCards, Vec<f64>), String> {
@@ -209,6 +304,11 @@ pub fn wcs_cards(ra: f64, dec: f64, n: usize, scale: f64, freq: &[f64]) -> Vec<C
     let low = freq.first().copied().unwrap_or(0.0) - step / 2.0;
     let high = freq.last().copied().unwrap_or(0.0) + step / 2.0;
     wcs_cards_band(ra, dec, n, scale, low, high)
+}
+
+/// The middle of the band [`wcs_cards`] writes for `freq` (`CRVAL3`).
+pub fn band_centre(freq: &[f64]) -> f64 {
+    (freq.first().copied().unwrap_or(0.0) + freq.last().copied().unwrap_or(0.0)) / 2.0
 }
 
 /// [`wcs_cards`] of the band from `low` to `high` Hz: `CRVAL3` its middle,

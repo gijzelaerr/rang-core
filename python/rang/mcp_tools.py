@@ -68,6 +68,7 @@ GEMCLEAN_OPTIONS = {
             "-multiscale-single",
             "-multiscale-double",
             "-fits-mask-scales",
+            "-save-masks",
             "-reorder",
             "-no-reorder",
         ),
@@ -104,6 +105,7 @@ GEMCLEAN_OPTIONS = {
             "-bitpix",
             "-tile",
             "-model-column",
+            "-start-model",
             "-channels-out",
             "-fit-spectral-pol",
             "-average-channels",
@@ -857,6 +859,10 @@ class Tools:
                 raise ToolError(f"gemclean option {opt} takes {n} value(s)")
             if opt in GEMCLEAN_PATH_OPTIONS:
                 values = [str(self._path(values[0], f"{opt} file"))]
+            if opt == "-start-model":
+                # A prefix of model images, not a file: inside the roots.
+                start = self._path(values[0], f"{opt} prefix", must_exist=False)
+                values = [str(start)]
             if opt == "-model-column" and not values[0].upper().startswith("MODEL"):
                 raise ToolError(
                     f"-model-column {values[0]}: through MCP the model goes into "

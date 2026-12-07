@@ -1384,6 +1384,17 @@ Model column (research/g6-predict.md; WSClean's options):
                             -channels-out n, <name>-0000-model.fits ...) into the model column
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
+  -start-model <prefix>     start from the model images of an earlier run, <prefix>-model.fits
+                            (with -channels-out n, <prefix>-0000-model.fits ...) on this run's
+                            grid (size, scale and phase centre; refused otherwise): the
+                            residual is taken against start + what this run adds, the model
+                            images written and predicted are the sum, and -dirty.fits holds
+                            the residual of the start model. Stokes I; not with -predict,
+                            -replay, -replay-dump, -stop-rule certified, -gram-operator,
+                            -floor-iterations or -audit. The images' frequencies must be
+                            this run's output channels' (within 1 kHz). With an automatic
+                            mask and no <prefix>-masks.fits the masks start empty, with a
+                            warning (research/selfcal-warm-start.md)
 
 Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
   -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
@@ -1456,12 +1467,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
-  -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
-                            first-scale (the first non-zero scale as radler's first
-                            automatic scale 4b) or a size in pixels
-                            (research/multiscale-flux-fix.md)
-  -multiscale-point-cap <c> cap every non-zero scale's bias at c / its PSF peak, so that a
-                            bare point is cleaned at scale 0 when c < 1 (default: none)
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
@@ -1482,6 +1487,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
   -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
+                            they stand at the end to <name>-masks.fits (BITPIX 8, one plane
+                            per scale with -multiscale, else one plane; what the masked phase
+                            would use when the run ended before it). -start-model continues
+                            them when <prefix>-masks.fits exists (same grid and scales, else
+                            refused): the masked phase cleans inside the earlier masks and
+                            what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)
 ```
 

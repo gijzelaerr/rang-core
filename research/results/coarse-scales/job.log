@@ -1,0 +1,14 @@
+START 2026-12-07T03:23:16+02:00
+P-c-base rc=0 wall=24.0s
+P-c rc=0 wall=24.0s
+P-13 rc=0 wall=23.7s
+P-6 rc=0 wall=23.5s
+D-c-base rc=0 wall=27.3s
+D-c rc=0 wall=27.2s
+D-13 rc=0 wall=28.4s
+D-6 rc=0 wall=29.7s
+A-c-base rc=0 wall=49.5s
+A-c rc=0 wall=48.2s
+A-13 rc=0 wall=50.9s
+A-6 rc=0 wall=47.4s
+END 2026-12-07T03:30:03+02:00

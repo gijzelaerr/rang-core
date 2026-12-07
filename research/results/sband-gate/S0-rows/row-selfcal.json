@@ -1,0 +1,21 @@
+{
+ "field": "A3528S",
+ "image_1": {
+  "rms_jy": 1.0134174867937464e-05,
+  "peak_jy": 0.18562863767147064,
+  "dynamic_range": 18317.094395002314
+ },
+ "final": {
+  "rms_jy": 9.224319288606352e-06,
+  "peak_jy": 0.1853713095188141,
+  "dynamic_range": 20095.933772346765
+ },
+ "ratio_after_before": 0.9102190764233095,
+ "limit": 1.02,
+ "met": true,
+ "field_limit_deg": 0.4,
+ "sigma_jy": 7.1989159327999985e-06,
+ "pixels": 5080988,
+ "masked": 1433293,
+ "gains": "qc-selfcal.json (E2-A 9.10's amended form)"
+}

@@ -28,7 +28,7 @@ use crate::gemclean::joined::{
 use crate::gemclean::json::{arr, num, obj, opt, text};
 use crate::gemclean::kernels::{self, Level};
 use crate::gemclean::mask::{self, AutoMask, Masking};
-use crate::gemclean::measure::GridMeasurement;
+use crate::gemclean::measure::{GridMeasurement, Started};
 use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
@@ -152,6 +152,17 @@ Model column (research/g6-predict.md; WSClean's options):
                             -channels-out n, <name>-0000-model.fits ...) into the model column
   -model-column <name>      the column written (default MODEL_DATA; added if missing); never
                             DATA, nor the column being imaged
+  -start-model <prefix>     start from the model images of an earlier run, <prefix>-model.fits
+                            (with -channels-out n, <prefix>-0000-model.fits ...) on this run's
+                            grid (size, scale and phase centre; refused otherwise): the
+                            residual is taken against start + what this run adds, the model
+                            images written and predicted are the sum, and -dirty.fits holds
+                            the residual of the start model. Stokes I; not with -predict,
+                            -replay, -replay-dump, -stop-rule certified, -gram-operator,
+                            -floor-iterations or -audit. The images' frequencies must be
+                            this run's output channels' (within 1 kHz). With an automatic
+                            mask and no <prefix>-masks.fits the masks start empty, with a
+                            warning (research/selfcal-warm-start.md)
 
 Minor-loop replay (docs/agents/dev-fixtures.md; joined channels):
   -replay-dump <dir>        also write each channel's dirty image and 2n PSF, f64, into dir
@@ -224,12 +235,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
-  -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
-                            first-scale (the first non-zero scale as radler's first
-                            automatic scale 4b) or a size in pixels
-                            (research/multiscale-flux-fix.md)
-  -multiscale-point-cap <c> cap every non-zero scale's bias at c / its PSF peak, so that a
-                            bare point is cleaned at scale 0 when c < 1 (default: none)
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
@@ -250,6 +255,13 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             joined residual and the mask is every polarisation's
   -abs-auto-mask <Jy>       the same with an absolute mask threshold
   -auto-mask-nmiter <n>     major cycles after the mask is made (default 2)
+  -save-masks               with -auto-mask or -abs-auto-mask: write the automatic masks as
+                            they stand at the end to <name>-masks.fits (BITPIX 8, one plane
+                            per scale with -multiscale, else one plane; what the masked phase
+                            would use when the run ended before it). -start-model continues
+                            them when <prefix>-masks.fits exists (same grid and scales, else
+                            refused): the masked phase cleans inside the earlier masks and
+                            what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)";
 
 struct Args {
@@ -313,6 +325,17 @@ struct Args {
     predict: bool,
     update_model: bool,
     model_column: String,
+    /// `-start-model` (research/selfcal-warm-start.md): the prefix, and the
+    /// images per output channel in the gridder's layout (read in
+    /// `run_parsed`, once the phase centre is known).
+    start_model: Option<String>,
+    start_images: Vec<Vec<f64>>,
+    /// `CRVAL3` of each start image, when it has one.
+    start_frequencies: Vec<Option<f64>>,
+    /// `-save-masks`, and the phase centre the masks file carries (known
+    /// once the data are read).
+    save_masks: bool,
+    phase_dir: (f64, f64),
     scans: Vec<i32>,
     unit_weights: bool,
     multiscale: Option<MultiscaleSettings>,
@@ -430,6 +453,11 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         predict: false,
         update_model: true,
         model_column: "MODEL_DATA".into(),
+        start_model: None,
+        start_images: Vec::new(),
+        start_frequencies: Vec::new(),
+        save_masks: false,
+        phase_dir: (0.0, 0.0),
         scans: Vec::new(),
         unit_weights: false,
         multiscale: None,
@@ -621,6 +649,8 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-update-model-required" => a.update_model = true,
             "-no-update-model-required" => a.update_model = false,
             "-model-column" => a.model_column = value(&mut i)?,
+            "-start-model" => a.start_model = Some(value(&mut i)?),
+            "-save-masks" => a.save_masks = true,
             "-fit-spectral-log-pol" => {
                 return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear                     power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
                     .into());
@@ -719,31 +749,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     "gaussian" => multiscale::Shape::Gaussian,
                     other => return Err(format!("-multiscale-shape: unknown shape {other}")),
                 };
-                ms_option = Some(flag);
-            }
-            // Issue #23 step 4 (research/multiscale-flux-fix.md): GeMClean's
-            // options, default radler's.
-            "-multiscale-bias-reference" => {
-                let v = value(&mut i)?;
-                ms.bias_reference = match v.as_str() {
-                    "theoretic" => multiscale::BiasReference::Theoretic,
-                    "first-scale" => multiscale::BiasReference::FirstScale,
-                    other => {
-                        let p: f64 = number(flag, other.to_string())?;
-                        if !(p > 0.0 && p.is_finite()) {
-                            return Err(format!("{flag}: {other} is not a positive size"));
-                        }
-                        multiscale::BiasReference::Pixels(p)
-                    }
-                };
-                ms_option = Some(flag);
-            }
-            "-multiscale-point-cap" => {
-                let c: f64 = number(flag, value(&mut i)?)?;
-                if !(c > 0.0 && c.is_finite()) {
-                    return Err(format!("{flag} must be positive"));
-                }
-                ms.point_cap = Some(c);
                 ms_option = Some(flag);
             }
             "-no-negative" => {
@@ -849,6 +854,28 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     {
         return Err(e);
     }
+    if a.start_model.is_some() {
+        // Each of these reads the residual of an empty model as the dirty
+        // image, or deconvolves without the visibilities.
+        let with = [
+            (a.predict, "-predict"),
+            (a.replay, "-replay"),
+            (a.replay_dump.is_some(), "-replay-dump"),
+            (a.pols != [Pol::I], "a -pol other than I"),
+            (
+                matches!(a.cycle_stop, CycleStop::Certified { .. }),
+                "-stop-rule certified",
+            ),
+            (a.gram_operator.is_some(), "-gram-operator"),
+            (a.floor_iterations > 0, "-floor-iterations"),
+            (a.audit, "-audit"),
+        ];
+        if let Some((_, what)) = with.iter().find(|(on, _)| *on) {
+            return Err(format!(
+                "-start-model is not implemented with {what} (research/selfcal-warm-start.md)"
+            ));
+        }
+    }
     if a.join_pols && a.pols.len() < 2 {
         return Err(
             "Joined/linked polarization deconvolution requested, but only one polarization is \
@@ -889,6 +916,24 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             absolute: am_abs,
             nmiter: am_nmiter,
         });
+    }
+    if a.save_masks {
+        let why = if a.auto_mask.is_none() {
+            Some("needs -auto-mask or -abs-auto-mask")
+        } else if a.pols.len() > 1 {
+            Some("is not implemented with several polarisations")
+        } else if a.channels_out > 1 && !a.join_channels {
+            Some("needs -join-channels with -channels-out above 1 (one set of masks)")
+        } else if a.predict || a.replay {
+            Some("does not go with -predict or -replay")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            return Err(format!(
+                "-save-masks {why} (research/selfcal-warm-start.md)"
+            ));
+        }
     }
     // Masks on several polarisations need them joined (radler's mask acts on
     // the joined set's integrated residual; research/e2b-misses.md, arm A5).
@@ -1138,12 +1183,17 @@ fn deconvolve<T: Real + Send + Sync>(
     // exact pass too), so only the active visibilities, sorted, are kept, as
     // on the channel and polarisation paths (research/selfcal-mem-34.md):
     // residuals keep their bits.
-    let measurement = if args.plan_reuse {
+    let grid = if args.plan_reuse {
         measurement.compacted()?
     } else {
         measurement
     };
     memory::mark("compacted");
+    // -start-model: the residual is that of start + model from here on.
+    let measurement = Started {
+        inner: &grid,
+        start: args.start_images.first().map(|m| &m[..]),
+    };
     let settings = Settings {
         gain: args.gain,
         cycle_stop: args.cycle_stop,
@@ -1203,7 +1253,7 @@ fn deconvolve<T: Real + Send + Sync>(
     let masking = args.masking.is_active().then_some(&args.masking);
     if let Some(ms) = &args.multiscale {
         let ms = &with_cache(ms, args.memory_limit, args.size, 1, || {
-            measurement.residual_grid_bytes()
+            grid.residual_grid_bytes()
         });
         let out = multiscale::run_multiscale_masked(
             &[(&measurement, &beam, &psf[..])],
@@ -1216,10 +1266,13 @@ fn deconvolve<T: Real + Send + Sync>(
         )?;
         print_multiscale(&out, theoretic);
         report_masking(args, &[out.joined.auto.as_ref()], &[&out.joined.integrated])?;
+        if args.save_masks {
+            save_masks(args, scale_masks(&out))?;
+        }
         memory::mark("clean: end");
         memory::note("psf 2n image (freed before the run)", psf2n_bytes);
         memory::note("psf n x n crop", bytes_of(&psf));
-        for (label, bytes) in measurement.memory().into_iter().chain(beam.memory()) {
+        for (label, bytes) in grid.memory().into_iter().chain(beam.memory()) {
             memory::note(label, bytes);
         }
         return Ok(Cleaned {
@@ -1278,11 +1331,14 @@ fn deconvolve<T: Real + Send + Sync>(
     memory::mark("clean: end");
     memory::note("psf 2n image (freed before the run)", psf2n_bytes);
     memory::note("psf n x n crop", bytes_of(&psf));
-    for (label, bytes) in measurement.memory().into_iter().chain(beam.memory()) {
+    for (label, bytes) in grid.memory().into_iter().chain(beam.memory()) {
         memory::note(label, bytes);
     }
     let image = n * n * std::mem::size_of::<f64>();
     memory::note("one n x n f64 image", image);
+    if args.save_masks {
+        save_masks(args, plain_masks(args, &[&outcome.model])?)?;
+    }
     Ok(Cleaned {
         psf,
         beam,
@@ -1618,6 +1674,14 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         return run_polarizations(&args, raw, &selection, &column, wall);
     }
     let mut data = input::read_ms(&args.ms, &selection)?;
+    args.phase_dir = data.phase_dir;
+    if let Some(prefix) = args.start_model.clone() {
+        (args.start_images, args.start_frequencies) =
+            read_start_model(&prefix, &args, data.phase_dir)?;
+        if args.masking.auto.is_some() {
+            args.masking.seed = read_start_masks(&prefix, &args)?;
+        }
+    }
     // Channel selection and averaging come before the weights, as WSClean's
     // -channel-range does; without them the data are as read.
     let spectral = args.channel_range.is_some() || args.average_channels > 1;
@@ -1723,6 +1787,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         do_wgridding: args.wgridding,
         ..Options::default()
     };
+    check_start_frequencies(&args, &[fits::band_centre(&freq)])?;
     let memory_estimate = match args.memory_limit {
         Some(limit) if unestimated(&args).is_none() => {
             check_memory(&args, limit, &opts, &uvw, &freq, &vis, &wgt, weights.count)?
@@ -1738,13 +1803,20 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         psf,
         beam,
         restoring,
-        outcome,
+        mut outcome,
         floor_json,
         q_floor,
         t_psf,
         t_beam,
         multiscale: multiscale_json,
     } = cleaned;
+    // -start-model: the model written, restored, predicted and reported is
+    // the start model plus what this run added.
+    if let Some(start) = args.start_images.first() {
+        for (m, s) in outcome.model.iter_mut().zip(start) {
+            *m += s;
+        }
+    }
     let scale_deg = args.scale.to_degrees();
     let tq = outcome.tau_quantiles();
     println!(
@@ -1841,7 +1913,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
 
     let threads = rayon::current_num_threads();
     let argv: Vec<String> = raw.iter().map(|s| text(s)).collect();
-    let report = obj(&[
+    let mut fields = vec![
         ("tool", text("gemclean")),
         ("version", text(env!("CARGO_PKG_VERSION"))),
         ("argv", arr(&argv)),
@@ -1942,7 +2014,12 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
                 .as_ref()
                 .map_or("null".into(), |a| a.to_json(None)),
         ),
-    ]);
+    ];
+    // Only with -start-model, so that other reports are unchanged.
+    if let Some(p) = &args.start_model {
+        fields.push(("start_model", start_json(&args, p, None)));
+    }
+    let report = obj(&fields);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
     println!("wall {:.2} s", wall.elapsed().as_secs_f64());
     Ok(())
@@ -2654,6 +2731,9 @@ struct ChannelImages {
     memory_estimate: String,
 }
 
+/// A channel's measurement with its start model (`-start-model`), if any.
+type StartedGrid<'a, T> = Started<'a, GridMeasurement<T>>;
+
 fn deconvolve_channels<T: Real + Send + Sync>(
     args: &Args,
     chans: Vec<ChannelData>,
@@ -2767,6 +2847,23 @@ fn deconvolve_channels<T: Real + Send + Sync>(
     let beam_peak = beams.iter().map(|b| b.peak).collect();
     let beam_f = beams.iter().map(|b| b.f).collect();
     let masking = args.masking.is_active().then_some(&args.masking);
+    let grids = measurements;
+    if !args.start_images.is_empty() && args.start_images.len() != grids.len() {
+        return Err(format!(
+            "-start-model: {} model images for {} output channels",
+            args.start_images.len(),
+            grids.len()
+        ));
+    }
+    // -start-model: the residuals are those of start + model from here on.
+    let measurements: Vec<StartedGrid<T>> = grids
+        .iter()
+        .enumerate()
+        .map(|(k, m)| Started {
+            inner: m,
+            start: args.start_images.get(k).map(|s| &s[..]),
+        })
+        .collect();
     if let Some(ms) = &args.multiscale {
         let ms = &planned.unwrap_or_else(|| {
             let kc = if args.join_channels {
@@ -2775,8 +2872,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
                 1
             };
             with_cache(ms, args.memory_limit, n, kc, || {
-                let grids = measurements.iter().map(|m| m.residual_grid_bytes());
-                grids.max().unwrap_or(0)
+                let bytes = grids.iter().map(|m| m.residual_grid_bytes());
+                bytes.max().unwrap_or(0)
             })
         });
         let beam_pixels = theoretic.map_or(0.0, |b| b / args.scale);
@@ -2786,7 +2883,7 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             .map(|terms| PolynomialFit::new(terms, central.to_vec(), weights.to_vec()));
         let mut runs = Vec::new();
         if args.join_channels {
-            let triples: Vec<(&GridMeasurement<T>, &Beam, &[f64])> = measurements
+            let triples: Vec<(&StartedGrid<T>, &Beam, &[f64])> = measurements
                 .iter()
                 .zip(&beams)
                 .zip(&psfs)
@@ -2818,6 +2915,9 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         memory::mark("clean: end");
         for r in &runs {
             print_multiscale(r, theoretic);
+        }
+        if args.save_masks {
+            save_masks(args, scale_masks(&runs[0]))?;
         }
         report_masking(
             args,
@@ -2865,7 +2965,8 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         });
     }
     if args.join_channels {
-        let pairs: Vec<(&GridMeasurement<T>, &Beam)> = measurements.iter().zip(&beams).collect();
+        let pairs: Vec<(&Started<GridMeasurement<T>>, &Beam)> =
+            measurements.iter().zip(&beams).collect();
         let fit = args
             .fit_spectral_pol
             .map(|terms| PolynomialFit::new(terms, central.to_vec(), weights.to_vec()));
@@ -2875,6 +2976,10 @@ fn deconvolve_channels<T: Real + Send + Sync>(
             run_joined(&pairs, weights, fit.as_ref(), &settings)?
         };
         report_masking(args, &[j.auto.as_ref()], &[&j.integrated])?;
+        if args.save_masks {
+            let models: Vec<&[f64]> = j.model.iter().map(|m| &m[..]).collect();
+            save_masks(args, plain_masks(args, &models)?)?;
+        }
         memory::mark("clean: end");
         Ok(ChannelImages {
             psf: psfs,
@@ -3193,6 +3298,8 @@ fn run_channels(
             )
         })
         .collect();
+    let centres: Vec<f64> = meta.iter().map(|m| (m.1 + m.2) / 2.0).collect();
+    check_start_frequencies(args, &centres)?;
     println!(
         "{}: {} rows ({column}, field {}), {} channels into {} output channels, {} weighting{}, {:.2} s read, {:.2} s weights",
         args.ms.display(),
@@ -3211,11 +3318,31 @@ fn run_channels(
         do_wgridding: args.wgridding,
         ..Options::default()
     };
-    let out = if args.single {
+    let mut out = if args.single {
         deconvolve_channels::<f32>(args, chans, &weights, &central, opts)?
     } else {
         deconvolve_channels::<f64>(args, chans, &weights, &central, opts)?
     };
+    // -start-model: the models written, restored and predicted (per channel
+    // and MFS) are the start model plus what this run added.
+    for (k, start) in args.start_images.iter().enumerate() {
+        let models = [
+            out.model.get_mut(k),
+            out.separate.get_mut(k).map(|o| &mut o.model),
+        ];
+        for model in models.into_iter().flatten() {
+            for (m, s) in model.iter_mut().zip(start) {
+                *m += s;
+            }
+        }
+    }
+    // The joined run's integrated model (the report's flux) likewise.
+    if let (Some(j), false) = (&mut out.joined, args.start_images.is_empty()) {
+        let mean = weighted_mean(&args.start_images, &weights);
+        for (m, s) in j.model.iter_mut().zip(&mean) {
+            *m += s;
+        }
+    }
     let averaging_json =
         averaging.map_or("null".into(), |a| a.to_json(averaging_imaging.as_deref()));
     let scale_deg = args.scale.to_degrees();
@@ -3374,7 +3501,7 @@ fn run_channels(
     // -memory-report on this path too (research/gemclean-mem-32.md, arm 0).
     let memory_json = memory_section(args);
     let argv: Vec<String> = raw.iter().map(|s| text(s)).collect();
-    let report = obj(&[
+    let mut fields = vec![
         ("tool", text("gemclean")),
         ("version", text(env!("CARGO_PKG_VERSION"))),
         ("argv", arr(&argv)),
@@ -3442,7 +3569,12 @@ fn run_channels(
             gemclean::peak_memory_bytes().map_or("null".into(), |b| b.to_string()),
         ),
         ("memory", memory_json),
-    ]);
+    ];
+    // Only with -start-model, so that other reports are unchanged.
+    if let Some(p) = &args.start_model {
+        fields.push(("start_model", start_json(args, p, Some(&weights))));
+    }
+    let report = obj(&fields);
     std::fs::write(format!("{prefix}-report.json"), report + "\n").map_err(|e| e.to_string())?;
     println!("wall {:.2} s", wall.elapsed().as_secs_f64());
     Ok(())
@@ -4670,6 +4802,192 @@ fn run_polarizations(
     Ok(())
 }
 
+/// The start images in the gridder's layout and the `CRVAL3` of each.
+type StartImages = (Vec<Vec<f64>>, Vec<Option<f64>>);
+
+/// `-start-model`: the model images of `prefix`, one per output channel in
+/// the gridder's layout, on this run's grid (refused otherwise).
+fn read_start_model(
+    prefix: &str,
+    args: &Args,
+    phase_dir: (f64, f64),
+) -> Result<StartImages, String> {
+    let mut out = Vec::new();
+    let mut frequencies = Vec::new();
+    for path in predict::model_paths(prefix, args.channels_out) {
+        if !path.is_file() {
+            return Err(format!(
+                "-start-model {prefix}: no model image {} (one per output channel is needed)",
+                path.display()
+            ));
+        }
+        let m = predict::read_model(&path)?;
+        if m.n != args.size {
+            return Err(format!(
+                "-start-model: {} is {} pixels on a side, but -size {}",
+                path.display(),
+                m.n,
+                args.size
+            ));
+        }
+        if (m.scale - args.scale).abs() > 1e-9 * args.scale {
+            return Err(format!(
+                "-start-model: {} has pixels of {:.6} asec, but -scale {:.6} asec",
+                path.display(),
+                m.scale.to_degrees() * 3600.0,
+                args.scale.to_degrees() * 3600.0
+            ));
+        }
+        if predict::angle_gap(m.centre.0, phase_dir.0) > 1e-9
+            || (m.centre.1 - phase_dir.1).abs() > 1e-9
+        {
+            return Err(format!(
+                "-start-model: {} is centred on ({:.9}, {:.9}) deg, but the field's phase \
+                 centre is ({:.9}, {:.9}) deg",
+                path.display(),
+                m.centre.0.to_degrees(),
+                m.centre.1.to_degrees(),
+                phase_dir.0.to_degrees(),
+                phase_dir.1.to_degrees()
+            ));
+        }
+        if m.pixels.iter().any(|v| !v.is_finite()) {
+            return Err(format!(
+                "-start-model: {} has pixels that are not finite",
+                path.display()
+            ));
+        }
+        frequencies.push(m.frequency);
+        out.push(m.pixels);
+    }
+    memory::note("start model images", out.iter().map(bytes_of).sum());
+    println!(
+        "start model: {} image(s) from {prefix}, {:.6} Jy{}",
+        out.len(),
+        start_flux(&out, None),
+        if out.len() > 1 {
+            " (mean of the channels)"
+        } else {
+            ""
+        }
+    );
+    Ok((out, frequencies))
+}
+
+/// `-start-model`: refuse start images of other frequencies than this run's
+/// output channels (`centres`: the middle of each channel's band, Hz).
+fn check_start_frequencies(args: &Args, centres: &[f64]) -> Result<(), String> {
+    for (k, (f, c)) in args.start_frequencies.iter().zip(centres).enumerate() {
+        if let Some(f) = f
+            && (f - c).abs() > 1e3
+        {
+            return Err(format!(
+                "-start-model: the model image of output channel {k} is at {:.6} MHz, but \
+                 this run's channel is at {:.6} MHz (another channel selection?)",
+                f / 1e6,
+                c / 1e6
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// `-start-model` with an automatic mask: the masks the earlier run saved
+/// (`-save-masks`), or none with a warning.
+fn read_start_masks(prefix: &str, args: &Args) -> Result<Option<mask::MaskSeed>, String> {
+    let path = PathBuf::from(format!("{prefix}-masks.fits"));
+    if args.channels_out > 1 && !args.join_channels {
+        println!(
+            "warning: -start-model: the automatic masks of channels cleaned one by one are \
+             not carried; they start empty"
+        );
+        return Ok(None);
+    }
+    if !path.is_file() {
+        println!(
+            "warning: -start-model {prefix}: no {} (the earlier run's -save-masks); the \
+             automatic masks start empty, so the masked phase covers this run's components only",
+            path.display()
+        );
+        return Ok(None);
+    }
+    let seed = mask::read_masks(&path, args.size, args.scale, args.phase_dir)
+        .map_err(|e| format!("-start-model: {e}"))?;
+    println!(
+        "start masks: {} plane(s) from {}, scales {:?} px, {:?} pixels",
+        seed.planes.len(),
+        path.display(),
+        seed.scales,
+        seed.planes
+            .iter()
+            .map(|p| p.iter().filter(|&&v| v).count())
+            .collect::<Vec<_>>()
+    );
+    Ok(Some(seed))
+}
+
+/// `-save-masks`: write `<name>-masks.fits`.
+fn save_masks(args: &Args, masks: mask::MaskSeed) -> Result<(), String> {
+    let path = PathBuf::from(format!("{}-masks.fits", args.name));
+    mask::write_masks(&path, args.size, args.scale, args.phase_dir, &masks)?;
+    println!(
+        "masks: {} plane(s) written to {}, {:?} pixels",
+        masks.planes.len(),
+        path.display(),
+        masks
+            .planes
+            .iter()
+            .map(|p| p.iter().filter(|&&v| v).count())
+            .collect::<Vec<_>>()
+    );
+    Ok(())
+}
+
+/// The masks a multiscale run ends with.
+fn scale_masks(out: &multiscale::Multiscale) -> mask::MaskSeed {
+    mask::MaskSeed {
+        scales: out.scales.iter().map(|s| s.scale).collect(),
+        planes: out.auto_masks.clone(),
+    }
+}
+
+/// The mask a run without scales ends with: the nonzero pixels of what it
+/// added, with the masks it continued.
+fn plain_masks(args: &Args, models: &[&[f64]]) -> Result<mask::MaskSeed, String> {
+    let plane = mask::seeded(mask::from_models(models), args.masking.plain_seed()?);
+    Ok(mask::MaskSeed {
+        scales: vec![0.0],
+        planes: vec![plane],
+    })
+}
+
+/// The flux of the start model: the weighted mean of the channels' sums
+/// (the MFS model's sum), unweighted without `weights`.
+fn start_flux(images: &[Vec<f64>], weights: Option<&[f64]>) -> f64 {
+    let sums = images.iter().map(|m| m.iter().sum::<f64>());
+    match weights {
+        Some(w) => sums.zip(w).map(|(s, w)| s * w).sum::<f64>() / w.iter().sum::<f64>(),
+        None => sums.sum::<f64>() / images.len().max(1) as f64,
+    }
+}
+
+/// The report's `start_model` (only with `-start-model`).
+fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
+    let images = &args.start_images;
+    obj(&[
+        ("prefix", text(prefix)),
+        ("masks_continued", args.masking.seed.is_some().to_string()),
+        ("flux", num(start_flux(images, weights))),
+        (
+            "channel_flux",
+            arr(&images
+                .iter()
+                .map(|m| num(m.iter().sum()))
+                .collect::<Vec<_>>()),
+        ),
+    ])
+}
+
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
 fn write_model(args: &Args) -> Result<(predict::Written, f64), String> {
     let t = Instant::now();
@@ -4987,6 +5305,49 @@ mod tests {
     }
 
     #[test]
+    fn start_model_is_refused_where_it_is_not_implemented() {
+        // research/selfcal-warm-start.md, section 3.
+        let parse = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw)
+        };
+        let base = "-size 64 64 -scale 2asec -start-model old/img";
+        for more in [
+            "-predict",
+            "-replay",
+            "-replay-dump d",
+            "-no-update-model-required -pol Q",
+            "-no-update-model-required -pol IQUV -join-polarizations",
+            "-stop-rule certified",
+            "-floor-iterations 5",
+            "-audit",
+        ] {
+            let line = format!("{base} {more} x.ms");
+            let e = parse(&line)
+                .err()
+                .unwrap_or_else(|| panic!("accepted: {line}"));
+            assert!(
+                e.starts_with("-start-model is not implemented with"),
+                "{line}: {e}"
+            );
+        }
+        for more in [
+            "",
+            "-multiscale -channels-out 4 -join-channels -fit-spectral-pol 2 ",
+            "-channels-out 2 ",
+        ] {
+            let a = parse(&format!("{base} {more}x.ms")).unwrap();
+            assert_eq!(a.start_model.as_deref(), Some("old/img"));
+        }
+        assert!(
+            parse("-size 64 64 -scale 2asec x.ms")
+                .unwrap()
+                .start_model
+                .is_none()
+        );
+    }
+
+    #[test]
     fn the_model_column_is_never_data_nor_the_imaged_column() {
         // E5-02 (research/e5-final.md): refused at parsing, naming the option.
         let parse = |line: &str| {
@@ -5158,6 +5519,8 @@ mod tests {
             let a = parse(&format!("-size 64 64 -scale 2asec -multiscale {flags}x.ms"));
             assert_eq!(a.unwrap().multiscale.unwrap().fourier_resync, want);
         }
+        let a = parse("-size 64 64 -scale 2asec -multiscale -no-negative x.ms").unwrap();
+        assert!(!a.multiscale.unwrap().allow_negative);
         let a = parse(
             "-size 64 64 -scale 2asec -multiscale -multiscale-scales 0,5,12.5 \
              -multiscale-scale-bias 0.7 -multiscale-shape gaussian -multiscale-gain 0.1 \
@@ -5181,37 +5544,8 @@ mod tests {
             "-size 64 64 -scale 2asec -multiscale -multiscale-gain 0 x.ms",
             "-size 64 64 -scale 2asec -no-negative x.ms",
             "-size 64 64 -scale 2asec -no-multiscale-fourier-resync x.ms",
-            "-size 64 64 -scale 2asec -multiscale-point-cap 0.9 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-point-cap 0 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference -1 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference psf x.ms",
         ] {
             assert!(parse(line).is_err(), "{line}");
         }
-    }
-
-    /// Issue #23 step 4's options (research/multiscale-flux-fix.md).
-    #[test]
-    fn multiscale_flux_fix_flags() {
-        let parse = |line: &str| {
-            let raw: Vec<String> = line.split(' ').map(String::from).collect();
-            parse_args(&raw).unwrap().multiscale.unwrap()
-        };
-        let base = "-size 64 64 -scale 2asec -multiscale";
-        let ms = parse(&format!(
-            "{base} -multiscale-bias-reference first-scale x.ms"
-        ));
-        assert_eq!(ms.bias_reference, multiscale::BiasReference::FirstScale);
-        let ms = parse(&format!("{base} -multiscale-bias-reference 11.58 x.ms"));
-        assert_eq!(ms.bias_reference, multiscale::BiasReference::Pixels(11.58));
-        let ms = parse(&format!(
-            "{base} -multiscale-double -multiscale-bias-reference theoretic x.ms"
-        ));
-        assert_eq!(ms, MultiscaleSettings::default());
-        let ms = parse(&format!(
-            "{base} -multiscale-point-cap 0.9 -no-negative x.ms"
-        ));
-        assert_eq!(ms.point_cap, Some(0.9));
-        assert!(!ms.allow_negative);
     }
 }

@@ -19,7 +19,13 @@ SEEDS = (20265301, 20265302, 20265303)
 
 
 def arms(scan, w3, m, w):
-    logit, anom = f5.rust_logits_anomaly(scan, w3, w, m["level"], m["degree"])
+    if m.get("runtime"):  # F8 arms A and C (research/f8-flagger.md)
+        from rang import f8net
+
+        logit = f8net.method_logits(m, scan, w3)
+        anom = np.zeros_like(logit)
+    else:
+        logit, anom = f5.rust_logits_anomaly(scan, w3, w, m["level"], m["degree"])
     n5 = logit > m["tau"]
     with np.errstate(invalid="ignore"):
         w4 = anom > m["kappa"] if m.get("kappa") is not None else np.zeros_like(n5)
@@ -32,12 +38,35 @@ def main():
     p.add_argument("--method", type=Path, required=True)
     p.add_argument("--set", default="eso:10")
     p.add_argument("--data-root")
+    p.add_argument("--sarao-root", help="F8: SARAO sets sarao:CBID:SCAN")
+    p.add_argument(
+        "--f8-development",
+        action="store_true",
+        help="F8: F7's read target sets as development (research/f8-flagger.md)",
+    )
     a = p.parse_args()
     if a.data_root:
         f5.use_data_root(a.data_root)
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "f6_heldout", Path(__file__).resolve().parent / "f6_heldout.py"
+    )
+    hd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hd)
+    hd.SARAO_ROOT, hd.F8_DEVELOPMENT = a.sarao_root, a.f8_development
     m = json.loads(a.method.read_text())
-    w = np.asarray(np.load(m["weights"])["flat"], np.float32)
-    full = f5.load(a.set)
+    w = (
+        None
+        if m.get("runtime")
+        else np.asarray(np.load(m["weights"])["flat"], np.float32)
+    )
+    if a.set.startswith("sarao:"):
+        full = hd.load_sarao_set(a.set, False)
+    else:
+        full = (
+            hd.load_eso_set(a.set, False) if a.set.startswith("eso:") else None
+        ) or (f5.load(a.set))
     w3 = f3.w3_flags(full)
     a0 = arms(full, w3, m, w)
     out = {"method_file": str(a.method), "set": a.set, "cases": []}

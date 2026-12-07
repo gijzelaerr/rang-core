@@ -9,6 +9,18 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean can start from an earlier run's model (`research/selfcal-warm-start.md`; research flags, off by default.
+  In selfcal measured as a null and not wired into the pipeline: 0.67 times the stage time on ESO 137-006, but the
+  deepest negative 5.9σ deeper against a limit of 1σ): `gemclean -start-model <prefix>` reads the model images of an earlier run on the same grid
+  (`<prefix>-model.fits`, or `<prefix>-0000-model.fits` ... with `-channels-out`; another size, pixel scale or phase
+  centre is refused), takes every residual against start + what the run adds and writes and predicts the sum;
+  `-dirty.fits` then holds the residual of the start model. Stokes I, on the Högbom and multiscale paths, one or
+  several channels, joined or not; refused with `-predict`, `-replay`, `-replay-dump`, `-stop-rule certified`,
+  `-gram-operator`, `-floor-iterations` and `-audit`; start images of other frequencies than the run's output
+  channels (1 kHz) are refused. `gemclean -save-masks` writes the automatic masks as they stand at the end to
+  `<name>-masks.fits` (one plane per scale with `-multiscale`), and `-start-model` continues them when
+  `<prefix>-masks.fits` exists (same grid and scale list, else refused; absent: a warning and empty masks), so the
+  masked phase also covers the earlier image's components. Without the flags nothing changes (same bytes).
 - GeMClean (`research/speed-research-2.md` 4c-4e). **Behaviour change:** with `-multiscale` (`image.multiscale: true`) the
   minor loop's convolutions run on f32 transforms and the twice-convolved PSFs are held in f32; images, model and major
   cycles stay f64. 1.55 times faster and 4.9 GiB less at 4800² with 6 channels; a selfcal of four images 6,195 s to
@@ -16,6 +28,14 @@ the release notes are the section of this file for that version.
   dynamic range of 12,000, as two f64 runs that differ in rounding do, and 1.3 to 1.5 times as much as that at
   170,000. `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) gives the f64 path. Scale 0
   reads the PSFs in place and the convolved maps are reused (same bytes, 1.10 times).
+- Removed (research closed as null; off by default, so outputs without them are the same bytes):
+  `gemclean -multiscale-lattice` (added earlier in this cycle; `research/coarse-scales.md`, N7 closed as null on
+  2026-12-07, rule 2 failed for both lattices) and `gemclean -multiscale-bias-reference` and
+  `-multiscale-point-cap` (issue #23 step 4, `research/multiscale-flux-fix.md`, null on 2026-11-16). `-no-negative`
+  stays. The reports lose `lattice_rule`, `lattice_step`, `bias_reference` and `point_cap`, which only those flags wrote.
+- `tools/dev_bench.py` hashes gemclean's `memory_estimate` without the figures made from the measured resident memory
+  (`bytes`, `gib`, the phases' `bytes`, `resident`, `resident_peak`, `cache_hold`, `channels_at_once`), so two
+  identical runs no longer differ there.
 - Clean masks (`research/breizorro-mask.md`): `rang.mask` and `rang-core mask IMAGE` make breizorro 0.2.0's mask of a
   restored image (the same pixels on the test image; NumPy and astropy only), with breizorro's option names; region
   files, the catalogue, the GUI and `--sum-peak` are not ported. **Behaviour change:** `selfcal.cleanmask_method:

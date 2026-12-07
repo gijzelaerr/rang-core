@@ -51,6 +51,9 @@ OBSERVATIONS = {
     "f3sim-t": {"seed0": 20263101, "start": "2024-08-21T05:00:00", "odd": True},
     # Task F4 (research/f4-flagger.md, section 4): its held-out simulation test.
     "f4sim-t": {"seed0": 20264101, "start": "2024-08-22T05:00:00", "odd": True},
+    # Task F8 (research/f8-flagger.md, section 4): its held-out target simulations,
+    # F4's layout at new seeds (f4sim-t's target scans were read by F7).
+    "f8sim-t": {"seed0": 20268401, "start": "2024-08-22T05:00:00", "odd": True},
 }
 ROLE = {
     "f2sim-1": "train",
@@ -61,6 +64,7 @@ ROLE = {
     "f2sim-t2": "test",
     "f3sim-t": "test",
     "f4sim-t": "test",
+    "f8sim-t": "test",
 }
 
 

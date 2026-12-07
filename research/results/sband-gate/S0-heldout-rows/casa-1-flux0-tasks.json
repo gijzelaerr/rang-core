@@ -1,0 +1,37 @@
+[
+ {
+  "task": "applycal",
+  "call": {
+   "vis": "/c/1747682474-heldout.ms",
+   "field": "J1939-6342",
+   "scan": "1",
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear"
+   ],
+   "gainfield": [
+    "",
+    "",
+    ""
+   ],
+   "calwt": [
+    false,
+    false,
+    false
+   ],
+   "parang": false,
+   "applymode": "calflag",
+   "flagbackup": false
+  },
+  "seconds": 147.81937214592472,
+  "error": null,
+  "written": true,
+  "return": null
+ }
+]

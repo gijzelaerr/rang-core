@@ -1,0 +1,6 @@
+heavy_lock: waiting for head 01796612778725031148-linux-279269.json (no room to backfill)
+heavy_lock: waiting for shared jobs to fit
+rang-core: warning: channels at 544.2-1087.7 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+rang-core: selfcal: running
+rang-core: selfcal: done in 2095.4 s
+rang-core: receipt /home/gijs/rang-data/outputs/20261207-sd-parallel/cut/branch/run/receipts/selfcal-20261207T034121Z.rang-receipt.json

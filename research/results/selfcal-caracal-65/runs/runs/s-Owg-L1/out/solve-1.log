@@ -1,0 +1,120 @@
+[32m2026-12-06 15:32:45[0m | [1mINFO[0m | [36mparser[0m:[36mlog_final_config[0m | [1mFinal configuration state:
+
+[34m------------------------------------input_ms------------------------------------[0m[1m
+input_ms.path            /home/gijs/rang-data/outputs/20261205-selfcal-caracal-6
+                                                          5/runs/s-Owg-L1/run.ms
+input_ms.data_column                                                        DATA
+input_ms.sigma_column                                                       None
+input_ms.weight_column                                           WEIGHT_SPECTRUM
+input_ms.time_chunk                                                           16
+input_ms.freq_chunk                                                            0
+input_ms.is_bda                                                            False
+input_ms.group_by                    ['SCAN_NUMBER', 'FIELD_ID', 'DATA_DESC_ID']
+input_ms.select_corr                                                        None
+input_ms.select_fields                                                        []
+input_ms.select_ddids                                                         []
+input_ms.select_uv_range                                              [0.0, 0.0]
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m----------------------------------input_model-----------------------------------[0m[1m
+input_model.recipe                                                    MODEL_DATA
+input_model.beam                                                            None
+input_model.beam_l_axis                                                        X
+input_model.beam_m_axis                                                        Y
+input_model.invert_uvw                                                      True
+input_model.source_chunks                                                    500
+input_model.apply_p_jones                                                  False
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m-------------------------------------output-------------------------------------[0m[1m
+output.gain_directory               /home/gijs/rang-data/outputs/20261205-selfca
+                                       l-caracal-65/runs/s-Owg-L1/out/gains-1.qc
+output.log_directory                /home/gijs/rang-data/outputs/20261205-selfca
+                                         l-caracal-65/runs/s-Owg-L1/out/qclogs-1
+output.log_to_terminal                                                      True
+output.overwrite                                                            True
+output.products                                               ['corrected_data']
+output.columns                                                ['CORRECTED_DATA']
+output.flags                                                                True
+output.apply_p_jones_inv                                                   False
+output.subtract_directions                                                  None
+output.net_gains                                                            None
+output.compute_baseline_corrections                                        False
+output.apply_baseline_corrections                                          False
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m-----------------------------------mad_flags------------------------------------[0m[1m
+mad_flags.enable                                                            True
+mad_flags.whitening                                                     disabled
+mad_flags.threshold_bl                                                      10.0
+mad_flags.threshold_global                                                  10.0
+mad_flags.max_deviation                                                      0.0
+mad_flags.use_off_diagonals                                                False
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m-------------------------------------solver-------------------------------------[0m[1m
+solver.terms                                                               ['G']
+solver.iter_recipe                                                          [50]
+solver.propagate_flags                                                      True
+solver.collapse_chain                                                       True
+solver.robust                                                              False
+solver.threads                                                                 8
+solver.convergence_fraction                                                 0.99
+solver.convergence_criteria                                                1e-06
+solver.reference_antenna                                                       0
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m--------------------------------------dask--------------------------------------[0m[1m
+dask.threads                                                                   2
+dask.workers                                                                   1
+dask.address                                                                None
+dask.scheduler                                                           threads
+dask.scheduler_plugin                                                       True
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[34m---------------------------------------G----------------------------------------[0m[1m
+G.type                                                          delay_and_offset
+G.solve_per                                                              antenna
+G.scalar                                                                   False
+G.direction_dependent                                                      False
+G.pinned_directions                                                          [0]
+G.time_interval                                                               16
+G.freq_interval                                                                0
+G.load_from                                                                 None
+G.interp_mode                                                               reim
+G.interp_method                                                         2dlinear
+G.respect_scan_boundaries                                                   True
+G.initial_estimate                                                         False
+[34m--------------------------------------------------------------------------------[0m[1m
+
+[0m
+[32m2026-12-06 15:32:45[0m | [1mINFO[0m | [36mpreprocess[0m:[36mtranscribe_recipe[0m | [1mThe following model sources were obtained from --input-model-recipe: 
+   Columns: {'MODEL_DATA'} 
+   Sky Models: None[0m
+[32m2026-12-06 15:32:46[0m | [1mINFO[0m | [36mms_handler[0m:[36mread_xds_list[0m | [1mAntenna table indicates 63 antennas were present for this observation.[0m
+[32m2026-12-06 15:32:46[0m | [1mINFO[0m | [36mms_handler[0m:[36mread_xds_list[0m | [1mPolarization table indicates 4 correlations are present in the measurement set - ['XX', 'XY', 'YX', 'YY'].[0m
+[32m2026-12-06 15:32:46[0m | [1mINFO[0m | [36mms_handler[0m:[36mread_xds_list[0m | [1mField table indicates phase centre is at ([ 5.1461782  -1.11199581] [3.53925792 0.53248541]).[0m
+[32m2026-12-06 15:32:46[0m | [33m[1mWARNING[0m | [36mreads[0m:[36m_dataset_variable_factory[0m | [33m[1mThe shape of column 'MODEL_DATA' is unconstrained (ndim == -1). Assuming shape is (1024, 4) from exemplar[0m
+[32m2026-12-06 15:32:50[0m | [1mINFO[0m | [36mms_handler[0m:[36mwrite_xds_list[0m | [1mOutputs will be written to FLAG, FLAG_ROW, CORRECTED_DATA.[0m
+Data type: 24, SORT_COLUMNSnot handled
+Data type: 24, SORT_ORDERnot handled
+[32m2026-12-06 15:32:52[0m | [32m[1mSUCCESS[0m | [36mexecutor[0m:[36m_execute[0m | [32m[1m6.93 seconds taken to build graph.[0m
+[32m2026-12-06 15:32:52[0m | [1mINFO[0m | [36mexecutor[0m:[36m_execute[0m | [1mComputation starting. Please be patient - log messages will only appear per completed chunk.[0m
+[32m2026-12-06 15:33:21[0m | [1mINFO[0m | [36mlogging[0m:[36mlog_chisq[0m | [1m
+    FLD: 3 SPW: 0 SCN: 4 T_CHUNK: 0 F_CHUNK: 0 [38;2;35;209;139mCHISQ: 0.57 -> 0.57[0m[1m[0m
+[32m2026-12-06 15:33:24[0m | [1mINFO[0m | [36mlogging[0m:[36mlog_chisq[0m | [1m
+    FLD: 3 SPW: 0 SCN: 4 T_CHUNK: 1 F_CHUNK: 0 [38;2;35;209;139mCHISQ: 0.57 -> 0.57[0m[1m[0m
+[32m2026-12-06 15:33:56[0m | [1mINFO[0m | [36mlogging[0m:[36mlog_chisq[0m | [1m
+    FLD: 3 SPW: 0 SCN: 4 T_CHUNK: 2 F_CHUNK: 0 [38;2;35;209;139mCHISQ: 0.64 -> 0.64[0m[1m[0m
+[32m2026-12-06 15:34:03[0m | [32m[1mSUCCESS[0m | [36mexecutor[0m:[36m_execute[0m | [32m[1m70.86 seconds taken to execute graph.[0m
+[32m2026-12-06 15:34:03[0m | [1mINFO[0m | [36mlogging[0m:[36mlog_summary_stats[0m | [1m
+Final post-solve chi-squared summary, colourised by deviation from the mean:
+[38;2;35;209;139m <= 3*sigma [0m[1m [38;2;245;245;67m <= 5*sigma [0m[1m [38;2;255;128;0m <= 10*sigma [0m[1m [38;2;241;76;76m > 10*sigma [0m[1m      
+  CHUNK  FLD3   
+         SPW0   
+         SCN4   
+    
+  T0F0   [38;2;35;209;139m0.57[0m[1m   
+  T1F0   [38;2;35;209;139m0.57[0m[1m   
+  T2F0   [38;2;35;209;139m0.64[0m[1m   
+[0m

@@ -1,0 +1,4 @@
+2026-12-07T13:36:40+02:00 build
+2026-12-07T13:49:46+02:00 base copy
+2026-12-07T13:53:04+02:00 base differs from the manifest
+{"files": 63, "manifest_files": 62, "differ": ["table.dat", "table.f5", "table.f5i"]}

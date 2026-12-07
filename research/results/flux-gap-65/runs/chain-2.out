@@ -1,0 +1,4 @@
+2026-12-07T13:54:54+02:00 base copy
+heavy_lock: backfilling past head 01796644340182424870-linux-862606.json (waited 3 of 15 min)
+2026-12-07T13:56:40+02:00 base differs from the manifest
+{"files": 63, "manifest_files": 62, "differ": ["table.dat", "table.f5", "table.f5i"]}

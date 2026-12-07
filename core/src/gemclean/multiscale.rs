@@ -81,21 +81,6 @@ impl Shape {
     }
 }
 
-/// The beam the scale bias is referenced to (`-multiscale-bias-reference`,
-/// issue #23 step 4, `research/multiscale-flux-fix.md`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BiasReference {
-    /// radler's: the theoretic beam `b`, `bias = β^(−log2(s / 2b))`, also for a
-    /// given scale list.
-    Theoretic,
-    /// The first non-zero scale `α₁` taken as radler's first automatic scale
-    /// `4b`: `bias = β^(−log2(s / (α₁/2)))`, so `α₁` gets `1/β` (Offringa &
-    /// Smirnov 2017, eq. 3). Without a non-zero scale: as `Theoretic`.
-    FirstScale,
-    /// `b` given in pixels (for example the fitted PSF FWHM).
-    Pixels(f64),
-}
-
 /// How the minor loop's resync runs (research/p10-fourier-minor.md): per loop
 /// in two convolutions, or as one Fourier product per channel. The same image
 /// up to rounding.
@@ -127,12 +112,6 @@ pub struct MultiscaleSettings {
     pub sub_minor_gain: f64,
     /// radler's `divergence_limit` (4; 0: off).
     pub divergence_limit: f64,
-    /// What the scale bias is referenced to (GeMClean's; default radler's).
-    pub bias_reference: BiasReference,
-    /// `-multiscale-point-cap c`: every non-zero scale's bias is at most
-    /// `c / psf_peak(s)`, so that a bare point is selected at scale 0 when
-    /// `c < 1` (GeMClean's; default none).
-    pub point_cap: Option<f64>,
     /// `false` with `-no-negative`: radler's `allow_negative_components =
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
@@ -181,8 +160,6 @@ impl Default for MultiscaleSettings {
             shape: Shape::TaperedQuadratic,
             sub_minor_gain: 0.2,
             divergence_limit: 4.0,
-            bias_reference: BiasReference::Theoretic,
-            point_cap: None,
             allow_negative: true,
             cache: None,
             fourier_resync: FourierResync::Auto,
@@ -397,38 +374,6 @@ pub fn bias_factor(scale: f64, beam: f64, count: usize, scale_bias: f64) -> f64 
     scale_bias.powf(-exponent)
 }
 
-/// The bias factor of every scale in `values` (sorted, as [`scale_list`]
-/// gives them) with `psf_peaks` their integrated PSF peaks: radler's
-/// [`bias_factor`] on the beam [`BiasReference`] chooses, then the point cap.
-/// The defaults give radler's factors exactly.
-pub fn scale_biases(
-    values: &[f64],
-    beam: f64,
-    psf_peaks: &[f64],
-    settings: &MultiscaleSettings,
-) -> Vec<f64> {
-    let reference = match settings.bias_reference {
-        BiasReference::Theoretic => beam,
-        BiasReference::FirstScale => values
-            .iter()
-            .copied()
-            .find(|&v| v > 0.0)
-            .map_or(beam, |a1| a1 / 4.0),
-        BiasReference::Pixels(p) => p,
-    };
-    values
-        .iter()
-        .zip(psf_peaks)
-        .map(|(&v, &peak)| {
-            let b = bias_factor(v, reference, values.len(), settings.scale_bias);
-            match settings.point_cap {
-                Some(c) if v != 0.0 && values.len() > 1 => b.min(c / peak),
-                _ => b,
-            }
-        })
-        .collect()
-}
-
 /// WSClean's theoretic beam in radians, `1 / max |uvw|/λ` (`MsGridder::
 /// CalculateOverallMetaData`, `CalculateMsLimits`): over the visibilities with
 /// nonzero imaging weight whose `(u, v)` falls inside the `n × n`-pixel grid.
@@ -599,6 +544,14 @@ pub fn channels_at_once(budget: Option<usize>, n: usize, kc: usize, hold: usize)
     }
 }
 
+/// How many shaped scales `find_maxima` convolves at once under a budget:
+/// what it leaves beside the caches and the channels' `width` lanes, each
+/// scale's work space counted as a lane, at least one. Their maps are dropped
+/// after each call. None without a budget: the convolver cache's capacity.
+pub fn maxima_at_once(budget: Option<usize>, n: usize, hold: usize, width: usize) -> Option<usize> {
+    budget.map(|b| (b.saturating_sub(hold + width * lane_bytes(n)) / lane_bytes(n)).max(1))
+}
+
 /// `f(k, item, lane)` for every channel `k`, `lanes.len()` channels at once:
 /// the channels in groups, each group's channels concurrently, each in its
 /// own lane.
@@ -719,7 +672,10 @@ pub struct ScaleReport {
 }
 
 /// What a scale cost (research/speed-research-2.md, section 8): counts, and
-/// wall seconds that add up over the scales to the same parts of [`Split`].
+/// wall seconds that add up over the scales to the same parts of [`Split`],
+/// but for `maxima_seconds`: the scales of a group run at once
+/// (research/find-maxima-parallel.md), so theirs overlap and add up to more
+/// than [`Split::find_maxima`].
 #[derive(Clone, Debug, Default)]
 pub struct ScaleWork {
     /// Sub-minor loops that selected the scale.
@@ -755,8 +711,13 @@ pub struct Multiscale {
     /// Per channel and integrated, as [`super::joined::run_joined`] gives them;
     /// one channel of weight one is the plain run.
     pub joined: Joined,
+    /// The per-scale automatic masks at the end (empty without `-auto-mask`).
+    pub auto_masks: Vec<Vec<bool>>,
     pub beam_pixels: f64,
     pub scales: Vec<ScaleReport>,
+    /// Per step of the integrated outcome's `steps`, the index in `scales` of
+    /// the scale that placed it.
+    pub step_scales: Vec<u32>,
     pub end: MultiscaleEnd,
     /// Sub-minor loops run.
     pub sub_minor_loops: usize,
@@ -993,6 +954,27 @@ struct Run<'a> {
     /// One per channel: the work space of its shape and beam convolutions,
     /// which run for all channels at once (research/conv-channel-parallel.md).
     lanes: Vec<Lane>,
+    /// One per scale of a group convolved at once in [`Run::find_maxima`]
+    /// (research/find-maxima-parallel.md).
+    maxima_lanes: Vec<MaximaLane>,
+    /// The most scales of a group at once, from the budget
+    /// ([`maxima_at_once`]); None: as many as the convolver cache holds, and
+    /// the maps are kept for the run.
+    maxima_width: Option<usize>,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests only: [`Run::find_maxima`] takes the serial reference loop.
+    static SERIAL_MAXIMA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A scale's work space in [`Run::find_maxima`]: the FFT rows and its
+/// convolved map, which every use overwrites in full (made on first use).
+#[derive(Default)]
+struct MaximaLane {
+    work: ConvolverBuffers,
+    map: Vec<f64>,
 }
 
 /// A channel's own convolution work space: the FFT rows and an `n × n`
@@ -1016,6 +998,7 @@ impl Lane {
 
 impl Run<'_> {
     /// The shape of scale `s` convolved with `x` (linear; scale 0: `x`).
+    #[cfg(test)]
     fn convolve(&mut self, s: usize, x: &[f64]) -> Result<Vec<f64>, String> {
         if !self.ensure_convolver(s)? {
             return Ok(x.to_vec());
@@ -1106,6 +1089,19 @@ impl Run<'_> {
         }
     }
 
+    /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
+    /// border and the mask in force ([`Run::mask_of`]). Every search for a
+    /// scale's peak goes through here; the sub-minor loop's position scan
+    /// applies the same two.
+    fn scale_peak(&self, s: usize, conv: &[f64]) -> Option<(f64, usize)> {
+        let border = (self.scales[s].scale * 0.5).ceil() as usize;
+        let mask = self.mask_of(s);
+        match mask {
+            None => peak(conv, self.n, border, self.negative),
+            Some(m) => peak_masked(conv, self.n, border, m, self.negative),
+        }
+    }
+
     /// `FindActiveScaleConvolvedMaxima` on the integrated working map.
     fn find_maxima(&mut self, integrated: &[f64]) -> Result<(), String> {
         let t = Instant::now();
@@ -1114,20 +1110,103 @@ impl Run<'_> {
         found
     }
 
+    /// The active scales in groups of at most the convolver cache's capacity
+    /// of shaped scales: a group's convolvers made (and marked used) one
+    /// scale after another in scale order, as the serial loop does, then its
+    /// convolutions and peak scans run at once, each scale in its own work
+    /// space (research/find-maxima-parallel.md). The cache sees the same
+    /// reservations in the same order, and no convolver of a group is evicted
+    /// before the group has used it (a reservation evicts the least recently
+    /// used one, and a group fits). Each scale's convolution and scan are the
+    /// serial loop's, so its value and pixel are the same bits.
     fn find_maxima_inner(&mut self, integrated: &[f64]) -> Result<(), String> {
+        #[cfg(test)]
+        if SERIAL_MAXIMA.with(|c| c.get()) {
+            return self.find_maxima_serial(integrated);
+        }
         let n = self.n;
+        let active: Vec<usize> = (0..self.scales.len())
+            .filter(|&s| self.scales[s].active)
+            .collect();
+        let group = self
+            .convolvers
+            .capacity
+            .min(self.maxima_width.unwrap_or(usize::MAX));
+        let mut start = 0;
+        while start < active.len() {
+            let mut end = start;
+            let mut shaped = 0;
+            while end < active.len() {
+                let is_shaped = self.scales[active[end]].scale != 0.0;
+                if is_shaped && shaped == group {
+                    break;
+                }
+                shaped += is_shaped as usize;
+                end += 1;
+            }
+            let members = &active[start..end];
+            for &s in members {
+                if self.ensure_convolver(s)? {
+                    self.convolutions += 1;
+                }
+            }
+            // Taken out for the group, so `mask_of` can borrow the run.
+            let mut lanes = std::mem::take(&mut self.maxima_lanes);
+            while lanes.len() < members.len() {
+                lanes.push(MaximaLane::default());
+            }
+            let this = &*self;
+            let found: Vec<(Option<(f64, usize)>, f64)> = members
+                .par_iter()
+                .zip(lanes.par_iter_mut())
+                .map(|(&s, lane)| {
+                    let t = Instant::now();
+                    let sc = &this.scales[s];
+                    let conv: &[f64] = if sc.scale == 0.0 {
+                        integrated
+                    } else {
+                        let c = this.convolvers.items[s]
+                            .as_ref()
+                            .expect("made for the group");
+                        if lane.map.len() != n * n {
+                            lane.map = vec![0.0; n * n];
+                        }
+                        // Combine::Set writes every pixel, in f64 from either
+                        // precision's transforms: what the map held before
+                        // changes nothing.
+                        c.apply_into_with(integrated, &mut lane.map, &mut lane.work);
+                        &lane.map
+                    };
+                    (this.scale_peak(s, conv), t.elapsed().as_secs_f64())
+                })
+                .collect();
+            self.maxima_lanes = lanes;
+            for (&s, (f, seconds)) in members.iter().zip(found) {
+                let (value, pixel) = f.unwrap_or((0.0, 0));
+                self.scales[s].value = value;
+                self.scales[s].pixel = pixel;
+                self.work[s].maxima += 1;
+                self.work[s].maxima_seconds += seconds;
+            }
+            start = end;
+        }
+        if self.maxima_width.is_some() {
+            self.maxima_lanes = Vec::new();
+        }
+        Ok(())
+    }
+
+    /// The serial loop the concurrent one replaced, kept as the reference
+    /// its bits are tested against.
+    #[cfg(test)]
+    fn find_maxima_serial(&mut self, integrated: &[f64]) -> Result<(), String> {
         for s in 0..self.scales.len() {
             if !self.scales[s].active {
                 continue;
             }
             let t = Instant::now();
-            let border = (self.scales[s].scale * 0.5).ceil() as usize;
             let conv = self.convolve(s, integrated)?;
-            let found = match self.mask_of(s) {
-                None => peak(&conv, n, border, self.negative),
-                Some(m) => peak_masked(&conv, n, border, m, self.negative),
-            };
-            let (value, pixel) = found.unwrap_or((0.0, 0));
+            let (value, pixel) = self.scale_peak(s, &conv).unwrap_or((0.0, 0));
             self.scales[s].value = value;
             self.scales[s].pixel = pixel;
             self.work[s].maxima += 1;
@@ -1416,14 +1495,6 @@ pub fn run_multiscale_masked<M: Measurement>(
     if ms.scales.iter().any(|&v| !(v >= 0.0 && v.is_finite())) {
         return Err("-multiscale-scales must be non-negative".into());
     }
-    if ms.point_cap.is_some_and(|c| !(c > 0.0 && c.is_finite())) {
-        return Err("-multiscale-point-cap must be positive".into());
-    }
-    if let BiasReference::Pixels(p) = ms.bias_reference
-        && !(p > 0.0 && p.is_finite())
-    {
-        return Err("-multiscale-bias-reference must be positive pixels".into());
-    }
     match s.cycle_stop {
         CycleStop::PeakFraction(_) | CycleStop::MeasuredStale { .. } | CycleStop::Threshold => {}
         _ => {
@@ -1526,6 +1597,7 @@ pub fn run_multiscale_masked<M: Measurement>(
     let hold = cache_hold(ms, n, kc, count, convolver_bytes);
     let capacities = cache_capacities(ms, n, kc, count, convolver_bytes);
     let width = channels_at_once(ms.budget, n, kc, hold);
+    let maxima_width = maxima_at_once(ms.budget, n, hold, width);
     if let Some(b) = ms.budget {
         let gib = |x: usize| x as f64 / (1u64 << 30) as f64;
         println!(
@@ -1561,6 +1633,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         work: vec![ScaleWork::default(); count],
         shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
+        maxima_lanes: Vec::new(),
+        maxima_width,
     };
     if ms.mask_bounds_scales
         && let Some(fits) = run.clean.as_ref()
@@ -1594,7 +1668,19 @@ pub fn run_multiscale_masked<M: Measurement>(
         None => 0.0,
     };
     if auto.is_some() {
-        run.masks = vec![vec![false; n * n]; count];
+        // The masks of an earlier run are continued (`-start-model` with its
+        // masks file): phase 1 tracks into them, phase 2 cleans inside them.
+        run.masks = match masking.and_then(|m| m.seed.as_ref()) {
+            Some(seed) => {
+                let scales: Vec<f64> = run.scales.iter().map(|sc| sc.scale).collect();
+                seed.check(&scales)?;
+                if seed.planes.iter().any(|p| p.len() != n * n) {
+                    return Err("the start masks are not of this image's size".into());
+                }
+                seed.planes.clone()
+            }
+            None => vec![vec![false; n * n]; count],
+        };
     }
     let mut another_prev = true;
     for sc in run.scales.iter_mut() {
@@ -1604,13 +1690,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         Some(path) => Some(Tracer::new(path, &run)?),
         None => None,
     };
-    let peaks: Vec<f64> = run.scales.iter().map(|sc| sc.psf_peak).collect();
-    for (sc, b) in run
-        .scales
-        .iter_mut()
-        .zip(scale_biases(&values, beam, &peaks, ms))
-    {
-        sc.bias = b;
+    for (sc, &v) in run.scales.iter_mut().zip(&values) {
+        sc.bias = bias_factor(v, beam, values.len(), ms.scale_bias);
     }
     drop(psf_int);
     memory::mark("multiscale: scales");
@@ -1633,6 +1714,7 @@ pub fn run_multiscale_masked<M: Measurement>(
     let mut q = q0;
     let mut stale_per_flux = 0.0_f64;
     let mut steps: Vec<CleanStep> = Vec::new();
+    let mut step_scales: Vec<u32> = Vec::new();
     let mut cycles: Vec<Cycle> = Vec::new();
     let mut end = MultiscaleEnd::Normal;
     let mut sub_minor_loops = 0usize;
@@ -1841,6 +1923,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         pixel: positions[mc],
                         peak: maxv,
                     });
+                    step_scales.push(sel as u32);
                     if let Some(am) = auto.as_mut() {
                         am.record_pick(run.mask_of(sel), positions[mc]);
                     }
@@ -2269,8 +2352,10 @@ pub fn run_multiscale_masked<M: Measurement>(
             // Multiscale keeps one mask per scale (task G4).
             auto_mask: None,
         },
+        auto_masks: std::mem::take(&mut run.masks),
         beam_pixels: beam,
         scales,
+        step_scales,
         end,
         sub_minor_loops,
         convolutions: run.convolutions,
@@ -2385,9 +2470,10 @@ impl Tracer {
             let border = (sc.scale * 0.5).ceil() as usize;
             let open = peak(x, n, border, run.negative).map_or(0.0, |f| f.0);
             free.push(open);
-            exact.push(match run.mask_of(s) {
-                None => open,
-                Some(m) => peak_masked(x, n, border, m, run.negative).map_or(0.0, |f| f.0),
+            exact.push(if run.mask_of(s).is_none() {
+                open
+            } else {
+                run.scale_peak(s, x).map_or(0.0, |f| f.0)
             });
         }
         let nums = |v: &mut dyn Iterator<Item = f64>| arr(&v.map(num).collect::<Vec<_>>());
@@ -2443,16 +2529,8 @@ impl Multiscale {
                 ])
             })
             .collect();
-        // Issue #23 step 4's options, only when set (the default report is unchanged).
+        // Options only when set (the default report is unchanged).
         let mut extra: Vec<(&str, String)> = Vec::new();
-        match settings.bias_reference {
-            BiasReference::Theoretic => {}
-            BiasReference::FirstScale => extra.push(("bias_reference", text("first-scale"))),
-            BiasReference::Pixels(p) => extra.push(("bias_reference_pixels", num(p))),
-        }
-        if let Some(c) = settings.point_cap {
-            extra.push(("point_cap", num(c)));
-        }
         if !settings.allow_negative {
             extra.push(("allow_negative", "false".to_string()));
         }
@@ -2745,100 +2823,6 @@ mod tests {
         assert!((bias_factor(10.0, 2.5, 8, 0.6) - 1.0 / 0.6).abs() < 1e-15);
         assert!((bias_factor(20.0, 2.5, 8, 0.6) - 1.0 / 0.36).abs() < 1e-12);
         assert_eq!(bias_factor(10.0, 2.5, 1, 0.6), 1.0);
-    }
-
-    /// Issue #23 step 4 (research/multiscale-flux-fix.md, section 3): the
-    /// bias references and the point cap on DF5-O's numbers.
-    #[test]
-    fn bias_references_and_the_point_cap() {
-        let values = [0.0, 24.0, 48.0, 96.0, 192.0];
-        let peaks = [1.0, 0.5026, 0.326273, 0.157188, 0.0511696];
-        let beam = 2.47;
-        let def = MultiscaleSettings::default();
-        // The default is radler's bias, unchanged.
-        let b = scale_biases(&values, beam, &peaks, &def);
-        for (&v, &bv) in values.iter().zip(&b) {
-            assert_eq!(bv, bias_factor(v, beam, values.len(), 0.6));
-        }
-        // The first scale as radler's 4b: 1, 1/β, 1/β², ...
-        let first = MultiscaleSettings {
-            bias_reference: BiasReference::FirstScale,
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &first);
-        for (k, &bv) in b.iter().enumerate() {
-            assert!((bv - 0.6_f64.powi(-(k as i32))).abs() < 1e-12, "{k} {bv}");
-        }
-        // Without a non-zero scale the first-scale reference is the beam.
-        assert_eq!(scale_biases(&[0.0], beam, &[1.0], &first), vec![1.0]);
-        let pixels = MultiscaleSettings {
-            bias_reference: BiasReference::Pixels(11.58),
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &pixels);
-        assert!((b[1] - 0.6_f64.powf(-(24.0_f64 / 23.16).log2())).abs() < 1e-12);
-        // The cap: min(radler's, c / psf_peak), never on scale 0.
-        let cap = MultiscaleSettings {
-            point_cap: Some(0.9),
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &cap);
-        assert_eq!(b[0], 1.0);
-        assert!((b[1] - 0.9 / 0.5026).abs() < 1e-12);
-        assert!((b[3] - 0.9 / 0.157188).abs() < 1e-12);
-        assert_eq!(b[4], bias_factor(192.0, beam, 5, 0.6));
-        for (bv, p) in b.iter().zip(&peaks).skip(1) {
-            assert!(bv * p <= 0.9 + 1e-12);
-        }
-    }
-
-    /// A lone point: radler's bias on a narrow theoretic beam takes it at the
-    /// larger scales first; with the point cap every component is at scale 0;
-    /// both recover the flux.
-    #[test]
-    fn the_point_cap_cleans_a_point_at_scale_zero() {
-        let n = 64;
-        let mut sky = vec![0.0; n * n];
-        sky[30 * n + 33] = 1.0;
-        let m = measurement(n, &sky);
-        let psf2n = m.psf_image(2 * n).unwrap();
-        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
-        let mut psf = vec![0.0; n * n];
-        for i in 0..n {
-            for j in 0..n {
-                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
-            }
-        }
-        let settings = Settings {
-            threshold: 1e-3,
-            max_components: 20_000,
-            cycle_stop: CycleStop::PeakFraction(0.8),
-            ..Settings::default()
-        };
-        let ms = MultiscaleSettings {
-            scales: vec![0.0, 4.0, 8.0],
-            ..MultiscaleSettings::default()
-        };
-        let run = |ms: &MultiscaleSettings| {
-            run_multiscale(&[(&m, &beam, &psf[..])], &[1.0], None, &settings, ms, 0.1).unwrap()
-        };
-        let plain = run(&ms);
-        let capped = run(&MultiscaleSettings {
-            point_cap: Some(0.9),
-            ..ms.clone()
-        });
-        let products: Vec<f64> = plain.scales.iter().map(|s| s.bias * s.psf_peak).collect();
-        assert!(products[1] > 1.0, "{products:?}");
-        assert!(plain.scales.iter().skip(1).any(|s| s.components > 0));
-        let why = format!("{:?}", capped.scales);
-        assert!(
-            capped.scales.iter().skip(1).all(|s| s.components == 0),
-            "{why}"
-        );
-        for out in [&plain, &capped] {
-            let total: f64 = out.joined.model[0].iter().sum();
-            assert!((total - 1.0).abs() < 0.01, "{total}");
-        }
     }
 
     /// Issue #54: a scale whose PSF-convolved peak is not positive (here the
@@ -3227,6 +3211,7 @@ mod tests {
             }
         }
         let masking = Masking {
+            seed: None,
             fits: Some(fits.clone()),
             auto: None,
         };
@@ -3326,6 +3311,7 @@ mod tests {
         let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
         for (k, auto) in [(1, None), (2, None), (1, Some(auto)), (2, Some(auto))] {
             let masking = Masking {
+                seed: None,
                 fits: Some(fits.clone()),
                 auto,
             };
@@ -3424,6 +3410,7 @@ mod tests {
                 ..MultiscaleSettings::default()
             };
             let masking = Masking {
+                seed: None,
                 fits: Some(fits.clone()),
                 auto: None,
             };
@@ -3469,6 +3456,7 @@ mod tests {
         let psf2n = m.psf_image(2 * n).unwrap();
         let beam = Beam::from_double(n, &psf2n, 16).unwrap();
         let masking = Masking {
+            seed: None,
             fits: None,
             auto: Some(AutoMask {
                 sigma: None,
@@ -3537,6 +3525,7 @@ mod tests {
             ..Settings::default()
         };
         let auto = Masking {
+            seed: None,
             fits: None,
             auto: Some(AutoMask {
                 sigma: None,
@@ -3692,6 +3681,9 @@ mod tests {
         assert_eq!(channels_at_once(Some(hold + 20 * lane), n, 8, hold), 8);
         assert_eq!(channels_at_once(Some(hold + lane - 1), n, 8, hold), 1);
         assert_eq!(channels_at_once(Some(0), n, 8, hold), 1);
+        assert_eq!(maxima_at_once(None, n, hold, 8), None);
+        assert_eq!(maxima_at_once(Some(0), n, hold, 1), Some(1));
+        assert_eq!(maxima_at_once(Some(hold + 11 * lane), n, hold, 8), Some(3));
         let ms = MultiscaleSettings {
             fourier_resync: FourierResync::Off,
             ..MultiscaleSettings::default()
@@ -3814,6 +3806,177 @@ mod tests {
                     bits(&a) == bits(&b),
                     "fourier {fourier}, threads {threads}, width {width:?}"
                 );
+            }
+        }
+    }
+
+    /// research/find-maxima-parallel.md: the scales' convolutions and peak
+    /// scans in `find_maxima` run at once, in groups the convolver cache
+    /// holds. Against the serial loop they replaced: the same picks, models,
+    /// residuals, convolution and build counts, without a mask, with a FITS
+    /// mask (also bounding the scales, `-fits-mask-scales`) and with the
+    /// automatic mask (both phases), with and without
+    /// negative components, in f64 and in f32 (`single`), with the Fourier
+    /// resync and without, a cache of one, two and all convolvers, one
+    /// thread and four.
+    #[test]
+    fn scales_at_once_give_the_serial_loops_bits() {
+        use crate::gemclean::mask::{AutoMask, Masking};
+        let n = 64;
+        let mut sky = vec![0.0; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let d2 = (x as f64 - 40.0).powi(2) + (y as f64 - 24.0).powi(2);
+                sky[y * n + x] = 0.1 * (-d2 / 18.0).exp();
+            }
+        }
+        sky[18 * n + 14] += 0.5;
+        sky[44 * n + 30] -= 0.2;
+        let skies = [
+            sky.clone(),
+            sky.iter().map(|v| 0.7 * v).collect::<Vec<f64>>(),
+        ];
+        let ms_m: Vec<_> = skies.iter().map(|s| measurement(n, s)).collect();
+        let psf2n = ms_m[0].psf_image(2 * n).unwrap();
+        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
+        let mut psf = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
+            }
+        }
+        let channels: Vec<_> = ms_m.iter().map(|m| (m, &beam, &psf[..])).collect();
+        let fits: Vec<bool> = (0..n * n)
+            .map(|p| (8..56).contains(&(p / n)) && (6..50).contains(&(p % n)))
+            .collect();
+        // The last: the FITS mask again, with `mask_bounds_scales`.
+        let maskings = [
+            None,
+            Some(Masking {
+                fits: Some(fits.clone()),
+                auto: None,
+                seed: None,
+            }),
+            Some(Masking {
+                fits: None,
+                auto: Some(AutoMask {
+                    sigma: None,
+                    absolute: Some(0.05),
+                    nmiter: 2,
+                }),
+                seed: None,
+            }),
+            Some(Masking {
+                fits: Some(fits),
+                auto: None,
+                seed: None,
+            }),
+        ];
+        let settings = Settings {
+            threshold: 2e-4,
+            max_components: 20_000,
+            cycle_stop: CycleStop::PeakFraction(0.8),
+            max_major: 4,
+            ..Settings::default()
+        };
+        // A convolver as the caches count it: the widest scale's.
+        let scales = [0.0, 4.0, 8.0, 16.0];
+        let widest = scales
+            .iter()
+            .map(|&v| shape_function(v, n, Shape::TaperedQuadratic).0)
+            .max()
+            .unwrap();
+        let one = convolver_bytes(n, widest);
+        // With a budget: nothing to spare (one scale at once), and the
+        // caches, both channels' lanes and two scales' maps. The convolvers
+        // the cache holds: one, two, all.
+        let caches = [
+            (Some(2 * one), None, 1),
+            (Some(4 * one), None, 2),
+            (None, None, 4),
+            (None, Some(0), 4),
+            (None, Some(4), 4),
+        ];
+        let arms = maskings.iter().enumerate().flat_map(|(mi, masking)| {
+            [true, false].into_iter().flat_map(move |negative| {
+                [false, true].into_iter().flat_map(move |single| {
+                    [FourierResync::Auto, FourierResync::Off]
+                        .into_iter()
+                        .map(move |fourier| (mi, masking, negative, single, fourier))
+                })
+            })
+        });
+        for (mi, masking, negative, single, fourier) in arms {
+            {
+                for (cache, spare, held) in caches {
+                    let mut ms = MultiscaleSettings {
+                        scales: scales.to_vec(),
+                        allow_negative: negative,
+                        cache,
+                        single,
+                        fourier_resync: fourier,
+                        mask_bounds_scales: mi == 3,
+                        ..MultiscaleSettings::default()
+                    };
+                    assert_eq!(cache_capacities(&ms, n, 2, 4, one).0, held);
+                    ms.budget = spare.map(|w| cache_hold(&ms, n, 2, 4, one) + w * lane_bytes(n));
+                    let run = |threads: usize, serial: bool| {
+                        rayon::ThreadPoolBuilder::new()
+                            .num_threads(threads)
+                            .build()
+                            .unwrap()
+                            .install(|| {
+                                SERIAL_MAXIMA.with(|c| c.set(serial));
+                                let out = run_multiscale_masked(
+                                    &channels,
+                                    &[1.0, 0.6],
+                                    None,
+                                    &settings,
+                                    &ms,
+                                    1.0,
+                                    masking.as_ref(),
+                                )
+                                .unwrap();
+                                SERIAL_MAXIMA.with(|c| c.set(false));
+                                out
+                            })
+                    };
+                    let case = format!(
+                        "masking {mi}, negative {negative}, single {single}, {fourier:?}, cache {cache:?}, spare {spare:?}"
+                    );
+                    let reference = run(1, true);
+                    assert!(
+                        reference.scales.iter().skip(1).any(|s| s.components > 0),
+                        "{case}"
+                    );
+                    let picks = |r: &Multiscale| -> Vec<(usize, u64)> {
+                        r.joined
+                            .integrated
+                            .steps
+                            .iter()
+                            .map(|st| (st.pixel, st.peak.to_bits()))
+                            .collect()
+                    };
+                    let bits = |r: &Multiscale| -> Vec<u64> {
+                        r.joined
+                            .model
+                            .iter()
+                            .chain(&r.joined.residual)
+                            .flatten()
+                            .map(|v| v.to_bits())
+                            .collect()
+                    };
+                    for threads in [1, 4] {
+                        let got = run(threads, false);
+                        let case = format!("{case}, {threads} thread(s)");
+                        assert_eq!(got.convolutions, reference.convolutions, "{case}");
+                        assert_eq!(got.convolvers_built, reference.convolvers_built, "{case}");
+                        assert_eq!(got.twice_built, reference.twice_built, "{case}");
+                        assert_eq!(got.sub_minor_loops, reference.sub_minor_loops, "{case}");
+                        assert!(picks(&got) == picks(&reference), "{case}");
+                        assert!(bits(&got) == bits(&reference), "{case}");
+                    }
+                }
             }
         }
     }

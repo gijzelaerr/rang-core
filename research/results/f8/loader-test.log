@@ -1,0 +1,17 @@
+heavy_lock: head of the queue, on lent CPU
+{"shard": "t-0.npz", "seed": 20266501, "dropped": [47, 32, 0, 29, 37, 34], "augmented": false, "positive_injected": 458259, "positive_hybrid": 2220392, "ignored_uninjected": 14813908, "negative": 20671943, "eligible": 38259756, "live": 42}
+{"rows_loaded": 244776, "rows": 36096, "peak_load_gib": 42.06573486328125, "shard": "c560d23390a5bd50ab15371bf57aa245b57e2efcd945e7ffcebcd2f1cd0bd5a3", "record": {"seed": 20266501, "dropped": [47, 32, 0, 29, 37, 34], "augmented": false, "positive_injected": 458259, "positive_hybrid": 2220392, "ignored_uninjected": 14813908, "negative": 20671943, "eligible": 38259756, "live": 42}, "peak_gib": 42.06573486328125}
+long-old wall 310.02 s rss 44109120 KB
+{"shard": "t-0.npz", "seed": 20266501, "dropped": [47, 32, 0, 29, 37, 34], "augmented": false, "positive_injected": 458259, "positive_hybrid": 2220392, "ignored_uninjected": 14813908, "negative": 20671943, "eligible": 38259756, "live": 42}
+{"rows_loaded": 36096, "rows": 36096, "peak_load_gib": 6.239753723144531, "shard": "c560d23390a5bd50ab15371bf57aa245b57e2efcd945e7ffcebcd2f1cd0bd5a3", "record": {"seed": 20266501, "dropped": [47, 32, 0, 29, 37, 34], "augmented": false, "positive_injected": 458259, "positive_hybrid": 2220392, "ignored_uninjected": 14813908, "negative": 20671943, "eligible": 38259756, "live": 42}, "peak_gib": 10.532859802246094}
+long-new wall 161.29 s rss 11044504 KB
+{"rows_loaded": 21560, "rows": 21560, "peak_load_gib": 3.7389297485351562, "peak_gib": 3.7389297485351562}
+short-old wall 20.28 s rss 3920552 KB
+{"rows_loaded": 21560, "rows": 21560, "peak_load_gib": 3.740997314453125, "peak_gib": 3.740997314453125}
+short-new wall 16.69 s rss 3922720 KB
+{"rows_loaded": 64512, "rows": 64512, "peak_load_gib": 11.117340087890625, "contiguous_equal": {"data": true, "input_flags": true, "times": true, "antenna1": true, "antenna2": true, "teachers.T": true, "teachers.A": true}, "peak_gib": 33.17984390258789}
+longest-new wall 236.19 s rss 34791588 KB
+{"shard": "t-0.npz", "seed": 20266501, "dropped": [63, 44, 0, 40, 50, 46], "augmented": false, "positive_injected": 1528202, "positive_hybrid": 9576359, "ignored_uninjected": 29692749, "negative": 38270095, "eligible": 79407905, "live": 58}
+{"rows_loaded": 64512, "rows": 64512, "peak_load_gib": 11.120052337646484, "shard": "5bc8a688df2713fafeec740f1e6488a8125591aee285b088b14c0f1e9ff51507", "record": {"seed": 20266501, "dropped": [63, 44, 0, 40, 50, 46], "augmented": false, "positive_injected": 1528202, "positive_hybrid": 9576359, "ignored_uninjected": 29692749, "negative": 38270095, "eligible": 79407905, "live": 58}, "peak_gib": 17.067237854003906}
+longest-peak wall 363.42 s rss 17896296 KB
+LOADER TEST EQUAL

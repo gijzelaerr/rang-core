@@ -1,0 +1,64 @@
+{
+ "rang_fluxscale": {},
+ "casa_fluxscale": [
+  {
+   "task": "fluxscale",
+   "call": {
+    "vis": "/c/1747682474-dev.ms",
+    "caltable": "/p/casa/tables/Gapp",
+    "fluxtable": "/p/casa/tables/F",
+    "reference": "J1939-6342",
+    "transfer": ""
+   },
+   "seconds": 1.3567021531052887,
+   "error": null,
+   "written": true,
+   "return": {
+    "2": {
+     "0": {
+      "fluxd": "[3.32396986 0.         0.         0.        ]",
+      "fluxdErr": "[0.00369799 0.         0.         0.        ]",
+      "numSol": "[116.   0.   0.   0.]"
+     },
+     "covarMat": "[]",
+     "fieldName": "J1311-2216",
+     "fitFluxd": 3.323969855693424,
+     "fitFluxdErr": 0.0,
+     "fitRefFreq": 2187393188.4765625,
+     "spidx": "[0. 0.]",
+     "spidxerr": "[0. 0.]"
+    },
+    "freq": "[2.18739319e+09]",
+    "spwID": "[0]",
+    "spwName": "['none']"
+   }
+  }
+ ],
+ "stage_seconds": {
+  "apply": 2431.6196797178127,
+  "calibrate": 11023.392909580376,
+  "flag": 4548.558598130941,
+  "image": 19272.117883094586,
+  "selfcal": 83489.3501304551
+ },
+ "flag_fractions": {
+  "flag": {
+   "flag_sha256": "c4d542d73f71ccf7fbd8ff95df973ae03b95dbbb6f23e65f79567092d716a747",
+   "flag_version": "rang_flag_20261204T104905Z",
+   "flagged_after": 0.26373775481061784,
+   "flagged_before": 0.11784513803794104,
+   "rows_flagged": 1056267
+  },
+  "calibrate": {
+   "flag_version": "rang_calibrate_20261204T115830Z"
+  },
+  "apply": {
+   "flag_version": "rang_apply_20261204T150213Z",
+   "parang_flags": "spread"
+  },
+  "image": {},
+  "selfcal": {
+   "flag_version": "rang_selfcal_20261204T210357Z"
+  }
+ }
+}
