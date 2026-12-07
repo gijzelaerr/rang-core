@@ -52,7 +52,11 @@
 //!
 //! Every interval runs an iteration on rayon's pool and the global stop test
 //! (the converged fraction over all per-channel gains) sums integer counts
-//! serially, so the result does not depend on the thread count.
+//! serially, so the result does not depend on the thread count. Within an
+//! interval, `accumulate` runs one task per antenna and `delay_errors` its
+//! per-cell terms in parallel, each summed in the serial loop's order
+//! (`research/k-parallel.md`, the pattern of `research/sd-parallel.md`), so
+//! the bits do not depend on the thread count either.
 
 use crate::cal::diag::{Error, Trace};
 use crate::fused::Model;
@@ -232,6 +236,19 @@ struct CellRef {
     q: u32,
 }
 
+/// One row's run of `cells` (`start..end`) as an antenna sees it.
+#[derive(Clone)]
+struct RowRef {
+    start: usize,
+    end: usize,
+    /// `SIDE_P` (the antenna is `p`), `SIDE_Q`, or both (`p == q`: per cell
+    /// the `p` side first, as the serial loop adds them).
+    side: u8,
+}
+
+const SIDE_P: u8 = 1;
+const SIDE_Q: u8 = 2;
+
 /// One solution interval: its parameters (per antenna), its gains (per
 /// channel of the bin, then antenna) and its unflagged cells.
 struct Interval {
@@ -239,6 +256,10 @@ struct Interval {
     params: Vec<ParamState>,
     gains: Vec<GainState>,
     cells: Vec<CellRef>,
+    /// Per antenna, its rows in `cells` order (`research/k-parallel.md`):
+    /// each antenna sums its own cells in the serial loop's order, so the
+    /// parallel accumulation is bit-identical to it at any thread count.
+    ant_rows: Vec<Vec<RowRef>>,
 }
 
 /// The intervals in `(time bin, frequency bin)` order, with QuartiCal's
@@ -293,8 +314,10 @@ fn intervals(problem: &Problem, flags_cell: &[bool]) -> Vec<Interval> {
                 chans.len() * na
             ];
             let mut cells = Vec::new();
+            let mut ant_rows = vec![Vec::new(); na];
             for row in rows[t].clone() {
                 let (p, q) = (problem.antenna1[row], problem.antenna2[row]);
+                let first = cells.len();
                 for &chan in &chans {
                     let cell = row * problem.nchan + chan;
                     if !flags_cell[cell] {
@@ -305,12 +328,25 @@ fn intervals(problem: &Problem, flags_cell: &[bool]) -> Vec<Interval> {
                         gains[local[chan] * na + q as usize].flag = 0;
                     }
                 }
+                if cells.len() > first {
+                    let (start, end) = (first, cells.len());
+                    if p == q {
+                        let side = SIDE_P | SIDE_Q;
+                        ant_rows[p as usize].push(RowRef { start, end, side });
+                    } else {
+                        let side = SIDE_P;
+                        ant_rows[p as usize].push(RowRef { start, end, side });
+                        let side = SIDE_Q;
+                        ant_rows[q as usize].push(RowRef { start, end, side });
+                    }
+                }
             }
             Interval {
                 channels: chans,
                 params,
                 gains,
                 cells,
+                ant_rows,
             }
         })
         .collect()
@@ -736,45 +772,114 @@ fn flag_ladder(state: &mut GainState, loop_idx: usize, stop2: f64) -> (bool, boo
     (converged, false)
 }
 
+/// One cell's residual and its `elem` terms for the sides in `side`
+/// (`SIDE_P` into `sp`, `SIDE_Q` into `sq`, or into `sp` when `sq` is
+/// `None`), the serial loop's arithmetic.
+#[allow(clippy::too_many_arguments)]
+#[inline(always)]
+fn cell_terms(
+    problem: &Problem,
+    coeff: &[f64],
+    local: &[usize],
+    gains: &[GainState],
+    c: &CellRef,
+    side: u8,
+    sp: &mut ParamState,
+    sq: Option<&mut ParamState>,
+) {
+    let na = problem.nant;
+    let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+    let chan = cell % problem.nchan;
+    let li = local[chan];
+    let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
+    let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+    let m = model_at(problem, cell, chan);
+    let (gp, gq) = (gains[li * na + p].gain, gains[li * na + q].gain);
+    let (dp, dq) = (diag(&gp), diag(&gq));
+    let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
+    let v_pq = jones::mul(
+        &jones::mul(&jones::adjoint(&IDENTITY), &dp),
+        &jones::adjoint(&rop_pq),
+    );
+    let r: Jones = std::array::from_fn(|k| {
+        // absv1_idiv_absv2(v, r): |v|/|r| (0 where r is 0); r *= it.
+        let n = if data[k].re == 0. && data[k].im == 0. {
+            C64::ZERO
+        } else {
+            C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+        };
+        data[k] * n - v_pq[k]
+    });
+    let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
+    let k = coeff[chan];
+    if side & SIDE_P != 0 {
+        elem(&rop_pq, &w, &gp, &wr_pq, k, &mut sp.jhr, &mut sp.jhj);
+    }
+    if side & SIDE_Q != 0 {
+        let rop_qp = jones::mul(&dp, &m);
+        let wr_qp = jones::adjoint(&wr_pq);
+        // `p == q`: the same antenna, after its `p` side.
+        let sq = sq.unwrap_or(sp);
+        elem(&rop_qp, &w, &gq, &wr_qp, k, &mut sq.jhr, &mut sq.jhj);
+    }
+}
+
 impl Interval {
-    /// `compute_jhj_jhr` for this interval.
+    /// `compute_jhj_jhr` for this interval: `jhj` and `jhr` of every
+    /// antenna. With more than one thread in the pool, one task per antenna
+    /// sums that antenna's cells in the serial loop's order (every residual
+    /// is computed once per side, so twice); with one thread, the serial
+    /// loop. Both give the same bits.
     fn accumulate(&mut self, problem: &Problem, coeff: &[f64], local: &[usize]) {
-        let na = problem.nant;
+        if rayon::current_num_threads() <= 1 {
+            self.accumulate_serial(problem, coeff, local);
+            return;
+        }
+        let Interval {
+            params,
+            gains,
+            cells,
+            ant_rows,
+            ..
+        } = self;
+        let (gains, cells) = (&*gains, &*cells);
+        params
+            .par_iter_mut()
+            .zip(ant_rows.par_iter())
+            .with_max_len(1)
+            .for_each(|(s, rows)| {
+                s.jhj = [0.; 4];
+                s.jhr = [0.; 2];
+                for r in rows {
+                    for c in &cells[r.start..r.end] {
+                        cell_terms(problem, coeff, local, gains, c, r.side, s, None);
+                    }
+                }
+            });
+    }
+
+    /// The serial loop over the cells (main's `accumulate` up to 2026-12-07).
+    fn accumulate_serial(&mut self, problem: &Problem, coeff: &[f64], local: &[usize]) {
         for s in self.params.iter_mut() {
             s.jhj = [0.; 4];
             s.jhr = [0.; 2];
         }
         for c in &self.cells {
-            let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
-            let chan = cell % problem.nchan;
-            let li = local[chan];
-            let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
-            let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
-            let m = model_at(problem, cell, chan);
-            let (gp, gq) = (self.gains[li * na + p].gain, self.gains[li * na + q].gain);
-            let (dp, dq) = (diag(&gp), diag(&gq));
-            let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
-            let rop_qp = jones::mul(&dp, &m);
-            let v_pq = jones::mul(
-                &jones::mul(&jones::adjoint(&IDENTITY), &dp),
-                &jones::adjoint(&rop_pq),
-            );
-            let r: Jones = std::array::from_fn(|k| {
-                // absv1_idiv_absv2(v, r): |v|/|r| (0 where r is 0); r *= it.
-                let n = if data[k].re == 0. && data[k].im == 0. {
-                    C64::ZERO
+            let (p, q) = (c.p as usize, c.q as usize);
+            let both = SIDE_P | SIDE_Q;
+            if p == q {
+                let sp = &mut self.params[p];
+                cell_terms(problem, coeff, local, &self.gains, c, both, sp, None);
+            } else {
+                let (sp, sq) = if p < q {
+                    let (a, b) = self.params.split_at_mut(q);
+                    (&mut a[p], &mut b[0])
                 } else {
-                    C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+                    let (a, b) = self.params.split_at_mut(p);
+                    (&mut b[0], &mut a[q])
                 };
-                data[k] * n - v_pq[k]
-            });
-            let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
-            let wr_qp = jones::adjoint(&wr_pq);
-            let k = coeff[chan];
-            let sp = &mut self.params[p];
-            elem(&rop_pq, &w, &gp, &wr_pq, k, &mut sp.jhr, &mut sp.jhj);
-            let sq = &mut self.params[q];
-            elem(&rop_qp, &w, &gq, &wr_qp, k, &mut sq.jhr, &mut sq.jhj);
+                cell_terms(problem, coeff, local, &self.gains, c, both, sp, Some(sq));
+            }
         }
     }
 
@@ -1002,6 +1107,43 @@ fn solve_traced(
     })
 }
 
+/// Cells per parallel task of `delay_errors`, and per serial fold.
+const ERROR_CHUNK: usize = 1 << 14;
+const ERROR_GROUP: usize = 1 << 20;
+
+/// `delay_errors`' terms of one cell per hand: `None` where the serial loop
+/// skips the hand (weight NaN or not positive), else `(w |V - v|^2,
+/// w x^2 |v|^2)`; `None` for both where an antenna is flagged.
+fn error_terms(
+    problem: &Problem,
+    freq: &[f64],
+    mid: f64,
+    d: &[[f64; 2]],
+    f: &[i8],
+    c: &CellRef,
+) -> [Option<(f64, f64)>; 2] {
+    let two_pi = 2. * std::f64::consts::PI;
+    let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+    let mut out = [None; 2];
+    if f[p] != 0 || f[q] != 0 {
+        return out;
+    }
+    let chan = cell % problem.nchan;
+    let x = two_pi * (freq[chan] - mid);
+    let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+    let m = model_at(problem, cell, chan);
+    for (h, k) in [(0usize, 0usize), (1, 3)] {
+        let w = f64::from(problem.weights[4 * cell + k]);
+        if w.is_nan() || w <= 0. {
+            continue;
+        }
+        let phase = x * (d[p][h] - d[q][h]);
+        let v = m[k] * C64::new(phase.cos(), phase.sin());
+        out[h] = Some((w * (data[k] - v).norm2(), w * x * x * v.norm2()));
+    }
+    out
+}
+
 /// Rang's delay error per delay and hand (`research/c2b-delay.md` section
 /// 1), in seconds: per interval, over the unflagged parallel-hand cells with
 /// positive weight whose antennas' delays are unflagged, `chi2 = sum w |V -
@@ -1032,7 +1174,6 @@ pub fn delay_errors(
     let flags_cell = crate::solve::data_flags(problem);
     let ivs = intervals(problem, &flags_cell);
     let mid = mid_frequency(freq);
-    let two_pi = 2. * std::f64::consts::PI;
     let mut err = vec![[0f64; 2]; nparam];
     err.par_chunks_mut(na.max(1))
         .zip(ivs.par_iter())
@@ -1042,27 +1183,31 @@ pub fn delay_errors(
             let f = &flags[i * na..(i + 1) * na];
             let mut hess = vec![[0f64; 2]; na];
             let (mut chi2, mut nwt) = (0f64, 0usize);
-            for c in &iv.cells {
-                let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
-                if f[p] != 0 || f[q] != 0 {
-                    continue;
-                }
-                let chan = cell % problem.nchan;
-                let x = two_pi * (freq[chan] - mid);
-                let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
-                let m = model_at(problem, cell, chan);
-                for (h, k) in [(0usize, 0usize), (1, 3)] {
-                    let w = f64::from(problem.weights[4 * cell + k]);
-                    if w.is_nan() || w <= 0. {
-                        continue;
+            // Per cell and hand `(w |r|^2, w x^2 |v|^2)` in parallel, then
+            // the serial loop's sums over them in its order
+            // (`research/k-parallel.md`): the same bits at any thread count.
+            let mut terms = Vec::new();
+            for group in iv.cells.chunks(ERROR_GROUP) {
+                group
+                    .par_chunks(ERROR_CHUNK)
+                    .map(|chunk| {
+                        chunk
+                            .iter()
+                            .map(|c| error_terms(problem, freq, mid, d, f, c))
+                            .collect::<Vec<_>>()
+                    })
+                    .collect_into_vec(&mut terms);
+                for (c, t) in group.iter().zip(terms.iter().flatten()) {
+                    let (p, q) = (c.p as usize, c.q as usize);
+                    for (h, t) in t.iter().enumerate() {
+                        let Some((r2, dv)) = *t else {
+                            continue;
+                        };
+                        chi2 += r2;
+                        nwt += 1;
+                        hess[p][h] += dv;
+                        hess[q][h] += dv;
                     }
-                    let phase = x * (d[p][h] - d[q][h]);
-                    let v = m[k] * C64::new(phase.cos(), phase.sin());
-                    chi2 += w * (data[k] - v).norm2();
-                    nwt += 1;
-                    let dv = w * x * x * v.norm2();
-                    hess[p][h] += dv;
-                    hess[q][h] += dv;
                 }
             }
             let npar = 2 * f.iter().filter(|&&x| x == 0).count();
@@ -1087,6 +1232,123 @@ pub fn delay_errors(
 mod tests {
     use super::*;
 
+    // main's `accumulate` and `delay_errors` as of 26f1d0fb, verbatim: the
+    // serial reference of the parallel paths (`research/k-parallel.md`).
+    impl Interval {
+        fn accumulate_main(&mut self, problem: &Problem, coeff: &[f64], local: &[usize]) {
+            let na = problem.nant;
+            for s in self.params.iter_mut() {
+                s.jhj = [0.; 4];
+                s.jhr = [0.; 2];
+            }
+            for c in &self.cells {
+                let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+                let chan = cell % problem.nchan;
+                let li = local[chan];
+                let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
+                let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+                let m = model_at(problem, cell, chan);
+                let (gp, gq) = (self.gains[li * na + p].gain, self.gains[li * na + q].gain);
+                let (dp, dq) = (diag(&gp), diag(&gq));
+                let rop_pq = jones::mul(&dq, &jones::adjoint(&m));
+                let rop_qp = jones::mul(&dp, &m);
+                let v_pq = jones::mul(
+                    &jones::mul(&jones::adjoint(&IDENTITY), &dp),
+                    &jones::adjoint(&rop_pq),
+                );
+                let r: Jones = std::array::from_fn(|k| {
+                    // absv1_idiv_absv2(v, r): |v|/|r| (0 where r is 0); r *= it.
+                    let n = if data[k].re == 0. && data[k].im == 0. {
+                        C64::ZERO
+                    } else {
+                        C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+                    };
+                    data[k] * n - v_pq[k]
+                });
+                let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
+                let wr_qp = jones::adjoint(&wr_pq);
+                let k = coeff[chan];
+                let sp = &mut self.params[p];
+                elem(&rop_pq, &w, &gp, &wr_pq, k, &mut sp.jhr, &mut sp.jhj);
+                let sq = &mut self.params[q];
+                elem(&rop_qp, &w, &gq, &wr_qp, k, &mut sq.jhr, &mut sq.jhj);
+            }
+        }
+    }
+
+    fn delay_errors_main(
+        problem: &Problem,
+        freq: &[f64],
+        delays: &[[f64; 2]],
+        flags: &[i8],
+    ) -> Result<Vec<[f64; 2]>, Error> {
+        let na = problem.nant;
+        let nparam = problem.ntime_bins * problem.nfreq_bins * na;
+        if delays.len() != nparam || flags.len() != nparam {
+            return Err(Error::Shape("delays or flags length"));
+        }
+        check(
+            problem,
+            freq,
+            &Settings {
+                reference_antenna: None,
+                estimate_antenna: None,
+                ..Settings::new()
+            },
+        )?;
+        let flags_cell = crate::solve::data_flags(problem);
+        let ivs = intervals(problem, &flags_cell);
+        let mid = mid_frequency(freq);
+        let two_pi = 2. * std::f64::consts::PI;
+        let mut err = vec![[0f64; 2]; nparam];
+        err.par_chunks_mut(na.max(1))
+            .zip(ivs.par_iter())
+            .enumerate()
+            .for_each(|(i, (err, iv))| {
+                let d = &delays[i * na..(i + 1) * na];
+                let f = &flags[i * na..(i + 1) * na];
+                let mut hess = vec![[0f64; 2]; na];
+                let (mut chi2, mut nwt) = (0f64, 0usize);
+                for c in &iv.cells {
+                    let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
+                    if f[p] != 0 || f[q] != 0 {
+                        continue;
+                    }
+                    let chan = cell % problem.nchan;
+                    let x = two_pi * (freq[chan] - mid);
+                    let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
+                    let m = model_at(problem, cell, chan);
+                    for (h, k) in [(0usize, 0usize), (1, 3)] {
+                        let w = f64::from(problem.weights[4 * cell + k]);
+                        if w.is_nan() || w <= 0. {
+                            continue;
+                        }
+                        let phase = x * (d[p][h] - d[q][h]);
+                        let v = m[k] * C64::new(phase.cos(), phase.sin());
+                        chi2 += w * (data[k] - v).norm2();
+                        nwt += 1;
+                        let dv = w * x * x * v.norm2();
+                        hess[p][h] += dv;
+                        hess[q][h] += dv;
+                    }
+                }
+                let npar = 2 * f.iter().filter(|&&x| x == 0).count();
+                let ndof = (2 * nwt).saturating_sub(npar).max(1);
+                let k2 = chi2 / ndof as f64;
+                for a in 0..na {
+                    if f[a] != 0 {
+                        continue;
+                    }
+                    for h in 0..2 {
+                        if hess[a][h] > 0. {
+                            err[a][h] = (k2 / hess[a][h]).sqrt();
+                        }
+                    }
+                }
+            });
+        Ok(err)
+    }
+
     struct Sim {
         data: Vec<f32>,
         weights: Vec<f32>,
@@ -1102,6 +1364,7 @@ mod tests {
         nchan: usize,
         nant: usize,
         ntime: usize,
+        nfb: usize,
         tau: Vec<[f64; 2]>,
     }
 
@@ -1114,6 +1377,18 @@ mod tests {
 
     /// `V = K_p M K_q^H (+ noise)` with delays up to `scale` seconds.
     fn sim(nant: usize, ntime: usize, nchan: usize, noise: f64, scale: f64) -> Sim {
+        sim_with(nant, ntime, nchan, noise, scale, false)
+    }
+
+    /// `sim`, with the autocorrelation rows as well when `auto`.
+    fn sim_with(
+        nant: usize,
+        ntime: usize,
+        nchan: usize,
+        noise: f64,
+        scale: f64,
+        auto: bool,
+    ) -> Sim {
         let mut s = 20261106u64;
         let freq: Vec<f64> = (0..nchan)
             .map(|c| 856e6 + 856e6 / nchan as f64 * (c as f64 + 0.5))
@@ -1129,7 +1404,7 @@ mod tests {
         let (mut a1, mut a2, mut tb) = (vec![], vec![], vec![]);
         for t in 0..ntime {
             for p in 0..nant {
-                for q in p + 1..nant {
+                for q in if auto { p } else { p + 1 }..nant {
                     a1.push(p as u32);
                     a2.push(q as u32);
                     tb.push(t as u32);
@@ -1183,6 +1458,7 @@ mod tests {
             nchan,
             nant,
             ntime,
+            nfb: 1,
             tau,
         }
     }
@@ -1192,7 +1468,7 @@ mod tests {
             nrow: s.nrow,
             nchan: s.nchan,
             ntime_bins: s.ntime,
-            nfreq_bins: 1,
+            nfreq_bins: s.nfb,
             nant: s.nant,
             data: &s.data,
             weights: &s.weights,
@@ -1269,6 +1545,150 @@ mod tests {
                     let want = s.tau[t * 4 + a][h] - s.tau[t * 4][h];
                     assert!((est[t * 4 + a][h] - want).abs() <= bin, "{t} {a} {h}");
                 }
+            }
+        }
+    }
+
+    /// 13 antennas (antenna 11 dead), 3 time bins, 2 frequency bins, unflagged
+    /// autocorrelations and scattered flagged cells and zero weights: the
+    /// shapes the parallel paths must keep the serial order on.
+    fn rich() -> Sim {
+        let mut s = sim_with(13, 3, 24, 0.4, 8e-9, true);
+        s.nfb = 2;
+        s.fb = (0..s.nchan).map(|c| (2 * c / s.nchan) as u32).collect();
+        let mut st = 7u64;
+        for row in 0..s.nrow {
+            if s.a1[row] == 11 || s.a2[row] == 11 {
+                s.flag_row[row] = 1;
+            }
+            for c in 0..s.nchan {
+                if lcg(&mut st) < 0.1 {
+                    for k in 0..4 {
+                        s.flag[4 * (row * s.nchan + c) + k] = 1;
+                    }
+                }
+                if lcg(&mut st) < 0.05 {
+                    s.weights[4 * (row * s.nchan + c)] = 0.;
+                }
+            }
+        }
+        s
+    }
+
+    fn pool(threads: usize) -> rayon::ThreadPool {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+    }
+
+    fn solution_bits(sol: &Solution) -> Vec<u64> {
+        let mut v: Vec<u64> = sol
+            .delays
+            .iter()
+            .flat_map(|d| [d[0].to_bits(), d[1].to_bits()])
+            .collect();
+        v.extend(
+            sol.gains
+                .iter()
+                .flat_map(|g| [g[0].re, g[0].im, g[1].re, g[1].im].map(f64::to_bits)),
+        );
+        v.extend(sol.flags.iter().chain(&sol.gain_flags).map(|&f| f as u64));
+        v.push(sol.iterations as u64);
+        v.push(sol.converged_fraction.to_bits());
+        v
+    }
+
+    #[test]
+    fn parallel_accumulate_is_main_bit_for_bit() {
+        // Every antenna's jhj and jhr from the per-antenna tasks against
+        // main's serial loop, with non-trivial gains, at 1, 2, 4 and 8 threads.
+        let s = rich();
+        let p = problem(&s);
+        let flags_cell = crate::solve::data_flags(&p);
+        let mid = mid_frequency(&s.freq);
+        let coeff: Vec<f64> = s
+            .freq
+            .iter()
+            .map(|&nu| 2. * std::f64::consts::PI * (nu / mid - 1.))
+            .collect();
+        let mut ivs = intervals(&p, &flags_cell);
+        assert_eq!(ivs.len(), 6);
+        let mut local = vec![0usize; s.nchan];
+        let mut st = 99u64;
+        for iv in ivs.iter_mut() {
+            for (i, &c) in iv.channels.iter().enumerate() {
+                local[c] = i;
+            }
+            for g in iv.gains.iter_mut() {
+                let a = 2. * lcg(&mut st) - 1.;
+                let b = 2. * lcg(&mut st) - 1.;
+                g.gain = [C64::new(a.cos(), a.sin()), C64::new(b.cos(), b.sin())];
+            }
+        }
+        // The dead antenna has no rows; antenna 0's autocorrelation is one.
+        assert!(ivs[0].ant_rows[11].is_empty());
+        assert!(ivs[0].ant_rows[0].iter().any(|r| r.side == SIDE_P | SIDE_Q));
+        let bits = |iv: &Interval| -> Vec<u64> {
+            iv.params
+                .iter()
+                .flat_map(|s| s.jhj.iter().chain(&s.jhr).map(|x| x.to_bits()))
+                .collect()
+        };
+        for iv in ivs.iter_mut() {
+            iv.accumulate_main(&p, &coeff, &local);
+            let want = bits(iv);
+            assert!(want.iter().any(|&b| b != 0));
+            for threads in [1, 2, 4, 8] {
+                pool(threads).install(|| iv.accumulate(&p, &coeff, &local));
+                assert_eq!(bits(iv), want, "{threads} threads");
+            }
+            iv.accumulate_serial(&p, &coeff, &local);
+            assert_eq!(bits(iv), want, "serial path");
+        }
+    }
+
+    #[test]
+    fn parallel_delay_errors_are_main_bit_for_bit() {
+        let s = rich();
+        let p = problem(&s);
+        let sol = solve(&p, &s.freq, &Settings::new()).unwrap();
+        assert!(sol.flags.contains(&1));
+        let want = delay_errors_main(&p, &s.freq, &sol.delays, &sol.flags).unwrap();
+        assert!(want.iter().any(|e| e[0] > 0.));
+        let b = |e: &[[f64; 2]]| -> Vec<u64> {
+            e.iter()
+                .flat_map(|x| [x[0].to_bits(), x[1].to_bits()])
+                .collect()
+        };
+        for threads in [1, 2, 4, 8] {
+            let got = pool(threads)
+                .install(|| delay_errors(&p, &s.freq, &sol.delays, &sol.flags))
+                .unwrap();
+            assert_eq!(b(&got), b(&want), "{threads} threads");
+        }
+    }
+
+    #[test]
+    fn whole_solutions_do_not_depend_on_threads() {
+        // Delays, gains, both flag sets, iterations and the stop fraction,
+        // with and without the FFT estimate and the referencing.
+        let s = rich();
+        let p = problem(&s);
+        for (estimate, reference) in [(Some(0), Some(0)), (None, Some(0)), (Some(3), None)] {
+            let settings = Settings {
+                estimate_antenna: estimate,
+                reference_antenna: reference,
+                ..Settings::new()
+            };
+            let runs: Vec<Vec<u64>> = [1, 2, 4, 8]
+                .iter()
+                .map(|&t| {
+                    solution_bits(&pool(t).install(|| solve(&p, &s.freq, &settings)).unwrap())
+                })
+                .collect();
+            for r in &runs[1..] {
+                assert_eq!(r, &runs[0], "estimate {estimate:?} reference {reference:?}");
             }
         }
     }
