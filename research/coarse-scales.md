@@ -106,7 +106,8 @@ any arm ran.
 ## 3b. Stage 0, simulated sky, measured (2026-12-07)
 
 glacier, 8 shared slots, twelve runs back to back in 7 minutes (03:23-03:30). Binary of
-`d3cddfa8` (branch `coarse-scales`); the base binary is `origin/main` `2bdf6177`. Settings as 3a.
+`d3cddfa8` (branch `coarse-scales`; later commits change a test-only line, the docs and this
+note); the base binary is `origin/main` `2bdf6177`. Settings as 3a.
 Results, scripts, logs and binary hashes: `research/results/coarse-scales/`. σ below is the
 control's residual rms, 24.5 µJy (set A: 23.9).
 
@@ -125,7 +126,7 @@ control's residual rms, 24.5 µJy (set A: 23.9).
 | A-13 | 7.8090 (−0.106 %) | 23.708 (0.9997) | 1.0000 / 0.9997 | 149 | 49,600 | 792 | 7 | 41.8 / 50.9 | **pass** |
 | A-6 | 7.8068 (−0.135 %) | 23.714 (0.9999) | 1.0013 / 0.9997 | 156 | 48,805 | 714 | 7 | 38.1 / 47.4 | **pass** |
 
-Truth 7.8169 Jy. Every run ends `Normal` at the threshold. The controls are real controls: 7,721
+Truth 7.8169 Jy. Every run ends `Normal` with stop `Threshold`. The controls are real controls: 7,721
 (P), 7,578 (D) and 11,933 (A) of their components are at scales that rule 13 restricts (29 px and
 above), and 6.09 to 6.10 Jy of the model. The restoring beam is the same in all nine runs
 (14.05″ × 8.31″). Wall times are shared-slot, single runs: no timing claim; the flag is not
@@ -148,9 +149,10 @@ meant to be faster.
 | A-6 | 33,582 / 335 | 2,834 / 53 | 7,003 / 101 | 4,102 / 112 | 965 / 74 | 319 / 39 | 0 / 0 | 0 / 0 |
 
 Rises above 20 % in loops at a scale, the cost rule 3 asks for: none in the gated set P (largest:
-scale 0 +11 %, 230 px +13 %); D-13 scale 0 +28 % (85 to 109); A-13 scale 0 +23 % (313 to 385) and
-115 px +43 % (53 to 76), with one more major cycle and +16 % loops in all (682 to 792); A-6
-115 px +40 % (53 to 74), one more major cycle, +5 % in all. With the automatic masks the 115 px
+P-6 14 px +14 %, 7 to 8; P-13 230 px +13 %, scale 0 +11 %); D-13 scale 0 +28 % (85 to 109), and
+D-6 scale 0 at the limit (+20 %, 85 to 102); A-13 scale 0 +23 % (313 to 385) and 115 px +43 %
+(53 to 76), with one more major cycle and +16 % loops in all (682 to 792); A-6 115 px +40 % (53
+to 74), one more major cycle, +5 % in all. With the automatic masks the 115 px
 scale places 1.5 to 1.7 times the components. The 922 px scale is used by no run, and A-6 does
 not use 461 px (41 components in A-c).
 
@@ -166,24 +168,26 @@ this field; the aperture ratios (0.992 to 1.001 on the 2 FWHM discs of the Gauss
 the image's pixels) say the same and are not gated.
 
 *Post hoc, 2026-12-07 (`differences.py`; not part of the rule).* The restored image of each arm
-less its control, in the control's σ:
+less its control, in the control's σ: rms and largest, over the whole image, off source and on
+source (discs of 2 FWHM on the Gaussians and 6 px on the points, 10.8 % of the pixels).
 
-| | rms | largest |
-| --- | ---: | ---: |
-| P-13 − P-c | 0.068σ | 2.8σ |
-| P-6 − P-c | 0.102σ | 2.8σ |
-| D-13 − D-c | 0.069σ | 2.3σ |
-| D-6 − D-c | 0.102σ | 2.9σ |
-| A-13 − A-c | 0.130σ | 4.3σ |
-| A-6 − A-c | 0.160σ | 4.7σ |
-| D-c − P-c (f64 against f32, no lattice) | 0.015σ | 0.44σ |
+| | all: rms | largest | off source: rms | largest | on source: rms | largest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| P-13 − P-c | 0.068 | 2.84 | 0.039 | 0.81 | 0.174 | 2.84 |
+| P-6 − P-c | 0.102 | 2.80 | 0.052 | 0.93 | 0.272 | 2.80 |
+| D-13 − D-c | 0.069 | 2.25 | 0.040 | 0.82 | 0.177 | 2.25 |
+| D-6 − D-c | 0.102 | 2.85 | 0.052 | 0.94 | 0.272 | 2.85 |
+| A-13 − A-c | 0.130 | 4.30 | 0.066 | 2.24 | 0.349 | 4.30 |
+| A-6 − A-c | 0.160 | 4.70 | 0.081 | 3.33 | 0.429 | 4.70 |
+| D-c − P-c (f64 against f32, no lattice) | 0.015 | 0.44 | 0.009 | 0.33 | 0.037 | 0.44 |
 
-So on this field the lattice changes the image 4.5 to 7 times as much as the precision of the
-minor loop does, and still by a tenth of the noise; neither arm is nearer the truth than the
-control by more than 0.1 %. H4 has no f64 rounding pair, so this is not section 3's yardstick
-(that is rule 2's, on ESO 137-006). Rule 2's off-source term allows 1.5 × 0.109σ = 0.16σ there:
-the simulated sky gives no margin to expect with the automatic masks (0.13σ, 0.16σ here) and
-some without them (0.07σ, 0.10σ).
+On this field the lattice changes the image 4.5 to 7 times as much as the precision of the minor
+loop does in sets P and D, and 9 to 11 times with the automatic masks (set A against the same
+f32/f64 pair; A has no f64 control). It is still a tenth of the noise over the image, and neither
+arm is nearer the truth than its control by more than 0.1 %. H4 has no f64 rounding pair, so this
+is not section 3's yardstick (that is rule 2's, on ESO 137-006). Indicative only, a different
+field and dynamic range: rule 2 allows 0.16σ off source, 1.55σ on source and 52σ at most; H4's
+arms are at 0.04 to 0.08σ, 0.17 to 0.43σ and 2.3 to 4.7σ.
 
 **Outcome.** Rule 1 is met by both rules in the gated set and in both reported sets. The stage 0
 decision (build with `s / 13`, or close N7) needs rule 2: the ESO 137-006 arms at 4800² × 6 have

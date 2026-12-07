@@ -57,8 +57,8 @@ def truth_restored(components, n, scale_arcsec, cov_b):
             cov = cov + s * s * np.eye(2)
         peak = c["flux"] * math.sqrt(np.linalg.det(cov_b) / np.linalg.det(cov))
         inv = np.linalg.inv(cov)
-        r = int(math.ceil(8 * math.sqrt(max(cov[0, 0], cov[1, 1])))) + 1
-        x0, y0 = int(round(c["x"])), int(round(c["y"]))
+        r = math.ceil(8 * math.sqrt(max(cov[0, 0], cov[1, 1]))) + 1
+        x0, y0 = round(c["x"]), round(c["y"])
         xs = np.arange(max(0, x0 - r), min(n, x0 + r + 1))
         ys = np.arange(max(0, y0 - r), min(n, y0 + r + 1))
         dx, dy = np.meshgrid(xs - c["x"], ys - c["y"])

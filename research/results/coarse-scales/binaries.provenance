@@ -1,4 +1,4 @@
 base: origin/main 2bdf6177, cargo build --profile gemclean --bin gemclean (worktree before any edit)
-lattice: coarse-scales d3cddfa8 (tree clean but for research/ files), the same command
+lattice: coarse-scales d3cddfa8 (tree clean but for research/ files), the same command; the branch tip differs from d3cddfa8 by one cfg(test) line of multiscale.rs, docs and research files
 8ff8209b7b0068ef6336e12578ef3951d3d3a2101f237f4d7e8851161051e12e *gemclean-base.exe
 320aa397008b85d715861c8af13b4b7070dfb0f087f135f6b67882d4162cc046 *gemclean-lattice.exe
