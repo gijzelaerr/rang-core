@@ -1,0 +1,10 @@
+## main
+python 3.12.3 linux x86_64 rust 1.93.1 maturin 1.16.0 RUSTFLAGS=-C target-cpu=x86-64
+87d9c82859f6f56d127b412cb87781f0e73b1f30
+33452a2e45a98cbc1065dcea7b933c01633542091bf215383d09a29c061643ce  dist/rang_core-0.5.0-cp310-abi3-manylinux_2_35_x86_64.whl  6147126
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:25.92
+## v050
+python 3.12.3 linux x86_64 rust 1.93.1 maturin 1.16.0 RUSTFLAGS=-C target-cpu=x86-64
+a65d03d0da7ef429ccc79fe4e3db37a4ae6265b5
+c2a329a7a50998f8dbb2b8980a316d64ab89bd7c27356eacf488169607120e4b  dist/rang_core-0.5.0-cp310-abi3-manylinux_2_35_x86_64.whl  5848972
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:52.75
