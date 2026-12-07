@@ -20,7 +20,7 @@ use pyo3::types::PyDict;
 use rang_core::clean_certified::Measurement;
 use rang_core::gemclean::mask::Masking;
 use rang_core::gemclean::multiscale::{
-    self, BiasReference, FourierResync, MultiscaleEnd, MultiscaleSettings, Shape,
+    self, FourierResync, MultiscaleEnd, MultiscaleSettings, Shape,
 };
 use rang_core::gemclean::{Beam, CycleStop, Settings, StopReason};
 
@@ -134,8 +134,6 @@ pub fn multiscale_image<'py>(
         shape: Shape::TaperedQuadratic,
         sub_minor_gain,
         divergence_limit: 4.0,
-        bias_reference: BiasReference::Theoretic,
-        point_cap: None,
         allow_negative: true,
         cache: None,
         // The per-loop resync, which the DD loops were measured with.
@@ -144,7 +142,6 @@ pub fn multiscale_image<'py>(
         trace: None,
         single: false,
         mask_bounds_scales: false,
-        lattice: None,
     };
     let masking = Masking {
         seed: None,

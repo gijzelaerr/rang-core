@@ -1444,11 +1444,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
-  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
-                            components are centred only on pixels whose x and y from the
-                            centre pixel are multiples of d, the largest power of two at
-                            most the scale / 13 (or / 6), scale in whole pixels, at least
-                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
@@ -1472,12 +1467,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
-  -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
-                            first-scale (the first non-zero scale as radler's first
-                            automatic scale 4b) or a size in pixels
-                            (research/multiscale-flux-fix.md)
-  -multiscale-point-cap <c> cap every non-zero scale's bias at c / its PSF peak, so that a
-                            bare point is cleaned at scale 0 when c < 1 (default: none)
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):

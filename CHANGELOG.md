@@ -28,11 +28,14 @@ the release notes are the section of this file for that version.
   dynamic range of 12,000, as two f64 runs that differ in rounding do, and 1.3 to 1.5 times as much as that at
   170,000. `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) gives the f64 path. Scale 0
   reads the PSFs in place and the convolved maps are reused (same bytes, 1.10 times).
-- GeMClean, a research flag (`research/coarse-scales.md`, stage 0, measured as a null on ESO 137-006; not for science runs): `-multiscale-lattice <13|6>`
-  centres a multiscale scale's components only on a lattice of step `d` pixels through the centre pixel, `d` the
-  largest power of two at most the scale (in whole pixels) / 13 or / 6, on top of the mask in force (FITS, the eroded
-  masks of `-fits-mask-scales`, the automatic per-scale masks). The report gains `lattice_rule` and per scale
-  `lattice_step` with it. No speed-up; without the flag the outputs are the same bytes.
+- Removed (research closed as null; off by default, so outputs without them are the same bytes):
+  `gemclean -multiscale-lattice` (added earlier in this cycle; `research/coarse-scales.md`, N7 closed as null on
+  2026-12-07, rule 2 failed for both lattices) and `gemclean -multiscale-bias-reference` and
+  `-multiscale-point-cap` (issue #23 step 4, `research/multiscale-flux-fix.md`, null on 2026-11-16). `-no-negative`
+  stays. The reports lose `lattice_rule`, `lattice_step`, `bias_reference` and `point_cap`, which only those flags wrote.
+- `tools/dev_bench.py` hashes gemclean's `memory_estimate` without the figures made from the measured resident memory
+  (`bytes`, `gib`, the phases' `bytes`, `resident`, `resident_peak`, `cache_hold`, `channels_at_once`), so two
+  identical runs no longer differ there.
 - Clean masks (`research/breizorro-mask.md`): `rang.mask` and `rang-core mask IMAGE` make breizorro 0.2.0's mask of a
   restored image (the same pixels on the test image; NumPy and astropy only), with breizorro's option names; region
   files, the catalogue, the GUI and `--sum-peak` are not ported. **Behaviour change:** `selfcal.cleanmask_method:
