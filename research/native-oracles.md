@@ -122,8 +122,90 @@ on nash.
 
 ## 5. Correctness (measured)
 
-(Filled in when the runs finish.)
+Run root `/home/gijs/rang-data/outputs/20261207-native-oracles/` on nash. The
+smoke `smoke-base.ms` was cut again there from #65's `base.ms` with #65's
+`prep.py smoke ... 300` (74,214 rows, as #65's); every run gets a fresh
+`prep.py arm` copy (B channels flagged).
+
+**rang, native against baseline wheel: byte-identical.** `rang-core selfcal`
+with `rang-smoke.yaml` (`rang_chain.sh`, runs `rang/r{1,2}-{baseline,native}`):
+`compare.py files` finds 150 output files equal between r1-baseline and
+r1-native, every FITS image of both rounds and the final, the gain store and
+the masks among them, and all 78 files of the self-calibrated MS equal by
+SHA-256 (`ms-sha256.txt`). The 9 that differ (gemclean logs, image reports,
+summary, state, selfcal log) differ the same way between two runs of one wheel:
+wall times, heap counters, paths, timestamps and the gemclean script's path and
+hash. The rule's first clause holds; no tolerance is needed.
+
+**WSClean, both native images against the KERN build: within the rules by
+two orders of magnitude or more.** `wsc_chain.sh`, #65's cut argv for image 1
+(4,096², 2″, `-field 3`, DATA, auto-mask 10, 3 joined channels, `-j 16`) on the
+smoke, runs `wsc/r1-{kern,native,nfftw}-{ws,wg}`, `compare.py wsclean`
+([results.json](results/native-oracles/results.json)):
+
+| native image vs KERN, r1 | dirty and PSF: max abs Δ / max abs ref (rule 1e-4) | cleaned: Δ rms / residual rms (rule 0.1) | model flux, peak (rule 1 %) | components |
+| --- | ---: | ---: | ---: | --- |
+| native, w-stacking | ≤ 1.6e-5 | ≤ 8.2e-4 | ≤ 1.4e-5, ≤ 2.6e-5 | 1,123 = 1,123 |
+| native, wgridder | ≤ 1.6e-5 | ≤ 8.2e-4 | ≤ 1.4e-5, ≤ 2.6e-5 | 1,123 = 1,123 |
+| native + FFTW, w-stacking | ≤ 1.6e-5 | ≤ 8.2e-4 | ≤ 1.4e-5, ≤ 2.6e-5 | 1,123 = 1,123 |
+| native + FFTW, wgridder | ≤ 1.6e-5 | ≤ 8.2e-4 | ≤ 1.4e-5, ≤ 2.6e-5 | 1,123 = 1,123 |
+| KERN r1 vs KERN r2 (run-to-run) | – | ≤ 1.9e-6 | ≤ 1e-8, ≤ 1.1e-7 | 1,123 = 1,123 |
+
+The largest differences are in channel 0000 and the MFS plane, the others
+≤ 4.3e-7. The dirty and PSF planes are those written by the cleaned runs: the
+separate `-niter 0` runs refused the argv (`-save-source-list` needs cleaning,
+exit 255), so they give nothing, and the first major cycle's dirty image and
+the PSF of the cleaned runs are the same products.
 
 ## 6. Timing on #65's smoke (small cut, shared hold, indicative)
 
-(Filled in when the runs finish.)
+nash, one shared hold of 16 slots per chain, not pinned (cores 20-35 belonged
+to another job), `nice -n 19 ionice -c3`, 16 threads, `measure.py` (wall, CPU
+time of the process group, neighbour load). Neighbour load mean 6-12 cores in
+round 1 and 15-19 in round 2, so round 2 brushes #65's tier-2 bar of 18
+(r2-native-ws 18.7). Small cut, decides nothing.
+
+WSClean image 1, order r1 kern, native, nfftw per gridder (wg then ws), r2
+reversed:
+
+| build | gridder | wall r1 / r2 (s) | CPU r1 / r2 (s) | inversion + prediction + deconvolution r1 (s) |
+| --- | --- | ---: | ---: | --- |
+| KERN | wgridder | 169.3 / 181.5 | 583 / 605 | 81 + 47 + 23 |
+| native | wgridder | 158.7 / 172.1 | 485 / 513 | 74 + 42 + 23 |
+| native + FFTW | wgridder | 168.2 / 171.0 | 510 / 508 | 79 + 44 + 26 |
+| KERN | w-stacking | 172.0 / 183.6 | 589 / 611 | 82 + 47 + 24 |
+| native | w-stacking | 158.3 / 171.1 | 483 / 495 | 74 + 43 + 23 |
+| native + FFTW | w-stacking | 163.6 / 169.9 | 506 / 509 | 78 + 43 + 23 |
+
+- Native WSClean is 5-8 % faster in wall than KERN's in both rounds and both
+  gridders, and uses 15-19 % less CPU time. FFTW built for the CPU adds
+  nothing on top (between native and KERN in wall and CPU), so the image with
+  Ubuntu's FFTW is the faster oracle here.
+- On this cut WSClean averages only about 3.5 busy cores of the 16 (CPU / wall);
+  the gridding is not what bounds the wall, so the gap on #65's full cut
+  (6x the rows, 573-595 s per image in #65) may differ. The tier-1 repeat
+  measures that.
+
+rang `rang-core selfcal` (`rang-smoke.yaml`, 2 rounds of Sd and GeMClean at
+1,024², 16 threads), order baseline, native, native, baseline:
+
+| wheel | wall r1 / r2 (s) | CPU r1 / r2 (s) | peak RSS (GB) |
+| --- | ---: | ---: | ---: |
+| baseline (`x86-64`) | 371.6 / 359.7 | 1,854 / 1,798 | 14.2 |
+| native | 378.1 / 373.5 | 1,894 / 1,868 | 14.1-14.2 |
+
+- **Null for rang:** the native wheel is not faster (+2-4 % wall, within the
+  spread of the two runs of one wheel) and its outputs are byte-identical. The
+  hot kernels already pick AVX2 at run time in the baseline wheel. The
+  distributable wheel is therefore rang's native build for this comparison.
+
+## 7. For the tier-1 #65 repeat
+
+- Oracle arm O: WSClean from
+  `/home/gijs/rang-data/oracles/wsclean-native-nash/rang-wsclean-native-nash_3.7.sif`
+  (SHA-256 `d6b77253...91a6`) in place of `rang-o-casa_6.7.6.14.sif`, the same
+  argv; QuartiCal unchanged (numba compiles for broadwell).
+- Arm R: either venv in `/home/gijs/rang-data/oracles/rang-nash/` (same outputs);
+  `venv-native` names the claim more plainly. Both are at `17a5646b`, which has
+  sd-parallel; a repeat at a later main needs a rebuild with `build_rang.sh`.
+- Both SIFs bind to nash's CPU family (broadwell); do not run them elsewhere.
