@@ -1,0 +1,14 @@
+dc2669429fdb5bfde2910f7f55e46e55df3ee204
+100
+456
+-rwxr-xr-x 1 root root 11774080 Dec  6 22:28 /src/Obit/ObitSystem/Obit/bin/MFImage
+9c26a4ca425f14ab333fa0aec87138e516ba0b440c5933e23a15154f3d2db7dc  /src/Obit/ObitSystem/Obit/bin/MFImage
+e039c91dbb0a7b326c42973fea5200269bafd87cedab840c70da716994372afb  /src/Obit/ObitSystem/Obit/TDF/MFImage.TDF
+881:    dim[0] = dim[1] = dim[2] = dim[3] = dim[4] = 1;
+906:    dim[0] = dim[1] = dim[2] = 1;  /* Grumble, grumble  */
+911:    dim[0] = dim[1] = dim[2] = 1;  /* Grumble, grumble  */
+1088:  dim[0] = 4; dim[1] = dim[2] = dim[3] = dim[4] = 1;
+1115:    dim[0] = 4; dim[1] = dim[2] = dim[3] = dim[4] = 1;
+2474:  dim[0] = dim[1] = dim[2] = dim[3] = dim[4] = 1;
+2486:    dim[0] = dim[1] = dim[2] = dim[3] = dim[4] = 1;
+Obit python ok

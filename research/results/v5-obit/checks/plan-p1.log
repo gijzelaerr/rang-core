@@ -1,0 +1,8 @@
+START 2026-12-07T12:50:36+02:00 pid 788870 plan p1
+RUN G-S1-j1-r1 rc=0 wall=925s (lock wait included) 2026-12-07T13:06:01+02:00
+RUN W-S1-j1-r1 rc=0 wall=475s (lock wait included) 2026-12-07T13:13:56+02:00
+RUN O-S1-j1-r1 rc=0 wall=15128s (lock wait included) 2026-12-07T17:26:04+02:00
+RUN G-P-j1-r1 rc=0 wall=9127s (lock wait included) 2026-12-07T19:58:11+02:00
+RUN W-P-j1-r1 rc=0 wall=3310s (lock wait included) 2026-12-07T20:53:21+02:00
+SKIP O-P-j1-r1 (section 5 contingency) 2026-12-07T20:53:21+02:00
+END 2026-12-07T20:53:21+02:00

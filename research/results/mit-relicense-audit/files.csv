@@ -271,6 +271,12 @@ python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
 python/rang/watch.py,440,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/build_rang.sh,29,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/finalize.sh,32,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/pipeline.sh,39,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/v5_nash.py,392,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/v5_score.py,169,a,-,-,-,0,-,-
 src/lib.rs,976,a,-,-,-,0,-,-
 src/linalg.rs,483,a,-,-,-,0,-,-
 src/main.rs,11,a,-,-,-,0,-,-
@@ -567,6 +573,8 @@ tools/oracles/msv2-edge/fixture.py,59,a,-,-,-,0,-,-
 tools/oracles/multinode/nash_points.sh,32,a,-,-,-,0,-,-
 tools/oracles/multinode/run.py,408,a,-,-,-,0,-,-
 tools/oracles/nash/timed.py,158,a,-,-,-,0,-,-
+tools/oracles/obit/build.sh,40,a,-,-,-,0,-,-
+tools/oracles/obit/build_py.sh,15,a,-,-,-,0,-,-
 tools/oracles/pfb-imaging/build.sh,24,a,-,-,-,0,-,-
 tools/oracles/sliced/all.sh,45,a,-,-,-,0,-,-
 tools/oracles/sliced/batch.sh,39,a,-,-,-,0,-,-

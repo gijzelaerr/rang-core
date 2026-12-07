@@ -1,0 +1,22 @@
+{
+ "run": "O-S1-j1-r1",
+ "arm": "O",
+ "ds": "S1",
+ "j": 1,
+ "rep": 1,
+ "tag": "",
+ "rc": 0,
+ "host": "nash",
+ "end": "2026-12-07T17:26:04+02:00",
+ "user_s": 15087.55,
+ "sys_s": 24.8,
+ "wall_s": 15115.0,
+ "maxrss_gb": 1.0937423706054688,
+ "exit": 0,
+ "cpu_per_wall": 0.9998246774727091,
+ "outer_wall_s": 15116.250590295997,
+ "sha256": {
+  "GEMCLEAN_BENCHI.fits": "65173f83b9c6ad80c9f329d2bcb85f2b98cd98783533bc07dcb189bd3c33577b"
+ },
+ "binary": "/home/gijs/rang-data/outputs/20261206-v5-obit/build/rang-obit_dc26694-p1.sif"
+}

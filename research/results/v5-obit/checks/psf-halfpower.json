@@ -1,0 +1,20 @@
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261206-v5-obit/runs/W-S1-j16-r1/w-MFS-psf.fits",
+  "bmaj_arcsec": 10.180207694296632,
+  "bmin_arcsec": 8.030370287018702,
+  "bpa_deg": -11.845267778195051,
+  "pixels": 47,
+  "cell_arcsec": 1.5000000000000013,
+  "rms_misfit": 0.010805021622478428
+ },
+ {
+  "file": "/home/gijs/rang-data/outputs/20261206-v5-obit/runs/G-S1-j16-r1/g-MFS-psf.fits",
+  "bmaj_arcsec": 10.180183081373128,
+  "bmin_arcsec": 8.030298022327997,
+  "bpa_deg": -11.844922552843343,
+  "pixels": 47,
+  "cell_arcsec": 1.4999999999999998,
+  "rms_misfit": 0.010805089027240696
+ }
+]
