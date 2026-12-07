@@ -353,6 +353,9 @@ Wakker and Schwarz's multi-resolution CLEAN (1988) and section 6.
 - Risk: the tapered quadratic is compact, so its spectrum has a tail; the
   truncation is an error per loop, removed at the exact pass. Weeks of work.
   Only after the per-scale split says the ceiling is real.
+- 2026-12-07: closed as a null. Stage 0 ([coarse-scales.md](coarse-scales.md) 3c): centres on
+  a lattice change the ESO 137-006 image by 4.7σ (`s / 13`) and 5.3σ (`s / 6`) rms on source
+  against 1.55σ allowed.
 
 ### N8. Early major cycles on a subset of the data (T)
 
