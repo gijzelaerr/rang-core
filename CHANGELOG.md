@@ -92,6 +92,10 @@ the release notes are the section of this file for that version.
   (side by side on a shared host); FITS byte-identical. The temporary files grow by 16 B × (n+1) × 2n per beam
   (2.15 GB at that size) and 4 B × n² per image and major cycle
   (`<name>-dirty-<n>.residual-<cycle>.tmp`, removed as the cycle ends).
+- GeMClean memory, third pass (#32, `research/iquv-memory.md`): with `-reorder`, each beam's exterior waits in
+  the temporary file while the later PSFs are gridded, and is read back before the clean. Joined IQUV at 2,048² × 8
+  channels on the small cut (Windows): peak private memory 3.44 to 2.75 GiB, and the peak is now the minor cycle;
+  FITS byte-identical. The temporary file grows by 4 B × (2n−1)² per beam (1.07 GB at that size).
 - **Behaviour change** (#71, `research/multiscale-memlimit.md`): GeMClean estimates its peak for `-multiscale` with
   several output channels and refuses a run above `-memory-limit` (`data.memory_limit_gb`, default 8) before the first
   PSF, naming the figure; such runs went unchecked. An image of 6,144² needs about 19.4 GiB

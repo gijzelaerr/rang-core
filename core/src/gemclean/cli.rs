@@ -3785,6 +3785,9 @@ impl<T: Real + Send + Sync> PolBuild<T> {
                 // file (research/iquv-mem2.md).
                 if let Some(f) = &self.vis_file {
                     beam.park_spectrum(f)?;
+                    // The exterior waits in the file until the clean
+                    // (research/iquv-memory.md).
+                    beam.park_exterior(f)?;
                 }
                 self.beams.push(beam);
                 if p == 0 {
@@ -3861,7 +3864,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     let kout = central.len();
     let PolBuild {
         measurements,
-        beams,
+        mut beams,
         beam_of,
         shared_beam,
         restoring,
@@ -3877,6 +3880,11 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     let ne = measurements.len();
     if ne != kout * npol {
         return Err("one entry per output channel and polarisation is needed".into());
+    }
+    // -reorder parked the exteriors while the PSFs were gridded; the steps
+    // gather from them (research/iquv-memory.md).
+    for b in &mut beams {
+        b.unpark_exterior()?;
     }
     if memory::counting() {
         // Summed over the entries, by buffer (research/gemclean-memory.md).
