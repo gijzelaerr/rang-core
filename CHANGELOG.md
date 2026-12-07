@@ -15,11 +15,13 @@ the release notes are the section of this file for that version.
   polcal default (`'obs,scan'`); KCROSS departs from CARACal and CASA's gaincal (both `''`), as the delay is
   instrumental. Results change only where the polarisation calibrator has more than one scan (on the fixtures:
   Kcross, Xf and Df move on two scans; every table the same bytes on one). `combine: ''` written out gives the
-  earlier per-scan solve and the earlier bytes; earlier configurations that leave `combine` out of KCROSS (E2-B's
-  among them) need it to reproduce their runs.
+  earlier per-scan solve and the earlier bytes. Every KCROSS term on record leaves `combine` out (the UHF and
+  S-band gate configurations, E2-B, E2-N, the I8 notebook among them): add `combine: ''` to reproduce their runs.
+  KCROSS is chunked by whole intervals, not by channel, so its one combined interval must fit
+  `data.memory_limit_gb` (or use `calibrate.average_time`).
 - Calibrate (issue #74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional
-  `scan:` (such as `21`, `17,21~23` or a list) and `timerange:` (such as `2026/03/01/20:10:00~20:40:00` or
-  `20:10:00+00:30:00`), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
+  `scan:` (such as `"21"`, `"17,21~23"` or a list) and `timerange:` (such as `"2026/03/01/20:10:00~20:40:00"` or
+  `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
   configuration errors), restricting the rows that term solves on within `data.scans`; applying the table is
   unchanged. Refused on `complex`. Without the keys the configuration, its stage hash and the outputs are as before.
 

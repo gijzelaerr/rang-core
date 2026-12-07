@@ -375,3 +375,69 @@ def test_no_selection_passes_calibrates_scan_list_unchanged():
     sel = cal_select.for_term(scans, {"scan": "2"})
     assert sel == cal_select.RowSelection((1, 2), "2", None)
     assert sel.setting() == {"within": [1, 2], "scan": "2"}
+
+
+YAML = """\
+version: 1
+fields: {fcal: [CAL], xcal: [TGT]}
+calibrate:
+  refant: m000
+  model: {source: unity}
+  primary:
+    terms:
+      - {type: K, scan: "1"}
+      - {type: G, preapply: [K], scan: "17,21~23", timerange: ">20:10:00"}
+  polcal:
+    model: {source: column, column: MODEL_DATA}
+    terms:
+      - {type: Gpol, solint: 60s, preapply: [K, G]}
+      - type: KCROSS
+        name: Kc
+        preapply: [K, G, Gpol]
+        scan: ">=2&<=9"
+        timerange: "2017/06/20/12:00:00~2018/01/01/00:00:00"
+"""
+
+
+def test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors():
+    raw = core_config.loads(YAML)
+    config, errors = _resolve(raw)
+    assert errors == []
+    g = config["calibrate"]["primary"]["terms"][1]
+    assert g["scan"] == "17,21~23" and g["timerange"] == ">20:10:00"
+    bad = YAML.replace('timerange: ">20:10:00"', "timerange: 20:10:00")
+    _, errors = _resolve(core_config.loads(bad))
+    assert any(p.endswith("terms[1].timerange") and "quoted" in t for p, t in errors)
+    bad = YAML.replace('scan: "17,21~23"', "scan: 17,21~23")
+    _, errors = _resolve(core_config.loads(bad))
+    assert any(p.endswith("terms[1].21~23") for p, _ in errors)
+
+
+def test_chain_terms_carry_the_selection(two_scans, tmp_path):
+    from rang import core_pipeline
+
+    config, errors = _resolve(core_config.loads(YAML))
+    assert errors == []
+    info = core_pipeline.inspect_ms(two_scans)
+    terms = {t["name"]: t for t in core_pipeline.chain_terms(config, info, tmp_path)}
+    assert (terms["K"]["scan"], "timerange" in terms["K"]) == ("1", False)
+    assert terms["G"]["timerange"] == ">20:10:00"
+    assert terms["Kc"]["scan"] == ">=2&<=9" and terms["Kc"]["combine"] == "scan"
+    assert terms["Kc"]["timerange"].startswith("2017/")
+    assert "scan" not in terms["Gpol"] and "timerange" not in terms["Gpol"]
+
+
+def test_a_unit_model_solve_takes_the_selected_rows(two_scans):
+    """G with CASA's unit model (`_solve_one`'s `_rows_of`) on field 1:
+    per scan two solutions, on scan 9 one, from its rows only."""
+    term = {"type": "G", "name": "G", "solint": "inf", "combine": "",
+            "calmode": "ap", "refant": 0, "refantmode": "flex", "minsnr": 0.0,
+            "minblperant": 2, "uvrange": "", "preapply": [], "interp": [],
+            "max_iterations": 50, "stop_criterion": 1e-7, "stop_fraction": 0.99,
+            "model": "unit"}  # fmt: skip
+    common = {"model_column": "MODEL_DATA", "weight_column": "WEIGHT"}
+    table = cal_chain._solve_one(two_scans, term, 1, {}, common)[0]
+    assert sorted(set(np.asarray(table.main["SCAN_NUMBER"]).tolist())) == [2, 9]
+    table = cal_chain._solve_one(two_scans, dict(term, scan="9"), 1, {}, common)[0]
+    assert set(np.asarray(table.main["SCAN_NUMBER"]).tolist()) == {9}
+    assert len(set(np.asarray(table.main["TIME"]).tolist())) == 1

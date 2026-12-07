@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-or-later
 """CASA's `scan` and `timerange` selection for one calibrate term (issue #74,
 research/cal-select.md).
 

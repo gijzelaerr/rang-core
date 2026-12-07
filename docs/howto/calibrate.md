@@ -41,7 +41,7 @@ A K, G, B, F, Gpol, KCROSS, Xf or Df term takes `scan` and `timerange`, CASA
 of two 3C 286 scans while Gpol and KCROSS keep both:
 
 ```yaml
-      - {type: Xf, name: Xf, solint: inf, scan: 21, parang: true,
+      - {type: Xf, name: Xf, solint: inf, scan: "21", parang: true,
          preapply: [K, G, B, Gpol, Kcross], interp: [linear, linear, linear, linear, nearest]}
 ```
 
@@ -52,7 +52,11 @@ of two 3C 286 scans while Gpol and KCROSS keep both:
 bound) or a single `T` (within half an integration), joined by commas.
 These are casacore's MSSelection rules; `hh:mm` (which casacore reads as
 minutes and seconds), wildcards and other forms are configuration errors.
-A selection that leaves no row of a field the term solves on stops the stage.
+Quote both in YAML: unquoted, `17,21~23` splits in a flow mapping, `>` and
+`<` start a block scalar, `20:10:00` is read as the number 72600 (refused)
+and `021` as octal 17 (accepted, scan 17). A selection that leaves no row of
+a field the term solves on stops the stage, also when the term has other
+fields with rows (CASA would solve those).
 
 ## The 1GC chain in Stokes I
 

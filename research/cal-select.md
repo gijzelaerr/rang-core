@@ -45,11 +45,20 @@ the stage hash of a configuration that leaves `combine` out changes (its results
 writes it does not.
 
 This changes results on every block whose polarisation calibrator has more than one scan in the solve, for
-configurations that leave `combine` out of KCROSS or Xf. In the repository those are the KCROSS terms of
-`tests/data/w2/e2b.yaml`, `research/results/e2-acceptance-scripts/e2b.yaml` (E2-B, frozen), the
-`research/results/calwt-l0-48/*/cfg/*.yaml` and `apply-calwt/a1/a1.yaml` configurations, and the calibrate how-to's
-example; their Xf terms already write `combine: scan`. The frozen configurations are not edited: to reproduce a run
-made before this change, add `combine: ''` to its KCROSS term.
+configurations that leave `combine` out of KCROSS or Xf. `git grep` over the repository (YAML, Python, notebooks,
+Markdown; 2026-12-07): **every KCROSS term leaves `combine` out**, and every Xf term but the tests' writes
+`combine: scan`. So the KCROSS of every configuration on record changes meaning where its polarisation
+calibrator has two scans or more, among them the release-gate configurations (`research/results/uhf-gate/uhf-dev*.yaml`,
+`uhf-heldout*.yaml`, `sband-gate/s*-dev*.yaml`, which `tools/dev_bench.py` also reads for the dev fixtures),
+E2-B and E2-N (`e2-acceptance-scripts/`, `e2n-scripts/`), the calwt and chi-offset studies, `tests/data/w2/e2b.yaml`,
+the I8 notebook, `examples/check_c6w.py`, `check_e0.py`, `tools/oracles/chunk_tasks/run.py`, `tools/oracles/w3b/compare.py`
+and the calibrate how-to's example. None is edited: to reproduce a run made before this change, add `combine: ''`
+to its KCROSS term.
+
+Memory: KCROSS is solved in chunks of whole solution intervals and not by channel (`cal_pol.kcross`,
+`per_channel=False`), so with scans combined its one interval holds every polarisation-calibrator scan, as Xf's
+already did with `combine: scan`. A configuration whose per-scan KCROSS fitted `data.memory_limit_gb` can now be
+refused for KCROSS unless `calibrate.average_time` is on (not measured here).
 
 ## 3. Issue #74: `scan` and `timerange` on a term
 
@@ -75,13 +84,21 @@ otherwise (two lines in `cal_gain.py`, one in `cal_pol.py` for the recorded sett
 passes the run's scan list exactly as before. The keys are left out of the resolved term when not given, so the
 stage hash of a configuration without them is unchanged (`tests/test_cal_select.py` holds main's hash).
 
+Departures from CASA: a term with several fields whose selection leaves one of them without rows stops the stage
+(CASA would solve the fields that have rows). In YAML both keys must be quoted: unquoted, `17,21~23` splits in a
+flow mapping (an unknown-key error), `>` and `<` start a block scalar (a YAML error), `20:10:00` is YAML 1.1's
+sexagesimal integer 72600 (refused as not a string) and `021` is octal 17 (accepted: scan 17, which no check can
+catch).
+
 ## 4. Measured on fixtures
 
 `research/results/cal-select/fixtures.py`, Windows workstation, heavy lock shared 2 slots, 13 s for both arms:
 two synthetic fixtures built from C2e's calibrator MS (field 1 the polarisation calibrator, 10 ns cross-hand delay,
 0.7 rad cross-hand phase; fixture `two` adds a second scan 3 h later with 40 ns), the chain K, G, Gpol, KCROSS,
-Xf, Df resolved by `core_config` and `core_pipeline.chain_terms`, run by `cal_chain.run` with main's code
-(`origin/main` `daa6b75f`) and the branch's. SHA-256 of every file of every written table (162 files per arm):
+Xf, Df resolved by `core_config` and `core_pipeline.chain_terms`, run by `cal_chain.run` with main's Python
+(`origin/main` `daa6b75f`, `git archive`) and the branch's. Both arms used the main checkout's extension
+(`_core.pyd`, built from an earlier main whose Rust differs from `daa6b75f` in GeMClean only), as did the
+local test runs; the quick check and CI build the branch's own. SHA-256 of every file of every written table (162 files per arm):
 
 | Fixture | Arm (KCROSS, Xf `combine`) | Same bytes as main | Moves |
 | --- | --- | --- | --- |
@@ -104,6 +121,9 @@ chunked, time-averaged one.
 
 ## 5. Not done
 
-- The dev fixtures (`dev-cal`, on nash) were not run: this task ran nothing on nash. `dev-cal` has one 3C 286
-  scan; by section 4 its Kcross and Xf should keep their bytes, to be confirmed at the next dev-cal run.
+- The dev fixtures (`dev-smoke`, `dev-cal`, on nash) were not run: this task ran nothing on nash. `dev-smoke` has
+  one 3C 286 scan (120 s of scan 2), so by section 4 its tables should keep their bytes; how many 3C 286 scans
+  `dev-cal` holds was not checked. Both to be read at the next dev-fixture run.
+- The F path with a selection is wired (`cal_fluxscale.bootstrap` selects through the same `_scan_keep`) but not
+  tested on its own.
 - casacore's selection forms outside the subset (section 3), and `scan`/`timerange` on the apply targets.

@@ -1305,7 +1305,8 @@ def _check_value(path, key, value, errors):
             if base == "scansel":
                 return cal_select.scan_text(value)
             if not isinstance(value, str):
-                return bad(f"a string ({cal_select.TIME_FORMS})")
+                # YAML 1.1 reads an unquoted 20:10:00 as a number (72600).
+                return bad(f"a quoted string ({cal_select.TIME_FORMS})")
             if not value.strip():
                 return None
             cal_select.parse_timerange(value)
