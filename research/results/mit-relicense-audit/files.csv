@@ -738,3 +738,6 @@ research/results/coarse-scales/compare.sh,14,a,-,-,-,0,-,-
 research/results/coarse-scales/differences.py,71,a,-,-,-,0,-,-
 research/results/coarse-scales/job.sh,20,a,-,-,-,0,-,-
 research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
+research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
+research/results/sd-parallel/smoke.sh,37,a,-,-,-,0,-,-
+research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
