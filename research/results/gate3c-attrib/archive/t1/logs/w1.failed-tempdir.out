@@ -1,0 +1,26 @@
+heavy_lock: waiting for head 01796657164515001367-linux-1121917.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796658041102263485-linux-1131149.json, which fits
+heavy_lock: waiting for shared jobs to fit
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+=== IMAGING TABLE ===
+       # Pol Ch JG ²G FG FI In Freq(MHz)
+| Independent group:
++-+-J- 0  I   0  0  0  0  0  0  544-612 (128)
+  +-J- 1  I   1  0  1  1  0  0  612-680 (128)
+  +-J- 2  I   2  0  2  2  0  0  680-748 (128)
+  +-J- 3  I   3  0  3  3  0  0  748-816 (128)
+  +-J- 4  I   4  0  4  4  0  0  816-884 (128)
+  +-J- 5  I   5  0  5  5  0  0  884-952 (128)
+  +-J- 6  I   6  0  6  6  0  0  952-1020 (128)
+  +-J- 7  I   7  0  7  7  0  0  1020-1088 (128)
+An exception occurred, writing back will be skipped.
+Cleaning up temporary files...
++ + + + + + + + + + + + + + + + + + +
++ An exception occured:
++ >>> Error opening temporary meta file /p/tmp/dev-img-3k.ms-meta-0000.tmp
++ + + + + + + + + + + + + + + + + + +

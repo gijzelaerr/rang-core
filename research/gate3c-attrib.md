@@ -324,3 +324,51 @@ imager, and V1-cut still checks that both see the same data. The failed log is k
   (`t1/logs/w1.failed-category.out`).
 - 17:43: the third launch failed on the missing `-temp-dir` (`/p/tmp`); the driver now creates it
   (`t1/logs/w1.failed-tempdir.out`). No image was made by any failed launch.
+
+## 9. Tier 1 on dev-img-3k: C-V met on paper, the cut cannot test (2026-12-07, nash, shared)
+
+Archive `results/gate3c-attrib/archive/t1/` (`cv.json`, steps, `time -v`, the WSClean logs without
+iteration lines, the three failed launches). Run root `nash:~/rang-data/outputs/20261207-gate3c-attrib/t1`.
+Venv from `45b9ec44` (extension SHA-256 `f0edfdc9…`), field 3.
+
+| Arm | Wall | Peak RSS | Major cycles | Components | Model flux | of which scale 1,293 px |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 | 4,231 s | 7.1 GB | 4 (threshold) | 20,593 | 85.2 Jy | 75.9 Jy (1,032 comps) |
+| W2 | 4,200 s | 7.1 GB | 4 (threshold) | 20,771 | 92.3 Jy | 82.2 Jy (1,181 comps) |
+
+- **C-V, W2 against W1, inner 0.7°: n 4, median 0.972, robust scatter 2.83 %.** σ (the scorer's MFS
+  residual MAD) is 5.29 mJy, about 30 times WSClean's own noise estimate on this cut (171 µJy):
+  WSClean's largest scale ran away, so the residual is dominated by large-scale structure and only
+  9 candidates pass 10σ in the whole image. Dirty W1 against W2: 9.5e-7 of the peak.
+- **Reading.** C-V's number (≥ 0.3 %) is met, but four sources cannot carry a 1 % statistic, and
+  the clean is not a regime E2-N was in. By A2's stop rule the cut is reported, not read: **no G
+  or G′ arm was run, and H-PLAY-G is untested.**
+- **What the cut shows (post hoc, deciding nothing).** With the 3c argv, WSClean puts 90 % of its
+  model into the 1,293 px scale (about 1.1°, larger than the shortest baselines constrain) and two
+  identical runs differ there by 6 Jy and their compact fluxes by 3 % median. That is the same
+  family as E2-N, where scales ≥ 77 px held ±0.1 Jy of either sign that differed between all three
+  arms, only far milder. It points at the multiscale scale range, not at GeMClean.
+
+## 10. Where this leaves #7 (2026-12-07)
+
+- **Ruled out as the cause of E2-N's excess**, on the existing FITS: the restoring beam (equal to
+  1e-6), flux-proportional terms (bounded at 0.05 % by the > 200σ bin), the scorer's free-centre fit
+  (T0-FIT), a smooth arm-specific background (T0-LS: real, but WSClean's own runs carry it too; it
+  leaves e at 0.74 %), and residual inconsistency (T0-RES and its differential: GeMClean's residuals
+  agree with its model as well as WSClean's do with each other's).
+- **Not attributed.** Every measure that separates GeMClean from WSClean is 5-25 % larger than the same
+  measure between two WSClean runs. That is the signature of a third clean realisation with a
+  somewhat larger play than WSClean's (H-PLAY-G needs about 1.6 times). It is untested: the only
+  cheap cut available (dev-img-3k) has 4 usable sources.
+- **No code fix is proposed**, because nothing in GeMClean was found wrong. No frozen fix note.
+- **The decisive runs, for the coordinator's word** (none started):
+  1. **G′ on E2-N** at full size, as section 4: one GeMClean run with `RAYON_NUM_THREADS` 8 (or
+     `-wgridder-accuracy 9e-5` if byte-identical), read as b² = s_GW² − (s_GG′² + s_WW²)/2 ≤ (0.5 %)².
+     H-PLAY-G holds if s_GG′ is about 1.2 % or more. Cost: the calibrated MS must be rebuilt (copy of
+     `e2n.ms` 105 G → about 320 G with columns, flag restore, `rang-core apply` with the kept tables,
+     roughly 2-4 h), then about 13.6 h for G′ at 12 slots; scoring with the existing W1/W2 FITS.
+  2. **A bounded scale range in both imagers** (for example `-multiscale-max-scales 6`, scales up to
+     154-308 px) on E2-N, G once and W twice: if s_WW and s_GW both fall below 1 % the gate's
+     multiscale setting, not either imager, carries the excess. That changes the gate's imaging
+     argv (owner's decision) and costs three 11-14 h arms.
+- Simulation mimicking E2-N (section 5) was not built: it was conditional on T0-LS carrying.
