@@ -803,6 +803,24 @@ stand as read and go to the release notes as known limitations. S0's development
 recorded as of `c6ac5b13`; `S0/HELDOUT-GO` (written 2026-12-07 on nash) names that commit,
 and S0's held-out MS is made and its rows read from here on.
 
+**2026-12-07, S0's held-out MS and chain; S1's `run` (records; protocol unchanged).**
+- **S0 held-out MS:** `sg_convert.sh 1747682474 heldout 17,35` (inside the guard, 2 slots),
+  01:55-02:09 SAST, rc 0 (mvftoms 813 s, prep 31 s). 244,644 rows, 49,138,552,281 bytes; MS
+  scans 1 and 2, J1939-6342, 74 dumps each (katdal 17 and 35); channels 1750.00-2624.79 MHz;
+  RECEPTOR_ANGLE −π/2; token search empty. FLAG / FLAG_ROW SHA-256 `96077b42…` / `f1eed9b3…`.
+- **S0 held-out chain** started 02:10:46 (`CHAIN=sg_heldout.sh R=$RR/S0/RH HSCANS_MS="1 2"
+  SLOT_CAP=12`).
+- **S1's `run` ended rc 0 but the chain shell did not record it.** `rang-core run` finished
+  at 09:21:59 after 73,062 s (flag 1,835, calibrate 7,150, apply 1,126, image 13,669, selfcal
+  49,131 s; peak RSS 57.6 GB): `run-timed.json` rc 0, `/usr/bin/time` exit 0, the guard's end
+  rc 0, the receipt written. The chain's shell had received a SIGTERM during the run (sender
+  not found: not the lock, which would have stopped the run too; nothing in the watcher's log)
+  and exited 143 when `run` returned, so the watcher wrote an ALERT. **Plumbing fix, by hand:**
+  the END line (marked as written by hand) and `done/run` were added, the ALERT files renamed
+  `*.run-sigterm*`, and the chain restarted with the same settings; it resumed at `gate1`,
+  which reads the run's receipt (rc 0, every stage) and was met. Nothing was rerun; no value
+  was read to decide this.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
