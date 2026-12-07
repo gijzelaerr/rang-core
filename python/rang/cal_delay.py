@@ -253,7 +253,11 @@ def solve(
         raise ValueError("chan_freq must hold one frequency per channel")
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
     weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
-    flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
+    flag = np.broadcast_to(flag, data.shape)
+    if flag.dtype == np.bool_ and flag.flags.c_contiguous:
+        flag = flag.view(np.uint8)  # the same bytes, not copied
+    else:
+        flag = np.ascontiguousarray(flag, np.uint8)
     if nrow == 0 or nchan == 0:
         raise ValueError(f"no data to solve: {nrow} rows of {nchan} channels")
     data, model, weights, flag = cal_gain.finite_cells(data, model, weights, flag)
@@ -267,13 +271,20 @@ def solve(
         else np.asarray(freq_bin, np.int64)
     )
     ntime, nfreq = int(time_bin.max()) + 1, int(freq_bin.max()) + 1
-    order = np.argsort(time_bin, kind="stable")
+    if len(time_bin) < 2 or bool(np.all(time_bin[1:] >= time_bin[:-1])):
+        # Already in time order (an MS chunk; research/selfcal-fastest.md):
+        # the stable sort is the identity, and its copies are not made.
+        tb = time_bin
+    else:
+        order = np.argsort(time_bin, kind="stable")
 
-    def sorted_rows(x):
-        return np.ascontiguousarray(x[order])
+        def sorted_rows(x):
+            return np.ascontiguousarray(x[order])
 
-    data, model, weights, flag = (sorted_rows(x) for x in (data, model, weights, flag))
-    a1, a2, flag_row, tb = (sorted_rows(x) for x in (a1, a2, flag_row, time_bin))
+        data, model, weights, flag = (
+            sorted_rows(x) for x in (data, model, weights, flag)
+        )
+        a1, a2, flag_row, tb = (sorted_rows(x) for x in (a1, a2, flag_row, time_bin))
     fb = np.ascontiguousarray(freq_bin, np.uint32)
     nparam = ntime * nfreq * nant
     ngain = ntime * nchan * nant

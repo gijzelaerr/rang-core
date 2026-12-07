@@ -3024,6 +3024,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         cal_delay_offset::cal_delay_offset_solve_kept,
         m
     )?)?;
+    m.add_function(wrap_pyfunction!(cal_delay_offset::all_finite_f32, m)?)?;
     // Task E0: CASA's flagdata mode=extend (research/e0-refant-extend.md).
     m.add_function(wrap_pyfunction!(flag_extend::flag_extend, m)?)?;
     m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;

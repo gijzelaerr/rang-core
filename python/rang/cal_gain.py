@@ -319,13 +319,34 @@ def solve_dd(
     )
 
 
+def _all_finite(data, model, weights):
+    """Every value of the three arrays finite, by the core's parallel scan
+    (`all_finite_f32`); None where the arrays are not C-contiguous
+    complex64, complex64 and float32 (the caller then checks in NumPy)."""
+    arrays = (data, model, weights)
+    kinds = (np.complex64, np.complex64, np.float32)
+    if not all(
+        isinstance(a, np.ndarray) and a.dtype == k and a.flags.c_contiguous
+        for a, k in zip(arrays, kinds, strict=True)
+    ):
+        return None
+    from . import core
+
+    ext = core.extension()
+    return all(ext.all_finite_f32(a.reshape(-1).view(np.float32)) for a in arrays)
+
+
 def finite_cells(data, model, weights, flag):
     """`(data, model, weights, flag)` with every non-finite data, model or
     weight cell flagged and zeroed. The diagonal and delay kernels have no
     non-finite guard: one NaN visibility made every solution NaN with its
     flag clear (research/correctness-audit-2026-11-13.md). solve.rs skips
     such cells, and this gives the same result as flagging them; finite
-    inputs are returned unchanged."""
+    inputs are returned unchanged (checked in parallel in the core first
+    when the arrays are complex64, complex64 and float32;
+    research/selfcal-fastest.md)."""
+    if _all_finite(data, model, weights):
+        return data, model, weights, flag
     bad = ~(np.isfinite(data) & np.isfinite(model) & np.isfinite(weights))
     if not bad.any():
         return data, model, weights, flag
@@ -597,8 +618,15 @@ def solution_times(time, time_bin, weights, flag, ntime):
 def row_weights(weights, flag):
     """Per row the unflagged parallel-hand weight summed over its channels
     (`solution_times`; task W3b computes it per chunk of whole rows)."""
-    w = np.where(np.asarray(flag, bool), 0.0, np.asarray(weights, float))
-    return w[..., 0].sum(1) + w[..., 3].sum(1)
+    # Per hand, not over all four correlations (research/selfcal-fastest.md):
+    # the same values summed in the same order, without the float64 copy of
+    # the cross hands.
+    f, w = np.broadcast_arrays(np.asarray(flag, bool), np.asarray(weights))
+
+    def hand(k):
+        return np.where(f[..., k], 0.0, np.asarray(w[..., k], float)).sum(1)
+
+    return hand(0) + hand(3)
 
 
 def times_from_row_weights(time, time_bin, row_w, ntime):

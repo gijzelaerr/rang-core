@@ -460,6 +460,15 @@ pub fn cal_delay_offset_solve_kept(
     Ok((solution.iterations, solution.converged_fraction))
 }
 
+/// Whether every value of `a` (float32; complex64 viewed as pairs) is
+/// finite, scanned in parallel (`rang.cal_gain.finite_cells`,
+/// `research/selfcal-fastest.md`).
+#[pyfunction]
+pub fn all_finite_f32(py: Python<'_>, a: Ro<'_, f32>) -> PyResult<bool> {
+    let s = c_slice(&a, "a")?;
+    Ok(detach(py, || rang_core::solve::all_finite(s)))
+}
+
 /// CASA's `fillgaps` in place on a B table's solutions: `sol` complex64 as
 /// float32 pairs and `flag` (uint8, 1 flagged), both `(nrow, nchan, npar)`.
 #[pyfunction]
