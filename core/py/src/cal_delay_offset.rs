@@ -222,6 +222,244 @@ pub fn cal_delay_offset_trace(
     crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)
 }
 
+/// The kept-state calls of a chunked `delay_and_offset` solve
+/// (`research/selfcal-fastest.md`): the problem from the arguments that
+/// `cal_delay_offset_solve` takes first.
+#[allow(clippy::too_many_arguments)]
+fn kept_problem<'a>(
+    nrow: usize,
+    nchan: usize,
+    ntime: usize,
+    nfreq: usize,
+    nant: usize,
+    data: &'a Ro<'_, f32>,
+    weights: &'a Ro<'_, f32>,
+    model: &'a Ro<'_, f32>,
+    flag: &'a Ro<'_, u8>,
+    flag_row: &'a Ro<'_, u8>,
+    antenna1: &'a Ro<'_, u32>,
+    antenna2: &'a Ro<'_, u32>,
+    time_bin: &'a Ro<'_, u32>,
+    freq_bin: &'a Ro<'_, u32>,
+) -> PyResult<Problem<'a>> {
+    let cells = nrow
+        .checked_mul(nchan)
+        .ok_or_else(|| PyValueError::new_err("nrow * nchan overflows"))?;
+    ntime
+        .checked_mul(nfreq)
+        .and_then(|x| x.checked_mul(nant))
+        .ok_or_else(|| PyValueError::new_err("ntime * nfreq * nant overflows"))?;
+    ntime
+        .checked_mul(nchan)
+        .and_then(|x| x.checked_mul(nant))
+        .ok_or_else(|| PyValueError::new_err("ntime * nchan * nant overflows"))?;
+    Ok(Problem {
+        nrow,
+        nchan,
+        ntime_bins: ntime,
+        nfreq_bins: nfreq,
+        nant,
+        data: exact(data, "data", 8 * cells)?,
+        weights: exact(weights, "weights", 4 * cells)?,
+        model: Model::Stored(exact(model, "model", 8 * cells)?),
+        flag: exact(flag, "flag", 4 * cells)?,
+        flag_row: exact(flag_row, "flag_row", nrow)?,
+        antenna1: exact(antenna1, "antenna1", nrow)?,
+        antenna2: exact(antenna2, "antenna2", nrow)?,
+        time_bin: exact(time_bin, "time_bin", nrow)?,
+        freq_bin: exact(freq_bin, "freq_bin", nchan)?,
+    })
+}
+
+/// `cal_delay_offset_trace` that also keeps every iteration's state
+/// (`research/selfcal-fastest.md`, `delay_offset::solve_recorded`) in
+/// `s_params` (float64, `4 * nparam * max_iterations`), `s_param_flags`
+/// (int8, `nparam * max_iterations`), `s_gain_flags` (int8, `ngain *
+/// max_iterations`) and `s_fractions` (float64, `max_iterations`), for a
+/// later `cal_delay_offset_solve_kept` with `from_iteration`.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+pub fn cal_delay_offset_trace_kept(
+    py: Python<'_>,
+    nrow: usize,
+    nchan: usize,
+    ntime: usize,
+    nfreq: usize,
+    nant: usize,
+    data: Ro<'_, f32>,
+    weights: Ro<'_, f32>,
+    model: Ro<'_, f32>,
+    flag: Ro<'_, u8>,
+    flag_row: Ro<'_, u8>,
+    antenna1: Ro<'_, u32>,
+    antenna2: Ro<'_, u32>,
+    time_bin: Ro<'_, u32>,
+    freq_bin: Ro<'_, u32>,
+    chan_freq: Ro<'_, f64>,
+    max_iterations: usize,
+    stop_criterion: f64,
+    stop_fraction: f64,
+    refant: i64,
+    estimate_antenna: i64,
+    start_offsets: bool,
+    mut counts: Rw<'_, u64>,
+    mut s_params: Rw<'_, f64>,
+    mut s_param_flags: Rw<'_, i8>,
+    mut s_gain_flags: Rw<'_, i8>,
+    mut s_fractions: Rw<'_, f64>,
+) -> PyResult<(usize, Option<(usize, String)>)> {
+    let p = kept_problem(
+        nrow, nchan, ntime, nfreq, nant, &data, &weights, &model, &flag, &flag_row, &antenna1,
+        &antenna2, &time_bin, &freq_bin,
+    )?;
+    let freq = exact(&chan_freq, "chan_freq", nchan)?;
+    let counts = exact_mut(&mut counts, "counts", 2 * max_iterations.max(1))?;
+    let settings = Settings {
+        max_iterations,
+        stop_criterion,
+        stop_fraction,
+        reference_antenna: usize::try_from(refant).ok(),
+        estimate_antenna: usize::try_from(estimate_antenna).ok(),
+    };
+    let mut snapshots = delay_offset::Snapshots {
+        params: c_slice_mut(&mut s_params, "s_params")?,
+        param_flags: c_slice_mut(&mut s_param_flags, "s_param_flags")?,
+        gain_flags: c_slice_mut(&mut s_gain_flags, "s_gain_flags")?,
+        fractions: c_slice_mut(&mut s_fractions, "s_fractions")?,
+    };
+    let (result, trace) = detach(py, || {
+        delay_offset::solve_recorded(&p, freq, &settings, start_offsets, &mut snapshots)
+    });
+    crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)
+}
+
+/// `cal_delay_offset_solve` for the chunks of a chunked solve
+/// (`research/selfcal-fastest.md`): arguments and outputs as it, then
+/// `prior_counts` (uint64, per iteration converged and flagged gains of the
+/// other chunks, at least `2 * max_iterations`, or empty) with
+/// `prior_ngains`, their gains: the stop test sums them
+/// (`delay_offset::solve_with_prior`, the last chunk); or `from_iteration`
+/// above 0 with the `s_*` buffers of a `cal_delay_offset_trace_kept` of
+/// this chunk with the same settings: the solution after that many
+/// iterations, not iterated again (`delay_offset::solve_from_snapshot`).
+/// The delay errors are computed on the data in both. Returns (iterations,
+/// converged fraction: the stop test's with `prior_counts`).
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+pub fn cal_delay_offset_solve_kept(
+    py: Python<'_>,
+    nrow: usize,
+    nchan: usize,
+    ntime: usize,
+    nfreq: usize,
+    nant: usize,
+    data: Ro<'_, f32>,
+    weights: Ro<'_, f32>,
+    model: Ro<'_, f32>,
+    flag: Ro<'_, u8>,
+    flag_row: Ro<'_, u8>,
+    antenna1: Ro<'_, u32>,
+    antenna2: Ro<'_, u32>,
+    time_bin: Ro<'_, u32>,
+    freq_bin: Ro<'_, u32>,
+    chan_freq: Ro<'_, f64>,
+    max_iterations: usize,
+    stop_criterion: f64,
+    stop_fraction: f64,
+    refant: i64,
+    estimate_antenna: i64,
+    start_offsets: bool,
+    mut delays: Rw<'_, f64>,
+    mut offsets: Rw<'_, f64>,
+    mut flags: Rw<'_, i8>,
+    mut err: Rw<'_, f64>,
+    mut gain_flags: Rw<'_, i8>,
+    mut gains: Rw<'_, f64>,
+    prior_counts: Ro<'_, u64>,
+    prior_ngains: usize,
+    from_iteration: usize,
+    mut s_params: Rw<'_, f64>,
+    mut s_param_flags: Rw<'_, i8>,
+    mut s_gain_flags: Rw<'_, i8>,
+    mut s_fractions: Rw<'_, f64>,
+) -> PyResult<(usize, f64)> {
+    let p = kept_problem(
+        nrow, nchan, ntime, nfreq, nant, &data, &weights, &model, &flag, &flag_row, &antenna1,
+        &antenna2, &time_bin, &freq_bin,
+    )?;
+    let nparam = ntime * nfreq * nant;
+    let ngain = ntime * nchan * nant;
+    let freq = exact(&chan_freq, "chan_freq", nchan)?;
+    let delays = exact_mut(&mut delays, "delays", 2 * nparam)?;
+    let offsets = exact_mut(&mut offsets, "offsets", 2 * nparam)?;
+    let flags = exact_mut(&mut flags, "flags", nparam)?;
+    let err = exact_mut(&mut err, "err", 2 * nparam)?;
+    let gain_flags = exact_mut(&mut gain_flags, "gain_flags", ngain)?;
+    let gains = c_slice_mut(&mut gains, "gains")?;
+    if !gains.is_empty() && gains.len() != 4 * ngain {
+        return Err(PyValueError::new_err(format!(
+            "gains must be empty or hold {} elements, not {}",
+            4 * ngain,
+            gains.len()
+        )));
+    }
+    let prior: Vec<(usize, usize)> = c_slice(&prior_counts, "prior_counts")?
+        .chunks_exact(2)
+        .map(|c| (c[0] as usize, c[1] as usize))
+        .collect();
+    if from_iteration > 0 && !prior.is_empty() {
+        return Err(PyValueError::new_err(
+            "give prior_counts or from_iteration, not both",
+        ));
+    }
+    let settings = Settings {
+        max_iterations,
+        stop_criterion,
+        stop_fraction,
+        reference_antenna: usize::try_from(refant).ok(),
+        estimate_antenna: usize::try_from(estimate_antenna).ok(),
+    };
+    let snapshots = delay_offset::Snapshots {
+        params: c_slice_mut(&mut s_params, "s_params")?,
+        param_flags: c_slice_mut(&mut s_param_flags, "s_param_flags")?,
+        gain_flags: c_slice_mut(&mut s_gain_flags, "s_gain_flags")?,
+        fractions: c_slice_mut(&mut s_fractions, "s_fractions")?,
+    };
+    let result = detach(py, || {
+        let s = if from_iteration > 0 {
+            delay_offset::solve_from_snapshot(&p, freq, &settings, &snapshots, from_iteration)?
+        } else if !prior.is_empty() {
+            let prior = delay_offset::Prior {
+                counts: &prior,
+                ngains: prior_ngains,
+            };
+            delay_offset::solve_with_prior(&p, freq, &settings, start_offsets, prior)?
+        } else {
+            delay_offset::solve_with(&p, freq, &settings, start_offsets)?
+        };
+        let e = delay_offset::delay_errors(&p, freq, &s.delays, &s.offsets, &s.flags)?;
+        Ok::<_, rang_core::cal::diag::Error>((s, e))
+    });
+    let (solution, e) = result.map_err(|e| PyValueError::new_err(format!("{e}")))?;
+    for (i, d) in solution.delays.iter().enumerate() {
+        delays[2 * i..2 * i + 2].copy_from_slice(d);
+    }
+    for (i, d) in solution.offsets.iter().enumerate() {
+        offsets[2 * i..2 * i + 2].copy_from_slice(d);
+    }
+    for (i, d) in e.iter().enumerate() {
+        err[2 * i..2 * i + 2].copy_from_slice(d);
+    }
+    flags.copy_from_slice(&solution.flags);
+    gain_flags.copy_from_slice(&solution.gain_flags);
+    if !gains.is_empty() {
+        for (i, g) in solution.gains.iter().enumerate() {
+            gains[4 * i..4 * i + 4].copy_from_slice(&[g[0].re, g[0].im, g[1].re, g[1].im]);
+        }
+    }
+    Ok((solution.iterations, solution.converged_fraction))
+}
+
 /// CASA's `fillgaps` in place on a B table's solutions: `sol` complex64 as
 /// float32 pairs and `flag` (uint8, 1 flagged), both `(nrow, nchan, npar)`.
 #[pyfunction]

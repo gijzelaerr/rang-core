@@ -744,3 +744,4 @@ research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
 research/results/selfcal-fastest/profile.py,130,a,-,-,-,0,-,-
 research/results/selfcal-fastest/profile-smoke.sh,21,a,-,-,-,0,-,-
 research/results/selfcal-fastest/profile-cut.sh,28,a,-,-,-,0,-,-
+tests/test_selfcal_fastest.py,151,a,-,-,-,0,-,-

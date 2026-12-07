@@ -3015,6 +3015,15 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         cal_delay_offset::cal_delay_offset_trace,
         m
     )?)?;
+    // selfcal-fastest: kept states of a chunked Sd/K solve (research/selfcal-fastest.md).
+    m.add_function(wrap_pyfunction!(
+        cal_delay_offset::cal_delay_offset_trace_kept,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        cal_delay_offset::cal_delay_offset_solve_kept,
+        m
+    )?)?;
     // Task E0: CASA's flagdata mode=extend (research/e0-refant-extend.md).
     m.add_function(wrap_pyfunction!(flag_extend::flag_extend, m)?)?;
     m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;
