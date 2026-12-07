@@ -113,6 +113,7 @@ GEMCLEAN_OPTIONS = {
             "-multiscale-scale-bias",
             "-multiscale-shape",
             "-multiscale-gain",
+            "-multiscale-lattice",
             "-taper-gaussian",
             "-taper-tukey",
             "-taper-inner-tukey",
