@@ -415,3 +415,118 @@ exclusive hold on nash would wait for S band (#18) and #65, which run for days.
 | pilot | `D:\rang\outputs\20261103-gemclean-heldout\real\cal.ms` | the same directory copied to nash (tar over ssh); check (a) must again give 823,500 rows and 302,978,293 unflagged values |
 | noise masks | `select/` from G7's WM-j16 run and S1's truth | remade by the frozen `select_sources.py` (unchanged) from G7's WM command rerun on nash and S1's regenerated catalogue; the frozen `v5-obit-sources.json` is kept, and the remade sources and mask pixel counts are compared with it (S1 1,203,665 px; pilot 6 sources, 7,138,477 px) |
 | outputs | `D:\rang\outputs\v5-20261111-01` | nash `~/rang-data/outputs/20261206-v5-obit`; driver [`nash/v5_nash.py`](results/v5-obit-scripts/nash/v5_nash.py), which imports the frozen `inp`, `common`, `DS` and plans from `v5_run.py` |
+
+### 11.1 Inputs and checks re-established (measured, 2026-12-07)
+
+| check | result |
+| --- | --- |
+| S1 regenerated | sky (50 points, the 10 frozen sources at 0.0″), noise file `20d7a0ed…` and every main-table file equal the frozen hashes except the DATA file (`0a2ebe53…` against `e40c8801…`): the DFT differs in the last bits on this host; the simulator's DFT check is 8.7e-14 as before |
+| pilot `cal.ms` copied | 65 files, 10,354,016,545 bytes, sha256 of all 8 main-table files equal glacier's |
+| conversion | S1 316 s, pilot 560 s (1 h 48 min on glacier) |
+| check (a) | passes on both: S1 1,814,400 rows, 14,515,200 unflagged XX and YY; pilot 823,500 rows, 302,978,293; sums equal to ≤ 2.4e-15 |
+| check (b), S1 dirty | MFImage centroid offsets median 0.244 px, largest 0.500 px: the frozen figures again |
+| check (c) | 10 planes, `NSPEC` 8, `NTERM` 2, the 8 S1 channel frequencies; pilot sub-bands 996.33-1089.96 MHz |
+| masks remade | S1: the same 10 sources, 1,203,665 px (frozen 1,203,665); pilot: G7's WM run redone (5 min 8 s), the same 6 sources at 0.0″, 7,138,939 px (frozen 7,138,477, +0.006 %) |
+
+The frozen `v5-obit-sources.json` was used for every measure; the remade masks for the noise.
+
+### 11.2 Runs
+
+All 22 timed runs ended with rc 0 (`runs.tsv` in the archive). MFImage's first pilot run at
+`-j16` took 18,180 s, over section 5's 4 h, so `O-P-j16-r2` and `O-P-j1` were **not made**, by
+the frozen contingency; the 8 h cap was not reached. Builds: GeMClean `a8e0c630` (this branch,
+`gemclean` sha256 `9d44b0d1…`), WSClean 3.7 `4f395b28`, Obit `dc26694` with the dim[5] patch
+(MFImage sha256 `9c26a4ca…`, 456 warnings, `MFImage.TDF` `e039c91d…`).
+
+### 11.3 Section 6 verdicts (frozen tolerances, measured on the r1 runs at `-j16`)
+
+**S1** (as the untimed run of section 9, now at `-j16` on nash):
+
+| measure | MFImage–WSClean | MFImage–GeMClean | GeMClean–WSClean | tolerance | verdict |
+| --- | --- | --- | --- | --- | --- |
+| flux \|ΔS/S\| median, largest | 0.011 %, 0.029 % | 0.009 %, 0.026 % | 0.001 %, 0.004 % | 1 %, 3 % | agree (all pairs) |
+| α \|Δα\| median, largest | 0.0034, 0.0067 | 0.0032, 0.0073 | 0.0003, 0.0010 | 0.03, 0.1 | agree (all pairs) |
+| rms MAD ratio (std, sub-band median) | 1.743 (1.84, 1.96) | 1.748 (1.84, 1.97) | 0.997 (0.997, 0.997) | 0.9-1.1 | **MFImage does not agree**; GeMClean–WSClean agree |
+
+| against truth | MFImage | WSClean | GeMClean | tolerance | verdict |
+| --- | --- | --- | --- | --- | --- |
+| \|S/S_true − 1\| median (largest) | 0.006 % (0.021 %) | 0.008 % (0.016 %) | 0.007 % (0.016 %) | 1 % | agree |
+| \|α\| median (largest) | 0.0039 (0.0076) | 0.0014 (0.0027) | 0.0018 (0.0033) | 0.03 | agree |
+
+| restoring beam | BMAJ × BMIN, BPA | against WSClean | verdict |
+| --- | --- | --- | --- |
+| WSClean | 13.88″ × 8.34″, 150.2° | | |
+| GeMClean | 13.88″ × 8.34″, −29.8° | 0.0 %, 0.0 %, 0.0° | agrees |
+| MFImage | 14.28″ × 12.77″, −43.5° | +2.9 %, **+53.0 %**, **13.7°** | **does not agree** |
+
+The S1 result of section 9 repeats on another host and build: flux and α agree to 0.03 % and
+0.007, the rms (1.74×) and the restoring beam (BMIN +53 %) do not. The one-estimator PSF fit gives
+WSClean and GeMClean 10.18″ × 8.03″, −11.8°, as in section 9.
+
+**Pilot** (ESO 137-006, 512 channels):
+
+| measure | MFImage–WSClean | MFImage–GeMClean | GeMClean–WSClean | tolerance | verdict |
+| --- | --- | --- | --- | --- | --- |
+| flux \|ΔS/S\| median, largest | **18.6 %, 46.9 %** | **19.0 %, 46.6 %** | 0.18 %, 0.51 % | 1 %, 3 % | **MFImage does not agree**; GeMClean–WSClean agree |
+| \|Δα\|, the 3 sources ≥ 50 mJy | **4.85, 1.85, 7.08** | **4.81, 1.89, 6.99** | 0.045, 0.035, 0.085 | ≤ 0.1 each | **MFImage does not agree**; GeMClean–WSClean agree |
+| \|Δα\| all 6, median (largest), reported only | 5.32 (11.7) | 5.29 (11.6) | 0.065 (0.094) | – | – |
+| rms MAD ratio (std, sub-band median) | **0.600** (0.862, 1.695) | **0.601** (0.864, 1.700) | 0.998 (0.997, 0.997) | 0.9-1.1 | **MFImage does not agree**; GeMClean–WSClean agree |
+
+| restoring beam | BMAJ × BMIN, BPA | against WSClean | verdict |
+| --- | --- | --- | --- |
+| WSClean | 16.86″ × 9.62″, 128.6° | | |
+| GeMClean | 16.86″ × 9.62″, −51.4° | 0.0 %, 0.0 %, 0.0° | agrees |
+| MFImage | 20.03″ × 10.74″, −56.0° | **+18.8 %**, **+11.6 %**, 4.6° | **does not agree** |
+
+On the pilot every MFImage measure is outside its tolerance. What is seen, not explained: the
+pilot's sub-band images are noisy for all three imagers (sub-band MAD 0.37-3.5 mJy for WSClean,
+0.68-6.2 mJy for MFImage, with the bands at 996-1010 and 1063-1077 MHz the worst), so per-band
+aperture fluxes and the fitted α scatter; even WSClean's own α for the six sources ranges from
+−17 to +10. GeMClean and WSClean scatter together (|Δα| ≤ 0.094), MFImage differently. MFImage's
+MFS image has the lower MAD (0.54 against 0.90 mJy) but a std of 0.92 against 1.06 mJy, a 19 %
+larger beam, and MFS aperture fluxes 3-82 % off WSClean's (four of six by more than 25 %); its own α plane reads −0.2 to −4.9 at
+the six sources. Its CLEAN ended normally (log: "MFImage Ends", last major cycle 1 component), so
+unlike S1 it is not a stop with flux left. Not established: whether this is MFImage's
+facet-based weighting and CLEAN on 215 facets, its per-band restoration, its spectral-index-only
+model (`norder 1`) against heavily flagged bands, or the Obit conversion of a 28 %-flagged MS
+(check (a) only proves the data and weights are carried over exactly).
+
+### 11.4 Time and memory (nash, shared slots, nice 19; not exclusive)
+
+Load average (1 min) before the timed runs ranged 5.9-29.7 on 36 cores. Wall, median over the
+repeats (range), CPU (user + system, median), peak RSS:
+
+| run | GeMClean | WSClean | MFImage |
+| --- | --- | --- | --- |
+| S1 `-j16` (3 repeats) | 158 s (157-162), CPU 1,254 s, 3.96 GB | 224 s (221-250), CPU 693 s, 0.59 GB | 1,571 s (1,444-1,634), CPU 17,705 s, 1.11 GB |
+| S1 `-j1` | 917 s, 3.88 GB | 467 s, 0.57 GB | 15,115 s, 1.09 GB |
+| pilot `-j16` (2 repeats; MFImage 1) | 823 s (798-848), CPU 8,838 s, 18.5 GB | 1,032 s (980-1,083), CPU 4,004 s, 2.20 GB | 18,180 s, CPU 223,416 s, 4.26 GB |
+| pilot `-j1` | 8,111 s, 18.2 GB | 3,294 s, 2.18 GB | not made (section 5 contingency) |
+
+Ratios (wall; CPU; memory): MFImage against WSClean S1 `-j16` 7.0×; 25.6×; 1.9×, pilot `-j16`
+17.6×; 55.8×; 1.9×, S1 `-j1` 32×; MFImage against GeMClean S1 `-j16` 9.9×, pilot `-j16` 22×,
+S1 `-j1` 16.5×. GeMClean against WSClean: wall 0.70× (S1 `-j16`) and 0.80× (pilot `-j16`), but
+2.0× (S1 `-j1`) and 2.5× (pilot `-j1`); CPU 1.8× and 2.2× at `-j16`; memory 6.7× and 8.4×.
+These are shared-host figures, upper bounds under foreign load, and on one OS for all three.
+
+### 11.5 Outcome
+
+- **S1 (simulated, flat spectra, no beam):** MFImage agrees with the truth and with both imagers
+  on flux (≤ 0.03 %) and α (≤ 0.008); it does not agree on rms (1.74×, residual flux left at the
+  stop, section 9) or the restoring beam (BMIN +53 %, its own beam fitter). Reproduced on a
+  second host and build.
+- **Pilot (real, ESO 137-006 cut):** MFImage disagrees with WSClean and GeMClean on every frozen
+  measure (flux 19 % median, α 1.9-7.1 for the 50 mJy sources, rms 0.60×, beam +19 %). Cause not
+  established.
+- **GeMClean against WSClean:** agrees on every measure on both data sets (flux ≤ 0.51 %, α ≤
+  0.094, rms 0.997-0.998, beams equal), as G3 and G7 found.
+- **Use as an oracle:** with these settings MFImage is a valid second oracle for compact-source
+  flux and spectral index on clean simulated data only; on the real pilot it is not, until its
+  disagreement is understood. It is 7-32× slower than WSClean and 10-22× slower than GeMClean
+  here. No claim about GeMClean follows from MFImage beyond S1's flux and α.
+- **Not measured:** MFImage's second pilot `-j16` repeat and its pilot `-j1` run (contingency);
+  exclusive-host times; MFImage's recommended MeerKAT settings (out of scope, section 3).
+- Archive: [`results/v5-obit/`](results/v5-obit/) (`v5-obit.json` verdicts and ratios,
+  `measures/`, `timing/`, `checks/`; 371 kB). Run root on nash
+  `~/rang-data/outputs/20261206-v5-obit` (inputs and images removed after scoring; the archive keeps the measures, timings and checks).
+- **Step 4 of the brief (full ESO 137-006 showcase field, post hoc):** not run; MFImage took 5 h on the 512-channel pilot cut and disagrees there, so a full-field arm would first need the pilot disagreement understood.

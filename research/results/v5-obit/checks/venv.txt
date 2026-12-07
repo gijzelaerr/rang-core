@@ -1,0 +1,10 @@
+0.5.0
+astropy==8.0.3
+astropy-iers-data==0.2026.11.30.0.36.9
+numpy==2.5.5
+packaging==26.4
+pyerfa==2.0.1.5
+python-casacore==3.8.1
+pyyaml==6.0.4
+rang-core @ file:///home/gijs/Build/tmp/20261206-v5-obit/wheel/dist/rang_core-0.5.0-cp310-abi3-manylinux_2_35_x86_64.whl
+scipy==1.18.1

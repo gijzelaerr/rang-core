@@ -1,0 +1,22 @@
+{
+ "run": "O-P-j16-r1",
+ "arm": "O",
+ "ds": "P",
+ "j": 16,
+ "rep": 1,
+ "tag": "",
+ "rc": 0,
+ "host": "nash",
+ "end": "2026-12-07T12:18:42+02:00",
+ "user_s": 223138.2,
+ "sys_s": 278.16,
+ "wall_s": 18180.0,
+ "maxrss_gb": 4.258064270019531,
+ "exit": 0,
+ "cpu_per_wall": 12.289128712871287,
+ "outer_wall_s": 18180.49426659802,
+ "sha256": {
+  "ESO137-pilotI.fits": "43fd4a6afdff57188158c87b8b86796a2bfb14f214fb582fe5364fbc75427715"
+ },
+ "binary": "/home/gijs/rang-data/outputs/20261206-v5-obit/build/rang-obit_dc26694-p1.sif"
+}
