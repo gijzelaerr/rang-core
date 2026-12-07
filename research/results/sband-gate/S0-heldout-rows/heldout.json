@@ -1,0 +1,713 @@
+{
+ "scans": {
+  "1": {
+   "flux": {
+    "gated": true,
+    "bins": [
+     {
+      "lo_hz": 1750000000.0,
+      "rang": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5406534934936484,
+       "median_ratio": 1.0110992951991276
+      },
+      "casa": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5406534934936484,
+       "median_ratio": 1.0110984219534538
+      },
+      "scored": true,
+      "rang_over_model": 0.011099295199127557,
+      "rang_over_casa": 8.636604060807684e-07
+     },
+     {
+      "lo_hz": 1850000000.0,
+      "rang": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9389926188928004,
+       "median_ratio": 1.011512464940413
+      },
+      "casa": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9389926188928004,
+       "median_ratio": 1.011513988667496
+      },
+      "scored": true,
+      "rang_over_model": 0.011512464940413025,
+      "rang_over_casa": -1.5063826106498368e-06
+     },
+     {
+      "lo_hz": 1950000000.0,
+      "rang": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.9145578986776809,
+       "median_ratio": 1.0124996002618887
+      },
+      "casa": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.9145578986776809,
+       "median_ratio": 1.0124986864682817
+      },
+      "scored": true,
+      "rang_over_model": 0.012499600261888677,
+      "rang_over_casa": 9.025133753670644e-07
+     },
+     {
+      "lo_hz": 2050000000.0,
+      "rang": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6076172500854896,
+       "median_ratio": 1.0148153126936377
+      },
+      "casa": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6076172500854896,
+       "median_ratio": 1.014783038272679
+      },
+      "scored": true,
+      "rang_over_model": 0.014815312693637672,
+      "rang_over_casa": 3.180425740412218e-05
+     },
+     {
+      "lo_hz": 2150000000.0,
+      "rang": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.6979568916955486,
+       "median_ratio": 1.0164346441573475
+      },
+      "casa": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.6979568916955486,
+       "median_ratio": 1.0164335216637033
+      },
+      "scored": true,
+      "rang_over_model": 0.016434644157347522,
+      "rang_over_casa": 1.1043453609360654e-06
+     },
+     {
+      "lo_hz": 2250000000.0,
+      "rang": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9300127818730359,
+       "median_ratio": 1.0175020769747412
+      },
+      "casa": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9300127818730359,
+       "median_ratio": 1.0175027508375662
+      },
+      "scored": true,
+      "rang_over_model": 0.017502076974741154,
+      "rang_over_casa": -6.622712562798228e-07
+     },
+     {
+      "lo_hz": 2350000000.0,
+      "rang": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.9023873098283262,
+       "median_ratio": 1.0178865928395675
+      },
+      "casa": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.9023873098283262,
+       "median_ratio": 1.0178846219843158
+      },
+      "scored": true,
+      "rang_over_model": 0.017886592839567506,
+      "rang_over_casa": 1.936226571297439e-06
+     },
+     {
+      "lo_hz": 2450000000.0,
+      "rang": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.7557645073525291,
+       "median_ratio": 1.0193099621983293
+      },
+      "casa": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.7557645073525291,
+       "median_ratio": 1.0193084730686324
+      },
+      "scored": true,
+      "rang_over_model": 0.019309962198329256,
+      "rang_over_casa": 1.4609215328587055e-06
+     }
+    ],
+    "bins_scored": 8,
+    "against_model_met": true,
+    "against_casa_met": true
+   },
+   "flux0": {
+    "gated": false,
+    "bins": [
+     {
+      "lo_hz": 1750000000.0,
+      "rang": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5406534934936484,
+       "median_ratio": 1.0027118515150524
+      },
+      "casa": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5406534934936484,
+       "median_ratio": 1.0027099975897098
+      },
+      "scored": true,
+      "rang_over_model": 0.002711851515052377,
+      "rang_over_casa": 1.8489147879385825e-06
+     },
+     {
+      "lo_hz": 1850000000.0,
+      "rang": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9389926188928004,
+       "median_ratio": 1.002336807526057
+      },
+      "casa": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9389926188928004,
+       "median_ratio": 1.0023374584892712
+      },
+      "scored": true,
+      "rang_over_model": 0.0023368075260570276,
+      "rang_over_casa": -6.494451630922882e-07
+     },
+     {
+      "lo_hz": 1950000000.0,
+      "rang": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.9145578986776809,
+       "median_ratio": 1.002090858268582
+      },
+      "casa": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.9145578986776809,
+       "median_ratio": 1.0020903943471904
+      },
+      "scored": true,
+      "rang_over_model": 0.0020908582685819077,
+      "rang_over_casa": 4.6295363587134375e-07
+     },
+     {
+      "lo_hz": 2050000000.0,
+      "rang": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6076172500854896,
+       "median_ratio": 1.0018699683110919
+      },
+      "casa": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6076172500854896,
+       "median_ratio": 1.0019794536418904
+      },
+      "scored": true,
+      "rang_over_model": 0.0018699683110918741,
+      "rang_over_casa": -0.00010926903780372754
+     },
+     {
+      "lo_hz": 2150000000.0,
+      "rang": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.6979568916955486,
+       "median_ratio": 1.0020226067735645
+      },
+      "casa": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.6979568916955486,
+       "median_ratio": 1.002021584325051
+      },
+      "scored": true,
+      "rang_over_model": 0.0020226067735644726,
+      "rang_over_casa": 1.0203857176982467e-06
+     },
+     {
+      "lo_hz": 2250000000.0,
+      "rang": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9300127818730359,
+       "median_ratio": 1.0030898871467744
+      },
+      "casa": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9300127818730359,
+       "median_ratio": 1.0030902110867
+      },
+      "scored": true,
+      "rang_over_model": 0.003089887146774384,
+      "rang_over_casa": -3.2294196672388864e-07
+     },
+     {
+      "lo_hz": 2350000000.0,
+      "rang": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.9023873098283262,
+       "median_ratio": 1.0024002367862086
+      },
+      "casa": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.9023873098283262,
+       "median_ratio": 1.0023995302008024
+      },
+      "scored": true,
+      "rang_over_model": 0.0024002367862085983,
+      "rang_over_casa": 7.048939918430364e-07
+     },
+     {
+      "lo_hz": 2450000000.0,
+      "rang": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.7557645073525291,
+       "median_ratio": 1.0002117384013829
+      },
+      "casa": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.7557645073525291,
+       "median_ratio": 1.0002122319516917
+      },
+      "scored": true,
+      "rang_over_model": 0.00021173840138288824,
+      "rang_over_casa": -4.93445583948926e-07
+     }
+    ],
+    "bins_scored": 8,
+    "against_model_met": true,
+    "against_casa_met": true
+   },
+   "leak18p": {
+    "gated": true,
+    "Q": {
+     "rang": 0.00011538029256763448,
+     "casa": 0.00011549961717619111
+    },
+    "U": {
+     "rang": 7.052588368641586e-05,
+     "casa": 6.395844215076704e-05
+    },
+    "V": {
+     "rang": 0.0001207120945620905,
+     "casa": 0.00013850082535946177
+    },
+    "met": true
+   },
+   "leak18ap": {
+    "gated": false,
+    "Q": {
+     "rang": 0.00017323112356824608,
+     "casa": 0.00016716748164527569
+    },
+    "U": {
+     "rang": 6.652259192849771e-05,
+     "casa": 6.445326079707628e-05
+    },
+    "V": {
+     "rang": 0.00012010028068921772,
+     "casa": 0.0001382389959750921
+    },
+    "met": true
+   },
+   "leak18list": {
+    "gated": false,
+    "Q": {
+     "rang": 0.04800310481983217,
+     "casa": 0.04834722654887345
+    },
+    "U": {
+     "rang": 0.0030077047886713387,
+     "casa": 0.0030423198560800297
+    },
+    "V": {
+     "rang": 0.0003670397231197687,
+     "casa": 0.0003607809255354601
+    },
+    "met": false
+   }
+  },
+  "2": {
+   "flux": {
+    "gated": true,
+    "bins": [
+     {
+      "lo_hz": 1750000000.0,
+      "rang": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5391052710715739,
+       "median_ratio": 1.0108119433589369
+      },
+      "casa": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5391052710715739,
+       "median_ratio": 1.0108133841622569
+      },
+      "scored": true,
+      "rang_over_model": 0.01081194335893687,
+      "rang_over_casa": -1.4253900300076339e-06
+     },
+     {
+      "lo_hz": 1850000000.0,
+      "rang": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9451364843833083,
+       "median_ratio": 1.011667447365519
+      },
+      "casa": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9451364843833083,
+       "median_ratio": 1.0116693018014296
+      },
+      "scored": true,
+      "rang_over_model": 0.011667447365518946,
+      "rang_over_casa": -1.8330455489046216e-06
+     },
+     {
+      "lo_hz": 1950000000.0,
+      "rang": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.8788626159315814,
+       "median_ratio": 1.0135165190482462
+      },
+      "casa": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.8788626159315814,
+       "median_ratio": 1.0135172438743347
+      },
+      "scored": true,
+      "rang_over_model": 0.013516519048246245,
+      "rang_over_casa": -7.151591083776054e-07
+     },
+     {
+      "lo_hz": 2050000000.0,
+      "rang": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6026543435799334,
+       "median_ratio": 1.0168593547672018
+      },
+      "casa": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6026543435799334,
+       "median_ratio": 1.0168243995142408
+      },
+      "scored": true,
+      "rang_over_model": 0.016859354767201795,
+      "rang_over_casa": 3.437688255480964e-05
+     },
+     {
+      "lo_hz": 2150000000.0,
+      "rang": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.7919359049123115,
+       "median_ratio": 1.0191815415057994
+      },
+      "casa": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.7919359049123115,
+       "median_ratio": 1.0191807445906176
+      },
+      "scored": true,
+      "rang_over_model": 0.019181541505799427,
+      "rang_over_casa": 7.819174234757753e-07
+     },
+     {
+      "lo_hz": 2250000000.0,
+      "rang": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9008057862413579,
+       "median_ratio": 1.0204816800516452
+      },
+      "casa": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9008057862413579,
+       "median_ratio": 1.0204820342649061
+      },
+      "scored": true,
+      "rang_over_model": 0.02048168005164519,
+      "rang_over_casa": -3.471038676483573e-07
+     },
+     {
+      "lo_hz": 2350000000.0,
+      "rang": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.8916564896601195,
+       "median_ratio": 1.020815549230738
+      },
+      "casa": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.8916564896601195,
+       "median_ratio": 1.0208247347309758
+      },
+      "scored": true,
+      "rang_over_model": 0.02081554923073803,
+      "rang_over_casa": -8.998116841407722e-06
+     },
+     {
+      "lo_hz": 2450000000.0,
+      "rang": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.788254434806159,
+       "median_ratio": 1.0227837478911261
+      },
+      "casa": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.788254434806159,
+       "median_ratio": 1.0227822546106218
+      },
+      "scored": true,
+      "rang_over_model": 0.022783747891126138,
+      "rang_over_casa": 1.4600180024970655e-06
+     }
+    ],
+    "bins_scored": 8,
+    "against_model_met": false,
+    "against_casa_met": true
+   },
+   "flux0": {
+    "gated": false,
+    "bins": [
+     {
+      "lo_hz": 1750000000.0,
+      "rang": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5391052710715739,
+       "median_ratio": 0.9931404441641427
+      },
+      "casa": {
+       "lo_hz": 1750000000.0,
+       "hi_hz": 1850000000.0,
+       "unflagged_fraction": 0.5391052710715739,
+       "median_ratio": 0.9931429847878124
+      },
+      "scored": true,
+      "rang_over_model": -0.0068595558358572895,
+      "rang_over_casa": -2.558165046351313e-06
+     },
+     {
+      "lo_hz": 1850000000.0,
+      "rang": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9451364843833083,
+       "median_ratio": 0.9922510011304955
+      },
+      "casa": {
+       "lo_hz": 1850000000.0,
+       "hi_hz": 1950000000.0,
+       "unflagged_fraction": 0.9451364843833083,
+       "median_ratio": 0.9922508764041102
+      },
+      "scored": true,
+      "rang_over_model": -0.007748998869504531,
+      "rang_over_casa": 1.2570045360149606e-07
+     },
+     {
+      "lo_hz": 1950000000.0,
+      "rang": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.8788626159315814,
+       "median_ratio": 0.9910883144120233
+      },
+      "casa": {
+       "lo_hz": 1950000000.0,
+       "hi_hz": 2050000000.0,
+       "unflagged_fraction": 0.8788626159315814,
+       "median_ratio": 0.9910875732840574
+      },
+      "scored": true,
+      "rang_over_model": -0.008911685587976725,
+      "rang_over_casa": 7.477926127208434e-07
+     },
+     {
+      "lo_hz": 2050000000.0,
+      "rang": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6026543435799334,
+       "median_ratio": 0.9906862867685544
+      },
+      "casa": {
+       "lo_hz": 2050000000.0,
+       "hi_hz": 2150000000.0,
+       "unflagged_fraction": 0.6026543435799334,
+       "median_ratio": 0.9906898527281766
+      },
+      "scored": true,
+      "rang_over_model": -0.009313713231445586,
+      "rang_over_casa": -3.599471229409623e-06
+     },
+     {
+      "lo_hz": 2150000000.0,
+      "rang": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.7919359049123115,
+       "median_ratio": 0.9914990649020716
+      },
+      "casa": {
+       "lo_hz": 2150000000.0,
+       "hi_hz": 2250000000.0,
+       "unflagged_fraction": 0.7919359049123115,
+       "median_ratio": 0.9914991677651098
+      },
+      "scored": true,
+      "rang_over_model": -0.008500935097928375,
+      "rang_over_casa": -1.0374495662546224e-07
+     },
+     {
+      "lo_hz": 2250000000.0,
+      "rang": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9008057862413579,
+       "median_ratio": 0.9903277359968938
+      },
+      "casa": {
+       "lo_hz": 2250000000.0,
+       "hi_hz": 2350000000.0,
+       "unflagged_fraction": 0.9008057862413579,
+       "median_ratio": 0.9903284183259244
+      },
+      "scored": true,
+      "rang_over_model": -0.009672264003106168,
+      "rang_over_casa": -6.88992679576117e-07
+     },
+     {
+      "lo_hz": 2350000000.0,
+      "rang": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.8916564896601195,
+       "median_ratio": 0.9887576650294905
+      },
+      "casa": {
+       "lo_hz": 2350000000.0,
+       "hi_hz": 2450000000.0,
+       "unflagged_fraction": 0.8916564896601195,
+       "median_ratio": 0.9887575635263495
+      },
+      "scored": true,
+      "rang_over_model": -0.011242334970509527,
+      "rang_over_casa": 1.026572586937391e-07
+     },
+     {
+      "lo_hz": 2450000000.0,
+      "rang": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.788254434806159,
+       "median_ratio": 0.9858442188807035
+      },
+      "casa": {
+       "lo_hz": 2450000000.0,
+       "hi_hz": 2550000000.0,
+       "unflagged_fraction": 0.788254434806159,
+       "median_ratio": 0.9858449516211925
+      },
+      "scored": true,
+      "rang_over_model": -0.014155781119296496,
+      "rang_over_casa": -7.432613898794571e-07
+     }
+    ],
+    "bins_scored": 8,
+    "against_model_met": true,
+    "against_casa_met": true
+   },
+   "leak18p": {
+    "gated": true,
+    "Q": {
+     "rang": 6.182824725399231e-05,
+     "casa": 6.256262710445453e-05
+    },
+    "U": {
+     "rang": 0.00010406157507279858,
+     "casa": 0.00010315574721370242
+    },
+    "V": {
+     "rang": 0.00025539583578077684,
+     "casa": 0.0002720544369048145
+    },
+    "met": true
+   },
+   "leak18ap": {
+    "gated": false,
+    "Q": {
+     "rang": 0.00014789896360145518,
+     "casa": 0.00013406199880828257
+    },
+    "U": {
+     "rang": 0.0001417297915901838,
+     "casa": 0.00012961844146342605
+    },
+    "V": {
+     "rang": 0.0002541864795387457,
+     "casa": 0.00027112065728923657
+    },
+    "met": true
+   },
+   "leak18list": {
+    "gated": false,
+    "Q": {
+     "rang": 0.021305618946352262,
+     "casa": 0.021449912274936374
+    },
+    "U": {
+     "rang": 0.04314548417759145,
+     "casa": 0.04346146578448663
+    },
+    "V": {
+     "rang": 0.00039020964082553796,
+     "casa": 0.00038703674337132625
+    },
+    "met": false
+   }
+  }
+ },
+ "met": false
+}

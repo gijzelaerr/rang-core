@@ -1,0 +1,10 @@
+{
+ "case": "flux",
+ "scan": 1,
+ "tables": [
+  "/d/K",
+  "/d/G",
+  "/d/B",
+  "/p/casa-1-flux-Gscan"
+ ]
+}

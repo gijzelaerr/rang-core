@@ -1,0 +1,15 @@
+{
+ "applycal_calls": 4,
+ "applycal_errors": [],
+ "compare_exit": 0,
+ "rows": 1056267,
+ "cells": 4326469632,
+ "compared_cells": 3155369699,
+ "flag_elements_differ": 0,
+ "cells_over_class_c": 0,
+ "max_eps_of_cell_max": 8.447026867879346,
+ "max_rel": 0.5797420634542106,
+ "nonfinite_compared": 0,
+ "class_c": "per cell <= 1e-6 relative or <= 11 float32 epsilons of the cell's largest correlation; flags exact",
+ "met": true
+}

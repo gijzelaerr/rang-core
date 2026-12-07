@@ -1,0 +1,57 @@
+{
+ "case": "leak18ap",
+ "scan": 1,
+ "refant": [
+  "m022",
+  "m023",
+  "m024"
+ ],
+ "spec": {
+  "type": "G",
+  "name": "Gscan",
+  "solint": "inf",
+  "combine": "",
+  "refant": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "refantmode": "flex",
+  "minsnr": 3.0,
+  "minblperant": 4,
+  "uvrange": ">150",
+  "preapply": [
+   "K"
+  ],
+  "interp": [
+   "linear"
+  ],
+  "max_iterations": 50,
+  "stop_criterion": 1e-07,
+  "stop_fraction": 0.99,
+  "model": "column",
+  "calmode": "ap"
+ },
+ "apply": {
+  "tables": [
+   "K",
+   "Gscan",
+   "B",
+   "Kcross",
+   "Xf",
+   "Df"
+  ],
+  "seconds": 251.5840227738954,
+  "cells_flagged_before": 507603272,
+  "cells_flagged_after": 507603272,
+  "uncovered": []
+ },
+ "tables": [
+  "K",
+  "Gscan",
+  "B",
+  "Kcross",
+  "Xf",
+  "Df"
+ ]
+}

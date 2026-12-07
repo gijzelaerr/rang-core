@@ -1,0 +1,21 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261202-sband-run/S0/1747682474-dev.ms",
+ "field": "J1939-6342",
+ "rows": 2000,
+ "channels": 4096,
+ "peak_jy": 13.870378313980797,
+ "i_jy_first_last": [
+  13.870378313980797,
+  10.700863638330269
+ ],
+ "max_abs_diff_over_peak": 9.739652747307474e-08,
+ "per_correlation": [
+  9.739652747307474e-08,
+  0.0,
+  0.0,
+  9.739652747307474e-08
+ ],
+ "tolerance": 1e-05,
+ "met": true,
+ "standard": "log10 cubic in MHz, CARACal 8f7bb363 southern_calibrators.txt"
+}
