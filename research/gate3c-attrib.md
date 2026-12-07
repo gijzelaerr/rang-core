@@ -302,13 +302,18 @@ fluxes and backgrounds).
   no larger than a second WSClean run's (spread of d_WW falls 0.230 → 0.197σ, of d_GW 0.287 →
   0.212σ). With it removed the excess is still 0.74 %.
 - **RES differential.** I_G − I_W̄ has an inner rms of 0.16-0.94σ per channel, I_W1 − I_W2
-  0.15-0.90σ, and the source fits to them spread 0.190σ and 0.170σ. GeMClean's residuals are as
-  consistent with its model as WSClean's are with each other's, within about 10 %; RES's drop in
-  section 8 comes from the shared approximation acting on the model differences.
-- **Summary of Tier 0 with A1.** Every quantity that separates G from W̄ (model and residual terms,
-  large-scale map, local background, residual consistency) is 5-25 % larger than the same quantity
-  between W1 and W2, and none alone carries the excess. That is what H-PLAY-G predicts if GeMClean's
-  own play is somewhat larger than WSClean's; Tier 1 tests it.
+  0.15-0.90σ, and the source fits to them spread 0.190σ and 0.170σ. The image-plane operator's error
+  scales with the model difference, so this cannot isolate an arm's own inconsistency: RES stays
+  "partial by the rule, test too coarse". From the code (read, not run): GeMClean recomputes every
+  channel's residual by a full predict and invert after each minor loop, the last included
+  (`core/src/gemclean/joined.rs`, `m.residual(&models.dense(k))`), so its written residual belongs
+  to its final model, as WSClean's does.
+- **Summary of Tier 0 with A1.** G − W̄ and W1 − W2 are not like for like: were G a third
+  realisation with WSClean's play, a G − W̄ spread would be √1.5/√2 = 0.87 of the W1 − W2 one. Read
+  that way, the per-run term implied for G is 1.1-1.6 times WSClean's on every measure (d itself
+  1.6, background 1.4, large-scale map 1.4, residual-consistency fits 1.4, model and residual terms
+  1.1-1.2; p_X = √(spread_GW² − spread_WW²/4) against spread_WW/√2), and none alone carries the
+  excess.
 
 ## A3. Amendment, 2026-12-07 17:05 SAST (before any Tier 1 image; nothing imaged)
 
@@ -344,31 +349,68 @@ Venv from `45b9ec44` (extension SHA-256 `f0edfdc9…`), field 3.
   the clean is not a regime E2-N was in. By A2's stop rule the cut is reported, not read: **no G
   or G′ arm was run, and H-PLAY-G is untested.**
 - **What the cut shows (post hoc, deciding nothing).** With the 3c argv, WSClean puts 90 % of its
-  model into the 1,293 px scale (about 1.1°, larger than the shortest baselines constrain) and two
-  identical runs differ there by 6 Jy and their compact fluxes by 3 % median. That is the same
-  family as E2-N, where scales ≥ 77 px held ±0.1 Jy of either sign that differed between all three
-  arms, only far milder. It points at the multiscale scale range, not at GeMClean.
+  model into the 1,293 px scale (about 1.1°) and two identical runs differ there by 6 Jy and their
+  compact fluxes by 3 % median. That the 5.29 mJy σ comes from this runaway is likely but not
+  checked (the 171 µJy is WSClean's estimate at major 2). On E2-N the large-scale map and LS left e
+  at 0.74 %, so the scale range is a hypothesis from another dataset, not an attribution.
+
+## A4. Post hoc, 2026-12-07 20:45 SAST: the GeMClean/WSClean difference repeats across runs
+
+Read after section 9, deciding nothing. The capped November run (`results/gate3c-compact-avg/g3c-d.json`,
+arm U against one WSClean run; other code, other calibration, both capped at 10⁶ components) gives a
+second, independent G/W pair on the same E2-N field. On the 314 inner-0.7° sources at the same pixels:
+
+| Pair | median | robust scatter |
+| --- | ---: | ---: |
+| G new / G old | 1.0003 | 0.76 % |
+| W1 new / W old | 1.0004 | 0.78 % |
+| W2 new / W old | 1.0008 | 0.77 % |
+| W2 / W1 (same argv) | 1.0005 | 0.93 % |
+| G old / W old | 1.0001 | 1.28 % |
+| G new / W1, G new / W2 | 1.0002, 0.9998 | 1.09 %, 1.28 % |
+
+- Each imager moves against its own earlier run by the same 0.76-0.78 %; across imagers the scatter is
+  1.09-1.28 % in both campaigns.
+- **The per-source difference repeats:** Spearman ρ of d_GW (new: G − W̄) against d_GW (old: U − W) is
+  **0.55**; WSClean's own play d_WW against the old d_GW is 0.07, and W1 − W_old against W2 − W_old is
+  0.33. The part shared by the two campaigns has spread 0.30σ, the part that changes 0.13σ.
+- The shared part correlates with the arm-specific local background difference (ρ 0.45) and the
+  residual-consistency fit (ρ −0.29), not with SNR (0.04), radius (0.15) or the fit's free centre
+  (−0.05).
+- **Consequence.** The excess is mostly a reproducible, source-by-source difference between how
+  GeMClean and WSClean deconvolve this field, not a random realisation. H-PLAY-G (section 4) is
+  disfavoured before any G′ run: a G′ against G would most likely read a small s_GG′, so b would stay
+  near the excess.
 
 ## 10. Where this leaves #7 (2026-12-07)
 
 - **Ruled out as the cause of E2-N's excess**, on the existing FITS: the restoring beam (equal to
   1e-6), flux-proportional terms (bounded at 0.05 % by the > 200σ bin), the scorer's free-centre fit
-  (T0-FIT), a smooth arm-specific background (T0-LS: real, but WSClean's own runs carry it too; it
-  leaves e at 0.74 %), and residual inconsistency (T0-RES and its differential: GeMClean's residuals
-  agree with its model as well as WSClean's do with each other's).
-- **Not attributed.** Every measure that separates GeMClean from WSClean is 5-25 % larger than the same
-  measure between two WSClean runs. That is the signature of a third clean realisation with a
-  somewhat larger play than WSClean's (H-PLAY-G needs about 1.6 times). It is untested: the only
-  cheap cut available (dev-img-3k) has 4 usable sources.
-- **No code fix is proposed**, because nothing in GeMClean was found wrong. No frozen fix note.
-- **The decisive runs, for the coordinator's word** (none started):
-  1. **G′ on E2-N** at full size, as section 4: one GeMClean run with `RAYON_NUM_THREADS` 8 (or
-     `-wgridder-accuracy 9e-5` if byte-identical), read as b² = s_GW² − (s_GG′² + s_WW²)/2 ≤ (0.5 %)².
-     H-PLAY-G holds if s_GG′ is about 1.2 % or more. Cost: the calibrated MS must be rebuilt (copy of
-     `e2n.ms` 105 G → about 320 G with columns, flag restore, `rang-core apply` with the kept tables,
-     roughly 2-4 h), then about 13.6 h for G′ at 12 slots; scoring with the existing W1/W2 FITS.
-  2. **A bounded scale range in both imagers** (for example `-multiscale-max-scales 6`, scales up to
-     154-308 px) on E2-N, G once and W twice: if s_WW and s_GW both fall below 1 % the gate's
-     multiscale setting, not either imager, carries the excess. That changes the gate's imaging
-     argv (owner's decision) and costs three 11-14 h arms.
-- Simulation mimicking E2-N (section 5) was not built: it was conditional on T0-LS carrying.
+  (T0-FIT), and an arm-specific smooth background alone (T0-LS: real and partly shared with the
+  persistent difference, but it leaves e at 0.74 %). Residual inconsistency is "partial by the rule,
+  test too coarse"; the code recomputes the final residual from the final model.
+- **Not attributed, but characterised (post hoc, A4):** a deterministic, per-source GeMClean/WSClean
+  difference of about 0.3σ that repeats across two campaigns (ρ 0.55), larger than WSClean's own
+  run-to-run play, partly tied to the local background each imager's model leaves under a source.
+  It is a deconvolution-choice difference, so its cause lives in the multiscale minor loop
+  (`core/src/gemclean/multiscale.rs`, the perf session's file: not edited here).
+- **No code fix is proposed**: nothing was found wrong, only different. No frozen fix note.
+- **Next, cheapest first, for the coordinator's word** (none started):
+  1. **A simulation that reproduces the regime**, which this task did not build (section 5 was
+     conditional on T0-LS carrying): P3's sky plus extended emission and negative-bowl structure so
+     that multiscale needs scales ≥ 77 px and about 10⁵-10⁶ components; gate C-V there first (W1/W2
+     play > 0 and ≥ 100 sources) before any G arm. If it reproduces a persistent G/W term, single
+     factors (scale range, scale bias, sub-minor gain, negative components, mask timing) can be
+     toggled in hours, not days.
+  2. **The bounded-scale rerun on E2-N** in both imagers (`-multiscale-max-scales 6`; both imagers
+     take the option, and the scale list must be checked equal in the logs before a reading),
+     G once and W twice, three 11-14 h arms after rebuilding the calibrated MS (copy of `e2n.ms`
+     105 G to about 320 G with columns, flag restore, `rang-core apply` with the kept tables, 2-4 h).
+     Changes the gate's imaging argv: the owner's decision.
+  3. Once the MS exists, a **cross-predict** (each imager's predict of the other's final model,
+     about 1 h) would settle the degridder, which V1 does not cover.
+  4. A full-size **G′** only if 1-3 leave H-PLAY-G open; A4 predicts it reads small.
+- **Thread count does not perturb GeMClean.** On `dev-smoke` (field 0, DATA, 1,024² × 4″, 4
+  channels joined, multiscale, auto-mask 5 / threshold 3, 10,574 components), `RAYON_NUM_THREADS` 2
+  and 8 give 25 of 25 FITS byte-identical (`results/gate3c-attrib/archive/det/`). A G′ must
+  therefore use section 4's fallback, `-wgridder-accuracy 9e-5`.
