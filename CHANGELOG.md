@@ -9,16 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-- Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** a KCROSS or Xf term with `solint: inf` and
-  no `combine` now combines scans (`combine: scan`): one cross-hand delay and one cross-hand phase spectrum over all
-  the polarisation calibrator's scans, instead of one per scan. Xf now matches CARACal (`combine='scan'`) and CASA's
-  polcal default (`'obs,scan'`); KCROSS departs from CARACal and CASA's gaincal (both `''`), as the delay is
-  instrumental. Results change only where the polarisation calibrator has more than one scan (on the fixtures:
-  Kcross, Xf and Df move on two scans; every table the same bytes on one). `combine: ''` written out gives the
-  earlier per-scan solve and the earlier bytes. Every KCROSS term on record leaves `combine` out (the UHF and
-  S-band gate configurations, E2-B, E2-N, the I8 notebook among them): add `combine: ''` to reproduce their runs.
-  KCROSS is chunked by whole intervals, not by channel, so its one combined interval must fit
-  `data.memory_limit_gb` (or use `calibrate.average_time`).
+- Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
+  `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation
+  calibrator's scans, instead of one per scan, as CARACal (`combine='scan'`) and CASA's polcal default
+  (`'obs,scan'`). Results change only for an Xf without `combine` on a polarisation calibrator with more than one
+  scan, and the Df solved after it; every configuration on record already writes `combine: scan` for Xf, so their
+  results and stage hashes are unchanged. `combine: ''` gives the earlier per-scan solve. KCROSS stays per scan by
+  default (CASA's gaincal, CARACal); `combine: scan` is recommended for it when the polarisation calibrator's scans
+  are hours apart (the calibrate how-to).
 - Calibrate (issue #74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional
   `scan:` (such as `"21"`, `"17,21~23"` or a list) and `timerange:` (such as `"2026/03/01/20:10:00~20:40:00"` or
   `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are

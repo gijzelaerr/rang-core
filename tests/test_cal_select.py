@@ -2,8 +2,8 @@
 """Issues #74 and #75 (research/cal-select.md): a calibrate term's `scan`
 and `timerange` select the rows it solves on with CASA's (casacore's
 MSSelection) semantics; without them the configuration, its stage hash and
-the solves are as before. KCROSS and Xf at `solint: inf` combine scans
-unless `combine` is given. On a field with two scans whose cross-hand delay
+the solves are as before. Xf at `solint: inf` combines scans unless
+`combine` is given; KCROSS stays per scan. On a field with two scans whose cross-hand delay
 differs, KCROSS per scan gives two delays, combined one, and a scan or
 timerange selection the delay of the scan it keeps."""
 
@@ -195,7 +195,7 @@ def _pol(*terms):
     return {t["name"]: t for t in config["calibrate"]["polcal"]["terms"]}
 
 
-def test_kcross_and_xf_at_solint_inf_combine_scans_by_default():
+def test_xf_at_solint_inf_combines_scans_by_default_and_kcross_does_not():
     got = _pol(
         {"type": "KCROSS", "name": "Kc"},
         {"type": "Xf", "name": "Xf"},
@@ -205,7 +205,7 @@ def test_kcross_and_xf_at_solint_inf_combine_scans_by_default():
         {"type": "Xf", "name": "Xfobs", "combine": "obs"},
         {"type": "Df", "name": "Df", "field": ["fcal"]},
     )
-    assert got["Kc"]["combine"] == "scan" and got["Xf"]["combine"] == "scan"
+    assert got["Kc"]["combine"] == "" and got["Xf"]["combine"] == "scan"
     assert got["Kc0"]["combine"] == "" and got["Xf0"]["combine"] == ""
     assert got["Kc60"]["combine"] == "" and got["Xfobs"]["combine"] == "obs"
     assert got["Gpol"]["combine"] == "" and got["Df"]["combine"] == ""
@@ -229,7 +229,16 @@ def test_kcross_and_xf_with_combine_written_hash_as_before():
     config, errors = _resolve(raw)
     assert errors == []
     assert core_config.stage_hash(config, "calibrate") == HASH_POL_BEFORE
+    # As the gate configurations write them (KCROSS without combine, Xf
+    # with combine: scan), and with Xf's combine left out: the same hash.
     del raw["calibrate"]["polcal"]["terms"][1]["combine"]
+    config, _ = _resolve(raw)
+    assert core_config.stage_hash(config, "calibrate") == HASH_POL_BEFORE
+    del raw["calibrate"]["polcal"]["terms"][2]["combine"]
+    config, _ = _resolve(raw)
+    assert core_config.stage_hash(config, "calibrate") == HASH_POL_BEFORE
+    # Xf with combine: '' written is per scan, as main resolved it without.
+    raw["calibrate"]["polcal"]["terms"][2]["combine"] = ""
     config, _ = _resolve(raw)
     assert core_config.stage_hash(config, "calibrate") != HASH_POL_BEFORE
 
@@ -422,7 +431,7 @@ def test_chain_terms_carry_the_selection(two_scans, tmp_path):
     terms = {t["name"]: t for t in core_pipeline.chain_terms(config, info, tmp_path)}
     assert (terms["K"]["scan"], "timerange" in terms["K"]) == ("1", False)
     assert terms["G"]["timerange"] == ">20:10:00"
-    assert terms["Kc"]["scan"] == ">=2&<=9" and terms["Kc"]["combine"] == "scan"
+    assert terms["Kc"]["scan"] == ">=2&<=9" and terms["Kc"]["combine"] == ""
     assert terms["Kc"]["timerange"].startswith("2017/")
     assert "scan" not in terms["Gpol"] and "timerange" not in terms["Gpol"]
 

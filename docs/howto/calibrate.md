@@ -17,7 +17,7 @@ tables ({gh}`research/c2e-calibrate.md`, {gh}`research/c6w-polwire.md`).
 | `A` | flags the corrected calibrator with a Tricolour `strategy` | secondary | CARACal's autoflag step |
 | `F` | flux scale: the gain calibrator's G rescaled to the flux calibrator's scale, as `fluxscale` | secondary | `smodel: [1, 0, 0, 0]` |
 | `Gpol` | gain on the polarised calibrator | polcal, `xcal` | |
-| `KCROSS` | X–Y delay | polcal, `xcal` | `estimator: casa` (default) or `refined`; at `solint: inf` `combine: scan` unless given |
+| `KCROSS` | X–Y delay | polcal, `xcal` | `estimator: casa` (default) or `refined`; per scan unless `combine` is given |
 | `Xf` | X–Y phase per channel | polcal, `xcal` | at `solint: inf` `combine: scan` unless given |
 | `Df` | leakage per channel | polcal, `field: [fcal]` | `clip` (default CARACal's [−0.6, 0.6]) |
 | `complex` | QuartiCal's full-Jones term into a QuartiCal store | primary | not mixed with the CASA terms; never transferred to a target |
@@ -27,11 +27,14 @@ Every term takes `solint` (`inf`, `int`, N integrations or `Ns`), `combine`,
 `preapply` (earlier terms by name) with one `interp` (`linear`, `nearest`) and
 optionally one `gainfield` (a field, `nearest` or empty) per pre-applied term.
 `refant`, `uvrange`, `minsnr` and `minblperant` override the section's.
-KCROSS and Xf at `solint: inf` combine scans when `combine` is not given: one
-X–Y delay and one X–Y phase spectrum over all the polarisation calibrator's
-scans (CARACal combines Xf; CASA's gaincal default, and CARACal, solve KCROSS
-per scan). `combine: ''` solves them per scan, as rang did before
-({gh}`research/cal-select.md`).
+Xf at `solint: inf` combines scans when `combine` is not given: one X–Y phase
+spectrum over all the polarisation calibrator's scans, as CASA's polcal and
+CARACal; `combine: ''` solves it per scan, as rang did before. KCROSS stays
+per scan by default, as CASA's gaincal and CARACal. When the polarisation
+calibrator's scans are hours apart, `combine: scan` is recommended for KCROSS
+too: the X–Y delay is instrumental and constant over a track, and solved per
+scan on one UHF block it came out 0.11 ns and 1.37 ns (issue #75;
+{gh}`research/cal-select.md`).
 
 ## Solving a term on some scans or times
 
@@ -117,8 +120,6 @@ frozen for E2-B on LUNO, scans 17–20, is a complete example
 follows. Its `feed_angle_rotation: -90` is CARACal's and suits stores whose
 FEED holds −90 (ESO137); on LUNO's calibrator product the fitted angle is +8.2°,
 which excludes −90, so leave the key unset there (FEED holds 0) ({gh}`research/chi-offset.md` section 11). E2-B keeps −90 as frozen.
-Its KCROSS gives no `combine`, which since issue #75 combines scans; E2-B ran
-it per scan (`combine: ''`).
 
 ```yaml
   polcal:

@@ -964,8 +964,8 @@ TERM_KEYS = {
     "combine": _k(
         "",
         "str",
-        "CASA combine, such as scan (KCROSS and Xf at solint inf: scan unless "
-        "given; combine: '' solves per scan)",
+        "CASA combine, such as scan (Xf at solint inf: scan unless given, as "
+        "CASA polcal and CARACal; combine: '' solves per scan)",
     ),
     "scan": _k(
         None,
@@ -1039,9 +1039,10 @@ _CASA = {
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
 ABSENT_TERM_KEYS = frozenset({"scan", "timerange"})
-# Issue #75 (research/cal-select.md): KCROSS and Xf at solint inf combine
-# scans unless `combine` is given.
-COMBINE_SCAN_DEFAULT = ("KCROSS", "Xf")
+# Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
+# `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
+# gaincal, CARACal; c6w-polwire decision 4).
+COMBINE_SCAN_DEFAULT = ("Xf",)
 _SOLVER = {"freqint", "max_iterations", "stop_criterion", "stop_fraction"}
 ALLOWED_TERM_KEYS = {
     "complex": _CASA | _SOLVER,

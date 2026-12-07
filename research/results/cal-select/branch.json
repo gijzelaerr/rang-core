@@ -5,7 +5,7 @@
     "K": "",
     "G": "",
     "Gpol": "",
-    "Kc": "scan",
+    "Kc": "",
     "Xf": "scan",
     "Df": "scan"
    },
@@ -377,7 +377,7 @@
     "K": "",
     "G": "",
     "Gpol": "",
-    "Kc": "scan",
+    "Kc": "",
     "Xf": "scan",
     "Df": "scan"
    },
@@ -385,9 +385,9 @@
     "K": "b077840dbf07948469542c052f58ef26a791ade24c94e0e7170c3d630ec8ec47",
     "G": "0c412318853dd65190ceeee21dddb35bbead904b6c38e087e7e88f0723d33fe8",
     "Gpol": "4596ee2defc94e709b0a3288339768b558a7353e65c69af9896e02f3466cb039",
-    "Kc": "b6755c23eb17d2b156f8bb52f73cca098aa48781c408794cc9298cc7bc693c88",
-    "Xf": "2b77092c7ab43627066deaacc61ff11ef823af5ac8672d46239366cebfacb762",
-    "Df": "5cb9f9d54b845464ba5c23df7f6525e2e78bca27d4ede5cc4da11de3a64a4293"
+    "Kc": "9a52f3914cb660c1622f8f8baf26264311cd522b434b22646c149a4a1691494b",
+    "Xf": "8a560d381a69d0f2c64be54c219fa8f9c8ed68ff388a19870157bad99ebc831c",
+    "Df": "fe25719f6de7ccb2cee6253511d3354573a504bda6729c7280cfab56f5372660"
    },
    "files": {
     "Df/ANTENNA/table.dat": "84f7c6e993e0565241226e85077f8dd30d58131ed4c60694f93552cf15f15478",
@@ -414,7 +414,7 @@
     "Df/SPECTRAL_WINDOW/table.lock": "60931d715a12813282f6f11bb7d150f6e1f172462fcf6a2f408755110cf723c4",
     "Df/table.dat": "31347d03bc0cc4f05eb085a1f5207455e14f2ca474c9db861080ed8631a0f94f",
     "Df/table.f0": "4500bc4a425487cd9fd55eb4cce294724ab9b59f97fd58a6104148147fda647b",
-    "Df/table.f0i": "ff57ccd264937ab05da616358cda4e20d3c48beb5465d2037eb1fc92f95c7bfb",
+    "Df/table.f0i": "82d145cb64d8d0ad88ded8069bc7dcc22a4d2603e8a8fc2ba191b774d47e2db4",
     "Df/table.info": "0e84731db580dadc31e5bb204ba4930466cbf5cf889863f8f47437e800037dc3",
     "Df/table.lock": "f123acd63ec397116fcec8c683f09081eb787e1d1a2a18b492085b6f30ff1128",
     "G/ANTENNA/table.dat": "84f7c6e993e0565241226e85077f8dd30d58131ed4c60694f93552cf15f15478",
@@ -520,11 +520,11 @@
     "Kc/SPECTRAL_WINDOW/table.f0i": "b24c3f5314f08e808e2a6189aab9ae529464fd8c67d10c192ae2c44ceca9eb2f",
     "Kc/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
     "Kc/SPECTRAL_WINDOW/table.lock": "60931d715a12813282f6f11bb7d150f6e1f172462fcf6a2f408755110cf723c4",
-    "Kc/table.dat": "52a6f40b3a9f737640787cec474e488a8b111063ee64e59cd786bec9fa58b5f4",
-    "Kc/table.f0": "aa4a03fce5617e9c486c44872464d36175b53a99576fbcf5d084c3d1b66e792b",
-    "Kc/table.f0i": "1a8f63cef5f44a724dc7fd093769e0b5d7b354631e8dabfcbf691ec49a432e17",
+    "Kc/table.dat": "43654c782360e7634f88816aa6e0683d38d6d863d4e14db74c652b6c1c2f31d8",
+    "Kc/table.f0": "56b6bbaea53d4007fa27f3c71a03f8a859cbf31f7f389ae6ffced5c020ac63fa",
+    "Kc/table.f0i": "94b03035b8147bd10883b5c7f2b3d979e4f2590a42e1cd9e8eba70437b4f551d",
     "Kc/table.info": "81288a91937ebec9e40d213fc7390595a0e7a29532eff4534eb501a045b9a73b",
-    "Kc/table.lock": "f123acd63ec397116fcec8c683f09081eb787e1d1a2a18b492085b6f30ff1128",
+    "Kc/table.lock": "c84299c9379d7187522afbdf7ad32cf9a22ef9151f87d6161e67e25d9cc38880",
     "Xf/ANTENNA/table.dat": "84f7c6e993e0565241226e85077f8dd30d58131ed4c60694f93552cf15f15478",
     "Xf/ANTENNA/table.f0": "303ebab87d49e8125b00dc78ee98682b3adf9fb2b0eb17d91b0a8024a169bca5",
     "Xf/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
@@ -549,12 +549,13 @@
     "Xf/SPECTRAL_WINDOW/table.lock": "60931d715a12813282f6f11bb7d150f6e1f172462fcf6a2f408755110cf723c4",
     "Xf/table.dat": "53764590fa0bf61dab37705f6ab44d4e1ff3d8443a37aa6a71d8a0610676433c",
     "Xf/table.f0": "5899ba7d24e982494efeef45efed00052069e4cc5a40ef6881dd1a86965fd30e",
-    "Xf/table.f0i": "6342f4691218c6c4982cd4b54e46d900c2d71f1f1613c84f6c9ab5a493b3d011",
+    "Xf/table.f0i": "a9be00ca281cd2d6172c738a2378ab071257883573c4266bbbf8039f3cc29632",
     "Xf/table.info": "1a025a9fa9859ddfd2c2b2341a21c861a884115ee6c067689b4f90fc4556316e",
     "Xf/table.lock": "f123acd63ec397116fcec8c683f09081eb787e1d1a2a18b492085b6f30ff1128"
    },
    "kcross_ns": [
-    31.87212690237848
+    9.937844374110439,
+    39.97289273837995
    ]
   },
   "explicit": {
