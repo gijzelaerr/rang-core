@@ -6,6 +6,6 @@
 set -euo pipefail
 wt=$1; venv=$2
 uv venv --python 3.12 "$venv"
-VIRTUAL_ENV=$venv uv pip install --index-url https://pypi.org/simple "$wt" python-casacore scipy
+uv pip install --python "$venv/bin/python" --index-url https://pypi.org/simple "$wt" python-casacore scipy
 "$venv/bin/python" -c "import rang, rang.core; print(rang.core.extension().__file__)"
 git -C "$wt" rev-parse HEAD > "$venv/BUILD_COMMIT"
