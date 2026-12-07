@@ -19,15 +19,17 @@ not an operational calibrator.** No novelty is claimed: the goal is better
 calibration and imaging at comparable cost, or comparable quality at much lower
 cost, and neither has been shown. Two questions are closed as null, as tested: a
 gain-TV-guided threshold flagging policy ({gh}`research/flagging-verdict.md`),
-and beam and pointing ({gh}`research/b1-3-pointing-selfcal.md`). Seven learned
-flaggers (F1-F7) stopped or failed as frozen; none ships weights
+and beam and pointing ({gh}`research/b1-3-pointing-selfcal.md`). Eight learned
+flaggers (F1-F8) stopped or failed as frozen; none ships weights
 ({doc}`research/index`, section 7). The reference imager GeMClean is faster than
 WSClean on 16 threads, not always on one
 ({gh}`research/wsclean38-rebaseline.md`), at 2.0–2.4 times the memory on the real
 pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
 
 - MeerKAT UHF runs end to end but is **not validated**: the gate is not met as
-  frozen, and some rows are still open ({gh}`research/uhf-gate.md`).
+  frozen on either track; gate 4 waits for H's CARACal arm ({gh}`research/uhf-gate.md`).
+- S band is **not validated**: the first block (S0) reads B, three rows not met;
+  the second (S1) is not read yet ({gh}`research/sband-gate.md`).
 - L band on processed data (E2-A, E2-B) misses some gates. Native L-band data
   (E2-N) met 17 of 25 rows as frozen; a corrected CASA rerun, post hoc, puts the
   3b rows within tolerance ({gh}`research/e2n-followup.md`).

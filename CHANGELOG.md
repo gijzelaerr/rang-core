@@ -225,8 +225,8 @@ tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
   the minor loop's convolutions run on f32 transforms and the twice-convolved PSFs are held in f32; images, model and
   major cycles stay f64. 1.55 times faster and 4.9 GiB less at 4800² with 6 channels; a selfcal of four images 6,195 s
   to 3,351 s. Not the bytes of 0.5.0: the image differs from the f64 one by 0.10σ off source and 0.99σ on source at a
-  dynamic range of 12,000, as two f64 runs that differ in rounding do, and 1.50-1.55 times as much as that at 170,000
-  (J1939−6342; frozen limit 1.5, taken as not met), so use the f64 path above a dynamic range of about 1e4.
+  dynamic range of 12,000, as two f64 runs that differ in rounding do; at 170,000 (J1939−6342) 1.34 times as much
+  off source and 1.50-1.55 times on source (frozen limit 1.5, taken as not met), so use the f64 path above a dynamic range of about 1e4.
   `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) gives the f64 path. Scale 0 reads the
   PSFs in place and the convolved maps are reused (same bytes, 1.10 times).
 - **Behaviour change:** `gemclean -multiscale` runs the minor loop's resync as one Fourier product per channel
