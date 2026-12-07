@@ -23,12 +23,16 @@ from scipy.signal import fftconvolve
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "e2-acceptance-scripts"))
-from e1b_score import _gauss, _open, fit_cut, fit_psf_beam  # noqa: E402
-from e2_score3c_a import flux_at  # noqa: E402
+from e1b_score import _gauss, _open, fit_cut, fit_psf_beam
+from e2_score3c_a import flux_at
 
 NCH = 8
 ARMS = ("G", "W1", "W2")
-STEM = {"G": "G/image-{c}", "W1": "W1/ASKAPJ1745-clean-{c}", "W2": "W2/ASKAPJ1745-clean-{c}"}
+STEM = {
+    "G": "G/image-{c}",
+    "W1": "W1/ASKAPJ1745-clean-{c}",
+    "W2": "W2/ASKAPJ1745-clean-{c}",
+}
 VARIANTS = ("base", "LS", "RES", "FIT")
 SNR_BINS = (10, 15, 25, 50, 200, math.inf)
 LS_FWHM_PX = 77.0
@@ -50,7 +54,10 @@ def restored_box(model, resid, ix, iy, beam, h):
     kern, k = kernel(beam)
     r = h + k
     m = model[iy - r : iy + r + 1, ix - r : ix + r + 1]
-    return fftconvolve(m, kern, mode="valid") + resid[iy - h : iy + h + 1, ix - h : ix + h + 1]
+    return (
+        fftconvolve(m, kern, mode="valid")
+        + resid[iy - h : iy + h + 1, ix - h : ix + h + 1]
+    )
 
 
 def lin_amp(cut, xx, yy, beam, x0, y0):
@@ -83,7 +90,11 @@ def stats(fl, set1, set2, matched, snr):
     s1, s2, sww = mad(r1), mad(r2), mad(rww)
     sgw = (s1 + s2) / 2
     bins = {}
-    for tag, (a, b) in {"G/W1": ("G", "W1"), "G/W2": ("G", "W2"), "W2/W1": ("W2", "W1")}.items():
+    for tag, (a, b) in {
+        "G/W1": ("G", "W1"),
+        "G/W2": ("G", "W2"),
+        "W2/W1": ("W2", "W1"),
+    }.items():
         rr = ratio(a, b, matched)
         out = []
         for lo, hi in itertools.pairwise(SNR_BINS):
@@ -150,7 +161,9 @@ def main(in_dir, out_path):
             del imap, conv, dirty
             kern, _ = kernel(beam)
             rest = fftconvolve(model, kern, mode="same") + resid
-            restored_sum[a] = rest if restored_sum[a] is None else restored_sum[a] + rest
+            restored_sum[a] = (
+                rest if restored_sum[a] is None else restored_sum[a] + rest
+            )
             del rest
             ch = {"model": model, "resid": resid, "beam": beam}
             ch_res = {"model": model, "resid": resid_star, "beam": beam}
@@ -165,12 +178,29 @@ def main(in_dir, out_path):
                 bg[a][(x, y)].append(b)
                 lc = cut - b
                 per["LS"][a][(x, y)].append(
-                    float(fit_cut(lc, cx, cy, beam, float(lc[4, 4]), float(x), float(y))[0]))
-                per["FIT"][a][(x, y)].append(lin_amp(cut, cx, cy, beam, float(x), float(y)))
+                    float(
+                        fit_cut(lc, cx, cy, beam, float(lc[4, 4]), float(x), float(y))[
+                            0
+                        ]
+                    )
+                )
+                per["FIT"][a][(x, y)].append(
+                    lin_amp(cut, cx, cy, beam, float(x), float(y))
+                )
                 mcut = cut - resid[y - 4 : y + 5, x - 4 : x + 5]
-                dec[a][(x, y)]["model"].append(lin_amp(mcut, cx, cy, beam, float(x), float(y)))
+                dec[a][(x, y)]["model"].append(
+                    lin_amp(mcut, cx, cy, beam, float(x), float(y))
+                )
                 dec[a][(x, y)]["resid"].append(
-                    lin_amp(resid[y - 4 : y + 5, x - 4 : x + 5], cx, cy, beam, float(x), float(y)))
+                    lin_amp(
+                        resid[y - 4 : y + 5, x - 4 : x + 5],
+                        cx,
+                        cy,
+                        beam,
+                        float(x),
+                        float(y),
+                    )
+                )
                 sc = sc1 if (x, y) in inner[1] else sc2
                 src = (inner[1] if (x, y) in inner[1] else inner[2])[(x, y)]
                 stored = src["rang_jy" if a == "G" else "wsclean_jy"][c]
@@ -179,7 +209,10 @@ def main(in_dir, out_path):
             del model, resid, resid_star, ch, ch_res
         print(f"channel {c} done, {time.time() - t0:.0f} s", flush=True)
 
-    fl = {v: {a: {k: float(np.sum(per[v][a][k])) for k in keys} for a in ARMS} for v in VARIANTS}
+    fl = {
+        v: {a: {k: float(np.sum(per[v][a][k])) for k in keys} for a in ARMS}
+        for v in VARIANTS
+    }
     res = {"variants": {v: stats(fl[v], set1, set2, matched, snr) for v in VARIANTS}}
     base = res["variants"]["base"]
     eref = base["excess"]
@@ -190,7 +223,9 @@ def main(in_dir, out_path):
                        "flux_reproduction_max_rel": float(max(repro)) if repro else None,
                        "n_repro": len(repro)}  # fmt: skip
     for v in ("LS", "RES", "FIT"):
-        res["variants"][v]["reading"] = reading(res["variants"][v]["excess"], eref) if va else "no reading (V-a)"
+        res["variants"][v]["reading"] = (
+            reading(res["variants"][v]["excess"], eref) if va else "no reading (V-a)"
+        )
     # A0: beams
     bm = np.array([beams[a] for a in ARMS])  # arm, chan, (smaj, smin, pa)
     rel = np.abs(bm[1:, :, :2] - bm[0, :, :2]) / bm[0, :, :2]
@@ -200,9 +235,13 @@ def main(in_dir, out_path):
     m = matched
     dbg_gw = np.array([(np.sum(bg["G"][k]) - (np.sum(bg["W1"][k]) + np.sum(bg["W2"][k])) / 2)
                        / NCH / sigma for k in m])  # fmt: skip
-    dbg_ww = np.array([(np.sum(bg["W1"][k]) - np.sum(bg["W2"][k])) / NCH / sigma for k in m])
+    dbg_ww = np.array(
+        [(np.sum(bg["W1"][k]) - np.sum(bg["W2"][k])) / NCH / sigma for k in m]
+    )
     fb = fl["base"]
-    d_gw = np.array([(fb["G"][k] - (fb["W1"][k] + fb["W2"][k]) / 2) / NCH / sigma for k in m])
+    d_gw = np.array(
+        [(fb["G"][k] - (fb["W1"][k] + fb["W2"][k]) / 2) / NCH / sigma for k in m]
+    )
     d_ww = np.array([(fb["W1"][k] - fb["W2"][k]) / NCH / sigma for k in m])
     res["background"] = {"spread_dbg_gw": mad(dbg_gw), "spread_dbg_ww": mad(dbg_ww),
                          "pearson_dbg_gw_vs_d_gw": float(np.corrcoef(dbg_gw, d_gw)[0, 1]),
@@ -213,7 +252,12 @@ def main(in_dir, out_path):
     def term(t):
         g = np.array([(np.sum(dec["G"][k][t]) - (np.sum(dec["W1"][k][t]) + np.sum(dec["W2"][k][t])) / 2)
                       / NCH / sigma for k in m])  # fmt: skip
-        w = np.array([(np.sum(dec["W1"][k][t]) - np.sum(dec["W2"][k][t])) / NCH / sigma for k in m])
+        w = np.array(
+            [
+                (np.sum(dec["W1"][k][t]) - np.sum(dec["W2"][k][t])) / NCH / sigma
+                for k in m
+            ]
+        )
         return g, w
 
     mg, mw = term("model")
@@ -229,7 +273,11 @@ def main(in_dir, out_path):
     res["large_scale_map"] = {"fwhm_px": LS_FWHM_PX,
                               "rms_gw_over_sigma": float(np.sqrt(np.mean(lgw[inner_mask] ** 2)) / sigma),
                               "rms_ww_over_sigma": float(np.sqrt(np.mean(lww[inner_mask] ** 2)) / sigma)}  # fmt: skip
-    res["sigma_jy"], res["beam_major_pix"], res["seconds"] = sigma, bmaj, time.time() - t0
+    res["sigma_jy"], res["beam_major_pix"], res["seconds"] = (
+        sigma,
+        bmaj,
+        time.time() - t0,
+    )
     Path(out_path).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"validity": res["validity"], **{v: {k: res["variants"][v].get(k) for k in
           ("s_GW", "s_WW", "excess", "reading")} for v in VARIANTS}}))  # fmt: skip
