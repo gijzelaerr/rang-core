@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# lattice.sh: rule 2 of research/coarse-scales.md on nash: control,
+# arms.sh (run on nash as imager-next-lattice.sh): rule 2 of research/coarse-scales.md on nash: control,
 # -multiscale-lattice 13 and 6 on ESO 137-006 (arm B's calibrated data of
 # research/selfcal-warm-start.md), one binary, back to back, 8 slots each.
 set -u

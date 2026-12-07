@@ -239,8 +239,9 @@ bright source: `s / 13` −4.06 mJy/beam at 1.4′ from the centre, where the co
 Wall times are single runs on a shared host at different loads: no timing claim.
 
 **Outcome, by the rule frozen in section 3: both fail; null; N7 closed.** A lattice on the
-centres of the large scales changes the ESO 137-006 image 3 to 4 times more than a rounding-level
-change does, so the coarse-grid arithmetic of section 4 is not built. The simulated sky (3b) did
+centres of the large scales changes the ESO 137-006 image more than a rounding-level change
+does (against the yardstick itself: 4.5 and 5.1 times on source, 5.9 and 6.2 times at the
+maximum, 1.6 and 1.8 times off source), so the coarse-grid arithmetic of section 4 is not built. The simulated sky (3b) did
 not show this: its arms were at 0.17 to 0.43σ on source and 2.3 to 4.7σ at most.
 
 **Components / sub-minor loops per scale** (rule 3).
@@ -262,10 +263,15 @@ lattice moves 1 to 2 Jy between the large scales at an unchanged sum.
 
 - Host and data: nash, not glacier, and the calibration of arm B of
   [selfcal-warm-start.md](selfcal-warm-start.md), not 4c's masked rerun. The yardstick numbers
-  are 4c's, from glacier's data; this control's ring rms is 19.84 against 4c's 19.72 µJy/beam.
+  are 4c's, from glacier's data; this control's ring is 19.84 µJy/beam (std; MAD 19.79) against
+  19.72 (std; MAD 19.68, the number 4c printed) for 4c's f64 run.
 - On source: 4c's mask was not archived. Here "on source" is the control's restored image above
   4σ (1.00 % of the pixels). That definition gives 0.107σ, 1.04σ and 34.8σ on 4c's own pair
-  (`yardstick-score.json`; 4c printed 0.109, 1.03, 34.8), so it is 4c's to 2 %. With the union of
+  (`yardstick-score.json`; 4c printed 0.109, 1.03, 34.8), so it is 4c's to 2 %; 4σ was picked from 3, 4 and 5σ for that
+  agreement (3σ gives 0.80σ on source for 4c's pair, 5σ 1.14σ). The yardstick pair read for this
+  is glacier's `D:/rang/outputs/20261205-eso137-masked/{pair2-f64,yard-f64,pair2-f32}`; the arms
+  were under nash's `~/rang-data/outputs/20261206-imager-next/lattice/` (images deleted after
+  scoring, reports and logs kept in the archive). With the union of
   the control's saved automatic masks instead (0.18 % of the pixels) the arms are at 0.40σ / 7.1σ
   (`s / 13`) and 0.45σ / 7.9σ (`s / 6`): fail as well.
 - Precision is the default (f32 since 2026-12-06), not given on the command line.
@@ -298,4 +304,6 @@ one (section 3b, post hoc). The scripts in `research/results/coarse-scales/` tak
 ESO 137-006 arms ran on nash and both rules fail rule 2 (section 3c). N7 is closed as a null by
 the frozen rule. `-multiscale-lattice` stays a research flag for now; it has no further use, and
 removing it (`multiscale.rs`, `cli.rs`, two unit tests, the CHANGELOG and CLI lines) is a small
-separate change, the coordinator's call. No full check was run: no code changed.
+separate change, the coordinator's call. Checks run: ruff on the new script and the three licence tests; not
+`check_all`, no code changed. `research/STATE.md` still says stage 0 is open (its line of
+2026-12-07): the null goes there at the merge.
