@@ -103,6 +103,8 @@ settings, so it is not used.
 
 ### 3.2 Arm R: `rang-core selfcal`
 
+*Post hoc pointer, 2026-12-07:* arm R did not apply CARACal's `flag_madmax` (QuartiCal `mad_flags`, 0.19 % of cells on the cut); this accounts for about 0.4 % of the Q3 gap. See [flux-gap-65.md](flux-gap-65.md), amendment 1, and the proposed [selfcal-madflags.md](selfcal-madflags.md).
+
 `rang-core run` with `run.stages: [selfcal]` on the arm's copy
 (`rang-cut.yaml`), a wheel built on nash from `7bf6b053` (commit and SHA-256 in
 an amendment before any cut run). Settings, CARACal's translated:
