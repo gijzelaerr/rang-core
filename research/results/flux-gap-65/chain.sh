@@ -30,7 +30,7 @@ if [ ! -f "$R/base.verified.json" ]; then
   chmod -R u+w "$R/base.ms"
   cp "$SRC/base.ms.manifest.json" "$R/"
   lock 1 4 nice -n 19 ionice -c3 "$B/venv/bin/python" "$H/verify_base.py" \
-    "$R/base.ms.manifest.json" "$R/base.ms" > "$R/base.verify.out" \
+    "$R/base.ms.manifest.json" "$R/base.ms" "$SRC/base.ms" > "$R/base.verify.out" \
     || { log "base differs from the manifest"; cat "$R/base.verify.out"; exit 1; }
   mv "$R/base.verify.out" "$R/base.verified.json"
 fi
