@@ -192,3 +192,61 @@ Timings in [tool-timings.md](tool-timings.md) (nash, shared). Archive under
   s_WW 0.94235 %, e 1.00382 %. The script also reports the largest relative difference of its
   baseline per-channel fluxes from the stored scores.
 - **Booking.** 2 slots and 32 GB (the PSF convolution's FFT buffers), not 24 GB.
+
+## 8. Tier 0 measured (2026-12-07, nash, shared, single read)
+
+Archive [results/gate3c-attrib/archive](results/gate3c-attrib/archive/) (`t0.json`, `t0.sh`,
+`logs/`). Run root `nash:~/rang-data/outputs/20261207-gate3c-attrib`. Wall 884 s, peak RSS 8.4 GB,
+2 slots. The first launch failed on import (the nash worktree had no `rang._core`, which the
+scorer's helpers import but do not use); main's `_core.abi3.so` (SHA-256 `ce12e7d2…`) was copied
+into the nash worktree and the job relaunched unchanged (`logs/t0.failed-import.out` on nash).
+
+**Validity.** V-a met: the baseline reproduces section 7 (s1 1.1255 %, s2 1.2842 %, s_WW 0.9423 %,
+e 1.0038 %); its 5,264 per-channel fluxes equal the stored scores to 8.7e-7 relative. A0: the arms'
+fitted beams agree to 1.0e-6 relative, so the restoring beam is not a term.
+
+| Variant | s1 | s2 | s_GW | m_GW | s_WW | e | Reading |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| base | 1.13 % | 1.28 % | 1.20 % | 1.0000 | 0.94 % | 1.00 % | (e_ref) |
+| T0-LS | 0.83 % | 0.93 % | 0.88 % | 1.0002 | 0.67 % | 0.74 % | partial |
+| T0-RES | 0.73 % | 0.94 % | 0.83 % | 1.0003 | 0.72 % | 0.65 % | partial |
+| T0-FIT | 1.23 % | 1.28 % | 1.26 % | 1.0000 | 0.96 % | 1.06 % | does not carry |
+
+**Reading by section 3: no variant carries.** H-LS, H-RES and H-FIT are rejected as sole causes;
+Tier 1 decides. LS's s_GW of 0.88 % is not a rescoring of the row (the gate's measure is the base
+one) and is not "met".
+
+**Reported beside.**
+
+- Both partials shrink WSClean's own play about as much as G/W: s_GW/s_WW is 1.28 (base), 1.31
+  (LS), 1.15 (RES). They act on the measure, not on what separates GeMClean from WSClean.
+- LS: the arm-specific background differences are small, spread 0.090σ (G − W̄) against 0.081σ
+  (W1 − W2), and do not correlate with the flux differences (Pearson −0.06 and +0.09). A linear
+  pedestal could not give LS's drop; see A1.
+- RES: I = dirty − residual − PSF ⊛ model has an inner rms of 6-144σ per channel, equal in the three
+  arms to three digits. The image-plane PSF is a poor stand-in for the measurement operator, so
+  RES reads the approximation more than any arm's residual; see A1.
+- Decomposition (fixed-centre amplitudes, σ units): model term spread 0.37 (G − W̄) and 0.39
+  (W1 − W2), residual term 0.33 and 0.34, anticorrelated (r −0.81 and −0.85). G moves flux between
+  model and residual as much as one WSClean run moves it against another; its two terms cancel
+  slightly less well.
+- Large-scale map (FWHM 77 px): rms 0.082σ (G − W̄) against 0.074σ (W1 − W2). GeMClean's
+  large-scale differences are about 10 % larger than WSClean's own.
+- What this says for H-PLAY-G: if G had the play of one WSClean run, p = 0.230σ/√2 = 0.163σ, the
+  spread of d_GW would be √1.5 p = 0.20σ. It is 0.29σ, so G's play would have to be about 1.6 times
+  WSClean's for H-PLAY-G to hold.
+
+## A1. Amendment, 2026-12-07 14:05 SAST (post hoc: after section 8 was read)
+
+Section 8 cannot say why LS and RES shrink both pairs. One rerun of the same script, extended,
+decides nothing frozen and is labelled post hoc:
+
+- per-source, per-variant, per-arm fluxes written to the json (section 8's json holds only
+  aggregates);
+- **LS-shared:** the arm-mean background b̄ = (b(G) + b(W1) + b(W2))/3 removed from all three
+  arms. If it shrinks the scatters as much as LS, LS's drop comes through the free-centre fit
+  acting on shared background, not from an arm-specific pedestal;
+- **LS-fixed:** LS with the fixed-centre linear amplitude;
+- Spearman ρ of the per-source change (LS − base) of G − W̄ against d_GW;
+- **RES differential:** the inner rms of I_G − I_W̄ and I_W1 − I_W2 per channel in σ, and the
+  spread of the fixed-centre source fits to them.
