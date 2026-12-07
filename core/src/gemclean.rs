@@ -651,6 +651,22 @@ impl Beam {
         self.convolver.park_spectrum(file)
     }
 
+    /// Move the exterior to `file`, as its bytes, until [`Beam::unpark_exterior`]
+    /// (`-reorder`: the later entries' PSFs are gridded without the earlier
+    /// beams' exteriors in memory; research/iquv-memory.md). Nothing reads the
+    /// exterior in between: only the steps gather from it.
+    pub fn park_exterior(&mut self, file: &Arc<scratch::TempFile>) -> Result<(), String> {
+        self.exterior = std::mem::take(&mut self.exterior).filed(file)?;
+        Ok(())
+    }
+
+    /// The exterior back in memory, with the bits it was parked with; a
+    /// beam whose exterior was not parked is unchanged.
+    pub fn unpark_exterior(&mut self) -> Result<(), String> {
+        self.exterior = std::mem::take(&mut self.exterior).resident()?;
+        Ok(())
+    }
+
     /// Bytes held, by buffer (for the memory report).
     pub fn memory(&self) -> Vec<(&'static str, usize)> {
         use memory::bytes_of;
@@ -3061,6 +3077,37 @@ mod tests {
         });
         assert_eq!(floored.stop, StopReason::Threshold);
         assert!(floored.cycles.len() > default.cycles.len());
+    }
+
+    /// A parked exterior holds no bytes and comes back with every value's
+    /// bits, stored wide or narrow (research/iquv-memory.md).
+    #[test]
+    fn parked_exterior_comes_back_with_its_bits() {
+        let s = sampling(160, 17);
+        let wide = double(&clean::psf(&s, &GRID));
+        let narrow: Vec<f64> = wide.iter().map(|&x| x as f32 as f64).collect();
+        let path = scratch::temp_path(Some(&std::env::temp_dir()), "exterior-test", "beam");
+        let file = Arc::new(scratch::TempFile::create(path).unwrap());
+        let n = GRID.n as isize;
+        for psf in [&wide, &narrow] {
+            let mut beam = Beam::from_double(GRID.n, psf, 5).unwrap();
+            let bits = |b: &Beam| -> Vec<u64> {
+                let mut v = Vec::new();
+                for dy in 1 - n..n {
+                    for dx in 1 - n..n {
+                        v.push(b.at(dx, dy).to_bits());
+                    }
+                }
+                v
+            };
+            let (want, held) = (bits(&beam), beam.exterior.bytes());
+            assert!(held > 0);
+            beam.park_exterior(&file).unwrap();
+            assert_eq!(beam.exterior.bytes(), 0);
+            beam.unpark_exterior().unwrap();
+            assert_eq!(beam.exterior.bytes(), held);
+            assert_eq!(bits(&beam), want);
+        }
     }
 
     /// The bounds only postpone rescans: the picks and values of the lazy
