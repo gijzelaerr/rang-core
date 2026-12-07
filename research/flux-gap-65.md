@@ -282,3 +282,66 @@ final-image argv. Pairs Rf vs Xg (calibration without the flag difference) and
 Rf vs R. Reading, reported only: if Rf vs Xg reads H1 with |median ΔF| inside
 I_null, the flag difference accounts for the calibration part. If not, the gains
 themselves do. This cannot change the frozen outcome above.
+
+### Amendment 1 result (diagnostic, post hoc, reported only)
+
+Rf took 362 s (GeMClean, 14.1 GB) and added 1,742,420 flagged cells (0.16 % of
+R's 1.12e9 flagged cells); `runs/flux/Rf-*.json`, `runs/cross/Rf/`.
+
+| Pair | M0 | M1 | median ΔF / I_null (µJy) | rms (R-role / O-role, µJy/beam) | flux.py outcome |
+| --- | ---: | ---: | --- | --- | --- |
+| Rf vs Xg (R's gains + O's flags against O's gains + O's flags; both GeMClean) | **1.0000003** | 0.99995 | **+0.01 / [−2.6, +2.1]** | 79.92 / 79.91 | H1 |
+| Rf vs R (flags only) | 0.995 | 0.999 | −21 / [−15, +23] | 79.92 / 81.42 | H2-additive (t_R) |
+| Rf vs O\* (post hoc: rang with QuartiCal's flags against O\*) | 1.027 | 0.998 | +112 / [−97, +101] | 79.92 / 78.82 | H2-additive (t_B) |
+
+`score.py final` on Rf against O-ws (#65's Q2 and Q3, post hoc): Q2 1.014,
+**Q3 1.0269**, scatter 0.049.
+
+**What this shows.** Once the flags are the same, rang's round-2 Sd gains and
+QuartiCal's give images equal to within µJy (Rf vs Xg). **The calibration part of the
+gap (+21 to +36 µJy per source, about 0.4 % in M0, and 1.9 % of R's
+residual rms) is the 0.19 % of cells that QuartiCal's mad-flagging
+removed.** rang's selfcal has no such pass, so it is a missing CARACal setting
+in arm R, not a gain error. The fix is proposed in
+[selfcal-madflags.md](selfcal-madflags.md).
+
+**What remains is the imager** (GeMClean against WSClean on the same data: Xg vs
+O\*, R vs Xw, Rf vs O\*). M0 is 1.022-1.027. M1 (0.998-1.000) and PyBDSF (1.001) agree.
+The on-source median ΔF is +92 to +112 µJy against nulls of about ±100 µJy. That is
+on the rule's edge: Xg and Rf are equal to within a few µJy per source, yet read H1
+and H2-additive. A median of 23 values with per-source scatter of about 280 µJy
+moves by about 20 µJy when the values move by a few µJy. Its sign: GeMClean images
+carry more residual flux inside the aperture (t_R) and a lower annulus level (t_B; median
+per-arm t_B +250 to +278 µJy against +51 µJy for WSClean). That is the pattern of
+slightly shallower cleaning, un-cleaned flux at the source plus the PSF's
+near-in negative sidelobe. It fits GeMClean's residual rms, 1.2-1.4 % above
+WSClean's on the same data, since both stop at 0.5 times their own rms
+(`-auto-threshold 0.5`). **Negative CLEAN components are not the cause here:**
+within 4 beams of the 23 sources both imagers hold the same two negative
+components (−1.4 mJy), in every pair. Not tested: whether GeMClean's higher rms
+comes from padding (WSClean `-padding 1.3`, GeMClean none), the gridder (WSClean
+w-stacking against GeMClean's exact gridder) or the minor loop. That is follow-up
+2 below.
+
+## Conclusion and follow-ups
+
+- By the frozen rule the outcome is **H2-additive (t_R): not matched**. #65's
+  LOSS stands.
+- The flux scales agree: M1 0.998, PyBDSF 1.001, Theil-Sen b 0.005. Q3's 3.8 % is
+  additive (+108 µJy) and comes from two sources. One is calibration, about 0.4 %,
+  traced to the missing madmax flags. The other is the imager, about 2.2-2.7 %, at
+  the edge of the blank-position null.
+- **Follow-up 1 (proposed, frozen note [selfcal-madflags.md](selfcal-madflags.md)):**
+  CARACal's madmax as a selfcal flag pass after each Sd solve. It is not implemented
+  here, because the pass belongs in the Sd solve path
+  (`python/rang/cal_delay.py`), which another task owns now.
+- **Follow-up 2 (owner decision, not proposed here):** GeMClean against WSClean on
+  one calibrated MS (O-ws's) with matched depth (the same absolute threshold
+  from WSClean's final rms), and with and without WSClean's padding. This would say
+  whether the remaining 2.2 % is clean depth or residual structure. Until then, a
+  matched selfcal comparison on this cut cannot pass #65's Q3 (2 %) even with
+  follow-up 1. The rerun of Rf against O\* gives Q3 1.027.
+- **Measure:** this note's M1 and PyBDSF agree with each other and with the
+  peaks. #65's aperture Q3 on sources of a few mJy carries about ±100 µJy of
+  imager-dependent residual per source. For the next comparison the owner could adopt M1
+  or PyBDSF as the flux measure.
