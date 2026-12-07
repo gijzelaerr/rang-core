@@ -1,0 +1,182 @@
+# Gate 3c on E2-N: attributing the GeMClean/WSClean excess
+
+Issue #7 (gate 3c, v0.6.0). Branch `gate3c-attrib`, host nash. Frozen on 2026-12-07 before any
+number in sections 3-5 was computed. It follows [gate3c-e2n.md](gate3c-e2n.md) section 7. No
+frozen verdict is rescored here: gate 3c on E2-N stays not met as frozen in
+[e2n-native.md](e2n-native.md) and [gate3c-e2n.md](gate3c-e2n.md), whatever this note finds.
+Everything here is post hoc with respect to the gate's sources: the sources, the arms and their
+scores were all seen before this note.
+
+## 0. Seen before this note
+
+- All of [gate3c-e2n.md](gate3c-e2n.md) section 7: G (GeMClean), W1 and W2 (WSClean 3.7, the
+  same argv twice) stop on threshold after 7 major cycles; inner 0.7°, s_GW 1.20 % (G/W1 1.13 %,
+  G/W2 1.28 %), m_GW 1.0000, s_WW 0.94 % (n 310), excess e 1.00 % (limit 0.5 %); strata E, D1, D2
+  and F carry nothing; scatter by SNR bin falls from 2.0-2.6 % (10-15σ) to 0.05 % (> 200σ).
+- From that table: a term that scales with the flux (beam, gridder kernel, w-terms, MFS
+  weighting, primary beam) is bounded by the > 200σ bin at about 0.05 %. What is left is additive,
+  about 0.26σ per source (e_d 0.263σ), flat in SNR.
+- V1 of that run: dirty images agree to 1.1e-6 of the peak, so gridding, weighting and the data
+  agree. Degridding (the major-cycle predict) was not compared.
+- In simulation ([gate3c-averaging.md](gate3c-averaging.md) 5.6, A4): W1/W2 0.00 %, G/W1 0.16 %
+  at matched depth, 26,000 components, 4 major cycles, 4 small Gaussians. On E2-N W1/W2 is 0.94 %
+  (0.66 % in the two capped archived runs) with 1.0-1.2 million components. Whatever makes
+  WSClean unrepeatable on E2-N is absent from the simulation.
+- The clean logs (read 2026-12-07). Model flux per multiscale scale, in mJy:
+
+  | Scale (px) | 0 | 10 | 19 | 39 | 77 | 154 | 308 | 616 | Total (Jy) |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | G | 2,464.5 | 426.3 | 267.9 | 78.7 | −55.4 | −52.8 | −102.8 | 89.3 | 3.12 |
+  | W1 | 2,480 | 450.0 | 285.7 | 50.7 | −71.7 | −2.4 | −94.8 | 120.4 | 3.22 |
+  | W2 | 2,470 | 438.2 | 294.6 | 69.7 | −56.9 | 17.7 | −90.8 | 123.4 | 3.26 |
+
+  Scales of 77 px (2.6′) and up hold tens of mJy of either sign, and they differ between W1 and
+  W2 as well as between G and W. The scorer fits a beam-fixed Gaussian (amplitude and centre
+  free) to a 9 × 9 px cut of residual + model ⊛ beam, with no background term; the cut is smaller
+  than the MFS beam's major axis (6.5 px).
+- G's residual peak rose between cycles 5 and 6 (92 → 485 µJy); W1 and W2 also start several
+  minor rounds on negative peaks of −0.3 to −0.6 mJy late in the run.
+- GeMClean prints its scale gains as 0.2/psf-peak, WSClean as 0.1/psf-peak. Both use minor gain
+  0.1 and sub-minor gain 0.2 by default (`cli.rs`, `multiscale.rs` read, not edited); the print is
+  a convention and the simulation had it too.
+- #36 (auto-mask switch one cycle early) closed as null ([automask-cycle.md](automask-cycle.md)).
+- The calibrated MS of the 3c run and its venv are removed. The FITS of G, W1 and W2 (dirty,
+  PSF, model, residual, image per channel and MFS), the calibration tables and the logs remain in
+  `nash:~/rang-data/outputs/20261129-e2n-3c`.
+
+## 1. Hypotheses
+
+Each is a mechanism that E2-N has and the simulation lacked.
+
+- **H-LS (large-scale pedestal).** The excess is a smooth background difference under the
+  sources. Multiscale puts poorly constrained flux into scales ≥ 77 px; restored, it is a pedestal
+  of a few µJy that differs between arms, and the background-free fit adds it to the source.
+  E2-N needs large scales (diffuse emission, negative bowls); the simulation did not.
+- **H-RES (residual inconsistency).** An arm's residual is not dirty − PSF ⊛ model for its own
+  model (a predict difference or a residual left from before the last model update), so the
+  restored images carry a term that is not in the model.
+- **H-FIT (scorer amplification).** A 10σ MFS source is about 3.5σ per channel. The free-centre
+  fit lets the centre wander with the local noise and model, which may amplify small arm
+  differences.
+- **H-PLAY-G (GeMClean's own play).** G ran once, and the frozen excess counts all of G's play
+  as excess. If GeMClean diverges under a negligible perturbation as WSClean does, the GeMClean/
+  WSClean term is two independent realisations, not a flux error.
+- Not tested here, for the reasons in section 0: gridding, weighting and the data (V1),
+  flux-proportional terms (bounded at 0.05 %), the restoring beam (the scorer refits the beam from
+  each arm's PSF; checked as A0 below).
+- Kept for Tier 1 toggles, not frozen yet: auto-mask timing, negative components, the largest
+  scales, f32 against f64 multiscale.
+
+## 2. Data, code and run root
+
+- **Inputs.** The 3c run root's FITS for G (`d-clean/rang-run/image/ASKAPJ1745/image-*`), W1
+  (`ws-n/ASKAPJ1745-clean-*`) and W2 (`w2/ws-n/ASKAPJ1745-clean-*`), and the scores
+  `g3c-w1.json`, `g3c-w2.json`. They are hard-linked into this task's run root
+  `nash:~/rang-data/outputs/20261207-gate3c-attrib/in`, so a clean-up of the 3c root cannot remove
+  them. Nothing is written to the 3c root.
+- **Code.** `research/results/gate3c-attrib/scripts/attrib.py`, written after this note is
+  committed. It imports the gate's scorer helpers unchanged (`e1b_score.fit_cut`,
+  `fit_psf_beam`, `restored_cut`, `_gauss`, `_open`; `e2_score3c_a.flux_at`), and nash's system
+  Python (numpy 1.26.4, scipy 1.11.4, astropy 6.0.0).
+- **Sources.** The inner-0.7° sources present in both `g3c-w1.json` and `g3c-w2.json` (section
+  7's matched set, n 310), at the scores' candidate pixels.
+- **Host.** Under `~/Github/rang/tools/heavy_lock.py`, `nice -n 19 ionice -c3`, normal priority,
+  2 slots and 24 GB.
+
+## 3. Tier 0: measures on the existing FITS (frozen)
+
+Per arm X ∈ {G, W1, W2}, channel c and source: the re-restored image R = residual + model ⊛ beam,
+with the beam fitted to that arm's channel PSF, exactly as the scorer does. Flux F = Σ_c over the 8
+channels. For every variant below the statistics are section 7's, on the same sources:
+s1 = scatter(G/W1), s2 = scatter(G/W2), s_GW = (s1 + s2)/2, s_WW = scatter(W2/W1),
+e = √max(0, s_GW² − s_WW²/2), with scatter = 1.4826 MAD of the ratio.
+
+**Validity, read first.**
+
+- **V-a (reproduction).** The baseline variant (the scorer's own `flux_at`) must give s1, s2 and
+  s_WW within 0.01 points of section 7 (1.13, 1.28, 0.94 %) and e within 0.02 points of 1.00 %.
+  If not, no Tier 0 reading is made. e_ref is the reproduced e.
+- **A0 (beam).** The per-channel beam fits of G, W1 and W2 are reported; if any channel's major or
+  minor axis differs by more than 0.1 % between arms, that is reported beside every reading.
+
+**Variants:**
+
+- **T0-LS.** Before the scorer's fit, each arm's cut has its own local background removed:
+  b(X, c) = median of R(X, c) over the annulus 3-8 MFS beam majors (`beam_major_pix` of the
+  score) around the candidate pixel. The fit is otherwise the scorer's (free centre). Shared
+  background cancels in every ratio; only background that differs between arms changes the scatter.
+- **T0-RES.** Each arm's residual is replaced by dirty − PSF ⊛ model of that arm and channel
+  (linear FFT convolution, PSF centred on its peak, cropped to the image), then the scorer's fit.
+  The image-plane PSF is position-invariant and only 6144 px wide; that approximation applies
+  equally to every arm.
+- **T0-FIT.** The beam-fixed Gaussian's amplitude at the candidate pixel's centre, by linear
+  least squares on the same 9 × 9 cut (A3's `noise_at`, centre fixed), instead of the free-centre
+  fit.
+
+**Reading, per variant v with excess e_v:**
+
+| e_v | Reading |
+| --- | --- |
+| e_v ≤ 0.5 % | **carries**: the variant's mechanism accounts for the excess |
+| 0.5 % < e_v ≤ 0.75 e_ref | **partial** |
+| otherwise | **does not carry** |
+
+If exactly one variant carries, the excess is attributed to its hypothesis, as a candidate. If
+T0-LS and T0-RES both carry, the pedestal is named and placed in the residual or the model by the
+decomposition below. If none carries, H-LS, H-RES and H-FIT are rejected as sole causes and Tier 1
+decides.
+
+**Reported beside, not gated.**
+
+- For each variant: s1, s2, s_GW, m_GW, s_WW, e_v, and the five SNR bins.
+- For T0-LS: the spread of Δb_GW = b(G) − (b(W1) + b(W2))/2 and Δb_WW in σ units (σ is W1's score
+  `sigma_jy`), and the Pearson r of Δb_GW against d_GW (section 4 of gate3c-e2n).
+- For T0-RES: per arm, the rms of I = dirty − residual − PSF ⊛ model over the inner 0.7°, per
+  channel, as a fraction of σ.
+- **Decomposition.** With the fixed-centre linear amplitude (linear in the cut), d_GW and d_WW are
+  split into a model term (fit to model ⊛ beam alone) and a residual term (fit to the residual
+  alone); spreads in σ and their correlation.
+- **Large-scale map.** The restored difference images G − W̄ and W1 − W2 low-passed with a
+  Gaussian of FWHM 77 px (the first scale whose fluxes differ in section 0), and their rms over
+  the inner 0.7° in σ units.
+
+## 4. Tier 1: cuts (frozen gates; the toggles are frozen in an amendment before they run)
+
+Run only if Tier 0 does not attribute the excess, or to confirm one that it does.
+
+- **Cut.** E2-N's target (field 3), a time subset, imaged at 3072² × 2″ (half-width 0.85°, holding
+  every inner-0.7° source) with the 3c argv otherwise. Built from `e2n-20261116/e2n.ms` with the
+  kept calibration tables, from this branch's wheel under `~/Build/tmp/20261207-gate3c-attrib`.
+  A timing pilot fixes the subset so one clean arm takes ≤ 2 h on ≤ 16 slots.
+- **C-V (the cut can test).** W1/W2 scatter on the cut ≥ 0.3 % and s_GW > s_WW. If not, the
+  cut reads like the simulation; it is reported as a finding about depth and no Tier 1 arm is read.
+- **G′ (H-PLAY-G).** GeMClean once more with one negligible change, first `RAYON_NUM_THREADS` 8
+  against the cut's G at 12 (the 3c run's count). If the two are byte-identical, `-wgridder-accuracy` 9e-5 instead of 1e-4.
+  b² = s_GW² − (s_GG′² + s_WW²)/2.
+  - b ≤ 0.5 %: **H-PLAY-G holds**. The GeMClean/WSClean term is two independent clean
+    realisations at this depth, not a GeMClean flux error.
+  - b > 0.5 %: H-PLAY-G rejected; GeMClean carries a term beyond its own and WSClean's play.
+
+## 5. Simulation mimicking E2-N (frozen in an amendment before it runs)
+
+If T0-LS carries: P3's simulation ([gate3c-averaging.md](gate3c-averaging.md)) with extended
+emission large enough that multiscale uses scales ≥ 77 px. The prediction to freeze: s_GW rises
+above P3's 0.16 % and T0-LS's correction brings it back.
+
+## 6. Fixes
+
+A fix gets its own frozen note before code. Candidates by outcome:
+
+- **H-LS:** either a compact-source measure with a local background term (a change to the gate's
+  measure: the owner's and coordinator's decision, labelled post hoc), or GeMClean's large-scale
+  behaviour, which lives in `core/src/gemclean/multiscale.rs` (another session's file: described
+  for the coordinator, not edited here).
+- **H-RES:** the arm whose residual is inconsistent is fixed in its major-cycle code.
+- **H-FIT:** a measure-only change, as for H-LS.
+- **H-PLAY-G:** no code fix. The gate's 1 % is then finer than two valid cleans repeat at this
+  depth, and its form is the owner's decision.
+
+## 7. Records
+
+Timings in [tool-timings.md](tool-timings.md) (nash, shared). Archive under
+`results/gate3c-attrib/`: the Tier 0 json, the script, the run log. No FITS and no MS.
