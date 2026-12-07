@@ -731,3 +731,6 @@ tools/oracles/pinpoint_dd/step_pp.sh,61,a,-,-,-,0,-,-
 research/results/find-maxima-parallel/collect-f32.py,82,a,-,-,-,0,-,-
 research/results/find-maxima-parallel/mask.py,17,a,-,-,-,0,-,-
 research/results/find-maxima-parallel/s3-f32.sh,55,a,-,-,-,0,-,-
+research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
+research/results/sd-parallel/smoke.sh,37,a,-,-,-,0,-,-
+research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
