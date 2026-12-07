@@ -1,0 +1,72 @@
+2026-12-07T13:57:03+02:00 base copy
+heavy_lock: backfilling past head 01796644340182424870-linux-862606.json (waited 5 of 15 min)
+2026-12-07T13:59:56+02:00 start c1-R
+heavy_lock: waiting for head 01796644340182424870-linux-862606.json (no room to backfill)
+heavy_lock: waiting for head 01796644340182424870-linux-862606.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+2026-12-07T15:42:00+02:00 end c1-R rc=0
+2026-12-07T15:42:00+02:00 start c1-Ows
+heavy_lock: waiting for head 01796645082869661103-linux-989198.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796645408921860943-linux-992861.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646124653961442-linux-1003061.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646135656470109-linux-1003309.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646970648263029-linux-1011950.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+2026-12-07T17:08:16+02:00 end c1-Ows rc=0
+2026-12-07T17:08:16+02:00 score
+heavy_lock: waiting for head 01796654887990929869-linux-1099918.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796656051621682185-linux-1111155.json (no room to backfill)
+heavy_lock: waiting for shared jobs to fit
+2026-12-07T17:36:37+02:00 score cut1 c1-R c1-Ows harness b494aeafa418c5dc2b850e20c0057880e7b86b3b
+{"arm": "R", "store": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/runs/c1-R/out/run/selfcal/ILTJ153010/round-2/gains.qc", "store_shape": [2, 1024, 63, 2], "bins": 2, "chan": 1024, "freq_match_hz": 0.0, "bin_time_offset_s": 0.0, "delay_model": {"intervals_fitted": 126, "intervals_refused": 0, "max_fit_residual_rad": 3.608224830031759e-16, "max_amplitude_deviation_on_a": 2.220446049250313e-16}}
+{"cells": 14826478, "median_rel": 2.204017528704953e-08, "p99_rel": 5.009983586292072e-08, "pass": true}
+{"arm": "O", "store": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/runs/c1-Ows/out/gains-2.qc", "store_shape": [2, 1024, 63, 2], "bins": 2, "chan": 1024, "freq_match_hz": 0.0, "bin_time_offset_s": 9.5367431640625e-07, "delay_model": {"intervals_fitted": 126, "intervals_refused": 0, "max_fit_residual_rad": 2.914335439641036e-16, "max_amplitude_deviation_on_a": 2.220446049250313e-16}}
+{"cells": 14782594, "median_rel": 2.2040219180912134e-08, "p99_rel": 5.010066115281407e-08, "pass": true}
+{"score_ms": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/score.ms", "scored_channels": 256}
+{"scored_cells_unflagged_before": 85080603, "flagged_by_gains": 0, "fraction": 0.0}
+{"std": 1.919548838226565e-05, "robust": 1.8947809223209333e-05, "pixels": 10178525}
+{"planes_freq_hz": [634511718.75, 815667968.75, 997089843.75], "groups": 64, "max_linear_fit_residual_jy": 1.4555466137933237e-09, "model_sum_jy": [5.639826156288905, 3.8663368690104107, 2.090247156595659]}
+{"score_ms": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/score.ms", "gains": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/c1-R.npz"}
+{"std": 8.427892225382029e-05, "robust": 7.134606614836229e-05, "pixels": 10178525}
+{"score_ms": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/score.ms", "gains": "none"}
+{"std": 8.900151311807202e-05, "robust": 7.345751972370636e-05, "pixels": 10178525}
+{"planes_freq_hz": [634511718.75, 815667968.75, 997089843.75], "groups": 64, "max_linear_fit_residual_jy": 1.1167681446266897e-08, "model_sum_jy": [5.648929695226798, 3.877091991205816, 2.1026578603391504]}
+{"score_ms": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/score.ms", "gains": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/c1-Ows.npz"}
+{"std": 8.395964762245195e-05, "robust": 7.132708043918682e-05, "pixels": 10178525}
+{"score_ms": "/home/gijs/rang-data/outputs/20261207-flux-gap-65/score/cut1/score.ms", "gains": "none"}
+{"std": 8.881102999208889e-05, "robust": 7.344681599079195e-05, "pixels": 10178525}
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60869.679595 from DATE-OBS'. [astropy.wcs.wcs]
+{"R": {"q2_robust_rms": 8.142342303108307e-05, "q2_std": 9.34576549274503e-05, "peak": 0.18717271089553833, "beam_arcsec": [29.677147382516118, 11.411873434458043], "dynamic_range": 2298.757580163215}, "O": {"q2_robust_rms": 7.882320745356992e-05, "q2_std": 9.095086934461287e-05, "peak": 0.18688872456550598, "beam_arcsec": [29.65507105424818, 11.396926366543115], "dynamic_range": 2370.98604082549}, "q2_ratio": 1.032987944306184, "dr_ratio": 0.9695365306169718, "q3_used": 23, "q3_median_ratio": 1.037503841325882, "q3_robust_scatter": 0.056657993065462556, "plant_flux": 1.0}
+2026-12-07T18:02:11+02:00 score done
+2026-12-07T18:02:11+02:00 scored rc=0
+2026-12-07T18:02:11+02:00 chain done

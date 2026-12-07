@@ -3166,3 +3166,10 @@ Rows marked "archived" are copied from earlier reports, not re-measured.
 | 2026-12-07 | native-oracles: as above, w-stacking | #65 smoke | 172.0, 183.6 / 158.3, 171.1 / 163.6, 169.9 s | 1.4 GB | CPU 589-611 / 483-495 / 506-509 s |
 | 2026-12-07 | native-oracles: `rang-core selfcal` (`rang-smoke.yaml`), baseline / native wheel, r1 and r2 (nash, shared 16, not pinned) | #65 smoke | 371.6, 359.7 / 378.1, 373.5 s | 14.2 / 14.2 GB | outputs and MS byte-identical; native not faster |
 | 2026-12-07 | coarse-scales rule 2: gemclean `-multiscale` (f32) `-auto-mask 4 -auto-threshold 1 -save-masks`, control / `-multiscale-lattice 13` / `6`, 8 threads (host nash, shared 8 slots, nice 19) | ESO 137-006 L band, 4800² × 6, arm B's calibration | 2,098 / 2,064 / 1,927 s | 21.6 / 21.0 / 20.9 GiB | `origin/main` 26f1d0fb; lock waits excluded; single runs at different loads, no timing claim |
+| 2026-12-07 | flux-gap-65: venv build from the branch (`build.sh`: uv, maturin; nash, shared 8, nice 19) | rang `5f2f9eec` | 396 s | 1.6 GB | rc 0 |
+| 2026-12-07 | flux-gap-65: `rang-core selfcal`, #65 arm R (2 rounds; nash, shared 16, not pinned, 16 threads) | #65 cut, 439,425 rows × 1,024 ch | 3,312 s | 44.0 GB | bit-exact to #65's R images; not a timing of the comparison |
+| 2026-12-07 | flux-gap-65: #65 arm O-ws (WSClean 3.7 w-stacking + QuartiCal 0.2.7 L1; nash, shared 16, not pinned) | #65 cut | 2,624 s (images 566-568 s, solves 478 / 445 s) | 87.5 GB | reproduced #65 (flux scatter 1.5 µJy) |
+| 2026-12-07 | flux-gap-65: #65 `score_all.sh` (R, O-ws; nash, shared 16) | score MS, 256 ch | 1,534 s | 4.9 GB | C1 passes |
+| 2026-12-07 | flux-gap-65: GeMClean final image of R's argv on O-ws's MS / on R's MS with O-ws's flags (nash, shared 16) | #65 cut | 395 / 362 s | 14.1 GB | Xg, Rf |
+| 2026-12-07 | flux-gap-65: WSClean 3.7 image-3 argv on R's MS (nash, shared 16) | #65 cut | 633 s | 3.0 GB | Xw |
+| 2026-12-07 | flux-gap-65: `flux.py pair` × 5 / PyBDSF 1.14.1 × 2 (numpy 2.2 venv; nash, shared 4) | 4,096² MFS images | 100 s / 128 s | 1.7 GB / – | PyBDSF fails under numpy 2.5 (`np.cross` on 2-vectors) |
