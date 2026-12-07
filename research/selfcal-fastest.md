@@ -64,9 +64,13 @@ Reading:
    (37 s) only to overwrite every row.
 5. The flag backups (86 s) are the write-back safety policy; not touched.
 
-dev-smoke-sky + Sd (one chunk at 8 GiB; and with `solint 16` and
-`data.chunk_rows: 40000`, forced into chunks): profiles running
-(`runs/prof-sky-main`, `runs/prof-sky16c-main`).
+dev-smoke-sky + Sd (`solint 120`, `average_time: false`; 148,428 rows, 256
+channels; 8 threads, shared 8-slot hold; `profile-smoke.sh`, receipt
+[`runs/prof-sky-main/`](results/selfcal-fastest/runs/prof-sky-main/)): one
+chunk, so no replay; selfcal stage 198 s, Sd solve 65 s, of which the load 15
+s (predict 8 s), the kernel 44 s (27 iterations, 7.0 of 8 cores), `isfinite`
+2 s; apply 25 s. On a fixture that fits in one chunk only the kernel
+change (2 below) can show.
 
 ## 2. Changes (proposed; each must keep main's bytes)
 
