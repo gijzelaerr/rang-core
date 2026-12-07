@@ -53,6 +53,35 @@ def bars(cases, un):
     return {"R1_method": m, "R1_T": t, "R3": r, "pass": m >= t - 0.05 and r["pass"]}
 
 
+def sim_gates(g, sim_dir, suffix=""):
+    """S1-S3 of one simulation set; False when it has no scores."""
+    if not sim_dir.exists():
+        return False
+    tot = {}
+    for x in fv.load(sim_dir, "scan-"):
+        for arm, c in x["counts"].items():
+            fv.ff.add_counts(tot.setdefault(arm, {}), c)
+    pm = {arm: fv.ff.pooled(v) for arm, v in tot.items()}
+    s1 = {"method": pm["method"]["q1"], "T": pm["T"]["q1"]}
+    s1["pass"] = s1["method"] >= s1["T"] - 0.05
+    s2 = {"method": pm["method"]["q2"], "T": pm["T"]["q2"]}
+    s2["pass"] = s2["method"] <= s2["T"] + 0.01
+    s3 = fv.load(sim_dir, "s3-")
+    if s3:
+        cs = [c for x in s3 for c in x["cases"]]
+        h = {
+            arm: sum(c[arm] for c in cs) / max(sum(c["cells"] for c in cs), 1)
+            for arm in ("method", "T")
+        }
+        s3 = {"source": "H1 fallback", **h}
+    else:
+        bm = {arm: pm[arm]["by_morphology"].get("drifting") for arm in ("method", "T")}
+        s3 = {"source": "drifting", **bm}
+    s3["pass"] = s3["method"] >= s3["T"] - 0.05
+    g[f"S1{suffix}"], g[f"S2{suffix}"], g[f"S3{suffix}"] = s1, s2, s3
+    return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("out", type=Path)
@@ -63,6 +92,7 @@ def main():
     p.add_argument("--cost1", type=Path)
     p.add_argument("--c2", type=float)
     p.add_argument("--p-holds", action="store_true")
+    p.add_argument("--sim-extra", help="NAME=RUN: S1-S3 of a further simulation set")
     a = p.parse_args()
     sets = a.sets.split(",")
     res = {"class": a.klass, "sets": sets, "gates": {}, "reported": {}}
@@ -171,31 +201,11 @@ def main():
         k = f"sarao:{GOBS}"
         gobs = bars(groups[k]["r1"], pooled[k])
     res["G-obs"] = gobs
-    sim_dir = a.run / f"sim-{a.klass}"
-    if sim_dir.exists():
-        tot = {}
-        for x in fv.load(sim_dir, "scan-"):
-            for arm, c in x["counts"].items():
-                fv.ff.add_counts(tot.setdefault(arm, {}), c)
-        pm = {arm: fv.ff.pooled(v) for arm, v in tot.items()}
-        g["S1"] = {"method": pm["method"]["q1"], "T": pm["T"]["q1"]}
-        g["S1"]["pass"] = g["S1"]["method"] >= g["S1"]["T"] - 0.05
-        g["S2"] = {"method": pm["method"]["q2"], "T": pm["T"]["q2"]}
-        g["S2"]["pass"] = g["S2"]["method"] <= g["S2"]["T"] + 0.01
-        s3 = fv.load(sim_dir, "s3-")
-        if s3:
-            cs = [c for x in s3 for c in x["cases"]]
-            h = {
-                arm: sum(c[arm] for c in cs) / max(sum(c["cells"] for c in cs), 1)
-                for arm in ("method", "T")
-            }
-            g["S3"] = {"source": "H1 fallback", **h}
-        else:
-            bm = {
-                arm: pm[arm]["by_morphology"].get("drifting") for arm in ("method", "T")
-            }
-            g["S3"] = {"source": "drifting", **bm}
-        g["S3"]["pass"] = g["S3"]["method"] >= g["S3"]["T"] - 0.05
+    sim_gates(g, a.run / f"sim-{a.klass}")
+    if a.sim_extra:  # F8: f4sim-t's target scans, a development set of its own
+        name, _, d = a.sim_extra.partition("=")
+        if not sim_gates(g, Path(d) / f"sim-{a.klass}", f" {name}"):
+            raise SystemExit(f"--sim-extra: no simulation scores in {d}")
     cost = {}
     for k, path in (("4", a.cost4), ("1", a.cost1)):
         if path:
@@ -222,7 +232,11 @@ def main():
         out = "F"
     elif not beats:
         out = "H"
-    elif g.get("S2", {}).get("pass", True) and a.p_holds and c2_ok:
+    elif (
+        all(v["pass"] for k, v in g.items() if k.startswith("S2"))
+        and a.p_holds
+        and c2_ok
+    ):
         out = "S"
     elif c2_ok:
         out = "S-"

@@ -47,6 +47,10 @@ RATE = 1e-3
 EVERY_STEPS = 1000
 EVERY_SECONDS = 600
 BALANCE_REAL = False
+# F8 (research/f8-flagger.md, section 3): arm C's width, arm P's twins and weight.
+HIDDEN = f5net.HIDDEN
+PAIRS = None  # {shard name: (twin x, keep)} when --pairs
+PAIR_WEIGHT = 1.0  # lambda, fixed in the note before training
 
 
 def npz_memmap(path, name):
@@ -89,7 +93,7 @@ def load(role_dir, mmap=True):
     return shards
 
 
-def batch(rng, shard):
+def batch(rng, shard, twin=None):
     _, x, y = shard
     nsel, _, nc, _ = x.shape
     b = rng.integers(0, nsel, BATCH)
@@ -97,7 +101,34 @@ def batch(rng, shard):
     cols = c0[:, None] + np.arange(WIDTH)[None]
     xb = x[b[:, None], :, cols].transpose(0, 2, 1, 3)
     yb = y[b[:, None], :, cols].transpose(0, 2, 1)
-    return np.asarray(xb, np.float32), np.asarray(yb, np.int8)
+    if twin is None:
+        return np.asarray(xb, np.float32), np.asarray(yb, np.int8)
+    # F8 arm P: the same windows of the twin (one more antenna removed); `keep`
+    # marks the selected baselines that still exist in the twin.
+    x2, keep = twin
+    xb2 = x2[b[:, None], :, cols].transpose(0, 2, 1, 3)
+    return (
+        np.asarray(xb, np.float32),
+        np.asarray(yb, np.int8),
+        np.asarray(xb2, np.float32),
+        np.asarray(keep[b], bool),
+    )
+
+
+def load_twins(role_dir):
+    """F8 arm P: `<role>-twins/<shard>.npz` with `x` (as the shard's) and `keep`."""
+    out = {}
+    for p in sorted(Path(role_dir).glob("*.npz")):
+        out[p.name] = (npz_memmap(p, "x"), np.load(p)["keep"])
+    return out
+
+
+def consistency(z, z2, y, keep):
+    """Mean |sigmoid(z) - sigmoid(z2)| over non-ignored cells of kept baselines."""
+    m = (y >= 0) & keep[:, None, None]
+    d = torch.abs(torch.sigmoid(z) - torch.sigmoid(z2))
+    n = torch.clamp(m.sum(), min=1)
+    return torch.where(m, d, torch.zeros_like(d)).sum() / n
 
 
 def validation_loss(net, shards, device):
@@ -157,7 +188,7 @@ class Run:
     def __init__(self, seed, out, nplanes, device):
         self.seed, self.out, self.device = seed, out, device
         out.mkdir(parents=True, exist_ok=True)
-        self.net = f5net.build(nplanes, True, seed=seed).to(device)
+        self.net = f5net.build(nplanes, True, seed=seed, hidden=HIDDEN).to(device)
         self.opt = torch.optim.Adam(
             self.net.parameters(), lr=RATE, betas=(0.9, 0.999), eps=1e-8
         )
@@ -186,10 +217,20 @@ class Run:
             if sarao and other:
                 pool = sarao if rng.random() < 0.5 else other
         shard = pool[rng.integers(0, len(pool))]
-        xb, yb = batch(rng, shard)
-        x = torch.from_numpy(xb).to(self.device)
-        y = torch.from_numpy(yb).to(self.device)
-        loss = f5net.bce(self.net(x), y)
+        twin = PAIRS.get(shard[0]) if PAIRS is not None and kind == "real" else None
+        if twin is None:
+            xb, yb = batch(rng, shard)
+            x = torch.from_numpy(xb).to(self.device)
+            y = torch.from_numpy(yb).to(self.device)
+            loss = f5net.bce(self.net(x), y)
+        else:
+            xb, yb, xb2, kb = batch(rng, shard, twin)
+            x = torch.from_numpy(xb).to(self.device)
+            y = torch.from_numpy(yb).to(self.device)
+            z = self.net(x)
+            z2 = self.net(torch.from_numpy(xb2).to(self.device))
+            keep = torch.from_numpy(kb).to(self.device)
+            loss = f5net.bce(z, y) + PAIR_WEIGHT * consistency(z, z2, y, keep)
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         self.opt.step()
@@ -228,6 +269,8 @@ class Run:
             "stage": "flag",
             "architecture": "f5-n5",
             "nplanes": nplanes,
+            "hidden": HIDDEN,
+            "pairs": PAIRS is not None,
             "seed": self.seed,
             "steps": a.steps,
             "validation_loss": vl,
@@ -297,9 +340,20 @@ def main():
         action="store_true",
         help="F7 D1: real batches half SARAO, half F4-era shards",
     )
+    ap.add_argument(
+        "--hidden", type=int, default=f5net.HIDDEN, help="F8 arm C: hidden channels"
+    )
+    ap.add_argument(
+        "--pairs",
+        action="store_true",
+        help="F8 arm P: consistency with SHARDS/train-twins/ (lambda PAIR_WEIGHT)",
+    )
     a = ap.parse_args()
-    global BALANCE_REAL
+    global BALANCE_REAL, HIDDEN, PAIRS
     BALANCE_REAL = a.balance_real
+    HIDDEN = a.hidden
+    if a.pairs:
+        PAIRS = load_twins(a.shards / "train-twins")
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark = False
     seeds = [int(x) for x in str(a.seed).split(",")]

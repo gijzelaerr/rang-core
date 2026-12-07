@@ -42,7 +42,14 @@ class Method:
     def __init__(self, path, n4_root=None):
         m = json.loads(Path(path).read_text())
         self.rec = m
-        self.w = np.asarray(np.load(m["weights"])["flat"], np.float32)
+        # F8 arms A and C (research/f8-flagger.md): a `runtime` record instead
+        # of the hand-written kernel's flat weights.
+        self.runtime = m.get("runtime")
+        self.w = (
+            None
+            if self.runtime
+            else np.asarray(np.load(m["weights"])["flat"], np.float32)
+        )
         self.tau, self.kappa = float(m["tau"]), m.get("kappa")
         self.level, self.degree = int(m["level"]), int(m["degree"])
         self.n4 = None
@@ -52,9 +59,15 @@ class Method:
                 self.n4 = f3net.flat_weights(f3net.load_params(p))
 
     def arms(self, scan, w3, data=None):
-        logit, anom = f5.rust_logits_anomaly(
-            scan, w3, self.w, self.level, self.degree, data
-        )
+        if self.runtime:
+            from rang import f8net
+
+            logit = f8net.method_logits(self.rec, scan, w3, data)
+            anom = np.zeros_like(logit)
+        else:
+            logit, anom = f5.rust_logits_anomaly(
+                scan, w3, self.w, self.level, self.degree, data
+            )
         out = {"N": w3, "N5": w3 | (logit > self.tau)}
         if self.kappa is not None:
             with np.errstate(invalid="ignore"):

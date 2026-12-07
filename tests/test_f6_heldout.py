@@ -58,3 +58,29 @@ def test_reserved_eso_guard(monkeypatch):
     with pytest.raises(PermissionError, match="held out"):
         w.load_eso_set("eso:3", heldout=False)
     assert w.load_eso_set("eso:15", heldout=True) == {"chunk": 15}
+
+
+def test_f4sim_targets_guard(tmp_path, monkeypatch):
+    """F8: f4sim-t is a development set for targets only, never with a calibrator scan."""
+    from types import SimpleNamespace
+
+    from rang import f2flag_sim as fs
+
+    w = _wrapper()
+    seen, klasses = [], ["target", "target"]
+    scans = lambda d, k=None: [SimpleNamespace(meta={"class": c}) for c in klasses]
+    monkeypatch.setattr(fs, "scans_of", scans)
+    monkeypatch.setattr(w.f3, "F2_VAL", "f2sim-v")
+    run = lambda klass, dev=True, val=True: w.f4sim_targets(
+        lambda a: seen.append(w.f3.F2_VAL), dev
+    )(SimpleNamespace(klass=klass, validation=val))
+    for bad in (("calibrator",), ("target", False), ("target", True, False)):
+        with pytest.raises(PermissionError, match="target scans only"):
+            run(*bad)
+    klasses.append("calibrator")
+    with pytest.raises(PermissionError, match="held-out"):
+        run("target")
+    assert not seen
+    klasses.pop()
+    run("target")
+    assert seen[0] != "f2sim-v"
