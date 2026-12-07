@@ -32,6 +32,11 @@ the release notes are the section of this file for that version.
   dynamic range of 12,000, as two f64 runs that differ in rounding do, and 1.3 to 1.5 times as much as that at
   170,000. `-multiscale-double` (in a run: `image.extra_args: ["-multiscale-double"]`) gives the f64 path. Scale 0
   reads the PSFs in place and the convolved maps are reused (same bytes, 1.10 times).
+- GeMClean, a research flag (`research/coarse-scales.md`, stage 0; not for science runs): `-multiscale-lattice <13|6>`
+  centres a multiscale scale's components only on a lattice of step `d` pixels through the centre pixel, `d` the
+  largest power of two at most the scale (in whole pixels) / 13 or / 6, on top of the mask in force (FITS, the eroded
+  masks of `-fits-mask-scales`, the automatic per-scale masks). The report gains `lattice_rule` and per scale
+  `lattice_step` with it. No speed-up; without the flag the outputs are the same bytes.
 - Clean masks (`research/breizorro-mask.md`): `rang.mask` and `rang-core mask IMAGE` make breizorro 0.2.0's mask of a
   restored image (the same pixels on the test image; NumPy and astropy only), with breizorro's option names; region
   files, the catalogue, the GUI and `--sum-peak` are not ported. **Behaviour change:** `selfcal.cleanmask_method:

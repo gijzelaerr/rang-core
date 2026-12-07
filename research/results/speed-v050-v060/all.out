@@ -1,0 +1,107 @@
+## 16:39:42 dev-smoke v050-r1 (v050) 
+dev-smoke flag: rc 0, 118.5 s
+dev-smoke calibrate: rc 0, 240.7 s
+dev-smoke apply: rc 0, 65.2 s
+dev-smoke image: rc 0, 113.5 s
+dev-smoke selfcal: rc 0, 129.0 s
+   exit 0
+## 16:53:48 dev-smoke main-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+dev-smoke flag: rc 0, 114.5 s
+dev-smoke calibrate: rc 0, 224.7 s
+dev-smoke apply: rc 0, 59.3 s
+dev-smoke image: rc 0, 72.4 s
+dev-smoke selfcal: rc 0, 101.7 s
+44 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+   exit 0
+## 17:06:09 dev-smoke single-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json --set image.extra_args=["-multiscale-single"]
+dev-smoke flag: rc 0, 113.9 s
+dev-smoke calibrate: rc 0, 219.4 s
+dev-smoke apply: rc 0, 59.3 s
+dev-smoke image: rc 0, 70.4 s
+dev-smoke selfcal: rc 0, 98.6 s
+57 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json
+   exit 0
+## 17:18:12 dev-smoke v050-r2 (v050) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+dev-smoke flag: rc 0, 112.1 s
+dev-smoke calibrate: rc 0, 218.4 s
+dev-smoke apply: rc 0, 58.8 s
+dev-smoke image: rc 0, 116.8 s
+dev-smoke selfcal: rc 0, 126.1 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+   exit 0
+## 17:31:23 dev-smoke main-r2 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json
+dev-smoke flag: rc 0, 114.6 s
+dev-smoke calibrate: rc 0, 213.7 s
+dev-smoke apply: rc 0, 56.4 s
+dev-smoke image: rc 0, 72.8 s
+dev-smoke selfcal: rc 0, 101.8 s
+3 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json
+   exit 0
+## 17:43:13 dev-smoke resync-off-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json --set image.multiscale_fourier_resync=false
+dev-smoke flag: rc 0, 113.8 s
+dev-smoke calibrate: rc 0, 213.0 s
+dev-smoke apply: rc 0, 55.5 s
+dev-smoke image: rc 0, 74.1 s
+dev-smoke selfcal: rc 0, 103.7 s
+6 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+   exit 0
+## 17:54:53 dev-smoke v050-r3 (v050) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+dev-smoke flag: rc 0, 113.4 s
+dev-smoke calibrate: rc 0, 220.3 s
+dev-smoke apply: rc 0, 59.0 s
+dev-smoke image: rc 0, 118.7 s
+dev-smoke selfcal: rc 0, 134.0 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/v050-r1/bench.json
+   exit 0
+## 18:08:02 dev-smoke main-r3 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json
+dev-smoke flag: rc 0, 115.1 s
+dev-smoke calibrate: rc 0, 215.2 s
+dev-smoke apply: rc 0, 58.1 s
+dev-smoke image: rc 0, 71.9 s
+dev-smoke selfcal: rc 0, 101.3 s
+3 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-smoke/main-r1/bench.json
+   exit 0
+FIXTURE-DONE dev-smoke
+heavy_lock: waiting for head 01796570783915339862-linux-3723581.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+## 19:26:36 dev-cal v050-r1 (v050) 
+dev-cal calibrate: rc 0, 1651.2 s
+   exit 0
+## 20:00:45 dev-cal main-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/v050-r1/bench.json
+dev-cal calibrate: rc 0, 1660.4 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/v050-r1/bench.json
+   exit 0
+## 20:34:15 dev-cal v050-r2 (v050) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/v050-r1/bench.json
+dev-cal calibrate: rc 0, 1646.0 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/v050-r1/bench.json
+   exit 0
+## 21:07:11 dev-cal main-r2 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/main-r1/bench.json
+dev-cal calibrate: rc 0, 1654.8 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/main-r1/bench.json
+   exit 0
+## 21:39:54 dev-cal v050-r3 (v050) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-cal/v050-r1/bench.json
+heavy_lock: keeping the hold until the job's process group 3799871 has exited
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: waiting for critical head 00796588177806400526-linux-3911236.json (no backfill past it)
+heavy_lock: waiting for shared jobs to fit
+## 22:26:46 dev-img-3k v050-r1 (v050) 
+dev-img-3k image: rc 0, 2130.8 s
+   exit 0
+## 23:07:40 dev-img-3k main-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/v050-r1/bench.json
+dev-img-3k image: rc 0, 1321.9 s
+30 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/v050-r1/bench.json
+   exit 0
+## 23:32:49 dev-img-3k single-r1 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/main-r1/bench.json --set image.extra_args=["-multiscale-single"]
+dev-img-3k image: rc 0, 1105.3 s
+48 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/main-r1/bench.json
+   exit 0
+## 23:54:08 dev-img-3k v050-r2 (v050) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/v050-r1/bench.json
+dev-img-3k image: rc 0, 2152.4 s
+0 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/v050-r1/bench.json
+   exit 0
+## 00:32:57 dev-img-3k main-r2 (main) --expect /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/main-r1/bench.json
+dev-img-3k image: rc 0, 1333.3 s
+1 differences from /home/gijs/rang-data/outputs/20261206-bench-v050/dev-img-3k/main-r1/bench.json
+   exit 0
+FIXTURE-DONE dev-img-3k
+ALL-DONE
