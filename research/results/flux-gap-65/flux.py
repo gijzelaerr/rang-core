@@ -221,7 +221,7 @@ def bdsf_cat(pre, out):
 
     img = bdsf.process_image(f"{pre}-MFS-image.fits", thresh_isl=3.0, thresh_pix=5.0,
                              rms_box=(150, 50), adaptive_rms_box=False, quiet=True)  # fmt: skip
-    cat = [{"ra": float(s.posn_sky_centroid[0]), "dec": float(s.posn_sky_centroid[1]),
+    cat = [{"ra": float(s.posn_sky_centroid[0]) % 360.0, "dec": float(s.posn_sky_centroid[1]),
             "total_flux": float(s.total_flux)} for s in img.sources]  # fmt: skip
     Path(out).write_text(json.dumps(cat))
     print(json.dumps({"pre": pre, "sources": len(cat)}))
@@ -243,7 +243,10 @@ def bdsf_ratio(pair_json, cat_r, cat_o, out):
             c = cats[arm]
             dec0 = np.radians(r["dec"])
             sep = [
-                np.hypot((s["ra"] - r["ra"]) * np.cos(dec0), s["dec"] - r["dec"])
+                np.hypot(
+                    ((s["ra"] - r["ra"] + 180.0) % 360.0 - 180.0) * np.cos(dec0),
+                    s["dec"] - r["dec"],
+                )
                 for s in c
             ]
             k = int(np.argmin(sep)) if sep else None
