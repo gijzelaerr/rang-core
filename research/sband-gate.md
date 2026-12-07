@@ -821,6 +821,39 @@ and S0's held-out MS is made and its rows read from here on.
   which reads the run's receipt (rc 0, every stage) and was met. Nothing was rerun; no value
   was read to decide this.
 
+### S0's held-out rows (read once, 2026-12-07 13:35 SAST, nash; frozen tolerances of 5.2)
+
+The held-out chain ended rc 0 at 13:30:16 (23 steps, every one rc 0; no ALERT). Scores are
+`sg_heldout.py score`'s `heldout.json`, copied with every case's JSON and the held-out MS's
+receipts to [S0-heldout-rows/](results/sband-gate/S0-heldout-rows/). MS scan 1 is katdal 17
+(2.0 h after the development 1934-638 scan), MS scan 2 is katdal 35 (4.1 h). All 8 bins were
+scored on both scans in every case (unflagged 54-94 %).
+
+| Row (gated) | Scan | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- | --- |
+| Flux transfer, I / model per bin | 17 | +1.11, +1.15, +1.25, +1.48, +1.64, +1.75, +1.79, +1.93 % | within 2 % every bin | met |
+| Flux transfer, I / model per bin | 35 | +1.08, +1.17, +1.35, +1.69, +1.92, **+2.05, +2.08, +2.28** % | within 2 % every bin | **not met** (2250-2550 MHz) |
+| Flux transfer, rang against CASA | 17 / 35 | max \|Δ\| 0.0032 % / 0.0034 % | within 1 % per bin | met / met |
+| Leakage (`leak18p`), peak \|Q\|, \|U\|, \|V\| over peak I, inner 0.2° | 17 | rang 0.0115, 0.0071, 0.0121 %; CASA 0.0115, 0.0064, 0.0139 % | each ≤ 0.3 %; rang ≤ 1.2 × CASA | met |
+| Leakage (`leak18p`) | 35 | rang 0.0062, 0.0104, 0.0255 %; CASA 0.0063, 0.0103, 0.0272 % | as above | met |
+
+`heldout.json`'s overall `met` is false (the flux row on scan 35).
+
+**Reported beside them (not gated).**
+- `flux0` (the row as first frozen, no phase re-solve): scan 17 +0.02 to +0.31 %, scan 35 −0.69
+  to −1.42 %; rang against CASA ≤ 0.011 %.
+- `leak18ap` (the scan's own ap G): every Q, U, V ≤ 0.027 % in both arms, both scans.
+- `leak18list` (5.2's list alone, amendment 4): Q/I 4.8 % (scan 17) and 2.1 %, U/I 4.3 %
+  (scan 35), in both arms alike: the X/Y gain ratio, as amendment 3 named.
+- Description, not explanation: in `flux` the excess over the model rises with frequency on
+  both scans (about +1.1 % at 1.8 GHz to +1.9 and +2.3 % at 2.5 GHz) and is larger 4.1 h out
+  than 2.0 h out; both arms show it to 3e-5. `flux0` stays within ±1.5 %.
+
+**S0 read by section 9 (block level).** Gate 1, 2a and 2b are met on S0, so S0 does not give
+C. Rows not met: 3a and 3c dirty L∞ (development, first read, no fix) and the flux transfer on
+scan 35 (held out). **S0 reads B**: "S band runs; not validated", with those three misses by
+row. The gate's outcome is read when S1 is in (A is already excluded).
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
@@ -832,10 +865,8 @@ and S0's held-out MS is made and its rows read from here on.
   point and ±5° (reported).
 - Open: core sets on nash for the runs (the UHF gate first); whether a second
   block per sub-band is asked for later, for a cross-block held-out set.
-- **Open (2026-12-07): S0's one fix (8.4) or no fix.** S0 missed 3a (460 cells) and 3c dirty
-  L∞ (6.4e-4) at first read; outcome A is excluded either way. Taking no fix (as the owner did
-  for UHF on 2026-12-01) lets S0's held-out rows be read now: write `S0/HELDOUT-GO` with this
-  commit's hash, then `sg_convert.sh 1747682474 heldout 17,35` and `sg_heldout.sh`. A fix
-  needs a dated amendment and a rerun on S0's development MS (kept, with `R/`) first.
+- S0's fix question was decided 2026-12-07 (no fix). **S0 reads B** (3a, 3c dirty L∞, the
+  flux transfer on katdal 35 at 2250-2550 MHz: +2.05 to +2.28 % against 2 %). S0's MS, `R/`,
+  `RH/` and the held-out MS stay on nash until the gate is closed.
 - The two development chains overlapped from 2026-12-06 on the coordinator's instruction
   (8.4 reads "S0 … then S1"); held-out order per block unchanged.
