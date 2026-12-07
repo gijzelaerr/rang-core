@@ -280,3 +280,32 @@ engineering. A Tier 1 result there is about the mechanism; it does not score E2-
   e, s_GG′ against s_WW, the SNR bins.
 - **Stop rule.** One job at a time, normal priority (GeMClean 12 slots / 40 GB, WSClean 8 / 32 GB).
   An arm still running at 3 h is stopped and the reading is "not measured (wall cap)".
+
+### A1 measured (2026-12-07, nash, shared 2 slots, 694 s, 11.1 GB; post hoc, deciding nothing)
+
+Archive `results/gate3c-attrib/archive/a1.json.gz` (per-source, per-variant, per-arm, per-channel
+fluxes and backgrounds).
+
+| Variant | s_GW | s_WW | e | spread d_GW | spread d_WW |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| base | 1.20 % | 0.94 % | 1.00 % | 0.287σ | 0.230σ |
+| LS (own background) | 0.88 % | 0.67 % | 0.74 % | 0.212σ | 0.197σ |
+| LS-shared (arm-mean background) | 1.28 % | 1.00 % | 1.07 % | 0.301σ | 0.232σ |
+| LS-fixed (own background, fixed centre) | 0.89 % | 0.68 % | 0.75 % | 0.201σ | 0.191σ |
+| RES | 0.83 % | 0.72 % | 0.65 % | 0.293σ | 0.268σ |
+
+- **LS's drop is arm-specific.** Removing the shared background does nothing (LS-shared), removing
+  each arm's own does; the free-centre fit plays no part (LS-fixed equals LS). The per-source change
+  of G − W̄ has spread 0.174σ and Spearman ρ −0.49 against d_GW (Pearson −0.05 is outlier-driven,
+  so section 8's "no correlation" overstated it). A local background that differs between any two
+  cleans, WSClean's two included, is part of every per-source difference; GeMClean's share of it is
+  no larger than a second WSClean run's (spread of d_WW falls 0.230 → 0.197σ, of d_GW 0.287 →
+  0.212σ). With it removed the excess is still 0.74 %.
+- **RES differential.** I_G − I_W̄ has an inner rms of 0.16-0.94σ per channel, I_W1 − I_W2
+  0.15-0.90σ, and the source fits to them spread 0.190σ and 0.170σ. GeMClean's residuals are as
+  consistent with its model as WSClean's are with each other's, within about 10 %; RES's drop in
+  section 8 comes from the shared approximation acting on the model differences.
+- **Summary of Tier 0 with A1.** Every quantity that separates G from W̄ (model and residual terms,
+  large-scale map, local background, residual consistency) is 5-25 % larger than the same quantity
+  between W1 and W2, and none alone carries the excess. That is what H-PLAY-G predicts if GeMClean's
+  own play is somewhat larger than WSClean's; Tier 1 tests it.
