@@ -136,7 +136,7 @@ python/rang/cal_fluxscale.py,c-src,GPL-3.0-or-later
 python/rang/cal_gain.py,c-src,GPL-3.0-or-later
 python/rang/cal_pol.py,b-copyleft,GPL-3.0-or-later
 python/rang/cal_refant.py,b-copyleft,GPL-3.0-or-later
-python/rang/cal_select.py,c-src,GPL-3.0-or-later
+python/rang/cal_select.py,c,MIT
 python/rang/cal_selfcal.py,c-src,GPL-3.0-or-later
 python/rang/cal_stream.py,a,MIT
 python/rang/calmodels.py,c-src,GPL-3.0-or-later

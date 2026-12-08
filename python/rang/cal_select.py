@@ -1,334 +1,347 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-"""CASA's `scan` and `timerange` selection for one calibrate term (issue #74,
-research/cal-select.md).
+# SPDX-License-Identifier: MIT
+# Clean-room rewrite, 2026-12-08, written only from public documentation:
+# casacore note 263 "MeasurementSet Selection Syntax" and casadocs' "Visibility
+# Data Selection" and gaincal pages. The rules and the sentence each rests on are
+# listed in research/cal-select.md, "Clean-room rewrite, 2026-12-08".
+"""A calibration term's own `scan` and `timerange` (issue #74).
 
-A term's `scan:` and `timerange:` restrict the rows that term solves on, as
-`gaincal(scan=..., timerange=...)` restricts them; applying the table is
-unchanged. The grammar is casacore's MSSelection (`MSScanGram.yy`,
-`MSTimeGram.yy`, `MSTimeParse.cc`), in the subset written out below; a form
-outside it is a configuration error, never a guess.
+CASA's `gaincal` takes `scan` and `timerange` strings in the MeasurementSet
+selection syntax. A rang-core term may carry the same two keys; they restrict
+the rows the term solves on, within the run's own scan list (`data.scans`).
+This module parses the two strings (a documented subset of the syntax) and
+turns them into a row mask.
 
-Scan (`SCAN_NUMBER`), clauses joined by commas (their union):
+- `scan_text(value)`: a configuration value (string, integer or list of
+  integers) checked and returned as the scan string, or None when blank.
+- `parse_scan(text)`, `parse_timerange(text)`: the clauses of a string; a
+  form outside the subset is a `ValueError` naming the forms taken
+  (`SCAN_FORMS`, `TIME_FORMS`).
+- `for_term(scans, term)`: what a term's solve gets as its `scan` argument:
+  `scans` itself (the run's list, or None) when the term has neither key, else
+  a `RowSelection`.
+- `RowSelection.keep(ms, keep)`: `keep` AND the rows the selection takes.
+- `scan_setting(scan)`: the `scan` entry of a solution's recorded settings.
 
-- `N`; `N~M` (both ends included, M > N as casacore requires);
-- `<N`, `<=N`, `>N`, `>=N`; `>=N&<=M`, `>N&<M`.
+Scan forms: `N`; `N~M` (both ends included; N greater than M is an error);
+`<N`, `<=N`, `>N`, `>=N`; clauses joined by commas, each adding rows.
 
-Timerange (`TIME`, UTC seconds), clauses joined by commas (their union).
-A time is `YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]`; a missing date is the
-date of the MS's first row (casacore's default). Seconds are cut to whole
-milliseconds as casacore cuts them.
-
-- `T0~T1`: `T0 <= TIME <= T1`; `T1` without a date takes `T0`'s;
-- `T0+D`: `T0 <= TIME <= T0 + D`, `D` a duration `hh:mm:ss[.f]`;
-- `>T`: `TIME >= T`; `<T`: `TIME <= T` (casacore includes the bound);
-- `T`: `|TIME - T| <= EXPOSURE/2` of the MS's first row.
-
-casacore's other forms (`hh:mm`, which it reads as minutes and seconds; a
-bare number, read as seconds; a date alone; `*` wildcards; `[...]` edge
-buffers) are refused.
+Time forms: a time is `YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]` (the date of
+the MeasurementSet's first row); hours of 24 or more run into the next days.
+`T0~T1` takes T0 <= TIME <= T1 (T1 without a date takes T0's); `T0+hh:mm:ss`
+takes T0 <= TIME <= T0 + the duration; `>T` takes TIME > T and `<T` TIME < T;
+a single `T` takes |TIME - T| < the first row's EXPOSURE. Fractions of a
+second are used as written. Clauses are joined by commas, each adding rows.
+Blanks anywhere are ignored, and a blank string selects everything.
 """
 
-from __future__ import annotations
-
-import dataclasses
-import datetime
+import datetime as _dt
 import re
 
-_MJD0 = datetime.date(1858, 11, 17).toordinal()
-_INT = r"\s*(\d+)\s*"
-_SCAN_FORMS = (
-    (re.compile(rf"^{_INT}$"), lambda a: (a, a)),
-    (re.compile(rf"^{_INT}~{_INT}$"), None),  # range: checked below
-    (re.compile(rf"^\s*<={_INT}$"), lambda a: (None, a)),
-    (re.compile(rf"^\s*>={_INT}$"), lambda a: (a, None)),
-    (re.compile(rf"^\s*<{_INT}$"), lambda a: (None, a - 1)),
-    (re.compile(rf"^\s*>{_INT}$"), lambda a: (a + 1, None)),
-)
-_SCAN_BOUNDS = (
-    (re.compile(rf"^\s*>={_INT}&\s*<={_INT}$"), 0),
-    (re.compile(rf"^\s*>{_INT}&\s*<{_INT}$"), 1),
-)
-SCAN_FORMS = "N, N~M, <N, <=N, >N, >=N, >=N&<=M or >N&<M, joined by commas"
+import numpy as np
+
+from . import core_ms
+
+SCAN_FORMS = "N, N~M, <N, <=N, >N or >=N, joined by commas, or a list of numbers"
 TIME_FORMS = (
-    "T, T0~T1, T0+hh:mm:ss, >T or <T, joined by commas, with T "
-    "YYYY/MM/DD/hh:mm:ss[.f] or hh:mm:ss[.f] (the date of the first row)"
+    "times YYYY/MM/DD/hh:mm:ss[.f] or hh:mm:ss[.f], as T0~T1, T0+hh:mm:ss, "
+    ">T, <T or a single T, joined by commas"
 )
-_HMS = r"(\d+):(\d+):(\d+(?:\.\d*)?|\.\d+)"
-_TIME = re.compile(rf"^(?:(\d+)/(\d+)/(\d+)/)?{_HMS}$")
-_DURATION = re.compile(rf"^{_HMS}$")
+
+_MJD_EPOCH = _dt.date(1858, 11, 17)
+_DAY = 86400.0
+_SCAN_CLAUSE = re.compile(r"(<=|>=|<|>)?(\d+)(?:~(\d+))?")
+_TIME = re.compile(
+    r"(?:(?P<year>\d{4})/(?P<month>\d{1,2})/(?P<day>\d{1,2})/)?"
+    r"(?P<h>\d+):(?P<m>\d+):(?P<s>\d+(?:\.\d*)?)"
+)
+_DURATION = re.compile(r"(?P<h>\d+):(?P<m>\d+):(?P<s>\d+(?:\.\d*)?)")
+_HH_MM = re.compile(r"(?:\d{4}/\d{1,2}/\d{1,2}/)?\d+:\d+(?:\.\d*)?")
+
+
+def _squeeze(text):
+    """`text` without blanks (blanks anywhere have no effect)."""
+    return "".join(text.split())
+
+
+# ---------------------------------------------------------------- scans
+
+
+def parse_scan(text):
+    """The clauses of scan string `text`: a tuple of `(op, a, b)` with op
+    one of `"=", "~", "<", "<=", ">", ">="`, `a` the number and `b` the end
+    of a range (else None). A blank string gives `()`."""
+    if not isinstance(text, str):
+        raise TypeError(f"scan: a string ({SCAN_FORMS}), not {text!r}")
+    body = _squeeze(text)
+    if not body:
+        return ()
+    clauses = []
+    for part in body.split(","):
+        m = _SCAN_CLAUSE.fullmatch(part)
+        if m is None or (m.group(1) and m.group(3)):
+            raise ValueError(f"scan {text!r}: {part!r} is not one of {SCAN_FORMS}")
+        op, a, b = m.group(1), int(m.group(2)), m.group(3)
+        if b is not None:
+            b = int(b)
+            if a > b:
+                raise ValueError(f"scan {text!r}: range {part!r} runs backwards")
+            clauses.append(("~", a, b))
+        else:
+            clauses.append((op or "=", a, None))
+    return tuple(clauses)
+
+
+def scan_mask(numbers, clauses):
+    """The rows of SCAN_NUMBER `numbers` that `clauses` (`parse_scan`)
+    take: any clause taking a row keeps it; no clause keeps every row."""
+    numbers = np.asarray(numbers)
+    if not clauses:
+        return np.ones(numbers.shape, bool)
+    out = np.zeros(numbers.shape, bool)
+    for op, a, b in clauses:
+        if op == "=":
+            out |= numbers == a
+        elif op == "~":
+            out |= (numbers >= a) & (numbers <= b)
+        elif op == "<":
+            out |= numbers < a
+        elif op == "<=":
+            out |= numbers <= a
+        elif op == ">":
+            out |= numbers > a
+        else:
+            out |= numbers >= a
+    return out
+
+
+def _is_int(value):
+    return isinstance(value, (int, np.integer)) and not isinstance(value, bool)
 
 
 def scan_text(value):
-    """A term's `scan` as one CASA string: an integer, a list of integers or
-    a string. None (or an empty string) is no selection."""
-    if value is None or value == "":
+    """Configuration value `value` as a scan string: a string is checked
+    and returned as written (None when blank), an integer N gives "N" and a
+    list of integers "N1,N2,...". Other types are a TypeError, a string
+    outside the forms or a negative number a ValueError."""
+    if value is None:
         return None
-    if isinstance(value, bool):
-        raise TypeError(f"scan: {SCAN_FORMS}, not {value!r}")
-    if isinstance(value, int):
-        value = [value]
-    if isinstance(value, list):
-        if not value or not all(
-            isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in value
-        ):
-            raise ValueError(f"scan: a list of scan numbers, not {value!r}")
-        return ",".join(str(v) for v in value)
+    if _is_int(value):
+        if value < 0:
+            raise ValueError(f"scan: scan numbers are not negative, not {value}")
+        return str(int(value))
+    if isinstance(value, (list, tuple)):
+        if not value or not all(_is_int(v) for v in value):
+            raise TypeError(f"scan: a list of scan numbers ({SCAN_FORMS}), not {value!r}")
+        if any(v < 0 for v in value):
+            raise ValueError(f"scan: scan numbers are not negative, not {value!r}")
+        return ",".join(str(int(v)) for v in value)
     if not isinstance(value, str):
-        raise TypeError(f"scan: {SCAN_FORMS}, not {value!r}")
+        raise TypeError(f"scan: a string ({SCAN_FORMS}), not {value!r}")
+    if not _squeeze(value):
+        return None
     parse_scan(value)
     return value
 
 
-def parse_scan(text):
-    """The clauses of a CASA scan selection: a tuple of inclusive
-    `(low, high)` bounds, None for an open end. ValueError names the forms
-    taken."""
-    out = []
-    for clause in str(text).split(","):
-        got = None
-        for pattern, bounds in _SCAN_FORMS:
-            m = pattern.match(clause)
-            if m is None:
-                continue
-            values = [int(g) for g in m.groups()]
-            if bounds is None:
-                low, high = values
-                if high <= low:
-                    raise ValueError(
-                        f"scan {text!r}: in {clause.strip()!r} the upper bound must "
-                        "be above the lower (casacore's rule)"
-                    )
-                got = (low, high)
-            else:
-                got = bounds(*values)
-            break
-        if got is None:
-            for pattern, strict in _SCAN_BOUNDS:
-                m = pattern.match(clause)
-                if m is None:
-                    continue
-                low, high = (int(g) for g in m.groups())
-                if high <= low:
-                    raise ValueError(
-                        f"scan {text!r}: in {clause.strip()!r} the upper bound must "
-                        "be above the lower (casacore's rule)"
-                    )
-                got = (low + strict, high - strict)
-                break
-        if got is None:
-            raise ValueError(
-                f"scan {text!r}: {clause.strip()!r} is not one of {SCAN_FORMS}"
-            )
-        out.append(got)
-    return tuple(out)
+# ---------------------------------------------------------------- times
 
 
-def scan_mask(text, numbers):
-    """The rows whose SCAN_NUMBER `numbers` the selection `text` keeps."""
-    import numpy as np
-
-    numbers = np.asarray(numbers)
-    keep = np.zeros(numbers.shape, bool)
-    for low, high in parse_scan(text):
-        hit = np.ones(numbers.shape, bool)
-        if low is not None:
-            hit &= numbers >= low
-        if high is not None:
-            hit &= numbers <= high
-        keep |= hit
-    return keep
+def _date_seconds(year, month, day, text):
+    try:
+        date = _dt.date(int(year), int(month), int(day))
+    except ValueError as err:
+        raise ValueError(f"timerange {text!r}: {year}/{month}/{day}: {err}") from None
+    return (date - _MJD_EPOCH).days * _DAY
 
 
-@dataclasses.dataclass(frozen=True)
-class _Time:
-    """A time as written: date fields None when not given."""
-
-    year: int | None
-    month: int | None
-    day: int | None
-    seconds: float  # of the day, cut to milliseconds
+def _seconds(m):
+    return int(m.group("h")) * 3600.0 + int(m.group("m")) * 60.0 + float(m.group("s"))
 
 
-def _seconds(h, m, s):
-    f = float(s)
-    whole = int(f)
-    milli = int((f - whole) * 1000)  # casacore's splitSec
-    return int(h) * 3600 + int(m) * 60 + whole + milli / 1000.0
-
-
-def _time(text, whole):
-    m = _TIME.match(text.strip())
+def _time(part, text):
+    """One time: `(date, seconds)`, date the MJD seconds of its calendar day
+    (None when not written) and seconds since that day's start."""
+    m = _TIME.fullmatch(part)
     if m is None:
-        hint = ""
-        if re.fullmatch(r"(?:\d+/\d+/\d+/)?\d+:\d+(?:\.\d*)?", text.strip()):
-            hint = "; casacore reads a:b as minutes and seconds, write hh:mm:ss"
-        raise ValueError(
-            f"timerange {whole!r}: {text.strip()!r} is not a time ({TIME_FORMS}){hint}"
-        )
-    y, mo, d, h, mi, s = m.groups()
-    if y is not None:
-        y, mo, d = int(y), int(mo), int(d)
-        if y < 1858 or not 1 <= mo <= 12 or not 1 <= d <= 31:
-            raise ValueError(f"timerange {whole!r}: date {y}/{mo}/{d} out of range")
-        try:
-            datetime.date(y, mo, d)
-        except ValueError as err:
-            raise ValueError(f"timerange {whole!r}: {err}") from None
-    return _Time(y, mo, d, _seconds(h, mi, s))
+        if _HH_MM.fullmatch(part):
+            raise ValueError(
+                f"timerange {text!r}: {part!r} has two fields; the selection syntax "
+                "drops fields from the left, so it would read as minutes:seconds. "
+                f"Write hh:mm:ss ({TIME_FORMS})"
+            )
+        raise ValueError(f"timerange {text!r}: {part!r} is not a time ({TIME_FORMS})")
+    date = None
+    if m.group("year") is not None:
+        date = _date_seconds(m.group("year"), m.group("month"), m.group("day"), text)
+    return date, _seconds(m)
+
+
+def _backwards(t0, t1):
+    """Whether range T0~T1 ends before it starts, when that is known
+    without the MeasurementSet (None when T1 has a date and T0 none)."""
+    if t1[0] is None:  # T1 takes T0's date
+        return t1[1] < t0[1]
+    if t0[0] is not None:
+        return t1[0] + t1[1] < t0[0] + t0[1]
+    return None
 
 
 def parse_timerange(text):
-    """The clauses of a CASA timerange, unresolved (dates may wait for the
-    MS): tuples `("at", T)`, `("range", T0, T1)`, `("plus", T0, seconds)`,
-    `("ge", T)`, `("le", T)`. ValueError names the forms taken."""
-    out = []
-    for clause in str(text).split(","):
-        c = clause.strip()
-        if not c:
+    """The clauses of timerange string `text`: a tuple of `(op, t0, t1)`
+    with op one of `"~", "+", ">", "<", "="`; `t0` a time `(date, seconds)`
+    (date None when not written), `t1` the end time of `~`, the duration in
+    seconds of `+`, else None. A blank string gives `()`."""
+    if not isinstance(text, str):
+        raise TypeError(f"timerange: a string ({TIME_FORMS}), not {text!r}")
+    body = _squeeze(text)
+    if not body:
+        return ()
+    clauses = []
+    for part in body.split(","):
+        if not part:
             raise ValueError(f"timerange {text!r}: an empty clause ({TIME_FORMS})")
-        if c.startswith(">"):
-            out.append(("ge", _time(c[1:], text)))
-        elif c.startswith("<"):
-            out.append(("le", _time(c[1:], text)))
-        elif "~" in c:
-            a, _, b = c.partition("~")
-            out.append(("range", _time(a, text), _time(b, text)))
-        elif "+" in c:
-            a, _, b = c.partition("+")
-            m = _DURATION.match(b.strip())
+        if part[0] in "<>":
+            if part[1:2] == "=":
+                raise ValueError(
+                    f"timerange {text!r}: {part!r}: only > and < ({TIME_FORMS})"
+                )
+            clauses.append((part[0], _time(part[1:], text), None))
+        elif "~" in part:
+            first, _, last = part.partition("~")
+            t0, t1 = _time(first, text), _time(last, text)
+            if _backwards(t0, t1):
+                raise ValueError(f"timerange {text!r}: {part!r} ends before it starts")
+            clauses.append(("~", t0, t1))
+        elif "+" in part:
+            first, _, length = part.partition("+")
+            m = _DURATION.fullmatch(length)
             if m is None:
                 raise ValueError(
-                    f"timerange {text!r}: {b.strip()!r} is not a duration hh:mm:ss[.f]"
+                    f"timerange {text!r}: {length!r} is not a duration hh:mm:ss[.f] "
+                    f"({TIME_FORMS})"
                 )
-            out.append(("plus", _time(a, text), _seconds(*m.groups())))
+            clauses.append(("+", _time(first, text), _seconds(m)))
         else:
-            out.append(("at", _time(c, text)))
-    return tuple(out)
+            clauses.append(("=", _time(part, text), None))
+    return tuple(clauses)
 
 
-def _date_seconds(y, mo, d):
-    return (datetime.date(y, mo, d).toordinal() - _MJD0) * 86400.0
-
-
-def _first_date(first_time):
-    day = int(first_time // 86400.0)
-    date = datetime.date.fromordinal(_MJD0 + day)
-    return date.year, date.month, date.day
-
-
-def _at(t, date):
-    y, mo, d = (t.year, t.month, t.day) if t.year is not None else date
-    return _date_seconds(y, mo, d) + t.seconds
-
-
-def time_mask(text, times, first_time, exposure):
-    """The rows whose TIME `times` the timerange `text` keeps; `first_time`
-    and `exposure` are TIME and EXPOSURE of the MS's first row (casacore's
-    defaults). ValueError for a range whose upper bound is below its lower."""
-    import numpy as np
-
-    times = np.asarray(times, float)
-    first = _first_date(float(first_time))
-    keep = np.zeros(times.shape, bool)
-    for clause in parse_timerange(text):
-        kind = clause[0]
-        if kind == "at":
-            t = _at(clause[1], first)
-            keep |= np.abs(times - t) <= float(exposure) / 2.0
-            continue
-        if kind == "ge":
-            keep |= times >= _at(clause[1], first)
-            continue
-        if kind == "le":
-            keep |= times <= _at(clause[1], first)
-            continue
-        t0 = _at(clause[1], first)
-        if kind == "range":
-            b = clause[2]
-            own = clause[1].year is not None
-            date = (clause[1].year, clause[1].month, clause[1].day) if own else first
-            t1 = _at(b, date)
+def time_mask(times, clauses, first_time, exposure):
+    """The rows of TIME `times` (MJD seconds) that `clauses`
+    (`parse_timerange`) take; `first_time` and `exposure` are the first
+    row's TIME and EXPOSURE (the default date and the width of a single
+    time). Any clause taking a row keeps it; no clause keeps every row."""
+    times = np.asarray(times, np.float64)
+    if not clauses:
+        return np.ones(times.shape, bool)
+    day0 = np.floor(first_time / _DAY) * _DAY
+    out = np.zeros(times.shape, bool)
+    for op, t0, t1 in clauses:
+        date0 = t0[0] if t0[0] is not None else day0
+        a = date0 + t0[1]
+        if op == "~":
+            b = (t1[0] if t1[0] is not None else date0) + t1[1]
+            if b < a:
+                raise ValueError("timerange: a range ends before it starts")
+            out |= (times >= a) & (times <= b)
+        elif op == "+":
+            out |= (times >= a) & (times <= a + t1)
+        elif op == ">":
+            out |= times > a
+        elif op == "<":
+            out |= times < a
         else:
-            t1 = t0 + clause[2]
-        if t0 > t1:
-            raise ValueError(f"timerange {text!r}: lower bound > upper bound")
-        keep |= (times >= t0) & (times <= t1)
-    return keep
+            out |= np.abs(times - a) < exposure
+    return out
 
 
-@dataclasses.dataclass(frozen=True)
+# ---------------------------------------------------------------- terms
+
+
 class RowSelection:
-    """One term's rows: SCAN_NUMBER in `within` (calibrate's own scan list,
-    or None), and the term's `scan` and `timerange` (CASA strings, or None).
-    Passed as `scan` to the solvers; `rang.cal_gain._scan_keep` calls
-    `keep`."""
+    """A term's `scan` and `timerange` within the run's scan list `scans`
+    (None: every scan). Both keys given: a row must satisfy both."""
 
-    within: tuple | None = None
-    scan: str | None = None
-    timerange: str | None = None
+    def __init__(self, scans=None, scan=None, timerange=None):
+        self.scans = None if scans is None else [int(s) for s in np.atleast_1d(scans)]
+        self.scan = scan_text(scan)
+        if timerange is not None and not isinstance(timerange, str):
+            raise TypeError(f"timerange: a string ({TIME_FORMS}), not {timerange!r}")
+        self.timerange = timerange if timerange and _squeeze(timerange) else None
+        # Parsed now, so a bad string fails here and not in a solve.
+        self._scan = parse_scan(self.scan) if self.scan else ()
+        self._time = parse_timerange(self.timerange) if self.timerange else ()
 
-    def keep(self, ms, keep):
-        """`keep` AND the rows this selection takes from `ms`."""
-        import numpy as np
-
-        from . import core_ms
-
+    def keep(self, ms, keep=None):
+        """`keep` (a row mask; None for every row) AND the rows of `ms`
+        this selection takes."""
         with core_ms.open_table(ms) as t:
             numbers = np.asarray(t.getcol("SCAN_NUMBER"))
-            if self.timerange is not None:
-                times = np.asarray(t.getcol("TIME"), float)
-                exposure = float(np.asarray(t.getcol("EXPOSURE", 0, 1))[0])
-        keep = np.asarray(keep, bool).copy()
-        if self.within is not None:
-            keep &= np.isin(numbers, list(self.within))
-        if self.scan is not None:
-            keep &= scan_mask(self.scan, numbers)
-        if self.timerange is not None:
-            keep &= time_mask(self.timerange, times, times[0], exposure)
-        return keep
+            out = np.ones(numbers.shape, bool) if keep is None else np.array(keep, bool)
+            if self.scans is not None:
+                out &= np.isin(numbers, self.scans)
+            if self._scan:
+                out &= scan_mask(numbers, self._scan)
+            if self._time:
+                times = np.asarray(t.getcol("TIME"), np.float64)
+                exposure = 0.0
+                if any(op == "=" for op, _, _ in self._time):
+                    exposure = float(np.asarray(t.getcol("EXPOSURE", 0, 1)).ravel()[0])
+                first = float(times[0]) if times.size else 0.0
+                out &= time_mask(times, self._time, first, exposure)
+        return out
 
     def setting(self):
-        """The selection as a JSON value (a table's solve settings)."""
-        out = {}
-        if self.within is not None:
-            out["within"] = [int(s) for s in self.within]
+        """The selection as written, for messages: `scan '21'`,
+        `timerange '...'` or both."""
+        parts = []
+        if self.scan is not None:
+            parts.append(f"scan {self.scan!r}")
+        if self.timerange is not None:
+            parts.append(f"timerange {self.timerange!r}")
+        return ", ".join(parts) or "no selection"
+
+    def as_dict(self):
+        """The recorded form: the run's scans and the strings given."""
+        out = {"scans": self.scans}
         if self.scan is not None:
             out["scan"] = self.scan
         if self.timerange is not None:
             out["timerange"] = self.timerange
         return out
 
+    def __repr__(self):
+        return (
+            f"RowSelection(scans={self.scans!r}, scan={self.scan!r}, "
+            f"timerange={self.timerange!r})"
+        )
+
+    def __eq__(self, other):
+        return isinstance(other, RowSelection) and self.as_dict() == other.as_dict()
+
+    __hash__ = None
+
+
+def for_term(scans, term):
+    """The `scan` argument of `term`'s solve: `scans` itself (the run's scan
+    list, or None) when the term gives neither `scan` nor `timerange`, else
+    a `RowSelection` of both within `scans`."""
+    scan = term.get("scan")
+    timerange = term.get("timerange")
+    if isinstance(scan, str) and not _squeeze(scan):
+        scan = None
+    if isinstance(timerange, str) and not _squeeze(timerange):
+        timerange = None
+    if scan is None and timerange is None:
+        return scans
+    return RowSelection(scans, scan, timerange)
+
 
 def scan_setting(scan):
-    """A solver's `scan` argument as recorded in its settings: the scan
-    numbers, or a RowSelection's `setting()`."""
+    """The `scan` entry of a solve's recorded settings: a list of scan
+    numbers as integers, or a `RowSelection`'s recorded form."""
+    if scan is None:
+        return None
     if isinstance(scan, RowSelection):
-        return scan.setting()
-    import numpy as np
-
+        return scan.as_dict()
     return [int(s) for s in np.atleast_1d(scan)]
-
-
-def for_term(scan, term):
-    """The `scan` argument of `term`'s solves: `scan` (calibrate's own list,
-    or None) itself when the term has no `scan` or `timerange`, so a term
-    without them solves exactly as before; else a RowSelection."""
-    own, tr = term.get("scan"), term.get("timerange")
-    if own is None and tr is None:
-        return scan
-    within = None if scan is None else tuple(int(s) for s in scan)
-    return RowSelection(within, own, tr)
-
-
-__all__ = [
-    "SCAN_FORMS",
-    "TIME_FORMS",
-    "RowSelection",
-    "for_term",
-    "parse_scan",
-    "parse_timerange",
-    "scan_mask",
-    "scan_setting",
-    "scan_text",
-    "time_mask",
-]
