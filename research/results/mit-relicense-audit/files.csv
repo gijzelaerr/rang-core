@@ -754,3 +754,4 @@ research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
 python/rang/cal_select.py,334,c-src,casacore,LGPL-2.0-or-later,"casacore ms/MSSel MSScanGram.yy, MSTimeGram.yy, MSTimeParse.cc (master, read 2026-12-07): scan and timerange selection rules (forms, inclusive bounds, first-row defaults, splitSec)",0,"parse_scan, parse_timerange, time_mask (selection rules; restate from casadocs where it states them)",-
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
+tests/test_setjy_check.py,182,a,-,-,-,0,-,-
