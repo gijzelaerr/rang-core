@@ -136,10 +136,15 @@ def run_w(name: str, j: str, extra: list[str]) -> int:
     (d / "tmp").mkdir(parents=True, exist_ok=True)
     (d / "load-before.txt").write_text("\n".join(v5n.load_probe()) + "\n")
     ms = v5n.MS[DS]
+    common = frozen.common(DS, int(j))
+    if "--no-fit" in extra:  # diagnostic: join channels without the spectral polynomial
+        extra = [a for a in extra if a != "--no-fit"]
+        k = common.index("-fit-spectral-pol")
+        common = common[:k] + common[k + 2 :]
     cmd = v5n.apptainer(v5n.WSIF, [(ms.parent, "/data", "ro"), (d, "/run", "rw")],
                         ["/usr/bin/time", "-v", "-o", "/run/time.txt", "wsclean", "-gridder", "wgridder",
                          "-pol", "I", "-no-update-model-required", "-temp-dir", "/run/tmp",
-                         *frozen.common(DS, int(j)), "-mgain", "0.8", *extra, "-name", "/run/w",
+                         *common, "-mgain", "0.8", *extra, "-name", "/run/w",
                          f"/data/{ms.name}"], env={"OMP_NUM_THREADS": j})  # fmt: skip
     (d / "cmd.txt").write_text(" ".join(map(str, cmd)) + "\n")
     t = time.perf_counter()
