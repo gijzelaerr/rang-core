@@ -54,6 +54,8 @@ KCROSS without `combine` and Xf with `combine: scan`).
 
 ## 3. Issue #74: `scan` and `timerange` on a term
 
+(2026-12-08: the grammar below is superseded by section 7, the clean-room rewrite from public documents.)
+
 Every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional `scan:` and `timerange:` (CASA gaincal's), selecting
 the rows that term solves on; the table it writes is applied as before. They act within the run's own scan list
 (`data.scans`), are refused on `complex`, and a selection that keeps no row of a field the term
@@ -133,3 +135,91 @@ MSSelection documentation by someone who has not read the source; this session h
 the documentation states every rule kept here (for example `hh:mm` read as minutes and seconds, the millisecond cut,
 the inclusive `>`/`<`) is not checked: rules found only in the source would have to be dropped or confirmed black-box
 against CASA. Owner's decision.
+
+## 7. Clean-room rewrite, 2026-12-08
+
+Branch `cal-select-mit`, from main `6667e921`. Owner decision 2026-12-08: replace `python/rang/cal_select.py`
+(c-src, GPL-3.0-or-later; its author read casacore's MSSelection source) by a rewrite written only from public
+documentation, so that it can be class c (MIT) under [mit-relicense-audit.md](mit-relicense-audit.md).
+**This section supersedes section 6, which the rewriting session did not read.**
+
+**What the rewriting session read.** The public documents below; sections 1-5 of this note,
+`docs/howto/calibrate.md`, the CHANGELOG entry, the register row of the old file, the subjects of its two
+commits and the full message of `e73406c2` (these summarise rules the old author took from casacore's source, so they are not clean: the rules
+below were checked against the documents and follow the documents where the two differ); the call sites
+(`cal_chain.py`, `cal_gain._scan_keep`, `cal_pol.py`, `core_config.py`) for the interface, and the `cal_pol.py`
+and `cal_gain.py` hunks of commit `e73406c2` (to keep `scan_setting` of a plain scan list byte-equal). It did not
+open the old module, its history, section 6, any casacore or CASA source, the casacore doxygen pages (they carry
+source listings) or `tests/test_cal_select.py` before the module was written. Whether a language model that may
+have seen casacore in training counts as clean is the open question of the audit's section 7.
+
+**Documents** (fetched 2026-12-08):
+- [N263] casacore note 263, S. Bhatnagar, "MeasurementSet Selection Syntax" (2007, updated 2015-04-06):
+  <https://casacore.github.io/casacore-notes/263.html> (and its railroad diagrams `263.dir/TIME-EXPR.png`,
+  `TIME-RANGE.png`).
+- [CDS] casadocs "Visibility Data Selection", stable (notebook at casadocs `6e142b6`):
+  <https://casadocs.readthedocs.io/en/stable/notebooks/visibility_data_selection.html>.
+- [CDG] casadocs gaincal task page, stable:
+  <https://casadocs.readthedocs.io/en/stable/api/tt/casatasks.calibration.gaincal.html>.
+
+**Rules and the sentence each rests on.** "Own" marks a decision where the documents are silent.
+
+| # | Rule implemented | Source |
+| --- | --- | --- |
+| G1 | A blank string selects every row (the term then gets the run's own scan list, unchanged) | N263 §1: "A blank selection expression is interpreted as 'no selection to be applied to the MS'" |
+| G2 | Blanks anywhere are removed before parsing | N263 §1.5: "insertion of blanks anywhere in the expression has no effect" |
+| G3 | Comma-separated clauses; a row taken by any clause is kept | N263 §2: "a comma separated list of time specifications"; §9: "Full expression is a comma-separated list"; CDS `scan = '1,2,4,6'` |
+| G4 | `scan` and `timerange` both given: a row must satisfy both, and lie in `data.scans` | Own (each key restricts the rows; CDS: "the same parameters mean the same thing ... in any task") |
+| S1 | `N` selects scan N | N263 §9: "a single integer (INT)"; CDS `scan = '3'` |
+| S2 | `N~M` selects N..M, both ends included | N263 §1.2: "from N0 (inclusive) to N1 (inclusive)"; CDS "'1~8' scan numbers 1 through 8, inclusive" |
+| S3 | `N~M` with N > M is an error; `N~N` is accepted | N263 App. A: "illegal range ... N0 ∼ N1 where N0 > N1" is an error; only that case is named |
+| S4 | `<N`, `<=N`, `>N`, `>=N`; `<` and `>` strict | N263 §9 lists the four; "scan= >5 selects all scans greater than 5"; CDS "'<9' scans <9 (1-8)" |
+| S5 | Floats and negative numbers refused | Own (N263 §1.1 truncates floats given as indices; not taken, a likely typo) |
+| S6 | `&` between scan clauses (`>=N&<=M`) refused with a configuration error listing the forms | Own: neither N263 §9 nor CDS has `&` for scans. Kept refused by the coordinator 2026-12-08 |
+| S7 | A YAML integer N is the string "N", a list of integers "N1,N2,..." | Own (rang's configuration interface, as before) |
+| T1 | A time is `YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]`; a field may have one digit | N263 §2: "the format YYYY/MM/DD/HH:MM:SS.FF"; examples `25/22:40:0` (N263 App. C), `'09:14:0~09:54:0'` (CDG) |
+| T2 | A time without a date takes the date of the first row of the MS (row 0 of the main table) | N263 §2: "Fields missing in T0 are replaced by the fields in the time stamp of the first valid selected row in the MS"; CDG "if YYYY/MM/DD is missing date defaults to first day in data set". Row 0 for "first valid": own |
+| T3 | Hours of 24 or more run into the next days; minutes and seconds are added the same way | CDG "'25:00:00~27:30:00' picks 1 hr to 3 hr 30min on NEXT day"; minutes and seconds: own, by the same arithmetic |
+| T4 | `T0~T1`: T0 <= TIME <= T1 | N263 §2.1: "(TimeStamp >= T0) and (TimeStamp <= T1)" |
+| T5 | T1 without a date takes T0's (after T0's default) | N263 §2: "Fields missing in T1 are replaced by the corresponding fields of T0 (after its defaults are set)" |
+| T6 | A range that ends before it starts is an error | Own, by analogy with N263 App. A's illegal range. CDS's example `'2007/10/09/22:40:00 ~ 03:30:00'`, said to do "the same thing as above", contradicts T5 (T1 would be 03:30 on 10/09) and is not followed |
+| T7 | `T0+dT`: T0 <= TIME <= T0 + dT, dT a duration `hh:mm:ss[.f]` | N263 §2.1: "starting from T0 and ending with time value given by T0+dT"; "dT is an specification of length of time". Both ends included: own, as T4 |
+| T8 | `>T`: TIME > T; `<T`: TIME < T (strict) | N263 §2.1: "Selects all times greater than T0"; "All rows with time stamp less than T0"; CDS the same |
+| T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own; both sentences also fit half the width. **Decided by the coordinator 2026-12-08: the whole EXPOSURE**, so a time typed between two timestamps takes both neighbours (half would take the nearer one) |
+| T10 | Fractions of a second are used as written (no cut to milliseconds) | Own: N263 §2 gives `SS.FF` and no rounding |
+| T11 | TIME (MJD seconds, the MS's own scale) is compared with the calendar date as MJD days × 86400 | Own |
+| T13 | Dates before MJD 0 (1858-11-17) are accepted | Own: no document refuses them |
+| T12 | Refused: `hh:mm` (two fields), a bare number, a date alone, `DD/hh:mm:ss` and `MM/DD/hh:mm:ss`, `>=`/`<=` on times, `[T0~T1]`, `FLOAT[T0~T1]`, `(T0~T1)`, wildcards | Own (a subset). `hh:mm`: N263 §2 "Fields ... starting from left to right, can be omitted", so two fields would read as minutes and seconds; refused as a trap, rang's choice |
+
+**The three rules the old author left unchecked against the documents, decided:**
+- `hh:mm`: the documents imply minutes:seconds (T12); refused, with a message saying so.
+- Millisecond cut: no document states it; not done (T10).
+- Inclusive bounds: `~` and `+` include both ends (T4, T7); `>` and `<` are **strict** (T8, S4), where section 3
+  said both include the bound.
+
+**Interface taken from the tests after the module was written** (step 3; only the failing assertions were read):
+`scan_mask(scan, numbers)` and `time_mask(timerange, times, first_time, exposure)` take the string first;
+`parse_scan` returns `(lo, hi)` bounds with both ends included (None for an open end); `RowSelection.setting()` is
+`{"within": scans, "scan": ..., "timerange": ...}` and is also `scan_setting`'s form; `parse_scan("")` and
+`parse_timerange("")` are errors (blank means "no selection" one level up: `scan_text("")` and `for_term` give
+None or the run's list, G1); the error text "minutes and seconds". The test's "lower bound > upper bound" was not adopted (own wording: "ends before it starts"; it would be a further difference in `test_timerange_forms_are_casacores`, already xfailed). None of these
+changes which rows are taken. The module header and the register say the same: rules from the documents, shapes from the call sites and tests.
+
+**Test differences** found at step 3 (`tests/test_cal_select.py`). First marked `xfail(strict=True)`; on the coordinator's word (2026-12-08) each is now a test of the documented behaviour citing its sentence (strict `>`/`<`, `N~N`, `1800/01/01`, the new error text, the whole-EXPOSURE single time, `&` as a configuration error), and the two wiring tests use `scan: "2~9"` in their YAML. No xfail is left:
+
+| Test | The test expects | The rewrite, and the document | Rule |
+| --- | --- | --- | --- |
+| `test_scan_forms_are_casacores`, `test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors`, `test_chain_terms_carry_the_selection` | `>=5&<=7`, `>10&<13`, `>=2&<=9` accepted (the last two only use `>=2&<=9` in their YAML) | Refused: no document has `&` for scans | S6, open |
+| `test_scan_forms_outside_the_grammar_are_errors[21~21]` | `21~21` an error | Accepted: N263 App. A names only N0 > N1 illegal | S3 |
+| `test_timerange_forms_are_casacores` | `>T`, `<T` include the bound; a single T within half the EXPOSURE | Strict (N263 §2.1 "greater than", "less than"); within one EXPOSURE (N263 §2.1 "within an integration time of T0") | T8, T9 |
+| `test_timerange_forms_outside_the_subset_are_errors[1800/01/01/00:00:00]` | an error | Accepted: no document refuses it | T13 |
+
+The test of seconds cut to milliseconds (`19:59:59.9999~20:00:00`) passes either way on its grid; T10 stands.
+Checked once with an untracked copy of the test file in which only the `&` forms and the three timerange lines were
+changed (`--runxfail`): every hidden assertion passed apart from the error text above, so the table is complete.
+The stage-hash tests (`test_without_the_keys_the_terms_and_the_hash_are_unchanged`,
+`test_kcross_and_xf_with_combine_written_hash_as_before`) pass unchanged. New tests of the document rules:
+`test_clean_room_rules_from_the_documents`, `test_clean_room_single_time_reads_the_first_rows_exposure`.
+
+**Decided (coordinator, 2026-12-08):** the width of a single time (T9) is the whole EXPOSURE; `&` in scan strings (S6), documented in the how-to before this rewrite, has no
+document behind it; it is refused until a public document is found. The test differences are listed above.

@@ -49,12 +49,15 @@ of two 3C 286 scans while Gpol and KCROSS keep both:
 ```
 
 `scan`: `21`, `17,21~23` (ranges include both ends), `<N`, `<=N`, `>N`, `>=N`,
-`>=N&<=M`, `>N&<M`, or a list of numbers. `timerange`: times
-`YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]` (the date of the first row), as
-`T0~T1` (both ends included), `T0+hh:mm:ss`, `>T`, `<T` (both include the
-bound) or a single `T` (within half an integration), joined by commas.
-These are casacore's MSSelection rules; `hh:mm` (which casacore reads as
-minutes and seconds), wildcards and other forms are configuration errors.
+joined by commas, or a list of numbers. `timerange`: times
+`YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]` (the date of the first row; hours
+of 24 or more run into the next day), as `T0~T1` (both ends included),
+`T0+hh:mm:ss`, `>T`, `<T` (both exclude the bound) or a single `T` (within one
+integration, the first row's EXPOSURE), joined by commas. These follow the
+MeasurementSet selection syntax as casacore note 263 and casadocs document it
+(`research/cal-select.md` section 7); `hh:mm` (which that syntax would read as
+minutes and seconds), `&` between scan clauses, wildcards and other forms are
+configuration errors.
 Quote both in YAML: unquoted, `17,21~23` splits in a flow mapping, `>` and
 `<` start a block scalar, `20:10:00` is read as the number 72600 (refused)
 and `021` as octal 17 (accepted, scan 17). A selection that leaves no row of
