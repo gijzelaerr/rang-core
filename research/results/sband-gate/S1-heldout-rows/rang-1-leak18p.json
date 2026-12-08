@@ -1,0 +1,72 @@
+{
+ "case": "leak18p",
+ "scan": 1,
+ "refant": [
+  "m022",
+  "m023",
+  "m024"
+ ],
+ "solve": {
+  "field_id": 0,
+  "rows": 59052,
+  "intervals": 5,
+  "flagged_fraction": 0.0,
+  "iterations": 11,
+  "converged_fraction": 1.0,
+  "used_alternate_refant": false
+ },
+ "spec": {
+  "type": "Gpol",
+  "name": "Gscan",
+  "solint": "60s",
+  "combine": "",
+  "refant": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "refantmode": "flex",
+  "minsnr": 3.0,
+  "minblperant": 4,
+  "uvrange": ">150",
+  "preapply": [
+   "K",
+   "G",
+   "B"
+  ],
+  "interp": [
+   "linear",
+   "linear",
+   "linear"
+  ],
+  "parang": true,
+  "frame": "casa",
+  "receptor_angle": -1.5707963267948966,
+  "model": "column",
+  "model_column": "MODEL_DATA"
+ },
+ "apply": {
+  "tables": [
+   "K",
+   "G",
+   "B",
+   "Gscan",
+   "Kcross",
+   "Xf",
+   "Df"
+  ],
+  "seconds": 170.8319250708446,
+  "cells_flagged_before": 167503140,
+  "cells_flagged_after": 167503140,
+  "uncovered": []
+ },
+ "tables": [
+  "K",
+  "G",
+  "B",
+  "Gscan",
+  "Kcross",
+  "Xf",
+  "Df"
+ ]
+}

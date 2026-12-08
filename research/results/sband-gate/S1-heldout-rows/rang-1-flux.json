@@ -1,0 +1,45 @@
+{
+ "case": "flux",
+ "scan": 1,
+ "refant": [
+  "m022",
+  "m023",
+  "m024"
+ ],
+ "spec": {
+  "type": "G",
+  "name": "Gscan",
+  "solint": "inf",
+  "combine": "",
+  "refant": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "refantmode": "flex",
+  "minsnr": 3.0,
+  "minblperant": 4,
+  "uvrange": ">150",
+  "preapply": [
+   "K",
+   "G",
+   "B"
+  ],
+  "interp": [
+   "linear",
+   "linear",
+   "linear"
+  ],
+  "max_iterations": 50,
+  "stop_criterion": 1e-07,
+  "stop_fraction": 0.99,
+  "model": "column",
+  "calmode": "p"
+ },
+ "tables": [
+  "K",
+  "G",
+  "B",
+  "Gscan"
+ ]
+}
