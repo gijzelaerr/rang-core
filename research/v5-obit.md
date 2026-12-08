@@ -708,10 +708,20 @@ against upstream: its merge base is exactly `dc26694`, the commit V5 built. The 
   `dc26694` calls either function; the DFT model calculation uses `ObitSinCosVec`, which the
   fix does not touch.
 
-No change to MFImage's weighting, sub-band combination, CLEAN, restoring or beam fit, so the
-branch would give the same pilot images. MFBeam's per-sub-band primary-beam correction is a
-different product (a corrected sky) and does not bear on V5's apparent-sky comparison, in which
-WSClean and GeMClean also apply no beam.
+No change to MFImage's weighting, sub-band combination, CLEAN, restoring or beam fit, so
+upstream MFImage built from the branch would give the same pilot images.
+
+**MFBeam is a separate imager and is kept apart here.** Richard describes it as the beam-aware
+imager for MeerKAT+ (per-antenna, heterogeneous primary beams); in Obit it is its own task
+(`tasks/MFBeam.c`, "correcting for antenna beamshape"), whose sky model is
+`ObitSkyModelVMBeamMF` (the antenna beam applied in the model prediction) rather than
+MFImage's. V5 and this diagnosis ran upstream **MFImage** only, with no primary-beam
+correction in any of the three imagers, and every pilot difference measured in 12.4-12.8 is
+accounted for (or not) without a beam term. MFBeam's beam handling could matter for
+wide-field flux on real data (sources at 0.5-0.8° sit well down the L-band beam), but that is
+an untested question about another imager, not part of this diagnosis; testing it would need
+MFBeam run against a WSClean or GeMClean image with the same beam model (an A-projection or
+image-plane correction), which rang does not have yet.
 
 ### 12.10 katacomb's route and `wide_L.yaml` against V5's settings
 
