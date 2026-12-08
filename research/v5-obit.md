@@ -571,7 +571,8 @@ equal to 0.001 mJy, S(ν₀) to ≤ 0.3 %). New measures, beam-independent, in
 [`diag_measure.py`](results/mfimage-diag-scripts/diag_measure.py) (sub-band peaks, α from peaks,
 1/σ² and plain combinations of the sub-bands); two beam estimators in
 [`beamfit.py`](results/mfimage-diag-scripts/beamfit.py); V5's `v5_measure.py` is unchanged and
-also run.
+also run. Compact archive (every measure JSON, beam fits, position and ring checks, per-run
+`timing.json`, `runs.tsv`): [`results/mfimage-diag/`](results/mfimage-diag/).
 
 ### 12.3 Conversion: not the cause
 
@@ -693,7 +694,71 @@ So the "median flux 19 %, α 1.9-7.1" headline of section 7 is mostly the measur
 term (12.5) and noisy sub-bands (12.4) multiplied through a disc sum. The CLEAN comparison
 at equal depth with the peak measure is in 12.8.
 
-### 12.8 CLEAN to 10 mJy, equal depth (pending, filled in below)
+### 12.8 CLEAN to 10 mJy, equal depth
+
+Four CLEANs to an absolute 10 mJy (V5 stopped at 3 mJy, 5 h for MFImage; 10 mJy keeps each
+arm near 2 h), everything else as V5: MFImage frozen (`O-c10`); `Robust 0.3` and
+`nuGrid`/`nvGrid` 4095 (`O-c10-match`); the same with the restoring beam fixed to WSClean's
+(`O-c10-mb`, `Beam` 16.86, 9.62, −51.4); WSClean as V5 (`W-c10`, which joins the 8 channels
+with `-fit-spectral-pol 2`); and WSClean without the spectral polynomial (`W-c10-nofit`, the
+same per-channel component values MFImage uses: section 12.1, component spectrum). Restored
+sub-band MAD in the frozen noise mask, mJy, and source measures against `W-c10` (six pilot
+sources):
+
+| arm | sub-band MAD 0-7 | MFS MAD | 1/σ² comb. | S(ν₀) peaks: median, largest \|ΔS/S\| | \|Δα\| peaks | frozen S(ν₀) median, largest |
+| --- | --- | --- | --- | --- | --- | --- |
+| `W-c10` | 4.12 2.96 1.53 0.57 0.70 2.79 2.53 0.43 | 1.05 | 0.30 | – | – | – |
+| `W-c10-nofit` | 4.12 3.00 2.05 2.07 2.34 2.62 2.24 1.00 | 1.12 | 0.75 | 1.1 %, 2.5 % | 0.01-0.89 | 11 %, 30 % |
+| `O-c10` | 8.23 6.28 3.21 3.21 3.62 4.63 4.04 1.13 | 0.89 | 1.07 | 2.1 %, 3.9 % | 0.01-2.17 | 24.4 %, 59.2 % |
+| `O-c10-match` | 4.94 3.57 2.27 2.31 2.60 3.10 2.74 1.04 | 0.70 | 0.84 | 0.5 %, 2.3 % | 0.03-1.17 | 16.0 %, 31.5 % |
+| `O-c10-mb` | as `O-c10-match` | 0.70 | 0.84 | 0.6 %, 2.2 % | 0.06-1.21 | 16.3 %, 33.4 % |
+
+(`W-c10-nofit` frozen median and largest computed the same way; its peak S(ν₀) are 165.2,
+97.1, 64.9, 47.4, 42.0, 18.6 mJy against `W-c10`'s 167.2, 97.8, 63.3, 46.9, 42.1, 18.8.)
+
+- **Flux and α agree once the measure is beam-independent.** Even with V5's settings the
+  sub-band peaks give S(ν₀) within 2.1 % median (3.9 % largest) of WSClean's; matched
+  weighting brings it to 0.5 % (2.3 %). |Δα| from the peaks is ≤ 0.2 for the sources of 47-98 mJy,
+  0.63 for the brightest (WSClean without the polynomial moves that one by 0.20 itself), and
+  1.1-1.2 for the two faintest (42 and 19 mJy), where the band-edge sub-bands are at SNR ≲ 10.
+  The frozen 2-BMAJ measure still differs by 16 % median with matched weighting **and** an
+  identical restoring beam (`O-c10-mb`), and by 11 % median between WSClean with and without the
+  polynomial: it is the measure (12.7), not the imagers.
+- **The quiet sub-bands' noise (3, 4, 7) is WSClean's spectral polynomial.** With V5's
+  settings MFImage's restored sub-bands 3 and 4 are 5-6× WSClean's. WSClean without
+  `-fit-spectral-pol` has 2.07 and 2.34 mJy there, within 12 % of `O-c10-match`; over all eight
+  sub-bands `O-c10-match` / `W-c10-nofit` is 1.04-1.22 (median 1.15). The noise in both is
+  residual sidelobe structure of ESO 137-006 (33 Jy CLEANed in facet 1): in rings around it
+  ([`radial_noise.py`](results/mfimage-diag-scripts/radial_noise.py)) sub-band 3 falls from
+  7.7 to 1.2 mJy (`W-c10-nofit`) and from 8.1 to 1.3 mJy (`O-c10-match`), against 3.1 to
+  0.30 mJy for `W-c10`. A smooth spectral model removes much more of the bright source's
+  sidelobes from the sub-bands with the least noise of their own; MFImage has no such option
+  (its `norder` applies to the restored images, not to the CLEAN components).
+- **The restoring beam** is fixed by `Beam` (`O-c10-mb`: 16.86″ × 9.62″, as WSClean); noise
+  and peaks do not change (≤ 0.4 %), so the fitted beam alters only beam-dependent measures.
+- **MFS rms** follows the combination rule of 12.6 in every arm: MFImage's plane 1 is
+  0.63-0.85× WSClean's MFS although its sub-bands are equal or noisier.
+
+### 12.11 Outcome (post hoc, diagnostic)
+
+| V5 pilot difference | explained by | residual |
+| --- | --- | --- |
+| BMAJ +19 %, BMIN +12 % | weighting convention (Obit `Robust` 0.5 = Briggs ≈ 0.60; +10.6 % / +7.7 % in a box fit) × MFImage's beam fitter (+6.7 % / +6.0 %); 12.4, 12.5 | fitter step not traced to a line; S1's BMIN +53 % not rerun |
+| rms 0.60× | plane 1 is the 1/σ² mean of the sub-bands, WSClean's MFS a joint gridding; 12.6, 12.8 | none: like for like MFImage's sub-bands are 1.04-1.22× (matched) |
+| flux median 19 %, largest 47 % | the 2-BMAJ disc measure: scales with the header beam and sums sidelobe noise; peaks agree to 2.1 % (V5 settings), 0.5 % (matched); 12.7, 12.8 | none beyond 2.3 % |
+| α 1.9-7.1 | the same measure over noisy sub-bands; WSClean against itself at another depth moves α by up to 9; from peaks, matched: \|Δα\| 0.63, 0.19, 0.03 for the three sources ≥ 50 mJy | still above V5's 0.1 for two of the three (WSClean with and without its polynomial differ by 0.20 on the brightest); 1.1-1.2 for the two faintest (SNR ≲ 10 at the band edges) |
+| sub-band noise 1.2-6× | weighting convention and facet-sized weighting grid (dirty, 12.4); WSClean's `-fit-spectral-pol 2` (restored, 12.8) | 4-22 % with matched weighting and no polynomial |
+| conversion | not the cause: positions agree to 0.14-0.26″ with no radial or sub-band trend; sums equal (12.3) | – |
+
+Recommendation: MFImage can serve as a real-data imaging oracle **only** with matched settings
+and beam-independent measures: `Robust` = 2 × (Briggs robust) − 0.70 (0.30 for Briggs 0.5),
+`nuGrid` = `nvGrid` = the full image size, a fixed `Beam` equal to the other imagers', the
+WSClean arm run without `-fit-spectral-pol` (or MFImage compared on peak flux and peak α
+only), and MFImage's plane 1 compared with a 1/σ² combination of the other imagers' sub-bands,
+never with their MFS image. With these, flux agrees to 0.5 % median and noise to 4-22 %;
+without them, keep MFImage to simulated data (S1), as V5 concluded. Not tested: whether the
+remaining 4-22 % sub-band noise is facet-edge structure (2-D facets against w-gridding) or
+CLEAN detail, and S1's beam. MFBeam (12.9) is a different imager and was not run.
 
 ### 12.9 Richard Armstrong's `feat/mfbeam-portable` branch (public GitHub, read only)
 

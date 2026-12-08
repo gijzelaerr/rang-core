@@ -1,0 +1,41 @@
+{
+ "run": "W-n0",
+ "arm": "W",
+ "ds": "P",
+ "rc": 0,
+ "host": "nash",
+ "end": "2026-12-08T08:54:54+02:00",
+ "user_s": 270.67,
+ "sys_s": 22.08,
+ "wall_s": 89.75,
+ "maxrss_gb": 0.8580818176269531,
+ "exit": 0,
+ "cpu_per_wall": 3.2618384401114207,
+ "outer_wall_s": 89.9026389545761,
+ "binary": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/build/rang-wsclean-native_3.7.sif",
+ "j": 8,
+ "extra": [
+  "-niter",
+  "0"
+ ],
+ "sha256": {
+  "w-0000-dirty.fits": "0233a2edebe50951e9b75e454ff630509bf928fccc9b08cc1f01c048b8e6a40a",
+  "w-0000-image.fits": "3037872003bcc239ac51e58c4c460880f9d17ce9b9b1d3dad478887892d304fe",
+  "w-0001-dirty.fits": "e5aad4226fc16a133b9157f3fdb743e3bc49827cdeed657053726edc09a67d2b",
+  "w-0001-image.fits": "1c1deba847b66f77be9c374c577262be294b71c3ff0a897698146e7a538cd8db",
+  "w-0002-dirty.fits": "044a0514749d9c5db1a498823735b14558e1a7a60c97c09338fe98cbbcde5e3e",
+  "w-0002-image.fits": "425b4bfde7a69bcaacb91bba1d498536bf1876f9dd6ffb5051954e179d8d0b68",
+  "w-0003-dirty.fits": "00355b3f108c86784ce46cee3e407ce131610caf94b74d6dbfaaabd38554422b",
+  "w-0003-image.fits": "0cad1cfa99f919ca2efcef20fc5efb99f7fab57fa964765f927d2be5b60e51c9",
+  "w-0004-dirty.fits": "334d700efeaa56ecf8d488102951d15110c359eaaeb86f18f0aaad3a104a95d5",
+  "w-0004-image.fits": "f9634943d8be737aaf163ae11f19642f21aa5e304e0efe30d05ac41c23798299",
+  "w-0005-dirty.fits": "b56eee33f2be6099fce7982d2cd0ee1a66001b896d62a59d22997332d188e19f",
+  "w-0005-image.fits": "51c4b5663fb904206376454cac3514a2794898da1bbf9399277c5801c49825af",
+  "w-0006-dirty.fits": "6c3dadb2318147b2679f1c230534d7400f9087746e102542d9eef8dd05d7a193",
+  "w-0006-image.fits": "1458480e0016de6698e3e82335e71297d2bb70e583642ea5c7136e6496d0ae8f",
+  "w-0007-dirty.fits": "42520a81084752f6aca18ae784a75d5f9f565c0d537cab26ce22ac4d5f32bde5",
+  "w-0007-image.fits": "b156882cd7ebb98c36884699d1ea166e526020c3c9268911962fd15935b15f89",
+  "w-MFS-dirty.fits": "e73dd1241caf69556cf9201b8eb117bf1bc68c3f4ef0608fa8882cdbe25056f0",
+  "w-MFS-image.fits": "c5f4648ad4a3272f70cebb774af41b8faca82be3e54c08b5f5b7e08dff3d5d6b"
+ }
+}
