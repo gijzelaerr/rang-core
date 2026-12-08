@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/gate3c-sim/research/results/gate3c-sim/scripts/score.py", line 25, in <module>
+    from e1b_score import _gauss, _open, fit_cut, fit_psf_beam, restored_cut
+  File "/home/gijs/Worktrees/rang/gate3c-sim/research/results/e2-acceptance-scripts/e1b_score.py", line 44, in <module>
+    import e1_run
+  File "/home/gijs/Worktrees/rang/gate3c-sim/research/results/e1-chain-scripts/e1_run.py", line 29, in <module>
+    from rang import core_ms, core_pipeline, core_writeback, simtruth
+  File "/home/gijs/Worktrees/rang/gate3c-sim/python/rang/core_pipeline.py", line 86, in <module>
+    from . import (
+  File "/home/gijs/Worktrees/rang/gate3c-sim/python/rang/core_model.py", line 25, in <module>
+    from . import _core, core_ms, core_writeback
+ImportError: cannot import name '_core' from 'rang' (/home/gijs/Worktrees/rang/gate3c-sim/python/rang/__init__.py). Did you mean: 'core'?

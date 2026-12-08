@@ -1,0 +1,30 @@
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 61100.000046 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60671.129818 from DATE-OBS'. [astropy.wcs.wcs]
+sigma 2.112e-05 n 255 of 329
+G/W1       median 0.9999 scatter 0.643 %
+G/W2       median 0.9998 scatter 0.703 %
+G/G6       median 1.0006 scatter 0.551 %
+G/W6a      median 1.0009 scatter 0.745 %
+G/W6b      median 1.0010 scatter 0.741 %
+G/T        median 0.9866 scatter 2.445 %
+W1/W2      median 1.0000 scatter 0.244 %
+W1/G6      median 1.0008 scatter 0.685 %
+W1/W6a     median 1.0006 scatter 0.658 %
+W1/W6b     median 1.0007 scatter 0.710 %
+W1/T       median 0.9889 scatter 2.641 %
+W2/G6      median 1.0012 scatter 0.641 %
+W2/W6a     median 1.0012 scatter 0.645 %
+W2/W6b     median 1.0013 scatter 0.653 %
+W2/T       median 0.9898 scatter 2.569 %
+G6/W6a     median 0.9999 scatter 0.601 %
+G6/W6b     median 1.0003 scatter 0.535 %
+G6/T       median 0.9855 scatter 2.713 %
+W6a/W6b    median 0.9999 scatter 0.191 %
+W6a/T      median 0.9867 scatter 2.573 %
+W6b/T      median 0.9852 scatter 2.776 %
+base {'s_gw': 0.673, 's_ww': 0.244, 'e': 0.65} (%)
+bounded {'s_gw': 0.568, 's_ww': 0.191, 'e': 0.552} (%)
+spearman_d_gw_sim_vs_e2n 0.014089277443260769
+spearman_d_gw6_vs_d_gw 0.3156401980083372
+validity {'V-S1': True, 'V-S2': True, 'V-S3': False, 'V-S4': True}
+reading not reproduced

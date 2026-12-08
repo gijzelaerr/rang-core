@@ -1,0 +1,21 @@
+/home/gijs/rang-data/outputs/20261208-gate3c-sim/S.ms: 1814400 rows (DATA, field 0), 64 channels into 8 output channels, MF weighting, joined, 19.90 s read, 10.89 s weights
+gemclean cycle 1: peak 1.9835e-2, threshold 4.2354e-4, 853 components so far, 114.4 s
+gemclean cycle 2: peak 2.1157e-3, threshold 2.0370e-4, 11036 components so far, 279.1 s
+gemclean cycle 3: peak 2.4786e-4, threshold 1.7454e-4, 82913 components so far, 423.7 s
+gemclean cycle 4: peak 1.5695e-4, threshold 8.1648e-5, 186582 components so far, 568.8 s
+gemclean cycle 5: peak 9.5045e-5, threshold 6.5923e-5, 202972 components so far, 627.6 s
+multiscale: theoretic beam 4.7107" (2.3554 pixels), 6 scales, 537 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 8.035233e-2, 62352 components, 1.130819 Jy
+multiscale: scale 9 px, bias factor 1.6667, psf peak 0.524442, gain 0.381358, kernel peak 3.283148e-2, 20761 components, 0.425225 Jy
+multiscale: scale 19 px, bias factor 2.7778, psf peak 0.299577, gain 0.667608, kernel peak 9.608997e-3, 50194 components, 0.237980 Jy
+multiscale: scale 38 px, bias factor 4.6296, psf peak 0.147472, gain 1.356187, kernel peak 2.863940e-3, 58521 components, 0.125579 Jy
+multiscale: scale 75 px, bias factor 7.7160, psf peak 0.050709, gain 3.944052, kernel peak 7.505703e-4, 8557 components, -0.025251 Jy
+multiscale: scale 151 px, bias factor 12.8601, psf peak 0.013603, gain 14.702665, kernel peak 1.922237e-4, 2587 components, -0.001640 Jy
+auto-mask: major iteration 1, sigma 8.470748e-5 Jy, threshold 4.235374e-4 Jy; continued in the mask at gain 0.9000, threshold 4.235374e-4 Jy
+auto-mask: major iteration 2, sigma 4.073972e-5 Jy, threshold 2.036986e-4 Jy; continued in the mask at gain 0.9000, threshold 2.036986e-4 Jy
+auto-mask: major iteration 3, sigma 3.490753e-5 Jy, threshold 1.745376e-4 Jy; continued in the mask at gain 0.9000, threshold 1.745376e-4 Jy
+auto-mask: major iteration 4, sigma 2.721584e-5 Jy, threshold 1.360792e-4 Jy; continued in the mask at gain 0.8007, threshold 8.164751e-5 Jy
+auto-mask: major iteration 5, sigma 2.197422e-5 Jy, threshold 6.592266e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 4
+joined: 202972 components, 5 major cycles, 0 resyncs, stop Threshold; Q/Q0 2.8175e-1
+wall 753.12 s

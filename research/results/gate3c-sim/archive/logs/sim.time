@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261208-gate3c-sim/venv/bin/python /home/gijs/Worktrees/rang/gate3c-sim/examples/gemclean_bench_simulate.py /home/gijs/rang-data/outputs/20261208-gate3c-sim/N.ms --sky none --nant 64 --hours 2 --dt 8 --nchan 64 --fmin 856e6 --fmax 1712e6 --size 3072 --scale 2 --noise-ujy 14.5 --noise-seed 20261208 --dec -50.8638611111"
+	User time (seconds): 72.99
+	System time (seconds): 23.71
+	Percent of CPU this job got: 100%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:36.63
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1083992
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 7534265
+	Voluntary context switches: 64
+	Involuntary context switches: 228
+	Swaps: 0
+	File system inputs: 744
+	File system outputs: 12225296
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
