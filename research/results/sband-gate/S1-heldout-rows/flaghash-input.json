@@ -1,0 +1,10 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261202-sband-run/1680455600/heldout/1680455600-heldout.ms",
+ "rows": 59052,
+ "cell_shape": [
+  4096,
+  4
+ ],
+ "flag_sha256": "21911f4d4fb8a487673ec85e3fec2c80668a84667bcffdbf14570a711cd7aa9e",
+ "flag_row_sha256": "a94129689cd5163df05b36171becb3601b650580e9ca7cbb10b0a362a4f52fd3"
+}

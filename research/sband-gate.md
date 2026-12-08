@@ -921,6 +921,54 @@ taken, for the reasons the coordinator gave for S0 on 2026-12-07: the misses are
 rows, they were missed on UHF D and H (3c) or are a few dozen cells (3a), and no fix can
 change the gate's outcome, since S0 already reads B. `S1/HELDOUT-GO` names this commit.
 
+**2026-12-08, S1's held-out MS (record).** `sg_convert.sh 1680455600 heldout 43` (inside the
+guard, 2 slots), 01:29-01:31 SAST, rc 0 (mvftoms 120 s, prep 11 s). 59,052 rows,
+11,866,345,413 bytes; MS scan 1, PKS0408-658, 37 dumps (katdal 43); channels
+1968.75-2843.54 MHz; token search empty. FLAG / FLAG_ROW SHA-256 `21911f4d…` / `a9412968…`.
+The held-out chain started 01:31:22 (`CHAIN=sg_heldout.sh R=$RR/S1/RH HSCANS_MS="1"
+SLOT_CAP=12`).
+
+### S1's held-out rows (read once, 2026-12-08, nash; frozen tolerances of 5.2)
+
+The chain ended rc 0 at 03:10:08 (13 steps, every one rc 0; no ALERT). `heldout.json`, every
+case's JSON and the MS receipts are in [S1-heldout-rows/](results/sband-gate/S1-heldout-rows/).
+Scan 43 is 3.4 h after the development PKS 0408-658 scan. All 8 bins scored (unflagged
+42-100 %).
+
+| Row (gated) | Scan | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- | --- |
+| Flux transfer, I / model per bin | 43 | −0.17, −0.35, −0.56, −0.62, −0.65, −0.77, −0.84, −1.07 % | within 2 % every bin | met |
+| Flux transfer, rang against CASA | 43 | max \|Δ\| 0.0012 % | within 1 % per bin | met |
+| Leakage (`leak18p`), peak \|Q\|, \|U\|, \|V\| over peak I, inner 0.2° | 43 | rang 0.048, 0.049, 0.020 %; CASA 0.048, 0.049, 0.021 % | each ≤ 0.3 %; rang ≤ 1.2 × CASA | met |
+
+`heldout.json`'s overall `met` is true.
+
+**Reported beside them (not gated).** `flux0` (no phase re-solve): −6.8 to −9.0 % per bin,
+rang against CASA ≤ 0.0004 %. `leak18ap`: Q, U, V ≤ 0.049 % in both arms. `leak18list` (5.2's
+list alone): Q/I 1.46 % and U/I 1.97 % (rang), 1.54 % and 2.08 % (CASA).
+
+**S1 read by section 9 (block level).** Gate 1, 2a and 2b met. Not met: 3a and 3c dirty L∞
+(development, first read, no fix). Held-out rows all met. **S1 reads B.**
+
+### The S-band gate's outcome (section 9, read 2026-12-08)
+
+Both blocks ran and both were measured. Gate 1, 2a and 2b are met on both, so the outcome is not
+C; rows are not met on both, so it is not A. **Outcome B: "S band runs; not validated"** for
+1750-2844 MHz (S0 and S1); S2-S4 are not covered by any block. The misses by row and block:
+
+| Row | S0 (1747682474) | S1 (1680455600) |
+| --- | --- | --- |
+| 3a, rang against Tricolour 0.2.1 | 460 of 4.33e9 cells (458 Tricolour only) | 46 of 2.18e9 cells (45 rang only) |
+| 3c dirty L∞ / peak, rang against WSClean 3.7 | 6.41e-4 (≤ 1e-6) | 5.35e-4 (≤ 1e-6) |
+| Flux transfer against the model (held out) | katdal 35: +2.05, +2.08, +2.28 % at 2250-2550 MHz (≤ 2 %); katdal 17 met | met (−0.17 to −1.07 %) |
+
+Every other gated row is met on both blocks, development rows at their first read: 2b applycal,
+3b (K, KCROSS, Xf, Df, Gpol, both composites), 3c compact, the secondary, the
+polarisation-calibrator parity, target compact, noise and dynamic range, self-calibration, the
+primary and 3C 286 model rows, the flux transfer against CASA (≤ 0.0034 %) and the leakage row
+(≤ 0.049 % against 0.3 %) on all three held-out scans. No fix was taken on either block
+(2026-12-07 and 2026-12-08). The band warning stays.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
@@ -937,3 +985,7 @@ change the gate's outcome, since S0 already reads B. `S1/HELDOUT-GO` names this 
   `RH/` and the held-out MS stay on nash until the gate is closed.
 - The two development chains overlapped from 2026-12-06 on the coordinator's instruction
   (8.4 reads "S0 … then S1"); held-out order per block unchanged.
+- **Gate read 2026-12-08: outcome B** (table above). S1 reads B too (3a 46 cells, 3c dirty
+  5.35e-4; held-out met). Release-note wording: "S band runs; not validated", the three rows
+  by block. Every row is read, so the run root on nash (`~/rang-data/outputs/20261202-sband-run`,
+  670 GiB) can go once this is merged; receipts are in `results/sband-gate/`.
