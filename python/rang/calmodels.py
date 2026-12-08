@@ -681,6 +681,33 @@ def _channel0_frames(ms, spec, meta, fields, ddids, session):
     return time0, out
 
 
+def extrapolated_span(spec, meta, fields, ddids):
+    """Issue #77: per `field/spwN`, the channels a `Standard` spec with
+    `extrapolate` evaluates outside its model's valid range: the range, the
+    band, the parts of the band below and above it, and the channel count.
+    Empty when nothing lies outside (or the spec does not extrapolate)."""
+    if not (isinstance(spec, Standard) and spec.extrapolate):
+        return {}
+    out = {}
+    for f in fields:
+        name = meta["field_names"][f]
+        lo, hi = fluxstd.model(spec.source or name, spec.standard).valid_hz
+        for d in ddids:
+            nu = np.asarray(meta["ddid"][d]["freq_hz"], float)
+            below, above = nu[nu < lo], nu[nu > hi]
+            if not (below.size or above.size):
+                continue
+            out[f"{name}/spw{meta['ddid'][d]['spw']}"] = {
+                "valid_hz": [float(lo), float(hi)],
+                "band_hz": [float(nu.min()), float(nu.max())],
+                "below_hz": [float(below.min()), float(lo)] if below.size else None,
+                "above_hz": [float(hi), float(above.max())] if above.size else None,
+                "channels_outside": int(below.size + above.size),
+                "channels": int(nu.size),
+            }
+    return out
+
+
 def set_model(
     ms,
     field,
@@ -740,6 +767,9 @@ def set_model(
         "spec": spec.describe(meta["field_names"][fields[0]]),
         "fields": {},
     }
+    outside = extrapolated_span(spec, meta, fields, ddids)
+    if outside:
+        receipt["extrapolated"] = outside  # issue #77: only when it happened
     if sky_args is None and frame:
         centroid = meta["array_centroid_itrf_m"]
         receipt["channel0_frame"] = {

@@ -29,6 +29,7 @@ of the whole C1 chain parses today and states what is missing.
 import copy
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -421,7 +422,18 @@ SCHEMA = {
             ),
             "column": _k("MODEL_DATA", "column", "the model column for source: column"),
             "standard": _k(
-                None, "str?", "setjy flux standard, such as Stevens-Reynolds 2016"
+                None,
+                "str?",
+                "setjy flux standard: Stevens-Reynolds 2016 (SR2016, the default), "
+                "Perley-Butler 2010 (PB2010), Perley-Butler 2017 (PB2017), Baars, "
+                "CARACal 2016 (caracal); for a manual model use source: manual",
+            ),
+            "extrapolate": _k(
+                False,
+                "bool",
+                "setjy: evaluate the standard's polynomial outside its valid "
+                "frequency range (warned, and recorded in the calibrate receipt); "
+                "false refuses channels outside it",
             ),
             "flux_jy": _k(
                 None, "floats?", "manual: Stokes I, Q, U, V in Jy at reffreq_hz"
@@ -2175,8 +2187,32 @@ def _model_refusals(model, cal, no, out):
             out.append(
                 Refusal(f"calibrate.model.{key}", "", "only with source: manual")
             )
+    if model.get("extrapolate") and source != "setjy":
+        out.append(
+            Refusal("calibrate.model.extrapolate", "", "only with source: setjy")
+        )
     if source not in MODEL_SOURCES:
         return
+    if source == "setjy":
+        # Issue #76: the standard the run would refuse (rang.fluxstd.model).
+        from . import fluxstd
+
+        standard = model["standard"] or "Stevens-Reynolds 2016"
+        if standard not in fluxstd.STANDARD_ALIASES:
+            known = ", ".join(sorted(fluxstd.STANDARD_ALIASES))
+            hint = (
+                "; a manual model is source: manual with flux_jy, reffreq_hz and "
+                "spix, not a setjy standard"
+                if str(standard).strip().lower() == "manual"
+                else ""
+            )
+            out.append(
+                Refusal(
+                    "calibrate.model.standard",
+                    "",
+                    f"unknown setjy standard {standard!r}; known: {known}{hint}",
+                )
+            )
     if source == "manual":
         flux = model["flux_jy"]
         if not flux:
@@ -2185,6 +2221,22 @@ def _model_refusals(model, cal, no, out):
             out.append(Refusal("calibrate.model.flux_jy", "", "I or I, Q, U, V"))
         if model["reffreq_hz"] is None:
             out.append(Refusal("calibrate.model.reffreq_hz", "", "required for manual"))
+        # The values rang.calmodels.Manual refuses at run time (issue #76).
+        elif not (math.isfinite(model["reffreq_hz"]) and model["reffreq_hz"] > 0):
+            out.append(Refusal("calibrate.model.reffreq_hz", "", "must be above 0"))
+        if flux and not (math.isfinite(flux[0]) and flux[0] > 0):
+            out.append(
+                Refusal(
+                    "calibrate.model.flux_jy",
+                    "",
+                    "Stokes I (the first value) must be above 0 Jy",
+                )
+            )
+        for key in ("flux_jy", "spix", "polindex", "polangle", "rotmeas"):
+            value = model[key]
+            values = value if isinstance(value, (list, tuple)) else [value]
+            if any(v is not None and not math.isfinite(v) for v in values):
+                out.append(Refusal(f"calibrate.model.{key}", "", "must be finite"))
         linear = bool(flux) and any(float(v) != 0 for v in flux[1:3])
         if not linear and (model["polindex"] is None) != (model["polangle"] is None):
             out.append(
@@ -2545,8 +2597,8 @@ HASH_DEFAULTS = {
 
 def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
-    the RESOURCE_KEYS, and without the HASH_DEFAULTS keys at their
-    default."""
+    the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
+    calibrate.model.extrapolate) at their default."""
     part = {}
     for name in STAGE_SECTIONS[stage]:
         section = config[name]
@@ -2564,6 +2616,11 @@ def stage_hash(config, stage):
             extra = learned.hash_part(section.pop("learned"))
             if extra is not None:
                 section["learned"] = extra
+        if name == "calibrate" and section.get("model", {}).get("extrapolate") is False:
+            # Issue #77: calibrate.model.extrapolate at its default (false)
+            # leaves the hash of calibrate and apply as before the key.
+            model = {k: v for k, v in section["model"].items() if k != "extrapolate"}
+            section = {**section, "model": model}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}

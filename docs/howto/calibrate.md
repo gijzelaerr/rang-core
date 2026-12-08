@@ -113,6 +113,37 @@ at scan edges.
 index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).
 
+### setjy standards and their frequency range
+
+`standard` (with `source: setjy`) is one of `Stevens-Reynolds 2016` (`SR2016`,
+the default), `Perley-Butler 2010` (`PB2010`), `Perley-Butler 2017`
+(`PB2017`), `Baars` or `CARACal 2016` (`caracal`, PKS 0408-65 only).
+`rang-core config check` refuses any other name; CASA's
+`setjy(standard='manual')` is `source: manual` with `flux_jy`, `reffreq_hz`
+and `spix`, not a setjy standard (issue #76). Given the MS,
+`rang-core config check config.yaml my.ms` also refuses a primary field that
+the standard does not hold, a model not verified against CASA, and channels
+of the MS's first spectral window outside the model's valid range: the run
+would refuse each of these.
+
+Each model has a valid frequency range: the CARACal 2016 cubic for PKS
+0408-65 is valid from 843 MHz to 20 GHz (its catalogue's header), so it does
+not cover MeerKAT UHF (544–1088 MHz). `extrapolate: true` evaluates the
+polynomial outside the range anyway, as CASA does silently (issue #77):
+
+```yaml
+calibrate:
+  model: {source: setjy, standard: caracal, extrapolate: true}
+```
+
+The run then logs a warning naming the field, the window and the
+frequencies outside the range, and records them under `extrapolated` in the
+model receipt (`models_written` in the calibrate receipt). The default,
+`false`, refuses the out-of-range channels as before; a configuration
+without the key has the same stage hash as before the key existed.
+Extrapolating a polynomial is not validated: check the model against a
+measured spectrum of the calibrator in that band.
+
 ## Full polarisation
 
 CARACal's polarisation strategy 1 (`xcal_model_fcal_leak`): Gpol, KCROSS and

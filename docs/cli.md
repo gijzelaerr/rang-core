@@ -342,7 +342,8 @@ calibrate:
   model:
     source: unity  # unity: a 1 Jy point at the phase centre; column: an existing column; setjy, manual, lsm: written to MODEL_DATA on the primary fields (rang.calmodels), then solved against
     column: MODEL_DATA  # the model column for source: column
-    standard: null  # setjy flux standard, such as Stevens-Reynolds 2016
+    standard: null  # setjy flux standard: Stevens-Reynolds 2016 (SR2016, the default), Perley-Butler 2010 (PB2010), Perley-Butler 2017 (PB2017), Baars, CARACal 2016 (caracal); for a manual model use source: manual
+    extrapolate: false  # setjy: evaluate the standard's polynomial outside its valid frequency range (warned, and recorded in the calibrate receipt); false refuses channels outside it
     flux_jy: null  # manual: Stokes I, Q, U, V in Jy at reffreq_hz
     spix: null  # manual: spectral index coefficients (log10)
     reffreq_hz: null  # manual: the reference frequency

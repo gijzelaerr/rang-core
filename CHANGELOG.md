@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
+  that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
+  models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.
+  Given an MS, the check also refuses a primary field not in the setjy standard, a model not verified against
+  CASA, and channels outside the model's valid range, which the run refused only when writing the model.
+- Calibrate (issue #77): `calibrate.model.extrapolate: true` (setjy only) evaluates the standard's polynomial
+  outside its valid frequency range, such as the CARACal 2016 PKS 0408-65 cubic (843 MHz–20 GHz) at UHF. The run
+  warns and records the out-of-range span per field and window under `extrapolated` in the model receipt. The
+  default, `false`, keeps the earlier refusal; without the key, or with `false`, the stage hash is unchanged.
+
 - Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
   `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation
   calibrator's scans, instead of one per scan, as CARACal (`combine='scan'`) and CASA's polcal default
