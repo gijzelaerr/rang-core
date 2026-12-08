@@ -9,6 +9,8 @@ Sources: a1.json's per_source (E2-N's inner-0.7 deg candidates, union of the
 two scores' sets) at their pixels less 1536. Arm flux: e2_score3c_a.flux_at
 per channel, summed. Truth: flux_at on M_c (*) beam (zero residual, beam from
 D's PSF) plus P3's noise_at on D's dirty image at that fit's centre.
+SNR and d are in MFS units: the 8-channel sum / 8 / sigma (fixed 2026-12-08
+after the first scoring, which divided the sum by sigma alone; see the note).
 """
 
 import itertools
@@ -130,7 +132,7 @@ def main(root, a1_path, out, vs4="unset"):
             S += float(amp)
             Nn += noise_at(dc["noise"], float(fx), float(fy))
         f = ps["flux"]["base"]
-        r = {"x": x, "y": y, "S": S, "N": Nn, "T": S + Nn, "snr": S / sigma,
+        r = {"x": x, "y": y, "S": S, "N": Nn, "T": S + Nn, "snr": S / NCH / sigma,
              "e2n_snr": ps["snr"], "in_set1": ps["in_set1"], "in_set2": ps["in_set2"],
              "e2n_d_gw": (sum(f["G"]) - (sum(f["W1"]) + sum(f["W2"])) / 2) / s_e2n}  # fmt: skip
         for a in arms:
@@ -141,8 +143,8 @@ def main(root, a1_path, out, vs4="unset"):
     res["all"] = summary(kept, arms)
     if {"G", "W1", "W2"} <= set(arms):
         for r in kept:
-            r["d_gw"] = (r["G"] - (r["W1"] + r["W2"]) / 2) / sigma
-            r["d_ww"] = (r["W1"] - r["W2"]) / sigma
+            r["d_gw"] = (r["G"] - (r["W1"] + r["W2"]) / 2) / NCH / sigma
+            r["d_ww"] = (r["W1"] - r["W2"]) / NCH / sigma
         rho = float(
             sst.spearmanr([r["d_gw"] for r in kept], [r["e2n_d_gw"] for r in kept])[0]
         )
@@ -153,7 +155,7 @@ def main(root, a1_path, out, vs4="unset"):
         res["e2n_top_third"] = summary(top, arms)
         if {"G6", "W6a"} <= set(arms):
             for r in kept:
-                r["d_gw6"] = (r["G6"] - (r["W6a"] + r.get("W6b", r["W6a"])) / 2) / sigma
+                r["d_gw6"] = (r["G6"] - (r["W6a"] + r.get("W6b", r["W6a"])) / 2) / NCH / sigma
             res["spearman_d_gw6_vs_d_gw"] = float(
                 sst.spearmanr([r["d_gw6"] for r in kept], [r["d_gw"] for r in kept])[0]
             )
