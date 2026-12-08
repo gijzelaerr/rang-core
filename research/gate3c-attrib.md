@@ -414,3 +414,104 @@ second, independent G/W pair on the same E2-N field. On the 314 inner-0.7° sour
   channels joined, multiscale, auto-mask 5 / threshold 3, 10,574 components), `RAYON_NUM_THREADS` 2
   and 8 give 25 of 25 FITS byte-identical (`results/gate3c-attrib/archive/det/`). A G′ must
   therefore use section 4's fallback, `-wgridder-accuracy 9e-5`.
+
+## 11. Simulation S: does bounding the multiscale scales remove the excess? (frozen 2026-12-08 08:10 SAST, before any simulated data was made)
+
+Section 10, item 1 (the cheaper one) is run as the gate on item 2. Branch `gate3c-sim`, host nash, run root
+`nash:~/rang-data/outputs/20261208-gate3c-sim`. It decides one thing: whether the full E2-N rerun with
+`-multiscale-max-scales 6` (three arms of 11-14 h plus a 320 G MS rebuild) is justified.
+
+**Seen before this section.**
+
+- At the gate argv, GeMClean's and WSClean's scale lists on E2-N are already identical: 10 scales,
+  0, 10, 19, 39, 77, 154, 308, 616, 1,233 and 2,465 px, with the same bias factors, PSF peaks and
+  kernel peaks to the printed digits (`d-clean-gemclean.out` and `ws-n-clean.out` in the 3c run root).
+  Scales 1,233 and 2,465 px got no components in either. There is no scale-count mismatch to "make
+  equal". The question is item 2's: does **bounding both imagers** to 6 scales (0-154 px) remove the
+  GeMClean/WSClean term?
+- E2-N's target (field 3): 62 antennas, 1.95 h span (1.88 h on source), 8 s dumps, 1,024 channels over
+  856-1,711 MHz, 1,596,004 rows.
+- In P3 ([gate3c-averaging.md](gate3c-averaging.md) 5.6), point sources with four small Gaussians
+  gave G/W1 0.16 % and W1/W2 0.00 %, with no scale ≥ 301 px used.
+
+**Sky (the truth).** M_c = (G_c + (W1_c + W2_c)/2)/2 for each of the 8 channels: E2-N's model images
+weighted equally between the two imagers, cropped to the central 3072² of the 6144² × 2″ grid
+(pixels 1536-4607, half-width 0.853°). This puts E2-N's sources, their resolved structure and the
+large-scale structure of either sign (section 0's table) on the pixels where E2-N had them. The FITS
+are re-headed to the simulated phase centre (CRPIX 1537, CRVAL the MS's). Limits, stated now: the truth
+is a CLEAN model (on grid, sparse in the multiscale basis, with no sky below E2-N's threshold and nothing
+outside the crop). A simulation that does not reproduce the excess is therefore weak evidence about
+E2-N.
+
+**Data.**
+
+- `examples/gemclean_bench_simulate.py --sky none`: 64 MeerKAT dishes, 2 h at 8 s, dec −50.8639°,
+  64 channels over 856-1,712 MHz (each of the 8 output channels holds 8), `--noise-ujy 14.5` (aimed at
+  E2-N's 16-17 µJy MFS residual MAD from P3's 12 → 14.1 µJy), noise seed 20261208. This MS is the
+  noise twin N.
+- The sky MS S is a copy of N with WSClean 3.7's `-predict` of M (`-channels-out 8`, wgridder
+  accuracy 1e-6, the 3c SIF `rang-o-casa_6.7.6.14.sif`) added to DATA. N and S carry identical noise
+  by construction.
+- **P-check (before any clean arm).** A GeMClean dirty image (`-niter 0`, gate weighting) of
+  S − N, i.e. S's MODEL_DATA, must put the 20 brightest truth components' peaks within 1 px of
+  their truth pixels. Its MFS peak flux must be within 5 % of M ⊛ PSF there. A failure stops the run
+  for a fix, recorded here.
+
+**Arms** (3072² × 2″, otherwise the 3c argv: Briggs 0.5, `-niter 10000000 -mgain 0.9
+-auto-threshold 3 -auto-mask 5 -multiscale -channels-out 8 -join-channels -fit-spectral-pol 2
+-wgridder-accuracy 1e-4`, DATA, GeMClean `-unit-weights`, WSClean `-gridder wgridder
+-no-min-grid-resolution -j 8`, GeMClean 8 threads):
+
+| Arm | Imager | Scales |
+| --- | --- | --- |
+| G, W1, W2 | GeMClean; WSClean twice | automatic (expected 9: 0-1,233 px) |
+| G6, W6a, W6b | GeMClean; WSClean twice | `-multiscale-max-scales 6` (expected 0-154 px) |
+| D | GeMClean `-niter 0` on N | the twin's dirty image and PSF |
+
+The scale lists must be equal between the imagers in each pair's logs before anything is read. An
+arm still running at 4 h is stopped and reads "not measured (wall cap)".
+
+**Measure.**
+
+- Sources: E2-N's own inner-0.7° candidates. These are the union of `g3c-w1.json`'s and
+  `g3c-w2.json`'s inner sets (n 329, `a1.json`'s `per_source`), at their pixels less 1536. They are
+  kept at ≥ 10σ on the truth, with σ the 1.4826 MAD of W1's MFS residual over the inner two-thirds
+  (the scorer's `inner`).
+- Arm flux X: `e2_score3c_a.flux_at` per channel, summed over 8, as the gate.
+- Truth T: the same `flux_at` on M_c ⊛ beam (zero residual, the beam fitted to D's channel PSF), plus
+  `noise_at` (P3's A3) on D's dirty image at that fit's centre, summed over 8 channels.
+- Statistics as section 3: scatter = 1.4826 MAD of the ratio. s_GW = (s(G/W1) + s(G/W2))/2,
+  s_WW = s(W2/W1), e = √max(0, s_GW² − s_WW²/2). The bounded pair's e6 is computed from its own arms
+  (G6 against W6a and W6b; s_WW6 = s(W6b/W6a)).
+- Against truth: s(X/T) and median(X/T) for every arm.
+
+**Validity (read first).**
+
+- **V-S1 (sources):** n ≥ 100 sources pass.
+- **V-S2 (excess reproduced):** e_base ≥ 0.5 % (half of E2-N's 1.00 %).
+- **V-S3 (same sources carry it):** the Spearman ρ of the simulation's per-source d_GW
+  (G − W̄)/σ against E2-N's d_GW (from `a1.json`'s base fluxes) is ≥ 0.3, on the sources both have.
+- **V-S4 (regime):** the base arms do not put most of their model flux in their largest used scale
+  (as on `dev-img-3k`, section 9). Reported beside: component counts, major cycles, flux per scale
+  against section 0's table.
+
+**Reading.**
+
+| Outcome | Condition | E2-N max-scales-6 rerun |
+| --- | --- | --- |
+| **Explains** | V-S1 to V-S4 met; e6 ≤ 0.5 % and e6 ≤ 0.5 e_base; and bounding costs nothing against truth: s(G6/T) ≤ 1.1 s(G/T), s(W6a/T) ≤ 1.1 s(W1/T), and \|median(X6/T) − 1\| ≤ \|median(X/T) − 1\| + 0.2 points for both imagers | **justified** |
+| **Agree by a shared error** | as Explains, but the truth clause fails | not justified (bounding swaps one disagreement for a common bias) |
+| **Partial** | V-S1 to V-S4 met; 0.5 e_base < e6 ≤ 0.75 e_base | not justified on this alone; reported to the coordinator |
+| **Does not explain** | V-S1 to V-S4 met; e6 > 0.75 e_base | not justified |
+| **Not reproduced** | V-S1, V-S2 or V-S3 fails, or V-S4 fails | not justified by this simulation; weak evidence about E2-N (the limits above) |
+| **Not measured** | an arm hits the 4 h wall cap or P-check fails twice | no decision; rerun not justified |
+
+**Reported beside, not gated.** Which imager is closer to the truth in the base arms: s(G/T) against
+s(W1/T) with P3's 1.2 factor. The SNR bins. The same statistics on the third of the sources with the
+largest |d_GW| on E2-N. The gate's own `compact` (scorer unchanged, G against W1, G6 against W6a)
+on the simulated FITS.
+
+**Host.** Under `~/Github/rang/tools/heavy_lock.py`, `nice -n 19 ionice -c3`, normal priority:
+GeMClean 8 slots / 40 GB, WSClean 8 slots / 32 GB, simulation and predict 4 slots / 24 GB. Arms
+queue on the lock (six arms × 8 slots exceed the 44 slots). Timings go to
+[tool-timings.md](tool-timings.md) (host nash, shared).
