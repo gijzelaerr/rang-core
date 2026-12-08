@@ -54,6 +54,8 @@ KCROSS without `combine` and Xf with `combine: scan`).
 
 ## 3. Issue #74: `scan` and `timerange` on a term
 
+(2026-12-08: the grammar below is superseded by section 7, the clean-room rewrite from public documents.)
+
 Every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional `scan:` and `timerange:` (CASA gaincal's), selecting
 the rows that term solves on; the table it writes is applied as before. They act within the run's own scan list
 (`data.scans`), are refused on `complex`, and a selection that keeps no row of a field the term
@@ -186,6 +188,7 @@ have seen casacore in training counts as clean is the open question of the audit
 | T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own |
 | T10 | Fractions of a second are used as written (no cut to milliseconds) | Own: N263 §2 gives `SS.FF` and no rounding |
 | T11 | TIME (MJD seconds, the MS's own scale) is compared with the calendar date as MJD days × 86400 | Own |
+| T13 | Dates before MJD 0 (1858-11-17) are accepted | Own: no document refuses them |
 | T12 | Refused: `hh:mm` (two fields), a bare number, a date alone, `DD/hh:mm:ss` and `MM/DD/hh:mm:ss`, `>=`/`<=` on times, `[T0~T1]`, `FLOAT[T0~T1]`, `(T0~T1)`, wildcards | Own (a subset). `hh:mm`: N263 §2 "Fields ... starting from left to right, can be omitted", so two fields would read as minutes and seconds; refused as a trap, rang's choice |
 
 **The three rules the old author left unchecked against the documents, decided:**
@@ -193,6 +196,27 @@ have seen casacore in training counts as clean is the open question of the audit
 - Millisecond cut: no document states it; not done (T10).
 - Inclusive bounds: `~` and `+` include both ends (T4, T7); `>` and `<` are **strict** (T8, S4), where section 3
   said both include the bound.
+
+**Interface taken from the tests after the module was written** (step 3; only the failing assertions were read):
+`scan_mask(scan, numbers)` and `time_mask(timerange, times, first_time, exposure)` take the string first;
+`parse_scan` returns `(lo, hi)` bounds with both ends included (None for an open end); `RowSelection.setting()` is
+`{"within": scans, "scan": ..., "timerange": ...}` and is also `scan_setting`'s form; `parse_scan("")` and
+`parse_timerange("")` are errors (blank means "no selection" one level up: `scan_text("")` and `for_term` give
+None or the run's list, G1); the error texts "minutes and seconds" and "lower bound > upper bound". None of these
+changes which rows are taken.
+
+**Test differences** (`tests/test_cal_select.py`, marked `xfail(strict=True)` with the reason, assertions unchanged):
+
+| Test | The test expects | The rewrite, and the document | Rule |
+| --- | --- | --- | --- |
+| `test_scan_forms_are_casacores`, `test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors`, `test_chain_terms_carry_the_selection` | `>=5&<=7`, `>10&<13`, `>=2&<=9` accepted (the last two only use `>=2&<=9` in their YAML) | Refused: no document has `&` for scans | S6, open |
+| `test_scan_forms_outside_the_grammar_are_errors[21~21]` | `21~21` an error | Accepted: N263 App. A names only N0 > N1 illegal | S3 |
+| `test_timerange_forms_are_casacores` | `>T`, `<T` include the bound; a single T within half the EXPOSURE | Strict (N263 §2.1 "greater than", "less than"); within one EXPOSURE (N263 §2.1 "within an integration time of T0") | T8, T9 |
+| `test_timerange_forms_outside_the_subset_are_errors[1800/01/01/00:00:00]` | an error | Accepted: no document refuses it | T13 |
+
+The test of seconds cut to milliseconds (`19:59:59.9999~20:00:00`) passes either way on its grid; T10 stands.
+The xfail on `test_chain_terms_carry_the_selection` hides its check of the chain wiring until S6 is decided:
+either `&` is accepted (and documented) or the test's YAML uses another form.
 
 **Open for the coordinator:** `&` in scan strings (S6), documented in the how-to before this rewrite, has no
 document behind it; it is refused until a public document is found. The test differences are listed below.

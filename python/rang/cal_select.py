@@ -67,14 +67,15 @@ def _squeeze(text):
 
 
 def parse_scan(text):
-    """The clauses of scan string `text`: a tuple of `(op, a, b)` with op
-    one of `"=", "~", "<", "<=", ">", ">="`, `a` the number and `b` the end
-    of a range (else None). A blank string gives `()`."""
+    """The clauses of scan string `text`: a tuple of `(lo, hi)`, the
+    scans lo..hi with both ends included, None for an open end (`N` is
+    `(N, N)`, `>N` is `(N + 1, None)`, `<N` is `(None, N - 1)`). A blank string is a ValueError here: "no
+    selection" is the caller's None (`scan_text`, `for_term`)."""
     if not isinstance(text, str):
         raise TypeError(f"scan: a string ({SCAN_FORMS}), not {text!r}")
     body = _squeeze(text)
     if not body:
-        return ()
+        raise ValueError(f"scan: an empty string ({SCAN_FORMS})")
     clauses = []
     for part in body.split(","):
         m = _SCAN_CLAUSE.fullmatch(part)
@@ -85,32 +86,37 @@ def parse_scan(text):
             b = int(b)
             if a > b:
                 raise ValueError(f"scan {text!r}: range {part!r} runs backwards")
-            clauses.append(("~", a, b))
+            clauses.append((a, b))
         else:
-            clauses.append((op or "=", a, None))
+            clauses.append(_BOUND[op](a))
     return tuple(clauses)
 
 
-def scan_mask(numbers, clauses):
-    """The rows of SCAN_NUMBER `numbers` that `clauses` (`parse_scan`)
-    take: any clause taking a row keeps it; no clause keeps every row."""
+# Integer scans: >N is >=N+1 and <N is <=N-1.
+_BOUND = {
+    None: lambda n: (n, n),
+    "<": lambda n: (None, n - 1),
+    "<=": lambda n: (None, n),
+    ">": lambda n: (n + 1, None),
+    ">=": lambda n: (n, None),
+}
+
+
+def scan_mask(scan, numbers):
+    """The rows of SCAN_NUMBER `numbers` that scan string `scan` (or its
+    `parse_scan` clauses) takes: any clause taking a row keeps it."""
     numbers = np.asarray(numbers)
+    clauses = parse_scan(scan) if isinstance(scan, str) else tuple(scan)
     if not clauses:
         return np.ones(numbers.shape, bool)
     out = np.zeros(numbers.shape, bool)
-    for op, a, b in clauses:
-        if op == "=":
-            out |= numbers == a
-        elif op == "~":
-            out |= (numbers >= a) & (numbers <= b)
-        elif op == "<":
-            out |= numbers < a
-        elif op == "<=":
-            out |= numbers <= a
-        elif op == ">":
-            out |= numbers > a
-        else:
-            out |= numbers >= a
+    for lo, hi in clauses:
+        hit = np.ones(numbers.shape, bool)
+        if lo is not None:
+            hit &= numbers >= lo
+        if hi is not None:
+            hit &= numbers <= hi
+        out |= hit
     return out
 
 
@@ -131,7 +137,9 @@ def scan_text(value):
         return str(int(value))
     if isinstance(value, (list, tuple)):
         if not value or not all(_is_int(v) for v in value):
-            raise TypeError(f"scan: a list of scan numbers ({SCAN_FORMS}), not {value!r}")
+            raise TypeError(
+                f"scan: a list of scan numbers ({SCAN_FORMS}), not {value!r}"
+            )
         if any(v < 0 for v in value):
             raise ValueError(f"scan: scan numbers are not negative, not {value!r}")
         return ",".join(str(int(v)) for v in value)
@@ -166,7 +174,7 @@ def _time(part, text):
         if _HH_MM.fullmatch(part):
             raise ValueError(
                 f"timerange {text!r}: {part!r} has two fields; the selection syntax "
-                "drops fields from the left, so it would read as minutes:seconds. "
+                "drops fields from the left, so it would read as minutes and seconds. "
                 f"Write hh:mm:ss ({TIME_FORMS})"
             )
         raise ValueError(f"timerange {text!r}: {part!r} is not a time ({TIME_FORMS})")
@@ -190,12 +198,13 @@ def parse_timerange(text):
     """The clauses of timerange string `text`: a tuple of `(op, t0, t1)`
     with op one of `"~", "+", ">", "<", "="`; `t0` a time `(date, seconds)`
     (date None when not written), `t1` the end time of `~`, the duration in
-    seconds of `+`, else None. A blank string gives `()`."""
+    seconds of `+`, else None. A blank string is a ValueError here: "no
+    selection" is the caller's None (`for_term`, the configuration)."""
     if not isinstance(text, str):
         raise TypeError(f"timerange: a string ({TIME_FORMS}), not {text!r}")
     body = _squeeze(text)
     if not body:
-        return ()
+        raise ValueError(f"timerange: an empty string ({TIME_FORMS})")
     clauses = []
     for part in body.split(","):
         if not part:
@@ -210,7 +219,10 @@ def parse_timerange(text):
             first, _, last = part.partition("~")
             t0, t1 = _time(first, text), _time(last, text)
             if _backwards(t0, t1):
-                raise ValueError(f"timerange {text!r}: {part!r} ends before it starts")
+                raise ValueError(
+                    f"timerange {text!r}: {part!r} ends before it starts "
+                    "(lower bound > upper bound)"
+                )
             clauses.append(("~", t0, t1))
         elif "+" in part:
             first, _, length = part.partition("+")
@@ -226,12 +238,15 @@ def parse_timerange(text):
     return tuple(clauses)
 
 
-def time_mask(times, clauses, first_time, exposure):
-    """The rows of TIME `times` (MJD seconds) that `clauses`
-    (`parse_timerange`) take; `first_time` and `exposure` are the first
-    row's TIME and EXPOSURE (the default date and the width of a single
-    time). Any clause taking a row keeps it; no clause keeps every row."""
+def time_mask(timerange, times, first_time, exposure):
+    """The rows of TIME `times` (MJD seconds) that timerange string
+    `timerange` (or its `parse_timerange` clauses) takes; `first_time` and
+    `exposure` are the first row's TIME and EXPOSURE (the default date and
+    the width of a single time). Any clause taking a row keeps it."""
     times = np.asarray(times, np.float64)
+    clauses = (
+        parse_timerange(timerange) if isinstance(timerange, str) else tuple(timerange)
+    )
     if not clauses:
         return np.ones(times.shape, bool)
     day0 = np.floor(first_time / _DAY) * _DAY
@@ -242,7 +257,9 @@ def time_mask(times, clauses, first_time, exposure):
         if op == "~":
             b = (t1[0] if t1[0] is not None else date0) + t1[1]
             if b < a:
-                raise ValueError("timerange: a range ends before it starts")
+                raise ValueError(
+                    "timerange: a range ends before it starts (lower bound > upper bound)"
+                )
             out |= (times >= a) & (times <= b)
         elif op == "+":
             out |= (times >= a) & (times <= a + t1)
@@ -281,29 +298,21 @@ class RowSelection:
             if self.scans is not None:
                 out &= np.isin(numbers, self.scans)
             if self._scan:
-                out &= scan_mask(numbers, self._scan)
+                out &= scan_mask(self._scan, numbers)
             if self._time:
                 times = np.asarray(t.getcol("TIME"), np.float64)
                 exposure = 0.0
                 if any(op == "=" for op, _, _ in self._time):
                     exposure = float(np.asarray(t.getcol("EXPOSURE", 0, 1)).ravel()[0])
                 first = float(times[0]) if times.size else 0.0
-                out &= time_mask(times, self._time, first, exposure)
+                out &= time_mask(self._time, times, first, exposure)
         return out
 
     def setting(self):
-        """The selection as written, for messages: `scan '21'`,
-        `timerange '...'` or both."""
-        parts = []
-        if self.scan is not None:
-            parts.append(f"scan {self.scan!r}")
-        if self.timerange is not None:
-            parts.append(f"timerange {self.timerange!r}")
-        return ", ".join(parts) or "no selection"
-
-    def as_dict(self):
-        """The recorded form: the run's scans and the strings given."""
-        out = {"scans": self.scans}
+        """The recorded form, also used in messages: `within` the run's
+        scans (left out when every scan), and the `scan` and `timerange`
+        strings given."""
+        out = {} if self.scans is None else {"within": list(self.scans)}
         if self.scan is not None:
             out["scan"] = self.scan
         if self.timerange is not None:
@@ -317,7 +326,7 @@ class RowSelection:
         )
 
     def __eq__(self, other):
-        return isinstance(other, RowSelection) and self.as_dict() == other.as_dict()
+        return isinstance(other, RowSelection) and self.setting() == other.setting()
 
     __hash__ = None
 
@@ -343,5 +352,5 @@ def scan_setting(scan):
     if scan is None:
         return None
     if isinstance(scan, RowSelection):
-        return scan.as_dict()
+        return scan.setting()
     return [int(s) for s in np.atleast_1d(scan)]

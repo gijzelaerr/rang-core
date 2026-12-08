@@ -22,6 +22,10 @@ the release notes are the section of this file for that version.
   `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
   configuration errors), restricting the rows that term solves on within `data.scans`; applying the table is
   unchanged. Refused on `complex`. Without the keys the configuration, its stage hash and the outputs are as before.
+- Calibrate: `rang.cal_select` (the `scan` and `timerange` selection above) rewritten clean-room from casacore note
+  263 and casadocs (`research/cal-select.md` section 7); now MIT. Selections now follow those documents: `>T` and
+  `<T` exclude the bound, a single `T` takes rows within one integration (the first row's EXPOSURE), `N~N` is
+  accepted, and `&` between scan clauses (`>=N&<=M`) is a configuration error. Without the keys nothing changes.
 - Removed (research closed as null; off by default, so outputs without them are the same bytes):
   `gemclean -multiscale-lattice` (added earlier in this cycle; `research/coarse-scales.md`, N7 closed as null on
   2026-12-07, rule 2 failed for both lattices) and `gemclean -multiscale-bias-reference` and
