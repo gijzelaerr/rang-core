@@ -530,3 +530,302 @@ These are shared-host figures, upper bounds under foreign load, and on one OS fo
   `measures/`, `timing/`, `checks/`; 371 kB). Run root on nash
   `~/rang-data/outputs/20261206-v5-obit` (inputs and images removed after scoring; the archive keeps the measures, timings and checks).
 - **Step 4 of the brief (full ESO 137-006 showcase field, post hoc):** not run; MFImage took 5 h on the 512-channel pilot cut and disagrees there, so a full-field arm would first need the pilot disagreement understood.
+
+## 12. Post hoc, 2026-12-08: why MFImage disagrees on the pilot (diagnostic)
+
+Everything in this section is **post hoc and diagnostic**, dated 2026-12-08. It explains the
+section 11 disagreements; it does not change sections 1-11, their verdicts or their tolerances,
+and it makes no claim about rang's or GeMClean's quality. Brief: the owner (2026-12-08) thought
+MFImage uses different algorithms and asked for the source to be read. Obit is GPL-2.0+ and an
+oracle only: it was read at commit `dc26694` (the V5 build) in a scratch clone, and is described
+below by file and line in our own words; no Obit code is in this repository.
+
+### 12.1 What MFImage does, from the source (`ObitSystem/Obit`, `dc26694`)
+
+| point | MFImage (file:line) | WSClean / GeMClean in V5 |
+| --- | --- | --- |
+| sub-bands | `maxFBW` bins of whole channels (`src/ObitImageMF.c` 904-951); each bin is gridded, weighted and imaged as its own plane with its own dirty beam (`src/ObitUVGridMF.c` 900-950, 1290-1330) | 8 output channels, likewise one image and PSF each |
+| combining for CLEAN | the residual planes are averaged with weights **1/rms** of each whole plane (a histogram rms, `src/ObitFArray.c` 1018ff), plus, inside CLEAN, a term from each plane's most discrepant >5σ pixels convolved with the dirty beam (`src/ObitImageMF.c` 1236-1385; called with the extrema term from `src/ObitDConCleanVisMF.c` 1501). The combined dirty beam is formed by the same rule (`src/ObitUVGridMF.c` 947-948, 1318-1319) | peak search on the channel images summed with their visibility weights |
+| CLEAN component spectrum | the peak is found on the combined residual; the component's value in each sub-band is the loop gain times **that sub-band's own residual at the peak** (`src/ObitDConCleanPxListMF.c` 2315-2400, written to the CC table at 1040-1050). No spectral constraint during the minor cycle | `-fit-spectral-pol 2`: each component's channel values are replaced by a 2-term polynomial fit |
+| model and major cycle | DFT only (`Cmethod DFT`) with the full l, m, n and w phase; in each channel a component has its sub-band's tabulated flux times (ν/ν_sub)^α_c, where α_c is a power-law fit to that component's sub-band values, set to 0 when \|α_c\| > 2 (`src/ObitSkyModelMF.c` 1445-1455, 1496-1498, 2104-2165) | degridding (w-gridder / GeMClean's gridder) of the model images |
+| restoring | **one** restoring beam, the image header's, for the combined plane and every sub-band plane (`src/ObitDConCleanVisMF.c` 523-628, `ConvlCC` 1704-1740); with `doComRes F` the sub-band residuals keep their own resolution | WSClean and GeMClean restore each channel image with that channel's fitted PSF (V5's pilot: 20.25″ × 11.28″ at 996 MHz to 14.54″ × 8.85″ at 1050 MHz) |
+| restoring beam fit | a Gaussian with peak fixed at 1 and centre fixed on the peak, least squares over **every pixel of a 51 × 51 pixel box** (half-width 25 px, sidelobes included) of plane 1 of the beam, i.e. the 1/rms-combined beam (`src/ObitImageUtil.c` 5750-5903); facet 1's fit is used for all facets (`src/ObitImageUtil.c` 817-835). The log's "plane 2" is the loop counter after its increment, the fitted plane is 1 | a fit to the main lobe of the MFS PSF |
+| plane 1 of the output (`doFit T`) | after restoring, a per-pixel fit of the sub-band planes with weights 1/σ_k² (σ_k the rms of each restored sub-band plane); where any sub-band value of the pixel is negative, or the mean SNR is ≤ 1, plane 1 is the **1/σ²-weighted mean** of the sub-bands, not a fit (`src/ObitImageMF.c` 1410-1648, 2559-2669; `src/ObitSpectrumFit.c` 2044-2240) | the MFS image: channels combined with their visibility weights |
+| weighting | one Briggs weighting for all channels (one `Robust`), on a uv grid whose size is `nuGrid`, else the **facet's** `nx` (`src/ObitUVWeight.c` 451-476; `nx` is the mosaic's facet size, `src/ObitImageMosaic.c` 1261). Facet size = twice the undistorted radius + 20 px, made FFT-friendly (`src/ObitImageMosaicMF.c` 870-905); the pilot log gives a 171.65-cell radius, so the weighting grid is ~10× coarser than the 4096² image's | Briggs 0.5 on the full image's uv grid |
+| wide field | 215 flat facets on one tangent plane, each with the linear w correction u − (l/n)w, v − (m/n)w (`src/ObitUVDesc.c` 1022-1085); the facets cover only the circle of radius `FOV` = 1.7067° (`src/ObitImageMosaicMF.c` 890-905) | w-stacking over the whole 4096² square (corners to 2.41°) |
+| averaging | baseline-dependent time averaging only when `BLFact` > 1.00 (`tasks/MFImage.c` 3010-3045); V5's `BLFact 1.0` means **none** | none |
+| primary beam | none with `PBCor F` (`antSize` forced to 0, `tasks/MFImage.c` 973-984; the fit's beam correction is off) | none (apparent sky) |
+| stopping | each major cycle loads the ≤ `maxPixel` (200,000) brightest combined pixels and stops its minor cycle at that level (`src/ObitDConCleanPxListMF.c` 960-1095, `src/ObitDConCleanVis.c` 2986-3061); CLEAN ends when a minor cycle reaches `minFlux` on the combined residual and every facet's recorded peak is below it (`src/ObitDConCleanVis.c` 811-830) | `-abs-threshold` on the summed image, `-mgain 0.8` |
+| `Reuse`, `noNeg` | act only in self-calibration (`tasks/MFImage.c` 2119-2135, 2339-2407); CLEAN's sky model has `noNeg` off (`src/ObitSkyModel.c` 5024). **Section 3's list of TDF defaults that act was wrong on these two**; they did nothing in V5 | – |
+
+### 12.2 Runs and inputs (nash, shared slots, nice 19 / ionice -c3, one lock ticket each)
+
+Run root `~/rang-data/outputs/20261208-mfimage-diag` (own copies of every input); driver
+[`diag.py`](results/mfimage-diag-scripts/diag.py), which reuses V5's nash layer and frozen
+MFImage input and overrides one key per arm. Obit image rebuilt from the same Dockerfile and
+patch: MFImage sha256 `9c26a4ca…`, `MFImage.TDF` `e039c91d…`, both equal to V5's. The pilot
+`cal.ms` copied from glacier (the 8 main-table sha256 equal V5's record), converted again
+(438 s), check (a) passes again (823,500 rows, 302,978,293 unflagged values, sums equal to
+≤ 3e-14). The WSClean CLEAN of V5 rerun here (`W-c`) gives V5's measures again (sub-band MAD
+equal to 0.001 mJy, S(ν₀) to ≤ 0.3 %). New measures, beam-independent, in
+[`diag_measure.py`](results/mfimage-diag-scripts/diag_measure.py) (sub-band peaks, α from peaks,
+1/σ² and plain combinations of the sub-bands); two beam estimators in
+[`beamfit.py`](results/mfimage-diag-scripts/beamfit.py); V5's `v5_measure.py` is unchanged and
+also run. Compact archive (every measure JSON, beam fits, position and ring checks, per-run
+`timing.json`, `runs.tsv`): [`results/mfimage-diag/`](results/mfimage-diag/).
+
+### 12.3 Conversion: not the cause
+
+V5 converted the MS with Obit's own Python module into Obit's AIPS UV table form (not
+random-groups UVFITS), following Obit's MeerKAT writer (section 1). Rows, unflagged counts,
+weights and visibility sums are equal (check (a), again today). The frequency axis and uvw
+scale: centroids of the six pilot sources in MFImage's and WSClean's **dirty** sub-band images
+(`O-n0` against `W-n0`, [`posdiff.py`](results/mfimage-diag-scripts/posdiff.py)) differ by a
+median 0.14-0.26″ per sub-band (0.05-0.09 px), with no radial trend out to 0.84° and none across
+sub-bands; a frequency or uvw scale error of one channel width (2e-4) would move the 0.84°
+source radially by 0.6″. No sign or conjugation error (as S1's check (b)). Weights, flags,
+frequency axis and uvw are carried over correctly, so the disagreement is not a conversion
+artefact.
+
+### 12.4 Weighting: Obit's `Robust` is not WSClean's `briggs` (established)
+
+Read in `src/ObitUVWeight.c` 1095-1118 and 1284: the robust divisor is (cell weight + T) with
+T = (mean cell weight) × 10^R / 5. Briggs's form, as WSClean uses it, is the same with
+T = (mean cell weight) × (10^R / 5)². So Obit's `Robust R` is Briggs (R + log10 5) / 2: V5's
+`Robust 0.5` is Briggs ≈ 0.60, and Briggs 0.5 is Obit `Robust` ≈ 0.30. Measured, `Niter 0` on
+the pilot:
+
+| arm | weighting | PSF main lobe (one estimator) | box fit (51 × 51 px) | MFImage's own fit | dirty sub-band MAD, mJy (0-7) |
+| --- | --- | --- | --- | --- | --- |
+| `W-n0` / `W-n0p` | WSClean briggs 0.5 | 15.33″ × 9.45″ | 16.97″ × 9.41″ | (WSClean's: 16.86″ × 9.62″) | 20.7 15.4 9.9 4.0 5.0 15.0 14.5 3.1 |
+| `W-n0p-b0.6` | WSClean briggs 0.6 | 15.95″ × 9.82″ | 18.69″ × 10.11″ | | 25.5 19.0 11.9 4.7 5.9 18.5 17.8 3.4 |
+| `W-n0p-b1.0` | WSClean briggs 1.0 | 18.86″ × 11.28″ | 27.46″ × 14.18″ | | 55.9 43.3 22.8 9.5 11.5 40.1 39.3 4.1 |
+| `O-n0` | V5: `Robust 0.5`, facet grid | 16.00″ × 9.78″ | 18.77″ × 10.13″ | 20.03″ × 10.74″ | 50.8 42.1 15.2 5.8 6.9 30.4 30.2 3.6 |
+| `O-n0-grid` | `Robust 0.5`, `nuGrid` 4095 | 16.19″ × 9.88″ | 19.32″ × 10.27″ | 20.59″ × 10.22″ | 29.5 22.5 13.1 5.2 6.4 21.6 21.5 3.6 |
+| `O-n0-r0` | `Robust 0.0`, facet grid | 14.40″ × 8.87″ | 15.02″ × 8.58″ | 14.96″ × 8.59″ | 31.5 26.4 9.0 3.8 4.4 17.7 17.2 3.1 |
+| `O-n0-match` | `Robust 0.3`, `nuGrid` 4095 | 15.60″ × 9.53″ | 17.59″ × 9.57″ | 18.18″ × 9.37″ | 23.9 18.1 11.1 4.4 5.4 17.6 17.5 3.3 |
+
+- V5's MFImage PSF equals WSClean's briggs 0.6 PSF (main lobe 16.00″ × 9.78″ against
+  15.95″ × 9.82″; box fit 18.77″ × 10.13″ against 18.69″ × 10.11″), as the formula predicts.
+- The facet-sized weighting grid (384-px facets, so a 383-cell grid instead of 4095) barely
+  moves the PSF (≤ 1.2 %) but doubles the dirty sidelobe noise of the four noisy sub-bands
+  (0, 1, 5, 6: 50.8 → 29.5 mJy in sub-band 0); the facet beams of sub-bands 0 and 1 also reach
+  −0.53 in their corners with the facet grid (−0.10 with `nuGrid` 4095; WSClean's PSF ≥ −0.21).
+- With both matched (`O-n0-match`), MFImage's PSF is within 1.8 % / 0.8 % of WSClean's and its
+  dirty sub-band noise within 6-21 % (from 1.2-2.8× in V5's settings).
+
+### 12.5 Restoring beam: weighting plus fitter (BMAJ +18.8 % explained)
+
+V5's MFImage header beam is 20.03″ × 10.74″ against WSClean's 16.86″ × 9.62″ (+18.8 % /
++11.6 %). Two factors, measured separately:
+
+1. **Weighting** (12.4): the PSF itself is broader. Same estimator, MFImage PSF against
+   WSClean briggs 0.5 PSF: box fit +10.6 % / +7.7 %, main lobe +4.4 % / +3.5 %.
+2. **The fitter**: MFImage fits a Gaussian with peak 1 and fixed centre to every pixel of a
+   51 × 51 box of the 1/rms-combined beam (`src/ObitImageMF.c` beam fit, section 12.1) and
+   uses facet 1's fit for every facet and plane. Our implementation of that method on the
+   frozen PSF gives 18.77″ × 10.13″; MFImage writes 20.03″ × 10.74″ (+6.7 % / +6.0 %). The
+   remaining step is in Obit's fitting details (pixel weighting, the facet-1 beam's own
+   sampling); not chased further. WSClean's fitter, on its own PSF, is close to the box
+   fit (16.86″ × 9.62″ against 16.97″ × 9.41″, −0.6 % / +2.2 %), so only MFImage's fitter adds a step.
+
+Product: 1.106 × 1.067 = 1.180 against 1.188 measured for BMAJ, 1.077 × 1.060 = 1.142 against
+1.116 for BMIN. With matched weighting (`O-n0-match`) MFImage's header beam is 18.18″ × 9.37″,
++7.8 % / −2.6 % from WSClean's; with `Robust 0` it is 14.96″ × 8.59″. A fixed restoring beam
+(`Beam` = 16.86, 9.62, −51.4) removes the difference by construction (arm `O-c10-mb`, 12.8).
+
+S1's BMIN +53 % (sections 9, 11) uses the same fitter on a PSF with the same weighting
+convention, so the same two factors are the likely cause; S1 was not rerun here, so that is
+not established.
+
+### 12.6 MFS rms: a combination rule, not a noise level (0.60× explained)
+
+MFImage's plane 1 is not an MFS image made from all visibilities: where a pixel's spectrum has
+low SNR or a negative value it is the **1/σ²-weighted mean of the sub-band images**
+(`src/ObitImageMF.c` spectrum fit and `ObitImageMFFitSpec`, section 12.1). WSClean's MFS image
+is a single weighted gridding of all channels (with `-join-channels`, the MFS weighting of the
+channel images). The two are different estimators:
+
+| quantity (mJy) | V5 archive, restored at 3 mJy | `O-n0`, dirty |
+| --- | --- | --- |
+| MFImage plane 1 MAD, measured | 0.539 | 2.54 |
+| 1/σ² combination of MFImage's own sub-band MADs | 0.574 | 2.73 |
+| same, recombined from the sub-band images pixel by pixel | – | 2.92 |
+| WSClean MFS MAD (`W-n0`, `W-c`) | 0.90 | 4.49 |
+| 1/σ² combination of WSClean's own sub-band images | 0.246 (restored) | – |
+
+Plane 1 follows the 1/σ² rule to 6 % (restored) and 7-15 % (dirty). Combined by the same rule,
+WSClean's sub-bands give 0.246 mJy, 0.46× MFImage's. The 0.60× ratio is therefore the
+combination rule, and like for like MFImage's sub-bands are noisier, not quieter: restored
+sub-band MAD MFImage / WSClean median 1.7× in V5's settings, of which the dirty images
+already show 1.2-2.8× (12.4: weighting convention and facet-sized weighting grid). The
+1/σ² image also downweights the sub-bands with sidelobe-limited noise (0, 1, 5, 6) almost to
+nothing, so its effective frequency is not the band centre.
+
+### 12.7 The frozen flux and α measure is not stable (19 % and α 1.9-7.1 largely explained)
+
+V5's `v5_measure.py` sums each sub-band image in a disc of radius 2 BMAJ (each image's own
+header beam) and divides by that beam's area; α is a log-log fit over the eight sub-bands.
+Two properties of that measure, both measured here:
+
+- **It scales with the header beam and picks up residual structure.** A disc of 2 BMAJ with a
+  19 % larger BMAJ holds 41 % more area of residual and sidelobe structure, normalised by an
+  area 33 % larger. In the V5 archive the MFS **peaks** of the six sources agree between
+  MFImage and WSClean to a median 3 %, while the 2-BMAJ sums differ by the 19 % reported.
+- **It is unstable within one imager.** WSClean against itself, the pilot CLEANed to 3 mJy
+  (`W-c`) and to 10 mJy (`W-c10`), six sources ordered by flux:
+
+| measure | `W-c` (3 mJy) | `W-c10` (10 mJy) |
+| --- | --- | --- |
+| frozen 2-BMAJ S(ν₀), mJy | 167.8 86.5 58.3 50.8 45.0 35.4 | 167.4 83.0 70.5 49.0 55.1 40.4 |
+| frozen α | 1.12 9.77 −2.29 −6.99 −6.14 −17.19 | 1.61 12.28 −6.41 −11.44 2.99 −17.08 |
+| sub-band peaks S(ν₀), mJy | 166.5 97.8 61.3 46.7 41.5 18.6 | 167.2 97.8 63.3 46.9 42.1 18.8 |
+| α from sub-band peaks | −0.52 −0.78 −0.94 −3.07 −3.55 −9.98 | −0.54 −0.71 −1.34 −3.27 −2.91 −10.02 |
+
+  Changing only the CLEAN depth moves WSClean's frozen S(ν₀) by up to 22 % and its α by up to
+  9; the peak-based values move by ≤ 3 % (α ≤ 0.6, except the faintest source near the noise
+  of sub-bands 0, 1, 5 and 6). The large and source-dependent α of section 7 for both imagers
+  come from the noisy sub-bands inside the 2-BMAJ disc: with 15-50 mJy sidelobe noise per
+  sub-band (12.4) a disc sum over ~20 beam areas is not a flux measurement for sources of
+  20-170 mJy. The α values of the peak measure for the faint sources (−3 to −10) still
+  reflect the band edges' noise and the pilot's narrow 107 MHz; they are not physical.
+
+So the "median flux 19 %, α 1.9-7.1" headline of section 7 is mostly the measure: the beam
+term (12.5) and noisy sub-bands (12.4) multiplied through a disc sum. The CLEAN comparison
+at equal depth with the peak measure is in 12.8.
+
+### 12.8 CLEAN to 10 mJy, equal depth
+
+Four CLEANs to an absolute 10 mJy (V5 stopped at 3 mJy, 5 h for MFImage; 10 mJy keeps each
+arm near 2 h), everything else as V5: MFImage frozen (`O-c10`); `Robust 0.3` and
+`nuGrid`/`nvGrid` 4095 (`O-c10-match`); the same with the restoring beam fixed to WSClean's
+(`O-c10-mb`, `Beam` 16.86, 9.62, −51.4); WSClean as V5 (`W-c10`, which joins the 8 channels
+with `-fit-spectral-pol 2`); and WSClean without the spectral polynomial (`W-c10-nofit`, the
+same per-channel component values MFImage uses: section 12.1, component spectrum). Restored
+sub-band MAD in the frozen noise mask, mJy, and source measures against `W-c10` (six pilot
+sources):
+
+| arm | sub-band MAD 0-7 | MFS MAD | 1/σ² comb. | S(ν₀) peaks: median, largest \|ΔS/S\| | \|Δα\| peaks | frozen S(ν₀) median, largest |
+| --- | --- | --- | --- | --- | --- | --- |
+| `W-c10` | 4.12 2.96 1.53 0.57 0.70 2.79 2.53 0.43 | 1.05 | 0.30 | – | – | – |
+| `W-c10-nofit` | 4.12 3.00 2.05 2.07 2.34 2.62 2.24 1.00 | 1.12 | 0.75 | 1.1 %, 2.5 % | 0.01-0.89 | 11 %, 30 % |
+| `O-c10` | 8.23 6.28 3.21 3.21 3.62 4.63 4.04 1.13 | 0.89 | 1.07 | 2.1 %, 3.9 % | 0.01-2.17 | 24.4 %, 59.2 % |
+| `O-c10-match` | 4.94 3.57 2.27 2.31 2.60 3.10 2.74 1.04 | 0.70 | 0.84 | 0.5 %, 2.3 % | 0.03-1.17 | 16.0 %, 31.5 % |
+| `O-c10-mb` | as `O-c10-match` | 0.70 | 0.84 | 0.6 %, 2.2 % | 0.06-1.21 | 16.3 %, 33.4 % |
+
+(`W-c10-nofit` frozen median and largest computed the same way; its peak S(ν₀) are 165.2,
+97.1, 64.9, 47.4, 42.0, 18.6 mJy against `W-c10`'s 167.2, 97.8, 63.3, 46.9, 42.1, 18.8.)
+
+- **Flux and α agree once the measure is beam-independent.** Even with V5's settings the
+  sub-band peaks give S(ν₀) within 2.1 % median (3.9 % largest) of WSClean's; matched
+  weighting brings it to 0.5 % (2.3 %). |Δα| from the peaks is ≤ 0.2 for the sources of 47-98 mJy,
+  0.63 for the brightest (WSClean without the polynomial moves that one by 0.20 itself), and
+  1.1-1.2 for the two faintest (42 and 19 mJy), where the band-edge sub-bands are at SNR ≲ 10.
+  The frozen 2-BMAJ measure still differs by 16 % median with matched weighting **and** an
+  identical restoring beam (`O-c10-mb`), and by 11 % median between WSClean with and without the
+  polynomial: it is the measure (12.7), not the imagers.
+- **The quiet sub-bands' noise (3, 4, 7) is WSClean's spectral polynomial.** With V5's
+  settings MFImage's restored sub-bands 3 and 4 are 5-6× WSClean's. WSClean without
+  `-fit-spectral-pol` has 2.07 and 2.34 mJy there, within 12 % of `O-c10-match`; over all eight
+  sub-bands `O-c10-match` / `W-c10-nofit` is 1.04-1.22 (median 1.15). The noise in both is
+  residual sidelobe structure of ESO 137-006 (33 Jy CLEANed in facet 1): in rings around it
+  ([`radial_noise.py`](results/mfimage-diag-scripts/radial_noise.py)) sub-band 3 falls from
+  7.7 to 1.2 mJy (`W-c10-nofit`) and from 8.1 to 1.3 mJy (`O-c10-match`), against 3.1 to
+  0.30 mJy for `W-c10`. A smooth spectral model removes much more of the bright source's
+  sidelobes from the sub-bands with the least noise of their own; MFImage has no such option
+  (its `norder` applies to the restored images, not to the CLEAN components).
+- **The restoring beam** is fixed by `Beam` (`O-c10-mb`: 16.86″ × 9.62″, as WSClean); noise
+  and peaks do not change (≤ 0.4 %), so the fitted beam alters only beam-dependent measures.
+- **MFS rms** follows the combination rule of 12.6 in every arm: MFImage's plane 1 is
+  0.63-0.85× WSClean's MFS although its sub-bands are equal or noisier.
+
+### 12.11 Outcome (post hoc, diagnostic)
+
+| V5 pilot difference | explained by | residual |
+| --- | --- | --- |
+| BMAJ +19 %, BMIN +12 % | weighting convention (Obit `Robust` 0.5 = Briggs ≈ 0.60; +10.6 % / +7.7 % in a box fit) × MFImage's beam fitter (+6.7 % / +6.0 %); 12.4, 12.5 | fitter step not traced to a line; S1's BMIN +53 % not rerun |
+| rms 0.60× | plane 1 is the 1/σ² mean of the sub-bands, WSClean's MFS a joint gridding; 12.6, 12.8 | none: like for like MFImage's sub-bands are 1.04-1.22× (matched) |
+| flux median 19 %, largest 47 % | the 2-BMAJ disc measure: scales with the header beam and sums sidelobe noise; peaks agree to 2.1 % (V5 settings), 0.5 % (matched); 12.7, 12.8 | none beyond 2.3 % |
+| α 1.9-7.1 | the same measure over noisy sub-bands; WSClean against itself at another depth moves α by up to 9; from peaks, matched: \|Δα\| 0.63, 0.19, 0.03 for the three sources ≥ 50 mJy | still above V5's 0.1 for two of the three (WSClean with and without its polynomial differ by 0.20 on the brightest); 1.1-1.2 for the two faintest (SNR ≲ 10 at the band edges) |
+| sub-band noise 1.2-6× | weighting convention and facet-sized weighting grid (dirty, 12.4); WSClean's `-fit-spectral-pol 2` (restored, 12.8) | 4-22 % with matched weighting and no polynomial |
+| conversion | not the cause: positions agree to 0.14-0.26″ with no radial or sub-band trend; sums equal (12.3) | – |
+
+Recommendation: MFImage can serve as a real-data imaging oracle **only** with matched settings
+and beam-independent measures: `Robust` = 2 × (Briggs robust) − 0.70 (0.30 for Briggs 0.5),
+`nuGrid` = `nvGrid` = the full image size, a fixed `Beam` equal to the other imagers', the
+WSClean arm run without `-fit-spectral-pol` (or MFImage compared on peak flux and peak α
+only), and MFImage's plane 1 compared with a 1/σ² combination of the other imagers' sub-bands,
+never with their MFS image. With these, flux agrees to 0.5 % median and noise to 4-22 %;
+without them, keep MFImage to simulated data (S1), as V5 concluded. Not tested: whether the
+remaining 4-22 % sub-band noise is facet-edge structure (2-D facets against w-gridding) or
+CLEAN detail, and S1's beam. MFBeam (12.9) is a different imager and was not run.
+
+### 12.9 Richard Armstrong's `feat/mfbeam-portable` branch (public GitHub, read only)
+
+`richarms/Obit` branch `feat/mfbeam-portable`, fetched 2026-12-08 into scratch and diffed
+against upstream: its merge base is exactly `dc26694`, the commit V5 built. The diff:
+
+- build and portability (CUDA and GPU build options, compiler flags, configure scripts);
+- the same `dim[5]` array-bounds fix V5 carries as its own patch (section 1);
+- a three-line Stokes header fix in `MFBeam.c` (MFBeam itself is in upstream: MFImage with a
+  correction for the antenna beam shape per sub-band);
+- a fix in the SIMD `ObitSinVec` / `ObitCosVec` (a discarded return value). Nothing in Obit at
+  `dc26694` calls either function; the DFT model calculation uses `ObitSinCosVec`, which the
+  fix does not touch.
+
+No change to MFImage's weighting, sub-band combination, CLEAN, restoring or beam fit, so
+upstream MFImage built from the branch would give the same pilot images.
+
+**MFBeam is a separate imager and is kept apart here.** Richard describes it as the beam-aware
+imager for MeerKAT+ (per-antenna, heterogeneous primary beams); in Obit it is its own task
+(`tasks/MFBeam.c`, "correcting for antenna beamshape"), whose sky model is
+`ObitSkyModelVMBeamMF` (the antenna beam applied in the model prediction) rather than
+MFImage's. V5 and this diagnosis ran upstream **MFImage** only, with no primary-beam
+correction in any of the three imagers, and every pilot difference measured in 12.4-12.8 is
+accounted for (or not) without a beam term. MFBeam's beam handling could matter for
+wide-field flux on real data (sources at 0.5-0.8° sit well down the L-band beam), but that is
+an untested question about another imager, not part of this diagnosis; testing it would need
+MFBeam run against a WSClean or GeMClean image with the same beam model (an A-projection or
+image-plane correction), which rang does not have yet.
+
+### 12.10 katacomb's route and `wide_L.yaml` against V5's settings
+
+katsdpcontim (`katacomb`, public repository at `5764e66`) reads the MVF with katdal, applies the
+SDP calibration on the fly (`--applycal default`), writes visibilities and weights into an Obit
+AIPS UV table in memory with flags carried as negative weights (`katacomb/katdal_adapter.py`
+420-433, `uv_export.py`), then runs `UVBlAvg` and `MFImage` (or MFBeam) through Obit's Python
+tasks (`continuum_pipeline.py` 176-181). It ends up in the same Obit UV form that V5's converter
+writes (section 1, check (a) and 12.3), so the format route is not the difference; the data
+are (raw MVF with SDP calibration against rang's calibrated, flagged pilot cut).
+
+`conf/parameters/wide_L.yaml` (offline L band) against V5's frozen input:
+
+| key | V5 | `wide_L` | bears on |
+| --- | --- | --- | --- |
+| `Robust` | 0.5 (Briggs ≈ 0.60) | −1.5 (Briggs ≈ −0.40) | beam and noise (12.4, 12.5): a much narrower PSF than either V5 imager |
+| `maxFBW` | 0.0135 (8 sub-bands of 64 channels) | 0.05 (2-3 sub-bands over the pilot's 107 MHz) | wider sub-bands: higher SNR per sub-band, which tames the sub-band noise of 12.4 and 12.7; not comparable with WSClean's 8 channels out |
+| `FOV` | 1.7067° (V5's grid) | 1.25° | facet count; V5 matched WSClean's 4096 × 3″ grid |
+| `xCells` | 3″ | 0 (automatic) | grid |
+| `Catalog`, `OutlierDist` | none, 0 | AllSkyVZ.FIT, 2.5° (≥ 2 mJy) | outlier facets for sources beyond the field; WSClean has none in V5 |
+| `minFlux`, `Niter` | 3 mJy, frozen | 5 mJy, 100,000 | depth |
+| `maxPSCLoop`, `minFList`, `Reuse` | 0, –, – | 2 phase self-cal loops (0.5, 0.08 mJy), Reuse 20 | self-calibration: a different calibration, not an imaging comparison |
+| `doGPU` | F | T | speed only |
+| `PBCor`, `antSize` | F, 0 | F, 13.5 | no change (no correction applied) |
+| `UVBlAvg` | not run (`BLFact` 1) | FOV 1.25°, `maxInt` 0.5 min, `maxFact` 1.01, `chAvg` 4 | baseline-dependent time and 4× channel averaging; small smearing, but different visibilities |
+| no `nuGrid` | facet-sized grid | facet-sized grid | the doubling of sub-band noise of 12.4 also in `wide_L` |
+
+None of these differences is a bug in V5's input: V5 matched MFImage to WSClean's grid,
+channels, depth and no-self-cal setting, which is what an oracle comparison needs. The one
+mismatch V5 did not know about is the weighting convention (12.4): V5's `Robust 0.5` was meant
+as Briggs 0.5 and is Briggs ≈ 0.60; `wide_L`'s −1.5 is Briggs ≈ −0.40. A `wide_L` arm on V5's
+inputs was not run: with two self-calibration loops it is three CLEANs (about 3 × the 10 mJy
+arm's wall), it needs the outlier catalog, and it changes the comparison (other weighting,
+sub-bands, calibration) instead of explaining it.
+
+A katacomb or katdal-direct arm on the pilot's MVF is not worth running now: the conversion is
+verified (12.3), and the pilot `cal.ms` is a rang-calibrated and flagged cut, so the MVF with
+SDP calibration is different data and would not separate imager from data. It would need the
+MVF (or archive access through a token), the SDP calibration products and the katsdpcontim
+container, and a matching WSClean run on katdal's export; no downloads were made. It would be
+worth it later as a check of katacomb's own pipeline against rang's on one observation, with
+both calibrations kept apart.

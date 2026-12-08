@@ -1,0 +1,65 @@
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/W-n0p/w-MFS-psf.fits",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 16.971723376989303,
+   "bmin_arcsec": 9.40795853383234,
+   "bpa_deg": -50.73340633963187,
+   "rms_misfit": 0.03602107120156041,
+   "box_min": -0.10600225627422333,
+   "psf_min": -0.10600225627422333
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.326373348628488,
+   "bmin_arcsec": 9.447783491979779,
+   "bpa_deg": -48.771250032627734,
+   "pixels": 19,
+   "cell_arcsec": 2.9999999999999987,
+   "rms_misfit": 0.0035063112950779415
+  }
+ },
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 18.772328081134802,
+   "bmin_arcsec": 10.127515177457417,
+   "bpa_deg": -51.923815798541455,
+   "rms_misfit": 0.03923377771867673,
+   "box_min": -0.0907970741391182,
+   "psf_min": -0.0994730144739151
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.995522914832843,
+   "bmin_arcsec": 9.779443542174283,
+   "bpa_deg": -48.93112389216924,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.0035733085758874405
+  }
+ },
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0-grid/MAESO137-pilot.IB0000seq1",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 19.315045332368197,
+   "bmin_arcsec": 10.267777841020614,
+   "bpa_deg": -52.14953728802317,
+   "rms_misfit": 0.04019839675827368,
+   "box_min": -0.09846492111682892,
+   "psf_min": -0.09846492111682892
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 16.192833101787155,
+   "bmin_arcsec": 9.876095439407068,
+   "bpa_deg": -48.95374727344225,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.0035772625281043514
+  }
+ }
+]

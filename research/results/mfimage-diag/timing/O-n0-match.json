@@ -1,0 +1,28 @@
+{
+ "run": "O-n0-match",
+ "arm": "O",
+ "ds": "P",
+ "rc": 0,
+ "host": "nash",
+ "end": "2026-12-08T10:48:27+02:00",
+ "user_s": 15453.71,
+ "sys_s": 126.27,
+ "wall_s": 1455.36,
+ "maxrss_gb": 4.248638153076172,
+ "exit": 0,
+ "cpu_per_wall": 10.705241314863677,
+ "outer_wall_s": 1455.5331467567012,
+ "binary": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/build/rang-obit_dc26694-p1.sif",
+ "niter": 0,
+ "j": 16,
+ "overrides": [
+  "saveBeam=Boo:T",
+  "prtLv=Int:2",
+  "Robust=Flt:0.3",
+  "nuGrid=Int:4095",
+  "nvGrid=Int:4095"
+ ],
+ "sha256": {
+  "ESO137-pilotI.fits": "274ba7ffe5d5bccfc2a44a0d281ddf0a8a6ed4feb808d0fad8f258214dd2bb12"
+ }
+}

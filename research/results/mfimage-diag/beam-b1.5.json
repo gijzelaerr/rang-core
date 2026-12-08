@@ -1,0 +1,44 @@
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/W-n0p-b1.5/w-MFS-psf.fits",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 33.90252908617498,
+   "bmin_arcsec": 17.903752463251614,
+   "bpa_deg": -54.68959171023164,
+   "rms_misfit": 0.06819323880797275,
+   "box_min": -0.04518221215499712,
+   "psf_min": -0.04518221215499712
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 21.279321608494502,
+   "bmin_arcsec": 12.251537188312453,
+   "bpa_deg": -51.878554130113116,
+   "pixels": 41,
+   "cell_arcsec": 2.9999999999999987,
+   "rms_misfit": 0.03557726752134181
+  }
+ },
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/W-n0p-b1.5/w-0000-psf.fits",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 48.966941965419736,
+   "bmin_arcsec": 30.048437218636828,
+   "bpa_deg": -55.41403603201088,
+   "rms_misfit": 0.09089337162736864,
+   "box_min": -0.021724563091993332,
+   "psf_min": -0.023787448182702065
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 34.93330448437599,
+   "bmin_arcsec": 21.523706213395382,
+   "bpa_deg": -57.655341470622645,
+   "pixels": 161,
+   "cell_arcsec": 2.9999999999999987,
+   "rms_misfit": 0.13557834065014124
+  }
+ }
+]
