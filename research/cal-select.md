@@ -144,8 +144,8 @@ documentation, so that it can be class c (MIT) under [mit-relicense-audit.md](mi
 **This section supersedes section 6, which the rewriting session did not read.**
 
 **What the rewriting session read.** The public documents below; sections 1-5 of this note,
-`docs/howto/calibrate.md`, the CHANGELOG entry, the register row of the old file and the subjects of its two
-commits (these summarise rules the old author took from casacore's source, so they are not clean: the rules
+`docs/howto/calibrate.md`, the CHANGELOG entry, the register row of the old file, the subjects of its two
+commits and the full message of `e73406c2` (these summarise rules the old author took from casacore's source, so they are not clean: the rules
 below were checked against the documents and follow the documents where the two differ); the call sites
 (`cal_chain.py`, `cal_gain._scan_keep`, `cal_pol.py`, `core_config.py`) for the interface, and the `cal_pol.py`
 and `cal_gain.py` hunks of commit `e73406c2` (to keep `scan_setting` of a plain scan list byte-equal). It did not
@@ -185,7 +185,7 @@ have seen casacore in training counts as clean is the open question of the audit
 | T6 | A range that ends before it starts is an error | Own, by analogy with N263 App. A's illegal range. CDS's example `'2007/10/09/22:40:00 ~ 03:30:00'`, said to do "the same thing as above", contradicts T5 (T1 would be 03:30 on 10/09) and is not followed |
 | T7 | `T0+dT`: T0 <= TIME <= T0 + dT, dT a duration `hh:mm:ss[.f]` | N263 §2.1: "starting from T0 and ending with time value given by T0+dT"; "dT is an specification of length of time". Both ends included: own, as T4 |
 | T8 | `>T`: TIME > T; `<T`: TIME < T (strict) | N263 §2.1: "Selects all times greater than T0"; "All rows with time stamp less than T0"; CDS the same |
-| T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own |
+| T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own, and **open**: both sentences also fit half the width. With the full width a time typed between two timestamps takes both integrations, with half the nearer one |
 | T10 | Fractions of a second are used as written (no cut to milliseconds) | Own: N263 §2 gives `SS.FF` and no rounding |
 | T11 | TIME (MJD seconds, the MS's own scale) is compared with the calendar date as MJD days × 86400 | Own |
 | T13 | Dates before MJD 0 (1858-11-17) are accepted | Own: no document refuses them |
@@ -202,8 +202,8 @@ have seen casacore in training counts as clean is the open question of the audit
 `parse_scan` returns `(lo, hi)` bounds with both ends included (None for an open end); `RowSelection.setting()` is
 `{"within": scans, "scan": ..., "timerange": ...}` and is also `scan_setting`'s form; `parse_scan("")` and
 `parse_timerange("")` are errors (blank means "no selection" one level up: `scan_text("")` and `for_term` give
-None or the run's list, G1); the error texts "minutes and seconds" and "lower bound > upper bound". None of these
-changes which rows are taken.
+None or the run's list, G1); the error text "minutes and seconds". The test's "lower bound > upper bound" was not adopted (own wording: "ends before it starts"; it would be a further difference in `test_timerange_forms_are_casacores`, already xfailed). None of these
+changes which rows are taken. The module header and the register say the same: rules from the documents, shapes from the call sites and tests.
 
 **Test differences** (`tests/test_cal_select.py`, marked `xfail(strict=True)` with the reason, assertions unchanged):
 
@@ -215,8 +215,13 @@ changes which rows are taken.
 | `test_timerange_forms_outside_the_subset_are_errors[1800/01/01/00:00:00]` | an error | Accepted: no document refuses it | T13 |
 
 The test of seconds cut to milliseconds (`19:59:59.9999~20:00:00`) passes either way on its grid; T10 stands.
+Checked once with an untracked copy of the test file in which only the `&` forms and the three timerange lines were
+changed (`--runxfail`): every hidden assertion passed apart from the error text above, so the table is complete.
+The stage-hash tests (`test_without_the_keys_the_terms_and_the_hash_are_unchanged`,
+`test_kcross_and_xf_with_combine_written_hash_as_before`) pass unchanged. New tests of the document rules:
+`test_clean_room_rules_from_the_documents`, `test_clean_room_single_time_reads_the_first_rows_exposure`.
 The xfail on `test_chain_terms_carry_the_selection` hides its check of the chain wiring until S6 is decided:
 either `&` is accepted (and documented) or the test's YAML uses another form.
 
-**Open for the coordinator:** `&` in scan strings (S6), documented in the how-to before this rewrite, has no
+**Open for the coordinator:** the width of a single time (T9, above); `&` in scan strings (S6), documented in the how-to before this rewrite, has no
 document behind it; it is refused until a public document is found. The test differences are listed below.

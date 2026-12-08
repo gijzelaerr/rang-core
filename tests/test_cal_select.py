@@ -498,3 +498,46 @@ def test_a_unit_model_solve_takes_the_selected_rows(two_scans):
     table = cal_chain._solve_one(two_scans, dict(term, scan="9"), 1, {}, common)[0]
     assert set(np.asarray(table.main["SCAN_NUMBER"]).tolist()) == {9}
     assert len(set(np.asarray(table.main["TIME"]).tolist())) == 1
+
+
+# -- clean-room rules (research/cal-select.md section 7) --------------------------
+
+
+def test_clean_room_rules_from_the_documents():
+    first = _mjds("2026-03-01T19:00:00")
+    times = first + np.arange(0, 4 * 3600 + 1, 600.0)
+
+    def keep(text, exposure=8.0):
+        hit = cal_select.time_mask(text, times, first, exposure)
+        return [round((t - first) / 60) for t in times[hit]]
+
+    # T8: > and < are strict (note 263 2.1 "greater than", "less than").
+    assert keep(">22:50:00") == [240]
+    assert keep("<19:10:00") == [0]
+    # T9: a single time takes rows within one EXPOSURE.
+    assert keep("19:30:07") == [30]
+    assert keep("19:30:08") == []
+    # T7: T0+dT includes both ends; T3: hours of 24 or more run on.
+    assert keep("19:00:00+00:20:00") == [0, 10, 20]
+    assert keep("24:00:00~30:00:00") == []
+    assert keep("18:00:00~23:00:00") == list(range(0, 241, 10))
+    # T6: a backwards range is an error, in the parse when it is known there.
+    with pytest.raises(ValueError, match="ends before it starts"):
+        cal_select.parse_timerange("20:40:00~20:10:00")
+    # S3: N~N is a range of one scan; S4: < and > strict on scans.
+    assert cal_select.parse_scan("21~21") == ((21, 21),)
+    numbers = np.arange(10)
+    assert list(np.flatnonzero(cal_select.scan_mask(">7, <1", numbers))) == [0, 8, 9]
+    # G2: blanks anywhere have no effect.
+    assert cal_select.parse_scan(" 1 ~ 3 ") == ((1, 3),)
+
+
+def test_clean_room_single_time_reads_the_first_rows_exposure(two_scans):
+    with core_ms.open_table(two_scans) as t:
+        times = np.asarray(t.getcol("TIME"))
+        exposure = float(np.asarray(t.getcol("EXPOSURE", 0, 1)).ravel()[0])
+    stamp = datetime.timedelta(seconds=float(times[0])) + MJD0
+    text = stamp.strftime("%Y/%m/%d/%H:%M:%S.%f")
+    got = cal_select.RowSelection(None, None, text).keep(two_scans)
+    assert got.any()
+    assert np.all(np.abs(times[got] - times[0]) < exposure)

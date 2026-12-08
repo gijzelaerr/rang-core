@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
-# Clean-room rewrite, 2026-12-08, written only from public documentation:
-# casacore note 263 "MeasurementSet Selection Syntax" and casadocs' "Visibility
-# Data Selection" and gaincal pages. The rules and the sentence each rests on are
-# listed in research/cal-select.md, "Clean-room rewrite, 2026-12-08".
+# Clean-room rewrite, 2026-12-08. The selection rules are written only from
+# public documentation: casacore note 263 "MeasurementSet Selection Syntax" and
+# casadocs' "Visibility Data Selection" and gaincal pages; the function names,
+# signatures and return shapes from rang's call sites and tests. The rules and
+# the sentence each rests on: research/cal-select.md section 7.
 """A calibration term's own `scan` and `timerange` (issue #74).
 
 CASA's `gaincal` takes `scan` and `timerange` strings in the MeasurementSet
@@ -219,10 +220,7 @@ def parse_timerange(text):
             first, _, last = part.partition("~")
             t0, t1 = _time(first, text), _time(last, text)
             if _backwards(t0, t1):
-                raise ValueError(
-                    f"timerange {text!r}: {part!r} ends before it starts "
-                    "(lower bound > upper bound)"
-                )
+                raise ValueError(f"timerange {text!r}: {part!r} ends before it starts")
             clauses.append(("~", t0, t1))
         elif "+" in part:
             first, _, length = part.partition("+")
@@ -257,9 +255,7 @@ def time_mask(timerange, times, first_time, exposure):
         if op == "~":
             b = (t1[0] if t1[0] is not None else date0) + t1[1]
             if b < a:
-                raise ValueError(
-                    "timerange: a range ends before it starts (lower bound > upper bound)"
-                )
+                raise ValueError("timerange: a range ends before it starts")
             out |= (times >= a) & (times <= b)
         elif op == "+":
             out |= (times >= a) & (times <= a + t1)
