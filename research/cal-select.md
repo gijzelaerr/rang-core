@@ -175,7 +175,7 @@ have seen casacore in training counts as clean is the open question of the audit
 | S3 | `N~M` with N > M is an error; `N~N` is accepted | N263 App. A: "illegal range ... N0 ∼ N1 where N0 > N1" is an error; only that case is named |
 | S4 | `<N`, `<=N`, `>N`, `>=N`; `<` and `>` strict | N263 §9 lists the four; "scan= >5 selects all scans greater than 5"; CDS "'<9' scans <9 (1-8)" |
 | S5 | Floats and negative numbers refused | Own (N263 §1.1 truncates floats given as indices; not taken, a likely typo) |
-| S6 | `&` between scan clauses (`>=N&<=M`) refused | Own: neither N263 §9 nor CDS has `&` for scans (**open**, below) |
+| S6 | `&` between scan clauses (`>=N&<=M`) refused with a configuration error listing the forms | Own: neither N263 §9 nor CDS has `&` for scans. Kept refused by the coordinator 2026-12-08 |
 | S7 | A YAML integer N is the string "N", a list of integers "N1,N2,..." | Own (rang's configuration interface, as before) |
 | T1 | A time is `YYYY/MM/DD/hh:mm:ss[.f]` or `hh:mm:ss[.f]`; a field may have one digit | N263 §2: "the format YYYY/MM/DD/HH:MM:SS.FF"; examples `25/22:40:0` (N263 App. C), `'09:14:0~09:54:0'` (CDG) |
 | T2 | A time without a date takes the date of the first row of the MS (row 0 of the main table) | N263 §2: "Fields missing in T0 are replaced by the fields in the time stamp of the first valid selected row in the MS"; CDG "if YYYY/MM/DD is missing date defaults to first day in data set". Row 0 for "first valid": own |
@@ -185,7 +185,7 @@ have seen casacore in training counts as clean is the open question of the audit
 | T6 | A range that ends before it starts is an error | Own, by analogy with N263 App. A's illegal range. CDS's example `'2007/10/09/22:40:00 ~ 03:30:00'`, said to do "the same thing as above", contradicts T5 (T1 would be 03:30 on 10/09) and is not followed |
 | T7 | `T0+dT`: T0 <= TIME <= T0 + dT, dT a duration `hh:mm:ss[.f]` | N263 §2.1: "starting from T0 and ending with time value given by T0+dT"; "dT is an specification of length of time". Both ends included: own, as T4 |
 | T8 | `>T`: TIME > T; `<T`: TIME < T (strict) | N263 §2.1: "Selects all times greater than T0"; "All rows with time stamp less than T0"; CDS the same |
-| T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own, and **open**: both sentences also fit half the width. With the full width a time typed between two timestamps takes both integrations, with half the nearer one |
+| T9 | A single `T`: abs(TIME - T) < the EXPOSURE of row 0 | N263 §2.1: "within an integration time of T0 ... Integration time is determined from the first valid selected row"; CDG "within one integration of time". EXPOSURE (the MS's integration time, not INTERVAL), the full width and the strict `<`: own; both sentences also fit half the width. **Decided by the coordinator 2026-12-08: the whole EXPOSURE**, so a time typed between two timestamps takes both neighbours (half would take the nearer one) |
 | T10 | Fractions of a second are used as written (no cut to milliseconds) | Own: N263 §2 gives `SS.FF` and no rounding |
 | T11 | TIME (MJD seconds, the MS's own scale) is compared with the calendar date as MJD days × 86400 | Own |
 | T13 | Dates before MJD 0 (1858-11-17) are accepted | Own: no document refuses them |
@@ -205,7 +205,7 @@ have seen casacore in training counts as clean is the open question of the audit
 None or the run's list, G1); the error text "minutes and seconds". The test's "lower bound > upper bound" was not adopted (own wording: "ends before it starts"; it would be a further difference in `test_timerange_forms_are_casacores`, already xfailed). None of these
 changes which rows are taken. The module header and the register say the same: rules from the documents, shapes from the call sites and tests.
 
-**Test differences** (`tests/test_cal_select.py`, marked `xfail(strict=True)` with the reason, assertions unchanged):
+**Test differences** found at step 3 (`tests/test_cal_select.py`). First marked `xfail(strict=True)`; on the coordinator's word (2026-12-08) each is now a test of the documented behaviour citing its sentence (strict `>`/`<`, `N~N`, `1800/01/01`, the new error text, the whole-EXPOSURE single time, `&` as a configuration error), and the two wiring tests use `scan: "2~9"` in their YAML. No xfail is left:
 
 | Test | The test expects | The rewrite, and the document | Rule |
 | --- | --- | --- | --- |
@@ -220,8 +220,6 @@ changed (`--runxfail`): every hidden assertion passed apart from the error text 
 The stage-hash tests (`test_without_the_keys_the_terms_and_the_hash_are_unchanged`,
 `test_kcross_and_xf_with_combine_written_hash_as_before`) pass unchanged. New tests of the document rules:
 `test_clean_room_rules_from_the_documents`, `test_clean_room_single_time_reads_the_first_rows_exposure`.
-The xfail on `test_chain_terms_carry_the_selection` hides its check of the chain wiring until S6 is decided:
-either `&` is accepted (and documented) or the test's YAML uses another form.
 
-**Open for the coordinator:** the width of a single time (T9, above); `&` in scan strings (S6), documented in the how-to before this rewrite, has no
-document behind it; it is refused until a public document is found. The test differences are listed below.
+**Decided (coordinator, 2026-12-08):** the width of a single time (T9) is the whole EXPOSURE; `&` in scan strings (S6), documented in the how-to before this rewrite, has no
+document behind it; it is refused until a public document is found. The test differences are listed above.

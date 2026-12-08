@@ -26,16 +26,13 @@ from rang import core_writeback as wb
 # -- scan ------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="clean-room rewrite (research/cal-select.md section 7, S6): '&' between scan "
-    "clauses is in neither casacore note 263 section 9 nor casadocs; refused, open for the "
-    "coordinator",
-)
-def test_scan_forms_are_casacores():
-    got = cal_select.parse_scan("17,21~23, >30, <=2, >=5&<=7, >10&<13, <4, >=40")
-    assert got == ((17, 17), (21, 23), (31, None), (None, 2), (5, 7), (11, 12),
-                   (None, 3), (40, None))  # fmt: skip
+def test_scan_forms_are_the_documented_ones():
+    # Note 263 section 9: "a single integer (INT) or a range ... (N0~N1)", and
+    # ">INT", ">=INT", "<INT" or "<=INT", in "a comma-separated list".
+    got = cal_select.parse_scan("17,21~23, >30, <=2, <4, >=40")
+    assert got == ((17, 17), (21, 23), (31, None), (None, 2), (None, 3), (40, None))
+    # Note 263 appendix A names only "N0 ~ N1 where N0 > N1" an illegal range.
+    assert cal_select.parse_scan("21~21") == ((21, 21),)
     numbers = np.arange(50)
     assert list(np.flatnonzero(cal_select.scan_mask("17,21~23", numbers))) == [
         17, 21, 22, 23,
@@ -44,17 +41,19 @@ def test_scan_forms_are_casacores():
     assert list(np.flatnonzero(cal_select.scan_mask("<2", numbers))) == [0, 1]
 
 
+def test_ampersand_in_a_scan_is_a_clear_configuration_error():
+    # No document gives "&" for scans (note 263 section 9, casadocs): refused,
+    # and the message lists the forms taken (research/cal-select.md section 7, S6).
+    with pytest.raises(ValueError, match=r"'>=5&<=7' is not one of N, N~M"):
+        cal_select.parse_scan(">=5&<=7")
+    raw = core_config.loads(YAML.replace('scan: "2~9"', 'scan: ">=2&<=9"'))
+    _, errors = _resolve(raw)
+    assert any(p.endswith("terms[1].scan") and "N~M" in t for p, t in errors)
+
+
 @pytest.mark.parametrize(
     "bad",
     [
-        pytest.param(
-            "21~21",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="clean-room rewrite (research/cal-select.md section 7, S3): note 263 "
-                "appendix A names only N0 > N1 an illegal range, so N~N is accepted",
-            ),
-        ),
         "23~21",
         "a",
         "1-3",
@@ -88,14 +87,7 @@ def _mjds(text):
     return (datetime.datetime.fromisoformat(text) - MJD0).total_seconds()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="clean-room rewrite (research/cal-select.md section 7, T8, T9): note 263 section "
-    "2.1 says '>T0' 'Selects all times greater than T0' and a single T0 selects rows "
-    "'within an integration time of T0'; the rewrite takes > and < strict and the full "
-    "EXPOSURE, the test the bound included and half the EXPOSURE",
-)
-def test_timerange_forms_are_casacores():
+def test_timerange_forms_are_the_documented_ones():
     first = _mjds("2026-03-01T19:00:00")
     times = first + np.arange(0, 4 * 3600 + 1, 600.0)  # every 10 min for 4 h
 
@@ -103,24 +95,33 @@ def test_timerange_forms_are_casacores():
         hit = cal_select.time_mask(text, times, first, exposure)
         return [round((t - first) / 60) for t in times[hit]]
 
-    # A range includes both ends; a missing date is the first row's.
+    # Note 263 2.1: T0~T1 is "(TimeStamp >= T0) and (TimeStamp <= T1)"; "Fields
+    # missing in T0 are replaced by the fields in the time stamp of the first
+    # valid selected row".
     assert keep("2026/03/01/20:10:00~20:40:00") == [70, 80, 90, 100]
     assert keep("20:10:00~20:40:00") == [70, 80, 90, 100]
-    # T1 without a date takes T0's: here the next day's, so nothing.
+    # "Fields missing in T1 are replaced by the corresponding fields of T0": here
+    # the next day's, so nothing.
     assert keep("2026/03/02/20:10:00~20:40:00") == []
     assert keep("20:10:00+00:30:00") == [70, 80, 90, 100]
-    # > and < include the bound (casacore's selectTimeGT/LT).
-    assert keep(">22:50:00") == [230, 240]
-    assert keep("<19:10:00") == [0, 10]
-    # One time: within half the first row's EXPOSURE.
-    assert keep("19:30:04") == [30]
-    assert keep("19:30:05") == []
-    assert keep("19:30:05", exposure=10.0) == [30]
+    # Note 263 2.1: ">T0" "Selects all times greater than T0"; "<T0": "All rows
+    # with time stamp less than T0". Both strict.
+    assert keep(">22:50:00") == [240]
+    assert keep("<19:10:00") == [0]
+    # Note 263 2.1: a single T0 takes "All rows with time stamp that is within an
+    # integration time of T0", from the first row: the whole EXPOSURE (section 7,
+    # T9), so a time between two stamps would take both neighbours.
+    assert keep("19:30:07") == [30]
+    assert keep("19:30:08") == []
+    assert keep("19:30:08", exposure=10.0) == [30]
+    assert keep("19:35:00", exposure=600.0) == [30, 40]
     # Clauses are a union.
     assert keep("19:00:00~19:10:00, >22:59:00") == [0, 10, 240]
-    # Seconds cut to milliseconds as casacore's splitSec cuts them.
+    # Note 263 2: "HH:MM:SS.FF"; the fraction is used as written (section 7, T10).
     assert keep("19:59:59.9999~20:00:00") == [60]
-    with pytest.raises(ValueError, match="lower bound > upper bound"):
+    assert keep("20:00:00.0001~20:10:00") == [70]
+    # Note 263 appendix A: an illegal range is an error (section 7, T6).
+    with pytest.raises(ValueError, match="ends before it starts"):
         keep("20:40:00~20:10:00")
 
 
@@ -128,15 +129,17 @@ def test_timerange_forms_are_casacores():
     "bad",
     ["09:14", "2026/03/01", "*:00:00:00", "[20:00:00~21:00:00]", "20:00:00+5",
      "2026/13/01/00:00:00", "2026/02/30/00:00:00",
-     pytest.param("1800/01/01/00:00:00", marks=pytest.mark.xfail(
-         strict=True,
-         reason="clean-room rewrite (research/cal-select.md section 7, T13): no document "
-         "refuses dates before MJD 0; the rewrite accepts them")),
      "", "a"],
 )  # fmt: skip
 def test_timerange_forms_outside_the_subset_are_errors(bad):
     with pytest.raises(ValueError, match="timerange"):
         cal_select.parse_timerange(bad)
+
+
+def test_dates_before_mjd_zero_are_accepted():
+    # Note 263 2: "the format YYYY/MM/DD/HH:MM:SS.FF"; no document refuses a date
+    # before MJD 0 (section 7, T13).
+    assert cal_select.parse_timerange("1800/01/01/00:00:00")[0][0] == "="
 
 
 def test_minutes_seconds_is_named():
@@ -439,17 +442,11 @@ calibrate:
       - type: KCROSS
         name: Kc
         preapply: [K, G, Gpol]
-        scan: ">=2&<=9"
+        scan: "2~9"
         timerange: "2017/06/20/12:00:00~2018/01/01/00:00:00"
 """
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="clean-room rewrite (research/cal-select.md section 7, S6): '&' between scan "
-    "clauses is in neither casacore note 263 section 9 nor casadocs; refused, open for the "
-    "coordinator",
-)
 def test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors():
     raw = core_config.loads(YAML)
     config, errors = _resolve(raw)
@@ -464,12 +461,6 @@ def test_quoted_yaml_values_are_read_and_unquoted_ones_are_errors():
     assert any(p.endswith("terms[1].21~23") for p, _ in errors)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="clean-room rewrite (research/cal-select.md section 7, S6): '&' between scan "
-    "clauses is in neither casacore note 263 section 9 nor casadocs; refused, open for the "
-    "coordinator",
-)
 def test_chain_terms_carry_the_selection(two_scans, tmp_path):
     from rang import core_pipeline
 
@@ -479,7 +470,7 @@ def test_chain_terms_carry_the_selection(two_scans, tmp_path):
     terms = {t["name"]: t for t in core_pipeline.chain_terms(config, info, tmp_path)}
     assert (terms["K"]["scan"], "timerange" in terms["K"]) == ("1", False)
     assert terms["G"]["timerange"] == ">20:10:00"
-    assert terms["Kc"]["scan"] == ">=2&<=9" and terms["Kc"]["combine"] == ""
+    assert terms["Kc"]["scan"] == "2~9" and terms["Kc"]["combine"] == ""
     assert terms["Kc"]["timerange"].startswith("2017/")
     assert "scan" not in terms["Gpol"] and "timerange" not in terms["Gpol"]
 
