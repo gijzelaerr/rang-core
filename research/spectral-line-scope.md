@@ -242,6 +242,20 @@ state of the art: WALLABY arXiv:2409.11668, SDC2 arXiv:2303.07943), u=0 flagging
 5. **D5, licence of derived products.** MIGHTEE DR1 cubes are CC BY-NC 4.0: fine as an oracle, not to
    be redistributed in the repository.
 
+### Decided 2026-12-09 (owner: "follow your recommendations")
+
+- **D1:** data as recommended (MIGHTEE COSMOS as the gate set, a bright second set searched for). The
+  coordinator asks the owner before any SARAO archive request or restage; none has been made.
+- **D2:** option (b). Clean-room smooth+clip 3-D masking in Rust (MIT, Windows; #212); SoFiA-2 kept as
+  the catalogue tool and as the oracle for the masks.
+- **D3:** gate L-1 (#192) on the modern chain O (CASA 6.7.6 + WSClean 3.7); CARACal as shipped (arm C)
+  is read, not gated. (For continuum the gated comparison is against CARACal as shipped; see
+  [roadmap.md](roadmap.md), owner decisions 2026-12-09.)
+- **D4:** v0.7.0 split; multi-node (#4) and MSv4 (#5) moved to v0.9.0. All 14 line issues filed on
+  v0.7.0 and the four labelled ones (#135, #166, #168, #171) stay on v0.7.0; #221, #222, #224, #226
+  stay on v0.8.0.
+- **D5:** MIGHTEE DR1 cubes are oracle-only and are not put in the repository.
+
 ## 9. Issues
 
 Filed 2026-12-09, all with `area: spectral-line`, an area and a kind.
@@ -275,7 +289,7 @@ smoothing stays #91. L15 and L18 are not filed (Later).
 
 - First gate: L-1 (#192), pre-gate L-0 in CI; it can start on an MS already on disk with injected
   lines, then the MIGHTEE COSMOS 32k cut.
-- Owner decisions D1-D5 (section 8); D1 needs an archive login and probably a restage (weeks).
-- The roadmap's v0.7.0 section still reads "scale and formats"; it needs the owner's new goal and
-  these issues (D4).
+- Owner decisions D1-D5 taken 2026-12-09 (section 8). D1 still needs an archive login and probably a
+  restage (weeks): ask the owner first.
+- The roadmap's v0.7.0 section carries the new goal and these issues (2026-12-09).
 - Nothing runs; no host time booked.

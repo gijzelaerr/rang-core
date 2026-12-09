@@ -462,6 +462,10 @@ def load():
     return reg, spdx
 
 
+# Owner, 2026-12-09: S/M units that touch no v0.7.0 work moved to v0.9.0 (plan section 9).
+MOVED_V090 = {"M5", "M14", "M19", "M20", "M23", "M24", "M25", "M28"}
+
+
 def main():
     reg, spdx = load()
     nonmit = {p for p, r in reg.items() if r["class"] in ("b-copyleft", "c-src", "d")}
@@ -494,6 +498,8 @@ def main():
             sorted({(reg.get(f) or spdx.get(f))["class"] for f in u["files"]})
         )
         ms = "v0.8.0" if u["effort"] == "L" or u["id"] == "M29" else "v0.7.0"
+        if u["id"] in MOVED_V090:
+            ms = "v0.9.0"
         u["milestone"] = ms
         t = tot.setdefault(ms, [0, 0, 0])
         t[0] += 1

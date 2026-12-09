@@ -27,8 +27,9 @@ release"). The plan approved on 2026-11-13 is kept below as history. Every item 
 | v0.2.0, v0.3.0, v0.4.0 | Parity; science grade on real data; deep learning | Released 2026-11-14, 2026-11-19, 2026-11-23 |
 | **v0.5.0** | **Can I calibrate and image a MeerKAT UHF track with rang, and how does it compare with CARACal and CASA?** | The UHF gate (#11) is read on D and H |
 | v0.6.0 | **Does rang handle all of MeerKAT: L, UHF and S band, wide fields, and time-domain products?** | S band is read; DD facets are measured on a real field; light curves pass their oracles; F8 is read |
-| v0.7.0 | **Can I use rang instead of CARACal on my MeerKAT data, continuum and spectral line?** | A CARACal config runs through rang against CARACal as shipped, with frozen tolerances; the UHF, S-band and gate-3c misses are fixed or attributed; #65 is read at tier 1; the improvement backlog's first wave is in |
-| v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null |
+| v0.7.0 | **Can I use rang instead of CARACal on my MeerKAT data, continuum and spectral line?** | A CARACal config runs through rang against CARACal as shipped (of record) and QuartiCal + Tricolour, from CARACal's target flags, with frozen tolerances; spectral-line gate L-1 is read; the UHF, S-band and gate-3c misses are fixed or attributed; #65 is read at tier 1; the improvement backlog's first wave is in (115 issues after the 2026-12-09 split) |
+| v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null; the MIT L units and the switch (#326) |
+| v0.9.0 | **Polish: is rang the fastest, easiest and most correct tool at every step?** | The improvement issues moved off v0.7.0 on 2026-12-09 have each merged or been closed with a reason; cluster and MSv4 (#4, #5) measured |
 | Later | Other telescopes and instruments | Each needs its own data, oracle and owner decision |
 
 ## v0.5.0: UHF (milestone v0.5.0)
@@ -83,48 +84,65 @@ against its oracle.
 
 ## v0.7.0: instead of CARACal (milestone v0.7.0)
 
-Reframed by the owner on 2026-12-09 (was "scale and formats"; the cluster and MSv4 items stay as
-secondary). Spectral line is in scope from the same date, reversing 2026-11-12
-([spectral-line-scope.md](spectral-line-scope.md), written separately; its issues are filed from there).
+Reframed by the owner on 2026-12-09 (was "scale and formats"). Spectral line is in scope from the same
+date, reversing 2026-11-12 ([spectral-line-scope.md](spectral-line-scope.md)). Split the same day
+(owner decisions 2026-12-09, below): the milestone keeps only what the goal needs; 192 issues moved to
+v0.9.0 (log `outputs/improvements/split.tsv`, ignored).
 
 **Goal.** A MeerKAT user replaces CARACal with rang for continuum and spectral-line work on their own data.
 
 **Done when:**
 - a CARACal configuration runs through rang (config import, field roles from intents) and is compared
-  with CARACal as shipped (CubiCal + AOFlagger) and with the QuartiCal stand-in of C1 and #65, with
-  frozen tolerances (comparator pending the owner's confirmation; [improvement-backlog.md](improvement-backlog.md));
-- the UHF (#11), S-band (#18) and gate-3c (#7) misses are fixed or attributed;
-- #65 is read at tier 1;
-- the first wave of [improvement-backlog.md](improvement-backlog.md) (speed, quality, usability,
-  correctness) has merged.
+  with **CARACal as shipped** (CARACal 1.2.2, CubiCal + AOFlagger; comparator of record) and with
+  **QuartiCal + Tricolour** (reported beside it), gated on both, with frozen tolerances
+  (`research/cubical-oracle.md` section 9, branch `cubical-oracle`). Both sides start from CARACal's
+  own target flags; flagging is compared separately (#187). The run has no issue of its own yet;
+- spectral-line gate L-1 (#192) is read against the CASA 6.7.6 + WSClean 3.7 chain; CARACal's line
+  arm is read, not gated;
+- the UHF (#11), S-band (#18) and gate-3c (#408, #409; #7 closed) misses are fixed or attributed;
+- #65 is read at tier 1 (#65 stays on the v0.8.0 milestone, which the owner kept as it is);
+- the first wave of [improvement-backlog.md](improvement-backlog.md) has merged.
 
-**Primary** (the MeerKAT ecosystem survey's top 10, `research/meerkat-absorb-survey.md` on branch
-`meerkat-survey`, items 1-8 and 10):
+**Kept issues (115; 99 without the MIT units):**
 
-| Item | Done when |
+| Group | Issues |
 | --- | --- |
-| #363 `rang-core split` (CARACal `transform`) | equals CASA `mstransform` 6.7.6: FLAG exact, DATA and WEIGHT_SPECTRUM within a frozen tolerance |
-| #353 CARACal config import, field roles from intents | every key of the four shipped MeerKAT configs mapped or refused by name; roles equal `categorize_fields` |
-| #394 `rang-core qa` (astrometry and flux against RACS, NVSS, SUMSS) | equals aimfast + PyBDSF within a frozen tolerance |
-| #168 `pbcor` and `mosaic` commands | equal MosaicQueen 2.0.2 within 1e-5 relative, `pbcor` equals oxkat's |
-| #395 SDP calibration solutions (`sdp.cal`) | applied DATA equals katdal `applycal` within 1e-6 |
-| #262 MVF to MSv2/MSv4 without casacore | byte-identical to `mvftoms.py` 0.24, also on Windows |
-| #97 polcal `Dflls`, `Xfparang+QU`, `polfromgain` | C6's classes against CASA 6.7.6 |
-| #187 AOFlagger `firstpass_QUV` | FLAG agreement at a frozen tolerance, or a recorded null |
-| #342 `inspect` plots in the run report | every default CARACal `inspect` plot has a rang equivalent |
-| Spectral line | as [spectral-line-scope.md](spectral-line-scope.md) decides |
-| #11, #18, #7 | misses fixed or attributed |
-| #65 | read at tier 1 |
-| Backlog first wave | merged ([improvement-backlog.md](improvement-backlog.md)) |
+| Gates and misses (7) | #11 UHF, #18 S band, #408 and #409 gate 3c, #100 UHF 3b K, #109 UHF 3b B combine, #57 long-track crash |
+| Survey top 10, items 1-8 and 10 (9) | #363 split, #353 CARACal config import, #394 qa, #168 pbcor and mosaic, #395 SDP solutions, #262 MVF ingest, #97 polcal, #187 AOFlagger `firstpass_QUV`, #342 inspect plots and report |
+| Spectral line (17) | #192 gate L-1, #194, #196, #198, #200, #202, #204, #206, #208, #210, #212, #214, #216, #218; labelled: #135, #166, #171 (#168 above) |
+| Backlog first wave (24) | #367, #390, #423, #312, #173, #146, #251, #289, #78, #79, #80, #85, #82, #414, #131, #412, #130, #421, #272, #274, #323, #322, #213, #92 (row 19, #408, is under gates) |
+| Bugs (20) | #101, #105, #164, #193, #217, #280, #329, #333, #340, #344, #368, #373, #379, #381, #382, #386, #387, #389, #402, #410 |
+| What the CARACal default run hits (15) | #95 UHF flux models, #96 auto refant, #126 selfcal solve keys, #127 breizorro mask in round 1, #182 UHF RFI preset, #183 S-band mask, #184 target flag pass, #185 S-band Tricolour cells, #197 CARACal strategies, #199 strategy per field role, #201 flagdata pre-steps, #205 flagversions, #399 calibrators flagged before averaging, #163 FITS headers, #407 release timings |
+| Day one for a CARACal user (7) | #324, #327, #328 config check; #388 refusals before writing; #316 pip quickstart; #362 default stages without selfcal; #341 band in the scope warning |
+| MIT S/M units that touch v0.7.0 work (16) | M3 #257, M6 #263, M8 #267, M9 #269, M10 #271, M11 #273, M12 #275, M13 #277, M15 #281, M16 #283, M17 #285, M18 #287, M21 #292, M22 #294, M26 #302, M27 #304 ([mit-rewrite-plan.md](mit-rewrite-plan.md) section 9) |
 
-**Secondary** (kept from the earlier v0.7.0):
+"What the CARACal default run hits" means a step of CARACal's shipped `meerkat-continuum-defaults.yml`
+(transform, prep, flag, crosscal, flag target, selfcal) or the gate's measurement needs it. An MIT unit
+"touches v0.7.0 work" when a kept issue edits one of its files (the clean-room rule allows only bug fixes
+in a file under rewrite) or a kept unit depends on it (M11 after M9 after M6; M13, M15-M17 after M12).
 
-| Issue | Item | Done when |
-| --- | --- | --- |
-| #4 | Multi-node executor on a real site, with scaling | Output identical to one node; strong scaling over 1-8 nodes measured against QuartiCal and `wsclean-mp` |
-| #5 | MSv4 stores; the Rust zarrs reader if it pays | Each stage identical to the MSv2 path, with its own gate |
-| #8 | Open CASA tasks: tfcrop parity, the rang.tasks layer | Parity with CASA, or still refused |
-| #27 | Agentic tooling, piece 2: an agent benchmark from the frozen gates | The benchmark runs in CI or on a schedule |
+## v0.9.0: polish (milestone v0.9.0)
+
+Created by the owner on 2026-12-09 with the split of v0.7.0.
+
+**Goal.** "Polish: is rang the fastest, easiest and most correct tool at every step?" Every step, method
+and algorithm becomes the fastest, most accurate, easiest to use and correct at its task.
+
+**Done when:** each issue on the milestone has merged on ordinary checks (`AGENTS.md`, Claims) or been
+closed with a recorded reason; a claim of better results goes to v0.8.0 instead.
+
+**Contents (192 issues, moved from v0.7.0):**
+- the improvement backlog's entries v0.7.0 does not need: 177, by area in
+  [improvement-backlog.md](improvement-backlog.md) (Release column);
+- the cluster and MSv4 secondaries #4 (multi-node executor), #5 (MSv4 stores), #8 (open CASA tasks,
+  tfcrop) and #27 (agent benchmark), with #32 (joined-IQUV memory), #62 (Stokes V light curves) and
+  #70 (Stimela Ninja recipe);
+- MIT S/M units that touch no v0.7.0 work: M5 #261 (w-stacking, to drop), M14 #279, M19 #288, M20 #290,
+  M23 #296 (lsm.html writer and Crystalball/DDFacet/killMS readers to drop), M24 #298, M25 #300 (EIDOS
+  control, to drop), M28 #306 (oracle tools, not rewritten).
+
+Order within v0.9.0: the first wave's profiles (#173, #146, #312, on v0.7.0) rank the speed entries;
+#242 (reader LRU) is the first v0.9.0 item the backlog names after the wave.
 
 ## v0.8.0: beyond the state of the art (milestone v0.8.0)
 
@@ -133,11 +151,16 @@ CARACal. Nothing is promised.
 
 | Issue | Item | Done when |
 | --- | --- | --- |
-| #65 | Self-calibration against CARACal (QuartiCal plus WSClean): wall time and memory at matched quality | Read once, frozen first |
+| #65 | Self-calibration against CARACal (QuartiCal plus WSClean): wall time and memory at matched quality | Read once, frozen first (tier 1 is part of v0.7.0's done-when) |
 | #24 | CLEAN against regularised and learned imagers on MeerKAT truth skies | Measured |
 | #20 | Method proposals from the literature digest | Each measured, or declined by the owner |
 | #396 | DD in the pipeline against DDFacet + killMS and QuartiCal + WSClean facets (survey item 9) | Read once, frozen first |
 | #44, #45, #46 | Learned stages: screenings, the learned selfcal loop, retraining for agents (#46 needs a passed stage, so it waits on F8) | Each measured or recorded null |
+| #326 | MIT: the four L units M1 #252, M2 #255, M4 #259, M7 #265, and the switch M29 #308 | Each unit at its gate; the switch after every unit ([mit-rewrite-plan.md](mit-rewrite-plan.md)) |
+
+MIT runs in parallel with v0.7.0 at lower priority (owner, 2026-12-09). Open point: the switch M29 comes
+after every unit, but eight S/M units are now on v0.9.0; either they land before v0.8.0 ships or M29
+moves to v0.9.0 (owner decision; nothing moved).
 
 ## Later: other telescopes (milestone Later)
 
@@ -154,8 +177,8 @@ The rule stays: don't generalise beyond MeerKAT until a second telescope's data 
 1. **Finish MeerKAT before scaling it.** v0.5.0 and v0.6.0 close the bands, the wide-field calibration
    and the time-domain products that MeerKAT users ask for. The testers' requests (#57, #59) belong here.
 2. **Replace CARACal next** (owner, 2026-12-09). A user switches when their CARACal configuration runs
-   through rang with known differences, faster and with better diagnostics. The cluster path and native
-   MSv4 follow as secondary items, since S band and DD calibration multiply data volume.
+   through rang with known differences, faster and with better diagnostics. Polish beyond that goal,
+   the cluster path and native MSv4 moved to v0.9.0 with the split of 2026-12-09.
 3. **Claims last, measured early.** The record so far (gain-TV flagging, pointing, the learned flagger
    F2-F7) is that promising ideas were null. v0.8.0's comparisons can start earlier on shared slots;
    only measured winners ship.
@@ -336,6 +359,35 @@ ang`.
 - #9 P1 (residual snapshot light curves) approved for v0.5.0.
 - #15's first direction-dependent piece: faceted imaging with per-facet gain solutions.
 - 2026-11-25: the testers' list for 0.5.0 (Killick for Oleg Smirnov, after RCW57 and rho Oph), worst first: #57, #58, #48, #59, #60. All five join v0.5.0.
+
+## Owner decisions (2026-12-09)
+
+Verbatim: "Yes split v0.7.0, adopt CARACal flags, follow your recommendations".
+
+1. **Split v0.7.0.** v0.7.0 keeps only what "Can I use rang instead of CARACal on my MeerKAT data,
+   continuum and spectral line?" needs, plus the backlog's first wave of 25: the CARACal-replacement run
+   and its gates, the UHF/S-band/gate-3c misses, #65 tier 1, the survey's top-10 items, the
+   spectral-line parity issues, the configuration and usability items a CARACal user hits on day one,
+   and bugs. Everything else moved to the new milestone **v0.9.0**, "Polish: is rang the fastest,
+   easiest and most correct tool at every step?" The cluster and MSv4 secondaries (#4, #5, #27, #8) went
+   to v0.9.0. MIT: the CARACal goal first, the MIT L units in parallel at lower priority; S/M units that
+   touch no v0.7.0 work moved to v0.9.0; the four L units and the switch stay on v0.8.0. v0.8.0
+   otherwise unchanged. Result: v0.7.0 115 open (99 plus 16 MIT units), v0.9.0 192.
+2. **CARACal comparison.** The gated v0.7.0 comparison adopts CARACal's own target flags (both sides
+   start from the same flags); flagging is compared separately. CARACal as shipped (CubiCal +
+   AOFlagger) is the comparator of record, QuartiCal + Tricolour is reported beside it, and the gate is
+   read on both (`research/cubical-oracle.md` section 9).
+3. **Spectral line** ([spectral-line-scope.md](spectral-line-scope.md) section 8). D2: clean-room
+   smooth+clip masking in Rust, SoFiA-2 kept as catalogue tool and oracle. D3: gate on the modern CASA
+   6.7.6 + WSClean 3.7 chain; the CARACal-as-shipped arm is read, not gated. D5: MIGHTEE DR1 cubes are
+   oracle-only, not in the repository. D1: the coordinator asks the owner before any SARAO archive
+   request.
+4. **MIT** ([mit-rewrite-plan.md](mit-rewrite-plan.md) section 9). Rewrite only the derived pieces and
+   the rule-bearing functions, not all 68 files. Written tables are accepted on exact read-back by
+   casacore and CASA where byte identity is impossible. The training-data caveat is stated, and a
+   licensing expert's review is wanted before the first L unit and before the switch; the coordinator
+   asks the owner before contacting anyone. End state: MIT, keeping the BSD and SunPro notices. The
+   items of the plan's decision 4 are dropped rather than rewritten.
 
 ## For the coordinator
 
