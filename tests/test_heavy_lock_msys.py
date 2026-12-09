@@ -56,14 +56,49 @@ def _env(tmp_path: Path) -> dict:
     return env
 
 
-def _wait(path: Path, p: subprocess.Popen, seconds: float = 60.0) -> int:
+def _wait(path: Path, p: subprocess.Popen | None, seconds: float = 60.0) -> int:
+    """The pid in `path` once it is there. On Windows a read can meet the
+    file while its writer replaces or still holds it (PermissionError, or an
+    empty read; issue #444): that is not yet there, so read again."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if path.exists():
+        try:
             return int(path.read_text())
-        assert p.poll() is None, "the job ended early"
+        except (FileNotFoundError, PermissionError, ValueError):
+            pass
+        assert p is None or p.poll() is None, "the job ended early"
         time.sleep(0.1)
     raise AssertionError(f"{path} did not appear")
+
+
+def _burner_cpu(pid: int) -> float | None:
+    """The burner's own CPU seconds."""
+    if sys.platform == "win32":
+        return hl._win_cpu(pid)
+    return (hl.process_table() or {}).get(pid, (0, None))[1]
+
+
+def _counts_the_burner(holders: list[int], burner: int, tries: int = 5) -> None:
+    """Each hold's tree figure counts the burner below it: at least half the
+    cores the burner itself used over the same window.
+
+    Relative to the burner, not an absolute figure (issue #444: `> 0.4`
+    cores failed at 0.37 on a loaded runner, where the burner got no more):
+    a hold that does not see the burner reads about 0 at any load, one that
+    does reads what the burner got. A sample where the burner got under a
+    tenth of a core cannot tell the two apart, so the measurement (not the
+    test) is repeated, up to `tries` times."""
+    seen = []
+    for _ in range(tries):
+        w0, b0 = time.monotonic(), _burner_cpu(burner)
+        cores = hl.tree_cores(holders, 2.0)
+        w1, b1 = time.monotonic(), _burner_cpu(burner)
+        assert b0 is not None and b1 is not None, "the burner is not readable"
+        own = (b1 - b0) / (w1 - w0)
+        seen.append((own, cores))
+        if own >= 0.1 and all(c is not None and c >= 0.5 * own for c in cores.values()):
+            return
+    raise AssertionError(f"(burner cores, tree cores) per sample: {seen}")
 
 
 def _helper(*args: str) -> list[str]:
@@ -95,7 +130,7 @@ def test_status_figures_see_a_job_below_git_bash(tmp_path, mode):
         assert job is not None and not hl.walk_only(p.pid)
         assert {p.pid, burner} <= (job.pids() or set())
         job.close()
-        assert hl.tree_cores([p.pid], 2.0)[p.pid] > 0.4
+        _counts_the_burner([p.pid], burner)
         assert hl.tree_rss([p.pid])[p.pid] > 200e6
         # Why the job is needed: the parent walk does not reach the burner.
         shell = {q: (v[0], 0.0) for q, v in hl._win_snapshot().items()}
@@ -167,13 +202,12 @@ def test_a_run_inside_a_run_is_measured_by_both(tmp_path):
     )
     try:
         burner = _wait(tmp_path / "pid", p)
-        second = int((tmp_path / "inner.pid").read_text())
+        second = _wait(tmp_path / "inner.pid", p)
         for holder in (p.pid, second):
             job = hl.open_job(holder)
             assert job is not None and burner in (job.pids() or set())
             job.close()
-        cores = hl.tree_cores([p.pid, second], 2.0)
-        assert min(cores.values()) > 0.4, cores
+        _counts_the_burner([p.pid, second], burner)
     finally:
         (tmp_path / "stop").touch()
         rc = p.wait(60)
@@ -197,10 +231,7 @@ def test_a_process_left_behind_outlives_run(tmp_path):
     )
     try:
         assert r.returncode == 0
-        end = time.monotonic() + 30
-        while not (tmp_path / "pid").exists() and time.monotonic() < end:
-            time.sleep(0.1)
-        left = int((tmp_path / "pid").read_text())
+        left = _wait(tmp_path / "pid", None, 30.0)
         time.sleep(0.5)
         assert hl.pid_alive(left)
     finally:
@@ -273,10 +304,18 @@ def test_an_orphan_in_the_jobs_process_group_is_counted(tmp_path):
         table = hl.process_table([p.pid])
         assert burner not in hl._tree(table, p.pid)
         assert burner in hl._job_tree(table, p.pid)
-        a = hl._proc_tree_cpu(p.pid)
-        assert hl.tree_cores([p.pid], 2.0)[p.pid] > 0.4
-        b = hl._proc_tree_cpu(p.pid)
-        assert b[0] - a[0] > 0.8
+        _counts_the_burner([p.pid], burner)
+        # The tree's CPU seconds include the burner's: at least 0.8 of what
+        # the burner used meanwhile, not a fixed 0.8 s, which needs 0.4 of a
+        # core over the 2 s and so fails on a loaded host (issue #444); the
+        # reading repeats when the burner got under 0.1 s.
+        for _ in range(5):
+            a, b0 = hl._proc_tree_cpu(p.pid), _burner_cpu(burner)
+            time.sleep(1.0)
+            b, b1 = hl._proc_tree_cpu(p.pid), _burner_cpu(burner)
+            if b1 - b0 >= 0.1:
+                break
+        assert b[0] - a[0] >= 0.8 * (b1 - b0) and b1 - b0 >= 0.1, (a, b, b0, b1)
         assert hl.tree_rss([p.pid])[p.pid] > 200e6
     finally:
         (tmp_path / "stop").touch()

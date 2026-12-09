@@ -10,10 +10,10 @@ chunk task runs release the GIL. The comparisons on the public fixture and
 on w3.ms are `tools/oracles/multinode/run.py` (arms Dk*)."""
 
 import importlib.util
-import itertools
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -341,10 +341,20 @@ def test_slurm_dask_workers_equal_one_process(tmp_path, monkeypatch):
 # -- the GIL ------------------------------------------------------------------------
 
 
-def _longest_stall(fn, *args):
-    """(seconds `fn(*args)` took, the longest gap another Python thread saw
-    between two of its ticks meanwhile)."""
-    ticks = []
+def _ticks_inside(call, want=3, cap_s=5.0):
+    """(ticks another Python thread took in the middle half of `call`'s runs,
+    runs): `call` repeats until `want` such ticks or `cap_s` seconds.
+
+    Counts, not wall time (issue #444: the longest gap between ticks, the
+    earlier measure, grew with runner load and with Windows' 15.6 ms sleep
+    steps, and a repeated call let ticks in between calls). The switch
+    interval is raised for the measurement, so this thread gives up the GIL
+    only where it releases it itself: a call that holds the GIL in C lets no
+    tick in at any host load. The outer quarters of each run are left out
+    too, where the call's own Python lines run. A released GIL gives ticks
+    unless the ticker gets no CPU at all, so the call repeats rather than
+    failing on a starved run."""
+    ticks: list[float] = []
     done = threading.Event()
 
     def ticker():
@@ -353,21 +363,28 @@ def _longest_stall(fn, *args):
             time.sleep(0.0005)
 
     t = threading.Thread(target=ticker)
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(30.0)
     t.start()
     time.sleep(0.02)
-    t0 = time.perf_counter()
-    fn(*args)
-    t1 = time.perf_counter()
-    done.set()
-    t.join()
-    inside = [x for x in ticks if t0 <= x <= t1]
-    edges = [t0, *inside, t1]
-    return t1 - t0, max(b - a for a, b in itertools.pairwise(edges))
+    spans, inside = [], 0
+    try:
+        end = time.perf_counter() + cap_s
+        while inside < want and time.perf_counter() < end:
+            s = time.perf_counter()
+            call()
+            e = time.perf_counter()
+            q = (e - s) / 4
+            spans.append((s, e))
+            inside += sum(s + q < x < e - q for x in ticks[-10_000:])
+    finally:
+        done.set()
+        t.join()
+        sys.setswitchinterval(interval)
+    return inside, len(spans)
 
 
-def test_the_polarisation_kernels_release_the_gil():
-    """cal_parang_rotate ran with the GIL held before this branch; with it
-    released, another thread keeps ticking while it runs."""
+def _rotate_call():
     from rang import cal_pol
 
     rng = np.random.default_rng(1)
@@ -375,18 +392,21 @@ def test_the_polarisation_kernels_release_the_gil():
     data = (rng.standard_normal((nrow, nchan, 4)) + 0j).astype(np.complex64)
     p = rng.uniform(-1, 1, nrow)
     q = rng.uniform(-1, 1, nrow)
+    return lambda: cal_pol.rotate(data, p, q)
 
-    # Windows sleeps in ~15.6 ms steps, so a run of tens of ms cannot tell a
-    # released GIL from a held one: repeat the call until the run is >= 0.25 s.
-    def repeat(n):
-        for _ in range(n):
-            cal_pol.rotate(data, p, q)
 
-    n = 1
-    took, stall = _longest_stall(repeat, n)
-    while took < 0.25 and n < 64:
-        n *= 4
-        took, stall = _longest_stall(repeat, n)
-    if took < 0.1:
-        pytest.skip(f"the kernel ran {took:.3f} s, too short to tell")
-    assert stall < 0.5 * took, (took, stall)
+def test_the_polarisation_kernels_release_the_gil():
+    """cal_parang_rotate ran with the GIL held before this branch; with it
+    released, another thread keeps ticking while it runs."""
+    inside, runs = _ticks_inside(_rotate_call())
+    assert inside >= 3, (inside, runs)
+
+
+def test_a_call_that_holds_the_gil_shows_no_ticks():
+    """The control of the test above: `sorted` on a list of ints stays in C
+    with the GIL held, and no tick lands inside it."""
+    if not getattr(sys, "_is_gil_enabled", lambda: True)():
+        pytest.skip("free-threaded Python: no GIL to hold")
+    values = np.random.default_rng(2).permutation(400_000).tolist()
+    inside, runs = _ticks_inside(lambda: sorted(values), cap_s=1.0)
+    assert inside == 0 and runs >= 2, (inside, runs)

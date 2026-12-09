@@ -9,6 +9,20 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Tests (issue #444): the timing and process-tree tests that went red on loaded CI runners now assert on counts and
+  CPU time, not wall time. GIL release (`tests/test_dask.py`): ticks of another thread inside the middle half of the
+  kernel's run, with the switch interval raised so only a released GIL lets one in, repeated until 3 ticks (cap 5 s);
+  a new control shows a call that holds the GIL (`sorted`) gets none. Pool threads
+  (`tests/test_heavy_lock_threads.py`): each thread's own CPU time; exactly `slots` threads do at least 0.05 s and
+  2 % of the pool's work (the child runs on, to 30 s, until a second thread has), now checked on CI too (the
+  CPU-over-wall lower bound was skipped there). Git Bash and orphan jobs
+  (`tests/test_heavy_lock_msys.py`): a hold's tree figure must be at least half the cores the burner itself got in
+  the same window, the measurement repeated (up to 5) when the burner got under 0.1 core, instead of `> 0.4` cores;
+  a pid file met mid-replace (`PermissionError`, empty read) is read again. 100 runs each on glacier, the tests pinned
+  to 2 logical CPUs shared with 4 busy processes, failures before -> after: pool threads 100 -> 0, Git Bash job
+  figures 142/300 -> 0/300, run inside a run 63 -> 0, process left behind 0 -> 0, GIL 0 -> 0 (the control 0/100);
+  on WSL (Linux, 2 CPUs, 4 busy processes) the orphan test 66 -> 0. The GIL and threads controls fail as they should
+  (a GIL-holding call gets 0 ticks; a pool of 1 or 4 threads gives 1 or 4 busy threads).
 - MS reader (issue #439): the tiled reader no longer takes a zero-filled `Vec` per tile. A read's output is allocated
   once at its size (was grown row by row), evicted tiles' buffers are read into again, strides and the column's tile
   offset are computed once per hypercube, and booleans decode straight into the cell; StandardStMan and
