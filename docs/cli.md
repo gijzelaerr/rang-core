@@ -515,6 +515,10 @@ selfcal:
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
+  solver_flags:
+    mode: "off"  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve; Sd terms only
+    sigma: 10.0  # cell threshold (QuartiCal: threshold_bl)
+    global_sigma: 10.0  # global threshold (QuartiCal: threshold_global)
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode

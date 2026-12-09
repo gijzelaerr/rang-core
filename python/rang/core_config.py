@@ -929,6 +929,23 @@ SCHEMA = {
         "cleanmask_fill_holes": _k(
             False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
+        # research/selfcal-madflags.md: CARACal's madmax (CubiCal flag_madmax)
+        # as QuartiCal's mad_flags, one pass after each Sd solve.
+        "solver_flags": {
+            "mode": _k(
+                "off",
+                "choice",
+                "residual flags after each selfcal solve (research/selfcal-madflags.md, "
+                "CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule "
+                "on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the "
+                "apply, one pass and no re-solve; Sd terms only",
+                ("off", "quartical"),
+            ),
+            "sigma": _k(10.0, "float", "cell threshold (QuartiCal: threshold_bl)"),
+            "global_sigma": _k(
+                10.0, "float", "global threshold (QuartiCal: threshold_global)"
+            ),
+        },
     },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
@@ -2028,6 +2045,7 @@ def refusals(config, stages):
                 )
             )
         out += _selfcal_image_refusals(config)
+        out += _selfcal_flag_refusals(sc)
     out += _learned_refusals(config, stages)
     return out
 
@@ -2066,6 +2084,28 @@ def _solver_flag_refusals(config, no):
             "#58",
             "the flag pass writes FLAG from the calibrate process: data.processes 1 only",
         )
+
+
+def _selfcal_flag_refusals(sc):
+    """`selfcal.solver_flags` (research/selfcal-madflags.md): Sd terms only,
+    positive thresholds."""
+    sf = sc["solver_flags"]
+    if sf["mode"] == "off":
+        return []
+    where = "selfcal.solver_flags"
+    out = []
+    kinds = sorted({t["type"] for t in sc["terms"]} - {"Sd"})
+    if kinds:
+        out.append(
+            Refusal(
+                f"{where}.mode",
+                "",
+                f"flags after Sd solves only (research/selfcal-madflags.md), not {kinds}",
+            )
+        )
+    if not (sf["sigma"] > 0 and sf["global_sigma"] > 0):
+        out.append(Refusal(f"{where}.sigma", "", "thresholds must be positive"))
+    return out
 
 
 def _learned_refusals(config, stages):
@@ -2616,7 +2656,13 @@ HASH_DEFAULTS = {
         "df_calwt": False,
     },
     # P9: the in-memory model at its default leaves selfcal's hash.
-    "selfcal": {"average_time": False, "write_model": False, "apply_in_imager": False},
+    "selfcal": {
+        "average_time": False,
+        "write_model": False,
+        "apply_in_imager": False,
+        # research/selfcal-madflags.md: the flag pass at its default (off).
+        "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
+    },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {

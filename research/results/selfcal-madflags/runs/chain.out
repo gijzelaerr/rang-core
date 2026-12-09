@@ -1,0 +1,45 @@
+2026-12-09T07:53:00+02:00 build
+2026-12-09T08:01:48+02:00 stage
+heavy_lock: backfilling past head 01796795685274440911-linux-3247849.json (waited 10 of 15 min)
+2026-12-09T08:04:45+02:00 start s-Rp
+heavy_lock: waiting for head 01796795685274440911-linux-3247849.json (no room to backfill)
+heavy_lock: backfilling past head 01796795685274440911-linux-3247849.json (waited 13 of 15 min)
+2026-12-09T08:14:48+02:00 end s-Rp rc=0
+2026-12-09T08:14:49+02:00 start c1-Rp
+heavy_lock: waiting for head 01796796506849808487-linux-3259061.json (no room to backfill)
+heavy_lock: waiting for head 01796796506849808487-linux-3259061.json, past its 15 min drain limit (draining)
+2026-12-09T09:28:38+02:00 end c1-Rp rc=0
+2026-12-09T09:28:38+02:00 start c1-R
+heavy_lock: waiting for head 01796800298991514594-linux-3319584.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796800748439878150-linux-3327101.json, which fits
+heavy_lock: waiting for head 01796800792743209507-linux-3327739.json (no room to backfill)
+heavy_lock: waiting for head 01796800946136046563-linux-3331855.json (no room to backfill)
+heavy_lock: waiting for head 01796800978845778177-linux-3332902.json (no room to backfill)
+heavy_lock: waiting for head 01796800978848407463-linux-3332901.json (no room to backfill)
+heavy_lock: waiting for head 01796800978848407463-linux-3332901.json, which fits
+heavy_lock: waiting for head 01796801229671088845-linux-3337090.json (no room to backfill)
+heavy_lock: waiting for head 01796801229671088845-linux-3337090.json, which fits on lent CPU
+heavy_lock: waiting for shared jobs to fit
+2026-12-09T10:44:25+02:00 end c1-R rc=0
+2026-12-09T10:44:25+02:00 byte-identity c1-R
+heavy_lock: waiting for head 01796801372434134867-linux-3339560.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796801402843866604-linux-3339913.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796801408707912921-linux-3340108.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796801421270543536-linux-3340351.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796801857066225397-linux-3348059.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796802035550228259-linux-3350519.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796802578715265214-linux-3357636.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796803388058238156-linux-3367865.json, past its 15 min drain limit (draining)
+{"stores": 2, "fits": 60, "all_equal": true, "differ": []}
+2026-12-09T11:45:40+02:00 F1
+heavy_lock: waiting for head 01796806486203906089-linux-3404033.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796806826731111477-linux-3407514.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796807256433501548-linux-3412414.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796807502898005140-linux-3415169.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796808387998572987-linux-3425606.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796809180371114258-linux-3435840.json, past its 15 min drain limit (draining)
+ionice: failed to execute tm: No such file or directory
+2026-12-09T12:10:00+02:00 F2 (R+ vs Rf) and F3 flux pair (R+ vs O*)
+2026-12-09T12:10:56+02:00 F3 score
+2026-12-09T13:11:58+02:00 scored rc=0
+2026-12-09T13:11:58+02:00 chain done
