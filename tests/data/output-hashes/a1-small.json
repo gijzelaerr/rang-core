@@ -4,9 +4,9 @@
  "platforms": {
   "linux-x86_64": {
    "provenance": {
-    "commit": "5e1426d8cdc2787827476f29ddd6f930060e182a",
+    "commit": "6052f6aba5b81261e5730367cd3c2ae3df2760f8",
     "dirty": false,
-    "recorded_utc": "2026-12-09T09:46:05Z",
+    "recorded_utc": "2026-12-09T11:14:44Z",
     "host": "nash",
     "cpu": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
     "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
@@ -28,12 +28,12 @@
      ]
     },
     "seconds": {
-     "generate": 5.16,
-     "flag": 1.87,
-     "calibrate": 2.01,
-     "apply": 1.77,
-     "image": 6.41,
-     "selfcal": 13.06
+     "generate": 5.03,
+     "flag": 2.36,
+     "calibrate": 4.99,
+     "apply": 1.7,
+     "image": 6.31,
+     "selfcal": 17.75
     },
     "command": "python tools/output_hash_gate.py --update"
    },
@@ -145,15 +145,15 @@
     "image": {
      "ms:MODEL_DATA": "dd884cb22c4240e494d8e313b30aace55b1396b9c112c60c65ed59651e5d3d10",
      "fits:image/SIM-TARGET/image-dirty.fits": "e4ff5152a51ebc8d4e3edcf0e22946e428a424c7773d6f783969c79de9c1505e",
-     "fits:image/SIM-TARGET/image-dirty.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:image/SIM-TARGET/image-dirty.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:image/SIM-TARGET/image-image.fits": "f2e5e96d786b97dd0e3016d2a3c5a83329edcaa37d275cf14c25c2c02aabc12f",
-     "fits:image/SIM-TARGET/image-image.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:image/SIM-TARGET/image-image.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:image/SIM-TARGET/image-model.fits": "b4f0c2d11802c04cfbe68cf9042fa4255f527ac05623503121d3564107c72a74",
-     "fits:image/SIM-TARGET/image-model.fits#header": "c55994ec25cff397525af42e4abf56c2543cd003c0ce219a89a011fb58712023",
+     "fits:image/SIM-TARGET/image-model.fits#header": "531e19ce34731936668ff804c0c98957366b995e34051152910389d9b4fcada2",
      "fits:image/SIM-TARGET/image-psf.fits": "9d642493687dd905f703ccb88dc86f9ae7136b5762652cff0c70dcb6b787aeba",
-     "fits:image/SIM-TARGET/image-psf.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:image/SIM-TARGET/image-psf.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:image/SIM-TARGET/image-residual.fits": "8f3e204eb7780b759a9693b3eb558176edbdd07cde60390dc3e62471359aaf89",
-     "fits:image/SIM-TARGET/image-residual.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179"
+     "fits:image/SIM-TARGET/image-residual.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918"
     },
     "selfcal": {
      "ms:CORRECTED_DATA": "00e74f930e9c4d197f54198d37f6eb09d84aa42d06889e857399067d314cce6a",
@@ -245,33 +245,33 @@
      "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/jhj": "9721182a19c97e198357adda6d9cd321f1e2637f77ead8cdae1bcc6da1f62db3",
      "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/time_chunk": "ba553f9413e2fef99c0d1c2ad6c5d34ab435aef491a26c047ef48231c1631b75",
      "fits:selfcal/SIM-TARGET/final/image-dirty.fits": "0b3f55af56018c3592803fc4f1b9e7b3ed7eb883e48de16335d8cff403a4361d",
-     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": "447e7a53701dd86bfec5e64a23639d260415297a60c5947e6ebbefb220006c0b",
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": "eaf68abf8df7183491b7efa3c26037b89504f52f9dcd657cf01c28d14d9b2185",
      "fits:selfcal/SIM-TARGET/final/image-image.fits": "be4bcad5aefc433d72d460118cb2a6bbe9ed0991e1c8df58ccc8ba0873f7f0f7",
-     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": "447e7a53701dd86bfec5e64a23639d260415297a60c5947e6ebbefb220006c0b",
+     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": "eaf68abf8df7183491b7efa3c26037b89504f52f9dcd657cf01c28d14d9b2185",
      "fits:selfcal/SIM-TARGET/final/image-model.fits": "79ebbae9d11ec67aee574a52e2c3e693092af3c1253c48b281785431318d0552",
-     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": "9e7b2d2c6472451c867fffc5785582c7a34fa50b8fbd3da09b09ebbe7d7dd6f5",
+     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": "6366781de11cd365d963422000da188cc7afae2a2ed1e723d3c29194acbf6a36",
      "fits:selfcal/SIM-TARGET/final/image-psf.fits": "9d642493687dd905f703ccb88dc86f9ae7136b5762652cff0c70dcb6b787aeba",
-     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": "447e7a53701dd86bfec5e64a23639d260415297a60c5947e6ebbefb220006c0b",
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": "eaf68abf8df7183491b7efa3c26037b89504f52f9dcd657cf01c28d14d9b2185",
      "fits:selfcal/SIM-TARGET/final/image-residual.fits": "6852b7eca3a6856097d79dd60f1bd38496d4e19d92a8d98893093e18d762ef7e",
-     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": "447e7a53701dd86bfec5e64a23639d260415297a60c5947e6ebbefb220006c0b",
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": "eaf68abf8df7183491b7efa3c26037b89504f52f9dcd657cf01c28d14d9b2185",
      "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits": "e4ff5152a51ebc8d4e3edcf0e22946e428a424c7773d6f783969c79de9c1505e",
-     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:selfcal/SIM-TARGET/round-1/image-image.fits": "f2e5e96d786b97dd0e3016d2a3c5a83329edcaa37d275cf14c25c2c02aabc12f",
-     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:selfcal/SIM-TARGET/round-1/image-model.fits": "b4f0c2d11802c04cfbe68cf9042fa4255f527ac05623503121d3564107c72a74",
-     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": "c55994ec25cff397525af42e4abf56c2543cd003c0ce219a89a011fb58712023",
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": "531e19ce34731936668ff804c0c98957366b995e34051152910389d9b4fcada2",
      "fits:selfcal/SIM-TARGET/round-1/image-psf.fits": "9d642493687dd905f703ccb88dc86f9ae7136b5762652cff0c70dcb6b787aeba",
-     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179",
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918",
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": "8f3e204eb7780b759a9693b3eb558176edbdd07cde60390dc3e62471359aaf89",
-     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "1167f382ec6a56653883abcb5db740ec17f229b59130fbac236a19ae09940179"
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "f3c1686d6bdbb35e451964cbd93966571ba7fbe1a0e790fa091a18e83f6a1918"
     }
    }
   },
   "win32-amd64": {
    "provenance": {
-    "commit": "934e62d61633af7225a22206b3c453b9301046a4",
+    "commit": "079b840a84599b66b265950281c239253d6a6f62",
     "dirty": false,
-    "recorded_utc": "2026-12-09T10:18:33Z",
+    "recorded_utc": "2026-12-09T10:39:52Z",
     "host": "glacier",
     "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
     "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
@@ -293,12 +293,12 @@
      ]
     },
     "seconds": {
-     "generate": 3.54,
-     "flag": 2.49,
-     "calibrate": 2.3,
-     "apply": 1.97,
-     "image": 2.66,
-     "selfcal": 5.81
+     "generate": 9.27,
+     "flag": 5.9,
+     "calibrate": 5.48,
+     "apply": 4.71,
+     "image": 7.02,
+     "selfcal": 13.93
     },
     "command": "python tools/output_hash_gate.py --update"
    },
@@ -410,15 +410,15 @@
     "image": {
      "ms:MODEL_DATA": "31e817898d01258725874d53e115c3a2d31ef629abb6c03053552aa0b59732eb",
      "fits:image/SIM-TARGET/image-dirty.fits": "c735bd3373f481a49f4533db0fe009e9a4c5e2924d44652a9146b9fc29c75611",
-     "fits:image/SIM-TARGET/image-dirty.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:image/SIM-TARGET/image-dirty.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:image/SIM-TARGET/image-image.fits": "e106c41fa3a0d9bcb93e92c8b1b45855f39d7ad4c56b13ff98454c15b03b0d04",
-     "fits:image/SIM-TARGET/image-image.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:image/SIM-TARGET/image-image.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:image/SIM-TARGET/image-model.fits": "2cbdc9c14c4e71de83a01f6736af24aa1a356d97eafd349a993bdaf75f1bfd1f",
-     "fits:image/SIM-TARGET/image-model.fits#header": "38f067a9b14fd0be78be71e81577f6dc43979ae1d62b832090e90992309ea512",
+     "fits:image/SIM-TARGET/image-model.fits#header": "076363bef638fec5a4759546bb2f549aae95b54b587cc7d1dec8b271a25dddd0",
      "fits:image/SIM-TARGET/image-psf.fits": "721f653f2112efc8b754f0bebf9c68aa2227bed5918eafa4ba01ff2ad1e24590",
-     "fits:image/SIM-TARGET/image-psf.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:image/SIM-TARGET/image-psf.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:image/SIM-TARGET/image-residual.fits": "8ce8b13a42cbb270ce857ab02a846f51effcf569388ab942a805fb38bd97cf1b",
-     "fits:image/SIM-TARGET/image-residual.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e"
+     "fits:image/SIM-TARGET/image-residual.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694"
     },
     "selfcal": {
      "ms:CORRECTED_DATA": "72e467395399df93bc721f886dd70265832802674af1cbf6c25b8dc143b58413",
@@ -510,25 +510,25 @@
      "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/jhj": "9721182a19c97e198357adda6d9cd321f1e2637f77ead8cdae1bcc6da1f62db3",
      "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/time_chunk": "ba553f9413e2fef99c0d1c2ad6c5d34ab435aef491a26c047ef48231c1631b75",
      "fits:selfcal/SIM-TARGET/final/image-dirty.fits": "29bed637ed9f6cc1b213667e94eb937cf6a55551ac687ef4b7e4cde0bdb5ed60",
-     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": "d12f01237bc3cbc2000b9cf2fa3813cbf55a4375b3d70e18c96cba2dec4faf48",
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": "8ace117778aa998a907edf48f548565f04d7a9fef744fba2bae7b3c2ae46b7df",
      "fits:selfcal/SIM-TARGET/final/image-image.fits": "4e7fee375783b0a0ee80c5c8acb236e20e47e33dc44f8490c4802f2099798c84",
-     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": "d12f01237bc3cbc2000b9cf2fa3813cbf55a4375b3d70e18c96cba2dec4faf48",
+     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": "8ace117778aa998a907edf48f548565f04d7a9fef744fba2bae7b3c2ae46b7df",
      "fits:selfcal/SIM-TARGET/final/image-model.fits": "7ca3e3869aa4e6e9662c6efcfff5d2cea4c28966e618b244d1dccf16aa94d7d1",
-     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": "e20e56b49fdb78170f8a076ab26e12af14d2e974cfb2bf6980567425c2d10c78",
+     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": "f0d57d627e8526745ce2ac241d2edd25eadef47625d9347a47fbafab53196007",
      "fits:selfcal/SIM-TARGET/final/image-psf.fits": "721f653f2112efc8b754f0bebf9c68aa2227bed5918eafa4ba01ff2ad1e24590",
-     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": "d12f01237bc3cbc2000b9cf2fa3813cbf55a4375b3d70e18c96cba2dec4faf48",
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": "8ace117778aa998a907edf48f548565f04d7a9fef744fba2bae7b3c2ae46b7df",
      "fits:selfcal/SIM-TARGET/final/image-residual.fits": "809e9c161fa129c45b217e43a3f9ac9415b8ddf2e6c02566d783ff2a8d806246",
-     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": "d12f01237bc3cbc2000b9cf2fa3813cbf55a4375b3d70e18c96cba2dec4faf48",
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": "8ace117778aa998a907edf48f548565f04d7a9fef744fba2bae7b3c2ae46b7df",
      "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits": "c735bd3373f481a49f4533db0fe009e9a4c5e2924d44652a9146b9fc29c75611",
-     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:selfcal/SIM-TARGET/round-1/image-image.fits": "e106c41fa3a0d9bcb93e92c8b1b45855f39d7ad4c56b13ff98454c15b03b0d04",
-     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:selfcal/SIM-TARGET/round-1/image-model.fits": "2cbdc9c14c4e71de83a01f6736af24aa1a356d97eafd349a993bdaf75f1bfd1f",
-     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": "38f067a9b14fd0be78be71e81577f6dc43979ae1d62b832090e90992309ea512",
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": "076363bef638fec5a4759546bb2f549aae95b54b587cc7d1dec8b271a25dddd0",
      "fits:selfcal/SIM-TARGET/round-1/image-psf.fits": "721f653f2112efc8b754f0bebf9c68aa2227bed5918eafa4ba01ff2ad1e24590",
-     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e",
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694",
      "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": "8ce8b13a42cbb270ce857ab02a846f51effcf569388ab942a805fb38bd97cf1b",
-     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "3985dd82ed845a8e8e7144d4e05afff436f9d58b839df48bfa6c3de5f8d92c0e"
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": "768fc4a4a089d7ae1c6c3efa829c10ff14e811494c2a458599340297865f9694"
     }
    }
   }

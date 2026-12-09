@@ -34,8 +34,12 @@
 - **References**: `tests/data/output-hashes/a1-small.json`, one entry per platform
   (`<sys.platform>-<machine>`) with provenance: commit, dirty flag, UTC time, host, CPU model,
   `rustc +1.93`, Python, NumPy, astropy, the pinned settings and the stage times. Recorded:
-  `win32-amd64` on glacier (AMD Ryzen 7 7700X) at `934e62d6`, `linux-x86_64` on nash (Xeon
-  E5-2695 v4) at `5e1426d8` (the same gate code; `934e62d6` adds documents only). A platform without an entry reports SKIPPED and passes (contributors on macOS or
+  `win32-amd64` on glacier (AMD Ryzen 7 7700X) and `linux-x86_64` on nash (Xeon E5-2695 v4),
+  first at `5e1426d8`/`934e62d6`. Merging main `2bdcd3cf` into the branch (gemclean now writes
+  TELESCOP, OBSERVER, OBJECT, RADESYS, MJD-OBS and WSC* cards from the MS and the command line)
+  changed 15 header hashes on each platform (5 image, 10 selfcal) and no array; the gate named
+  exactly those, and both references were recorded again (`079b840a` on glacier, `6052f6ab` on nash,
+  the same code). This is the gate's intended use. A platform without an entry reports SKIPPED and passes (contributors on macOS or
   aarch64). An intended change of outputs records the new reference with
   `python tools/output_hash_gate.py --update` in the same commit.
 - Not in CI: the references are per platform and recorded on the owner's hosts, so GitHub's runners
