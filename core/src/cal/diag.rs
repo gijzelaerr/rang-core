@@ -343,6 +343,143 @@ fn elem_complex(rop: &Jones, w: &[f64; 4], res: &Jones, jhr: &mut [C64; 2], jhj:
     jhj[1] = jhj[1] + real_scale(r3, w[3]) * r3.conj();
 }
 
+/// Whether every data, weight and model value is finite (a scalar model
+/// within `f32`'s range): with [`gain_bounded`] gains, the precondition of
+/// the parallel-hand kernels (`par_*`, #414). Under it every cross-hand
+/// value of the 2x2 products is finite, so each term the 2x2 arithmetic adds
+/// with a literal zero is a zero and each `1 * x` is `x`: the parallel-hand
+/// kernels give the same values, and the sums the same bits (a zero's sign
+/// can differ in a term, never in a sum that starts at `+0`). Outside it the
+/// 2x2 kernels run, so a non-finite value spreads as it always did.
+fn inputs_bounded(problem: &Problem) -> bool {
+    crate::solve::all_finite(problem.data)
+        && crate::solve::all_finite(problem.weights)
+        && match problem.model {
+            Model::Stored(m) => crate::solve::all_finite(m),
+            Model::Scalar(s) => s.iter().all(|x| x.abs() <= f64::from(f32::MAX)),
+        }
+}
+
+/// A gain the parallel-hand kernels take (#414): both hands finite with
+/// `1e-20 <= |g|^2 <= 1e20`, so no dropped cross-hand product overflows
+/// (with `f32` inputs it stays below about `1e260`) and no dropped
+/// `1/|g m|^2` is infinite.
+fn gain_bounded(g: &[C64; 2]) -> bool {
+    g.iter().all(|z| (1e-20..=1e20).contains(&z.norm2()))
+}
+
+/// One cell's parallel hands (#414), `[XX, YY]` of the operators and the
+/// weighted residual: `rop_pq = g_q conj(M)`, `rop_qp = g_p M`,
+/// `wr_pq = w r` with `r` the residual of `kind`, each by the 2x2 sweep's
+/// operations without the literal zeros and ones of `diag` and `IDENTITY`.
+struct ParCell {
+    w: [f64; 2],
+    rop_pq: [C64; 2],
+    rop_qp: [C64; 2],
+    wr_pq: [C64; 2],
+}
+
+#[inline(always)]
+fn par_cell(problem: &Problem, kind: Kind, cell: usize, gp: &[C64; 2], gq: &[C64; 2]) -> ParCell {
+    let wt = &problem.weights[4 * cell..4 * cell + 4];
+    let w = [f64::from(wt[0]), f64::from(wt[3])];
+    let d = &problem.data[8 * cell..8 * cell + 8];
+    let data = [
+        C64::new(f64::from(d[0]), f64::from(d[1])),
+        C64::new(f64::from(d[6]), f64::from(d[7])),
+    ];
+    let m = match problem.model {
+        Model::Stored(m) => {
+            let m = &m[8 * cell..8 * cell + 8];
+            [
+                C64::new(f64::from(m[0]), f64::from(m[1])),
+                C64::new(f64::from(m[6]), f64::from(m[7])),
+            ]
+        }
+        Model::Scalar(s) => {
+            let s = s[cell % problem.nchan];
+            [C64::new(s, 0.), C64::new(s, 0.)]
+        }
+    };
+    let rop_pq = [gq[0] * m[0].conj(), gq[1] * m[1].conj()];
+    let v_pq = [gp[0] * rop_pq[0].conj(), gp[1] * rop_pq[1].conj()];
+    let r: [C64; 2] = match kind {
+        Kind::DiagComplex => std::array::from_fn(|k| data[k] - v_pq[k]),
+        Kind::Phase => std::array::from_fn(|k| {
+            let n = if data[k].re == 0. && data[k].im == 0. {
+                C64::ZERO
+            } else {
+                C64::new((v_pq[k].norm2() / data[k].norm2()).sqrt(), 0.)
+            };
+            data[k] * n - v_pq[k]
+        }),
+    };
+    ParCell {
+        w,
+        rop_pq,
+        rop_qp: [gp[0] * m[0], gp[1] * m[1]],
+        wr_pq: [real_scale(r[0], w[0]), real_scale(r[1], w[1])],
+    }
+}
+
+/// [`elem_complex`] on the parallel hands (#414): `rop` and `res` are
+/// correlations 0 and 3; the same sums under [`inputs_bounded`] and
+/// [`gain_bounded`].
+#[inline(always)]
+fn par_elem_complex(
+    rop: [C64; 2],
+    w: [f64; 2],
+    res: [C64; 2],
+    jhr: &mut [C64; 2],
+    jhj: &mut [C64; 2],
+) {
+    jhr[0] = jhr[0] + res[0] * rop[0];
+    jhr[1] = jhr[1] + res[1] * rop[1];
+    let (r0, r3) = (rop[0], rop[1]);
+    jhj[0] = jhj[0] + real_scale(r0, w[0]) * r0.conj();
+    jhj[1] = jhj[1] + real_scale(r3, w[1]) * r3.conj();
+}
+
+/// [`elem_phase`] on the parallel hands (#414), as [`par_elem_complex`].
+#[inline(always)]
+fn par_elem_phase(
+    rop: [C64; 2],
+    w: [f64; 2],
+    gain: &[C64; 2],
+    res: [C64; 2],
+    jhr: &mut [f64; 2],
+    jhj: &mut [f64; 4],
+) {
+    let (normf_0, normf_3) = (absdivsq(rop[0]), absdivsq(rop[1]));
+    let r_0 = (res[0] * normf_0) * rop[0];
+    let r_3 = (res[1] * normf_3) * rop[1];
+    let (gc_0, gc_3) = (gain[0].conj(), gain[1].conj());
+    let minus_i = C64::new(-0., -1.);
+    jhr[0] += (minus_i * gc_0 * r_0).re;
+    jhr[1] += (minus_i * gc_3 * r_3).re;
+    let w_0 = normf_0 * C64::new(w[0], 0.);
+    let w_3 = normf_3 * C64::new(w[1], 0.);
+    let (jh_00, jh_33) = (ONE * rop[0], ONE * rop[1]);
+    let jhwj_00 = jh_00 * w_0 * jh_00.conj();
+    let jhwj_33 = jh_33 * w_3 * jh_33.conj();
+    jhj[0] += jhwj_00.re;
+    jhj[3] += jhwj_33.re;
+}
+
+/// One side of a cell on the parallel hands: `as_p` the `p` side.
+#[inline(always)]
+fn par_side(kind: Kind, c: &ParCell, as_p: bool, gp: &[C64; 2], gq: &[C64; 2], s: &mut GainState) {
+    let (rop, gain, res) = if as_p {
+        (c.rop_pq, gp, c.wr_pq)
+    } else {
+        (c.rop_qp, gq, [c.wr_pq[0].conj(), c.wr_pq[1].conj()])
+    };
+    match kind {
+        Kind::DiagComplex => par_elem_complex(rop, c.w, res, &mut s.jhr_c, &mut s.jhj_c),
+        Kind::Phase => par_elem_phase(rop, c.w, gain, res, &mut s.jhr_r, &mut s.jhj_r),
+    }
+}
+
 /// `compute_jhwj_jhwr_elem` of `phase` (four correlations, lop = I).
 fn elem_phase(
     rop: &Jones,
@@ -374,12 +511,41 @@ fn elem_phase(
 }
 
 /// `compute_jhj_jhr` for one interval's gains (indexed by antenna).
-fn accumulate(problem: &Problem, kind: Kind, cells: &[CellRef], states: &mut [GainState]) {
+/// `bounded` is [`inputs_bounded`] of the problem: with it and every gain
+/// [`gain_bounded`], the parallel-hand kernels (#414).
+fn accumulate(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+    bounded: bool,
+) {
     reset_sums(states);
+    let par = bounded && states.iter().all(|s| gain_bounded(&s.gain));
     if cells.len() < PARALLEL_CELLS || rayon::current_num_threads() < 2 {
-        accumulate_cells(problem, kind, cells, states);
+        if par {
+            accumulate_cells_par(problem, kind, cells, states);
+        } else {
+            accumulate_cells(problem, kind, cells, states);
+        }
     } else {
-        accumulate_by_antenna(problem, kind, cells, states);
+        accumulate_by_antenna(problem, kind, cells, states, par);
+    }
+}
+
+/// [`accumulate_cells`] on the parallel hands (#414).
+fn accumulate_cells_par(
+    problem: &Problem,
+    kind: Kind,
+    cells: &[CellRef],
+    states: &mut [GainState],
+) {
+    for c in cells {
+        let (p, q) = (c.p as usize, c.q as usize);
+        let (gp, gq) = (states[p].gain, states[q].gain);
+        let pc = par_cell(problem, kind, c.cell, &gp, &gq);
+        par_side(kind, &pc, true, &gp, &gq, &mut states[p]);
+        par_side(kind, &pc, false, &gp, &gq, &mut states[q]);
     }
 }
 
@@ -396,6 +562,7 @@ fn accumulate_by_antenna(
     kind: Kind,
     cells: &[CellRef],
     states: &mut [GainState],
+    par: bool,
 ) {
     let nant = states.len();
     let mut start = vec![0usize; nant + 1];
@@ -417,6 +584,15 @@ fn accumulate_by_antenna(
     }
     let gains: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
     states.par_iter_mut().enumerate().for_each(|(a, state)| {
+        if par {
+            for &(i, as_p) in &roles[start[a]..start[a + 1]] {
+                let c = &cells[i as usize];
+                let (gp, gq) = (gains[c.p as usize], gains[c.q as usize]);
+                let pc = par_cell(problem, kind, c.cell, &gp, &gq);
+                par_side(kind, &pc, as_p, &gp, &gq, state);
+            }
+            return;
+        }
         for &(i, as_p) in &roles[start[a]..start[a + 1]] {
             let c = &cells[i as usize];
             let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
@@ -719,6 +895,7 @@ fn run_interval(
     snapshots: &mut [Snapshot],
     k0: usize,
     n: usize,
+    bounded: bool,
 ) -> EpochRecord {
     let mut record = EpochRecord {
         counts: Vec::with_capacity(n),
@@ -726,7 +903,7 @@ fn run_interval(
     };
     for j in 0..n {
         let loop_idx = k0 + j;
-        accumulate(problem, kind, cells, states);
+        accumulate(problem, kind, cells, states, bounded);
         match step_states(states, kind, loop_idx, stop2) {
             Ok(counts) => record.counts.push(counts),
             Err(error) => {
@@ -820,6 +997,7 @@ fn solve_traced(
     let stop2 = settings.stop_criterion * settings.stop_criterion;
     let kind = settings.kind;
     let iterations = settings.max_iterations.max(1);
+    let bounded = inputs_bounded(problem);
     let mut snapshots = vec![EMPTY_SNAPSHOT; EPOCH * ngains];
     let mut k0 = 0;
     let (j, fraction) = loop {
@@ -829,7 +1007,17 @@ fn solve_traced(
             .zip(snapshots.par_chunks_mut(EPOCH * width))
             .enumerate()
             .map(|(interval, (chunk, snaps))| {
-                run_interval(problem, kind, &cells[interval], stop2, chunk, snaps, k0, n)
+                run_interval(
+                    problem,
+                    kind,
+                    &cells[interval],
+                    stop2,
+                    chunk,
+                    snaps,
+                    k0,
+                    n,
+                    bounded,
+                )
             })
             .collect();
         let mut first_error: Option<(usize, usize)> = None;
@@ -1291,6 +1479,112 @@ mod tests {
             }
             assert_eq!(runs[0], runs[1]);
         }
+    }
+
+    fn sum_bits(states: &[GainState]) -> Vec<u64> {
+        states
+            .iter()
+            .flat_map(|s| {
+                let c = s.jhj_c.iter().chain(&s.jhr_c).flat_map(|z| [z.re, z.im]);
+                c.chain(s.jhj_r).chain(s.jhr_r).map(f64::to_bits)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn parallel_hand_kernels_are_the_two_by_two_ones() {
+        // #414: the parallel-hand sums against the 2x2 serial sweep
+        // (`accumulate_cells`, unchanged), bit for bit, for both kinds, on
+        // stored and scalar models with exact and negative zeros, subnormal
+        // and large values in every correlation, zero cross-hand models,
+        // autocorrelation cells and gains of any amplitude.
+        let mut s = sim(9, 2, 40, 0.5, false);
+        let mut st = 414u64;
+        for i in 0..s.data.len() {
+            let u = lcg(&mut st);
+            let x = if u < 0.03 {
+                -0.
+            } else if u < 0.06 {
+                0.
+            } else if u < 0.08 {
+                f32::MIN_POSITIVE / 8.
+            } else if u < 0.09 {
+                -3e37
+            } else {
+                continue;
+            };
+            if lcg(&mut st) < 0.5 {
+                s.data[i] = x;
+            } else {
+                s.model[i] = x;
+            }
+        }
+        for cell in 0..s.nrow * s.nchan {
+            if lcg(&mut st) < 0.2 {
+                for k in [2, 3, 4, 5] {
+                    s.model[8 * cell + k] = 0.;
+                }
+            }
+        }
+        let scalar: Vec<f64> = (0..s.nchan).map(|c| 3. + c as f64 * 0.25).collect();
+        let stored = problem(&s);
+        let mut scaled = problem(&s);
+        scaled.model = Model::Scalar(&scalar);
+        for (p, seed) in [(&stored, 1u64), (&scaled, 2)] {
+            assert!(inputs_bounded(p));
+            let ngains = p.ntime_bins * p.nant;
+            let mut states = vec![FRESH; ngains];
+            let mut cells = interval_cells(p, &crate::solve::data_flags(p), &mut states, p.nant);
+            // Autocorrelation cells (p == q) in the sweep.
+            for (i, c) in [(3usize, 0u32), (17, 4), (30, 8)] {
+                let cell = cells[0][i].cell;
+                cells[0].insert(i, CellRef { cell, p: c, q: c });
+            }
+            let mut st = seed;
+            for amp in [false, true] {
+                for g in states.iter_mut() {
+                    g.gain = std::array::from_fn(|_| {
+                        let a = 6. * lcg(&mut st) - 3.;
+                        let r = if amp {
+                            (8. * lcg(&mut st) - 4.).exp()
+                        } else {
+                            1.
+                        };
+                        C64::new(r * a.cos(), r * a.sin())
+                    });
+                }
+                for kind in [Kind::DiagComplex, Kind::Phase] {
+                    for (t, chunk) in states.chunks_mut(p.nant).enumerate() {
+                        assert!(chunk.iter().all(|g| gain_bounded(&g.gain)));
+                        reset_sums(chunk);
+                        accumulate_cells(p, kind, &cells[t], chunk);
+                        let want = sum_bits(chunk);
+                        assert!(want.iter().any(|&b| b != 0));
+                        reset_sums(chunk);
+                        accumulate_cells_par(p, kind, &cells[t], chunk);
+                        assert_eq!(sum_bits(chunk), want, "{kind:?} serial");
+                        for par in [false, true] {
+                            reset_sums(chunk);
+                            rayon::ThreadPoolBuilder::new()
+                                .num_threads(4)
+                                .build()
+                                .unwrap()
+                                .install(|| accumulate_by_antenna(p, kind, &cells[t], chunk, par));
+                            assert_eq!(sum_bits(chunk), want, "{kind:?} antennas, {par}");
+                        }
+                    }
+                }
+            }
+        }
+        // Out of range: the 2x2 kernels.
+        let mut g = FRESH;
+        assert!(gain_bounded(&g.gain));
+        for bad in [f64::NAN, f64::INFINITY, 1e11, 1e-11] {
+            g.gain[1] = C64::new(bad, 0.);
+            assert!(!gain_bounded(&g.gain));
+        }
+        s.data[5] = f32::NAN;
+        assert!(!inputs_bounded(&problem(&s)));
     }
 
     #[test]

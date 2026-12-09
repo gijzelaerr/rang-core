@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration kernels (issue #414, `research/cal-kernel-fast.md`): the `delay_and_offset` (K, Sd) and `diag`
+  (`diag_complex`, `phase`: G, Sp, Sa) solvers compute only the parallel hands of each cell instead of 2x2 products
+  with the zeros and ones of `diag(g)` and the identity, in the same operations and order, so every gain, flag and
+  table is bit-identical. When a data, weight or model value is not finite, or a gain is outside
+  `1e-20 <= |g|^2 <= 1e20`, the 2x2 kernels run as before (also in streamed solves, `diag_stream`). On #65's cut
+  (one selfcal round, nash, shared host, single runs) the Sd kernel takes 119 s instead of 162 s, with the gain
+  store, images and applied MS byte-identical; dev-cal and dev-smoke are byte-identical too. #414's second step (a phasor
+  recurrence for the gains) was not made: the kernels are 9 % of that selfcal and 0.5 % of dev-cal's calibrate.
 - Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
   in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
   order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY

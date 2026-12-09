@@ -799,3 +799,5 @@ research/results/profile-full/scripts/flag.sh,16,a,-,-,-,0,-,-
 research/results/profile-full/scripts/image.sh,30,a,-,-,-,0,-,-
 research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
 research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
+research/results/cal-kernel-fast/measure.sh,56,a,-,-,-,0,-,-
+research/results/cal-kernel-fast/profile.py,141,a,-,-,-,0,-,-
