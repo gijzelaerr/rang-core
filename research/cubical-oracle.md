@@ -101,7 +101,7 @@ Smaller chunks would split an interval. The frequency chunk must stay the
 whole band: f-slope's x is normalised over the chunk's channels and
 `g-freq-int 0`. So 155 GB is the floor at CARACal's solutions.
 
-The measured peak is in `runs/C/out/solve-1.time`.
+Measured on solve-1: a peak RSS of 132.2 GB and 1:35:08 wall time on one thread. It waited 6.3 h before 155 GB was free on the lock.
 
 ## 9. Proposal (not run): freezing the v0.7.0 CARACal-replacement comparison
 
