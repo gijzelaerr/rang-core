@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- MS reader (issue #439): the tiled reader no longer takes a zero-filled `Vec` per tile. A read's output is allocated
+  once at its size (was grown row by row), evicted tiles' buffers are read into again, strides and the column's tile
+  offset are computed once per hypercube, and booleans decode straight into the cell; StandardStMan and
+  IncrementalStMan reuse one bucket buffer per read, and the tiled writer keeps up to 64 written tiles' buffers for its
+  next tile reads. No `unsafe`; a short read fails with the same message. Outputs byte-identical (gain-hash and
+  output-hash gates; `tools/dev_bench.py` lists only the stages' `summary.json`, which hold the venv path and binary
+  hash). Cut timings (nash, shared, 8 slots per arm, one run each): flag's MS read 7.2 -> 3.1 s on `dev-smoke`,
+  GeMClean's read 86.1 -> 50.6 s on `dev-img-3k` (image 1,045 -> 1,017 s). The `-reorder` heap case's peaks fall by
+  93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
+  (`research/results/reader-nozero/README.md`).
 - Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
   in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
   order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY
