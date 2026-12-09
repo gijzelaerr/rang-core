@@ -1,0 +1,134 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "image",
+  "cfg.yaml",
+  "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+  "--run-dir",
+  "run"
+ ],
+ "stage": "image",
+ "verb": null,
+ "started_utc": "2026-12-09T12:28:03+00:00",
+ "commit": {
+  "head": "5e28eafbe43e7070862f6ebaa4ad98d60816d58a",
+  "dirty": false
+ },
+ "source": {
+  "checkout": "/home/gijs/Worktrees/rang/profile-full",
+  "distribution": "rang-core",
+  "version": "0.6.0",
+  "extension_sha256": "97cc252dd37574fef6b74e318284509a7941bea2aeef743a0f3fcb4c722b924a"
+ },
+ "environment": {
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "executable": "/home/gijs/Build/tmp/20261209-profile-full/venv/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.6.0",
+  "extension": {
+   "path": "/home/gijs/Worktrees/rang/profile-full/python/rang/_core.abi3.so",
+   "sha256": "97cc252dd37574fef6b74e318284509a7941bea2aeef743a0f3fcb4c722b924a"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "16",
+   "NUMBA_NUM_THREADS": null
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "16:110",
+   "RANG_HEAVY_LOCK_PID": "3546909",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "cfg.yaml",
+   "kind": "file",
+   "bytes": 3391,
+   "sha256": "b22cf79d6b328cfeba093a30b0427ef7b3db58344e5525bb6c232a691f0e5b86"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+   "kind": "directory",
+   "files": 82,
+   "bytes": 477192360286,
+   "listing_sha256": "1a2c075064bde8a7baf3d80a75c292c2145286e9e9422923e023d0a20443324b"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms.flagversions",
+   "kind": "directory",
+   "files": 44,
+   "bytes": 20612254173,
+   "listing_sha256": "ca304b060bcaa389a24b9ac5ce5ce3e9f2f0d8e242fe8fd17e03bcd077d1f451"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "run",
+   "kind": "directory",
+   "files": 52,
+   "bytes": 6795133291,
+   "tree_sha256": "bf4f523317f8b7dc54ba0967c7075e5b29057b30fe676f8cd7a422e1b52baa46"
+  }
+ ],
+ "timings": {
+  "wall_seconds": 4749.975869524758,
+  "cpu_seconds": 47.467040999999995,
+  "peak_rss_mb": 94.67578125
+ },
+ "exit": 0,
+ "verdict": null
+}

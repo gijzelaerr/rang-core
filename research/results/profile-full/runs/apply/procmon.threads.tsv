@@ -1,0 +1,4 @@
+pid	process	thread	n	user_s	sys_s
+3487398	rang-core	main	1	1952.7	2096.9
+3487398	rang-core	rang-core	16	1802.1	294.4
+3487396	time	main	1	0.0	0.0
