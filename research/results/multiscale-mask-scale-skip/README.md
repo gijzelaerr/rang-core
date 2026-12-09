@@ -63,4 +63,20 @@ give 8.59 s and 67.7 s).
 
 ## 4. dev-img-3k (nash)
 
-PENDING
+`tools/dev_bench.py dev-img-3k`, image stage (`nash.sh bench main-1 branch-1
+branch-2 main-2`; host nash, shared 8 slots, `--threads 8`, one hold; main
+`98172f21`, branch `d293e97b`, the same code as c48c04ea), every run against
+main-1:
+
+| Run | Image stage | `find_maxima` | Peak RSS | Differences from main-1 |
+| --- | ---: | ---: | ---: | --- |
+| main-1 | 1,066.6 s | 95.8 s | 18.09 GB | - |
+| branch-1 | 1,046.4 s | 96.9 s | 18.08 GB | `image/summary.json` only |
+| branch-2 | 1,042.8 s | 100.3 s | 18.08 GB | `image/summary.json` only |
+| main-2 | 1,030.9 s | 100.2 s | 18.09 GB | `[]` |
+
+Every FITS and the stabilised image report are equal. `summary.json` differs
+only in `gemclean_sha256`, the binary's hash (its paths and wall times are
+stabilised), as in #412; both branch runs give the same hash (`762589691584`).
+`find_maxima` does not change beyond noise, as section 1 predicts (0.35 % of
+its per-scale seconds have an empty mask here).

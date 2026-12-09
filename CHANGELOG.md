@@ -31,7 +31,7 @@ the release notes are the section of this file for that version.
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the
   multiscale report are unchanged. Byte-identical: 16/16 S3 replay pairs (every FITS and the untimed report; no mask,
   FITS disc, `-fits-mask-scales`, `-auto-mask 5`, with and without each other, f64, without the Fourier resync) and
-  the output-hash gate. Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
+  the output-hash gate, and every FITS of dev-img-3k's image stage (2 runs per arm, nash). Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
   on S3 except `-auto-mask 5` alone (6.9 %), where `find_maxima` goes 5.32 -> 4.86 s (median of 5, glacier, shared 8
   slots, cut timing) (`research/results/multiscale-mask-scale-skip/README.md`).
 - Flag (issue #174): with `data.processes: 1` (the default) the flag stage overlaps the MS read of block i+1 and the
