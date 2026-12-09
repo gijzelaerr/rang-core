@@ -30,8 +30,8 @@
 - **References**: `tests/data/output-hashes/a1-small.json`, one entry per platform
   (`<sys.platform>-<machine>`) with provenance: commit, dirty flag, UTC time, host, CPU model,
   `rustc +1.93`, Python, NumPy, astropy, the pinned settings and the stage times. Recorded:
-  `win32-amd64` on glacier (AMD Ryzen 7 7700X), `linux-x86_64` on nash (Xeon E5-2695 v4), both at
-  `5e1426d8`. A platform without an entry reports SKIPPED and passes (contributors on macOS or
+  `win32-amd64` on glacier (AMD Ryzen 7 7700X) at `934e62d6`, `linux-x86_64` on nash (Xeon
+  E5-2695 v4) at `5e1426d8` (the same gate code; `934e62d6` adds documents only). A platform without an entry reports SKIPPED and passes (contributors on macOS or
   aarch64). An intended change of outputs records the new reference with
   `python tools/output_hash_gate.py --update` in the same commit.
 - Not in CI: the references are per platform and recorded on the owner's hosts, so GitHub's runners
