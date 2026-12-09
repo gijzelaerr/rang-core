@@ -807,3 +807,7 @@ research/results/flag-overlap/campaign.sh,38,a,-,-,-,0,-,-
 research/results/flag-overlap/evict-wrapper.sh,8,a,-,-,-,0,-,-
 research/results/flag-overlap/phase_timer.py,68,a,-,-,-,0,-,-
 research/results/flag-overlap/save_bench.py,20,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/collect.py,73,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/empty.py,49,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/nash.sh,40,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/s3.sh,66,a,-,-,-,0,-,-
