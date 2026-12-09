@@ -2645,7 +2645,17 @@ def _chain_solve(
         ],  # calwt-terms
         executor=executor,
         solver_flags=cal.get("solver_flags"),  # issue #58
+        log=_chain_log(ctx),  # issue #312: each term and its seconds
     )
+
+
+def _chain_log(ctx):
+    """The calibrate chain's log lines (issue #312) in the stage log, so
+    that `rang-core watch` shows the term running; None without a log."""
+    log = ctx.get("log")
+    if log is None:
+        return None
+    return lambda text: log(f"rang-core: calibrate: {text}")
 
 
 def residual_flag_pass(ctx, result, plan, scans):

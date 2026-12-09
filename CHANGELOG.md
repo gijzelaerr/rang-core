@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #312): every term records its seconds split into read, prepare, solve and write, and its MS I/O
+  counts, in the calibrate summary and the log (`rang-core watch` shows the running term). On dev-cal (nash, shared
+  host) the split is read 488, prepare 588, solve 123, write 51 s; outputs are unchanged.
+- Calibrate (issue #78): the calibrator fields' columns are read once per run into a scratch cache beside the MS and
+  served from it to every later term (`RANG_FIELD_CACHE=0` turns it off). Outputs are byte-identical; no wall-time
+  gain shown on a shared host (dev-cal calibrate 1,417 -> 1,454 s, single runs).
+- Calibrate (issue #79): FLAG and FLAG_ROW writes of the cached fields are held and written once at the end of the run.
+  Outputs are byte-identical (dev-cal `differences: []`); no wall-time claim (see #78).
+- Apply (issue #85): a new output column is written once, without first copying DATA into it, and rows that get
+  overwritten are not read. Outputs are byte-identical; apply's peak RSS on dev-smoke 5.47 -> 4.55 GB.
 - `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
   an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
   and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),

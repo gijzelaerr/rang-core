@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core
+from . import core, core_fieldcache, core_profile
 
 DTYPES = {
     0: np.dtype("bool"),
@@ -68,6 +68,11 @@ class Table:
     def close(self):
         self._table = None
 
+    def _cache_key(self):
+        if getattr(self, "_key", None) is None:
+            self._key = core_fieldcache.key(self.path)
+        return self._key
+
     def __enter__(self):
         return self
 
@@ -80,6 +85,7 @@ class Table:
     def subtable(self, name):
         return Table(self.path / name)
 
+    @core_profile.timed("read")
     def getcol(self, name, startrow=0, nrow=None, chans=None):
         """Rows `startrow` onwards (all, or `nrow` of them) of one column.
         `chans` (a slice of the first cell axis, the channels of a
@@ -90,25 +96,44 @@ class Table:
         count = 0 if nrow is None else int(nrow)
         if nrow is not None and count <= 0:
             raise ValueError("nrow must be positive")
+        if nrow is not None and core_fieldcache._ACTIVE:  # issue #78
+            rows = np.arange(int(startrow), int(startrow) + count, dtype=np.int64)
+            hit = core_fieldcache.lookup(self, name, rows, chans)
+            if hit is not None:
+                return hit
+        if core_fieldcache._ACTIVE:  # issue #79: held writes reach the MS first
+            core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
             return self.getcol(name, startrow, nrow)[:, chans]
         raw, nrows, cell, dtype, nstrings = self._table.read(
             name, int(startrow), count, cut
         )
-        return _decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
+    @core_profile.timed("read")
     def getcol_rows(self, name, rows, chans=None):
         """The rows `rows` (any order) of one column, in that order, read in
         one call through one tile cache; `chans` as `getcol`."""
         if self._table is None:
             raise ValueError("table is closed")
+        if core_fieldcache._ACTIVE:  # issue #78
+            hit = core_fieldcache.lookup(self, name, rows, chans)
+            if hit is not None:
+                return hit
+        return self._getcol_rows(name, rows, chans)
+
+    def _getcol_rows(self, name, rows, chans=None, _raw=False):
+        """`getcol_rows` from the MS itself, not `core_fieldcache` (whose
+        held writes, issue #79, are written first unless `_raw`)."""
+        if not _raw and core_fieldcache._ACTIVE:
+            core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
-            return self.getcol_rows(name, rows)[:, chans]
+            return self._getcol_rows(name, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
-        return _decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
 
 def reader_slice(chans):
