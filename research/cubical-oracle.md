@@ -82,6 +82,27 @@ gain formula was checked on the smoke: exp(i(p0 + p1·x)) reproduces CubiCal's
 exported G:gain to 3e-8. Expected cost from the smoke: about 70 min and
 about 200 GB per CubiCal cut solve (one thread), about 6 h for the chain.
 
+**Deviation, 2026-12-09 08:45 (post hoc, made for memory and before any
+solve):** CARACal's `cal_timeslots_chunk 240` puts all 225 integrations in one
+chunk. CubiCal estimates about 220 GB for that, which is too much for nash's
+shared lock (cap 320 GB). The first booking, 260 GB, sat at the head of the
+queue and drained it, so the coordinator had it killed.
+
+The solves now run with `--data-time-chunk 120` and `--dist-max-chunks 1`.
+CubiCal estimates 154 GiB for that (113 solver + 41 I/O), booked at 155 GB.
+Chunk 120 equals the solution interval, so each interval is still solved
+whole and on the same data.
+
+What can change is CubiCal's per-chunk statistics:
+- the madmax MAD and the 12σ global threshold;
+- the noise estimate behind the post-error flags.
+
+Smaller chunks would split an interval. The frequency chunk must stay the
+whole band: f-slope's x is normalised over the chunk's channels and
+`g-freq-int 0`. So 155 GB is the floor at CARACal's solutions.
+
+The measured peak is in `runs/C/out/solve-1.time`.
+
 ## 9. Proposal (not run): freezing the v0.7.0 CARACal-replacement comparison
 
 1. Two comparators, both named in every result. **K, CARACal as shipped:**
