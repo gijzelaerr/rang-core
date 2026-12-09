@@ -9,6 +9,37 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
+  an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
+  and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),
+  and a strategy the flag stage could not run: a line the parser refuses, a step without a task or with an unknown
+  one, unused or bad keywords, named by step. Before, these failed at the stage start, after earlier stages ran.
+  `examples/gc-mosaic/rcw41.yaml` and `tests/data/w2/e2b.yaml` named a strategy beside them that was not in the
+  repository: CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` (the copy beside
+  `research/results/e2-acceptance-scripts/e2b.yaml`) is now there, so the tutorial's `config check` passes. Of the
+  170 in-repo configurations, 90 passed `config check` without an MS before and 43 now; `core_config.validate` is
+  unchanged (113 of 170). The 47 newly refused are archived run configurations under `research/results` whose
+  strategy was not archived beside them (as 23 already were for an unarchived sky model); they are left refused.
+- `rang-core config check CONFIG MS` and `run` ([#322](https://github.com/gijzelaerr/rang-core/issues/322)): refuse
+  an explicit reference antenna (`calibrate.refant`, a term's `refant`, `selfcal.refant`) that is not in the
+  ANTENNA table, a name not among the names or an index out of range, before anything is written. Before,
+  `refant: m999` passed and calibrate died with a traceback after flag. Not done: the warning for a first refant
+  flagged in more than half the calibrator rows.
+- `rang-core run` and the single stages ([#274](https://github.com/gijzelaerr/rang-core/issues/274)): each stage
+  records the SHA-256 of the input files it reads (`flag.strategy`, A-term strategies, `calibrate.model.lsm`, FITS
+  masks, without those with `{field}`; size and modification time above 1 GiB) as `inputs` in `state.json`; a finished stage whose files changed
+  is refused as a changed configuration is, until forced. Stage hashes (`config_sha256`) are unchanged for every
+  configuration: the digests are compared beside them, not hashed in. A stage finished before this change has no
+  record: the flag stage compares its summary's `strategy_sha256` (a mismatch refuses), and every such stage then
+  adopts the files as they are.
+- `rang-core run` and the single stages ([#272](https://github.com/gijzelaerr/rang-core/issues/272)): each stage
+  records the code that made it (`code`: rang-core version, `git describe` of a checkout, the extension's
+  SHA-256). Resuming with other code warns and keeps the stage, except where a release between the two versions
+  changed that stage's outputs (`core_config.BEHAVIOUR_CHANGES`, from the CHANGELOG's Behaviour changes: 0.5.0
+  calibrate, image, selfcal; 0.6.0 image, selfcal): such a stage is marked stale and runs again, as a stage after
+  a rerun one does, and the stages after it follow; `--keep-stale-code` keeps it. A stage with no recorded code
+  (made before this change) is kept without a warning. Add a row to the table in every release that changes
+  outputs.
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
