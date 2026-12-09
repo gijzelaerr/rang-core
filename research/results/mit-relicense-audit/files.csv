@@ -755,3 +755,4 @@ python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), cas
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
+tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-

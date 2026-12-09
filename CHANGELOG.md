@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
+  `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
+  whatever field is imaged), `WSCDATAC`, `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
+  CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) is not
+  written, so runs in two directories still write the same bytes. Pixel data are byte-identical to before (29
+  files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
 - Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
   that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
   models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.

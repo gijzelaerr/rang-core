@@ -347,6 +347,9 @@ struct Args {
     fits_mask: Option<PathBuf>,
     auto_mask: Option<AutoMask>,
     masking: Masking,
+    /// The header cards from the MS and the command line
+    /// ([`observation_cards`]), known once the data column is.
+    obs_cards: Vec<Card>,
 }
 
 /// An angle with WSClean's units, in radians, a plain number in arcseconds
@@ -467,6 +470,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         fits_mask: None,
         auto_mask: None,
         masking: Masking::default(),
+        obs_cards: Vec::new(),
     };
     let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, 2usize);
     // f32 transforms in the minor loop unless -multiscale-double
@@ -997,6 +1001,66 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     // (research/gemclean-memory3.md, section 6); -no-reorder switches it off.
     a.reorder = reorder.unwrap_or(a.pols.len() > 1 && a.join_pols);
     Ok(a)
+}
+
+/// The header cards WSClean 3.7 writes from the MS and the command line
+/// that the WCS and counter cards do not cover: `TELESCOP`, `OBSERVER`,
+/// `OBJECT`, `DATE-OBS` (and `MJD-OBS`), `RADESYS`, `WSCDATAC`, `WSCFIELD`,
+/// `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`. An entry the input does not give is
+/// left out, as WSClean leaves it out. WSClean's `HISTORY` (the command line)
+/// is not written: it holds `-name` and the MS path, so two runs of the same
+/// code in two directories would no longer write the same bytes.
+fn observation_cards(args: &Args, column: &str) -> Vec<Card> {
+    // FITS strings are ASCII and at most 68 characters on one card.
+    let text = |v: &str| {
+        let s: String = v
+            .chars()
+            .map(|c| {
+                if c.is_ascii() && !c.is_ascii_control() {
+                    c
+                } else {
+                    '?'
+                }
+            })
+            .take(68)
+            .collect();
+        Value::Str(s)
+    };
+    let info = input::observation_info(&args.ms, args.field);
+    let mut c = Vec::new();
+    if let Some(t) = &info.telescope {
+        c.push(card("TELESCOP", text(t), ""));
+    }
+    if let Some(o) = &info.observer {
+        c.push(card("OBSERVER", text(o), ""));
+    }
+    if let Some(o) = &info.object {
+        c.push(card("OBJECT", text(o), ""));
+    }
+    if let Some(r) = info.radesys {
+        c.push(card("RADESYS", text(r), "frame of the MS PHASE_DIR"));
+    }
+    if let Some(t) = info.start_time {
+        c.push(card(
+            "DATE-OBS",
+            text(&fits::date_obs(t)),
+            "first TIME of the MS",
+        ));
+        c.push(card("MJD-OBS", Value::Float(t / 86_400.0), ""));
+    }
+    let weigh = match args.weight {
+        WeightClass::Natural => "natural".to_string(),
+        WeightClass::Uniform => "uniform".to_string(),
+        WeightClass::Briggs(r) => format!("Briggs'({r})"),
+    };
+    c.extend([
+        card("WSCDATAC", text(column), ""),
+        card("WSCFIELD", Value::Float(args.field as f64), ""),
+        card("WSCWEIGH", text(&weigh), ""),
+        card("WSCGAIN", Value::Float(args.gain), ""),
+        card("WSCMGAIN", Value::Float(args.mgain), ""),
+    ]);
+    c
 }
 
 fn write_image(
@@ -1648,6 +1712,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     {
         return Err(e);
     }
+    args.obs_cards = observation_cards(&args, &column);
     let gains = match &args.apply_gains {
         Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
         None => None,
@@ -1870,6 +1935,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         ),
         card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
     ]);
+    base.extend_from_slice(&args.obs_cards);
     let jy_pixel = [card("BUNIT", Value::Str("JY/PIXEL".into()), "")];
     let prefix = &args.name;
     let path = |kind: &str| PathBuf::from(format!("{prefix}-{kind}.fits"));
@@ -3378,6 +3444,7 @@ fn run_channels(
             card("WSCMAJOR", Value::Float(majors[k] as f64), "major cycles"),
             card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
         ]);
+        base.extend_from_slice(&args.obs_cards);
         write_set(
             &format!("{prefix}-{k:04}"),
             n,
@@ -3427,6 +3494,7 @@ fn run_channels(
         ),
         card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
     ]);
+    base.extend_from_slice(&args.obs_cards);
     let dirty_mfs = weighted_mean(&out.dirty, &weights);
     let model_mfs = weighted_mean(&out.model, &weights);
     let residual_mfs = weighted_mean(&out.residual, &weights);
@@ -4546,7 +4614,7 @@ fn run_polarizations(
     // (WSClean's per-channel `OutputChannelInfo` holds it).
     let counters = |e: usize, components: usize, majors: usize| -> Vec<Card> {
         let (count, total, vsum, _) = meta[e];
-        vec![
+        let mut c = vec![
             card(
                 "WSCNVIS",
                 Value::Float(count as f64),
@@ -4561,7 +4629,9 @@ fn run_polarizations(
             card("WSCNITER", Value::Float(components as f64), "components"),
             card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
             card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
-        ]
+        ];
+        c.extend_from_slice(&args.obs_cards);
+        c
     };
     let jy_pixel = |cards: &[Card]| -> Vec<Card> {
         let mut c: Vec<Card> = cards
@@ -4679,6 +4749,7 @@ fn run_polarizations(
                 card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
                 card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
             ]);
+            b.extend_from_slice(&args.obs_cards);
             b
         };
         write_image(

@@ -450,6 +450,75 @@ pub fn rows_total(path: &Path) -> Option<u64> {
     }
 }
 
+/// What WSClean's FITS writer takes from the MS for the header: the
+/// telescope and observer of `OBSERVATION` row 0, the field's `NAME`, the
+/// main table's first `TIME` (MJD seconds; WSClean 3.7's `DATE-OBS` is this
+/// row's time whatever field is imaged, checked on dev-smoke's field 3) and
+/// the frame of `PHASE_DIR`. Each is `None` when the
+/// input does not give it; a store read through the extension gives the time
+/// only.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ObservationInfo {
+    pub telescope: Option<String>,
+    pub observer: Option<String>,
+    pub object: Option<String>,
+    pub start_time: Option<f64>,
+    /// `RADESYS`: `ICRS` for an ICRS `PHASE_DIR`, `FK5` for J2000.
+    pub radesys: Option<&'static str>,
+}
+
+/// The [`ObservationInfo`] of field `field` of the input at `path`. Never
+/// fails: a missing table, column or row leaves its entry `None`.
+pub fn observation_info(path: &Path, field: i32) -> ObservationInfo {
+    let first_time = |data: Result<ColumnData, String>| {
+        data.ok()
+            .and_then(|d| doubles(&d, "TIME").ok())
+            .and_then(|t| t.first().copied())
+            .filter(|t| t.is_finite() && *t > 0.0)
+    };
+    if let Some(s) = source_for(path) {
+        return ObservationInfo {
+            start_time: first_time(s.read("TIME", 0, 1)),
+            ..ObservationInfo::default()
+        };
+    }
+    let string = |table: &str, column: &str, row: i64| -> Option<String> {
+        let t = Table::open(path.join(table)).ok()?;
+        if row < 0 || row as u64 >= t.nrows {
+            return None;
+        }
+        let s = t.read_column(column, row as u64, 1).ok()?.strings;
+        let s = s.first()?.trim().to_string();
+        (!s.is_empty()).then_some(s)
+    };
+    // The reader skips column keywords, so the frame is looked up in FIELD's
+    // table.dat, where MEASINFO's Ref of the direction columns is a plain
+    // string.
+    let radesys = std::fs::read(path.join("FIELD").join("table.dat"))
+        .ok()
+        .and_then(|b| {
+            let has = |s: &[u8]| b.windows(s.len()).any(|w| w == s);
+            if has(b"ICRS") {
+                Some("ICRS")
+            } else if has(b"J2000") {
+                Some("FK5")
+            } else {
+                None
+            }
+        });
+    ObservationInfo {
+        telescope: string("OBSERVATION", "TELESCOPE_NAME", 0),
+        observer: string("OBSERVATION", "OBSERVER", 0),
+        object: string("FIELD", "NAME", field as i64),
+        start_time: first_time(
+            Table::open(path)
+                .map_err(|e| e.to_string())
+                .and_then(|t| read(&t, "TIME", 0, 1)),
+        ),
+        radesys,
+    }
+}
+
 /// `CHAN_FREQ`, `CORR_TYPE` and the field's `PHASE_DIR` of a selection: from
 /// the MS's subtables, or from the source.
 fn spectral(path: &Path, main: &Main, sel: &Selection) -> Result<Spectral, String> {
