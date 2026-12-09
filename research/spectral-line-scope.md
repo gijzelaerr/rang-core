@@ -244,11 +244,38 @@ state of the art: WALLABY arXiv:2409.11668, SDC2 arXiv:2303.07943), u=0 flagging
 
 ## 9. Issues
 
-Filed 2026-12-09 with labels `area: spectral-line`, an area and a kind; milestone v0.7.0 for the
-chain to parity, v0.8.0 for S1, S2, Q1, Q2. Numbers are in section 10 once filed.
+Filed 2026-12-09, all with `area: spectral-line`, an area and a kind.
+
+| Issue | Step | Milestone | Labels |
+| --- | --- | --- | --- |
+| #192 | gate L-1 and pre-gate L-0 | v0.7.0 | imaging, correctness |
+| #194 | L0 MVF with a channel range | v0.7.0 | io, usability |
+| #196 | L1, L2 line-safe flagging, Galactic HI on calibrators | v0.7.0 | flagging, quality |
+| #198 | L3 u=0 flagger | v0.7.0 | flagging, quality |
+| #200 | L4 model at native channels | v0.7.0 | imaging, correctness |
+| #202 | L5 uv model subtraction | v0.7.0 | calibration, usability |
+| #204 | L6 Doppler regrid | v0.7.0 | io, correctness |
+| #206 | L7 uv polynomial | v0.7.0 | calibration, correctness |
+| #208 | L8 cubes within the memory limit | v0.7.0 | imaging, usability |
+| #210 | L8 3-D FITS masks | v0.7.0 | imaging, correctness |
+| #212 | L9, L14 smooth+clip masks, SoFiA-2 | v0.7.0 | imaging, usability |
+| #214 | L12 image-plane contsub | v0.7.0 | imaging, quality |
+| #216 | L13 cube QA | v0.7.0 | imaging, usability |
+| #218 | line stage in `rang-core run` | v0.7.0 | imaging, usability |
+| #221 | S1 one pass | v0.8.0 | io, speed |
+| #222 | S2 cube throughput | v0.8.0 | imaging, speed |
+| #224 | Q1 continuum subtraction quality | v0.8.0 | imaging, quality |
+| #226 | Q2 Doppler in the gridder | v0.8.0 | imaging, quality |
+
+Existing issues given the label and a comment, not refiled: #171 (L10 cube FITS), #166 (L11 pb),
+#135 (L17 several MSs), #168 (L16 mosaics). Linked from #208: #32, #71, #133, #157. Bandpass
+smoothing stays #91. L15 and L18 are not filed (Later).
 
 ## 10. For the coordinator
 
-- First gate: L-1 (section 6), with pre-gate L-0 in CI; data D1.
-- Issue numbers: see below.
+- First gate: L-1 (#192), pre-gate L-0 in CI; it can start on an MS already on disk with injected
+  lines, then the MIGHTEE COSMOS 32k cut.
+- Owner decisions D1-D5 (section 8); D1 needs an archive login and probably a restage (weeks).
+- The roadmap's v0.7.0 section still reads "scale and formats"; it needs the owner's new goal and
+  these issues (D4).
 - Nothing runs; no host time booked.
