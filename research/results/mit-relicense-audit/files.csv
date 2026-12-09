@@ -751,6 +751,14 @@ research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
 research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
 research/results/sd-parallel/smoke.sh,37,a,-,-,-,0,-,-
 research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile.py,130,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-smoke.sh,21,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-cut.sh,28,a,-,-,-,0,-,-
+tests/test_selfcal_fastest.py,151,a,-,-,-,0,-,-
+research/results/selfcal-fastest/cut.sh,22,a,-,-,-,0,-,-
+research/results/selfcal-fastest/smoke.sh,40,a,-,-,-,0,-,-
+research/results/selfcal-fastest/compare_runs.py,81,a,-,-,-,0,-,-
+research/results/selfcal-fastest/chain2.sh,23,a,-,-,-,0,-,-
 python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), casadocs Visibility Data Selection and gaincal pages; clean-room rewrite 2026-12-08: rules from these documents only, names and return shapes from rang's call sites and tests (research/cal-select.md section 7)",0,-,"clean-room rewrite from public docs, 2026-12-08 (owner decision; replaces the c-src version)"
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-

@@ -537,7 +537,12 @@ class WriteBack:
         "zero", "weight"/"sigma" (WEIGHT/SIGMA repeated over channels), a
         callable `(start, n) -> values`, or None (no initial write: the
         caller must write every row). Returns True when the column was
-        added."""
+        added. "deferred" (research/selfcal-fastest.md): no initial write,
+        and the column stays marked as being initialised until the caller,
+        having written every row, calls `initialised(name)`; an interrupted
+        session leaves it marked, so the next `ensure_column` initialises it
+        again. It returns True when the caller must write every row (the
+        column was added, or an interrupted session left it marked)."""
         self._require()
         spectrum = name in SPECTRUM_COMMENTS
         dtype = np.dtype("float32") if spectrum else np.dtype("complex64")
@@ -597,10 +602,18 @@ class WriteBack:
                 )
             if name not in self._journal["initialising"]:
                 return False
+        if init == "deferred":
+            return True
         if init is not None:
             self._initialise(name, init, dtype)
         self._mark("initialising", name, add=False)
         return added
+
+    def initialised(self, name):
+        """End `ensure_column(name, init="deferred")` once every row of
+        `name` is written."""
+        self._require()
+        self._mark("initialising", name, add=False)
 
     def _initialise(self, name, init, dtype):
         nchan, ncorr = self.layout["cell"]

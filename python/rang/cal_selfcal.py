@@ -446,7 +446,15 @@ def apply(
     column is read only for `copy_to`."""
     if copy_to is None and output_column == input_column:
         raise ValueError("the output column is the input column")
-    w.ensure_column(output_column, init="data")
+    # research/selfcal-fastest.md: an output column added now is not first
+    # filled with a copy of DATA and then overwritten; each chunk writes
+    # DATA's values in the rows outside the solution and the corrected ones
+    # in its rows, the same column as the copy and the apply gave.
+    if write_output:
+        fresh = w.ensure_column(output_column, init="deferred")
+    else:
+        fresh = False
+        w.ensure_column(output_column, init="data")
     if copy_to is not None:
         w.ensure_column(copy_to, init=None)
     nrows = w.layout["nrows"]
@@ -460,12 +468,17 @@ def apply(
     for start, n in w.chunks(chunk_rows):
         rb = row_bin[start : start + n]
         sel = np.flatnonzero(rb >= 0)
+        data = None
         if copy_to is not None:
             data = w.read(input_column, start, n)
             w.write(copy_to, start, np.asarray(data, np.complex64))
             if on_copied is not None:
                 on_copied(start + n)
         if not len(sel):
+            if fresh:
+                w.write(
+                    output_column, start, _data_init(w, input_column, data, start, n)
+                )
             continue
         if not write_output:
             flag = np.asarray(w.read("FLAG", start, n), bool)
@@ -486,19 +499,23 @@ def apply(
             cells += int(np.prod(new[sel].shape))
             w.write_flags(start, new)
             continue
-        if copy_to is None:
+        if data is None:
             data = w.read(input_column, start, n)
         flag = np.asarray(w.read("FLAG", start, n), bool)
-        if output_column == input_column:
-            out = np.array(data)
-        else:
-            out = np.array(w.read(output_column, start, n))
         a1 = w.read("ANTENNA1", start, n)
         a2 = w.read("ANTENNA2", start, n)
         got, gflag = cal_apply.apply_jones(
             data[sel], flag[sel], a1[sel], a2[sel], gains, valid, rb[sel], fb,
             threads=threads,
         )  # fmt: skip
+        if len(sel) == n:
+            out = got  # every row of the chunk is overwritten: nothing to read
+        elif output_column == input_column:
+            out = np.array(data)
+        elif fresh:
+            out = _data_init(w, input_column, data, start, n)
+        else:
+            out = np.array(w.read(output_column, start, n))
         out[sel] = got
         new = flag.copy()
         new[sel] = gflag | flag[sel]
@@ -507,6 +524,8 @@ def apply(
         cells += int(np.prod(got.shape))
         w.write(output_column, start, out)
         w.write_flags(start, new)
+    if fresh:
+        w.initialised(output_column)
     extra = {} if write_output else {"output_written": False}
     return {
         "input_column": input_column,
@@ -517,6 +536,15 @@ def apply(
         "cells_flagged_before": flagged_before,
         "cells_flagged_after": flagged_after,
     }
+
+
+def _data_init(w, input_column, data, start, n):
+    """Rows `start` to `start + n - 1` of an output column as
+    `WriteBack.ensure_column(init="data")` fills it: DATA as complex64
+    (`data`, already read, when it is DATA)."""
+    if input_column == "DATA" and data is not None:
+        return np.array(data, np.complex64)
+    return w.read("DATA", start, n).astype(np.complex64, copy=False)
 
 
 def to_store(sol, path, antennas, field_name="", ddid=0):

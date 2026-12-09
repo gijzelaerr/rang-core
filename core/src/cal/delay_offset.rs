@@ -311,8 +311,14 @@ fn absdivsq(v: C64) -> C64 {
     }
 }
 
+/// One side's `elem` terms of a cell, `[upd_00, upd_11, tmp_0, tmp_2]`:
+/// what `elem` adds to `jhr` and `jhj`, before the channel's `coeff`.
+type Terms = [f64; 4];
+
 /// `compute_jhwj_jhwr_elem` of `delay_and_offset` (four correlations,
-/// lop = I, so the X-Y coupling `jhwj_03` is zero).
+/// lop = I, so the X-Y coupling `jhwj_03` is zero): `elem_terms`, then
+/// `elem_add`.
+#[cfg(test)]
 fn elem(
     rop: &Jones,
     w: &[f64; 4],
@@ -322,6 +328,12 @@ fn elem(
     jhr: &mut [f64; 4],
     jhj: &mut [f64; 16],
 ) {
+    elem_add(&elem_terms(rop, w, gain, res), coeff, jhr, jhj);
+}
+
+/// `elem`'s per-cell arithmetic, without the sums.
+#[inline(always)]
+fn elem_terms(rop: &Jones, w: &[f64; 4], gain: &[C64; 2], res: &Jones) -> Terms {
     let res = [res[0], C64::ZERO, C64::ZERO, res[3]];
     let lr = jones::mul(&IDENTITY, rop);
     let normf: Jones = std::array::from_fn(|k| absdivsq(lr[k]));
@@ -332,15 +344,22 @@ fn elem(
     let minus_i = C64::new(-0., -1.);
     let upd_00 = (minus_i * gc_0 * r_0).re;
     let upd_11 = (minus_i * gc_3 * r_3).re;
-    jhr[0] += upd_00;
-    jhr[1] += coeff * upd_00;
-    jhr[2] += upd_11;
-    jhr[3] += coeff * upd_11;
     let w_0 = normf[0] * C64::new(w[0], 0.);
     let w_3 = normf[3] * C64::new(w[3], 0.);
     let (jh_00, jh_33) = (ONE * rop[0], ONE * rop[3]);
     let tmp_0 = (jh_00 * w_0 * jh_00.conj()).re;
     let tmp_2 = (jh_33 * w_3 * jh_33.conj()).re;
+    [upd_00, upd_11, tmp_0, tmp_2]
+}
+
+/// `elem`'s sums of one side's terms, in `elem`'s order.
+#[inline(always)]
+fn elem_add(t: &Terms, coeff: f64, jhr: &mut [f64; 4], jhj: &mut [f64; 16]) {
+    let [upd_00, upd_11, tmp_0, tmp_2] = *t;
+    jhr[0] += upd_00;
+    jhr[1] += coeff * upd_00;
+    jhr[2] += upd_11;
+    jhr[3] += coeff * upd_11;
     let coeffsq = coeff * coeff;
     // Row-major 4x4; the X-Y blocks stay zero (tmp_1 = 0 with lop = I).
     jhj[0] += tmp_0;
@@ -452,20 +471,11 @@ fn flag_ladder(state: &mut GainState, loop_idx: usize, stop2: f64) -> (bool, boo
     (converged, false)
 }
 
-/// One cell's residual and its `elem` terms for the sides in `side`
-/// (`SIDE_P` into `sp`, `SIDE_Q` into `sq`), the serial loop's arithmetic.
-#[allow(clippy::too_many_arguments)]
+/// One cell's residual and its `elem` terms, `[p side, q side]`, the
+/// serial loop's arithmetic (`research/selfcal-fastest.md`: computed once
+/// per cell, for both sides).
 #[inline(always)]
-fn cell_terms(
-    problem: &Problem,
-    coeff: &[f64],
-    local: &[usize],
-    gains: &[GainState],
-    c: &CellRef,
-    side: u8,
-    sp: &mut ParamState,
-    sq: Option<&mut ParamState>,
-) {
+fn cell_terms(problem: &Problem, local: &[usize], gains: &[GainState], c: &CellRef) -> [Terms; 2] {
     let na = problem.nant;
     let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
     let chan = cell % problem.nchan;
@@ -489,29 +499,47 @@ fn cell_terms(
         data[k] * n - v_pq[k]
     });
     let wr_pq: Jones = std::array::from_fn(|k| real_scale(r[k], w[k]));
-    let k = coeff[chan];
-    if side & SIDE_P != 0 {
-        elem(&rop_pq, &w, &gp, &wr_pq, k, &mut sp.jhr, &mut sp.jhj);
-    }
-    if side & SIDE_Q != 0 {
-        let rop_qp = jones::mul(&dp, &m);
-        let wr_qp = jones::adjoint(&wr_pq);
-        // `p == q`: the same antenna, after its `p` side.
-        let sq = sq.unwrap_or(sp);
-        elem(&rop_qp, &w, &gq, &wr_qp, k, &mut sq.jhr, &mut sq.jhj);
-    }
+    let rop_qp = jones::mul(&dp, &m);
+    let wr_qp = jones::adjoint(&wr_pq);
+    [
+        elem_terms(&rop_pq, &w, &gp, &wr_pq),
+        elem_terms(&rop_qp, &w, &gq, &wr_qp),
+    ]
 }
+
+/// Cells per block of the two-phase accumulation (the block's terms, 64
+/// bytes a cell, stay in cache for the second phase), and per task of the
+/// first phase.
+const ACC_BLOCK: usize = 1 << 17;
+const ACC_CHUNK: usize = 1 << 11;
 
 impl Interval {
     /// `jhj` and `jhr` of every antenna. With more than one thread in the
-    /// pool, one task per antenna sums that antenna's cells in the serial
-    /// loop's order (every residual is computed once per side, so twice);
-    /// with one thread, the serial loop. Both give the same bits.
+    /// pool, per block of `ACC_BLOCK` cells: every cell's terms of both
+    /// sides in parallel over the cells (each residual computed once), then
+    /// one task per antenna adding its cells' terms in the serial loop's
+    /// order (`research/selfcal-fastest.md`; `research/sd-parallel.md` had
+    /// each antenna compute its own residuals, so twice per cell); with one
+    /// thread, the serial loop. Both give the same bits.
     fn accumulate(&mut self, problem: &Problem, coeff: &[f64], local: &[usize]) {
         if rayon::current_num_threads() <= 1 {
             self.accumulate_serial(problem, coeff, local);
             return;
         }
+        self.accumulate_blocked(problem, coeff, local, ACC_BLOCK, ACC_CHUNK);
+    }
+
+    /// `accumulate`'s parallel path with blocks of `block` cells and first
+    /// phase tasks of `chunk` cells (any sizes give the same bits).
+    fn accumulate_blocked(
+        &mut self,
+        problem: &Problem,
+        coeff: &[f64],
+        local: &[usize],
+        block: usize,
+        chunk: usize,
+    ) {
+        let (block_len, chunk) = (block.max(1), chunk.max(1));
         let Interval {
             params,
             gains,
@@ -520,19 +548,55 @@ impl Interval {
             ..
         } = self;
         let (gains, cells) = (&*gains, &*cells);
-        params
-            .par_iter_mut()
-            .zip(ant_rows.par_iter())
-            .with_max_len(1)
-            .for_each(|(s, rows)| {
-                s.jhj = [0.; 16];
-                s.jhr = [0.; 4];
-                for r in rows {
-                    for c in &cells[r.start..r.end] {
-                        cell_terms(problem, coeff, local, gains, c, r.side, s, None);
+        for s in params.iter_mut() {
+            s.jhj = [0.; 16];
+            s.jhr = [0.; 4];
+        }
+        let nchan = problem.nchan;
+        let mut terms = vec![[[0f64; 4]; 2]; block_len.min(cells.len())];
+        // Per antenna, its first row not yet added in full.
+        let mut cursor = vec![0usize; params.len()];
+        for b0 in (0..cells.len()).step_by(block_len) {
+            let block = &cells[b0..(b0 + block_len).min(cells.len())];
+            let b1 = b0 + block.len();
+            let terms = &mut terms[..block.len()];
+            terms
+                .par_chunks_mut(chunk)
+                .zip(block.par_chunks(chunk))
+                .for_each(|(t, c)| {
+                    for (t, c) in t.iter_mut().zip(c) {
+                        *t = cell_terms(problem, local, gains, c);
                     }
-                }
-            });
+                });
+            let terms = &*terms;
+            params
+                .par_iter_mut()
+                .zip(ant_rows.par_iter())
+                .zip(cursor.par_iter_mut())
+                .with_max_len(1)
+                .for_each(|((s, rows), cur)| {
+                    while let Some(r) = rows.get(*cur) {
+                        if r.start >= b1 {
+                            break;
+                        }
+                        for i in r.start.max(b0)..r.end.min(b1) {
+                            let k = coeff[cells[i].cell % nchan];
+                            let t = &terms[i - b0];
+                            if r.side & SIDE_P != 0 {
+                                elem_add(&t[0], k, &mut s.jhr, &mut s.jhj);
+                            }
+                            if r.side & SIDE_Q != 0 {
+                                // `p == q`: after its `p` side.
+                                elem_add(&t[1], k, &mut s.jhr, &mut s.jhj);
+                            }
+                        }
+                        if r.end > b1 {
+                            break;
+                        }
+                        *cur += 1;
+                    }
+                });
+        }
     }
 
     /// The serial loop over the cells (main's `accumulate` up to 2026-12-07).
@@ -541,39 +605,15 @@ impl Interval {
             s.jhj = [0.; 16];
             s.jhr = [0.; 4];
         }
+        let nchan = problem.nchan;
         for c in &self.cells {
             let (p, q) = (c.p as usize, c.q as usize);
-            if p == q {
-                let sp = &mut self.params[p];
-                cell_terms(
-                    problem,
-                    coeff,
-                    local,
-                    &self.gains,
-                    c,
-                    SIDE_P | SIDE_Q,
-                    sp,
-                    None,
-                );
-            } else {
-                let (sp, sq) = if p < q {
-                    let (a, b) = self.params.split_at_mut(q);
-                    (&mut a[p], &mut b[0])
-                } else {
-                    let (a, b) = self.params.split_at_mut(p);
-                    (&mut b[0], &mut a[q])
-                };
-                cell_terms(
-                    problem,
-                    coeff,
-                    local,
-                    &self.gains,
-                    c,
-                    SIDE_P | SIDE_Q,
-                    sp,
-                    Some(sq),
-                );
-            }
+            let k = coeff[c.cell % nchan];
+            let [tp, tq] = cell_terms(problem, local, &self.gains, c);
+            let sp = &mut self.params[p];
+            elem_add(&tp, k, &mut sp.jhr, &mut sp.jhj);
+            let sq = &mut self.params[q];
+            elem_add(&tq, k, &mut sq.jhr, &mut sq.jhj);
         }
     }
 
@@ -731,7 +771,7 @@ pub fn solve_with(
     settings: &Settings,
     start_offsets: bool,
 ) -> Result<Solution, Error> {
-    solve_traced(problem, freq, settings, start_offsets, None)
+    solve_traced(problem, freq, settings, start_offsets, None, Kept::None)
 }
 
 /// `solve_with`, also returning the counts its global stop test sums per
@@ -743,8 +783,193 @@ pub fn solve_counted(
     start_offsets: bool,
 ) -> (Result<Solution, Error>, Trace) {
     let mut trace = Trace::default();
-    let result = solve_traced(problem, freq, settings, start_offsets, Some(&mut trace));
+    let result = solve_traced(
+        problem,
+        freq,
+        settings,
+        start_offsets,
+        Some(&mut trace),
+        Kept::None,
+    );
     (result, trace)
+}
+
+/// The global stop test's counts of the other chunks of a chunked solve
+/// (`research/selfcal-fastest.md`): per iteration `(converged, flagged)`
+/// summed over them (at least `max_iterations` entries), and their gains.
+pub struct Prior<'a> {
+    pub counts: &'a [(usize, usize)],
+    pub ngains: usize,
+}
+
+/// What a traced solve keeps after each iteration `k`, enough to finish the
+/// same chunk later at any iteration without iterating again
+/// (`research/selfcal-fastest.md`): per interval and antenna the parameters
+/// (`params[4 (k nparam + i)..]`) and flag, per gain the flag that the
+/// finish would give it (`gain_flags[k ngain + (t nchan + chan) nant + a]`,
+/// 1 where it is flagged or its trend is over `TREND_LIMIT`), and the
+/// chunk's own converged fraction.
+pub struct Snapshots<'a> {
+    pub params: &'a mut [f64],
+    pub param_flags: &'a mut [i8],
+    pub gain_flags: &'a mut [i8],
+    pub fractions: &'a mut [f64],
+}
+
+impl Snapshots<'_> {
+    /// The iterations these buffers hold.
+    pub fn iterations(&self) -> usize {
+        self.fractions.len()
+    }
+
+    fn fits(&self, problem: &Problem) -> bool {
+        let n = self.iterations();
+        let nparam = problem.ntime_bins * problem.nfreq_bins * problem.nant;
+        let ngain = problem.ntime_bins * problem.nchan * problem.nant;
+        self.params.len() == 4 * n * nparam
+            && self.param_flags.len() == n * nparam
+            && self.gain_flags.len() == n * ngain
+    }
+
+    fn record(&mut self, ivs: &[Interval], problem: &Problem, k: usize, fraction: f64) {
+        let (na, nchan) = (problem.nant, problem.nchan);
+        let nparam = ivs.len() * na;
+        let ngain = problem.ntime_bins * nchan * na;
+        for (i, iv) in ivs.iter().enumerate() {
+            let t = i / problem.nfreq_bins;
+            for (a, st) in iv.params.iter().enumerate() {
+                let j = k * nparam + i * na + a;
+                self.params[4 * j..4 * j + 4].copy_from_slice(&st.params);
+                self.param_flags[j] = i8::from(st.flag);
+            }
+            for (li, &chan) in iv.channels.iter().enumerate() {
+                for a in 0..na {
+                    let g = &iv.gains[li * na + a];
+                    let finished = g.flag == 1 || g.trend > TREND_LIMIT;
+                    self.gain_flags[k * ngain + (t * nchan + chan) * na + a] = i8::from(finished);
+                }
+            }
+        }
+        self.fractions[k] = fraction;
+    }
+
+    /// The intervals' state after iteration `k` as `finish` reads it: the
+    /// parameters and flags, each gain's finished flag (trend 0), and its
+    /// gain as `iterate` left it (`ONE` where flagged, else from the
+    /// parameters).
+    fn restore(&self, ivs: &mut [Interval], problem: &Problem, coeff: &[f64], k: usize) {
+        let (na, nchan) = (problem.nant, problem.nchan);
+        let nparam = ivs.len() * na;
+        let ngain = problem.ntime_bins * nchan * na;
+        for (i, iv) in ivs.iter_mut().enumerate() {
+            let t = i / problem.nfreq_bins;
+            for (a, st) in iv.params.iter_mut().enumerate() {
+                let j = k * nparam + i * na + a;
+                st.params.copy_from_slice(&self.params[4 * j..4 * j + 4]);
+                st.flag = self.param_flags[j] != 0;
+            }
+            for (li, &chan) in iv.channels.iter().enumerate() {
+                for a in 0..na {
+                    let g = &mut iv.gains[li * na + a];
+                    g.flag = self.gain_flags[k * ngain + (t * nchan + chan) * na + a];
+                    g.trend = 0.;
+                    g.gain = if g.flag == 1 {
+                        [ONE, ONE]
+                    } else {
+                        param_to_gain(&iv.params[a].params, coeff[chan])
+                    };
+                }
+            }
+        }
+    }
+}
+
+/// How a solve relates to the other chunks of a chunked solve
+/// (`research/selfcal-fastest.md`).
+pub enum Kept<'a, 'b> {
+    None,
+    /// The stop test on these counts plus the solve's own (the last chunk).
+    Prior(Prior<'a>),
+    /// Keep every iteration's state (a traced chunk before the last).
+    Record(&'b mut Snapshots<'a>),
+}
+
+/// `solve_counted` that also keeps every iteration's state in `snapshots`
+/// (`research/selfcal-fastest.md`): with the stop test off, a later
+/// `solve_from_snapshot` of the same chunk at iteration `k` equals
+/// `solve_with` for `k` iterations with the stop test off, bit for bit.
+pub fn solve_recorded(
+    problem: &Problem,
+    freq: &[f64],
+    settings: &Settings,
+    start_offsets: bool,
+    snapshots: &mut Snapshots,
+) -> (Result<Solution, Error>, Trace) {
+    let mut trace = Trace::default();
+    if !snapshots.fits(problem) || snapshots.iterations() < settings.max_iterations.max(1) {
+        return (Err(Error::Shape("snapshot buffers")), trace);
+    }
+    let result = solve_traced(
+        problem,
+        freq,
+        settings,
+        start_offsets,
+        Some(&mut trace),
+        Kept::Record(snapshots),
+    );
+    (result, trace)
+}
+
+/// `solve_with` whose stop test also sums `prior`, the counts of the other
+/// chunks of a chunked solve (`research/selfcal-fastest.md`): the one-call
+/// solve's stop, found while this chunk iterates. `converged_fraction` is
+/// the stop test's (all chunks').
+pub fn solve_with_prior(
+    problem: &Problem,
+    freq: &[f64],
+    settings: &Settings,
+    start_offsets: bool,
+    prior: Prior,
+) -> Result<Solution, Error> {
+    if prior.counts.len() < settings.max_iterations.max(1) {
+        return Err(Error::Shape("prior counts"));
+    }
+    solve_traced(
+        problem,
+        freq,
+        settings,
+        start_offsets,
+        None,
+        Kept::Prior(prior),
+    )
+}
+
+/// The solution of a chunk after `iterations` iterations from its
+/// `solve_recorded` snapshots, without iterating
+/// (`research/selfcal-fastest.md`); `settings` as that solve's.
+pub fn solve_from_snapshot(
+    problem: &Problem,
+    freq: &[f64],
+    settings: &Settings,
+    snapshots: &Snapshots,
+    iterations: usize,
+) -> Result<Solution, Error> {
+    check(problem, freq, settings)?;
+    if !snapshots.fits(problem) || iterations == 0 || iterations > snapshots.iterations() {
+        return Err(Error::Shape("snapshot buffers or iterations"));
+    }
+    let flags_cell = crate::solve::data_flags(problem);
+    let mut ivs = intervals(problem, &flags_cell);
+    let mid = mid_frequency(freq);
+    let coeff: Vec<f64> = freq
+        .iter()
+        .map(|&nu| 2. * std::f64::consts::PI * (nu / mid - 1.))
+        .collect();
+    snapshots.restore(&mut ivs, problem, &coeff, iterations - 1);
+    let fraction = snapshots.fractions[iterations - 1];
+    Ok(finish(
+        ivs, problem, settings, &coeff, mid, iterations, fraction,
+    ))
 }
 
 fn solve_traced(
@@ -753,6 +978,7 @@ fn solve_traced(
     settings: &Settings,
     start_offsets: bool,
     mut trace: Option<&mut Trace>,
+    mut kept: Kept,
 ) -> Result<Solution, Error> {
     check(problem, freq, settings)?;
     let na = problem.nant;
@@ -834,17 +1060,48 @@ fn solve_traced(
         if let Some(t) = trace.as_deref_mut() {
             t.counts.push((c, x));
         }
-        let solvable = ngains - x;
-        fraction = if solvable > 0 {
-            c as f64 / solvable as f64
-        } else {
-            0.
+        let own = |c: usize, x: usize, n: usize| {
+            let solvable = n - x;
+            if solvable > 0 {
+                c as f64 / solvable as f64
+            } else {
+                0.
+            }
+        };
+        fraction = match &mut kept {
+            Kept::None => own(c, x, ngains),
+            Kept::Record(s) => {
+                let f = own(c, x, ngains);
+                s.record(&ivs, problem, loop_idx, f);
+                f
+            }
+            Kept::Prior(p) => {
+                let (pc, px) = p.counts[loop_idx];
+                own(pc + c, px + x, p.ngains + ngains)
+            }
         };
         done = loop_idx + 1;
         if fraction >= settings.stop_fraction {
             break;
         }
     }
+    Ok(finish(ivs, problem, settings, &coeff, mid, done, fraction))
+}
+
+/// The end of a solve after `done` iterations: `finalize_gain_flags`, the
+/// referencing, and the `Solution`.
+fn finish(
+    mut ivs: Vec<Interval>,
+    problem: &Problem,
+    settings: &Settings,
+    coeff: &[f64],
+    mid: f64,
+    done: usize,
+    fraction: f64,
+) -> Solution {
+    let na = problem.nant;
+    let nchan = problem.nchan;
+    let ngains = problem.ntime_bins * nchan * na;
     for iv in ivs.iter_mut() {
         for g in iv.gains.iter_mut() {
             if g.trend > TREND_LIMIT {
@@ -902,7 +1159,7 @@ fn solve_traced(
             }
         }
     }
-    Ok(Solution {
+    Solution {
         delays,
         offsets,
         flags,
@@ -910,7 +1167,7 @@ fn solve_traced(
         gain_flags,
         iterations: done,
         converged_fraction: fraction,
-    })
+    }
 }
 
 /// Cells per parallel task of `delay_errors`, and per serial fold.
@@ -1547,6 +1804,20 @@ mod tests {
             }
             iv.accumulate_serial(&p, &coeff, &local);
             assert_eq!(bits(iv), want, "serial path");
+            // Blocks and first-phase tasks of every size, rows across block
+            // boundaries included (`research/selfcal-fastest.md`).
+            assert!(iv.cells.len() > 40, "{} cells", iv.cells.len());
+            for (block, chunk) in [(1, 1), (7, 3), (13, 5), (40, 64), (1 << 20, 1 << 11)] {
+                for threads in [2, 8] {
+                    pool(threads)
+                        .install(|| iv.accumulate_blocked(&p, &coeff, &local, block, chunk));
+                    assert_eq!(
+                        bits(iv),
+                        want,
+                        "block {block}, chunk {chunk}, {threads} threads"
+                    );
+                }
+            }
         }
     }
 
@@ -1593,6 +1864,175 @@ mod tests {
                 .collect();
             for r in &runs[1..] {
                 assert_eq!(r, &runs[0], "start {start} estimate {estimate:?}");
+            }
+        }
+    }
+
+    /// Owned buffers of `Snapshots` for `iterations` iterations of `p`.
+    struct Snap {
+        params: Vec<f64>,
+        param_flags: Vec<i8>,
+        gain_flags: Vec<i8>,
+        fractions: Vec<f64>,
+    }
+
+    impl Snap {
+        fn new(p: &Problem, iterations: usize) -> Self {
+            let nparam = p.ntime_bins * p.nfreq_bins * p.nant;
+            let ngain = p.ntime_bins * p.nchan * p.nant;
+            Snap {
+                params: vec![0.; 4 * iterations * nparam],
+                param_flags: vec![0; iterations * nparam],
+                gain_flags: vec![0; iterations * ngain],
+                fractions: vec![0.; iterations],
+            }
+        }
+
+        fn view(&mut self) -> Snapshots<'_> {
+            Snapshots {
+                params: &mut self.params,
+                param_flags: &mut self.param_flags,
+                gain_flags: &mut self.gain_flags,
+                fractions: &mut self.fractions,
+            }
+        }
+    }
+
+    /// `cal_chunks.STOP_OFF`: no fraction reaches it.
+    const STOP_OFF: f64 = 2.0;
+
+    #[test]
+    fn snapshots_finish_every_iteration_bit_for_bit() {
+        // research/selfcal-fastest.md: a recorded solve with the stop test
+        // off, finished at iteration k from its snapshots, equals a solve of
+        // k iterations with the stop test off, bit for bit.
+        let s = rich();
+        let p = problem(&s);
+        let max = 14;
+        for (refant, estimate, start) in [
+            (None, Some(0), true),
+            (Some(0), Some(0), true),
+            (Some(2), None, false),
+        ] {
+            let settings = |n: usize| Settings {
+                max_iterations: n,
+                stop_fraction: STOP_OFF,
+                reference_antenna: refant,
+                estimate_antenna: estimate,
+                ..Settings::new()
+            };
+            for threads in [1, 4] {
+                let mut snap = Snap::new(&p, max);
+                let (sol, trace) = pool(threads).install(|| {
+                    solve_recorded(&p, &s.freq, &settings(max), start, &mut snap.view())
+                });
+                let sol = sol.unwrap();
+                assert_eq!(trace.counts.len(), max);
+                assert_eq!(sol.iterations, max);
+                let view = snap.view();
+                let mut flagged = false;
+                for k in 1..=max {
+                    let want = solve_with(&p, &s.freq, &settings(k), start).unwrap();
+                    let got = pool(threads)
+                        .install(|| solve_from_snapshot(&p, &s.freq, &settings(k), &view, k))
+                        .unwrap();
+                    assert_eq!(
+                        solution_bits(&got),
+                        solution_bits(&want),
+                        "k {k} refant {refant:?}"
+                    );
+                    flagged |= want.gain_flags.iter().any(|&f| f != 0);
+                }
+                assert!(flagged);
+                assert!(solve_from_snapshot(&p, &s.freq, &settings(max), &view, max + 1).is_err());
+                assert!(solve_from_snapshot(&p, &s.freq, &settings(max), &view, 0).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn a_chunked_solve_with_kept_states_is_the_one_call_bit_for_bit() {
+        // research/selfcal-fastest.md: chunk A (time bin 0) recorded with the
+        // stop test off, chunk B (bins 1, 2) solved with A's counts in its
+        // stop test, A finished from its snapshots at B's iterations: the
+        // one call's solution, iterations and fraction, bit for bit.
+        let s = rich();
+        let p = problem(&s);
+        let nrow_a = s.tb.iter().take_while(|&&t| t == 0).count();
+        let (ca, cb) = (nrow_a * s.nchan, (s.nrow - nrow_a) * s.nchan);
+        let tb_b: Vec<u32> = s.tb[nrow_a..].iter().map(|&t| t - 1).collect();
+        let pa = Problem {
+            nrow: nrow_a,
+            ntime_bins: 1,
+            data: &s.data[..8 * ca],
+            weights: &s.weights[..4 * ca],
+            model: Model::Stored(&s.model[..8 * ca]),
+            flag: &s.flag[..4 * ca],
+            flag_row: &s.flag_row[..nrow_a],
+            antenna1: &s.a1[..nrow_a],
+            antenna2: &s.a2[..nrow_a],
+            time_bin: &s.tb[..nrow_a],
+            ..problem(&s)
+        };
+        let pb = Problem {
+            nrow: s.nrow - nrow_a,
+            ntime_bins: s.ntime - 1,
+            data: &s.data[8 * ca..8 * (ca + cb)],
+            weights: &s.weights[4 * ca..4 * (ca + cb)],
+            model: Model::Stored(&s.model[8 * ca..8 * (ca + cb)]),
+            flag: &s.flag[4 * ca..4 * (ca + cb)],
+            flag_row: &s.flag_row[nrow_a..],
+            antenna1: &s.a1[nrow_a..],
+            antenna2: &s.a2[nrow_a..],
+            time_bin: &tb_b,
+            ..problem(&s)
+        };
+        let max = 40;
+        for (stop_fraction, refant) in [(0.6, Some(0)), (0.9, None), (0.999999, Some(0))] {
+            let settings = Settings {
+                max_iterations: max,
+                stop_fraction,
+                stop_criterion: 1e-5,
+                reference_antenna: refant,
+                ..Settings::new()
+            };
+            let off = Settings {
+                stop_fraction: STOP_OFF,
+                ..settings
+            };
+            for threads in [1, 4] {
+                pool(threads).install(|| {
+                    let one = solve_with(&p, &s.freq, &settings, true).unwrap();
+                    let mut snap = Snap::new(&pa, max);
+                    let (a, trace) = solve_recorded(&pa, &s.freq, &off, true, &mut snap.view());
+                    a.unwrap();
+                    let ngains_a = pa.ntime_bins * pa.nchan * pa.nant;
+                    let prior = Prior {
+                        counts: &trace.counts,
+                        ngains: ngains_a,
+                    };
+                    let b = solve_with_prior(&pb, &s.freq, &settings, true, prior).unwrap();
+                    assert_eq!(b.iterations, one.iterations, "stop {stop_fraction}");
+                    assert_eq!(
+                        b.converged_fraction.to_bits(),
+                        one.converged_fraction.to_bits()
+                    );
+                    let a = solve_from_snapshot(&pa, &s.freq, &off, &snap.view(), b.iterations)
+                        .unwrap();
+                    let cat = |x: &Solution, y: &Solution| Solution {
+                        delays: [x.delays.clone(), y.delays.clone()].concat(),
+                        offsets: [x.offsets.clone(), y.offsets.clone()].concat(),
+                        flags: [x.flags.clone(), y.flags.clone()].concat(),
+                        gains: [x.gains.clone(), y.gains.clone()].concat(),
+                        gain_flags: [x.gain_flags.clone(), y.gain_flags.clone()].concat(),
+                        iterations: y.iterations,
+                        converged_fraction: y.converged_fraction,
+                    };
+                    assert_eq!(solution_bits(&cat(&a, &b)), solution_bits(&one));
+                    if stop_fraction < 0.99 {
+                        assert!(one.iterations < max, "stop {stop_fraction}: no early stop");
+                    }
+                });
             }
         }
     }

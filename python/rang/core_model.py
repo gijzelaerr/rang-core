@@ -338,11 +338,22 @@ class ModelRows:
             if block != self.block:
                 self._load(int(block))
             r = inside[blocks == block]
-            vis = self.vis[k[r] - block * self.size]
+            j = k[r] - block * self.size
+            # `r` ascends strictly; where it and `j` are runs of consecutive
+            # rows, slices instead of gathers (the same cells;
+            # research/selfcal-fastest.md)
+            if r[-1] - r[0] + 1 == len(r) and np.array_equal(
+                j, np.arange(j[0], j[0] + len(j))
+            ):
+                r = slice(int(r[0]), int(r[0]) + len(r))
+                j = slice(int(j[0]), int(j[0]) + len(j))
+            vis = self.vis[j]
             if self.complete:
                 out[r, :, self.a] = vis
                 out[r, :, self.b] = vis
             else:
+                if isinstance(r, slice):
+                    r = np.arange(r.start, r.stop)
                 vis = vis[:, mapped]
                 out[r[:, None], mapped[None, :], self.a] = vis
                 out[r[:, None], mapped[None, :], self.b] = vis
