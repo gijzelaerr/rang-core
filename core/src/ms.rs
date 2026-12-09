@@ -342,11 +342,92 @@ impl<'a> Cursor<'a> {
 
 /// Read `n` bytes at `offset` of `file`.
 pub fn read_at(file: &mut File, offset: u64, n: usize) -> Result<Vec<u8>> {
-    let mut out = vec![0u8; n];
-    file.seek(SeekFrom::Start(offset))?;
-    file.read_exact(&mut out)
-        .map_err(|e| MsError(format!("read of {n} bytes at {offset} failed: {e}")))?;
+    let mut out = Vec::new();
+    read_at_into(file, offset, n, &mut out)?;
     Ok(out)
+}
+
+/// Read `n` bytes at `offset` of `file` into `buf`, replacing what it held
+/// and reusing its allocation (issue #439): a buffer that already holds `n`
+/// bytes, as a reused tile or bucket buffer does, is neither zero-filled nor
+/// reallocated; only bytes beyond its old length are zeroed before the read.
+/// A short read is an error, as in `read_at`; `buf`'s contents are then
+/// unspecified.
+pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -> Result<()> {
+    buf.truncate(n);
+    buf.resize(n, 0);
+    file.seek(SeekFrom::Start(offset))?;
+    file.read_exact(buf)
+        .map_err(|e| MsError(format!("read of {n} bytes at {offset} failed: {e}")))?;
+    Ok(())
+}
+
+/// Tile buffers kept between reads, by length (#439): a tile read takes a
+/// buffer of its bucket's length from here and reads into it with no
+/// zero-fill or allocation, and gives it back when the read is done. At most
+/// `TILE_POOL_BYTES` are kept, for the whole process.
+static TILE_POOL: std::sync::Mutex<TilePool> = std::sync::Mutex::new(TilePool {
+    free: Vec::new(),
+    bytes: 0,
+});
+const TILE_POOL_BYTES: usize = 64 << 20;
+
+struct TilePool {
+    /// (length, buffers of that length).
+    free: Vec<(usize, Vec<Vec<u8>>)>,
+    bytes: usize,
+}
+
+/// A buffer of length `n` from the pool, or an empty one when it has none
+/// (`read_at_into` then sizes it).
+pub(crate) fn pooled_buffer(n: usize) -> Vec<u8> {
+    let mut pool = TILE_POOL.lock().unwrap_or_else(|e| e.into_inner());
+    let found = pool
+        .free
+        .iter_mut()
+        .find(|(len, _)| *len == n)
+        .and_then(|(_, list)| list.pop());
+    match found {
+        Some(buf) => {
+            pool.bytes -= buf.capacity();
+            buf
+        }
+        None => Vec::new(),
+    }
+}
+
+/// Give buffers back to the pool; those beyond its budget are freed.
+pub(crate) fn recycle_buffers(buffers: impl IntoIterator<Item = Vec<u8>>) {
+    let mut pool = TILE_POOL.lock().unwrap_or_else(|e| e.into_inner());
+    for buf in buffers {
+        let (n, cap) = (buf.len(), buf.capacity());
+        if n == 0 || pool.bytes + cap > TILE_POOL_BYTES {
+            continue;
+        }
+        pool.bytes += cap;
+        match pool.free.iter_mut().find(|(len, _)| *len == n) {
+            Some((_, list)) => list.push(buf),
+            None => pool.free.push((n, vec![buf])),
+        }
+    }
+}
+
+/// The tiles one column read holds, and the buffers of evicted ones; all of
+/// them go back to the pool when the read ends, also on an error.
+struct TileCache {
+    tiles: HashMap<(usize, usize), Vec<u8>>,
+    spare: Vec<Vec<u8>>,
+}
+
+impl Drop for TileCache {
+    fn drop(&mut self) {
+        recycle_buffers(
+            self.tiles
+                .drain()
+                .map(|(_, tile)| tile)
+                .chain(self.spare.drain(..)),
+        );
+    }
 }
 
 fn read_u32(bytes: &[u8], at: usize, big: bool) -> Result<u32> {
@@ -615,14 +696,16 @@ impl Ssm {
         })
     }
 
-    fn bucket(&self, file: &mut File, n: u32) -> Result<Vec<u8>> {
+    /// Bucket `n` into `buf` (its allocation reused).
+    fn bucket_into(&self, file: &mut File, n: u32, buf: &mut Vec<u8>) -> Result<()> {
         if n >= self.nr_buckets {
             return err(format!("StandardStMan bucket {n} beyond the file"));
         }
-        read_at(
+        read_at_into(
             file,
             BUCKET_START + u64::from(n) * self.bucket_size as u64,
             self.bucket_size,
+            buf,
         )
     }
 
@@ -641,10 +724,11 @@ impl Ssm {
         let offset = self.col_offset[col] as usize;
         let bits = self.columns[col].external_bits;
         let mut row = start;
+        let mut bytes = Vec::new();
         while row < start + count {
             let (entry, first) = index.find(row)?;
             let last = index.last_row[entry].min(start + count - 1);
-            let bytes = self.bucket(file, index.bucket[entry])?;
+            self.bucket_into(file, index.bucket[entry], &mut bytes)?;
             let in_bucket = (row - first) as usize;
             f(&bytes, offset, in_bucket, (last - row + 1) as usize).map_err(|e| {
                 MsError(format!(
@@ -872,7 +956,10 @@ impl<'a> StringBuckets<'a> {
             if bucket < 0 {
                 return err("string bucket chain ends early");
             }
-            self.bytes = self.ssm.bucket(&mut self.file, bucket as u32)?;
+            // A failed read leaves no bucket current.
+            self.current = -1;
+            self.ssm
+                .bucket_into(&mut self.file, bucket as u32, &mut self.bytes)?;
             self.current = bucket;
         }
         self.offset = offset;
@@ -1169,16 +1256,18 @@ impl Ism {
         // The array file of the indirect columns, opened at their first read.
         let mut ind: Option<IndirectFile> = None;
         let mut row = start;
+        let mut bytes = Vec::new();
         while row < start + count {
             let i = self.rows.partition_point(|&r| r <= row).saturating_sub(1);
             if i + 1 >= self.rows.len() {
                 return err(format!("row {row} beyond the IncrementalStMan index"));
             }
             let (bucket_start, bucket_end) = (self.rows[i], self.rows[i + 1]);
-            let bytes = read_at(
+            read_at_into(
                 &mut file,
                 BUCKET_START + u64::from(self.buckets[i]) * self.bucket_size as u64,
                 self.bucket_size,
+                &mut bytes,
             )?;
             let intervals = self.intervals(&bytes, col)?;
             let last = (bucket_end - 1).min(start + count - 1);
@@ -1560,12 +1649,39 @@ impl Tsm {
             nrows: count,
             ..Default::default()
         };
-        let mut cache: HashMap<(usize, usize), Vec<u8>> = HashMap::new();
+        // Evicted tiles' buffers are read into again, and every buffer comes
+        // from and goes back to the process's pool: a tile is neither
+        // zero-filled nor allocated once a buffer of its length exists (#439).
+        let mut cache = TileCache {
+            tiles: HashMap::new(),
+            spare: Vec::new(),
+        };
         let mut handles: HashMap<usize, File> = HashMap::new();
         let last = self.nrdim - 1;
         let native = dtype.native_size();
         let mut first_cell: Option<Vec<i64>> = None;
         let mut lo: Vec<i64> = Vec::new();
+        // Bytes of one output cell, and the rows written so far.
+        let mut cell_bytes = 0usize;
+        let mut done = 0usize;
+        // What depends on the hypercube only, kept while consecutive rows
+        // share it: strides of the tile grid, of the pixels inside a tile
+        // and of the output cell (the slice's lengths), the column's offset
+        // in a tile, the tiles the region intersects per axis, and whether
+        // a cell is one contiguous run of one tile.
+        let mut geometry_of: Option<usize> = None;
+        let mut grid_stride = vec![1i64; self.nrdim];
+        let mut pixel_stride = vec![1i64; self.nrdim];
+        let mut out_stride = vec![1i64; last];
+        let mut column_at = 0usize;
+        let mut t_lo: Vec<i64> = Vec::with_capacity(last);
+        let mut t_hi: Vec<i64> = Vec::with_capacity(last);
+        let mut contiguous = false;
+        // Per-tile scratch, reused.
+        let mut tpos: Vec<i64> = Vec::with_capacity(last);
+        let mut b_start: Vec<i64> = Vec::with_capacity(last);
+        let mut b_len: Vec<i64> = Vec::with_capacity(last);
+        let mut idx: Vec<i64> = Vec::with_capacity(last);
         for row in rows {
             let (cube_index, pos) = self.locate(row)?;
             let cube = &self.cubes[cube_index];
@@ -1579,6 +1695,10 @@ impl Tsm {
                     lo = region.iter().map(|&(a, _)| a).collect();
                     data.shape = region.iter().map(|&(_, n)| n).collect();
                     first_cell = Some(cell.to_vec());
+                    // Every row's cell has this shape, so the output is
+                    // allocated once at its size, not grown row by row.
+                    cell_bytes = product(&data.shape) * native;
+                    data.bytes = vec![0u8; (count as usize).saturating_mul(cell_bytes)];
                 }
                 Some(first) if first.as_slice() != cell => {
                     return err(format!(
@@ -1608,50 +1728,57 @@ impl Tsm {
                 slot.insert(File::open(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
-            let column_at = self.offset_in_tile(col, cube);
+            if geometry_of != Some(cube_index) {
+                column_at = self.offset_in_tile(col, cube);
+                for i in 1..self.nrdim {
+                    grid_stride[i] = grid_stride[i - 1] * cube.tiles_per_dim[i - 1];
+                    pixel_stride[i] = pixel_stride[i - 1] * cube.tile[i - 1];
+                    if i < last {
+                        out_stride[i] = out_stride[i - 1] * len[i - 1];
+                    }
+                }
+                let whole = (0..last).all(|i| lo[i] == 0 && len[i] == cell[i]);
+                contiguous = whole
+                    && (0..last).all(|i| cube.tiles_per_dim[i] == 1 && cube.tile[i] == cell[i]);
+                t_lo.clear();
+                t_lo.extend((0..last).map(|i| lo[i] / cube.tile[i]));
+                t_hi.clear();
+                t_hi.extend((0..last).map(|i| (lo[i] + len[i] - 1) / cube.tile[i]));
+                geometry_of = Some(cube_index);
+            }
             let tile_last = (pos / cube.tile[last]) as usize;
             let in_tile_last = pos % cube.tile[last];
-            // Strides of the tile grid, of the pixels inside a tile and of
-            // the output cell (the slice's lengths).
-            let mut grid_stride = vec![1i64; self.nrdim];
-            let mut pixel_stride = vec![1i64; self.nrdim];
-            let mut out_stride = vec![1i64; last];
-            for i in 1..self.nrdim {
-                grid_stride[i] = grid_stride[i - 1] * cube.tiles_per_dim[i - 1];
-                pixel_stride[i] = pixel_stride[i - 1] * cube.tile[i - 1];
-                if i < last {
-                    out_stride[i] = out_stride[i - 1] * len[i - 1];
-                }
-            }
             let out_pixels = product(len);
-            let out_at = data.bytes.len();
-            data.bytes.resize(out_at + out_pixels * native, 0);
-            let out = &mut data.bytes[out_at..];
-            let whole = (0..last).all(|i| lo[i] == 0 && len[i] == cell[i]);
-            let contiguous =
-                whole && (0..last).all(|i| cube.tiles_per_dim[i] == 1 && cube.tile[i] == cell[i]);
-            // The tiles the region intersects, per axis.
-            let t_lo: Vec<i64> = (0..last).map(|i| lo[i] / cube.tile[i]).collect();
-            let t_hi: Vec<i64> = (0..last)
-                .map(|i| (lo[i] + len[i] - 1) / cube.tile[i])
-                .collect();
+            let out_at = done * cell_bytes;
+            if data.bytes.len() < out_at + cell_bytes {
+                data.bytes.resize(out_at + cell_bytes, 0);
+            }
+            let out = &mut data.bytes[out_at..out_at + cell_bytes];
+            done += 1;
             // Visit every such tile (at the row's tile along the last axis)
             // and copy its block of the region as runs.
-            let mut tpos = t_lo.clone();
+            tpos.clear();
+            tpos.extend_from_slice(&t_lo);
             loop {
                 let tile_nr = tile_last * grid_stride[last] as usize
                     + (0..last)
                         .map(|i| (tpos[i] * grid_stride[i]) as usize)
                         .sum::<usize>();
                 let key = (cube_index, tile_nr);
-                if !cache.contains_key(&key) {
-                    if cache.len() >= TILE_CACHE {
-                        cache.clear();
+                if !cache.tiles.contains_key(&key) {
+                    if cache.tiles.len() >= TILE_CACHE {
+                        let evicted: Vec<Vec<u8>> = cache.tiles.drain().map(|(_, t)| t).collect();
+                        cache.spare.extend(evicted);
                     }
                     let at = cube.file_offset + tile_nr as u64 * cube.bucket_size as u64;
-                    cache.insert(key, read_at(file, at, cube.bucket_size)?);
+                    let mut tile = match cache.spare.pop() {
+                        Some(t) => t,
+                        None => pooled_buffer(cube.bucket_size),
+                    };
+                    read_at_into(file, at, cube.bucket_size, &mut tile)?;
+                    cache.tiles.insert(key, tile);
                 }
-                let tile = &cache[&key][column_at..];
+                let tile = &cache.tiles[&key][column_at..];
                 let base = (in_tile_last * pixel_stride[last]) as usize;
                 if contiguous {
                     copy_pixels(out, 0, tile, base, out_pixels, dtype, self.big)?;
@@ -1659,17 +1786,15 @@ impl Tsm {
                 }
                 // The block of this tile within the region, per axis: its
                 // first pixel in the cell and its length.
-                let b_start: Vec<i64> = (0..last)
-                    .map(|i| (tpos[i] * cube.tile[i]).max(lo[i]))
-                    .collect();
-                let b_len: Vec<i64> = (0..last)
-                    .map(|i| {
-                        ((tpos[i] + 1) * cube.tile[i])
-                            .min(lo[i] + len[i])
-                            .min(cell[i])
-                            - b_start[i]
-                    })
-                    .collect();
+                b_start.clear();
+                b_start.extend((0..last).map(|i| (tpos[i] * cube.tile[i]).max(lo[i])));
+                b_len.clear();
+                b_len.extend((0..last).map(|i| {
+                    ((tpos[i] + 1) * cube.tile[i])
+                        .min(lo[i] + len[i])
+                        .min(cell[i])
+                        - b_start[i]
+                }));
                 // Leading axes the block spans whole, in the tile and in the
                 // output, are contiguous in both: one run covers them.
                 let mut k = 1;
@@ -1679,7 +1804,8 @@ impl Tsm {
                     k += 1;
                 }
                 let run = run as usize;
-                let mut idx = vec![0i64; last];
+                idx.clear();
+                idx.resize(last, 0);
                 loop {
                     let mut src = base;
                     let mut dst = 0usize;
@@ -1717,6 +1843,7 @@ impl Tsm {
                 }
             }
         }
+        data.bytes.truncate(done * cell_bytes);
         Ok(data)
     }
 }
@@ -1825,11 +1952,18 @@ fn copy_pixels(
     big: bool,
 ) -> Result<()> {
     if dtype == DataType::Bool {
-        let mut bits = Vec::with_capacity(count + 8);
-        bits_into(&mut bits, tile, src, count)?;
-        out.get_mut(dst..dst + count)
-            .ok_or_else(|| MsError("tiled cell overrun".into()))?
-            .copy_from_slice(&bits);
+        // Bits to bytes straight into the cell, as `bits_into` decodes them
+        // (no buffer per run, #439).
+        if count > 0 && src + count > tile.len() * 8 {
+            return err("truncated boolean bits");
+        }
+        let to = out
+            .get_mut(dst..dst + count)
+            .ok_or_else(|| MsError("tiled cell overrun".into()))?;
+        for (k, value) in to.iter_mut().enumerate() {
+            let bit = src + k;
+            *value = (tile[bit / 8] >> (bit % 8)) & 1;
+        }
         return Ok(());
     }
     let size = dtype.size();
@@ -2190,9 +2324,15 @@ impl Table {
             while at + n < rows.len() && rows[at + n] == rows[at] + n as u64 {
                 n += 1;
             }
-            let part = self.read_column_slice(name, rows[at], n as u64, slice)?;
+            let mut part = self.read_column_slice(name, rows[at], n as u64, slice)?;
             match &mut out {
-                None => out = Some(part),
+                None => {
+                    // Room for every row at the first run's row size, so the
+                    // runs that follow append without reallocating (#439).
+                    let per_row = part.bytes.len() / (part.nrows.max(1) as usize);
+                    part.bytes.reserve_exact(per_row * (rows.len() - n));
+                    out = Some(part)
+                }
                 Some(o) => {
                     if o.shape != part.shape {
                         return err(format!(
@@ -2358,6 +2498,65 @@ mod tests {
         bits_into(&mut out, &[0b0000_0101, 0b1000_0000], 0, 16).unwrap();
         assert_eq!(out[15], 1);
         assert!(bits_into(&mut out, &[0], 0, 9).is_err());
+    }
+
+    #[test]
+    fn read_at_into_reuses_and_refuses_short_reads() {
+        let path = std::env::temp_dir().join(format!("rang-read-at-{}.tmp", std::process::id()));
+        let bytes: Vec<u8> = (0..=255u8).cycle().take(1000).collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut file = File::open(&path).unwrap();
+        // Shrinking, equal and growing lengths into one buffer: each read
+        // holds exactly the file's bytes, as `read_at` returns them.
+        let mut buf = vec![7u8; 300];
+        for (at, n) in [(10u64, 200usize), (500, 200), (0, 1000), (999, 1), (3, 0)] {
+            read_at_into(&mut file, at, n, &mut buf).unwrap();
+            assert_eq!(buf, &bytes[at as usize..at as usize + n]);
+            assert_eq!(read_at(&mut file, at, n).unwrap(), buf);
+        }
+        // A short read fails with the message `read_at` gave before #439
+        // (`vec![0; n]` and `read_exact`), into a fresh or a reused buffer.
+        let want = "read of 200 bytes at 900 failed: failed to fill whole buffer";
+        assert_eq!(read_at(&mut file, 900, 200).unwrap_err().0, want);
+        let mut buf = vec![1u8; 200];
+        assert_eq!(
+            read_at_into(&mut file, 900, 200, &mut buf).unwrap_err().0,
+            want
+        );
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn the_tile_pool_returns_buffers_by_length() {
+        // A length no other test or read uses.
+        let n = 12_345;
+        recycle_buffers([vec![3u8; n], vec![4u8; n + 1], Vec::new()]);
+        let got = pooled_buffer(n);
+        assert_eq!(got.len(), n);
+        assert_eq!(pooled_buffer(n + 1).len(), n + 1);
+        assert!(pooled_buffer(n + 2).is_empty());
+        // Nothing beyond the budget is kept.
+        recycle_buffers([vec![0u8; TILE_POOL_BYTES + 1]]);
+        assert!(pooled_buffer(TILE_POOL_BYTES + 1).is_empty());
+    }
+
+    #[test]
+    fn bool_pixels_decode_as_bits_into() {
+        let tile = [0b1010_0110u8, 0b0101_1001, 0xff, 0x00];
+        for src in 0..20 {
+            for count in 0..(32 - src).min(13) {
+                let mut want = Vec::new();
+                bits_into(&mut want, &tile, src, count).unwrap();
+                let mut out = vec![9u8; count + 3];
+                copy_pixels(&mut out, 2, &tile, src, count, DataType::Bool, false).unwrap();
+                assert_eq!(&out[2..2 + count], &want[..]);
+                assert_eq!((out[0], out[1], out[count + 2]), (9, 9, 9));
+            }
+        }
+        let mut out = vec![0u8; 8];
+        assert!(copy_pixels(&mut out, 0, &tile, 30, 3, DataType::Bool, false).is_err());
+        assert!(copy_pixels(&mut out, 6, &tile, 0, 3, DataType::Bool, false).is_err());
     }
 
     #[test]
