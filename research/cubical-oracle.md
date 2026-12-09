@@ -9,7 +9,7 @@ claim of better quality is made or decided here, and nothing below changes
 #65's or flux-gap-65's frozen readings. The installation is in
 [native-oracles.md](native-oracles.md) section 8.
 
-**Status: in progress.**
+**Status: in progress (2026-12-09 07:50). Sources compared (section 2); CARACal smoke run; cut runs queued on nash, not measured.**
 
 ## 1. Sources read
 
@@ -66,3 +66,48 @@ the flags each solver raises during the solve (only CubiCal), (b) where each
 stops, (c) float32 against float64, and (d) the weight column. Whether
 "f-slope equals delay_and_offset" (C1's working assumption, section 9) holds is
 then a measurement of (a)-(d), below.
+
+## 3. Runs on #65's cut (queued 2026-12-09 07:16; not yet measured)
+
+`results/cubical-oracle/chain.sh` on nash (run root
+`~/rang-data/outputs/20261209-cubical/`, base copied from #65 and checked
+against its manifest, `base.verified.json`): arm C = #65's oracle sequence
+with WSClean 3.7 and CubiCal as CARACal ships it (`arm_c.sh`, WEIGHT_SPECTRUM
+as #65 deviation 3); snapshots before each solve; on them QuartiCal (O-ws
+settings), rang Sd, CubiCal without madmax/error flags (`cbare`) and CubiCal
+with WEIGHT (`cw`); `compare.py` (per-channel gains referenced to antenna 0,
+A channels: |Δφ|, Δτ, Δoffset); then `post.sh` (Q1 for C on #65's score MS,
+Q2/Q3, flux-gap's flux.py pairs C–O-ws and R–C, `imgdiff.py`). The CubiCal
+gain formula was checked on the smoke: exp(i(p0 + p1·x)) reproduces CubiCal's
+exported G:gain to 3e-8. Expected cost from the smoke: about 70 min and
+about 200 GB per CubiCal cut solve (one thread), about 6 h for the chain.
+
+## 9. Proposal (not run): freezing the v0.7.0 CARACal-replacement comparison
+
+1. Two comparators, both named in every result. **K, CARACal as shipped:**
+   CARACal 1.2.2 (`3838e747`) driving its own stimela images (SIF SHA-256 in
+   native-oracles section 8), the shipped `meerkat-continuum-defaults.yml`
+   from the raw MS (transform, prep, flag, crosscal, flag target, selfcal),
+   with only the listed deviations (UHF cell 2″, the MS shaping CARACal
+   needs, threads). **Q, the stand-in:** #65's hand-run sequence (WSClean 3.7,
+   QuartiCal 0.2.7, Tricolour). K is the comparator of record for "replaces
+   CARACal"; Q is reported beside it.
+2. Pre-register a held-out MeerKAT observation never used in development, and
+   #65's cut for the selfcal-only row.
+3. Quality measures fixed before running: model flux (flux-gap M1) and
+   PyBDSF total flux as the flux measures (flux-gap's recommendation), #65's
+   Q1 (held-out noise) and Q2, flagged fraction per stage; cost: wall, peak
+   RSS and CPU-hours at 16 threads, tier 1 (exclusive, pinned).
+4. Tolerances: rang "comparable" to K and to Q within frozen bounds; the
+   K–Q difference measured in this note (section 3, once read) sets the floor:
+   no bound tighter than the two comparators agree with each other.
+5. Known matching items to settle in the note before freezing: CARACal's
+   target flagging doubles the flagged fraction on UHF (flag_spw's L-band
+   ranges include 856-880 MHz; AOFlagger 2.13 firstpass_QUV +21.5 % on the
+   smoke), so either rang adopts the same flags for the row or the row
+   reports flagging as a difference; madmax in rang's selfcal
+   (selfcal-madflags) merged first; CubiCal's one solver thread is CARACal's
+   cost as shipped, and an optional "tuned K" row may be added and labelled.
+6. Decision rule: rang replaces CARACal on a row when it is comparable on
+   every quality measure against K and at lower cost; disagreement between K
+   and Q beyond the floor is reported, and K decides.
