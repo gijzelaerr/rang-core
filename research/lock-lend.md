@@ -451,16 +451,22 @@ left no process.
 **Observation.** On nash on 2026-12-09, holds booked 8-16 slots, averaged
 1-7 cores, and nash sat about 80 % idle with every slot booked, while lending
 rarely lent. A read-only sample of the holds' trees on nash (20 s cadence,
-`~/Build/tmp/20261209-heavy-lock-winfix/samples.jsonl`) showed why:
+14:44-15:20 UTC+2, `_proc_tree_cpu` of main's helper; scratch, not kept)
+showed why:
 
 | Hold | Booked | Mean | Peak of 1-min means | Peak of 5-min means |
 | --- | --- | --- | --- | --- |
-| bench (`bench_arms.sh`) | 8 | 2.95 | 6.78 | 3.07 |
+| bench (`bench_arms.sh`) | 8 | 2.96 | 6.78 | 3.07 |
 | build + bench (`nash.sh`) | 8 | 2.48 | 6.18 | n/a (under 5 min) |
-| image (`image.sh`) | 16 | 14.59 | 15.78 | 14.65 |
+| image (`image.sh`) | 16 | 13.61 | 15.78 | 15.05 |
+| 8-slot hold (started 14:48) | 8 | 3.39 | 6.95 | 4.31 |
+| 8-slot hold (started 14:53) | 8 | 2.18 | 7.39 | 4.36 |
+| 2-slot hold | 2 | 1.10 | 1.99 | 1.46 |
 
 The lend figure was the 1-minute peak, so `6.78 + 2` reached the booking and
-the bench lent 0; one 1-minute burst per window was enough. Two more causes
+the bench lent 0; one 1-minute burst per window was enough. On the
+5-minute figure the three 8-slot holds lend 2, 1 and 1 (`ceil(peak + 2)`),
+4 slots in all; the image hold, busy throughout, still lends nothing. Two more causes
 from the code: borrowed holds never lent, so under churn the lendable pool
 shrank as borrowers replaced lenders; and the host bound (B) uses
 `host_cores` (36 on nash), below `RANG_HEAVY_SLOTS=44`, so it binds first
