@@ -30,7 +30,7 @@ step() {  # name, command...
   if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $name "* ]]; then return 0; fi
   local t0; t0=$(date +%s.%N)
   local rc=0
-  /usr/bin/time -v -o "$out/$name.time" "$@" > "$out/$name.log" 2>&1 || rc=$?
+  /usr/bin/time -v -o "$out/$name.time" bash -c '"$@"' _ "$@" > "$out/$name.log" 2>&1 || rc=$?
   printf '%s\t%s\t%s\t%s\n' "$name" "$t0" "$(date +%s.%N)" "$rc" >> "$steps"
   return $rc
 }
@@ -44,6 +44,8 @@ image() {  # k column automask
 }
 snap() { [ -d "$run/snap-$1.ms" ] || cp -r "$ms" "$run/snap-$1.ms"; }
 solve() { "$H/cubical_solve.sh" "$ms" "$out/cubical-$1" "$1" "$solint" "$chunk" "$wcol"; }
+export -f image snap solve
+export out size cell ms CASA run solint chunk wcol H
 step image-1 image 1 DATA 10
 step snap-1 snap 1
 step solve-1 solve 1
