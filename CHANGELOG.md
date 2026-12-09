@@ -9,6 +9,11 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
+  `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
+  solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
+  (`flag_madmax: true`, `madmax_flag_thr [0, 10]`). Off by default: without the key, or with `off`, outputs and
+  the selfcal stage hash are unchanged. Only Sd terms take the pass.
 - Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
   that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
   models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.

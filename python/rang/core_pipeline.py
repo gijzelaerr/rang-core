@@ -3752,6 +3752,11 @@ def stage_selfcal(ctx):
                     else {}
                 ),
                 model=memory,
+                **(
+                    {"solver_flags": sc["solver_flags"]}
+                    if sc["solver_flags"]["mode"] != "off"
+                    else {}
+                ),
             )
             solved = sol.summary()
             solved["wall_seconds"] = time.perf_counter() - started
@@ -3772,6 +3777,12 @@ def stage_selfcal(ctx):
                 fuse = {"copy_to": source["column"], "on_copied": copied}
             write_output = not sc["apply_in_imager"] or k == sc["rounds"]
             with writeback_session(ctx, "selfcal") as (w, written):
+                if sol.new_flags is not None:
+                    # selfcal.solver_flags (research/selfcal-madflags.md): the
+                    # pass's cells into FLAG (every correlation) before the
+                    # apply, so the apply, the next image and solve see them.
+                    solved["solver_flags_written"] = _or_flags(w, sol.new_flags)
+                    sol.new_flags = None
                 applied = cal_selfcal.apply(
                     w,
                     sol,
@@ -3834,6 +3845,29 @@ def stage_selfcal(ctx):
     }
     _write_json(out_dir / "summary.json", summary)
     return summary
+
+
+def _or_flags(w, pending):
+    """OR `pending` (`[(MS rows, (row, chan) bool)]`) into FLAG (every
+    correlation) through the open session `w`, contiguous row runs at a
+    time; returns the flagged (row, chan) cells of the rows it touched,
+    before and after."""
+    before = after = 0
+    for rows, new in pending:
+        if not len(rows):
+            continue
+        rows = np.asarray(rows, np.int64)
+        order = np.argsort(rows, kind="stable")
+        rows, new = rows[order], new[order]
+        cuts = np.flatnonzero(np.diff(rows) != 1) + 1
+        for r, n in zip(np.split(rows, cuts), np.split(new, cuts)):
+            start = int(r[0])
+            flag = np.asarray(w.read("FLAG", start, len(r)), bool)
+            before += int(flag.any(-1).sum())
+            flag |= n[..., None]
+            after += int(flag.any(-1).sum())
+            w.write_flags(start, flag)
+    return {"cells_flagged_before": before, "cells_flagged_after": after}
 
 
 def _refused_stage(task):

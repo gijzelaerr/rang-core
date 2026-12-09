@@ -165,6 +165,10 @@ class SelfcalSolution:
     delays: np.ndarray | None = None
     offsets: np.ndarray | None = None
     settings: dict = field(default_factory=dict)
+    # selfcal.solver_flags (research/selfcal-madflags.md): `[(MS rows, (row,
+    # chan) bool)]`, the cells the flag pass adds, for FLAG before the apply;
+    # None when the pass is off.
+    new_flags: list | None = None
 
     def valid(self):
         """(time bin, freq bin, antenna): both hands unflagged and finite."""
@@ -242,6 +246,7 @@ def solve(
     start=None,
     average_cache=None,
     model=None,
+    solver_flags=None,
 ):
     """Solve self-calibration `term` (a dict with `type` Sp, Sa or Sd,
     `name`, `solint`, and for Sp and Sa `freqint`; `max_iterations`,
@@ -262,7 +267,12 @@ def solve(
     source rows read per column. `model` (P9, research/p9-selfcal-io.md): a
     callable of field-row positions giving the model cells
     (`rang.core_model.ModelRows`), used instead of `model_column`, which is
-    then not read. Returns a `SelfcalSolution`."""
+    then not read. `solver_flags` (`selfcal.solver_flags`,
+    research/selfcal-madflags.md; Sd only): with `mode` quartical, one pass
+    of QuartiCal's `mad_flags` rule on the residual after the solve
+    (`rang.solver_flags.flag_pass`, guard 1, `min_cells` 0, no re-solve);
+    the cells it adds are in the solution's `new_flags`, nothing is written.
+    Returns a `SelfcalSolution`."""
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
@@ -342,7 +352,7 @@ def solve(
         }
         for n in fld.cells:
             reads.setdefault(n, 0)
-    return SelfcalSolution(
+    out = SelfcalSolution(
         name=str(term.get("name") or kind),
         type=kind,
         gains=np.asarray(gains, np.complex128),
@@ -376,6 +386,49 @@ def solve(
             **({"reads": reads} if reads is not None else {}),
         },
     )
+    if solver_flags is not None and solver_flags.get("mode", "off") != "off":
+        if kind != "Sd":
+            raise ValueError("selfcal solver_flags: Sd terms only")
+        _flag_pass(out, fld, tb, solver_flags)
+    return out
+
+
+def _flag_pass(sol, fld, tb, cfg):
+    """`selfcal.solver_flags` (research/selfcal-madflags.md section 2 and
+    amendment 2): one pass of QuartiCal 0.2.7's `mad_flags` rule per
+    solution interval on `sol`'s residual, guard 1 and `min_cells` 0 as
+    #58's reproduction of QuartiCal; the added cells into `sol.new_flags`
+    (rows with any), the record into `sol.settings["solver_flags"]`."""
+    import time
+
+    from . import solver_flags as _sf
+
+    started = time.perf_counter()
+    pending = []
+
+    def collect(rows, new):
+        keep = new.any(1)
+        pending.append((np.asarray(rows)[keep], new[keep]))
+
+    run = {
+        "mode": cfg["mode"],
+        "sigma": float(cfg["sigma"]),
+        "global_sigma": float(cfg["global_sigma"]),
+        "persist": 3.0,  # the rang rule's only
+        "guard": 1.0,
+        "min_cells": 0,
+    }
+    rec = _sf.flag_pass(fld, tb, sol, run, collect)
+    sol.new_flags = pending
+    sol.settings["solver_flags"] = {
+        **{k: run[k] for k in ("mode", "sigma", "global_sigma", "guard", "min_cells")},
+        "cells": int(rec["cells"]),
+        "input_flagged": int(rec["input_flagged"]),
+        "added": int(rec["added"]),
+        "intervals": len(rec["intervals"]),
+        "intervals_flagged": sum(1 for i in rec["intervals"] if i["added"]),
+        "seconds": time.perf_counter() - started,
+    }
 
 
 def bad_solutions(sol, threads=0):

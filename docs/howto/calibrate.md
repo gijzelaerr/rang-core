@@ -238,6 +238,29 @@ part of the gain error, and CARACal's masks do not lift it
 round's solve itself equals QuartiCal's on the same MODEL_DATA.
 ```
 
+### Flags after each Sd solve
+
+CARACal's shipped selfcal flags with CubiCal's madmax after every gain solve
+(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). rang's equivalent is off by
+default:
+
+```yaml
+selfcal:
+  terms: [{type: Sd, solint: 120}]
+  solver_flags:
+    mode: quartical   # off (default) | quartical
+    sigma: 10         # QuartiCal threshold_bl
+    global_sigma: 10  # QuartiCal threshold_global
+```
+
+After each round's Sd solve, QuartiCal 0.2.7's `mad_flags` rule runs once on
+the residual d - g_p m g_q^* of the solve's unaveraged cells, per solution
+interval (diagonal correlations, as `calibrate.solver_flags`). The new flags go
+into FLAG (every correlation) before the apply, so the next image and solve
+see them. There is no re-solve, as in QuartiCal. Only Sd terms take the pass.
+The measurement against QuartiCal on #65's cut is in
+{gh}`research/selfcal-madflags.md`.
+
 ## Refused for now
 
 `solnorm: true`, `calmode: a`, `gainfield` on pre-applied tables, `complex`
