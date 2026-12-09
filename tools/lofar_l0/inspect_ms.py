@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Inspect a LOFAR MS (read only): storage managers, stations, times, channels, correlations.
 
 Run with python -I inside the oracle image (python-casacore). Prints JSON.
