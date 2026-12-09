@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration apply (issue #446): no outputs change. Re-measured against CASA 6.7.6.14 applycal on a case shaped as the
+  report (four solution intervals, flagged solutions per antenna, first and last interval, one receptor, per channel):
+  rang's `linear` and `nearest` already equal CASA (G, B, G+B; 0 class-C failures, FLAG exact), and CASA does not
+  skip a flagged solution in time. To interpolate over flagged solutions use the opt-in time mode `linearvalid`
+  (since 0.6.0) on a pre-applied term (`calibrate.<primary|secondary>.terms[].interp`) or an applied table (`apply.targets[].interp`)
+  (`research/interp-flagged.md`).
 - GeMClean multiscale (issue #432): `find_maxima` skips an active scale's whole convolution when the scale's mask
   has no pixel inside its border (the automatic mask of a scale that has cleaned nothing): its peak search finds
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the

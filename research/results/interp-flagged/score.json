@@ -1,0 +1,182 @@
+{
+ "G-linear": {
+  "cells": 5520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 2.505,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "flagged_fraction_rang": 0.8449,
+  "flagged_fraction_casa": 0.8449,
+  "flagged_fraction_per_antenna_rang_casa": {
+   "0": [
+    0.7174,
+    0.7174
+   ],
+   "1": [
+    0.8043,
+    0.8043
+   ],
+   "2": [
+    0.9348,
+    0.9348
+   ],
+   "3": [
+    0.787,
+    0.787
+   ],
+   "4": [
+    0.8261,
+    0.8261
+   ],
+   "5": [
+    1.0,
+    1.0
+   ]
+  },
+  "pass": true
+ },
+ "G-nearest": {
+  "cells": 5520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 2.781,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "flagged_fraction_rang": 0.7174,
+  "flagged_fraction_casa": 0.7174,
+  "flagged_fraction_per_antenna_rang_casa": {
+   "0": [
+    0.5609,
+    0.5609
+   ],
+   "1": [
+    0.6043,
+    0.6043
+   ],
+   "2": [
+    0.8043,
+    0.8043
+   ],
+   "3": [
+    0.6217,
+    0.6217
+   ],
+   "4": [
+    0.713,
+    0.713
+   ],
+   "5": [
+    1.0,
+    1.0
+   ]
+  },
+  "pass": true
+ },
+ "B-linear": {
+  "cells": 5520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 6.212,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "flagged_fraction_rang": 0.1304,
+  "flagged_fraction_casa": 0.1304,
+  "flagged_fraction_per_antenna_rang_casa": {
+   "0": [
+    0.0783,
+    0.0783
+   ],
+   "1": [
+    0.0783,
+    0.0783
+   ],
+   "2": [
+    0.0783,
+    0.0783
+   ],
+   "3": [
+    0.3913,
+    0.3913
+   ],
+   "4": [
+    0.0783,
+    0.0783
+   ],
+   "5": [
+    0.0783,
+    0.0783
+   ]
+  },
+  "pass": true
+ },
+ "B-nearest": {
+  "cells": 5520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 3.866,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "flagged_fraction_rang": 0.087,
+  "flagged_fraction_casa": 0.087,
+  "flagged_fraction_per_antenna_rang_casa": {
+   "0": [
+    0.0522,
+    0.0522
+   ],
+   "1": [
+    0.0522,
+    0.0522
+   ],
+   "2": [
+    0.0522,
+    0.0522
+   ],
+   "3": [
+    0.2609,
+    0.2609
+   ],
+   "4": [
+    0.0522,
+    0.0522
+   ],
+   "5": [
+    0.0522,
+    0.0522
+   ]
+  },
+  "pass": true
+ },
+ "GB-linear": {
+  "cells": 5520,
+  "class_c_failing": 0,
+  "worst_eps_of_cell_max": 5.947,
+  "flag_differ": 0,
+  "flag_row_equal": true,
+  "flagged_fraction_rang": 0.8449,
+  "flagged_fraction_casa": 0.8449,
+  "flagged_fraction_per_antenna_rang_casa": {
+   "0": [
+    0.7174,
+    0.7174
+   ],
+   "1": [
+    0.8043,
+    0.8043
+   ],
+   "2": [
+    0.9348,
+    0.9348
+   ],
+   "3": [
+    0.787,
+    0.787
+   ],
+   "4": [
+    0.8261,
+    0.8261
+   ],
+   "5": [
+    1.0,
+    1.0
+   ]
+  },
+  "pass": true
+ }
+}
