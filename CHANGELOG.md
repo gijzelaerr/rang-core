@@ -16,6 +16,9 @@ the release notes are the section of this file for that version.
   `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
   install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
   wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
+  On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
+  second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
+  four workers (rerun of 2026-12-09, section 5.5).
 - GeMClean multiscale (issue #432): `find_maxima` skips an active scale's whole convolution when the scale's mask
   has no pixel inside its border (the automatic mask of a scale that has cleaned nothing): its peak search finds
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the

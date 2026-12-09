@@ -258,6 +258,42 @@ container and are not timing measurements.
 - The pins move to the first non-beta release of Stimela Ninja when it
   appears, or when `Recipe.add_step` gains `after=`.
 
+### 5.5 Rerun on main (run `-01` of 2026-12-09)
+
+The ported recipe (5.1) at commit `b75f2dbf` on main `effff6f4` (empty
+`diff.patch`), `tools/oracles/ninja/run.sh
+~/Build/tmp/20261209-ninja-rebase/run-01` in WSL on glacier under
+`heavy_lock.py run --slots 3 --mem 6`. Environment: CPython 3.14.8, rang-core
+0.6.0 built from the branch with `maturin develop --release --locked` (Rust
+1.99.1, WSL's stable, not the project's 1.93.1; both arms on the same build),
+stimela-ninja 0.2.0b1, dosho 0.2.0b2, pydantic 2.14.4, casacure 3.8.35. Data
+and configuration as section 3. The script ended `status 0`; compact
+receipts in
+[results/ninja-recipe-20261209-01/](results/ninja-recipe-20261209-01/)
+(`compare.json`, `steps.txt` with wall s, peak KB and exit per step,
+`rerun.txt`, `fail.txt`, `force.txt`, `environment.txt`, `inputs.txt`,
+`inputs.sha256`, `head.txt`, `run.log`).
+
+| Check | Measured | Verdict |
+| --- | --- | --- |
+| Chain end to end | `ninja run recipes/rang_ninja.py:chain` exit 0 in 5.3 s; all four stages `done` | met |
+| S equals H | gates 1, 2a, 2b, 2c, 2d of `tools/oracles/w5/compare.py` true: the receipts' argv, all 25 MS columns, the calibration tables, 5 FITS arrays, the flag versions | met |
+| Second run | exit 0 in 1.0 s; four `skipped`; SHA-256 of every file of the MS, `calibrate/` and `image/` unchanged; the stages of `state.json` unchanged | met |
+| S2: one cab alone | `...:flag --run-dir RD` exit 0, then with `--force` exit 0 and not skipped; receipts flag:0 flag:0 | met |
+| F: a stage fails | `image.gemclean` missing: exit 1, `step 'image' in recipe 'rang-chain' failed (returncode 1)`; flag, calibrate, apply `done`, image `failed` | met |
+| F: resume after repair | exit 0 in 3.5 s; three stages skipped, `image: running (was failed)`; all four `done` | met |
+| R: a refusal at flag | `schema: nonsense`: exit 1, `step 'flag' ... failed (returncode 2)`; no receipt, MS unchanged | met |
+| C: a refusal at calibrate | `refant: nope`: exit 1, `step 'calibrate' ... failed (returncode 2)`; flag `done`, apply and image never start; after the repair flag is skipped and all four are `done` | met |
+| W4: no edges, 4 workers | exit 1 in 0.5 s, a command refused as `in use by another rang-core command` | fails, as expected |
+| W1: no edges, 1 worker | exit 0 in 5.2 s; all four `done` | met |
+| E4: the recipe, 4 workers | exit 0 in 5.2 s; all four `done` | met |
+| Tests | `tests/test_ninja_recipe.py` 4 passed in the WSL venv (8 with `tests/test_w5_recipes.py`); on Windows the two shinobi tests skip | met |
+
+Wall times (shared host, not timing measurements): arm S 5.3 s under Ninja
+against 0.7 + 1.0 + 0.6 + 2.7 s by hand; the steps 39 s in all, peak RSS
+406 MB (image). Not run here: macOS, containers, Slurm, `--sandbox`, and the
+full `tools/check_all.py` (left to the merge check).
+
 ## For the coordinator
 
 - Shared files changed: `pyproject.toml` (new extra), `.github/workflows/tests.yml`
@@ -273,3 +309,11 @@ container and are not timing measurements.
   every stage; exit 1 and 2 fail the recipe. stimela-ninja 0.1.0 does not
   import on Windows (fcntl), so the extra is Linux/macOS only.`
 - Issue #70 can be closed on merge; every "done when" box is met (section 3).
+- **2026-12-09, pull request #72 (section 5).** Shared files changed by the
+  port: `pyproject.toml` (the extra's pins), `CHANGELOG.md`,
+  `docs/howto/stimela.md`, `docs/installation.md`, `research/README.md`,
+  `research/tool-timings.md`, the provenance register. `.github/workflows/`,
+  `tools/check_all.py`, `docs/gen_cli.py` and `docs/cli.md` are unchanged. The
+  pyproject change triggers the wheels workflow. Pull request #72 itself
+  cannot be updated (the contributor's branch does not allow maintainer
+  edits); it is superseded by this branch and closes with issue #70.
