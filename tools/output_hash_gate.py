@@ -253,8 +253,8 @@ def write_config(
     return path
 
 
-# SIMD levels pinned so that one reference serves every x86-64-v3 host of a
-# platform: gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
+# SIMD levels pinned so that one reference can serve every x86-64-v3 host of
+# a platform (measured on one host per platform only): gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
 # (RANG_GEMCLEAN_SIMD in rang.core.ENVIRONMENT); the gridder's levels agree
 # bit for bit, pinned all the same.
 SIMD = {"RANG_GEMCLEAN_SIMD": "avx2", "RANG_WGRIDDER_SIMD": "avx2"}

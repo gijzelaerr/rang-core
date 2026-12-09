@@ -24,9 +24,13 @@
   `tools/dev_bench.py` hashes those stabilised on the dev fixtures). Arrays hash as little-endian
   bytes with dtype and shape, so one ulp anywhere changes the hash. 215 items in all.
 - Pinned in the gate: 4 threads (RAYON_NUM_THREADS, `data.threads`, `image.threads`), generator
-  workers 2, `RANG_GEMCLEAN_SIMD=avx2` and `RANG_WGRIDDER_SIMD=avx2`. The SIMD pin makes one reference
-  serve every x86-64-v3 host of a platform: gemclean's AVX-512 gather sum agrees with AVX2 to rounding
-  only (`rang.core.ENVIRONMENT`), and glacier has AVX-512 where nash has not.
+  workers 2, `RANG_GEMCLEAN_SIMD=avx2` and `RANG_WGRIDDER_SIMD=avx2`. The SIMD pin is meant to let one
+  reference serve every x86-64-v3 host of a platform: gemclean's AVX-512 gather sum agrees with AVX2
+  to rounding only (`rang.core.ENVIRONMENT`), and glacier has AVX-512 where nash has not. Not measured:
+  whether another Linux host (an AVX-512 CPU, another glibc or NumPy build) reproduces nash's
+  reference; NumPy's own CPU dispatch is not pinned. A different venv on glacier (main checkout:
+  Python 3.14.10, NumPy 2.5.4, astropy 8.0.2, against the reference's 3.13.16, 2.5.5, 8.0.3)
+  reproduced every array hash.
 - **References**: `tests/data/output-hashes/a1-small.json`, one entry per platform
   (`<sys.platform>-<machine>`) with provenance: commit, dirty flag, UTC time, host, CPU model,
   `rustc +1.93`, Python, NumPy, astropy, the pinned settings and the stage times. Recorded:
@@ -36,7 +40,7 @@
   `python tools/output_hash_gate.py --update` in the same commit.
 - Not in CI: the references are per platform and recorded on the owner's hosts, so GitHub's runners
   (other CPUs, other libm builds) are not held to them. A CI job would need its own reference per
-  runner image; left open.
+  runner image; filed as #433 (with the portability measurement it needs first).
 - **`tools/determinism_matrix.py`** (#390): `generate` (A1 small at several worker counts), `base`
   (the gate's chain at 1 thread, 1 process, with a snapshot of the working directory before each
   stage), `run LABEL...` (each stage alone from its snapshot, so a difference in one stage cannot hide
@@ -60,8 +64,8 @@ other than the volatile list changes from run to run (the headers carry no paths
 DATE and ORIGIN are listed so a later writer cannot break the gate).
 
 Across platforms the hashes differ from the first stage on: Windows and Linux agree on 9 of 11
-generate items but not on DATA and UVW (the simulator's trigonometry goes through each platform's
-libm), so everything computed from DATA differs too (flag happens to agree, 2 of 2; calibrate 68 of
+generate items but not on DATA and UVW (most likely the simulator's trigonometry, which goes through
+each platform's libm; not isolated), so everything computed from DATA differs too (flag happens to agree, 2 of 2; calibrate 68 of
 80; apply 2 of 3; image 0 of 11; selfcal 78 of 108). This is why the references are per platform.
 
 ## 4. The matrix
@@ -133,7 +137,7 @@ deterministic, so no issue is filed under #390.
 Limits of this result: A1 small is one configuration (Stokes I, K/G/B/Gsec/F, one Sp round,
 Hogbom-style clean without multiscale, 16 antennas, 64 channels); polarisation terms (Kcross, Xf, Df),
 multiscale, Sa/Sd and lightcurve are not in it, and neither are the dev fixtures' sizes, where chunk
-and task counts are larger. The SIMD level of gemclean's gather sum (AVX2 against AVX-512) is known to
+and task counts are larger: filed as #434. The SIMD level of gemclean's gather sum (AVX2 against AVX-512) is known to
 agree to rounding only and is pinned, not measured here. Windows and Linux differ from the first
 stage (section 3): that is a platform difference, covered by per-platform references, not a
 determinism fault.
