@@ -62,3 +62,25 @@ side named only round 2. F1 is now cumulative on both sides: the A cells
 flagged in R+'s run MS after selfcal and not in the base, against the A cells
 flagged in O-ws's run MS and not in the base (`results/flux-gap-65`, run root on
 nash). Thresholds unchanged.
+
+## Amendment 2 (2026-12-09, before any code or run of this task)
+
+Settings the frozen text left open, fixed before the code and before any F1
+number is seen. No threshold or decision rule changes.
+
+- The pass calls `rang.solver_flags.flag_pass` with `guard` 1 (none) and
+  `min_cells` 0, as #58's cell-for-cell reproduction of QuartiCal's
+  `mad_flags` did ([solver-flags.md](solver-flags.md) section 3.5). QuartiCal has
+  neither, so the schema has only `mode`, `sigma` and `global_sigma`.
+- The statistics chunk is one solution interval (rows of the interval times
+  every channel), as #58. O-ws ran layout L1 (`input_ms.time_chunk` = the
+  solint, 120 s; `freq_chunk` 0), so QuartiCal's chunk is the same.
+- Sp and Sa rounds get no pass: `mode: quartical` is refused unless every
+  round's term is Sd (what the note measures). The pass is one call after the
+  round's solve, without a re-solve.
+- F1 counts (row, channel) cells, a cell being flagged when any correlation is;
+  "A cells" are the cells not flagged in the base in any correlation.
+- The byte-identity check with `mode: off` uses the dev fixtures
+  (`dev-smoke`, `dev-smoke-sky`, `dev-cal`; `tools/dev_bench.py --expect` main)
+  and #65's cut run with this branch against flux-gap-65's c1-R (gain stores,
+  final images) on nash.
