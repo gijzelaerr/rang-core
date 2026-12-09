@@ -37,6 +37,8 @@ log() { echo "$(date --iso-8601=seconds) $*"; }
 arm() {  # slots mem steps
   local s=$1 m=$2; shift 2
   log "arm C $*"
+  # steps already done (rc 0 in steps.tsv) are skipped without booking the lock
+  awk -v s="$*" '$1 == s && $4 == 0 {f = 1} END {exit !f}' "$run/out/steps.tsv" 2>/dev/null && return 0
   [ "$m" -gt 100 ] && room "$m"
   ONLY="$*" lock "$s" "$m" "$H/arm_c.sh" "$R/base.ms" "$run" WEIGHT_SPECTRUM 4096 2asec 120 "$CHUNK"     || { log "arm C $* failed"; exit 1; }
 }
