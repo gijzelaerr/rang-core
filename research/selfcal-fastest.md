@@ -1,6 +1,6 @@
 # Selfcal faster than CARACal's sequence (selfcal-fastest)
 
-2026-12-07, in progress. Engineering change (AGENTS.md, Claims): speed-ups
+2026-12-07, measured (2026-12-09). Engineering change (AGENTS.md, Claims): speed-ups
 that must not change results, checked by byte-identity on the dev fixtures
 and on #65's cut, timed on that cut (a cut timing). No scientific claim.
 Goal (owner): rang's selfcal faster than CARACal's sequence (WSClean 3.7 +
@@ -98,8 +98,15 @@ change (2 below) can show.
    initialises it again); rows outside the solution get DATA's values in the
    same chunk write; a chunk whose rows are all in the solution is not read
    from the output column.
-4. Python around the kernel (copies, `isfinite`) and the loads: next, after
-   1-3 are measured.
+4. Python around the kernel: no time-sort copies when the rows are already
+   in time order, a parallel all-finite check before the per-cell
+   `isfinite`, row weights summed per hand, FLAG passed as a uint8 view,
+   slice fills of the in-memory model where rows are consecutive.
+
+Not done: reusing GeMClean's model for pass 1's predict. GeMClean runs with
+`-no-update-model-required`, so there is no model column to reuse, and
+predicting it there would change what is computed. Reordering chunks to keep
+the last predicted block costs more block predicts than it saves.
 
 **Criterion (written before any measurement): byte-identity.** Unit tests
 against main's arithmetic; the gain-hash gate; dev fixtures main against
@@ -107,3 +114,59 @@ branch with `differences: []` (dev-smoke, dev-cal, dev-smoke-sky + Sd, and
 dev-smoke-sky + Sd forced into chunks); #65's cut main against branch: the
 selfcal gain store, images and every file of the applied MS by SHA-256. No
 tolerance is used; any difference is a bug.
+
+## 3. Measured (2026-12-07, nash)
+
+Main `26f1d0fb` against branch `736c4b98`, venvs built from each worktree
+(`results/sd-parallel/build.sh`), each arm in its own shared heavy_lock hold,
+nice 19, ionice -c3; single runs, so these are cut timings.
+
+**Identity.** dev_bench's `--expect` reports 5 differences on each
+dev-smoke-sky + Sd arm and 6 on dev-smoke-2r: `image-report.json` from every
+GeMClean run and the two `summary.json` files that hash it. Key by key
+([`compare_runs.py`](results/selfcal-fastest/compare_runs.py)) they are all
+memory telemetry (heap and RSS per phase, the resident-memory inputs of the
+memory estimate), interpreter paths, the GeMClean extension's hash, pids and
+timestamps; the same reports differ between any two runs of one build.
+Every other file under each run, FITS images, gain stores and tables, is
+byte-identical:
+
+| Pair (8 threads unless named) | Files | Differ | Non-volatile JSON keys |
+| --- | ---: | ---: | ---: |
+| dev-smoke-sky + Sd solint 16, chunk_rows 40,000 (5 chunks: kept states) | 329 | 0 | 0 |
+| dev-smoke-sky + Sd solint 120 | 329 | 0 | 0 |
+| dev-smoke-sky + Sd, branch at 2 threads | 329 | 0 | 3 (`threads` 8 vs 2) |
+| dev-smoke-2r | 355 | 0 | 0 |
+| dev-cal (`--expect`: 0 differences) | 271 | 0 | 0 |
+
+#65's cut, two rounds of arm R ([`cut.sh`](results/selfcal-fastest/cut.sh),
+#65's `rang-cut.yaml`): the selfcal gain stores, images and reports
+(`selfcal.sha`, 144 files) and every file of the applied MS (`ms.sha`, 65
+files) equal to main's. Receipts:
+[`runs/cut2-main/`](results/selfcal-fastest/runs/cut2-main/),
+[`runs/cut2-branch/`](results/selfcal-fastest/runs/cut2-branch/),
+[`runs/smoke/`](results/selfcal-fastest/runs/smoke/) (bench.json of every arm,
+chain log).
+
+**Timings.** Cut, two rounds, 16 threads (load average 3.7-10.4):
+
+| Piece | Main (s) | Branch (s) | |
+| --- | ---: | ---: | --- |
+| whole selfcal | 3,537 | **2,196** | 0.62x; peak RSS 43.0 -> 30.4 GB |
+| Sd solves (2) | 1,957 | 772 | loads 8 -> 6 (692 -> 444 s), kernel + Python 1,251 -> 317 s |
+| applies (2) | 502 | 361 | no DATA pre-fill (67 -> 0 s), output-column reads 182 -> 78 s |
+| images (3) | 1,047 | 1,032 | GeMClean, unchanged |
+
+Against CARACal's sequence on the same cut (arm O\*, 2,712 s,
+selfcal-caracal-65.md) the branch's 2,196 s is 0.81x. Not the tier-1 #65
+repeat (not run): one run per arm on a shared host, nominally equal threads.
+Main's profile now times 3,537 s for what 26f1d0fb's one-round profile put at
+2,117 s; the second round adds about 1,420 s.
+
+dev fixtures, stage wall (s), main -> branch, single runs: dev-smoke-sky + Sd
+solint 16 in chunks, selfcal 282 -> 194; solint 120 (one chunk) 190 -> 177;
+dev-smoke-2r selfcal 152 -> 148; dev-cal calibrate 1,615 -> 1,520 (no change
+on that path but the shared kernel; inside nash's spread).
+
+The Q3 flux question (flux-gap-65.md) is not touched: these changes keep
+main's bytes, so #65's measures are unchanged.
