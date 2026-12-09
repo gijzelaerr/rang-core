@@ -1198,10 +1198,8 @@ def _missing_model_files(config, config_path, stages):
     path = _resolve_path(model["lsm"], config_path)
     if path.is_file():
         return []
-    return [
-        f"calibrate.model.lsm: no file {path} (paths are relative to the "
-        "configuration file)"
-    ]
+    why = "paths are relative to the configuration file"
+    return [f"calibrate.model.lsm: no file {path} ({why})"]
 
 
 # -- MSv4 stores (research/msv4-cli.md) -------------------------------------------
