@@ -833,6 +833,22 @@ fn peak(x: &[f64], n: usize, border: usize, negative: bool) -> Option<(f64, usiz
     (p != usize::MAX).then(|| (x[p], p))
 }
 
+/// The border of a scale's peak search: no peak within it of the image's edge.
+fn scale_border(scale: f64) -> usize {
+    (scale * 0.5).ceil() as usize
+}
+
+/// `rows[y]`: [`peak_masked`] with this `border` reads a pixel of row `y`
+/// (row and column inside the border, the mask set there). `rows` is resized
+/// to `n`.
+fn searched_rows(mask: &[bool], n: usize, border: usize, rows: &mut Vec<bool>) {
+    rows.resize(n, false);
+    let (lo, hi) = (border, n.saturating_sub(border));
+    rows.par_iter_mut().enumerate().for_each(|(y, r)| {
+        *r = lo < hi && (lo..hi).contains(&y) && mask[y * n + lo..y * n + hi].contains(&true);
+    });
+}
+
 /// [`peak`] inside `mask` (radler's `FindWithMask`); `None` when the mask
 /// has no pixel inside the border.
 fn peak_masked(
@@ -957,6 +973,11 @@ struct Run<'a> {
     /// One per scale of a group convolved at once in [`Run::find_maxima`]
     /// (research/find-maxima-parallel.md).
     maxima_lanes: Vec<MaximaLane>,
+    /// Per scale: the rows its masked peak scan reads ([`searched_rows`]),
+    /// with the [`MaskKey`] of the mask they were found from (issue #412).
+    mask_rows: Vec<Option<(MaskKey, Vec<bool>)>>,
+    /// Bumped on every write to `masks`, so `mask_rows` sees the change.
+    masks_generation: u64,
     /// The most scales of a group at once, from the budget
     /// ([`maxima_at_once`]); None: as many as the convolver cache holds, and
     /// the maps are kept for the run.
@@ -967,14 +988,27 @@ struct Run<'a> {
 thread_local! {
     /// Tests only: [`Run::find_maxima`] takes the serial reference loop.
     static SERIAL_MAXIMA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Tests only: row pairs whose inverse transform [`Run::find_maxima`]
+    /// skipped under a mask (issue #412).
+    static SKIPPED_PAIRS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// A scale's work space in [`Run::find_maxima`]: the FFT rows and its
-/// convolved map, which every use overwrites in full (made on first use).
+/// convolved map, which every use overwrites where the scan reads it (in
+/// full without a mask; made on first use).
 #[derive(Default)]
 struct MaximaLane {
     work: ConvolverBuffers,
     map: Vec<f64>,
+}
+
+/// Which mask [`Run::mask_of`] gives, and for the automatic masks, which
+/// state of them: [`Run::mask_rows`] is found again when it changes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MaskKey {
+    Auto(u64),
+    FitsScale,
+    Fits,
 }
 
 /// A channel's own convolution work space: the FFT rows and an `n × n`
@@ -1089,12 +1123,38 @@ impl Run<'_> {
         }
     }
 
+    /// The [`MaskKey`] of [`Run::mask_of`]`(s)`'s mask.
+    fn mask_key(&self) -> Option<MaskKey> {
+        if self.use_masks {
+            Some(MaskKey::Auto(self.masks_generation))
+        } else if !self.clean_scales.is_empty() {
+            Some(MaskKey::FitsScale)
+        } else {
+            self.clean.as_ref().map(|_| MaskKey::Fits)
+        }
+    }
+
+    /// Scale `s`'s searched rows under its mask, found again when the mask
+    /// changed ([`Run::mask_rows`]); None without a mask.
+    fn refresh_mask_rows(&mut self, s: usize) {
+        let Some(key) = self.mask_key() else {
+            return;
+        };
+        if matches!(&self.mask_rows[s], Some((k, _)) if *k == key) {
+            return;
+        }
+        let mut rows = self.mask_rows[s].take().map(|(_, r)| r).unwrap_or_default();
+        let mask = self.mask_of(s).expect("a key has a mask");
+        searched_rows(mask, self.n, scale_border(self.scales[s].scale), &mut rows);
+        self.mask_rows[s] = Some((key, rows));
+    }
+
     /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
     /// border and the mask in force ([`Run::mask_of`]). Every search for a
     /// scale's peak goes through here; the sub-minor loop's position scan
     /// applies the same two.
     fn scale_peak(&self, s: usize, conv: &[f64]) -> Option<(f64, usize)> {
-        let border = (self.scales[s].scale * 0.5).ceil() as usize;
+        let border = scale_border(self.scales[s].scale);
         let mask = self.mask_of(s);
         match mask {
             None => peak(conv, self.n, border, self.negative),
@@ -1148,6 +1208,7 @@ impl Run<'_> {
             for &s in members {
                 if self.ensure_convolver(s)? {
                     self.convolutions += 1;
+                    self.refresh_mask_rows(s);
                 }
             }
             // Taken out for the group, so `mask_of` can borrow the run.
@@ -1171,15 +1232,41 @@ impl Run<'_> {
                         if lane.map.len() != n * n {
                             lane.map = vec![0.0; n * n];
                         }
-                        // Combine::Set writes every pixel, in f64 from either
-                        // precision's transforms: what the map held before
-                        // changes nothing.
-                        c.apply_into_with(integrated, &mut lane.map, &mut lane.work);
+                        // Combine::Set writes every pixel it is asked for, in
+                        // f64 from either precision's transforms: what the map
+                        // held before changes nothing. Under a mask only the
+                        // rows the scan reads are asked for (issue #412):
+                        // `scale_peak` reads a pixel only where the mask is
+                        // set, inside the border, so a row without one is
+                        // never read and its inverse transform is skipped.
+                        match this.mask_key().and(this.mask_rows[s].as_ref()) {
+                            Some((_, rows)) => c.apply_rows_into_with(
+                                integrated,
+                                &mut lane.map,
+                                &mut lane.work,
+                                rows,
+                            ),
+                            None => c.apply_into_with(integrated, &mut lane.map, &mut lane.work),
+                        }
                         &lane.map
                     };
                     (this.scale_peak(s, conv), t.elapsed().as_secs_f64())
                 })
                 .collect();
+            #[cfg(test)]
+            for &s in members {
+                if self.scales[s].scale != 0.0
+                    && let Some(key) = self.mask_key()
+                {
+                    let (k, rows) = self.mask_rows[s].as_ref().expect("refreshed");
+                    assert!(*k == key, "the searched rows are of the mask in force");
+                    let skipped = rows
+                        .chunks(2)
+                        .filter(|pair| !pair.iter().any(|&v| v))
+                        .count();
+                    SKIPPED_PAIRS.with(|c| c.set(c.get() + skipped));
+                }
+            }
             self.maxima_lanes = lanes;
             for (&s, (f, seconds)) in members.iter().zip(found) {
                 let (value, pixel) = f.unwrap_or((0.0, 0));
@@ -1634,6 +1721,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
         maxima_lanes: Vec::new(),
+        mask_rows: vec![None; count],
+        masks_generation: 0,
         maxima_width,
     };
     if ms.mask_bounds_scales
@@ -1681,6 +1770,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             }
             None => vec![vec![false; n * n]; count],
         };
+        run.masks_generation += 1;
     }
     let mut another_prev = true;
     for sc in run.scales.iter_mut() {
@@ -1978,6 +2068,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                             run.masks[sel][p] = true;
                         }
                     }
+                    run.masks_generation += 1;
                 }
                 if ms.divergence_limit != 0.0 && maxv.abs() > first_peak * ms.divergence_limit {
                     diverging = true;
@@ -3927,6 +4018,7 @@ mod tests {
                             .unwrap()
                             .install(|| {
                                 SERIAL_MAXIMA.with(|c| c.set(serial));
+                                SKIPPED_PAIRS.with(|c| c.set(0));
                                 let out = run_multiscale_masked(
                                     &channels,
                                     &[1.0, 0.6],
@@ -3938,13 +4030,13 @@ mod tests {
                                 )
                                 .unwrap();
                                 SERIAL_MAXIMA.with(|c| c.set(false));
-                                out
+                                (out, SKIPPED_PAIRS.with(|c| c.get()))
                             })
                     };
                     let case = format!(
                         "masking {mi}, negative {negative}, single {single}, {fourier:?}, cache {cache:?}, spare {spare:?}"
                     );
-                    let reference = run(1, true);
+                    let reference = run(1, true).0;
                     assert!(
                         reference.scales.iter().skip(1).any(|s| s.components > 0),
                         "{case}"
@@ -3967,7 +4059,11 @@ mod tests {
                             .collect()
                     };
                     for threads in [1, 4] {
-                        let got = run(threads, false);
+                        let (got, skipped) = run(threads, false);
+                        // Issue #412: the masked arms skip row pairs, and the
+                        // bits below are those of the serial loop's full
+                        // convolutions.
+                        assert_eq!(skipped > 0, mi > 0, "{case}: {skipped} pairs skipped");
                         let case = format!("{case}, {threads} thread(s)");
                         assert_eq!(got.convolutions, reference.convolutions, "{case}");
                         assert_eq!(got.convolvers_built, reference.convolvers_built, "{case}");

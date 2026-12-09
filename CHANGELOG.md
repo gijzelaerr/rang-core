@@ -9,6 +9,18 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean multiscale (issue #412): under a mask (`-auto-mask`, `-fits-mask`, `-fits-mask-scales`), `find_maxima`
+  skips the inverse row transforms of each scale's convolution for row pairs its masked peak scan never reads (no
+  mask pixel inside the scale's border); the rows are found once per scale and mask state. Outputs are
+  byte-identical: 20/20 S3 replay pairs (4096², 4 channels, 3 cycles; no mask, `-auto-mask 5`, a FITS disc with and
+  without `-fits-mask-scales`; both resyncs and precisions; model and residual FITS and the multiscale report's
+  per-scale components and counts) and the `dev-img-3k` image stage (D's settings, `-auto-mask 5`; every FITS
+  equal). `find_maxima`, medians on S3 (glacier, shared 8 slots, `-j 8`, a small cut): FITS disc 52.4 → 45.0 s
+  (−14 %), `-fits-mask-scales` 8.2 → 6.8 s (−17 %), `-auto-mask 5` 5.5 → 5.6 s (f32, within the noise) and
+  −5 to −11 % on the single f64 and per-loop-resync runs; with no mask the code path is main's (5.0 → 4.5 s, noise).
+  `dev-img-3k` (nash, shared 8 slots, `--threads 8`, two runs per arm, main-1 in an earlier hold): `find_maxima`
+  117.3 / 123.0 → 104.9 / 100.8 s (−14 %), image stage 1064.9 / 1073.0 → 1071.6 / 1056.8 s (unchanged within noise). The forward and column passes
+  still run in full, so the gain is bounded by the inverse-row share; skipping a scale whose mask is empty is #432.
 - Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
   `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
   solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
