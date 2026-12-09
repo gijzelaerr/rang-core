@@ -396,3 +396,14 @@ The median is reported beside each reading. If A is not run, 2.81 % stands in fo
   log, the `/usr/bin/time -v` records, the checks (copy hash, wheel, R1, R2, flag versions), the GeMClean and
   WSClean logs and run records, the scores, and the run directory's `state.json`, `config.resolved.json` and
   image summary. The run root was deleted after archiving.
+
+## 8. Amendment (post hoc, 2026-12-09): dirty arms at accuracy 1e-6 (#437)
+
+Post hoc: written after sections 6 and 7 were read; nothing there is rescored.
+From 2026-12-09, `g3r.py` runs the dirty arms that it images on both sides
+(GeMClean n-dirty and d-dirty, WSClean arm n dirty) at `-wgridder-accuracy 1e-6`,
+with the 1e-6 tolerance unchanged. Arm c3's GeMClean images stay the image
+stage's at 1e-4, so WSClean's c3 dirty run stays at 1e-4 and the new `g3r.py
+score` (called by `chain.sh` for the three dirty scores) reads it at the 1e-4
+floor, 5e-5. `-no-min-grid-resolution` was already on every call. Reason and the
+A1 small check: `g3c-small-inversion.md` section 7.

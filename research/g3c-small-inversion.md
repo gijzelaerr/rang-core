@@ -5,7 +5,7 @@ every gate-3c reading below was seen before this note was written. Owner priorit
 for v0.7.0: the UHF (#11) and S-band (#18) gate-3c misses must be fixed or
 attributed (`research/roadmap.md`).
 
-Status: **measured 2026-12-09 (nash). Protocol (sections 1-4) committed at `b95d2ad0` before any arm was imaged. Every gate-3c dirty L∞ miss is attributed (configuration): WSClean's small inversion makes the miss, and the 1e-4 accuracy floor leaves 1e-6 to 2e-5. With both matched (no small inversion, accuracy 1e-6), GeMClean and WSClean agree to 1.4e-7 (U) and 4.7e-7 (S). D and S0 are read from proxies; H and S1 are inferred.**
+Status: **measured 2026-12-09 (nash). Protocol (sections 1-4) committed at `b95d2ad0` before any arm was imaged. Every gate-3c dirty L∞ miss is attributed (configuration): WSClean's small inversion makes the miss, and the 1e-4 accuracy floor leaves 1e-6 to 2e-5. With both matched (no small inversion, accuracy 1e-6), GeMClean and WSClean agree to 1.4e-7 (U) and 4.7e-7 (S). D and S0 are read from proxies; H and S1 are inferred.** Section 7 (post hoc, 2026-12-09, #437): the UHF and S-band gate scripts add `-no-min-grid-resolution` to WSClean's dirty call and read the dirty row at the 1e-4 floor (5e-5); gate3c-rerun runs both imagers at 1e-6; checked on A1 small (3.1e-1 before, 5.8e-6 after, 1.0e-7 at 1e-6).
 
 ## 1. The misses and the hypothesis
 
@@ -200,3 +200,80 @@ grids onto the full image, which is the more accurate of the two (WSClean's help
 small inversion "makes aliasing slightly worse").
 
 Timings: `research/tool-timings.md` (2026-12-09, host nash).
+
+## 7. Protocol change for the gates (post hoc, 2026-12-09, #437; glacier)
+
+Dated and labelled **post hoc**: every gate-3c reading it touches was seen
+first (sections 5-6). No gate is rescored here; the change applies to the next
+run of each script. Branch `gate-no-small-inv`.
+
+### 7.1 Which scripts run WSClean for a dirty row compared with GeMClean
+
+| Script | What it compares | Change |
+| --- | --- | --- |
+| `results/uhf-gate/scripts/ug.py` `ws3c dirty` (the S-band gate's `sg.py` imports it unchanged) | WSClean 3.7 dirty against the `*-3c.yaml` image stage's GeMClean dirty, both at 1e-4 | **changed:** `-no-min-grid-resolution` on the dirty call; `score3c` reads dirty L∞ at the 1e-4 floor, **5e-5**, when the c3 GeMClean argv runs coarser than 1e-6 (the frozen 1e-6 when it runs at 1e-6); `met_at_1e-6` reported beside |
+| `results/gate3c-rerun/g3r.py` + `chain.sh` | arm n-dirty (and d-dirty): GeMClean and WSClean both run here; arm c3: WSClean against the frozen image stage | **changed:** both imagers at `-wgridder-accuracy 1e-6` in n-dirty, d-dirty and WSClean's arm n dirty, tolerance stays 1e-6; arm c3 keeps 1e-4 and is read at 5e-5 by the new `g3r.py score`, which `chain.sh` now calls for the three dirty scores. `-no-min-grid-resolution` was already on every call |
+| `ug.py` `ws3c clean`, `target-wsclean` | cleaned images (compact rows) | unchanged: #437 is the dirty row; a matched clean row is a separate question |
+| `ug.py` `leakage`, `sband-gate/scripts/sg_heldout.py` `image` | WSClean on rang's and CASA's data (WSClean on both sides) | not a GeMClean comparison; unchanged |
+| `results/e2-acceptance-scripts/e2_post.py` (`wsclean3c-a-*`, `wsclean_argv`) | E2's gate 3c, v0.2.0 | frozen and measured; unchanged (its `nosi` path spells `-no-small-inversion`, which WSClean 3.7 accepts but does not list) |
+| `tools/oracles/*`, `examples/*` (G6, W6, dd*, ts-*, stop28, sdm03, clean_certified_wsclean.sh, gemclean_bench_run.sh), `g7-defaults`, `rml-gap`, `automask-cycle` | GeMClean against WSClean | already pass `-no-min-grid-resolution` (most with 1e-6) |
+| `mfimage-diag`, `v5-obit`, `dl4b-step0`, `w1` | measured archives or WSClean against WSClean | closed studies; unchanged |
+| `history/` | frozen recipes | no gate-3c WSClean call there; unchanged |
+
+### 7.2 1e-6 or the floor, and why
+
+- **g3r.py: both at 1e-6.** It runs its own GeMClean dirty arm, so the cost is
+  one f64 dirty image per side (G6 against G4 on the proxies, `tool-timings.md`)
+  and the 1e-6 tolerance keeps its meaning: matched arms read 1.4e-7 and 4.7e-7
+  (section 5).
+- **ug.py / sg.py: the floor.** Their GeMClean dirty image is the image stage's
+  own (a full CLEAN at the config default 1e-4 from the frozen `*-3c.yaml`); a
+  1e-6 GeMClean would mean either an f64 CLEAN of 6,144² × 8 sub-bands or a new
+  dirty-only step outside the frozen chain. At 1e-4, two gridders, and WSClean
+  against itself, differ by up to 3.4e-5 (S proxy: W6n/W4n 3.41e-5, G6/G4
+  3.33e-5, `-j 1`/`-j 8` 2.12e-5; U 1e-6 to 4e-6). **5e-5** is 1.5 × the
+  largest of these, chosen after reading them. A row that should be read at
+  1e-6 needs `image.wgridder_accuracy: 1e-6` in the 3c config, which the
+  scorer then follows.
+
+### 7.3 Local check on A1 small (glacier, 2026-12-09)
+
+A1 small from seeds (`python -m rang.simtruth_ms generate small`, as
+`tools/output_hash_gate.py`), target `SIM-TARGET` (field 3, 6,720 rows × 64
+channels, `DATA`, uncalibrated, with its RFI); matched state as gate 3c (unit
+WEIGHT, WEIGHT_SPECTRUM renamed away; `unit.py` in `rang-formats-oracle`).
+Both imagers: 2,048² × 1″ (Nyquist about 2.7″, so WSClean's small inversion is
+on: "Minimal inversion size: 652 x 652, using optimal: 672 x 672" in the W4s
+and W6s logs, absent from W4n and W6n), Briggs 0.5, 4 output channels joined,
+`-niter 0`, `-j 4`. WSClean 3.7 `rang-wsclean-native:3.7` in WSL docker, MS on
+WSL ext4; GeMClean from this branch's venv on Windows. Scored with
+`e2_score3c_a.dirty_linf` unchanged. Scripts and `scores.json`:
+[results/g3c-small-inversion/a1-glacier/](results/g3c-small-inversion/a1-glacier/).
+
+| Pair | Full image | Inner 2/3 | Worst sub-band |
+| --- | ---: | ---: | --- |
+| G4/W4s (before: the gates' configuration) | **3.12e-1** | 1.57e-3 | 0000 |
+| G4/W4n (after, ug.py: no small inversion, 1e-4) | **5.82e-6** | 1.18e-6 | 0000 |
+| G6/W6n (after, g3r.py: also both at 1e-6) | **1.02e-7** | 1.02e-7 | MFS |
+| G6/W6s (1e-6, small inversion on) | 3.12e-1 | 1.57e-3 | 0000 |
+| G4/G6 (GeMClean's own 1e-4 floor) | 1.04e-5 | 1.04e-5 | 0000 |
+| W4n/W6n (WSClean's own 1e-4 floor) | 1.04e-5 | 1.04e-5 | 0000 |
+
+The flag lowers the full-image miss by 5 × 10⁴ (an uncalibrated field with
+RFI puts power at the edge, as the S proxy); at 1e-4 the remainder (5.8e-6) is
+below each tool's own floor and below 5e-5; with both at 1e-6 it is 1.0e-7,
+within the frozen 1e-6. Timings: WSClean 1.3-2.0 s per arm, GeMClean 7.5 s
+(1e-4) and 12.2 s (1e-6, f64), shared 4 slots (`tool-timings.md`).
+
+### 7.4 Close-out for #437
+
+> Done on branch `gate-no-small-inv` (research/g3c-small-inversion.md section
+> 7, post hoc 2026-12-09). `ug.py` (and `sg.py` through it): WSClean's dirty
+> call gets `-no-min-grid-resolution`; dirty L∞ is read at the 1e-4 floor, 5e-5,
+> unless the 3c config runs GeMClean at 1e-6 (then 1e-6). `g3r.py`: both imagers
+> at 1e-6 in the dirty arms, tolerance 1e-6; arm c3 at the floor through
+> `g3r.py score`. On A1 small (2,048² × 1″, small inversion on): dirty L∞/peak
+> 3.1e-1 before, 5.8e-6 after at 1e-4, 1.0e-7 with both at 1e-6. Frozen E2
+> scripts unchanged; amendments in uhf-gate.md, sband-gate.md and
+> gate3c-rerun.md. No gate is rescored; the next UHF/S-band run reads the row
+> this way.

@@ -1074,6 +1074,18 @@ works on its own copy.
   6.1e-5 / 2.07e-4, 6.9e-5 / 1.61e-4, 2.98e-4 / 1.68e-4. The last four differ
   by more than 20 %.
 
+## Amendment (post hoc, 2026-12-09): gate 3c's dirty row (#437)
+
+Post hoc: written after every reading of this gate's 3c row. Nothing above is
+rescored; the row as frozen stays **not met** for D and H. `g3c-small-inversion.md`
+attributed the misses to WSClean's small inversion and the 1e-4 accuracy floor.
+From 2026-12-09, a run of `ug.py ws3c dirty` adds
+`-no-min-grid-resolution` to WSClean's dirty call, and `score3c` reads dirty L∞ at
+the 1e-4 floor, 5e-5, while the `*-3c.yaml` image stage runs GeMClean at the
+default 1e-4 (the frozen 1e-6 when it runs at 1e-6); `met_at_1e-6` is
+reported beside. Why 5e-5, and the before/after check on A1 small (3.1e-1 to
+5.8e-6 at 1e-4, 1.0e-7 with both at 1e-6): `g3c-small-inversion.md` section 7.
+
 ## For the coordinator
 
 - Frozen: this note and the files in `results/uhf-gate/`. After amendment 2,
