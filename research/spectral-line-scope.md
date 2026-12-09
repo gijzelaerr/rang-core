@@ -14,7 +14,7 @@ highest quality, easiest, most correct.
 - **CARACal 1.2.2's `line` worker has 14 sub-steps**; `meerkat-defaults.yml` (lines 234-245) runs 4:
   model subtraction, Doppler regrid + uv polynomial (one `mstransform` call), a WSClean cube, a
   SoFiA-2-masked second cube pass. Against rang: **0 covered, 4 partial, 10 missing** (table 3).
-- Counting the whole HI chain (ingest to catalogue, 19 steps in table 3): **2 covered, 6 partial, 11 missing**.
+- Counting the whole HI chain (ingest to mosaics, L0-L17 in table 3): **1 covered, 6 partial, 11 missing**. CARACal's 4 partial sub-steps: flag versions, AOFlagger after mstransform, the cube, the pb cube.
 - **What CARACal actually executes** (Stimela-classic 1.8.4 cab defaults; CARACal pins no versions):
   CASA **5.8.0** (mstransform), WSClean **3.6**, SoFiA-2 **2.5.0**, contsub 1.0.5. rang's oracle
   container has CASA 6.7.6 and WSClean 3.7.
