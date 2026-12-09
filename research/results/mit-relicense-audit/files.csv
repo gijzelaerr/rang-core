@@ -755,5 +755,5 @@ python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), cas
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
-tools/gpu_parity.py,274,a,-,-,-,0,-,-
+tools/gpu_parity.py,283,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-

@@ -9,12 +9,14 @@ step installs the extension with the cargo feature `gpu` into that
 checkout's `.venv` and `python/rang/`, which a later default build there
 replaces. Three steps:
 
-1. **build** (skipped by `--no-build`), CPU only, under the main checkout's
-   heavy lock (`run --slots 4 --mem 8`): `maturin develop --release
-   --features gpu` and `cargo test --no-run --features gpu` in the target
-   directory of `rang-core check`'s gpu steps.
-2. **book** the GPU through `~/.gpu/gpu_run.py run --owner <owner>` and,
-   inside the booking and a 4-slot heavy-lock hold, rerun this script with
+1. **build**, CPU only, under the main checkout's heavy lock (`run --slots
+   4 --mem 8`): `maturin develop --release --features gpu` (skipped by
+   `--no-build`) and `cargo test --no-run --features gpu` in the target
+   directory of `rang-core check`'s gpu steps (always, so nothing compiles
+   inside the booking).
+2. inside a 4-slot heavy-lock hold, **book** the GPU through
+   `~/.gpu/gpu_run.py run --owner <owner>` and, inside the booking, rerun
+   this script with
    `--inner`, which runs with `RANG_REQUIRE_GPU=1` (a missing adapter fails,
    never skips):
    - the Rust GPU tests (`cargo test --features gpu -- gpu::`), whose
@@ -78,17 +80,23 @@ def run(argv, env=None, cwd=None):
     return proc.returncode, proc.stdout, time.perf_counter() - start
 
 
-def build(py, env):
+def build(py, env, extension=True):
+    """The extension with the feature `gpu` (when `extension`) and the GPU
+    tests' binaries, under the heavy lock and before the GPU is booked, so
+    the booking never waits on a compile."""
     lock = [sys.executable, str(HEAVY_LOCK), "run", "--slots", "4", "--mem", "8", "--"]
-    cargo_env = {**env, "CARGO_TARGET_DIR": GPU_TARGET}
+    maturin = [py, "-m", "maturin", "develop", "--release", "--features", "gpu"]
+    if run([py, "-c", "import pip"], env)[0]:
+        maturin.append("--uv")  # a venv made by `uv venv` has no pip
     steps = [
-        ([*lock, py, "-m", "maturin", "develop", "--release", "--features", "gpu"], env),
         (
             [*lock, "cargo", f"+{TOOLCHAIN}", "test", "--release", "--no-run", "-q",
              "--manifest-path", "core/Cargo.toml", "--features", "gpu"],
-            cargo_env,
+            {**env, "CARGO_TARGET_DIR": GPU_TARGET},
         ),
     ]  # fmt: skip
+    if extension:
+        steps.insert(0, ([*lock, *maturin], {**env, "RUSTUP_TOOLCHAIN": TOOLCHAIN}))
     total = 0.0
     for argv, step_env in steps:
         status, text, seconds = run(argv, step_env)
@@ -223,17 +231,18 @@ def main(argv=None):
         "host": platform.node(),
         "commit": git("rev-parse", "HEAD"),
         "dirty_tree": bool(git("status", "--porcelain", "--untracked-files=no")),
-        "built": not args.no_build,
+        "extension_built": not args.no_build,
     }
     ok = True
-    if not args.no_build:
-        ok, record["build_s"] = build(py, env)
+    ok, record["build_s"] = build(py, env, extension=not args.no_build)
     inner_json = out / f"{stamp}.inner.json"
     if ok:
+        # The CPU hold first, the GPU booking inside it: the booking starts
+        # only when the slots are free, so the GPU is never held idle.
         booked = [
+            sys.executable, str(HEAVY_LOCK), "run", "--slots", "4", "--mem", "8", "--",
             sys.executable, str(GPU_RUN), "run", "--owner", args.owner,
             "--vram", args.vram, "--hours", args.hours, "--",
-            sys.executable, str(HEAVY_LOCK), "run", "--slots", "4", "--mem", "8", "--",
             py, str(Path(__file__).resolve()), "--inner", str(inner_json),
         ]  # fmt: skip
         status, text, record["booked_s"] = run(booked, env)

@@ -43,8 +43,10 @@ python tools/gpu_parity.py --fixture D:/rang/outputs/cta-20261113-inputs/outer_s
 
 The script does three things:
 
-1. It builds the extension and the GPU tests under the heavy lock (4 slots).
-2. It books the GPU through `~/.gpu/gpu_run.py run --owner rang`. Inside
+1. It builds the extension and the GPU tests under the heavy lock (4 slots),
+   before any booking (`--no-build` skips the extension only).
+2. Holding 4 slots, it books the GPU through
+   `~/.gpu/gpu_run.py run --owner rang` (about 6 s of GPU time). Inside
    that booking it runs, with `RANG_REQUIRE_GPU=1`:
    - the Rust GPU tests;
    - `tests/test_x2_gpu.py`;

@@ -569,7 +569,10 @@ def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
     assert check.gpu_parity(ran + skip, 0).startswith("partly run (")
     assert check.gpu_parity("test result: ok. 1 passed", 0) == "not reported"
     assert check.gpu_parity(skip, 101).startswith("failed (")
-    assert check.gpu_host("glacier") and check.gpu_host("Glacier.local")
+    assert check.gpu_host("glacier", wsl=False) and check.gpu_host(
+        "Glacier.local", wsl=False
+    )
+    assert not check.gpu_host("glacier", wsl=True)  # WSL on glacier: no Vulkan
     assert not check.gpu_host("nash")
 
     monkeypatch.delenv("RANG_CHECKALL_LOCKED", raising=False)

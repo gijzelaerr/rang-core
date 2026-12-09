@@ -91,10 +91,19 @@ GPU_NOT_RUN = "GPU parity not run: "
 GPU_PARITY = {}
 
 
-def gpu_host(name=None):
-    """Whether `name` (this host by default) is one of GPU_HOSTS."""
+def in_wsl(release=None):
+    """Whether this is WSL (its kernel release names Microsoft)."""
+    release = platform.release() if release is None else release
+    return sys.platform.startswith("linux") and "microsoft" in release.lower()
+
+
+def gpu_host(name=None, wsl=None):
+    """Whether `name` (this host by default) is one of GPU_HOSTS. WSL on that
+    host has the same name but no Vulkan loader, so it is not one
+    (research/x2-wgpu.md criterion 8: the GPU tests skip there)."""
     name = platform.node() if name is None else name
-    return name.split(".")[0].lower() in GPU_HOSTS
+    wsl = in_wsl() if wsl is None else wsl
+    return not wsl and name.split(".")[0].lower() in GPU_HOSTS
 
 
 def gpu_parity(text, status):
