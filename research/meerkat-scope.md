@@ -35,6 +35,8 @@ Holography provides full Jones beam measurements across MeerKAT bands, including
 
 Begin with Stokes-I continuum science over the usable L-band channels. Distinguish nominal digitized coverage (approximately 856–1712 MHz) from the usable, flagged channels of a specific observation. The holography paper describes the band coverage; exact frequencies and channel widths must come from the selected data. Full polarization, spectral-line science and UHF/S-band experiments remain later MeerKAT extensions.
 
+Update 2026-12-09 (owner): spectral line (HI and other lines) is in scope, reversing the 2026-11-12 decision that kept it out; its scope note is [spectral-line-scope.md](spectral-line-scope.md). Full polarisation, UHF and S band are on `main` since v0.2.0, v0.5.0 and v0.6.0.
+
 ## Physical calibration model
 
 Retain the spherical sky geometry and w-term. Known beam rotation with parallactic angle belongs in the forward model. Neither is an unknown effect that unconstrained gain fitting should compensate for.

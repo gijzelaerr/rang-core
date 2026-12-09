@@ -95,6 +95,15 @@ instruction; contributors can skip it. Task procedures for agents are in
   otherwise idle host. Keep the host busy; don't oversubscribe it.
   `--priority critical` (served first, never preempting) is for the release's
   critical path only, on the coordinator's word; everything else queues normal.
+- **Speed and quality first** (owner, 2026-12-09: "the highest quality,
+  fastest, easiest to use and correct piece of radio astronomy software"):
+  - every step should become the fastest and most accurate available at its
+    task, easy to use and correct;
+  - every possible improvement is an issue on a release milestone, labelled
+    `kind:` (speed, quality, usability, correctness) and `area:`; a new one
+    found during work is filed, not left in a note;
+  - when hosts are idle, agents pick from the first wave in
+    `research/improvement-backlog.md`, in its order.
 
 ### Layout
 
