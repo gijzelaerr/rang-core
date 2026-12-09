@@ -40,7 +40,9 @@ def load_cubical(path, freq):
 
 
 def load_qc(path, freq):
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "selfcal-caracal-65"))
+    sys.path.insert(
+        0, str(Path(__file__).resolve().parent.parent / "selfcal-caracal-65")
+    )
     from score import read_gains
 
     g, valid, _, gf = read_gains(path)
@@ -89,10 +91,13 @@ def compare(a, b, freq, amask):
                 taus.append(c1 / (2 * np.pi) * 1e12)
                 offs.append(np.degrees(c0))
     taus, offs = np.abs(np.array(taus)), np.abs(np.array(offs))
-    pct = lambda v: {k: float(np.percentile(v, q)) for k, q in (("median", 50), ("p95", 95), ("max", 100))}  # noqa: E731
+    pct = lambda v: {
+        k: float(np.percentile(v, q))
+        for k, q in (("median", 50), ("p95", 95), ("max", 100))
+    }
     return {
         "cells": int(sel.sum()), "abs_dphi_deg": pct(ad), "abs_dtau_ps": pct(taus),
-        "abs_doffset_mid_deg": pct(offs), "fits": int(len(taus)),
+        "abs_doffset_mid_deg": pct(offs), "fits": len(taus),
     }  # fmt: skip
 
 

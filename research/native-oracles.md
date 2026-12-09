@@ -216,3 +216,73 @@ rang `rang-core selfcal` (`rang-smoke.yaml`, 2 rounds of Sd and GeMClean at
   `venv-native` names the claim more plainly. Both are at `17a5646b`, which has
   sd-parallel; a repeat at a later main needs a rebuild with `build_rang.sh`.
 - Both SIFs bind to nash's CPU family (broadwell); do not run them elsewhere.
+
+## 8. CARACal 1.2.2 and CubiCal as shipped (task cubical-oracle, 2026-12-09)
+
+Owner decision 2026-12-09: the v0.7.0 comparison runs against CARACal as
+shipped (CubiCal self-calibration, AOFlagger) as well as the QuartiCal +
+Tricolour stand-in. Installed on nash under `/home/gijs/rang-data/oracles/caracal-1.2.2/`;
+what it was used for is in [cubical-oracle.md](cubical-oracle.md).
+
+**CARACal 1.2.2** (GitHub tag `v1.2.2`, commit `3838e747`, 2026-11-26; PyPI
+stops at 1.2.1). uv venv on nash's own Python 3.12.3 (CARACal needs < 3.13;
+nash's uv default is 3.14, so the interpreter is named), 32 s:
+
+```bash
+cd ~/rang-data/oracles/caracal-1.2.2
+uv venv -p /usr/bin/python3.12 venv
+uv pip install --python venv/bin/python --index-url https://pypi.org/simple \
+  "caracal @ git+https://github.com/caracal-pipeline/caracal@v1.2.2"
+uv pip freeze --python venv/bin/python > venv.freeze.txt
+```
+
+Resolved: stimela 1.8.4, numpy 2.5.5, python-casacore 3.8.1, astropy 7.2.4
+(`venv.freeze.txt`). Against `8f7bb363` (read by C1 and #65) the selfcal and
+flag workers, their schemas, `meerkat-continuum-defaults.yml` and
+`firstpass_QUV.rfis` are unchanged except one line of the selfcal worker's
+aimfast catalogue check.
+
+**Images.** CARACal runs every step in a stimela 1 container; stimela 1.8.4
+takes the last tag of each cab, all from quay.io. `stimela pull -cb` fails in
+1.8.4 (`TypeError` in `main.py` line 305), so the images are named
+(`pull.sh`, under a shared 2-slot hold; served from the apptainer cache in
+`~/Build/cache/apptainer`, under a minute):
+
+```bash
+venv/bin/stimela pull -s -pf images -im stimela/cubical:1.7.8-dev \
+  stimela/aoflagger:1.2.0 stimela/wsclean:1.8.0 stimela/casa:1.7.1 \
+  stimela/owlcat:1.2.5-1 stimela/msutils:1.4.6 stimela/pybdsf:1.6.9
+```
+
+| Image | Content | SHA-256 (SIF) |
+| --- | --- | --- |
+| `stimela_cubical_1.7.8-dev.sif` | CubiCal 1.6.3 at git `ff219d07` (2023-04-13; one commit behind tag v1.6.4, solver files identical to master), Python 3.8.10, numba 0.55.2, numpy 1.19.5, python-casacore 3.4.0, SharedArray 3.2.1, DDFacet | in `pull.log` |
+| `stimela_aoflagger_1.2.0.sif` | AOFlagger 2.13.0 (2018-11-07) | in `pull.log` |
+| `stimela_wsclean_1.8.0.sif` | WSClean 3.6 | `845225ca…27deccb0` |
+| `stimela_casa_1.7.1.sif`, `owlcat_1.2.5-1`, `msutils_1.4.6`, `pybdsf_1.6.9` | flag versions, flag summaries, listobs, source finding | in `pull.log` |
+
+CubiCal in this image prints "Cannot use TBB threading ... dropping to 1
+thread per worker in solvers": every CubiCal solve CARACal runs here is one
+solver process with one thread per data chunk, and CARACal's selfcal chunk is
+the whole band and 240 integrations.
+
+**Smoke run of CARACal itself** (`outputs/20261209-cubical/caracal-smoke/` on
+nash; `smoke.yml`, `run.log`, `fix_ms.txt`): #65's smoke cut (the base's first
+300 s, 37 integrations, 1,024 channels), with the shipped
+`meerkat-continuum-defaults.yml` sections `flag__2` (as `flag`: field target,
+`flag_spw`, AOFlagger `firstpass_QUV.rfis` on DATA) and `selfcal` (image size
+1024 at 6″, `gsols_timeslots [16]`, `cal_timeslots_chunk 48`, `ncpu 16`, as
+#65's smoke; everything else shipped). Command, under a shared 16-slot hold:
+
+```bash
+caracal -b -nr -c smoke.yml -ct singularity -sid ~/rang-data/oracles/caracal-1.2.2/images -sw flag
+```
+
+CARACal wants the target MS as its own transform worker leaves it, so the copy
+was made split-shaped (`fix_ms.txt`): FIELD and SOURCE rows of the three
+calibrators (no rows in the cut) removed and the target renumbered to 0, the
+MS named `smoke-ILTJ153010-corr.ms` (label `corr`, as shipped) with its
+summary JSON, and `obsconf` given the target name for target, gcal, bpcal and
+fcal (obsconf refuses an MS without calibrator intents; only target workers
+ran). Without these CARACal stops in `obsconf` (`IndexError`, `KeyError '3'`,
+missing gcal) before any flagging or calibration.

@@ -15,7 +15,6 @@ import time
 
 import numpy as np
 from casacore import tables as pt
-
 from rang import cal_selfcal
 
 

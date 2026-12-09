@@ -7,7 +7,7 @@ stand-in used so far. This note asks whether the stand-in matters for the
 self-calibration solve. **It is a post hoc diagnostic, not a frozen test:** no
 claim of better quality is made or decided here, and nothing below changes
 #65's or flux-gap-65's frozen readings. The installation is in
-[native-oracles.md](native-oracles.md) section 6.
+[native-oracles.md](native-oracles.md) section 8.
 
 **Status: in progress.**
 
