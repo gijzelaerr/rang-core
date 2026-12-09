@@ -318,6 +318,10 @@ class ApplyContext:
     parang: bool
     angle_tables: dict  # {field id: (times, angles)}
     parang_flags: str
+    # Issue #85: the output column was added by this call (or left being
+    # initialised by an interrupted one) and holds nothing yet, so each chunk
+    # writes DATA's values (clearcal's) in the rows it does not correct.
+    fresh: bool = False
 
     @property
     def write_weights(self):
@@ -329,7 +333,9 @@ def _apply_rows(source, start, nrow, ctx):
     `WriteBack` session or a reader): the output column, the new FLAG and,
     with calwt, WEIGHT and WEIGHT_SPECTRUM of the chunk, the counts and the
     uncovered (table, field, spw); None when no row of the chunk is
-    selected. Never writes."""
+    selected (with `ctx.fresh`, a partial of DATA's values and no FLAG).
+    Never writes. The output column is read only when a selected row keeps
+    its old value or a row is not selected (issue #85)."""
     from . import cal_pol
     from .core_chunks import _getter
 
@@ -344,11 +350,29 @@ def _apply_rows(source, start, nrow, ctx):
     if ctx.scan is not None:
         sel &= np.isin(read("SCAN_NUMBER", start, nrow), ctx.scan)
     if not sel.any():
-        return None
+        if not ctx.fresh:
+            return None
+        return {
+            "start": int(start),
+            "rows": 0,
+            "before": 0,
+            "after": 0,
+            "out": _data_values(read, start, nrow),
+            "flag": None,
+            "weight": None,
+            "wspec": None,
+            "uncovered": [],
+        }
     uncovered = set()
     data = read("DATA", start, nrow)
     flag = read("FLAG", start, nrow)
-    out = read(ctx.column, start, nrow)
+    if ctx.fresh:
+        out = np.array(data, np.complex64)  # clearcal's copy of DATA
+    elif sel.all():
+        out = np.empty(data.shape, np.complex64)  # filled below
+    else:
+        out = read(ctx.column, start, nrow)
+    keep = []  # rows of an existing column that keep their old value
     new_flag = flag.copy()
     weight = wspec = None
     if ctx.write_weights:
@@ -381,6 +405,8 @@ def _apply_rows(source, start, nrow, ctx):
             # weights there; `calflagstrict` flags every cell.
             if strict_flag:
                 new_flag[idx] = True
+            if sel.all() and not ctx.fresh:
+                keep.append(idx)
             continue
         if tables:
             got, gflag = cal_apply.apply(
@@ -442,6 +468,9 @@ def _apply_rows(source, start, nrow, ctx):
                 weight[idx] = _median_over_channels(ws)
             else:
                 weight[idx] = ws[:, 0, :]
+    if keep:
+        idx = np.concatenate(keep)
+        out[idx] = read(ctx.column, start, nrow)[idx]
     return {
         "start": int(start),
         "rows": int(sel.sum()),
@@ -453,6 +482,12 @@ def _apply_rows(source, start, nrow, ctx):
         "wspec": wspec,
         "uncovered": sorted(uncovered),
     }
+
+
+def _data_values(read, start, nrow):
+    """DATA of rows `start` to `start + nrow - 1` as the output column's
+    cells (`core_writeback`'s `init="data"`)."""
+    return read("DATA", start, nrow).astype(np.complex64, copy=False)
 
 
 def applycal(
@@ -562,7 +597,11 @@ def applycal(
     if own:
         w.begin()
     try:
-        added = w.ensure_column(column, init="data")
+        # Issue #85: a new output column is not first filled with DATA and
+        # then overwritten; each chunk writes DATA's values where it does
+        # not correct (`ApplyContext.fresh`), the bytes the copy gave.
+        added = column not in w.colnames()
+        fresh = w.ensure_column(column, init="deferred")
         summary["column_added"] = bool(added)
         if parang:
             angle_tables = _field_angles(w, chunk_rows, fields, frame, receptor_angle)
@@ -586,6 +625,7 @@ def applycal(
             parang=bool(parang),
             angle_tables=angle_tables if parang else {},
             parang_flags=parang_flags,
+            fresh=bool(fresh),
         )
         chunks = list(w.chunks(chunk_rows))
         executor = executor or core_tasks.INLINE
@@ -607,11 +647,15 @@ def applycal(
             summary["cells_flagged_before"] += part["before"]
             summary["cells_flagged_after"] += part["after"]
             w.write(column, start, part["out"])
+            if part["flag"] is None:  # a fresh column's unselected chunk
+                continue
             w.write_flags(start, part["flag"])
             if write_weights:
                 w.write("WEIGHT", start, part["weight"])
                 if spectrum:
                     w.write("WEIGHT_SPECTRUM", start, part["wspec"])
+        if fresh:
+            w.initialised(column)
         summary["uncovered"] = [
             {"table": i, "field": info["fields"][f], "spw": s}
             for i, f, s in sorted(uncovered)
