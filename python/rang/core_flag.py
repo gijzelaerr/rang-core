@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core
+from . import core, core_profile
 
 STEP_WIDTH = 32
 TASK_CODES = {
@@ -260,6 +260,7 @@ def unique_baselines(antenna1, antenna2):
     return ubl.reshape(-1, 2)
 
 
+@core_profile.timed("solve")
 def flag_rows(
     data,
     flags,

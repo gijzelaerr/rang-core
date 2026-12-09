@@ -437,6 +437,57 @@ def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
     )  # fmt: skip
 
 
+def accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here):
+    """Add one block's sums of Df's gauge model to `sg` and `swg` in place,
+    per target `here` of each row (`_load_averaged`, research/df-gauge.md):
+    the weight shared by a cell's four correlations is the mean of its XX
+    and YY weights where both are used, else 0; NumPy, the reference of
+    `accumulate_gauge`."""
+    used = ~flag & ~np.asarray(skip, bool)[:, None, None]
+    w = np.where(used, weights.astype(np.float64), 0.0)
+    both = used[..., 0] & used[..., 3]
+    wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[..., None] * np.ones(
+        w.shape[-1]
+    )
+    wgm = wg * model.astype(np.complex128)
+    del used, w
+    order = np.argsort(here, kind="stable")
+    sorted_loc = here[order]
+    starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
+    targets = sorted_loc[starts]
+    sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
+    swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
+
+
+def accumulate_gauge(sg, swg, model, weights, flag, skip, here):
+    """`accumulate_gauge_numpy` in the core, in parallel over targets
+    (`rang._core.cal_average_accumulate_gauge`, issue #80), bit for bit the
+    same; NumPy for what the core does not take (a model other than
+    complex64, weights other than float32, other than 4 correlations)."""
+    core = None
+    if (
+        model.dtype == np.complex64
+        and weights.dtype == np.float32
+        and np.shape(flag)[-1] == 4
+    ):
+        from rang import core as _core
+
+        core = getattr(_core.extension(), "cal_average_accumulate_gauge", None)
+    if core is None:
+        return accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here)
+    ncell = int(np.prod(np.shape(flag)[1:], dtype=np.int64))
+    core(
+        len(here), ncell, len(sg),
+        np.ascontiguousarray(model).reshape(-1).view(np.float32),
+        np.ascontiguousarray(weights).reshape(-1),
+        np.ascontiguousarray(flag).reshape(-1).view(np.uint8),
+        np.ascontiguousarray(skip, bool).view(np.uint8),
+        np.ascontiguousarray(here, np.int64),
+        sg.reshape(-1),
+        swg.reshape(-1).view(np.float64),
+    )  # fmt: skip
+
+
 def _load_averaged(
     reader, rows, chunk, names, prepare, block_rows, average, *, data_column=None,
     expect=None, digest=None, reads=None, gauge_model=False,
@@ -484,15 +535,6 @@ def _load_averaged(
         weights = weights[:, chans]
         flag = np.asarray(got["flag"], bool)[:, chans]
         del got
-        if gauge_model:
-            used = ~flag & ~average.skip[part][:, None, None]
-            w = np.where(used, weights.astype(np.float64), 0.0)
-            both = used[..., 0] & used[..., 3]
-            wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[
-                ..., None
-            ] * np.ones(w.shape[-1])
-            wgm = wg * model.astype(np.complex128)
-            del used, w
         if sw is None:
             shape = (nloc, *data.shape[1:])
             sw = np.zeros(shape)
@@ -507,14 +549,10 @@ def _load_averaged(
             model, weights, flag, average.skip[part], loc[b : b + len(part)],
         )  # fmt: skip
         if gauge_model:
-            here = loc[b : b + len(part)]
-            order = np.argsort(here, kind="stable")
-            sorted_loc = here[order]
-            starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
-            targets = sorted_loc[starts]
-            sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
-            swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
-            del wg, wgm
+            accumulate_gauge(
+                sg, swg, model, weights, flag, average.skip[part],
+                loc[b : b + len(part)],
+            )  # fmt: skip
         del data, model, weights, flag
     if sw is None:  # no source rows: cannot happen for a planned chunk
         raise ValueError("an averaged chunk without source rows")

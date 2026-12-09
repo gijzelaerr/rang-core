@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core, core_ms
+from . import core, core_fieldcache, core_ms, core_profile
 
 CODES = {
     np.dtype("bool"): 0,
@@ -350,6 +350,11 @@ class Table:
         }
 
     # -- bookkeeping ---------------------------------------------------------
+    def _cache_key(self):
+        if getattr(self, "_key", None) is None:
+            self._key = core_fieldcache.key(self.path)
+        return self._key
+
     def nrows(self):
         return int(self._writer.nrows())
 
@@ -364,8 +369,11 @@ class Table:
         return STRING if dtype == "str" else CODES[np.dtype(dtype)]
 
     # -- data ----------------------------------------------------------------
+    @core_profile.timed("write")
     def putcol(self, columnname, value, startrow=0, nrow=-1):
         """Write rows `startrow` onwards (all of `value`'s rows)."""
+        if core_fieldcache._ACTIVE:  # issue #79: held writes go first
+            core_fieldcache.before_ms(self, columnname)
         code = self._code(columnname)
         is_array = self._columns[columnname]["is_array"]
         if code == STRING and is_array:
@@ -403,10 +411,15 @@ class Table:
         self._writer.put(
             columnname, int(startrow), int(count), cell, arr.reshape(-1).view(np.uint8)
         )
+        core_profile.count_write(arr)
+        if core_fieldcache._ACTIVE:  # issue #78: the cache follows the MS
+            core_fieldcache.written(self, columnname, startrow, arr)
 
     def putcell(self, columnname, rownr, value):
         """Write one row (an array cell may change shape when the column is
         not FixedShape)."""
+        if core_fieldcache._ACTIVE:  # issue #78: not followed, forgotten
+            core_fieldcache.dropped(self, columnname)
         is_array = self._columns[columnname]["is_array"]
         if self._code(columnname) == STRING and not is_array:
             self.putcol(columnname, [value], rownr, 1)
@@ -433,6 +446,7 @@ class Table:
         else:
             self.putcol(columnname, np.asarray([value]), rownr, 1)
 
+    @core_profile.timed("read")
     def getcol(self, columnname, startrow=0, nrow=None, chans=None):
         """Flush, then read with the core reader through the writer (an
         extra flush that python-casacore would not do). Opening the table
@@ -442,28 +456,53 @@ class Table:
         lock is per handle and is not dropped. `chans` as
         `core_ms.Table.getcol`."""
         count = 0 if nrow is None else int(nrow)
+        if nrow is not None and count > 0 and core_fieldcache._ACTIVE:  # issue #78
+            rows = np.arange(int(startrow), int(startrow) + count, dtype=np.int64)
+            hit = core_fieldcache.lookup(self, columnname, rows, chans)
+            if hit is not None:
+                return hit
+        if core_fieldcache._ACTIVE:  # issue #79: held writes reach the MS first
+            core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
             return self.getcol(columnname, startrow, nrow)[:, chans]
         raw, nrows, cell, dtype, nstrings = self._writer.read(
             columnname, int(startrow), count, cut
         )
-        return core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(
+            core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        )
 
+    @core_profile.timed("read")
     def getcol_rows(self, columnname, rows, chans=None):
         """Flush, then read the rows `rows` (any order) in one call, as
         `core_ms.Table.getcol_rows`."""
+        if core_fieldcache._ACTIVE:  # issue #78
+            hit = core_fieldcache.lookup(self, columnname, rows, chans)
+            if hit is not None:
+                return hit
+        return self._getcol_rows(columnname, rows, chans)
+
+    def _getcol_rows(self, columnname, rows, chans=None, _raw=False):
+        """`getcol_rows` from the table itself, not `core_fieldcache` (whose
+        held writes, issue #79, are written first unless `_raw`)."""
+        if not _raw and core_fieldcache._ACTIVE:
+            core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return self.getcol_rows(columnname, rows)[:, chans]
+            return self._getcol_rows(columnname, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
             columnname, rows, cut
         )
-        return core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(
+            core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        )
 
     def getcell(self, columnname, rownr):
         """Flush, then read one cell (None when it is undefined)."""
+        if core_fieldcache._ACTIVE:  # issue #79
+            core_fieldcache.before_ms(self, columnname)
         code = self._code(columnname)
         if self._columns[columnname]["is_array"]:
             kind, shape, raw, strings = self._writer.read_cells(

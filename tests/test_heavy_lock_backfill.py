@@ -244,8 +244,10 @@ def test_waiter_does_not_backfill_past_a_head_beyond_its_drain_limit(
     hold = hl.acquire_shared(d, ["hold"], 0.02, 1, 6.0)
     head = _held_head(d, 4, 46.0, at_ns=time.time_ns() - 20 * MIN)
     got: list = []
+    # 3 GB fits what is free now (42 GB) but not beside the head's 46 GB, so
+    # it may not fill during the drain (a 2 GB job could: test_fill_*).
     t = threading.Thread(
-        target=lambda: got.append(hl.acquire_shared(d, ["s"], 0.02, 1, 2.0)),
+        target=lambda: got.append(hl.acquire_shared(d, ["s"], 0.02, 1, 3.0)),
         daemon=True,
     )
     t.start()
@@ -348,3 +350,177 @@ def test_drain_option_and_variable(monkeypatch):
     seen.clear()
     hl.main(["run", "--slots", "2", "--", "x"])
     assert seen["args"][-1] is None
+
+
+# --- fill: past a draining head, into room it cannot use (2026-12-09) -------
+
+
+def _fill(slots, mem, drain_min=15.0) -> dict:
+    """A ticket of this helper: backfill-aware and fill-aware."""
+    return {**_new(slots, mem, drain_min), "fill": True, "lend": True}
+
+
+def _filled(slots: int, mem: float) -> dict:
+    return {**_shared(slots, mem), "fill": True}
+
+
+def test_fill_past_a_memory_bound_head_during_its_drain(tmp_path, monkeypatch):
+    """nash 2026-12-09: a 260 GB head past its drain limit kept 20-28 of 44
+    slots idle for 40+ min. A ticket that fits now and beside the head's
+    whole booking starts; one that would push the head out does not."""
+    _capacity(monkeypatch, slots=44, mem=320.0)
+    head, a = _t(tmp_path, NOW - 20 * MIN), _t(tmp_path, NOW - 1 * MIN)
+    running = [_shared(16, 100.0), _shared(8, 40.0)]  # 20 slots, 180 GB free
+    queue = [(head, _fill(16, 260.0)), (a, _fill(8, 40.0))]
+    assert hl.decide(queue, head, running, False, NOW)[0] is None  # 260 > 180
+    verdict, why = hl.decide(queue, a, running, False, NOW)
+    assert verdict == "fill", why
+    assert hl.fill_room(queue[0][1], running) == (28, 60.0)
+    # 70 GB fits now (180 free) but not beside the head (320 - 260 = 60).
+    queue = [(head, _fill(16, 260.0)), (a, _fill(8, 70.0))]
+    verdict, why = hl.decide(queue, a, running, False, NOW)
+    assert verdict is None and "draining" in why
+    # Holds already filled during a drain use the room up.
+    queue = [(head, _fill(16, 260.0)), (a, _fill(8, 40.0))]
+    assert hl.decide(queue, a, [*running, _filled(4, 30.0)], False, NOW)[0] is None
+    assert hl.decide(queue, a, [*running, _filled(4, 20.0)], False, NOW)[0] == "fill"
+    # Slots too: the head's 16 plus filled 24 leave 4.
+    many = [_shared(4, 10.0), _filled(24, 10.0)]
+    assert hl.decide(queue, a, many, False, NOW)[0] is None
+    # Before the drain limit it is an ordinary backfill, unmarked.
+    early = [(_t(tmp_path, NOW - 5 * MIN), _fill(16, 260.0)), (a, _fill(8, 70.0))]
+    assert hl.decide(early, a, running, False, NOW)[0] == "backfill"
+
+
+def test_no_fill_past_exclusive_oversized_critical_or_strict_heads(
+    tmp_path, monkeypatch
+):
+    _capacity(monkeypatch, slots=44, mem=320.0)
+    late, a = NOW - 20 * MIN, _t(tmp_path, NOW - 1 * MIN)
+    running = [_shared(8, 40.0)]
+    cases = {
+        "exclusive": (_t(tmp_path, late), _fill(None, 0.0)),
+        "oversized slots": (_t(tmp_path, late), _fill(48, 10.0)),
+        "oversized memory": (_t(tmp_path, late), _fill(4, 330.0)),
+        "all the memory": (_t(tmp_path, late), _fill(4, 320.0)),
+        "--drain 0": (_t(tmp_path, late), _fill(16, 260.0, drain_min=0)),
+        "critical": (_t(tmp_path, late, "critical"), _fill(16, 260.0)),
+    }
+    for name, head in cases.items():
+        verdict, _why = hl.decide([head, (a, _fill(1, 1.0))], a, running, False, NOW)
+        assert verdict is None, name
+    # Neither while the head fits (it starts), nor for an exclusive ticket, nor
+    # for a ticket without the fill mark (an older helper's).
+    head = _t(tmp_path, late)
+    assert (
+        hl.decide(
+            [(head, _fill(8, 200.0)), (a, _fill(1, 1.0))], a, running, False, NOW
+        )[0]
+        is None
+    )
+    assert (
+        hl.decide(
+            [(head, _fill(16, 260.0)), (a, _fill(None, 0.0))], a, running, False, NOW
+        )[0]
+        is None
+    )
+    assert (
+        hl.decide(
+            [(head, _fill(16, 260.0)), (a, _new(1, 1.0))], a, running, False, NOW
+        )[0]
+        is None
+    )
+
+
+def test_fill_reserves_room_for_earlier_fill_tickets(tmp_path, monkeypatch):
+    _capacity(monkeypatch, slots=44, mem=320.0)
+    head, a, b = (_t(tmp_path, NOW - k * MIN) for k in (20, 2, 1))
+    running = [_shared(8, 80.0)]  # 240 GB free: the head (260) does not fit
+    queue = [(head, _fill(16, 260.0)), (a, _fill(8, 40.0)), (b, _fill(8, 30.0))]
+    assert hl.decide(queue, a, running, False, NOW)[0] == "fill"
+    assert hl.decide(queue, b, running, False, NOW)[0] is None  # 40 + 30 > 60
+    queue[2] = (b, _fill(8, 20.0))
+    assert hl.decide(queue, b, running, False, NOW)[0] == "fill"
+    # An earlier ticket that cannot fill reserves nothing.
+    queue[1] = (a, _new(8, 40.0))
+    queue[2] = (b, _fill(8, 50.0))
+    assert hl.decide(queue, b, running, False, NOW)[0] == "fill"
+
+
+def test_fill_never_delays_the_head_past_the_holds_before_its_drain(
+    tmp_path, monkeypatch
+):
+    """A fake clock: the holds running when the drain began end at minutes 30,
+    45 and 70; a stream of fill-aware tickets arrives every minute, each
+    running for 50 minutes. The head starts by minute 70 at the latest, and
+    the booked slots and memory never exceed the capacity."""
+    _capacity(monkeypatch, slots=44, mem=320.0)
+    head = _t(tmp_path, NOW - 20 * MIN)
+    holds = [  # (hold, ends at minute)
+        (_shared(16, 100.0), 30),
+        (_shared(8, 60.0), 45),
+        (_shared(8, 40.0), 70),
+    ]
+    queue = [(head, _fill(16, 260.0))]
+    started_at = None
+    fills = 0
+    for minute in range(200):
+        now = NOW + minute * MIN
+        holds = [(h, end) for h, end in holds if end > minute]
+        queue.append((_t(tmp_path, NOW + minute * MIN + 1), _fill(4, 12.0)))
+        for t, info in list(queue):
+            verdict, _ = hl.decide(queue, t, [h for h, _ in holds], False, now)
+            if verdict is None:
+                continue
+            queue.remove((t, info))
+            if t == head:
+                assert verdict == "head"
+                started_at = minute
+                holds.append((_shared(16, 260.0), minute + 1000))
+            else:
+                assert verdict in ("fill", "head", "backfill")
+                fills += verdict == "fill"
+                mark = {"fill": True} if verdict == "fill" else {}
+                holds.append(({**_shared(4, 12.0), **mark}, minute + 50))
+            booked = [h for h, _ in holds]
+            assert sum(int(h["slots"]) for h in booked) <= 44
+            assert sum(float(h["mem"]) for h in booked) <= 320.0
+        if started_at is not None:
+            break
+    assert fills > 0  # the idle room was used ...
+    assert started_at is not None and started_at <= 70  # ... at no cost to the head
+
+
+def test_waiters_fill_once_and_are_marked(tmp_path, monkeypatch, capsys):
+    """Two waiters race for 2 GB the draining head cannot use: one fills,
+    marked in its slot file; the other waits."""
+    _capacity(monkeypatch)
+    d = tmp_path / "heavy"
+    hold = hl.acquire_shared(d, ["hold"], 0.02, 1, 6.0)
+    head = _held_head(d, 4, 46.0, at_ns=time.time_ns() - 20 * MIN)
+    got: list = []
+    threads = []
+    for name in ("a", "b"):
+        _next_ns()
+        th = threading.Thread(
+            target=lambda n=name: got.append(hl.acquire_shared(d, [n], 0.02, 1, 2.0)),
+            daemon=True,
+        )
+        th.start()
+        threads.append(th)
+    _wait_for(lambda: len(got) == 1)
+    for _ in range(20):  # 0.4 s of polls: the second one keeps waiting
+        os.utime(head)
+        time.sleep(0.02)
+    assert len(got) == 1
+    info = json.loads(got[0].read_text(encoding="utf-8"))
+    assert info["fill"] is True and "backfill" not in info
+    hl.status(d, sample_s=0.05)
+    assert "filled during a drain" in capsys.readouterr().out
+    hl._unlink(head)
+    hl._unlink(got[0])  # the second one is now the head and fits
+    for th in threads:
+        th.join(timeout=10)
+    assert len(got) == 2
+    for f in (got[1], hold):
+        hl._unlink(f)

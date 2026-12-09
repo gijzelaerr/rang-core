@@ -27,7 +27,14 @@ with a warning when it asks for more than the hold. It runs ruff, ruff format, `
 clippy with warnings as errors, the root and core Rust tests, the extension
 build into this worktree's `.venv` (created with `uv` if missing; ruff
 and maturin at the versions CI pins), pytest on
-the test files the diff against `origin/main` touches, and the gain-hash gate.
+the test files the diff against `origin/main` touches plus the metamorphic
+physics tests (`tests/test_metamorphic.py`, issue #423, always), the gain-hash gate and
+the output-hash gate (`tools/output_hash_gate.py`, about 25 s: every stage of
+A1 small, flag to one selfcal round, hashed against this platform's reference
+in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
+A change that should keep results must keep every hash; an intended change of
+outputs records the new reference with `python tools/output_hash_gate.py
+--update` in the same commit, so the change shows in the diff.
 It leaves out the two `gpu` steps. The log is
 `outputs/check/<UTC time>-quick.log`, and the last line says
 `check_all: PASS` or `check_all: FAIL`.
@@ -76,7 +83,9 @@ pinned).
 ## 3. The gates CI lacks
 
 CI has no archives and no oracles (CASA, QuartiCal, WSClean), so the gain-hash
-gate and the oracle tests skip there. The quick check already runs the
+gate and the oracle tests skip there; the output-hash gate runs in the local
+checks only (its references are per platform and recorded on the owner's
+hosts, so CI's runners are not held to them). The quick check already runs the
 gain-hash gate. If the change touches an oracle-gated path (calibration
 solvers, imaging kernels, MS writing), either run the full check:
 
@@ -110,7 +119,21 @@ prints its real use next to its booking, marks a hold IDLE when it uses under
 5 % of one core per booked slot, and ends with `booked N slots, using ~M
 cores`; holds of the other system (WSL seen from Windows and back) show
 `n/a`. It only reports: it never stops or releases a hold, so ask the owner of
-an IDLE hold before doing anything about it.
+an IDLE hold before doing anything about it. Since 2026-12-09 it removes no
+file either (dead and stale tickets and holds are left for the next waiter
+to sweep), prints for each waiting ticket what the lock decides now ("may
+start: ..." or "waits for ..."), and on its `lending:` line the slots a
+borrower could take under each gate (cores, host, cap); on nash the host
+gate (36 cores against 44 slots) usually binds.
+
+Past a head's drain limit, a shared ticket may still start ("fill") when it
+fits now and leaves the head's whole booking free beside every other filled
+hold, so the head still starts once the holds that ran before its drain have
+ended. An exclusive head still waits for every shared job. Lending measures
+a hold's peak of 5-minute means over 10 minutes, so a bursty job (a build or
+a bench) lends what it does not use on average; borrowed holds lend too.
+Memory is never lent: book `--mem` at the job's peak. Background:
+`research/lock-backfill.md`, `research/lock-lend.md`.
 
 `run` caps the job's thread pools to the booking (issue #67): it exports
 `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and

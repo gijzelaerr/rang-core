@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import os
 import subprocess
 import sys
@@ -154,7 +155,8 @@ def test_cores_bound_uses_the_project_share_not_the_host(tmp_path, monkeypatch):
     [
         _old_hold(32, 128.0),  # main's helper: no measurement
         _hold(32, 128.0, peak=17.0, lend=False),  # run --no-lend
-        _hold(32, 128.0, peak=17.0, borrow=4),  # borrowed: never lends onward
+        _hold(32, 128.0, peak=17.0, lend=False, borrow=4, covered=540.0),  # borrowed,
+        # window not yet full (a measured borrowed hold lends: test_borrowed_*)
         _hold(32, 128.0, peak=17.0, blind="wsl.exe in the tree"),
         _hold(32, 128.0, peak=17.0, covered=540.0),  # window not yet full
         _hold(32, 128.0, peak=None, host=17.0),  # no tree figure
@@ -601,3 +603,135 @@ def test_a_failing_meter_never_stops_the_heartbeat(tmp_path):
     beat.join(timeout=5)
     assert not (hl.cpu_dir(d) / hold.name).exists()
     hl._unlink(hold)
+
+
+# --- 2026-12-09: bursty holds and borrowed holds lend ------------------------
+
+
+def test_bursty_hold_lends_on_its_five_minute_figure(tmp_path, monkeypatch):
+    """nash 2026-12-09: 8-16 slot holds averaged 1-7 cores, but a 1-minute
+    burst near the booking made every one lend 0. The meter's 5-minute figure
+    (``tree_lend``) is what a hold lends against when it writes one."""
+    _capacity(monkeypatch, slots=44)
+    monkeypatch.setattr(hl, "CAPACITY_MEM_GB", 320.0)
+    # 4 minutes at 1 core, then 1 minute at 16, twice over.
+    rates = ([1.0] * 12 + [16.0] * 3) * 3
+    series, total = [], 0.0
+    for i, r in enumerate(rates):
+        series.append((i * 20.0, total))
+        total += r * 20.0
+    peak, covered = hl.sustained(series)
+    five, _ = hl.sustained(series, span_s=hl.LEND_TREE_SPAN_S)
+    assert covered >= 600 and peak == pytest.approx(16.0) and five < 5.0
+    old = _hold(16, 32.0, peak=peak)  # an older meter: tree_peak only
+    new = _hold(16, 32.0, peak=peak)
+    new["_cpu"]["tree_lend"] = five
+    assert hl.lender_use(old) == 16  # lends nothing, as before
+    assert hl.lender_use(new) == math.ceil(five + 2.0)  # lends the rest
+    head = _t(tmp_path, NOW)
+    busy = _hold(28, 64.0)  # unmeasured: counts at its booking
+    q = [(head, _new(8, 16.0))]
+    assert hl.decide(q, head, [busy, old], False, NOW)[0] is None
+    assert hl.decide(q, head, [busy, new], False, NOW)[0] == "borrow"
+    # Memory is never lent: the same ticket over the free memory waits.
+    q = [(head, _new(8, 230.0))]
+    assert hl.decide(q, head, [busy, new], False, NOW)[0] is None
+
+
+def test_meter_writes_the_five_minute_figure(monkeypatch):
+    rates = iter(([1.0] * 12 + [16.0] * 3) * 3)
+    totals = []
+    t = 0.0
+    for r in rates:
+        totals.append(t)
+        t += r * 20.0
+    host = iter(i * 20 * 9.0 for i in range(100))
+    m = _bare_meter(monkeypatch, iter(totals), host)
+    for i in range(len(totals)):
+        m.sample(now=i * 20.0)
+    rec = m.record()
+    assert rec["tree_peak"] == pytest.approx(16.0)
+    assert rec["tree_lend"] < 5.0 and rec["tree_lend_span_s"] == hl.LEND_TREE_SPAN_S
+
+
+def test_borrowed_holds_lend_once_measured(tmp_path, monkeypatch):
+    _capacity(monkeypatch, slots=44)
+    monkeypatch.setattr(hl, "CAPACITY_MEM_GB", 320.0)
+    b = _hold(16, 32.0, peak=1.5, lend=False, borrow=8)
+    assert hl.lender_use(b) == 4
+    assert "borrowed 8" in hl.lend_note(b) and "lends 12" in hl.lend_note(b)
+    # Not before its window is full, and not after `lend --off`.
+    assert hl.lender_use(_hold(16, 32.0, peak=1.5, lend=False, borrow=8,
+                               covered=540.0)) is None  # fmt: skip
+    off = {**b, "_late": {"lend": False}}
+    assert hl.lender_use(off) is None
+    head = _t(tmp_path, NOW)
+    q = [(head, _new(8, 16.0))]
+    assert hl.decide(q, head, [_hold(28, 64.0), b], False, NOW)[0] == "borrow"
+
+
+def test_no_verdict_sequence_exceeds_the_memory_capacity(tmp_path, monkeypatch):
+    """Lending and fill only move slots: across random queues and holds, what
+    every verdict admits stays within CAPACITY_MEM_GB."""
+    import random
+
+    _capacity(monkeypatch, slots=44)
+    monkeypatch.setattr(hl, "CAPACITY_MEM_GB", 320.0)
+    rng = random.Random(20261209)
+    seen: set = set()
+    for trial in range(300):
+        holds = []
+        for _ in range(rng.randint(0, 5)):
+            h = _hold(rng.choice([1, 4, 8, 16]), rng.choice([4.0, 30.0, 60.0]),
+                      peak=rng.uniform(0, 8), borrow=rng.choice([0, 0, 4]),
+                      host=rng.uniform(0, 20))  # fmt: skip
+            h["_cpu"]["tree_lend"] = rng.uniform(0, 4)
+            holds.append(h)
+        if sum(float(h["mem"]) for h in holds) > 320.0:
+            continue
+        if sum(int(h["slots"]) for h in holds) > 44:
+            continue
+        queue = []
+        for k in range(rng.randint(1, 5)):
+            info = _new(
+                rng.choice([1, 4, 8, 16]), rng.choice([4.0, 30.0, 100.0, 260.0])
+            )
+            info["fill"] = True
+            age = rng.choice([1, 10, 20])
+            queue.append((_t(tmp_path, NOW - age * MIN + k), info))
+        queue.sort()
+        for t, info in list(queue):
+            verdict, _ = hl.decide(queue, t, holds, False, NOW)
+            seen.add(verdict)
+            if verdict is not None:
+                queue.remove((t, info))
+                holds.append({**_hold(info["slots"], info["mem"]),
+                              "fill": verdict == "fill"})  # fmt: skip
+        assert sum(float(h["mem"]) for h in holds) <= 320.0, trial
+        booked = sum(int(h["slots"]) for h in holds)
+        assert booked <= 44 + math.floor(hl.lend_fraction() * 44), trial
+    assert {"fill", "borrow", "backfill", "head"} <= seen, seen
+
+
+def test_status_names_each_lending_gate(tmp_path, monkeypatch):
+    """The nash snapshot of 2026-12-09 14:36 (41 of 44 booked): 15 slots
+    lendable, room 18 by cores, 14 by the cap, 6 by the host (36 cores)."""
+    _capacity(monkeypatch, slots=44)
+    holds = [
+        _hold(8, 16.0, peak=7.469, lend=False, borrow=8, host=22.091),
+        _hold(8, 48.0, peak=7.427, host=22.529),
+        _hold(8, 16.0, peak=2.1, host=21.845),
+        _hold(16, 110.0, peak=1.279, host=22.642),
+        _hold(
+            1,
+            16.0,
+            peak=1.004,
+            age_s=60,
+            covered=140.5,
+            host=14.079,
+            host_covered=140.5,
+        ),
+    ]
+    lent = hl.lending(holds, NOW_S)
+    assert lent["booked"] - lent["eff"] == 15
+    assert hl.lend_rooms(lent) == {"cores": 18, "host": 6, "cap": 14}

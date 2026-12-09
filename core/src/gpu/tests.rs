@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MIT
-//! GPU tests (protocol criterion 7). Each returns early, with a message on
-//! stderr, when no usable adapter exists (Linux without a Vulkan loader, CI),
-//! so they skip rather than fail there.
+//! GPU tests (protocol criterion 7). Without a usable adapter (Linux without
+//! a Vulkan loader, CI) each returns early and writes `GPU parity not run:
+//! <reason>` straight to stderr, past libtest's capture, so `rang.check` can
+//! report the skip instead of counting it as a pass (issue #368). With
+//! `RANG_REQUIRE_GPU=1` (set by the check on the hosts it lists with a GPU)
+//! the same condition fails the test.
+//!
+//! Bounds (issue #389): the frozen criterion 7 of research/x2-wgpu.md is
+//! "the GPU FFT against `rustfft` (to 1e-12 of the largest output) and a
+//! small GPU inversion against the CPU (to 1e-12 of the peak)"; criterion
+//! 4's 1e-10 is the looser bound of the `bench_x2_gpu.py compare` runs on
+//! the C, K and whole-array inputs. The f32 bounds (FFT 1e-5, inversion
+//! 1e-4) are the tests' own, written in docs/limits.md.
 
 use super::context::{self, Context};
 use super::invert::{bind, fft_passes, reals, storage, uniform, wait};
@@ -10,19 +20,49 @@ use crate::grid::{self, C_LIGHT, Inputs, Settings};
 use rustfft::FftPlanner;
 use rustfft::num_complex::Complex;
 use std::f64::consts::PI;
+use std::io::Write;
 use std::sync::Arc;
+
+/// `RANG_REQUIRE_GPU=1`: a missing adapter or SHADER_F64 fails the test.
+const REQUIRE_ENV: &str = "RANG_REQUIRE_GPU";
+/// Criterion 7 (frozen): f64 GPU against `rustfft` and the CPU inversion.
+const F64_BOUND: f64 = 1e-12;
+/// The f32 FFT bound, of the largest output.
+const F32_FFT_BOUND: f64 = 1e-5;
+/// The f32 inversion bound, of the peak (`RANG_GRIDDER_GPU_PRECISION=f32`).
+const F32_INVERSION_BOUND: f64 = 1e-4;
+
+fn required() -> bool {
+    std::env::var(REQUIRE_ENV).is_ok_and(|v| v == "1")
+}
+
+/// Panics under `RANG_REQUIRE_GPU=1`; otherwise reports the skip on stderr
+/// outside libtest's capture.
+fn not_run(reason: &str) {
+    assert!(
+        !required(),
+        "{REQUIRE_ENV}=1 but the GPU test cannot run: {reason}"
+    );
+    let _ = writeln!(std::io::stderr(), "GPU parity not run: {reason}");
+}
 
 fn gpu(precision: Precision) -> Option<Arc<Context>> {
     match context::get() {
         Ok((ctx, _)) => {
             if precision == Precision::F64 && !ctx.f64 {
-                eprintln!("skipped: the adapter has no SHADER_F64");
+                not_run("the adapter has no SHADER_F64");
                 return None;
             }
+            let _ = writeln!(
+                std::io::stderr(),
+                "GPU parity ran: {} ({:?}, {precision:?})",
+                ctx.info.name,
+                ctx.info.backend
+            );
             Some(ctx)
         }
         Err(reason) => {
-            eprintln!("skipped: {reason}");
+            not_run(&reason);
             None
         }
     }
@@ -130,8 +170,8 @@ fn gpu_fft_matches_rustfft() {
             continue;
         };
         let tolerance = match precision {
-            Precision::F64 => 1e-12,
-            Precision::F32 => 1e-5,
+            Precision::F64 => F64_BOUND,
+            Precision::F32 => F32_FFT_BOUND,
         };
         // Factors 2, 3, 4, 5, 7, 11, 13, a length of 1, non-square, and
         // the comparator size 616 = 4 2 7 11 (three grids at once).
@@ -230,11 +270,16 @@ fn gpu_inversion_matches_the_cpu_and_ignores_batching() {
         let (all, t_all) = invert_with(&settings, &inputs, precision, Options::default()).unwrap();
         assert!(t1.batches > 1 && t_all.batches == 1, "{t1:?} {t_all:?}");
         let tolerance = match precision {
-            Precision::F64 => 1e-12,
-            Precision::F32 => 1e-4,
+            Precision::F64 => F64_BOUND,
+            Precision::F32 => F32_INVERSION_BOUND,
         };
-        // The counters are the CPU code's; the PSF normalisation is derived
-        // from the PSF image and agrees to the image tolerance.
+        // The seven counters are the CPU code's and exactly equal. The
+        // eighth stats entry, the PSF normalisation (1 / PSF centre), is
+        // derived from the GPU PSF and agrees to the image tolerance: the
+        // frozen criterion 4 asked all eight to be equal, which "fails as
+        // frozen" on the comparator inputs (research/x2-wgpu.md, deviation
+        // 6); `test_x2_gpu.py::test_psf_normalization_counter_clause` asserts
+        // all eight exactly on an input where they are bit-equal.
         for gpu_stats in [one.stats, all.stats] {
             let mut same = gpu_stats;
             same.psf_normalization = cpu.stats.psf_normalization;

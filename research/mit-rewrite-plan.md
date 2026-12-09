@@ -31,10 +31,12 @@ their `area:` label. Tracking issue: #326 "MIT: rewrite every non-MIT part".
 
 | Milestone | Units | Files | Lines | Derived |
 | --- | ---: | ---: | ---: | ---: |
-| v0.7.0 (S and M) | 24 | 56 | 44,289 | 7,067 |
+| v0.7.0 (S and M units that touch v0.7.0 work) | 16 | 36 | 35,949 | 4,718 |
 | v0.8.0 (L, and M29, which has to come last) | 5 | 12 | 21,752 | 11,110 |
+| v0.9.0 (S and M units that touch no v0.7.0 work) | 8 | 20 | 8,340 | 2,349 |
 
-Milestones follow effort, as asked (S/M on v0.7.0, L on v0.8.0); the owner can move them. The L units are the
+Milestones as filed followed effort (S/M on v0.7.0, L on v0.8.0). Moved on 2026-12-09 (owner decision 5,
+section 9): S/M units that touch no v0.7.0 work went to v0.9.0 (M5, M14, M19, M20, M23, M24, M25, M28). The L units are the
 core paths and **start first** (spec notes in the v0.7.0 window) although they land in v0.8.0.
 
 Effort: S up to 1 week of agent time, M 1-3 weeks, L more than 3. Sum: 14 S, 11 M, 4 L, about 45-55 weeks
@@ -51,7 +53,7 @@ items, and adds a spec note, a spec review and a similarity check to every unit.
 | M2 | casacore table reader and AipsIO | 3 | 3,530 | 0 | c-src | L | v0.8.0 | 1 |
 | M3 | MS v2 and NewCalTable schema strings (data) | 1 | 2,130 | 2,130 | d | S | v0.7.0 | 3 |
 | M4 | ducc0 wgridder (exact gridder/degridder and kernel table) | 1 | 4,837 | 3,550 | b-copyleft | L | v0.8.0 | 4 |
-| M5 | WSClean w-stacking gridder (CPU, WGSL shader, NumPy reference) | 3 | 1,868 | 1,090 | b-copyleft | M | v0.7.0 | 10 |
+| M5 | WSClean w-stacking gridder (CPU, WGSL shader, NumPy reference) | 3 | 1,868 | 1,090 | b-copyleft | M | v0.9.0 | 10 |
 | M6 | imaging weights and tapers | 2 | 942 | 570 | b-copyleft, c-src | M | v0.7.0 | 5 |
 | M7 | GeMClean multiscale CLEAN | 1 | 2,034 | 800 | b-copyleft | L | v0.8.0 | 8 |
 | M8 | GeMClean auto-mask and joined-channel/polarisation clean | 2 | 1,623 | 280 | b-copyleft, c-src | M | v0.7.0 | 7 |
@@ -60,21 +62,21 @@ items, and adds a spec note, a spec review and a similarity check to every unit.
 | M11 | GeMClean WSClean conventions (CLI, predict, spectral fit, model rows) | 4 | 5,407 | 405 | c-src | M | v0.7.0 | 22 |
 | M12 | CASA refant and solve constraints | 1 | 368 | 185 | b-copyleft | S | v0.7.0 | 11 |
 | M13 | CASA bandpass rules and fillgaps | 2 | 501 | 90 | b-copyleft, c-src | S | v0.7.0 | 12 |
-| M14 | CASA fluxscale | 3 | 1,282 | 406 | b-copyleft, c-src | M | v0.7.0 | 13 |
+| M14 | CASA fluxscale | 3 | 1,282 | 406 | b-copyleft, c-src | M | v0.9.0 | 13 |
 | M15 | CASA gain and delay solve rules | 4 | 3,550 | 107 | c-src | M | v0.7.0 | 14 |
 | M16 | CASA apply and caltable interpolation | 3 | 3,064 | 30 | b-copyleft, c-src | M | v0.7.0 | 15 |
 | M17 | CASA polarisation calibration and CASA-frame parallactic angle | 3 | 2,648 | 97 | b-copyleft, c-src | M | v0.7.0 | 16 |
 | M18 | setjy manual flux and spectral models | 1 | 788 | 0 | c-src | S | v0.7.0 | 19 |
-| M19 | statwt reweighting restated from casadocs | 2 | 732 | 0 | c-src | S | v0.7.0 | 18 |
-| M20 | flagdata extend mode | 3 | 885 | 195 | b-copyleft, c-src | S | v0.7.0 | 17 |
+| M19 | statwt reweighting restated from casadocs | 2 | 732 | 0 | c-src | S | v0.9.0 | 18 |
+| M20 | flagdata extend mode | 3 | 885 | 195 | b-copyleft, c-src | S | v0.9.0 | 17 |
 | M21 | CARACal recipe, defaults and chain order | 5 | 7,452 | 370 | c-src | M | v0.7.0 | 20 |
 | M22 | automatic reference antenna (WGS84, get_refant) | 1 | 268 | 20 | b-copyleft | S | v0.7.0 | 21 |
-| M23 | sky-model formats (Tigger writer and readers) | 1 | 1,160 | 170 | b-copyleft | M | v0.7.0 | 23 |
-| M24 | killMS and H5parm solution formats | 2 | 483 | 0 | c-src | S | v0.7.0 | 24 |
-| M25 | EIDOS comparison control | 1 | 656 | 24 | b-copyleft | S | v0.7.0 | 27 |
+| M23 | sky-model formats (Tigger writer and readers) | 1 | 1,160 | 170 | b-copyleft | M | v0.9.0 | 23 |
+| M24 | killMS and H5parm solution formats | 2 | 483 | 0 | c-src | S | v0.9.0 | 24 |
+| M25 | EIDOS comparison control | 1 | 656 | 24 | b-copyleft | S | v0.9.0 | 27 |
 | M26 | breizorro-style clean mask | 1 | 428 | 150 | b-copyleft | S | v0.7.0 | 25 |
 | M27 | data facts: MeerKAT RFI lists, antenna positions, observatory table | 2 | 1,531 | 20 | d | S | v0.7.0 | 26 |
-| M28 | oracle tools (not shipped) | 5 | 1,274 | 464 | b-copyleft, c-src, d | S | v0.7.0 | 28 |
+| M28 | oracle tools (not shipped) | 5 | 1,274 | 464 | b-copyleft, c-src, d | S | v0.9.0 | 28 |
 | M29 | relicense step: MIT for the whole package | - | - | - | - | S | v0.8.0 | 29 |
 
 Every b-copyleft, c-src and d row of `files.csv`, plus the class-d row of `spdx.csv` that has no register row,
@@ -238,7 +240,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Depends on:** none; M7/M8 rebaseline after it.
 - **Note:** Conflicts with #132 (porting more ducc0 code adds GPL lines): do #132 inside this rewrite or after it.
 
-### M5 (#261). WSClean w-stacking gridder (CPU, WGSL shader, NumPy reference) (M, v0.7.0)
+### M5 (#261). WSClean w-stacking gridder (CPU, WGSL shader, NumPy reference) (M, v0.9.0)
 
 - **Files** (lines/derived, class): `core/src/grid.rs` (1,095/850, b-copyleft); `core/src/gpu/shader.rs` (313/180, b-copyleft); `python/rang/core_grid.py` (460/60, b-copyleft).
 - **Upstream and licence:** WSClean 3.6-1 wstackinggridder.{cpp,h} ("GPL 3", no or-later), wsmsgridder.cpp, msgridderdata.h. GPL-3.0. A. R. Offringa, ASTRON. fdlibm constants in shader.rs (SunPro, permissive: keep the notice).
@@ -324,7 +326,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: c2c part 2 (8 of 8 exact) against CASA 6.7.6; gain-hash gate.
 - **Depends on:** M12.
 
-### M14 (#279). CASA fluxscale (secondary flux bootstrap and spectral fit) (M, v0.7.0)
+### M14 (#279). CASA fluxscale (secondary flux bootstrap and spectral fit) (M, v0.9.0)
 
 - **Files** (lines/derived, class): `core/src/cal/fluxscale.rs` (623/350, b-copyleft); `python/rang/cal_fluxscale.py` (441/0, c-src); `tests/test_cal_fluxscale.py` (218/56, c-src).
 - **Upstream and licence:** casa6 9269a52 / 6.7.6.14 SolvableVisCal.cc fluxscale, Calibrater::fluxscale; casacore 3.7.1 LSQFit.cc, median. LGPL-2.0-or-later / GPL-2.0-or-later.
@@ -371,7 +373,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: model visibilities byte-identical on the setjy fixtures; CASA 6.7.6 setjy within the c2 tolerances.
 - **Depends on:** none.
 
-### M19 (#288). statwt reweighting restated from casadocs (S, v0.7.0)
+### M19 (#288). statwt reweighting restated from casadocs (S, v0.9.0)
 
 - **Files** (lines/derived, class): `core/src/reweight.rs` (335/0, c-src); `python/rang/reweight.py` (397/0, c-src).
 - **Upstream and licence:** casa6 master StatWtVarianceAndWeightCalculator::computeVariance, StatWtTVI::weight (read 2026-11-21). LGPL-2.0-or-later. Class c-src.
@@ -380,7 +382,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: WEIGHT and WEIGHT_SPECTRUM byte-identical on the apply-reweight fixtures.
 - **Depends on:** none.
 
-### M20 (#290). flagdata extend mode (S, v0.7.0)
+### M20 (#290). flagdata extend mode (S, v0.9.0)
 
 - **Files** (lines/derived, class): `core/src/flag_extend.rs` (345/125, b-copyleft); `python/rang/flag_extend.py` (247/30, c-src); `tests/test_e0_refant_extend.py` (293/40, b-copyleft).
 - **Upstream and licence:** casa6 9269a52 FlagAgentExtension.cc computeAntennaPairFlags (LGPL-2.1-or-later, AUI and ESO); casacore MSIter, BaseTabIter; CASA FlagDataHandler, FlagMSHandler.
@@ -408,7 +410,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: refant tests pick the same antenna as CARACal on every fixture; ECEF within 1e-9 m relative.
 - **Depends on:** none.
 
-### M23 (#296). sky-model formats (Tigger lsm.html writer; Tigger, Crystalball, DDFacet, killMS readers) (M, v0.7.0)
+### M23 (#296). sky-model formats (Tigger lsm.html writer; Tigger, Crystalball, DDFacet, killMS readers) (M, v0.9.0)
 
 - **Files** (lines/derived, class): `python/rang/formats/sky.py` (1,160/170, b-copyleft).
 - **Upstream and licence:** Tigger ModelClasses.renderAttrMarkup, ModelHTML.save (GPL-2.0-or-later); readers c-src from Tigger, Crystalball 0.4.3, DDFacet 1.0, killMS 3.3.0 (GPL-2.0); two codex-africanus regexes (BSD-3-Clause: keep with notice).
@@ -417,7 +419,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: round trip of every sky fixture; Tigger reads rang's lsm.html with the same components; readers give identical component tables on the fixtures.
 - **Depends on:** none.
 
-### M24 (#298). killMS and H5parm solution formats (S, v0.7.0)
+### M24 (#298). killMS and H5parm solution formats (S, v0.9.0)
 
 - **Files** (lines/derived, class): `python/rang/formats/killms.py` (190/0, c-src); `python/rang/formats/h5parm.py` (293/0, c-src).
 - **Upstream and licence:** killMS 3.3.0 kMS.py, MergeSols.py field list (GPL-2.0); losoto 2.7.1 H5parm layout (GPL-3.0-or-later). Class c-src.
@@ -426,7 +428,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Oracle and validation:** Gate: round trip and losoto/killMS read-back of files rang writes; arrays identical on the dfio fixtures.
 - **Depends on:** none.
 
-### M25 (#300). EIDOS comparison control in beam_holography.py (S, v0.7.0)
+### M25 (#300). EIDOS comparison control in beam_holography.py (S, v0.9.0)
 
 - **Files** (lines/derived, class): `python/rang/beam_holography.py` (656/24, b-copyleft).
 - **Upstream and licence:** EIDOS 1.1.2 recon_par (_reconstruct). GPL-3.0.
@@ -455,7 +457,7 @@ confirms each before the spec note is frozen; "to confirm by spec author" marks 
 - **Depends on:** none.
 - **Note:** Also covers python/rang/data/meerkat.itrf.txt, data/meerkat.itrf.txt (include_str! in gemclean/sim.rs), data/kat7|vla-c|wsrt.itrf.txt, python/rang/data/casacore_observatories.json (no register row: data).
 
-### M28 (#306). oracle tools transcribing AOFlagger, Tricolour, CARACal, applycal (S, v0.7.0)
+### M28 (#306). oracle tools transcribing AOFlagger, Tricolour, CARACal, applycal (S, v0.9.0)
 
 - **Files** (lines/derived, class): `tools/oracles/aoflagger/st_bridge.py` (341/150, b-copyleft); `tools/oracles/aoflagger/posthoc/s1_values.py` (98/40, b-copyleft); `tools/oracles/aoflagger/tricolour_dump.py` (330/130, d); `tools/oracles/casa/crosscal.py` (391/120, c-src); `tools/oracles/w3b/angles_memory.py` (114/24, c-src).
 - **Upstream and licence:** AOFlagger 3.5 SumThresholdMissing (GPL-3.0); Tricolour 0.2.1 (BSD-3-Clause); CARACal 8f7bb363 crosscal_worker calls (GPL-2.0); an old copy of applycal._field_angles (c-src).
@@ -532,7 +534,7 @@ Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkbo
 | M2 | #255 | `area: io` | v0.8.0 |
 | M3 | #257 | `area: io` | v0.7.0 |
 | M4 | #259 | `area: imaging` | v0.8.0 |
-| M5 | #261 | `area: imaging` | v0.7.0 |
+| M5 | #261 | `area: imaging` | v0.9.0 |
 | M6 | #263 | `area: imaging` | v0.7.0 |
 | M7 | #265 | `area: imaging` | v0.8.0 |
 | M8 | #267 | `area: imaging` | v0.7.0 |
@@ -541,21 +543,21 @@ Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkbo
 | M11 | #273 | `area: imaging` | v0.7.0 |
 | M12 | #275 | `area: calibration` | v0.7.0 |
 | M13 | #277 | `area: calibration` | v0.7.0 |
-| M14 | #279 | `area: calibration` | v0.7.0 |
+| M14 | #279 | `area: calibration` | v0.9.0 |
 | M15 | #281 | `area: calibration` | v0.7.0 |
 | M16 | #283 | `area: calibration` | v0.7.0 |
 | M17 | #285 | `area: calibration` | v0.7.0 |
 | M18 | #287 | `area: calibration` | v0.7.0 |
-| M19 | #288 | `area: calibration` | v0.7.0 |
-| M20 | #290 | `area: flagging` | v0.7.0 |
+| M19 | #288 | `area: calibration` | v0.9.0 |
+| M20 | #290 | `area: flagging` | v0.9.0 |
 | M21 | #292 | `area: calibration` | v0.7.0 |
 | M22 | #294 | `area: calibration` | v0.7.0 |
-| M23 | #296 | `area: io` | v0.7.0 |
-| M24 | #298 | `area: io` | v0.7.0 |
-| M25 | #300 | `area: imaging` | v0.7.0 |
+| M23 | #296 | `area: io` | v0.9.0 |
+| M24 | #298 | `area: io` | v0.9.0 |
+| M25 | #300 | `area: imaging` | v0.9.0 |
 | M26 | #302 | `area: selfcal` | v0.7.0 |
 | M27 | #304 | `area: infrastructure` | v0.7.0 |
-| M28 | #306 | `area: infrastructure` | v0.7.0 |
+| M28 | #306 | `area: infrastructure` | v0.9.0 |
 | M29 | #308 | `area: infrastructure` | v0.8.0 |
 
 ## 9. Owner decisions
@@ -580,12 +582,36 @@ Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkbo
 7. **Fallbacks.** If a rewrite misses its gate or the expert rejects the protocol: audit routes P (ducc0,
    ASTRON permission), L or G, each only on the owner's word. No request is drafted; nothing to AUI/NRAO.
 
+### Decided 2026-12-09 (owner: "follow your recommendations")
+
+1. **Pieces, not whole files.** Rewrite only the derived pieces and the rule-bearing c-src functions,
+   not all 68 files (about 18,200 derived lines plus the c-src rules).
+2. **Read-back, not bytes.** Written tables are accepted on exact read-back by casacore,
+   python-casacore, casacure and CASA where byte identity is impossible (M1, M3).
+3. **Training-data caveat and review.** The caveat is stated (section 4); a licensing expert reviews
+   the protocol before the first L unit is implemented and again before M29. The coordinator asks the
+   owner before contacting anyone; no one has been contacted.
+4. **Drop rather than rewrite** the items listed in decision 4: the EIDOS control (M25, with eidos out
+   of the `beam` extra), the w-stacking path (M5), the lsm.html writer and the Crystalball, DDFacet and
+   killMS readers (M23; the Tigger reader is still rewritten), the oracle tools (M28). For M28 the
+   coordinator's reading: not rewritten, kept as GPL-marked repository tools while the v0.7.0 CARACal
+   and Tricolour comparisons need them, deleted when those campaigns close (section 5, M28 options).
+5. **Milestones.** The CARACal goal of v0.7.0 comes first; the L units run in parallel at lower
+   priority. M1, M2, M4, M7 and the switch M29 stay on v0.8.0. S/M units that a kept v0.7.0 issue edits
+   (the clean-room rule allows only bug fixes in a file under rewrite), or that a kept unit depends on,
+   stay on v0.7.0: M3, M6, M8, M9, M10, M11, M12, M13, M15, M16, M17, M18, M21, M22, M26, M27. The rest
+   moved to v0.9.0: M5, M14, M19, M20, M23, M24, M25, M28. **Open:** M29 comes after every unit, so
+   either the v0.9.0 units land before v0.8.0 ships or M29 moves to v0.9.0; nothing was moved (owner).
+6. **End state** MIT plus the kept BSD-3-Clause and SunPro notices (`MIT AND BSD-3-Clause AND SunPro`).
+7. Fallbacks unchanged: only on the owner's word.
+
 ## 10. For the coordinator
 
 - Done: this note; 29 unit issues #252-#308 and the tracking issue #326 (section 8); label `licence: mit-rewrite`.
 - [results/mit-relicense-audit/units.py](results/mit-relicense-audit/units.py) holds the units and checks
   that every non-MIT register row is in exactly one; section 2's table is its output against `bba1b14d`.
-- Next: owner decisions 1-3, then wave 1: M2's spec note by a fresh session under section 4, M4's spec note in
+- Owner decisions 1-6 taken 2026-12-09 (section 9); the expert's review is still to arrange (ask the
+  owner first). Next: wave 1: M2's spec note by a fresh session under section 4, M4's spec note in
   parallel.
 - Every brief for a unit carries section 4's "must not read" list and "after every push read CI
   (`gh run list --branch <branch> -L 3`) and fix red runs".

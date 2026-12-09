@@ -39,7 +39,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import core_ms, core_ms_write
+from .. import core_ms, core_ms_write, core_profile
 from ._aipsio import table_info, table_keywords
 
 SUBTABLES = core_ms_write.CAL_SUBTABLES
@@ -155,6 +155,7 @@ def read(path):
     )
 
 
+@core_profile.timed("write")
 def write(table, path):
     """Write `table` as CASA writes a calibration table (E4's sequence)."""
     kw = table.keywords

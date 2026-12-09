@@ -77,6 +77,23 @@ def fill_gaps(gains, flags, maxgap):
     return g.transpose(0, 2, 1, 3).copy(), f.transpose(0, 2, 1, 3).astype(bool)
 
 
+def filled_channels(table, filled=None):
+    """Issue #92: the channels (bool, per channel) where a solve that
+    pre-applies B `table` sees B interpolated, not solved: a flagged
+    solution of a (slot, antenna, receptor) that has an unflagged one in
+    some channel (`rang.cal_apply` bridges it in frequency, nearest beyond
+    the end channels, as CASA's applycal), or one `fillgaps` filled
+    (`filled`: `BandpassSolution.filled` reduced to channels, or None). A
+    receptor flagged in every channel is not interpolated (the apply flags
+    its data); any antenna counts."""
+    flags = np.asarray(table.flags, bool)
+    live = ~flags.all(axis=1, keepdims=True)
+    mask = (flags & live).any(axis=(0, 2))
+    if filled is not None:
+        mask = mask | np.asarray(filled, bool)
+    return mask
+
+
 def solve(
     data,
     model,
@@ -334,5 +351,5 @@ def table_solutions(table, nant):
     return times, g, f, s, ref
 
 
-__all__ = ["BandpassSolution", "bandpass", "fill_gaps", "solve", "table_solutions",
-           "to_caltable"]  # fmt: skip
+__all__ = ["BandpassSolution", "bandpass", "fill_gaps", "filled_channels", "solve",
+           "table_solutions", "to_caltable"]  # fmt: skip

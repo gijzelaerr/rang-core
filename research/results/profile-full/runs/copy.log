@@ -1,0 +1,29 @@
+heavy_lock: waiting for head 01796796506849808487-linux-3259061.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796797369093587549-linux-3271764.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796797470597455749-linux-3273065.json, past its 15 min drain limit (draining)
+heavy_lock: head of the queue, on lent CPU
+283G	/home/gijs/rang-data/outputs/20261209-profile-full/D
+COPY_DONE
+	Command being timed: "bash copy.sh"
+	User time (seconds): 0.00
+	System time (seconds): 483.35
+	Percent of CPU this job got: 44%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:16.54
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3456
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 820
+	Voluntary context switches: 30550
+	Involuntary context switches: 2671
+	Swaps: 0
+	File system inputs: 592797360
+	File system outputs: 592796448
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

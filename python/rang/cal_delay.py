@@ -43,7 +43,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_gain, core_ms
+from . import cal_gain, core_ms, core_profile
 from .formats import caltable
 
 KINDS = ("delay_and_offset", "delay")
@@ -165,6 +165,7 @@ def state_bytes(iterations, ntime, nfreq, nchan, nant):
     return n * (33 * ntime * nfreq * nant + ntime * nchan * nant + 8)
 
 
+@core_profile.timed("solve")
 def solve(
     data,
     model,

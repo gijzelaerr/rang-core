@@ -1,0 +1,65 @@
+{
+ "ms": "D:/rang/lofar/l0-run/work/hba.MS",
+ "columns": {
+  "DATA": "bit-identical",
+  "MODEL_DATA": "bit-identical",
+  "FLAG": "bit-identical",
+  "WEIGHT_SPECTRUM": "bit-identical",
+  "UVW": "bit-identical",
+  "ANTENNA1": "bit-identical",
+  "ANTENNA2": "bit-identical",
+  "TIME": "bit-identical",
+  "FLAG_ROW": "bit-identical"
+ },
+ "open": "ok",
+ "pass": true
+}
+{
+ "ms": "D:/rang/lofar/l0-run/work/lba.MS",
+ "columns": {
+  "DATA": "bit-identical",
+  "MODEL_DATA": "bit-identical",
+  "FLAG": "bit-identical",
+  "WEIGHT_SPECTRUM": "bit-identical",
+  "UVW": "bit-identical",
+  "ANTENNA1": "bit-identical",
+  "ANTENNA2": "bit-identical",
+  "TIME": "bit-identical",
+  "FLAG_ROW": "bit-identical"
+ },
+ "open": "ok",
+ "pass": true
+}
+{
+ "ms": "D:/rang/lofar/linc-ci-test_data_lba/x/L812566_SB080_uv.MS",
+ "columns": {
+  "DATA": "bit-identical",
+  "FLAG": "bit-identical",
+  "WEIGHT_SPECTRUM": "bit-identical",
+  "UVW": "bit-identical",
+  "ANTENNA1": "bit-identical",
+  "ANTENNA2": "bit-identical",
+  "TIME": "bit-identical",
+  "FLAG_ROW": "bit-identical"
+ },
+ "open": "ok",
+ "pass": true
+}
+{
+ "ms": "D:/rang/lofar/linc-ci-test_data/x/L667520_SB000_uv.MS",
+ "columns": {
+  "DATA": "refused: OSError: DATA: storage manager DyscoStMan is not supported",
+  "WEIGHT_SPECTRUM": "refused: OSError: WEIGHT_SPECTRUM: storage manager DyscoStMan is not supported",
+  "FLAG": "read bool (540, 16, 4)",
+  "UVW": "read float64 (540, 3)",
+  "TIME": "read float64 (540,)"
+ },
+ "open": "ok",
+ "pass": false
+}
+
+real	14m31.771s
+user	0m1.030s
+sys	0m3.686s
+
+[exited with code 0]

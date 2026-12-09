@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261209-profile-full/venv/bin/rang-core flag cfg.yaml /home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms --run-dir run"
+	User time (seconds): 605.80
+	System time (seconds): 25.40
+	Percent of CPU this job got: 536%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:57.55
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2203956
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4271371
+	Voluntary context switches: 1842589
+	Involuntary context switches: 1092
+	Swaps: 0
+	File system inputs: 4901824
+	File system outputs: 224784
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

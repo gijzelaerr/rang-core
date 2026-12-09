@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //! `rang._core.cal_average_accumulate`: one block's weighted sums of the
 //! time pre-averaging (`rang_core::cal::average`, research/run-speed.md H2),
-//! for `rang.cal_chunks._load_averaged`.
+//! for `rang.cal_chunks._load_averaged`; `cal_average_accumulate_gauge`
+//! the sums of Df's gauge model (issue #80).
 //!
 //! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
 //! see `LICENSES/MIT.txt`.
@@ -14,7 +15,7 @@
 use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use rang_core::cal::average::{Block, Sums, accumulate};
+use rang_core::cal::average::{Block, Sums, accumulate, accumulate_gauge};
 
 /// Add the block's sums to `sw`, `swm` and (with `data`) `swd`.
 #[pyfunction]
@@ -61,4 +62,42 @@ pub fn cal_average_accumulate(
         swm: c_slice_mut(&mut swm, "swm")?,
     };
     detach(py, || accumulate(&b, &mut s)).map_err(PyValueError::new_err)
+}
+
+/// Add the block's sums of Df's gauge model to `sg` and `swg` (issue #80,
+/// `rang.cal_chunks.accumulate_gauge`): cells are (channel, 4
+/// correlations), `rang_core::cal::average::accumulate_gauge`.
+#[pyfunction]
+#[pyo3(signature = (nrow, ncell, ntarget, model, weights, flag, skip, target, sg, swg))]
+#[allow(clippy::too_many_arguments)]
+pub fn cal_average_accumulate_gauge(
+    py: Python<'_>,
+    nrow: usize,
+    ncell: usize,
+    ntarget: usize,
+    model: Ro<'_, f32>,
+    weights: Ro<'_, f32>,
+    flag: Ro<'_, u8>,
+    skip: Ro<'_, u8>,
+    target: Ro<'_, i64>,
+    mut sg: Rw<'_, f64>,
+    mut swg: Rw<'_, f64>,
+) -> PyResult<()> {
+    let b = Block {
+        nrow,
+        ncell,
+        data: None,
+        model: c_slice(&model, "model")?,
+        weights: c_slice(&weights, "weights")?,
+        flag: c_slice(&flag, "flag")?,
+        skip: c_slice(&skip, "skip")?,
+        target: c_slice(&target, "target")?,
+    };
+    let mut s = Sums {
+        ntarget,
+        sw: c_slice_mut(&mut sg, "sg")?,
+        swd: None,
+        swm: c_slice_mut(&mut swg, "swg")?,
+    };
+    detach(py, || accumulate_gauge(&b, &mut s)).map_err(PyValueError::new_err)
 }

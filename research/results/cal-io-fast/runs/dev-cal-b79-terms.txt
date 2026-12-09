@@ -1,0 +1,16 @@
+dev-cal-b79 vs dev-cal-main differences: []
+  calibrate: 1416.9 -> 1454.0 s, rss 5.47 -> 5.45 GB
+dev-cal-b79
+  K      K          total   216.0 read   187.6 prepare    24.9 solve     3.5 write     0.1  reads 326 GB 19.1 cache 187 fills 10 defer 0 writes 1160
+  G      G          total    80.9 read    41.7 prepare    39.1 solve     0.0 write     0.0  reads 8 GB 0.0 cache 247 fills 1 defer 0 writes 1160
+  B      B          total    65.5 read    23.7 prepare    38.6 solve     3.2 write     0.0  reads 4 GB 0.0 cache 247 fills 0 defer 0 writes 1160
+  G      Gsec       total    50.3 read    23.5 prepare    26.7 solve     0.0 write     0.1  reads 84 GB 4.0 cache 79 fills 10 defer 0 writes 2168
+  A      Asec       total   238.7 read    57.2 prepare    20.7 solve   112.8 write    48.0  reads 117 GB 8.6 cache 249 fills 10 defer 9 writes 19
+  F      F          total    30.8 read     4.2 prepare    26.3 solve     0.0 write     0.3  reads 11 GB 0.0 cache 79 fills 0 defer 0 writes 6352
+  extend extendflags total    38.0 read    11.2 prepare    24.7 solve     0.0 write     2.1  reads 42 GB 0.0 cache 212 fills 0 defer 40 writes 0
+  Gpol   Gpol       total   157.6 read    69.4 prepare    87.9 solve     0.1 write     0.1  reads 88 GB 4.5 cache 130 fills 4 defer 0 writes 5192
+  KCROSS Kcross     total    34.5 read     9.5 prepare    24.8 solve     0.2 write     0.0  reads 10 GB 0.0 cache 127 fills 0 defer 0 writes 1160
+  Xf     Xf         total    33.6 read     9.2 prepare    24.3 solve     0.1 write     0.0  reads 10 GB 0.0 cache 127 fills 0 defer 0 writes 656
+  Df     Df         total   303.0 read    50.8 prepare   249.5 solve     2.7 write     0.0  reads 10 GB 0.0 cache 247 fills 0 defer 0 writes 656
+  SUM    total  1248.9 read   488.0 prepare   587.5 solve   122.6 write    50.8
+
