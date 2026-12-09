@@ -7,7 +7,8 @@
 # Before each solve the MS is copied (snap-1.ms, snap-2.ms: DATA, the round's
 # MODEL_DATA and FLAG as CubiCal sees them), so the other solvers can be run
 # on the same inputs (side_solves.sh).
-# Usage: arm_c.sh BASE_MS RUN_DIR WEIGHT [SIZE CELL SOLINT CHUNK]
+# Usage: [ONLY="step ..."] arm_c.sh BASE_MS RUN_DIR WEIGHT [SIZE CELL SOLINT CHUNK]
+# Steps already done (rc 0 in out/steps.tsv) are skipped; ONLY runs just those named.
 set -euo pipefail
 H=$(dirname "$(realpath "$0")")
 S65=$H/../selfcal-caracal-65
@@ -26,6 +27,7 @@ steps=$out/steps.tsv; touch "$steps"
 step() {  # name, command...
   local name=$1; shift
   grep -q "^$name	.*	0$" "$steps" && return 0
+  if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $name "* ]]; then return 0; fi
   local t0; t0=$(date +%s.%N)
   local rc=0
   /usr/bin/time -v -o "$out/$name.time" "$@" > "$out/$name.log" 2>&1 || rc=$?
