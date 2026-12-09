@@ -81,7 +81,8 @@ Survey top 10 (items 1-8 and 10 on v0.7.0, item 9 on v0.8.0), as filed:
 The 25 entries with the highest gain per effort: size S or M, engineering (v0.7.0), validated by
 byte-identity or a written tolerance. Agents take them in this order when a host is idle (gates and
 profiles first, so each speed change is checked and ranked; the field cache before what shares it;
-the two `selfcal-fastest` dependents after that branch merges).
+the two `selfcal-fastest` dependents after that branch merges). #412 (row 16) and #410 (the `heavy_lock` bug) are being implemented by Antigravity on branches
+`multiscale-mask-rows` and `heavy-lock-winfix`: skip them. Next after the wave: #329 (column check), #164 (gemclean help), #163 (FITS headers), #316 (pip quickstart), #242 (reader LRU).
 
 | # | Issue | Title | Kind | Effort | Why now |
 | --- | --- | --- | --- | --- | --- |
@@ -133,6 +134,21 @@ Comments with the critique are on each issue.
 Antigravity is implementing #410 (`heavy_lock` on Windows, branch `heavy-lock-winfix`) and #412
 (mask-empty row skip, branch `multiscale-mask-rows`).
 
+
+## Overlaps with issues filed by other sessions the same day
+
+Not merged (closing is the coordinator's call): the spectral-line issues (#192-#226) and the MIT
+clean-room issues (#252-#326) were filed alongside. Overlaps: #204 Doppler regrid into a new MS and
+#363 `rang-core split`; #194 MVF ingest with a channel range and #262 MVF without casacore; #208
+cubes within the memory limit and #171 spectral cubes in one FITS; #259 (MIT M4, ducc0 gridder)
+and #422 (clean-room gridder from the ES kernel); #294 (MIT M22, automatic refant) and #96.
+
+## Milestone size
+
+v0.7.0 holds most of the backlog (259 issues), while its "done when" needs only the first wave.
+The roadmap rule "an item that does not serve the goal is not on that release's milestone" is in
+tension with that: keep v0.7.0 as the engineering bucket, or move what is not first wave or survey
+to Later. Coordinator or owner call.
 
 ## Owner decisions the backlog raised
 

@@ -340,7 +340,7 @@ ang`.
 ## For the coordinator
 
 - One milestone per release on GitHub.
-- New work items join a release only on the owner's word, or go to "Later" with the label `roadmap`.
+- New roadmap items (goals, gates, scope) join a release only on the owner's word, or go to "Later" with the label `roadmap`. Improvements (speed, quality, usability, correctness) are filed on the milestone their kind fits, as the rule "Speed and quality first" says (owner, 2026-12-09).
 - **Agent-heavy and CPU-heavy work are split** (owner, 2026-11-13: "a lot of AI heavy work we can already do while waiting on CPU and GPU").
   - Agent-heavy work on later releases may proceed now on branches: design, proposal notes frozen before code, implementation, and unit tests on the public fixture.
   - Its CPU and GPU runs (measurements, timing, campaigns) queue in `tools/heavy_lock.py` at normal priority. v0.2.0's critical path keeps `--priority critical` and the timed exclusive holds.
