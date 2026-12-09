@@ -50,7 +50,7 @@ scripts are in this directory and the compact records in `runs/`.
 | check | result |
 | --- | --- |
 | quick check (glacier): gain-hash gate, output-hash gate (A1 small, generate to selfcal), pytest on the touched files, metamorphic | PASS (`outputs/check/20261209T153046Z-quick.log`) |
-| `dev_bench.py dev-smoke` (flag, calibrate, apply, image, selfcal), main vs branch | every MS column, flag version, table and FITS equal. `image/summary.json` and `selfcal/summary.json` differ only in the venv's interpreter path and `gemclean_sha256` (two venvs; as in cal-io-fast's row) |
+| `dev_bench.py dev-smoke` (flag, calibrate, apply, image, selfcal), main vs branch | every MS column, flag version, table and FITS equal. `image/summary.json` and `selfcal/summary.json` differ only in the venv's interpreter path and `gemclean_sha256`, the hash of the extension binary. The two arms built the same Rust source in two checkouts. A full diff of dev_bench's `_stable` view of both files, with the venv path normalised, leaves only `gemclean_sha256` |
 | `dev_bench.py dev-smoke --stages flag`, two pairs | `differences: []` both |
 | `dev_bench.py dev-cal` (calibrate: two flag-version saves through #249's path) | `differences: []` |
 | `dev_bench.py dev-cal --stages flag` (14 blocks), two pairs | `differences: []` (run 2 compared with run 1's main) |
