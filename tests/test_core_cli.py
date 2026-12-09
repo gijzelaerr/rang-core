@@ -506,10 +506,11 @@ EXPECTED_STEPS = [
     "ext-clippy",
     "pytest",
     "gain-hashes",  # task C2a: the C-stream gate (research/c2a-gain.md)
+    "output-hashes",  # issue #367: every stage on A1 small (research/determinism-matrix.md)
 ]
 
 
-def test_check_has_the_eighteen_steps_of_check_all_in_order():
+def test_check_has_the_nineteen_steps_of_check_all_in_order():
     from rang import check
 
     table = check.steps()

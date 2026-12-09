@@ -7,8 +7,8 @@
 
 The steps of `tools/check-all.sh` (which is now a thin wrapper of this
 module), cheap ones first since task check-speed (research/check-speed.md:
-fmt, ruff and `git diff --check`, then the builds and tests, pytest and the
-gain-hash gate last), with the same output: a `## <step>`
+fmt, ruff and `git diff --check`, then the builds and tests, pytest, the
+gain-hash gate and the output-hash gate last), with the same output: a `## <step>`
 line before each step, the step's own output (for the Rust tests only the
 first `test result` line, and the whole log on failure; for pytest the
 last two lines), `FAILED: <command>` after a failing step, no stopping at
@@ -333,6 +333,16 @@ def steps(python=None, pytest_paths=None):
             [py, "tools/gain_hash_gate.py"],
             {},
             ".venv/bin/python tools/gain_hash_gate.py",
+        ),
+        # Issue #367: every stage's outputs on A1 small against this
+        # platform's reference (research/determinism-matrix.md).
+        (
+            "output-hashes",
+            "python",
+            "plain",
+            [py, "tools/output_hash_gate.py"],
+            {},
+            ".venv/bin/python tools/output_hash_gate.py",
         ),
     ]
 
