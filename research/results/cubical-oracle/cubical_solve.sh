@@ -4,7 +4,7 @@
 # 1.2.2's selfcal worker runs it (calibrate_cubical, gain_matrix_type Fslope,
 # cal_cubical schema defaults), in the stimela image CARACal pulls
 # (quay.io/stimela/cubical:1.7.8-dev, CubiCal ff219d07).
-# Usage: cubical_solve.sh MS OUT K SOLINT CHUNK WEIGHT [extra gocubical args]
+# Usage: [CUBICAL_EXTRA="..."] cubical_solve.sh MS OUT K SOLINT CHUNK WEIGHT [extra gocubical args]
 #   K round number (names only); SOLINT gsols_timeslots; CHUNK
 #   cal_timeslots_chunk; WEIGHT weight column (CARACal ships WEIGHT).
 # Checked against the argv CARACal 1.2.2 generated on the smoke (caracal-smoke/run.log).
@@ -37,4 +37,4 @@ apptainer exec --bind "$ms" --bind "$out" "$IMG" /opt/venv/bin/gocubical \
   --g-max-prior-error 0.3 --g-max-post-error 0.3 \
   --madmax-enable 1 --madmax-plot 0 --madmax-threshold 0,10 \
   --madmax-estimate corr --log-boring 1 --model-ddes never \
-  --flags-apply -cubical --data-time-chunk "$chunk" --data-freq-chunk 0 "$@"
+  --flags-apply -cubical --data-time-chunk "$chunk" --data-freq-chunk 0 ${CUBICAL_EXTRA:-} "$@"
