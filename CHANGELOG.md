@@ -14,12 +14,18 @@ the release notes are the section of this file for that version.
   order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY
   flagged). Tolerance: none for finite models; a NaN or infinite model under a flag gives NaN in the same cells, and
   only the sign bit of such a NaN may differ from NumPy's (it does not reach a solution: the gauge test reads the
-  ratio's value, not its sign). Timing and fixture identity: `research/results/df-core/README.md`.
+  ratio's value, not its sign). On `dev-cal` (nash, shared 8 slots, cut timing): Df 287-300 -> 108-113 s, calibrate
+  1,463-1,474 -> 1,269-1,276 s, and `differences: []` against main in both run pairs
+  (`research/results/df-core/README.md`).
 - Calibrate (issue #92): Xf and Df take `skip_filled_b: true` (off by default; the stage hash is unchanged when it is
   not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
   a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
   `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
-  flagged parameters). KCROSS is not covered. Fixture evidence: `research/results/df-core/README.md`.
+  flagged parameters). KCROSS is not covered. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
+  (0-64, 712-802, 905-922, 933-937, 973-1023); Xf and Df are flagged in all of them. K, G, B, Gsec, F, Gpol and
+  KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
+  in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
+  (`research/results/df-core/README.md`).
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing

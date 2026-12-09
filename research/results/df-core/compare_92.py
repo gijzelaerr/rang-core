@@ -16,22 +16,25 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from casacore.tables import table
+from rang.formats import caltable
 
 
 def cols(path):
-    with table(str(path), ack=False) as t:
-        names = t.colnames()
-        param = "CPARAM" if "CPARAM" in names else "FPARAM"
-        return {
-            "flag": np.asarray(t.getcol("FLAG"), bool),
-            "param": np.asarray(t.getcol(param)),
-            "other": {
-                n: np.asarray(t.getcol(n))
-                for n in ("TIME", "ANTENNA1", "ANTENNA2", "PARAMERR", "SNR")
-                if n in names
-            },
+    t = caltable.read(path)
+    return {
+        "flag": t.flags,
+        "param": t.params,
+        "other": {
+            n: np.asarray(t.main[n])
+            for n in ("TIME", "ANTENNA1", "ANTENNA2")
+            if n in t.main
         }
+        | {
+            n: np.stack([np.asarray(c) for c in t.main[n]])
+            for n in ("PARAMERR", "SNR")
+            if n in t.main
+        },
+    }
 
 
 def main(off, on):
@@ -68,15 +71,13 @@ def main(off, on):
             dparam = (pa != pc).any(axis=-1)
             dflag = a["flag"] != c["flag"]
             dother = {
-                n: bool(
-                    a["other"][n].tobytes() != c["other"][n].tobytes()
-                )
+                n: bool(a["other"][n].tobytes() != c["other"][n].tobytes())
                 for n in a["other"]
             }
             per_chan = (dparam | dflag).any(axis=(0, 2))
             chans = np.flatnonzero(per_chan)
             rec = {
-                "changed_channels": int(len(chans)),
+                "changed_channels": len(chans),
                 "newly_flagged": int((c["flag"] & ~a["flag"]).sum()),
                 "unflagged": int((a["flag"] & ~c["flag"]).sum()),
                 "param_changed_cells": int(dparam.sum()),
@@ -90,9 +91,7 @@ def main(off, on):
                 rec["newly_flagged_channels_subset_of_mask"] = bool(
                     not (newly & ~mask_any).any()
                 )
-                rec["changed_equals_mask"] = bool(
-                    np.array_equal(per_chan, mask_any)
-                )
+                rec["changed_equals_mask"] = bool(np.array_equal(per_chan, mask_any))
         out["tables"][name] = rec
     print(json.dumps(out, indent=1))
 
