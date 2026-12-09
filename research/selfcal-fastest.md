@@ -170,3 +170,13 @@ on that path but the shared kernel; inside nash's spread).
 
 The Q3 flux question (flux-gap-65.md) is not touched: these changes keep
 main's bytes, so #65's measures are unchanged.
+
+**After merging main `b51bec72`** (k-parallel's SIGMA weights computed once
+per row; branch tip `5b02c97b`), venvs rebuilt from each, main's two arms run
+at once and then the branch's two
+([`chain2.sh`](results/selfcal-fastest/chain2.sh), receipts in
+[`runs/smoke2/`](results/selfcal-fastest/runs/smoke2/), nash, shared 8 per
+arm, 2026-12-09): dev-cal `differences: []` (271 files equal), calibrate
+1,448 -> 1,364 s; dev-smoke-sky + Sd solint 16 in chunks, 329 files equal,
+dev_bench's 2 differences the two `summary.json` (paths and the extension
+hash only), selfcal 273 -> 185 s.
