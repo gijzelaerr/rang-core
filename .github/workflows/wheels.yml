@@ -78,14 +78,13 @@ jobs:
   wheel:
     name: wheel ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
+    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
+    # main such a cancellation must not fail the run and mail the owner (three
+    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
+    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
-        # A push to main skips macOS arm64: GitHub often cannot find that runner
-        # within 15 min, and each such cancellation mails the owner (three on
-        # 2026-12-09). Tags, pull requests, manual runs and the weekly schedule
-        # keep it.
-        exclude: ${{ fromJSON((github.event_name == 'push' && github.ref == 'refs/heads/main') && '[{"platform":"macos-arm64"}]' || '[]') }}
         include:
           - platform: linux-x86_64
             runner: ubuntu-24.04
@@ -169,16 +168,15 @@ jobs:
     name: test ${{ matrix.platform }} py${{ matrix.python }}
     needs: wheel
     runs-on: ${{ matrix.runner }}
+    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
+    # main such a cancellation must not fail the run and mail the owner (three
+    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
+    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.14"]
         platform: [linux-x86_64, linux-aarch64, macos-arm64, macos-x86_64, windows-x86_64]
-        # A push to main skips macOS arm64: GitHub often cannot find that runner
-        # within 15 min, and each such cancellation mails the owner (three on
-        # 2026-12-09). Tags, pull requests, manual runs and the weekly schedule
-        # keep it.
-        exclude: ${{ fromJSON((github.event_name == 'push' && github.ref == 'refs/heads/main') && '[{"platform":"macos-arm64"}]' || '[]') }}
         include:
           - platform: linux-x86_64
             runner: ubuntu-24.04
@@ -255,14 +253,13 @@ jobs:
     needs: wheel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
+    # main such a cancellation must not fail the run and mail the owner (three
+    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
+    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
-        # A push to main skips macOS arm64: GitHub often cannot find that runner
-        # within 15 min, and each such cancellation mails the owner (three on
-        # 2026-12-09). Tags, pull requests, manual runs and the weekly schedule
-        # keep it.
-        exclude: ${{ fromJSON((github.event_name == 'push' && github.ref == 'refs/heads/main') && '[{"platform":"macos-arm64"}]' || '[]') }}
         include:
           - platform: linux-x86_64
             runner: ubuntu-24.04
