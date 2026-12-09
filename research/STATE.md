@@ -37,6 +37,10 @@ A new paragraph goes directly under this heading.
 
 - 2026-12-08 cal-select-mit merged: `python/rang/cal_select.py` rewritten clean-room from casacore note 263 and casadocs (owner decision), now MIT class c; rules and their doc sentences in `research/cal-select.md` section 7. Behaviour changes on selection syntax only: strict `>`/`<`, `N~N` and pre-MJD-0 dates accepted, a single `T` takes rows within the whole exposure, `&` between scan clauses refused. Gate configs keep their bytes. Open in the audit: whether a model that may have seen casacore in training counts as clean.
 
+- 2026-12-09 selfcal-madflags ([selfcal-madflags.md](selfcal-madflags.md)): `selfcal.solver_flags` (QuartiCal mad_flags after each Sd solve; off by default, byte-identical off). On #65's cut: flags Jaccard 0.992 against QuartiCal; Q1 1.004 -> 0.99994, Q2 1.033 -> 1.014, Q3 1.0375 -> 1.021 (rest is GeMClean padding). Frozen rule: partial (F2 open against the Rf proxy); post hoc H1 against Xg (M0 0.99998). Costs 212 s per round (#435); default and Sp/Sa extension are owner decisions (#436).
+
+- 2026-12-09 hash-gates: output-hash gate on A1 small (215 items, 20-40 s, quick and full check); determinism matrix bit-identical at 1-16 threads and 1-2 processes on glacier and nash ([determinism-matrix.md](determinism-matrix.md)).
+
 - 2026-12-09 lofar-l0 ([lofar-l0.md](lofar-l0.md), frozen 6ac4e692): not met as frozen; met post hoc in `rang.lofar` (weight normalisation and a least-squares phase statistic, no `core/` change). rang matches DP3 DDECal `diagonal`, `diagonalphase` and `scalarphase` to <= 3.1e-5 deg phase p95 on the LINC CI HBA (3C295) and LBA (3C196) calibrators; DP3 applycal with rang's H5parm 3.4e-7; Dysco still refused. Issues #427 (`ap` returns unit gains on tiny weights), #428 (native `p` is not least squares).
 
 - 2026-12-09 selfcal-fastest merged: selfcal on #65's cut 3,537 -> 2,196 s (2 rounds), Sd 1,957 -> 772 s, peak RSS 43.0 -> 30.4 GB, byte-identical; 0.81x CARACal's 2,712 s (cut timing, nash shared).
