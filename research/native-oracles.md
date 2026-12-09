@@ -286,3 +286,29 @@ summary JSON, and `obsconf` given the target name for target, gcal, bpcal and
 fcal (obsconf refuses an MS without calibrator intents; only target workers
 ran). Without these CARACal stops in `obsconf` (`IndexError`, `KeyError '3'`,
 missing gcal) before any flagging or calibration.
+
+Result (2026-12-09, nash, shared 16-slot hold, not pinned): **CARACal ran
+both workers to the end, exit 0, 38 min 15 s wall, 42.2 GB peak RSS**
+(`time.txt`). Steps (stimela job walls): flag versions 10-18 s each,
+`flag_spw` 11 s, AOFlagger 38 s, flag summary 8 s; WSClean images 66-68 s
+each; CubiCal solves 985 and 994 s (750 and 772 s of `SolveAndCorrect`; the
+solver alone 675 s, one thread, 32.6 GB; CARACal's `--out-plots 1` BBC plots
+add about 3.5 min per solve). The generated `gocubical` argv (run.log line
+2852) equals [cubical_solve.sh](results/cubical-oracle/cubical_solve.sh)'s
+apart from the plots and `--sel-field` (the split MS has the target as field
+0); the WSClean argv equals #65's oracle argv apart from WSClean 3.6's
+`-wstack-nwlayers-factor` spelling and `-mem 100`. Between the solves CARACal
+saves flag versions but restores none, as `arm_c.sh` assumes.
+
+Flags (FLAG of the MS before the flag worker and after the selfcal worker,
+all correlations): 25.66 % → 51.56 %. CubiCal's madmax raised 326 and 306
+cells (0.00 %). **The shipped target flagging doubled the flagged fraction on a
+cut that already carries D's flags:** `flag_spw` with the schema's default
+`chans` (`*:856~880MHz, *:1658~1800MHz, *:1419.8~1421.3MHz`, set for L band)
+flags 856-880 MHz, which is inside UHF (46 channels, 4.5 %), and AOFlagger
+2.13 with `firstpass_QUV.rfis` flags a further 21.5 % outside those channels.
+Neither is applied in #65's arms (both start from D's flags), so arm C below
+does not apply them either; a v0.7.0 comparison against CARACal as shipped
+would (section 9 of [cubical-oracle.md](cubical-oracle.md)).
+
+Timings are in [tool-timings.md](tool-timings.md) (host nash).
