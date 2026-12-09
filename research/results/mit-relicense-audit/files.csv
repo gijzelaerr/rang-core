@@ -806,6 +806,10 @@ research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
 research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/measure.sh,56,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/profile.py,141,a,-,-,-,0,-,-
+research/results/cal-layout/arms.sh,43,a,-,-,-,0,-,-
+research/results/cal-layout/bench.sh,12,a,-,-,-,0,-,-
+research/results/cal-layout/prof.sh,32,a,-,-,-,0,-,-
+research/results/cal-layout/retime.sh,8,a,-,-,-,0,-,-
 research/results/flag-overlap/bench.sh,14,a,-,-,-,0,-,-
 research/results/flag-overlap/build.sh,18,a,-,-,-,0,-,-
 research/results/flag-overlap/campaign.sh,38,a,-,-,-,0,-,-

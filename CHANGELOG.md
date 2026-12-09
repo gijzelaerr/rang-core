@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
+  indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
+  iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences); gain-hash and output-hash
+  gates. dev-smoke calibrate CPU 710 -> 661 s user + system (-7.0 %, median of 3, every branch run below every main
+  run; nash, shared 8 slots, cut timing), wall within the host's spread; dev-cal has no predict (frozen MODEL_DATA)
+  (`research/cal-layout.md`).
 - Tests (issue #444): the timing and process-tree tests that went red on loaded CI runners now assert on counts and
   CPU time, not wall time. GIL release (`tests/test_dask.py`): ticks of another thread inside the middle half of the
   kernel's run, with the switch interval raised so only a released GIL lets one in, repeated until 3 ticks (cap 5 s);
