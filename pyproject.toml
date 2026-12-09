@@ -148,6 +148,8 @@ exclude = [
     { path = "tools/core-j-suite.sh", format = "sdist" },
     { path = "tools/e2e/**/*", format = "sdist" },
     { path = "tools/gain_hash_gate.py", format = "sdist" },
+    { path = "tools/output_hash_gate.py", format = "sdist" },
+    { path = "tools/determinism_matrix.py", format = "sdist" },
     { path = "tools/heavy_lock.py", format = "sdist" },
     { path = "tools/formats-oracle/**/*", format = "sdist" },
     { path = "tools/ms-reader/**/*", format = "sdist" },

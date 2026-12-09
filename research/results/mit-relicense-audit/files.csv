@@ -763,3 +763,6 @@ python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), cas
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
+tools/output_hash_gate.py,483,a,-,-,-,0,-,-
+tools/determinism_matrix.py,335,a,-,-,-,0,-,-
+tests/test_output_hash_gate.py,109,a,-,-,-,0,-,-

@@ -1,0 +1,483 @@
+# SPDX-License-Identifier: MIT
+"""The output-hash gate: every stage's outputs on A1 small, hashed and
+compared with the archived reference of this platform (issue #367,
+research/determinism-matrix.md).
+
+    python tools/output_hash_gate.py              # compare; exit 0 only on equality
+    python tools/output_hash_gate.py --update     # record this platform's reference
+    python tools/output_hash_gate.py --json       # the report as JSON
+    python tools/output_hash_gate.py --keep DIR   # run in DIR and keep it
+
+It writes A1 small (research/a1-simtruth.md, from seeds) into a scratch
+directory, then runs the stages of `rang-core run` one at a time on the
+tutorial's configuration (examples/ms-to-image/config.yaml) with one selfcal
+round (Sp) added: generate, flag, calibrate, apply, image, selfcal. After each
+stage it hashes canonical content, not file bytes:
+
+- the Measurement Set columns the stage writes (`MS_COLUMNS`);
+- every column of every CASA table in the stage's run directory (the
+  table's subtables and keywords are not hashed);
+- every zarr array in it (selfcal's `gains.qc`), decoded;
+- every FITS file's pixels, and its header without `VOLATILE_CARDS`.
+
+The stage's JSON reports, logs, `state.json` and receipts are not hashed:
+they hold wall times, hosts and paths (tools/dev_bench.py hashes them
+stabilised on the dev fixtures). Arrays are hashed as little-endian bytes
+with their dtype and shape, so a byte-identical change keeps every hash.
+
+Thread pools are pinned (`THREADS`, through `RAYON_NUM_THREADS` and the
+configuration's `data.threads` and `image.threads`), whatever the heavy-lock
+hold, and so are gemclean's and the gridder's SIMD levels (`SIMD`, AVX2);
+research/determinism-matrix.md says which outputs depend on them.
+
+References are per platform (`<sys.platform>-<machine>`, e.g. `linux-x86_64`,
+`win32-amd64`) in tests/data/output-hashes/a1-small.json, with provenance
+(commit, date, host, CPU, versions): images and solutions are not
+byte-identical across platforms (docs/limits.md). A platform without a
+reference is reported as SKIPPED with exit 0, for contributors on other
+systems. An intended change of outputs records the new reference with
+`--update` in the same commit, so the change shows in the diff.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = ROOT / "tests" / "data" / "output-hashes" / "a1-small.json"
+CONFIG = ROOT / "examples" / "ms-to-image" / "config.yaml"
+STRATEGY = ROOT / "examples" / "ms-to-image" / "strategy.yaml"
+MS_NAME = "a1-small.ms"
+STAGES = ("generate", "flag", "calibrate", "apply", "image", "selfcal")
+THREADS = 4
+GENERATE_WORKERS = 2
+# The Measurement Set columns each stage writes (those present are hashed).
+MS_COLUMNS = {
+    "generate": (
+        "DATA",
+        "FLAG",
+        "FLAG_ROW",
+        "WEIGHT",
+        "SIGMA",
+        "WEIGHT_SPECTRUM",
+        "UVW",
+        "TIME",
+        "ANTENNA1",
+        "ANTENNA2",
+        "FIELD_ID",
+    ),
+    "flag": ("FLAG", "FLAG_ROW"),
+    "calibrate": ("MODEL_DATA", "FLAG"),
+    "apply": ("CORRECTED_DATA", "FLAG", "WEIGHT_SPECTRUM"),
+    "image": ("MODEL_DATA",),
+    "selfcal": ("CORRECTED_DATA", "CORRECTED_1GC", "MODEL_DATA", "FLAG"),
+}
+# FITS header cards that change from run to run or with the version, not
+# with the result: dates, the software and its version, free text.
+VOLATILE_CARDS = frozenset(
+    (
+        "DATE",
+        "ORIGIN",
+        "SOFTWARE",
+        "SWVERSIO",
+        "VERSION",
+        "HISTORY",
+        "COMMENT",
+        "CHECKSUM",
+        "DATASUM",
+    )
+)
+SELFCAL = {
+    "rounds": 1,
+    "terms": [{"type": "Sp"}],
+}
+
+
+def platform_key() -> str:
+    return f"{sys.platform}-{platform.machine().lower()}"
+
+
+# --- canonical content -------------------------------------------------------
+
+
+def array_digest(array) -> str:
+    """SHA-256 of an array's dtype, shape and little-endian bytes (strings
+    joined by NUL)."""
+    a = np.asarray(array)
+    h = sha256()
+    if a.dtype == object or a.dtype.kind in "US":
+        h.update(f"str{a.shape}".encode())
+        h.update("\x00".join(str(v) for v in a.ravel()).encode("utf-8"))
+        return h.hexdigest()
+    a = np.ascontiguousarray(a, dtype=a.dtype.newbyteorder("<"))
+    h.update(f"{a.dtype.str}{a.shape}".encode())
+    h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def text_digest(text: str) -> str:
+    return sha256(text.encode("utf-8")).hexdigest()
+
+
+def fits_header_text(header) -> str:
+    """The header's cards without `VOLATILE_CARDS`, one `KEY=value` a line."""
+    lines = []
+    for card in header.cards:
+        key = card.keyword
+        if not key or key in VOLATILE_CARDS:
+            continue
+        lines.append(f"{key}={card.value!r}")
+    return "\n".join(lines)
+
+
+def ms_arrays(ms: Path, stage: str):
+    """(name, array) of the stage's Measurement Set columns."""
+    from rang import core_ms
+
+    with core_ms.open_table(str(ms)) as t:
+        names = set(t.colnames())
+        for col in MS_COLUMNS[stage]:
+            if col in names:
+                yield f"ms:{col}", t.getcol(col)
+
+
+def _tables(base: Path):
+    """CASA tables under `base`, not descending into a table (subtables)."""
+    if (base / "table.dat").is_file():
+        yield base
+        return
+    for p in sorted(base.iterdir()):
+        if p.is_dir():
+            yield from _tables(p)
+
+
+def zarr_array(array_dir: Path):
+    """A blosc zarr v2 array (selfcal's gains.qc) decoded whole by the core's
+    blosc decoder (rang.core_zarr); missing chunks take the fill value."""
+    from rang import core_zarr
+
+    meta = core_zarr.array_meta(array_dir)
+    dtype, shape, chunks = np.dtype(meta["dtype"]), meta["shape"], meta["chunks"]
+    fill = meta.get("fill_value")
+    out = np.full(shape, 0 if fill is None else fill, dtype=dtype)
+    sep = meta.get("dimension_separator", ".")
+    for path in sorted(array_dir.iterdir()):
+        if path.name.startswith("."):
+            continue
+        index = [int(i) for i in path.name.split(sep)] if shape else []
+        block = np.frombuffer(core_zarr.read_chunk(path), dtype=dtype)
+        block = block.reshape(chunks) if shape else block.reshape(())
+        where = tuple(
+            slice(i * c, min((i + 1) * c, n)) for i, c, n in zip(index, chunks, shape)
+        )
+        out[where] = block[tuple(slice(0, s.stop - s.start) for s in where)]
+    return out
+
+
+def run_dir_items(stage_dir: Path):
+    """(name, array-or-text) of the CASA tables, zarr arrays and FITS files under
+    `stage_dir` (a stage's directory in the run directory)."""
+    from astropy.io import fits
+    from rang import core_ms
+
+    if not stage_dir.is_dir():
+        return
+    rel = stage_dir.parent
+    for table in _tables(stage_dir):
+        name = table.relative_to(rel).as_posix()
+        with core_ms.open_table(str(table)) as t:
+            for col in sorted(t.colnames()):
+                try:
+                    value = t.getcol(col)
+                except OSError as exc:  # e.g. a WEIGHT column with no arrays
+                    value = f"unreadable: {exc}"
+                yield f"table:{name}:{col}", value
+    for array_dir in sorted(p.parent for p in stage_dir.rglob(".zarray")):
+        yield f"zarr:{array_dir.relative_to(rel).as_posix()}", zarr_array(array_dir)
+    for path in sorted(stage_dir.rglob("*.fits")):
+        name = path.relative_to(rel).as_posix()
+        with fits.open(path, memmap=False) as hdus:
+            for i, hdu in enumerate(hdus):
+                tag = f"fits:{name}" + (f"[{i}]" if i else "")
+                if hdu.data is not None:
+                    yield tag, np.asarray(hdu.data)
+                yield tag + "#header", fits_header_text(hdu.header)
+
+
+def stage_items(stage: str, ms: Path, run_dir: Path):
+    """(name, array-or-text) of everything the gate hashes after `stage`."""
+    yield from ms_arrays(ms, stage)
+    if stage != "generate":
+        yield from run_dir_items(run_dir / stage)
+
+
+def digest(value) -> str:
+    return text_digest(value) if isinstance(value, str) else array_digest(value)
+
+
+# --- the chain ---------------------------------------------------------------
+
+
+def write_config(
+    work: Path, threads: int = THREADS, processes: int = 1, chunk_rows=None
+) -> Path:
+    """The tutorial configuration with one selfcal round, pinned threads
+    (`chunk_rows`: data.chunk_rows, for the determinism matrix)."""
+    import yaml
+
+    config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    config["image"]["threads"] = threads
+    config.setdefault("data", {})
+    config["data"]["threads"] = threads
+    config["data"]["processes"] = processes
+    if chunk_rows:
+        config["data"]["chunk_rows"] = chunk_rows
+    config["selfcal"] = dict(SELFCAL)
+    config["run"]["stages"] = list(STAGES[1:])
+    shutil.copy(STRATEGY, work / STRATEGY.name)
+    path = work / "config.yaml"
+    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    return path
+
+
+# SIMD levels pinned so that one reference serves every x86-64-v3 host of a
+# platform: gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
+# (RANG_GEMCLEAN_SIMD in rang.core.ENVIRONMENT); the gridder's levels agree
+# bit for bit, pinned all the same.
+SIMD = {"RANG_GEMCLEAN_SIMD": "avx2", "RANG_WGRIDDER_SIMD": "avx2"}
+
+
+def stage_env(threads: int) -> dict:
+    env = dict(os.environ)
+    env.update(SIMD)
+    for var in (
+        "RAYON_NUM_THREADS",
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+    ):
+        env[var] = str(threads)
+    return env
+
+
+def generate(work: Path, workers: int = GENERATE_WORKERS, log=None) -> Path:
+    cmd = [sys.executable, "-m", "rang.simtruth_ms", "generate", "small", str(work)]
+    cmd += ["--workers", str(workers)]
+    _call(cmd, work / "generate.log", dict(os.environ))
+    return work / MS_NAME
+
+
+def run_stage(stage: str, config: Path, ms: Path, threads: int) -> None:
+    cmd = [sys.executable, "-m", "rang.core_cli", stage, str(config), str(ms)]
+    _call(cmd, ms.parent / f"{stage}.log", stage_env(threads))
+
+
+def _call(cmd, log: Path, env) -> None:
+    with open(log, "w", encoding="utf-8") as out:
+        rc = subprocess.call(
+            [str(c) for c in cmd], stdout=out, stderr=subprocess.STDOUT, env=env
+        )
+    if rc:
+        tail = log.read_text(encoding="utf-8", errors="replace")[-3000:]
+        raise RuntimeError(f"{' '.join(map(str, cmd))} exited {rc}:\n{tail}")
+
+
+def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
+    """Run every stage in `work`; yield (stage, seconds, items) after each.
+    `ms`: an A1 small MS to copy instead of generating one."""
+    work.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
+    if ms is None:
+        ms = generate(work)
+    else:
+        shutil.copytree(ms, work / MS_NAME)
+        ms = work / MS_NAME
+    run_dir = ms.with_name(ms.name + ".rang-run")
+    yield (
+        "generate",
+        time.perf_counter() - started,
+        stage_items("generate", ms, run_dir),
+    )
+    config = write_config(work, threads, processes)
+    for stage in STAGES[1:]:
+        started = time.perf_counter()
+        run_stage(stage, config, ms, threads)
+        seconds = time.perf_counter() - started
+        yield stage, seconds, stage_items(stage, ms, run_dir)
+
+
+def hashes(work: Path, threads: int = THREADS, processes: int = 1):
+    """({stage: {item: sha256}}, {stage: seconds})."""
+    got, seconds = {}, {}
+    for stage, wall, items in run_chain(work, threads, processes):
+        got[stage] = {name: digest(value) for name, value in items}
+        seconds[stage] = round(wall, 2)
+    return got, seconds
+
+
+# --- reference ---------------------------------------------------------------
+
+
+def cpu_model() -> str:
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def provenance(seconds: dict) -> dict:
+    import astropy
+
+    def git(*args):
+        try:
+            return subprocess.run(
+                ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return ""
+
+    return {
+        "commit": git("rev-parse", "HEAD"),
+        "dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
+        "recorded_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "host": platform.node(),
+        "cpu": cpu_model(),
+        "rustc": _rustc(),
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "astropy": astropy.__version__,
+        "threads": THREADS,
+        "simd": SIMD,
+        "generate_workers": GENERATE_WORKERS,
+        "selfcal": SELFCAL,
+        "seconds": seconds,
+        "command": "python tools/output_hash_gate.py --update",
+    }
+
+
+def _rustc() -> str:
+    """The toolchain the checks build with (rang.check's `+1.93`)."""
+    try:
+        return subprocess.run(
+            ["rustc", "+1.93", "--version"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def load_reference() -> dict:
+    if REFERENCE.is_file():
+        return json.loads(REFERENCE.read_text(encoding="utf-8"))
+    return {"schema": "rang-output-hashes", "version": 1, "platforms": {}}
+
+
+def compare(got: dict, want: dict) -> list[str]:
+    """Items whose hash differs, or that one side lacks, as `stage item`."""
+    out = []
+    for stage in STAGES:
+        g, w = got.get(stage, {}), want.get(stage, {})
+        for name in sorted(set(g) | set(w)):
+            if g.get(name) != w.get(name):
+                why = (
+                    "missing"
+                    if name not in g
+                    else "new"
+                    if name not in w
+                    else "differs"
+                )
+                out.append(f"{stage} {name} ({why})")
+    return out
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--update", action="store_true", help="record this platform")
+    p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p.add_argument("--keep", help="run in this directory and keep it")
+    a = p.parse_args(argv)
+    key = platform_key()
+    started = time.perf_counter()
+    if a.keep:
+        work = Path(a.keep).resolve()
+        if work.exists():
+            raise SystemExit(f"output-hash gate: {work} exists")
+        got, seconds = hashes(work)
+    else:
+        with tempfile.TemporaryDirectory(prefix="rang-output-hashes-") as tmp:
+            got, seconds = hashes(Path(tmp) / "run")
+    total = round(time.perf_counter() - started, 1)
+    reference = load_reference()
+    if a.update:
+        reference["platforms"][key] = {
+            "provenance": provenance(seconds),
+            "hashes": got,
+        }
+        REFERENCE.parent.mkdir(parents=True, exist_ok=True)
+        REFERENCE.write_text(
+            json.dumps(reference, indent=1, sort_keys=False) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        n = sum(len(v) for v in got.values())
+        print(f"output-hash gate: recorded {n} hashes for {key} ({total} s)")
+        return 0
+    entry = reference["platforms"].get(key)
+    if entry is None:
+        print(
+            f"output-hash gate: SKIPPED, no reference for {key} in "
+            f"{REFERENCE.relative_to(ROOT).as_posix()} ({total} s); "
+            "record one with --update"
+        )
+        return 0
+    diffs = compare(got, entry["hashes"])
+    report = {
+        "platform": key,
+        "reference": entry["provenance"],
+        "seconds": seconds,
+        "total_seconds": total,
+        "differences": diffs,
+        "pass": not diffs,
+    }
+    if a.json:
+        print(json.dumps(report, indent=1))
+    else:
+        for stage in STAGES:
+            bad = [d for d in diffs if d.split(" ", 1)[0] == stage]
+            n = len(got.get(stage, {}))
+            print(
+                f"  {'ok  ' if not bad else 'FAIL'} {stage}: {n} items, "
+                f"{seconds.get(stage, 0):.1f} s"
+            )
+            for d in bad:
+                print(f"       {d}")
+        ref = entry["provenance"]
+        print(
+            f"output-hash gate: {'PASS' if not diffs else 'FAIL'} ({total} s, "
+            f"{key}, reference {ref.get('commit', '')[:8]} on {ref.get('host')})"
+        )
+        if diffs:
+            print(
+                "  an intended change records the new reference with "
+                "`python tools/output_hash_gate.py --update` in the same commit"
+            )
+    return 0 if not diffs else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
