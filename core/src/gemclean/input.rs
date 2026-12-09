@@ -1314,16 +1314,45 @@ mod tests {
         let c = gridding_weights(&all, WeightClass::Uniform, 64, 1e-3).unwrap();
         let row4 = 4 * nchan..5 * nchan;
         assert_ne!(c.weights[row4.clone()], a.weights[row4]);
-        // -padding sizes the weight grid (flux-gap-65 follow-up 2): the default
-        // is gridding_weights', and 1.3 is a finer uv cell.
         let none = UvTapers::default();
         let p12 = gridding_weights_tapered(&all, WeightClass::Uniform, 64, 1e-3, &none, 1.2);
-        assert_eq!(p12.as_ref().unwrap().weights, c.weights);
-        assert_eq!(p12.unwrap().padded, 80);
+        assert_eq!(p12.unwrap().weights, c.weights);
+    }
+
+    #[test]
+    fn padding_sets_the_uv_cell_of_the_weight_grid() {
+        // flux-gap-65 follow-up 2: WSClean's -padding sizes the weight grid.
+        // 64 px at 1e-3 rad: cells of 1/(80e-3) = 12.5 wavelengths at padding
+        // 1.2 (80 cells) and 1/(84e-3) = 11.9 at 1.3 (84 cells). u = 1 and
+        // u = 12 wavelengths share a cell at 1.2 and not at 1.3.
+        let freq = 1.0e9;
+        let lambda = SPEED_OF_LIGHT / freq;
+        let data = StokesI {
+            uvw: vec![1.0 * lambda, 0.0, 0.0, 12.0 * lambda, 0.0, 0.0],
+            freq: vec![freq],
+            vis: vec![Complex::new(1.0, 0.0); 2],
+            weight: vec![1.0; 2],
+            flag_row: vec![false; 2],
+            phase_dir: (0.0, 0.0),
+            rows_total: 2,
+            correlations: vec![9, 10, 11, 12],
+            weight_spectrum: true,
+        };
+        let none = UvTapers::default();
+        let p12 =
+            gridding_weights_tapered(&data, WeightClass::Uniform, 64, 1e-3, &none, 1.2).unwrap();
         let p13 =
-            gridding_weights_tapered(&all, WeightClass::Uniform, 64, 1e-3, &none, 1.3).unwrap();
-        assert_eq!(p13.padded, 84);
-        assert_ne!(p13.weights, c.weights);
+            gridding_weights_tapered(&data, WeightClass::Uniform, 64, 1e-3, &none, 1.3).unwrap();
+        assert_eq!((p12.padded, p13.padded), (80, 84));
+        let def = gridding_weights(&data, WeightClass::Uniform, 64, 1e-3).unwrap();
+        assert_eq!(def.weights, p12.weights);
+        assert_eq!(p12.weights[0], p12.weights[1]);
+        assert!(
+            p13.weights[0] > p12.weights[0],
+            "{:?} {:?}",
+            p13.weights,
+            p12.weights
+        );
     }
 
     #[test]

@@ -1,0 +1,58 @@
+!!! WARNING: Parameter '-no-mfs-weighting' is deprecated and will be removed in a future version of WSClean.
+!!!          Use parameter '-no-mf-weighting' instead.
+!!! WARNING: Parameter '-use-wgridder' is deprecated and will be removed in a future version of WSClean.
+!!!          Use parameter '-gridder' instead.
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+=== IMAGING TABLE ===
+       # Pol Ch JG ²G FG FI In Freq(MHz)
+| Independent group:
++-+-J- 0  I   0  0  0  0  0  0  544-725 (341)
+  +-J- 1  I   1  0  1  1  0  0  725-906 (341)
+  +-J- 2  I   2  0  2  2  0  0  906-1088 (342)
+Reordering /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms into 3 x 1 parts.
+Reordering: 0%....10%....20%....30%....40%....50%....60%....70%....80%....90%....100%
+Initializing model visibilities: 0%....10%....20%....30%....40%....50%....60%....70%....80%....90%....100%
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Detected 503.8 GB of system memory, usage limited to 100 GB (frac=100%, abs limit=100GB)
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00314505:16062.9] lambdas, maxuvw=18583.6 lambda)
+Theoretic beam = 11.1''
+Minimal inversion size: 1772 x 1772, using optimal: 1792 x 1792
+Loading data in memory...
+Gridding 439425 rows...
+Gridded visibility count: 59345122
+Writing dirty image...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00392602:20077.8] lambdas, maxuvw=23262.3 lambda)
+Loading data in memory...
+Gridding 439425 rows...
+Gridded visibility count: 73824679
+Writing dirty image...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00525826:23514.5] lambdas, maxuvw=27204.4 lambda)
+Loading data in memory...
+Gridding 439425 rows...
+Gridded visibility count: 36548590
+Writing dirty image...
+Rendering sources to restored image (beam is neither fitted nor estimated -- using delta scales!)... DONE
+Writing restored image... DONE
+Rendering sources to restored image (beam is neither fitted nor estimated -- using delta scales!)... DONE
+Writing restored image... DONE
+Rendering sources to restored image (beam is neither fitted nor estimated -- using delta scales!)... DONE
+Writing restored image... DONE
+Inversion: 00:00:44.066479, prediction: 00:00:00, deconvolution: 00:00:00
+Cleaning up temporary files...
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/d-wg12/img-MFS-dirty.fits...
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/d-wg12/img-MFS-image.fits...
