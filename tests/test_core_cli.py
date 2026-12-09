@@ -517,7 +517,7 @@ def test_check_has_the_nineteen_steps_of_check_all_in_order():
     table = check.steps()
     assert [s[0] for s in table] == EXPECTED_STEPS
     labels = {s[0]: s[5] for s in table}
-    assert labels["root-build"] == "cargo +1.93 build --offline --release -q"
+    assert labels["root-build"] == "cargo +1.93 build --offline --locked --release -q"
     assert labels["core-test"] == "rust_test --manifest-path core/Cargo.toml"
     assert labels["core-test-gpu"] == (
         "rust_test --manifest-path core/Cargo.toml --features gpu"

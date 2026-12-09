@@ -206,11 +206,20 @@ def steps(python=None, pytest_paths=None):
     core = ["--manifest-path", "core/Cargo.toml"]
     ext = ["--manifest-path", "core/py/Cargo.toml"]
     gpu = ["--features", "gpu"]
-    build = [*CARGO, "build", "--offline", "--release", "-q"]
-    clippy = [*CARGO, "clippy", "--offline", "--all-targets", "-q"]
+    build = [*CARGO, "build", "--offline", "--locked", "--release", "-q"]
+    clippy = [*CARGO, "clippy", "--offline", "--locked", "--all-targets", "-q"]
     fmt = [*CARGO, "fmt", "--check"]
-    test = [*CARGO, "test", "--offline", "--release", "-q"]
-    maturin = [py, "-m", "maturin", "develop", "--release", "--offline", "-q"]
+    test = [*CARGO, "test", "--offline", "--locked", "--release", "-q"]
+    maturin = [
+        py,
+        "-m",
+        "maturin",
+        "develop",
+        "--release",
+        "--offline",
+        "--locked",
+        "-q",
+    ]
     if importlib.util.find_spec("pip") is None and shutil.which("uv"):
         # A venv made by `uv venv` has no pip (research/x1-crossplatform.md).
         maturin.append("--uv")
@@ -313,7 +322,7 @@ def steps(python=None, pytest_paths=None):
             "plain",
             maturin,
             toolchain,
-            f"env RUSTUP_TOOLCHAIN={TOOLCHAIN} .venv/bin/maturin develop --release --offline -q",
+            f"env RUSTUP_TOOLCHAIN={TOOLCHAIN} .venv/bin/maturin develop --release --offline --locked -q",
         ),
         (
             "ext-clippy",
