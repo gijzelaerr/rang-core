@@ -56,7 +56,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_gain, cal_select, core_ms
+from . import cal_apply, cal_gain, cal_select, core_ms, core_profile
 from .formats import caltable
 
 FRAMES = ("casa", "rang")
@@ -1041,6 +1041,7 @@ class KcrossSolution:
     settings: dict = field(default_factory=dict)
 
 
+@core_profile.timed("solve")
 def kcross_solve(ld):
     """CASA's KCROSS estimator on loaded arrays, one delay per interval."""
     ntime = len(ld.keys)
@@ -1184,6 +1185,7 @@ class XfSolution:
     settings: dict = field(default_factory=dict)
 
 
+@core_profile.timed("solve")
 def xf_solve(ld):
     """CASA's Xf closed form on loaded arrays, per interval and channel."""
     ntime = len(ld.keys)
@@ -1326,6 +1328,7 @@ def _check_gauge(degenerate, rho):
         )
 
 
+@core_profile.timed("solve")
 def _df_kernel(ld, order, minblperant, degenerate):
     """The Df kernel on loaded arrays: per (interval, channel) arrays."""
     ntime = len(ld.keys)

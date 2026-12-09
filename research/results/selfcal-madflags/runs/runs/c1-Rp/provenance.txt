@@ -1,0 +1,6 @@
+arm=Rp kind=cut tag=c1-Rp cfg=/home/gijs/Worktrees/rang/selfcal-madflags/research/results/selfcal-madflags/rang-cut-madflags.yaml
+2026-12-09T08:39:39+02:00
+harness 37ca63bf1ac624c10c7c53a526b4b70eb2ff7253
+37ca63bf1ac624c10c7c53a526b4b70eb2ff7253
+ 08:39:39 up 31 days, 12:34, 18 users,  load average: 6.08, 8.99, 13.87
+rc=0

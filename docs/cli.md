@@ -114,12 +114,15 @@ prints every configuration key with its default.
 
 ```text
 $ rang-core flag -h
-usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                      config ms
 
 flag with the Tricolour port, writing FLAG (an MSv4 store too). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -132,18 +135,25 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `calibrate`
 
 ```text
 $ rang-core calibrate -h
-usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force]
+                           [--keep-stale-code]
+                           config ms
 
 solve the calibration terms, writing tables (an MSv4 store too: complex
 terms). Validates the configuration for the stages it runs first. A finished
-stage is skipped, or refused when its configuration changed, unless forced. A
-failed or stale one runs again.
+stage is skipped, or refused when its configuration or the contents of its
+input files (strategy, sky model, masks) changed, unless forced. A failed or
+stale one runs again; a finished one made by a version before a release that
+changed its outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -156,18 +166,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `apply`
 
 ```text
 $ rang-core apply -h
-usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       config ms
 
 apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
 Validates the configuration for the stages it runs first. A finished stage is
-skipped, or refused when its configuration changed, unless forced. A failed or
-stale one runs again.
+skipped, or refused when its configuration or the contents of its input files
+(strategy, sky model, masks) changed, unless forced. A failed or stale one
+runs again; a finished one made by a version before a release that changed its
+outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -180,18 +196,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `image`
 
 ```text
 $ rang-core image -h
-usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       config ms
 
 image with gemclean (an MSv4 store too, read only). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -204,18 +226,25 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `selfcal`
 
 ```text
 $ rang-core selfcal -h
-usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force]
+                         [--keep-stale-code]
+                         config ms
 
 self-calibrate in rounds (image, model, solve, apply). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -228,17 +257,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `run`
 
 ```text
 $ rang-core run -h
-usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE] config ms
+usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE]
+                     [--keep-stale-code]
+                     config ms
 
 the stages of run.stages in order, resuming. Validates the configuration for
 the stages it runs first. A finished stage is skipped, or refused when its
-configuration changed, unless forced. A failed or stale one runs again.
+configuration or the contents of its input files (strategy, sky model, masks)
+changed, unless forced. A failed or stale one runs again; a finished one made
+by a version before a release that changed its outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -252,6 +288,9 @@ options:
                      beside the MS)
   --force STAGE      run a finished stage of run.stages again (repeatable;
                      all: every stage of run.stages)
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `config`
@@ -476,6 +515,10 @@ selfcal:
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
+  solver_flags:
+    mode: "off"  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve; Sd terms only
+    sigma: 10.0  # cell threshold (QuartiCal: threshold_bl)
+    global_sigma: 10.0  # global threshold (QuartiCal: threshold_global)
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
@@ -1295,6 +1338,13 @@ gemclean: usage: gemclean [options] <ms>
   -size <width> <height>    image size in pixels (square, even)
   -scale <angle>            pixel size: 8asec, 1.5amin, 0.002deg, 500mas (plain number: degrees)
   -weight <mode> [robust]   natural | uniform | briggs <robust> (default uniform)
+  -super-weight <f>         weight-grid cells f times the uv cell (WSClean's; default 1, below 1
+                            for subpixel weighting; CASA's superuniform)
+  -weighting-rank-filter <l>
+                            clip weight-grid cells above l times their local mean (WSClean's;
+                            default 3; below 1: off)
+  -weighting-rank-filter-size <n>
+                            the rank filter's window, cells (default 16)
   -niter <n>                maximum number of components (default 0: dirty image only)
   -gain <g>                 loop gain (default 0.1)
   -mgain <g>                end every minor cycle at (1 - g) of its first peak, as WSClean's -mgain
@@ -1350,18 +1400,16 @@ gemclean: usage: gemclean [options] <ms>
   -no-plan-reuse            replan every gridder call (same images, for comparison)
   -reorder                  with several polarisations: keep each polarisation's read and each
                             entry's visibilities in temporary files, read back where used (same
-                            images, less memory; research/gemclean-memory2.md); ignored, with a
-                            warning, for one polarisation; with -channel-range or
-                            -average-channels > 1 each polarisation is read whole first
-  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
-                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
                             images, less memory; research/gemclean-memory2.md, -memory3.md); the
-                            default with -join-polarizations. The files take 12 B per row, channel
+                            default with -join-polarizations; ignored, with a warning, for one
+                            polarisation; with -channel-range or -average-channels > 1 each
+                            polarisation is read whole first. The files take 12 B per row, channel
                             and polarisation read plus 8 B per weighted visibility and polarisation
                             (about 28 GB for 115,000 rows of 4096 channels in IQUV); a killed run
                             leaves them (<name>-*.tmp, *.spill)
   -no-reorder               keep all of that in memory, also with -join-polarizations
-  -temp-dir <dir>           where -reorder's files go (default: the directory of -name)
+  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
+                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
@@ -1520,6 +1568,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 
 | Variable | Default | Kind | What it changes | Report | Read by |
 | --- | --- | --- | --- | --- | --- |
+| `RANG_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/rang/core_fieldcache.py` |
 | `RANG_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/rang/core_grid.py` |
@@ -1527,6 +1576,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_GPU_ADAPTER` | unset (the best adapter) | result | substring of the name of the GPU adapter to use | `research/x2-wgpu.md` | `core/src/gpu/context.rs` |
 | `RANG_GPU_MEMORY_MB` | 256 | speed | device-memory budget per GPU inversion (batching only) | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
 | `RANG_GPU_LAYERS_PER_BATCH` | unset (as many as the budget allows) | speed | upper bound on the w-layers per GPU batch | `research/x2-wgpu.md` | `core/src/gpu/invert.rs` |
+| `RANG_REQUIRE_GPU` | unset (GPU tests report a skip; `rang-core check` sets 1 on its GPU hosts) | process | `1` makes a GPU test without a usable adapter (or SHADER_F64) fail instead of skip (issue #368) | `research/x2-wgpu.md` | `core/src/gpu/tests.rs` |
 | `RANG_DF1_LIB` | no longer read | retired | was a prebuilt w-gridder library loaded through ctypes (DF1); W4-3 removed the fallback | `research/w4-3-kernels.md` | `-` |
 | `RANG_PREDICT_METHOD` | unset (recurrence) | speed | `direct` evaluates the component predict's phase with sin and cos at every channel (the africanus loop, bit for bit); the default recurrence agrees within 1e-9 of the summed component flux | `research/speed-research.md` | `core/src/predict.rs` |
 | `RANG_GEMCLEAN_SIMD` | unset (the best the CPU has) | speed | `scalar`, `avx2` or `avx512` caps gemclean's kernels; the gather sum agrees to rounding only | `research/gemclean.md` | `core/src/gemclean/kernels.rs` |

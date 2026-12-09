@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, core_ms
+from . import cal_apply, core_ms, core_profile
 from .formats import caltable
 
 KINDS = {"ap": 0, "p": 1}
@@ -241,6 +241,7 @@ class DDSolution:
     converged_fraction: float
 
 
+@core_profile.timed("solve")
 def solve_dd(
     data,
     models,
@@ -369,6 +370,7 @@ def _check(calmode, refantmode, refant, nant):
     return refants
 
 
+@core_profile.timed("solve")
 def _kernel(
     data,
     model,

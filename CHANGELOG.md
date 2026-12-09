@@ -26,6 +26,78 @@ the release notes are the section of this file for that version.
   KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
   in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
   (`research/results/df-core/README.md`).
+- Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
+  `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
+  solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
+  (`flag_madmax: true`, `madmax_flag_thr [0, 10]`). Off by default: without the key, or with `off`, outputs and
+  the selfcal stage hash are unchanged. Only Sd terms take the pass. On #65's cut it flags the same cells as
+  QuartiCal 0.2.7 (Jaccard 0.992), and the final image matches QuartiCal's gains and flags to a few µJy per source;
+  the frozen reading is "partial" (`research/selfcal-madflags.md`).
+- Checks (issues #367, #390, `research/determinism-matrix.md`): a new `output-hashes` step in the full and quick
+  checks (`tools/output_hash_gate.py`, 20-32 s) runs A1 small through generate, flag, calibrate, apply, image and one
+  selfcal round and compares 215 hashes of canonical content (MS columns, calibration table columns, selfcal gains,
+  FITS pixels and headers without volatile cards) with this platform's reference in
+  `tests/data/output-hashes/a1-small.json` (Windows and Linux recorded; other platforms skip). An intended change of
+  outputs records the new reference with `--update` in the same commit. `tools/determinism_matrix.py` measured every
+  stage at 1, 4, 8 and 16 threads and 1 and 2 processes on Windows and Linux: bit-identical everywhere.
+- Calibrate (issue #312): every term records its seconds split into read, prepare, solve and write, and its MS I/O
+  counts, in the calibrate summary and the log (`rang-core watch` shows the running term). On dev-cal (nash, shared
+  host) the split is read 488, prepare 588, solve 123, write 51 s; outputs are unchanged.
+- Calibrate (issue #78): the calibrator fields' columns are read once per run into a scratch cache beside the MS and
+  served from it to every later term (`RANG_FIELD_CACHE=0` turns it off). Outputs are byte-identical; no wall-time
+  gain shown on a shared host (dev-cal calibrate 1,417 -> 1,454 s, single runs).
+- Calibrate (issue #79): FLAG and FLAG_ROW writes of the cached fields are held and written once at the end of the run.
+  Outputs are byte-identical (dev-cal `differences: []`); no wall-time claim (see #78).
+- Apply (issue #85): a new output column is written once, without first copying DATA into it, and rows that get
+  overwritten are not read. Outputs are byte-identical; apply's peak RSS on dev-smoke 5.47 -> 4.55 GB.
+- `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
+  an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
+  and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),
+  and a strategy the flag stage could not run: a line the parser refuses, a step without a task or with an unknown
+  one, unused or bad keywords, named by step. Before, these failed at the stage start, after earlier stages ran.
+  `examples/gc-mosaic/rcw41.yaml` and `tests/data/w2/e2b.yaml` named a strategy beside them that was not in the
+  repository: CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` (the copy beside
+  `research/results/e2-acceptance-scripts/e2b.yaml`) is now there, so the tutorial's `config check` passes. Of the
+  170 in-repo configurations, 90 passed `config check` without an MS before and 43 now; `core_config.validate` is
+  unchanged (113 of 170). The 47 newly refused are archived run configurations under `research/results` whose
+  strategy was not archived beside them (as 23 already were for an unarchived sky model); they are left refused.
+- `rang-core config check CONFIG MS` and `run` ([#322](https://github.com/gijzelaerr/rang-core/issues/322)): refuse
+  an explicit reference antenna (`calibrate.refant`, a term's `refant`, `selfcal.refant`) that is not in the
+  ANTENNA table, a name not among the names or an index out of range, before anything is written. Before,
+  `refant: m999` passed and calibrate died with a traceback after flag. Not done: the warning for a first refant
+  flagged in more than half the calibrator rows.
+- `rang-core run` and the single stages ([#274](https://github.com/gijzelaerr/rang-core/issues/274)): each stage
+  records the SHA-256 of the input files it reads (`flag.strategy`, A-term strategies, `calibrate.model.lsm`, FITS
+  masks, without those with `{field}`; size and modification time above 1 GiB) as `inputs` in `state.json`; a finished stage whose files changed
+  is refused as a changed configuration is, until forced. Stage hashes (`config_sha256`) are unchanged for every
+  configuration: the digests are compared beside them, not hashed in. A stage finished before this change has no
+  record: the flag stage compares its summary's `strategy_sha256` (a mismatch refuses), and every such stage then
+  adopts the files as they are.
+- `rang-core run` and the single stages ([#272](https://github.com/gijzelaerr/rang-core/issues/272)): each stage
+  records the code that made it (`code`: rang-core version, `git describe` of a checkout, the extension's
+  SHA-256). Resuming with other code warns and keeps the stage, except where a release between the two versions
+  changed that stage's outputs (`core_config.BEHAVIOUR_CHANGES`, from the CHANGELOG's Behaviour changes: 0.5.0
+  calibrate, image, selfcal; 0.6.0 image, selfcal): such a stage is marked stale and runs again, as a stage after
+  a rerun one does, and the stages after it follow; `--keep-stale-code` keeps it. A stage with no recorded code
+  (made before this change) is kept without a warning. Add a row to the table in every release that changes
+  outputs.
+- GPU parity can no longer pass silently (issue #368): the Rust GPU tests write `GPU parity ran: <adapter>` or
+  `GPU parity not run: <reason>` past libtest's capture, `rang-core check` prints `GPU parity: ...` from those lines
+  (and keeps it in `--json`), says `not run (core-test-gpu not selected)` when the step is left out, and on GPU hosts
+  (`GPU_HOSTS`: glacier) runs the step with the new `RANG_REQUIRE_GPU=1`, which turns a missing adapter or SHADER_F64
+  into a failure. `tests/test_x2_gpu.py` honours the same variable. The f32 1e-4 limit is in `docs/limits.md`.
+- GPU test bounds follow `research/x2-wgpu.md` (issue #389): named constants cite criterion 7's frozen 1e-12
+  (criterion 4's 1e-10 is the comparator runs' bound), and a new test asserts all eight stats entries exactly on the
+  unit input, where `psf_normalization` is bit-equal (it differs by 2-4e-16 only on the C, K and whole-array inputs).
+- `tools/gpu_parity.py` and `docs/agents/gpu-parity.md` (issue #405): the GPU parity run for the GPU host. It books the
+  GPU, runs the Rust GPU tests, `tests/test_x2_gpu.py` and the public fixture's f64 image against the CPU (1e-10 of
+  the peak, counters exact) with `RANG_REQUIRE_GPU=1`, and writes a JSON record to `outputs/gpu-parity/`. No
+  schedule is created; the page gives the weekly command for the owner to decide on.
+- Lightcurve snapshots with `--gridder wstack` pad to the next size the GPU FFT takes (issue #400,
+  `core_grid.gpu_padding`) on both devices, instead of the GPU refusing: 2048² pads to 2464, not 2460. GPU against
+  CPU 5.6e-16 of the peak (bound 1e-6); 2.1 s against 8.5 s per snapshot (small synthetic cut, glacier, 4 threads).
+  Sizes the GPU already took (2000² → 2400) are unchanged. The CPU w-stacking image at 2048² moves by 7.7e-3 of the
+  peak (1.6e-4 in the inner half) from the padding change; the default gridder (wgrid) is untouched.
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
@@ -41,6 +113,24 @@ the release notes are the section of this file for that version.
   argv with `-padding 1.3` gave a different weighting in GeMClean. That was the whole imager part of #65's Q3 flux gap
   (GeMClean with `-padding 1.3` against WSClean: median flux ratio 1.0003, equal rms). Pipelines can pass it through
   `image.extra_args`.
+- gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
+  `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
+  whatever field is imaged), `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
+  CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) and
+  `WSCDATAC` (the column read) are not written, so runs in two directories, and a selfcal round's gains applied at
+  read against the corrected column, still write the same bytes. Pixel data are byte-identical to before (29
+  files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
+- gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
+  slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
+- gemclean: `-super-weight <f>`, `-weighting-rank-filter <level>` and `-weighting-rank-filter-size <n>`, with
+  WSClean's names, semantics and defaults (1, 3, 16; a level below 1 switches the filter off). They were
+  implemented in the weight grid but fixed at the defaults. Without the flags images are byte-identical (dirty and
+  PSF data on dev-smoke). Against WSClean 3.7 on dev-smoke field 3 (1,536² × 6″, Briggs 0, dirty and PSF):
+  `-super-weight 2` and `0.5`, rank filter 0, and rank filter 1.5 over 8 cells agree to 2.5-4.0e-6 of the dirty
+  peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
+  within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
 
 ## 0.6.0 (2026-12-09)
 

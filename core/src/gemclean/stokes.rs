@@ -309,10 +309,12 @@ pub fn weight_sources(
 /// The imaging weights (`rows × chans.len()`, in `chans`' order) of one
 /// WSClean weight grid built from the visibility weights of every data set in
 /// `sources` over the channels `chans`, with the settings of
-/// [`super::input::gridding_weights`] (rank filter 3 over 16 cells) on a
-/// grid `padding` times the image size, then `tapers` (task G4). The sources share their rows and uvw (one MS, other
+/// [`super::input::gridding_weights`] on a grid `padding` times the image
+/// size, with `options`' super weight and rank filter (by default 1 and 3
+/// over 16 cells), then `tapers` (task G4). The sources share their rows and uvw (one MS, other
 /// polarisations); with one source and every channel this is the imaging
 /// weight `gridding_weights` multiplies by.
+#[allow(clippy::too_many_arguments)]
 pub fn imaging_weights(
     sources: &[&super::input::StokesI],
     chans: &[usize],
@@ -321,11 +323,12 @@ pub fn imaging_weights(
     scale: f64,
     tapers: &crate::weights::UvTapers,
     padding: f64,
+    options: crate::weights::GridOptions,
 ) -> Result<Vec<f32>, String> {
     let first = sources.first().ok_or("no weight source")?;
     let rows = first.rows();
     let nchan = first.freq.len();
-    let mut grid = ImagingGrid::new(&first.freq, chans, class, size, scale, padding)?;
+    let mut grid = ImagingGrid::new(&first.freq, chans, class, size, scale, padding, options)?;
     for src in sources {
         if src.rows() != rows || src.freq.len() != nchan {
             return Err("weight sources must share rows and channels".into());
@@ -353,7 +356,8 @@ pub struct ImagingGrid {
 
 impl ImagingGrid {
     /// The grid of the channels `chans` of the band `freq`, with the
-    /// settings of [`super::input::gridding_weights_tapered`] (`padding`).
+    /// settings of [`super::input::gridding_weights_tapered`] (`padding`)
+    /// and `options`' super weight and rank filter.
     pub fn new(
         freq: &[f64],
         chans: &[usize],
@@ -361,6 +365,7 @@ impl ImagingGrid {
         size: usize,
         scale: f64,
         padding: f64,
+        options: crate::weights::GridOptions,
     ) -> Result<ImagingGrid, String> {
         use crate::weights::{WeightGrid, WeightSettings, padded_size};
         let padded = padded_size(size, padding);
@@ -370,9 +375,9 @@ impl ImagingGrid {
             height: padded,
             scale_x: scale,
             scale_y: scale,
-            super_weight: 1.0,
-            rank_filter_level: 3.0,
-            rank_filter_size: 16,
+            super_weight: options.super_weight,
+            rank_filter_level: options.rank_filter_level,
+            rank_filter_size: options.rank_filter_size,
         };
         let nchan = freq.len();
         let all = chans.len() == nchan && chans.iter().enumerate().all(|(i, &c)| i == c);

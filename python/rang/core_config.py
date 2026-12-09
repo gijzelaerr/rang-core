@@ -929,6 +929,23 @@ SCHEMA = {
         "cleanmask_fill_holes": _k(
             False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
+        # research/selfcal-madflags.md: CARACal's madmax (CubiCal flag_madmax)
+        # as QuartiCal's mad_flags, one pass after each Sd solve.
+        "solver_flags": {
+            "mode": _k(
+                "off",
+                "choice",
+                "residual flags after each selfcal solve (research/selfcal-madflags.md, "
+                "CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule "
+                "on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the "
+                "apply, one pass and no re-solve; Sd terms only",
+                ("off", "quartical"),
+            ),
+            "sigma": _k(10.0, "float", "cell threshold (QuartiCal: threshold_bl)"),
+            "global_sigma": _k(
+                10.0, "float", "global threshold (QuartiCal: threshold_global)"
+            ),
+        },
     },
     "run": {
         # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
@@ -2034,6 +2051,7 @@ def refusals(config, stages):
                 )
             )
         out += _selfcal_image_refusals(config)
+        out += _selfcal_flag_refusals(sc)
     out += _learned_refusals(config, stages)
     return out
 
@@ -2072,6 +2090,28 @@ def _solver_flag_refusals(config, no):
             "#58",
             "the flag pass writes FLAG from the calibrate process: data.processes 1 only",
         )
+
+
+def _selfcal_flag_refusals(sc):
+    """`selfcal.solver_flags` (research/selfcal-madflags.md): Sd terms only,
+    positive thresholds."""
+    sf = sc["solver_flags"]
+    if sf["mode"] == "off":
+        return []
+    where = "selfcal.solver_flags"
+    out = []
+    kinds = sorted({t["type"] for t in sc["terms"]} - {"Sd"})
+    if kinds:
+        out.append(
+            Refusal(
+                f"{where}.mode",
+                "",
+                f"flags after Sd solves only (research/selfcal-madflags.md), not {kinds}",
+            )
+        )
+    if not (sf["sigma"] > 0 and sf["global_sigma"] > 0):
+        out.append(Refusal(f"{where}.sigma", "", "thresholds must be positive"))
+    return out
 
 
 def _learned_refusals(config, stages):
@@ -2622,7 +2662,13 @@ HASH_DEFAULTS = {
         "df_calwt": False,
     },
     # P9: the in-memory model at its default leaves selfcal's hash.
-    "selfcal": {"average_time": False, "write_model": False, "apply_in_imager": False},
+    "selfcal": {
+        "average_time": False,
+        "write_model": False,
+        "apply_in_imager": False,
+        # research/selfcal-madflags.md: the flag pass at its default (off).
+        "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
+    },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
         "reweight": {
@@ -2636,6 +2682,42 @@ HASH_DEFAULTS = {
         }
     },
 }
+
+
+# Stages whose outputs a release changed for configurations that did not
+# change (its CHANGELOG "Behaviour changes"), by release (issue #272). A
+# finished stage made by a version before one of these releases is marked
+# stale, so it runs again, when a later version resumes the run (unless
+# `--keep-stale-code`). Add a row in every release that changes outputs.
+BEHAVIOUR_CHANGES = {
+    # Component-list model visibilities at rounding level, Df gauge under
+    # average_time; multiscale images at rounding level (P2).
+    "0.5.0": ("calibrate", "image", "selfcal"),
+    # Multiscale f32 minor loop and Fourier resync; selfcal.write_model.
+    "0.6.0": ("image", "selfcal"),
+}
+
+
+def _version_tuple(text):
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", str(text or ""))
+    return tuple(int(g) for g in match.groups()) if match else None
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    a, b = _version_tuple(made_by), _version_tuple(running)
+    if a is None or b is None or a == b:
+        return []
+    low, high = min(a, b), max(a, b)
+    return [
+        version
+        for version, stages in sorted(
+            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
+        )
+        if stage in stages and low < _version_tuple(version) <= high
+    ]
 
 
 def stage_hash(config, stage):
@@ -2737,6 +2819,7 @@ def defaults_yaml():
 
 
 __all__ = [
+    "BEHAVIOUR_CHANGES",
     "CASA_TERMS",
     "CHAIN_TERMS",
     "POL_TERMS",
@@ -2747,6 +2830,7 @@ __all__ = [
     "VERSION",
     "ConfigError",
     "Refusal",
+    "behaviour_changes",
     "defaults_yaml",
     "load",
     "loads",

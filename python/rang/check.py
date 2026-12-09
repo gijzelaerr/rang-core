@@ -7,8 +7,8 @@
 
 The steps of `tools/check-all.sh` (which is now a thin wrapper of this
 module), cheap ones first since task check-speed (research/check-speed.md:
-fmt, ruff and `git diff --check`, then the builds and tests, pytest and the
-gain-hash gate last), with the same output: a `## <step>`
+fmt, ruff and `git diff --check`, then the builds and tests, pytest, the
+gain-hash gate and the output-hash gate last), with the same output: a `## <step>`
 line before each step, the step's own output (for the Rust tests only the
 first `test result` line, and the whole log on failure; for pytest the
 last two lines), `FAILED: <command>` after a failing step, no stopping at
@@ -20,7 +20,13 @@ on Windows (`.venv\\Scripts\\python -m rang.check`).
 The core crate's `gpu` feature (task X2, research/x2-wgpu.md) has its own
 clippy and test steps, `core-clippy-gpu` and `core-test-gpu` (task W4-7);
 its GPU tests skip without an adapter. `--skip core-clippy-gpu,core-test-gpu`
-leaves them out.
+leaves them out. A skip is never counted as parity (issue #368): the GPU
+tests write `GPU parity ran: <adapter>` or `GPU parity not run: <reason>`
+past libtest's capture, the step prints `GPU parity: ...` from those lines,
+the `--json` record keeps it, and a run that leaves the step out says
+`GPU parity: not run (core-test-gpu not selected)`. On the hosts in
+`GPU_HOSTS` the step runs with `RANG_REQUIRE_GPU=1`, so a missing adapter
+fails it.
 
 `--rust` runs the root and core crate steps and the extension's clippy and
 fmt; `--python` runs the extension build, ruff, ruff format, `git diff
@@ -62,6 +68,7 @@ import contextlib
 import importlib.util
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -74,6 +81,51 @@ TOOLCHAIN = "1.93"
 CARGO = ["cargo", f"+{TOOLCHAIN}"]
 GPU_TARGET = "feature-gpu"
 PYTEST_WORKERS = max(1, min(8, os.cpu_count() or 1))
+# Issue #368: the hosts with a GPU, where `core-test-gpu` runs with
+# RANG_REQUIRE_GPU=1 (a missing adapter fails instead of skipping).
+GPU_HOSTS = ("glacier",)
+REQUIRE_GPU_ENV = "RANG_REQUIRE_GPU"
+GPU_RAN = "GPU parity ran: "
+GPU_NOT_RUN = "GPU parity not run: "
+# The verdict of the last `gpu_test` step run by `run_step`, for `--json`.
+GPU_PARITY = {}
+
+
+def in_wsl(release=None):
+    """Whether this is WSL (its kernel release names Microsoft)."""
+    release = platform.release() if release is None else release
+    return sys.platform.startswith("linux") and "microsoft" in release.lower()
+
+
+def gpu_host(name=None, wsl=None):
+    """Whether `name` (this host by default) is one of GPU_HOSTS. WSL on that
+    host has the same name but no Vulkan loader, so it is not one
+    (research/x2-wgpu.md criterion 8: the GPU tests skip there)."""
+    name = platform.node() if name is None else name
+    wsl = in_wsl() if wsl is None else wsl
+    return not wsl and name.split(".")[0].lower() in GPU_HOSTS
+
+
+def gpu_parity(text, status):
+    """The verdict of a GPU test log: "ran (<adapters>)", "not run
+    (<reasons>)", "partly run (...)", "not reported" (no line from the GPU
+    tests: they did not run) or, after a failing step, "failed (...)"."""
+    ran, skipped = set(), set()
+    for line in text.splitlines():
+        if GPU_RAN in line:
+            ran.add(line.split(GPU_RAN, 1)[1].strip())
+        elif GPU_NOT_RUN in line:
+            skipped.add(line.split(GPU_NOT_RUN, 1)[1].strip())
+    detail = "; ".join(sorted(ran) + sorted(skipped))
+    if status:
+        return f"failed ({detail or 'see the log'})"
+    if ran and skipped:
+        return f"partly run ({detail})"
+    if ran:
+        return f"ran ({detail})"
+    if skipped:
+        return f"not run ({detail})"
+    return "not reported"
 
 
 def held_slots(environ=None):
@@ -250,7 +302,7 @@ def steps(python=None, pytest_paths=None):
         (
             "core-test-gpu",
             "rust",
-            "rust_test",
+            "gpu_test",
             [*test, *core, *gpu],
             gpu_target,
             "rust_test " + " ".join([*core, *gpu]),
@@ -281,6 +333,16 @@ def steps(python=None, pytest_paths=None):
             [py, "tools/gain_hash_gate.py"],
             {},
             ".venv/bin/python tools/gain_hash_gate.py",
+        ),
+        # Issue #367: every stage's outputs on A1 small against this
+        # platform's reference (research/determinism-matrix.md).
+        (
+            "output-hashes",
+            "python",
+            "plain",
+            [py, "tools/output_hash_gate.py"],
+            {},
+            ".venv/bin/python tools/output_hash_gate.py",
         ),
     ]
 
@@ -366,7 +428,7 @@ def run_step(kind, argv, cwd, env):
             print(f"{argv[0]}: {exc}", flush=True)
             return 127
     status, text = _run_captured(argv, cwd, env)
-    if kind == "rust_test":
+    if kind in ("rust_test", "gpu_test"):
         first = next(
             (line for line in text.splitlines() if re.match(r"^test result", line)),
             None,
@@ -375,6 +437,9 @@ def run_step(kind, argv, cwd, env):
             print(first)
         if status:
             sys.stdout.write(text)
+        if kind == "gpu_test":
+            GPU_PARITY["verdict"] = gpu_parity(text, status)
+            print(f"GPU parity: {GPU_PARITY['verdict']}")
     else:  # tail2: `2>&1 | tail -2`
         lines = text.splitlines()
         if lines:
@@ -658,6 +723,10 @@ def main(argv=None, runner=run_step, root=None):
         print(f"{ARCHIVE_ENV} {why}: {archive}", flush=True)
     paths = [n for n in args.pytest_paths.split(",") if n]
     chosen = select(args, steps(pytest_paths=paths))
+    require_gpu = {}
+    if gpu_host() and not env.get(REQUIRE_GPU_ENV):
+        # Only the Rust GPU tests: the extension pytest sees is CPU only.
+        require_gpu = {REQUIRE_GPU_ENV: "1"}
     records = []
     fail = 0
     with host_lock():
@@ -666,6 +735,11 @@ def main(argv=None, runner=run_step, root=None):
             print(f"## {name}", flush=True)
             started = time.perf_counter()
             step_env = {**env, **extra}
+            if kind == "gpu_test" and require_gpu:
+                step_env.update(require_gpu)
+                print(
+                    f"{REQUIRE_GPU_ENV}=1: {platform.node()} is a GPU host", flush=True
+                )
             cached = False
             if name == "ext-build" and runner is run_step:
                 inputs = ext_inputs(root, command, step_env)
@@ -686,6 +760,7 @@ def main(argv=None, runner=run_step, root=None):
                     else:
                         write_ext_stamp(inputs, root)
             else:
+                GPU_PARITY.clear()
                 status = runner(kind, command, root, step_env)
             records.append(
                 {
@@ -696,11 +771,15 @@ def main(argv=None, runner=run_step, root=None):
                     "cached": cached,
                 }
             )
+            if kind == "gpu_test" and GPU_PARITY:
+                records[-1]["gpu_parity"] = GPU_PARITY["verdict"]
             if status:
                 print(f"FAILED: {label}", flush=True)
                 fail = 1
                 if args.fail_fast:
                     break
+    if "core-test-gpu" not in [s[0] for s in chosen]:
+        print("GPU parity: not run (core-test-gpu not selected)", flush=True)
     print(f"## overall: {'FAIL' if fail else 'PASS'}", flush=True)
     if args.json:
         Path(args.json).write_text(
