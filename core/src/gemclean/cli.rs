@@ -41,7 +41,7 @@ use crate::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
 use crate::gemclean::stokes::{self, Pol};
 use crate::gemclean::{self, Beam, CycleStop, Settings};
 use crate::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
-use crate::weights::{UvTapers, WeightClass};
+use crate::weights::{GridOptions, UvTapers, WeightClass};
 use crate::wgridder::{Options, Real};
 
 use std::path::{Path, PathBuf};
@@ -59,6 +59,13 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -size <width> <height>    image size in pixels (square, even)
   -scale <angle>            pixel size: 8asec, 1.5amin, 0.002deg, 500mas (plain number: degrees)
   -weight <mode> [robust]   natural | uniform | briggs <robust> (default uniform)
+  -super-weight <f>         weight-grid cells f times the uv cell (WSClean's; default 1, below 1
+                            for subpixel weighting; CASA's superuniform)
+  -weighting-rank-filter <l>
+                            clip weight-grid cells above l times their local mean (WSClean's;
+                            default 3; below 1: off)
+  -weighting-rank-filter-size <n>
+                            the rank filter's window, cells (default 16)
   -niter <n>                maximum number of components (default 0: dirty image only)
   -gain <g>                 loop gain (default 0.1)
   -mgain <g>                end every minor cycle at (1 - g) of its first peak, as WSClean's -mgain
@@ -340,6 +347,8 @@ struct Args {
     /// Task G4: tapers and uv cuts of the weights, the |uvw| row range,
     /// the masks (the FITS file is read in `run`).
     tapers: UvTapers,
+    /// `-super-weight` and `-weighting-rank-filter[-size]`.
+    grid_options: GridOptions,
     min_uvw_m: f64,
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
@@ -463,6 +472,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         unit_weights: false,
         multiscale: None,
         tapers: UvTapers::default(),
+        grid_options: GridOptions::default(),
         min_uvw_m: 0.0,
         max_uvw_m: 0.0,
         fits_mask: None,
@@ -658,6 +668,23 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     .into());
             }
             "-taper-gaussian" => a.tapers.gaussian_beam = parse_angle_asec(&value(&mut i)?)?,
+            "-super-weight" => {
+                let v: f64 = number(flag, value(&mut i)?)?;
+                if !(v.is_finite() && v > 0.0) {
+                    return Err(format!("{flag}: the factor must be above 0, not {v}"));
+                }
+                a.grid_options.super_weight = v;
+            }
+            "-weighting-rank-filter" => {
+                a.grid_options.rank_filter_level = non_negative(flag, value(&mut i)?)?
+            }
+            "-weighting-rank-filter-size" => {
+                let v: usize = number(flag, value(&mut i)?)?;
+                if v == 0 {
+                    return Err(format!("{flag}: the window must be at least 1 cell"));
+                }
+                a.grid_options.rank_filter_size = v;
+            }
             "-taper-tukey" => a.tapers.tukey = non_negative(flag, value(&mut i)?)?,
             "-taper-inner-tukey" => a.tapers.inner_tukey = non_negative(flag, value(&mut i)?)?,
             "-taper-edge" => a.tapers.edge = non_negative(flag, value(&mut i)?)?,
@@ -1787,8 +1814,14 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         bytes_of(&data.uvw) + bytes_of(&data.flag_row),
     );
     let t = Instant::now();
-    let mut weights =
-        input::gridding_weights_tapered(&data, args.weight, n, args.scale, &args.tapers)?;
+    let mut weights = input::gridding_weights_tapered(
+        &data,
+        args.weight,
+        n,
+        args.scale,
+        &args.tapers,
+        args.grid_options,
+    )?;
     let t_weights = t.elapsed().as_secs_f64();
     memory::mark("weights");
     memory::note("weights: gridding weights", bytes_of(&weights.weights));
@@ -2666,6 +2699,7 @@ fn split_channels(
             args.size,
             args.scale,
             &args.tapers,
+            args.grid_options,
         )?)
     } else {
         None
@@ -2718,6 +2752,7 @@ fn split_channels(
                     args.size,
                     args.scale,
                     &args.tapers,
+                    args.grid_options,
                 )?
                 .weights
             }
@@ -4189,6 +4224,7 @@ impl Reordered {
                         args.weight,
                         args.size,
                         args.scale,
+                        args.grid_options,
                     )?;
                     grids.push((key, g));
                 }
@@ -4407,8 +4443,15 @@ fn run_polarizations(
                     .map(|&s| data[s].as_ref().expect("weight sources are read first"))
                     .collect();
                 let chans = if mf { &all } else { group };
-                let w =
-                    stokes::imaging_weights(&src, chans, args.weight, n, args.scale, &args.tapers)?;
+                let w = stokes::imaging_weights(
+                    &src,
+                    chans,
+                    args.weight,
+                    n,
+                    args.scale,
+                    &args.tapers,
+                    args.grid_options,
+                )?;
                 cache.push((key, w));
             }
         }
@@ -5244,6 +5287,39 @@ mod tests {
     fn args_of(line: &str) -> Args {
         let raw: Vec<String> = line.split(' ').map(String::from).collect();
         parse_args(&raw).unwrap()
+    }
+
+    #[test]
+    fn super_weight_and_rank_filter_flags() {
+        let a = args_of("-size 64 64 -scale 2asec x.ms");
+        assert_eq!(a.grid_options, GridOptions::default());
+        assert_eq!(
+            (
+                a.grid_options.super_weight,
+                a.grid_options.rank_filter_level
+            ),
+            (1.0, 3.0)
+        );
+        assert_eq!(a.grid_options.rank_filter_size, 16);
+        let a = args_of(
+            "-size 64 64 -scale 2asec -super-weight 0.5 -weighting-rank-filter 0 \
+             -weighting-rank-filter-size 8 x.ms",
+        );
+        assert_eq!(
+            a.grid_options,
+            GridOptions {
+                super_weight: 0.5,
+                rank_filter_level: 0.0,
+                rank_filter_size: 8,
+            }
+        );
+        let err = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        assert!(err("-super-weight 0 x.ms").contains("above 0"));
+        assert!(err("-weighting-rank-filter -1 x.ms").contains("smaller than 0"));
+        assert!(err("-weighting-rank-filter-size 0 x.ms").contains("at least 1"));
     }
 
     #[test]

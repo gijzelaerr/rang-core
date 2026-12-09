@@ -28,7 +28,9 @@
 use super::stokes::{self, Pol};
 use crate::cal::apply::{Direction, PreparedJones};
 use crate::ms::{ColumnData, DataType, Table};
-use crate::weights::{UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size};
+use crate::weights::{
+    GridOptions, UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size,
+};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use std::path::{Path, PathBuf};
@@ -917,16 +919,25 @@ pub fn gridding_weights(
     size: usize,
     scale: f64,
 ) -> Result<GriddingWeights, String> {
-    gridding_weights_tapered(data, class, size, scale, &UvTapers::default())
+    gridding_weights_tapered(
+        data,
+        class,
+        size,
+        scale,
+        &UvTapers::default(),
+        GridOptions::default(),
+    )
 }
 
-/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4).
+/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4)
+/// and its super weight and rank filter (`grid`).
 pub fn gridding_weights_tapered(
     data: &StokesI,
     class: WeightClass,
     size: usize,
     scale: f64,
     tapers: &UvTapers,
+    grid: GridOptions,
 ) -> Result<GriddingWeights, String> {
     let padded = padded_size(size, 1.2);
     let settings = WeightSettings {
@@ -935,9 +946,9 @@ pub fn gridding_weights_tapered(
         height: padded,
         scale_x: scale,
         scale_y: scale,
-        super_weight: 1.0,
-        rank_filter_level: 3.0,
-        rank_filter_size: 16,
+        super_weight: grid.super_weight,
+        rank_filter_level: grid.rank_filter_level,
+        rank_filter_size: grid.rank_filter_size,
     };
     let wavelength: Vec<f64> = data.freq.iter().map(|f| SPEED_OF_LIGHT / f).collect();
     // FLAG_ROW rows stay out of the weight grid (research/ts-p1.md 14.1).

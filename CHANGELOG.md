@@ -19,6 +19,13 @@ the release notes are the section of this file for that version.
   files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
 - gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
   slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
+- gemclean: `-super-weight <f>`, `-weighting-rank-filter <level>` and `-weighting-rank-filter-size <n>`, with
+  WSClean's names, semantics and defaults (1, 3, 16; a level below 1 switches the filter off). They were
+  implemented in the weight grid but fixed at the defaults. Without the flags images are byte-identical (dirty and
+  PSF data on dev-smoke). Against WSClean 3.7 on dev-smoke field 3 (1,536² × 6″, Briggs 0, dirty and PSF):
+  `-super-weight 2` and `0.5`, rank filter 0, and rank filter 1.5 over 8 cells agree to 2.5-4.0e-6 of the dirty
+  peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
+  within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
 - Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
   that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
   models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.

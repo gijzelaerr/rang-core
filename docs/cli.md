@@ -1294,6 +1294,13 @@ gemclean: usage: gemclean [options] <ms>
   -size <width> <height>    image size in pixels (square, even)
   -scale <angle>            pixel size: 8asec, 1.5amin, 0.002deg, 500mas (plain number: degrees)
   -weight <mode> [robust]   natural | uniform | briggs <robust> (default uniform)
+  -super-weight <f>         weight-grid cells f times the uv cell (WSClean's; default 1, below 1
+                            for subpixel weighting; CASA's superuniform)
+  -weighting-rank-filter <l>
+                            clip weight-grid cells above l times their local mean (WSClean's;
+                            default 3; below 1: off)
+  -weighting-rank-filter-size <n>
+                            the rank filter's window, cells (default 16)
   -niter <n>                maximum number of components (default 0: dirty image only)
   -gain <g>                 loop gain (default 0.1)
   -mgain <g>                end every minor cycle at (1 - g) of its first peak, as WSClean's -mgain
