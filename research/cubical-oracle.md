@@ -9,7 +9,7 @@ claim of better quality is made or decided here, and nothing below changes
 #65's or flux-gap-65's frozen readings. The installation is in
 [native-oracles.md](native-oracles.md) section 8.
 
-**Status: in progress (2026-12-09 07:50). Sources compared (section 2); CARACal smoke run; cut runs queued on nash, not measured.**
+**Status: measured (2026-12-09 22:40). The stand-in does not matter at the image level on #65's cut. CubiCal and QuartiCal solutions differ by 0.5° median phase, which is about 8× CubiCal's own madmax or weight effect; the images differ by a tenth of the residual rms. See section 3.**
 
 ## 1. Sources read
 
@@ -67,7 +67,7 @@ stops, (c) float32 against float64, and (d) the weight column. Whether
 "f-slope equals delay_and_offset" (C1's working assumption, section 9) holds is
 then a measurement of (a)-(d), below.
 
-## 3. Runs on #65's cut (queued 2026-12-09 07:16; not yet measured)
+## 3. Runs on #65's cut (measured 2026-12-09)
 
 `results/cubical-oracle/chain.sh` on nash (run root
 `~/rang-data/outputs/20261209-cubical/`, base copied from #65 and checked
@@ -102,6 +102,96 @@ whole band: f-slope's x is normalised over the chunk's channels and
 `g-freq-int 0`. So 155 GB is the floor at CARACal's solutions.
 
 Measured on solve-1: a peak RSS of 132.2 GB and 1:35:08 wall time on one thread. It waited 6.3 h before 155 GB was free on the lock.
+
+### 3.1 Solutions (compare-1.json, compare-2.json)
+
+Notation: C = CubiCal as CARACal ships it; Q = QuartiCal with O-ws settings;
+S = rang Sd; Cbare = C without madmax and without the error flags; Cw = C with
+WEIGHT instead of WEIGHT_SPECTRUM. All solves ran on the same snapshot.
+
+The columns, per round, are:
+- |Δφ| per channel over A channels, gains referenced to antenna 0;
+- |Δτ| and |Δoffset| at mid-band, from a linear fit per time, antenna and hand.
+
+| Pair (round) | cells | \|Δφ\| median / p95 / max (°) | \|Δτ\| median / p95 / max (ps) | \|Δoffset\| median / p95 (°) |
+| --- | --- | --- | --- | --- |
+| C–Q (1) | 109,000 | 0.51 / 1.75 / 3.68 | 11.1 / 23.9 / 35.0 | 0.33 / 0.86 |
+| C–Q (2) | 109,000 | 0.49 / 1.73 / 3.84 | 11.5 / 24.3 / 33.6 | 0.31 / 0.81 |
+| C–S (1, 2) | 109,000 | as C–Q to 1e-5 ° | as C–Q | as C–Q |
+| Q–S (1) | 109,000 | 2.7e-6 / 2.4e-5 / 3.3e-4 | 5.8e-5 / 6.4e-4 / 2.4e-3 | 1.9e-6 / 3.3e-5 |
+| C–Cbare (1) | 129,024 | 0.066 / 0.20 / 1.03 | 1.6 / 3.4 / 9.9 | 0.008 / 0.035 |
+| C–Cw (1) | 129,024 | 0.028 / 0.11 / 0.56 | 0.64 / 1.5 / 4.8 | 0.015 / 0.044 |
+| Q–Cbare (1) | 109,000 | 0.52 / 1.82 / 3.83 | 11.7 / 26.2 / 36.1 | 0.33 / 0.86 |
+| Q–Cw (1) | 109,000 | 0.50 / 1.67 / 3.43 | 10.7 / 23.2 / 31.9 | 0.32 / 0.84 |
+
+Readings:
+- rang Sd is QuartiCal to 2.4e-5° p95, as the port should be.
+- CubiCal's madmax and error flags move its solution by 0.07° median phase, and the weight column by 0.03°.
+- CubiCal without madmax or flags (Cbare) is as far from QuartiCal as CubiCal as shipped. The C–Q difference is therefore not explained by (a) the flags raised during the solve or (d) the weight column.
+- That leaves (b) where each solver stops, (c) float32 against float64, or an implementation difference. All three were left unresolved: with `--log-boring 1` CubiCal does not log iteration counts per interval.
+- madmax took out 0.05 % and 0.04 % of visibilities in the two solve-1 chunks, and 0.04 % in solve-2.
+
+### 3.2 Images (post/, run 22:19-22:33, 14:18 wall)
+
+O-ws = #65's QuartiCal arm; R = rang's pipeline from flux-gap-65 (kept/).
+- Q1 is the held-out noise, robust rms in µJy. It is scored on #65's score MS with the same mask: the gains flagged none of the 85,080,603 scored cells for any arm.
+- Q2 and Q3 come from `score.py final` against O-ws.
+- The flux pairs come from flux-gap's `flux.py`.
+- The differences come from `imgdiff.py` within 0.95°.
+
+| Measure | C (CubiCal) | O-ws (QuartiCal) | R (rang) |
+| --- | --- | --- | --- |
+| Q1 F (robust, µJy) | 71.347 | 71.327 | 71.346 |
+| Q1 N (robust, µJy) | 73.522 | 73.447 | 73.458 |
+| Q2 residual robust rms (µJy) | 79.97 | 78.82 | 81.42 |
+| Q2 ratio to O-ws | 1.0145 | 1 | 1.0330 |
+| Peak (Jy) | 0.18724 | 0.18689 | 0.18717 |
+| Q3 median flux ratio to O-ws (23 sources), scatter | 1.0016, 0.0095 | 1 | 1.0375, 0.057 |
+| Model sum (Jy) | 4.1261 | 4.1206 | 4.1192 |
+
+| Pair | rms of the image difference / residual rms | Peak ratio | flux.py outcome; Theil-Sen slope b [95 %]; M1 median ratio |
+| --- | --- | --- | --- |
+| C–O-ws | 0.104 | 1.0019 | H1; 0.0027 [0.0008, 0.0113]; 1.0020 |
+| R–C | 0.301 | 0.9996 | H1; −0.0001 [−0.020, 0.020]; 0.9971 |
+| R–O-ws | 0.310 | 1.0015 | (flux-gap-65) |
+
+### 3.3 Verdict, by section 9.4 (the comparator difference sets the floor)
+
+At the image level on this cut, the stand-in does not matter. CARACal's
+CubiCal arm and the QuartiCal stand-in agree on:
+- Q1 to 0.1 %;
+- Q2 to 1.5 %;
+- source fluxes to 0.2 % (M0 and M1);
+- the image as a whole, which differs by 0.10 of the residual rms.
+
+rang is about equally far from both comparators (0.30 and 0.31 of the
+residual rms). That distance is three times the comparator floor, so the
+choice of comparator does not change rang's reading.
+
+The floor for a v0.7.0 tolerance on this kind of data is:
+- Q1 0.1 %;
+- Q2 1.5 %;
+- flux 0.2 %;
+- image difference 0.10σ.
+
+At the solution level the comparators do differ:
+- 0.5° median and 1.7° p95 in phase, and 11 ps median delay;
+- that is 7–20 × CubiCal's own madmax and weight effects;
+- the cause is not identified.
+
+A gain-level tolerance must therefore not be tighter than C–Q, or it must name
+its comparator. This is a post hoc diagnostic on one cut. It decides nothing
+about quality claims.
+
+### 3.4 Cost on the cut (host nash, see tool-timings.md)
+
+| Step | Wall time | Peak RSS | Notes |
+| --- | --- | --- | --- |
+| CubiCal solve-1 / solve-2 | 1:35:08 / 1:23:56 | 132.2 GB each | one thread, chunk 120 |
+| CubiCal Cbare / Cw side solves | 1:10:15 / 1:10:49 | 132 GB | |
+| QuartiCal round 1 / round 2 | 5:53 / 4:57 | 57 GB | 16 threads |
+| rang Sd round 1 / round 2 | 6:00 / 5:46 | 79 GB | 16 threads |
+| WSClean images 1-3 | 9:42 / 9:17 / 9:02 | 3.0 GB | |
 
 ## 9. Proposal (not run): freezing the v0.7.0 CARACal-replacement comparison
 
