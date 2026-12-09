@@ -41,6 +41,24 @@ the release notes are the section of this file for that version.
   argv with `-padding 1.3` gave a different weighting in GeMClean. That was the whole imager part of #65's Q3 flux gap
   (GeMClean with `-padding 1.3` against WSClean: median flux ratio 1.0003, equal rms). Pipelines can pass it through
   `image.extra_args`.
+- gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
+  `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
+  whatever field is imaged), `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
+  CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) and
+  `WSCDATAC` (the column read) are not written, so runs in two directories, and a selfcal round's gains applied at
+  read against the corrected column, still write the same bytes. Pixel data are byte-identical to before (29
+  files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
+- gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
+  slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
+- gemclean: `-super-weight <f>`, `-weighting-rank-filter <level>` and `-weighting-rank-filter-size <n>`, with
+  WSClean's names, semantics and defaults (1, 3, 16; a level below 1 switches the filter off). They were
+  implemented in the weight grid but fixed at the defaults. Without the flags images are byte-identical (dirty and
+  PSF data on dev-smoke). Against WSClean 3.7 on dev-smoke field 3 (1,536² × 6″, Briggs 0, dirty and PSF):
+  `-super-weight 2` and `0.5`, rank filter 0, and rank filter 1.5 over 8 cells agree to 2.5-4.0e-6 of the dirty
+  peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
+  within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
 
 ## 0.6.0 (2026-12-09)
 

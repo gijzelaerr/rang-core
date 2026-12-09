@@ -774,3 +774,4 @@ tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
 tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
 tools/gpu_parity.py,283,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
+tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-

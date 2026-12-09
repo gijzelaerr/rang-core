@@ -306,6 +306,30 @@ pub fn wcs_cards(ra: f64, dec: f64, n: usize, scale: f64, freq: &[f64]) -> Vec<C
     wcs_cards_band(ra, dec, n, scale, low, high)
 }
 
+/// `DATE-OBS` of a casacore time (MJD seconds, UTC) as WSClean writes it:
+/// `YYYY-MM-DDThh:mm:ss.s`, cut (not rounded) to a tenth of a second.
+pub fn date_obs(mjd_seconds: f64) -> String {
+    let tenths = (mjd_seconds * 10.0).floor() as i64;
+    let (days, rest) = (tenths.div_euclid(864_000), tenths.rem_euclid(864_000));
+    // Days since 1970-01-01 to a proleptic Gregorian date (H. Hinnant's
+    // `civil_from_days`); MJD 40587 is 1970-01-01.
+    let z = days - 40_587 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let (h, m, s) = (rest / 36_000, rest / 600 % 60, rest % 600);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{h:02}:{m:02}:{:02}.{}",
+        s / 10,
+        s % 10
+    )
+}
+
 /// The middle of the band [`wcs_cards`] writes for `freq` (`CRVAL3`).
 pub fn band_centre(freq: &[f64]) -> f64 {
     (freq.first().copied().unwrap_or(0.0) + freq.last().copied().unwrap_or(0.0)) / 2.0
@@ -407,6 +431,31 @@ mod tests {
         }
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(format_card("lower", &Value::Int(1), "").is_err());
+    }
+
+    #[test]
+    fn date_obs_as_wsclean_writes_it() {
+        // The WSClean 3.7 header of a simulation starting at MJD 61100 + 8 s.
+        assert_eq!(date_obs(61_100.0 * 86_400.0 + 8.0), "2026-03-01T00:00:08.0");
+        assert_eq!(date_obs(51_544.5 * 86_400.0), "2000-01-01T12:00:00.0");
+        assert_eq!(
+            date_obs(40_587.0 * 86_400.0 + 0.04),
+            "1970-01-01T00:00:00.0"
+        );
+        assert_eq!(
+            date_obs(40_587.0 * 86_400.0 - 0.04),
+            "1969-12-31T23:59:59.9"
+        );
+        assert_eq!(
+            date_obs(58_178.0 * 86_400.0 - 0.06),
+            "2018-02-28T23:59:59.9"
+        );
+        assert_eq!(
+            date_obs(58_543.0 * 86_400.0 + 3_723.46),
+            "2019-03-01T01:02:03.4"
+        );
+        // dev-smoke's first TIME; WSClean 3.7 wrote this DATE-OBS for its field 3.
+        assert_eq!(date_obs(5_259_135_141.025_141), "2025-07-13T14:52:21.0");
     }
 
     /// Byte offset of the card whose key is `key`.

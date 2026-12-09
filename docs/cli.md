@@ -1294,6 +1294,13 @@ gemclean: usage: gemclean [options] <ms>
   -size <width> <height>    image size in pixels (square, even)
   -scale <angle>            pixel size: 8asec, 1.5amin, 0.002deg, 500mas (plain number: degrees)
   -weight <mode> [robust]   natural | uniform | briggs <robust> (default uniform)
+  -super-weight <f>         weight-grid cells f times the uv cell (WSClean's; default 1, below 1
+                            for subpixel weighting; CASA's superuniform)
+  -weighting-rank-filter <l>
+                            clip weight-grid cells above l times their local mean (WSClean's;
+                            default 3; below 1: off)
+  -weighting-rank-filter-size <n>
+                            the rank filter's window, cells (default 16)
   -niter <n>                maximum number of components (default 0: dirty image only)
   -gain <g>                 loop gain (default 0.1)
   -mgain <g>                end every minor cycle at (1 - g) of its first peak, as WSClean's -mgain
@@ -1349,18 +1356,16 @@ gemclean: usage: gemclean [options] <ms>
   -no-plan-reuse            replan every gridder call (same images, for comparison)
   -reorder                  with several polarisations: keep each polarisation's read and each
                             entry's visibilities in temporary files, read back where used (same
-                            images, less memory; research/gemclean-memory2.md); ignored, with a
-                            warning, for one polarisation; with -channel-range or
-                            -average-channels > 1 each polarisation is read whole first
-  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
-                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
                             images, less memory; research/gemclean-memory2.md, -memory3.md); the
-                            default with -join-polarizations. The files take 12 B per row, channel
+                            default with -join-polarizations; ignored, with a warning, for one
+                            polarisation; with -channel-range or -average-channels > 1 each
+                            polarisation is read whole first. The files take 12 B per row, channel
                             and polarisation read plus 8 B per weighted visibility and polarisation
                             (about 28 GB for 115,000 rows of 4096 channels in IQUV); a killed run
                             leaves them (<name>-*.tmp, *.spill)
   -no-reorder               keep all of that in memory, also with -join-polarizations
-  -temp-dir <dir>           where -reorder's files go (default: the directory of -name)
+  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
+                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
