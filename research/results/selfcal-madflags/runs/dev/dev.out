@@ -1,0 +1,16 @@
+Preparing worktree (detached HEAD 84143ab0)
+Updating files:  88% (8781/9903)Updating files:  89% (8814/9903)Updating files:  90% (8913/9903)Updating files:  91% (9012/9903)Updating files:  92% (9111/9903)Updating files:  93% (9210/9903)Updating files:  94% (9309/9903)Updating files:  95% (9408/9903)Updating files:  96% (9507/9903)Updating files:  97% (9606/9903)Updating files:  98% (9705/9903)Updating files:  99% (9804/9903)Updating files: 100% (9903/9903)Updating files: 100% (9903/9903), done.
+HEAD is now at 84143ab0 selfcal-fastest: after merging main b51bec72, dev-cal differences: [] and the chunked Sd fixture equal; receipts and timings
+2026-12-09T08:02:37+02:00 build base
+2026-12-09T08:09:33+02:00 base build failed
+2026-12-09T08:16:18+02:00 start dev-smoke base
+2026-12-09T08:28:13+02:00 end dev-smoke base rc=0
+2026-12-09T08:28:13+02:00 start dev-smoke branch
+2026-12-09T09:30:02+02:00 end dev-smoke branch rc=0
+2026-12-09T09:30:02+02:00 start dev-smoke-sky base
+2026-12-09T11:00:26+02:00 end dev-smoke-sky base rc=0
+2026-12-09T11:00:26+02:00 start dev-smoke-sky branch
+2026-12-09T12:12:02+02:00 end dev-smoke-sky branch rc=0
+2026-12-09T12:12:02+02:00 start dev-cal base
+2026-12-09T12:42:27+02:00 end dev-cal base rc=0
+2026-12-09T12:42:27+02:00 start dev-cal branch

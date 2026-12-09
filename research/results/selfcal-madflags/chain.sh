@@ -20,7 +20,6 @@ lock() {  # slots mem cmd...
     python3 "$HOME/Github/rang/tools/heavy_lock.py" run --slots "$s" --mem "$m" -- "$@"
 }
 log() { echo "$(date --iso-8601=seconds) $*"; }
-tm() { local o=$1; shift; /usr/bin/time -v -o "$o" "$@"; }
 if [ ! -x "$B/venv/bin/rang-core" ]; then
   log build
   lock 8 24 nice -n 19 ionice -c3 /usr/bin/time -v -o "$B/build.time" \
@@ -52,7 +51,7 @@ lock 2 8 nice -n 19 ionice -c3 "$B/venv/bin/python" "$H/compare_ref.py" \
 cat "$R/res/identity.out"
 rm -rf "$R/runs/c1-R/run.ms"  # only its stores and images are compared
 log F1
-lock 2 8 nice -n 19 ionice -c3 tm "$R/res/time-f1.txt" "$B/venv/bin/python" "$H/f1.py" \
+lock 2 8 nice -n 19 ionice -c3 /usr/bin/time -v -o "$R/res/time-f1.txt" "$B/venv/bin/python" "$H/f1.py" \
   "$R/base.ms" "$R/runs/c1-Rp/run.ms" "$R/runs/c1-Ows/run.ms" "$R/res/f1.json" > "$R/res/f1.out" 2>&1
 cat "$R/res/f1.out"
 SRC=$S65/runs/score/cut1/final-vs-Ows.json

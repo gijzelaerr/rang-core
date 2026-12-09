@@ -258,8 +258,12 @@ the residual d - g_p m g_q^* of the solve's unaveraged cells, per solution
 interval (diagonal correlations, as `calibrate.solver_flags`). The new flags go
 into FLAG (every correlation) before the apply, so the next image and solve
 see them. There is no re-solve, as in QuartiCal. Only Sd terms take the pass.
-The measurement against QuartiCal on #65's cut is in
-{gh}`research/selfcal-madflags.md`.
+On #65's cut (two Sd rounds, solint 120 s) it flags the same cells as
+QuartiCal's `mad_flags` in CARACal's sequence (Jaccard 0.992, 0.26 % of the
+cells), and the final image equals the one from QuartiCal's own gains and flags
+to within a few µJy per source ({gh}`research/selfcal-madflags.md`). The pass
+reads the data and predicts the model again: about 210 s per round on that cut,
+a quarter of the run.
 
 ## Refused for now
 
