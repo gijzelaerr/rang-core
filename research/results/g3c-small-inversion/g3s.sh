@@ -32,12 +32,13 @@ prep)
     $LOCK --slots 2 --mem 4 -- $NICE cp -a $HOME/rang-data/dev-fixtures/dev-img-3k/dev-img-3k.ms "$D/in.ms"
   else
     cat > "$D/split.py" <<'PY'
+from casatasks import mstransform
 mstransform(vis="/src/1747682474-dev.ms", outputvis="/p/in.ms", field="A3528S", scan="4",
             datacolumn="data", chanaverage=True, chanbin=4, keepflags=True)
 PY
     $LOCK --slots 2 --mem 16 -- $NICE apptainer exec --containall --env HOME=/tmp --pwd /tmp \
       --bind $HOME/rang-data/outputs/sband-gate-20261127/1747682474/dev:/src:ro --bind "$D:/p" \
-      $KERN sh -c "casa --nologger --nogui --log2term --agg -c /p/split.py" > "$D/prep-split.out" 2>&1
+      $KERN /opt/casa/bin/python -I /p/split.py > "$D/prep-split.out" 2>&1
   fi
   cp "$HERE/g3s_unit.py" "$D/"
   $LOCK --slots 1 --mem 4 -- $NICE apptainer exec --containall --env HOME=/tmp --pwd /tmp --bind "$D:/p" \
