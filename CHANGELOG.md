@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
+  indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
+  iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences); gain-hash and output-hash
+  gates. dev-smoke calibrate CPU 710 -> 661 s user + system (-7.0 %, median of 3, every branch run below every main
+  run; nash, shared 8 slots, cut timing), wall within the host's spread; dev-cal has no predict (frozen MODEL_DATA)
+  (`research/cal-layout.md`).
 - GeMClean multiscale (issue #432): `find_maxima` skips an active scale's whole convolution when the scale's mask
   has no pixel inside its border (the automatic mask of a scale that has cleaned nothing): its peak search finds
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the
