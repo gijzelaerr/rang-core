@@ -18,6 +18,10 @@ the release notes are the section of this file for that version.
   outside its valid frequency range, such as the CARACal 2016 PKS 0408-65 cubic (843 MHz–20 GHz) at UHF. The run
   warns and records the out-of-range span per field and window under `extrapolated` in the model receipt. The
   default, `false`, keeps the earlier refusal; without the key, or with `false`, the stage hash is unchanged.
+- Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
+  would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
+  with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
+  `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
 
 - Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
   `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation

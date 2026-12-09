@@ -2171,6 +2171,52 @@ def _selfcal_image_refusals(config):
 
 MODEL_SOURCES = ("setjy", "manual", "lsm")  # written by rang.calmodels (C3a)
 
+# The `calibrate.model` keys each source reads, and the value that counts as
+# unset. `column` has a default (MODEL_DATA) rather than null, so only a
+# different value is refused when another source would ignore it.
+MODEL_SOURCE_KEYS = {
+    "setjy": {"standard": None, "extrapolate": False},
+    "manual": {
+        "flux_jy": None,
+        "spix": None,
+        "reffreq_hz": None,
+        "polindex": None,
+        "polangle": None,
+        "rotmeas": None,
+    },
+    "lsm": {"lsm": None},
+    "column": {"column": "MODEL_DATA"},
+    "unity": {},
+}
+
+
+def _ignored_model_keys(model):
+    """[Refusal] for every `calibrate.model` key set that the chosen source
+    does not read (such as `standard` with `source: manual`), each naming
+    the source that reads it and the keys this source takes."""
+    source = model["source"]
+    takes = list(MODEL_SOURCE_KEYS.get(source, {}))
+    hint = (
+        f"source: {source} takes {', '.join(takes)}"
+        if takes
+        else f"source: {source} takes no other model key"
+    )
+    out = []
+    for owner, keys in MODEL_SOURCE_KEYS.items():
+        if owner == source:
+            continue
+        for key, unset in keys.items():
+            if model.get(key, unset) != unset:
+                out.append(
+                    Refusal(
+                        f"calibrate.model.{key}",
+                        "",
+                        f"only with source: {owner}; source: {source} would ignore "
+                        f"it ({hint})",
+                    )
+                )
+    return out
+
 
 def _model_refusals(model, cal, no, out):
     """What calibrate cannot do yet with `calibrate.model` (task W2b): a
@@ -2181,16 +2227,7 @@ def _model_refusals(model, cal, no, out):
     so a complex term on secondary fields with a written model is an
     error."""
     source = model["source"]
-    pol_keys = [k for k in ("polindex", "polangle", "rotmeas") if model[k] is not None]
-    if source != "manual":
-        for key in pol_keys:
-            out.append(
-                Refusal(f"calibrate.model.{key}", "", "only with source: manual")
-            )
-    if model.get("extrapolate") and source != "setjy":
-        out.append(
-            Refusal("calibrate.model.extrapolate", "", "only with source: setjy")
-        )
+    out.extend(_ignored_model_keys(model))
     if source not in MODEL_SOURCES:
         return
     if source == "setjy":

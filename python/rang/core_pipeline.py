@@ -1120,6 +1120,9 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
         else (list(stages or ()) or list(config["run"]["stages"]))
     )
     config = core_config.validate(raw, stages, source=Path(config_path))
+    missing = _missing_model_files(config, config_path, stages)
+    if missing:
+        raise Refused("; ".join(missing))
     warnings = []
     if ms and is_store(ms):
         inspect_store(config, config_path, ms, stages)
@@ -1181,6 +1184,23 @@ def _missing_masks(config, config_path, stages):
         f"{key}: no file {_resolve_path(value, config_path)}"
         for key, value in masks
         if not _resolve_mask(value, config_path).exists()
+    ]
+
+
+def _missing_model_files(config, config_path, stages):
+    """The `calibrate.model.lsm` sky model when calibrate runs and no file is
+    there: relative paths are relative to the configuration file, as
+    `model_spec` resolves them for the run. Needs no MS, so `config check`
+    refuses it with or without `--ms`."""
+    model = config["calibrate"]["model"]
+    if "calibrate" not in stages or model["source"] != "lsm" or not model["lsm"]:
+        return []
+    path = _resolve_path(model["lsm"], config_path)
+    if path.is_file():
+        return []
+    return [
+        f"calibrate.model.lsm: no file {path} (paths are relative to the "
+        "configuration file)"
     ]
 
 
@@ -3888,7 +3908,8 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
     else:
         info = inspect_ms(ms)
         preflight(config, info, stages)
-    missing = _missing_masks(config, config_path, stages)
+    missing = _missing_model_files(config, config_path, stages)
+    missing += _missing_masks(config, config_path, stages)
     if missing:
         raise Refused("; ".join(missing))
     functions = (
