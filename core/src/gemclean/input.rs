@@ -767,113 +767,282 @@ fn read_ms_sink(
         .chunk_rows
         .max(1)
         .min(((1u64 << 28) / (nchan * ncorr).max(1) as u64 / 8).max(64));
-    // Count the selected rows first, so that each array is allocated once at
-    // its size: grown by doubling, the visibilities would pass through up to
-    // three times their size.
-    if sink.is_none() {
-        let mut rows = 0usize;
-        let mut start = 0;
-        while start < nrows {
-            let count = step.min(nrows - start);
-            rows += selected(start, count)?.iter().filter(|&&k| k).count();
-            start += count;
-        }
-        out.uvw.reserve_exact(3 * rows);
-        out.flag_row.reserve_exact(rows);
-        out.vis.reserve_exact(rows * nchan);
-        out.weight.reserve_exact(rows * nchan);
-    }
-    let mut start = 0;
-    while start < nrows {
-        let count = step.min(nrows - start);
-        let keep = selected(start, count)?;
-        if keep.iter().any(|&k| k) {
-            let flag_row = bools(&main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
-            let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
-            let mut data = complex_f32(
-                &main.read(&sel.data_column, start, count)?,
-                &sel.data_column,
+    let chunks: Vec<(u64, u64)> = (0..nrows)
+        .step_by(step as usize)
+        .map(|s| (s, step.min(nrows - s)))
+        .collect();
+    let form = Former {
+        main: &main,
+        sel,
+        nchan,
+        ncorr,
+        a,
+        b,
+        direct,
+        weight_spectrum,
+    };
+    if let Some(f) = sink.as_mut() {
+        // `-reorder`: chunk by chunk in row order, each handed to the sink.
+        for &(start, count) in &chunks {
+            let keep = selected(start, count)?;
+            let kept = keep.iter().filter(|&&k| k).count();
+            if kept == 0 {
+                continue;
+            }
+            out.uvw.resize(3 * kept, 0.0);
+            out.flag_row.resize(kept, false);
+            out.vis.resize(kept * nchan, Complex::new(0.0, 0.0));
+            out.weight.resize(kept * nchan, 0.0);
+            form.chunk(
+                start,
+                count,
+                &keep,
+                ChunkOut {
+                    uvw: &mut out.uvw,
+                    flag_row: &mut out.flag_row,
+                    vis: &mut out.vis,
+                    weight: &mut out.weight,
+                },
             )?;
-            if let Some(g) = &sel.gains {
-                if data.len() != count as usize * nchan * ncorr * 2 {
-                    return err(format!(
-                        "rows {start}..{}: {} does not hold {ncorr} correlations × {nchan} channels",
-                        start + count,
-                        sel.data_column
-                    ));
-                }
-                apply_row_gains(g, &main, start, &keep, nchan, ncorr, &mut data)?;
-            }
-            let flag = bools(&main.read("FLAG", start, count)?, "FLAG")?;
-            let weights = if sel.unit_weights {
-                vec![1.0f32; count as usize * nchan * ncorr]
-            } else if weight_spectrum {
-                floats(
-                    &main.read("WEIGHT_SPECTRUM", start, count)?,
-                    "WEIGHT_SPECTRUM",
-                )?
-            } else {
-                let w = floats(&main.read("WEIGHT", start, count)?, "WEIGHT")?;
-                let mut full = Vec::with_capacity(count as usize * nchan * ncorr);
-                for row in w.chunks_exact(ncorr) {
-                    for _ in 0..nchan {
-                        full.extend_from_slice(row);
-                    }
-                }
-                full
-            };
-            let cells = nchan * ncorr;
-            if data.len() != count as usize * cells * 2
-                || flag.len() != count as usize * cells
-                || weights.len() != count as usize * cells
-            {
-                return err(format!(
-                    "rows {start}..{}: data, FLAG or weights do not hold {ncorr} correlations × {nchan} channels",
-                    start + count
-                ));
-            }
-            // Stokes I per row in parallel: the rows are independent.
-            let kept: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
-            for &i in &kept {
-                out.uvw.extend_from_slice(&uvw[3 * i..3 * i + 3]);
-                out.flag_row.push(flag_row[i] != 0);
-            }
-            let first = out.vis.len();
-            let cells_kept = kept.len() * nchan;
-            out.vis.resize(first + cells_kept, Complex::new(0.0, 0.0));
-            out.weight.resize(first + cells_kept, 0.0);
-            out.vis[first..]
-                .par_chunks_mut(nchan)
-                .zip(out.weight[first..].par_chunks_mut(nchan))
-                .zip(kept.par_iter())
-                .for_each(|((vis, wgt), &i)| {
-                    for ch in 0..nchan {
-                        let cell = i * cells + ch * ncorr;
-                        let (d, w, f) = (
-                            &data[2 * cell..2 * (cell + ncorr)],
-                            &weights[cell..cell + ncorr],
-                            &flag[cell..cell + ncorr],
-                        );
-                        let (v, w) = if pol == Pol::I {
-                            stokes_cell(d, w, f, a, b)
-                        } else {
-                            stokes::cell(pol, d, w, f, a, b, direct)
-                        };
-                        vis[ch] = Complex::new(v.0, v.1);
-                        wgt[ch] = w;
+            f(&out)?;
+            out.uvw.clear();
+            out.flag_row.clear();
+            out.vis.clear();
+            out.weight.clear();
+        }
+        return Ok(out);
+    }
+    // Several chunks at once (issue #440): the read and decode of a chunk
+    // ran on one thread at 164 MB/s while the pool idled. A source read
+    // through the extension takes the GIL per call, so it stays on this
+    // thread; so does a single chunk.
+    let workers = match main {
+        Main::Source(..) => 1,
+        Main::Table(_) => {
+            let chunk_bytes = (step as usize * nchan * ncorr * 8).max(1);
+            (READ_BUDGET_BYTES / chunk_bytes)
+                .clamp(1, rayon::current_num_threads())
+                .min(chunks.len())
+        }
+    };
+    // The row masks of every chunk, kept for the second pass. Counting the
+    // selected rows first allocates each array once at its size: grown by
+    // doubling, the visibilities would pass through up to three times their
+    // size.
+    let masks: Vec<Vec<bool>> = if workers > 1 {
+        chunks
+            .par_iter()
+            .map(|&(s, c)| selected(s, c))
+            .collect::<Result<_, _>>()?
+    } else {
+        chunks
+            .iter()
+            .map(|&(s, c)| selected(s, c))
+            .collect::<Result<_, _>>()?
+    };
+    let kept: Vec<usize> = masks
+        .iter()
+        .map(|m| m.iter().filter(|&&k| k).count())
+        .collect();
+    let rows: usize = kept.iter().sum();
+    // Every chunk's place in the output is fixed by the counts, so the
+    // order, and every value, is that of the serial loop whatever the
+    // schedule.
+    out.uvw = vec![0.0; 3 * rows];
+    out.flag_row = vec![false; rows];
+    let cells = rows * nchan;
+    if workers > 1 {
+        (0..cells)
+            .into_par_iter()
+            .map(|_| Complex::new(0.0, 0.0))
+            .collect_into_vec(&mut out.vis);
+        (0..cells)
+            .into_par_iter()
+            .map(|_| 0.0f32)
+            .collect_into_vec(&mut out.weight);
+    } else {
+        out.vis = vec![Complex::new(0.0, 0.0); cells];
+        out.weight = vec![0.0; cells];
+    }
+    let mut slots = Vec::with_capacity(chunks.len());
+    {
+        let (mut uvw, mut flag_row) = (&mut out.uvw[..], &mut out.flag_row[..]);
+        let (mut vis, mut weight) = (&mut out.vis[..], &mut out.weight[..]);
+        for &k in &kept {
+            let (u, ur) = std::mem::take(&mut uvw).split_at_mut(3 * k);
+            let (f, fr) = std::mem::take(&mut flag_row).split_at_mut(k);
+            let (v, vr) = std::mem::take(&mut vis).split_at_mut(k * nchan);
+            let (w, wr) = std::mem::take(&mut weight).split_at_mut(k * nchan);
+            (uvw, flag_row, vis, weight) = (ur, fr, vr, wr);
+            slots.push(Mutex::new(Some(ChunkOut {
+                uvw: u,
+                flag_row: f,
+                vis: v,
+                weight: w,
+            })));
+        }
+    }
+    let one = |i: usize| -> Result<(), String> {
+        if kept[i] == 0 {
+            return Ok(());
+        }
+        let slot = slots[i]
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+            .expect("each chunk is formed once");
+        let (start, count) = chunks[i];
+        form.chunk(start, count, &masks[i], slot)
+    };
+    if workers == 1 {
+        (0..chunks.len()).try_for_each(one)?;
+    } else {
+        // Each worker takes the next chunk in row order, so at most
+        // `workers` chunks are in memory and the reads stay near-sequential.
+        // The first error in row order is returned.
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let failed: Mutex<Option<(usize, String)>> = Mutex::new(None);
+        rayon::scope(|s| {
+            for _ in 0..workers {
+                s.spawn(|_| {
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if i >= chunks.len() {
+                            break;
+                        }
+                        if failed
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .as_ref()
+                            .is_some_and(|(j, _)| *j < i)
+                        {
+                            break;
+                        }
+                        if let Err(e) = one(i) {
+                            let mut f = failed.lock().unwrap_or_else(|e| e.into_inner());
+                            if f.as_ref().is_none_or(|(j, _)| i < *j) {
+                                *f = Some((i, e));
+                            }
+                        }
                     }
                 });
-            if let Some(f) = sink.as_mut() {
-                f(&out)?;
-                out.uvw.clear();
-                out.flag_row.clear();
-                out.vis.clear();
-                out.weight.clear();
             }
+        });
+        if let Some((_, e)) = failed.into_inner().unwrap_or_else(|e| e.into_inner()) {
+            return Err(e);
         }
-        start += count;
     }
+    drop(slots);
     Ok(out)
+}
+
+/// The bytes of complex cells (eight per correlation, as the column reads)
+/// of all the chunks [`read_ms`] holds at once (issue #440): at D's 4,096
+/// channels a chunk is 256 MB of cells and about 0.6 GB in all while it is
+/// formed, so eight chunks, about 5 GB, are read and decoded together.
+const READ_BUDGET_BYTES: usize = 2 << 30;
+
+/// A chunk's place in the output: its selected rows' `uvw` (3 per row),
+/// row flags, visibilities and weights (`nchan` per row).
+struct ChunkOut<'a> {
+    uvw: &'a mut [f64],
+    flag_row: &'a mut [bool],
+    vis: &'a mut [Complex<f32>],
+    weight: &'a mut [f32],
+}
+
+/// What forming a chunk's Stokes values needs: the input, the selection and
+/// the band's layout.
+struct Former<'a> {
+    main: &'a Main<'a>,
+    sel: &'a Selection,
+    nchan: usize,
+    ncorr: usize,
+    a: usize,
+    b: usize,
+    direct: bool,
+    weight_spectrum: bool,
+}
+
+impl Former<'_> {
+    /// Read rows `start..start + count`, apply the gains, and write the rows
+    /// `keep` selects, in row order, into `out`.
+    fn chunk(&self, start: u64, count: u64, keep: &[bool], out: ChunkOut) -> Result<(), String> {
+        let (main, sel, nchan, ncorr) = (self.main, self.sel, self.nchan, self.ncorr);
+        let (a, b, direct, pol) = (self.a, self.b, self.direct, sel.polarization);
+        let flag_row = bools(&main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
+        let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
+        let mut data = complex_f32(
+            &main.read(&sel.data_column, start, count)?,
+            &sel.data_column,
+        )?;
+        if let Some(g) = &sel.gains {
+            if data.len() != count as usize * nchan * ncorr * 2 {
+                return err(format!(
+                    "rows {start}..{}: {} does not hold {ncorr} correlations × {nchan} channels",
+                    start + count,
+                    sel.data_column
+                ));
+            }
+            apply_row_gains(g, main, start, keep, nchan, ncorr, &mut data)?;
+        }
+        let flag = bools(&main.read("FLAG", start, count)?, "FLAG")?;
+        let weights = if sel.unit_weights {
+            vec![1.0f32; count as usize * nchan * ncorr]
+        } else if self.weight_spectrum {
+            floats(
+                &main.read("WEIGHT_SPECTRUM", start, count)?,
+                "WEIGHT_SPECTRUM",
+            )?
+        } else {
+            let w = floats(&main.read("WEIGHT", start, count)?, "WEIGHT")?;
+            let mut full = Vec::with_capacity(count as usize * nchan * ncorr);
+            for row in w.chunks_exact(ncorr) {
+                for _ in 0..nchan {
+                    full.extend_from_slice(row);
+                }
+            }
+            full
+        };
+        let cells = nchan * ncorr;
+        if data.len() != count as usize * cells * 2
+            || flag.len() != count as usize * cells
+            || weights.len() != count as usize * cells
+        {
+            return err(format!(
+                "rows {start}..{}: data, FLAG or weights do not hold {ncorr} correlations × {nchan} channels",
+                start + count
+            ));
+        }
+        let kept: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
+        for (j, &i) in kept.iter().enumerate() {
+            out.uvw[3 * j..3 * j + 3].copy_from_slice(&uvw[3 * i..3 * i + 3]);
+            out.flag_row[j] = flag_row[i] != 0;
+        }
+        // Stokes I per row in parallel: the rows are independent.
+        out.vis
+            .par_chunks_mut(nchan)
+            .zip(out.weight.par_chunks_mut(nchan))
+            .zip(kept.par_iter())
+            .for_each(|((vis, wgt), &i)| {
+                for ch in 0..nchan {
+                    let cell = i * cells + ch * ncorr;
+                    let (d, w, f) = (
+                        &data[2 * cell..2 * (cell + ncorr)],
+                        &weights[cell..cell + ncorr],
+                        &flag[cell..cell + ncorr],
+                    );
+                    let (v, w) = if pol == Pol::I {
+                        stokes_cell(d, w, f, a, b)
+                    } else {
+                        stokes::cell(pol, d, w, f, a, b, direct)
+                    };
+                    vis[ch] = Complex::new(v.0, v.1);
+                    wgt[ch] = w;
+                }
+            });
+        Ok(())
+    }
 }
 
 /// `CHAN_WIDTH` of the spectral window of `sel`'s data description, in the
@@ -1327,6 +1496,97 @@ mod tests {
         let g = gridding_weights(&back, WeightClass::Natural, 64, 1e-3).unwrap();
         assert_eq!(g.count, 12);
         assert_eq!(g.total, 96.0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Issue #440: chunks read on several threads give the bytes of one
+    /// chunk read on one, with unselected rows inside a chunk, a chunk with
+    /// no selected row and a short last chunk; so does the sink's path.
+    #[test]
+    fn parallel_chunks_equal_one_chunk_and_the_sink() {
+        let dir = std::env::temp_dir().join(format!("gemclean-chunks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.ms");
+        let (nrow, nchan) = (23usize, 5usize);
+        let uvw: Vec<f64> = (0..3 * nrow).map(|i| (i as f64 * 0.37).sin() * 900.0).collect();
+        // Rows 6 and 7 (chunk 3 of two rows) and 12 are autocorrelations.
+        let ant1: Vec<i32> = (0..nrow as i32).map(|r| r % 7).collect();
+        let ant2: Vec<i32> = (0..nrow as i32)
+            .map(|r| if [6, 7, 12].contains(&r) { r % 7 } else { r % 7 + 1 })
+            .collect();
+        let freq = vec![1.0e9, 1.05e9, 1.1e9, 1.15e9, 1.2e9];
+        let data: Vec<f32> = (0..2 * nrow * nchan * 4)
+            .map(|i| ((i * 7919) % 1013) as f32 * 0.01 - 5.0)
+            .collect();
+        let weight: Vec<f32> = (0..nrow * nchan * 4)
+            .map(|i| 0.5 + ((i * 31) % 17) as f32 * 0.25)
+            .collect();
+        write_ms(
+            &path,
+            &MsArrays {
+                uvw: &uvw,
+                antenna1: &ant1,
+                antenna2: &ant2,
+                time: &vec![5.0e9; nrow],
+                interval: 8.0,
+                freq: &freq,
+                data: &data,
+                weight_spectrum: &weight,
+                antennas: &[[1.0, 2.0, 3.0]; 8],
+                dish_diameter: 13.5,
+                phase_dir: (1.0, -0.6),
+            },
+        )
+        .unwrap();
+        let one = read_ms(
+            &path,
+            &Selection {
+                chunk_rows: 1000,
+                ..Selection::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(one.rows(), nrow - 3);
+        let bits = |d: &StokesI| {
+            (
+                d.uvw.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                d.flag_row.clone(),
+                d.vis
+                    .iter()
+                    .map(|v| (v.re.to_bits(), v.im.to_bits()))
+                    .collect::<Vec<_>>(),
+                d.weight.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            )
+        };
+        let small = Selection {
+            chunk_rows: 2,
+            ..Selection::default()
+        };
+        for threads in [1, 4] {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap();
+            let many = pool.install(|| read_ms(&path, &small)).unwrap();
+            assert_eq!(bits(&many), bits(&one), "{threads} threads");
+        }
+        let mut sunk = StokesI {
+            uvw: Vec::new(),
+            vis: Vec::new(),
+            weight: Vec::new(),
+            flag_row: Vec::new(),
+            ..one.clone()
+        };
+        let mut sink = |c: &StokesI| {
+            sunk.uvw.extend_from_slice(&c.uvw);
+            sunk.flag_row.extend_from_slice(&c.flag_row);
+            sunk.vis.extend_from_slice(&c.vis);
+            sunk.weight.extend_from_slice(&c.weight);
+            Ok(())
+        };
+        let head = read_ms_chunks(&path, &small, &mut sink).unwrap();
+        assert_eq!(head.rows(), 0);
+        assert_eq!(bits(&sunk), bits(&one));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
