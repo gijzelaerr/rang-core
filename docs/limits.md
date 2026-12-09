@@ -89,6 +89,18 @@ limit, not solved (below).
   ({doc}`learned`), but no weights file ships (below).
 - **GPU paths need a source build** with the core's `gpu` feature; the wheels
   are CPU only ({doc}`installation`).
+- **GPU tolerances.** The f64 GPU gridder agrees with the CPU path to 1e-10 of
+  the image peak on the comparator inputs and 1e-12 on the unit tests
+  ({gh}`research/x2-wgpu.md`, criteria 4 and 7); the PSF normalisation is
+  derived from the GPU PSF and is not bit-equal (2-4e-16 relative). The f32
+  path (`RANG_GRIDDER_GPU_PRECISION=f32`) is held to 1e-4 of the peak only,
+  outside the f64 bound. The GPU FFT takes padded sizes whose prime factors
+  are at most 13; other sizes are refused, except in lightcurve snapshots,
+  which pad up to the next supported size on both devices (issue #400).
+- **GPU parity runs only on a host with an adapter.** CI has none: there the
+  GPU tests report `GPU parity: not run` rather than pass, and
+  `RANG_REQUIRE_GPU=1` makes them fail instead (issue #368). The scheduled run
+  on the GPU host is `tools/gpu_parity.py` (issue #405).
 
 ## Learned stages (0.4.0)
 

@@ -324,7 +324,10 @@ def snapshot(
     `gridder` "wgrid" is the exact wgridder (CPU); "wstack" is rang's
     w-stacking gridder (`core_grid.invert`: 64 w layers, padding 1.2) on
     `device` cpu or gpu (f64; research/ts-p1.md 13.3), normalised by its PSF
-    centre."""
+    centre. Its padded grid is the next size the GPU FFT takes at or above
+    WSClean's 1.2 (`core_grid.gpu_padding`; issue #400), on both devices so
+    they stay comparable: 2048 pads to 2464, not 2460, which the GPU path
+    refused; sizes already supported, such as 2000 (2400), are unchanged."""
     wsum = float(np.sum(weight, dtype=np.float64))
     if wsum <= 0.0:
         return np.full((size, size), np.nan)
@@ -338,6 +341,7 @@ def snapshot(
             width=size,
             height=size,
             scale_arcsec=scale_arcsec,
+            padding=core_grid.gpu_padding(size),
             gridder="wstack",
             device=device,
             precision="f64",
