@@ -208,6 +208,31 @@ fn peak_of_clean(report: &str) -> u64 {
     peaks(&report[from..]).0
 }
 
+/// The heap held at the end of each PSF build phase (`entry N: psf and
+/// beam`), in order, from the report's phase list.
+fn held_after_builds(report: &str) -> Vec<u64> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(i) = report[from..].find("\"label\": \"entry ") {
+        let at = from + i;
+        let line_end = report[at..].find('}').map_or(report.len(), |j| at + j);
+        let phase = &report[at..line_end];
+        from = line_end;
+        if !phase.contains(": psf and beam\"") {
+            continue;
+        }
+        let key = "\"heap_end_bytes\":";
+        let k = phase.find(key).expect("heap_end_bytes") + key.len();
+        let digits: String = phase[k..]
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        out.push(digits.parse().unwrap());
+    }
+    out
+}
+
 /// Run the `-reorder` case: the FITS files' bytes by name, the peak heap and
 /// the peak heap of the clean.
 fn run_reorder_case(
@@ -377,6 +402,23 @@ fn reorder_keeps_the_bytes_and_lowers_the_peak_heap() {
             "the {beams} beam exteriors are not held as f32"
         );
     }
+    // With -reorder each beam's exterior waits in the file from its PSF
+    // build to the clean (research/iquv-memory.md), so the heap held after
+    // the last build has grown by less than the later beams' exteriors since
+    // the first. The overall peak above cannot see this: it is the read's
+    // chunk buffers (232,364,245 bytes on Windows 2026-12-09, as on
+    // 2026-11-16), and at 128² the exteriors are 4 × 260,100 bytes. On
+    // Windows 2026-12-09 the growth was 308,352 bytes parked and 1,088,652
+    // with the parking reverted, against (4 − 1) × 260,100 = 780,300
+    // (post hoc). Counted bytes asked for, so the same on every platform.
+    let held = held_after_builds(&report_reorder);
+    let growth = held.last().unwrap().saturating_sub(*held.first().unwrap());
+    assert!(
+        growth < (beams - 1) * one,
+        "-reorder: the heap after the PSF builds grew by {growth} bytes, over \
+         {} later exteriors of {one}: are the exteriors parked? ({held:?})",
+        beams - 1
+    );
     // GEMCLEAN_MEMORY_KEEP keeps the case's MS for the identity sweeps
     // (research/gemclean-memory3.md).
     if std::env::var_os("GEMCLEAN_MEMORY_KEEP").is_some() {

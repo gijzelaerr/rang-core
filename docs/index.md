@@ -14,7 +14,7 @@ command are `rang-core`, the Python package is `rang`, and the imager is
 for *rank*, the first thing the identifiability survey measures.
 
 ```{important}
-**Status, December 2026 (0.5.0): a tested research demonstrator,
+**Status, December 2026 (0.6.0): a tested research demonstrator,
 not an operational calibrator.** No novelty is claimed: the goal is better
 calibration and imaging at comparable cost, or comparable quality at much lower
 cost, and neither has been shown. Two questions are closed as null, as tested: a
@@ -28,11 +28,13 @@ pilot (measured 2026-11-10, {gh}`research/g7-defaults.md`). Acceptance:
 
 - MeerKAT UHF runs end to end but is **not validated**: the gate is not met as
   frozen on either track; gate 4 waits for H's CARACal arm ({gh}`research/uhf-gate.md`).
-- S band is **not validated**: the first block (S0) reads B, three rows not met;
-  the second (S1) is not read yet ({gh}`research/sband-gate.md`).
+- S band runs and is **not validated**: both blocks (S0, S1; 1750-2844 MHz) read
+  B, three rows not met; S2-S4 not covered ({gh}`research/sband-gate.md`).
 - L band on processed data (E2-A, E2-B) misses some gates. Native L-band data
   (E2-N) met 17 of 25 rows as frozen; a corrected CASA rerun, post hoc, puts the
-  3b rows within tolerance ({gh}`research/e2n-followup.md`).
+  3b rows within tolerance ({gh}`research/e2n-followup.md`). Gate 3c (GeMClean
+  against WSClean) stays a limitation: a simulation does not reproduce the
+  difference ({gh}`research/gate3c-attrib.md`).
 - Against CARACal's shipped strategy (E3), E2-B is measured: 6,926 s for CARACal,
   6,195 s for rang. E2-A has no recorded result.
 

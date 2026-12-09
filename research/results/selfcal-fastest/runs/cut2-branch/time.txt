@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261207-selfcal-fastest/venv-branch/bin/python /home/gijs/Worktrees/rang/selfcal-fastest/research/results/selfcal-fastest/profile.py /home/gijs/rang-data/outputs/20261207-selfcal-fastest/cut/branch/profile.json -- selfcal --run-dir /home/gijs/rang-data/outputs/20261207-selfcal-fastest/cut/branch/run /home/gijs/rang-data/outputs/20261207-selfcal-fastest/cut/branch/config.yaml /home/gijs/rang-data/outputs/20261207-selfcal-fastest/cut/branch/run.ms"
+	User time (seconds): 13394.66
+	System time (seconds): 1188.55
+	Percent of CPU this job got: 664%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 36:36.25
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 30439204
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 397911410
+	Voluntary context switches: 6530563
+	Involuntary context switches: 2544545
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 65950664
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

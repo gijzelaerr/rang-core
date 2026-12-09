@@ -147,6 +147,24 @@ def _keep_better(fft, zero, data, model, weights, flag, flag_row, a1, a2, tb, di
     return out, [int(i) for i in np.flatnonzero(better)]
 
 
+def _state_buffers(iterations, nparam, ngain):
+    """The kept states of a `delay_and_offset` chunk (`solve`'s `keep`,
+    research/selfcal-fastest.md) for `iterations` iterations."""
+    n = max(int(iterations), 1) if nparam else 0
+    return {
+        "params": np.zeros(4 * n * nparam, np.float64),
+        "param_flags": np.zeros(n * nparam, np.int8),
+        "gain_flags": np.zeros(n * ngain, np.int8),
+        "fractions": np.zeros(n, np.float64),
+    }
+
+
+def state_bytes(iterations, ntime, nfreq, nchan, nant):
+    """Bytes of `_state_buffers` for a chunk of `ntime` intervals."""
+    n = max(int(iterations), 1)
+    return n * (33 * ntime * nfreq * nant + ntime * nchan * nant + 8)
+
+
 def solve(
     data,
     model,
@@ -172,6 +190,7 @@ def solve(
     trace=False,
     zero_start=False,
     refantmode="flex",
+    keep=None,
 ):
     """Solve one delay term on arrays (rows, chans, 4 correlations).
 
@@ -205,9 +224,22 @@ def solve(
     the reference through unflagged baselines (CASA's K uses the first refant
     and its direct baselines only); `"strict"`, CASA's rule exactly. Where the
     first refant has data and every antenna with data has an unflagged
-    baseline to it, both give CASA's result bit for bit."""
+    baseline to it, both give CASA's result bit for bit.
+
+    `keep` (`delay_and_offset` without `zero_start`; a chunk of
+    `rang.cal_chunks.replayed_kept`, research/selfcal-fastest.md):
+    `"record"` with `trace` also keeps every iteration's state and returns
+    `(counts, error, ngains, states)`; `("prior", counts, ngains)` sums the
+    other chunks' counts (an `(k, 2)` array, `k >= max_iterations`) and
+    gains into the stop test, and the solution's fraction is that test's;
+    `("resume", states)` finishes this chunk from its recorded `states`
+    after `max_iterations` iterations without iterating again."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
+    if keep is not None and (kind != "delay_and_offset" or zero_start):
+        raise ValueError("keep applies to delay_and_offset without zero_start")
+    if keep is not None and (keep == "record") != bool(trace):
+        raise ValueError("keep: 'record' with trace, 'prior' or 'resume' without")
     if refantmode not in ("flex", "strict"):
         raise ValueError("refantmode must be flex or strict")
     refants = [int(r) for r in np.atleast_1d(refant)]
@@ -221,7 +253,11 @@ def solve(
         raise ValueError("chan_freq must hold one frequency per channel")
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
     weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
-    flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
+    flag = np.broadcast_to(flag, data.shape)
+    if flag.dtype == np.bool_ and flag.flags.c_contiguous:
+        flag = flag.view(np.uint8)  # the same bytes, not copied
+    else:
+        flag = np.ascontiguousarray(flag, np.uint8)
     if nrow == 0 or nchan == 0:
         raise ValueError(f"no data to solve: {nrow} rows of {nchan} channels")
     data, model, weights, flag = cal_gain.finite_cells(data, model, weights, flag)
@@ -235,13 +271,20 @@ def solve(
         else np.asarray(freq_bin, np.int64)
     )
     ntime, nfreq = int(time_bin.max()) + 1, int(freq_bin.max()) + 1
-    order = np.argsort(time_bin, kind="stable")
+    if len(time_bin) < 2 or bool(np.all(time_bin[1:] >= time_bin[:-1])):
+        # Already in time order (an MS chunk; research/selfcal-fastest.md):
+        # the stable sort is the identity, and its copies are not made.
+        tb = time_bin
+    else:
+        order = np.argsort(time_bin, kind="stable")
 
-    def sorted_rows(x):
-        return np.ascontiguousarray(x[order])
+        def sorted_rows(x):
+            return np.ascontiguousarray(x[order])
 
-    data, model, weights, flag = (sorted_rows(x) for x in (data, model, weights, flag))
-    a1, a2, flag_row, tb = (sorted_rows(x) for x in (a1, a2, flag_row, time_bin))
+        data, model, weights, flag = (
+            sorted_rows(x) for x in (data, model, weights, flag)
+        )
+        a1, a2, flag_row, tb = (sorted_rows(x) for x in (a1, a2, flag_row, time_bin))
     fb = np.ascontiguousarray(freq_bin, np.uint32)
     nparam = ntime * nfreq * nant
     ngain = ntime * nchan * nant
@@ -266,6 +309,12 @@ def solve(
             counts = np.zeros(2 * max(int(max_iterations), 1), np.uint64)
             if kind == "delay":
                 n, error = ext.cal_delay_trace(*common, counts)
+            elif keep == "record":
+                states = _state_buffers(max_iterations, nparam, ngain)
+                n, error = ext.cal_delay_offset_trace_kept(
+                    *common, bool(offset_start), counts, *states.values()
+                )
+                return counts[: 2 * n].reshape(-1, 2), error, ngain, states
             else:
                 n, error = ext.cal_delay_offset_trace(
                     *common, bool(offset_start), counts
@@ -283,6 +332,21 @@ def solve(
             it, fr = ext.cal_delay_solve(
                 *common, r["delays"], r["pflags"], r["err"], r["gflags"], r["gains"]
             )
+        elif keep is not None:
+            prior, prior_ngains, start_at = np.zeros(0, np.uint64), 0, 0
+            states = _state_buffers(0, 0, 0)
+            if keep[0] == "prior":
+                prior = np.ascontiguousarray(keep[1], np.uint64).reshape(-1)
+                prior_ngains = int(keep[2])
+            elif keep[0] == "resume":
+                states, start_at = keep[1], int(max_iterations)
+            else:
+                raise ValueError(f"unknown keep {keep[0]!r}")
+            it, fr = ext.cal_delay_offset_solve_kept(
+                *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
+                r["err"], r["gflags"], r["gains"], prior, prior_ngains, start_at,
+                *states.values(),
+            )  # fmt: skip
         else:
             it, fr = ext.cal_delay_offset_solve(
                 *common, bool(offset_start), r["delays"], r["offsets"], r["pflags"],
@@ -568,7 +632,7 @@ def _solve_field(fld, tb, *, budget, what, average=False, **opts):
     row_w = np.zeros(len(tb))
     with core_ms.open_table(fld.ms) as reader:
 
-        def run(chunk, max_iterations, stop_fraction, trace):
+        def run(chunk, max_iterations, stop_fraction, trace, keep=None):
             pos = chunk.pos
             if avg is None:
                 arr = cal_chunks.load(
@@ -583,19 +647,34 @@ def _solve_field(fld, tb, *, budget, what, average=False, **opts):
                 if not trace:
                     row_w[arr["src"]] = arr["row_w"]
             kw = dict(opts, max_iterations=max_iterations, stop_fraction=stop_fraction)
+            if keep is not None:
+                kw["keep"] = keep
             return solve(
                 arr["data"], arr["model"], arr["weights"], arr["flag"],
                 flag_row[pos], ant1[pos], ant2[pos],
                 bins[pos] - chunk.t0, trace=trace, **kw,
             )  # fmt: skip
 
-        results, replay = cal_chunks.replayed(
-            chunks,
-            run,
-            max_iterations=opts["max_iterations"],
-            stop_fraction=opts["stop_fraction"],
-            row_w=row_w,
-        )
+        replay_kw = {
+            "max_iterations": opts["max_iterations"],
+            "stop_fraction": opts["stop_fraction"],
+            "row_w": row_w,
+        }
+        if opts.get("kind", "delay_and_offset") == "delay_and_offset" and not opts.get(
+            "zero_start"
+        ):
+            # research/selfcal-fastest.md: the earlier chunks' pass 1 kept
+            nfreq = (
+                1 if opts.get("freq_bin") is None else int(np.max(opts["freq_bin"])) + 1
+            )
+            results, replay = cal_chunks.replayed_kept(
+                chunks, run, **replay_kw,
+                state_bytes=lambda c: state_bytes(
+                    opts["max_iterations"], c.t1 - c.t0, nfreq, nchan, int(opts["nant"])
+                ),
+            )  # fmt: skip
+        else:
+            results, replay = cal_chunks.replayed(chunks, run, **replay_kw)
     sol = results[0]
     if replay is not None:
         if "zero_start_intervals" in sol.settings:

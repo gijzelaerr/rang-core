@@ -1469,8 +1469,32 @@ pub fn solve_traced(
     ))
 }
 
+/// Whether every value of `a` is finite, scanned in parallel (the
+/// solvers' non-finite guard, `rang.cal_gain.finite_cells`;
+/// `research/selfcal-fastest.md`).
+pub fn all_finite(a: &[f32]) -> bool {
+    a.par_chunks(1 << 16)
+        .all(|c| c.iter().all(|x| x.is_finite()))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn all_finite_finds_every_non_finite_value() {
+        let mut a = vec![1f32; 3 << 16];
+        assert!(all_finite(&a) && all_finite(&[]));
+        for (i, x) in [
+            (0, f32::NAN),
+            (1 << 16, f32::INFINITY),
+            ((3 << 16) - 1, f32::NEG_INFINITY),
+        ] {
+            a[i] = x;
+            assert!(!all_finite(&a));
+            a[i] = -0.;
+        }
+        assert!(all_finite(&a));
+    }
+
     use super::*;
 
     fn simulate(truth: &[Jones], nchan: usize) -> (Vec<f32>, Vec<f32>, Vec<u32>, Vec<u32>) {

@@ -1478,6 +1478,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
+  -padding <factor>         weight grid size over image size (WSClean's -padding, default
+                            1.2): the uv cell of uniform and Briggs weighting; no image
+                            padding (the gridder is exact over the field)
   -taper-gaussian <angle>   Gaussian taper of the weights, beam size (plain number: asec)
   -taper-tukey <lambda>     Tukey transition below -maxuv-l
   -taper-inner-tukey <l>    Tukey transition above -minuv-l

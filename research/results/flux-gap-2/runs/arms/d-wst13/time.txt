@@ -1,0 +1,23 @@
+	Command being timed: "apptainer exec /home/gijs/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif wsclean -name /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/d-wst13/img -field 3 -data-column CORRECTED_DATA -weight briggs 0 -size 4096 4096 -padding 1.3 -scale 2asec -niter 0 -gain 0.1 -mgain 0.9 -pol I -channels-out 3 -join-channels -auto-threshold 0.5 -auto-mask 6 -fit-spectral-pol 2 -no-mfs-weighting -gridder wstacking -wstack-nwlayers-factor 3 -j 4 -abs-mem 100 -parallel-gridding 1 -no-update-model-required -temp-dir /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/d-wst13/tmp /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms"
+	User time (seconds): 324.68
+	System time (seconds): 39.62
+	Percent of CPU this job got: 246%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:27.92
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12219100
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 356
+	Minor (reclaiming a frame) page faults: 10770150
+	Voluntary context switches: 1760968
+	Involuntary context switches: 1461
+	Swaps: 0
+	File system inputs: 352
+	File system outputs: 12414624
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

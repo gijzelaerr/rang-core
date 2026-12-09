@@ -867,6 +867,77 @@ def replayed(chunks, run, *, max_iterations, stop_fraction, row_w=None):
     return results, (j + 1, float(fraction))
 
 
+# The most bytes of kept solver states a `replayed_kept` holds at once
+# (research/selfcal-fastest.md); above it, `replayed`.
+KEPT_STATE_BYTES = 1 << 30
+
+
+def replayed_kept(
+    chunks, run, *, max_iterations, stop_fraction, state_bytes, row_w=None
+):
+    """`replayed` for a kernel that can keep its states
+    (research/selfcal-fastest.md; the `delay_and_offset` term): the same
+    results, iterations and fraction, with less work. Every chunk but the
+    last is traced with the stop test off as in pass 1, keeping each
+    iteration's state (`run(..., trace=True, keep="record")` returns
+    `(counts, error, ngains, states)`); the last chunk is solved once with
+    their summed counts in its stop test (`keep=("prior", counts,
+    ngains)`), which finds the one-call stop `j` while it iterates; each
+    earlier chunk is then finished from its states at `j + 1` iterations
+    without iterating again (`keep=("resume", states)`, its delay errors on
+    its data). `replayed` runs instead for one chunk, inside a `Dispatch`
+    or `Only`, when the kept states of the earlier chunks would exceed
+    `KEPT_STATE_BYTES` (`state_bytes(chunk)` each), and from the point
+    where an earlier chunk's trace ends in a solver error."""
+    plain = {
+        "max_iterations": max_iterations,
+        "stop_fraction": stop_fraction,
+        "row_w": row_w,
+    }
+    if (
+        len(chunks) == 1
+        or _DISPATCH.get() is not None
+        or sum(state_bytes(c) for c in chunks[:-1]) > KEPT_STATE_BYTES
+    ):
+        return replayed(chunks, run, **plain)
+    want = max(int(max_iterations), 1)
+    totals, ngains, first, kept = None, 0, None, []
+    for c in chunks[:-1]:
+        counts, error, n, states = run(c, max_iterations, STOP_OFF, True, keep="record")
+        counts = np.asarray(counts, np.int64).reshape(-1, 2)
+        ngains += int(n)
+        if error is not None and (first is None or error[0] < first[0]):
+            first = error
+        if totals is None:
+            totals = counts
+        else:
+            k = min(len(totals), len(counts))
+            totals = totals[:k] + counts[:k]
+        kept.append(states)
+    if first is not None or len(totals) < want:
+        # replayed's pass 1 for the last chunk, its stop and its pass 2
+        counts, error, n = run(chunks[-1], max_iterations, STOP_OFF, True)
+        counts = np.asarray(counts, np.int64).reshape(-1, 2)
+        if error is not None and (first is None or error[0] < first[0]):
+            first = error
+        k = min(len(totals), len(counts))
+        j, fraction = _stop(
+            totals[:k] + counts[:k], ngains + int(n), first, stop_fraction
+        )
+        results = [run(c, j + 1, STOP_OFF, False) for c in chunks]
+        return results, (j + 1, float(fraction))
+    last = run(
+        chunks[-1], max_iterations, stop_fraction, False, keep=("prior", totals, ngains)
+    )
+    iterations, fraction = int(last.iterations), float(last.converged_fraction)
+    results = [
+        run(c, iterations, STOP_OFF, False, keep=("resume", states))
+        for c, states in zip(chunks[:-1], kept, strict=True)
+    ]
+    results.append(last)
+    return results, (iterations, fraction)
+
+
 def _stop(totals, ngains, first, stop_fraction):
     """The one-call solve's stop `(iteration, converged fraction)` from one
     run's summed counts; raises its error when no stop comes before it."""

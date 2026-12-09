@@ -1,0 +1,299 @@
+!!! WARNING: Parameter '-no-mfs-weighting' is deprecated and will be removed in a future version of WSClean.
+!!!          Use parameter '-no-mf-weighting' instead.
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
+=== IMAGING TABLE ===
+       # Pol Ch JG ²G FG FI In Freq(MHz)
+| Independent group:
++-+-J- 0  I   0  0  0  0  0  0  544-725 (341)
+  +-J- 1  I   1  0  1  1  0  0  725-906 (341)
+  +-J- 2  I   2  0  2  2  0  0  906-1088 (342)
+Reordering /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms into 3 x 1 parts.
+Reordering: 0%....10%....20%....30%....40%....50%....60%....70%....80%....90%....100%
+Initializing model visibilities: 0%....10%....20%....30%....40%....50%....60%....70%....80%....90%....100%
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing PSF ==
+Detected 503.8 GB of system memory, usage limited to 100 GB (frac=100%, abs limit=100GB)
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00314505:16062.9] lambdas, maxuvw=18583.6 lambda)
+Theoretic beam = 11.1''
+Minimal inversion size: 1921 x 1921, using optimal: 1944 x 1944
+Suggested number of w-layers: 120
+Will process 120/120 w-layers per pass.
+Gridding pass 0... 
+Rows that were required: 439425/0
+Fourier transforms...
+Gridded visibility count: 59345122
+Fitting beam... major=35.94'', minor=13.7'', PA=20.49 deg, theoretical=11.1''.
+Writing psf image... DONE
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing PSF ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00392602:20077.8] lambdas, maxuvw=23262.3 lambda)
+Theoretic beam = 8.87''
+Minimal inversion size: 2404 x 2404, using optimal: 2500 x 2500
+Suggested number of w-layers: 150
+Will process 150/150 w-layers per pass.
+Gridding pass 0... 
+Rows that were required: 439425/0
+Fourier transforms...
+Gridded visibility count: 73824679
+Fitting beam... major=28.9'', minor=10.98'', PA=20.51 deg, theoretical=8.87''.
+Writing psf image... DONE
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing PSF ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Determining min and max w & theoretical beam size... DONE (w=[0.00525826:23514.5] lambdas, maxuvw=27204.4 lambda)
+Theoretic beam = 7.58''
+Minimal inversion size: 2811 x 2811, using optimal: 2880 x 2880
+Suggested number of w-layers: 175
+Will process 175/175 w-layers per pass.
+Gridding pass 0... 
+Rows that were required: 439425/0
+Fourier transforms...
+Gridded visibility count: 36548590
+Fitting beam... major=24.01'', minor=8.42'', PA=21.8 deg, theoretical=7.58''.
+Writing psf image... DONE
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Writing dirty image...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Writing dirty image...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Writing dirty image...
+ == Deconvolving (1) ==
+Estimated standard deviation of background noise: 209.23 µJy
+Initial peak: 196.44 mJy at 3009,1876
+Next major iteration at: 19.64 mJy
+Performed 327 iterations in total, 327 in this major iteration with sub-minor optimization.
+Stopped on peak 19.64 mJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Continuing image-based deconvolution with auto-mask.
+Initial peak: 19.63 mJy at 3054,736
+Next major iteration at: 1.96 mJy
+Performed 1636 iterations in total, 1309 in this major iteration with sub-minor optimization.
+Stopped on peak 1.96 mJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Assigning from 3 to 3 channels...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+ == Deconvolving (2) ==
+Estimated standard deviation of background noise: 111.91 µJy
+Initial peak: 18.43 mJy at 2036,2044
+Next major iteration at: 1.84 mJy
+Performed 4737 iterations in total, 3101 in this major iteration with sub-minor optimization.
+Stopped on peak 1.84 mJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Continuing image-based deconvolution with auto-mask.
+Initial peak: -4.1 mJy at 1400,3652
+Major iteration threshold reached global threshold of 671.47 µJy: final major iteration.
+Performed 5388 iterations in total, 651 in this major iteration with sub-minor optimization.
+Stopped on peak -670.52 µJy, because the threshold was reached.
+Assigning from 3 to 3 channels...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+ == Deconvolving (3) ==
+Estimated standard deviation of background noise: 85.56 µJy
+Initial peak: 3.01 mJy at 0,23
+Major iteration threshold reached global threshold of 513.39 µJy: final major iteration.
+Performed 15524 iterations in total, 10136 in this major iteration with sub-minor optimization.
+Stopped on peak 513.31 µJy, because the threshold was reached.
+Auto-masking threshold reached; continuing next major iteration with deeper threshold and mask.
+Continuing image-based deconvolution with auto-mask.
+Peak was decreased by 83% in this iteration; using major loop gain of 0.413754 to finish this iteration.
+Initial peak: -980.47 µJy at 1038,335
+Next major iteration at: 574.8 µJy
+Performed 15544 iterations in total, 20 in this major iteration with sub-minor optimization.
+Stopped on peak -538.98 µJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Assigning from 3 to 3 channels...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+ == Deconvolving (4) ==
+Estimated standard deviation of background noise: 78.87 µJy
+Initial peak: -558.16 µJy at 1400,3652
+Next major iteration at: 55.82 µJy
+Performed 22682 iterations in total, 7138 in this major iteration with sub-minor optimization.
+Stopped on peak 55.8 µJy, because the minor-loop threshold was reached. Continuing cleaning after inversion/prediction round.
+Assigning from 3 to 3 channels...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+ == Deconvolving (5) ==
+Estimated standard deviation of background noise: 78.83 µJy
+Initial peak: 347.47 µJy at 1399,3651
+Major iteration threshold reached global threshold of 39.42 µJy: final major iteration.
+Performed 24451 iterations in total, 1769 in this major iteration with sub-minor optimization.
+Stopped on peak -39.4 µJy, because the threshold was reached.
+Assigning from 3 to 3 channels...
+Writing model image...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+ == Converting model image to visibilities ==
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Fourier transforms for pass 0... Predicting...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 0 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 1 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+Precalculating weights for Briggs'(0) weighting...
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+ == Constructing image ==
+Opening reordered part 2 for /home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms
+Gridding pass 0... Fourier transforms...
+5 major iterations were performed.
+Rendering sources to restored image (beam=13.7''-35.94'', PA=20.49 deg)... DONE
+Writing restored image... DONE
+Rendering sources to restored image (beam=10.98''-28.9'', PA=20.51 deg)... DONE
+Writing restored image... DONE
+Rendering sources to restored image (beam=8.42''-24.01'', PA=21.8 deg)... DONE
+Writing restored image... DONE
+Inversion: 00:11:08.491252, prediction: 00:05:09.928389, deconvolution: 00:00:56.986838
+Cleaning up temporary files...
+Fitting beam... major=29.66'', minor=11.4'', PA=20.23 deg, theoretical=7.58''.
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/c-ws13/img-MFS-psf.fits...
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/c-ws13/img-MFS-dirty.fits...
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/c-ws13/img-MFS-residual.fits...
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/c-ws13/img-MFS-model.fits...
+Rendering sources to restored image (beam=11.4''-29.66'', PA=20.23 deg)... DONE
+Writing /home/gijs/rang-data/outputs/20261209-flux-gap-2/arms/c-ws13/img-MFS-image.fits...
