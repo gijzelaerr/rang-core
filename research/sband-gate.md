@@ -969,6 +969,18 @@ primary and 3C 286 model rows, the flux transfer against CASA (≤ 0.0034 %) and
 (≤ 0.049 % against 0.3 %) on all three held-out scans. No fix was taken on either block
 (2026-12-07 and 2026-12-08). The band warning stays.
 
+## Amendment (post hoc, 2026-12-09): gate 3c's dirty row (#437)
+
+Post hoc: written after every reading of this gate's 3c row. Nothing above is
+rescored; the row as frozen stays **not met** for S0 and S1. `g3c-small-inversion.md`
+attributed the misses to WSClean's small inversion and the 1e-4 accuracy floor.
+From 2026-12-09, a run of `ug.py ws3c dirty` (through `sg.py`, which imports it) adds
+`-no-min-grid-resolution` to WSClean's dirty call, and `score3c` reads dirty L∞ at
+the 1e-4 floor, 5e-5, while the `*-3c.yaml` image stage runs GeMClean at the
+default 1e-4 (the frozen 1e-6 when it runs at 1e-6); `met_at_1e-6` is
+reported beside. Why 5e-5, and the before/after check on A1 small (3.1e-1 to
+5.8e-6 at 1e-4, 1.0e-7 with both at 1e-6): `g3c-small-inversion.md` section 7.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal

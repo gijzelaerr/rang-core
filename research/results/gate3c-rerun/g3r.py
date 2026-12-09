@@ -7,6 +7,8 @@ E2-A on glacier, each in its own run root R holding the leg's MS copy.
     python g3r.py wsclean MS R ARM KIND THREADS  ARM c3 | n; KIND dirty | clean
     python g3r.py logcheck R LABEL               WSClean log: minimal inversion, counts, maxuvw
     python g3r.py diff A_DIR B_DIR TAG OUT.json  WSClean dirty images against archived ones (R3)
+    python g3r.py score R_ARM ORACLE OUT.json [--dirty-only]
+                                                 e2_score3c_a at the dirty tolerance of the arm
 
 R/c3/rang-run is the leg's own run directory with the frozen 3-arcsec image
 stage (summary.json, config.resolved.json, FITS). Every arm's rang images go
@@ -16,6 +18,12 @@ R/ws-<arm>/ (dirty and clean together, as the original oracle directory).
 Containers run through e2_post.docker (Docker in WSL) or, on Linux, through
 e2n_nash's apptainer substitute. Every WSClean call gets
 -no-min-grid-resolution.
+
+Post hoc, 2026-12-09 (#437, research/g3c-small-inversion.md section 7): the
+dirty arms that run both imagers here (GeMClean n-dirty and d-dirty, WSClean
+arm n dirty) run at -wgridder-accuracy 1e-6 and keep the 1e-6 tolerance; arm
+c3's GeMClean images are the image stage's (1e-4), so WSClean's c3 dirty run
+stays at 1e-4 and `score` reads it at the 1e-4 floor (DIRTY_TOL_FLOOR).
 """
 
 import hashlib
@@ -37,6 +45,8 @@ if sys.platform.startswith("linux"):
 import e2_post as P
 
 NYQ = {"size": "6144", "scale": "2asec"}  # section 2: 12,288 arcsec kept
+DIRTY_ACC = "1e-6"  # both imagers' accuracy in a dirty arm (post hoc, #437)
+DIRTY_TOL_FLOOR = 5e-5  # dirty L-inf at the 1e-4 floor (post hoc, #437)
 BLOCK = 4000
 
 UNIT_PY = r"""
@@ -114,9 +124,9 @@ def unit(ms, r):
                     f"{P.QC_PY} -I /p/g3r_unit.py /c/{ms.name} /p/unit.json", "unit", 1)  # fmt: skip
 
 
-def _entry(r):
+def _entry(r, arm="c3"):
     s = json.loads(
-        (Path(r) / "c3" / "rang-run" / "image" / "summary.json").read_text(
+        (Path(r) / arm / "rang-run" / "image" / "summary.json").read_text(
             encoding="utf-8"
         )
     )
@@ -143,6 +153,7 @@ def arm_argv(r, arm, ms):
     gem = _set(gem, "-scale", NYQ["scale"])
     if arm.endswith("dirty"):
         gem = _set(gem, "-niter", "0")
+        gem = _set(gem, "-wgridder-accuracy", DIRTY_ACC)
     if arm.startswith("d-"):
         gem = _set(gem, "-average-channels", "1")
     gem[-1] = str(Path(ms))
@@ -185,6 +196,8 @@ def wsclean(ms, r, arm, kind, threads):
     if arm == "n":
         gem = _set(gem, "-size", NYQ["size"], NYQ["size"])
         gem = _set(gem, "-scale", NYQ["scale"])
+        if kind == "dirty":  # as GeMClean's n-dirty and d-dirty arms
+            gem = _set(gem, "-wgridder-accuracy", DIRTY_ACC)
     if "-scans" in gem:
         with core_ms.open_table(ms) as t:
             fids = np.asarray(t.getcol("FIELD_ID", 0, t.nrows))
@@ -239,6 +252,28 @@ def logcheck(r, label):
     return 0
 
 
+def score(r_arm, oracle, out, *flags):
+    """e2_score3c_a on arm R_ARM (R/c3, R/n-dirty, ...) against ORACLE, with
+    the dirty tolerance set by the arm's GeMClean accuracy: 1e-6 at 1e-6 or
+    finer, else DIRTY_TOL_FLOOR (post hoc, #437)."""
+    import e2_score3c_a as SC
+
+    _s, entry = _entry(Path(r_arm).parent, Path(r_arm).name)
+    gem = entry["argv"]
+    acc = (
+        float(gem[gem.index("-wgridder-accuracy") + 1])
+        if "-wgridder-accuracy" in gem
+        else 1e-4
+    )
+    SC.DIRTY_TOL = 1e-6 if acc <= 1e-6 else DIRTY_TOL_FLOOR
+    rc = SC.main(r_arm, oracle, out, *flags)
+    rec = json.loads(Path(out).read_text(encoding="utf-8"))
+    rec["dirty"]["gemclean_accuracy"] = acc
+    rec["dirty"]["met_at_1e-6"] = rec["dirty"]["max_over_peak"] <= 1e-6
+    write(out, rec)
+    return rc
+
+
 def diff(a, b, tag, out):
     """R3: WSClean dirty images in A against those in B (same names), max
     |difference| over the peak of B, per image."""
@@ -262,4 +297,4 @@ def diff(a, b, tag, out):
 if __name__ == "__main__":
     step, *args = sys.argv[1:]
     sys.exit({"flaghash": flaghash, "unit": unit, "gemclean": gemclean, "wsclean": wsclean,
-              "logcheck": logcheck, "diff": diff}[step](*args))  # fmt: skip
+              "logcheck": logcheck, "diff": diff, "score": score}[step](*args))  # fmt: skip
