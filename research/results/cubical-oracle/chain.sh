@@ -23,7 +23,7 @@ room() {  # mem: wait (bounded, 10 h) until the shared lock has that much unbook
   local m=$1 i used
   for i in $(seq 1 120); do
     used=$(python3 "$HOME/Github/rang/tools/heavy_lock.py" status 2>/dev/null |
-      sed -n 's#^shared: [0-9]*/[0-9]* slots, \([0-9]*\)/320 GB.*##p')
+      sed -n 's#^shared: [0-9]*/[0-9]* slots, \([0-9]*\)/320 GB.*#\1#p')
     [ -n "$used" ] && [ $((320 - used)) -ge "$m" ] &&       ! python3 "$HOME/Github/rang/tools/heavy_lock.py" status 2>/dev/null | grep -q "^queue 1" && return 0
     sleep 300
   done
