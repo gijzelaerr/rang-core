@@ -458,18 +458,21 @@ class _Fold:
         flags = sol.gain_flags[..., None] | sol.flags
         flags, _ = _clip(gains, np.broadcast_to(flags, gains.shape), self.gain_clip)
         local = self.tb[chunk.pos]
-        model = np.broadcast_to(arr["model"], np.shape(arr["data"]))
+        shape = np.shape(arr["data"])
+        full = {
+            "data": np.asarray(arr["data"]),
+            "model": np.broadcast_to(arr["model"], shape),
+            "weights": np.broadcast_to(arr["weights"], shape),
+            "flag": np.asarray(arr["flag"]),
+        }
         for t in range(chunk.t0, chunk.t1):
             idx = np.flatnonzero(local == t)
             if not len(idx):
                 continue
             pos = chunk.pos[idx]
-            cells = {
-                "data": np.asarray(arr["data"])[idx],
-                "model": model[idx],
-                "weights": np.broadcast_to(arr["weights"], np.shape(arr["data"]))[idx],
-                "flag": np.asarray(arr["flag"])[idx],
-            }
+            if idx[-1] - idx[0] + 1 == len(idx):  # the usual case: views
+                idx = slice(int(idx[0]), int(idx[-1]) + 1)
+            cells = {k: v[idx] for k, v in full.items()}
             k = t - chunk.t0
             res, excl = _sf.residual_cells(
                 cells, self.fld, pos, gains[k : k + 1], flags[k : k + 1], self.fb

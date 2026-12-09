@@ -220,3 +220,56 @@ def test_the_fold_is_the_separate_pass_cell_for_cell(
         assert np.array_equal(ra, rb) and np.array_equal(na, nb)
     if dead:
         assert off.flags[..., 2, :].any()  # flagged gains in the exclusions
+
+
+def test_the_core_exclusions_are_the_numpy_ones():
+    """Issue #435: `solver_flags._excluded`'s core route gives the cells of
+    its numpy form, with NaN, infinite, +-0 and zero values, zero and NaN
+    weights, flags in single correlations, FLAG_ROW and autocorrelations;
+    other dtypes take the numpy form."""
+    from types import SimpleNamespace
+
+    from rang import solver_flags as _sf
+
+    rng = np.random.default_rng(5)
+    n, nchan = 40, 9
+    shape = (n, nchan, 4)
+
+    def cplx():
+        v = (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)).astype(
+            np.complex64
+        )
+        pick = rng.random(shape)
+        v[pick < 0.03] = np.nan
+        v[(pick >= 0.03) & (pick < 0.05)] = complex(np.inf, 0)
+        v[(pick >= 0.05) & (pick < 0.07)] = 0
+        v[(pick >= 0.07) & (pick < 0.09)] = complex(-0.0, 0.0)
+        v[(pick >= 0.09) & (pick < 0.11)] = complex(0.0, 1.0)
+        v[(pick >= 0.11) & (pick < 0.13)] = complex(np.nan, 0.0)
+        return v
+
+    w = rng.random(shape).astype(np.float32)
+    w[rng.random(shape) < 0.05] = 0
+    w[rng.random(shape) < 0.05] = -0.0
+    w[rng.random(shape) < 0.05] = np.nan
+    arr = {
+        "data": cplx(),
+        "model": cplx(),
+        "weights": w,
+        "flag": rng.random(shape) < 0.05,
+    }
+    pos = np.arange(5, 5 + n)
+    fld = SimpleNamespace(
+        flag_row=rng.random(n + 10) < 0.1, auto=rng.random(n + 10) < 0.1
+    )
+    want = _sf._excluded_numpy(arr, fld, pos)
+    assert 0 < want.sum() < want.size
+    got = _sf._excluded(arr, fld, pos)
+    assert got.dtype == bool and np.array_equal(got, want)
+    # a view of contiguous rows takes the core route too
+    sub = {k: v[3:17] for k, v in arr.items()}
+    assert np.array_equal(
+        _sf._excluded(sub, fld, pos[3:17]), _sf._excluded_numpy(sub, fld, pos[3:17])
+    )
+    wide = {**arr, "data": arr["data"].astype(np.complex128)}
+    assert np.array_equal(_sf._excluded(wide, fld, pos), want)

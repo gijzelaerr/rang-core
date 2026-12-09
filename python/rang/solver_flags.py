@@ -73,7 +73,41 @@ def _freq_bins(sol, nchan):
 
 
 def _excluded(arr, fld, pos):
-    """(row, chan) cells that take no part in the statistics."""
+    """(row, chan) cells that take no part in the statistics. On complex64
+    data and model, float32 weights and bool flags of the full shape, C
+    order, in the core (`flag_residual_excluded`, issue #435, the same cells
+    as the numpy form below, tested); otherwise in numpy."""
+    data, model = np.asarray(arr["data"]), np.asarray(arr["model"])
+    weights, flags = np.asarray(arr["weights"]), np.asarray(arr["flag"])
+    if (
+        data.ndim == 3
+        and data.shape[2] == 4
+        and all(
+            x.shape == data.shape and x.dtype == t and x.flags.c_contiguous
+            for x, t in (
+                (data, np.complex64),
+                (model, np.complex64),
+                (weights, np.float32),
+                (flags, np.bool_),
+            )
+        )
+    ):
+        nrow, nchan = data.shape[:2]
+        out = _ext().flag_residual_excluded(
+            data.view(np.float32).reshape(-1),
+            model.view(np.float32).reshape(-1),
+            weights.reshape(-1),
+            flags.view(np.uint8).reshape(-1),
+            nrow,
+            nchan,
+        )
+        out = out.reshape(nrow, nchan).view(bool)
+        out |= (fld.flag_row[pos] | fld.auto[pos])[:, None]
+        return out
+    return _excluded_numpy(arr, fld, pos)
+
+
+def _excluded_numpy(arr, fld, pos):
     flag = np.asarray(arr["flag"], bool).any(-1)
     flag |= (fld.flag_row[pos] | fld.auto[pos])[:, None]
     for key in ("data", "model"):
