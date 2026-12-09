@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core, core_ms
+from . import core, core_ms, core_profile
 
 CODES = {
     np.dtype("bool"): 0,
@@ -364,6 +364,7 @@ class Table:
         return STRING if dtype == "str" else CODES[np.dtype(dtype)]
 
     # -- data ----------------------------------------------------------------
+    @core_profile.timed("write")
     def putcol(self, columnname, value, startrow=0, nrow=-1):
         """Write rows `startrow` onwards (all of `value`'s rows)."""
         code = self._code(columnname)
@@ -403,6 +404,7 @@ class Table:
         self._writer.put(
             columnname, int(startrow), int(count), cell, arr.reshape(-1).view(np.uint8)
         )
+        core_profile.count_write(arr)
 
     def putcell(self, columnname, rownr, value):
         """Write one row (an array cell may change shape when the column is
@@ -433,6 +435,7 @@ class Table:
         else:
             self.putcol(columnname, np.asarray([value]), rownr, 1)
 
+    @core_profile.timed("read")
     def getcol(self, columnname, startrow=0, nrow=None, chans=None):
         """Flush, then read with the core reader through the writer (an
         extra flush that python-casacore would not do). Opening the table
@@ -448,8 +451,11 @@ class Table:
         raw, nrows, cell, dtype, nstrings = self._writer.read(
             columnname, int(startrow), count, cut
         )
-        return core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(
+            core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        )
 
+    @core_profile.timed("read")
     def getcol_rows(self, columnname, rows, chans=None):
         """Flush, then read the rows `rows` (any order) in one call, as
         `core_ms.Table.getcol_rows`."""
@@ -460,7 +466,9 @@ class Table:
         raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
             columnname, rows, cut
         )
-        return core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(
+            core_ms._decode(raw, nrows, cell, dtype, nstrings)
+        )
 
     def getcell(self, columnname, rownr):
         """Flush, then read one cell (None when it is undefined)."""

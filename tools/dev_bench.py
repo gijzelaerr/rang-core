@@ -125,10 +125,12 @@ def sha256_file(path):
 
 # Keys of a stage's JSON reports that hold wall times, dates, hosts, names
 # made from the time (`flag_version`) or measured memory; hashed without
-# them, and without the hashes of other JSON reports (`files`).
+# them, and without the hashes of other JSON reports (`files`). `io` holds a
+# step's read and write counts (issue #312, `rang.core_profile`), which an
+# I/O change alters without changing a result.
 VOLATILE = re.compile(
     r"(seconds|_utc|elapsed|_bytes$|(^|_)(started|finished|created)$|^(date|host|pid)$"
-    r"|_version$|\.json$)"
+    r"|_version$|\.json$|^io$)"
 )
 
 # Keys of gemclean's `memory_estimate` (and its `inputs` and `phases`) made

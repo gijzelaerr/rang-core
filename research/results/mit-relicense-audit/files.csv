@@ -189,6 +189,7 @@ python/rang/core_patches.py,195,a,-,-,-,0,-,-
 python/rang/core_paths.py,22,a,-,-,-,0,-,-
 python/rang/core_pipeline.py,3403,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 crosscal, polcal and selfcal worker recipe",310,"CARACal crosscal, polcal and selfcal recipe",-
 python/rang/core_policy.py,236,a,-,-,-,0,-,-
+python/rang/core_profile.py,137,a,-,-,-,0,-,-
 python/rang/core_proposals.py,279,a,-,-,-,0,-,-
 python/rang/core_prospective.py,255,a,-,-,-,0,-,-
 python/rang/core_receipts.py,49,a,-,-,-,0,-,-

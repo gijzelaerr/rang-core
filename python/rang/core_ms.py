@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core
+from . import core, core_profile
 
 DTYPES = {
     0: np.dtype("bool"),
@@ -80,6 +80,7 @@ class Table:
     def subtable(self, name):
         return Table(self.path / name)
 
+    @core_profile.timed("read")
     def getcol(self, name, startrow=0, nrow=None, chans=None):
         """Rows `startrow` onwards (all, or `nrow` of them) of one column.
         `chans` (a slice of the first cell axis, the channels of a
@@ -96,8 +97,9 @@ class Table:
         raw, nrows, cell, dtype, nstrings = self._table.read(
             name, int(startrow), count, cut
         )
-        return _decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
+    @core_profile.timed("read")
     def getcol_rows(self, name, rows, chans=None):
         """The rows `rows` (any order) of one column, in that order, read in
         one call through one tile cache; `chans` as `getcol`."""
@@ -108,7 +110,7 @@ class Table:
             return self.getcol_rows(name, rows)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
-        return _decode(raw, nrows, cell, dtype, nstrings)
+        return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
 
 def reader_slice(chans):

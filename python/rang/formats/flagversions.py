@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import core, core_ms, core_ms_write
+from .. import core, core_ms, core_ms_write, core_profile
 
 LIST = "FLAG_VERSION_LIST"
 PARTIAL = ".rang-partial"
@@ -114,6 +114,7 @@ def spans(nrow, chunk_rows):
     return [(s, min(chunk_rows, nrow - s)) for s in range(0, nrow, chunk_rows)]
 
 
+@core_profile.timed("write")
 def save(
     ms,
     name,

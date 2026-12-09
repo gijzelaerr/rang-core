@@ -51,7 +51,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_ms, core_ms_write
+from . import core_ms, core_ms_write, core_profile
 from .formats import _aipsio, flagversions
 
 JOURNAL = "rang-writeback.json"
@@ -450,6 +450,7 @@ class WriteBack:
         return self.table.getcol_rows(name, rows, chans=chans)
 
     # -- writes ----------------------------------------------------------------
+    @core_profile.timed("write")
     def _put(self, name, start, values):
         global _flag_puts
         if name == "DATA":
