@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from hashlib import sha256
 from pathlib import Path
 
@@ -795,3 +796,46 @@ def test_check_writes_a_receipt_only_when_asked(tmp_path, monkeypatch, capsys):
     assert saved["verdict"]["passed"] is False and saved["verdict"]["failures"] == 1
     assert saved["verdict"]["counts"]["steps"] == {"ruff": 1}
     assert saved["commit"]["dirty"] in (True, False)
+
+
+def test_receipt_walk_survives_a_job_file_being_replaced(tmp_path):
+    """`rang-core run` records its output directory in a receipt by listing
+    every file and then reading each one's size and time (or content). The
+    MCP job file lives in that directory (`<run>/mcp/jobs/`) and its runner
+    writes it while the run starts, so a `<job>.json.tmp` listed by the walk
+    can be gone a moment later: CI run 48309930942 failed so with
+    FileNotFoundError at `p.stat()` (issue 438). A file that vanishes
+    between the listing and the read is left out of the record."""
+    from rang import mcp_tools
+
+    run = tmp_path / "obs.ms.rang-run"
+    jobs = run / "mcp" / "jobs"
+    jobs.mkdir(parents=True)
+    (run / "stable.txt").write_text("x", encoding="utf-8")
+    job = jobs / "run-1.json"
+    mcp_tools._write_json(job, {"i": -1})
+    errors, stop = [], threading.Event()
+
+    def writer():
+        i = 0
+        try:
+            while not stop.is_set():
+                mcp_tools._write_json(job, {"i": i})
+                i += 1
+        except OSError as exc:
+            errors.append(exc)
+
+    t = threading.Thread(target=writer)
+    t.start()
+    try:
+        for i in range(400):
+            record = core_cli._path_record(run, content=bool(i % 2))
+            # stable.txt, plus the job file and its .tmp when the walk saw
+            # them: on Windows both names can be missing during a replace.
+            assert record["files"] in (1, 2, 3)
+    finally:
+        stop.set()
+        t.join()
+    assert not errors
+    record = core_cli._path_record(run, content=False)
+    assert record["files"] == 2

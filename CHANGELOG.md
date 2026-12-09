@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Receipts (issue #438): `rang-core` lists a directory argument and then reads each file's size and time (or
+  content); a file that vanishes in between is now left out, and on Windows a file in the middle of a replace is
+  read again for up to 2 s instead of failing. The MCP job file lives in `<run>/mcp/jobs/` and its runner replaces
+  it through `<job>.json.tmp` while the run starts, so `rang-core run` under `rang-core mcp` could fail at start
+  with FileNotFoundError on that `.tmp` (Windows CI run 48309930942; the cause was the walk, not two writers of one
+  job file). The MCP plan fingerprint skips vanished files the same way. A stress test (a thread replacing a job
+  file while the walk runs): 0/200 passes before the fix, 200/200 after; the stdio MCP test passed
+  200/200 on both arms on glacier (the CI race did not reproduce locally).
 - Calibration kernels (issue #414, `research/cal-kernel-fast.md`): the `delay_and_offset` (K, Sd) and `diag`
   (`diag_complex`, `phase`: G, Sp, Sa) solvers compute only the parallel hands of each cell instead of 2x2 products
   with the zeros and ones of `diag(g)` and the identity, in the same operations and order, so every gain, flag and
