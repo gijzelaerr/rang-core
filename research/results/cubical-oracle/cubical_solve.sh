@@ -36,5 +36,5 @@ apptainer exec --bind "$ms" --bind "$out" "$IMG" /opt/venv/bin/gocubical \
   --g-clip-low 0.5 --g-clip-high 2.0 \
   --g-max-prior-error 0.3 --g-max-post-error 0.3 \
   --madmax-enable 1 --madmax-plot 0 --madmax-threshold 0,10 \
-  --madmax-estimate corr --log-boring 1 --dd-dd-term 0 --model-ddes never \
+  --madmax-estimate corr --log-boring 1 --model-ddes never \
   --flags-apply -cubical --data-time-chunk "$chunk" --data-freq-chunk 0 "$@"
