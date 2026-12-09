@@ -76,7 +76,8 @@ applies in its own process), so for them `p2` only repeats the thread setting.
 ### glacier (Windows, Ryzen 7 7700X, shared 8 slots)
 
 Run root `C:/Users/gijsm/Build/tmp/20261209-hash-gates/matrix-glacier` (`matrix.md`, `matrix.json`,
-per-label `items.npz`, logs and `*-summary.json`); base t1-p1 from `gen-w2`.
+per-label `items.json`, logs and `*-summary.json`; the arrays, `items.npz`, and the MS copies were
+deleted after the report); base t1-p1 from `gen-w2`.
 
 | Generator workers | Seconds | Against gen-w2 |
 | --- | ---: | --- |
