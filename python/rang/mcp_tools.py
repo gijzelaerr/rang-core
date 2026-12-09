@@ -313,11 +313,18 @@ def _fingerprint(path):
     if path.is_file():
         st = path.stat()
         return [path.name, st.st_size, st.st_mtime_ns]
-    return sorted(
-        [p.name, p.stat().st_size, p.stat().st_mtime_ns]
-        for p in path.iterdir()
-        if p.is_file() and p.name != "table.lock"
-    )
+    # A file replaced or removed by a running job between the listing and its
+    # stat is left out (the receipt walk's race, issue 438); one stat a file.
+    entries = []
+    for p in path.iterdir():
+        if p.name == "table.lock" or not p.is_file():
+            continue
+        try:
+            st = p.stat()
+        except FileNotFoundError:
+            continue
+        entries.append([p.name, st.st_size, st.st_mtime_ns])
+    return sorted(entries)
 
 
 def _package_env():

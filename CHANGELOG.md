@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Receipts (issue #438): `rang-core` lists a directory argument and then reads each file's size and time (or
+  content); a file that vanishes in between is now left out, and on Windows a file in the middle of a replace is
+  read again for up to 2 s instead of failing. The MCP job file lives in `<run>/mcp/jobs/` and its runner replaces
+  it through `<job>.json.tmp` while the run starts, so `rang-core run` under `rang-core mcp` could fail at start
+  with FileNotFoundError on that `.tmp` (Windows CI run 48309930942; the cause was the walk, not two writers of one
+  job file). The MCP plan fingerprint skips vanished files the same way. A stress test (a thread replacing a job
+  file while the walk runs) failed 5/5 before the fix.
+
 - GeMClean multiscale (issue #412): under a mask (`-auto-mask`, `-fits-mask`, `-fits-mask-scales`), `find_maxima`
   skips the inverse row transforms of each scale's convolution for row pairs its masked peak scan never reads (no
   mask pixel inside the scale's border); the rows are found once per scale and mask state. Outputs are
