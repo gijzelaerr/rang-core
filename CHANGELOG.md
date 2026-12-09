@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
+  that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
+  alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,
+  what the lock decides now, and each lending gate's room. Past a head's drain limit a shared ticket may still
+  start ("fill") into room the head can never use, so a memory-bound head no longer idles the host (nash: 20-28 of
+  44 slots for 40+ min); the head still starts once the holds that ran before its drain have ended. Holds lend
+  against their peak of 5-minute means instead of 1-minute means (bursty 8-16 slot holds averaging 1-7 cores lent
+  0), and borrowed holds lend once measured. Memory is never lent; a single exclusive job is unchanged.
 - Checks (issue #423): `tests/test_metamorphic.py`, metamorphic physics tests that need no oracle, run in every
   quick check (`ALWAYS_QUICK` in `tools/check_all.py`) and in CI on Linux and Windows, in under a second: adjointness
   of degridding and gridding (exact gridder 2D, w-planes, flipped and shifted, f64 and f32; the w-stacking gridder

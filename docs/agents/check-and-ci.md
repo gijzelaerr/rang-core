@@ -119,7 +119,21 @@ prints its real use next to its booking, marks a hold IDLE when it uses under
 5 % of one core per booked slot, and ends with `booked N slots, using ~M
 cores`; holds of the other system (WSL seen from Windows and back) show
 `n/a`. It only reports: it never stops or releases a hold, so ask the owner of
-an IDLE hold before doing anything about it.
+an IDLE hold before doing anything about it. Since 2026-12-09 it removes no
+file either (dead and stale tickets and holds are left for the next waiter
+to sweep), prints for each waiting ticket what the lock decides now ("may
+start: ..." or "waits for ..."), and on its `lending:` line the slots a
+borrower could take under each gate (cores, host, cap); on nash the host
+gate (36 cores against 44 slots) usually binds.
+
+Past a head's drain limit, a shared ticket may still start ("fill") when it
+fits now and leaves the head's whole booking free beside every other filled
+hold, so the head still starts once the holds that ran before its drain have
+ended. An exclusive head still waits for every shared job. Lending measures
+a hold's peak of 5-minute means over 10 minutes, so a bursty job (a build or
+a bench) lends what it does not use on average; borrowed holds lend too.
+Memory is never lent: book `--mem` at the job's peak. Background:
+`research/lock-backfill.md`, `research/lock-lend.md`.
 
 `run` caps the job's thread pools to the booking (issue #67): it exports
 `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and

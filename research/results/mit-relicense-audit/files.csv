@@ -398,6 +398,7 @@ tests/test_heavy_lock_tree.py,165,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
+tests/test_heavy_lock_status.py,155,a,-,-,-,0,-,-
 tests/test_information_budget.py,51,a,-,-,-,0,-,-
 tests/test_l5_solver.py,133,a,-,-,-,0,-,-
 tests/test_l5c.py,117,a,-,-,-,0,-,-

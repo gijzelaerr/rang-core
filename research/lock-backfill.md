@@ -71,3 +71,40 @@ now pins `drain_s=0`, the behaviour it asserted before; the #30/#31 tests
 (ticket order, a reader on a ticket, the mutex re-check) are unchanged and pass.
 The five `RANG_HEAVY_*` variables are now in `rang.core.ENVIRONMENT`, and
 `tests/test_w4_1_receipts.py` scans `tools/heavy_lock.py`.
+
+## Fill during a drain (added 2026-12-09, post hoc)
+
+**Incident.** On nash (`RANG_HEAVY_SLOTS=44`, `RANG_HEAVY_MEM_GB=320`) a
+260 GB head, and once an exclusive head, passed its 15 min drain limit and
+held back every ticket for 40+ minutes while 20-28 of 44 slots sat idle.
+
+**Rule.** Past the drain limit a shared ticket of the new helper (`"fill":
+true` in its ticket) may still start when it fits what is free now and, with
+every hold already filled during any drain (`"fill": true` in its slot file)
+and every earlier fill ticket that would start too, fits beside the head's
+whole booking in slots and memory (`fill_room`, `decide`). Holds filled
+during an earlier head's drain count too, which errs safe. The mark is
+explicit rather than inferred from start times, because `start` has
+one-second resolution and Windows and WSL clocks differ.
+
+**Guarantee.** No hold that ran before the drain began can be replaced by a
+fill that the head could not live beside, so the head starts at the latest
+when every hold that ran before its drain has ended, which is the worst case
+without fill too. A fill can delay the head within that bound (it takes room
+an early-ending pre-drain hold would have freed). No fill past an exclusive,
+oversized or critical head, a `--drain 0` head (strict FIFO stays strict), or
+a head that fits or could borrow; a fill never borrows. An exclusive head
+therefore still drains every shared job, as before; nothing changes for a
+single exclusive job.
+
+**Compatibility.** Older waiters never fill and get no fill reservation; the
+new keys are ignored by older copies.
+
+**Tests** (`tests/test_heavy_lock_backfill.py`): the nash case through
+`decide`; no fill past exclusive, oversized, critical, `--drain 0` heads or a
+head that fits; reservation for earlier fill tickets; a fake-clock stream of
+fill tickets every minute against pre-drain holds ending at minutes 30, 45
+and 70, where the head starts by minute 70 and booked slots and memory never
+exceed capacity; two real waiters racing for room only one may fill.
+`test_waiter_does_not_backfill_past_a_head_beyond_its_drain_limit` now uses a
+3 GB waiter (it would push the 46 GB head out); a 2 GB one fills.
