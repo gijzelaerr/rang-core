@@ -27,7 +27,8 @@ with a warning when it asks for more than the hold. It runs ruff, ruff format, `
 clippy with warnings as errors, the root and core Rust tests, the extension
 build into this worktree's `.venv` (created with `uv` if missing; ruff
 and maturin at the versions CI pins), pytest on
-the test files the diff against `origin/main` touches, the gain-hash gate and
+the test files the diff against `origin/main` touches plus the metamorphic
+physics tests (`tests/test_metamorphic.py`, issue #423, always), the gain-hash gate and
 the output-hash gate (`tools/output_hash_gate.py`, about 25 s: every stage of
 A1 small, flag to one selfcal round, hashed against this platform's reference
 in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).

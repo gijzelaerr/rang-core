@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Checks (issue #423): `tests/test_metamorphic.py`, metamorphic physics tests that need no oracle, run in every
+  quick check (`ALWAYS_QUICK` in `tools/check_all.py`) and in CI on Linux and Windows, in under a second: adjointness
+  of degridding and gridding (exact gridder 2D, w-planes, flipped and shifted, f64 and f32; the w-stacking gridder
+  against a direct Fourier sum), the RIME phase gauge of `apply_jones` (common and per antenna), feed-angle
+  equivariance of P (Stokes Q, U turn by 2a; inverse and composition), Fourier shift equivariance of
+  `predict_components` and `dirty2vis`, conjugation and baseline-swap symmetry, and a Hermitian PSF. Each tolerance
+  is derived in the test; 18 `mutation` tests apply a seeded defect (sign flip, missing conjugate, transposed antenna
+  index, wrong shift sign, off-by-one centre) by monkeypatch and require each check to fail by at least 100 times its
+  tolerance. Library behaviour is unchanged.
+
 - Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
   `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
   solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
