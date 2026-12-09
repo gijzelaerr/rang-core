@@ -9,12 +9,6 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-- Wheels (issue #421, `research/lto-pgo.md`): the shipped wheels are built with fat LTO (the new `wheel` profile of
-  `core/py/Cargo.toml`, `maturin build --profile wheel` in `wheels.yml` and `tools/wheel`); local builds and pip builds
-  from the sdist keep the thin-LTO release profile. Outputs are byte-identical to the thin-LTO wheel on the dev
-  fixtures (every FITS, table and MS file; only the extension's own hash in the image summary differs). The extension
-  is 3.7 % smaller; a clean wheel build at 4 jobs takes about 4 % longer. PGO is not used (see the note).
-
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing

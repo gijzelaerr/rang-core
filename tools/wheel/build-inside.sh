@@ -55,14 +55,14 @@ cargo -V
 
 dist=$OUT/dist
 if [ "$ARCH" = aarch64 ]; then
-  t wheel "$tools/bin/maturin" build --profile wheel --locked --zig \
+  t wheel "$tools/bin/maturin" build --release --locked --zig \
     --target aarch64-unknown-linux-gnu --manylinux 2_28 --out "$dist"
   exit 0
 fi
 
 # abi3: one interpreter is enough; maturin tags cp310-abi3 and checks the
 # manylinux_2_28 policy itself (its built-in auditwheel).
-t wheel "$tools/bin/maturin" build --profile wheel --locked --manylinux 2_28 \
+t wheel "$tools/bin/maturin" build --release --locked --manylinux 2_28 \
   -i /opt/python/cp310-cp310/bin/python --out "$dist"
 t sdist "$tools/bin/maturin" sdist --out "$dist"
 
