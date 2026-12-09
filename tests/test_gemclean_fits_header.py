@@ -2,8 +2,8 @@
 """GeMClean's FITS headers carry the observation keys WSClean 3.7 writes
 (TELESCOP, OBSERVER, OBJECT, DATE-OBS and the WSC* settings), plus MJD-OBS
 and RADESYS, and astropy reads them: the time as an astropy Time, the frame
-through astropy.wcs. WSClean's HISTORY (the command line) is left out, so
-two runs in two directories still write the same bytes."""
+through astropy.wcs. WSClean's HISTORY (the command line) and WSCDATAC
+(the column read) are left out, so the same image keeps the same bytes."""
 
 import importlib.util
 import warnings
@@ -52,7 +52,7 @@ def _check(header):
         warnings.simplefilter("ignore")
         w = WCS(header)
     assert w.wcs.radesys == header["RADESYS"]
-    assert header["WSCDATAC"] == "DATA"
+    assert "WSCDATAC" not in header
     assert header["WSCFIELD"] == 0
     assert header["WSCWEIGH"] == "Briggs'(0)"
     assert header["WSCGAIN"] == 0.1 and header["WSCMGAIN"] == 0.8

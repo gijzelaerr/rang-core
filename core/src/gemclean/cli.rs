@@ -1030,12 +1030,14 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
 
 /// The header cards WSClean 3.7 writes from the MS and the command line
 /// that the WCS and counter cards do not cover: `TELESCOP`, `OBSERVER`,
-/// `OBJECT`, `DATE-OBS` (and `MJD-OBS`), `RADESYS`, `WSCDATAC`, `WSCFIELD`,
-/// `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`. An entry the input does not give is
-/// left out, as WSClean leaves it out. WSClean's `HISTORY` (the command line)
-/// is not written: it holds `-name` and the MS path, so two runs of the same
-/// code in two directories would no longer write the same bytes.
-fn observation_cards(args: &Args, column: &str) -> Vec<Card> {
+/// `OBJECT`, `DATE-OBS` (and `MJD-OBS`), `RADESYS`, `WSCFIELD`, `WSCWEIGH`,
+/// `WSCGAIN` and `WSCMGAIN`. An entry the input does not give is left out,
+/// as WSClean leaves it out. Two WSClean keys are not written, so that the
+/// same image keeps the same bytes: `HISTORY` (the command line, with
+/// `-name` and the MS path) and `WSCDATAC` (the column read: the selfcal
+/// round's gains applied at read from DATA give the image of the corrected
+/// column, byte for byte; tests/test_p9_selfcal_apply.py).
+fn observation_cards(args: &Args) -> Vec<Card> {
     // FITS strings are ASCII and at most 68 characters on one card.
     let text = |v: &str| {
         let s: String = v
@@ -1079,7 +1081,6 @@ fn observation_cards(args: &Args, column: &str) -> Vec<Card> {
         WeightClass::Briggs(r) => format!("Briggs'({r})"),
     };
     c.extend([
-        card("WSCDATAC", text(column), ""),
         card("WSCFIELD", Value::Float(args.field as f64), ""),
         card("WSCWEIGH", text(&weigh), ""),
         card("WSCGAIN", Value::Float(args.gain), ""),
@@ -1737,7 +1738,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     {
         return Err(e);
     }
-    args.obs_cards = observation_cards(&args, &column);
+    args.obs_cards = observation_cards(&args);
     let gains = match &args.apply_gains {
         Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
         None => None,

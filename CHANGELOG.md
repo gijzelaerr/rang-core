@@ -11,11 +11,12 @@ the release notes are the section of this file for that version.
 
 - gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
   `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
-  whatever field is imaged), `WSCDATAC`, `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  whatever field is imaged), `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
   `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
   CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
-  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) is not
-  written, so runs in two directories still write the same bytes. Pixel data are byte-identical to before (29
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) and
+  `WSCDATAC` (the column read) are not written, so runs in two directories, and a selfcal round's gains applied at
+  read against the corrected column, still write the same bytes. Pixel data are byte-identical to before (29
   files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
 - gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
   slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
