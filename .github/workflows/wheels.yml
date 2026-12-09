@@ -126,7 +126,8 @@ jobs:
           manylinux: ${{ matrix.manylinux }}
           maturin-version: ${{ env.MATURIN_VERSION }}
           rust-toolchain: ${{ env.RUST_VERSION }}
-          args: --release --locked --out dist
+          # The wheel profile of core/py/Cargo.toml: fat LTO (issue #421).
+          args: --profile wheel --locked --out dist
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.platform }}

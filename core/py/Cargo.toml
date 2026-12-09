@@ -23,3 +23,11 @@ gpu = ["rang-core/gpu"]
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# The shipped wheels (.github/workflows/wheels.yml, tools/wheel): fat LTO and
+# one codegen unit (issue #421, research/lto-pgo.md). Local builds (maturin
+# develop --release, tools/check_all.py) and pip builds from the sdist keep the
+# thin-LTO release profile above.
+[profile.wheel]
+inherits = "release"
+lto = "fat"
