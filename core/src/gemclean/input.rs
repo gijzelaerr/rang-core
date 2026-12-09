@@ -1508,11 +1508,19 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("t.ms");
         let (nrow, nchan) = (23usize, 5usize);
-        let uvw: Vec<f64> = (0..3 * nrow).map(|i| (i as f64 * 0.37).sin() * 900.0).collect();
+        let uvw: Vec<f64> = (0..3 * nrow)
+            .map(|i| (i as f64 * 0.37).sin() * 900.0)
+            .collect();
         // Rows 6 and 7 (chunk 3 of two rows) and 12 are autocorrelations.
         let ant1: Vec<i32> = (0..nrow as i32).map(|r| r % 7).collect();
         let ant2: Vec<i32> = (0..nrow as i32)
-            .map(|r| if [6, 7, 12].contains(&r) { r % 7 } else { r % 7 + 1 })
+            .map(|r| {
+                if [6, 7, 12].contains(&r) {
+                    r % 7
+                } else {
+                    r % 7 + 1
+                }
+            })
             .collect();
         let freq = vec![1.0e9, 1.05e9, 1.1e9, 1.15e9, 1.2e9];
         let data: Vec<f32> = (0..2 * nrow * nchan * 4)
