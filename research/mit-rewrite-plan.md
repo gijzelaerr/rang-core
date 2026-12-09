@@ -31,15 +31,17 @@ their `area:` label. Tracking issue: #326 "MIT: rewrite every non-MIT part".
 
 | Milestone | Units | Files | Lines | Derived |
 | --- | ---: | ---: | ---: | ---: |
-| v0.7.0 (S and M) | 24 | 52 | 44,289 | 7,067 |
-| v0.8.0 (L, and M29, which has to come last) | 5 | 14 | 21,752 | 11,110 |
+| v0.7.0 (S and M) | 24 | 56 | 44,289 | 7,067 |
+| v0.8.0 (L, and M29, which has to come last) | 5 | 12 | 21,752 | 11,110 |
 
 Milestones follow effort, as asked (S/M on v0.7.0, L on v0.8.0); the owner can move them. The L units are the
 core paths and **start first** (spec notes in the v0.7.0 window) although they land in v0.8.0.
 
 Effort: S up to 1 week of agent time, M 1-3 weeks, L more than 3. Sum: 14 S, 11 M, 4 L, about 45-55 weeks
 of agent work; with 4-5 independent sessions about 10-14 weeks elapsed. The wgridder (M4) and the table writer
-(M1) set the pace.
+(M1) set the pace. The audit's 12-17 weeks for a fully clean-room route covered the b-copyleft code only and kept
+the c-src files as they are; this plan also rewrites the rule-bearing code of the 36 c-src files and the data
+items, and adds a spec note, a spec review and a similarity check to every unit.
 
 ## 2. Units
 
@@ -51,8 +53,8 @@ of agent work; with 4-5 independent sessions about 10-14 weeks elapsed. The wgri
 | M4 | ducc0 wgridder (exact gridder/degridder and kernel table) | 1 | 4,837 | 3,550 | b-copyleft | L | v0.8.0 | 4 |
 | M5 | WSClean w-stacking gridder (CPU, WGSL shader, NumPy reference) | 3 | 1,868 | 1,090 | b-copyleft | M | v0.7.0 | 10 |
 | M6 | imaging weights and tapers | 2 | 942 | 570 | b-copyleft, c-src | M | v0.7.0 | 5 |
-| M7 | GeMClean multiscale CLEAN | 1 | 2,034 | 800 | b-copyleft | L | v0.8.0 | 7 |
-| M8 | GeMClean auto-mask and joined-channel/polarisation clean | 2 | 1,623 | 280 | b-copyleft, c-src | M | v0.7.0 | 8 |
+| M7 | GeMClean multiscale CLEAN | 1 | 2,034 | 800 | b-copyleft | L | v0.8.0 | 8 |
+| M8 | GeMClean auto-mask and joined-channel/polarisation clean | 2 | 1,623 | 280 | b-copyleft, c-src | M | v0.7.0 | 7 |
 | M9 | `-pol` parser and Stokes formation | 3 | 2,101 | 199 | b-copyleft, c-src | M | v0.7.0 | 6 |
 | M10 | restoring-beam fit | 1 | 3,148 | 65 | b-copyleft | S | v0.7.0 | 9 |
 | M11 | GeMClean WSClean conventions (CLI, predict, spectral fit, model rows) | 4 | 5,407 | 405 | c-src | M | v0.7.0 | 22 |
@@ -120,7 +122,9 @@ register): `core-e-ms-reader.md`, `e3-table-writer.md`, `e4-table-create.md`, `e
 `e6-table-writer-final.md`, `df1-wgridder.md` (its kernel sections), `core-c-gridder.md`, `core-b-weighting.md`,
 `c2a-gain.md` §1, `c2c-bandpass.md`, `c2d-fluxscale.md` §0.1, `g4-masks.md` and `g5-multiscale.md` §1, `g9-stokes.md`, `e2b-misses.md` 9.13-9.16, `apply-reweight.md` 2 and 7,
 `dfio-formats.md`, `o-casa.md`, `breizorro-mask.md` (method sections), the unit's issue comments that quote
-source. Their gate definitions, fixtures and tolerances may be read (they are behaviour); a spec author who needs
+source, and **`mit-relicense-audit.md` sections 1 and 4** (they quote upstream expression: the `getSplit` loop
+condition, `fillChanGapArray`'s variable names and comment, fluxscale's names). The register's `piece` column and
+the unit issues name functions only and may be read. Their gate definitions, fixtures and tolerances may be read (they are behaviour); a spec author who needs
 one gets it as an excerpt from the coordinator.
 
 Steps per unit:
@@ -144,9 +148,18 @@ Steps per unit:
    the numbers in the spec note. Any shared non-trivial sequence goes back to a new implementer with that part
    re-specified.
 7. **Provenance.** The register row becomes class `c`, upstream `-`, `piece` `-`, `decision` "rewritten
-   clean-room <date>, research/mit-spec-<unit>.md"; the spdx.csv line `MIT`; the THIRD-PARTY-NOTICES entry goes
+   clean-room <date>, research/mit-spec-<unit>.md"; the spdx.csv line `MIT`. Files with permissive pieces left
+   (`diag.rs` QuartiCal, `meerkat.py` katdal, `sky.py` codex-africanus, `shader.rs` fdlibm) become b-permissive
+   with `MIT` or `MIT AND <licence>` and keep their notices. The THIRD-PARTY-NOTICES entry goes
    when no derived code of that upstream is left. The spec note lists every document read and every URL
    fetched; the coordinator checks the implementer's transcript for upstream-source hosts before merging.
+
+**c-src files: what "restate" means.** Their code is rang's own decomposition, but its author read the upstream
+source, so it is not clean (the cal_select.py precedent). Assumed here, and in the S/M ratings: the coordinator
+(step 2) marks the functions that encode an upstream rule or format; a fresh implementer rewrites those from the
+spec note, one public sentence per rule; plumbing that encodes no upstream rule stays. The cheaper alternative,
+keeping the code and adding a public sentence per rule without a rewrite, is for the expert to accept (owner
+decision 1).
 
 **Data-only items** (M3, M27, part of M18): facts are cited, not copied. A script regenerates each list or table
 from primary public sources and records the source of every value; the old copy is used only to diff against.
@@ -175,14 +188,17 @@ caveat, and a licensing expert (for example the Software Freedom Conservancy, or
 reviews this protocol before the first L unit is implemented and the end state before M29. If the expert rejects
 model implementers, the fallback is human implementers for the affected units, or audit route G for what is left.
 
-**This session.** The plan's author read the register, the audit and the licence pages, which name upstream
-functions and a few variable names, and no upstream source. It can serve as a spec author later, subject to the
-owner's view on those names.
+**This session.** The plan's author read the register, the audit and the licence pages, and no upstream source
+or GPL file. The audit quotes upstream expression for the ISM bucket split, `fillChanGapArray` and fluxscale, so
+this session is not clean for M1 (ISM part), M13 and M14; for the other units it can serve as a spec author,
+subject to the owner's view on the function names it has seen.
 
 ## 5. Per-unit detail
 
-Specifications marked "to confirm by spec author" were named from memory and have not been checked for this
-plan; licences of permissive alternatives likewise.
+The audit supplied the upstream files, licences, gates and tolerances of M1, M4-M17, M20 and M23. Everything
+else was added for this plan from memory and is unchecked: journal volumes and pages, the permissive alternatives
+and their licences, and the gates or tolerances of M2 (10 % timing), M3, M18, M19 and M22-M27. The spec author
+confirms each before the spec note is frozen; "to confirm by spec author" marks the least certain.
 
 ### M1 (#252). casacore table writer (SSM, ISM, MultiFile, tiled, table.dat, caltable write) (L, v0.8.0)
 
@@ -248,7 +264,7 @@ plan; licences of permissive alternatives likewise.
 - **Public specifications:** Cornwell 2008, IEEE J. Sel. Top. Signal Process. 2, 793 (multiscale CLEAN); Offringa & Smirnov 2017, MNRAS 471, 301 (WSClean multiscale, scale bias, sub-minor loops); WSClean multiscale documentation; WSClean 3.7 run as black box for scale choice and the shape function.
 - **Permissive alternative:** Paper-only algorithm.
 - **Oracle and validation:** WSClean 3.7 and the current multiscale.rs as black boxes. Gate: g5-multiscale gates B and C1 at their frozen tolerances; f32 bit-match of the shape function is not required (tolerance written in the unit's note); dropped-scale rule kept as own code.
-- **Depends on:** M4 (gridder rebaseline); same spec author as M8 (shared minor loop).
+- **Depends on:** M4 (gridder rebaseline), M8 (minor-loop interface).
 - **Note:** radler decision of 2026-11-26 (rewrite later) is closed by this unit.
 
 ### M8 (#267). GeMClean auto-mask state machine and joined-channel/polarisation clean (M, v0.7.0)
@@ -258,7 +274,7 @@ plan; licences of permissive alternatives likewise.
 - **Public specifications:** Offringa & Smirnov 2017 section 3 (auto-masking, joined deconvolution); WSClean documentation (auto-masking, -auto-mask-nmiter, joined channels and polarisations); MAD-to-sigma factor 1.4826 (standard statistics); black-box runs of WSClean 3.7 for the continued-loop gain.
 - **Permissive alternative:** Paper-only algorithm.
 - **Oracle and validation:** WSClean 3.7 and the current files as black boxes. Gate: g4-masks gates S and M; joined-channel runs within the g3/g6 tolerances; #36 behaviour kept.
-- **Depends on:** M7 (minor-loop interface).
+- **Depends on:** none; defines the minor-loop interface M7 uses.
 
 ### M9 (#269). -pol parser and Stokes formation (M, v0.7.0)
 
@@ -457,13 +473,13 @@ By risk (b-copyleft before c-src before d) and value (the paths every run takes)
 | Wave | Units | Why first |
 | --- | --- | --- |
 | 1 | M2 reader spec, then M1 writer and M3 schema; M4 wgridder; M6 weights; M9 Stokes | Every run reads and writes an MS; every image goes through the wgridder, the weights and the Stokes formation. Largest derived share (M1 6,760, M4 3,550). M2's format spec is the base of M1 |
-| 2 | M7 multiscale, M8 auto-mask and joined clean, M10 beam fit, M5 w-stacking (or drop) | GeMClean's deconvolution; M7/M8 rebaseline after M4. The radler parts make the wheel GPL-3.0-only |
+| 2 | M8 auto-mask and joined clean, M7 multiscale, M10 beam fit, M5 w-stacking (or drop) | GeMClean's deconvolution; M8 defines the minor-loop interface, M7 rebaselines after M4. The radler parts make the wheel GPL-3.0-only |
 | 3 | M12 refant, then M13, M14, M15, M16, M17; M20, M19, M18 | CASA calibration kernels; M12's constraint rules are used by all solves |
 | 4 | M21 CARACal recipe, M22 auto refant, M11 GeMClean conventions | c-src restatements (rules, defaults, CLI); low derived share |
 | 5 | M23, M24, M26, M27, M25, M28 | Formats, masks, data facts, comparison controls, oracle tools |
 | 6 | M29 | After every other unit |
 
-Dependencies (from the units): M1 after M2's spec and with M3; M5 after M6; M7 after M4; M8 with M7; M9 after
+Dependencies (from the units): M1 after M2's spec and with M3; M5 after M6; M7 after M4 and M8; M9 after
 M6; M11 after M9; M13-M17 after M12; M17 after M16; M21 after M15 and M16; M28's `angles_memory.py` with M16;
 M29 after all. Issue #132 (port the ducc0 wgridder updates WSClean 3.8 ships) would add GPL-derived lines: it is
 done inside M4 or after it, from a public description, not as a port.
@@ -500,8 +516,13 @@ releases stay under the licence they were released with.
 Label `licence: mit-rewrite` (new), `kind: correctness`, and `area: io`, `area: imaging`, `area: calibration`,
 `area: flagging`, `area: selfcal` or `area: infrastructure` per unit. Bodies follow the improvement-backlog form
 (files, lines, upstream and licence, public specifications, oracle and validation, effort, dependencies, "Source:
-research/mit-rewrite-plan.md"). Titles start "MIT M<n>:". Overlap check against all 400 issues on 2026-12-09:
-none on licences; #132 conflicts with M4 (section 6).
+research/mit-rewrite-plan.md"). Titles start "MIT M<n>:". Overlap check against all issues on 2026-12-09
+(before and after the backlog filed alongside, #240-#359): no duplicates. Not duplicates but touching units:
+- would port GPL code: #132 (ducc0 wgridder updates; M4) and #268 (read Dysco-compressed columns; Dysco's
+  licence to confirm, GPL as far as this plan knows): write it from the Dysco paper (Offringa 2016, A&A 595, A99)
+  under the section 4 protocol, or after M2;
+- change files under rewrite: #242, #243, #270 (reader, M2) and #246-#249 (writer, M1). Own code, not derived,
+  but done in the old file it is lost at the rewrite: do them inside M1/M2 or after.
 
 Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkboxes per wave).
 
@@ -539,9 +560,11 @@ Tracking issue: **#326** "MIT: rewrite every non-MIT part" (v0.8.0, with checkbo
 
 ## 9. Owner decisions
 
-1. **Whole files or pieces.** Rewrite only the derived pieces and restate the c-src rules (about 18,200 derived
-   lines, excision step) or rewrite all 68 files (66,000 lines). Recommended: pieces for the 39 files under
-   10 % derived, whole files for the near-complete translations.
+1. **Whole files or pieces.** Rewrite only the derived pieces and the rule-bearing c-src functions (about
+   18,200 derived lines plus the c-src rules, excision step), or rewrite all 68 files (66,000 lines).
+   Recommended: pieces for the 39 files under 10 % derived, whole files for the near-complete translations.
+   For c-src code: rewrite the rule-bearing functions (assumed in the ratings), or keep them with a public
+   sentence per rule if the expert accepts that.
 2. **Byte identity of written tables.** Accept exact read-back by casacore, python-casacore, casacure and CASA
    instead of byte identity (M1, M3).
 3. **Training-data caveat and legal review.** Accept language-model implementers under section 4's

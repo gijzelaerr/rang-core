@@ -120,7 +120,7 @@ U = [
         "specs": "Cornwell 2008, IEEE J. Sel. Top. Signal Process. 2, 793 (multiscale CLEAN); Offringa & Smirnov 2017, MNRAS 471, 301 (WSClean multiscale, scale bias, sub-minor loops); WSClean multiscale documentation; WSClean 3.7 run as black box for scale choice and the shape function",
         "alt": "Paper-only algorithm.",
         "oracle": "WSClean 3.7 and the current multiscale.rs as black boxes. Gate: g5-multiscale gates B and C1 at their frozen tolerances; f32 bit-match of the shape function is not required (tolerance written in the unit's note); dropped-scale rule kept as own code",
-        "deps": "M4 (gridder rebaseline); same spec author as M8 (shared minor loop)",
+        "deps": "M4 (gridder rebaseline), M8 (minor-loop interface)",
         "notes": "radler decision of 2026-11-26 (rewrite later) is closed by this unit.",
     },
     {
@@ -133,7 +133,7 @@ U = [
         "specs": "Offringa & Smirnov 2017 section 3 (auto-masking, joined deconvolution); WSClean documentation (auto-masking, -auto-mask-nmiter, joined channels and polarisations); MAD-to-sigma factor 1.4826 (standard statistics); black-box runs of WSClean 3.7 for the continued-loop gain",
         "alt": "Paper-only algorithm.",
         "oracle": "WSClean 3.7 and the current files as black boxes. Gate: g4-masks gates S and M; joined-channel runs within the g3/g6 tolerances; #36 behaviour kept",
-        "deps": "M7 (minor-loop interface)",
+        "deps": "none; defines the minor-loop interface M7 uses",
         "notes": "",
     },
     {
