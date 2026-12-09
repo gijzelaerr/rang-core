@@ -19,6 +19,37 @@ the release notes are the section of this file for that version.
   GeMClean's read 86.1 -> 50.6 s on `dev-img-3k` (image 1,045 -> 1,017 s). The `-reorder` heap case's peaks fall by
   93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
   (`research/results/reader-nozero/README.md`).
+- Quick check (issue #429, `tools/check_all.py --quick`, docs/agents/check-and-ci.md): pytest runs the whole suite,
+  as CI's `tests` job, instead of the test files the diff names (imaging-quick, 2026-12-09, went red in
+  `tests/test_p9_selfcal_apply.py`'s whole-FITS comparisons, which the selection left out). On Windows a Linux
+  leg follows: the test files that skip on Windows but run on CI's Linux runner (POSIX or `/proc` marks, the
+  Linux-only `stimela-ninja` extra) and that the diff can affect, by import closure through `python/rang`, run in
+  WSL on a mirror of the worktree (`~/Build/cache/rang-quick-linux`, CI's extras, incremental `maturin develop`);
+  a missing import there fails the leg, and on glacier a missing WSL fails the check (run-hygiene's Stimela cab
+  test, 2026-12-09, failed only on Linux). On a Rust diff the leg also runs CI's clippy for both crates on Linux
+  (memlimit-71, 2026-12-03: a `cfg!(target_os = "linux")` constant assertion only Linux's clippy refused).
+  `--linux auto|always|off`, `--wsl-distro`. Cargo steps of `rang.check`
+  pass `--locked` as CI does; an existing venv gets any extra added since it was made, and `dask-hpc` (CI's) joins
+  the check's extras. Wall time on glacier (shared 4 slots, warm targets): 195 s before (13 test files selected) and
+  413 s after (whole suite 251 s, Linux leg 23 s); a fresh worktree still spends about 20 min on its first Rust
+  builds. Still CI-only: the Slurm tests, the Rust tests on Linux and the runner-load-dependent timing tests (issue
+  #444).
+- Receipts (issue #438): `rang-core` lists a directory argument and then reads each file's size and time (or
+  content); a file that vanishes in between is now left out, and on Windows a file in the middle of a replace is
+  read again for up to 2 s instead of failing. The MCP job file lives in `<run>/mcp/jobs/` and its runner replaces
+  it through `<job>.json.tmp` while the run starts, so `rang-core run` under `rang-core mcp` could fail at start
+  with FileNotFoundError on that `.tmp` (Windows CI run 48309930942; the cause was the walk, not two writers of one
+  job file). The MCP plan fingerprint skips vanished files the same way. A stress test (a thread replacing a job
+  file while the walk runs): 0/200 passes before the fix, 200/200 after; the stdio MCP test passed
+  200/200 on both arms on glacier (the CI race did not reproduce locally).
+- Calibration kernels (issue #414, `research/cal-kernel-fast.md`): the `delay_and_offset` (K, Sd) and `diag`
+  (`diag_complex`, `phase`: G, Sp, Sa) solvers compute only the parallel hands of each cell instead of 2x2 products
+  with the zeros and ones of `diag(g)` and the identity, in the same operations and order, so every gain, flag and
+  table is bit-identical. When a data, weight or model value is not finite, or a gain is outside
+  `1e-20 <= |g|^2 <= 1e20`, the 2x2 kernels run as before (also in streamed solves, `diag_stream`). On #65's cut
+  (one selfcal round, nash, shared host, single runs) the Sd kernel takes 119 s instead of 162 s, with the gain
+  store, images and applied MS byte-identical; dev-cal and dev-smoke are byte-identical too. #414's second step (a phasor
+  recurrence for the gains) was not made: the kernels are 9 % of that selfcal and 0.5 % of dev-cal's calibrate.
 - Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
   in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
   order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY

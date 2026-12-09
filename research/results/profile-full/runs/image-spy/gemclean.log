@@ -1,0 +1,186 @@
+/home/gijs/Build/tmp/20261209-profile-full/venv/bin/python -m rang.gemclean -name run/image/ILTJ153010/image -size 6144 6144 -scale 3asec -weight briggs 0.5 -niter 1000000 -mgain 0.9 -auto-threshold 3.0 -wgridder-accuracy 0.0001 -average-channels 4 -channels-out 8 -join-channels -fit-spectral-pol 2 -auto-mask 5.0 -multiscale -data-column CORRECTED_DATA -field 3 -unit-weights -no-update-model-required -memory-limit 96 -memory-report /home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms
+averaging: 4 channels of 132.8 kHz, predicted peak loss 1.49 % at the image half-width (2.560 deg; natural weights)
+warning: -average-channels 4 loses 1.49 % of a point source's peak at the image half-width (2.560 deg): bandwidth decorrelation that an unaveraged image does not have (research/gate3c-averaging.md)
+averaging: 4 channels, predicted dirty peak loss 0.16 % at 0.640 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 4 channels, predicted dirty peak loss 0.62 % at 1.280 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 4 channels, predicted dirty peak loss 1.38 % at 1.920 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 4 channels, predicted dirty peak loss 2.42 % at 2.560 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+averaging: 4 channels, predicted dirty peak loss 4.72 % at 3.620 deg (imaging weights; an upper bound on the restored-flux loss, which the deconvolution partly recovers)
+/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms: 878850 rows (CORRECTED_DATA, field 3), 1024 channels into 8 output channels, MF weighting, joined, 714.02 s read, 78.18 s weights
+memory estimate: 71.34 GiB (multiscale cycles, x1.03 margin) against -memory-limit 96 GiB; GiB by phase: read and weights 50.35, psfs and beams 32.55, multiscale cycles 69.15, images written 14.68; caches up to 21.07 GiB, 8 of 8 channels at once
+multiscale memory: 8 of 8 channels at once (lane 0.84 GiB each; caches up to 21.07 GiB; budget 51.76 GiB)
+gemclean cycle 1: peak 2.6054e-2, threshold 6.5209e-4, 2316 components so far, 490.0 s
+gemclean cycle 2: peak 2.6811e-3, threshold 2.7718e-4, 41883 components so far, 1371.6 s
+gemclean cycle 3: peak 3.1278e-4, threshold 1.5871e-4, 144867 components so far, 1925.4 s
+gemclean cycle 4: peak 1.3387e-4, threshold 7.1048e-5, 425071 components so far, 2609.9 s
+gemclean cycle 5: peak 1.6167e-4, threshold 5.4269e-5, 469525 components so far, 3028.0 s
+multiscale: theoretic beam 7.5744" (2.5248 pixels), 10 scales, 1032 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 7.829616e-2, 171426 components, 3.738480 Jy
+multiscale: scale 10 px, bias factor 1.6667, psf peak 0.586237, gain 0.341159, kernel peak 2.459397e-2, 28696 components, 0.306505 Jy
+multiscale: scale 20 px, bias factor 2.7778, psf peak 0.377552, gain 0.529728, kernel peak 8.099100e-3, 122159 components, 2.455305 Jy
+multiscale: scale 40 px, bias factor 4.6296, psf peak 0.199756, gain 1.001219, kernel peak 2.375732e-3, 109218 components, 0.296500 Jy
+multiscale: scale 81 px, bias factor 7.7160, psf peak 0.081438, gain 2.455870, kernel peak 6.475793e-4, 27932 components, 0.415603 Jy
+multiscale: scale 162 px, bias factor 12.8601, psf peak 0.024987, gain 8.004258, kernel peak 1.693550e-4, 8382 components, -0.033802 Jy
+multiscale: scale 323 px, bias factor 21.4335, psf peak 0.006094, gain 32.816751, kernel peak 4.282721e-5, 1524 components, 0.006605 Jy
+multiscale: scale 646 px, bias factor 35.7225, psf peak 0.001223, gain 163.581870, kernel peak 1.076954e-5, 188 components, -0.036406 Jy
+multiscale: scale 1293 px, bias factor 59.5374, psf peak 0.000169, gain 1186.894161, kernel peak 2.709795e-6, 0 components, 0.000000 Jy
+multiscale: scale 2585 px, bias factor 99.2290, psf peak 0.000013, gain 15429.402795, kernel peak 6.827545e-7, 0 components, 0.000000 Jy
+auto-mask: major iteration 1, sigma 1.304181e-4 Jy, threshold 6.520904e-4 Jy; continued in the mask at gain 0.9000, threshold 6.520904e-4 Jy
+auto-mask: major iteration 2, sigma 5.543642e-5 Jy, threshold 2.771821e-4 Jy; continued in the mask at gain 0.9000, threshold 2.771821e-4 Jy
+auto-mask: major iteration 3, sigma 3.174214e-5 Jy, threshold 1.587107e-4 Jy; continued in the mask at gain 0.9000, threshold 1.587107e-4 Jy
+auto-mask: major iteration 4, sigma 2.368258e-5 Jy, threshold 1.184129e-4 Jy; continued in the mask at gain 0.6962, threshold 7.104773e-5 Jy
+auto-mask: major iteration 5, sigma 1.808964e-5 Jy, threshold 5.426891e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 4
+joined: 469525 components, 5 major cycles, 0 resyncs, stop Threshold; Q/Q0 1.3957e-1
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held  10.821  most  54.019  rss  10.868  peak rss  54.059  swap  0.000
+  weights                    held  14.450  most  32.915  rss  14.504  peak rss  54.059  swap  0.000
+  channel 0: psf and beam    held  16.035  most  19.166  rss  16.138  peak rss  54.059  swap  0.000
+  channel 1: psf and beam    held  17.570  most  20.487  rss  17.688  peak rss  54.059  swap  0.000
+  channel 2: psf and beam    held  19.107  most  22.022  rss  19.219  peak rss  54.059  swap  0.000
+  channel 3: psf and beam    held  20.611  most  23.531  rss  20.729  peak rss  54.059  swap  0.000
+  channel 4: psf and beam    held  22.149  most  25.060  rss  22.255  peak rss  54.059  swap  0.000
+  channel 5: psf and beam    held  22.468  most  25.599  rss  22.560  peak rss  54.059  swap  0.000
+  channel 6: psf and beam    held  23.430  most  26.445  rss  23.527  peak rss  54.059  swap  0.000
+  channel 7: psf and beam    held  23.778  most  26.909  rss  23.865  peak rss  54.059  swap  0.000
+  multiscale: scales         held  23.019  most  25.288  rss  23.074  peak rss  54.059  swap  0.000
+  residual: grid             held  28.286  most  28.486  rss  28.122  peak rss  54.059  swap  0.000
+  residual: grid             held  29.508  most  29.815  rss  29.450  peak rss  54.059  swap  0.000
+  residual: grid             held  30.266  most  30.570  rss  30.213  peak rss  54.059  swap  0.000
+  residual: grid             held  31.005  most  31.270  rss  30.942  peak rss  54.059  swap  0.000
+  residual: grid             held  31.777  most  32.035  rss  31.704  peak rss  54.059  swap  0.000
+  residual: grid             held  31.804  most  32.079  rss  31.720  peak rss  54.059  swap  0.000
+  residual: grid             held  32.705  most  32.912  rss  32.611  peak rss  54.059  swap  0.000
+  residual: grid             held  32.979  most  33.130  rss  32.874  peak rss  54.059  swap  0.000
+  cycle 1: minor             held  51.285  most  55.434  rss  49.007  peak rss  54.059  swap  0.000
+  residual: predict          held  49.231  most  51.285  rss  46.953  peak rss  54.059  swap  0.000
+  residual: grid             held  49.080  most  49.423  rss  46.803  peak rss  54.059  swap  0.000
+  residual: predict          held  49.997  most  50.230  rss  47.721  peak rss  54.059  swap  0.000
+  residual: grid             held  49.846  most  50.294  rss  47.668  peak rss  54.059  swap  0.000
+  residual: predict          held  50.299  most  50.533  rss  48.121  peak rss  54.059  swap  0.000
+  residual: grid             held  50.148  most  50.613  rss  47.991  peak rss  54.059  swap  0.000
+  residual: predict          held  50.588  most  50.822  rss  48.431  peak rss  54.059  swap  0.000
+  residual: grid             held  50.437  most  50.857  rss  48.281  peak rss  54.059  swap  0.000
+  residual: predict          held  50.904  most  51.137  rss  48.748  peak rss  54.059  swap  0.000
+  residual: grid             held  50.753  most  51.189  rss  48.597  peak rss  54.059  swap  0.000
+  residual: predict          held  50.718  most  51.055  rss  48.561  peak rss  54.059  swap  0.000
+  residual: grid             held  50.567  most  50.854  rss  48.295  peak rss  54.059  swap  0.000
+  residual: predict          held  51.278  most  51.508  rss  49.006  peak rss  54.059  swap  0.000
+  residual: grid             held  51.127  most  51.495  rss  48.900  peak rss  54.059  swap  0.000
+  residual: predict          held  51.333  most  51.563  rss  49.107  peak rss  54.059  swap  0.000
+  residual: grid             held  51.182  most  51.481  rss  48.956  peak rss  54.059  swap  0.000
+  cycle 2: minor             held  53.101  most  57.246  rss  50.962  peak rss  55.103  swap  0.000
+  residual: predict          held  51.047  most  53.101  rss  48.909  peak rss  55.103  swap  0.000
+  residual: grid             held  50.896  most  51.240  rss  48.758  peak rss  55.103  swap  0.000
+  residual: predict          held  51.813  most  52.046  rss  49.678  peak rss  55.103  swap  0.000
+  residual: grid             held  51.662  most  52.107  rss  49.581  peak rss  55.103  swap  0.000
+  residual: predict          held  52.115  most  52.349  rss  50.034  peak rss  55.103  swap  0.000
+  residual: grid             held  51.964  most  52.410  rss  49.879  peak rss  55.103  swap  0.000
+  residual: predict          held  52.404  most  52.638  rss  50.319  peak rss  55.103  swap  0.000
+  residual: grid             held  52.253  most  52.689  rss  50.171  peak rss  55.103  swap  0.000
+  residual: predict          held  52.720  most  52.953  rss  50.637  peak rss  55.103  swap  0.000
+  residual: grid             held  52.569  most  53.025  rss  50.502  peak rss  55.103  swap  0.000
+  residual: predict          held  52.534  most  52.871  rss  50.467  peak rss  55.103  swap  0.000
+  residual: grid             held  52.383  most  52.675  rss  50.251  peak rss  55.103  swap  0.000
+  residual: predict          held  53.094  most  53.325  rss  50.962  peak rss  55.103  swap  0.000
+  residual: grid             held  52.943  most  53.306  rss  50.838  peak rss  55.103  swap  0.000
+  residual: predict          held  53.150  most  53.379  rss  51.045  peak rss  55.103  swap  0.000
+  residual: grid             held  52.999  most  53.295  rss  50.894  peak rss  55.103  swap  0.000
+  cycle 3: minor             held  56.736  most  60.877  rss  55.743  peak rss  59.922  swap  0.000
+  residual: predict          held  54.682  most  56.736  rss  53.691  peak rss  59.922  swap  0.000
+  residual: grid             held  54.531  most  54.881  rss  53.540  peak rss  59.922  swap  0.000
+  residual: predict          held  55.448  most  55.681  rss  54.460  peak rss  59.922  swap  0.000
+  residual: grid             held  55.297  most  55.739  rss  54.341  peak rss  59.922  swap  0.000
+  residual: predict          held  55.750  most  55.984  rss  54.794  peak rss  59.922  swap  0.000
+  residual: grid             held  55.599  most  56.037  rss  54.644  peak rss  59.922  swap  0.000
+  residual: predict          held  56.039  most  56.272  rss  55.084  peak rss  59.922  swap  0.000
+  residual: grid             held  55.888  most  56.316  rss  54.925  peak rss  59.922  swap  0.000
+  residual: predict          held  56.355  most  56.588  rss  55.392  peak rss  59.922  swap  0.000
+  residual: grid             held  56.204  most  56.650  rss  55.251  peak rss  59.922  swap  0.000
+  residual: predict          held  56.169  most  56.506  rss  55.216  peak rss  59.922  swap  0.000
+  residual: grid             held  56.018  most  56.310  rss  55.007  peak rss  59.922  swap  0.000
+  residual: predict          held  56.729  most  56.959  rss  55.717  peak rss  59.922  swap  0.000
+  residual: grid             held  56.578  most  56.947  rss  55.594  peak rss  59.922  swap  0.000
+  residual: predict          held  56.784  most  57.014  rss  55.801  peak rss  59.922  swap  0.000
+  residual: grid             held  56.633  most  56.927  rss  55.650  peak rss  59.922  swap  0.000
+  cycle 4: minor             held  56.758  most  60.886  rss  56.670  peak rss  60.873  swap  0.000
+  residual: predict          held  54.704  most  56.758  rss  54.616  peak rss  60.873  swap  0.000
+  residual: grid             held  54.553  most  54.901  rss  54.465  peak rss  60.873  swap  0.000
+  residual: predict          held  55.470  most  55.703  rss  55.384  peak rss  60.873  swap  0.000
+  residual: grid             held  55.319  most  55.769  rss  55.261  peak rss  60.873  swap  0.000
+  residual: predict          held  55.772  most  56.005  rss  55.715  peak rss  60.873  swap  0.000
+  residual: grid             held  55.621  most  56.064  rss  55.574  peak rss  60.873  swap  0.000
+  residual: predict          held  56.061  most  56.294  rss  56.014  peak rss  60.873  swap  0.000
+  residual: grid             held  55.910  most  56.328  rss  55.863  peak rss  60.873  swap  0.000
+  residual: predict          held  56.377  most  56.610  rss  56.330  peak rss  60.873  swap  0.000
+  residual: grid             held  56.226  most  56.675  rss  56.181  peak rss  60.873  swap  0.000
+  residual: predict          held  56.191  most  56.528  rss  56.146  peak rss  60.873  swap  0.000
+  residual: grid             held  56.040  most  56.327  rss  55.930  peak rss  60.873  swap  0.000
+  residual: predict          held  56.750  most  56.981  rss  56.641  peak rss  60.873  swap  0.000
+  residual: grid             held  56.599  most  56.961  rss  56.515  peak rss  60.873  swap  0.000
+  residual: predict          held  56.806  most  57.036  rss  56.722  peak rss  60.873  swap  0.000
+  residual: grid             held  56.655  most  56.961  rss  56.571  peak rss  60.873  swap  0.000
+  cycle 5: minor             held  56.758  most  59.952  rss  56.674  peak rss  60.873  swap  0.000
+  residual: predict          held  54.704  most  56.758  rss  54.621  peak rss  60.873  swap  0.000
+  residual: grid             held  54.553  most  54.900  rss  54.470  peak rss  60.873  swap  0.000
+  residual: predict          held  55.470  most  55.703  rss  55.387  peak rss  60.873  swap  0.000
+  residual: grid             held  55.319  most  55.767  rss  55.267  peak rss  60.873  swap  0.000
+  residual: predict          held  55.772  most  56.005  rss  55.720  peak rss  60.873  swap  0.000
+  residual: grid             held  55.621  most  56.070  rss  55.573  peak rss  60.873  swap  0.000
+  residual: predict          held  56.061  most  56.294  rss  56.013  peak rss  60.873  swap  0.000
+  residual: grid             held  55.910  most  56.355  rss  55.864  peak rss  60.873  swap  0.000
+  residual: predict          held  56.377  most  56.610  rss  56.330  peak rss  60.873  swap  0.000
+  residual: grid             held  56.226  most  56.657  rss  56.171  peak rss  60.873  swap  0.000
+  residual: predict          held  56.191  most  56.528  rss  56.136  peak rss  60.873  swap  0.000
+  residual: grid             held  56.040  most  56.331  rss  55.934  peak rss  60.873  swap  0.000
+  residual: predict          held  56.750  most  56.981  rss  56.644  peak rss  60.873  swap  0.000
+  residual: grid             held  56.599  most  56.949  rss  56.512  peak rss  60.873  swap  0.000
+  residual: predict          held  56.806  most  57.036  rss  56.719  peak rss  60.873  swap  0.000
+  residual: grid             held  56.655  most  56.955  rss  56.568  peak rss  60.873  swap  0.000
+  clean: end                 held  33.927  most  56.957  rss  34.225  peak rss  60.873  swap  0.000
+  write                      held  11.786  most  33.927  rss  12.325  peak rss  60.873  swap  0.000
+memory by buffer (GB):
+heap at its highest: 60.886 GB, during the phase ended by "cycle 4: minor"; blocks of 1 MiB or more then:
+     60 x     301989888 bytes    18.119 GB
+     64 x     150994944 bytes     9.664 GB
+     15 x     604078080 bytes     9.061 GB
+      8 x     303562752 bytes     2.429 GB
+      2 x     891796072 bytes     1.784 GB
+      2 x     891180264 bytes     1.782 GB
+      2 x     890896688 bytes     1.782 GB
+      2 x     878317672 bytes     1.757 GB
+      2 x     661534344 bytes     1.323 GB
+     16 x      75546632 bytes     1.209 GB
+      2 x     445898036 bytes     0.892 GB
+      2 x     445590132 bytes     0.891 GB
+      2 x     445448344 bytes     0.891 GB
+      2 x     439158836 bytes     0.878 GB
+      2 x     427226544 bytes     0.854 GB
+      2 x     415442576 bytes     0.831 GB
+      2 x     403782496 bytes     0.808 GB
+      2 x     330767172 bytes     0.662 GB
+      3 x     152522496 bytes     0.458 GB
+      3 x     151781376 bytes     0.455 GB
+      2 x     213613272 bytes     0.427 GB
+      2 x     207721288 bytes     0.415 GB
+      2 x     201891248 bytes     0.404 GB
+     10 x      37748736 bytes     0.377 GB
+     16 x      20922144 bytes     0.335 GB
+      2 x     156300000 bytes     0.313 GB
+      2 x     153649152 bytes     0.307 GB
+      1 x     225060000 bytes     0.225 GB
+      1 x     185232096 bytes     0.185 GB
+      1 x     184369152 bytes     0.184 GB
+      1 x     168013440 bytes     0.168 GB
+      1 x     167264256 bytes     0.167 GB
+      1 x     163891200 bytes     0.164 GB
+      1 x     159301632 bytes     0.159 GB
+      1 x     157335552 bytes     0.157 GB
+      1 x      53540552 bytes     0.054 GB
+      1 x      13416200 bytes     0.013 GB
+      2 x       4194304 bytes     0.008 GB
+      2 x       2097152 bytes     0.004 GB
+      1 x       3369608 bytes     0.003 GB
+      1 x       1048576 bytes     0.001 GB
+  smaller blocks                             0.284 GB
+wall 4723.90 s

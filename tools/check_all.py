@@ -2,7 +2,7 @@
 """The full local check from any worktree, set up correctly, under the heavy lock.
 
     python tools/check_all.py            # the full check (python -m rang.check)
-    python tools/check_all.py --quick    # lint, clippy, Rust tests, the diff's pytest, the gates
+    python tools/check_all.py --quick    # lint, clippy, Rust tests, pytest, gates, Linux leg
     python tools/check_all.py --dry-run  # show what would run
     python tools/check_all.py -- --only ruff,pytest   # extra rang.check arguments
 
@@ -39,32 +39,42 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
    `.json` (rang.check's per-step record); the last line is
    `check_all: PASS` or `check_all: FAIL`, with the log path.
 
-`--quick` (for a session before it pushes; CI runs the rest): every step
-except the two gpu steps, and pytest only on the test files the diff
-against `origin/main` touches (`quick_tests`) plus the metamorphic physics
-tests (`ALWAYS_QUICK`, issue #423); the gain-hash gate and the
-output-hash gate (about 25 s, research/determinism-matrix.md) stay.
+`--quick` (for a session before it pushes): every step except the two gpu
+steps, pytest on the whole suite as CI's `tests` job runs it (issue #429:
+the selection by the diff it used before missed tests CI ran), the
+gain-hash gate and the output-hash gate (about 25 s,
+research/determinism-matrix.md). On Windows a Linux leg follows: the
+Linux-only test files (`linux_only_tests`) the diff can affect
+(`affected_tests`, by import closure) run in WSL on a mirror of the
+worktree (`linux_script`), after CI's clippy on Linux when the diff
+changes Rust; `--linux always|off` overrides. Details in
+docs/agents/check-and-ci.md.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
+import contextlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import threading
 import time
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN = "1.93"
 TARGETS = ("target", "core/target", "core/target/feature-gpu", "core/py/target")
 STAMP = ".rang-rustc-vV"
 EXTRAS = (
-    "pointing,beam,test,imaging,formats,casacure,docs,notebook,mcp,msv4,stimela-ninja"
+    "pointing,beam,test,imaging,formats,casacure,docs,notebook,mcp,msv4,stimela-ninja,"
+    "dask-hpc"
 )
 GPU_STEPS = ("core-clippy-gpu", "core-test-gpu")
 INDEX = "https://pypi.org/simple"
@@ -125,6 +135,8 @@ def ensure_venv(root: Path, extras: str, dry_run: bool) -> Path:
     pins = ci_pins(root)
     tools = [f"{t}=={pins[t]}" if t in pins else t for t in ("ruff", "maturin")]
     uv = shutil.which("uv")
+    deps = ["-r", str(root / "pyproject.toml")]
+    deps += [a for e in extras.split(",") if e for a in ("--extra", e)]
     if py.exists():
         have = _ruff_version(py)
         if "ruff" in pins and have != pins["ruff"]:
@@ -136,14 +148,21 @@ def ensure_venv(root: Path, extras: str, dry_run: bool) -> Path:
                 print("check_all: " + " ".join(command), flush=True)
                 if not dry_run:
                     subprocess.run(command, cwd=root, check=True)
+        if uv is not None and not dry_run:
+            # An extra added since the venv was made (dask-hpc, which CI
+            # installs, issue #429): its tests would skip here and run on CI.
+            # About a second when everything is installed.
+            command = [uv, "pip", "install", "-q", "--python", str(py)]
+            subprocess.run(
+                command + ["--index-url", INDEX, *deps], cwd=root, check=True
+            )
         return py
     if uv is None:
         raise SystemExit(f"check_all: {py} missing and uv not on PATH")
     commands = [
         [uv, "venv", str(root / ".venv")],
         [uv, "pip", "install", "--python", str(py), "--index-url", INDEX]
-        + ["-r", str(root / "pyproject.toml")]
-        + [a for e in extras.split(",") if e for a in ("--extra", e)]
+        + deps
         + tools,
     ]
     for command in commands:
@@ -213,11 +232,31 @@ def write_stamps(root: Path, want: str) -> None:
             (root / rel / STAMP).write_text(want, encoding="utf-8", newline="\n")
 
 
-# --- the quick check's pytest selection --------------------------------------
+# --- the quick check's Linux leg (issue #429) ---------------------------------
 
-# Test files every quick check runs, whatever the diff: the metamorphic
-# physics gates (issue #423, under a second).
-ALWAYS_QUICK = ("tests/test_metamorphic.py",)
+# Test files that skip on Windows but run on CI's Linux runner: a POSIX or
+# /proc skip mark, or an import of a package whose extra is not installed on
+# Windows (stimela-ninja's `shinobi`, `sys_platform != 'win32'` in
+# pyproject.toml); also tests that take conftest's `symlink` fixture, which
+# skips on a Windows host without Developer Mode (glacier) and runs on CI's
+# Windows runner. On Windows the quick check runs the ones the diff can
+# affect in WSL. The Slurm tests (tests/test_spool_launch.py and one in
+# tests/test_dask.py) need CI's one-node cluster and stay CI-only.
+SKIPS_ON_WINDOWS = re.compile(
+    r"skipif\(\s*(?:not\s+)?(?:os\.name\s*!=\s*['\"]posix"
+    r"|sys\.platform\s*(?:==\s*['\"]win32|!=\s*['\"]linux)"
+    r"|Path\(\s*['\"]/proc)"
+    r"|importorskip\(\s*['\"]shinobi['\"]"
+    r"|def test_\w+\([^)]*\bsymlink\b"
+)
+# Hosts where the Linux leg must run: no WSL there fails the quick check
+# instead of passing without it.
+LINUX_LEG_HOSTS = ("glacier",)
+WSL_DISTRO = "Ubuntu"
+# One mirror of the worktree on WSL's own disk, shared by every worktree
+# (one leg at a time, `flock`), with its own venv and target directories.
+LINUX_MIRROR = "~/Build/cache/rang-quick-linux"
+EXTENSION = "rang._core"  # the Rust extension: what a Rust change reaches
 
 
 def changed_files(root: Path) -> list[str]:
@@ -238,76 +277,357 @@ def changed_files(root: Path) -> list[str]:
             continue
         bases.append((int(git("rev-list", "--count", f"{b}..HEAD")), b))
     base = min(bases)[1] if bases else None
-    names = set(git("diff", "--name-only", base).split()) if base else set()
-    names |= set(git("ls-files", "--others", "--exclude-standard").split())
-    return sorted(names)
+    names = set(git("diff", "-z", "--name-only", base).split("\0")) if base else set()
+    names |= set(git("ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+    return sorted(n for n in names if n)
 
 
-def quick_tests(root: Path, changed: list[str]) -> list[str]:
-    """The test files a diff touches: changed tests, tests that name a changed
-    file's path, module, tool or example, tests of `rang.core` when Rust
-    changed, the docs tests when docs or notebooks changed, and always
-    `ALWAYS_QUICK`. A change to
-    `python/rang/__init__.py` selects every test that names `rang`."""
+def module_name(rel: Path) -> str | None:
+    """`python/rang/a/b.py` -> `rang.a.b`, `python/rang/a/__init__.py` ->
+    `rang.a`; None outside the package."""
+    if rel.parts[:2] != ("python", "rang") or rel.suffix != ".py":
+        return None
+    return ".".join(rel.with_suffix("").parts[1:]).removesuffix(".__init__")
+
+
+def imported_names(text: str, module: str | None = None, package: bool = False):
+    """Every dotted name an import statement in `text` names, relative imports
+    resolved against `module`: `from a import b` gives `a` and `a.b`."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return set()
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level and module:
+                pkg = module if package else module.rpartition(".")[0]
+                for _ in range(node.level - 1):
+                    pkg = pkg.rpartition(".")[0]
+                base = f"{pkg}.{base}" if base else pkg
+            names.add(base)
+            names |= {f"{base}.{alias.name}" for alias in node.names}
+    return names
+
+
+def _resolve(names, modules) -> set[str]:
+    """The modules `names` load: each name's longest prefix that is a module."""
+    out = set()
+    for name in names:
+        while name and name not in modules:
+            name = name.rpartition(".")[0]
+        if name:
+            out.add(name)
+    return out
+
+
+def import_graph(root: Path) -> dict[str, set[str]]:
+    """{module: the rang modules it imports}, for every module of
+    python/rang (and `EXTENSION`); a module also loads its parent packages."""
+    files = {}
+    for path in (root / "python" / "rang").rglob("*.py"):
+        name = module_name(path.relative_to(root))
+        if name:
+            files[name] = path
+    modules = set(files) | {EXTENSION}
+    graph = {EXTENSION: set()}
+    for name, path in files.items():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        deps = _resolve(imported_names(text, name, path.name == "__init__.py"), modules)
+        parts = name.split(".")
+        deps |= {".".join(parts[:i]) for i in range(1, len(parts))}
+        graph[name] = deps - {name}
+    return graph
+
+
+def dependents(graph: dict[str, set[str]], seeds: set[str]) -> set[str]:
+    """`seeds` and every module that imports one of them, directly or not."""
+    users: dict[str, set[str]] = {}
+    for name, deps in graph.items():
+        for dep in deps:
+            users.setdefault(dep, set()).add(name)
+    seen = set(seeds)
+    todo = list(seeds)
+    while todo:
+        for user in users.get(todo.pop(), ()):
+            if user not in seen:
+                seen.add(user)
+                todo.append(user)
+    return seen
+
+
+def affected_tests(root: Path, changed: list[str]) -> list[str]:
+    """The test files a diff can affect: changed tests; tests that import a
+    changed rang module or any module that imports one, directly or not
+    (a Rust change reaches every importer of `rang._core`), or name such a
+    module (`python -m rang.x`); tests that name a changed file's path, or
+    a changed tool, example or recipe by its file name; and the docs tests
+    when docs, notebooks or research notes changed."""
     tests = sorted((root / "tests").glob("test_*.py"))
     texts = {t: t.read_text(encoding="utf-8", errors="replace") for t in tests}
-    patterns: list[re.Pattern] = []
+    graph = import_graph(root)
+    seeds: set[str] = set()
+    patterns: list[str] = []
     chosen: set[Path] = set()
     for name in changed:
         p = Path(name)
-        # Any test that names the changed file by its path reads or checks it.
-        patterns.append(re.compile(re.escape(p.as_posix())))
-        if (
-            p.parts[:1] == ("tests",)
-            and p.name.startswith("test_")
-            and p.suffix == ".py"
-        ):
-            if (root / p).exists():
+        patterns.append(re.escape(p.as_posix()))
+        if p.parts[:1] == ("tests",) and p.name.startswith("test_"):
+            if p.suffix == ".py" and (root / p).exists():
                 chosen.add(root / p)
-        elif p.parts[:2] == ("python", "rang") and p.suffix == ".py":
-            dotted = ".".join(p.with_suffix("").parts[1:])
-            dotted = dotted.removesuffix(".__init__")
-            leaf = dotted.rsplit(".", 1)[-1]
-            parent = dotted.rsplit(".", 1)[0]
-            patterns.append(re.compile(rf"\b{re.escape(dotted)}\b"))
-            patterns.append(
-                re.compile(
-                    rf"from {re.escape(parent)} import [^\n]*\b{re.escape(leaf)}\b"
-                )
-            )
-        elif p.parts[:1] in (("tools",), ("examples",)) and p.suffix in (".py", ".sh"):
-            patterns.append(re.compile(re.escape(p.name)))
+        elif p.parts[:2] == ("python", "rang"):
+            mod = module_name(p)
+            if mod is None:  # a data file: the package that holds it
+                mod = ".".join(p.parent.parts[1:])
+            seeds.add(mod if mod in graph else "rang")
+        elif p.parts[:1] in (("tools",), ("examples",), ("recipes",)):
+            patterns.append(re.escape(p.name))
         elif p.parts[:1] in (("core",), ("src",)) or p.name in (
             "Cargo.toml",
             "Cargo.lock",
         ):
-            patterns.append(
-                re.compile(r"\brang\._?core\b|from rang import [^\n]*\bcore\b")
-            )
+            seeds.add(EXTENSION)
         elif p.parts[:1] in (("docs",), ("notebooks",)):
             chosen |= {t for t in tests if re.search(r"docs|notebook", t.name)}
         elif p.parts[:1] == ("research",) and p.suffix == ".md":
             # A new or renamed note must be in research/README.md, which only
             # the docs tests check (CI went red on this twice, 2026-11-17).
             chosen |= {t for t in tests if re.search(r"docs", t.name)}
+    reached = dependents(graph, seeds) if seeds else set()
+    named = sorted(m for m in reached if m != "rang")
+    if named:
+        patterns.append(r"\b(?:" + "|".join(map(re.escape, named)) + r")\b")
+    if EXTENSION in reached:
+        patterns.append(r"\brang\._?core\b|from rang import [^\n]*\b_?core\b")
+    text_hit = re.compile("|".join(patterns)) if patterns else None
+    modules = set(graph)
     for t, text in texts.items():
-        if any(pat.search(text) for pat in patterns):
+        imports = reached & _resolve(imported_names(text), modules)
+        if imports or (text_hit is not None and text_hit.search(text)):
             chosen.add(t)
-    chosen |= {root / p for p in ALWAYS_QUICK if (root / p).is_file()}
     return sorted(t.relative_to(root).as_posix() for t in chosen)
+
+
+def linux_only_tests(root: Path) -> list[str]:
+    """Test files with a mark or import that skips them on Windows and not
+    on Linux (`SKIPS_ON_WINDOWS`)."""
+    return sorted(
+        t.relative_to(root).as_posix()
+        for t in (root / "tests").glob("test_*.py")
+        if SKIPS_ON_WINDOWS.search(t.read_text(encoding="utf-8", errors="replace"))
+    )
+
+
+def linux_leg_tests(root: Path, changed: list[str], mode: str = "auto") -> list[str]:
+    """The Linux-only test files the Linux leg runs: those the diff can
+    affect (`auto`), all of them (`always`) or none (`off`)."""
+    if mode == "off":
+        return []
+    every = linux_only_tests(root)
+    if mode == "always":
+        return every
+    return sorted(set(every) & set(affected_tests(root, changed)))
+
+
+def ci_extras(root: Path = ROOT) -> str:
+    """The extras CI's pytest job builds the extension with (tests.yml)."""
+    workflow = root / ".github" / "workflows" / "tests.yml"
+    text = workflow.read_text(encoding="utf-8") if workflow.is_file() else ""
+    m = re.search(r"maturin develop[^\n]*\\\n\s*--extras\s+(\S+)", text)
+    return m.group(1) if m else "test"
+
+
+def wsl_path(path: Path | str) -> str:
+    """`C:\\a\\b` as WSL sees it, `/mnt/c/a/b`; a path without a drive as is."""
+    p = PureWindowsPath(path)
+    if not p.drive:
+        return p.as_posix()
+    return f"/mnt/{p.drive[0].lower()}" + p.as_posix()[len(p.drive) :]
+
+
+def touches_rust(changed: list[str]) -> bool:
+    """Whether the diff changes Rust: then the leg also runs CI's clippy on
+    Linux, where `cfg!(target_os = "linux")` and `#[cfg(unix)]` code differ
+    (memlimit-71, 2026-12-03: a constant assertion only Linux's clippy saw)."""
+    return any(
+        Path(n).parts[:1] in (("core",), ("src",)) or Path(n).name.startswith("Cargo.")
+        for n in changed
+    )
+
+
+def linux_script(root: Path, tests: list[str], slots: int, rust: bool = False) -> str:
+    """The bash script the leg runs in WSL. It unpacks the worktree's files,
+    a tar on its stdin (`stream_tree`; rsync over 9P took 143-176 s to stat
+    or checksum 10,000 files), into a fresh stage on WSL's disk, then copies
+    the stage into the build tree by content (`rsync -c` on ext4), so a
+    changed file gets a new mtime there and cargo rebuilds it even when its
+    own mtime is older than the last build (the tree is shared by every
+    worktree). It keeps a venv with CI's extras, builds the extension as CI
+    does (`maturin develop`, incremental, CI's release profile without LTO)
+    and runs `tests` on `slots` workers; with `rust`, first CI's clippy
+    (warnings are errors) for the root crate and core/."""
+    pins = ci_pins(root)
+    clippy = "cargo clippy --locked --all-targets -q"
+    lint = (
+        f"{clippy} -- -D warnings\n{clippy} --manifest-path core/Cargo.toml"
+        " -- -D warnings\necho 'linux leg: clippy passed'\n"
+        if rust
+        else ""
+    )
+    pytest = (
+        '"$M/venv/bin/python" -m pytest -q -rs -p no:cacheprovider '
+        f"-n {slots} {' '.join(tests)}\n"
+        if tests
+        else ""
+    )
+    extras = ci_extras(root)
+    extra_args = " ".join(f"--extra {e}" for e in extras.split(",") if e)
+    # Not in the worktree's list but kept in the build tree.
+    keep = " ".join(
+        f"--exclude={p}"
+        for p in (
+            "/target/",
+            "/core/target/",
+            "/core/py/target/",
+            "/outputs/",
+            "/python/rang/_core*",
+            "__pycache__/",
+            "/.pytest_cache/",
+        )
+    )
+    return f"""set -euo pipefail
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+export LC_ALL=C
+M={LINUX_MIRROR}
+mkdir -p "$M/src"
+exec 9>"$M/.lock"
+flock 9
+t0=$(date +%s)
+rm -rf "$M/stage"
+mkdir "$M/stage"
+tar -x -f - -C "$M/stage"
+rsync -rlc --delete {keep} "$M/stage/" "$M/src/"
+cd "$M/src"
+t1=$(date +%s)
+if [ ! -x "$M/venv/bin/python" ]; then
+  uv venv -q --python 3.14 "$M/venv"
+fi
+uv pip install -q --python "$M/venv/bin/python" --index-url https://pypi.org/simple \\
+  -r pyproject.toml {extra_args} "maturin=={pins.get("maturin", "1.16.0")}"
+export RUSTUP_TOOLCHAIN={TOOLCHAIN} CARGO_BUILD_JOBS={slots}
+export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+{lint}VIRTUAL_ENV="$M/venv" "$M/venv/bin/python" -m maturin develop --release --locked --uv -q
+t2=$(date +%s)
+echo "linux leg: mirror $((t1-t0)) s, clippy, venv and extension $((t2-t1)) s"
+export RAYON_NUM_THREADS=1 PYTHONUTF8=1
+{pytest}"""
+
+
+def stream_tree(root: Path, fileobj) -> None:
+    """Write the worktree's files (tracked, and untracked but not ignored,
+    as `git ls-files` lists them) to `fileobj` as a tar stream."""
+    names = subprocess.run(
+        ["git", "ls-files", "-z", "-co", "--exclude-standard"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    ).stdout.decode("utf-8", "surrogateescape")
+    with tarfile.open(fileobj=fileobj, mode="w|") as tar:
+        for name in filter(None, names.split("\0")):
+            if (root / name).is_file():
+                tar.add(root / name, arcname=name, recursive=False)
+
+
+def wsl_ready(distro: str) -> bool:
+    if shutil.which("wsl") is None:
+        return False
+    try:
+        r = subprocess.run(
+            ["wsl", "-d", distro, "--", "true"],
+            check=False,
+            capture_output=True,
+            timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
+def host_name() -> str:
+    import socket
+
+    return socket.gethostname().split(".")[0].lower()
+
+
+def import_skips(text: str) -> list[str]:
+    """Skip lines of a pytest `-rs` summary that blame a missing import: the
+    leg's venv is broken, which must fail it, not pass it."""
+    return [
+        line
+        for line in text.splitlines()
+        if line.startswith("SKIPPED") and "could not import" in line
+    ]
+
+
+def linux_leg(a: argparse.Namespace, root: Path, out) -> int:
+    """Run the Linux-only tests the diff can affect in WSL (`a.linux`);
+    0 when they pass or none is affected."""
+
+    def say(line: str) -> None:
+        print(line, flush=True)
+        out.write(line + "\n")
+        out.flush()
+
+    if os.name != "nt":
+        if sys.platform.startswith("linux"):
+            say("linux leg: not needed, pytest ran the Linux-only tests above")
+        else:
+            say("linux leg: not run (neither Windows nor Linux)")
+        return 0
+    changed = changed_files(root)
+    tests = linux_leg_tests(root, changed, a.linux)
+    rust = touches_rust(changed) or a.linux == "always"
+    if not tests and not rust:
+        say(f"linux leg: no Linux-only test or Rust affected (--linux {a.linux})")
+        return 0
+    say("linux leg: " + ("clippy, " if rust else "") + (" ".join(tests) or "no tests"))
+    if not wsl_ready(a.wsl_distro):
+        why = f"WSL distro {a.wsl_distro!r} not available"
+        if host_name() in LINUX_LEG_HOSTS:
+            say(f"linux leg: FAIL, {why} on {host_name()} (LINUX_LEG_HOSTS)")
+            return 1
+        say(f"linux leg: not run, {why}; CI's Linux job is the only run of these")
+        return 0
+    script = Path(a.log).with_suffix(".linux.sh")
+    script.write_text(
+        linux_script(root, tests, a.slots, rust), encoding="utf-8", newline="\n"
+    )
+    command = ["wsl", "-d", a.wsl_distro, "--", "bash", wsl_path(script)]
+    status, text = _tee(
+        command, root, dict(os.environ), out, feed=lambda f: stream_tree(root, f)
+    )
+    broken = import_skips(text)
+    if broken:
+        say("linux leg: FAIL, the WSL venv lacks a test dependency:")
+        for line in broken:
+            say("  " + line)
+        return 1
+    return 0 if status == 0 else 1
 
 
 # --- running -----------------------------------------------------------------
 
 
 def check_args(a: argparse.Namespace, root: Path) -> list[str]:
+    """rang.check's arguments. `--quick` runs every step but the two gpu
+    steps, pytest on the whole suite as CI does (issue #429: a selection by
+    the diff missed tests CI ran, and each red run mails the owner)."""
     args = list(a.check_args)
     if a.quick:
-        paths = quick_tests(root, changed_files(root))
-        skip = list(GPU_STEPS) + ([] if paths else ["pytest"])
-        args += ["--skip", ",".join(skip)]
-        if paths:
-            args += ["--pytest-paths", ",".join(paths)]
+        args += ["--skip", ",".join(GPU_STEPS)]
     return args
 
 
@@ -345,24 +665,45 @@ def inner(a: argparse.Namespace) -> int:
             status, text = _tee(command, root, env, out)
         if status == 0 or "E0514" not in text:
             write_stamps(root, want)
+        leg_started = time.perf_counter()
+        leg = linux_leg(a, root, out) if a.linux != "off" else 0
+        leg_wall = time.perf_counter() - leg_started
+        status = status or leg
         wall = time.perf_counter() - started
         verdict = "PASS" if status == 0 else "FAIL"
-        line = f"check_all: {verdict} in {wall:.0f} s (lock wait excluded); log {log}"
+        line = f"check_all: {verdict} in {wall:.0f} s (lock wait excluded"
+        line += f", Linux leg {leg_wall:.0f} s" if leg_wall >= 1 else ""
+        line += f"); log {log}"
         out.write(line + "\n")
     print(line, flush=True)
     return 0 if status == 0 else 1
 
 
-def _tee(command: list[str], root: Path, env: dict, out) -> tuple[int, str]:
+def _tee(command: list[str], root: Path, env: dict, out, feed=None) -> tuple[int, str]:
+    """Run `command`, echo and log its output; `feed(stdin)`, when given,
+    writes the command's stdin from a thread."""
     out.write("$ " + " ".join(command) + "\n")
     out.flush()
     proc = subprocess.Popen(
         command,
         cwd=root,
         env=env,
+        stdin=subprocess.PIPE if feed else None,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
     )
+    if feed:
+
+        def write() -> None:
+            try:
+                feed(proc.stdin)
+            except OSError:
+                pass  # the command ended early; its status says why
+            finally:
+                with contextlib.suppress(OSError):
+                    proc.stdin.close()
+
+        threading.Thread(target=write, daemon=True).start()
     seen = []
     # A console in a legacy code page (cp1252) cannot print every character a
     # build writes (maturin prints emoji); never let the echo end the check.
@@ -400,6 +741,14 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--priority", choices=("normal", "critical"), default="normal")
     p.add_argument("--no-lock", action="store_true", help="run without the heavy lock")
     p.add_argument("--extras", default=EXTRAS, help="extras for a new venv")
+    p.add_argument(
+        "--linux",
+        choices=("auto", "always", "off"),
+        help="the Linux leg on Windows (WSL): the Linux-only tests the diff can "
+        "affect (auto, the --quick default), all of them, or none (the full "
+        "check's default)",
+    )
+    p.add_argument("--wsl-distro", default=WSL_DISTRO, help="WSL distro of the leg")
     p.add_argument("--dry-run", action="store_true", help="print what would run")
     p.add_argument("--inner", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
@@ -412,6 +761,7 @@ def main(argv: list[str] | None = None) -> int:
     a = _parser().parse_args(argv)
     a.slots = a.slots or (4 if a.quick else 8)
     a.mem = a.mem or (8.0 if a.quick else 12.0)
+    a.linux = a.linux or ("auto" if a.quick else "off")
     if a.inner:
         return inner(a)
     root = Path(a.root)
@@ -422,6 +772,7 @@ def main(argv: list[str] | None = None) -> int:
     me += ["--log", str(log), "--slots", str(a.slots), "--mem", str(a.mem)]
     me += ["--quick"] if a.quick else []
     me += ["--no-lock"] if a.no_lock else []
+    me += ["--linux", a.linux, "--wsl-distro", a.wsl_distro]
     if a.check_args:
         me += ["--", *a.check_args]
     lock = [sys.executable, str(heavy_lock_script(root)), "run"]
@@ -433,8 +784,15 @@ def main(argv: list[str] | None = None) -> int:
     command = me if a.no_lock or nested else lock + me
     if a.dry_run:
         print(" ".join(command))
-        if a.quick:
-            print("rang.check " + " ".join(check_args(a, root)))
+        print("rang.check " + " ".join(check_args(a, root)))
+        changed = changed_files(root)
+        leg = linux_leg_tests(root, changed, a.linux)
+        rust = a.linux != "off" and (touches_rust(changed) or a.linux == "always")
+        print(
+            f"linux leg (--linux {a.linux}): "
+            + ("clippy, " if rust else "")
+            + (" ".join(leg) or "no tests")
+        )
         want = rustc_vv()
         for rel in TARGETS:
             why = stale_reason(root / rel, want)

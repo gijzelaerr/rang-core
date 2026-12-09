@@ -1,0 +1,960 @@
+{
+ "flag": {
+  "time": {
+   "wall_s": 8644.0,
+   "user_s": 36303.32,
+   "sys_s": 2694.24,
+   "max_rss_gb": 3.59233536,
+   "minor_faults": 581641653,
+   "fs_in_gb": 192.226033664,
+   "fs_out_gb": 21.255200768
+  },
+  "procmon": {
+   "read_gb": 192.19,
+   "write_gb": 21.25,
+   "peak_rss_gb_sampled": 3.66,
+   "load1_mean": 20.061241299303944,
+   "threads": [
+    {
+     "process": "rang-core",
+     "thread": "rang-core",
+     "n": 8,
+     "cpu_s": 35376.6,
+     "sys_s": 590.2
+    },
+    {
+     "process": "rang-core",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 2379.7,
+     "sys_s": 1303.3
+    },
+    {
+     "process": "py-spy",
+     "thread": "py-spy",
+     "n": 3,
+     "cpu_s": 1225.8,
+     "sys_s": 793.8
+    },
+    {
+     "process": "py-spy",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 13.700000000000001,
+     "sys_s": 1.4
+    },
+    {
+     "process": "time",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 0.0,
+     "sys_s": 0.0
+    },
+    {
+     "process": "py-spy",
+     "thread": "ctrl-c",
+     "n": 1,
+     "cpu_s": 0.0,
+     "sys_s": 0.0
+    }
+   ],
+   "timeline": [
+    {
+     "t_end_s": 863,
+     "cores": 2.84,
+     "main_cores": 0.69,
+     "read_mb_s": 18.7,
+     "write_mb_s": 3.9,
+     "rss_gb": 1.94,
+     "load1": 14.02
+    },
+    {
+     "t_end_s": 1726,
+     "cores": 5.23,
+     "main_cores": 0.2,
+     "read_mb_s": 27.0,
+     "write_mb_s": 1.5,
+     "rss_gb": 2.48,
+     "load1": 23.31
+    },
+    {
+     "t_end_s": 2590,
+     "cores": 5.72,
+     "main_cores": 0.2,
+     "read_mb_s": 27.5,
+     "write_mb_s": 1.2,
+     "rss_gb": 3.44,
+     "load1": 14.14
+    },
+    {
+     "t_end_s": 3452,
+     "cores": 6.13,
+     "main_cores": 0.17,
+     "read_mb_s": 24.6,
+     "write_mb_s": 0.7,
+     "rss_gb": 0.68,
+     "load1": 15.59
+    },
+    {
+     "t_end_s": 4316,
+     "cores": 4.63,
+     "main_cores": 0.22,
+     "read_mb_s": 30.8,
+     "write_mb_s": 2.0,
+     "rss_gb": 3.58,
+     "load1": 24.02
+    },
+    {
+     "t_end_s": 5179,
+     "cores": 4.4,
+     "main_cores": 0.27,
+     "read_mb_s": 19.8,
+     "write_mb_s": 3.8,
+     "rss_gb": 1.94,
+     "load1": 15.91
+    },
+    {
+     "t_end_s": 6042,
+     "cores": 4.42,
+     "main_cores": 0.21,
+     "read_mb_s": 18.1,
+     "write_mb_s": 3.1,
+     "rss_gb": 2.41,
+     "load1": 28.88
+    },
+    {
+     "t_end_s": 6905,
+     "cores": 4.31,
+     "main_cores": 0.19,
+     "read_mb_s": 26.2,
+     "write_mb_s": 1.7,
+     "rss_gb": 3.53,
+     "load1": 23.11
+    },
+    {
+     "t_end_s": 7768,
+     "cores": 3.66,
+     "main_cores": 0.21,
+     "read_mb_s": 19.3,
+     "write_mb_s": 2.9,
+     "rss_gb": 3.57,
+     "load1": 27.11
+    },
+    {
+     "t_end_s": 8641,
+     "cores": 3.79,
+     "main_cores": 0.41,
+     "read_mb_s": 10.5,
+     "write_mb_s": 3.8,
+     "rss_gb": 0.61,
+     "load1": 13.52
+    }
+   ]
+  },
+  "cpu_s": 38997.56,
+  "mean_cores": 4.511517815826006,
+  "read_mb_s": 22.233919481721426,
+  "write_mb_s": 2.45835261453031,
+  "timers": {
+   "flag_rows_core_seconds_sum": 4850.582271404099,
+   "groups": 10,
+   "rows": 1437408
+  },
+  "mean_cores_without_py_spy": 4.368123553910227,
+  "main_thread_cpu_s": 2379.7,
+  "spy": {
+   "process": "process 3350068:\"\"",
+   "main_thread_samples": 215547,
+   "phases": [
+    [
+     56.38,
+     "flag kernel (rang_core_flag_rows, rayon)"
+    ],
+    [
+     27.34,
+     "MS read of DATA and FLAG per block (getcol_rows)"
+    ],
+    [
+     7.02,
+     "FLAG write per block (putcol, flush, fsync)"
+    ],
+    [
+     6.18,
+     "flag version save before the write (read FLAG, write, read back)"
+    ],
+    [
+     2.19,
+     "whole-FLAG hash and fractions after the strategy"
+    ],
+    [
+     0.72,
+     "block planning and the rest of the task"
+    ],
+    [
+     0.17,
+     "other"
+    ]
+   ],
+   "categories": [
+    [
+     55.12,
+     "wait: Rust kernel on rayon workers"
+    ],
+    [
+     17.85,
+     "memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     14.28,
+     "I/O: read syscall"
+    ],
+    [
+     8.92,
+     "Rust compute on the main thread"
+    ],
+    [
+     2.36,
+     "Python and NumPy on the main thread"
+    ],
+    [
+     1.47,
+     "I/O: write, fsync, rename, open"
+    ]
+   ],
+   "owner": [
+    [
+     97.44,
+     "Rust"
+    ],
+    [
+     2.56,
+     "Python/NumPy"
+    ]
+   ],
+   "inclusive_top": [
+    [
+     84.47,
+     "stage_flag (rang/core_pipeline.py:1555)"
+    ],
+    [
+     84.44,
+     "Executor.map (rang/core_tasks.py:816)"
+    ],
+    [
+     84.44,
+     "run (rang/core_tasks.py:142)"
+    ],
+    [
+     56.38,
+     "_run_flag (rang/core_tasks.py:183)"
+    ],
+    [
+     56.32,
+     "flag_rows (rang/core_flag.py:357)"
+    ],
+    [
+     55.12,
+     "wait_and_reset (latch.rs:246)"
+    ],
+    [
+     55.12,
+     "std::sys::sync::condvar::futex::Condvar::wait (futex.rs:33)"
+    ],
+    [
+     55.12,
+     "std::sys::sync::condvar::futex::Condvar::wait_optional_timeout (futex.rs:49)"
+    ],
+    [
+     55.12,
+     "wait<bool> (condvar.rs:128)"
+    ],
+    [
+     55.12,
+     "std::sys::pal::unix::futex::futex_wait (futex.rs:89)"
+    ],
+    [
+     27.34,
+     "read_rows (rang/core_chunks.py:284)"
+    ],
+    [
+     27.34,
+     "WriteBack.read_rows (rang/core_writeback.py:450)"
+    ],
+    [
+     27.34,
+     "Table.getcol_rows (rang/core_ms_write.py:460)"
+    ],
+    [
+     26.39,
+     "_run_flag (rang/core_tasks.py:168)"
+    ],
+    [
+     15.81,
+     "std::sys::pal::unix::cvt (mod.rs:303)"
+    ]
+   ],
+   "self_top": [
+    [
+     55.12,
+     "syscall (libc.so.6)"
+    ],
+    [
+     14.28,
+     "read (libc.so.6)"
+    ],
+    [
+     10.23,
+     "0x729e79b91f8a (libc.so.6)"
+    ],
+    [
+     2.31,
+     "runs (ms_write.rs:4064)"
+    ],
+    [
+     0.82,
+     "0x729e79b91a57 (libc.so.6)"
+    ],
+    [
+     0.74,
+     "fsync (libc.so.6)"
+    ],
+    [
+     0.74,
+     "0x729e79b91a07 (libc.so.6)"
+    ],
+    [
+     0.7,
+     "_aligned_contig_cast_bool_to_long (ay_umath.cpython-312-x86_64-linux-gnu.so)"
+    ],
+    [
+     0.68,
+     "0x729e79b91a47 (libc.so.6)"
+    ],
+    [
+     0.67,
+     "0x729e79b91a27 (libc.so.6)"
+    ],
+    [
+     0.65,
+     "runs (ms_write.rs:4067)"
+    ],
+    [
+     0.63,
+     "0x729e79b91747 (libc.so.6)"
+    ]
+   ],
+   "paths_top": [
+    [
+     55.12,
+     "_run_flag (rang/core_tasks.py:183) > flag_rows (rang/core_flag.py:357) > wait_and_reset (latch.rs:246) | wait: Rust kernel on rayon workers"
+    ],
+    [
+     13.92,
+     "WriteBack.read_rows (rang/core_writeback.py:450) > Table.getcol_rows (rang/core_ms_write.py:460) > read_at (ms.rs:347) | I/O: read syscall"
+    ],
+    [
+     7.97,
+     "WriteBack.read_rows (rang/core_writeback.py:450) > Table.getcol_rows (rang/core_ms_write.py:460) > read_rows (ms.rs:2183) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     2.55,
+     "WriteBack.read_rows (rang/core_writeback.py:450) > Table.getcol_rows (rang/core_ms_write.py:460) > realloc (host.rs:360) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     1.85,
+     "WriteBack.read_rows (rang/core_writeback.py:450) > Table.getcol_rows (rang/core_ms_write.py:460) > alloc_zeroed (host.rs:310) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     1.45,
+     "WriteBack._put (rang/core_writeback.py:464) > Table.putcol (rang/core_ms_write.py:403) > runs (ms_write.rs:4064) | Rust compute on the main thread"
+    ],
+    [
+     0.96,
+     "save (rang/formats/flagversions.py:189) > Table.putcol (rang/core_ms_write.py:403) > runs (ms_write.rs:4064) | Rust compute on the main thread"
+    ],
+    [
+     0.84,
+     "execute (rang/core_pipeline.py:4004) > stage_flag (rang/core_pipeline.py:1591) | Python and NumPy on the main thread"
+    ],
+    [
+     0.8,
+     "save.<locals>.source (rang/formats/flagversions.py:169) > Table.getcol (rang/core_ms.py:96) > realloc (host.rs:360) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     0.74,
+     "WriteBack._put (rang/core_writeback.py:469) > Table.flush (rang/core_ms_write.py:632) > write_sync (ms_write.rs:392) | I/O: write, fsync, rename, open"
+    ],
+    [
+     0.71,
+     "WriteBack.read_rows (rang/core_writeback.py:450) > Table.getcol_rows (rang/core_ms_write.py:460) > copy_pixels (ms.rs:1843) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     0.48,
+     "WriteBack._put (rang/core_writeback.py:464) > Table.putcol (rang/core_ms_write.py:403) > runs (ms_write.rs:4067) | Rust compute on the main thread"
+    ]
+   ],
+   "main_wall_outside_rayon_s": 3869.4997439999993,
+   "main_cpu_s": 2379.7,
+   "main_off_cpu_s": 1489.7997439999995
+  }
+ },
+ "apply": {
+  "time": {
+   "wall_s": 5153.0,
+   "user_s": 3771.83,
+   "sys_s": 2395.66,
+   "max_rss_gb": 7.113027584,
+   "minor_faults": 678689300,
+   "fs_in_gb": 352.287277056,
+   "fs_out_gb": 384.862646272
+  },
+  "procmon": {
+   "read_gb": 352.08,
+   "write_gb": 383.84,
+   "peak_rss_gb_sampled": 6.82,
+   "load1_mean": 10.24405247813411,
+   "threads": [
+    {
+     "process": "rang-core",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 4049.6000000000004,
+     "sys_s": 2096.9
+    },
+    {
+     "process": "rang-core",
+     "thread": "rang-core",
+     "n": 16,
+     "cpu_s": 2096.5,
+     "sys_s": 294.4
+    },
+    {
+     "process": "time",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 0.0,
+     "sys_s": 0.0
+    }
+   ],
+   "timeline": [
+    {
+     "t_end_s": 511,
+     "cores": 0.96,
+     "main_cores": 0.96,
+     "read_mb_s": 6.0,
+     "write_mb_s": 5.8,
+     "rss_gb": 0.74,
+     "load1": 4.26
+    },
+    {
+     "t_end_s": 1022,
+     "cores": 0.5,
+     "main_cores": 0.5,
+     "read_mb_s": 67.6,
+     "write_mb_s": 65.2,
+     "rss_gb": 4.01,
+     "load1": 7.91
+    },
+    {
+     "t_end_s": 1534,
+     "cores": 0.68,
+     "main_cores": 0.68,
+     "read_mb_s": 112.9,
+     "write_mb_s": 115.3,
+     "rss_gb": 2.79,
+     "load1": 8.36
+    },
+    {
+     "t_end_s": 2045,
+     "cores": 0.76,
+     "main_cores": 0.76,
+     "read_mb_s": 125.2,
+     "write_mb_s": 120.4,
+     "rss_gb": 2.69,
+     "load1": 10.62
+    },
+    {
+     "t_end_s": 2572,
+     "cores": 1.17,
+     "main_cores": 0.83,
+     "read_mb_s": 115.8,
+     "write_mb_s": 99.1,
+     "rss_gb": 1.34,
+     "load1": 7.18
+    },
+    {
+     "t_end_s": 3083,
+     "cores": 1.69,
+     "main_cores": 0.9,
+     "read_mb_s": 58.0,
+     "write_mb_s": 74.5,
+     "rss_gb": 4.7,
+     "load1": 6.62
+    },
+    {
+     "t_end_s": 3594,
+     "cores": 1.65,
+     "main_cores": 0.86,
+     "read_mb_s": 1.2,
+     "write_mb_s": 76.4,
+     "rss_gb": 3.17,
+     "load1": 12.64
+    },
+    {
+     "t_end_s": 4106,
+     "cores": 1.72,
+     "main_cores": 0.9,
+     "read_mb_s": 1.2,
+     "write_mb_s": 76.2,
+     "rss_gb": 0.27,
+     "load1": 11.89
+    },
+    {
+     "t_end_s": 4618,
+     "cores": 1.54,
+     "main_cores": 0.81,
+     "read_mb_s": 118.6,
+     "write_mb_s": 63.0,
+     "rss_gb": 1.34,
+     "load1": 12.01
+    },
+    {
+     "t_end_s": 5144,
+     "cores": 1.28,
+     "main_cores": 0.68,
+     "read_mb_s": 76.4,
+     "write_mb_s": 50.1,
+     "rss_gb": 3.28,
+     "load1": 12.48
+    }
+   ]
+  },
+  "cpu_s": 6167.49,
+  "mean_cores": 1.1968736658257326,
+  "read_mb_s": 68.32524742868232,
+  "write_mb_s": 74.48864738986998,
+  "timers": {},
+  "mean_cores_without_py_spy": 1.1968736658257326,
+  "main_thread_cpu_s": 4049.6000000000004
+ },
+ "image": {
+  "time": {
+   "wall_s": 4774.0,
+   "user_s": 48486.13,
+   "sys_s": 3073.11,
+   "max_rss_gb": 60.87288832,
+   "minor_faults": 823067558,
+   "fs_in_gb": 117.407879168,
+   "fs_out_gb": 6.796439552
+  },
+  "procmon": {
+   "read_gb": 117.41,
+   "write_gb": 6.8,
+   "peak_rss_gb_sampled": 59.83,
+   "load1_mean": 17.27264150943396,
+   "threads": [
+    {
+     "process": "python",
+     "thread": "python",
+     "n": 16,
+     "cpu_s": 49526.5,
+     "sys_s": 1727.9
+    },
+    {
+     "process": "python",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 1281.6,
+     "sys_s": 894.5
+    },
+    {
+     "process": "py-spy",
+     "thread": "py-spy",
+     "n": 4,
+     "cpu_s": 682.1,
+     "sys_s": 440.5
+    },
+    {
+     "process": "rang-core",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 40.6,
+     "sys_s": 4.0
+    },
+    {
+     "process": "py-spy",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 5.8,
+     "sys_s": 1.2
+    },
+    {
+     "process": "time",
+     "thread": "main",
+     "n": 1,
+     "cpu_s": 0.0,
+     "sys_s": 0.0
+    },
+    {
+     "process": "py-spy",
+     "thread": "ctrl-c",
+     "n": 1,
+     "cpu_s": 0.0,
+     "sys_s": 0.0
+    }
+   ],
+   "timeline": [
+    {
+     "t_end_s": 466,
+     "cores": 1.06,
+     "main_cores": 0.78,
+     "read_mb_s": 168.8,
+     "write_mb_s": 0.0,
+     "rss_gb": 29.65,
+     "load1": 16.57
+    },
+    {
+     "t_end_s": 947,
+     "cores": 5.32,
+     "main_cores": 0.65,
+     "read_mb_s": 80.5,
+     "write_mb_s": 0.0,
+     "rss_gb": 20.78,
+     "load1": 27.88
+    },
+    {
+     "t_end_s": 1428,
+     "cores": 14.56,
+     "main_cores": 0.08,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 26.75,
+     "load1": 26.48
+    },
+    {
+     "t_end_s": 1895,
+     "cores": 13.28,
+     "main_cores": 0.15,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 48.94,
+     "load1": 20.91
+    },
+    {
+     "t_end_s": 2376,
+     "cores": 13.18,
+     "main_cores": 0.15,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 51.24,
+     "load1": 16.46
+    },
+    {
+     "t_end_s": 2857,
+     "cores": 13.56,
+     "main_cores": 0.12,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 50.27,
+     "load1": 17.19
+    },
+    {
+     "t_end_s": 3323,
+     "cores": 12.49,
+     "main_cores": 0.17,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 55.98,
+     "load1": 13.62
+    },
+    {
+     "t_end_s": 3804,
+     "cores": 13.13,
+     "main_cores": 0.14,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 58.4,
+     "load1": 14.83
+    },
+    {
+     "t_end_s": 4286,
+     "cores": 11.73,
+     "main_cores": 0.17,
+     "read_mb_s": 0.0,
+     "write_mb_s": 0.0,
+     "rss_gb": 57.79,
+     "load1": 16.28
+    },
+    {
+     "t_end_s": 4767,
+     "cores": 9.55,
+     "main_cores": 0.31,
+     "read_mb_s": 0.0,
+     "write_mb_s": 14.1,
+     "rss_gb": 0.12,
+     "load1": 5.66
+    }
+   ]
+  },
+  "cpu_s": 51559.24,
+  "mean_cores": 10.800008378718056,
+  "read_mb_s": 24.593632174277335,
+  "write_mb_s": 1.4243820695433598,
+  "timers": {
+   "seconds": {
+    "read": 714.024623615,
+    "weights": 78.175151674,
+    "psf_and_beams": 803.777233667,
+    "write": 91.549160637,
+    "wall": 4723.900098848
+   },
+   "clean_seconds": {
+    "initial_dirty": 107.327115455,
+    "minor": 1185.127729344,
+    "correction": 0.0,
+    "resync": 895.6652359799999,
+    "major": 806.175540232,
+    "total": 3028.243798123
+   },
+   "multiscale_seconds": {
+    "convolver_builds": 2.5024903430000007,
+    "twice_builds": 9.131045574,
+    "map_convolutions": 350.2980558929995,
+    "positions": 53.918559166,
+    "components": 275.76831933699987,
+    "resync_shape": 11.095252310000003,
+    "resync_beam": 764.9515256739998,
+    "find_maxima": 511.31799182800034
+   },
+   "major_cycles": 5,
+   "components": 469525,
+   "peak_memory_gb": 60.87288832,
+   "threads": 16
+  },
+  "mean_cores_without_py_spy": 10.655915374947632,
+  "main_thread_cpu_s": 1322.1999999999998,
+  "spy": {
+   "process": "process 3557204:\"/home/gijs/Build/tmp/20261209-profile-full/",
+   "main_thread_samples": 45171,
+   "phases": [
+    [
+     73.1,
+     "rayon parallel sections (gridding, FFT, minor loop)"
+    ],
+    [
+     20.14,
+     "other"
+    ],
+    [
+     6.15,
+     "MS read (read_ms_sink)"
+    ],
+    [
+     0.6,
+     "FITS write"
+    ]
+   ],
+   "categories": [
+    [
+     73.11,
+     "wait: Rust kernel on rayon workers"
+    ],
+    [
+     15.01,
+     "memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     7.69,
+     "Rust compute on the main thread"
+    ],
+    [
+     4.06,
+     "I/O: read syscall"
+    ],
+    [
+     0.07,
+     "I/O: write, fsync, rename, open"
+    ],
+    [
+     0.07,
+     "Python and NumPy on the main thread"
+    ]
+   ],
+   "owner": [
+    [
+     99.97,
+     "Rust"
+    ],
+    [
+     0.03,
+     "Python/NumPy"
+    ]
+   ],
+   "inclusive_top": [
+    [
+     100.0,
+     "_run_module_as_main (<frozen runpy>:198)"
+    ],
+    [
+     100.0,
+     "_run_code (<frozen runpy>:88)"
+    ],
+    [
+     73.1,
+     "std::sys::sync::condvar::futex::Condvar::wait (futex.rs:33)"
+    ],
+    [
+     73.1,
+     "std::sys::sync::condvar::futex::Condvar::wait_optional_timeout (futex.rs:49)"
+    ],
+    [
+     73.1,
+     "wait<bool> (condvar.rs:128)"
+    ],
+    [
+     73.1,
+     "wait_and_reset (latch.rs:246)"
+    ],
+    [
+     73.1,
+     "std::sys::pal::unix::futex::futex_wait (futex.rs:89)"
+    ],
+    [
+     5.78,
+     "next<usize> (range.rs:850)"
+    ],
+    [
+     5.78,
+     "spec_next<usize> (range.rs:765)"
+    ],
+    [
+     4.16,
+     "std::sys::pal::unix::cvt (mod.rs:303)"
+    ],
+    [
+     4.06,
+     "default_read_exact<std::fs::File> (mod.rs:574)"
+    ],
+    [
+     4.06,
+     "read_exact<std::fs::File> (mod.rs:1045)"
+    ],
+    [
+     4.06,
+     "_$LT$$RF$std..fs..File$u20$as$u20$std..io..Read$GT$::read (fs.rs:1297)"
+    ],
+    [
+     4.06,
+     "std::sys::fd::unix::FileDesc::read (unix.rs:112)"
+    ],
+    [
+     4.06,
+     "_$LT$std..fs..File$u20$as$u20$std..io..Read$GT$::read (fs.rs:1457)"
+    ]
+   ],
+   "self_top": [
+    [
+     73.1,
+     "syscall (libc.so.6)"
+    ],
+    [
+     7.9,
+     "0x7e0445b91f8a (libc.so.6)"
+    ],
+    [
+     4.06,
+     "read (libc.so.6)"
+    ],
+    [
+     2.77,
+     "write<f32> (mod.rs:1908)"
+    ],
+    [
+     2.18,
+     "munmap (libc.so.6)"
+    ],
+    [
+     0.82,
+     "0x7e0445b91867 (libc.so.6)"
+    ],
+    [
+     0.69,
+     "0x7e0445b91857 (libc.so.6)"
+    ],
+    [
+     0.59,
+     "0x7e0445b91747 (libc.so.6)"
+    ],
+    [
+     0.57,
+     "gridder_to_fits (fits.rs:289)"
+    ],
+    [
+     0.4,
+     "0x7e0445b91a27 (libc.so.6)"
+    ],
+    [
+     0.37,
+     "0x7e0445b91a57 (libc.so.6)"
+    ],
+    [
+     0.36,
+     "0x7e0445b91a07 (libc.so.6)"
+    ]
+   ],
+   "paths_top": [
+    [
+     73.1,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > wait_and_reset (latch.rs:246) | wait: Rust kernel on rayon workers"
+    ],
+    [
+     4.06,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_at (ms.rs:347) | I/O: read syscall"
+    ],
+    [
+     2.75,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > realloc (host.rs:360) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     2.64,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_column_slice (ms.rs:2136) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     1.75,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_ms_sink (input.rs:722) | Rust compute on the main thread"
+    ],
+    [
+     1.42,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > __rust_dealloc (lib.rs:60) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     1.37,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > degrid_images<f32> (wgridder.rs:3109) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     0.8,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_ms_sink (input.rs:738) | Rust compute on the main thread"
+    ],
+    [
+     0.67,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > run_channels (cli.rs:3290) | Rust compute on the main thread"
+    ],
+    [
+     0.66,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > spectral_pass (convolver_body.rs:573) | memory: zero-fill, copy, alloc, free"
+    ],
+    [
+     0.64,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > residual_sorted<f32> (wgridder.rs:3490) | Rust compute on the main thread"
+    ],
+    [
+     0.63,
+     "<module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > residual_sorted<f32> (wgridder.rs:3490) | memory: zero-fill, copy, alloc, free"
+    ]
+   ],
+   "main_wall_outside_rayon_s": 1214.64819,
+   "main_cpu_s": 1281.6,
+   "main_off_cpu_s": -66.9518099999998
+  }
+ }
+}

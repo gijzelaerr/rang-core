@@ -1,0 +1,81 @@
+== image: wall 4774 s, CPU 51559 s (user 48486, sys 3073), mean cores 10.80, peak RSS 60.9 GB
+   read 117.4 GB (24.6 MB/s over the wall), written 6.8 GB (1.4 MB/s), minor faults 823,067,558, mean load1 17.3 (36 cores)
+   mean cores without py-spy's own CPU 10.66
+   stage timers {"seconds": {"read": 714.024623615, "weights": 78.175151674, "psf_and_beams": 803.777233667, "write": 91.549160637, "wall": 4723.900098848}, "clean_seconds": {"initial_dirty": 107.327115455, "minor": 1185.127729344, "correction": 0.0, "resync": 895.6652359799999, "major": 806.175540232, "total": 3028.243798123}, "multiscale_seconds": {"convolver_builds": 2.5024903430000007, "twice_builds": 9.131045574, "map_convolutions": 350.2980558929995, "positions": 53.918559166, "components": 275.76831933699987, "resync_shape": 11.095252310000003, "resync_beam": 764.9515256739998, "find_maxima": 511.31799182800034}, "major_cycles": 5, "components": 469525, "peak_memory_gb": 60.87288832, "threads": 16}
+-- CPU by thread (procmon)
+       49526 s (sys    1728)  python python x16
+        1282 s (sys     894)  python main x1
+         682 s (sys     440)  py-spy py-spy x4
+          41 s (sys       4)  rang-core main x1
+           6 s (sys       1)  py-spy main x1
+           0 s (sys       0)  time main x1
+           0 s (sys       0)  py-spy ctrl-c x1
+-- timeline (tenths of the wall): t_end cores main_cores read_MB/s write_MB/s rss_GB load1
+      466   1.06  0.78   168.8     0.0  29.65  16.6
+      947   5.32  0.65    80.5     0.0  20.78  27.9
+     1428  14.56  0.08     0.0     0.0  26.75  26.5
+     1895  13.28  0.15     0.0     0.0  48.94  20.9
+     2376  13.18  0.15     0.0     0.0  51.24  16.5
+     2857  13.56  0.12     0.0     0.0  50.27  17.2
+     3323  12.49  0.17     0.0     0.0  55.98  13.6
+     3804  13.13  0.14     0.0     0.0  58.40  14.8
+     4286  11.73  0.17     0.0     0.0  57.79  16.3
+     4767   9.55  0.31     0.0    14.1   0.12   5.7
+-- py-spy main thread of process 3557204:"/home/gijs/Build/tmp/20261209-profile-full/: 45171 samples; main-thread wall outside rayon waits 1215 s, main-thread CPU 1282 s, off-CPU -67 s
+-- wall by phase (first matching frame), % of main-thread wall
+    73.10  rayon parallel sections (gridding, FFT, minor loop)
+    20.14  other
+     6.15  MS read (read_ms_sink)
+     0.60  FITS write
+-- wall by category, % of main-thread wall
+    73.11  wait: Rust kernel on rayon workers
+    15.01  memory: zero-fill, copy, alloc, free
+     7.69  Rust compute on the main thread
+     4.06  I/O: read syscall
+     0.07  I/O: write, fsync, rename, open
+     0.07  Python and NumPy on the main thread
+-- wall by owner of the leaf, % of main-thread wall
+    99.97  Rust
+     0.03  Python/NumPy
+-- inclusive (rang and Rust frames below the CLI), % of main-thread wall
+   100.00  _run_module_as_main (<frozen runpy>:198)
+   100.00  _run_code (<frozen runpy>:88)
+    73.10  std::sys::sync::condvar::futex::Condvar::wait (futex.rs:33)
+    73.10  std::sys::sync::condvar::futex::Condvar::wait_optional_timeout (futex.rs:49)
+    73.10  wait<bool> (condvar.rs:128)
+    73.10  wait_and_reset (latch.rs:246)
+    73.10  std::sys::pal::unix::futex::futex_wait (futex.rs:89)
+     5.78  next<usize> (range.rs:850)
+     5.78  spec_next<usize> (range.rs:765)
+     4.16  std::sys::pal::unix::cvt (mod.rs:303)
+     4.06  default_read_exact<std::fs::File> (mod.rs:574)
+     4.06  read_exact<std::fs::File> (mod.rs:1045)
+     4.06  _$LT$$RF$std..fs..File$u20$as$u20$std..io..Read$GT$::read (fs.rs:1297)
+     4.06  std::sys::fd::unix::FileDesc::read (unix.rs:112)
+     4.06  _$LT$std..fs..File$u20$as$u20$std..io..Read$GT$::read (fs.rs:1457)
+-- self (leaf frame), % of main-thread wall
+    73.10  syscall (libc.so.6)
+     7.90  0x7e0445b91f8a (libc.so.6)
+     4.06  read (libc.so.6)
+     2.77  write<f32> (mod.rs:1908)
+     2.18  munmap (libc.so.6)
+     0.82  0x7e0445b91867 (libc.so.6)
+     0.69  0x7e0445b91857 (libc.so.6)
+     0.59  0x7e0445b91747 (libc.so.6)
+     0.57  gridder_to_fits (fits.rs:289)
+     0.40  0x7e0445b91a27 (libc.so.6)
+     0.37  0x7e0445b91a57 (libc.so.6)
+     0.36  0x7e0445b91a07 (libc.so.6)
+-- call paths, % of main-thread wall
+    73.10  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > wait_and_reset (latch.rs:246) | wait: Rust kernel on rayon workers
+     4.06  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_at (ms.rs:347) | I/O: read syscall
+     2.75  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > realloc (host.rs:360) | memory: zero-fill, copy, alloc, free
+     2.64  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_column_slice (ms.rs:2136) | memory: zero-fill, copy, alloc, free
+     1.75  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_ms_sink (input.rs:722) | Rust compute on the main thread
+     1.42  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > __rust_dealloc (lib.rs:60) | memory: zero-fill, copy, alloc, free
+     1.37  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > degrid_images<f32> (wgridder.rs:3109) | memory: zero-fill, copy, alloc, free
+     0.80  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > read_ms_sink (input.rs:738) | Rust compute on the main thread
+     0.67  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > run_channels (cli.rs:3290) | Rust compute on the main thread
+     0.66  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > spectral_pass (convolver_body.rs:573) | memory: zero-fill, copy, alloc, free
+     0.64  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > residual_sorted<f32> (wgridder.rs:3490) | Rust compute on the main thread
+     0.63  <module> (rang/gemclean.py:64) > main (rang/gemclean.py:53) > residual_sorted<f32> (wgridder.rs:3490) | memory: zero-fill, copy, alloc, free

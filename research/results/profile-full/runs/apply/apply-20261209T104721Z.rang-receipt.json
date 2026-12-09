@@ -1,0 +1,158 @@
+{
+ "schema": "rang.receipt",
+ "version": 5,
+ "command": [
+  "rang-core",
+  "apply",
+  "cfg.yaml",
+  "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+  "--run-dir",
+  "run"
+ ],
+ "stage": "apply",
+ "verb": null,
+ "started_utc": "2026-12-09T10:47:21+00:00",
+ "commit": {
+  "head": "5e28eafbe43e7070862f6ebaa4ad98d60816d58a",
+  "dirty": false
+ },
+ "source": {
+  "checkout": "/home/gijs/Worktrees/rang/profile-full",
+  "distribution": "rang-core",
+  "version": "0.6.0",
+  "extension_sha256": "97cc252dd37574fef6b74e318284509a7941bea2aeef743a0f3fcb4c722b924a"
+ },
+ "environment": {
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "executable": "/home/gijs/Build/tmp/20261209-profile-full/venv/bin/python",
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpu_count": 36,
+  "rang_core": "0.6.0",
+  "extension": {
+   "path": "/home/gijs/Worktrees/rang/profile-full/python/rang/_core.abi3.so",
+   "sha256": "97cc252dd37574fef6b74e318284509a7941bea2aeef743a0f3fcb4c722b924a"
+  },
+  "threads": {
+   "OPENBLAS_NUM_THREADS": "1",
+   "OMP_NUM_THREADS": "1",
+   "MKL_NUM_THREADS": "1",
+   "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+   "RAYON_NUM_THREADS": "16",
+   "NUMBA_NUM_THREADS": null
+  },
+  "threads_pinned_by_cli": [
+   "OPENBLAS_NUM_THREADS",
+   "OMP_NUM_THREADS",
+   "MKL_NUM_THREADS",
+   "XLA_FLAGS"
+  ],
+  "rang_environment": {
+   "RANG_SOLVE_OPTIONS": null,
+   "RANG_SOLVE_TRACE": null,
+   "RANG_GRIDDER_DEVICE": null,
+   "RANG_GRIDDER_GPU_PRECISION": null,
+   "RANG_GPU_ADAPTER": null,
+   "RANG_GPU_MEMORY_MB": null,
+   "RANG_GPU_LAYERS_PER_BATCH": null,
+   "RANG_PREDICT_METHOD": null,
+   "RANG_GEMCLEAN_SIMD": null,
+   "RANG_WGRIDDER_SIMD": null,
+   "RANG_WGRIDDER_PLANE_GROUP": null,
+   "RANG_GEMCLEAN_TRACE": null,
+   "RANG_WGRIDDER_TIMING": null,
+   "RANG_P6": null,
+   "RANG_SIM_BIN": null,
+   "RANG_FLAGGING_SUITE_IMAGE": null,
+   "RANG_STRATEGY_DIR": null,
+   "RANG_FIXTURE": "/home/gijs/rang-data/fixtures/outer_scans.zip",
+   "RANG_LUNO_SLICE": null,
+   "RANG_LUNO_EXTRA": null,
+   "RANG_HOLOGRAPHY_PRODUCT": null,
+   "RANG_NOTEBOOK_CACHE": null,
+   "RANG_NOTEBOOK_LUNO": null,
+   "RANG_NOTEBOOK_SLOW": null,
+   "RANG_NOTEBOOK_HOLOGRAPHY": null,
+   "RANG_NOTEBOOK_CARTA": null,
+   "RANG_PIN_THREADS": null,
+   "RANG_CHECKALL_LOCK": null,
+   "RANG_CHECKALL_LOCKED": null,
+   "RANG_HEAVY_LOCK": "/home/gijs/rang-data/locks/heavy",
+   "RANG_HEAVY_SLOTS": "44",
+   "RANG_HEAVY_MEM_GB": "320",
+   "RANG_HEAVY_NICE": "19",
+   "RANG_HEAVY_LOCK_HELD": "16:48",
+   "RANG_HEAVY_LOCK_PID": "3453180",
+   "RANG_HEAVY_THREADS_SET": "RAYON_NUM_THREADS=16,OMP_NUM_THREADS=16,MKL_NUM_THREADS=16,OPENBLAS_NUM_THREADS=16",
+   "RANG_HEAVY_DRAIN_MIN": null,
+   "RANG_HEAVY_LEND_MAX": null,
+   "RANG_ARCHIVE_OUTPUTS": "/home/gijs/rang-data/outputs",
+   "RANG_CORE_BACKEND": null,
+   "RANG_CORE_LIB": null,
+   "RANG_SIM_LIB": null
+  }
+ },
+ "inputs": [
+  {
+   "path": "cfg.yaml",
+   "kind": "file",
+   "bytes": 4010,
+   "sha256": "14ecfb096a9ba8ac02083d73ba549dfe6221e8bb73633ff431e0d38eede07a0c"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+   "kind": "directory",
+   "files": 80,
+   "bytes": 288788418077,
+   "listing_sha256": "99a98642a2db1346a56e7c0899e248c66d81eb725c9908bc53030bf51b1ebf33"
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms.flagversions",
+   "kind": "directory",
+   "files": 38,
+   "bytes": 17667646464,
+   "listing_sha256": "811b53efff8c9c143d486680e3ad54a1e63010e199ded6e0bc77edea16727ffb"
+  },
+  {
+   "path": "run",
+   "kind": "directory",
+   "files": 262,
+   "bytes": 30596618,
+   "listing_sha256": "d8d0b98db4a5f544ee25ab45034d6e71384f1256dda5fe572bc012ce77615add"
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+   "kind": "directory",
+   "files": 82,
+   "bytes": 477192360286,
+   "listing_sha256": "e9a71929e354625a9a8cb5d16a0b526e8416986962c8345f96179745f15bd741",
+   "modified": true
+  },
+  {
+   "path": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms.flagversions",
+   "kind": "directory",
+   "files": 44,
+   "bytes": 20612254173,
+   "listing_sha256": "ca304b060bcaa389a24b9ac5ce5ce3e9f2f0d8e242fe8fd17e03bcd077d1f451",
+   "modified": true
+  },
+  {
+   "path": "run",
+   "kind": "directory",
+   "files": 265,
+   "bytes": 30612089,
+   "listing_sha256": "d703d19b2bba5e3a1390a417487e3d64179af92098dca6ba1e241dd9bb027356",
+   "modified": true
+  }
+ ],
+ "timings": {
+  "wall_seconds": 5151.990697041154,
+  "cpu_seconds": 6167.312268,
+  "peak_rss_mb": 6783.51171875
+ },
+ "exit": 0,
+ "verdict": null
+}
