@@ -52,23 +52,28 @@ commits change tests and notes only). Scripts here: `build.sh`, `bench.sh`,
 FLAG writes and version saves), `compare.py`. Run root
 `nash:~/rang-data/outputs/20261209-reader-nozero`.
 
+Compact receipts in [runs/](runs/): `compare.json` (made by `compare.py`),
+each arm's `bench.json`, `phases.jsonl` and `.notes` (start/end load).
+
 | fixture, run | stage wall main → branch (s) | MS read main → branch (s) | differences |
 | --- | --- | --- | --- |
-| dev-smoke r1 | flag 126.9 → 106.1, calibrate 175.4 → 163.6, apply 57.6 → 47.8, image 65.7 → 66.1, selfcal 101.6 → 87.2 | flag `read_rows` 7.24 → 3.14; calibrate 14.10 → 11.48; selfcal 4.00 → 1.77; GeMClean `seconds.read` (image) 6.47 → 4.42 | only `image/summary.json` and `selfcal/summary.json` |
-| dev-img-3k r1 | image 1,045.4 → 1,017.2 | GeMClean `seconds.read` 86.1 → 50.6 | only `image/summary.json` |
+| dev-smoke r1 | flag 126.9 → 106.1, calibrate 175.4 → 163.6, apply 57.6 → 47.8, image 65.7 → 66.1, selfcal 101.6 → 87.2 | flag `read_rows` 7.24 → 3.14; calibrate 14.10 → 11.48; selfcal 4.00 → 1.77; GeMClean `seconds.read` (image) 6.47 → 4.42 | `image/summary.json`, `selfcal/summary.json` |
+| dev-smoke r2 | flag 115.9 → 106.1, calibrate 178.5 → 172.8, apply 55.9 → 46.3, image 66.7 → 71.5, selfcal 92.0 → 85.1 | flag 7.39 → 3.13; calibrate 14.03 → 11.52; selfcal 4.20 → 1.75; GeMClean (image) 6.81 → 4.19 | the same two |
+| dev-img-3k r1 | image 1,045.4 → 1,017.2 | GeMClean `seconds.read` 86.1 → 50.6 | `image/summary.json` |
+| dev-img-3k r2 | image 1,038.3 → 1,042.3 | GeMClean `seconds.read` 66.1 → 43.2 | `image/summary.json` |
+| dev-cal r1 | calibrate 1,069.3 → 977.9 | calibrate `read_rows` 228.6 → 186.3 | `[]` |
 
 Every MS column, flag file, calibration table, FITS image and hashed
 report is equal (`tools/dev_bench.compare`); `differences` lists only the
-stages' `summary.json`. Diffed by hand for `image/summary.json` (on the
-first branch build, 03299e8c): the venv's interpreter path (`main-venv` /
-`branch-venv`), the GeMClean binary's SHA-256, the run directory, the
-stage's wall time and the raw hash of `image-report.json` (which holds
-timings). `selfcal/summary.json` was not diffed by hand.
+stages' `summary.json`, diffed by hand: the venv's interpreter and run
+paths, the GeMClean binary's SHA-256, wall-time fields, the raw hash of
+`image-report.json` (which holds timings), and in selfcal's the time-stamped
+flag-version name and `apply_finished` time. dev-cal gives `differences: []`.
 
-Flag's wall fell 20.8 s while its read fell 4.1 s; one run on a shared host
-does not attribute the rest. Read seconds are the measure here.
+The read seconds fall by 40-58 % in flag, selfcal and GeMClean and by 18-19 %
+in calibrate. Stage walls move by less than the shared host's run-to-run
+spread (dev-img-3k main 1,045 / 1,038 s, branch 1,017 / 1,042 s), except
+flag, apply and selfcal on dev-smoke, which are lower in both pairs.
 
-Not read yet (nash refused this host's ssh key from about 17:20Z, after the
-runs had started): dev-smoke r2 (both arms exited rc 0), dev-img-3k r2 and
-the dev-cal pair (running then), and `compare.json` from `drive.sh`; they are
-in the run root.
+nash refused this host's ssh key from about 17:20Z to 19:00Z; the runs went
+on and were read afterwards.

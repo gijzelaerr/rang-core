@@ -15,8 +15,9 @@ the release notes are the section of this file for that version.
   IncrementalStMan reuse one bucket buffer per read, and the tiled writer keeps up to 64 written tiles' buffers for its
   next tile reads. No `unsafe`; a short read fails with the same message. Outputs byte-identical (gain-hash and
   output-hash gates; `tools/dev_bench.py` lists only the stages' `summary.json`, which hold the venv path and binary
-  hash). Cut timings (nash, shared, 8 slots per arm, one run each): flag's MS read 7.2 -> 3.1 s on `dev-smoke`,
-  GeMClean's read 86.1 -> 50.6 s on `dev-img-3k` (image 1,045 -> 1,017 s). The `-reorder` heap case's peaks fall by
+  hash; `dev-cal` gives `differences: []`). Cut timings (nash, shared, 8 slots per arm, two runs of `dev-smoke` and
+  `dev-img-3k`, one of `dev-cal`): flag's MS read 7.2-7.4 -> 3.1 s, GeMClean's read 66-86 -> 43-51 s on `dev-img-3k`,
+  calibrate's read 228.6 -> 186.3 s on `dev-cal`; stage walls move within the host's spread. The `-reorder` heap case's peaks fall by
   93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
   (`research/results/reader-nozero/README.md`).
 - Quick check (issue #429, `tools/check_all.py --quick`, docs/agents/check-and-ci.md): pytest runs the whole suite,
