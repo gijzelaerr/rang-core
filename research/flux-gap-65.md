@@ -419,8 +419,9 @@ dirty column compares the MFS dirty images of the two arms, or of the named
   against Xg vs O\*'s 1.022, +103, +52 and −6.1. GeMClean with WSClean's padding
   agrees with WSClean on dirty image, PSF and weight sums to a few 1e-6 of the
   peak, and on the CLEAN images: M0 1.0003, the same rms, blank ΔF sd 7 µJy instead of 211.
-- **It is not source-tied.** The "lower annulus" (−6.1 µJy/beam on S23) lies
-  inside the null of the same annulus at blank positions ([−7.5, +6.9]). A
+- **It cannot be told apart from blank positions.** The "lower annulus" (−6.1
+  µJy/beam on S23) lies inside the null of the same annulus at blank positions
+  ([−7.5, +6.9]), and WSClean against itself (1.2 vs 1.3) gives the same −6.0. A
   different weighting gives a different noise image (rms 79.9 against 78.8 µJy/beam),
   and an aperture-minus-annulus flux of a few-mJy source samples it: the
   blank ΔF sd is 211 µJy. The +92 µJy median over 23 sources was at the edge of that null
@@ -435,24 +436,31 @@ dirty column compares the MFS dirty images of the two arms, or of the named
 - w-stacking against wgridder at padding 1.3: −15 µJy, inside its null, and rms
   +0.9 %. This arm is reported for the question asked; no #65 arm used w-stacking.
 
-**Mechanism.** WSClean's `-padding` enlarges the weight grid (`paddedImageWidth`), so
-its Briggs uv cell is 1/1.3 of the field instead of 1/1.2, and GeMClean, without a padding
-option, kept 1.2. The images differ by a weighting, which is a different PSF (main lobe within
+**Mechanism.** WSClean's `-padding` enlarges its weight grid, so its Briggs uv cell
+is 1/(1.3 × field) instead of 1/(1.2 × field). The evidence is GeMClean with the weight grid at 1.3,
+whose imaging-weight sums equal WSClean's to 1e-12 in every channel (they were 0.6-1.2 %
+apart), not WSClean's source, which was not read here. GeMClean, without a padding option, kept 1.2. The images differ by a weighting, which is a different PSF (main lobe within
 1.5 beams 0.24 % smaller, wings at 3-32 beams higher in GeMClean's) and a
 different noise realisation. Neither the gridder, nor GeMClean's deconvolution, nor its restoring
-contributes at the measured level.
+contributes at the measured level. The fitted restoring beam follows the weighting
+too: g13 against O\* 29.65509″ × 11.39693″ at 20.22998° against 29.65507″ × 11.39693″ at 20.22998°
+(Xg 29.6374″ × 11.3821″, equal to WSClean at 1.2).
 
 **Change on this branch (small, default unchanged).** `gemclean -padding <f>`
 (WSClean's flag) sizes the weight grid: `padded_size(size, f)` in
 `input::gridding_weights_tapered` and `stokes::ImagingGrid` (default 1.2). There is no image
 padding, because the gridder needs none. The default path's outputs are byte-identical
-(g12 against Xg, 20 FITS), with new unit tests (`padding_sets_the_uv_cell_of_the_weight_grid`,
+(g12 against Xg, 20 FITS files by `cmp`). Only the joined, no-mf Stokes I path was run with
+`-padding 1.3`; the other call sites (per-channel and mf weighting, the polarisation
+paths) are compiled and pass the unit tests but were not run on data. The change comes with new unit tests (`padding_sets_the_uv_cell_of_the_weight_grid`,
 `padding_sets_the_weight_grid_only`) and `docs/cli.md`.
 
 **Proposed next (not built).**
 
-1. A pipeline key `image.padding` passed to gemclean as `-padding`, so a CARACal-matched
-   config (`img_padding 1.3`) can say it. #65's arm R would then carry `padding: 1.3`.
+1. Nothing more is needed to express it in a pipeline config: `image.extra_args`
+   passes through to gemclean, so a CARACal-matched arm R carries
+   `extra_args: [-no-mf-weighting, -padding, "1.3"]`. A first-class key `image.padding` is
+   optional.
 2. A matched repeat of #65 (R with madmax flags, follow-up 1, and padding 1.3) is
    expected to close Q3 to the calibration-free level (Rf vs Xg gave 1.0000003). That
    is a measurement for a frozen note, not this diagnostic.

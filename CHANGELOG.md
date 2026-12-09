@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean (issue #65, `research/flux-gap-65.md` follow-up 2): `-padding <f>` (WSClean's flag) sizes the imaging
+  weight grid, and so the uv cell of uniform and Briggs weighting. GeMClean pads no image, because its gridder is exact.
+  The default, 1.2, is unchanged and byte-identical. WSClean sizes its weight grid from the padded image, so an
+  argv with `-padding 1.3` gave a different weighting in GeMClean. That was the whole imager part of #65's Q3 flux gap
+  (GeMClean with `-padding 1.3` against WSClean: median flux ratio 1.0003, equal rms). Pipelines can pass it through
+  `image.extra_args`.
 - Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
   that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
   models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.
