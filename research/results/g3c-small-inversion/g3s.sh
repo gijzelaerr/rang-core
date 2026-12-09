@@ -30,6 +30,7 @@ case $step in
 prep)
   if [ "$ds" = U ]; then
     $LOCK --slots 2 --mem 4 -- $NICE cp -a $HOME/rang-data/dev-fixtures/dev-img-3k/dev-img-3k.ms "$D/in.ms"
+    chmod -R u+w "$D/in.ms"   # the fixture is read-only (run_U.sh did this by hand)
   else
     cat > "$D/split.py" <<'PY'
 from casatasks import mstransform

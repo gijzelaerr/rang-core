@@ -8,6 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import rang  # noqa: F401  (the venv's installed rang, before e1b_score puts the tree's first)
+
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location(
     "e2_score3c_a", HERE.parent / "e2-acceptance-scripts" / "e2_score3c_a.py"
