@@ -705,7 +705,7 @@ pub fn parallel_hand_indices(corr: &[i32]) -> Result<(usize, usize), String> {
 
 /// Read the selected rows of a Measurement Set as Stokes I.
 pub fn read_ms(path: &Path, sel: &Selection) -> Result<StokesI, String> {
-    read_ms_sink(path, sel, None)
+    read_ms_sink(path, sel, None, None)
 }
 
 /// [`read_ms`] chunk by chunk (`-reorder`, research/gemclean-memory2.md):
@@ -713,16 +713,19 @@ pub fn read_ms(path: &Path, sel: &Selection) -> Result<StokesI, String> {
 /// [`read_ms`]'s (so with the same values), in row order; the result holds
 /// the header fields only (no rows).
 pub fn read_ms_chunks(path: &Path, sel: &Selection, sink: ChunkSink) -> Result<StokesI, String> {
-    read_ms_sink(path, sel, Some(sink))
+    read_ms_sink(path, sel, Some(sink), None)
 }
 
 /// A receiver of [`read_ms_chunks`]'s chunks.
 pub type ChunkSink<'a> = &'a mut dyn FnMut(&StokesI) -> Result<(), String>;
 
+/// `workers`: the chunks formed at once, in place of [`read_workers`]'s
+/// (tests).
 fn read_ms_sink(
     path: &Path,
     sel: &Selection,
     mut sink: Option<ChunkSink>,
+    workers: Option<usize>,
 ) -> Result<StokesI, String> {
     let opened = Opened::open(path)?;
     let main = opened.main();
@@ -816,20 +819,12 @@ fn read_ms_sink(
     // ran on one thread at 164 MB/s while the pool idled. A source read
     // through the extension takes the GIL per call, so it stays on this
     // thread; so does a single chunk.
-    let workers = match main {
-        Main::Source(..) => 1,
-        Main::Table(_) => {
-            let chunk_bytes = (step as usize * nchan * ncorr * 8).max(1);
-            (READ_BUDGET_BYTES / chunk_bytes)
-                .clamp(1, rayon::current_num_threads())
-                .min(chunks.len())
-        }
-    };
-    // The row masks of every chunk, kept for the second pass. Counting the
-    // selected rows first allocates each array once at its size: grown by
-    // doubling, the visibilities would pass through up to three times their
-    // size.
-    let masks: Vec<Vec<bool>> = if workers > 1 {
+    let table = matches!(main, Main::Table(_));
+    // The row masks of every chunk (four integer columns, small), kept for
+    // the second pass. Counting the selected rows first allocates each array
+    // once at its size: grown by doubling, the visibilities would pass
+    // through up to three times their size.
+    let masks: Vec<Vec<bool>> = if table && chunks.len() > 1 {
         chunks
             .par_iter()
             .map(|&(s, c)| selected(s, c))
@@ -845,6 +840,18 @@ fn read_ms_sink(
         .map(|m| m.iter().filter(|&&k| k).count())
         .collect();
     let rows: usize = kept.iter().sum();
+    let workers = if !table {
+        1
+    } else if let Some(w) = workers {
+        w.clamp(1, chunks.len().max(1))
+    } else {
+        read_workers(
+            step as usize * nchan * ncorr * 8,
+            rows * nchan * 12,
+            rayon::current_num_threads(),
+        )
+        .min(chunks.len().max(1))
+    };
     // Every chunk's place in the output is fixed by the counts, so the
     // order, and every value, is that of the serial loop whatever the
     // schedule.
@@ -936,11 +943,31 @@ fn read_ms_sink(
     Ok(out)
 }
 
-/// The bytes of complex cells (eight per correlation, as the column reads)
-/// of all the chunks [`read_ms`] holds at once (issue #440): at D's 4,096
-/// channels a chunk is 256 MB of cells and about 0.6 GB in all while it is
-/// formed, so eight chunks, about 5 GB, are read and decoded together.
+/// The chunks [`read_ms`] reads and forms at once (issue #440), from the
+/// bytes of one chunk's complex cells (eight per correlation, as the column
+/// reads), the bytes of the output (twelve per selected visibility: Stokes
+/// value and weight) and the pool's threads. A chunk holds about
+/// [`READ_CHUNK_FACTOR`] times its cells while it is formed (the column's
+/// bytes, the decoded values, flags and weights). The chunks in flight hold
+/// at most [`READ_BUDGET_BYTES`] of cells, and at most the output's size in
+/// all, so the read's peak stays under twice the output, which the weights
+/// pass that follows reaches anyway; at least one chunk.
+fn read_workers(chunk_bytes: usize, output_bytes: usize, threads: usize) -> usize {
+    let chunk_bytes = chunk_bytes.max(1);
+    let by_budget = READ_BUDGET_BYTES / chunk_bytes;
+    let by_output = output_bytes / (READ_CHUNK_FACTOR * chunk_bytes);
+    by_budget.min(by_output).clamp(1, threads.max(1))
+}
+
+/// The bytes of complex cells of all the chunks in flight: at D's 4,096
+/// channels a chunk is 256 MB of cells, so at most eight, about 5 GB in all
+/// while formed, against D's 43 GB of Stokes I values and weights.
 const READ_BUDGET_BYTES: usize = 2 << 30;
+
+/// A chunk's bytes while it is formed, over its complex cells' bytes
+/// (the column's bytes and the decoded values, 2, flags and weights, about
+/// 0.6; rounded up).
+const READ_CHUNK_FACTOR: usize = 3;
 
 /// A chunk's place in the output: its selected rows' `uvw` (3 per row),
 /// row flags, visibilities and weights (`nchan` per row).
@@ -1575,7 +1602,9 @@ mod tests {
                 .num_threads(threads)
                 .build()
                 .unwrap();
-            let many = pool.install(|| read_ms(&path, &small)).unwrap();
+            let many = pool
+                .install(|| read_ms_sink(&path, &small, None, Some(threads)))
+                .unwrap();
             assert_eq!(bits(&many), bits(&one), "{threads} threads");
         }
         let mut sunk = StokesI {
@@ -1592,10 +1621,28 @@ mod tests {
             sunk.weight.extend_from_slice(&c.weight);
             Ok(())
         };
+        assert_eq!(
+            bits(&read_ms(&path, &small).unwrap()),
+            bits(&one),
+            "the default workers"
+        );
         let head = read_ms_chunks(&path, &small, &mut sink).unwrap();
         assert_eq!(head.rows(), 0);
         assert_eq!(bits(&sunk), bits(&one));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn read_workers_follow_the_budget_the_output_and_the_pool() {
+        let mb = 1usize << 20;
+        // D: 256 MB chunks, 43 GB out, 16 threads: the 2 GiB budget, 8.
+        assert_eq!(read_workers(256 * mb, 43_000 * mb, 16), 8);
+        assert_eq!(read_workers(256 * mb, 43_000 * mb, 4), 4);
+        // A small output: as many chunks as three times its size allows.
+        assert_eq!(read_workers(100 * mb, 1_000 * mb, 16), 3);
+        // At least one chunk, whatever the sizes.
+        assert_eq!(read_workers(256 * mb, mb, 16), 1);
+        assert_eq!(read_workers(0, 0, 0), 1);
     }
 
     /// FLAG_ROW (research/ts-p1.md 14.1): a row with FLAG_ROW set and its
