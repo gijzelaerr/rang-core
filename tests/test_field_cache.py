@@ -130,7 +130,7 @@ def test_the_chain_is_bit_for_bit_with_and_without_the_cache(
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         # With solver flags, the C2e chain: its G and B solves write FLAG as
         # they go and A reads it. (B2 after A with solver flags fails the
-        # same way with the cache on and off: issue filed by cal-io-fast.)
+        # same way with the cache on and off: issue #431.)
         terms = reference_terms() if solver_flags else _terms_with_flag_writers()
         result = _chain(ms, tmp_path / arm / "tables", terms, **kw)
         arms[arm] = (ms, result)

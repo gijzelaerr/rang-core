@@ -75,4 +75,5 @@ of a table that covers no solution). `summary["column_added"]` is unchanged.
 ## 6. Side findings
 
 - `cal_chain.run` with `solver_flags` and a second B after an A step fails
-  in `cal_gain.solution_times` (`row_w` None), with the cache on and off.
+  in `cal_gain.solution_times` (`row_w` None), with the cache on and off
+  (issue #431).
