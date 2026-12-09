@@ -41,12 +41,38 @@ construction; `tests/test_field_cache.py` checks reads, every writer and the
 C2e chain (with extend and with solver flags) bit for bit against the cache
 off.
 
-## 3. Measurements
+## 3. #79: FLAG written once per run (implemented)
+
+With the cache open and the executor inline, a `WriteBack` write of FLAG or
+FLAG_ROW whose rows are all cached goes to the cache file only and marks the
+rows dirty (`core_fieldcache.FieldCache.deferred`); the journal still marks
+FLAG written and `flag_writes()` still counts the chunk. The dirty rows are
+written to the MS once, when the run's cache closes, or earlier, before
+anything reads or writes that column of the MS itself: a read the cache does
+not serve (other rows, a whole column, `getcell`), any `putcol` (a flag
+version restore, a write of uncached rows) or `putcell`. So Asec's applycal
+and Tricolour, extendflags and the solver flags no longer write and flush
+FLAG chunk by chunk, and no read in the process sees stale flags. With
+workers (`data.processes` above 1) nothing is held. A run killed before the
+end leaves FLAG as the last flush wrote it, an earlier state the stage's
+backup restores anyway (a forced rerun restores it first).
+
+## 4. #85: apply without the DATA pre-fill (implemented)
+
+`applycal` adds a missing output column with `init="deferred"`
+(selfcal-fastest's): each chunk writes DATA's values where it does not
+correct, chunks without a selected row included (`ApplyContext.fresh`, also
+in `apply-casa` tasks), then marks the column initialised. An existing column
+is read only when a row keeps its old value (rows outside the selection, or
+of a table that covers no solution). `summary["column_added"]` is unchanged.
+`apply_complex` (the QuartiCal store path) is left as it was.
+
+## 5. Measurements
 
 (Filled in as the runs finish; run root
 `nash:~/rang-data/outputs/20261209-cal-io-fast`.)
 
-## 4. Side findings
+## 6. Side findings
 
 - `cal_chain.run` with `solver_flags` and a second B after an A step fails
   in `cal_gain.solution_times` (`row_w` None), with the cache on and off.

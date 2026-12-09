@@ -16,6 +16,18 @@ flags) are written to the file too, after the MS, so a read returns what
 the MS holds. The values are the reader's own, so every result is
 unchanged bit for bit.
 
+Issue #79: with `defer` (FLAG and FLAG_ROW in `cal_chain.run`), a
+`WriteBack` write of such a column whose rows are all cached goes to the
+file only and marks the rows dirty; the dirty rows are written to the MS
+once, when the cache closes (the end of the run), or before anything reads
+or writes that column of the MS itself (a read of rows the cache does not
+hold, a whole column, a write the cache cannot take, a flag backup or
+restore). Every read in the process so sees the flags written, and the MS
+ends with the same bytes; Asec's applycal and Tricolour, extendflags and
+the solver flags no longer write and flush FLAG after each step. Deferral
+is for one process only: `cal_chain.run` turns it off when its executor runs
+workers.
+
 A read with rows outside the cached rows (another field, a whole column)
 goes to the MS as before. Only the process that opened the cache uses it
 (the executor's workers are spawned and read the MS). The cache is off when
@@ -83,7 +95,7 @@ class _Column:
 class FieldCache:
     """The scratch files of one MS's cached rows (module docstring)."""
 
-    def __init__(self, ms, rows, field_of, columns, directory):
+    def __init__(self, ms, rows, field_of, columns, directory, defer=()):
         self.ms = Path(ms)
         self.rows = np.asarray(rows, np.int64)
         if len(self.rows) and np.any(np.diff(self.rows) <= 0):
@@ -95,6 +107,9 @@ class FieldCache:
         self.directory = Path(directory)
         self.pid = os.getpid()
         self._cols = {}  # name -> _Column, or None when not cached
+        self.defer = frozenset(defer) & self.columns
+        self._dirty = {}  # name -> bool per slot: in the file, not in the MS
+        self._flushing = False
         self.stats = {"hits": 0, "misses": 0, "fills": 0, "filled_bytes": 0}
 
     # -- lookups -------------------------------------------------------------
@@ -134,7 +149,7 @@ class FieldCache:
     def _column(self, source, name):
         if name in self._cols:
             return self._cols[name]
-        first = source._getcol_rows(name, self.rows[:1])
+        first = source._getcol_rows(name, self.rows[:1], _raw=True)
         col = None
         if first.dtype.kind in "biufc":  # numbers and flags, not strings
             cell, dtype = first.shape[1:], first.dtype
@@ -169,7 +184,7 @@ class FieldCache:
         block = max(1, FILL_BLOCK_BYTES // max(1, col.row_bytes))
         for b in range(0, len(slots), block):
             part = slots[b : b + block]
-            values = source._getcol_rows(name, self.rows[part])
+            values = source._getcol_rows(name, self.rows[part], _raw=True)
             self._put(col, part, values)
             self.stats["filled_bytes"] += int(values.nbytes)
             del values
@@ -201,7 +216,7 @@ class FieldCache:
     def written(self, name, start, values):
         """MS rows `start` onwards of column `name` were written as `values`."""
         col = self._cols.get(name)
-        if col is None or not col.filled or os.getpid() != self.pid:
+        if self._flushing or col is None or not col.filled or os.getpid() != self.pid:
             return
         n = int(values.shape[0])
         lo = np.searchsorted(self.rows, start)
@@ -214,6 +229,83 @@ class FieldCache:
         if len(slots):
             self._put(col, slots, values[self.rows[slots] - start])
 
+    def deferred(self, table, name, start, values):
+        """Issue #79: take a write of rows `start` onwards of `name` into
+        the file only, if the column is deferred and every row is cached;
+        True when taken. Otherwise the column's dirty rows are written to
+        the MS first (through `table`) and the caller writes the MS."""
+        if name not in self.defer or os.getpid() != self.pid:
+            return False
+        n = int(values.shape[0])
+        lo = int(np.searchsorted(self.rows, start))
+        hi = lo + n
+        ok = (
+            n > 0
+            and hi <= len(self.rows)
+            and self.rows[lo] == start
+            and self.rows[hi - 1] == start + n - 1
+        )
+        col = self._column(table, name) if ok else None
+        if col is None:
+            self.flush(name, table)
+            return False
+        slots = np.arange(lo, hi)
+        for f in np.unique(self.field_of[slots]):
+            if int(f) not in col.filled:
+                self._fill(table, name, col, int(f))
+        col.put(lo, np.ascontiguousarray(values, col.dtype))
+        dirty = self._dirty.get(name)
+        if dirty is None:
+            dirty = self._dirty[name] = np.zeros(len(self.rows), bool)
+        dirty[lo:hi] = True
+        core_profile.count("flag_writes_deferred")
+        return True
+
+    def flush(self, name=None, table=None):
+        """Write the dirty rows of `name` (every deferred column when None)
+        to the MS, through `table` when it is a writer, else a writer opened
+        for it."""
+        names = [n for n in ([name] if name else list(self._dirty)) if n in self._dirty]
+        names = [n for n in names if self._dirty[n].any()]
+        if not names or self._flushing or os.getpid() != self.pid:
+            return
+        from . import core_ms_write
+
+        self._flushing = True
+        try:
+            if hasattr(table, "putcol"):
+                self._write_dirty(names, table)
+            else:
+                with core_ms_write.open_table(self.ms, readonly=False) as t:
+                    self._write_dirty(names, t)
+        finally:
+            self._flushing = False
+
+    def _write_dirty(self, names, writer):
+        for name in names:
+            col, dirty = self._cols[name], self._dirty[name]
+            slots = np.flatnonzero(dirty)
+            # runs of consecutive slots of consecutive rows
+            rows = self.rows[slots]
+            breaks = np.flatnonzero((np.diff(slots) != 1) | (np.diff(rows) != 1)) + 1
+            block = max(1, FILL_BLOCK_BYTES // max(1, col.row_bytes))
+            mm = col.mapped()
+            for part in np.split(slots, breaks):
+                for b in range(0, len(part), block):
+                    s = part[b : b + block]
+                    writer.putcol(
+                        name, np.array(mm[s[0] : s[-1] + 1]), int(self.rows[s[0]])
+                    )
+            del mm
+            dirty[:] = False
+            core_profile.count("flag_flushes")
+
+    def before_ms(self, name, table=None):
+        """The MS's column `name` is about to be read or written directly:
+        write its dirty rows first."""
+        if name in self._dirty and not self._flushing:
+            self.flush(name, table)
+
     def dropped(self, name):
         """Column `name` was written in a way the cache does not follow:
         forget it (the next read goes to the MS)."""
@@ -224,6 +316,12 @@ class FieldCache:
         self.columns.discard(name)
 
     def close(self):
+        try:
+            self.flush()
+        finally:
+            self._close_files()
+
+    def _close_files(self):
         for col in self._cols.values():
             if col is not None:
                 col.handle.close()
@@ -255,20 +353,39 @@ def dropped(table, name):
         return
     cache = _ACTIVE.get(table._cache_key())
     if cache is not None:
+        cache.before_ms(name, table)
         cache.dropped(name)
 
 
+def deferred(table, name, start, values):
+    """Issue #79: True when the cache took a write of `table`'s column."""
+    if not _ACTIVE:
+        return False
+    cache = _ACTIVE.get(table._cache_key())
+    return cache is not None and cache.deferred(table, name, int(start), values)
+
+
+def before_ms(table, name):
+    """`table` is about to read or write column `name` of the MS itself."""
+    if not _ACTIVE:
+        return
+    cache = _ACTIVE.get(table._cache_key())
+    if cache is not None:
+        cache.before_ms(name, table)
+
+
 @contextmanager
-def active(ms, rows, field_of, columns):
+def active(ms, rows, field_of, columns, defer=()):
     """Cache `columns` of `ms` at `rows` (ascending; `field_of` each row's
-    field index) inside the block; yields the `FieldCache`, or None when the
-    cache is off or another one is open on the MS."""
+    field index) inside the block, with the writes of the `defer` columns
+    held until it ends (issue #79); yields the `FieldCache`, or None when
+    the cache is off or another one is open on the MS."""
     k = key(ms)
     if not enabled() or k in _ACTIVE or not len(rows):
         yield None
         return
     directory = tempfile.mkdtemp(prefix=".rang-fields-", dir=Path(k).parent)
-    cache = FieldCache(ms, rows, field_of, columns, directory)
+    cache = FieldCache(ms, rows, field_of, columns, directory, defer)
     _ACTIVE[k] = cache
     try:
         yield cache
@@ -277,4 +394,13 @@ def active(ms, rows, field_of, columns):
         cache.close()
 
 
-__all__ = ["FREE_MARGIN", "FieldCache", "active", "enabled", "lookup", "written"]
+__all__ = [
+    "FREE_MARGIN",
+    "FieldCache",
+    "active",
+    "before_ms",
+    "deferred",
+    "enabled",
+    "lookup",
+    "written",
+]

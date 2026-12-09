@@ -372,6 +372,8 @@ class Table:
     @core_profile.timed("write")
     def putcol(self, columnname, value, startrow=0, nrow=-1):
         """Write rows `startrow` onwards (all of `value`'s rows)."""
+        if core_fieldcache._ACTIVE:  # issue #79: held writes go first
+            core_fieldcache.before_ms(self, columnname)
         code = self._code(columnname)
         is_array = self._columns[columnname]["is_array"]
         if code == STRING and is_array:
@@ -459,6 +461,8 @@ class Table:
             hit = core_fieldcache.lookup(self, columnname, rows, chans)
             if hit is not None:
                 return hit
+        if core_fieldcache._ACTIVE:  # issue #79: held writes reach the MS first
+            core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
             return self.getcol(columnname, startrow, nrow)[:, chans]
@@ -479,11 +483,14 @@ class Table:
                 return hit
         return self._getcol_rows(columnname, rows, chans)
 
-    def _getcol_rows(self, columnname, rows, chans=None):
-        """`getcol_rows` from the table itself, not `core_fieldcache`."""
+    def _getcol_rows(self, columnname, rows, chans=None, _raw=False):
+        """`getcol_rows` from the table itself, not `core_fieldcache` (whose
+        held writes, issue #79, are written first unless `_raw`)."""
+        if not _raw and core_fieldcache._ACTIVE:
+            core_fieldcache.before_ms(self, columnname)
         cut = core_ms.reader_slice(chans)
         if cut is False:
-            return self._getcol_rows(columnname, rows)[:, chans]
+            return self._getcol_rows(columnname, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
             columnname, rows, cut
@@ -494,6 +501,8 @@ class Table:
 
     def getcell(self, columnname, rownr):
         """Flush, then read one cell (None when it is undefined)."""
+        if core_fieldcache._ACTIVE:  # issue #79
+            core_fieldcache.before_ms(self, columnname)
         code = self._code(columnname)
         if self._columns[columnname]["is_array"]:
             kind, shape, raw, strings = self._writer.read_cells(

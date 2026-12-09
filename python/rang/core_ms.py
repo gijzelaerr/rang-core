@@ -101,6 +101,8 @@ class Table:
             hit = core_fieldcache.lookup(self, name, rows, chans)
             if hit is not None:
                 return hit
+        if core_fieldcache._ACTIVE:  # issue #79: held writes reach the MS first
+            core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
             return self.getcol(name, startrow, nrow)[:, chans]
@@ -121,11 +123,14 @@ class Table:
                 return hit
         return self._getcol_rows(name, rows, chans)
 
-    def _getcol_rows(self, name, rows, chans=None):
-        """`getcol_rows` from the MS itself, not `core_fieldcache`."""
+    def _getcol_rows(self, name, rows, chans=None, _raw=False):
+        """`getcol_rows` from the MS itself, not `core_fieldcache` (whose
+        held writes, issue #79, are written first unless `_raw`)."""
+        if not _raw and core_fieldcache._ACTIVE:
+            core_fieldcache.before_ms(self, name)
         cut = reader_slice(chans)
         if cut is False:
-            return self._getcol_rows(name, rows)[:, chans]
+            return self._getcol_rows(name, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
         return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))

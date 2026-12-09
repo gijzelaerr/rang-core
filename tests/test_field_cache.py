@@ -149,3 +149,37 @@ def test_the_chain_is_bit_for_bit_with_and_without_the_cache(
     assert stable(r_on["steps"], "on") == stable(r_off["steps"], "off")
     assert any(s["io"].get("cache_reads") for s in r_on["steps"])
     assert not any(s["io"].get("cache_reads") for s in r_off["steps"])
+
+
+def test_held_flag_writes_reach_the_ms_once_and_every_read_sees_them(src, tmp_path):
+    """Issue #79: FLAG writes of cached rows go to the cache only, the MS
+    gets them when a read needs the MS itself or the cache closes."""
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    field = _fields(ms)
+    rows = np.flatnonzero(field == 0)
+    with core_ms.open_table(ms) as t:
+        flag = t.getcol("FLAG")
+    new = ~flag[rows[:4]]
+    cols = {"FLAG", "FLAG_ROW"}
+    with (
+        core_fieldcache.active(ms, rows, field[rows], cols, defer=cols) as c,
+        core_profile.profile() as p,
+    ):
+        with wb.WriteBack(ms, stage="test") as w:
+            w.write_flags(int(rows[0]), new)  # rows[:4] are consecutive
+        assert p.io["flag_writes_deferred"] == 1
+        with core_ms.open_table(ms) as t:
+            # the MS itself still has the old flags ...
+            raw = t._getcol_rows("FLAG", rows[:4], _raw=True)
+            assert np.array_equal(raw, flag[rows[:4]])
+            # ... every read sees the new ones: a cached read, then a whole
+            # column, which writes the held rows to the MS first
+            assert np.array_equal(t.getcol_rows("FLAG", rows[:4]), new)
+            whole = t.getcol("FLAG")
+        assert np.array_equal(whole[rows[:4]], new)
+        assert p.io["flag_flushes"] == 1
+        with wb.WriteBack(ms, stage="test") as w:
+            w.write_flags(int(rows[0]), flag[rows[:4]])  # held again
+        assert c._dirty["FLAG"].any()
+    with core_ms.open_table(ms) as t:
+        assert np.array_equal(t.getcol("FLAG"), flag)  # written at close

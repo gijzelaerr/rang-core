@@ -51,7 +51,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_ms, core_ms_write, core_profile
+from . import core_fieldcache, core_ms, core_ms_write, core_profile
 from .formats import _aipsio, flagversions
 
 JOURNAL = "rang-writeback.json"
@@ -462,6 +462,17 @@ class WriteBack:
         # (E5-22: only a session that wrote FLAG is refused afterwards).
         if name not in self._journal["written"]:
             self._mark("written", name)
+        if core_fieldcache._ACTIVE and core_fieldcache.deferred(
+            self.table, name, start, values
+        ):
+            # Issue #79: held by the calibrate run's field cache, written to
+            # the MS once (`core_fieldcache`); every read sees it meanwhile.
+            if name == "FLAG":
+                _flag_puts += 1
+            if self._on_chunk is not None:
+                self._on_chunk("written", name, int(start), n)
+                self._on_chunk("flushed", name, int(start), n)
+            return
         self.table.putcol(name, values, int(start))
         if name == "FLAG":
             _flag_puts += 1

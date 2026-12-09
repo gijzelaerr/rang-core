@@ -334,7 +334,7 @@ CACHED_COLUMNS = (
 )
 
 
-def _field_cache(ms, terms, common):
+def _field_cache(ms, terms, common, executor=None):
     """`rang.core_fieldcache.active` on the rows of every field the terms
     use (within calibrate's `scan`), so that each field's columns are read
     from the MS once per run (issue #78); results are unchanged."""
@@ -353,7 +353,10 @@ def _field_cache(ms, terms, common):
     columns.update(t["model_column"] for t in terms if t.get("model_column"))
     if common.get("weight_column"):
         columns.add(common["weight_column"])
-    return core_fieldcache.active(ms, rows, field_id[rows], columns)
+    # Issue #79: FLAG and FLAG_ROW writes held until the run ends, when no
+    # worker process reads the MS meanwhile.
+    defer = ("FLAG", "FLAG_ROW") if executor is None or executor.inline else ()
+    return core_fieldcache.active(ms, rows, field_id[rows], columns, defer=defer)
 
 
 @contextlib.contextmanager
@@ -761,7 +764,7 @@ def run(
                 ms, flag_backup=flag_backup, stage=stage, chunk_rows=chunk_rows
             ),
         }
-    with _field_cache(ms, terms, common):
+    with _field_cache(ms, terms, common, executor):
         for term in terms:
             kind, name = term["type"], term["name"]
             say(f"{kind} {name} on fields {term['fields']}")
