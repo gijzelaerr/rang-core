@@ -6,11 +6,12 @@
 
 <p align="center"><a href="https://pythonic.nl/rang-core/">Documentation</a> · <a href="https://pythonic.nl/rang-core/tutorials/index.html">Tutorials</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/research/README.md">Research index</a> · <a href="https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md">Changelog</a></p>
 
-> **Status, December 2026 (0.5.0): a tested research demonstrator, not an
+> **Status, December 2026 (0.6.0): a tested research demonstrator, not an
 > operational calibrator.** No novelty is claimed: the goal is better calibration
 > and imaging at comparable cost, or comparable quality at much lower cost, and
-> neither has been shown. MeerKAT UHF and S band (first block) are read and **not
-> validated**; the L-band acceptance on real data misses some gates. Two questions
+> neither has been shown. MeerKAT UHF and S band (S0 and S1) run and are **not
+> validated**; the L-band acceptance on real data misses some gates, and gate 3c
+> on native data is a recorded limit. Two questions
 > are closed as null, as tested: a gain-TV-guided threshold flagging policy, and beam and pointing. Eight learned flaggers (F1-F8) stopped or failed as frozen; none
 > ships weights. The reference imager GeMClean beats WSClean's time on 16
 > threads, not always on one, at 2.0–2.4 times the memory on the real pilot. [Known limits](https://pythonic.nl/rang-core/limits.html).
@@ -52,7 +53,7 @@ arm64 and x86_64, Windows x86_64.
 | `recipes`, `stimela-ninja`, `carta` | the Stimela2 recipes (Python 3.13 or older; installs nothing on 3.14); the Stimela Ninja recipe (Linux or macOS); CARTA from the notebooks |
 | `test`, `docs` | the test suite; the documentation site |
 
-`pip install rang-core` installs 0.5.0 (known limitations in [CHANGELOG.md](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md)). To follow main, install from source, with Rust 1.93 and `cargo` on `PATH` (more in the [installation guide](https://pythonic.nl/rang-core/installation.html)):
+`pip install rang-core` installs 0.6.0 (known limitations in [CHANGELOG.md](https://github.com/gijzelaerr/rang-core/blob/main/CHANGELOG.md)). To follow main, install from source, with Rust 1.93 and `cargo` on `PATH` (more in the [installation guide](https://pythonic.nl/rang-core/installation.html)):
 
 ```sh
 git clone https://github.com/gijzelaerr/rang-core && cd rang-core
