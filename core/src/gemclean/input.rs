@@ -848,18 +848,34 @@ pub fn gridding_weights(
     size: usize,
     scale: f64,
 ) -> Result<GriddingWeights, String> {
-    gridding_weights_tapered(data, class, size, scale, &UvTapers::default())
+    gridding_weights_tapered(
+        data,
+        class,
+        size,
+        scale,
+        &UvTapers::default(),
+        DEFAULT_PADDING,
+    )
 }
 
-/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4).
+/// WSClean's default `-padding`: the weight grid is the image size times
+/// this, rounded up to a multiple of four ([`padded_size`]).
+pub const DEFAULT_PADDING: f64 = 1.2;
+
+/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4)
+/// and its `-padding`, which sets the size of the weight grid and so the
+/// uv cell of uniform and Briggs weighting (research/flux-gap-65.md,
+/// follow-up 2). The gridder needs no image padding (ducc's wgridder is
+/// exact over the field), so the padding acts on the weights only.
 pub fn gridding_weights_tapered(
     data: &StokesI,
     class: WeightClass,
     size: usize,
     scale: f64,
     tapers: &UvTapers,
+    padding: f64,
 ) -> Result<GriddingWeights, String> {
-    let padded = padded_size(size, 1.2);
+    let padded = padded_size(size, padding);
     let settings = WeightSettings {
         class,
         width: padded,
@@ -1298,6 +1314,45 @@ mod tests {
         let c = gridding_weights(&all, WeightClass::Uniform, 64, 1e-3).unwrap();
         let row4 = 4 * nchan..5 * nchan;
         assert_ne!(c.weights[row4.clone()], a.weights[row4]);
+        let none = UvTapers::default();
+        let p12 = gridding_weights_tapered(&all, WeightClass::Uniform, 64, 1e-3, &none, 1.2);
+        assert_eq!(p12.unwrap().weights, c.weights);
+    }
+
+    #[test]
+    fn padding_sets_the_uv_cell_of_the_weight_grid() {
+        // flux-gap-65 follow-up 2: WSClean's -padding sizes the weight grid.
+        // 64 px at 1e-3 rad: cells of 1/(80e-3) = 12.5 wavelengths at padding
+        // 1.2 (80 cells) and 1/(84e-3) = 11.9 at 1.3 (84 cells). u = 1 and
+        // u = 12 wavelengths share a cell at 1.2 and not at 1.3.
+        let freq = 1.0e9;
+        let lambda = SPEED_OF_LIGHT / freq;
+        let data = StokesI {
+            uvw: vec![1.0 * lambda, 0.0, 0.0, 12.0 * lambda, 0.0, 0.0],
+            freq: vec![freq],
+            vis: vec![Complex::new(1.0, 0.0); 2],
+            weight: vec![1.0; 2],
+            flag_row: vec![false; 2],
+            phase_dir: (0.0, 0.0),
+            rows_total: 2,
+            correlations: vec![9, 10, 11, 12],
+            weight_spectrum: true,
+        };
+        let none = UvTapers::default();
+        let p12 =
+            gridding_weights_tapered(&data, WeightClass::Uniform, 64, 1e-3, &none, 1.2).unwrap();
+        let p13 =
+            gridding_weights_tapered(&data, WeightClass::Uniform, 64, 1e-3, &none, 1.3).unwrap();
+        assert_eq!((p12.padded, p13.padded), (80, 84));
+        let def = gridding_weights(&data, WeightClass::Uniform, 64, 1e-3).unwrap();
+        assert_eq!(def.weights, p12.weights);
+        assert_eq!(p12.weights[0], p12.weights[1]);
+        assert!(
+            p13.weights[0] > p12.weights[0],
+            "{:?} {:?}",
+            p13.weights,
+            p12.weights
+        );
     }
 
     #[test]

@@ -12,7 +12,7 @@ tests it. Later changes are dated amendments, labelled post hoc for anything
 they could have seen. **#65's frozen reading is not reopened:** its LOSS stands
 whatever this note finds. This note decides what the gap is, and whether rang needs a fix.
 
-**Status now (2026-12-07): measured. Frozen outcome H2-additive (t_R), "not matched"; gap diagnosed, not closed.** The calibration part is traced to missing madmax flags (amendment 1), and the imager part (about 2.2-2.7 %) is open (follow-up 2). Status at freeze: proposed, nothing rerun.
+**Status now (2026-12-09): measured. Frozen outcome H2-additive (t_R), "not matched"; gap diagnosed, not closed.** The calibration part is traced to missing madmax flags (amendment 1). The imager part (about 2.2-2.7 %) is a settings mismatch, not a GeMClean defect: #65 gave WSClean `-padding 1.3` and GeMClean its fixed 1.2, and WSClean's padding sizes the Briggs weight grid (follow-up 2, 2026-12-09). Status at freeze: proposed, nothing rerun.
 
 ## 1. Already read (not blind)
 
@@ -360,3 +360,115 @@ model and residual (R, O-ws, Xg, Xw, Rf), R's selfcal directory (gain stores,
 round images), and the score directory without its MS. Removed after the read:
 the base copy (#65's base stays), R's run MS, the score MS, Rf's MS and the
 build venvs.
+
+## Follow-up 2 (2026-12-09, post hoc, diagnostic; not a science claim)
+
+Branch `flux-gap-2` from main `b51bec72`. Engineering diagnostic: no frozen
+note, every number below was seen as it came. It does not change the frozen
+outcome above or #65's LOSS. Question: why GeMClean's images of one calibrated
+MS (O-ws's round-2 CORRECTED_DATA) differ from WSClean's by +92 µJy median per
+source (Xg vs O\*), seen as a lower 3-4 beam annulus.
+
+**Runs** (nash, run root `~/rang-data/outputs/20261209-flux-gap-2/`, shared
+holds, nice 19 / ionice -c3; O-ws's run MS copied to `ows.ms` and the
+flux-gap-65 images to `ref/`; receipts in `results/flux-gap-2/runs/`, scripts
+`results/flux-gap-2/`). WSClean is 3.7 in #65's KERN SIF (`rang-o-casa_6.7.6.14.sif`)
+with `oracle_arm.sh`'s image-3 argv, plus `-no-update-model-required` and a
+per-arm `-temp-dir`. GeMClean is Xg's argv from a venv built from `ac67460c`
+(this branch). Measures: flux-gap-65's `flux.py pair` (M0, M1, M3 null, M2
+terms; first prefix plays R), `diag.py` (annulus medians, with a null at the same 400 blank
+positions, bootstrap medians of 23, seed 6566), `imdiff.py` (pixel
+differences within 0.95°).
+
+**Finding 1: O\* never used w-stacking.** WSClean 3.7's default gridder is
+`wgridder` (`wsclean --help`: "Default: wgridder"). `-nwlayers-factor 3` acts only with
+`-gridder wstacking`, so #65's O-ws (and this note's O\*, Xw, Rf vs O\*) used
+ducc's wgridder at WSClean's default accuracy 1e-4, the same gridder and accuracy as GeMClean.
+Dirty images with `-use-wgridder -wgridder-accuracy 1e-4` and with O\*'s flags
+agree to 1.5e-7 of the peak. #65 section 3 ("w-stacking as shipped") is
+therefore wrong for WSClean 3.7: CARACal with `use_wgridder: false` passes no
+gridder flag and gets wgridder.
+
+**Finding 2: the weight grid.** WSClean sizes its imaging-weight grid from the
+padded image, so `-padding` sets the uv cell of Briggs weighting. GeMClean has
+no image padding (its gridder is exact over the field) and its weight grid was fixed at
+WSClean's default padding 1.2 (`input.rs`, `stokes.rs`). #65 translated
+everything except `-padding 1.3` (#65 section 3.2: "not translated"). Same
+visibility count and visibility-weight sum in every channel, but the
+imaging-weight sums (WSCIMGWG) differ by 0.58 %, 0.63 % and 1.18 % (channels
+0-2, `runs/flux/imgwg.txt`).
+
+| Arm pair (same MS) | What differs | Pixel difference, MFS dirty (max / peak; rms) | M0 | median ΔF / I_null (µJy) | blank ΔF sd (µJy) | rms A / B (µJy/beam) | annulus Δ S23 / null (µJy/beam) |
+| --- | --- | --- | ---: | --- | ---: | --- | --- |
+| Xg vs O\* (flux-gap-65) | imager and padding 1.2 / 1.3 | 1.26e-3; 44.4 µJy/beam | 1.0221 | +92 / [−97, +97] | 211 | 79.91 / 78.82 | −6.1 / [−7.5, +6.9] |
+| WSClean 1.2 vs WSClean 1.3 (c-o12 vs c-o13) | padding only | (dirty 1.2 vs Xg: 9.3e-6) | 1.0168 | +78 / [−100, +105] | 211 | 79.90 / 78.82 | −6.0 / [−7.6, +7.1] |
+| Xg vs WSClean 1.2 (c-o12) | imager only | 9.3e-6; 0.10 µJy/beam | 0.9999 | −0.4 / [−3.2, +2.8] | 6.3 | 79.91 / 79.90 | – |
+| **GeMClean `-padding 1.3` (g13) vs O\*** | imager only | **8.3e-6; 0.09 µJy/beam** (PSF 3.6e-6) | **1.0003** | **+4.0 / [−3.4, +2.8]** | **7.2** | **78.81 / 78.82** | **+0.10 / [−0.20, +0.11]** |
+| WSClean 1.3 rerun (c-o13) vs O\* | reproduction | 1.1e-6 | 1.0000 | −0.1 / [−0.4, +0.4] | 0.7 | 78.82 / 78.82 | – |
+| WSClean `-gridder wstacking` 1.3 (c-ws13) vs O\* | gridder only | 1.34e-3; 6.0 µJy/beam | 0.995 | −15 / [−39, +43] | 80 | 79.51 / 78.82 | +0.7 / [−2.3, +1.4] |
+| GeMClean default (g12) vs Xg | build control | 20 FITS byte-identical | – | – | – | – | – |
+
+(`runs/flux/*.json`, `runs/flux/annnull.jsonl`, `runs/flux/imdiff.jsonl`. The
+dirty column compares the MFS dirty images of the two arms, or of the named
+`-niter 0` arm where the CLEAN arm made none.)
+
+**Reading.**
+
+- The whole imager part of Q3 follows the padding. WSClean against itself at 1.2 and 1.3
+  reproduces it: M0 1.017, t_B +102 µJy, t_R +51 µJy, and the annulus −6.0 µJy/beam,
+  against Xg vs O\*'s 1.022, +103, +52 and −6.1. GeMClean with WSClean's padding
+  agrees with WSClean on dirty image, PSF and weight sums to a few 1e-6 of the
+  peak, and on the CLEAN images: M0 1.0003, the same rms, blank ΔF sd 7 µJy instead of 211.
+- **It cannot be told apart from blank positions.** The "lower annulus" (−6.1
+  µJy/beam on S23) lies inside the null of the same annulus at blank positions
+  ([−7.5, +6.9]), and WSClean against itself (1.2 vs 1.3) gives the same −6.0. A
+  different weighting gives a different noise image (rms 79.9 against 78.8 µJy/beam),
+  and an aperture-minus-annulus flux of a few-mJy source samples it: the
+  blank ΔF sd is 211 µJy. The +92 µJy median over 23 sources was at the edge of that null
+  in flux-gap-65 for this reason. Restoring is excluded directly: the restored-model
+  term is 0.00 µJy/beam at the annulus.
+- M0 as a median of ratios is jumpy at this level: Xg and c-o12 agree per source
+  to about 6 µJy, yet give 1.0221 and 1.0166 against O\*.
+- With matched padding the residual GeMClean − WSClean difference is +4 µJy median per
+  source (0.03 % in M0), outside its very narrow null (±3 µJy): flux.py labels it
+  H2-additive (t_R). Its size is that of deconvolution differences (GeMClean 4 major
+  cycles and 26,601 components, WSClean 5). It is not followed up.
+- w-stacking against wgridder at padding 1.3: −15 µJy, inside its null, and rms
+  +0.9 %. This arm is reported for the question asked; no #65 arm used w-stacking.
+
+**Mechanism.** WSClean's `-padding` enlarges its weight grid, so its Briggs uv cell
+is 1/(1.3 × field) instead of 1/(1.2 × field). The evidence is GeMClean with the weight grid at 1.3,
+whose imaging-weight sums equal WSClean's to 1e-12 in every channel (they were 0.6-1.2 %
+apart), not WSClean's source, which was not read here. GeMClean, without a padding option, kept 1.2. The images differ by a weighting, which is a different PSF (main lobe within
+1.5 beams 0.24 % smaller, wings at 3-32 beams higher in GeMClean's) and a
+different noise realisation. Neither the gridder, nor GeMClean's deconvolution, nor its restoring
+contributes at the measured level. The fitted restoring beam follows the weighting
+too: g13 against O\* 29.65509″ × 11.39693″ at 20.22998° against 29.65507″ × 11.39693″ at 20.22998°
+(Xg 29.6374″ × 11.3821″, equal to WSClean at 1.2).
+
+**Change on this branch (small, default unchanged).** `gemclean -padding <f>`
+(WSClean's flag) sizes the weight grid: `padded_size(size, f)` in
+`input::gridding_weights_tapered` and `stokes::ImagingGrid` (default 1.2). There is no image
+padding, because the gridder needs none. The default path's outputs are byte-identical
+(g12 against Xg, 20 FITS files by `cmp`). Only the joined, no-mf Stokes I path was run with
+`-padding 1.3`; the other call sites (per-channel and mf weighting, the polarisation
+paths) are compiled and pass the unit tests but were not run on data. The change comes with new unit tests (`padding_sets_the_uv_cell_of_the_weight_grid`,
+`padding_sets_the_weight_grid_only`) and `docs/cli.md`.
+
+**Proposed next (not built).**
+
+1. Nothing more is needed to express it in a pipeline config: `image.extra_args`
+   passes through to gemclean, so a CARACal-matched arm R carries
+   `extra_args: [-no-mf-weighting, -padding, "1.3"]`. A first-class key `image.padding` is
+   optional.
+2. A matched repeat of #65 (R with madmax flags, follow-up 1, and padding 1.3) is
+   expected to close Q3 to the calibration-free level (Rf vs Xg gave 1.0000003). That
+   is a measurement for a frozen note, not this diagnostic.
+3. #65 section 3's "w-stacking as shipped" should read "wgridder (WSClean 3.7's
+   default; `-nwlayers-factor` has no effect)". That is a dated correction for the coordinator.
+
+**Run root.** `~/rang-data/outputs/20261209-flux-gap-2/` holds 61 GB: `ows.ms` (48 GB, a copy) and
+the arm images. It can be discarded once this is merged. flux-gap-65's run root
+(60 GB) is still kept for #65 follow-ups. The nash worktree
+`~/Worktrees/rang/flux-gap-2` and the venv `~/Build/tmp/20261209-flux-gap-2` are
+removed with the branch.
