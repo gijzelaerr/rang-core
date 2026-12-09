@@ -2,7 +2,7 @@
 """The full local check from any worktree, set up correctly, under the heavy lock.
 
     python tools/check_all.py            # the full check (python -m rang.check)
-    python tools/check_all.py --quick    # lint, clippy, Rust tests, the diff's pytest, the gate
+    python tools/check_all.py --quick    # lint, clippy, Rust tests, the diff's pytest, the gates
     python tools/check_all.py --dry-run  # show what would run
     python tools/check_all.py -- --only ruff,pytest   # extra rang.check arguments
 
@@ -41,7 +41,8 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
 
 `--quick` (for a session before it pushes; CI runs the rest): every step
 except the two gpu steps, and pytest only on the test files the diff
-against `origin/main` touches (`quick_tests`); the gain-hash gate stays.
+against `origin/main` touches (`quick_tests`); the gain-hash gate and the
+output-hash gate (about 25 s, research/determinism-matrix.md) stay.
 """
 
 from __future__ import annotations

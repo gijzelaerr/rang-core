@@ -1,0 +1,154 @@
+# Output-hash gate and determinism matrix (issues #367, #390)
+
+2026-12-09. Engineering (implemented and measured); no scientific claim. Branch `hash-gates`.
+
+## 1. What was built
+
+- **`tools/output_hash_gate.py`** (#367), the `output-hashes` step of `python -m rang.check`, so of the
+  full and the quick `tools/check_all.py`. It writes A1 small from its seeds (`research/a1-simtruth.md`)
+  in a scratch directory and runs the stages one at a time on the tutorial configuration
+  (`examples/ms-to-image/config.yaml`) plus one selfcal round (Sp): generate, flag, calibrate, apply,
+  image, selfcal. After each stage it hashes canonical content, not file bytes:
+  - the MS columns the stage writes (generate: DATA, FLAG, FLAG_ROW, WEIGHT, SIGMA, WEIGHT_SPECTRUM,
+    UVW, TIME, ANTENNA1/2, FIELD_ID; flag: FLAG, FLAG_ROW; calibrate: MODEL_DATA, FLAG; apply:
+    CORRECTED_DATA, FLAG, WEIGHT_SPECTRUM; image: MODEL_DATA; selfcal: CORRECTED_DATA, CORRECTED_1GC,
+    MODEL_DATA, FLAG);
+  - every column of each CASA table in the stage's run directory (K, G, B, Gsec, F, F.append; subtables
+    and keywords not hashed; a column whose cells hold no array, such as the tables' WEIGHT, is hashed
+    as the reader's message);
+  - every zarr array of selfcal's `gains.qc`, decoded by the core's blosc decoder;
+  - every FITS file's pixels and its header without the volatile cards (`VOLATILE_CARDS`: DATE,
+    ORIGIN, SOFTWARE, SWVERSIO, VERSION, HISTORY, COMMENT, CHECKSUM, DATASUM).
+
+  Not hashed: JSON reports, logs, `state.json`, receipts (wall times, hosts, paths;
+  `tools/dev_bench.py` hashes those stabilised on the dev fixtures). Arrays hash as little-endian
+  bytes with dtype and shape, so one ulp anywhere changes the hash. 215 items in all.
+- Pinned in the gate: 4 threads (RAYON_NUM_THREADS, `data.threads`, `image.threads`), generator
+  workers 2, `RANG_GEMCLEAN_SIMD=avx2` and `RANG_WGRIDDER_SIMD=avx2`. The SIMD pin makes one reference
+  serve every x86-64-v3 host of a platform: gemclean's AVX-512 gather sum agrees with AVX2 to rounding
+  only (`rang.core.ENVIRONMENT`), and glacier has AVX-512 where nash has not.
+- **References**: `tests/data/output-hashes/a1-small.json`, one entry per platform
+  (`<sys.platform>-<machine>`) with provenance: commit, dirty flag, UTC time, host, CPU model,
+  `rustc +1.93`, Python, NumPy, astropy, the pinned settings and the stage times. Recorded:
+  `win32-amd64` on glacier (AMD Ryzen 7 7700X), `linux-x86_64` on nash (Xeon E5-2695 v4), both at
+  `5e1426d8`. A platform without an entry reports SKIPPED and passes (contributors on macOS or
+  aarch64). An intended change of outputs records the new reference with
+  `python tools/output_hash_gate.py --update` in the same commit.
+- Not in CI: the references are per platform and recorded on the owner's hosts, so GitHub's runners
+  (other CPUs, other libm builds) are not held to them. A CI job would need its own reference per
+  runner image; left open.
+- **`tools/determinism_matrix.py`** (#390): `generate` (A1 small at several worker counts), `base`
+  (the gate's chain at 1 thread, 1 process, with a snapshot of the working directory before each
+  stage), `run LABEL...` (each stage alone from its snapshot, so a difference in one stage cannot hide
+  the next), `report` (identical bytes, or elements differing, max |a − b| and max |a − b| / |b|).
+  Labels `tN-pM[-cR][-rK]`: N threads, M `data.processes`, R `data.chunk_rows`, K a repeat.
+
+## 2. Cost
+
+| Host | Gate wall | Per stage (generate, flag, calibrate, apply, image, selfcal) |
+| --- | ---: | --- |
+| glacier, Windows, shared 4 slots | 20.5-23.3 s (4 runs; one at 39.7 s on a loaded host) | 3.9-4.2, 2.7-3.0, 2.6-2.9, 2.2-2.4, 2.8-3.3, 6.3-7.1 s |
+| nash, Linux, shared 4 slots | 31.6-32.5 s (3 runs) | 4.4-4.6, 1.8, 1.9-2.0, 1.6-1.7, 6.2-6.3, 13.1-13.4 s |
+
+Under the 60 s bound, so the gate runs in the quick check too. Peak RSS 390 MB (nash, `time -v`).
+
+## 3. Stability of the gate
+
+Five gate runs on glacier and three on nash (215 items), each in a new temporary directory, gave the same 215
+hashes; every run of the matrix below, in another directory again, reproduced the base. No FITS card
+other than the volatile list changes from run to run (the headers carry no paths or dates today;
+DATE and ORIGIN are listed so a later writer cannot break the gate).
+
+Across platforms the hashes differ from the first stage on: Windows and Linux agree on 9 of 11
+generate items but not on DATA and UVW (the simulator's trigonometry goes through each platform's
+libm), so everything computed from DATA differs too (flag happens to agree, 2 of 2; calibrate 68 of
+80; apply 2 of 3; image 0 of 11; selfcal 78 of 108). This is why the references are per platform.
+
+## 4. The matrix
+
+A1 small: 12,480 rows (120 baselines, 104 integrations, 23 scans), 64 channels. `c480`: 480 rows per
+chunk, so that the processes get work: with it, flag ran 32 `flag-block` tasks, calibrate 26
+`chain-chunk` tasks (solves of 2 to 5 chunks per term, B in 4 channel chunks) and apply 52
+`apply-casa` tasks, over 2 processes (each stage's `summary.json`, `chunking`). Image and selfcal have
+no chunk tasks: `data.processes` does not reach them (gemclean is one process; selfcal solves and
+applies in its own process), so for them `p2` only repeats the thread setting.
+
+### glacier (Windows, Ryzen 7 7700X, shared 8 slots)
+
+Run root `C:/Users/gijsm/Build/tmp/20261209-hash-gates/matrix-glacier` (`matrix.md`, `matrix.json`,
+per-label `items.npz`, logs and `*-summary.json`); base t1-p1 from `gen-w2`.
+
+| Generator workers | Seconds | Against gen-w2 |
+| --- | ---: | --- |
+| 1 | 3.52 | identical |
+| 2 | 3.75 | identical |
+| 4 | 4.82 | identical |
+| 8 | 7.48 | identical |
+
+| Run | flag | calibrate | apply | image | selfcal |
+| --- | --- | --- | --- | --- | --- |
+| t1-p1, t1-p1-r2 | identical | identical | identical | identical | identical |
+| t4-p1, t4-p1-r2 | identical | identical | identical | identical | identical |
+| t8-p1, t8-p1-r2 | identical | identical | identical | identical | identical |
+| t1-p1-c480 | identical | identical | identical | identical | identical |
+| t1-p2-c480 | identical | identical | identical | identical | identical |
+| t4-p2-c480, -r2 | identical | identical | identical | identical | identical |
+| t8-p2-c480 | identical | identical | identical | identical | identical |
+
+### nash (Linux, Xeon E5-2695 v4, shared holds of 16, 4 and 2 slots)
+
+Run root `~/rang-data/outputs/20261209-hash-gates/matrix-nash`; driver
+`~/Build/tmp/20261209-hash-gates/matrix.sh`.
+
+| Generator workers | Seconds | Against gen-w2 |
+| --- | ---: | --- |
+| 1 | 7.86 | identical |
+| 2 | 4.64 | identical |
+| 4 | 4.43 | identical |
+| 16 | 4.31 | identical |
+
+| Run | flag | calibrate | apply | image | selfcal |
+| --- | --- | --- | --- | --- | --- |
+| t1-p1, t1-p1-r2 | identical | identical | identical | identical | identical |
+| t4-p1, t4-p1-r2 | identical | identical | identical | identical | identical |
+| t16-p1, t16-p1-r2 | identical | identical | identical | identical | identical |
+| t1-p1-c480 | identical | identical | identical | identical | identical |
+| t1-p2-c480, -r2 | identical | identical | identical | identical | identical |
+| t4-p2-c480, -r2 | identical | identical | identical | identical | identical |
+| t16-p2-c480, -r2 | identical | identical | identical | identical | identical |
+
+Wall times: generate 23 s, base 57 s (image 14 s and selfcal 32 s at one thread), the t16 labels
+95 s, the gate's three runs 32 s each and the t4 labels 134 s, the t1 labels 330 s. Peak RSS 391 MB.
+Archived reports: `research/results/determinism-matrix/{glacier,nash}-matrix.md`.
+
+## 5. Verdict
+
+Every stage is bit-identical across 1, 4, 8 and 16 threads, across 1 and 2 processes (where
+processes reach the stage: flag, calibrate, apply), across chunking (`chunk_rows` 480 against one
+chunk), and from run to run, on both hosts: 204 items per run, 24 runs, 0 differences. The generator
+is bit-identical at 1, 2, 4, 8 and 16 workers. No stage is non-deterministic where it should be
+deterministic, so no issue is filed under #390.
+
+Limits of this result: A1 small is one configuration (Stokes I, K/G/B/Gsec/F, one Sp round,
+Hogbom-style clean without multiscale, 16 antennas, 64 channels); polarisation terms (Kcross, Xf, Df),
+multiscale, Sa/Sd and lightcurve are not in it, and neither are the dev fixtures' sizes, where chunk
+and task counts are larger. The SIMD level of gemclean's gather sum (AVX2 against AVX-512) is known to
+agree to rounding only and is pinned, not measured here. Windows and Linux differ from the first
+stage (section 3): that is a platform difference, covered by per-platform references, not a
+determinism fault.
+
+## 6. Reproduce
+
+```sh
+python tools/output_hash_gate.py              # compare with this platform's reference
+python tools/output_hash_gate.py --update     # record it (an intended change)
+O=<run root>
+python tools/determinism_matrix.py generate $O --workers 1,2,4,16
+python tools/determinism_matrix.py base $O
+python tools/determinism_matrix.py run $O t1-p1 t1-p1-r2 t4-p1 t16-p1 t1-p1-c480 t1-p2-c480 t16-p2-c480
+python tools/determinism_matrix.py report $O
+```
+
+Run each thread count under its own heavy-lock hold (`--slots` equal to the threads); labels of one
+run root run one after another (they share `$O/work`, the base's path, because a run directory
+refuses an MS at another path).

@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Checks (issues #367, #390, `research/determinism-matrix.md`): a new `output-hashes` step in the full and quick
+  checks (`tools/output_hash_gate.py`, 20-32 s) runs A1 small through generate, flag, calibrate, apply, image and one
+  selfcal round and compares 215 hashes of canonical content (MS columns, calibration table columns, selfcal gains,
+  FITS pixels and headers without volatile cards) with this platform's reference in
+  `tests/data/output-hashes/a1-small.json` (Windows and Linux recorded; other platforms skip). An intended change of
+  outputs records the new reference with `--update` in the same commit. `tools/determinism_matrix.py` measured every
+  stage at 1, 4, 8 and 16 threads and 1 and 2 processes on Windows and Linux: bit-identical everywhere.
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
