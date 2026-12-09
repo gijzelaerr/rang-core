@@ -787,3 +787,7 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/collect.py,73,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/empty.py,49,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/nash.sh,40,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/s3.sh,66,a,-,-,-,0,-,-
