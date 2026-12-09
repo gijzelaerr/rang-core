@@ -314,6 +314,7 @@ pub fn weight_sources(
 /// over 16 cells), then `tapers` (task G4). The sources share their rows and uvw (one MS, other
 /// polarisations); with one source and every channel this is the imaging
 /// weight `gridding_weights` multiplies by.
+#[allow(clippy::too_many_arguments)]
 pub fn imaging_weights(
     sources: &[&super::input::StokesI],
     chans: &[usize],
