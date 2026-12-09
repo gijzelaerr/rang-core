@@ -22,11 +22,16 @@ The science goals stay: higher calibration and imaging quality at comparable
 cost, or comparable quality at materially lower cost, against the state of the
 art, with negative results recorded. Making the software faster, leaner and
 easier to use, and bringing in the best current research, serves those goals.
+Owner, 2026-12-09: "This needs to be the highest quality, fastest, easiest to use
+and correct piece of radio astronomy software." Every possible improvement is an
+issue ([improvement-backlog.md](improvement-backlog.md)).
 
 ## 2. Telescopes
 
-- **MeerKAT first** (L band; UHF and S band later), as in
-  [meerkat-scope.md](meerkat-scope.md).
+- **MeerKAT first** (L, UHF and S band), as in
+  [meerkat-scope.md](meerkat-scope.md): continuum, and spectral line since
+  2026-12-09 (owner; reverses V8 decision 7 of 2026-11-12, see section 8). The
+  spectral-line scope is [spectral-line-scope.md](spectral-line-scope.md).
 - **LOFAR in mind** (the owner knows people at ASTRON): much lower
   frequencies, so ionosphere, direction-dependent effects, station beams and
   much larger data. Keep telescope specifics behind the existing boundary
@@ -119,3 +124,7 @@ default; casadocs#205 stays open; the CASA licence check runs now (E5b) and
 ports work from CASA's behaviour and documentation; `rang-core` grows with a
 `rang.tasks` layer in CASA's keyword names; spectral line and image tables out
 for now.
+
+Owner, 2026-12-09: spectral line is in scope, reversing decision 7 for spectral
+line (image tables stay out). v0.7.0 asks "Can I use rang instead of CARACal on
+my MeerKAT data, continuum and spectral line?" ([roadmap.md](roadmap.md)).

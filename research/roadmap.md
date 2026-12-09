@@ -15,6 +15,10 @@ release"). The plan approved on 2026-11-13 is kept below as history. Every item 
   measurement. A null or failed result is recorded and can ship as a documented limit.
 - **Research runs ahead of releases.** Measurements can run at any time on shared slots. A release
   only decides when their outcome ships.
+- **Speed and quality first** (owner, 2026-12-09). Every step should become the fastest, most accurate,
+  easiest to use and correct at its task. Every possible improvement is an issue on a release milestone,
+  labelled `kind:` and `area:`; the backlog and its first wave are in
+  [improvement-backlog.md](improvement-backlog.md). Idle hosts take first-wave items.
 
 ## Releases at a glance
 
@@ -23,7 +27,7 @@ release"). The plan approved on 2026-11-13 is kept below as history. Every item 
 | v0.2.0, v0.3.0, v0.4.0 | Parity; science grade on real data; deep learning | Released 2026-11-14, 2026-11-19, 2026-11-23 |
 | **v0.5.0** | **Can I calibrate and image a MeerKAT UHF track with rang, and how does it compare with CARACal and CASA?** | The UHF gate (#11) is read on D and H |
 | v0.6.0 | **Does rang handle all of MeerKAT: L, UHF and S band, wide fields, and time-domain products?** | S band is read; DD facets are measured on a real field; light curves pass their oracles; F8 is read |
-| v0.7.0 | **Does it run on my cluster and on MSv4 data directly?** | Multi-node output is identical to one node; calibrate and image run on MSv4 stores |
+| v0.7.0 | **Can I use rang instead of CARACal on my MeerKAT data, continuum and spectral line?** | A CARACal config runs through rang against CARACal as shipped, with frozen tolerances; the UHF, S-band and gate-3c misses are fixed or attributed; #65 is read at tier 1; the improvement backlog's first wave is in |
 | v0.8.0 | **Is any part of rang better than the state of the art at matched cost?** | Every comparison has a measured outcome; winners ship behind an option, the rest are recorded null |
 | Later | Other telescopes and instruments | Each needs its own data, oracle and owner decision |
 
@@ -77,15 +81,48 @@ against its oracle.
 | #61 | A compact UHF beam model | Owner decision on the CC BY-NC licence of derived products, then measured |
 | #64, #1 | F8 flagger (Landman) | Held-out data read once; ships only if it passes |
 
-## v0.7.0: scale and formats (milestone v0.7.0)
+## v0.7.0: instead of CARACal (milestone v0.7.0)
 
-**Goal.** The same results on a cluster as on one node, and the full chain on MSv4 data without
-converting it.
+Reframed by the owner on 2026-12-09 (was "scale and formats"; the cluster and MSv4 items stay as
+secondary). Spectral line is in scope from the same date, reversing 2026-11-12
+([spectral-line-scope.md](spectral-line-scope.md), written separately; its issues are filed from there).
+
+**Goal.** A MeerKAT user replaces CARACal with rang for continuum and spectral-line work on their own data.
+
+**Done when:**
+- a CARACal configuration runs through rang (config import, field roles from intents) and is compared
+  with CARACal as shipped (CubiCal + AOFlagger) and with the QuartiCal stand-in of C1 and #65, with
+  frozen tolerances (comparator pending the owner's confirmation; [improvement-backlog.md](improvement-backlog.md));
+- the UHF (#11), S-band (#18) and gate-3c (#7) misses are fixed or attributed;
+- #65 is read at tier 1;
+- the first wave of [improvement-backlog.md](improvement-backlog.md) (speed, quality, usability,
+  correctness) has merged.
+
+**Primary** (the MeerKAT ecosystem survey's top 10, `research/meerkat-absorb-survey.md` on branch
+`meerkat-survey`, items 1-8 and 10):
+
+| Item | Done when |
+| --- | --- |
+| #363 `rang-core split` (CARACal `transform`) | equals CASA `mstransform` 6.7.6: FLAG exact, DATA and WEIGHT_SPECTRUM within a frozen tolerance |
+| #353 CARACal config import, field roles from intents | every key of the four shipped MeerKAT configs mapped or refused by name; roles equal `categorize_fields` |
+| #394 `rang-core qa` (astrometry and flux against RACS, NVSS, SUMSS) | equals aimfast + PyBDSF within a frozen tolerance |
+| #168 `pbcor` and `mosaic` commands | equal MosaicQueen 2.0.2 within 1e-5 relative, `pbcor` equals oxkat's |
+| #395 SDP calibration solutions (`sdp.cal`) | applied DATA equals katdal `applycal` within 1e-6 |
+| #262 MVF to MSv2/MSv4 without casacore | byte-identical to `mvftoms.py` 0.24, also on Windows |
+| #97 polcal `Dflls`, `Xfparang+QU`, `polfromgain` | C6's classes against CASA 6.7.6 |
+| #187 AOFlagger `firstpass_QUV` | FLAG agreement at a frozen tolerance, or a recorded null |
+| #342 `inspect` plots in the run report | every default CARACal `inspect` plot has a rang equivalent |
+| Spectral line | as [spectral-line-scope.md](spectral-line-scope.md) decides |
+| #11, #18, #7 | misses fixed or attributed |
+| #65 | read at tier 1 |
+| Backlog first wave | merged ([improvement-backlog.md](improvement-backlog.md)) |
+
+**Secondary** (kept from the earlier v0.7.0):
 
 | Issue | Item | Done when |
 | --- | --- | --- |
-| #4 | Multi-node executor, Slurm and PBS | Output identical to one node; strong scaling over 1-8 nodes measured against QuartiCal and `wsclean-mp` |
-| #5 | Calibrate, apply, image and selfcal on MSv4 stores (C7 lifted); the Rust zarrs reader if it pays | Each stage identical to the MSv2 path, with its own gate |
+| #4 | Multi-node executor on a real site, with scaling | Output identical to one node; strong scaling over 1-8 nodes measured against QuartiCal and `wsclean-mp` |
+| #5 | MSv4 stores; the Rust zarrs reader if it pays | Each stage identical to the MSv2 path, with its own gate |
 | #8 | Open CASA tasks: tfcrop parity, the rang.tasks layer | Parity with CASA, or still refused |
 | #27 | Agentic tooling, piece 2: an agent benchmark from the frozen gates | The benchmark runs in CI or on a schedule |
 
@@ -99,6 +136,7 @@ CARACal. Nothing is promised.
 | #65 | Self-calibration against CARACal (QuartiCal plus WSClean): wall time and memory at matched quality | Read once, frozen first |
 | #24 | CLEAN against regularised and learned imagers on MeerKAT truth skies | Measured |
 | #20 | Method proposals from the literature digest | Each measured, or declined by the owner |
+| #396 | DD in the pipeline against DDFacet + killMS and QuartiCal + WSClean facets (survey item 9) | Read once, frozen first |
 | #44, #45, #46 | Learned stages: screenings, the learned selfcal loop, retraining for agents (#46 needs a passed stage, so it waits on F8) | Each measured or recorded null |
 
 ## Later: other telescopes (milestone Later)
@@ -115,8 +153,9 @@ The rule stays: don't generalise beyond MeerKAT until a second telescope's data 
 
 1. **Finish MeerKAT before scaling it.** v0.5.0 and v0.6.0 close the bands, the wide-field calibration
    and the time-domain products that MeerKAT users ask for. The testers' requests (#57, #59) belong here.
-2. **Scale and formats next.** S band and DD calibration multiply data volume. A cluster path and native
-   MSv4 make that tractable, and they open collaboration with the RATT tools.
+2. **Replace CARACal next** (owner, 2026-12-09). A user switches when their CARACal configuration runs
+   through rang with known differences, faster and with better diagnostics. The cluster path and native
+   MSv4 follow as secondary items, since S band and DD calibration multiply data volume.
 3. **Claims last, measured early.** The record so far (gain-TV flagging, pointing, the learned flagger
    F2-F7) is that promising ideas were null. v0.8.0's comparisons can start earlier on shared slots;
    only measured winners ship.
