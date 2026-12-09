@@ -39,7 +39,7 @@ if go unit; then step unit 1 4 $G unit "$MS" "$R" || exit 1; fi
 if go c3; then
   step ws-c3-dirty 4 16 $G wsclean "$MS" "$R" c3 dirty 4 || exit 1
   $G logcheck "$R" ws-c3-dirty
-  step score-c3 1 16 $PY "$S/e2_score3c_a.py" "$R/c3" "$R/ws-c3" "$R/g3c-c3.json" --dirty-only || exit 1
+  step score-c3 1 16 $G score "$R/c3" "$R/ws-c3" "$R/g3c-c3.json" --dirty-only || exit 1
   if [ "$LEG" = e2a ]; then $G diff "$R/ws-c3" "$ARCHIVED_NOSI" ESO137m001 "$R/r3-diff.json"; fi
 fi
 if go grid; then
@@ -57,12 +57,12 @@ if go n-dirty; then
   wait $a || exit 1
   wait $b || exit 1
   $G logcheck "$R" ws-n-dirty
-  step score-n-dirty 1 24 $PY "$S/e2_score3c_a.py" "$R/n-dirty" "$R/ws-n" "$R/g3c-n-dirty.json" --dirty-only || exit 1
+  step score-n-dirty 1 24 $G score "$R/n-dirty" "$R/ws-n" "$R/g3c-n-dirty.json" --dirty-only || exit 1
 fi
 if go d-dirty && [ "${DARM:-0}" = 1 ]; then
   if $PY -c "import json,sys; sys.exit(0 if json.load(open('$R/g3c-n-dirty.json'))['dirty']['max_over_peak'] > 1e-4 else 1)"; then
     step d-dirty 8 48 $G gemclean "$MS" "$R" d-dirty "$LEGPY" || exit 1
-    step score-d-dirty 1 24 $PY "$S/e2_score3c_a.py" "$R/d-dirty" "$R/ws-n" "$R/g3c-d-dirty.json" --dirty-only || exit 1
+    step score-d-dirty 1 24 $G score "$R/d-dirty" "$R/ws-n" "$R/g3c-d-dirty.json" --dirty-only || exit 1
   else
     echo "$(date -Iseconds) SKIP d-dirty (class setup)" >> "$LOG"
   fi

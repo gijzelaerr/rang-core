@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 from rang import core_chunks, core_config, core_ms, core_ms_write, core_tasks
 from rang import core_pipeline as pipe
+from rang import core_writeback as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -121,6 +122,69 @@ def test_a_failed_task_raises_in_plan_order(tmp_path, processes):
             got.extend(ex.map(specs, None))
     finally:
         ex.close()
+    assert len(got) == 3
+    for spec, part in zip(specs, got):
+        np.testing.assert_array_equal(part["rows"], spec.arrays["rows"])
+
+
+def _flag_specs(ms, rows=12):
+    info = pipe.inspect_ms(ms)
+    groups = pipe._groups(info["rows"], np.arange(info["nrows"]))
+    specs, _ = core_tasks.plan_flag(
+        ms, info, groups, rows, "DATA", "or", w2.STRATEGY, []
+    )
+    return specs
+
+
+@needs_writer
+def test_an_overlapped_flag_map_writes_the_serial_flags(tmp_path):
+    """Issue #174: with reads and writes overlapping the kernels (one
+    process), FLAG and every partial are those of the serial loop."""
+    out = {}
+    for arm, overlap in (("serial", False), ("overlap", True)):
+        ms = w2.make_ms(tmp_path / arm / "x.ms")
+        specs = _flag_specs(ms)
+        assert len(specs) > 4
+        ex = core_tasks.Executor(overlap=overlap)
+        assert core_tasks._overlappable(specs, object()) is True
+        parts = []
+        with wb.WriteBack(ms, flag_backup="v") as w:
+            for part in ex.map(specs, w):
+                core_chunks.write_rows(w, "FLAG", part["rows"], part["flag"])
+                parts.append(
+                    (part["rows"].tobytes(), part["flag"].tobytes(),
+                     part["before"], part["after"])
+                )  # fmt: skip
+        with core_ms.open_table(ms) as t:
+            out[arm] = (t.getcol("FLAG").tobytes(), parts)
+    assert out["overlap"] == out["serial"]
+
+
+def test_overlap_needs_disjoint_rows_and_a_source():
+    def spec(rows):
+        return core_tasks.ChunkSpec(
+            "flag", "flag-block", 0, "x.ms", {}, {}, {"rows": np.asarray(rows)}
+        )
+
+    assert core_tasks._overlappable([spec([0, 1]), spec([2])], object())
+    assert not core_tasks._overlappable([spec([0, 1]), spec([1])], object())
+    assert not core_tasks._overlappable([spec([0, 1]), spec([2])], None)
+    assert not core_tasks._overlappable([spec([0, 1])], object())
+
+
+@needs_writer
+def test_an_overlapped_map_raises_a_failed_read_in_its_turn(tmp_path):
+    """The partials before a task whose read fails are delivered first, as
+    in the serial loop, and the kernel thread is joined."""
+    ms = w2.make_ms(tmp_path / "x.ms")
+    specs = _flag_specs(ms)
+    specs[3].params["column"] = "NO_SUCH_COLUMN"
+    got = []
+    with (
+        core_ms.open_table(ms) as reader,
+        pytest.raises(Exception, match="NO_SUCH_COLUMN"),
+    ):
+        got.extend(core_tasks.Executor().map(specs, reader))
     assert len(got) == 3
     for spec, part in zip(specs, got):
         np.testing.assert_array_equal(part["rows"], spec.arrays["rows"])

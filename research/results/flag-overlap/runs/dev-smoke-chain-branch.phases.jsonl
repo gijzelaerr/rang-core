@@ -1,0 +1,5 @@
+{"argv": ["flag", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-chain-branch/dev-smoke.yaml"], "wall": 109.25, "seconds": {"kernel": 79.88, "read": 7.27, "version_save": 20.07, "write": 5.5}, "calls": {"kernel": 5, "read": 10, "version_save": 2, "write": 5}}
+{"argv": ["calibrate", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-chain-branch/dev-smoke.yaml"], "wall": 171.36, "seconds": {"kernel": 16.31, "read": 13.81, "version_save": 9.88, "write": 0.61}, "calls": {"kernel": 2, "read": 172, "version_save": 1, "write": 2}}
+{"argv": ["apply", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-chain-branch/dev-smoke.yaml"], "wall": 53.49, "seconds": {"version_save": 8.69}, "calls": {"version_save": 1}}
+{"argv": ["image", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-chain-branch/dev-smoke.yaml"], "wall": 63.67, "seconds": {}, "calls": {}}
+{"argv": ["selfcal", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-chain-branch/dev-smoke.yaml"], "wall": 93.07, "seconds": {"read": 4.18, "version_save": 8.9}, "calls": {"read": 16, "version_save": 1}}

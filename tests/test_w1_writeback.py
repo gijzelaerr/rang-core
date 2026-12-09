@@ -109,6 +109,40 @@ def test_a_version_renamed_but_not_listed_is_listed_on_the_next_save(ms):
         flagversions.save(ms, "v1")
 
 
+def test_a_version_save_reads_the_ms_flag_once(ms, monkeypatch):
+    """Issue #249: the save reads each chunk of the MS's FLAG once; the
+    read-back after the close compares the version with digests of what was
+    written, and still refuses a version that reads back differently."""
+    reads = []
+    getcol = core_ms.Table.getcol
+
+    def counted(self, name, *args, **kwargs):
+        if self.path == ms and name == "FLAG":
+            reads.append(args)
+        return getcol(self, name, *args, **kwargs)
+
+    monkeypatch.setattr(core_ms.Table, "getcol", counted)
+    flagversions.save(ms, "v1", chunk_rows=64)
+    # the row-0 shape probe, then rows 0-63, 64-127, 128-149
+    assert reads == [(0, 1), (0, 64), (64, 64), (128, 22)]
+    flag, row = flagversions.load(ms, "v1")
+    with core_ms.open_table(ms) as t:
+        assert np.array_equal(flag, t.getcol("FLAG"))
+        assert np.array_equal(row, t.getcol("FLAG_ROW"))
+
+    def corrupt(self, name, *args, **kwargs):
+        out = getcol(self, name, *args, **kwargs)
+        if self.path.name.endswith(flagversions.PARTIAL) and name == "FLAG":
+            out = out.copy()
+            out[0, 0, 0] = ~out[0, 0, 0]
+        return out
+
+    monkeypatch.setattr(core_ms.Table, "getcol", corrupt)
+    with pytest.raises(RuntimeError, match="read back differently"):
+        flagversions.save(ms, "v2", chunk_rows=64)
+    assert not flagversions.exists(ms, "v2")
+
+
 def test_failed_session_refuses_until_restored(ms):
     f0 = w1.sha(ms, "FLAG")
     with pytest.raises(RuntimeError, match="boom"), wb.WriteBack(ms) as w:

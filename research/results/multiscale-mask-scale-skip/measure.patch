@@ -1,0 +1,37 @@
+diff --git a/core/src/gemclean/multiscale.rs b/core/src/gemclean/multiscale.rs
+index f99d49ae..b19c68df 100644
+--- a/core/src/gemclean/multiscale.rs
++++ b/core/src/gemclean/multiscale.rs
+@@ -1167,6 +1167,11 @@ impl Run<'_> {
+         let t = Instant::now();
+         let found = self.find_maxima_inner(integrated);
+         self.split.find_maxima += t.elapsed().as_secs_f64();
++        if let Ok(path) = std::env::var("RANG_MEASURE_EMPTY_FILE") {
++            use std::io::Write;
++            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
++            writeln!(f, "W {:.6}", t.elapsed().as_secs_f64()).unwrap();
++        }
+         found
+     }
+ 
+@@ -1268,6 +1273,20 @@ impl Run<'_> {
+                 }
+             }
+             self.maxima_lanes = lanes;
++            if let Ok(path) = std::env::var("RANG_MEASURE_EMPTY_FILE") {
++                use std::io::Write;
++                let key = self.mask_key();
++                let mut line = String::new();
++                for (&s, (_, seconds)) in members.iter().zip(&found) {
++                    let shaped = self.scales[s].scale != 0.0;
++                    let empty = shaped
++                        && key.is_some()
++                        && !self.mask_rows[s].as_ref().is_some_and(|(_, r)| r.contains(&true));
++                    line.push_str(&format!("{s}:{}:{}:{seconds:.6} ", shaped as u8, empty as u8));
++                }
++                let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
++                writeln!(f, "G {line}").unwrap();
++            }
+             for (&s, (f, seconds)) in members.iter().zip(found) {
+                 let (value, pixel) = f.unwrap_or((0.0, 0));
+                 self.scales[s].value = value;

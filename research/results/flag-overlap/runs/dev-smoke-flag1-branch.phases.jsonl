@@ -1,0 +1,1 @@
+{"argv": ["flag", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-smoke-flag1-branch/dev-smoke.yaml"], "wall": 114.11, "seconds": {"kernel": 79.08, "read": 7.44, "version_save": 26.44, "write": 4.26}, "calls": {"kernel": 5, "read": 10, "version_save": 2, "write": 5}}
