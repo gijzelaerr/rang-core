@@ -238,6 +238,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
+  -padding <factor>         weight grid size over image size (WSClean's -padding, default
+                            1.2): the uv cell of uniform and Briggs weighting; no image
+                            padding (the gridder is exact over the field)
   -taper-gaussian <angle>   Gaussian taper of the weights, beam size (plain number: asec)
   -taper-tukey <lambda>     Tukey transition below -maxuv-l
   -taper-inner-tukey <l>    Tukey transition above -minuv-l
@@ -342,6 +345,9 @@ struct Args {
     /// Task G4: tapers and uv cuts of the weights, the |uvw| row range,
     /// the masks (the FITS file is read in `run`).
     tapers: UvTapers,
+    /// WSClean's `-padding`: the weight grid's size over the image size
+    /// (default 1.2); gemclean pads no image.
+    padding: f64,
     min_uvw_m: f64,
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
@@ -462,6 +468,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         unit_weights: false,
         multiscale: None,
         tapers: UvTapers::default(),
+        padding: input::DEFAULT_PADDING,
         min_uvw_m: 0.0,
         max_uvw_m: 0.0,
         fits_mask: None,
@@ -654,6 +661,13 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-fit-spectral-log-pol" => {
                 return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear                     power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
                     .into());
+            }
+            "-padding" => {
+                let p: f64 = number(flag, value(&mut i)?)?;
+                if !(p.is_finite() && p >= 1.0) {
+                    return Err(format!("-padding must be at least 1, got {p}"));
+                }
+                a.padding = p;
             }
             "-taper-gaussian" => a.tapers.gaussian_beam = parse_angle_asec(&value(&mut i)?)?,
             "-taper-tukey" => a.tapers.tukey = non_negative(flag, value(&mut i)?)?,
@@ -1724,8 +1738,14 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         bytes_of(&data.uvw) + bytes_of(&data.flag_row),
     );
     let t = Instant::now();
-    let mut weights =
-        input::gridding_weights_tapered(&data, args.weight, n, args.scale, &args.tapers)?;
+    let mut weights = input::gridding_weights_tapered(
+        &data,
+        args.weight,
+        n,
+        args.scale,
+        &args.tapers,
+        args.padding,
+    )?;
     let t_weights = t.elapsed().as_secs_f64();
     memory::mark("weights");
     memory::note("weights: gridding weights", bytes_of(&weights.weights));
@@ -2602,6 +2622,7 @@ fn split_channels(
             args.size,
             args.scale,
             &args.tapers,
+            args.padding,
         )?)
     } else {
         None
@@ -2654,6 +2675,7 @@ fn split_channels(
                     args.size,
                     args.scale,
                     &args.tapers,
+                    args.padding,
                 )?
                 .weights
             }
@@ -4123,6 +4145,7 @@ impl Reordered {
                         args.weight,
                         args.size,
                         args.scale,
+                        args.padding,
                     )?;
                     grids.push((key, g));
                 }
@@ -4341,8 +4364,15 @@ fn run_polarizations(
                     .map(|&s| data[s].as_ref().expect("weight sources are read first"))
                     .collect();
                 let chans = if mf { &all } else { group };
-                let w =
-                    stokes::imaging_weights(&src, chans, args.weight, n, args.scale, &args.tapers)?;
+                let w = stokes::imaging_weights(
+                    &src,
+                    chans,
+                    args.weight,
+                    n,
+                    args.scale,
+                    &args.tapers,
+                    args.padding,
+                )?;
                 cache.push((key, w));
             }
         }
@@ -5199,6 +5229,20 @@ mod tests {
         ] {
             assert!(temp_warnings(&args_of(line)).is_empty(), "{line}");
         }
+    }
+
+    #[test]
+    fn padding_sets_the_weight_grid_only() {
+        assert_eq!(args_of("-size 64 64 -scale 2asec x.ms").padding, 1.2);
+        assert_eq!(
+            args_of("-size 64 64 -scale 2asec -padding 1.3 x.ms").padding,
+            1.3
+        );
+        let raw: Vec<String> = "-size 64 64 -scale 2asec -padding 0.9 x.ms"
+            .split(' ')
+            .map(String::from)
+            .collect();
+        assert!(parse_args(&raw).is_err());
     }
 
     #[test]

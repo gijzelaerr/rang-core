@@ -848,18 +848,34 @@ pub fn gridding_weights(
     size: usize,
     scale: f64,
 ) -> Result<GriddingWeights, String> {
-    gridding_weights_tapered(data, class, size, scale, &UvTapers::default())
+    gridding_weights_tapered(
+        data,
+        class,
+        size,
+        scale,
+        &UvTapers::default(),
+        DEFAULT_PADDING,
+    )
 }
 
-/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4).
+/// WSClean's default `-padding`: the weight grid is the image size times
+/// this, rounded up to a multiple of four ([`padded_size`]).
+pub const DEFAULT_PADDING: f64 = 1.2;
+
+/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4)
+/// and its `-padding`, which sets the size of the weight grid and so the
+/// uv cell of uniform and Briggs weighting (research/flux-gap-65.md,
+/// follow-up 2). The gridder needs no image padding (ducc's wgridder is
+/// exact over the field), so the padding acts on the weights only.
 pub fn gridding_weights_tapered(
     data: &StokesI,
     class: WeightClass,
     size: usize,
     scale: f64,
     tapers: &UvTapers,
+    padding: f64,
 ) -> Result<GriddingWeights, String> {
-    let padded = padded_size(size, 1.2);
+    let padded = padded_size(size, padding);
     let settings = WeightSettings {
         class,
         width: padded,
@@ -1298,6 +1314,16 @@ mod tests {
         let c = gridding_weights(&all, WeightClass::Uniform, 64, 1e-3).unwrap();
         let row4 = 4 * nchan..5 * nchan;
         assert_ne!(c.weights[row4.clone()], a.weights[row4]);
+        // -padding sizes the weight grid (flux-gap-65 follow-up 2): the default
+        // is gridding_weights', and 1.3 is a finer uv cell.
+        let none = UvTapers::default();
+        let p12 = gridding_weights_tapered(&all, WeightClass::Uniform, 64, 1e-3, &none, 1.2);
+        assert_eq!(p12.as_ref().unwrap().weights, c.weights);
+        assert_eq!(p12.unwrap().padded, 80);
+        let p13 =
+            gridding_weights_tapered(&all, WeightClass::Uniform, 64, 1e-3, &none, 1.3).unwrap();
+        assert_eq!(p13.padded, 84);
+        assert_ne!(p13.weights, c.weights);
     }
 
     #[test]
