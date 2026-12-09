@@ -41,7 +41,8 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
 
 `--quick` (for a session before it pushes; CI runs the rest): every step
 except the two gpu steps, and pytest only on the test files the diff
-against `origin/main` touches (`quick_tests`); the gain-hash gate and the
+against `origin/main` touches (`quick_tests`) plus the metamorphic physics
+tests (`ALWAYS_QUICK`, issue #423); the gain-hash gate and the
 output-hash gate (about 25 s, research/determinism-matrix.md) stay.
 """
 
@@ -214,6 +215,10 @@ def write_stamps(root: Path, want: str) -> None:
 
 # --- the quick check's pytest selection --------------------------------------
 
+# Test files every quick check runs, whatever the diff: the metamorphic
+# physics gates (issue #423, under a second).
+ALWAYS_QUICK = ("tests/test_metamorphic.py",)
+
 
 def changed_files(root: Path) -> list[str]:
     """Files changed since the nearer of the merge bases with origin/main and
@@ -241,7 +246,8 @@ def changed_files(root: Path) -> list[str]:
 def quick_tests(root: Path, changed: list[str]) -> list[str]:
     """The test files a diff touches: changed tests, tests that name a changed
     file's path, module, tool or example, tests of `rang.core` when Rust
-    changed, and the docs tests when docs or notebooks changed. A change to
+    changed, the docs tests when docs or notebooks changed, and always
+    `ALWAYS_QUICK`. A change to
     `python/rang/__init__.py` selects every test that names `rang`."""
     tests = sorted((root / "tests").glob("test_*.py"))
     texts = {t: t.read_text(encoding="utf-8", errors="replace") for t in tests}
@@ -287,6 +293,7 @@ def quick_tests(root: Path, changed: list[str]) -> list[str]:
     for t, text in texts.items():
         if any(pat.search(text) for pat in patterns):
             chosen.add(t)
+    chosen |= {root / p for p in ALWAYS_QUICK if (root / p).is_file()}
     return sorted(t.relative_to(root).as_posix() for t in chosen)
 
 

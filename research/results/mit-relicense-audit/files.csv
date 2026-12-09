@@ -784,3 +784,4 @@ tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
+tests/test_metamorphic.py,812,a,-,-,-,0,-,-

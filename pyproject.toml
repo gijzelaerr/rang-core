@@ -163,6 +163,10 @@ exclude = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["python"]
+markers = [
+    "metamorphic: exact physics identities without an oracle (issue #423)",
+    "mutation: a seeded defect that a metamorphic test must catch (issue #423)",
+]
 
 [tool.ruff]
 # history/ holds frozen files that campaign receipts hash (research/p8-history.md):

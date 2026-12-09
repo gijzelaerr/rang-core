@@ -131,6 +131,10 @@ def test_quick_tests_follow_the_diff(tmp_path):
     assert pick("docs/index.md") == ["test_d1_docs.py"]
     assert pick("tests/test_other.py") == ["test_other.py"]
     assert pick("CHANGELOG.md") == []
+    # The metamorphic physics gates run in every quick check (issue #423).
+    (tests / "test_metamorphic.py").write_text("x = 1\n", encoding="utf-8")
+    assert pick("CHANGELOG.md") == ["test_metamorphic.py"]
+    assert pick("tests/test_other.py") == ["test_metamorphic.py", "test_other.py"]
 
 
 def test_the_lock_is_a_heavy_lock_helper():
