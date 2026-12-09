@@ -75,47 +75,43 @@ env:
   MATURIN_VERSION: "v1.16.0"
 
 jobs:
+  # The platform list. A push to main leaves out macOS arm64: GitHub often finds
+  # no such runner within 15 min, and the cancelled job fails the run and mails
+  # the owner (three times on 2026-12-09; continue-on-error does not cover a
+  # cancellation). Tags, pull requests, manual and weekly runs keep it.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      wheel: ${{ steps.p.outputs.wheel }}
+      e2e: ${{ steps.p.outputs.e2e }}
+      platforms: ${{ steps.p.outputs.platforms }}
+      runners: ${{ steps.p.outputs.runners }}
+    steps:
+      - id: p
+        env:
+          SKIP: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'macos-arm64' || '' }}
+          WHEEL: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04", "target": "x86_64", "manylinux": "2_28", "cpu": "x86-64"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04", "target": "aarch64", "manylinux": "2_28", "cpu": "generic"}, {"platform": "macos-arm64", "runner": "macos-15", "target": "aarch64-apple-darwin", "manylinux": "off", "cpu": "apple-m1"}, {"platform": "macos-x86_64", "runner": "macos-15-intel", "target": "x86_64-apple-darwin", "manylinux": "off", "cpu": "x86-64"}, {"platform": "windows-x86_64", "runner": "windows-2022", "target": "x86_64-pc-windows-msvc", "manylinux": "off", "cpu": "x86-64"}]'
+          E2E: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04-arm"}, {"platform": "macos-arm64", "runner": "macos-15"}, {"platform": "macos-x86_64", "runner": "macos-15-intel"}, {"platform": "windows-x86_64", "runner": "windows-2022"}]'
+          RUNNERS: '[{"platform": "linux-x86_64", "runner": "ubuntu-24.04"}, {"platform": "linux-aarch64", "runner": "ubuntu-24.04-arm"}, {"platform": "macos-arm64", "runner": "macos-15"}, {"platform": "macos-x86_64", "runner": "macos-15-intel"}, {"platform": "windows-x86_64", "runner": "windows-2022"}]'
+        shell: python
+        run: |
+          import json, os
+          skip = os.environ["SKIP"]
+          keep = lambda v: [c for c in json.loads(os.environ[v]) if c["platform"] != skip]
+          runners = keep("RUNNERS")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for k, v in (("wheel", keep("WHEEL")), ("e2e", keep("E2E")), ("runners", runners),
+                           ("platforms", [c["platform"] for c in runners])):
+                  out.write(f"{k}={json.dumps(v, separators=(',', ':'))}" + chr(10))
+
   wheel:
     name: wheel ${{ matrix.platform }}
+    needs: plan
     runs-on: ${{ matrix.runner }}
-    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
-    # main such a cancellation must not fail the run and mail the owner (three
-    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
-    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: linux-x86_64
-            runner: ubuntu-24.04
-            target: x86_64
-            manylinux: "2_28"
-            cpu: x86-64
-          - platform: linux-aarch64
-            runner: ubuntu-24.04
-            target: aarch64
-            manylinux: "2_28"
-            cpu: generic
-          # One native job per macOS architecture, not universal2: RUSTFLAGS
-          # carries target-cpu, which cannot be right for both halves of a
-          # fat binary, and each wheel is then tested on its own hardware.
-          - platform: macos-arm64
-            runner: macos-15
-            target: aarch64-apple-darwin
-            manylinux: "off"
-            cpu: apple-m1
-          # macos-13 was retired in December 2025; macos-15-intel is GitHub's
-          # Intel replacement (until the macOS 15 image retires, autumn 2027).
-          - platform: macos-x86_64
-            runner: macos-15-intel
-            target: x86_64-apple-darwin
-            manylinux: "off"
-            cpu: x86-64
-          - platform: windows-x86_64
-            runner: windows-2022
-            target: x86_64-pc-windows-msvc
-            manylinux: "off"
-            cpu: x86-64
+        include: ${{ fromJSON(needs.plan.outputs.wheel) }}
     env:
       # Baseline ISA for distributable binaries: overrides any
       # .cargo/config.toml rustflags (local x86_64 builds use x86-64-v3).
@@ -166,28 +162,14 @@ jobs:
 
   test:
     name: test ${{ matrix.platform }} py${{ matrix.python }}
-    needs: wheel
+    needs: [plan, wheel]
     runs-on: ${{ matrix.runner }}
-    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
-    # main such a cancellation must not fail the run and mail the owner (three
-    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
-    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.14"]
-        platform: [linux-x86_64, linux-aarch64, macos-arm64, macos-x86_64, windows-x86_64]
-        include:
-          - platform: linux-x86_64
-            runner: ubuntu-24.04
-          - platform: linux-aarch64
-            runner: ubuntu-24.04-arm
-          - platform: macos-arm64
-            runner: macos-15
-          - platform: macos-x86_64
-            runner: macos-15-intel
-          - platform: windows-x86_64
-            runner: windows-2022
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
+        include: ${{ fromJSON(needs.plan.outputs.runners) }}
     steps:
       # LF endings on Windows too, so every runner tests the same bytes (Git
       # for Windows defaults to core.autocrlf=true).
@@ -250,27 +232,13 @@ jobs:
   # 20 s of work; cargo is not installed by this job.
   e2e:
     name: e2e ${{ matrix.platform }}
-    needs: wheel
+    needs: [plan, wheel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
-    # GitHub often cannot find a macOS arm64 runner within 15 min; on a push to
-    # main such a cancellation must not fail the run and mail the owner (three
-    # times on 2026-12-09). Tags, pull requests, manual and weekly runs still fail.
-    continue-on-error: ${{ matrix.platform == 'macos-arm64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: linux-x86_64
-            runner: ubuntu-24.04
-          - platform: linux-aarch64
-            runner: ubuntu-24.04-arm
-          - platform: macos-arm64
-            runner: macos-15
-          - platform: macos-x86_64
-            runner: macos-15-intel
-          - platform: windows-x86_64
-            runner: windows-2022
+        include: ${{ fromJSON(needs.plan.outputs.e2e) }}
     env:
       RAYON_NUM_THREADS: "2"
     steps:
