@@ -18,13 +18,16 @@ file size), *(S)* search summary only, *(R)* from recall, not checked.
    is how they get in hand. `rang.lofar` next to `rang.meerkat`, no change in
    `core/` until the gate passes.
 2. **First gate L0:** LINC's own CI data, real HBA calibrator, **13.9 MB**, no
-   login *(O)*, with LINC's reference calibrator results (**0.30 MB**) *(O)*;
-   oracle DP3 6.6.0 DDECal, already installed for DF-IO. Size **S**.
+   login *(O)*, with LINC's control results (**0.30 MB**; LINC's CI compares
+   its `cal_solutions.h5` soltabs against them *(O: checker script; tarball
+   contents not opened)*); oracle DP3 6.6.0 DDECal, already installed for DF-IO.
+   L0 (read + DI solve) **S**; the LINC calibrator chain end to end **L**.
 3. **VLA second:** data and oracle are in hand (3C391, 3.27 GB, no login, CASA
    as installed), but it forces the one real core change: the circular basis
-   (RR/LL), now refused in `inspect_ms`. Size **M**. The same work serves uGMRT
-   bands 2-4 and V6's VLBI.
-4. **Westerbork/Apertif: no.** Surveys ended at the end of 2021 *(O)*;
+   (RR/LL), now refused in `inspect_ms`. V0 (3C391 calibrators through the
+   CASA guide's chain, one spw) **M**; the `hifv` pipeline end to end **L**. The
+   same work serves uGMRT bands 2-4 and V6's VLBI.
+4. **Westerbork/Apertif: no.** Surveys planned to end at the end of 2021 *(S)*;
    visibilities are on tape, by helpdesk request, best effort *(S)*; Apercal last
    released 2021-05-26 (v2.7) *(O)*. No data in hand, small and shrinking user
    base.
@@ -42,14 +45,14 @@ file size), *(S)* search summary only, *(R)* from recall, not checked.
 | `core_flag.py`, `python/rang/data/` | Tricolour 0.2.1 static masks `4k_lband_meerkat`, `4k_uhfband_meerkat`; `flag.known_rfi: meerkat_l` | LOFAR needs AOFlagger's LOFAR strategy (V7: not yet run); VLA its own RFI list |
 | `beams.py` | katbeam (JimBeam) only; `beam_compact`, `beam_holography` MeerKAT holography | LOFAR station beam (EveryBeam), VLA/ASKAP/MWA beams |
 | `core_config.py` | `feed_angle_rotation` (MeerKAT: -90 deg), refant rules from CARACal | per-telescope defaults |
-| `fluxstd.py` | Perley-Butler 2017 incl. 3C48, 3C147, 3C196, 3C286, 3C295; Reynolds 1934-638; CARACal 0408-65 | **VLA covered** (PB2017 is the VLA standard). LOFAR's Scaife & Heald 2012 not found by grep |
+| `fluxstd.py` | Perley-Butler 2010 (3C48, 3C138, 3C147, 3C196, 3C286, 3C295), Perley-Butler 2017, Baars, Stevens-Reynolds 2016; Reynolds 1934-638; CARACal 0408-65 | **VLA covered** (PB2017 is the VLA standard). LOFAR's Scaife & Heald 2012 not found by grep |
 | `core/src/gemclean/` | one field per image (`input.rs` field selection); simulated arrays use 13.5 m dishes and `data/meerkat.itrf.txt` | **VLA 3C391 is a 7-field mosaic**: image one pointing or the calibrators; LOFAR wide field needs the station beam for science, not for a calibrator gate |
 
 ## 3. Comparison
 
 ### 3.1 What differs from MeerKAT
 
-| | LOFAR (LBA 10-90 MHz, HBA 110-240 MHz) | VLA/JVLA (1-50 GHz; P band 230-470 MHz) | WSRT/Apertif (1130-1430 MHz) |
+| | LOFAR (LBA 10-90 MHz, HBA 110-240 MHz) *(R)* | VLA/JVLA (1-50 GHz; P band 230-470 MHz) *(R)* | WSRT/Apertif (DR2 images 1292.5-1430 MHz *(S)*) |
 | --- | --- | --- | --- |
 | Feeds | linear dipoles (XX..YY), as MeerKAT | **circular** (RR, RL, LR, LL) *(O: 3C391 guide)* | linear, phased-array feed, 12 dishes, 40 compound beams *(R)* |
 | Beam | station beam = element (Hamaker, OSKAR, LOBEs for LBA) x array factor, time-variable on the sky; EveryBeam 0.9.1 *(O tag)* | 25 m dish, Airy-like PB, CASA `vlapb` / AW-projection for VLASS *(R)* | PAF compound beams, measured by drift scans *(R)* |
@@ -61,11 +64,14 @@ file size), *(S)* search summary only, *(R)* from recall, not checked.
 
 | | Smallest public data for a first gate | Oracle; runs where | Gate effort | Users | Reference code licence |
 | --- | --- | --- | --- | --- | --- |
-| **LOFAR** | **LINC CI set**: `test_data.tar.gz` 13,922,534 B (HBA, calibrator L667520 SB000-019, plus target), `test_data_lba.tar.gz` 170,441,441 B (L812566), `results_calibrator.tar.gz` 303,778 B, all last modified 2026-11-06, no login *(O)*. Fallback real data: AWS `s3://lofar-elais-n1` (LC2_024, 11 x 8 h ELAIS-N1 runs with calibrators; 0.57-0.61 GB per raw subband, 5.05 GB per averaged target subband; anonymous, "LOFAR data in the public domain", ILT acknowledgement) *(O)*. Simulated with truth: Edler et al. HBA calibrator 3.1 GB, CC BY 4.0 (V7) | DP3 6.6 (2026-05-07) DDECal and LINC v5.2.1 (2026-10-08) *(O tags)*; Linux only; DP3 in `rang-formats-oracle:20261030`; LINC ships a Dockerfile *(O)*; WSL or nash | **L0: S** (2-3 sessions). V7 piece 1 (TEC, rotation, Edler truth): M (4-6). LINC calibrator chain end to end: L. Target with DD imaging (Rapthor, ddf-pipeline): L | large: LoTSS, LOFAR-VLBI, LBA surveys, cosmic dawn; LOFAR 2.0 large programmes nominally 2026-2030 *(S)*; owner's own LOFAR history and ASTRON contacts | LINC **Apache-2.0**; DP3, EveryBeam, IDG **GPL-3.0**; Rapthor GPL-3.0-or-later (v2.2 2026-10-19, v3.0b1 2026-11-16); DDFacet, killMS, ddf-pipeline **GPL-2.0**; Dysco GPL-3.0; facetselfcal no licence *(O, repo APIs)* |
-| **VLA** | **3C391 CASA guide MS**: `3c391_ctm_mosaic_10s_spw0.ms.tgz` 3,271,507,505 B, no login *(O)*; C band spw 0, 4599 MHz, 64 x 2 MHz, 10 s, D config 2010-04-24, 3C286 flux/bandpass, J1822-0938 gain, 3C84 pol (unused), 7 mosaic fields; already split to one spw and shadow-flagged *(O)*. Archive: non-proprietary data downloadable anonymously; proprietary 12 months (24 from 26A) *(S)* | CASA 6.7.6.14 as pinned (`rang-o-casa`, [o-casa.md](o-casa.md)) running the guide's manual steps (`gencal`, `gaincal`, `bandpass`, `fluxscale`, `applycal`, `tclean`); the `hifv` pipeline (2025.1.0.32 with CASA 6.6.6-17 per NRAO's history page *(S)*) only for a later gate; Linux | **V0: M** (circular basis is the work; data and oracle ready). Multi-spw: +M. `hifv` parity, VLASS: L | large US community; VLASS; the most used cm-wave array. Owner rule: CASA and NRAO archive as oracle and data only, never reports or contributions | CASA: per rang's licence check (E5b), ports work from behaviour and documentation (vision section 8) |
-| **WSRT/Apertif** | Apertif DR1/DR2 calibrated and raw visibilities **on tape**, "access can be requested via the helpdesk", best effort *(S)*; images and cubes online, DR2 CC BY 3.0 *(S)*. No small file found | Apercal (CASA + Miriad + Python) *(R)*; v2.7 2021-05-26, last push 2023-06-15 *(O)*; no container found | L, and no data in hand | small: surveys ended end of 2021 *(O: ASTRON "Apertif survey wraps up at end of 2021")*; WSRT continues in the EVN with RT0/RT1 *(O)*; no announcement after 2021 found | Apercal **GPL-3.0** *(O)* |
+| **LOFAR** | **LINC CI set**: `test_data.tar.gz` 13,922,534 B (HBA; LINC's calibrator job names 20 subband MSs of L667520, plus target), `test_data_lba.tar.gz` 170,441,441 B (L812566), `results_calibrator.tar.gz` 303,778 B, all last modified 2026-11-06, no login *(O)*; stations, times and channels per MS not checked (about 0.7 MB per MS compressed, so heavily cut). Fallback real data: AWS `s3://lofar-elais-n1` (LC2_024, 11 x 8 h ELAIS-N1 runs with calibrators; files `*_uv.MS.tar` of 0.57-0.61 GB and `*_uv.MS.dppp.tar` of 5.05 GB per subband; which observation IDs are calibrators not checked; anonymous, "LOFAR data in the public domain", ILT acknowledgement) *(O)*. Simulated with truth: Edler et al. HBA calibrator 3.1 GB, CC BY 4.0 (V7) | DP3 6.6 (2026-05-07) DDECal and LINC v5.2.1 (2026-10-08) *(O tags)*; Linux only; DP3 in `rang-formats-oracle:20261030`; LINC ships a Dockerfile *(O)*; WSL or nash | **L0: S** (2-3 sessions). V7 piece 1 (TEC, rotation, Edler truth): M (4-6). LINC calibrator chain end to end: L. Target with DD imaging (Rapthor, ddf-pipeline): L | large: LoTSS, LOFAR-VLBI, LBA surveys, cosmic dawn; LOFAR 2.0 large programmes nominally 2026-2030 *(S)*; owner's own LOFAR history and ASTRON contacts | LINC **Apache-2.0**; DP3, EveryBeam, IDG **GPL-3.0**; Rapthor GPL-3.0-or-later (v2.2 2026-10-19, v3.0b1 2026-11-16); DDFacet, killMS, ddf-pipeline **GPL-2.0**; Dysco GPL-3.0; facetselfcal no licence *(O, repo APIs)* |
+| **VLA** | **3C391 CASA guide MS**: `3c391_ctm_mosaic_10s_spw0.ms.tgz` 3,271,507,505 B, no login *(O)*; C band spw 0, 4599 MHz, 64 x 2 MHz, 10 s, D config 2010-04-24, 3C286 flux/bandpass, J1822-0938 gain, 3C84 pol (unused), 7 mosaic fields; already split to one spw and shadow-flagged *(O)*. Archive: non-proprietary data downloadable anonymously; proprietary 12 months (24 from 26A) *(S)* | CASA 6.7.6.14 as pinned (`rang-o-casa`, [o-casa.md](o-casa.md)) running the guide's manual steps (`gencal`, `gaincal`, `bandpass`, `fluxscale`, `applycal`, `tclean`); the `hifv` pipeline (2025.1.0.32 with CASA 6.6.6-17 per NRAO's history page *(S)*) only for a later gate; Linux | **V0: M** (circular basis is the work; data and oracle ready). Multi-spw: +M. `hifv` parity, VLASS: L | large US community; VLASS; the most used cm-wave array. Owner rule: CASA and NRAO archive as oracle and data only, never reports or contributions | CASA: the files rang's ports read are GPL-2.0-or-later (`Calibrater.cc`) or LGPL-2.0/2.1-or-later (the VisCal family, casatools, casatasks), compatible with rang's GPL-3.0-or-later ([e5-final.md](e5-final.md) F-05); for an MIT aim, behaviour and documentation only ([mit-relicense-audit.md](mit-relicense-audit.md)) |
+| **WSRT/Apertif** | Apertif DR1/DR2 calibrated and raw visibilities **on tape**, "access can be requested via the helpdesk", best effort *(S)*; images and cubes online, DR2 CC BY 3.0 *(S)*. No small file found | Apercal (CASA + Miriad + Python) *(R)*; v2.7 2021-05-26, last push 2023-06-15 *(O)*; no container found | L, and no data in hand | small: surveys planned to wrap up at the end of 2021 *(S: ASTRON "Apertif survey wraps up at end of 2021")*; WSRT continues in the EVN with RT0/RT1 *(O)*; no announcement after 2021 found | Apercal **GPL-3.0** *(O)* |
 
 ## 4. Recommended order
+
+The order rests on feeds, data in hand, user base and the vision's order, not
+on effort: the end-to-end gates are L for both LOFAR and the VLA.
 
 | Rank | Telescope | Why |
 | --- | --- | --- |
@@ -82,7 +88,7 @@ them; VLBI (#17) then reuses the circular basis.
 
 | | ASKAP | uGMRT | MWA |
 | --- | --- | --- | --- |
-| Differs from MeerKAT | 36-beam PAF, linear; third-axis (roll) mount *(R)*; CASDA MSs carry per-beam direction and correlation conventions that flint/arrakis fix before use (`fix_ms_dir`, `fix_ms_corrs`) *(R)* | bands 2-4 (120-950 MHz) **circular** through a quadrature hybrid, band 5 (1000-1460 MHz) **linear** *(S)*; 45 m dishes; ionosphere at band 2-3 | 128 or 256 tiles of 16 dipoles, linear, 70-300 MHz; FEE tile beam (hyperbeam); raw gpubox/MWAX + metafits, converted by Birli to MS or uvfits *(O docs)* |
+| Differs from MeerKAT | 36-beam PAF, linear; third-axis (roll) mount *(R)*; CASDA MSs carry per-beam direction and correlation conventions that flint/arrakis fix before use (`fix_ms_dir`, `fix_ms_corrs`) *(R)* | bands 2-4 **circular** through a quadrature hybrid, band 5 **linear** *(S)*; band edges 120-950 and 1000-1460 MHz *(R)*; 45 m dishes; ionosphere at band 2-3 | 128 or 256 tiles of 16 dipoles, linear, 70-300 MHz *(R)*; FEE tile beam (hyperbeam); raw gpubox/MWAX + metafits, converted by Birli to MS or uvfits *(O docs)* |
 | Data | RACS calibrated visibilities per beam on CASDA (project AS110), **login needed** (OPAL or CSIRO Nexus) *(S)* | GMRT online archive via NAPS, password login *(S)*; proprietary period not found | hyperdrive repo `test_files/1090008640/`: uvfits 12,870,720 B, gpubox 8,461,440 B, metafits *(O)*; ASVO: 18-month proprietary period, account needed *(S)* |
 | Oracle | ASKAPsoft/yandasoft v1.5.0 (GitHub mirror archived 2022-12) *(O)*; flint (BSD-3-Clause, pushed 2026-12-08) *(O)* | CAPTURE-CASA6 v2.0.0 (2022-05-25), CASA-based *(O)*; SPAM (AIPS-based, Intema 2014) *(S)* | hyperdrive v0.10.0 (2026-11-18), Birli v0.22.0 (2026-11-17) *(O)* |
 | Licence | yandasoft: CSIRO open-source licence, "variation of the BSD / MIT License" *(O)*; flint BSD-3 | CAPTURE-CASA6 GPL-3.0 *(O)*; SPAM not found | hyperdrive, Birli, hyperbeam **MPL-2.0** *(O)*: file-level copyleft, usable from an MIT project if files stay MPL |
@@ -95,8 +101,11 @@ DI diagonal and scalar-phase gains to DDECal's solution on the same model
 column?
 
 **Data.** LINC CI `test_data.tar.gz` (HBA calibrator L667520, 20 subbands) and
-`results_calibrator.tar.gz` as the second reference. Before freezing, check
-*(not checked)*: whether the MSs are Dysco-compressed or LofarStMan (refused by
+`results_calibrator.tar.gz` as the second reference (LINC's own CI accepts its
+`cal_solutions.h5` at `np.allclose(rtol=5e-3, atol=0.7)` *(O)*, far looser than
+L0's bounds, so it is a sanity reference, not the gate). Before freezing, check
+*(not checked)*: stations, timeslots and channels per MS (if too few for a
+meaningful p95, use one ELAIS-N1 calibrator subband instead); whether the MSs are Dysco-compressed or LofarStMan (refused by
 `ms.rs`; then DP3 writes plain copies on the oracle side, as V7 proposes for
 Dysco); calibrator source and LINC's model; the data's licence (the file
 redirects to a personal ASTRON user directory, `users.astron.nl/dijkema/...`,
