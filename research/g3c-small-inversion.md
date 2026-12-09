@@ -5,7 +5,7 @@ every gate-3c reading below was seen before this note was written. Owner priorit
 for v0.7.0: the UHF (#11) and S-band (#18) gate-3c misses must be fixed or
 attributed (`research/roadmap.md`).
 
-Status: **protocol (sections 1-4) committed before any arm was imaged.**
+Status: **measured 2026-12-09 (nash). Protocol (sections 1-4) committed at `b95d2ad0` before any arm was imaged. Every gate-3c dirty L∞ miss is attributed (configuration): WSClean's small inversion makes the miss, and the 1e-4 accuracy floor leaves 1e-6 to 2e-5. With both matched (no small inversion, accuracy 1e-6), GeMClean and WSClean agree to 1.4e-7 (U) and 4.7e-7 (S). D and S0 are read from proxies; H and S1 are inferred.**
 
 ## 1. The misses and the hypothesis
 
@@ -109,3 +109,94 @@ Per proxy, with L(x) the full-image dirty L∞ / peak over the 8 sub-bands and M
 
 The thread and build pairs say whether WSClean's own kernel choice moves with
 `-j` or the instruction set (> 1e-6 between them).
+
+## 5. Readings (2026-12-09, nash, post hoc)
+
+Dirty L∞ / peak, `e2_score3c_a.dirty_linf` (full image; inner 2/3; field limit
+1.0° for U and 0.4° for S). Each value is the maximum over the 8 sub-bands and MFS.
+Score JSONs are in `nash:~/rang-data/outputs/20261209-g3c-smallinv/scores/`.
+
+| Pair | What it tests | U full | U inner 2/3 | S full | S inner 2/3 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| G4/W4s | control: the gates' configuration | **1.72e-3** | 7.2e-6 | **1.01e-1** | 3.4e-4 |
+| G4/W4n | (a): WSClean without small inversion | 1.09e-6 | 1.05e-6 | 2.01e-5 | 2.01e-5 |
+| G6/W6s | 1e-6, small inversion still on | 1.72e-3 | 7.3e-6 | 1.01e-1 | 3.3e-4 |
+| G6/W6n | (a)+(b): both matched | **1.42e-7** | 1.42e-7 | **4.70e-7** | 2.89e-7 |
+| G4/N4n | native WSClean without small inversion | 1.07e-6 | 1.05e-6 | 2.01e-5 | 2.01e-5 |
+| G4/N4s | native WSClean with small inversion | 1.72e-3 | 7.2e-6 | 1.01e-1 | 3.4e-4 |
+| W4n/W4s | WSClean against itself: small inversion | 1.72e-3 | 7.2e-6 | 1.01e-1 | 3.4e-4 |
+| W4n/W4n1 | WSClean against itself: `-j 8` vs `-j 1` | 4.20e-6 | 2.68e-6 | 2.12e-5 | 2.12e-5 |
+| N4n/W4n | WSClean against itself: native vs KERN | 7.6e-7 | 2.4e-7 | 1.91e-5 | 1.91e-5 |
+| W6n/W4n | WSClean's own 1e-4 floor | 1.34e-6 | 1.34e-6 | 3.41e-5 | 3.28e-5 |
+| G6/G4 | GeMClean's own 1e-4 floor | 1.33e-6 | 1.33e-6 | 3.33e-5 | 3.33e-5 |
+
+Per sub-band (full image):
+
+| Pair | 0000 | 0001 | 0002 | 0003 | 0004 | 0005 | 0006 | 0007 | MFS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| U G4/W4s | 1.72e-3 | 5.9e-4 | 9.8e-4 | 5.6e-4 | 4.2e-4 | 5.3e-4 | 5.0e-4 | 5.0e-4 | 2.3e-4 |
+| U G4/W4n | 9.0e-7 | 1.09e-6 | 8.4e-7 | 9.8e-7 | 9.4e-7 | 6.4e-7 | 1.05e-6 | 6.3e-7 | 6.4e-7 |
+| U G6/W6n | 4.8e-8 | 1.0e-7 | 6.0e-8 | 3.5e-8 | 2.0e-8 | 4.6e-8 | 5.2e-8 | 5.8e-8 | 1.4e-7 |
+| S G4/W4s | 6.4e-3 | 2.2e-3 | 3.2e-3 | 1.0e-1 | 5.0e-3 | 2.0e-3 | 7.7e-2 | 8.5e-3 | 3.3e-2 |
+| S G4/W4n | 9.8e-7 | 1.09e-6 | 9.7e-7 | 5.6e-6 | 1.9e-5 | 2.0e-5 | 3.7e-6 | 1.9e-5 | 8.0e-6 |
+| S G6/W6n | 2.9e-7 | 7.5e-8 | 8.1e-8 | 4.7e-7 | 9.5e-8 | 1.1e-7 | 9.0e-8 | 1.9e-7 | 1.6e-7 |
+
+Checks:
+- "Minimal inversion size" appears once in each small-inversion-on log (W4s,
+  W6s, N4s: U and S each print 3,4xx² for sub-band 0, as the gates did) and in no
+  `-no-min-grid-resolution` log.
+- **The U control reproduces UHF D's miss.** 1.72e-3 against D's 1.31e-3; the
+  worst sub-band is 0000, the one with the smallest inversion grid; the inner 2/3
+  is 7.2e-6 against D's 5.7e-6; the other sub-bands are 4-10e-4.
+- The S control is larger than S0's 6.41e-4 (1.0e-1, on the edge row y = 6143
+  in sub-band 3). The S proxy is uncalibrated, so RFI and off-axis power reach the
+  image edge, where the upsampled small-inversion image is least accurate. It
+  reproduces the mechanism, not S0's number.
+- Each 1e-6 GeMClean run was f64 (its default below 1e-5). WSClean's 1e-6 runs
+  used the same argv with only `-wgridder-accuracy` changed.
+- Proxy differences: scan 4 only, 4-channel average (both imagers grid the same
+  averaged channels), S uncalibrated, U's FLAG as the fixture holds it. U's MS
+  needed an empty `FLAG_CATEGORY` column with its `CATEGORY` keyword before
+  WSClean would open it (`g3s_flagcat.py`). The first two WSClean launches failed
+  on this; the GeMClean arms G4 and G6 ran before the column was added and do not
+  read it.
+
+## 6. Verdict (rule of section 4)
+
+- **Control:** both proxies reproduce the miss (U 1.72e-3, S 1.0e-1; both > 1e-5).
+- **Small inversion alone (G4/W4n):** U 1.09e-6, S 2.0e-5. Neither is ≤ 1e-6, but
+  turning small inversion off lowers L by 1,600× (U) and 5,000× (S).
+- **Both matched (G6/W6n):** U 1.4e-7, S 4.7e-7, both ≤ 1e-6. **Rule 2: attributed
+  (configuration).**
+
+| Gate | Miss | Verdict |
+| --- | ---: | --- |
+| UHF D (#11) | 1.31e-3 | **attributed (configuration)**, from the U proxy: WSClean's small inversion (≥ 99.9 % of the miss), then the 1e-4 accuracy floor (1e-6) |
+| UHF H (#11) | 3.55e-4 | **attributed, inferred**: same band, geometry, argv and inversion grids (3,456² to 5,880² in its archived log); worst sub-band 0000 as D |
+| S0 (#18) | 6.41e-4 | **attributed (configuration)**, from the S proxy (uncalibrated S0 scan 4) |
+| S1 (#18) | 5.35e-4 | **attributed, inferred**: same band and geometry as S0 |
+
+**The remaining inner term at 1e-4 (S 2.0e-5, U 1.1e-6) is the accuracy setting,
+not a GeMClean defect.** At 1e-4 each imager is as far from WSClean as WSClean
+is from itself:
+- WSClean at `-j 1` against `-j 8`: 2.1e-5 (S), 4.2e-6 (U).
+- Native build against KERN: 1.9e-5 (S).
+- Each tool at 1e-4 against its own 1e-6 image: 3.3e-5 (S), 1.3e-6 (U).
+
+All of these are at or above the GeMClean-WSClean value. That WSClean changes
+with `-j` at the accuracy level, far above f32 summation noise (about 1e-7), fits
+hypothesis (b): its kernel or plane choice depends on the thread count. This is
+read black-box only; ducc0 was not read. Rang's `choose_kernel` fixes one thread
+and `COST_VLEN` 8, so no setting of `-j` can make the two choices equal in
+general. The S proxy's floor is larger than U's because uncalibrated S-band data
+puts more power far off axis and is gridded at 1″. Gate tolerance 1e-6 is below
+what two independent 1e-4 gridders, or one at two thread counts, can promise.
+
+**For the coordinator (no rescoring here):** a gate-3c dirty row that should be
+met by matched imagers needs `-no-min-grid-resolution` in the WSClean call and
+either accuracy 1e-6 in both imagers or a tolerance at the 1e-4 floor (a few
+1e-5). gate3c-rerun had the first. GeMClean has no small-inversion mode; it always
+grids onto the full image, which is the more accurate of the two (WSClean's help:
+small inversion "makes aliasing slightly worse").
+
+Timings: `research/tool-timings.md` (2026-12-09, host nash).

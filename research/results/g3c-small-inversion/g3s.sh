@@ -44,6 +44,10 @@ PY
   cp "$HERE/g3s_unit.py" "$D/"
   $LOCK --slots 1 --mem 4 -- $NICE apptainer exec --containall --env HOME=/tmp --pwd /tmp --bind "$D:/p" \
     $FORMATS /opt/qc/bin/python -I /p/g3s_unit.py /p/in.ms /p/unit.json > "$D/prep-unit.out" 2>&1
+  if [ "$ds" = U ]; then   # added by hand on 2026-12-09 after the first WSClean arms failed
+    cp "$HERE/g3s_flagcat.py" "$D/"
+    $NICE apptainer exec --containall --pwd /tmp --bind "$D:/p" $FORMATS /opt/qc/bin/python -I /p/g3s_flagcat.py
+  fi
   log "prep $ds rc=0 $(( $(date +%s) - t0 )) s" ;;
 arm)
   # ARM: tool, accuracy, small inversion, threads, build
