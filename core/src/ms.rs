@@ -362,74 +362,6 @@ pub fn read_at_into(file: &mut File, offset: u64, n: usize, buf: &mut Vec<u8>) -
     Ok(())
 }
 
-/// Tile buffers kept between reads, by length (#439): a tile read takes a
-/// buffer of its bucket's length from here and reads into it with no
-/// zero-fill or allocation, and gives it back when the read is done. At most
-/// `TILE_POOL_BYTES` are kept, for the whole process.
-static TILE_POOL: std::sync::Mutex<TilePool> = std::sync::Mutex::new(TilePool {
-    free: Vec::new(),
-    bytes: 0,
-});
-const TILE_POOL_BYTES: usize = 64 << 20;
-
-struct TilePool {
-    /// (length, buffers of that length).
-    free: Vec<(usize, Vec<Vec<u8>>)>,
-    bytes: usize,
-}
-
-/// A buffer of length `n` from the pool, or an empty one when it has none
-/// (`read_at_into` then sizes it).
-pub(crate) fn pooled_buffer(n: usize) -> Vec<u8> {
-    let mut pool = TILE_POOL.lock().unwrap_or_else(|e| e.into_inner());
-    let found = pool
-        .free
-        .iter_mut()
-        .find(|(len, _)| *len == n)
-        .and_then(|(_, list)| list.pop());
-    match found {
-        Some(buf) => {
-            pool.bytes -= buf.capacity();
-            buf
-        }
-        None => Vec::new(),
-    }
-}
-
-/// Give buffers back to the pool; those beyond its budget are freed.
-pub(crate) fn recycle_buffers(buffers: impl IntoIterator<Item = Vec<u8>>) {
-    let mut pool = TILE_POOL.lock().unwrap_or_else(|e| e.into_inner());
-    for buf in buffers {
-        let (n, cap) = (buf.len(), buf.capacity());
-        if n == 0 || pool.bytes + cap > TILE_POOL_BYTES {
-            continue;
-        }
-        pool.bytes += cap;
-        match pool.free.iter_mut().find(|(len, _)| *len == n) {
-            Some((_, list)) => list.push(buf),
-            None => pool.free.push((n, vec![buf])),
-        }
-    }
-}
-
-/// The tiles one column read holds, and the buffers of evicted ones; all of
-/// them go back to the pool when the read ends, also on an error.
-struct TileCache {
-    tiles: HashMap<(usize, usize), Vec<u8>>,
-    spare: Vec<Vec<u8>>,
-}
-
-impl Drop for TileCache {
-    fn drop(&mut self) {
-        recycle_buffers(
-            self.tiles
-                .drain()
-                .map(|(_, tile)| tile)
-                .chain(self.spare.drain(..)),
-        );
-    }
-}
-
 fn read_u32(bytes: &[u8], at: usize, big: bool) -> Result<u32> {
     let b: [u8; 4] = bytes
         .get(at..at + 4)
@@ -1649,13 +1581,10 @@ impl Tsm {
             nrows: count,
             ..Default::default()
         };
-        // Evicted tiles' buffers are read into again, and every buffer comes
-        // from and goes back to the process's pool: a tile is neither
-        // zero-filled nor allocated once a buffer of its length exists (#439).
-        let mut cache = TileCache {
-            tiles: HashMap::new(),
-            spare: Vec::new(),
-        };
+        let mut cache: HashMap<(usize, usize), Vec<u8>> = HashMap::new();
+        // The buffers of evicted tiles, read into again: once the cache has
+        // filled, a tile is neither allocated nor zero-filled (#439).
+        let mut spare: Vec<Vec<u8>> = Vec::new();
         let mut handles: HashMap<usize, File> = HashMap::new();
         let last = self.nrdim - 1;
         let native = dtype.native_size();
@@ -1765,20 +1694,16 @@ impl Tsm {
                         .map(|i| (tpos[i] * grid_stride[i]) as usize)
                         .sum::<usize>();
                 let key = (cube_index, tile_nr);
-                if !cache.tiles.contains_key(&key) {
-                    if cache.tiles.len() >= TILE_CACHE {
-                        let evicted: Vec<Vec<u8>> = cache.tiles.drain().map(|(_, t)| t).collect();
-                        cache.spare.extend(evicted);
+                if !cache.contains_key(&key) {
+                    if cache.len() >= TILE_CACHE {
+                        spare.extend(cache.drain().map(|(_, tile)| tile));
                     }
                     let at = cube.file_offset + tile_nr as u64 * cube.bucket_size as u64;
-                    let mut tile = match cache.spare.pop() {
-                        Some(t) => t,
-                        None => pooled_buffer(cube.bucket_size),
-                    };
+                    let mut tile = spare.pop().unwrap_or_default();
                     read_at_into(file, at, cube.bucket_size, &mut tile)?;
-                    cache.tiles.insert(key, tile);
+                    cache.insert(key, tile);
                 }
-                let tile = &cache.tiles[&key][column_at..];
+                let tile = &cache[&key][column_at..];
                 let base = (in_tile_last * pixel_stride[last]) as usize;
                 if contiguous {
                     copy_pixels(out, 0, tile, base, out_pixels, dtype, self.big)?;
@@ -2525,20 +2450,6 @@ mod tests {
         );
         drop(file);
         std::fs::remove_file(&path).unwrap();
-    }
-
-    #[test]
-    fn the_tile_pool_returns_buffers_by_length() {
-        // A length no other test or read uses.
-        let n = 12_345;
-        recycle_buffers([vec![3u8; n], vec![4u8; n + 1], Vec::new()]);
-        let got = pooled_buffer(n);
-        assert_eq!(got.len(), n);
-        assert_eq!(pooled_buffer(n + 1).len(), n + 1);
-        assert!(pooled_buffer(n + 2).is_empty());
-        // Nothing beyond the budget is kept.
-        recycle_buffers([vec![0u8; TILE_POOL_BYTES + 1]]);
-        assert!(pooled_buffer(TILE_POOL_BYTES + 1).is_empty());
     }
 
     #[test]
