@@ -1,0 +1,131 @@
+{
+ "chunking": {
+  "blocks": [
+   3,
+   3,
+   2,
+   2,
+   1,
+   1,
+   1,
+   1
+  ],
+  "chunk_gb": 7.291768372058868,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.7082316279411316,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 29867,
+   "calibrate": 29867,
+   "chain": 19911,
+   "flag": 59734,
+   "model": 29867,
+   "rows": 79645,
+   "selfcal": 42477
+  },
+  "tasks": {
+   "flag-block": 14
+  },
+  "threads_per_process": null
+ },
+ "column": "DATA",
+ "flag_sha256": "bcfc51d865fa445d06642026fb22818e586c651e52d097bc394e3c75e7d3ddd3",
+ "flag_version": "rang_flag_20261209T164733Z",
+ "flagged_after": 0.5822828919792126,
+ "flagged_before": 0.4142679537084779,
+ "groups": [
+  {
+   "core_seconds": 109.9736747792922,
+   "ddid": 0,
+   "field": "J1939-6342",
+   "field_id": 0,
+   "flagged_after": 0.4552108703378069,
+   "flagged_before": 0.2887898378127779,
+   "rows": 148428,
+   "scan": 1
+  },
+  {
+   "core_seconds": 108.21455988707021,
+   "ddid": 0,
+   "field": "J1939-6342",
+   "field_id": 0,
+   "flagged_after": 0.5051526897721454,
+   "flagged_before": 0.31725907124722647,
+   "rows": 146475,
+   "scan": 10
+  },
+  {
+   "core_seconds": 51.96452460438013,
+   "ddid": 0,
+   "field": "J1331+3030",
+   "field_id": 1,
+   "flagged_after": 0.9170690082059989,
+   "flagged_before": 0.8226522550074784,
+   "rows": 74214,
+   "scan": 2
+  },
+  {
+   "core_seconds": 54.94110384583473,
+   "ddid": 0,
+   "field": "J1331+3030",
+   "field_id": 1,
+   "flagged_after": 0.4963494285255878,
+   "flagged_before": 0.2863479073471513,
+   "rows": 72261,
+   "scan": 9
+  },
+  {
+   "core_seconds": 29.32331247534603,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.7593634659284861,
+   "flagged_before": 0.5834125384024578,
+   "rows": 29295,
+   "scan": 3
+  },
+  {
+   "core_seconds": 29.749376507941633,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.7083111652479092,
+   "flagged_before": 0.5091650532300734,
+   "rows": 29295,
+   "scan": 5
+  },
+  {
+   "core_seconds": 29.266874332912266,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.7546131952444957,
+   "flagged_before": 0.6045500245349036,
+   "rows": 29295,
+   "scan": 6
+  },
+  {
+   "core_seconds": 30.854919780045748,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.5001707109254993,
+   "flagged_before": 0.36170694924475166,
+   "rows": 29295,
+   "scan": 8
+  }
+ ],
+ "rang_original_saved_now": true,
+ "restored_before": null,
+ "rows_flagged": 558558,
+ "static_masks": {
+  "4k_lband_meerkat.staticmask": "96969417441917454186ddcf5fe2fbc4e9cc0aa464f8d072c917749164108c33",
+  "4k_uhfband_meerkat.staticmask": "2d862fbe61e7cf4b7799fb9cf7ceaff81860a26d70eb770816dfb2a3e8ddc1bb"
+ },
+ "steps": 9,
+ "strategy": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/cfg/firstpass_UHF.yaml",
+ "strategy_sha256": "4c336933bd6c4ad2c075945394d76e270665ce301b8353b7974601e3a0459856",
+ "write": "replace"
+}

@@ -9,6 +9,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Flag (issue #174): with `data.processes: 1` (the default) the flag stage overlaps the MS read of block i+1 and the
+  FLAG write of block i-1 with block i's kernel, which runs on one worker thread; every MS access stays on the main
+  thread, the writes keep plan order, at most three blocks are held, and a failed read is raised in its turn. FLAG is
+  byte-identical (unit tests against the serial loop; dev-smoke and dev-cal `differences: []`; 1, 8 and 16 threads).
+  On `dev-cal --stages flag` with the page cache dropped (nash, shared, cut timing): 711-745 -> 603-610 s; peak RSS
+  rises by one block read ahead (3.19 -> 5.15 GB, inside the 8 GB plan) (`research/results/flag-overlap/README.md`).
+- Flag versions (issue #249): `flagversions.save` reads the MS's FLAG once per chunk, through one reader, and checks
+  the version read back after its close against SHA-256 digests of the packed bits written, instead of reading the
+  MS again; the version's bytes are unchanged (dev-cal's two saves 111-122 -> 99-100 s).
 - Quick check (issue #429, `tools/check_all.py --quick`, docs/agents/check-and-ci.md): pytest runs the whole suite,
   as CI's `tests` job, instead of the test files the diff names (imaging-quick, 2026-12-09, went red in
   `tests/test_p9_selfcal_apply.py`'s whole-FITS comparisons, which the selection left out). On Windows a Linux

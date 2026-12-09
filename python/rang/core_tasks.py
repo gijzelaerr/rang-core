@@ -158,16 +158,26 @@ def _strategies(text):
     return core_flag.parse_strategy(text)
 
 
-def _run_flag(spec, source):
-    """One flag block: the Tricolour port on its rows, on the group's whole
-    time grid (research/w3-chunking.md 1.2)."""
-    from . import core_chunks, core_flag
+def _read_flag(spec, source):
+    """The cell columns one flag block reads: [data, flag] of its rows."""
+    from . import core_chunks
+
+    block, column = spec.arrays["rows"], spec.params["column"]
+    return [
+        core_chunks.read_rows(source, column, block),
+        core_chunks.read_rows(source, "FLAG", block),
+    ]
+
+
+def _flag_kernel(spec, inputs):
+    """The Tricolour port on one flag block's `inputs` (`_read_flag`, a
+    list it empties, so the caller's references go with the kernel's). Reads
+    no MS, so it may run on another thread than the reader (issue #174)."""
+    from . import core_flag
 
     a, p = spec.arrays, spec.params
-    block = a["rows"]
-    data = core_chunks.read_rows(source, p["column"], block)
-    flag = core_chunks.read_rows(source, "FLAG", block)
-    masks = [a[f"mask{i}"] for i in range(int(p["masks"]))]
+    data, flag = inputs
+    inputs.clear()
     if "model_mhz" in p:
         # flag.calibrator_model: smooth (research/cal-avg-flag.md); the
         # baselines of a block are whole, so the per-baseline model is the
@@ -180,6 +190,7 @@ def _run_flag(spec, source):
             a["chan_width"],
             p["model_mhz"],
         )
+    masks = [a[f"mask{i}"] for i in range(int(p["masks"]))]
     result = core_flag.flag_rows(
         data,
         flag,
@@ -200,12 +211,18 @@ def _run_flag(spec, source):
     out = result["flags"]
     new = out if p["write"] == "replace" else (flag | out)
     return {
-        "rows": block,
+        "rows": a["rows"],
         "flag": new,
         "before": int(flag.sum()),
         "after": int(new.sum()),
         "seconds": result["seconds"],
     }
+
+
+def _run_flag(spec, source):
+    """One flag block: the Tricolour port on its rows, on the group's whole
+    time grid (research/w3-chunking.md 1.2)."""
+    return _flag_kernel(spec, _read_flag(spec, source))
 
 
 def _run_solve(spec, source):
@@ -429,6 +446,11 @@ RUNNERS = {
 }
 # Kinds whose task opens its own reader (an MSv4 store, research/msv4-scope.md).
 SELF_READING = ("msv4-import",)
+# Kinds run in two halves by the inline executor (issue #174): the read, on
+# the thread that owns the source, and a kernel that reads no MS, on a worker
+# thread, so the next task's read and the caller's write of the last partial
+# overlap the kernel.
+SPLIT = {"flag-block": (_read_flag, _flag_kernel)}
 
 
 def _iterations(value):
@@ -744,6 +766,7 @@ class Executor:
         spool_wait_s=600.0,
         dask=None,
         memory_limit_gb=8.0,
+        overlap=True,
     ):
         if kind not in EXECUTORS:
             raise ExecutorError(f"data.executor {kind!r}: one of {list(EXECUTORS)}")
@@ -758,6 +781,8 @@ class Executor:
         self.spool_wait_s = spool_wait_s
         self.dask = dask
         self.memory_limit_gb = memory_limit_gb
+        # Inline only: overlap reads and writes with the kernels (`SPLIT`).
+        self.overlap = bool(overlap)
         self._pool = None
         self._spool = None
         self._dask = None
@@ -815,6 +840,9 @@ class Executor:
         specs = list(specs)
         self.counts.update(s.kind for s in specs)
         if self.inline:
+            if self.overlap and _overlappable(specs, source):
+                yield from _map_overlapped(specs, source)
+                return
             for spec in specs:
                 yield run(spec, source)
             return
@@ -878,6 +906,72 @@ class Executor:
             self._pool = None
         if self._spool is not None:
             self._spool.discard()
+
+
+def _overlappable(specs, source):
+    """Whether `_map_overlapped` may run `specs`: all of a `SPLIT` kind, read
+    from the caller's `source`, and on disjoint rows, so that reading a task's
+    rows before the caller has written the last partial reads what the serial
+    loop reads."""
+    from . import core_profile
+
+    # core_profile's timers are not thread-safe; a profiled map runs serially
+    if source is None or len(specs) < 2 or core_profile.active():
+        return False
+    if any(s.kind not in SPLIT or "rows" not in s.arrays for s in specs):
+        return False
+    rows = np.concatenate([np.asarray(s.arrays["rows"]).reshape(-1) for s in specs])
+    return len(np.unique(rows)) == len(rows)
+
+
+def _map_overlapped(specs, source):
+    """The partials of `specs` in plan order, as the serial loop gives them,
+    with task i's kernel on one worker thread while this thread (the only
+    one that touches `source`: the core's tables are bound to the thread
+    that opened them) yields partial i-1 for the caller to write and reads
+    task i+1. At most three tasks are held: one in the kernel, one read
+    ahead and one partial being written. A failed read is raised in its
+    turn, after the partials before it (issue #174)."""
+    from concurrent.futures import ThreadPoolExecutor, wait
+
+    def prefetch(spec):
+        read, _ = SPLIT[spec.kind]
+        try:
+            return read(spec, source), None
+        except Exception as exc:  # noqa: BLE001 - raised in its turn, not dropped
+            return None, exc
+
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rang-kernel")
+    future = done = None
+    try:
+        ahead = prefetch(specs[0])
+        for i, spec in enumerate(specs):
+            inputs, error = ahead
+            ahead = None
+            if error is not None:
+                if done is not None:
+                    part, done = done, None
+                    yield part
+                    del part
+                raise error
+            future = pool.submit(SPLIT[spec.kind][1], spec, inputs)
+            del inputs
+            if done is not None:
+                part, done = done, None
+                yield part  # the caller writes it while the kernel runs
+                del part
+            if i + 1 < len(specs):
+                ahead = prefetch(specs[i + 1])
+            done, future = future.result(), None
+        if done is not None:
+            part, done = done, None
+            yield part
+    finally:
+        if future is not None:
+            # joined, not read: the error already being raised wins
+            future.cancel()
+            wait([future])
+        pool.shutdown(wait=True)
 
 
 INLINE = Executor()
