@@ -158,9 +158,60 @@ def test_rang_core_warns_on_threads_above_the_hold():
 
 
 CHILD = r"""
-import json, os, time
+import json, os, sys, threading, time
 import numpy as np
 from rang import core
+
+
+def thread_cpu():
+    # {native thread id: CPU seconds} of this process's threads, or None.
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class Entry(ctypes.Structure):  # THREADENTRY32
+            _fields_ = [(n, wintypes.DWORD) for n in (
+                "dwSize", "cntUsage", "th32ThreadID", "th32OwnerProcessID",
+                "tpBasePri", "tpDeltaPri", "dwFlags")]
+
+        k = ctypes.windll.kernel32
+        k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        k.OpenThread.restype = wintypes.HANDLE
+        snap = k.CreateToolhelp32Snapshot(0x4, 0)  # TH32CS_SNAPTHREAD
+        e = Entry()
+        e.dwSize = ctypes.sizeof(Entry)
+        tids = []
+        ok = k.Thread32First(wintypes.HANDLE(snap), ctypes.byref(e))
+        while ok:
+            if e.th32OwnerProcessID == os.getpid():
+                tids.append(e.th32ThreadID)
+            ok = k.Thread32Next(wintypes.HANDLE(snap), ctypes.byref(e))
+        k.CloseHandle(wintypes.HANDLE(snap))
+        out = {}
+        for tid in tids:
+            h = k.OpenThread(0x0800, False, tid)  # THREAD_QUERY_LIMITED_INFORMATION
+            if not h:
+                continue
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if k.GetThreadTimes(wintypes.HANDLE(h), *(ctypes.byref(x) for x in t)):
+                out[tid] = sum(
+                    ((x.dwHighDateTime << 32) | x.dwLowDateTime) / 1e7 for x in t[2:]
+                )
+            k.CloseHandle(wintypes.HANDLE(h))
+        return out
+    task = "/proc/self/task"
+    if not os.path.isdir(task):
+        return None
+    tick, out = os.sysconf("SC_CLK_TCK"), {}
+    for tid in os.listdir(task):
+        try:
+            with open(f"{task}/{tid}/stat") as f:
+                fields = f.read().rsplit(")", 1)[1].split()
+            out[int(tid)] = (int(fields[11]) + int(fields[12])) / tick
+        except (OSError, IndexError, ValueError):
+            continue
+    return out
+
 
 rng = np.random.default_rng(67)
 nrow, nchan, nsrc = 4000, 32, 40
@@ -169,14 +220,38 @@ freq = np.linspace(0.9e9, 1.6e9, nchan)
 lm = rng.normal(0, 0.01, (nsrc, 2))
 args = (uvw, freq, lm, np.zeros(nsrc), np.ones(nsrc), np.zeros((nsrc, 1)),
         np.zeros(nsrc, bool), np.full(nsrc, 1.3e9), np.zeros((nsrc, 3)))
+main = threading.get_native_id()
+
+
+def others_since(t0):
+    # The other threads' CPU seconds since t0, largest first: the core's pool
+    # (and any idle helper thread); the calling thread itself is left out.
+    t1 = thread_cpu()
+    if t0 is None or t1 is None:
+        return None
+    return sorted((t1[t] - t0.get(t, 0.0) for t in t1 if t != main), reverse=True)
+
+
 core.predict_components(*args)  # the pool is built at first use
+t0 = thread_cpu()
 w0, c0, calls = time.perf_counter(), time.process_time(), 0
-while time.perf_counter() - w0 < 3.0:
+# 3 s, longer (to 30 s) while a second thread has done under 0.05 s or 2 %%
+# of the work: on a loaded host the thread that runs takes the whole kernel
+# while the other waits for a CPU (issue #444: with 4 busy processes on the
+# job's 2 CPUs, 8 of 60 runs of 3 s gave the second thread 0 to 0.06 s).
+while True:
     core.predict_components(*args)  # threads=0: the core's global pool
     calls += 1
+    w = time.perf_counter() - w0
+    if w >= 3.0 and calls %% 20 == 0:
+        others = others_since(t0)
+        if (w >= 30.0 or others is None or len(others) < 2
+                or others[1] >= max(0.05, 0.02 * sum(others))):
+            break
 wall, cpu = time.perf_counter() - w0, time.process_time() - c0
+others = others_since(t0)
 print("RESULT " + json.dumps({
-    "cores": cpu / wall, "calls": calls,
+    "cores": cpu / wall, "calls": calls, "others": others, "wall": wall,
     "env": {k: os.environ.get(k) for k in %r},
 }))
 """
@@ -185,7 +260,8 @@ print("RESULT " + json.dumps({
 def test_booked_job_measured_cores_within_slots(tmp_path):
     """A shared hold of 2 slots runs a rayon kernel at its default threads
     (the core's global pool, as rang's solves and GeMClean without -j): the
-    measured cores, process CPU time over wall, stay at or below the slots."""
+    measured cores, process CPU time over wall, stay at or below the slots,
+    and the kernel's work is spread over exactly `slots` threads."""
     pytest.importorskip("rang._core")
     slots = 2
     child = tmp_path / "child.py"
@@ -201,8 +277,18 @@ def test_booked_job_measured_cores_within_slots(tmp_path):
     got = json.loads(line[len("RESULT ") :])
     assert got["env"] == {v: str(slots) for v in VARS}
     print(f"measured {got['cores']:.2f} cores at {slots} slots, {got['calls']} calls")
+    # Load only lowers CPU over wall, so the upper bound holds on any host.
     assert got["cores"] <= slots + 0.3
-    # The lower bound only where the host is ours: hosted CI runners are shared and
-    # measured 0.90 to 1.02 cores for an unchanged kernel (2026-12-02 and -03).
-    if (os.cpu_count() or 1) >= 2 * slots and not os.environ.get("CI"):
-        assert got["cores"] > 1.05  # the kernel ran in parallel: not vacuous
+    # Not vacuous: the kernel ran in parallel on `slots` threads. Until
+    # 2026-12-09 this was CPU over wall > 1.05, which a loaded host cannot give
+    # (CI runners measured 0.90 to 1.02, issue #444) and so was skipped on CI.
+    # Each thread's own CPU time does not depend on the host's share of
+    # CPU given to the job, only its split does: the child runs until a
+    # second thread has done that much. A thread is busy when it did at least
+    # 0.05 s and 2 % of the other threads' CPU time; an idle BLAS or helper
+    # thread reads 0, a pool of 1 leaves one busy thread, a pool of 4 four.
+    others = got["others"]
+    if others is None:
+        pytest.skip("no per-thread CPU times on this platform")
+    busy = [s for s in others if s >= max(0.05, 0.02 * sum(others))]
+    assert len(busy) == slots, others
