@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core, core_profile
+from . import core, core_fieldcache, core_profile
 
 DTYPES = {
     0: np.dtype("bool"),
@@ -68,6 +68,11 @@ class Table:
     def close(self):
         self._table = None
 
+    def _cache_key(self):
+        if getattr(self, "_key", None) is None:
+            self._key = core_fieldcache.key(self.path)
+        return self._key
+
     def __enter__(self):
         return self
 
@@ -91,6 +96,11 @@ class Table:
         count = 0 if nrow is None else int(nrow)
         if nrow is not None and count <= 0:
             raise ValueError("nrow must be positive")
+        if nrow is not None and core_fieldcache._ACTIVE:  # issue #78
+            rows = np.arange(int(startrow), int(startrow) + count, dtype=np.int64)
+            hit = core_fieldcache.lookup(self, name, rows, chans)
+            if hit is not None:
+                return hit
         cut = reader_slice(chans)
         if cut is False:
             return self.getcol(name, startrow, nrow)[:, chans]
@@ -105,9 +115,17 @@ class Table:
         one call through one tile cache; `chans` as `getcol`."""
         if self._table is None:
             raise ValueError("table is closed")
+        if core_fieldcache._ACTIVE:  # issue #78
+            hit = core_fieldcache.lookup(self, name, rows, chans)
+            if hit is not None:
+                return hit
+        return self._getcol_rows(name, rows, chans)
+
+    def _getcol_rows(self, name, rows, chans=None):
+        """`getcol_rows` from the MS itself, not `core_fieldcache`."""
         cut = reader_slice(chans)
         if cut is False:
-            return self.getcol_rows(name, rows)[:, chans]
+            return self._getcol_rows(name, rows)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
         raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
         return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))

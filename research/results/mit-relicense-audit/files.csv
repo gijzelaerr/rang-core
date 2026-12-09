@@ -173,6 +173,7 @@ python/rang/core_compare.py,1662,a,-,-,-,0,-,-
 python/rang/core_config.py,2371,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 selfcal_worker image(), schema defaults",60,CARACal selfcal image() and schema defaults,-
 python/rang/core_controls.py,54,a,-,-,-,0,-,-
 python/rang/core_fetch.py,583,a,-,-,-,0,-,-
+python/rang/core_fieldcache.py,280,a,-,-,-,0,-,-
 python/rang/core_flag.py,359,b-permissive,Tricolour,BSD-3-Clause,"Tricolour 0.2.1 defaults, load_mask (SPDX line GPL only)",45,Tricolour defaults and load_mask,-
 python/rang/core_forecast.py,262,a,-,-,-,0,-,-
 python/rang/core_grid.py,460,b-copyleft,WSClean,GPL-3.0,makeKaiserBesselKernel transcription (kernel_reference); Stokes I reader,60,kernel_reference (makeKaiserBesselKernel),-

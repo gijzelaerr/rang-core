@@ -320,6 +320,42 @@ def _solve_pol(ms, term, field_id, tables, common):
     raise ValueError(f"not a polarisation term: {kind}")
 
 
+# The columns the solves and A steps read per field (issue #78): the cells
+# and the row metadata (`rang.cal_gain.META_COLUMNS`); the data and model
+# columns are added by `_field_cache`.
+CACHED_COLUMNS = (
+    "FLAG",
+    "WEIGHT_SPECTRUM",
+    "SIGMA_SPECTRUM",
+    "WEIGHT",
+    "SIGMA",
+    *cal_gain.META_COLUMNS,
+    "DATA_DESC_ID",
+)
+
+
+def _field_cache(ms, terms, common):
+    """`rang.core_fieldcache.active` on the rows of every field the terms
+    use (within calibrate's `scan`), so that each field's columns are read
+    from the MS once per run (issue #78); results are unchanged."""
+    from . import core_fieldcache
+
+    fields = sorted({int(f) for t in terms for f in t["fields"]})
+    if not core_fieldcache.enabled() or not fields:
+        return contextlib.nullcontext()
+    with core_ms.open_table(ms) as t:
+        field_id = np.asarray(t.getcol("FIELD_ID"))
+        keep = np.isin(field_id, fields)
+        if common.get("scan") is not None:
+            keep &= np.isin(np.asarray(t.getcol("SCAN_NUMBER")), common["scan"])
+    rows = np.flatnonzero(keep)
+    columns = {*CACHED_COLUMNS, "DATA", common["model_column"]}
+    columns.update(t["model_column"] for t in terms if t.get("model_column"))
+    if common.get("weight_column"):
+        columns.add(common["weight_column"])
+    return core_fieldcache.active(ms, rows, field_id[rows], columns)
+
+
 @contextlib.contextmanager
 def _profiled(step, say):
     """Issue #312: `step` gets the block's `seconds` (total, read, prepare,
@@ -725,153 +761,158 @@ def run(
                 ms, flag_backup=flag_backup, stage=stage, chunk_rows=chunk_rows
             ),
         }
-    for term in terms:
-        kind, name = term["type"], term["name"]
-        say(f"{kind} {name} on fields {term['fields']}")
-        step = {"type": kind, "name": name, "fields": list(term["fields"])}
-        with _profiled(step, say):
-            for key in ("scan", "timerange"):  # issue #74: only when given
-                if term.get(key) is not None:
-                    step[key] = term[key]
-            if kind in ("K", "G", "B"):
-                made, records = [], []
-                use = common
-                if sf is not None and _sf.selects(sf["cfg"]["terms"], kind, name):
-                    use = {**common, "solver_flags": sf}
-                solved = _solve_fields("solve_one", ms, term, tables, use, executor)
-                for f, (table, sol, info) in zip(term["fields"], solved):
-                    made.append(table)
-                    records.append(_solution_record(sol, info, f))
-                table = (
-                    cal_fluxscale.append(made[0], *made[1:])
-                    if len(made) > 1
-                    else made[0]
-                )
-                step["solutions"] = records
-            elif kind == "F":
-                base = copy.deepcopy(tables[term["base"]]["table"])
-                kwargs = dict(common)
-                kwargs.update(
-                    solint=term["solint"],
-                    combine=term["combine"],
-                    calmode=term["calmode"],
-                    refant=term["refant"],
-                    refantmode=term["refantmode"],
-                    minsnr=term["minsnr"],
-                    minblperant=term["minblperant"],
-                    uvrange=term["uvrange"],
-                    gaintable=[tables[n]["table"] for n in term["preapply"]] or (),
-                    interp=list(term["interp"]) or "linear",
-                    max_iterations=term["max_iterations"],
-                    stop_criterion=term["stop_criterion"],
-                    stop_fraction=term["stop_fraction"],
-                )
-                sel = cal_select.for_term(common.get("scan"), term)
-                if sel is not None:
-                    kwargs["scan"] = sel  # issue #74
-                kwargs.pop("model_column")
-                kwargs.pop("model_divided", None)  # task e2a-3b-diag: B solves only
-                kwargs.pop("zero_start", None)  # calchain-floor: K solves only
-                kwargs.pop("xf_calwt", None)  # task xf-gap: Xf solves only
-                kwargs.pop("solve_calwt", None)  # task calwt-terms: not F
-                table, record, merged = cal_fluxscale.bootstrap(
-                    ms,
-                    base,
-                    term["fields"],
-                    smodel=tuple(term.get("smodel") or cal_fluxscale.SMODEL_UNIT),
-                    **kwargs,
-                )
-                caltable.write(merged, out_dir / f"{name}.append")
-                step["base"] = term["base"]
-                step["fluxscale"] = cal_fluxscale.summary(record)
-                step["append_table"] = str(out_dir / f"{name}.append")
-            elif kind == "A":
-                names = list(term["tables"])
-                applied = [tables[n]["table"] for n in names]
-                kinds = [tables[n]["type"] for n in names]
-                summary = applycal.applycal(
-                    ms,
-                    applied,
-                    interp=["linear"] * len(applied),
-                    gainfield=list(term["gainfield"]),
-                    calwt=[False],
-                    field=list(term["fields"]),
-                    applymode="calflag",
-                    column="CORRECTED_DATA",
-                    chunk_rows=chunk_rows,
-                    flag_backup=flag_backup,
-                    stage=stage,
-                    scan=common.get("scan"),
-                )
-                flagged = flag_corrected(
-                    ms,
-                    term["fields"],
-                    term["strategies"],
-                    masks=masks,
-                    scan=common.get("scan"),
-                    chunk_rows=chunk_rows,
-                    flag_backup=flag_backup,
-                    stage=stage,
-                    max_rows=None if budget is None else budget.rows("flag"),
-                )
-                step.update(
-                    tables=names,
-                    gainfield=list(term["gainfield"]),
-                    applied=summary,
-                    flagged=flagged,
-                )
-                if k_alone(kinds):
-                    step["warning"] = K_ALONE
-                steps.append(step)
-                continue
-            elif kind == "extend":
-                # Task E0: CARACal's flagdata mode=extend (rang.flag_extend).
-                from . import flag_extend
+    with _field_cache(ms, terms, common):
+        for term in terms:
+            kind, name = term["type"], term["name"]
+            say(f"{kind} {name} on fields {term['fields']}")
+            step = {"type": kind, "name": name, "fields": list(term["fields"])}
+            with _profiled(step, say):
+                for key in ("scan", "timerange"):  # issue #74: only when given
+                    if term.get(key) is not None:
+                        step[key] = term[key]
+                if kind in ("K", "G", "B"):
+                    made, records = [], []
+                    use = common
+                    if sf is not None and _sf.selects(sf["cfg"]["terms"], kind, name):
+                        use = {**common, "solver_flags": sf}
+                    solved = _solve_fields("solve_one", ms, term, tables, use, executor)
+                    for f, (table, sol, info) in zip(term["fields"], solved):
+                        made.append(table)
+                        records.append(_solution_record(sol, info, f))
+                    table = (
+                        cal_fluxscale.append(made[0], *made[1:])
+                        if len(made) > 1
+                        else made[0]
+                    )
+                    step["solutions"] = records
+                elif kind == "F":
+                    base = copy.deepcopy(tables[term["base"]]["table"])
+                    kwargs = dict(common)
+                    kwargs.update(
+                        solint=term["solint"],
+                        combine=term["combine"],
+                        calmode=term["calmode"],
+                        refant=term["refant"],
+                        refantmode=term["refantmode"],
+                        minsnr=term["minsnr"],
+                        minblperant=term["minblperant"],
+                        uvrange=term["uvrange"],
+                        gaintable=[tables[n]["table"] for n in term["preapply"]] or (),
+                        interp=list(term["interp"]) or "linear",
+                        max_iterations=term["max_iterations"],
+                        stop_criterion=term["stop_criterion"],
+                        stop_fraction=term["stop_fraction"],
+                    )
+                    sel = cal_select.for_term(common.get("scan"), term)
+                    if sel is not None:
+                        kwargs["scan"] = sel  # issue #74
+                    kwargs.pop("model_column")
+                    kwargs.pop("model_divided", None)  # task e2a-3b-diag: B solves only
+                    kwargs.pop("zero_start", None)  # calchain-floor: K solves only
+                    kwargs.pop("xf_calwt", None)  # task xf-gap: Xf solves only
+                    kwargs.pop("solve_calwt", None)  # task calwt-terms: not F
+                    table, record, merged = cal_fluxscale.bootstrap(
+                        ms,
+                        base,
+                        term["fields"],
+                        smodel=tuple(term.get("smodel") or cal_fluxscale.SMODEL_UNIT),
+                        **kwargs,
+                    )
+                    caltable.write(merged, out_dir / f"{name}.append")
+                    step["base"] = term["base"]
+                    step["fluxscale"] = cal_fluxscale.summary(record)
+                    step["append_table"] = str(out_dir / f"{name}.append")
+                elif kind == "A":
+                    names = list(term["tables"])
+                    applied = [tables[n]["table"] for n in names]
+                    kinds = [tables[n]["type"] for n in names]
+                    summary = applycal.applycal(
+                        ms,
+                        applied,
+                        interp=["linear"] * len(applied),
+                        gainfield=list(term["gainfield"]),
+                        calwt=[False],
+                        field=list(term["fields"]),
+                        applymode="calflag",
+                        column="CORRECTED_DATA",
+                        chunk_rows=chunk_rows,
+                        flag_backup=flag_backup,
+                        stage=stage,
+                        scan=common.get("scan"),
+                    )
+                    flagged = flag_corrected(
+                        ms,
+                        term["fields"],
+                        term["strategies"],
+                        masks=masks,
+                        scan=common.get("scan"),
+                        chunk_rows=chunk_rows,
+                        flag_backup=flag_backup,
+                        stage=stage,
+                        max_rows=None if budget is None else budget.rows("flag"),
+                    )
+                    step.update(
+                        tables=names,
+                        gainfield=list(term["gainfield"]),
+                        applied=summary,
+                        flagged=flagged,
+                    )
+                    if k_alone(kinds):
+                        step["warning"] = K_ALONE
+                    steps.append(step)
+                    continue
+                elif kind == "extend":
+                    # Task E0: CARACal's flagdata mode=extend (rang.flag_extend).
+                    from . import flag_extend
 
-                step["extended"] = flag_extend.extend_ms(
-                    ms,
-                    term["fields"],
-                    scans=common.get("scan"),
-                    settings=term.get("settings"),
-                    chunk_rows=chunk_rows,
-                    flag_backup=flag_backup,
-                    stage=stage,
+                    step["extended"] = flag_extend.extend_ms(
+                        ms,
+                        term["fields"],
+                        scans=common.get("scan"),
+                        settings=term.get("settings"),
+                        chunk_rows=chunk_rows,
+                        flag_backup=flag_backup,
+                        stage=stage,
+                    )
+                    steps.append(step)
+                    continue
+                elif kind in POLARISATION:
+                    made, records = [], []
+                    solved = _solve_fields(
+                        "solve_pol", ms, term, tables, common, executor
+                    )
+                    for table, record in solved:
+                        made.append(table)
+                        records.append(record)
+                    table = (
+                        cal_fluxscale.append(made[0], *made[1:])
+                        if len(made) > 1
+                        else made[0]
+                    )
+                    step["solutions"] = records
+                    step["frame"] = term.get("frame", "casa")
+                    if kind == "Df" and term.get("clip") is not None:
+                        table, clipped = cal_pol.clip_df(table, term["clip"])
+                        step["clip"] = term["clip"]
+                        step["clipped"] = clipped
+                else:
+                    raise ValueError(
+                        f"term {name}: type {kind} is not run by cal_chain.run"
+                    )
+                path = out_dir / name
+                caltable.write(table, path)
+                tables[name] = {
+                    "table": table,
+                    "type": kind,
+                    "fields": list(term["fields"]),
+                    "path": str(path),
+                }
+                step.update(
+                    path=str(path),
+                    table_sha256=_sha(table),
+                    rows=len(table.main["TIME"]),
                 )
                 steps.append(step)
-                continue
-            elif kind in POLARISATION:
-                made, records = [], []
-                solved = _solve_fields("solve_pol", ms, term, tables, common, executor)
-                for table, record in solved:
-                    made.append(table)
-                    records.append(record)
-                table = (
-                    cal_fluxscale.append(made[0], *made[1:])
-                    if len(made) > 1
-                    else made[0]
-                )
-                step["solutions"] = records
-                step["frame"] = term.get("frame", "casa")
-                if kind == "Df" and term.get("clip") is not None:
-                    table, clipped = cal_pol.clip_df(table, term["clip"])
-                    step["clip"] = term["clip"]
-                    step["clipped"] = clipped
-            else:
-                raise ValueError(
-                    f"term {name}: type {kind} is not run by cal_chain.run"
-                )
-            path = out_dir / name
-            caltable.write(table, path)
-            tables[name] = {
-                "table": table,
-                "type": kind,
-                "fields": list(term["fields"]),
-                "path": str(path),
-            }
-            step.update(
-                path=str(path), table_sha256=_sha(table), rows=len(table.main["TIME"])
-            )
-            steps.append(step)
     return {"tables": tables, "steps": steps}
 
 

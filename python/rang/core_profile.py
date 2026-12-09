@@ -124,6 +124,13 @@ def count_read(value):
     return value
 
 
+def count(name, n=1):
+    """Add `n` to the I/O count `name` of every open profile (issue #78:
+    `cache_fills`, `cache_reads`, `cache_read_bytes`)."""
+    for p in _open:
+        p.io[name] = p.io.get(name, 0) + int(n)
+
+
 def count_write(value):
     """Count one write of `value` (an array) in every open profile."""
     if _open:
@@ -138,6 +145,7 @@ __all__ = [
     "KINDS",
     "Profile",
     "active",
+    "count",
     "count_read",
     "count_write",
     "profile",
