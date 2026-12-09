@@ -17,6 +17,8 @@ the release notes are the section of this file for that version.
   out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) is not
   written, so runs in two directories still write the same bytes. Pixel data are byte-identical to before (29
   files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
+- gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
+  slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
 - Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
   that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
   models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.

@@ -114,18 +114,16 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -no-plan-reuse            replan every gridder call (same images, for comparison)
   -reorder                  with several polarisations: keep each polarisation's read and each
                             entry's visibilities in temporary files, read back where used (same
-                            images, less memory; research/gemclean-memory2.md); ignored, with a
-                            warning, for one polarisation; with -channel-range or
-                            -average-channels > 1 each polarisation is read whole first
-  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
-                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
                             images, less memory; research/gemclean-memory2.md, -memory3.md); the
-                            default with -join-polarizations. The files take 12 B per row, channel
+                            default with -join-polarizations; ignored, with a warning, for one
+                            polarisation; with -channel-range or -average-channels > 1 each
+                            polarisation is read whole first. The files take 12 B per row, channel
                             and polarisation read plus 8 B per weighted visibility and polarisation
                             (about 28 GB for 115,000 rows of 4096 channels in IQUV); a killed run
                             leaves them (<name>-*.tmp, *.spill)
   -no-reorder               keep all of that in memory, also with -join-polarizations
-  -temp-dir <dir>           where -reorder's files go (default: the directory of -name)
+  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
+                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
@@ -656,7 +654,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-start-model" => a.start_model = Some(value(&mut i)?),
             "-save-masks" => a.save_masks = true,
             "-fit-spectral-log-pol" => {
-                return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear                     power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
+                return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
                     .into());
             }
             "-taper-gaussian" => a.tapers.gaussian_beam = parse_angle_asec(&value(&mut i)?)?,
