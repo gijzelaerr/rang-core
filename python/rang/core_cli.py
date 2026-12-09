@@ -1309,6 +1309,12 @@ def _configure_pipeline(name):
                 action="store_true",
                 help="run the stage again if it finished",
             )
+        p.add_argument(
+            "--keep-stale-code",
+            action="store_true",
+            help="keep a finished stage made by a rang-core version before a release "
+            "that changed its outputs, instead of running it again (issue #272)",
+        )
 
     return configure
 
@@ -1324,8 +1330,10 @@ def _pipeline(argv, options, pinned):
         prog=prog,
         description=USER_COMMANDS[name].split(": ", 1)[1]
         + ". Validates the configuration for the stages it runs first. A finished "
-        "stage is skipped, or refused when its configuration changed, unless "
-        "forced. A failed or stale one runs again.",
+        "stage is skipped, or refused when its configuration or the contents of "
+        "its input files (strategy, sky model, masks) changed, unless forced. A "
+        "failed or stale one runs again; a finished one made by a version before "
+        "a release that changed its outputs is stale.",
     )
     _configure_pipeline(name)(parser)
     args = parser.parse_args(argv[1:])
@@ -1369,7 +1377,14 @@ def _pipeline(argv, options, pinned):
             core_pipeline.refuse_store_stages(ms, stages)
         config = core_config.validate(raw, stages, source=Path(args.config))
         state = core_pipeline.execute(
-            config, args.config, ms, stages, run_dir=run_dir, force=force, log=log
+            config,
+            args.config,
+            ms,
+            stages,
+            run_dir=run_dir,
+            force=force,
+            log=log,
+            keep_stale_code=args.keep_stale_code,
         )
     except (core_config.ConfigError, core_pipeline.Refused) as exc:
         finish(2)

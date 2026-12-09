@@ -28,6 +28,10 @@ cabs:
         dtype: bool
         default: false
         info: Run the stage again if it finished.
+      keep-stale-code:
+        dtype: bool
+        default: false
+        info: Keep a finished stage made by a version before a release that changed its outputs (issue 272).
   rang-calibrate:
     info: "rang-core calibrate CONFIG MS: solve the calibration terms, writing tables."
     command: rang-core calibrate

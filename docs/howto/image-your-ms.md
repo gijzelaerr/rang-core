@@ -60,6 +60,15 @@ It validates the whole file and resolves every field against the MS, reports
 every problem at once and exits 2 if there is one. A refusal names the reason;
 it means the feature is not implemented, so do not work around it.
 
+Without the MS it still refuses a strategy (`flag.strategy`, an A term's
+`strategy`), sky model (`calibrate.model.lsm`) or FITS mask (`image.fits_mask`,
+a selfcal `cleanmask_method` path) that does not exist, and a strategy with a
+step the flagger cannot run (an unknown task, an unused or bad keyword), naming
+the step. Relative paths are relative to the configuration file. With the MS
+it also refuses a reference antenna (`calibrate.refant`, a term's `refant`,
+`selfcal.refant`) that is not in the ANTENNA table: a name must be one of the
+antenna names, a number an antenna index.
+
 ## 4. Run
 
 ```sh
@@ -70,12 +79,26 @@ rang-core run config.yaml my.ms
 | --- | --- |
 | `--run-dir DIR` | state and outputs in `DIR` instead of `<ms>.rang-run` |
 | `--force STAGE` | rerun a finished stage (repeatable; `all` for every stage); a forced `flag` first restores the flags saved before its earlier attempt |
+| `--keep-stale-code` | keep a finished stage that a later release would rerun (below) |
 | `rang-core --no-receipt run ...` | write no receipt (a global option, before the command) |
 
 A rerun skips every finished stage whose configuration hash is unchanged,
 reruns a failed or interrupted one, and refuses a stage whose configuration
-changed until you `--force` it. The single stages (`rang-core flag`,
-`calibrate`, `apply`, `image`, `selfcal`) take the same arguments.
+changed until you `--force` it. It refuses in the same way a stage whose input
+files changed since it ran: the strategy, the sky model and the FITS masks are
+recorded by SHA-256 in `state.json` (by size and modification time above
+1 GiB), so editing a file in place is not ignored. A stage finished before
+v0.7.0 has no record; it takes the files as they are when the run resumes
+(the flag stage compares its recorded strategy digest first).
+
+Each stage also records the code that made it (rang-core version, `git
+describe` of a checkout, the extension's SHA-256). Resuming with other code
+prints a warning and keeps the stage, unless a release between the two
+versions changed that stage's outputs (the CHANGELOG's Behaviour changes;
+0.5.0: calibrate, image, selfcal; 0.6.0: image, selfcal): then the stage is
+stale and runs again, and the stages after it with it. `--keep-stale-code`
+keeps it instead. The single stages (`rang-core flag`, `calibrate`, `apply`,
+`image`, `selfcal`) take the same arguments.
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what
 flag, calibrate and apply hold; they read in chunks within it.
@@ -98,7 +121,7 @@ only with `image.write_model: true` or in selfcal). Beside it,
 
 | Path | Contents |
 | --- | --- |
-| `state.json`, the resolved configuration | per stage: status, wall time, configuration hash, flag version saved |
+| `state.json`, the resolved configuration | per stage: status, wall time, configuration hash, input file digests, code version, flag version saved |
 | `<stage>/summary.json` | what the stage did and the SHA-256 of what it wrote |
 | `calibrate/<name>/` | one CASA calibration table per term, named by `name` |
 | `image/<field>/` | `image-image.fits` (restored), `-model`, `-residual`, `-dirty`, `-psf`, `image-report.json`, `gemclean.log` |

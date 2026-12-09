@@ -2632,6 +2632,42 @@ HASH_DEFAULTS = {
 }
 
 
+# Stages whose outputs a release changed for configurations that did not
+# change (its CHANGELOG "Behaviour changes"), by release (issue #272). A
+# finished stage made by a version before one of these releases is marked
+# stale, so it runs again, when a later version resumes the run (unless
+# `--keep-stale-code`). Add a row in every release that changes outputs.
+BEHAVIOUR_CHANGES = {
+    # Component-list model visibilities at rounding level, Df gauge under
+    # average_time; multiscale images at rounding level (P2).
+    "0.5.0": ("calibrate", "image", "selfcal"),
+    # Multiscale f32 minor loop and Fourier resync; selfcal.write_model.
+    "0.6.0": ("image", "selfcal"),
+}
+
+
+def _version_tuple(text):
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", str(text or ""))
+    return tuple(int(g) for g in match.groups()) if match else None
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    a, b = _version_tuple(made_by), _version_tuple(running)
+    if a is None or b is None or a == b:
+        return []
+    low, high = min(a, b), max(a, b)
+    return [
+        version
+        for version, stages in sorted(
+            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
+        )
+        if stage in stages and low < _version_tuple(version) <= high
+    ]
+
+
 def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
     the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
@@ -2731,6 +2767,7 @@ def defaults_yaml():
 
 
 __all__ = [
+    "BEHAVIOUR_CHANGES",
     "CASA_TERMS",
     "CHAIN_TERMS",
     "POL_TERMS",
@@ -2741,6 +2778,7 @@ __all__ = [
     "VERSION",
     "ConfigError",
     "Refusal",
+    "behaviour_changes",
     "defaults_yaml",
     "load",
     "loads",

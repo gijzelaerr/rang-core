@@ -114,12 +114,15 @@ prints every configuration key with its default.
 
 ```text
 $ rang-core flag -h
-usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core flag [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                      config ms
 
 flag with the Tricolour port, writing FLAG (an MSv4 store too). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -132,18 +135,25 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `calibrate`
 
 ```text
 $ rang-core calibrate -h
-usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core calibrate [-h] [--run-dir RUN_DIR] [--force]
+                           [--keep-stale-code]
+                           config ms
 
 solve the calibration terms, writing tables (an MSv4 store too: complex
 terms). Validates the configuration for the stages it runs first. A finished
-stage is skipped, or refused when its configuration changed, unless forced. A
-failed or stale one runs again.
+stage is skipped, or refused when its configuration or the contents of its
+input files (strategy, sky model, masks) changed, unless forced. A failed or
+stale one runs again; a finished one made by a version before a release that
+changed its outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -156,18 +166,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `apply`
 
 ```text
 $ rang-core apply -h
-usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core apply [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       config ms
 
 apply the complex solutions, writing CORRECTED_DATA (an MSv4 store too).
 Validates the configuration for the stages it runs first. A finished stage is
-skipped, or refused when its configuration changed, unless forced. A failed or
-stale one runs again.
+skipped, or refused when its configuration or the contents of its input files
+(strategy, sky model, masks) changed, unless forced. A failed or stale one
+runs again; a finished one made by a version before a release that changed its
+outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -180,18 +196,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `image`
 
 ```text
 $ rang-core image -h
-usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core image [-h] [--run-dir RUN_DIR] [--force] [--keep-stale-code]
+                       config ms
 
 image with gemclean (an MSv4 store too, read only). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -204,18 +226,25 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `selfcal`
 
 ```text
 $ rang-core selfcal -h
-usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force] config ms
+usage: rang-core selfcal [-h] [--run-dir RUN_DIR] [--force]
+                         [--keep-stale-code]
+                         config ms
 
 self-calibrate in rounds (image, model, solve, apply). Validates the
 configuration for the stages it runs first. A finished stage is skipped, or
-refused when its configuration changed, unless forced. A failed or stale one
-runs again.
+refused when its configuration or the contents of its input files (strategy,
+sky model, masks) changed, unless forced. A failed or stale one runs again; a
+finished one made by a version before a release that changed its outputs is
+stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -228,17 +257,24 @@ options:
   --run-dir RUN_DIR  the run directory with state.json (default: <ms>.rang-run
                      beside the MS)
   --force            run the stage again if it finished
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `run`
 
 ```text
 $ rang-core run -h
-usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE] config ms
+usage: rang-core run [-h] [--run-dir RUN_DIR] [--force STAGE]
+                     [--keep-stale-code]
+                     config ms
 
 the stages of run.stages in order, resuming. Validates the configuration for
 the stages it runs first. A finished stage is skipped, or refused when its
-configuration changed, unless forced. A failed or stale one runs again.
+configuration or the contents of its input files (strategy, sky model, masks)
+changed, unless forced. A failed or stale one runs again; a finished one made
+by a version before a release that changed its outputs is stale.
 
 positional arguments:
   config             the configuration (rang-core config defaults)
@@ -252,6 +288,9 @@ options:
                      beside the MS)
   --force STAGE      run a finished stage of run.stages again (repeatable;
                      all: every stage of run.stages)
+  --keep-stale-code  keep a finished stage made by a rang-core version before
+                     a release that changed its outputs, instead of running it
+                     again (issue #272)
 ```
 
 ## `config`
