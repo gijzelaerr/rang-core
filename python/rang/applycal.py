@@ -335,51 +335,130 @@ def _apply_rows(source, start, nrow, ctx):
     uncovered (table, field, spw); None when no row of the chunk is
     selected (with `ctx.fresh`, a partial of DATA's values and no FLAG).
     Never writes. The output column is read only when a selected row keeps
-    its old value or a row is not selected (issue #85)."""
-    from . import cal_pol
+    its old value or a row is not selected (issue #85). One group of
+    `_apply_chunk`."""
+    part = _apply_chunk(source, start, nrow, [ctx])
+    if part is None:
+        return None
+    group = part.pop("groups")[0] or {
+        "rows": 0,
+        "before": 0,
+        "after": 0,
+        "uncovered": [],
+    }
+    return {
+        "start": part["start"],
+        **{k: group[k] for k in ("rows", "before", "after")},
+        "out": part["out"],
+        "flag": part["flag"],
+        "weight": part["weight"],
+        "wspec": part["wspec"],
+        "uncovered": group["uncovered"],
+    }
+
+
+def _apply_chunk(source, start, nrow, ctxs):
+    """The partial of one row chunk for the target groups `ctxs` (one
+    `ApplyContext` each, on disjoint rows, with the same output column and
+    `fresh`; issue #441): DATA, FLAG and the weights read once, each group's
+    rows corrected with its own tables, and the output column, FLAG and,
+    when a group with calwt has rows here, WEIGHT and WEIGHT_SPECTRUM of the
+    chunk, with per group (None where it has no row) the counts and the
+    uncovered (table, field, spw). None when no group has a row in the chunk
+    (with `fresh`, a partial of DATA's values and no FLAG). Never writes.
+    Each group's rows get what its own `_apply_rows` pass would give them."""
     from .core_chunks import _getter
 
     read = _getter(source)
-    tables, interp, maps, info = ctx.tables, ctx.interp, ctx.maps, ctx.info
-    spectrum, nchan = ctx.spectrum, ctx.nchan
+    first = ctxs[0]
+    fresh, column = first.fresh, first.column
     c = {
         k: read(k, start, nrow)
         for k in ("FIELD_ID", "DATA_DESC_ID", "TIME", "ANTENNA1", "ANTENNA2")
     }
-    sel = np.isin(c["FIELD_ID"], ctx.fields)
-    if ctx.scan is not None:
-        sel &= np.isin(read("SCAN_NUMBER", start, nrow), ctx.scan)
-    if not sel.any():
-        if not ctx.fresh:
+    scans = None
+    sels = []
+    for ctx in ctxs:
+        sel = np.isin(c["FIELD_ID"], ctx.fields)
+        if ctx.scan is not None:
+            if scans is None:
+                scans = read("SCAN_NUMBER", start, nrow)
+            sel &= np.isin(scans, ctx.scan)
+        sels.append(sel)
+    union = np.logical_or.reduce(sels)
+    if not union.any():
+        if not fresh:
             return None
         return {
             "start": int(start),
-            "rows": 0,
-            "before": 0,
-            "after": 0,
             "out": _data_values(read, start, nrow),
             "flag": None,
             "weight": None,
             "wspec": None,
-            "uncovered": [],
+            "groups": [None] * len(ctxs),
         }
-    uncovered = set()
     data = read("DATA", start, nrow)
     flag = read("FLAG", start, nrow)
-    if ctx.fresh:
+    if fresh:
         out = np.array(data, np.complex64)  # clearcal's copy of DATA
-    elif sel.all():
+    elif union.all():
         out = np.empty(data.shape, np.complex64)  # filled below
     else:
-        out = read(ctx.column, start, nrow)
-    keep = []  # rows of an existing column that keep their old value
+        out = read(column, start, nrow)
     new_flag = flag.copy()
-    weight = wspec = None
-    if ctx.write_weights:
-        sigma = read("SIGMA", start, nrow)
-        sigsp = read("SIGMA_SPECTRUM", start, nrow) if ctx.sigma_spectrum else None
-        weight = read("WEIGHT", start, nrow)
-        wspec = read("WEIGHT_SPECTRUM", start, nrow) if spectrum else None
+    weights = None
+    # read only where a group with calwt has rows, as its own pass would
+    weighted = any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels))
+    if weighted:
+        weights = {
+            "sigma": read("SIGMA", start, nrow),
+            "sigsp": (
+                read("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
+            ),
+            "weight": read("WEIGHT", start, nrow),
+            "wspec": read("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
+        }
+    # rows of an existing column that keep their old value, when `out`
+    # was not read from it
+    keep = [] if union.all() and not fresh else None
+    groups = []
+    for ctx, sel in zip(ctxs, sels):
+        if not sel.any():
+            groups.append(None)
+            continue
+        uncovered = _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep)
+        groups.append(
+            {
+                "rows": int(sel.sum()),
+                "before": int(flag[sel].sum()),
+                "after": int(new_flag[sel].sum()),
+                "uncovered": sorted(uncovered),
+            }
+        )
+    if keep:
+        idx = np.concatenate(keep)
+        out[idx] = read(column, start, nrow)[idx]
+    return {
+        "start": int(start),
+        "out": out,
+        "flag": new_flag,
+        "weight": weights["weight"] if weighted else None,
+        "wspec": weights["wspec"] if weighted else None,
+        "groups": groups,
+    }
+
+
+def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
+    """Correct the rows `sel` of one chunk with the tables of `ctx`, in
+    place: `out`, `new_flag` and, with calwt, `weights` (`_apply_chunk`).
+    Rows a table does not cover keep their value; their indices go to
+    `keep` when it is a list (`out` holds no old value there). Returns the
+    uncovered (table, field, spw)."""
+    from . import cal_pol
+
+    tables, interp, maps, info = ctx.tables, ctx.interp, ctx.maps, ctx.info
+    spectrum, nchan = ctx.spectrum, ctx.nchan
+    uncovered = set()
     keys = np.stack([c["FIELD_ID"], c["DATA_DESC_ID"]], axis=1)[sel]
     rows_sel = np.flatnonzero(sel)
     for fid, ddid in np.unique(keys, axis=0):
@@ -405,7 +484,7 @@ def _apply_rows(source, start, nrow, ctx):
             # weights there; `calflagstrict` flags every cell.
             if strict_flag:
                 new_flag[idx] = True
-            if sel.all() and not ctx.fresh:
+            if keep is not None:
                 keep.append(idx)
             continue
         if tables:
@@ -437,6 +516,7 @@ def _apply_rows(source, start, nrow, ctx):
         out[idx] = got
         new_flag[idx] = gflag
         if ctx.write_weights:
+            sigma, sigsp = weights["sigma"], weights["sigsp"]
             if spectrum:
                 _, ws = _reset_weights(
                     sigma[idx],
@@ -464,24 +544,11 @@ def _apply_rows(source, start, nrow, ctx):
                     s = s[:, :1, :]
                 ws = (ws * s).astype(np.float32)
             if spectrum:
-                wspec[idx] = ws
-                weight[idx] = _median_over_channels(ws)
+                weights["wspec"][idx] = ws
+                weights["weight"][idx] = _median_over_channels(ws)
             else:
-                weight[idx] = ws[:, 0, :]
-    if keep:
-        idx = np.concatenate(keep)
-        out[idx] = read(ctx.column, start, nrow)[idx]
-    return {
-        "start": int(start),
-        "rows": int(sel.sum()),
-        "before": int(flag[sel].sum()),
-        "after": int(new_flag[sel].sum()),
-        "out": out,
-        "flag": new_flag,
-        "weight": weight,
-        "wspec": wspec,
-        "uncovered": sorted(uncovered),
-    }
+                weights["weight"][idx] = ws[:, 0, :]
+    return uncovered
 
 
 def _data_values(read, start, nrow):
@@ -526,147 +593,256 @@ def applycal(
     `rang.core_tasks.Executor`; default inline): with tables given as paths,
     the row chunks are `apply-casa` tasks run by it and written here in
     plan order (research/chunk-task-api-1b.md 1.1). Returns a summary."""
+    group = {
+        "gaintable": gaintable,
+        "interp": interp,
+        "gainfield": gainfield,
+        "calwt": calwt,
+        "field": field,
+    }
+    return applycal_groups(
+        ms,
+        [group],
+        applymode=applymode,
+        column=column,
+        chunk_rows=chunk_rows,
+        session=session,
+        flag_backup=flag_backup,
+        stage=stage,
+        threads=threads,
+        scan=scan,
+        parang=parang,
+        frame=frame,
+        receptor_angle=receptor_angle,
+        parang_flags=parang_flags,
+        executor=executor,
+    )[0]
+
+
+def disjoint(ms, fields):
+    """Whether the field selections `fields` (one per target group, as
+    `applycal`'s `field`) share no field, so `applycal_groups` may apply
+    them in one pass."""
     from pathlib import Path
+
+    info = ms_info(Path(ms))
+    seen = set()
+    for f in fields:
+        ids = set(_field_ids(f, info))
+        if ids & seen:
+            return False
+        seen |= ids
+    return True
+
+
+def applycal_groups(
+    ms,
+    groups,
+    applymode="calflag",
+    column="CORRECTED_DATA",
+    chunk_rows=None,
+    session=None,
+    flag_backup=core_writeback.DEFAULT_BACKUP,
+    stage="apply",
+    threads=0,
+    scan=None,
+    parang=False,
+    frame="casa",
+    receptor_angle=None,
+    parang_flags="spread",
+    executor=None,
+):
+    """`applycal` of several target groups in one pass over the MS (issue
+    #441): `groups` is a list of dicts with `gaintable` and, optionally,
+    `interp`, `gainfield`, `calwt` and `field` (as `applycal`'s), on
+    disjoint fields; the other arguments are shared. Each chunk's DATA and
+    FLAG are read and its output column and FLAG written once for all
+    groups. The bytes written and the summaries returned (one per group, in
+    order) are those of one `applycal` call per group in order, the column
+    being added (`column_added`) by the first."""
+    from pathlib import Path
+
+    from . import cal_pol
 
     ms = Path(ms)
     if applymode not in MODES:
         raise ApplyError(f"applymode {applymode!r}: rang applies {list(MODES)}")
-    from . import cal_pol
-
     if parang_flags not in cal_pol.P_FLAG_RULES:
         raise ApplyError(
             f"parang_flags {parang_flags!r}: use one of {list(cal_pol.P_FLAG_RULES)}"
         )
-    tables = [_load(t) for t in gaintable]
-    if not tables and not parang:
-        raise ApplyError("no gaintable given")
-    n = len(tables)
-    interp = [m or "linear" for m in _broadcast(interp, n, "linear", "interp")]
-    gainfield = _broadcast(gainfield, n, "", "gainfield")
-    calwt = [bool(c) for c in _broadcast(calwt, n, False, "calwt")]
-    for m in interp:
-        cal_apply.parse_interp(m)
+    if not groups:
+        raise ApplyError("no target group given")
+    loaded = []
+    for g in groups:
+        tables = [_load(t) for t in g["gaintable"]]
+        if not tables and not parang:
+            raise ApplyError("no gaintable given")
+        n = len(tables)
+        interp = [
+            m or "linear" for m in _broadcast(g.get("interp"), n, "linear", "interp")
+        ]
+        gainfield = _broadcast(g.get("gainfield"), n, "", "gainfield")
+        calwt = [
+            bool(c) for c in _broadcast(g.get("calwt", (False,)), n, False, "calwt")
+        ]
+        for m in interp:
+            cal_apply.parse_interp(m)
+        loaded.append((g, tables, interp, gainfield, calwt))
     lay = core_writeback.layout(ms)
     if tuple(int(c) for c in lay["corr_type"]) != LINEAR:
         raise ApplyError(
             f"{ms}: correlations {list(lay['corr_type'])}; apply needs XX, XY, YX, YY (W4)"
         )
     info = ms_info(ms)
-    fields = _field_ids(field, info)
-    maps = [field_map(t, g, info) for t, g in zip(tables, gainfield)]
-    weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
-    write_weights = any(weighted)
     has = lay["columns"]
     spectrum = "WEIGHT_SPECTRUM" in has
     nchan = lay["cell"][0]
-    summary = {
-        "ms": str(ms),
-        "tables": [
-            {
-                "kind": t.kind,
-                "interp": m,
-                "gainfield": g,
-                "calwt": c,
-                "calwt_effective": w,
-                "field_map": {
-                    info["fields"][f]: (v if v is not cal_apply.POOLED else "pooled")
-                    for f, v in mp.items()
-                    if f in fields
-                },
-            }
-            for t, m, g, c, w, mp in zip(
-                tables, interp, gainfield, calwt, weighted, maps
+    scans = None if scan is None else [int(s) for s in np.atleast_1d(scan)]
+    prepared, seen = [], set()
+    for g, tables, interp, gainfield, calwt in loaded:
+        gaintable = g["gaintable"]
+        fields = _field_ids(g.get("field"), info)
+        if seen & set(fields):
+            raise ApplyError(
+                "applycal_groups: the target groups share fields "
+                f"{[info['fields'][f] for f in sorted(seen & set(fields))]}; "
+                "apply them one by one"
             )
-        ],
-        "fields": [info["fields"][f] for f in fields],
-        "scans": None if scan is None else [int(s) for s in np.atleast_1d(scan)],
-        "applymode": applymode,
-        "column": column,
-        "weights_written": write_weights,
-        "parang": bool(parang),
-        "parang_flags": parang_flags if parang else None,
-        "rows": 0,
-        "cells_flagged_before": 0,
-        "cells_flagged_after": 0,
-        "uncovered": [],
-    }
+        seen |= set(fields)
+        maps = [field_map(t, gf, info) for t, gf in zip(tables, gainfield)]
+        weighted = [c and t.kind in WEIGHT_KINDS for t, c in zip(tables, calwt)]
+        summary = {
+            "ms": str(ms),
+            "tables": [
+                {
+                    "kind": t.kind,
+                    "interp": m,
+                    "gainfield": gf,
+                    "calwt": c,
+                    "calwt_effective": w,
+                    "field_map": {
+                        info["fields"][f]: (
+                            v if v is not cal_apply.POOLED else "pooled"
+                        )
+                        for f, v in mp.items()
+                        if f in fields
+                    },
+                }
+                for t, m, gf, c, w, mp in zip(
+                    tables, interp, gainfield, calwt, weighted, maps
+                )
+            ],
+            "fields": [info["fields"][f] for f in fields],
+            "scans": scans,
+            "applymode": applymode,
+            "column": column,
+            "weights_written": any(weighted),
+            "parang": bool(parang),
+            "parang_flags": parang_flags if parang else None,
+            "rows": 0,
+            "cells_flagged_before": 0,
+            "cells_flagged_after": 0,
+            "uncovered": [],
+        }
+        prepared.append((gaintable, tables, interp, maps, fields, weighted, summary))
     own = session is None
     w = session or core_writeback.WriteBack(
         ms, flag_backup=flag_backup, stage=stage, chunk_rows=chunk_rows
     )
     if own:
         w.begin()
+    summaries = [p[-1] for p in prepared]
     try:
         # Issue #85: a new output column is not first filled with DATA and
         # then overwritten; each chunk writes DATA's values where it does
         # not correct (`ApplyContext.fresh`), the bytes the copy gave.
         added = column not in w.colnames()
         fresh = w.ensure_column(column, init="deferred")
-        summary["column_added"] = bool(added)
+        for i, summary in enumerate(summaries):
+            # as one call per group: the first adds the column
+            summary["column_added"] = bool(added) and i == 0
+        angle_tables = {}
         if parang:
-            angle_tables = _field_angles(w, chunk_rows, fields, frame, receptor_angle)
-            summary["frame"] = frame
-            if receptor_angle is not None:
-                summary["receptor_angle"] = float(receptor_angle)
-        ctx = ApplyContext(
-            tables=tables,
-            interp=interp,
-            maps=maps,
-            fields=fields,
-            scan=None if scan is None else [int(s) for s in np.atleast_1d(scan)],
-            applymode=applymode,
-            column=column,
-            weighted=weighted,
-            spectrum=spectrum,
-            sigma_spectrum="SIGMA_SPECTRUM" in has,
-            nchan=nchan,
-            info=info,
-            threads=threads,
-            parang=bool(parang),
-            angle_tables=angle_tables if parang else {},
-            parang_flags=parang_flags,
-            fresh=bool(fresh),
-        )
+            angle_tables = _field_angles(
+                w, chunk_rows, sorted(seen), frame, receptor_angle
+            )
+            for summary in summaries:
+                summary["frame"] = frame
+                if receptor_angle is not None:
+                    summary["receptor_angle"] = float(receptor_angle)
+        ctxs = [
+            ApplyContext(
+                tables=tables,
+                interp=interp,
+                maps=maps,
+                fields=fields,
+                scan=scans,
+                applymode=applymode,
+                column=column,
+                weighted=weighted,
+                spectrum=spectrum,
+                sigma_spectrum="SIGMA_SPECTRUM" in has,
+                nchan=nchan,
+                info=info,
+                threads=threads,
+                parang=bool(parang),
+                angle_tables={
+                    f: a for f, a in angle_tables.items() if f in set(fields)
+                },
+                parang_flags=parang_flags,
+                fresh=bool(fresh),
+            )
+            for _, tables, interp, maps, fields, weighted, _ in prepared
+        ]
         chunks = list(w.chunks(chunk_rows))
         executor = executor or core_tasks.INLINE
-        paths = [str(t) for t in gaintable] if _all_paths(gaintable) else None
+        paths = (
+            [[str(t) for t in p[0]] for p in prepared]
+            if all(_all_paths(p[0]) for p in prepared)
+            else None
+        )
         if executor.inline or paths is None:
             # In this process (tables given as CalTables have no path a
             # worker could read; research/chunk-task-api-1b.md 1.1).
-            partials = (_apply_rows(w, start, nrow, ctx) for start, nrow in chunks)
+            partials = (_apply_chunk(w, start, nrow, ctxs) for start, nrow in chunks)
         else:
-            specs = core_tasks.plan_apply_casa(ms, chunks, ctx, paths)
+            specs = core_tasks.plan_apply_casa(ms, chunks, ctxs, paths)
             partials = executor.map(specs, w)
-        uncovered = set()
+        uncovered = [set() for _ in summaries]
         for part in partials:
             if part is None:
                 continue
             start = part["start"]
-            uncovered.update(part["uncovered"])
-            summary["rows"] += part["rows"]
-            summary["cells_flagged_before"] += part["before"]
-            summary["cells_flagged_after"] += part["after"]
+            for k, g in enumerate(part["groups"]):
+                if g is None:
+                    continue
+                uncovered[k].update(tuple(u) for u in g["uncovered"])
+                summaries[k]["rows"] += g["rows"]
+                summaries[k]["cells_flagged_before"] += g["before"]
+                summaries[k]["cells_flagged_after"] += g["after"]
             w.write(column, start, part["out"])
             if part["flag"] is None:  # a fresh column's unselected chunk
                 continue
             w.write_flags(start, part["flag"])
-            if write_weights:
+            if part["weight"] is not None:
                 w.write("WEIGHT", start, part["weight"])
                 if spectrum:
                     w.write("WEIGHT_SPECTRUM", start, part["wspec"])
         if fresh:
             w.initialised(column)
-        summary["uncovered"] = [
-            {"table": i, "field": info["fields"][f], "spw": s}
-            for i, f, s in sorted(uncovered)
-        ]
+        for summary, unc in zip(summaries, uncovered):
+            summary["uncovered"] = [
+                {"table": i, "field": info["fields"][f], "spw": s}
+                for i, f, s in sorted(unc)
+            ]
     except BaseException as exc:
         if own:
             w.close(error=exc)
         raise
     if own:
         w.close()
-    return summary
+    return summaries
 
 
 # -- the complex term ------------------------------------------------------------
@@ -824,6 +1000,8 @@ __all__ = [
     "ApplyError",
     "apply_complex",
     "applycal",
+    "applycal_groups",
+    "disjoint",
     "field_map",
     "ms_info",
     "separation",
