@@ -325,6 +325,26 @@ pub struct UvTapers {
     pub edge_tukey: f64,
 }
 
+/// WSClean's `-super-weight` and `-weighting-rank-filter` /
+/// `-weighting-rank-filter-size`, with WSClean's defaults (1, 3, 16 cells).
+/// The rank filter is applied when its level is at least 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GridOptions {
+    pub super_weight: f64,
+    pub rank_filter_level: f64,
+    pub rank_filter_size: usize,
+}
+
+impl Default for GridOptions {
+    fn default() -> Self {
+        GridOptions {
+            super_weight: 1.0,
+            rank_filter_level: 3.0,
+            rank_filter_size: 16,
+        }
+    }
+}
+
 impl UvTapers {
     /// Whether any taper or cut is set.
     pub fn any(&self) -> bool {

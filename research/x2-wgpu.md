@@ -545,6 +545,17 @@ rest.
     GIT_CONFIG_VALUE_0=false` in the environment.
 11. **Shared GPU**: the protocol expected about 10 GB free; 0.9–1.0 GB was
     free during the comparator runs and 11 GB during the timing run.
+12. **Post hoc, 2026-12-09 (issues #368, #389, branch `gpu-parity`).** The
+    unit tests' bounds are named after criterion 7 (f64 1e-12, frozen);
+    criterion 4's 1e-10 stays the comparator runs' bound. On the unit
+    test's point source `psf_normalization` is bit-equal on the RTX 4070 Ti
+    (Vulkan, driver 621.01), so `test_psf_normalization_counter_clause`
+    asserts criterion 4's eight-entry clause there; deviation 6 stands for
+    the C, K and whole-array inputs. A skipped GPU test now reports
+    `GPU parity: not run` in `rang-core check`, and `RANG_REQUIRE_GPU=1`
+    makes it fail. The GPU path still refuses unsupported padded sizes;
+    lightcurve snapshots choose a supported one (`core_grid.gpu_padding`,
+    issue #400).
 
 ## Open items
 

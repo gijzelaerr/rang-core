@@ -592,10 +592,53 @@ def preflight(config, info, stages):
             problems += _polcal_problems(config, info)
         if not problems and uses_chain(config):
             problems += cal_refant.problems(config, info["ms"])  # task E0
+    problems += refant_problems(config, info["antennas"], stages)
     if not problems:
         problems += memory_problems(config, info, stages)
     if problems:
         raise Refused("\n".join(problems))
+
+
+def refant_problems(config, antennas, stages):
+    """[message] for every explicit reference antenna the stages would use
+    that is not in the ANTENNA table `antennas` (names): a name not among
+    them, an index out of range (issue #322). The solvers take a string as
+    a name and an integer as an index, so does this; `auto` is checked by
+    `cal_refant.problems`."""
+    slots = []
+    if "calibrate" in stages:
+        cal = config["calibrate"]
+        slots.append(("calibrate.refant", cal["refant"]))
+        for section in core_config.CALIBRATE_SECTIONS:
+            for i, term in enumerate(cal[section]["terms"]):
+                if term.get("refant") is not None:
+                    where = f"calibrate.{section}.terms[{i}].refant"
+                    slots.append((where, term["refant"]))
+    if "selfcal" in stages:  # selfcal_refant: selfcal.refant, else calibrate.refant
+        if config["selfcal"]["refant"] is not None:
+            slots.append(("selfcal.refant", config["selfcal"]["refant"]))
+        elif "calibrate" not in stages:
+            slots.append(("calibrate.refant", config["calibrate"]["refant"]))
+    out = []
+    for where, refant in slots:
+        if refant is None or cal_refant.is_auto(refant):
+            continue
+        for r in refant:
+            if isinstance(r, str):
+                if r not in antennas:
+                    shown = ", ".join(antennas[:3]) + (
+                        ", ..." if len(antennas) > 3 else ""
+                    )
+                    out.append(
+                        f"{where}: no antenna named {r!r} in the ANTENNA table "
+                        f"({len(antennas)} antennas: {shown})"
+                    )
+            elif not 0 <= int(r) < len(antennas):
+                out.append(
+                    f"{where}: no antenna {r} (the ANTENNA table has {len(antennas)} "
+                    f"rows, 0-{len(antennas) - 1})"
+                )
+    return out
 
 
 def _setjy_problems(config, info):
@@ -1129,9 +1172,6 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
     elif ms:
         info = inspect_ms(ms)
         preflight(config, info, stages)
-        missing = _missing_masks(config, config_path, stages)
-        if missing:
-            raise Refused("; ".join(missing))
         warnings = list(scope_warnings(info))
     return config, stages, warnings + booking_warnings(config)
 
@@ -1169,10 +1209,9 @@ def _with_mask(img, config_path, log=None):
     return {**img, "fits_mask": str(_resolve_mask(img["fits_mask"], config_path, log))}
 
 
-def _missing_masks(config, config_path, stages):
-    """Masks a run of `stages` would pass to gemclean that exist neither
-    beside the configuration file nor in the working directory. Masks with
-    `{field}` are not checked here: a missing one fails in gemclean."""
+def _mask_keys(config, stages):
+    """[(key, value)] of the FITS masks a run of `stages` passes to gemclean.
+    Masks with `{field}` are left out: a missing one fails in gemclean."""
     masks = []
     if "image" in stages and config["image"]["fits_mask"] is not None:
         masks.append(("image.fits_mask", config["image"]["fits_mask"]))
@@ -1180,26 +1219,183 @@ def _missing_masks(config, config_path, stages):
         for i, method in enumerate(config["selfcal"]["cleanmask_method"] or []):
             if method not in core_config.CLEANMASK_METHODS and "{field}" not in method:
                 masks.append((f"selfcal.cleanmask_method[{i}]", method))
+    return masks
+
+
+def _missing_masks(config, config_path, stages):
+    """Masks a run of `stages` would pass to gemclean that exist neither
+    beside the configuration file nor in the working directory."""
     return [
         f"{key}: no file {_resolve_path(value, config_path)}"
-        for key, value in masks
+        for key, value in _mask_keys(config, stages)
         if not _resolve_mask(value, config_path).exists()
     ]
 
 
-def _missing_model_files(config, config_path, stages):
-    """The `calibrate.model.lsm` sky model when calibrate runs and no file is
-    there: relative paths are relative to the configuration file, as
-    `model_spec` resolves them for the run. Needs no MS, so `config check`
-    refuses it with or without `--ms`."""
+# Input files above this size are identified by size and modification time
+# in the state, not by their SHA-256 (issue #274).
+LARGE_INPUT_BYTES = 1 << 30
+
+
+def _input_digest(path):
+    """The SHA-256 of the file at `path`, `size=...,mtime_ns=...` above
+    LARGE_INPUT_BYTES, None when it cannot be read."""
+    try:
+        st = path.stat()
+        if st.st_size > LARGE_INPUT_BYTES:
+            return f"size={st.st_size},mtime_ns={st.st_mtime_ns}"
+        return _sha256_file(path)
+    except OSError:
+        return None
+
+
+def stage_inputs(config, config_path, stage):
+    """{key: {"path", "sha256"}} of the input files `stage` reads, whose
+    contents the configuration names only by path (issue #274): the
+    strategies (`flag.strategy`, A terms), `calibrate.model.lsm` and the FITS
+    masks. The state records it per stage; `execute` refuses a finished
+    stage whose files changed, as it refuses a changed configuration.
+    Learned weights are in the stage hash already (`learned.hash_part`)."""
+    keys = [(k, v, _resolve_path) for k, v in _strategy_keys(config, [stage])]
     model = config["calibrate"]["model"]
-    if "calibrate" not in stages or model["source"] != "lsm" or not model["lsm"]:
+    if stage == "calibrate" and model["source"] == "lsm" and model["lsm"]:
+        keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
+    keys += [(k, v, _resolve_mask) for k, v in _mask_keys(config, [stage])]
+    img = config["image"]
+    if (
+        stage == "selfcal"
+        and not config["selfcal"]["cleanmask_method"]
+        and img["fits_mask"] is not None
+        and "{field}" not in img["fits_mask"]
+    ):  # selfcal_image_settings: the image section's mask
+        keys.append(("image.fits_mask", img["fits_mask"], _resolve_mask))
+    out = {}
+    for key, value, resolve in keys:
+        path = resolve(value, config_path)
+        out[key] = {"path": str(path), "sha256": _input_digest(path)}
+    return out
+
+
+def _inputs_changed(entry, inputs, config_path):
+    """Keys of `inputs` whose contents differ from what the finished stage
+    `entry` recorded. An entry from before issue #274 has no `inputs`: its
+    flag summary's `strategy_sha256` (of the strategy text) is compared when
+    it has one; otherwise nothing can be compared and the stage is kept."""
+    recorded = entry.get("inputs")
+    if recorded is None:
+        old = (entry.get("summary") or {}).get("strategy_sha256")
+        if old and "flag.strategy" in inputs:
+            try:
+                text = Path(inputs["flag.strategy"]["path"]).read_text(encoding="utf-8")
+            except OSError:
+                return []
+            if hashlib.sha256(text.encode("utf-8")).hexdigest() != old:
+                return ["flag.strategy"]
         return []
-    path = _resolve_path(model["lsm"], config_path)
-    if path.is_file():
-        return []
+    return [
+        key
+        for key, item in inputs.items()
+        if key in recorded and recorded[key].get("sha256") != item["sha256"]
+    ]
+
+
+def code_identity():
+    """What code makes a stage (issue #272): the rang-core distribution
+    version, `git describe` of the checkout (None for an installed wheel)
+    and the extension's SHA-256, as the receipt's `source` records them."""
+    from . import core_cli
+
+    extension = core_cli._extension()
+    describe = core_cli._git("describe", "--always", "--dirty", "--tags")
+    return {
+        "rang_core": core_cli._distribution_version(),
+        "git": describe.strip() if describe else None,
+        "extension_sha256": extension["sha256"] if extension else None,
+    }
+
+
+def _code_text(code):
+    parts = [f"rang-core {code.get('rang_core') or 'unknown'}"]
+    if code.get("git"):
+        parts.append(f"git {code['git']}")
+    if code.get("extension_sha256"):
+        parts.append(f"extension {code['extension_sha256'][:12]}")
+    return ", ".join(parts)
+
+
+def _strategy_keys(config, stages):
+    """[(key, value)] of every Tricolour strategy a run of `stages` reads:
+    `flag.strategy` for flag, and for calibrate each A term's `strategy`
+    (else `flag.strategy`, as `_calibrate_plan` falls back)."""
+    out = []
+    if "flag" in stages and config["flag"]["strategy"]:
+        out.append(("flag.strategy", config["flag"]["strategy"]))
+    if "calibrate" in stages:
+        for section in ("primary", "secondary"):
+            for i, term in enumerate(config["calibrate"][section]["terms"]):
+                if term["type"] != "A":
+                    continue
+                value = term["strategy"] or config["flag"]["strategy"]
+                if value:
+                    out.append((f"calibrate.{section}.terms[{i}].strategy", value))
+    return out
+
+
+def strategy_problems(text):
+    """[message] for a Tricolour strategy the flag stage could not run: a
+    line the parser refuses, a step without a task or with an unknown one,
+    unused or bad kwargs (what `core_flag.parse_strategy` and `encode_steps`
+    raise at stage time), naming the step (issue #323)."""
+    try:
+        steps = core_flag.parse_strategy(text)
+    except ValueError as exc:
+        return [str(exc)]
+    if not steps:
+        return ["no strategy steps"]
+    out = []
+    for i, step in enumerate(steps):
+        name = step.get("name") or "unnamed"
+        task = step.get("task")
+        if task not in core_flag.TASK_CODES:
+            known = ", ".join(sorted(core_flag.TASK_CODES))
+            what = "no task" if task is None else f"unknown task {task!r}"
+            out.append(f"step {i + 1} ({name}): {what} (known: {known})")
+            continue
+        try:
+            core_flag.encode_steps([step])
+        except (ValueError, TypeError, KeyError) as exc:
+            out.append(f"step {i + 1} ({name}, {task}): {exc}")
+    return out
+
+
+def _missing_model_files(config, config_path, stages):
+    """Input files a run of `stages` reads that are missing or unusable, as
+    refusal messages: the `calibrate.model.lsm` sky model, `flag.strategy`
+    and the A terms' strategies (which must also parse and encode,
+    `strategy_problems`), and the FITS masks (`_missing_masks`). Relative
+    paths are relative to the configuration file, as the run resolves them.
+    Needs no MS, so `config check` refuses them with or without `--ms`
+    (issue #323)."""
     why = "paths are relative to the configuration file"
-    return [f"calibrate.model.lsm: no file {path} ({why})"]
+    out = []
+    model = config["calibrate"]["model"]
+    if "calibrate" in stages and model["source"] == "lsm" and model["lsm"]:
+        path = _resolve_path(model["lsm"], config_path)
+        if not path.is_file():
+            out.append(f"calibrate.model.lsm: no file {path} ({why})")
+    parsed = set()
+    for key, value in _strategy_keys(config, stages):
+        path = _resolve_path(value, config_path)
+        if not path.is_file():
+            out.append(f"{key}: no file {path} ({why})")
+            continue
+        if path in parsed:
+            continue
+        parsed.add(path)
+        for text in strategy_problems(path.read_text(encoding="utf-8")):
+            out.append(f"{key}: {path}: {text}")
+    out += _missing_masks(config, config_path, stages)
+    return out
 
 
 # -- MSv4 stores (research/msv4-cli.md) -------------------------------------------
@@ -1329,6 +1525,10 @@ def inspect_store(config, config_path, store, stages):
         except (ValueError, KeyError, OSError) as exc:
             raise Refused(f"{store}: {exc}") from exc
         complex_fields(config, info)  # field tokens refused here (Refused)
+        if "calibrate" in stages and info.get("antennas"):
+            problems = refant_problems(config, info["antennas"], stages)
+            if problems:
+                raise Refused(f"{store}: " + "; ".join(problems))
         for section in core_config.CALIBRATE_SECTIONS:
             for term in config["calibrate"][section]["terms"]:
                 fields, rows = solve_rows(config, info, section, term)
@@ -3893,10 +4093,26 @@ def _alive(entry):
     return True
 
 
-def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
+def execute(
+    config,
+    config_path,
+    ms,
+    stages,
+    run_dir=None,
+    force=(),
+    log=print,
+    keep_stale_code=False,
+):
     """Run `stages` (in the order of `core_config.STAGES`) on `ms`, resuming
     from the run directory. Returns the state. Raises Refused before
-    anything runs, or StageFailed with the state saved."""
+    anything runs, or StageFailed with the state saved.
+
+    A finished stage is skipped unless forced; it is refused when its
+    configuration (`core_config.stage_hash`) or the contents of its input
+    files (`stage_inputs`, issue #274) changed. A stage made
+    by other code (`code_identity`) is a warning, and is marked stale (it
+    runs again) when a release in `core_config.BEHAVIOUR_CHANGES` changed
+    it, unless `keep_stale_code` (issue #272)."""
     ms = Path(ms).resolve()
     stages = [s for s in core_config.STAGES if s in stages]
     force = set(core_config.STAGES if "all" in force else force)
@@ -3907,7 +4123,6 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
         info = inspect_ms(ms)
         preflight(config, info, stages)
     missing = _missing_model_files(config, config_path, stages)
-    missing += _missing_masks(config, config_path, stages)
     if missing:
         raise Refused("; ".join(missing))
     functions = (
@@ -3930,27 +4145,55 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
             *booking_warnings(config),
         ]:
             log(f"rang-core: warning: {text}")
+        code = code_identity()
+        inputs = {stage: stage_inputs(config, config_path, stage) for stage in stages}
         conflicts = []
         for stage in stages:  # before anything runs
             entry = state["stages"].get(stage, {})
             status = entry.get("status")
             if status == "running" and _alive(entry):
                 raise Refused(f"{stage} is running in process {entry['pid']}")
-            if (
-                status == "done"
-                and stage not in force
-                and entry.get("config_sha256") != core_config.stage_hash(config, stage)
-            ):
+            if status != "done" or stage in force:
+                continue
+            made_by = entry.get("code")
+            if made_by and made_by != code:
+                # Issue #272: always say so; rerun only where a release in
+                # core_config.BEHAVIOUR_CHANGES changed the stage's outputs.
+                changed = core_config.behaviour_changes(
+                    made_by.get("rang_core"), code["rang_core"], stage
+                )
+                log(
+                    f"rang-core: warning: {stage} was made by {_code_text(made_by)}; "
+                    f"this is {_code_text(code)}"
+                )
+                if changed and not keep_stale_code:
+                    entry["status"] = "stale"
+                    entry["stale_since"] = f"rang-core {', '.join(changed)}"
+                    log(
+                        f"rang-core: {stage}: stale: rang-core {', '.join(changed)} "
+                        f"changed its outputs (CHANGELOG, Behaviour changes); it runs "
+                        "again (--keep-stale-code keeps it)"
+                    )
+                    continue
+            how = (
+                f"run it again with `rang-core {stage} ... --force` or `rang-core "
+                f"run ... --force {stage}`"
+                + (
+                    ", which first restores the flags saved before it"
+                    if stage in WRITES_FLAGS
+                    else ""
+                )
+            )
+            if entry.get("config_sha256") != core_config.stage_hash(config, stage):
                 conflicts.append(
                     f"{stage} finished with a different configuration "
-                    f"({STAGE_SECTIONS_TEXT[stage]}); run it again with "
-                    f"`rang-core {stage} ... --force` or `rang-core run ... "
-                    f"--force {stage}`"
-                    + (
-                        ", which first restores the flags saved before it"
-                        if stage in WRITES_FLAGS
-                        else ""
-                    )
+                    f"({STAGE_SECTIONS_TEXT[stage]}); {how}"
+                )
+                continue
+            for key in _inputs_changed(entry, inputs[stage], config_path):
+                conflicts.append(
+                    f"{stage} finished with other contents of {key} "
+                    f"({inputs[stage][key]['path']}); {how}"
                 )
         if conflicts:
             raise Refused("\n".join(conflicts))
@@ -3961,12 +4204,20 @@ def execute(config, config_path, ms, stages, run_dir=None, force=(), log=print):
             digest = core_config.stage_hash(config, stage)
             status = entry.get("status")
             if status == "done" and stage not in force:
+                if "inputs" not in entry and inputs[stage]:
+                    # A stage finished before issue #274 adopts the files now
+                    # there, so that a later edit is seen.
+                    entry["inputs"] = inputs[stage]
+                    entry["inputs_adopted"] = _iso()
+                    run.save()
                 log(f"rang-core: {stage}: done {entry.get('finished')}, skipped")
                 continue
             attempt = {
                 "status": "running",
                 "config_sha256": digest,
                 "sections": list(core_config.STAGE_SECTIONS[stage]),
+                "inputs": inputs[stage],
+                "code": code,
                 "started": _iso(),
                 "pid": os.getpid(),
                 "host": socket.gethostname(),

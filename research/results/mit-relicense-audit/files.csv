@@ -665,6 +665,7 @@ core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
 tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
 tests/test_run_speed_pass_cache.py,93,a,-,-,-,0,-,-
+tests/test_run_hygiene.py,318,a,-,-,-,0,-,-
 core/src/gemclean/replay.rs,214,a,-,-,-,0,-,-
 tests/test_gemclean_replay.py,90,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/dsize_cut.py,130,a,-,-,-,0,-,-
@@ -766,3 +767,15 @@ tests/test_setjy_check.py,182,a,-,-,-,0,-,-
 tools/output_hash_gate.py,483,a,-,-,-,0,-,-
 tools/determinism_matrix.py,335,a,-,-,-,0,-,-
 tests/test_output_hash_gate.py,109,a,-,-,-,0,-,-
+tools/lofar_l0/inspect_ms.py,69,a,-,-,-,0,-,-
+python/rang/lofar.py,265,a,-,-,-,0,-,-
+tests/test_lofar_l0.py,141,a,-,-,-,0,-,-
+tools/lofar_l0/oracle.sh,84,a,-,-,-,0,-,-
+tools/lofar_l0/compare.py,190,a,-,-,-,0,-,-
+tools/lofar_l0/run_rang.py,97,a,-,-,-,0,-,-
+tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
+tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
+tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
+tools/gpu_parity.py,283,a,-,-,-,0,-,-
+research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
+tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-

@@ -96,7 +96,7 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
         ]
         assert given == positional == ["config", "ms"]
         named = {"--" + cab.param_name(f) for f in fields if f not in given}
-        assert named == set(options) == {"--run-dir", "--force"}
+        assert named == set(options) == {"--run-dir", "--force", "--keep-stale-code"}
         assert isinstance(options["--force"], argparse._StoreTrueAction)
         # The argv the cab builds is what the user types, and rang's own
         # parser reads it back to the same values.
