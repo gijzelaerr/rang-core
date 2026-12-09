@@ -774,3 +774,6 @@ tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
 tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
 tools/gpu_parity.py,283,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-

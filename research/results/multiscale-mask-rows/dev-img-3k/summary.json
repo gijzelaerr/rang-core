@@ -1,0 +1,53 @@
+{
+ "main-1": {
+  "image_seconds": 1064.9,
+  "max_rss_gb": 18.09,
+  "find_maxima_seconds": 117.25200350299994,
+  "differences": null,
+  "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-main/bin/rang-core",
+  "threads": 8,
+  "host": "nash"
+ },
+ "branchv1-1": {
+  "image_seconds": 1046.4,
+  "max_rss_gb": 18.08,
+  "find_maxima_seconds": 103.1332915880001,
+  "differences": [
+   "image/summary.json: 384936bef414 -> 40891ac471d4"
+  ],
+  "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
+  "threads": 8,
+  "host": "nash"
+ },
+ "branch-1": {
+  "image_seconds": 1071.6,
+  "max_rss_gb": 18.08,
+  "find_maxima_seconds": 104.88881331900018,
+  "differences": [
+   "image/summary.json: 384936bef414 -> 6454e9cbe2c7"
+  ],
+  "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
+  "threads": 8,
+  "host": "nash"
+ },
+ "main-2": {
+  "image_seconds": 1073.0,
+  "max_rss_gb": 18.09,
+  "find_maxima_seconds": 123.00412093099999,
+  "differences": [],
+  "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-main/bin/rang-core",
+  "threads": 8,
+  "host": "nash"
+ },
+ "branch-2": {
+  "image_seconds": 1056.8,
+  "max_rss_gb": 18.09,
+  "find_maxima_seconds": 100.77343220499996,
+  "differences": [
+   "image/summary.json: 384936bef414 -> 6454e9cbe2c7"
+  ],
+  "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
+  "threads": 8,
+  "host": "nash"
+ }
+}
