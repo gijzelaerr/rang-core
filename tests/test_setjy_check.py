@@ -183,3 +183,67 @@ def test_set_model_extrapolates_and_records_the_span(tmp_path):
         t.putcell("CHAN_FREQ", 0, np.linspace(0.9e9, 1.6e9, 16))
     receipt = calmodels.set_model(ms, "TGT", {**plain, "extrapolate": True})
     assert "extrapolated" not in receipt
+
+
+@pytest.mark.parametrize(
+    "model, key, owner",
+    [
+        ({"source": "manual", "standard": "SR2016"}, "standard", "setjy"),
+        ({"source": "lsm", "lsm": "a.lsm", "standard": "caracal"}, "standard", "setjy"),
+        ({"source": "setjy", "flux_jy": [1.0]}, "flux_jy", "manual"),
+        ({"source": "setjy", "reffreq_hz": 1e9}, "reffreq_hz", "manual"),
+        ({"source": "lsm", "lsm": "a.lsm", "spix": [-0.7]}, "spix", "manual"),
+        ({"source": "setjy", "lsm": "a.lsm"}, "lsm", "lsm"),
+        ({"source": "unity", "column": "MY_MODEL"}, "column", "column"),
+        ({"source": "column", "polindex": [0.1]}, "polindex", "manual"),
+    ],
+)
+def test_keys_the_source_ignores_are_refused(model, key, owner):
+    manual = {"flux_jy": [1.0], "reffreq_hz": 1e9}
+    if model["source"] == "manual":
+        model = {**manual, **model}
+    (text,) = [t for p, t in refusals(model) if p == f"calibrate.model.{key}"]
+    assert f"only with source: {owner}" in text
+    assert f"source: {model['source']} would ignore it" in text
+    if model["source"] == "manual":  # the pointer to the right keys
+        assert "flux_jy, spix, reffreq_hz" in text
+
+
+def test_keys_at_their_default_are_not_refused():
+    # column has a default (MODEL_DATA), not null: only another value counts.
+    assert paths({"source": "setjy", "column": "MODEL_DATA"}) == set()
+    assert paths({"source": "lsm", "lsm": "a.lsm", "extrapolate": False}) == set()
+    assert paths({"source": "column", "column": "MY_MODEL"}) == set()
+
+
+def test_ignored_key_refusals_leave_the_stage_hash():
+    # The check refuses; it adds no key, so valid configurations hash as before.
+    base = resolve({"source": "setjy", "standard": "caracal"})
+    assert core_config.stage_hash(base, "calibrate") == core_config.stage_hash(
+        resolve({"source": "setjy", "standard": "caracal", "column": "MODEL_DATA"}),
+        "calibrate",
+    )
+
+
+def _lsm_config(tmp_path, lsm):
+    path = tmp_path / "c.yaml"
+    path.write_text(
+        "version: 1\n"
+        "run: {stages: [calibrate]}\n"
+        f"calibrate: {{model: {{source: lsm, lsm: {lsm}}}}}\n"
+    )
+    return path
+
+
+def test_config_check_refuses_a_missing_lsm_file_without_an_ms(tmp_path):
+    path = _lsm_config(tmp_path, "pks1934-638.lsm")
+    with pytest.raises(pipe.Refused, match="calibrate.model.lsm: no file") as err:
+        pipe.check_config(path)
+    assert str(tmp_path / "pks1934-638.lsm") in str(err.value)
+    assert "relative to the configuration file" in str(err.value)
+    (tmp_path / "pks1934-638.lsm").write_text("")
+    config, stages, _ = pipe.check_config(path)
+    assert stages == ["calibrate"]
+    # Not checked when calibrate does not run.
+    (tmp_path / "pks1934-638.lsm").unlink()
+    assert pipe._missing_model_files(config, path, ["image"]) == []

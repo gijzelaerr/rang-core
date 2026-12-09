@@ -149,6 +149,22 @@ mod tests {
         assert_eq!(radices(13 * 9 * 5), Some(vec![3, 3, 5, 13]));
     }
 
+    /// `core_grid.GPU_FFT_PRIMES` (issue #400) mirrors this: a length is
+    /// supported exactly when its prime factors are 2, 3, 5, 7, 11 and 13.
+    #[test]
+    fn radices_take_exactly_the_python_mirror_primes() {
+        for n in 1..=5000_usize {
+            let mut rest = n;
+            for p in [2, 3, 5, 7, 11, 13] {
+                while rest.is_multiple_of(p) {
+                    rest /= p;
+                }
+            }
+            assert_eq!(radices(n).is_some(), rest == 1, "n = {n}");
+        }
+        assert!(radices(2460).is_none() && radices(2464).is_some());
+    }
+
     #[test]
     fn stockham_scheme_matches_a_direct_dft() {
         // Factors 2, 3, 4, 5, 7, 11, 13 and lengths 1, 2, 16, 616.

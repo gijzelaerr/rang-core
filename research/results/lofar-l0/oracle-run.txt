@@ -1,0 +1,31 @@
+ok prep-hba-concat 0:02.12
+ok prep-hba-predict 0:01.52
+ok prep-hba-nocut-concat 0:01.15
+ok prep-hba-nocut-predict 0:01.79
+ok prep-lba-concat 0:01.52
+ok prep-lba-predict 0:04.16
+{'DATA': ('<c8', (540, 320, 4)), 'MODEL_DATA': ('<c8', (540, 320, 4)), 'FLAG': ('|b1', (540, 320, 4)), 'WEIGHT_SPECTRUM': ('<f4', (540, 320, 4)), 'UVW': ('<f8', (540, 3)), 'ANTENNA1': ('<i4', (540,)), 'ANTENNA2': ('<i4', (540,)), 'TIME': ('<f8', (540,)), 'FLAG_ROW': ('|b1', (540,))}
+{'DATA': ('<c8', (2812, 160, 4)), 'MODEL_DATA': ('<c8', (2812, 160, 4)), 'FLAG': ('|b1', (2812, 160, 4)), 'WEIGHT_SPECTRUM': ('<f4', (2812, 160, 4)), 'UVW': ('<f8', (2812, 3)), 'ANTENNA1': ('<i4', (2812,)), 'ANTENNA2': ('<i4', (2812,)), 'TIME': ('<f8', (2812,)), 'FLAG_ROW': ('|b1', (2812,))}
+{'DATA': ('<c8', (2812, 8, 4)), 'FLAG': ('|b1', (2812, 8, 4)), 'WEIGHT_SPECTRUM': ('<f4', (2812, 8, 4)), 'UVW': ('<f8', (2812, 3)), 'ANTENNA1': ('<i4', (2812,)), 'ANTENNA2': ('<i4', (2812,)), 'TIME': ('<f8', (2812,)), 'FLAG_ROW': ('|b1', (2812,))}
+ok solve-hba-A-diagonal 0:34.83
+ok solve-hba-B-diagonal 0:30.70
+ok solve-lba-L-diagonal 1:28.25
+ok solve-hba-A-diagonalphase 0:13.73
+ok solve-hba-B-diagonalphase 0:14.15
+ok solve-lba-L-diagonalphase 1:30.27
+ok solve-hba-A-scalarphase 0:15.31
+ok solve-hba-B-scalarphase 0:34.04
+ok solve-lba-L-scalarphase 1:33.93
+ok solve-hba-D-diagonal 0:01.76
+ok solve-hba-C-diagonal 0:03.48
+ok solve-hba-D-diagonalphase 0:01.66
+ok solve-hba-C-diagonalphase 0:02.23
+ok solve-hba-D-scalarphase 0:01.95
+ok solve-hba-C-scalarphase 0:01.80
+ok solve-hba-nocut-X-diagonal 0:46.36
+
+real	8m14.262s
+user	0m0.624s
+sys	0m2.812s
+
+[exited with code 0]

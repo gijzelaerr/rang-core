@@ -46,6 +46,51 @@ STAT_NAMES = (
 )
 
 
+# The prime factors the GPU FFT takes (core/src/gpu/fft.rs `radices`: fours,
+# a two and odd primes up to MAX_RADIX 16); a padded size with any other
+# prime factor is refused by the GPU path (issue #400).
+GPU_FFT_PRIMES = (2, 3, 5, 7, 11, 13)
+
+
+def padded_size(n, padding=1.2):
+    """WSClean's padded inversion size of an `n`-pixel axis, as the core's
+    `grid::Settings::padded_size` computes it: `ceil(n * padding)` rounded up
+    to a multiple of four."""
+    size = math.ceil(n * float(padding))
+    return size + (4 - size % 4) % 4
+
+
+def gpu_fft_supported(n):
+    """Whether the GPU FFT takes a length-`n` axis."""
+    rest = int(n)
+    for prime in GPU_FFT_PRIMES:
+        while rest > 1 and rest % prime == 0:
+            rest //= prime
+    return rest == 1
+
+
+def gpu_padding(n, padding=1.2):
+    """A padding factor for an `n`-pixel axis whose padded size the GPU FFT
+    takes (issue #400): `padding` itself when WSClean's size is supported
+    (2000 at 1.2 pads to 2400, unchanged), otherwise the factor that gives
+    the next supported multiple of four (2048 at 1.2: 2460 = 4 x 3 x 5 x 41
+    becomes 2464 = 2^5 x 7 x 11). The CPU and GPU paths given the same
+    factor grid on the same padded size."""
+    target = padded_size(n, padding)
+    if gpu_fft_supported(target):
+        return padding
+    while not gpu_fft_supported(target):
+        target += 4
+    factor = target / n
+    while padded_size(n, factor) > target:
+        factor = math.nextafter(factor, 0.0)
+    while padded_size(n, factor) < target:
+        factor = math.nextafter(factor, math.inf)
+    if padded_size(n, factor) != target:  # pragma: no cover - arithmetic guard
+        raise ValueError(f"no padding factor gives {target} for {n} pixels")
+    return factor
+
+
 DEVICE_ENV = "RANG_GRIDDER_DEVICE"
 PRECISION_ENV = "RANG_GRIDDER_GPU_PRECISION"
 DEVICES = ("cpu", "gpu")

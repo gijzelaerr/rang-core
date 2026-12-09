@@ -1,0 +1,4 @@
+{"kind": "residual", "A": "ref/Xg/image", "B": "ref/O/img-3", "n_blank": 400, "S23_median_d_ann_ujy_beam": -6.096740207794937, "blank_median_d_ann_ujy_beam": -0.6315549399005249, "I_null_ujy_beam": [-7.4787224093597615, 6.902550921950024]}
+{"kind": "residual", "A": "arms/g13/image", "B": "ref/O/img-3", "n_blank": 400, "S23_median_d_ann_ujy_beam": 0.09674931789049879, "blank_median_d_ann_ujy_beam": -0.030154183150443714, "I_null_ujy_beam": [-0.20078005036339164, 0.11318297765683383]}
+{"kind": "residual", "A": "arms/c-o12/img", "B": "arms/c-o13/img", "n_blank": 400, "S23_median_d_ann_ujy_beam": -6.016009137965739, "blank_median_d_ann_ujy_beam": -0.41067505662795156, "I_null_ujy_beam": [-7.565651344521029, 7.111398645065492]}
+{"kind": "residual", "A": "arms/c-ws13/img", "B": "ref/O/img-3", "n_blank": 400, "S23_median_d_ann_ujy_beam": 0.7027633728284854, "blank_median_d_ann_ujy_beam": -0.44965514689465635, "I_null_ujy_beam": [-2.2790281946072355, 1.3903481885790825]}

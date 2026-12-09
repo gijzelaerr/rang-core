@@ -16,56 +16,109 @@ the release notes are the section of this file for that version.
   the selfcal stage hash are unchanged. Only Sd terms take the pass. On #65's cut it flags the same cells as
   QuartiCal 0.2.7 (Jaccard 0.992), and the final image matches QuartiCal's gains and flags to a few µJy per source;
   the frozen reading is "partial" (`research/selfcal-madflags.md`).
-- Calibrate (issue #76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard`
-  that the run would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual
-  models with Stokes I not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too.
-  Given an MS, the check also refuses a primary field not in the setjy standard, a model not verified against
-  CASA, and channels outside the model's valid range, which the run refused only when writing the model.
-- Calibrate (issue #77): `calibrate.model.extrapolate: true` (setjy only) evaluates the standard's polynomial
-  outside its valid frequency range, such as the CARACal 2016 PKS 0408-65 cubic (843 MHz–20 GHz) at UHF. The run
-  warns and records the out-of-range span per field and window under `extrapolated` in the model receipt. The
-  default, `false`, keeps the earlier refusal; without the key, or with `false`, the stage hash is unchanged.
+- Calibrate (issue #312): every term records its seconds split into read, prepare, solve and write, and its MS I/O
+  counts, in the calibrate summary and the log (`rang-core watch` shows the running term). On dev-cal (nash, shared
+  host) the split is read 488, prepare 588, solve 123, write 51 s; outputs are unchanged.
+- Calibrate (issue #78): the calibrator fields' columns are read once per run into a scratch cache beside the MS and
+  served from it to every later term (`RANG_FIELD_CACHE=0` turns it off). Outputs are byte-identical; no wall-time
+  gain shown on a shared host (dev-cal calibrate 1,417 -> 1,454 s, single runs).
+- Calibrate (issue #79): FLAG and FLAG_ROW writes of the cached fields are held and written once at the end of the run.
+  Outputs are byte-identical (dev-cal `differences: []`); no wall-time claim (see #78).
+- Apply (issue #85): a new output column is written once, without first copying DATA into it, and rows that get
+  overwritten are not read. Outputs are byte-identical; apply's peak RSS on dev-smoke 5.47 -> 4.55 GB.
+- `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
+  an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
+  and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),
+  and a strategy the flag stage could not run: a line the parser refuses, a step without a task or with an unknown
+  one, unused or bad keywords, named by step. Before, these failed at the stage start, after earlier stages ran.
+  `examples/gc-mosaic/rcw41.yaml` and `tests/data/w2/e2b.yaml` named a strategy beside them that was not in the
+  repository: CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` (the copy beside
+  `research/results/e2-acceptance-scripts/e2b.yaml`) is now there, so the tutorial's `config check` passes. Of the
+  170 in-repo configurations, 90 passed `config check` without an MS before and 43 now; `core_config.validate` is
+  unchanged (113 of 170). The 47 newly refused are archived run configurations under `research/results` whose
+  strategy was not archived beside them (as 23 already were for an unarchived sky model); they are left refused.
+- `rang-core config check CONFIG MS` and `run` ([#322](https://github.com/gijzelaerr/rang-core/issues/322)): refuse
+  an explicit reference antenna (`calibrate.refant`, a term's `refant`, `selfcal.refant`) that is not in the
+  ANTENNA table, a name not among the names or an index out of range, before anything is written. Before,
+  `refant: m999` passed and calibrate died with a traceback after flag. Not done: the warning for a first refant
+  flagged in more than half the calibrator rows.
+- `rang-core run` and the single stages ([#274](https://github.com/gijzelaerr/rang-core/issues/274)): each stage
+  records the SHA-256 of the input files it reads (`flag.strategy`, A-term strategies, `calibrate.model.lsm`, FITS
+  masks, without those with `{field}`; size and modification time above 1 GiB) as `inputs` in `state.json`; a finished stage whose files changed
+  is refused as a changed configuration is, until forced. Stage hashes (`config_sha256`) are unchanged for every
+  configuration: the digests are compared beside them, not hashed in. A stage finished before this change has no
+  record: the flag stage compares its summary's `strategy_sha256` (a mismatch refuses), and every such stage then
+  adopts the files as they are.
+- `rang-core run` and the single stages ([#272](https://github.com/gijzelaerr/rang-core/issues/272)): each stage
+  records the code that made it (`code`: rang-core version, `git describe` of a checkout, the extension's
+  SHA-256). Resuming with other code warns and keeps the stage, except where a release between the two versions
+  changed that stage's outputs (`core_config.BEHAVIOUR_CHANGES`, from the CHANGELOG's Behaviour changes: 0.5.0
+  calibrate, image, selfcal; 0.6.0 image, selfcal): such a stage is marked stale and runs again, as a stage after
+  a rerun one does, and the stages after it follow; `--keep-stale-code` keeps it. A stage with no recorded code
+  (made before this change) is kept without a warning. Add a row to the table in every release that changes
+  outputs.
+- GPU parity can no longer pass silently (issue #368): the Rust GPU tests write `GPU parity ran: <adapter>` or
+  `GPU parity not run: <reason>` past libtest's capture, `rang-core check` prints `GPU parity: ...` from those lines
+  (and keeps it in `--json`), says `not run (core-test-gpu not selected)` when the step is left out, and on GPU hosts
+  (`GPU_HOSTS`: glacier) runs the step with the new `RANG_REQUIRE_GPU=1`, which turns a missing adapter or SHADER_F64
+  into a failure. `tests/test_x2_gpu.py` honours the same variable. The f32 1e-4 limit is in `docs/limits.md`.
+- GPU test bounds follow `research/x2-wgpu.md` (issue #389): named constants cite criterion 7's frozen 1e-12
+  (criterion 4's 1e-10 is the comparator runs' bound), and a new test asserts all eight stats entries exactly on the
+  unit input, where `psf_normalization` is bit-equal (it differs by 2-4e-16 only on the C, K and whole-array inputs).
+- `tools/gpu_parity.py` and `docs/agents/gpu-parity.md` (issue #405): the GPU parity run for the GPU host. It books the
+  GPU, runs the Rust GPU tests, `tests/test_x2_gpu.py` and the public fixture's f64 image against the CPU (1e-10 of
+  the peak, counters exact) with `RANG_REQUIRE_GPU=1`, and writes a JSON record to `outputs/gpu-parity/`. No
+  schedule is created; the page gives the weekly command for the owner to decide on.
+- Lightcurve snapshots with `--gridder wstack` pad to the next size the GPU FFT takes (issue #400,
+  `core_grid.gpu_padding`) on both devices, instead of the GPU refusing: 2048² pads to 2464, not 2460. GPU against
+  CPU 5.6e-16 of the peak (bound 1e-6); 2.1 s against 8.5 s per snapshot (small synthetic cut, glacier, 4 threads).
+  Sizes the GPU already took (2000² → 2400) are unchanged. The CPU w-stacking image at 2048² moves by 7.7e-3 of the
+  peak (1.6e-4 in the inner half) from the padding change; the default gridder (wgrid) is untouched.
+- Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
+  would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
+  with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
+  `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
+- Calibrate (issue #41, closed null): the DL4a gain-solve warm start is removed (`diag::solve_from`, the `start=`
+  argument of `cal_gain_solve` and `cal_selfcal.solve`); no pipeline path passed one, so results are unchanged.
+- GeMClean (issue #32): the `-reorder` memory test now fails if beam exteriors stay resident during the PSF builds
+  (the heap after the builds may grow by less than the later beams' exteriors); the overall peak bound, set by the
+  read's chunk buffers, could not see them.
+- GeMClean (issue #65, `research/flux-gap-65.md` follow-up 2): `-padding <f>` (WSClean's flag) sizes the imaging
+  weight grid, and so the uv cell of uniform and Briggs weighting. GeMClean pads no image, because its gridder is exact.
+  The default, 1.2, is unchanged and byte-identical. WSClean sizes its weight grid from the padded image, so an
+  argv with `-padding 1.3` gave a different weighting in GeMClean. That was the whole imager part of #65's Q3 flux gap
+  (GeMClean with `-padding 1.3` against WSClean: median flux ratio 1.0003, equal rms). Pipelines can pass it through
+  `image.extra_args`.
+- gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
+  `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
+  whatever field is imaged), `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
+  CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) and
+  `WSCDATAC` (the column read) are not written, so runs in two directories, and a selfcal round's gains applied at
+  read against the corrected column, still write the same bytes. Pixel data are byte-identical to before (29
+  files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
+- gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
+  slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
+- gemclean: `-super-weight <f>`, `-weighting-rank-filter <level>` and `-weighting-rank-filter-size <n>`, with
+  WSClean's names, semantics and defaults (1, 3, 16; a level below 1 switches the filter off). They were
+  implemented in the weight grid but fixed at the defaults. Without the flags images are byte-identical (dirty and
+  PSF data on dev-smoke). Against WSClean 3.7 on dev-smoke field 3 (1,536² × 6″, Briggs 0, dirty and PSF):
+  `-super-weight 2` and `0.5`, rank filter 0, and rank filter 1.5 over 8 cells agree to 2.5-4.0e-6 of the dirty
+  peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
+  within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
 
-- Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
-  `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation
-  calibrator's scans, instead of one per scan, as CARACal (`combine='scan'`) and CASA's polcal default
-  (`'obs,scan'`). Results change only for an Xf without `combine` on a polarisation calibrator with more than one
-  scan, and the Df solved after it; every configuration on record already writes `combine: scan` for Xf, so their
-  results and stage hashes are unchanged. `combine: ''` gives the earlier per-scan solve. KCROSS stays per scan by
-  default (CASA's gaincal, CARACal); `combine: scan` is recommended for it when the polarisation calibrator's scans
-  are hours apart (the calibrate how-to).
-- Calibrate (issue #74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional
-  `scan:` (such as `"21"`, `"17,21~23"` or a list) and `timerange:` (such as `"2026/03/01/20:10:00~20:40:00"` or
-  `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented subset (other forms are
-  configuration errors), restricting the rows that term solves on within `data.scans`; applying the table is
-  unchanged. Refused on `complex`. Without the keys the configuration, its stage hash and the outputs are as before.
-- Calibrate: `rang.cal_select` (the `scan` and `timerange` selection above) rewritten clean-room from casacore note
-  263 and casadocs (`research/cal-select.md` section 7); now MIT. Selections now follow those documents: `>T` and
-  `<T` exclude the bound, a single `T` takes rows within one integration (the first row's EXPOSURE), `N~N` is
-  accepted, and `&` between scan clauses (`>=N&<=M`) is a configuration error. Without the keys nothing changes.
-- Removed (research closed as null; off by default, so outputs without them are the same bytes):
-  `gemclean -multiscale-lattice` (added earlier in this cycle; `research/coarse-scales.md`, N7 closed as null on
-  2026-12-07, rule 2 failed for both lattices) and `gemclean -multiscale-bias-reference` and
-  `-multiscale-point-cap` (issue #23 step 4, `research/multiscale-flux-fix.md`, null on 2026-11-16). `-no-negative`
-  stays. The reports lose `lattice_rule`, `lattice_step`, `bias_reference` and `point_cap`, which only those flags wrote.
-- `tools/dev_bench.py` hashes gemclean's `memory_estimate` without the figures made from the measured resident memory
-  (`bytes`, `gib`, the phases' `bytes`, `resident`, `resident_peak`, `cache_hold`, `channels_at_once`), so two
-  identical runs no longer differ there.
-- GeMClean memory, third pass (#32, `research/iquv-memory.md`): with `-reorder`, each beam's exterior waits in
-  the temporary file while the later PSFs are gridded, and is read back before the clean. Joined IQUV at 2,048² × 8
-  channels on the small cut (Windows): peak private memory 3.44 to 2.75 GiB, and the peak is now the minor cycle;
-  FITS byte-identical. The temporary file grows by 4 B × (2n−1)² per beam (1.07 GB at that size).
-
-## 0.6.0 (TODO(coordinator): date at the tag)
-
-**TODO(coordinator): every `TODO(coordinator)` in this section is filled or removed before the tag.**
+## 0.6.0 (2026-12-09)
 
 0.6.0 reads S band, makes GeMClean's multiscale imaging 0.52-0.62 × v0.5.0's time on the dev
 fixtures, adds Stokes V light curves, a Dask executor, an MSv2 ↔ MSv4 converter and a Stimela
-Ninja recipe. **S band is read, not validated** ([#18](https://github.com/gijzelaerr/rang-core/issues/18)):
-S0 reads B by `research/sband-gate.md` section 9, three rows not met; S1 is still running. UHF
-([#11](https://github.com/gijzelaerr/rang-core/issues/11)) stays not validated: every row of H is
-read and four 3b rows miss. No learned stage has passed its gates; F8 ships nothing.
+Ninja recipe, and per-term scan and time-range selection in calibrate. **S band runs; not
+validated** ([#18](https://github.com/gijzelaerr/rang-core/issues/18)): both blocks, S0 and S1
+(1750-2844 MHz), read B by `research/sband-gate.md` section 9; three rows not met (Known
+limitations); S2-S4 not covered. UHF ([#11](https://github.com/gijzelaerr/rang-core/issues/11))
+stays not validated: every row of H is read and four 3b rows miss. Gate 3c on native data
+([#7](https://github.com/gijzelaerr/rang-core/issues/7)) stays a known limitation. No learned stage
+has passed its gates; F8 ships nothing. Full-size timings are not measured for this release.
 
 ### Highlights
 
@@ -74,15 +127,18 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
   channels; 2,142 → 1,328 s), 0.52 × with the f32 minor loop that is now the default (1,105 s, peak
   25.1 → 17.8 GiB); selfcal 0.79 ×; dev-smoke chain 0.87 ×; calibrate 1.01 × and byte-identical.
   Flag, calibrate and apply outputs are byte-identical to v0.5.0; deconvolved images differ by at
-  most 2e-4 σ (rounding: Fourier resync, f32 loop). TODO(coordinator): full-size timings (0.5.0
-  promised them for this release) or a line saying they are still not measured.
+  most 2e-4 σ (rounding: Fourier resync, f32 loop). Full-size timings, promised in 0.5.0 for this
+  release, are still not measured.
 - **The Sd solve per antenna** (`research/sd-parallel.md`): selfcal's delay_offset solve 4,429 →
   1,015 s (4.4 ×), selfcal 5,632 → 2,106 s (2.7 ×) on #65's cut (nash, shared, one round),
   byte-identical.
-- **S band read ([#18](https://github.com/gijzelaerr/rang-core/issues/18))**, S0 1747682474 against
-  CASA 6.7.6, Tricolour 0.2.1 and WSClean 3.7: gates 1, 2a, 2b met; held-out rang against CASA flux
-  transfer max 0.0034 %; leakage |Q|, |U|, |V|/I ≤ 0.027 % on both held-out scans (rang within 1.2 ×
-  CASA). Three rows not met (Known limitations). Outcome B; no fix for S0.
+- **S band runs; not validated ([#18](https://github.com/gijzelaerr/rang-core/issues/18))**: S0
+  1747682474 and S1 1680455600 against CASA 6.7.6, Tricolour 0.2.1 and WSClean 3.7. Gates 1, 2a,
+  2b met on both; 3b (K, KCROSS, Xf, Df, Gpol, composites), 3c compact, secondary, target and
+  self-calibration rows met. Held out, all three primary scans: rang against CASA flux transfer
+  ≤ 0.0034 %, leakage |Q|, |U|, |V|/I ≤ 0.049 % (limit 0.3 %, rang within 1.2 × CASA); S1's
+  flux transfer against the model −0.17 to −1.07 %. Three rows not met (Known limitations).
+  Outcome B; no fix taken on either block.
 - **Stokes V light curves ([#62](https://github.com/gijzelaerr/rang-core/issues/62))**:
   `rang-core lightcurve --stokes V`; held-out snapshots within 5.6e-7 of the peak of WSClean 3.7
   (bound 1e-5), dynamic-spectrum cells within 2.2e-6 σ, V bias ≤ 0.094 σ; 1.00-1.13 × an I run.
@@ -100,6 +156,10 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
 - **Native weights ([#48](https://github.com/gijzelaerr/rang-core/issues/48))**:
   `data.write_weights` writes CASA's `initweights(wtmode='ones', dowtsp=True)`, bit-identical to CASA
   on S1-S3; off by default (unit weights +3.7 % noise on E2-N, −2.4 % on a UHF cut, bar 5 %).
+- **Calibrate selection ([#74](https://github.com/gijzelaerr/rang-core/issues/74)-[#77](https://github.com/gijzelaerr/rang-core/issues/77))**:
+  `scan:` and `timerange:` per term (CASA gaincal's selection, casacore semantics; `rang.cal_select`,
+  clean-room, MIT); Xf at `solint: inf` combines scans; `config check` refuses unknown setjy
+  standards and out-of-range models; `calibrate.model.extrapolate` opt-in.
 
 ### Behaviour changes
 
@@ -121,6 +181,14 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
   names; the `gemclean` tool refuses an image prefix inside an MS and a `-model-column` not starting
   with `MODEL`.
 - `selfcal.warm_start` is removed (measured null; `gemclean -start-model` stays as a research flag).
+- Calibrate: an Xf term with `solint: inf` and no `combine` combines scans (CASA polcal, CARACal)
+  ([#75](https://github.com/gijzelaerr/rang-core/issues/75)). Every configuration on record already
+  writes `combine: scan` for Xf; `combine: ''` gives the per-scan solve.
+- `config check` and configuration loading refuse an unknown `calibrate.model.standard` and, given
+  an MS, a primary field not in the standard or channels outside the model's range, which the run
+  refused only when writing the model ([#76](https://github.com/gijzelaerr/rang-core/issues/76)).
+- Removed (closed as null, off by default, outputs without them unchanged): `gemclean
+  -multiscale-bias-reference` and `-multiscale-point-cap`.
 
 ### Measured, nothing shipped
 
@@ -148,19 +216,36 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
 - Compact UHF beam ([#61](https://github.com/gijzelaerr/rang-core/issues/61), `research/beam-model-61.md`):
   held-out MSD 0.31 × JimBeam's at L and UHF against a 0.25 bar; code only, no coefficients
   (CC BY-NC holography); JimBeam stays the default.
+- Obit MFImage as a second imaging oracle ([#73](https://github.com/gijzelaerr/rang-core/issues/73),
+  `research/v5-obit.md` sections 11-12): on S1 (simulated) flux ≤ 0.03 % and α ≤ 0.008 against
+  truth and both imagers, rms 1.74 ×, BMIN +53 %; on the ESO 137-006 pilot it disagreed on every
+  frozen measure (flux 19 % median). Post hoc: Obit `Robust` R is Briggs (R + 0.70)/2, the
+  weighting grid is facet-sized, plane 1 is the 1/σ² mean of the sub-bands, its beam fitter adds
+  6.7 % to BMAJ; with matched settings peak flux agrees to 0.5 % median (2.3 % largest). Oracle use
+  on real data only with those settings. GeMClean against WSClean: flux ≤ 0.51 %, α ≤ 0.094, rms
+  0.997-0.998, beams equal; MFImage 7-32 × WSClean's wall time. `tools/oracles/obit/` builds it.
+- Gate 3c simulation ([#7](https://github.com/gijzelaerr/rang-core/issues/7),
+  `research/gate3c-attrib.md` section 11): on a 3,072² simulation from E2-N's own model the
+  per-source GeMClean-WSClean difference does not follow E2-N's (Spearman 0.01, threshold 0.3);
+  capping both at 6 scales cuts the pair difference 15 % only (0.65 → 0.55 %); both share about
+  2.5 % scatter against truth, four times their disagreement. Not reproduced; the E2-N rerun at
+  `-multiscale-max-scales 6` is not justified.
 - pinpoint DD sources (`research/pinpoint-dd.md`): worse, P/C rms 11.28 and 3.04, rang tracks the
   oracle. Provenance checker (`research/provenance-check.md`): 11 of 41 planted errors found, not useful.
 
 ### Known limitations
 
-- **S band not validated ([#18](https://github.com/gijzelaerr/rang-core/issues/18))**. S0 reads B by
-  `research/sband-gate.md` section 9. Not met:
-  - 3a on development: 460 cells differ (458 flagged by Tricolour only);
-  - 3c dirty L∞ 6.4e-4 against ≤ 1e-6;
-  - held-out flux transfer on scan 35: +2.05, +2.08, +2.28 % in the 2250-2550 MHz bins against 2 %
-    (scan 17 met, +1.11 to +1.93 %); the excess rises with frequency and with time from the calibrator.
-  - S1 (1680455600): TODO(coordinator): S1's outcome; on 2026-12-07 its development chain was at
-    17 of 52 steps, then the held-out run. CARACal S arm: TODO(coordinator).
+- **S band runs; not validated ([#18](https://github.com/gijzelaerr/rang-core/issues/18))**: outcome B
+  by `research/sband-gate.md` section 9 on both blocks. Not met:
+  - 3a against Tricolour 0.2.1, development: S0 460 of 4.33e9 cells (458 Tricolour only), S1 46 of
+    2.18e9 (45 rang only);
+  - 3c dirty L∞ against WSClean 3.7: S0 6.4e-4, S1 5.35e-4, against ≤ 1e-6 (maxima outside the inner
+    field; compact rows met);
+  - S0 held-out flux transfer on scan 35: +2.05, +2.08, +2.28 % in the 2250-2550 MHz bins against 2 %
+    (scan 17 met, +1.11 to +1.93 %; S1's scan 43 met, −0.17 to −1.07 %); the excess rises with
+    frequency and with time from the calibrator.
+  - Every other gated row met on both blocks; S2-S4 not covered by any block; CARACal S arm not run
+    (no script). The band warning stays.
 - **UHF not validated ([#11](https://github.com/gijzelaerr/rang-core/issues/11))**: every row of H read
   (2026-12-04). Not met on H: gate 1 as scored; 2b applycal (1 of 5.96e9 cells over class C); 3b K,
   Xf and both composites (as on D); 3c dirty L∞ 3.55e-4 and compact scatter 1.23 %; J1605−1734 χ in
@@ -169,16 +254,23 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
 - **F8 flagger not shipped** (outcome F, above). The classical flagger stays the default.
 - **Gate 3c on E2-N ([#7](https://github.com/gijzelaerr/rang-core/issues/7))**: GeMClean against
   WSClean 3.7 scatter 1.20 % (limit 1.0 %), excess 1.00 % (limit 0.5 %); the component cap is not the
-  cause and no stratum carries the excess. TODO(coordinator): attribution of the excess (work in
-  progress).
+  cause and no stratum carries the excess. A simulation from E2-N's own model does not reproduce the
+  per-source difference (Spearman 0.01 against ≥ 0.3); capping both imagers at 6 scales cuts it
+  15 % only; both share about 2.5 % error against truth, four times their disagreement
+  (`research/gate3c-attrib.md` section 11). Stays a limitation; the `-multiscale-max-scales 6` rerun
+  is not justified.
 - **Self-calibration against CARACal ([#65](https://github.com/gijzelaerr/rang-core/issues/65))**: one
   round at tier 2 is a LOSS on quality by the frozen rule (Q3 source-flux median R/O 1.038 outside
   2 %; post hoc the aperture method, peak ratio 1.002); speed indicatively 3.6 × slower than
   WSClean + QuartiCal at 0.49 × memory before the parallel Sd solve, about 1.4 × projected after.
-  TODO(coordinator): the flux gap and the tier-1 timing.
+  Flux gap diagnosed, not closed (`research/flux-gap-65.md`): about 0.4 % is calibration (missing
+  madmax flags), 2.2-2.7 % an imager effect (GeMClean's annulus level 3-4 beams around sources
+  lower than WSClean's), cause open, a follow-up running. Tier-1 timing not measured; it waits for
+  the selfcal speed-up.
 - **GeMClean crash at 128 threads ([#57](https://github.com/gijzelaerr/rang-core/issues/57))**: not
-  reproduced; worker stacks raised to 64 MiB on the measured cause. Calibration and flagging pools keep
-  2 MiB stacks.
+  reproduced; worker stacks raised to 64 MiB on the measured cause; a latent truncation of the
+  visibility order past 2^32 − 1 is fixed (not reachable at #57's shape). Cause still open, waits for
+  the reporter's backtrace. Calibration and flagging pools keep 2 MiB stacks.
 - **f32 multiscale above DR 1e4**: see Behaviour changes; extended sources above 1e5 untested.
 - **Dynamic range on ESO 137-006** is set by negative CLEAN components (model −8.2 Jy against +74.4 Jy;
   the ten deepest restored negatives, −10 to −37 σ, are negative components).
@@ -191,35 +283,48 @@ read and four 3b rows miss. No learned stage has passed its gates; F8 ships noth
   flux against RACS not claimed ([#66](https://github.com/gijzelaerr/rang-core/issues/66): broad
   sources need RACS image tiles).
 - **Dask**: PBS and real multi-node sites untested; katbeam has no S-band model (refused).
-- TODO(coordinator): anything else open at the tag.
+- **Calibrate selection**: a multi-field term whose selection empties one field is an error (CASA
+  solves the rest); F with a selection is untested on its own.
+- **Compact UHF beam ([#61](https://github.com/gijzelaerr/rang-core/issues/61))**: no coefficients
+  ship until the CC BY-NC licence of derived products is decided.
+- **Stimela Ninja ([#70](https://github.com/gijzelaerr/rang-core/issues/70))**: not on Windows;
+  pull request #72 (YAML cabs, measured resume) is open.
+- **Full-size timings**: not measured for this release; every timing above is on cuts or dev
+  fixtures.
 
 ### Issues
 
-From `gh issue list --milestone v0.6.0 --state all` on 2026-12-07. Open issues are moved at the tag,
-as each outcome says.
+From `gh issue list --milestone v0.6.0 --state all` on 2026-12-09. Open issues are moved or closed at the
+tag, as each outcome says.
 
 | # | Title | State | Outcome |
 | --- | --- | --- | --- |
-| [1](https://github.com/gijzelaerr/rang-core/issues/1) | Fast supervised flagger (F2): result, and a question on labels | open | F7 and F8 outcome F; nothing ships |
-| [7](https://github.com/gijzelaerr/rang-core/issues/7) | Native MeerKAT data (E2-N) | open | gate 3c not met: scatter 1.20 %, excess 1.00 % unattributed |
+| [1](https://github.com/gijzelaerr/rang-core/issues/1) | Fast supervised flagger (F2): result, and a question on labels | open | F7 and F8 outcome F; nothing ships. Proposed: move to v0.8.0 with the learned stages (#44-#46) |
+| [7](https://github.com/gijzelaerr/rang-core/issues/7) | Native MeerKAT data (E2-N) | open | gate 3c a recorded limit: scatter 1.20 %, excess 1.00 %; simulation does not reproduce it. Done-when met as a recorded limit: close |
 | [9](https://github.com/gijzelaerr/rang-core/issues/9) | Time series P1: residual snapshot light curves | closed | met under protocol 3 (shipped in 0.5.0) |
-| [15](https://github.com/gijzelaerr/rang-core/issues/15) | Direction-dependent calibration and facets | open | DD16 at oracle level on ESO 137-006 (ρ 0.994, 0.997); library only |
-| [18](https://github.com/gijzelaerr/rang-core/issues/18) | S band | open | S0 reads B (three rows not met); S1 TODO(coordinator) |
+| [11](https://github.com/gijzelaerr/rang-core/issues/11) | UHF band | open | every row of D and H read, not met (not validated); gate 4 waits for H's CARACal arm. Proposed: move to v0.7.0 for gate 4 |
+| [15](https://github.com/gijzelaerr/rang-core/issues/15) | Direction-dependent calibration and facets | open | DD16 at oracle level on ESO 137-006 (ρ 0.994, 0.997); library only. Done-when met: close |
+| [18](https://github.com/gijzelaerr/rang-core/issues/18) | S band | open | outcome B on S0 and S1 (three rows not met); CARACal S arm not run, S2-S4 not covered. Proposed: move to v0.7.0 for the CARACal arm |
 | [48](https://github.com/gijzelaerr/rang-core/issues/48) | Native L0 weights | closed | `data.write_weights`, bit-identical to CASA; off by default |
 | [49](https://github.com/gijzelaerr/rang-core/issues/49) | Self-cal input-column copy | closed | round 1's apply 2.53 % of selfcal; excess over round 2 0.86 % |
-| [57](https://github.com/gijzelaerr/rang-core/issues/57) | gemclean segfault on a 10.6 h track | open | not reproduced; 64 MiB worker stacks; waits for the reporter |
+| [57](https://github.com/gijzelaerr/rang-core/issues/57) | gemclean segfault on a 10.6 h track | open | not reproduced; 64 MiB worker stacks; 2^32 order fix; waits for the reporter. Proposed: move to v0.7.0 |
 | [59](https://github.com/gijzelaerr/rang-core/issues/59) | MeerKAT known-RFI preset | closed | `flag.known_rfi: meerkat_l`, off by default (0.5.0) |
-| [61](https://github.com/gijzelaerr/rang-core/issues/61) | Compact UHF beam model | open | PARTIAL: 0.31 × JimBeam's MSD against 0.25; code only |
-| [62](https://github.com/gijzelaerr/rang-core/issues/62) | Stokes V light curves | open | step 1 met; step 2 (TRON IV) not read |
+| [61](https://github.com/gijzelaerr/rang-core/issues/61) | Compact UHF beam model | open | PARTIAL: 0.31 × JimBeam's MSD against 0.25; code only; licence decision open. Proposed: move to v0.8.0 |
+| [62](https://github.com/gijzelaerr/rang-core/issues/62) | Stokes V light curves | open | step 1 met; step 2 (TRON IV) frozen, not read. Proposed: move to v0.7.0 |
 | [64](https://github.com/gijzelaerr/rang-core/issues/64) | F8 fast supervised flagger | closed | F on validation, both classes |
 | [66](https://github.com/gijzelaerr/rang-core/issues/66) | DD facet flux against RACS | closed | partly separated; broad sources need RACS tiles |
-| [70](https://github.com/gijzelaerr/rang-core/issues/70) | Stimela Ninja recipe | open | recipe on main; pull request #72 open |
+| [70](https://github.com/gijzelaerr/rang-core/issues/70) | Stimela Ninja recipe | open | recipe on main; closes when pull request #72 merges. Proposed: move to v0.7.0 |
 | [71](https://github.com/gijzelaerr/rang-core/issues/71) | `-memory-limit` for multiscale with several channels | closed | checked before the first PSF; peaks lower, FITS byte-identical |
+| [74](https://github.com/gijzelaerr/rang-core/issues/74) | calibrate: scan or time-range selection per term | closed | `scan:` and `timerange:` per term; `rang.cal_select` clean-room, MIT |
+| [75](https://github.com/gijzelaerr/rang-core/issues/75) | calibrate: combine scan by default for KCROSS and Xf at solint inf | closed | Xf combines scans; KCROSS stays per scan (how-to recommends `combine: scan`) |
+| [76](https://github.com/gijzelaerr/rang-core/issues/76) | config check: catch unknown setjy standard | closed | refused at the check, with the MS-dependent model checks |
+| [77](https://github.com/gijzelaerr/rang-core/issues/77) | calibrate: opt-in extrapolate key on setjy models | closed | `calibrate.model.extrapolate`, off by default, recorded in the receipt |
 
 Progressed on other milestones: #4 (Dask executor), #5 (MSv2 ↔ MSv4 converter), #8 (tfcrop null),
-#11 (H read, not met), #19 (SIGPROC reader), #20 (proposals ranked, robust-solve stage 0), #27 (MCP
-audit, agent benchmark), #32 (IQUV memory 2.31 × WSClean), #65 (selfcal against CARACal, LOSS at
-tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
+#19 (SIGPROC reader), #20 (proposals ranked, robust-solve stage 0), #27 (MCP audit, agent benchmark),
+#32 (IQUV memory 2.31 × WSClean), #65 (selfcal against CARACal, LOSS at tier 2, flux gap diagnosed),
+#73 (MFImage oracle, matched settings). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0
+Dockerfile).
 
 ### Changes since 0.5.0
 
@@ -264,7 +369,36 @@ tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
 - The delay_offset solve (selfcal's Sd, calibrate's K with offset) runs one task per antenna within an interval and
   adds cells in the old order (`research/sd-parallel.md`): byte-identical (dev-smoke, dev-cal, dev-smoke-sky, 82
   selfcal files and the MS on #65's cut); Sd 4,429 → 1,015 s, selfcal 5,632 → 2,106 s at 42.96 GB peak (nash,
-  shared 16-slot holds, one round). Plain K stays parallel per interval only.
+  shared 16-slot holds, one round).
+- Plain K (`kind="delay"`) also splits per antenna within an interval, and SIGMA weights are computed once per row
+  (`research/k-parallel.md`): byte-identical; dev-cal's calibrate stage about 10 % faster (1,665-1,863 → 1,493-1,511 s,
+  nash, shared); the K kernel 2.1 × at 8 threads on 2 intervals, at about 1.8 × the CPU time. With as many intervals
+  as threads it can be slower than before (not measured).
+- Calibrate (#74, `research/cal-select.md`): every K, G, B, F, Gpol, KCROSS, Xf and Df term takes optional `scan:`
+  (such as `"21"`, `"17,21~23"` or a list) and `timerange:` (such as `"2026/03/01/20:10:00~20:40:00"` or
+  `"20:10:00+00:30:00"`; quote both in YAML), CASA gaincal's selection with casacore's semantics in a documented
+  subset (other forms are configuration errors), restricting the rows that term solves on within `data.scans`;
+  applying the table is unchanged. Refused on `complex`. `>T` and `<T` exclude the bound, a single `T` takes rows
+  within one integration (the first row's EXPOSURE), `N~N` is accepted, `&` between scan clauses is an error.
+  `rang.cal_select` is written clean-room from casacore note 263 and casadocs (section 7) and is MIT. Without the keys
+  the configuration, its stage hash and the outputs are as before.
+- Calibrate (#75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no `combine` now
+  combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation calibrator's scans,
+  instead of one per scan, as CARACal (`combine='scan'`) and CASA's polcal default (`'obs,scan'`). Results change only
+  for an Xf without `combine` on a polarisation calibrator with more than one scan, and the Df solved after it; every
+  configuration on record already writes `combine: scan` for Xf, so their results and stage hashes are unchanged.
+  `combine: ''` gives the earlier per-scan solve. KCROSS stays per scan by default (CASA's gaincal, CARACal);
+  `combine: scan` is recommended for it when the polarisation calibrator's scans are hours apart (the calibrate
+  how-to).
+- Calibrate (#76): `rang-core config check` and configuration loading refuse a `calibrate.model.standard` that the run
+  would refuse, listing the known standards; `standard: manual` points to `source: manual`. Manual models with Stokes I
+  not above 0 Jy, `reffreq_hz` not above 0 or a non-finite value are refused at the check too. Given an MS, the check
+  also refuses a primary field not in the setjy standard, a model not verified against CASA, and channels outside the
+  model's valid range, which the run refused only when writing the model.
+- Calibrate (#77): `calibrate.model.extrapolate: true` (setjy only) evaluates the standard's polynomial outside its
+  valid frequency range, such as the CARACal 2016 PKS 0408-65 cubic (843 MHz–20 GHz) at UHF. The run warns and records
+  the out-of-range span per field and window under `extrapolated` in the model receipt. The default, `false`, keeps the
+  earlier refusal; without the key, or with `false`, the stage hash is unchanged.
 
 #### Imaging
 
@@ -308,6 +442,13 @@ tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
   masked phase also covers the earlier image's components. Without the flags nothing changes (same bytes).
 - GeMClean's worker pools get 64 MiB stacks (#57, `research/gemclean-57.md`): the deepest rayon worker reached
   1,867 KiB of the 2,048 KiB default at `-j 128`. Images byte-identical on 90 FITS.
+- The wgridder's visibility order is 64-bit past 2^32 − 1 visibilities in one plan, where it was truncated (a wrong
+  misfit sum, not a crash; #57, `research/gemclean-57.md`): 32-bit below, as before; 45 FITS byte-identical.
+- Removed (research closed as null; off by default, so outputs without them are the same bytes): `gemclean
+  -multiscale-bias-reference` and `-multiscale-point-cap` (issue #23 step 4, `research/multiscale-flux-fix.md`, null
+  on 2026-11-16), and `-multiscale-lattice`, added and removed in this cycle (`research/coarse-scales.md`, N7 closed
+  as null on 2026-12-07). `-no-negative` stays. The reports lose `lattice_rule`, `lattice_step`, `bias_reference` and
+  `point_cap`, which only those flags wrote.
 
 #### Memory
 
@@ -334,6 +475,10 @@ tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
   (side by side on a shared host); FITS byte-identical. The temporary files grow by 16 B × (n+1) × 2n per beam
   (2.15 GB at that size) and 4 B × n² per image and major cycle
   (`<name>-dirty-<n>.residual-<cycle>.tmp`, removed as the cycle ends).
+- GeMClean memory, third pass (#32, `research/iquv-memory.md`): with `-reorder`, each beam's exterior waits in
+  the temporary file while the later PSFs are gridded, and is read back before the clean. Joined IQUV at 2,048² × 8
+  channels on the small cut (Windows): peak private memory 3.44 to 2.75 GiB, and the peak is now the minor cycle;
+  FITS byte-identical. The temporary file grows by 4 B × (2n−1)² per beam (1.07 GB at that size).
 
 #### MSv4 stores
 
@@ -388,6 +533,11 @@ tier 2). Closed off the milestone: #68 (not P10), #69 (PRESTO 6.4.0 Dockerfile).
 - `tools/provenance_check.py`: re-reads a research note's numbers from its linked archives; a report with
   unvalidated flags, not part of `check_all` (`research/provenance-check.md`).
 - `tools/oracles/presto/Dockerfile` builds PRESTO 6.4.0 as the future time-series oracle (#69).
+- `tools/oracles/obit/` builds Obit MFImage as a second imaging oracle (#73, `research/v5-obit.md`; GPL-2.0+,
+  oracle only, no Obit code in the repository).
+- `tools/dev_bench.py` hashes gemclean's `memory_estimate` without the figures made from the measured resident memory
+  (`bytes`, `gib`, the phases' `bytes`, `resident`, `resident_peak`, `cache_hold`, `channels_at_once`), so two
+  identical runs no longer differ there.
 
 ## 0.5.0 (2026-12-02)
 

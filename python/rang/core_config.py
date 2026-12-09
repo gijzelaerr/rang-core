@@ -2211,6 +2211,52 @@ def _selfcal_image_refusals(config):
 
 MODEL_SOURCES = ("setjy", "manual", "lsm")  # written by rang.calmodels (C3a)
 
+# The `calibrate.model` keys each source reads, and the value that counts as
+# unset. `column` has a default (MODEL_DATA) rather than null, so only a
+# different value is refused when another source would ignore it.
+MODEL_SOURCE_KEYS = {
+    "setjy": {"standard": None, "extrapolate": False},
+    "manual": {
+        "flux_jy": None,
+        "spix": None,
+        "reffreq_hz": None,
+        "polindex": None,
+        "polangle": None,
+        "rotmeas": None,
+    },
+    "lsm": {"lsm": None},
+    "column": {"column": "MODEL_DATA"},
+    "unity": {},
+}
+
+
+def _ignored_model_keys(model):
+    """[Refusal] for every `calibrate.model` key set that the chosen source
+    does not read (such as `standard` with `source: manual`), each naming
+    the source that reads it and the keys this source takes."""
+    source = model["source"]
+    takes = list(MODEL_SOURCE_KEYS.get(source, {}))
+    hint = (
+        f"source: {source} takes {', '.join(takes)}"
+        if takes
+        else f"source: {source} takes no other model key"
+    )
+    out = []
+    for owner, keys in MODEL_SOURCE_KEYS.items():
+        if owner == source:
+            continue
+        for key, unset in keys.items():
+            if model.get(key, unset) != unset:
+                out.append(
+                    Refusal(
+                        f"calibrate.model.{key}",
+                        "",
+                        f"only with source: {owner}; source: {source} would ignore "
+                        f"it ({hint})",
+                    )
+                )
+    return out
+
 
 def _model_refusals(model, cal, no, out):
     """What calibrate cannot do yet with `calibrate.model` (task W2b): a
@@ -2221,16 +2267,7 @@ def _model_refusals(model, cal, no, out):
     so a complex term on secondary fields with a written model is an
     error."""
     source = model["source"]
-    pol_keys = [k for k in ("polindex", "polangle", "rotmeas") if model[k] is not None]
-    if source != "manual":
-        for key in pol_keys:
-            out.append(
-                Refusal(f"calibrate.model.{key}", "", "only with source: manual")
-            )
-    if model.get("extrapolate") and source != "setjy":
-        out.append(
-            Refusal("calibrate.model.extrapolate", "", "only with source: setjy")
-        )
+    out.extend(_ignored_model_keys(model))
     if source not in MODEL_SOURCES:
         return
     if source == "setjy":
@@ -2641,6 +2678,42 @@ HASH_DEFAULTS = {
 }
 
 
+# Stages whose outputs a release changed for configurations that did not
+# change (its CHANGELOG "Behaviour changes"), by release (issue #272). A
+# finished stage made by a version before one of these releases is marked
+# stale, so it runs again, when a later version resumes the run (unless
+# `--keep-stale-code`). Add a row in every release that changes outputs.
+BEHAVIOUR_CHANGES = {
+    # Component-list model visibilities at rounding level, Df gauge under
+    # average_time; multiscale images at rounding level (P2).
+    "0.5.0": ("calibrate", "image", "selfcal"),
+    # Multiscale f32 minor loop and Fourier resync; selfcal.write_model.
+    "0.6.0": ("image", "selfcal"),
+}
+
+
+def _version_tuple(text):
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", str(text or ""))
+    return tuple(int(g) for g in match.groups()) if match else None
+
+
+def behaviour_changes(made_by, running, stage):
+    """The releases in BEHAVIOUR_CHANGES that changed `stage` between the
+    version that made it (`made_by`) and the one `running` now, in either
+    direction; [] when either version is unknown."""
+    a, b = _version_tuple(made_by), _version_tuple(running)
+    if a is None or b is None or a == b:
+        return []
+    low, high = min(a, b), max(a, b)
+    return [
+        version
+        for version, stages in sorted(
+            BEHAVIOUR_CHANGES.items(), key=lambda kv: _version_tuple(kv[0])
+        )
+        if stage in stages and low < _version_tuple(version) <= high
+    ]
+
+
 def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
     the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
@@ -2740,6 +2813,7 @@ def defaults_yaml():
 
 
 __all__ = [
+    "BEHAVIOUR_CHANGES",
     "CASA_TERMS",
     "CHAIN_TERMS",
     "POL_TERMS",
@@ -2750,6 +2824,7 @@ __all__ = [
     "VERSION",
     "ConfigError",
     "Refusal",
+    "behaviour_changes",
     "defaults_yaml",
     "load",
     "loads",

@@ -357,6 +357,7 @@ def _run_apply_casa(spec, source):
         parang=bool(p["parang"]),
         angle_tables=angle_tables,
         parang_flags=p["parang_flags"],
+        fresh=bool(p.get("fresh", False)),
     )
     return applycal._apply_rows(source, int(p["start"]), int(p["n"]), ctx)
 
@@ -652,7 +653,8 @@ def plan_apply_casa(ms, chunks, ctx, paths):
     """`applycal.applycal`'s specs: one per row chunk `(start, n)`, with
     the tables by `paths` and the call's settings (`ctx`, an
     `applycal.ApplyContext`); P's angle tables as arrays. A chunk with no
-    selected row gives a None partial, as the serial loop skips it."""
+    selected row gives a None partial, as the serial loop skips it (with
+    `ctx.fresh`, a partial of DATA's values: issue #85)."""
     params = {
         "tables": list(paths),
         "interp": list(ctx.interp),
@@ -669,6 +671,7 @@ def plan_apply_casa(ms, chunks, ctx, paths):
         "parang": bool(ctx.parang),
         "parang_flags": ctx.parang_flags,
         "angle_fields": sorted(int(f) for f in ctx.angle_tables),
+        "fresh": bool(ctx.fresh),
     }
     arrays = {}
     for f, (times, q) in ctx.angle_tables.items():

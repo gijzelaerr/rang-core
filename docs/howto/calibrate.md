@@ -112,6 +112,12 @@ at scan edges.
 `calibrate.model.source` also takes `manual` (Stokes I, Q, U, V, spectral
 index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).
+Each source reads only its own keys: `standard` and `extrapolate` for `setjy`,
+`flux_jy`, `reffreq_hz`, `spix`, `polindex`, `polangle` and `rotmeas` for
+`manual`, `lsm` for `lsm` and `column` for `column`. `rang-core config check`
+refuses a key the chosen source would ignore (such as `standard` with
+`source: manual`), and an `lsm` file that does not exist; relative paths are
+relative to the configuration file.
 
 ### setjy standards and their frequency range
 

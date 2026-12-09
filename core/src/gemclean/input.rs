@@ -28,7 +28,9 @@
 use super::stokes::{self, Pol};
 use crate::cal::apply::{Direction, PreparedJones};
 use crate::ms::{ColumnData, DataType, Table};
-use crate::weights::{UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size};
+use crate::weights::{
+    GridOptions, UvTapers, WeightClass, WeightSettings, imaging_weights_tapered, padded_size,
+};
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use std::path::{Path, PathBuf};
@@ -450,6 +452,75 @@ pub fn rows_total(path: &Path) -> Option<u64> {
     }
 }
 
+/// What WSClean's FITS writer takes from the MS for the header: the
+/// telescope and observer of `OBSERVATION` row 0, the field's `NAME`, the
+/// main table's first `TIME` (MJD seconds; WSClean 3.7's `DATE-OBS` is this
+/// row's time whatever field is imaged, checked on dev-smoke's field 3) and
+/// the frame of `PHASE_DIR`. Each is `None` when the
+/// input does not give it; a store read through the extension gives the time
+/// only.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ObservationInfo {
+    pub telescope: Option<String>,
+    pub observer: Option<String>,
+    pub object: Option<String>,
+    pub start_time: Option<f64>,
+    /// `RADESYS`: `ICRS` for an ICRS `PHASE_DIR`, `FK5` for J2000.
+    pub radesys: Option<&'static str>,
+}
+
+/// The [`ObservationInfo`] of field `field` of the input at `path`. Never
+/// fails: a missing table, column or row leaves its entry `None`.
+pub fn observation_info(path: &Path, field: i32) -> ObservationInfo {
+    let first_time = |data: Result<ColumnData, String>| {
+        data.ok()
+            .and_then(|d| doubles(&d, "TIME").ok())
+            .and_then(|t| t.first().copied())
+            .filter(|t| t.is_finite() && *t > 0.0)
+    };
+    if let Some(s) = source_for(path) {
+        return ObservationInfo {
+            start_time: first_time(s.read("TIME", 0, 1)),
+            ..ObservationInfo::default()
+        };
+    }
+    let string = |table: &str, column: &str, row: i64| -> Option<String> {
+        let t = Table::open(path.join(table)).ok()?;
+        if row < 0 || row as u64 >= t.nrows {
+            return None;
+        }
+        let s = t.read_column(column, row as u64, 1).ok()?.strings;
+        let s = s.first()?.trim().to_string();
+        (!s.is_empty()).then_some(s)
+    };
+    // The reader skips column keywords, so the frame is looked up in FIELD's
+    // table.dat, where MEASINFO's Ref of the direction columns is a plain
+    // string.
+    let radesys = std::fs::read(path.join("FIELD").join("table.dat"))
+        .ok()
+        .and_then(|b| {
+            let has = |s: &[u8]| b.windows(s.len()).any(|w| w == s);
+            if has(b"ICRS") {
+                Some("ICRS")
+            } else if has(b"J2000") {
+                Some("FK5")
+            } else {
+                None
+            }
+        });
+    ObservationInfo {
+        telescope: string("OBSERVATION", "TELESCOPE_NAME", 0),
+        observer: string("OBSERVATION", "OBSERVER", 0),
+        object: string("FIELD", "NAME", field as i64),
+        start_time: first_time(
+            Table::open(path)
+                .map_err(|e| e.to_string())
+                .and_then(|t| read(&t, "TIME", 0, 1)),
+        ),
+        radesys,
+    }
+}
+
 /// `CHAN_FREQ`, `CORR_TYPE` and the field's `PHASE_DIR` of a selection: from
 /// the MS's subtables, or from the source.
 fn spectral(path: &Path, main: &Main, sel: &Selection) -> Result<Spectral, String> {
@@ -848,27 +919,46 @@ pub fn gridding_weights(
     size: usize,
     scale: f64,
 ) -> Result<GriddingWeights, String> {
-    gridding_weights_tapered(data, class, size, scale, &UvTapers::default())
+    gridding_weights_tapered(
+        data,
+        class,
+        size,
+        scale,
+        &UvTapers::default(),
+        DEFAULT_PADDING,
+        GridOptions::default(),
+    )
 }
 
-/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4).
+/// WSClean's default `-padding`: the weight grid is the image size times
+/// this, rounded up to a multiple of four ([`padded_size`]).
+pub const DEFAULT_PADDING: f64 = 1.2;
+
+/// [`gridding_weights`] with WSClean's tapers and uv-range cuts (task G4),
+/// its `-padding`, which sets the size of the weight grid and so the
+/// uv cell of uniform and Briggs weighting (research/flux-gap-65.md,
+/// follow-up 2), and its super weight and rank filter (`grid`). The gridder
+/// needs no image padding (ducc's wgridder is exact over the field), so the
+/// padding acts on the weights only.
 pub fn gridding_weights_tapered(
     data: &StokesI,
     class: WeightClass,
     size: usize,
     scale: f64,
     tapers: &UvTapers,
+    padding: f64,
+    grid: GridOptions,
 ) -> Result<GriddingWeights, String> {
-    let padded = padded_size(size, 1.2);
+    let padded = padded_size(size, padding);
     let settings = WeightSettings {
         class,
         width: padded,
         height: padded,
         scale_x: scale,
         scale_y: scale,
-        super_weight: 1.0,
-        rank_filter_level: 3.0,
-        rank_filter_size: 16,
+        super_weight: grid.super_weight,
+        rank_filter_level: grid.rank_filter_level,
+        rank_filter_size: grid.rank_filter_size,
     };
     let wavelength: Vec<f64> = data.freq.iter().map(|f| SPEED_OF_LIGHT / f).collect();
     // FLAG_ROW rows stay out of the weight grid (research/ts-p1.md 14.1).
@@ -1298,6 +1388,69 @@ mod tests {
         let c = gridding_weights(&all, WeightClass::Uniform, 64, 1e-3).unwrap();
         let row4 = 4 * nchan..5 * nchan;
         assert_ne!(c.weights[row4.clone()], a.weights[row4]);
+        let none = UvTapers::default();
+        let p12 = gridding_weights_tapered(
+            &all,
+            WeightClass::Uniform,
+            64,
+            1e-3,
+            &none,
+            1.2,
+            GridOptions::default(),
+        );
+        assert_eq!(p12.unwrap().weights, c.weights);
+    }
+
+    #[test]
+    fn padding_sets_the_uv_cell_of_the_weight_grid() {
+        // flux-gap-65 follow-up 2: WSClean's -padding sizes the weight grid.
+        // 64 px at 1e-3 rad: cells of 1/(80e-3) = 12.5 wavelengths at padding
+        // 1.2 (80 cells) and 1/(84e-3) = 11.9 at 1.3 (84 cells). u = 1 and
+        // u = 12 wavelengths share a cell at 1.2 and not at 1.3.
+        let freq = 1.0e9;
+        let lambda = SPEED_OF_LIGHT / freq;
+        let data = StokesI {
+            uvw: vec![1.0 * lambda, 0.0, 0.0, 12.0 * lambda, 0.0, 0.0],
+            freq: vec![freq],
+            vis: vec![Complex::new(1.0, 0.0); 2],
+            weight: vec![1.0; 2],
+            flag_row: vec![false; 2],
+            phase_dir: (0.0, 0.0),
+            rows_total: 2,
+            correlations: vec![9, 10, 11, 12],
+            weight_spectrum: true,
+        };
+        let none = UvTapers::default();
+        let p12 = gridding_weights_tapered(
+            &data,
+            WeightClass::Uniform,
+            64,
+            1e-3,
+            &none,
+            1.2,
+            GridOptions::default(),
+        )
+        .unwrap();
+        let p13 = gridding_weights_tapered(
+            &data,
+            WeightClass::Uniform,
+            64,
+            1e-3,
+            &none,
+            1.3,
+            GridOptions::default(),
+        )
+        .unwrap();
+        assert_eq!((p12.padded, p13.padded), (80, 84));
+        let def = gridding_weights(&data, WeightClass::Uniform, 64, 1e-3).unwrap();
+        assert_eq!(def.weights, p12.weights);
+        assert_eq!(p12.weights[0], p12.weights[1]);
+        assert!(
+            p13.weights[0] > p12.weights[0],
+            "{:?} {:?}",
+            p13.weights,
+            p12.weights
+        );
     }
 
     #[test]
