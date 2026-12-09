@@ -265,6 +265,19 @@ def test_the_tree_stream_holds_the_worktrees_files(tmp_path):
         assert sorted(tar.getnames()) == [".gitignore", "a.py", "sub/b.txt"]
 
 
+def test_a_rust_change_adds_linux_clippy():
+    """memlimit-71 (2026-12-03): `cfg!(target_os = "linux") || ...` is a
+    constant assertion only on Linux, so only Linux's clippy refused it."""
+    assert ca.touches_rust(["core/tests/gemclean_memlimit.rs"])
+    assert ca.touches_rust(["Cargo.lock"])
+    assert not ca.touches_rust(["python/rang/core_cli.py", "docs/x.md"])
+    script = ca.linux_script(ROOT, [], 4, rust=True)
+    assert "cargo clippy --locked --all-targets -q -- -D warnings" in script
+    assert "--manifest-path core/Cargo.toml -- -D warnings" in script
+    assert "-m pytest" not in script  # no Linux-only test affected
+    assert "cargo clippy" not in ca.linux_script(ROOT, ["tests/a.py"], 4)
+
+
 def test_a_missing_import_fails_the_linux_leg():
     lines = [
         "SKIPPED [4] tests/test_ninja_recipe.py:74: could not import 'shinobi'",

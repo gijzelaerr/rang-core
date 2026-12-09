@@ -46,7 +46,8 @@ gain-hash gate and the output-hash gate (about 25 s,
 research/determinism-matrix.md). On Windows a Linux leg follows: the
 Linux-only test files (`linux_only_tests`) the diff can affect
 (`affected_tests`, by import closure) run in WSL on a mirror of the
-worktree (`linux_script`); `--linux always|off` overrides. Details in
+worktree (`linux_script`), after CI's clippy on Linux when the diff
+changes Rust; `--linux always|off` overrides. Details in
 docs/agents/check-and-ci.md.
 """
 
@@ -447,7 +448,17 @@ def wsl_path(path: Path | str) -> str:
     return f"/mnt/{p.drive[0].lower()}" + p.as_posix()[len(p.drive) :]
 
 
-def linux_script(root: Path, tests: list[str], slots: int) -> str:
+def touches_rust(changed: list[str]) -> bool:
+    """Whether the diff changes Rust: then the leg also runs CI's clippy on
+    Linux, where `cfg!(target_os = "linux")` and `#[cfg(unix)]` code differ
+    (memlimit-71, 2026-12-03: a constant assertion only Linux's clippy saw)."""
+    return any(
+        Path(n).parts[:1] in (("core",), ("src",)) or Path(n).name.startswith("Cargo.")
+        for n in changed
+    )
+
+
+def linux_script(root: Path, tests: list[str], slots: int, rust: bool = False) -> str:
     """The bash script the leg runs in WSL. It unpacks the worktree's files,
     a tar on its stdin (`stream_tree`; rsync over 9P took 143-176 s to stat
     or checksum 10,000 files), into a fresh stage on WSL's disk, then copies
@@ -456,8 +467,22 @@ def linux_script(root: Path, tests: list[str], slots: int) -> str:
     own mtime is older than the last build (the tree is shared by every
     worktree). It keeps a venv with CI's extras, builds the extension as CI
     does (`maturin develop`, incremental, CI's release profile without LTO)
-    and runs `tests` on `slots` workers."""
+    and runs `tests` on `slots` workers; with `rust`, first CI's clippy
+    (warnings are errors) for the root crate and core/."""
     pins = ci_pins(root)
+    clippy = "cargo clippy --locked --all-targets -q"
+    lint = (
+        f"{clippy} -- -D warnings\n{clippy} --manifest-path core/Cargo.toml"
+        " -- -D warnings\necho 'linux leg: clippy passed'\n"
+        if rust
+        else ""
+    )
+    pytest = (
+        '"$M/venv/bin/python" -m pytest -q -rs -p no:cacheprovider '
+        f"-n {slots} {' '.join(tests)}\n"
+        if tests
+        else ""
+    )
     extras = ci_extras(root)
     extra_args = " ".join(f"--extra {e}" for e in extras.split(",") if e)
     # Not in the worktree's list but kept in the build tree.
@@ -494,12 +519,11 @@ uv pip install -q --python "$M/venv/bin/python" --index-url https://pypi.org/sim
   -r pyproject.toml {extra_args} "maturin=={pins.get("maturin", "1.16.0")}"
 export RUSTUP_TOOLCHAIN={TOOLCHAIN} CARGO_BUILD_JOBS={slots}
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-VIRTUAL_ENV="$M/venv" "$M/venv/bin/python" -m maturin develop --release --locked --uv -q
+{lint}VIRTUAL_ENV="$M/venv" "$M/venv/bin/python" -m maturin develop --release --locked --uv -q
 t2=$(date +%s)
-echo "linux leg: mirror $((t1-t0)) s, venv and extension $((t2-t1)) s"
+echo "linux leg: mirror $((t1-t0)) s, clippy, venv and extension $((t2-t1)) s"
 export RAYON_NUM_THREADS=1 PYTHONUTF8=1
-"$M/venv/bin/python" -m pytest -q -rs -p no:cacheprovider -n {slots} {" ".join(tests)}
-"""
+{pytest}"""
 
 
 def stream_tree(root: Path, fileobj) -> None:
@@ -563,11 +587,13 @@ def linux_leg(a: argparse.Namespace, root: Path, out) -> int:
         else:
             say("linux leg: not run (neither Windows nor Linux)")
         return 0
-    tests = linux_leg_tests(root, changed_files(root), a.linux)
-    if not tests:
-        say(f"linux leg: no Linux-only test affected (--linux {a.linux})")
+    changed = changed_files(root)
+    tests = linux_leg_tests(root, changed, a.linux)
+    rust = touches_rust(changed) or a.linux == "always"
+    if not tests and not rust:
+        say(f"linux leg: no Linux-only test or Rust affected (--linux {a.linux})")
         return 0
-    say("linux leg: " + " ".join(tests))
+    say("linux leg: " + ("clippy, " if rust else "") + (" ".join(tests) or "no tests"))
     if not wsl_ready(a.wsl_distro):
         why = f"WSL distro {a.wsl_distro!r} not available"
         if host_name() in LINUX_LEG_HOSTS:
@@ -577,7 +603,7 @@ def linux_leg(a: argparse.Namespace, root: Path, out) -> int:
         return 0
     script = Path(a.log).with_suffix(".linux.sh")
     script.write_text(
-        linux_script(root, tests, a.slots), encoding="utf-8", newline="\n"
+        linux_script(root, tests, a.slots, rust), encoding="utf-8", newline="\n"
     )
     command = ["wsl", "-d", a.wsl_distro, "--", "bash", wsl_path(script)]
     status, text = _tee(
@@ -759,8 +785,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.dry_run:
         print(" ".join(command))
         print("rang.check " + " ".join(check_args(a, root)))
-        leg = linux_leg_tests(root, changed_files(root), a.linux)
-        print(f"linux leg (--linux {a.linux}): " + (" ".join(leg) or "none"))
+        changed = changed_files(root)
+        leg = linux_leg_tests(root, changed, a.linux)
+        rust = a.linux != "off" and (touches_rust(changed) or a.linux == "always")
+        print(
+            f"linux leg (--linux {a.linux}): "
+            + ("clippy, " if rust else "")
+            + (" ".join(leg) or "no tests")
+        )
         want = rustc_vv()
         for rel in TARGETS:
             why = stale_reason(root / rel, want)

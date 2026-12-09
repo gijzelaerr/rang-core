@@ -28,8 +28,8 @@ clippy with warnings as errors, the root and core Rust tests (cargo with
 `--locked`, as CI), the extension build into this worktree's `.venv` (created
 with `uv` if missing, topped up with any extra added since; ruff and maturin
 at the versions CI pins), the whole pytest suite (as CI's `tests` job; since
-issue #429, 2026-12-09: a selection by the diff let three branches go red on
-tests it left out), the gain-hash gate and
+issue #429: on 2026-12-09 a selection by the diff left out the whole-FITS
+comparisons a branch then failed on CI), the gain-hash gate and
 the output-hash gate (`tools/output_hash_gate.py`, about 25 s: every stage of
 A1 small, flag to one selfcal round, hashed against this platform's reference
 in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
@@ -48,13 +48,20 @@ changed file, tool or recipe). They run in WSL (`--wsl-distro`, default
 `Ubuntu`) on a mirror of the worktree on WSL's own disk,
 `~/Build/cache/rang-quick-linux` (one leg at a time, `flock`; safe to delete,
 it rebuilds), with its own venv carrying CI's pytest extras and an
-incremental `maturin develop`. A selected test that skips for a missing
+incremental `maturin develop`. When the diff changes Rust (`core/`, `src/`,
+`Cargo.*`) the leg first runs CI's clippy with warnings as errors for the
+root crate and `core/` on Linux, where `cfg!(target_os = "linux")` and
+`#[cfg(unix)]` code differ (memlimit-71, 2026-12-03, went red on a
+constant assertion only Linux's clippy saw; 13 s cold, 0 s warm). A selected test that skips for a missing
 import fails the leg. On glacier (`LINUX_LEG_HOSTS`) a missing WSL fails the
 check; elsewhere the leg says it did not run. `--linux always` runs every
 Linux-only file, `--linux off` none (the full check's default). Still
 CI-only: the Slurm tests (`tests/test_spool_launch.py`, one in
-`tests/test_dask.py`), which need CI's one-node cluster, and tests that only
-fail on a loaded runner (timing and process-tree measurements).
+`tests/test_dask.py`), which need CI's one-node cluster; the Rust tests on
+Linux (a build of about 135 s in the mirror plus the run, over the budget);
+and tests that only fail on a loaded runner (timing and process-tree
+measurements, issue #444). On a Linux host (nash) quick does not run the
+Windows-only tests (Job Objects) that CI's Windows runner runs.
 On glacier with warm targets the quick check takes about 7 min (413 s on
 2026-12-09: pytest 251 s, Linux leg 23 s; research/tool-timings.md); a
 fresh worktree adds about 20 min of Rust builds once.
