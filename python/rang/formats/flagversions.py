@@ -20,6 +20,7 @@ writes a version back into the MS's FLAG and FLAG_ROW, in row chunks.
 `load` reads a version back.
 """
 
+import hashlib
 import os
 import shutil
 from pathlib import Path
@@ -163,39 +164,57 @@ def save(
     final = top / f"flags.{name}"
     partial = top / f"flags.{name}{PARTIAL}"
 
-    def source(start, n):
+    def source(start, n, reader=None):
         if given:
             return flag[start : start + n], flag_row[start : start + n]
+        if reader is not None:
+            return reader.getcol("FLAG", start, n), reader.getcol("FLAG_ROW", start, n)
         with core_ms.open_table(ms) as t:
             return t.getcol("FLAG", start, n), t.getcol("FLAG_ROW", start, n)
+
+    def same_as_source(start, n, f, r):
+        g, q = source(start, n)
+        return np.array_equal(f, g) and np.array_equal(r, q)
 
     if final.exists():
         # A save killed between the rename and the list line (E5-42, WB-10):
         # the version is complete; list it if it holds exactly these flags.
-        if partial.exists() or _differs(final, nrow, source, chunk_rows):
+        if partial.exists() or _differs(final, nrow, same_as_source, chunk_rows):
             raise ValueError(f"{final} exists but is not listed; remove it first")
         _list(top, name, comment)
         return final
     shutil.rmtree(partial, ignore_errors=True)
 
+    # Issue #249: the MS's FLAG is read once, through one reader; the read-back
+    # below compares the version with a digest of each chunk as written.
+    digests = []
     t = _create(partial, name, nrow, nchan, ncorr)
+    reader = None if given else core_ms.open_table(ms)
     try:
         for start, n in spans(nrow, chunk_rows):
-            f, r = source(start, n)
+            f, r = source(start, n, reader)
             if f.shape[1:] != (nchan, ncorr):
                 raise ValueError(
                     f"rows {start}-{start + n - 1}: FLAG cells {f.shape[1:]} differ "
                     f"from row 0's {(nchan, ncorr)}; a flag version needs one shape"
                 )
+            digests.append(_digest(f, r))
             t.putcol("FLAG", f, start)
             t.putcol("FLAG_ROW", r, start)
             t.flush()
+            del f, r
             if on_chunk is not None:
                 on_chunk(start, n)
     finally:
+        if reader is not None:
+            reader.close()
         t.close()
+
+    def same_as_written(start, n, f, r):
+        return _digest(f, r) == digests[start // max(1, int(chunk_rows))]
+
     # Read back and compare before the version counts as saved.
-    differs = _differs(partial, nrow, source, chunk_rows)
+    differs = _differs(partial, nrow, same_as_written, chunk_rows)
     if differs:
         raise RuntimeError(f"flag version {name}: {differs}")
     os.replace(partial, final)
@@ -204,8 +223,20 @@ def save(
     return final
 
 
-def _differs(path, nrow, source, chunk_rows):
-    """Why the version table at `path` does not hold `source`'s rows, or ''."""
+def _digest(flag, flag_row):
+    """SHA-256 of a chunk's FLAG and FLAG_ROW: shapes and bits (packed
+    first, which makes the hash several times faster than over bool bytes)."""
+    h = hashlib.sha256()
+    for a in (flag, flag_row):
+        a = np.asarray(a, bool)
+        h.update(repr(a.shape).encode())
+        h.update(np.packbits(a, axis=None).data)
+    return h.digest()
+
+
+def _differs(path, nrow, same, chunk_rows):
+    """Why the version table at `path` does not hold the expected rows, or
+    ''; `same(start, n, flag, flag_row)` tests each chunk read back."""
     try:
         v = core_ms.open_table(path)
     except (OSError, ValueError, RuntimeError) as exc:  # not this version
@@ -214,10 +245,8 @@ def _differs(path, nrow, source, chunk_rows):
         if v.nrows != nrow:
             return f"{v.nrows} rows, expected {nrow}"
         for start, n in spans(nrow, chunk_rows):
-            f, r = source(start, n)
-            if not (
-                np.array_equal(v.getcol("FLAG", start, n), f)
-                and np.array_equal(v.getcol("FLAG_ROW", start, n), r)
+            if not same(
+                start, n, v.getcol("FLAG", start, n), v.getcol("FLAG_ROW", start, n)
             ):
                 return (
                     f"rows {start}-{start + n - 1} read back differently from what "
