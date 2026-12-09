@@ -375,7 +375,18 @@ def test_the_polarisation_kernels_release_the_gil():
     data = (rng.standard_normal((nrow, nchan, 4)) + 0j).astype(np.complex64)
     p = rng.uniform(-1, 1, nrow)
     q = rng.uniform(-1, 1, nrow)
-    took, stall = _longest_stall(cal_pol.rotate, data, p, q)
-    if took < 0.02:
+
+    # Windows sleeps in ~15.6 ms steps, so a run of tens of ms cannot tell a
+    # released GIL from a held one: repeat the call until the run is >= 0.25 s.
+    def repeat(n):
+        for _ in range(n):
+            cal_pol.rotate(data, p, q)
+
+    n = 1
+    took, stall = _longest_stall(repeat, n)
+    while took < 0.25 and n < 64:
+        n *= 4
+        took, stall = _longest_stall(repeat, n)
+    if took < 0.1:
         pytest.skip(f"the kernel ran {took:.3f} s, too short to tell")
     assert stall < 0.5 * took, (took, stall)
