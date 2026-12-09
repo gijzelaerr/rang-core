@@ -18,8 +18,8 @@ the release notes are the section of this file for that version.
   equal). `find_maxima`, medians on S3 (glacier, shared 8 slots, `-j 8`, a small cut): FITS disc 52.4 → 45.0 s
   (−14 %), `-fits-mask-scales` 8.2 → 6.8 s (−17 %), `-auto-mask 5` 5.5 → 5.6 s (f32, within the noise) and
   −5 to −11 % on the single f64 and per-loop-resync runs; with no mask the code path is main's (5.0 → 4.5 s, noise).
-  `dev-img-3k` (nash, shared 8 slots, `--threads 8`, two runs per arm): `find_maxima` 117.3 / 123.0 → 104.9 / 100.8 s
-  (−14 %), image stage 1064.9 / 1073.0 → 1071.6 / 1056.8 s (unchanged within noise). The forward and column passes
+  `dev-img-3k` (nash, shared 8 slots, `--threads 8`, two runs per arm, main-1 in an earlier hold): `find_maxima`
+  117.3 / 123.0 → 104.9 / 100.8 s (−14 %), image stage 1064.9 / 1073.0 → 1071.6 / 1056.8 s (unchanged within noise). The forward and column passes
   still run in full, so the gain is bounded by the inverse-row share; skipping a scale whose mask is empty is #432.
 - GPU parity can no longer pass silently (issue #368): the Rust GPU tests write `GPU parity ran: <adapter>` or
   `GPU parity not run: <reason>` past libtest's capture, `rang-core check` prints `GPU parity: ...` from those lines

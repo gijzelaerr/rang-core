@@ -6,7 +6,9 @@
   "differences": null,
   "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-main/bin/rang-core",
   "threads": 8,
-  "host": "nash"
+  "host": "nash",
+  "build_commit": "4e5b875f",
+  "hold": 1
  },
  "branchv1-1": {
   "image_seconds": 1046.4,
@@ -17,7 +19,9 @@
   ],
   "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
   "threads": 8,
-  "host": "nash"
+  "host": "nash",
+  "build_commit": "89426370",
+  "hold": 1
  },
  "branch-1": {
   "image_seconds": 1071.6,
@@ -28,7 +32,9 @@
   ],
   "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
   "threads": 8,
-  "host": "nash"
+  "host": "nash",
+  "build_commit": "9d2e9db4",
+  "hold": 2
  },
  "main-2": {
   "image_seconds": 1073.0,
@@ -37,7 +43,9 @@
   "differences": [],
   "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-main/bin/rang-core",
   "threads": 8,
-  "host": "nash"
+  "host": "nash",
+  "build_commit": "4e5b875f",
+  "hold": 2
  },
  "branch-2": {
   "image_seconds": 1056.8,
@@ -48,6 +56,8 @@
   ],
   "rang_core": "/home/gijs/Build/tmp/20261209-mask-rows/venv-branch/bin/rang-core",
   "threads": 8,
-  "host": "nash"
+  "host": "nash",
+  "build_commit": "9d2e9db4",
+  "hold": 2
  }
 }
