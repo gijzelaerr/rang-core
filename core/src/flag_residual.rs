@@ -414,7 +414,9 @@ pub fn flags_quartical(
         .iter()
         .flat_map(|&k| [(k, 0usize), (k, 1usize)])
         .collect();
-    let med: Vec<((f32, f32), Vec<(f32, f32)>)> = parts
+    // per (correlation, part): the global (mad, med), the baselines' (mad, med)
+    type MedMad = ((f32, f32), Vec<(f32, f32)>);
+    let med: Vec<MedMad> = parts
         .par_iter()
         .map(|&(k, im)| {
             let mut all = Vec::new();
@@ -1213,7 +1215,7 @@ mod tests {
                 )
                 .unwrap();
                 assert_eq!(par, ser, "corr {sel:?} thresholds {bl} {gbl} {dev}");
-                assert!(par.iter().any(|&v| v == 1) && par.iter().any(|&v| v == 0));
+                assert!(par.contains(&1) && par.contains(&0));
             }
         }
         // a correlation whose global MAD is zero flags every cell
