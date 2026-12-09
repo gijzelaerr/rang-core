@@ -1,0 +1,375 @@
+[
+ {
+  "read": "hba",
+  "wall_s": 0.02002680001896806
+ },
+ {
+  "arm": "A",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": -3.488320743372242e-13,
+  "cost_rel_min": -3.975153539670373e-12,
+  "phase_med": 1.8422555067720353e-06,
+  "phase_p95": 7.506604290383926e-06,
+  "amp_med": 2.5828007144124143e-07,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.09528059998410754,
+  "rang_iter": 67,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "A",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -2.220446049250313e-16,
+  "phase_med": 2.137400787232229e-06,
+  "phase_p95": 7.98115786849157e-06,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.029653900011908263,
+  "rang_iter": 54,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "A",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -3.3306690738754696e-16,
+  "phase_med": 2.2230800902768107e-06,
+  "phase_p95": 1.0357217505792471e-05,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.03334049999830313,
+  "rang_iter": 42,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": -8.345990565317152e-12,
+  "cost_rel_min": -3.2017499762559964e-11,
+  "phase_med": 6.052513944099439e-06,
+  "phase_p95": 2.7512519273777078e-05,
+  "amp_med": 1.0180091618572362e-06,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.06507090001832694,
+  "rang_iter": 53,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -2.220446049250313e-16,
+  "phase_med": 6.2808109272362515e-06,
+  "phase_p95": 2.3952845147126084e-05,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.02443170000333339,
+  "rang_iter": 48,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -2.220446049250313e-16,
+  "phase_med": 6.3292358930375845e-06,
+  "phase_p95": 3.107942371920113e-05,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.0320066999993287,
+  "rang_iter": 43,
+  "rang_conv": 1.0
+ },
+ {
+  "read": "lba",
+  "wall_s": 0.03684899999643676
+ },
+ {
+  "arm": "L",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": 2.0642262352765783e-06,
+  "cost_rel_min": -7.618350394977824e-13,
+  "phase_med": 3.8756785500797375e-06,
+  "phase_p95": 1.4499139939061578e-05,
+  "amp_med": 2.3123483156028968e-07,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.14015740001923405,
+  "rang_iter": 43,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "L",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -2.220446049250313e-16,
+  "phase_med": 3.839227145748804e-06,
+  "phase_p95": 1.3649993783471763e-05,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.08461459999671206,
+  "rang_iter": 37,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "L",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 2.220446049250313e-16,
+  "cost_rel_min": -2.220446049250313e-16,
+  "phase_med": 5.372917076729656e-06,
+  "phase_p95": 1.897165452738805e-05,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.2280732000072021,
+  "rang_iter": 142,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "D",
+  "mode": "diagonal",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": false
+  },
+  "cost_rel_max": -0.0001251025499275915,
+  "cost_rel_min": -0.0008352008368165409,
+  "phase_med": 0.013825045519490105,
+  "phase_p95": 0.06416478924744068,
+  "amp_med": 0.0082396156555955,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.05745329998899251,
+  "rang_iter": 43,
+  "rang_conv": 0.9939814814814815
+ },
+ {
+  "arm": "D",
+  "mode": "diagonalphase",
+  "gates": false,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": -1.7763568394002505e-15,
+  "cost_rel_min": -1.8562928971732617e-13,
+  "phase_med": 0.0014601131960807721,
+  "phase_p95": 0.013259389386012923,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.0277312999824062,
+  "rang_iter": 38,
+  "rang_conv": 0.9907407407407407
+ },
+ {
+  "arm": "D",
+  "mode": "scalarphase",
+  "gates": false,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": -1.5543122344752192e-15,
+  "cost_rel_min": -1.7008616737257398e-13,
+  "phase_med": 0.001363168875533006,
+  "phase_p95": 0.013312015037575528,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.029343900008825585,
+  "rang_iter": 31,
+  "rang_conv": 0.9921296296296296
+ },
+ {
+  "arm": "C",
+  "mode": "diagonal",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": false
+  },
+  "cost_rel_max": -1.0853840159974482e-07,
+  "cost_rel_min": -0.1911464844377354,
+  "phase_med": 0.008604148535953465,
+  "phase_p95": 0.09577931912895335,
+  "amp_med": 0.0017274056895545953,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.0801643000158947,
+  "rang_iter": 50,
+  "rang_conv": 0.8613425925925926
+ },
+ {
+  "arm": "C",
+  "mode": "diagonalphase",
+  "gates": false,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": 7.607976597601152e-07,
+  "cost_rel_min": -1.3362586925858011e-08,
+  "phase_med": 0.030990128319348144,
+  "phase_p95": 0.17257882645844919,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.15805910000926815,
+  "rang_iter": 43,
+  "rang_conv": 0.9902777777777778
+ },
+ {
+  "arm": "C",
+  "mode": "scalarphase",
+  "gates": false,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true
+  },
+  "cost_rel_max": -4.578559753554146e-13,
+  "cost_rel_min": -1.1251284903757153e-08,
+  "phase_med": 0.03149341021008392,
+  "phase_p95": 0.16759812842779384,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.21168420001049526,
+  "rang_iter": 32,
+  "rang_conv": 0.9908275462962963
+ }
+]

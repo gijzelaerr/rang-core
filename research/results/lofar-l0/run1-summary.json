@@ -1,0 +1,375 @@
+[
+ {
+  "read": "hba",
+  "wall_s": 0.01805029998649843
+ },
+ {
+  "arm": "A",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": -3.488320743372242e-13,
+  "cost_rel_min": -3.975153539670373e-12,
+  "phase_med": 1.8422555067720353e-06,
+  "phase_p95": 7.506604290383926e-06,
+  "amp_med": 2.5828007144124143e-07,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.08082229999126866,
+  "rang_iter": 67,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "A",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 4.556791743937083e-08,
+  "cost_rel_min": 2.668855136889192e-09,
+  "phase_med": 0.5267971607948342,
+  "phase_p95": 4.194998296564411,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.07776880002347752,
+  "rang_iter": 39,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "A",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": false
+  },
+  "cost_rel_max": 4.995200164614744e-08,
+  "cost_rel_min": 2.62542654283493e-10,
+  "phase_med": 0.4954464235192876,
+  "phase_p95": 3.7507104592389484,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.15513950001331978,
+  "rang_iter": 39,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": -8.345990565317152e-12,
+  "cost_rel_min": -3.2017499762559964e-11,
+  "phase_med": 6.052513944099439e-06,
+  "phase_p95": 2.7512519273777078e-05,
+  "amp_med": 1.0180091618572362e-06,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.06633199998759665,
+  "rang_iter": 53,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": false
+  },
+  "cost_rel_max": 7.669756607597833e-09,
+  "cost_rel_min": 2.006782295893572e-09,
+  "phase_med": 0.22264505857094763,
+  "phase_p95": 2.2780615455657847,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.08190719998674467,
+  "rang_iter": 33,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "B",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": false
+  },
+  "cost_rel_max": 1.892487477839211e-08,
+  "cost_rel_min": 3.690314276383333e-09,
+  "phase_med": 0.34385096234204005,
+  "phase_p95": 2.042986726388249,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.16776810001465492,
+  "rang_iter": 33,
+  "rang_conv": 1.0
+ },
+ {
+  "read": "lba",
+  "wall_s": 0.03479070001048967
+ },
+ {
+  "arm": "L",
+  "mode": "diagonal",
+  "gates": true,
+  "pass": true,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": true
+  },
+  "cost_rel_max": 2.0642262352765783e-06,
+  "cost_rel_min": -7.618350394977824e-13,
+  "phase_med": 3.8756785500797375e-06,
+  "phase_p95": 1.4499139939061578e-05,
+  "amp_med": 2.3123483156028968e-07,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.1359330000123009,
+  "rang_iter": 43,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "L",
+  "mode": "diagonalphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 3.2312748698970495e-08,
+  "cost_rel_min": 7.177799021818032e-09,
+  "phase_med": 0.7710894406214692,
+  "phase_p95": 2.5433880534858773,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.2021316000027582,
+  "rang_iter": 35,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "L",
+  "mode": "scalarphase",
+  "gates": true,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 6.657549755928471e-08,
+  "cost_rel_min": 7.136369717386515e-09,
+  "phase_med": 0.717937031328733,
+  "phase_p95": 2.744406206570164,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 160,
+   "ddecal": 160
+  },
+  "excluded": 0,
+  "rang_wall_s": 2.1373070999979973,
+  "rang_iter": 222,
+  "rang_conv": 1.0
+ },
+ {
+  "arm": "D",
+  "mode": "diagonal",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": false
+  },
+  "cost_rel_max": -0.0001251025499275915,
+  "cost_rel_min": -0.0008352008368165409,
+  "phase_med": 0.013825045519490105,
+  "phase_p95": 0.06416478924744068,
+  "amp_med": 0.0082396156555955,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.06485949998022988,
+  "rang_iter": 43,
+  "rang_conv": 0.9939814814814815
+ },
+ {
+  "arm": "D",
+  "mode": "diagonalphase",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 4.5567864814799464e-08,
+  "cost_rel_min": 2.6687878573739e-09,
+  "phase_med": 0.5266800367061714,
+  "phase_p95": 4.182821129638632,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.0860269000113476,
+  "rang_iter": 28,
+  "rang_conv": 0.9930555555555556
+ },
+ {
+  "arm": "D",
+  "mode": "scalarphase",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": false
+  },
+  "cost_rel_max": 4.995197344648261e-08,
+  "cost_rel_min": 2.625382133913945e-10,
+  "phase_med": 0.4950858035226686,
+  "phase_p95": 3.7659507361902853,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.18256580000161193,
+  "rang_iter": 27,
+  "rang_conv": 0.9930555555555556
+ },
+ {
+  "arm": "C",
+  "mode": "diagonal",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": true,
+   "phase_p95": true,
+   "amp_median": false
+  },
+  "cost_rel_max": -1.0853840159974482e-07,
+  "cost_rel_min": -0.1911464844377354,
+  "phase_med": 0.008604148535953465,
+  "phase_p95": 0.09577931912895335,
+  "amp_med": 0.0017274056895545953,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.0898272999911569,
+  "rang_iter": 50,
+  "rang_conv": 0.8613425925925926
+ },
+ {
+  "arm": "C",
+  "mode": "diagonalphase",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 3.929266679136845e-06,
+  "cost_rel_min": -1.857297531326907e-07,
+  "phase_med": 1.9184260451110706,
+  "phase_p95": 11.365797434472313,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 0,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.1588597999943886,
+  "rang_iter": 50,
+  "rang_conv": 0.9612268518518519
+ },
+ {
+  "arm": "C",
+  "mode": "scalarphase",
+  "gates": false,
+  "pass": false,
+  "verdict": {
+   "cost": true,
+   "phase_median": false,
+   "phase_p95": false
+  },
+  "cost_rel_max": 5.06680304468432e-06,
+  "cost_rel_min": 5.332119190626372e-09,
+  "phase_med": 1.5840645426400997,
+  "phase_p95": 9.023571328088265,
+  "amp_med": 1.1102230246251565e-16,
+  "flagged": {
+   "rang": 2,
+   "ddecal": 0
+  },
+  "excluded": 0,
+  "rang_wall_s": 0.28538460002164356,
+  "rang_iter": 50,
+  "rang_conv": 0.9892939814814815
+ }
+]

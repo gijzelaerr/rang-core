@@ -3,6 +3,7 @@
 
 Run with python -I inside the oracle image (python-casacore). Prints JSON.
 """
+
 import json
 import sys
 
@@ -14,7 +15,12 @@ def inspect(path):
     t = pt.table(path, ack=False)
     dm = t.getdminfo()
     sm = {v["NAME"]: {"TYPE": v["TYPE"], "COLUMNS": v["COLUMNS"]} for v in dm.values()}
-    out = {"path": path, "nrows": t.nrows(), "columns": t.colnames(), "storage_managers": sm}
+    out = {
+        "path": path,
+        "nrows": t.nrows(),
+        "columns": t.colnames(),
+        "storage_managers": sm,
+    }
     tm = np.unique(t.getcol("TIME"))
     out["ntimes"] = int(tm.size)
     out["time_first_last_mjds"] = [float(tm[0]), float(tm[-1])]
@@ -33,7 +39,10 @@ def inspect(path):
     pol = pt.table(path + "/POLARIZATION", ack=False)
     out["corr_type"] = pol.getcol("CORR_TYPE").tolist()
     fld = pt.table(path + "/FIELD", ack=False)
-    out["field"] = {"name": list(fld.getcol("NAME")), "phase_dir_rad": fld.getcol("PHASE_DIR").tolist()}
+    out["field"] = {
+        "name": list(fld.getcol("NAME")),
+        "phase_dir_rad": fld.getcol("PHASE_DIR").tolist(),
+    }
     obs = pt.table(path + "/OBSERVATION", ack=False)
     out["telescope"] = list(obs.getcol("TELESCOPE_NAME"))
     for c in ("LOFAR_ANTENNA_SET", "LOFAR_FILTER_SELECTION", "LOFAR_TARGET"):
@@ -52,7 +61,9 @@ if __name__ == "__main__":
         brief = res[0]
         brief["others_freq_first_hz"] = [r["freq_first_last_hz"][0] for r in res[1:]]
         brief["others_same_shape"] = all(
-            (r["ntimes"], r["nchan"], len(r["antennas"])) == (brief["ntimes"], brief["nchan"], len(brief["antennas"])) for r in res[1:]
+            (r["ntimes"], r["nchan"], len(r["antennas"]))
+            == (brief["ntimes"], brief["nchan"], len(brief["antennas"]))
+            for r in res[1:]
         )
         res = brief
     print(json.dumps(res, indent=1, default=str))

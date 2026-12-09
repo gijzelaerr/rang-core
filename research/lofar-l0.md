@@ -175,6 +175,78 @@ and summarised in section 8. Tools: `tools/lofar_l0/` (inspection, DP3
 parsets, comparison). Wall times in `research/tool-timings.md`. Seeds: none
 (deterministic solvers, no simulation).
 
-## 8. Outcome
+## 8. Outcome (measured 2026-12-09; written after the runs)
 
-Not yet measured.
+**By the frozen rule: not met.** With the rang side as section 4 froze it,
+`diagonal` returned unit gains and the phase-only modes missed the phase
+bounds. **After two post hoc changes in `rang.lofar` (no change in `core/`):
+met** in every gating row, with margins of 4-5 orders of magnitude. Both
+changes leave the solved problem unchanged in exact arithmetic; they were made
+after seeing results, so the met verdict is post hoc.
+
+Read probes (`research/results/lofar-l0/read-probes.txt`): **met.** The two
+DP3-prepared MSs (DATA, MODEL_DATA, FLAG, WEIGHT_SPECTRUM, UVW, ANTENNA1/2,
+TIME, FLAG_ROW) and an original LBA subband (TiledColumnStMan) read
+bit-identical to python-casacore 3.7.1. An original HBA subband opens; DATA
+and WEIGHT_SPECTRUM are refused per column ("storage manager DyscoStMan is
+not supported"), the other columns read. Premises checked: MODEL_DATA's
+cross-hands are exactly 0 in both prepared MSs; the cut cross-check X (DDECal
+`uvlambdamin=300` on an uncut copy) gives solutions identical to arm A's
+(cut in FLAG, `uvlambdamin=0`); DP3 leaves NaN in 140,900 flagged DATA cells of
+the HBA MS (none unflagged); CS004LBA is fully flagged in the LBA set and both
+sides flag its 160 solutions.
+
+| Run | rang side | `diagonal` A, B, L | `diagonalphase` A, B, L | `scalarphase` A, B, L |
+| --- | --- | --- | --- | --- |
+| 0 (as frozen) | `cal_gain.solve` on the raw weights | unit gains (`ap` stopped after 3 iterations, `converged_fraction` 1.0, no flags); costs NaN | phase median 0.53/0.22/0.77 deg | LBA crashed ("division by zero in the solver") |
+| 1 (post hoc 1) | weights / median unflagged weight; `compare.py` zeroes NaN cells; `stack_hands` flags off-diagonals as the hand | **met**: phase p95 7.5e-6 / 2.8e-5 / 1.5e-5 deg, amplitude median 2.6e-7 / 1.0e-6 / 2.3e-7, cost rel. -4e-12 to 2e-6 | **not met**: median 0.53 / 0.22 / 0.77 deg, p95 4.19 / 2.28 / 2.54 deg (cost row passes: rang higher by at most 5e-8) | **not met**: median 0.50 / 0.34 / 0.72, p95 3.75 / 2.04 / 2.74 deg |
+| 2 (post hoc 2) | phase-only modes on the least-squares statistic (`lofar.phase_statistic`) | as run 1 | **met**: median 2.1e-6 / 6.3e-6 / 3.8e-6 deg, p95 8.0e-6 / 2.4e-5 / 1.4e-5 deg, cost equal to 2e-16 | **met**: median 2.2e-6 / 6.3e-6 / 5.4e-6 deg, p95 1.0e-5 / 3.1e-5 / 1.9e-5 deg |
+
+Apply (format check, run 2's arm A `diagonal` H5parm): DP3 6.6.0 `applycal`
+against rang's analytic correction, max relative difference **3.4e-7**
+(median 6.3e-8) over 428,416 cells: **met**. LINC's `cal_solutions.h5`: opened;
+soltabs `bandpass`, `clock`, `faraday`, `polalign` (3 times, 9 stations): **not
+comparable** with a DI diagonal solve on raw DATA, as expected.
+
+Side arms (no gate; run 2): D (DP3 defaults, `tolerance=1e-5`, `maxiter=50`)
+and C (LINC's values) both stop at DDECal's `maxiter` (log: 51 iterations in
+every interval); rang's cost is the lower in every cell (D `diagonal` by
+1.2e-4 to 8.4e-4 relative, C `diagonal` up to 0.19), so the amplitude row
+fails there because DDECal is not converged, not rang. Phase-only D and C pass
+(p95 0.013 and 0.17 deg).
+
+What the two post hoc changes are, and what they say about rang-core:
+
+1. **Weight scale.** LOFAR's raw WEIGHT_SPECTRUM is about 2.3e-12 (HBA).
+   rang's `ap` kernel (QuartiCal's `diag_complex`) gives a zero update where
+   `det(J^H J) < 1e-6`, an absolute limit, so the solve "converges" at unit
+   gains, unflagged. Dividing the weights by one constant leaves the minimum
+   unchanged. This affects any rang-core solve on LOFAR weights, not only L0.
+2. **Phase-only objective.** rang's `p` kernel (QuartiCal's `phase`) scales
+   every visibility to the model's amplitude and normalises the residual by
+   `|J|^2`: it does not minimise the weighted least-squares cost that DDECal's
+   `diagonalphase` and `scalarphase` minimise. A coordinate-descent
+   reference minimum of the least-squares cost agrees with DDECal to 1.3e-5
+   deg and differs from rang's run-1 phases by median 3.1 deg (max 10.8 deg)
+   in arm A; on simulated data the gap grows with noise (0, 1.1, 5.7 deg at
+   noise 0, 0.3, 1 relative to the model). On one visibility per row and bin
+   with data X/|X| (X = sum w V conj(M) over the bin's channels), model 1 and
+   weight |X|, QuartiCal's objective equals the least-squares one, so the
+   same kernel then lands on DDECal's minimum.
+3. **The 1e-3 cost row is blind for phase-only solves on uncalibrated data**:
+   with gains of amplitude about 150 absorbed nowhere, the phase-dependent part
+   of the cost is about 1e-4 of the total, so run 1 passed the cost row with
+   p95 phase errors of 2-4 deg. The bound is reported, not changed.
+
+Timings (no speed claim): DDECal's tight arms were forced to 2,001
+iterations by an unreachable tolerance (14-94 s per solve, container start
+included); rang's solves took 0.024-0.23 s each on the Windows workstation
+(`run2-summary.json`, `rang_wall_s`; reading excluded). The rang side used the
+main checkout's extension (`_core.pyd`, copied into the worktree, untracked) with this
+branch's Python.
+
+Receipts: `research/results/lofar-l0/` (run 0 log, run 1 and run 2
+summaries, read probes, apply check, oracle log, parsets); full outputs in
+`D:\rang\lofar\l0-run` (prepared MSs, DDECal H5parms, logs),
+`l0-results-run1`, `l0-results` (run 2) and `l0-receipts`; WSL run root
+`~/rang-scratch/20261209-lofar-l0`.
