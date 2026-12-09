@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
+  that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
+  alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,
+  what the lock decides now, and each lending gate's room. Past a head's drain limit a shared ticket may still
+  start ("fill") into room the head can never use, so a memory-bound head no longer idles the host (nash: 20-28 of
+  44 slots for 40+ min); the head still starts once the holds that ran before its drain have ended. Holds lend
+  against their peak of 5-minute means instead of 1-minute means (bursty 8-16 slot holds averaging 1-7 cores lent
+  0), and borrowed holds lend once measured. Memory is never lent; a single exclusive job is unchanged.
 - Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
   `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
   solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax

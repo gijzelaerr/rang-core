@@ -445,3 +445,45 @@ On glacier WSL (Python 3.14) the tree, late-lend, lend, nested and nice
 tests passed in 3 of 3 repeats: 57 passed, 1 skipped. With the fix, the WSL reproduction
 printed "keeping the hold until the job's process group ... has exited" and
 left no process.
+
+## Bursty and borrowed holds (added 2026-12-09, post hoc)
+
+**Observation.** On nash on 2026-12-09, holds booked 8-16 slots, averaged
+1-7 cores, and nash sat about 80 % idle with every slot booked, while lending
+rarely lent. A read-only sample of the holds' trees on nash (20 s cadence,
+`~/Build/tmp/20261209-heavy-lock-winfix/samples.jsonl`) showed why:
+
+| Hold | Booked | Mean | Peak of 1-min means | Peak of 5-min means |
+| --- | --- | --- | --- | --- |
+| bench (`bench_arms.sh`) | 8 | 2.95 | 6.78 | 3.07 |
+| build + bench (`nash.sh`) | 8 | 2.48 | 6.18 | n/a (under 5 min) |
+| image (`image.sh`) | 16 | 14.59 | 15.78 | 14.65 |
+
+The lend figure was the 1-minute peak, so `6.78 + 2` reached the booking and
+the bench lent 0; one 1-minute burst per window was enough. Two more causes
+from the code: borrowed holds never lent, so under churn the lendable pool
+shrank as borrowers replaced lenders; and the host bound (B) uses
+`host_cores` (36 on nash), below `RANG_HEAVY_SLOTS=44`, so it binds first
+whenever nash is busy (a snapshot at 14:36: 15 slots lendable, cores room 18,
+cap room 14, host room 6, so an 8-slot ticket waited). The host bound protects
+nash's other users and is unchanged.
+
+**Change.** The meter also writes `tree_lend`, the peak of 5-minute means
+over the same 10-minute window, and a hold lends against it when present
+(older meters' `tree_peak` otherwise; `tree_peak` keeps its meaning for older
+waiters and for `CPU OVER`). A borrowed hold lends once measured over the
+whole window (only lending tickets borrow). Margin, cap, host bound and the
+memory rule are unchanged; memory is never lent. `status` prints each gate's
+room ("a borrower fits up to N slots (cores, host, cap)") and, per waiting
+ticket, what `decide` says now.
+
+**Risk.** A lender that bursts above its 5-minute figure while borrowers run
+oversubscribes the host by at most the cap, as before (CPU only: slower, not
+killed). Timed jobs use `--no-lend` as before.
+
+**Tests** (`tests/test_heavy_lock_lend.py`): a bursty series (4 min at 1 core,
+1 min at 16) lends on its 5-minute figure and not on an older meter's; the
+meter writes `tree_lend`; a borrowed hold lends once measured, not before its
+window and not after `lend --off`; 300 random queues and holds never admit
+past `CAPACITY_MEM_GB` or the overbooking cap, with fill, borrow, backfill and
+head verdicts all reached.
