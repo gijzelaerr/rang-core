@@ -787,6 +787,11 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/reader-nozero/build.sh,18,a,-,-,-,0,-,-
+research/results/reader-nozero/bench.sh,14,a,-,-,-,0,-,-
+research/results/reader-nozero/phase_timer.py,67,a,-,-,-,0,-,-
+research/results/reader-nozero/drive.sh,28,a,-,-,-,0,-,-
+research/results/reader-nozero/compare.py,62,a,-,-,-,0,-,-
 research/results/profile-full/summarise.py,372,a,-,-,-,0,-,-
 research/results/profile-full/scripts/procmon.py,103,a,-,-,-,0,-,-
 research/results/profile-full/scripts/spystat.py,83,a,-,-,-,0,-,-

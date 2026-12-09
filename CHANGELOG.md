@@ -9,6 +9,17 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- MS reader (issue #439): the tiled reader no longer takes a zero-filled `Vec` per tile. A read's output is allocated
+  once at its size (was grown row by row), evicted tiles' buffers are read into again, strides and the column's tile
+  offset are computed once per hypercube, and booleans decode straight into the cell; StandardStMan and
+  IncrementalStMan reuse one bucket buffer per read, and the tiled writer keeps up to 64 written tiles' buffers for its
+  next tile reads. No `unsafe`; a short read fails with the same message. Outputs byte-identical (gain-hash and
+  output-hash gates; `tools/dev_bench.py` lists only the stages' `summary.json`, which hold the venv path and binary
+  hash; `dev-cal` gives `differences: []`). Cut timings (nash, shared, 8 slots per arm, two runs of `dev-smoke` and
+  `dev-img-3k`, one of `dev-cal`): flag's MS read 7.2-7.4 -> 3.1 s, GeMClean's read 66-86 -> 43-51 s on `dev-img-3k`,
+  calibrate's read 228.6 -> 186.3 s on `dev-cal`; stage walls move within the host's spread. The `-reorder` heap case's peaks fall by
+  93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
+  (`research/results/reader-nozero/README.md`).
 - Calibration apply (issue #446): no outputs change. Re-measured against CASA 6.7.6.14 applycal on a case shaped as the
   report (four solution intervals, flagged solutions per antenna, first and last interval, one receptor, per channel):
   rang's `linear` and `nearest` already equal CASA (G, B, G+B; 0 class-C failures, FLAG exact), and CASA does not
