@@ -16,7 +16,6 @@ the release notes are the section of this file for that version.
   `tests/data/output-hashes/a1-small.json` (Windows and Linux recorded; other platforms skip). An intended change of
   outputs records the new reference with `--update` in the same commit. `tools/determinism_matrix.py` measured every
   stage at 1, 4, 8 and 16 threads and 1 and 2 processes on Windows and Linux: bit-identical everywhere.
-<<<<<<< HEAD
 - Calibrate (issue #312): every term records its seconds split into read, prepare, solve and write, and its MS I/O
   counts, in the calibrate summary and the log (`rang-core watch` shows the running term). On dev-cal (nash, shared
   host) the split is read 488, prepare 588, solve 123, write 51 s; outputs are unchanged.
@@ -27,15 +26,6 @@ the release notes are the section of this file for that version.
   Outputs are byte-identical (dev-cal `differences: []`); no wall-time claim (see #78).
 - Apply (issue #85): a new output column is written once, without first copying DATA into it, and rows that get
   overwritten are not read. Outputs are byte-identical; apply's peak RSS on dev-smoke 5.47 -> 4.55 GB.
-=======
-- Checks (issues #367, #390, `research/determinism-matrix.md`): a new `output-hashes` step in the full and quick
-  checks (`tools/output_hash_gate.py`, 20-32 s) runs A1 small through generate, flag, calibrate, apply, image and one
-  selfcal round and compares 215 hashes of canonical content (MS columns, calibration table columns, selfcal gains,
-  FITS pixels and headers without volatile cards) with this platform's reference in
-  `tests/data/output-hashes/a1-small.json` (Windows and Linux recorded; other platforms skip). An intended change of
-  outputs records the new reference with `--update` in the same commit. `tools/determinism_matrix.py` measured every
-  stage at 1, 4, 8 and 16 threads and 1 and 2 processes on Windows and Linux: bit-identical everywhere.
->>>>>>> origin/hash-gates
 - `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
   an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
   and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),
