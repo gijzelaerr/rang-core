@@ -640,6 +640,32 @@ def _solve_fields(fn_name, ms, term, tables, common, executor):
     return out
 
 
+def _skip_filled_b(table, term, tables, b_filled, step):
+    """Issue #92 (`skip_filled_b`, Xf and Df): flag the term's solutions in
+    the channels where a B it pre-applies is interpolated, not solved
+    (`rang.cal_bandpass.filled_channels`; `b_filled` the channels each B's
+    `fillgaps` filled), and record them in `step`. Off: `table` as given."""
+    if not term.get("skip_filled_b"):
+        return table
+    names = [n for n in term["preapply"] if tables[n]["type"] == "B"]
+    mask = np.zeros(table.flags.shape[1], bool)
+    for n in names:
+        m = cal_bandpass.filled_channels(tables[n]["table"], b_filled.get(n))
+        if m.shape != mask.shape:
+            raise ValueError(
+                f"term {term['name']}: B {n} has {m.size} channels, the solve "
+                f"{mask.size}"
+            )
+        mask |= m
+    table, newly = cal_pol.flag_channels(table, mask)
+    step["skip_filled_b"] = {
+        "b_tables": names,
+        "channels": [int(c) for c in np.flatnonzero(mask)],
+        "newly_flagged": newly,
+    }
+    return table
+
+
 def run(
     ms,
     terms,
@@ -682,7 +708,9 @@ def run(
     `refant`, Xf `minsnr` and `minblperant`) and `parang`, `frame`,
     `receptor_angle` and optionally `model_column` (overrides
     `model_column`); KCROSS `estimator`; Df `clip` (an amplitude, or None)
-    and `min_data_fraction`. An `extend` term (task E0, `rang.flag_extend`)
+    and `min_data_fraction`; Xf and Df `skip_filled_b` (issue #92: their
+    solutions flagged in the channels where a pre-applied B is interpolated,
+    `_skip_filled_b`, recorded in the step). An `extend` term (task E0, `rang.flag_extend`)
     has `fields` and optionally `settings`. `weight_column` (None for unit weights) and `scan`
     reach every solve and A step. Every MS write goes through
     `core_writeback.WriteBack` with `flag_backup` (saved once, before the
@@ -728,6 +756,7 @@ def run(
     out_dir.mkdir(parents=True, exist_ok=True)
     say = log or (lambda text: None)
     tables, steps = {}, []
+    b_filled = {}  # issue #92: per B, the channels its fillgaps filled
     common = {"model_column": model_column, "weight_column": weight_column}
     if scan is not None:
         common["scan"] = [int(s) for s in np.atleast_1d(scan)]
@@ -782,6 +811,10 @@ def run(
                     for f, (table, sol, info) in zip(term["fields"], solved):
                         made.append(table)
                         records.append(_solution_record(sol, info, f))
+                    if kind == "B":
+                        b_filled[name] = np.any(
+                            [s.filled.any(axis=(0, 2, 3)) for _, s, _ in solved], 0
+                        )
                     table = (
                         cal_fluxscale.append(made[0], *made[1:])
                         if len(made) > 1
@@ -898,6 +931,7 @@ def run(
                         table, clipped = cal_pol.clip_df(table, term["clip"])
                         step["clip"] = term["clip"]
                         step["clipped"] = clipped
+                    table = _skip_filled_b(table, term, tables, b_filled, step)
                 else:
                     raise ValueError(
                         f"term {name}: type {kind} is not run by cal_chain.run"

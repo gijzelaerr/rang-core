@@ -551,6 +551,7 @@ run:
 #   clip: null  # Df: amplitude range kept, [-a, a] (default CARACal's [-0.6, 0.6]; [] for none)
 #   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias)
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
+#   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled; issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion

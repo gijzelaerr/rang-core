@@ -9,6 +9,23 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
+  in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
+  order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY
+  flagged). Tolerance: none for finite models; a NaN or infinite model under a flag gives NaN in the same cells, and
+  only the sign bit of such a NaN may differ from NumPy's (it does not reach a solution: the gauge test reads the
+  ratio's value, not its sign). On `dev-cal` (nash, shared 8 slots, cut timing): Df 287-300 -> 108-113 s, calibrate
+  1,463-1,474 -> 1,269-1,276 s, and `differences: []` against main in both run pairs
+  (`research/results/df-core/README.md`).
+- Calibrate (issue #92): Xf and Df take `skip_filled_b: true` (off by default; the stage hash is unchanged when it is
+  not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
+  a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
+  `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
+  flagged parameters). KCROSS is not covered. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
+  (0-64, 712-802, 905-922, 933-937, 973-1023); Xf and Df are flagged in all of them. K, G, B, Gsec, F, Gpol and
+  KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
+  in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
+  (`research/results/df-core/README.md`).
 - Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
   that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
   alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,

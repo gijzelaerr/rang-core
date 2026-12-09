@@ -2546,6 +2546,8 @@ def polcal_terms(config, info, types, primary_model):
             spec["model_column"] = pol_column
         if kind == "KCROSS":
             spec["estimator"] = term["estimator"] or "casa"
+        if term.get("skip_filled_b"):
+            spec["skip_filled_b"] = True  # issue #92: only when on
         out.append(spec)
         types[name] = kind
     if block["extendflags"]:

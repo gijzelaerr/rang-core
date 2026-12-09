@@ -665,7 +665,7 @@ tests/test_dd16.py,59,a,-,-,-,0,-,-
 tests/test_run_speed_image_reuse.py,151,a,-,-,-,0,-,-
 core/src/cal/average.rs,325,a,-,-,-,0,-,-
 core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
-tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
+tests/test_run_speed_average.py,142,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
 tests/test_run_speed_pass_cache.py,93,a,-,-,-,0,-,-
 tests/test_run_hygiene.py,318,a,-,-,-,0,-,-
@@ -779,6 +779,7 @@ tools/lofar_l0/run_rang.py,97,a,-,-,-,0,-,-
 tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
 tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
 tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
+tests/test_skip_filled_b.py,67,a,-,-,-,0,-,-
 tools/gpu_parity.py,283,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
 tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-
