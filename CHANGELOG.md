@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration kernels (issue #414, `research/cal-kernel-fast.md`): the `delay_and_offset` (K, Sd) and `diag`
+  (`diag_complex`, `phase`: G, Sp, Sa) solvers compute only the parallel hands of each cell instead of 2x2 products
+  with the zeros and ones of `diag(g)` and the identity, in the same operations and order, so every gain, flag and
+  table is bit-identical. When a data, weight or model value is not finite, or a gain is outside
+  `1e-20 <= |g|^2 <= 1e20`, the 2x2 kernels run as before. The accumulation is 10-20 % faster (one 64-antenna,
+  256-channel interval, glacier); the solve is a small share of calibrate and selfcal (see the note).
 - Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
   `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
   solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
