@@ -763,3 +763,12 @@ python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), cas
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
+tools/lofar_l0/inspect_ms.py,69,a,-,-,-,0,-,-
+python/rang/lofar.py,265,a,-,-,-,0,-,-
+tests/test_lofar_l0.py,141,a,-,-,-,0,-,-
+tools/lofar_l0/oracle.sh,84,a,-,-,-,0,-,-
+tools/lofar_l0/compare.py,190,a,-,-,-,0,-,-
+tools/lofar_l0/run_rang.py,97,a,-,-,-,0,-,-
+tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
+tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
+tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
