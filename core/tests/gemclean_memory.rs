@@ -193,8 +193,15 @@ const REORDER_SIDE: usize = 128;
 /// workflow's run 43966049067): 282,702,156 with, 402,089,822 without; the
 /// Linux bound was added after that run (post hoc). The run without
 /// `-reorder` must exceed the bound.
+///
+/// Post hoc, 2026-12-09 (#439): the tiled reader allocates a read's output
+/// once instead of growing it, which lowered both Linux peaks by 93 MB (nash,
+/// `HugePageAlloc`: 189,324,422 with `-reorder`, 307,410,591 without, against
+/// main's 282,696,742 and 400,782,911), so the run without `-reorder` fell
+/// under the old 339,000,000. The Linux bound is now 1.2 × the new value with
+/// `-reorder`; Windows passes unchanged.
 const REORDER_BOUND_BYTES: u64 = if cfg!(target_os = "linux") {
-    339_000_000
+    227_000_000
 } else {
     279_000_000
 };
