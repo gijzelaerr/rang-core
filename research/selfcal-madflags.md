@@ -70,7 +70,7 @@ number is seen. No threshold or decision rule changes.
 
 - The pass calls `rang.solver_flags.flag_pass` with `guard` 1 (none) and
   `min_cells` 0, as #58's cell-for-cell reproduction of QuartiCal's
-  `mad_flags` did ([solver-flags.md](solver-flags.md) section 3.5). QuartiCal has
+  `mad_flags` did ([solver-flags.md](solver-flags.md) section 5). QuartiCal has
   neither, so the schema has only `mode`, `sigma` and `global_sigma`.
 - The statistics chunk is one solution interval (rows of the interval times
   every channel), as #58. O-ws ran layout L1 (`input_ms.time_chunk` = the
