@@ -9,6 +9,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
+  would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
+  with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
+  `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
+- Calibrate (issue #41, closed null): the DL4a gain-solve warm start is removed (`diag::solve_from`, the `start=`
+  argument of `cal_gain_solve` and `cal_selfcal.solve`); no pipeline path passed one, so results are unchanged.
+- GeMClean (issue #32): the `-reorder` memory test now fails if beam exteriors stay resident during the PSF builds
+  (the heap after the builds may grow by less than the later beams' exteriors); the overall peak bound, set by the
+  read's chunk buffers, could not see them.
 - GeMClean (issue #65, `research/flux-gap-65.md` follow-up 2): `-padding <f>` (WSClean's flag) sizes the imaging
   weight grid, and so the uv cell of uniform and Briggs weighting. GeMClean pads no image, because its gridder is exact.
   The default, 1.2, is unchanged and byte-identical. WSClean sizes its weight grid from the padded image, so an

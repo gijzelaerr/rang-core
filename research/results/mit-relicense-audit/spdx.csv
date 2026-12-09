@@ -427,7 +427,6 @@ tests/test_df2c_campaign_gridder.py,a,MIT
 tests/test_df5o.py,a,MIT
 tests/test_dfio_formats.py,a,MIT
 tests/test_dl1_learned.py,a,MIT
-tests/test_dl4a_start.py,a,MIT
 tests/test_e0_refant_extend.py,b-copyleft,GPL-3.0-or-later
 tests/test_e2_average_freq.py,a,MIT
 tests/test_e2_average_time.py,a,MIT
