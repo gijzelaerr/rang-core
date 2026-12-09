@@ -1,0 +1,66 @@
+## dev-cal
+fat: reps ['1', '2', '3']
+  calibrate  wall [1522.5, 1500.8, 1490.6] median 1500.8 | cpu median 3045.8 | rss 5.47
+  stages-sum wall [1522.5, 1500.8, 1490.6] median 1500.8
+  rep 1: 0 differences vs thin-1: []
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
+thin: reps ['1', '2', '3']
+  calibrate  wall [1439.7, 1560.7, 1440.2] median 1440.2 | cpu median 2990.2 | rss 5.47
+  stages-sum wall [1439.7, 1560.7, 1440.2] median 1440.2
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
+## dev-cal-pgo
+pgo-e2e: reps ['1', '2', '3']
+  calibrate  wall [1404.1, 1458.7, 1428.5] median 1428.5 | cpu median 2866.6 | rss 5.47
+  stages-sum wall [1404.1, 1458.7, 1428.5] median 1428.5
+  rep 1: 0 differences vs thin-1: []
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
+thin: reps ['1', '2', '3']
+  calibrate  wall [1483.6, 1482.8, 1460.7] median 1482.8 | cpu median 2966.8 | rss 5.48
+  stages-sum wall [1483.6, 1482.8, 1460.7] median 1482.8
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
+## dev-img-3k
+fat: reps ['1', '2', '3']
+  image      wall [1095.0, 1120.5, 1070.5] median 1095.0 | cpu median 6559.8 | rss 18.09
+  stages-sum wall [1095.0, 1120.5, 1070.5] median 1095.0
+  rep 1: 1 differences vs thin-1: ['image/summary.json: 02b389559480 -> 582fd0b9b0e1']
+  rep 2: 1 differences vs thin-1: ['image/summary.json: 02b389559480 -> 582fd0b9b0e1']
+  rep 3: 1 differences vs thin-1: ['image/summary.json: 02b389559480 -> 582fd0b9b0e1']
+thin: reps ['1', '2', '3']
+  image      wall [1076.9, 1127.9, 1068.6] median 1076.9 | cpu median 6431.7 | rss 18.08
+  stages-sum wall [1076.9, 1127.9, 1068.6] median 1076.9
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
+## dev-smoke
+fat: reps ['1', '2', '3']
+  flag       wall [115.5, 125.6, 124.7] median 124.7 | cpu median 674.7 | rss 2.1
+  calibrate  wall [210.8, 222.4, 221.9] median 221.9 | cpu median 760.1 | rss 4.45
+  apply      wall [59.1, 64.9, 65.5] median 64.9 | cpu median 83.8 | rss 5.49
+  image      wall [67.9, 70.0, 78.8] median 70.0 | cpu median 377.6 | rss 1.7
+  selfcal    wall [97.0, 96.1, 106.3] median 97.0 | cpu median 309.2 | rss 3.35
+  stages-sum wall [550.3000000000001, 579.0, 597.2] median 579.0
+  rep 1: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> d8465d970d49', 'selfcal/summary.json: 9cd863cc5767 -> 87bfa27f84b8']
+  rep 2: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> d8465d970d49', 'selfcal/summary.json: 9cd863cc5767 -> 87bfa27f84b8']
+  rep 3: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> d8465d970d49', 'selfcal/summary.json: 9cd863cc5767 -> 87bfa27f84b8']
+pgo-e2e: reps ['1', '2', '3']
+  flag       wall [124.9, 121.2, 117.2] median 121.2 | cpu median 679.1 | rss 2.1
+  calibrate  wall [194.0, 206.2, 198.1] median 198.1 | cpu median 666.0 | rss 4.45
+  apply      wall [58.1, 59.8, 57.5] median 58.1 | cpu median 77.4 | rss 5.49
+  image      wall [68.4, 68.7, 70.9] median 68.7 | cpu median 381.1 | rss 1.69
+  selfcal    wall [92.8, 95.2, 96.1] median 95.2 | cpu median 308.2 | rss 3.35
+  stages-sum wall [538.2, 551.1, 539.8] median 539.8
+  rep 1: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> 3f41c3fb1e60', 'selfcal/summary.json: 9cd863cc5767 -> d92eadf7ce6a']
+  rep 2: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> 3f41c3fb1e60', 'selfcal/summary.json: 9cd863cc5767 -> d92eadf7ce6a']
+  rep 3: 2 differences vs thin-1: ['image/summary.json: 52cbec72d68b -> 3f41c3fb1e60', 'selfcal/summary.json: 9cd863cc5767 -> d92eadf7ce6a']
+thin: reps ['1', '2', '3']
+  flag       wall [114.2, 124.0, 117.0] median 117.0 | cpu median 649.2 | rss 2.1
+  calibrate  wall [222.1, 238.9, 215.6] median 222.1 | cpu median 758.4 | rss 4.45
+  apply      wall [66.1, 58.1, 56.9] median 58.1 | cpu median 77.0 | rss 5.49
+  image      wall [68.1, 74.3, 65.9] median 68.1 | cpu median 373.1 | rss 1.69
+  selfcal    wall [97.3, 101.1, 94.8] median 97.3 | cpu median 305.2 | rss 3.33
+  stages-sum wall [567.8, 596.4, 550.2] median 567.8
+  rep 2: 0 differences vs thin-1: []
+  rep 3: 0 differences vs thin-1: []
