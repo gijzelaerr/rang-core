@@ -212,11 +212,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
-  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
-                            components are centred only on pixels whose x and y from the
-                            centre pixel are multiples of d, the largest power of two at
-                            most the scale / 13 (or / 6), scale in whole pixels, at least
-                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
@@ -240,12 +235,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
-  -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
-                            first-scale (the first non-zero scale as radler's first
-                            automatic scale 4b) or a size in pixels
-                            (research/multiscale-flux-fix.md)
-  -multiscale-point-cap <c> cap every non-zero scale's bias at c / its PSF peak, so that a
-                            bare point is cleaned at scale 0 when c < 1 (default: none)
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
@@ -734,16 +723,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 ms.mask_bounds_scales = true;
                 ms_option = Some(flag);
             }
-            "-multiscale-lattice" => {
-                ms.lattice = match value(&mut i)?.as_str() {
-                    "13" => Some(13),
-                    "6" => Some(6),
-                    other => {
-                        return Err(format!("-multiscale-lattice takes 13 or 6, not {other}"));
-                    }
-                };
-                ms_option = Some(flag);
-            }
             "-multiscale-single" => {
                 ms.single = true;
                 ms_option = Some(flag);
@@ -770,31 +749,6 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                     "gaussian" => multiscale::Shape::Gaussian,
                     other => return Err(format!("-multiscale-shape: unknown shape {other}")),
                 };
-                ms_option = Some(flag);
-            }
-            // Issue #23 step 4 (research/multiscale-flux-fix.md): GeMClean's
-            // options, default radler's.
-            "-multiscale-bias-reference" => {
-                let v = value(&mut i)?;
-                ms.bias_reference = match v.as_str() {
-                    "theoretic" => multiscale::BiasReference::Theoretic,
-                    "first-scale" => multiscale::BiasReference::FirstScale,
-                    other => {
-                        let p: f64 = number(flag, other.to_string())?;
-                        if !(p > 0.0 && p.is_finite()) {
-                            return Err(format!("{flag}: {other} is not a positive size"));
-                        }
-                        multiscale::BiasReference::Pixels(p)
-                    }
-                };
-                ms_option = Some(flag);
-            }
-            "-multiscale-point-cap" => {
-                let c: f64 = number(flag, value(&mut i)?)?;
-                if !(c > 0.0 && c.is_finite()) {
-                    return Err(format!("{flag} must be positive"));
-                }
-                ms.point_cap = Some(c);
                 ms_option = Some(flag);
             }
             "-no-negative" => {
@@ -3831,6 +3785,9 @@ impl<T: Real + Send + Sync> PolBuild<T> {
                 // file (research/iquv-mem2.md).
                 if let Some(f) = &self.vis_file {
                     beam.park_spectrum(f)?;
+                    // The exterior waits in the file until the clean
+                    // (research/iquv-memory.md).
+                    beam.park_exterior(f)?;
                 }
                 self.beams.push(beam);
                 if p == 0 {
@@ -3907,7 +3864,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     let kout = central.len();
     let PolBuild {
         measurements,
-        beams,
+        mut beams,
         beam_of,
         shared_beam,
         restoring,
@@ -3923,6 +3880,11 @@ fn deconvolve_pols<T: Real + Send + Sync>(
     let ne = measurements.len();
     if ne != kout * npol {
         return Err("one entry per output channel and polarisation is needed".into());
+    }
+    // -reorder parked the exteriors while the PSFs were gridded; the steps
+    // gather from them (research/iquv-memory.md).
+    for b in &mut beams {
+        b.unpark_exterior()?;
     }
     if memory::counting() {
         // Summed over the entries, by buffer (research/gemclean-memory.md).
@@ -5552,16 +5514,6 @@ mod tests {
         assert_eq!(a.multiscale, Some(single));
         let a = parse("-size 64 64 -scale 2asec -multiscale -multiscale-double x.ms").unwrap();
         assert_eq!(a.multiscale, Some(MultiscaleSettings::default()));
-        // The research flag of research/coarse-scales.md: rules 13 and 6 only.
-        for (rule, want) in [("13", 13), ("6", 6)] {
-            let a = parse(&format!(
-                "-size 64 64 -scale 2asec -multiscale -multiscale-lattice {rule} x.ms"
-            ))
-            .unwrap();
-            assert_eq!(a.multiscale.unwrap().lattice, Some(want));
-        }
-        assert!(parse("-size 64 64 -scale 2asec -multiscale -multiscale-lattice 8 x.ms").is_err());
-        assert!(parse("-size 64 64 -scale 2asec -multiscale-lattice 13 x.ms").is_err());
         use multiscale::FourierResync::{Auto, Off, On};
         for (flags, want) in [
             ("", Auto),
@@ -5575,6 +5527,8 @@ mod tests {
             let a = parse(&format!("-size 64 64 -scale 2asec -multiscale {flags}x.ms"));
             assert_eq!(a.unwrap().multiscale.unwrap().fourier_resync, want);
         }
+        let a = parse("-size 64 64 -scale 2asec -multiscale -no-negative x.ms").unwrap();
+        assert!(!a.multiscale.unwrap().allow_negative);
         let a = parse(
             "-size 64 64 -scale 2asec -multiscale -multiscale-scales 0,5,12.5 \
              -multiscale-scale-bias 0.7 -multiscale-shape gaussian -multiscale-gain 0.1 \
@@ -5598,37 +5552,8 @@ mod tests {
             "-size 64 64 -scale 2asec -multiscale -multiscale-gain 0 x.ms",
             "-size 64 64 -scale 2asec -no-negative x.ms",
             "-size 64 64 -scale 2asec -no-multiscale-fourier-resync x.ms",
-            "-size 64 64 -scale 2asec -multiscale-point-cap 0.9 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-point-cap 0 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference -1 x.ms",
-            "-size 64 64 -scale 2asec -multiscale -multiscale-bias-reference psf x.ms",
         ] {
             assert!(parse(line).is_err(), "{line}");
         }
-    }
-
-    /// Issue #23 step 4's options (research/multiscale-flux-fix.md).
-    #[test]
-    fn multiscale_flux_fix_flags() {
-        let parse = |line: &str| {
-            let raw: Vec<String> = line.split(' ').map(String::from).collect();
-            parse_args(&raw).unwrap().multiscale.unwrap()
-        };
-        let base = "-size 64 64 -scale 2asec -multiscale";
-        let ms = parse(&format!(
-            "{base} -multiscale-bias-reference first-scale x.ms"
-        ));
-        assert_eq!(ms.bias_reference, multiscale::BiasReference::FirstScale);
-        let ms = parse(&format!("{base} -multiscale-bias-reference 11.58 x.ms"));
-        assert_eq!(ms.bias_reference, multiscale::BiasReference::Pixels(11.58));
-        let ms = parse(&format!(
-            "{base} -multiscale-double -multiscale-bias-reference theoretic x.ms"
-        ));
-        assert_eq!(ms, MultiscaleSettings::default());
-        let ms = parse(&format!(
-            "{base} -multiscale-point-cap 0.9 -no-negative x.ms"
-        ));
-        assert_eq!(ms.point_cap, Some(0.9));
-        assert!(!ms.allow_negative);
     }
 }

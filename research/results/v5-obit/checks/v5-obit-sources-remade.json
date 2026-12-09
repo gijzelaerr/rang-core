@@ -1,0 +1,125 @@
+{
+ "S1": {
+  "sources": [
+   {
+    "ra_deg": 195.4017537967054,
+    "dec_deg": -30.213073546325415,
+    "truth_jy": 0.9893679374701481,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 150.73686189318056
+   },
+   {
+    "ra_deg": 195.5960812344366,
+    "dec_deg": -29.79769325321444,
+    "truth_jy": 0.8881903734987123,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 322.34599334865464
+   },
+   {
+    "ra_deg": 195.0066150031047,
+    "dec_deg": -30.007942829608417,
+    "truth_jy": 0.8780436454769467,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 188.87549568534112
+   },
+   {
+    "ra_deg": 195.61702802111625,
+    "dec_deg": -30.101831417389132,
+    "truth_jy": 0.6114221557548305,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 206.1043254502562
+   },
+   {
+    "ra_deg": 195.60937589637942,
+    "dec_deg": -30.22745028957015,
+    "truth_jy": 0.6081594063338851,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 280.67779887832546
+   },
+   {
+    "ra_deg": 195.4184185990662,
+    "dec_deg": -30.252377827434913,
+    "truth_jy": 0.5031946006016537,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 150.73686189318056
+   },
+   {
+    "ra_deg": 195.081237405927,
+    "dec_deg": -29.7806938396744,
+    "truth_jy": 0.47725216435304946,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 114.8189727374543
+   },
+   {
+    "ra_deg": 195.09788029153617,
+    "dec_deg": -30.082431627427844,
+    "truth_jy": 0.43268268660691045,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 131.5506060070398
+   },
+   {
+    "ra_deg": 195.42803401706936,
+    "dec_deg": -29.73739101850147,
+    "truth_jy": 0.3643634248039464,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 140.10166526357054
+   },
+   {
+    "ra_deg": 195.1526310923511,
+    "dec_deg": -29.737304662295884,
+    "truth_jy": 0.35232887614636654,
+    "truth_alpha": 0.0,
+    "nearest_arcsec": 171.28969894215155
+   }
+  ],
+  "noise_mask": "s1-noise-mask.fits",
+  "noise_mask_pixels": 1203665,
+  "grid": "/home/gijs/rang-data/outputs/20261206-v5-obit/runs/W-S1-j8-r1-niter0/w-MFS-image.fits"
+ },
+ "pilot-512": {
+  "sources": [
+   {
+    "ra_deg": 243.67623241351475,
+    "dec_deg": -60.808280084968466,
+    "wsclean_peak_jy": 0.1667366772890091,
+    "wsclean_aperture_jy": 0.17436258085563636
+   },
+   {
+    "ra_deg": 243.2486822511338,
+    "dec_deg": -60.631379369731945,
+    "wsclean_peak_jy": 0.09782466292381287,
+    "wsclean_aperture_jy": 0.08600978391268822
+   },
+   {
+    "ra_deg": 243.95983170118288,
+    "dec_deg": -60.80323323243208,
+    "wsclean_peak_jy": 0.06198819354176521,
+    "wsclean_aperture_jy": 0.06405506929639293
+   },
+   {
+    "ra_deg": 242.61962380178855,
+    "dec_deg": -61.289101735012764,
+    "wsclean_peak_jy": 0.04723389446735382,
+    "wsclean_aperture_jy": 0.04980160153403126
+   },
+   {
+    "ra_deg": 242.07773985330266,
+    "dec_deg": -61.04410333764749,
+    "wsclean_peak_jy": 0.041572682559490204,
+    "wsclean_aperture_jy": 0.04085030585617074
+   },
+   {
+    "ra_deg": 243.7458478232606,
+    "dec_deg": -61.08749109282802,
+    "wsclean_peak_jy": 0.02014531008899212,
+    "wsclean_aperture_jy": 0.025059321629462627
+   }
+  ],
+  "sigma_jy": 0.0009602261489799275,
+  "candidates_20sigma": 59,
+  "noise_mask": "pilot-noise-mask.fits",
+  "noise_mask_pixels": 7138939,
+  "grid": "/home/gijs/rang-data/outputs/20261206-v5-obit/select/WM-j16-r1/w-image.fits",
+  "bmaj_px": 5.620047503577147
+ }
+}

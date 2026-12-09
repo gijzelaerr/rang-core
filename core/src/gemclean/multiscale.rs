@@ -81,21 +81,6 @@ impl Shape {
     }
 }
 
-/// The beam the scale bias is referenced to (`-multiscale-bias-reference`,
-/// issue #23 step 4, `research/multiscale-flux-fix.md`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BiasReference {
-    /// radler's: the theoretic beam `b`, `bias = β^(−log2(s / 2b))`, also for a
-    /// given scale list.
-    Theoretic,
-    /// The first non-zero scale `α₁` taken as radler's first automatic scale
-    /// `4b`: `bias = β^(−log2(s / (α₁/2)))`, so `α₁` gets `1/β` (Offringa &
-    /// Smirnov 2017, eq. 3). Without a non-zero scale: as `Theoretic`.
-    FirstScale,
-    /// `b` given in pixels (for example the fitted PSF FWHM).
-    Pixels(f64),
-}
-
 /// How the minor loop's resync runs (research/p10-fourier-minor.md): per loop
 /// in two convolutions, or as one Fourier product per channel. The same image
 /// up to rounding.
@@ -127,12 +112,6 @@ pub struct MultiscaleSettings {
     pub sub_minor_gain: f64,
     /// radler's `divergence_limit` (4; 0: off).
     pub divergence_limit: f64,
-    /// What the scale bias is referenced to (GeMClean's; default radler's).
-    pub bias_reference: BiasReference,
-    /// `-multiscale-point-cap c`: every non-zero scale's bias is at most
-    /// `c / psf_peak(s)`, so that a bare point is selected at scale 0 when
-    /// `c < 1` (GeMClean's; default none).
-    pub point_cap: Option<f64>,
     /// `false` with `-no-negative`: radler's `allow_negative_components =
     /// false` (signed peaks, positions at or above the threshold, the signed
     /// sub-minor maximum).
@@ -163,12 +142,6 @@ pub struct MultiscaleSettings {
     /// the shape's half-width), so the model has no flux outside the mask.
     /// Without it the mask confines the centres only (radler's rule).
     pub mask_bounds_scales: bool,
-    /// `-multiscale-lattice <rule>` (a research flag, `research/coarse-scales.md`
-    /// stage 0): a component of scale `s` is centred only on pixels whose x and
-    /// y, relative to the centre pixel `n / 2`, are multiples of
-    /// [`lattice_step`]`(s, rule)`, on top of whatever mask is in force.
-    /// Everything else is the run without it. None: no restriction.
-    pub lattice: Option<u32>,
     /// Bytes the caches and the loop's working images may hold together:
     /// what `-memory-limit` leaves above the resident memory when the loop
     /// starts, the loop's images ([`loop_bytes`]) and the major cycle's work
@@ -187,15 +160,12 @@ impl Default for MultiscaleSettings {
             shape: Shape::TaperedQuadratic,
             sub_minor_gain: 0.2,
             divergence_limit: 4.0,
-            bias_reference: BiasReference::Theoretic,
-            point_cap: None,
             allow_negative: true,
             cache: None,
             fourier_resync: FourierResync::Auto,
             trace: None,
             single: false,
             mask_bounds_scales: false,
-            lattice: None,
             budget: None,
         }
     }
@@ -402,38 +372,6 @@ pub fn bias_factor(scale: f64, beam: f64, count: usize, scale_bias: f64) -> f64 
         (scale / (beam * 2.0)).log2()
     };
     scale_bias.powf(-exponent)
-}
-
-/// The bias factor of every scale in `values` (sorted, as [`scale_list`]
-/// gives them) with `psf_peaks` their integrated PSF peaks: radler's
-/// [`bias_factor`] on the beam [`BiasReference`] chooses, then the point cap.
-/// The defaults give radler's factors exactly.
-pub fn scale_biases(
-    values: &[f64],
-    beam: f64,
-    psf_peaks: &[f64],
-    settings: &MultiscaleSettings,
-) -> Vec<f64> {
-    let reference = match settings.bias_reference {
-        BiasReference::Theoretic => beam,
-        BiasReference::FirstScale => values
-            .iter()
-            .copied()
-            .find(|&v| v > 0.0)
-            .map_or(beam, |a1| a1 / 4.0),
-        BiasReference::Pixels(p) => p,
-    };
-    values
-        .iter()
-        .zip(psf_peaks)
-        .map(|(&v, &peak)| {
-            let b = bias_factor(v, reference, values.len(), settings.scale_bias);
-            match settings.point_cap {
-                Some(c) if v != 0.0 && values.len() > 1 => b.min(c / peak),
-                _ => b,
-            }
-        })
-        .collect()
 }
 
 /// WSClean's theoretic beam in radians, `1 / max |uvw|/λ` (`MsGridder::
@@ -730,9 +668,6 @@ pub struct ScaleReport {
     pub gain: f64,
     pub components: usize,
     pub flux: f64,
-    /// The step of the lattice the scale's components are centred on
-    /// (`-multiscale-lattice`; 1 without it).
-    pub lattice_step: usize,
     pub work: ScaleWork,
 }
 
@@ -860,67 +795,6 @@ fn embed_kernel(n: usize, side: usize, values: &[f64]) -> Vec<f64> {
         }
     }
     k
-}
-
-/// The lattice step of a scale of `scale` pixels under `-multiscale-lattice
-/// rule` (`research/coarse-scales.md`, sections 3 and 3a): the largest power
-/// of two at most `round(scale) / rule`, at least 1 (no restriction). The
-/// scale is rounded to whole pixels, as the log prints it: only that gives the
-/// note's steps for ESO 137-006's scales (25.85 px with rule 13 is 2).
-pub fn lattice_step(scale: f64, rule: u32) -> usize {
-    let q = (scale.round() / f64::from(rule.max(1))).floor();
-    if q >= 2.0 {
-        1usize << (q as u64).ilog2().min(usize::BITS - 2)
-    } else {
-        1
-    }
-}
-
-/// The first coordinate at or after `lo` on the lattice of step `step`
-/// through the centre pixel `n / 2`; `lo` itself for step 1.
-fn lattice_first(lo: usize, n: usize, step: usize) -> usize {
-    lo + (n / 2 + step - lo % step) % step
-}
-
-/// Whether pixel `p` of an `n × n` image is on the lattice of step `step`
-/// through the centre pixel (tests and checks; the scans step over it).
-#[cfg(test)]
-fn on_lattice(p: usize, n: usize, step: usize) -> bool {
-    (p % n) % step == (n / 2) % step && (p / n) % step == (n / 2) % step
-}
-
-/// [`peak`] and [`peak_masked`] over the lattice pixels only
-/// (`-multiscale-lattice`): the mask in force, when there is one, intersected
-/// with the lattice of step `step`. The first in raster order on ties.
-fn peak_on_lattice(
-    x: &[f64],
-    n: usize,
-    border: usize,
-    mask: Option<&[bool]>,
-    step: usize,
-    negative: bool,
-) -> Option<(f64, usize)> {
-    if 2 * border >= n {
-        return None;
-    }
-    let hi = n - border;
-    let first = lattice_first(border, n, step);
-    let (_, p) = (first..hi)
-        .into_par_iter()
-        .step_by(step)
-        .map(|row| {
-            let mut best = (f64::NEG_INFINITY, usize::MAX);
-            for col in (first..hi).step_by(step) {
-                let p = row * n + col;
-                let v = if negative { x[p].abs() } else { x[p] };
-                if mask.is_none_or(|m| m[p]) && v > best.0 {
-                    best = (v, p);
-                }
-            }
-            best
-        })
-        .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest);
-    (p != usize::MAX).then(|| (x[p], p))
 }
 
 /// The signed value of the largest `|x|` inside the border, and its pixel;
@@ -1069,9 +943,6 @@ struct Run<'a> {
     masks: Vec<Vec<bool>>,
     track: bool,
     use_masks: bool,
-    /// `-multiscale-lattice`: per scale the step of the lattice its components
-    /// are centred on ([`lattice_step`]); 1 everywhere without the flag.
-    lattice: Vec<usize>,
     /// radler's `allow_negative_components` (`-no-negative`: false).
     negative: bool,
     split: Split,
@@ -1219,16 +1090,12 @@ impl Run<'_> {
     }
 
     /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
-    /// border, the mask in force ([`Run::mask_of`]) and, with
-    /// `-multiscale-lattice`, on its lattice. Every search for a scale's peak
-    /// goes through here; the sub-minor loop's position scan applies the same
-    /// three.
+    /// border and the mask in force ([`Run::mask_of`]). Every search for a
+    /// scale's peak goes through here; the sub-minor loop's position scan
+    /// applies the same two.
     fn scale_peak(&self, s: usize, conv: &[f64]) -> Option<(f64, usize)> {
         let border = (self.scales[s].scale * 0.5).ceil() as usize;
         let mask = self.mask_of(s);
-        if self.lattice[s] > 1 {
-            return peak_on_lattice(conv, self.n, border, mask, self.lattice[s], self.negative);
-        }
         match mask {
             None => peak(conv, self.n, border, self.negative),
             Some(m) => peak_masked(conv, self.n, border, m, self.negative),
@@ -1628,14 +1495,6 @@ pub fn run_multiscale_masked<M: Measurement>(
     if ms.scales.iter().any(|&v| !(v >= 0.0 && v.is_finite())) {
         return Err("-multiscale-scales must be non-negative".into());
     }
-    if ms.point_cap.is_some_and(|c| !(c > 0.0 && c.is_finite())) {
-        return Err("-multiscale-point-cap must be positive".into());
-    }
-    if let BiasReference::Pixels(p) = ms.bias_reference
-        && !(p > 0.0 && p.is_finite())
-    {
-        return Err("-multiscale-bias-reference must be positive pixels".into());
-    }
     match s.cycle_stop {
         CycleStop::PeakFraction(_) | CycleStop::MeasuredStale { .. } | CycleStop::Threshold => {}
         _ => {
@@ -1769,7 +1628,6 @@ pub fn run_multiscale_masked<M: Measurement>(
         masks: Vec::new(),
         track: false,
         use_masks: false,
-        lattice: vec![1; count],
         negative: ms.allow_negative,
         split: Split::default(),
         work: vec![ScaleWork::default(); count],
@@ -1795,18 +1653,6 @@ pub fn run_multiscale_masked<M: Measurement>(
                 fits.iter().filter(|&&v| v).count()
             );
         }
-    }
-    if let Some(rule) = ms.lattice {
-        run.lattice = run
-            .scales
-            .iter()
-            .map(|sc| lattice_step(sc.scale, rule))
-            .collect();
-        let steps: Vec<String> = run.lattice.iter().map(|d| d.to_string()).collect();
-        println!(
-            "multiscale: -multiscale-lattice {rule}: component centres of the scales on lattices of {} px",
-            steps.join(", ")
-        );
     }
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -1844,13 +1690,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         Some(path) => Some(Tracer::new(path, &run)?),
         None => None,
     };
-    let peaks: Vec<f64> = run.scales.iter().map(|sc| sc.psf_peak).collect();
-    for (sc, b) in run
-        .scales
-        .iter_mut()
-        .zip(scale_biases(&values, beam, &peaks, ms))
-    {
-        sc.bias = b;
+    for (sc, &v) in run.scales.iter_mut().zip(&values) {
+        sc.bias = bias_factor(v, beam, values.len(), ms.scale_bias);
     }
     drop(psf_int);
     memory::mark("multiscale: scales");
@@ -2010,15 +1851,10 @@ pub fn run_multiscale_masked<M: Measurement>(
                 let mask = run.mask_of(sel);
                 let negative = run.negative;
                 let aw = &a[..];
-                // `-multiscale-lattice`: the scale's lattice pixels only (step
-                // 1 without it: every pixel from `lo`, as before).
-                let step = run.lattice[sel];
-                let first = lattice_first(lo, n, step);
-                let positions: Vec<usize> = (first..hi.max(first))
+                let positions: Vec<usize> = (lo..hi)
                     .into_par_iter()
-                    .step_by(step)
                     .flat_map_iter(|row| {
-                        (first..hi).step_by(step).filter_map(move |col| {
+                        (lo..hi).filter_map(move |col| {
                             let p = row * n + col;
                             let mut v = 0.0;
                             for k in 0..kc {
@@ -2475,8 +2311,7 @@ pub fn run_multiscale_masked<M: Measurement>(
         .scales
         .iter()
         .zip(&run.work)
-        .enumerate()
-        .map(|(i, (sc, w))| ScaleReport {
+        .map(|(sc, w)| ScaleReport {
             scale: sc.scale,
             kernel_side: sc.kernel_side,
             kernel_peak: sc.kernel_peak,
@@ -2485,7 +2320,6 @@ pub fn run_multiscale_masked<M: Measurement>(
             gain: sc.gain,
             components: sc.components,
             flux: sc.flux,
-            lattice_step: run.lattice[i],
             work: w.clone(),
         })
         .collect();
@@ -2636,7 +2470,7 @@ impl Tracer {
             let border = (sc.scale * 0.5).ceil() as usize;
             let open = peak(x, n, border, run.negative).map_or(0.0, |f| f.0);
             free.push(open);
-            exact.push(if run.mask_of(s).is_none() && run.lattice[s] == 1 {
+            exact.push(if run.mask_of(s).is_none() {
                 open
             } else {
                 run.scale_peak(s, x).map_or(0.0, |f| f.0)
@@ -2668,7 +2502,7 @@ impl Multiscale {
             .scales
             .iter()
             .map(|s| {
-                let mut fields = vec![
+                obj(&[
                     ("scale_pixels", num(s.scale)),
                     ("kernel_side", s.kernel_side.to_string()),
                     ("kernel_peak", num(s.kernel_peak)),
@@ -2692,24 +2526,11 @@ impl Multiscale {
                             ("twice_builds", num(s.work.twice_builds_seconds)),
                         ]),
                     ),
-                ];
-                // Only with -multiscale-lattice: without it the report is as it was.
-                if settings.lattice.is_some() {
-                    fields.push(("lattice_step", s.lattice_step.to_string()));
-                }
-                obj(&fields)
+                ])
             })
             .collect();
-        // Issue #23 step 4's options, only when set (the default report is unchanged).
+        // Options only when set (the default report is unchanged).
         let mut extra: Vec<(&str, String)> = Vec::new();
-        match settings.bias_reference {
-            BiasReference::Theoretic => {}
-            BiasReference::FirstScale => extra.push(("bias_reference", text("first-scale"))),
-            BiasReference::Pixels(p) => extra.push(("bias_reference_pixels", num(p))),
-        }
-        if let Some(c) = settings.point_cap {
-            extra.push(("point_cap", num(c)));
-        }
         if !settings.allow_negative {
             extra.push(("allow_negative", "false".to_string()));
         }
@@ -2749,9 +2570,6 @@ impl Multiscale {
         }
         if settings.single {
             fields.push(("single", "true".to_string()));
-        }
-        if let Some(rule) = settings.lattice {
-            fields.push(("lattice_rule", rule.to_string()));
         }
         fields.extend(extra);
         obj(&fields)
@@ -3005,100 +2823,6 @@ mod tests {
         assert!((bias_factor(10.0, 2.5, 8, 0.6) - 1.0 / 0.6).abs() < 1e-15);
         assert!((bias_factor(20.0, 2.5, 8, 0.6) - 1.0 / 0.36).abs() < 1e-12);
         assert_eq!(bias_factor(10.0, 2.5, 1, 0.6), 1.0);
-    }
-
-    /// Issue #23 step 4 (research/multiscale-flux-fix.md, section 3): the
-    /// bias references and the point cap on DF5-O's numbers.
-    #[test]
-    fn bias_references_and_the_point_cap() {
-        let values = [0.0, 24.0, 48.0, 96.0, 192.0];
-        let peaks = [1.0, 0.5026, 0.326273, 0.157188, 0.0511696];
-        let beam = 2.47;
-        let def = MultiscaleSettings::default();
-        // The default is radler's bias, unchanged.
-        let b = scale_biases(&values, beam, &peaks, &def);
-        for (&v, &bv) in values.iter().zip(&b) {
-            assert_eq!(bv, bias_factor(v, beam, values.len(), 0.6));
-        }
-        // The first scale as radler's 4b: 1, 1/β, 1/β², ...
-        let first = MultiscaleSettings {
-            bias_reference: BiasReference::FirstScale,
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &first);
-        for (k, &bv) in b.iter().enumerate() {
-            assert!((bv - 0.6_f64.powi(-(k as i32))).abs() < 1e-12, "{k} {bv}");
-        }
-        // Without a non-zero scale the first-scale reference is the beam.
-        assert_eq!(scale_biases(&[0.0], beam, &[1.0], &first), vec![1.0]);
-        let pixels = MultiscaleSettings {
-            bias_reference: BiasReference::Pixels(11.58),
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &pixels);
-        assert!((b[1] - 0.6_f64.powf(-(24.0_f64 / 23.16).log2())).abs() < 1e-12);
-        // The cap: min(radler's, c / psf_peak), never on scale 0.
-        let cap = MultiscaleSettings {
-            point_cap: Some(0.9),
-            ..def.clone()
-        };
-        let b = scale_biases(&values, beam, &peaks, &cap);
-        assert_eq!(b[0], 1.0);
-        assert!((b[1] - 0.9 / 0.5026).abs() < 1e-12);
-        assert!((b[3] - 0.9 / 0.157188).abs() < 1e-12);
-        assert_eq!(b[4], bias_factor(192.0, beam, 5, 0.6));
-        for (bv, p) in b.iter().zip(&peaks).skip(1) {
-            assert!(bv * p <= 0.9 + 1e-12);
-        }
-    }
-
-    /// A lone point: radler's bias on a narrow theoretic beam takes it at the
-    /// larger scales first; with the point cap every component is at scale 0;
-    /// both recover the flux.
-    #[test]
-    fn the_point_cap_cleans_a_point_at_scale_zero() {
-        let n = 64;
-        let mut sky = vec![0.0; n * n];
-        sky[30 * n + 33] = 1.0;
-        let m = measurement(n, &sky);
-        let psf2n = m.psf_image(2 * n).unwrap();
-        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
-        let mut psf = vec![0.0; n * n];
-        for i in 0..n {
-            for j in 0..n {
-                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
-            }
-        }
-        let settings = Settings {
-            threshold: 1e-3,
-            max_components: 20_000,
-            cycle_stop: CycleStop::PeakFraction(0.8),
-            ..Settings::default()
-        };
-        let ms = MultiscaleSettings {
-            scales: vec![0.0, 4.0, 8.0],
-            ..MultiscaleSettings::default()
-        };
-        let run = |ms: &MultiscaleSettings| {
-            run_multiscale(&[(&m, &beam, &psf[..])], &[1.0], None, &settings, ms, 0.1).unwrap()
-        };
-        let plain = run(&ms);
-        let capped = run(&MultiscaleSettings {
-            point_cap: Some(0.9),
-            ..ms.clone()
-        });
-        let products: Vec<f64> = plain.scales.iter().map(|s| s.bias * s.psf_peak).collect();
-        assert!(products[1] > 1.0, "{products:?}");
-        assert!(plain.scales.iter().skip(1).any(|s| s.components > 0));
-        let why = format!("{:?}", capped.scales);
-        assert!(
-            capped.scales.iter().skip(1).all(|s| s.components == 0),
-            "{why}"
-        );
-        for out in [&plain, &capped] {
-            let total: f64 = out.joined.model[0].iter().sum();
-            assert!((total - 1.0).abs() < 0.01, "{total}");
-        }
     }
 
     /// Issue #54: a scale whose PSF-convolved peak is not positive (here the
@@ -4252,238 +3976,6 @@ mod tests {
                         assert!(picks(&got) == picks(&reference), "{case}");
                         assert!(bits(&got) == bits(&reference), "{case}");
                     }
-                }
-            }
-        }
-    }
-
-    /// `-multiscale-lattice` (`research/coarse-scales.md`, sections 3 and 3a):
-    /// the steps of the note for ESO 137-006's scales as its report holds
-    /// them, and H4's; scale 0 and small scales are not restricted.
-    #[test]
-    fn lattice_steps_are_the_notes() {
-        let eso = [
-            0.0,
-            12.923829293004482,
-            25.847658586008965,
-            51.69531717201793,
-            103.39063434403586,
-            206.78126868807172,
-            413.56253737614344,
-            827.1250747522869,
-        ];
-        let steps =
-            |rule: u32| -> Vec<usize> { eso.iter().map(|&s| lattice_step(s, rule)).collect() };
-        assert_eq!(steps(13), [1, 1, 2, 4, 4, 8, 16, 32]);
-        assert_eq!(steps(6), [1, 2, 4, 8, 16, 32, 64, 128]);
-        let h4 = [0.0, 14.4, 28.8, 57.6, 115.2, 230.4, 460.8, 921.7];
-        let steps =
-            |rule: u32| -> Vec<usize> { h4.iter().map(|&s| lattice_step(s, rule)).collect() };
-        assert_eq!(steps(13), [1, 1, 2, 4, 8, 16, 32, 64]);
-        assert_eq!(steps(6), [1, 2, 4, 8, 16, 32, 64, 128]);
-        // The lattice goes through the centre pixel, whatever n / 2 is.
-        assert_eq!(lattice_first(0, 100, 4), 2);
-        assert_eq!(lattice_first(3, 100, 4), 6);
-        assert_eq!(lattice_first(6, 100, 4), 6);
-        assert_eq!(lattice_first(7, 96, 8), 8);
-        assert_eq!(lattice_first(5, 96, 1), 5);
-        assert!(on_lattice(50 * 100 + 50, 100, 4) && on_lattice(46 * 100 + 54, 100, 4));
-        assert!(!on_lattice(50 * 100 + 52, 100, 4) && !on_lattice(48 * 100 + 50, 100, 4));
-        // The lattice peak is the masked peak over lattice pixels.
-        let n = 20;
-        let x: Vec<f64> = (0..n * n).map(|p| ((p * 37) % 101) as f64 - 50.0).collect();
-        let mask: Vec<bool> = (0..n * n).map(|p| p % 3 != 0).collect();
-        for (border, step, negative) in [(0, 4, true), (3, 4, false), (2, 8, true), (1, 2, true)] {
-            for m in [None, Some(&mask[..])] {
-                let mut want: Option<(f64, usize)> = None;
-                for p in 0..n * n {
-                    let (c, r) = (p % n, p / n);
-                    let inside = c >= border && c < n - border && r >= border && r < n - border;
-                    if !inside || !on_lattice(p, n, step) || m.is_some_and(|m| !m[p]) {
-                        continue;
-                    }
-                    let v = if negative { x[p].abs() } else { x[p] };
-                    if want.is_none_or(|(b, _)| v > b) {
-                        want = Some((v, p));
-                    }
-                }
-                let got = peak_on_lattice(&x, n, border, m, step, negative);
-                assert_eq!(got.map(|g| g.1), want.map(|w| w.1), "{border} {step}");
-            }
-        }
-    }
-
-    /// `-multiscale-lattice`: every component of a scale lies on that scale's
-    /// lattice, in f64 and f32, with both resyncs, without a mask, with a FITS
-    /// mask (plain and bounding the shapes) and with the automatic mask
-    /// (before and after its switch); the sources are off the lattices, so
-    /// the picks differ from the run without it. A rule that leaves every step
-    /// at 1 gives the bits of the run without the flag.
-    #[test]
-    fn a_lattice_confines_each_scales_centres() {
-        use crate::gemclean::mask::{AutoMask, Masking};
-        // n / 2 = 50 is not a multiple of 4: the lattice is x = 2 (mod 4).
-        let n = 100;
-        let mut sky = vec![0.0; n * n];
-        for (cx, cy, sigma, flux) in [(37.0, 41.0, 3.0, 1.0), (63.0, 57.0, 6.0, 2.0)] {
-            let mut w = vec![0.0; n * n];
-            for y in 0..n {
-                for x in 0..n {
-                    let r2 = (x as f64 - cx).powi(2) + (y as f64 - cy).powi(2);
-                    w[y * n + x] = (-0.5 * r2 / (sigma * sigma)).exp();
-                }
-            }
-            let sum: f64 = w.iter().sum();
-            for (v, wi) in sky.iter_mut().zip(&w) {
-                *v += flux * wi / sum;
-            }
-        }
-        sky[29 * n + 39] += 0.3;
-        let m = measurement(n, &sky);
-        let psf2n = m.psf_image(2 * n).unwrap();
-        let beam = Beam::from_double(n, &psf2n, 16).unwrap();
-        let mut psf = vec![0.0; n * n];
-        for i in 0..n {
-            for j in 0..n {
-                psf[i * n + j] = psf2n[(i + n / 2) * 2 * n + j + n / 2];
-            }
-        }
-        // A box around both blobs and the point.
-        let fits: Vec<bool> = (0..n * n)
-            .map(|p| (20..82).contains(&(p % n)) && (18..80).contains(&(p / n)))
-            .collect();
-        let auto = AutoMask {
-            sigma: None,
-            absolute: Some(0.02),
-            nmiter: 2,
-        };
-        let settings = Settings {
-            threshold: 2e-3,
-            max_components: 20_000,
-            cycle_stop: CycleStop::PeakFraction(0.8),
-            ..Settings::default()
-        };
-        let scales = vec![0.0, 6.0, 12.0, 24.0];
-        let want_steps = [1usize, 1, 2, 4];
-        let channels = [(&m, &beam, &psf[..]), (&m, &beam, &psf[..])];
-        // (FITS mask, bounding the shapes, automatic mask)
-        let maskings = [
-            (false, false, false),
-            (true, false, false),
-            (true, true, false),
-            (false, false, true),
-            (true, false, true),
-        ];
-        for single in [false, true] {
-            for fourier in [FourierResync::Off, FourierResync::On] {
-                for (mi, &(with_fits, bounds, with_auto)) in maskings.iter().enumerate() {
-                    // Two channels on the first masking, one on the others.
-                    let k = if mi == 0 { 2 } else { 1 };
-                    let masking = Masking {
-                        fits: with_fits.then(|| fits.clone()),
-                        auto: with_auto.then_some(auto),
-                        seed: None,
-                    };
-                    let run = |lattice: Option<u32>| {
-                        let ms = MultiscaleSettings {
-                            scales: scales.clone(),
-                            single,
-                            fourier_resync: fourier,
-                            mask_bounds_scales: bounds,
-                            lattice,
-                            ..MultiscaleSettings::default()
-                        };
-                        run_multiscale_masked(
-                            &channels[..k],
-                            &vec![1.0; k],
-                            None,
-                            &settings,
-                            &ms,
-                            1.0,
-                            (with_fits || with_auto).then_some(&masking),
-                        )
-                        .unwrap()
-                    };
-                    let case = format!("single {single}, {fourier:?}, masking {mi}");
-                    let (plain, on) = (run(None), run(Some(6)));
-                    let steps = &on.joined.integrated.steps;
-                    assert_eq!(steps.len(), on.step_scales.len(), "{case}");
-                    assert!(!steps.is_empty(), "{case}");
-                    let got: Vec<usize> = on.scales.iter().map(|s| s.lattice_step).collect();
-                    assert_eq!(got, want_steps, "{case}");
-                    assert!(plain.scales.iter().all(|s| s.lattice_step == 1), "{case}");
-                    let mut per_scale = vec![0usize; scales.len()];
-                    for (st, &s) in steps.iter().zip(&on.step_scales) {
-                        let d = want_steps[s as usize];
-                        assert!(
-                            on_lattice(st.pixel, n, d),
-                            "{case}: scale {s} at ({}, {}) off the lattice of {d}",
-                            st.pixel % n,
-                            st.pixel / n
-                        );
-                        if with_fits {
-                            assert!(fits[st.pixel], "{case}: a centre outside the mask");
-                        }
-                        per_scale[s as usize] += 1;
-                    }
-                    for (s, sc) in on.scales.iter().enumerate() {
-                        assert_eq!(per_scale[s], sc.components, "{case}");
-                    }
-                    // The restricted scales are used, or the test says nothing.
-                    assert!(per_scale[2] + per_scale[3] > 0, "{case}: {per_scale:?}");
-                    // Without the flag some centre of those scales is off the
-                    // lattice: the restriction changes the picks.
-                    let off = plain
-                        .joined
-                        .integrated
-                        .steps
-                        .iter()
-                        .zip(&plain.step_scales)
-                        .filter(|(st, s)| !on_lattice(st.pixel, n, want_steps[**s as usize]))
-                        .count();
-                    assert!(off > 0, "{case}");
-                    if with_auto {
-                        // The mask finished and the run cleaned inside it.
-                        let state = on.joined.auto.as_ref().expect("the automatic mask");
-                        let fin = state.finishing.expect("the mask threshold is reached");
-                        assert!(on.joined.integrated.cycles.len() > fin, "{case}");
-                        assert!(state.masked_picks > 0, "{case}");
-                        assert_eq!(state.outside_picks, 0, "{case}");
-                    }
-                    // The model holds the flux of the run without the flag
-                    // (3.3 Jy in the sky).
-                    let flux: f64 = on.joined.integrated.model.iter().sum();
-                    let flux_plain: f64 = plain.joined.integrated.model.iter().sum();
-                    assert!(
-                        (flux - flux_plain).abs() < 0.05 * flux_plain && flux > 2.9,
-                        "{case}: {flux} {flux_plain}"
-                    );
-                    // A rule with every step 1 is the run without the flag, bit for bit.
-                    let unit = run(Some(1000));
-                    assert!(unit.scales.iter().all(|s| s.lattice_step == 1), "{case}");
-                    let same = |a: &[f64], b: &[f64]| {
-                        a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
-                    };
-                    assert!(
-                        same(
-                            &unit.joined.integrated.model,
-                            &plain.joined.integrated.model
-                        ),
-                        "{case}"
-                    );
-                    assert!(
-                        same(
-                            &unit.joined.integrated.residual,
-                            &plain.joined.integrated.residual
-                        ),
-                        "{case}"
-                    );
-                    assert_eq!(unit.step_scales, plain.step_scales, "{case}");
-                    assert_eq!(
-                        unit.joined.integrated.steps.len(),
-                        plain.joined.integrated.steps.len(),
-                        "{case}"
-                    );
                 }
             }
         }

@@ -1,0 +1,184 @@
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 2,
+  "box": {
+   "bmaj_arcsec": 24.604561951645504,
+   "bmin_arcsec": 13.529200706243236,
+   "bpa_deg": -52.29710839041757,
+   "rms_misfit": 0.05599336883332833,
+   "box_min": -0.060459867119789124,
+   "psf_min": -0.5251798033714294
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 18.19382787076331,
+   "bmin_arcsec": 11.17924695968272,
+   "bpa_deg": -48.31413275030701,
+   "pixels": 29,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.013416108129968836
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 3,
+  "box": {
+   "bmaj_arcsec": 23.431715385175174,
+   "bmin_arcsec": 12.805258585310167,
+   "bpa_deg": -51.84700759759515,
+   "rms_misfit": 0.05222994306733446,
+   "box_min": -0.07034747302532196,
+   "psf_min": -0.5519629716873169
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 17.70185696040201,
+   "bmin_arcsec": 10.882227423359861,
+   "bpa_deg": -49.119744646817004,
+   "pixels": 27,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.012996041726522694
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 4,
+  "box": {
+   "bmaj_arcsec": 18.384653933779816,
+   "bmin_arcsec": 10.271760605104625,
+   "bpa_deg": -49.42254768256001,
+   "rms_misfit": 0.040906389887069336,
+   "box_min": -0.10301689803600311,
+   "psf_min": -0.10301689803600311
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.979966141223493,
+   "bmin_arcsec": 10.011266304524312,
+   "bpa_deg": -47.42802568608896,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.0035313043181279414
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 5,
+  "box": {
+   "bmaj_arcsec": 15.067781484845861,
+   "bmin_arcsec": 8.751833575764955,
+   "bpa_deg": -48.56836351597389,
+   "rms_misfit": 0.04288467583411857,
+   "box_min": -0.1729041337966919,
+   "psf_min": -0.1729041337966919
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 14.699025148929355,
+   "bmin_arcsec": 9.224273454583173,
+   "bpa_deg": -47.59567137915158,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.004539029469347956
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 6,
+  "box": {
+   "bmaj_arcsec": 15.41344954999291,
+   "bmin_arcsec": 8.899404121336172,
+   "bpa_deg": -48.84246186204865,
+   "rms_misfit": 0.040810654932819296,
+   "box_min": -0.15772965550422668,
+   "psf_min": -0.15772965550422668
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 14.75550744415564,
+   "bmin_arcsec": 9.245409971128685,
+   "bpa_deg": -47.672177511826305,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.004155832309712757
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 7,
+  "box": {
+   "bmaj_arcsec": 22.133635780519544,
+   "bmin_arcsec": 12.027399150343172,
+   "bpa_deg": -51.3190463188253,
+   "rms_misfit": 0.04860505675202216,
+   "box_min": -0.0707891434431076,
+   "psf_min": -0.11984944343566895
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 16.67507381666947,
+   "bmin_arcsec": 10.301097994186012,
+   "bpa_deg": -49.36814761131817,
+   "pixels": 21,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.01230908701736196
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 8,
+  "box": {
+   "bmaj_arcsec": 20.286612673734453,
+   "bmin_arcsec": 11.183348594998405,
+   "bpa_deg": -51.019669800978605,
+   "rms_misfit": 0.04497729139568656,
+   "box_min": -0.07487954199314117,
+   "psf_min": -0.07487954199314117
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.972065348788448,
+   "bmin_arcsec": 9.977474131051522,
+   "bpa_deg": -47.66275188027016,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.004881181119131176
+  }
+ }
+]
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0/MAESO137-pilot.IB0000seq1",
+  "plane": 9,
+  "box": {
+   "bmaj_arcsec": 17.0339686918178,
+   "bmin_arcsec": 7.351365064221597,
+   "bpa_deg": -58.66210347777003,
+   "rms_misfit": 0.04970844830827596,
+   "box_min": -0.21483273594574545,
+   "psf_min": -0.21483273594574545
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.749474710237806,
+   "bmin_arcsec": 7.945007869619415,
+   "bpa_deg": -55.24546868956568,
+   "pixels": 17,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.005462288742147185
+  }
+ }
+]

@@ -1117,6 +1117,12 @@ fn check_common(opts: &Options, nrow: usize, nchan: usize, uvw: &[f64]) -> Resul
     if uvw.len() != nrow * 3 || nchan == 0 {
         return Err("uvw must have three values per row".into());
     }
+    check_sizes(nrow, nchan)
+}
+
+/// [`VisRef`] holds a row and a channel in 32 bits each: refuse 2^32 or more
+/// of either. Flat indices (`row × nchan + ch`) are `usize` ([`dense_index`]).
+fn check_sizes(nrow: usize, nchan: usize) -> Result<(), String> {
     if nrow >= 1 << 32 || nchan >= 1 << 32 {
         return Err("too many rows or channels".into());
     }
@@ -3179,13 +3185,110 @@ pub struct Prepared<T: Real> {
     grids: std::sync::Mutex<GridWork<T>>,
 }
 
+/// The largest active-visibility count whose visibility-order permutation
+/// is held in 32 bits. Above it the permutation is 64-bit: until issue #57's
+/// audit, `0..n as u32` truncated the permutation silently past 2^32 - 1.
+const NARROW_ORDER_MAX: usize = u32::MAX as usize;
+
+/// The flat index (`row × nchan + ch`) of a visibility in a dense
+/// `nrow × nchan` array, in `usize` whatever the row and channel counts.
+#[inline(always)]
+fn dense_index(r: VisRef, nchan: usize) -> usize {
+    r.row as usize * nchan + r.ch as usize
+}
+
+/// Whether the permutation of `n` active visibilities is held in 32 bits:
+/// its positions `0..n` must all fit a `u32`.
+fn narrow_order(n: usize, narrow_max: usize) -> bool {
+    n <= narrow_max.min(NARROW_ORDER_MAX)
+}
+
+/// A sorted-index position in a visibility-order permutation.
+trait OrderIndex: Copy + Send + Sync {
+    fn at(self) -> usize;
+}
+
+impl OrderIndex for u32 {
+    #[inline(always)]
+    fn at(self) -> usize {
+        self as usize
+    }
+}
+
+impl OrderIndex for u64 {
+    #[inline(always)]
+    fn at(self) -> usize {
+        usize::try_from(self).expect("a sorted index fits the address space")
+    }
+}
+
+/// The sorted index's positions in visibility (dense) order: 32-bit for at
+/// most `NARROW_ORDER_MAX` active visibilities (4 bytes each, as before),
+/// 64-bit beyond.
+enum VisOrder {
+    Narrow(Vec<u32>),
+    Wide(Vec<u64>),
+}
+
+impl VisOrder {
+    /// The permutation of `refs` by dense index; 64-bit when `refs` has more
+    /// than `narrow_max` entries.
+    fn new(refs: &[VisRef], nchan: usize, narrow_max: usize) -> VisOrder {
+        fn sorted<I: OrderIndex>(mut o: Vec<I>, refs: &[VisRef], nchan: usize) -> Vec<I> {
+            o.par_sort_unstable_by_key(|&k| dense_index(refs[k.at()], nchan));
+            o
+        }
+        let n = refs.len();
+        if narrow_order(n, narrow_max) {
+            VisOrder::Narrow(sorted((0..n).map(|k| k as u32).collect(), refs, nchan))
+        } else {
+            VisOrder::Wide(sorted((0..n as u64).collect(), refs, nchan))
+        }
+    }
+
+    fn bytes(&self) -> usize {
+        match self {
+            VisOrder::Narrow(o) => o.capacity() * 4,
+            VisOrder::Wide(o) => o.capacity() * 8,
+        }
+    }
+
+    fn write(&self, file: &Arc<TempFile>) -> Result<(Home, bool), String> {
+        Ok(match self {
+            VisOrder::Narrow(o) => (Home::write(file, o)?, false),
+            VisOrder::Wide(o) => (Home::write(file, o)?, true),
+        })
+    }
+
+    fn read(h: &Home, wide: bool) -> Result<VisOrder, String> {
+        Ok(if wide {
+            VisOrder::Wide(h.read()?)
+        } else {
+            VisOrder::Narrow(h.read()?)
+        })
+    }
+}
+
+/// `Σ term(k)` over the permutation `order`, serially in its order (the
+/// misfit's fixed summation order), prefetching `stored` ahead.
+fn serial_sum<I: OrderIndex, V>(order: &[I], stored: &[V], term: impl Fn(usize) -> f64) -> f64 {
+    let mut q = 0.0;
+    for (i, &k) in order.iter().enumerate() {
+        if let Some(&next) = order.get(i + PREFETCH_AHEAD) {
+            prefetch(&stored[next.at()]);
+        }
+        q += term(k.at());
+    }
+    q
+}
+
 /// The parts of a [`Prepared`] that its residuals read.
 struct PlanState<T: Real> {
     bl: Baselines,
     prepared: Option<(Setup, Layout, Tables<T>)>,
     /// The sorted index of each active visibility, in visibility order
     /// ([`Prepared::residual`]), made on first use.
-    order: Option<Vec<u32>>,
+    order: Option<VisOrder>,
     /// Where the row coordinates, the sorted index and the order are while
     /// parked (research/iquv-mem.md).
     home: Option<PlanHome>,
@@ -3196,7 +3299,8 @@ struct PlanState<T: Real> {
 struct PlanHome {
     coord: Home,
     refs: Option<Home>,
-    order: Option<Home>,
+    /// The parked order and whether it is 64-bit ([`VisOrder::Wide`]).
+    order: Option<(Home, bool)>,
     resident: bool,
 }
 
@@ -3275,7 +3379,7 @@ impl<T: Real> Prepared<T> {
                     None => None,
                 },
                 order: match &st.order {
-                    Some(o) => Some(Home::write(file, o)?),
+                    Some(o) => Some(o.write(file)?),
                     None => None,
                 },
                 resident: true,
@@ -3283,7 +3387,7 @@ impl<T: Real> Prepared<T> {
         } else if let (Some(h), Some(o)) = (st.home.as_mut(), &st.order) {
             // The order was made after the first park.
             if h.order.is_none() {
-                h.order = Some(Home::write(file, o)?);
+                h.order = Some(o.write(file)?);
             }
         }
         st.bl.coord = Vec::new();
@@ -3322,7 +3426,7 @@ impl<T: Real> Prepared<T> {
             lay.refs = r.read()?;
         }
         st.order = match &h.order {
-            Some(o) => Some(o.read()?),
+            Some((o, wide)) => Some(VisOrder::read(o, *wide)?),
             None => None,
         };
         h.resident = true;
@@ -3427,10 +3531,7 @@ impl<T: Real> Prepared<T> {
         }
         let nchan = st.bl.f_over_c.len();
         let refs: &[VisRef] = st.prepared.as_ref().map_or(&[], |(_, lay, _)| &lay.refs);
-        let index = |r: VisRef| r.row as usize * nchan + r.ch as usize;
-        let mut order: Vec<u32> = (0..refs.len() as u32).collect();
-        order.par_sort_unstable_by_key(|&k| index(refs[k as usize]));
-        st.order = Some(order);
+        st.order = Some(VisOrder::new(refs, nchan, NARROW_ORDER_MAX));
     }
 
     fn residual_at<const SORTED: bool>(
@@ -3493,17 +3594,16 @@ impl<T: Real> Prepared<T> {
                 });
         }
         // The misfit in visibility order, serial, as over the dense buffer.
-        let order = st.order.as_ref().expect("made above");
-        let mut q = 0.0;
-        for (i, &k) in order.iter().enumerate() {
-            if let Some(&next) = order.get(i + PREFETCH_AHEAD) {
-                prefetch(&stored[next as usize]);
-            }
-            let d = stored[k as usize];
-            let w = wgt[at(k as usize, lay.refs[k as usize])];
+        let misfit = |k: usize| {
+            let d = stored[k];
+            let w = wgt[at(k, lay.refs[k])];
             let (re, im) = (d.re.to(), d.im.to());
-            q += w.to() * (re * re + im * im);
-        }
+            w.to() * (re * re + im * im)
+        };
+        let q = match st.order.as_ref().expect("made above") {
+            VisOrder::Narrow(o) => serial_sum(o, stored, misfit),
+            VisOrder::Wide(o) => serial_sum(o, stored, misfit),
+        };
         // The data values `values` would store for this residual.
         let w = T::weights(wgt);
         stored
@@ -3564,14 +3664,16 @@ impl<T: Real> Prepared<T> {
         out.push(("gridder: stored sorted values", b(&work.stored)));
         out.push((
             "gridder: visibility-order permutation",
-            st.order.as_ref().map_or(0, b),
+            st.order.as_ref().map_or(0, VisOrder::bytes),
         ));
         if let Some(h) = st.home.as_ref().filter(|h| !h.resident) {
             out.push((
                 "gridder: parked in the temporary file (not held)",
                 h.coord.len() * std::mem::size_of::<[f64; 3]>()
                     + h.refs.as_ref().map_or(0, Home::len) * std::mem::size_of::<VisRef>()
-                    + h.order.as_ref().map_or(0, Home::len) * 4,
+                    + h.order
+                        .as_ref()
+                        .map_or(0, |(o, wide)| o.len() * if *wide { 8 } else { 4 }),
             ));
         }
         out
@@ -4705,6 +4807,82 @@ const KERNEL_ROWS: &[(usize, f64, f64, f64, f64, usize, bool)] = &[
 
 #[cfg(test)]
 mod tests {
+
+    // Issue #57 audit: 32-bit sizes and indices of the gridder's plan, past
+    // 2^31 and 2^32 without allocating them.
+    #[test]
+    fn plan_sizes_past_2_31() {
+        // Rows and channels: VisRef holds each in 32 bits.
+        assert!(check_sizes((1 << 31) + 1, 1).is_ok());
+        assert!(check_sizes((1 << 32) - 1, (1 << 32) - 1).is_ok());
+        assert!(check_sizes(1 << 32, 1).is_err());
+        assert!(check_sizes(1, 1 << 32).is_err());
+        // Flat index of the last row and channel: exact, far past 2^32.
+        let r = VisRef {
+            row: u32::MAX,
+            ch: (1 << 20) - 1,
+        };
+        let exact = u128::from(u32::MAX) * (1u128 << 20) + ((1 << 20) - 1);
+        assert_eq!(dense_index(r, 1 << 20) as u128, exact);
+        // The visibility-order permutation: 32-bit up to 2^32 - 1 entries
+        // (2^31 + 1 is fine unsigned), 64-bit from 2^32, where
+        // `0..n as u32` used to truncate to `0..n - 2^32`.
+        assert!(narrow_order((1 << 31) + 1, NARROW_ORDER_MAX));
+        assert!(narrow_order((1 << 32) - 1, NARROW_ORDER_MAX));
+        assert!(!narrow_order(1 << 32, NARROW_ORDER_MAX));
+        assert!(!narrow_order((1 << 32) + 3, NARROW_ORDER_MAX));
+        assert_eq!(
+            ((1usize << 32) + 3) as u32,
+            3,
+            "the truncation the wide order avoids"
+        );
+    }
+
+    /// The 64-bit order, forced by a small limit, is the 32-bit one, and
+    /// both survive a park and restore through the temporary file.
+    #[test]
+    fn wide_order_matches_narrow() {
+        let nchan = 7;
+        let refs: Vec<VisRef> = (0..500u32)
+            .map(|k| VisRef {
+                row: (k * 37) % 61,
+                ch: (k * 11) % nchan as u32,
+            })
+            .collect();
+        let narrow = VisOrder::new(&refs, nchan, NARROW_ORDER_MAX);
+        let wide = VisOrder::new(&refs, nchan, 2);
+        let (VisOrder::Narrow(n), VisOrder::Wide(w)) = (&narrow, &wide) else {
+            panic!("expected one narrow and one wide order");
+        };
+        assert_eq!(n.len(), refs.len());
+        assert!(n.iter().zip(w).all(|(&a, &b)| u64::from(a) == b));
+        let keys: Vec<usize> = n
+            .iter()
+            .map(|&k| dense_index(refs[k as usize], nchan))
+            .collect();
+        assert!(keys.windows(2).all(|p| p[0] <= p[1]));
+        assert_eq!(wide.bytes(), 2 * narrow.bytes());
+        let path = std::env::temp_dir().join(format!("rang-wide-order-{}.bin", std::process::id()));
+        let file = Arc::new(TempFile::create(path.clone()).expect("temporary file"));
+        for o in [&narrow, &wide] {
+            let (h, is_wide) = o.write(&file).expect("park");
+            let back = VisOrder::read(&h, is_wide).expect("restore");
+            match (o, &back) {
+                (VisOrder::Narrow(a), VisOrder::Narrow(b)) => assert_eq!(a, b),
+                (VisOrder::Wide(a), VisOrder::Wide(b)) => assert_eq!(a, b),
+                _ => panic!("width changed in the round trip"),
+            }
+        }
+        // The serial misfit sum is the same over either width.
+        let stored: Vec<f64> = (0..refs.len()).map(|k| (k as f64).sin()).collect();
+        let term = |k: usize| stored[k] * stored[k];
+        assert_eq!(
+            serial_sum(n, &stored, term).to_bits(),
+            serial_sum(w, &stored, term).to_bits()
+        );
+        drop(file);
+        let _ = std::fs::remove_file(path);
+    }
     use super::*;
 
     fn lcg(seed: &mut u64) -> f64 {

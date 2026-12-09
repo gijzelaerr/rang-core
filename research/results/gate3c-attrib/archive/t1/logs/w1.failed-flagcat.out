@@ -1,0 +1,17 @@
+heavy_lock: waiting for head 01796646124653961442-linux-1003061.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646135656470109-linux-1003309.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646970648263029-linux-1011950.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796650920353961574-linux-1053914.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796651323857633581-linux-1060619.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
++ + + + + + + + + + + + + + + + + + +
++ An exception occured:
++ >>> Table column FLAG_CATEGORY is unknown
++ + + + + + + + + + + + + + + + + + +

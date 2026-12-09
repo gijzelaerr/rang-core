@@ -26,6 +26,7 @@ const BLOCK: usize = 1 << 22;
 /// pattern of their size is a valid value.
 pub unsafe trait Plain: Copy + Send + Sync + 'static {}
 unsafe impl Plain for u32 {}
+unsafe impl Plain for u64 {}
 unsafe impl Plain for f32 {}
 unsafe impl Plain for f64 {}
 unsafe impl Plain for [f64; 3] {}

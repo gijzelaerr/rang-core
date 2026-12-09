@@ -1,0 +1,3 @@
+/home/gijs/rang-data/outputs/20261208-gate3c-sim/N.ms: 1814400 rows (DATA, field 0), 64 channels into 8 output channels, MF weighting, joined, 19.69 s read, 10.63 s weights
+joined: 0 components, 0 major cycles, 0 resyncs, stop Components; Q/Q0 1.0000e0
+wall 145.32 s

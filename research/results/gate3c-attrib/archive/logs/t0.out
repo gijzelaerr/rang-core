@@ -1,0 +1,11 @@
+heavy_lock: backfilling past head 01796643331545771663-linux-826056.json (waited 3 of 15 min)
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 60671.129818 from DATE-OBS'. [astropy.wcs.wcs]
+channel 0 done, 110 s
+channel 1 done, 206 s
+channel 2 done, 296 s
+channel 3 done, 405 s
+channel 4 done, 515 s
+channel 5 done, 604 s
+channel 6 done, 698 s
+channel 7 done, 855 s
+{"validity": {"V_a": true, "e_ref": 0.010038196713408318, "flux_reproduction_max_rel": 8.709920844842801e-07, "n_repro": 5264}, "base": {"s_GW": 0.012048504692305274, "s_WW": 0.009423488957219681, "excess": 0.010038196713408318, "reading": null}, "LS": {"s_GW": 0.008805075261213558, "s_WW": 0.006696082062810102, "excess": 0.007423650911761101, "reading": "partial"}, "RES": {"s_GW": 0.008311301513230573, "s_WW": 0.0072402713837144035, "excess": 0.006547287070910513, "reading": "partial"}, "FIT": {"s_GW": 0.012569520403400033, "s_WW": 0.009629780989535354, "excess": 0.010565344396577022, "reading": "does not carry"}}

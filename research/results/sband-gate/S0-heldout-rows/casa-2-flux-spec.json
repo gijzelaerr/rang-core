@@ -1,0 +1,66 @@
+[
+ {
+  "task": "gaincal",
+  "args": {
+   "vis": "/c/1747682474-heldout.ms",
+   "refant": "m022,m023,m024",
+   "minsnr": 3.0,
+   "minblperant": 4,
+   "refantmode": "flex",
+   "uvrange": ">150",
+   "caltable": "/p/casa-2-flux-Gscan",
+   "field": "J1939-6342",
+   "scan": "2",
+   "gaintype": "G",
+   "combine": "",
+   "calmode": "p",
+   "solint": "inf",
+   "parang": false,
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear"
+   ]
+  }
+ },
+ {
+  "task": "applycal",
+  "args": {
+   "vis": "/c/1747682474-heldout.ms",
+   "field": "J1939-6342",
+   "scan": "2",
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B",
+    "/p/casa-2-flux-Gscan"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear",
+    "linear"
+   ],
+   "gainfield": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "calwt": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "parang": false,
+   "applymode": "calflag",
+   "flagbackup": false
+  }
+ }
+]

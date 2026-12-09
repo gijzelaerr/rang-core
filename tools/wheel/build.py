@@ -2,7 +2,7 @@
 """Build the native rang wheel on the current OS, without docker.
 
 Usage:
-    python tools/wheel/build.py OUT_DIR [--sdist] [--no-ctypes]
+    python tools/wheel/build.py OUT_DIR [--sdist] [--no-ctypes] [--target-cpu CPU]
 
 Cross-platform companion of tools/wheel/build.sh (research/x1-crossplatform.md).
 build.sh stays the way to build the distributable manylinux_2_28 wheels on
@@ -50,6 +50,12 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--sdist", action="store_true")
     parser.add_argument("--no-ctypes", action="store_true", help="accepted, no effect")
+    parser.add_argument(
+        "--target-cpu",
+        default=None,
+        help="rustc target-cpu instead of the distributable baseline, e.g. native "
+        "for a wheel bound to the build host (research/native-oracles.md)",
+    )
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists():
@@ -59,7 +65,7 @@ def main():
     maturin_version = os.environ.get("MATURIN_VERSION", "1.16.0")
     env = dict(os.environ)
     env["RUSTUP_TOOLCHAIN"] = toolchain
-    env["RUSTFLAGS"] = f"-C target-cpu={baseline_cpu()}"
+    env["RUSTFLAGS"] = f"-C target-cpu={args.target_cpu or baseline_cpu()}"
     env["CARGO_TARGET_DIR"] = str(out / "target")
     env.setdefault("UV_INDEX_URL", "https://pypi.org/simple")
     maturin = (

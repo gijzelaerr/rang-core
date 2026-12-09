@@ -1,0 +1,15 @@
+heavy_lock: waiting for head 01796656051621682185-linux-1111155.json (no room to backfill)
+heavy_lock: waiting for head 01796656051621682185-linux-1111155.json, which fits on lent CPU
+heavy_lock: waiting for head 01796656096916547687-linux-1111584.json (no room to backfill)
+heavy_lock: waiting for head 01796656096916547687-linux-1111584.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+
+WSClean version 3.7 (2026-02-16)
+This software package is released under the GPL version 3.
+Author: André Offringa (offringa@gmail.com).
+
++ + + + + + + + + + + + + + + + + + +
++ An exception occured:
++ >>> Missing CATEGORY keyword in FLAG_CATEGORY column -please open MS table R/W to have it added
++ + + + + + + + + + + + + + + + + + +

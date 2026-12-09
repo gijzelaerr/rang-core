@@ -56,7 +56,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_gain, core_ms
+from . import cal_apply, cal_gain, cal_select, core_ms
 from .formats import caltable
 
 FRAMES = ("casa", "rang")
@@ -547,7 +547,7 @@ class _PolField:
             "frame": frame,
             "gaintable": [t.vis_cal for t in self.tables],
             "interp": interp,
-            **({} if scan is None else {"scan": [int(s) for s in np.atleast_1d(scan)]}),
+            **({} if scan is None else {"scan": cal_select.scan_setting(scan)}),
             **({} if receptor_angle is None else {"receptor_angle": receptor_angle}),
             **({"calwt": True} if self.calwt else {}),
             **({"solve_calwt": True} if self.solve_calwt else {}),
@@ -590,11 +590,7 @@ class _PolField:
                 solved=self.solved,
                 channels=chans,
             )
-            sigma = np.asarray(c[self.sigma_column], np.float64)
-            if sigma.ndim == 2:
-                sigma = np.broadcast_to(sigma[:, None, :], data.shape)
-            with np.errstate(divide="ignore"):
-                weights = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+            weights = cal_gain.sigma_weights(c[self.sigma_column], data.shape)
         elif self.weight_column is None:
             weights = np.ones(data.shape, np.float32)
         else:

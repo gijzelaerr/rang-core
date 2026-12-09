@@ -1,0 +1,32 @@
+2026-12-07T18:03:04+02:00 cross
+cross done
+2026-12-07T18:20:12+02:00 cross rc=0
+2026-12-07T18:20:12+02:00 post
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/flux-gap-65/research/results/flux-gap-65/flux.py", line 374, in <module>
+    {"pair": pair, "bdsf": bdsf_cat, "bdsf-ratio": bdsf_ratio}[verb](*args)
+  File "/home/gijs/Worktrees/rang/flux-gap-65/research/results/flux-gap-65/flux.py", line 183, in pair
+    ar, ao = load(pre_r), load(pre_o)
+             ^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/flux-gap-65/research/results/flux-gap-65/flux.py", line 40, in load
+    img, hd = _image(f"{pre}-MFS-image.fits")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/flux-gap-65/research/results/flux-gap-65/flux.py", line 33, in _image
+    with fits.open(path) as h:
+         ^^^^^^^^^^^^^^^
+  File "/home/gijs/Build/tmp/20261207-flux-gap-65/venv/lib/python3.12/site-packages/astropy/io/fits/hdu/hdulist.py", line 227, in fitsopen
+    return HDUList.fromfile(
+           ^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Build/tmp/20261207-flux-gap-65/venv/lib/python3.12/site-packages/astropy/io/fits/hdu/hdulist.py", line 491, in fromfile
+    return cls._readfrom(
+           ^^^^^^^^^^^^^^
+  File "/home/gijs/Build/tmp/20261207-flux-gap-65/venv/lib/python3.12/site-packages/astropy/io/fits/hdu/hdulist.py", line 1193, in _readfrom
+    fileobj = _File(
+              ^^^^^^
+  File "/home/gijs/Build/tmp/20261207-flux-gap-65/venv/lib/python3.12/site-packages/astropy/io/fits/file.py", line 239, in __init__
+    self._open_filename(fileobj, mode, overwrite)
+  File "/home/gijs/Build/tmp/20261207-flux-gap-65/venv/lib/python3.12/site-packages/astropy/io/fits/file.py", line 711, in _open_filename
+    self._file = open(self.name, IO_FITS_MODES[mode])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/gijs/rang-data/outputs/20261207-flux-gap-65/runs/c1-R/out/run/selfcal/*/final/image-MFS-image.fits'
+2026-12-07T18:20:13+02:00 post rc=0

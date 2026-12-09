@@ -1,0 +1,22 @@
+{
+ "rows": 823500,
+ "vis_unflagged": 605956586,
+ "weight_sum_xx": 1420785265.020726,
+ "weight_sum_yy": 1324055521.3922498,
+ "weight_spectrum": true,
+ "nchan": 512,
+ "reffreq_hz": 989750000.0,
+ "chinc_hz": 208984.375,
+ "source": "ESO137-pilot",
+ "ra_deg": 243.79583333333332,
+ "dec_deg": -60.90583333333333,
+ "obsdate": "2019-05-09",
+ "corr_order": [
+  9,
+  12
+ ],
+ "nvis_written": 823500,
+ "seconds": 557.0
+}
+Obit: info    20261207T011452 ms2obit Begins, Obit ver. 681
+Obit: info    20261207T011452 Date/Time: 2026-12-07  01:14:52

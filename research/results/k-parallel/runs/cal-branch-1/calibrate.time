@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261207-k-parallel/venv-branch2/bin/rang-core calibrate /home/gijs/rang-data/outputs/20261207-k-parallel/cal-branch-1/dev-cal.yaml /home/gijs/rang-data/outputs/20261207-k-parallel/cal-branch-1/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261207-k-parallel/cal-branch-1/run"
+	User time (seconds): 2187.22
+	System time (seconds): 685.18
+	Percent of CPU this job got: 192%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 24:53.44
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5735272
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 100
+	Minor (reclaiming a frame) page faults: 246670094
+	Voluntary context switches: 38481
+	Involuntary context switches: 24084
+	Swaps: 0
+	File system inputs: 2385864
+	File system outputs: 64109872
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

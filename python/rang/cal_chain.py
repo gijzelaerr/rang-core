@@ -51,6 +51,7 @@ from . import (
     cal_fluxscale,
     cal_gain,
     cal_pol,
+    cal_select,
     core_flag,
     core_ms,
     core_writeback,
@@ -157,6 +158,23 @@ def _rows_of(ms, field_id, scan):
     return nrow, nchan
 
 
+def _selection(ms, term, field_id, common):
+    """The `scan` argument of `term`'s solve on `field_id` (issue #74,
+    `rang.cal_select`): calibrate's own scan list (or None) when the term
+    has no `scan` or `timerange`, else a RowSelection that must keep a row
+    of the field."""
+    sel = cal_select.for_term(common.get("scan"), term)
+    if isinstance(sel, cal_select.RowSelection):
+        with core_ms.open_table(ms) as t:
+            fields = t.getcol("FIELD_ID")
+        if not sel.keep(ms, fields == field_id).any():
+            raise ValueError(
+                f"{term['type']} {term['name']}: {sel.setting()} selects no rows "
+                f"of field {field_id}"
+            )
+    return sel
+
+
 def _solve_one(ms, term, field_id, tables, common):
     """One K, G or B solve on one field: `(CalTable, solution, info)`."""
     kind = term["type"]
@@ -176,8 +194,11 @@ def _solve_one(ms, term, field_id, tables, common):
         stop_criterion=term["stop_criterion"],
         stop_fraction=term["stop_fraction"],
     )
+    sel = _selection(ms, term, field_id, common)
+    if sel is not None:
+        kwargs["scan"] = sel
     if term["model"] == "unit":
-        nrow, nchan = _rows_of(ms, field_id, common.get("scan"))
+        nrow, nchan = _rows_of(ms, field_id, sel)
         kwargs["model"] = cal_fluxscale.smodel_view(nrow, nchan)
     if kind != "G":
         kwargs.pop("average_freq", None)  # task E2: G-type solves only
@@ -220,8 +241,9 @@ def _solve_pol(ms, term, field_id, tables, common):
         "model_column": term.get("model_column", common["model_column"]),
         "weight_column": common["weight_column"],
     }
-    if "scan" in common:
-        kwargs["scan"] = common["scan"]
+    sel = _selection(ms, term, field_id, common)
+    if sel is not None:
+        kwargs["scan"] = sel
     if common.get("budget") is not None:
         kwargs["budget"] = common["budget"]
     if common.get("average_time"):
@@ -235,7 +257,7 @@ def _solve_pol(ms, term, field_id, tables, common):
     if kind in common.get("solve_calwt", ()):
         kwargs["solve_calwt"] = True  # task calwt-terms: Gpol, KCROSS, Df
     if term["model"] == "unit":
-        nrow, nchan = _rows_of(ms, field_id, common.get("scan"))
+        nrow, nchan = _rows_of(ms, field_id, sel)
         kwargs["model"] = cal_fluxscale.smodel_view(nrow, nchan)
     record = {"field_id": int(field_id)}
     if kind == "Gpol":
@@ -590,7 +612,9 @@ def run(
     `refantmode`, `minsnr`, `minblperant`, `uvrange`, `preapply` (names of
     earlier terms), `interp` (one per pre-applied table, or empty for
     linear), `max_iterations`, `stop_criterion`, `stop_fraction` and
-    `model` (`"column"`: `model_column`; `"unit"`: CASA's `smodel=[1,0,0,0]`);
+    `model` (`"column"`: `model_column`; `"unit"`: CASA's `smodel=[1,0,0,0]`),
+    and optionally `scan` and `timerange` (issue #74, CASA strings,
+    `rang.cal_select`: the rows the term solves on, within `scan`);
     G and F `calmode`; B `fillgaps`; K optionally `kind`; F `base` (the G
     table copied, CARACal's primary G) and `smodel`. A has `tables` (names,
     see `a_tables`), `gainfield` (one per table) and `strategies` (parsed
@@ -685,6 +709,9 @@ def run(
         kind, name = term["type"], term["name"]
         say(f"{kind} {name} on fields {term['fields']}")
         step = {"type": kind, "name": name, "fields": list(term["fields"])}
+        for key in ("scan", "timerange"):  # issue #74: only when given
+            if term.get(key) is not None:
+                step[key] = term[key]
         if kind in ("K", "G", "B"):
             made, records = [], []
             use = common
@@ -716,6 +743,9 @@ def run(
                 stop_criterion=term["stop_criterion"],
                 stop_fraction=term["stop_fraction"],
             )
+            sel = cal_select.for_term(common.get("scan"), term)
+            if sel is not None:
+                kwargs["scan"] = sel  # issue #74
             kwargs.pop("model_column")
             kwargs.pop("model_divided", None)  # task e2a-3b-diag: B solves only
             kwargs.pop("zero_start", None)  # calchain-floor: K solves only

@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/selfcal-speed/.venv/bin/python -m rang.gemclean -name lattice/L6/image -size 4800 4800 -scale 1.5asec -weight briggs -0.5 -niter 3000000 -mgain 0.8 -nmiter 25 -auto-threshold 1.0 -wgridder-accuracy 0.0001 -channels-out 6 -join-channels -fit-spectral-pol 3 -auto-mask 4.0 -save-masks -multiscale -multiscale-lattice 6 -data-column CORRECTED_DATA -field 1 -scans 9,10,11 -unit-weights -no-update-model-required -memory-limit 31 /home/gijs/rang-data/outputs/20261206-imager-next/eso137-lband-B.ms"
+	User time (seconds): 10614.05
+	System time (seconds): 778.74
+	Percent of CPU this job got: 591%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 32:07.19
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 21932412
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 42
+	Minor (reclaiming a frame) page faults: 272110998
+	Voluntary context switches: 2851062
+	Involuntary context switches: 185876
+	Swaps: 0
+	File system inputs: 559352
+	File system outputs: 6705760
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

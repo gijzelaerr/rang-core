@@ -1,0 +1,4 @@
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 61100.000046 from DATE-OBS'. [astropy.wcs.wcs]
+WARNING: FITSFixedWarning: 'datfix' made the change 'Set MJD-OBS to 58612.861035 from DATE-OBS'. [astropy.wcs.wcs]
+S1 sources 10 frozen 10 largest offset arcsec 0.0 mask px 1203665 frozen 1203665
+pilot-512 sources 6 frozen 6 largest offset arcsec 0.0 mask px 7138939 frozen 7138477

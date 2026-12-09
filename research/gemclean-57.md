@@ -217,6 +217,51 @@ layout would.
 
 No report involves the gridder, the CLEAN kernels, the convolver or the allocator.
 
+### 32-bit audit, second pass (2026-12-07, branch `gemclean-2g`; reading, not a reproduction)
+
+Method: by reading, and with a clippy sweep of `core/` at c0378137
+(`-W clippy::cast_possible_truncation -W clippy::cast_possible_wrap`, 784 casts), filtered to casts into
+8-32-bit integers in the read, weights, gridder and gemclean code. There is no C or C++ under the
+gridder: `ffi_wgridder.rs` only exports Rust, and the Python ctypes path was removed in W4-3.
+`python -m rang.gemclean` runs the Rust CLI, so Python sizes no buffer.
+
+Findings:
+- **No reachable overflow at the #57 shape.** 3.6e9 counts correlations over the whole band. A gridder
+  plan sees one Stokes product of one output channel: 1.75 M x 64 = 1.12e8 visibilities, or 9e8 for
+  the whole band. The only count-dependent 32-bit values are unsigned and are wrong only from 2^32:
+  - `VisRef {row: u32, ch: u32}`, guarded by `check_common`;
+  - the visibility-order permutation (`Vec<u32>`), unguarded.
+
+  A signed 32-bit wrap at 2^31 does not exist in this path. The crash was also intermittent on fixed
+  input, which a size limit would not be.
+- **Fixed, latent:** `make_order` built `(0..refs.len() as u32)`.
+  - Above 2^32 - 1 active visibilities in one plan, this truncates the permutation. Example: 1.75 M
+    rows x 4096 channels into one output channel.
+  - The misfit (`Prepared::residual`) would then sum only `n - 2^32` terms: a wrong number, not a
+    segfault, since the indexing is bounds-checked.
+  - The permutation is now `VisOrder`: 32-bit up to 2^32 - 1 entries, exactly as before, and 64-bit
+    beyond. Parking and restoring keep the width; the memory report counts 4 or 8 bytes.
+- **Checked and left alone:**
+  - the GPU invert's `as u32` casts, guarded at `gpu/invert.rs:360`;
+  - `joined.rs` slots (`try_from`);
+  - `grid.rs` pixel coordinates;
+  - casacore's on-disk u32/i32 fields and the `tiled.rs` tile-shape arithmetic, which mirror casacore
+    (changing them would change files);
+  - file offsets in `ms.rs` (u64).
+- **Tests:**
+  - `wgridder::tests::plan_sizes_past_2_31` tests the row/channel guard, the flat index and the
+    permutation width at 2^31 + 1, 2^32 - 1, 2^32 and 2^32 + 3, without allocating;
+  - `wide_order_matches_narrow` forces the 64-bit order on 500 visibilities and checks that it equals
+    the 32-bit order, survives a park and restore, and gives the same misfit sum bit for bit.
+- **Byte-identity.** Two gemclean binaries were compared on `D:/rang/outputs/gemclean-57-20261125/simf-small.ms`
+  (glacier, Windows): main c0378137 and the branch.
+  - Options: the report's clean options (`-size 1024 -scale 5asec -niter 2000 -multiscale -auto-mask 4
+    -average-channels 2 -channels-out 8 -join-channels -fit-spectral-pol 4`) at `-j 8`.
+  - Both runs did 191 components in 4 major cycles, the same Q/Q0, and wrote 45 FITS. All 45 are
+    byte-identical (`cmp`).
+  - The script is `ident.sh` in `~/Build/tmp/20261207-gemclean-2g`, a scratch directory.
+  - A second arm with `-use-wgridder-f32` did not run: gemclean has no such option.
+
 ## Next
 
 1. **The reporter's backtrace** (running on their side 2026-11-25), with `si_addr` against `$rsp` and the

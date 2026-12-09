@@ -1,0 +1,23 @@
+	Command being timed: "timeout 4h /home/gijs/Build/tmp/20261208-gate3c-sim/venv/bin/python -m rang.gemclean -name /home/gijs/rang-data/outputs/20261208-gate3c-sim/P/img -niter 0 -size 3072 3072 -scale 2asec -weight briggs 0.5 -wgridder-accuracy 0.0001 -channels-out 8 -join-channels -no-update-model-required -data-column MODEL_DATA -unit-weights /home/gijs/rang-data/outputs/20261208-gate3c-sim/S.ms"
+	User time (seconds): 513.21
+	System time (seconds): 65.35
+	Percent of CPU this job got: 384%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:30.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 9436640
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 23924642
+	Voluntary context switches: 42162
+	Involuntary context switches: 1598
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 3318712
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

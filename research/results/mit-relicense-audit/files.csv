@@ -271,6 +271,12 @@ python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
 python/rang/watch.py,440,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/build_rang.sh,29,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/finalize.sh,32,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/pipeline.sh,39,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/v5_nash.py,392,a,-,-,-,0,-,-
+research/results/v5-obit-scripts/nash/v5_score.py,169,a,-,-,-,0,-,-
 src/lib.rs,976,a,-,-,-,0,-,-
 src/linalg.rs,483,a,-,-,-,0,-,-
 src/main.rs,11,a,-,-,-,0,-,-
@@ -567,6 +573,8 @@ tools/oracles/msv2-edge/fixture.py,59,a,-,-,-,0,-,-
 tools/oracles/multinode/nash_points.sh,32,a,-,-,-,0,-,-
 tools/oracles/multinode/run.py,408,a,-,-,-,0,-,-
 tools/oracles/nash/timed.py,158,a,-,-,-,0,-,-
+tools/oracles/obit/build.sh,40,a,-,-,-,0,-,-
+tools/oracles/obit/build_py.sh,15,a,-,-,-,0,-,-
 tools/oracles/pfb-imaging/build.sh,24,a,-,-,-,0,-,-
 tools/oracles/sliced/all.sh,45,a,-,-,-,0,-,-
 tools/oracles/sliced/batch.sh,39,a,-,-,-,0,-,-
@@ -736,6 +744,8 @@ research/results/find-maxima-parallel/s3-f32.sh,55,a,-,-,-,0,-,-
 research/results/coarse-scales/arms.py,79,a,-,-,-,0,-,-
 research/results/coarse-scales/compare.sh,14,a,-,-,-,0,-,-
 research/results/coarse-scales/differences.py,71,a,-,-,-,0,-,-
+research/results/coarse-scales/eso137/arms.sh,32,a,-,-,-,0,-,-
+research/results/coarse-scales/eso137/rule2.py,121,a,-,-,-,0,-,-
 research/results/coarse-scales/job.sh,20,a,-,-,-,0,-,-
 research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
 research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
@@ -747,3 +757,7 @@ research/results/selfcal-fastest/profile-cut.sh,28,a,-,-,-,0,-,-
 tests/test_selfcal_fastest.py,151,a,-,-,-,0,-,-
 research/results/selfcal-fastest/cut.sh,22,a,-,-,-,0,-,-
 research/results/selfcal-fastest/smoke.sh,40,a,-,-,-,0,-,-
+python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), casadocs Visibility Data Selection and gaincal pages; clean-room rewrite 2026-12-08: rules from these documents only, names and return shapes from rang's call sites and tests (research/cal-select.md section 7)",0,-,"clean-room rewrite from public docs, 2026-12-08 (owner decision; replaces the c-src version)"
+tests/test_cal_select.py,377,a,-,-,-,0,-,-
+research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
+tests/test_setjy_check.py,182,a,-,-,-,0,-,-

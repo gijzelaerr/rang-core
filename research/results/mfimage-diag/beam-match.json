@@ -1,0 +1,23 @@
+[
+ {
+  "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/runs/O-n0-match/MAESO137-pilot.IB0000seq1",
+  "plane": 0,
+  "box": {
+   "bmaj_arcsec": 17.588065953605085,
+   "bmin_arcsec": 9.574746900625549,
+   "bpa_deg": -51.346701395760476,
+   "rms_misfit": 0.03714316989340623,
+   "box_min": -0.10719279199838638,
+   "psf_min": -0.10719279199838638
+  },
+  "main_lobe": {
+   "file": "/home/gijs/rang-data/outputs/20261208-mfimage-diag/diag/_beamfit_tmp.fits",
+   "bmaj_arcsec": 15.60117679639717,
+   "bmin_arcsec": 9.532224047546947,
+   "bpa_deg": -48.925486147754434,
+   "pixels": 19,
+   "cell_arcsec": 3.0000002400000003,
+   "rms_misfit": 0.003380015383103416
+  }
+ }
+]

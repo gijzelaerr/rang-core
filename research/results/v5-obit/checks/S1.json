@@ -1,0 +1,24 @@
+{
+ "rows": 1814400,
+ "vis_unflagged": 29030400,
+ "weight_sum_xx": 1250000005.078125,
+ "weight_sum_yy": 1250000005.078125,
+ "weight_spectrum": true,
+ "nchan": 8,
+ "reffreq_hz": 1312500000.0,
+ "chinc_hz": 25000000.0,
+ "source": "GEMCLEAN_BENCH",
+ "ra_deg": 195.2983554769606,
+ "dec_deg": -29.999999999999996,
+ "obsdate": "2026-03-01",
+ "corr_order": [
+  9,
+  10,
+  11,
+  12
+ ],
+ "nvis_written": 1814400,
+ "seconds": 316.0
+}
+Obit: info    20261207T010020 ms2obit Begins, Obit ver. 681
+Obit: info    20261207T010020 Date/Time: 2026-12-07  01:00:20

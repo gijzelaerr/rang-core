@@ -1,0 +1,38 @@
+{
+ "receipt": {
+  "ms": "/home/gijs/rang-data/outputs/20261202-sband-run/S1/1680455600-dev.ms",
+  "column": "MODEL_DATA",
+  "spec": {
+   "kind": "standard",
+   "standard": "CARACal 2016",
+   "source": "0408-65",
+   "provenance": "CARACal 8f7bb363 southern_calibrators.txt, 0408-65 epoch 2016, exact cubic (no CASA-compiled model; CARACal's setjy manual fit is CARACAL_0408)",
+   "extrapolate": false
+  },
+  "fields": {
+   "PKS0408-658": {
+    "field_id": 1,
+    "rows": 59052,
+    "spectral_windows": {
+     "0": {
+      "freq_hz": [
+       1968750000.0,
+       2406250000.0,
+       2843536376.953125
+      ],
+      "stokes_i_jy": [
+       10.387481822182746,
+       8.093915212955507,
+       6.532965146316008
+      ]
+     }
+    }
+   }
+  },
+  "column_added": true
+ },
+ "seconds": 338.52370916260406,
+ "rows_checked": 2000,
+ "equal_to_rang_run": true,
+ "max_abs_diff": 0.0
+}

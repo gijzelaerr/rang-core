@@ -29,6 +29,7 @@ of the whole C1 chain parses today and states what is missing.
 import copy
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -421,7 +422,18 @@ SCHEMA = {
             ),
             "column": _k("MODEL_DATA", "column", "the model column for source: column"),
             "standard": _k(
-                None, "str?", "setjy flux standard, such as Stevens-Reynolds 2016"
+                None,
+                "str?",
+                "setjy flux standard: Stevens-Reynolds 2016 (SR2016, the default), "
+                "Perley-Butler 2010 (PB2010), Perley-Butler 2017 (PB2017), Baars, "
+                "CARACal 2016 (caracal); for a manual model use source: manual",
+            ),
+            "extrapolate": _k(
+                False,
+                "bool",
+                "setjy: evaluate the standard's polynomial outside its valid "
+                "frequency range (warned, and recorded in the calibrate receipt); "
+                "false refuses channels outside it",
             ),
             "flux_jy": _k(
                 None, "floats?", "manual: Stokes I, Q, U, V in Jy at reffreq_hz"
@@ -961,7 +973,24 @@ TERM_KEYS = {
     "field": _k(None, "fields?", "fields solved (default: the section's)"),
     "solint": _k("inf", "solint", "inf, int, N integrations, or Ns (CASA seconds)"),
     "freqint": _k("inf", "solint", "complex, Sp, Sa: inf or N channels per solution"),
-    "combine": _k("", "str", "CASA combine, such as scan"),
+    "combine": _k(
+        "",
+        "str",
+        "CASA combine, such as scan (Xf at solint inf: scan unless given, as "
+        "CASA polcal and CARACal; combine: '' solves per scan)",
+    ),
+    "scan": _k(
+        None,
+        "scansel?",
+        "the scans the term solves on, CASA's gaincal scan: 21, 17,21~23 or a "
+        "list (default every scan)",
+    ),
+    "timerange": _k(
+        None,
+        "timerange?",
+        "the times the term solves on, CASA's gaincal timerange, such as "
+        "2026/03/01/20:10:00~20:40:00 or 20:10:00+00:30:00 (default all)",
+    ),
     "calmode": _k(None, "choice?", "ap, p or a", ("ap", "p", "a")),
     "refant": _k(None, "refant", "overrides calibrate.refant"),
     "refantmode": _k(None, "choice?", "flex or strict", ("flex", "strict")),
@@ -1008,6 +1037,8 @@ _CASA = {
     "field",
     "solint",
     "combine",
+    "scan",
+    "timerange",
     "refant",
     "refantmode",
     "uvrange",
@@ -1017,6 +1048,13 @@ _CASA = {
     "interp",
     "gainfield",
 }
+# Term keys left out of the resolved term when not given (issue #74), so a
+# configuration without them hashes as before (`stage_hash`).
+ABSENT_TERM_KEYS = frozenset({"scan", "timerange"})
+# Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
+# `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
+# gaincal, CARACal; c6w-polwire decision 4).
+COMBINE_SCAN_DEFAULT = ("Xf",)
 _SOLVER = {"freqint", "max_iterations", "stop_criterion", "stop_fraction"}
 ALLOWED_TERM_KEYS = {
     "complex": _CASA | _SOLVER,
@@ -1273,6 +1311,22 @@ def _check_value(path, key, value, errors):
         if _is_int(value) and value > 0:
             return value
         return bad("inf, int, a positive integer or seconds such as 60s")
+    if base in ("scansel", "timerange"):
+        from . import cal_select
+
+        try:
+            if base == "scansel":
+                return cal_select.scan_text(value)
+            if not isinstance(value, str):
+                # YAML 1.1 reads an unquoted 20:10:00 as a number (72600).
+                return bad(f"a quoted string ({cal_select.TIME_FORMS})")
+            if not value.strip():
+                return None
+            cal_select.parse_timerange(value)
+            return value
+        except (TypeError, ValueError) as err:
+            errors.append((path, str(err)))
+            return value
     if base == "stages":
         if isinstance(value, list) and all(v in STAGES for v in value):
             if len(set(value)) != len(value):
@@ -1355,6 +1409,14 @@ def _terms(path, value, errors):
                 term[name] = _check(f"{where}.{name}", key, raw[name], errors)
             else:
                 term[name] = copy.deepcopy(key.default)
+            if name in ABSENT_TERM_KEYS and term[name] is None:
+                del term[name]
+        if (
+            kind in COMBINE_SCAN_DEFAULT
+            and "combine" not in raw
+            and term.get("solint") == "inf"
+        ):
+            term["combine"] = "scan"
         if term.get("name") is None:
             term["name"] = kind
         for name in ("interp", "gainfield"):
@@ -2125,8 +2187,32 @@ def _model_refusals(model, cal, no, out):
             out.append(
                 Refusal(f"calibrate.model.{key}", "", "only with source: manual")
             )
+    if model.get("extrapolate") and source != "setjy":
+        out.append(
+            Refusal("calibrate.model.extrapolate", "", "only with source: setjy")
+        )
     if source not in MODEL_SOURCES:
         return
+    if source == "setjy":
+        # Issue #76: the standard the run would refuse (rang.fluxstd.model).
+        from . import fluxstd
+
+        standard = model["standard"] or "Stevens-Reynolds 2016"
+        if standard not in fluxstd.STANDARD_ALIASES:
+            known = ", ".join(sorted(fluxstd.STANDARD_ALIASES))
+            hint = (
+                "; a manual model is source: manual with flux_jy, reffreq_hz and "
+                "spix, not a setjy standard"
+                if str(standard).strip().lower() == "manual"
+                else ""
+            )
+            out.append(
+                Refusal(
+                    "calibrate.model.standard",
+                    "",
+                    f"unknown setjy standard {standard!r}; known: {known}{hint}",
+                )
+            )
     if source == "manual":
         flux = model["flux_jy"]
         if not flux:
@@ -2135,6 +2221,22 @@ def _model_refusals(model, cal, no, out):
             out.append(Refusal("calibrate.model.flux_jy", "", "I or I, Q, U, V"))
         if model["reffreq_hz"] is None:
             out.append(Refusal("calibrate.model.reffreq_hz", "", "required for manual"))
+        # The values rang.calmodels.Manual refuses at run time (issue #76).
+        elif not (math.isfinite(model["reffreq_hz"]) and model["reffreq_hz"] > 0):
+            out.append(Refusal("calibrate.model.reffreq_hz", "", "must be above 0"))
+        if flux and not (math.isfinite(flux[0]) and flux[0] > 0):
+            out.append(
+                Refusal(
+                    "calibrate.model.flux_jy",
+                    "",
+                    "Stokes I (the first value) must be above 0 Jy",
+                )
+            )
+        for key in ("flux_jy", "spix", "polindex", "polangle", "rotmeas"):
+            value = model[key]
+            values = value if isinstance(value, (list, tuple)) else [value]
+            if any(v is not None and not math.isfinite(v) for v in values):
+                out.append(Refusal(f"calibrate.model.{key}", "", "must be finite"))
         linear = bool(flux) and any(float(v) != 0 for v in flux[1:3])
         if not linear and (model["polindex"] is None) != (model["polangle"] is None):
             out.append(
@@ -2220,6 +2322,9 @@ def _term_refusals(where, term, cal, no):
             errors.append((name, f"{name} ({origin}: {_as_yaml(value)})"))
     if term["refantmode"] is not None:
         errors.append(("refantmode", "refantmode"))
+    for name in ("scan", "timerange"):
+        if term.get(name) is not None:
+            errors.append((name, f"{name} selection (issue #74)"))
     if term["preapply"]:
         errors.append(("preapply", "tables pre-applied while solving"))
     for name, what in errors:
@@ -2492,8 +2597,8 @@ HASH_DEFAULTS = {
 
 def stage_hash(config, stage):
     """SHA-256 of the sections `stage` depends on (STAGE_SECTIONS), without
-    the RESOURCE_KEYS, and without the HASH_DEFAULTS keys at their
-    default."""
+    the RESOURCE_KEYS, and without the HASH_DEFAULTS keys (and
+    calibrate.model.extrapolate) at their default."""
     part = {}
     for name in STAGE_SECTIONS[stage]:
         section = config[name]
@@ -2511,6 +2616,11 @@ def stage_hash(config, stage):
             extra = learned.hash_part(section.pop("learned"))
             if extra is not None:
                 section["learned"] = extra
+        if name == "calibrate" and section.get("model", {}).get("extrapolate") is False:
+            # Issue #77: calibrate.model.extrapolate at its default (false)
+            # leaves the hash of calibrate and apply as before the key.
+            model = {k: v for k, v in section["model"].items() if k != "extrapolate"}
+            section = {**section, "model": model}
         if name == "flag" and "residual" in section:
             # flag.residual acts inside calibrate (issue #51), not the flag stage.
             section = {k: v for k, v in section.items() if k != "residual"}

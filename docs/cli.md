@@ -342,7 +342,8 @@ calibrate:
   model:
     source: unity  # unity: a 1 Jy point at the phase centre; column: an existing column; setjy, manual, lsm: written to MODEL_DATA on the primary fields (rang.calmodels), then solved against
     column: MODEL_DATA  # the model column for source: column
-    standard: null  # setjy flux standard, such as Stevens-Reynolds 2016
+    standard: null  # setjy flux standard: Stevens-Reynolds 2016 (SR2016, the default), Perley-Butler 2010 (PB2010), Perley-Butler 2017 (PB2017), Baars, CARACal 2016 (caracal); for a manual model use source: manual
+    extrapolate: false  # setjy: evaluate the standard's polynomial outside its valid frequency range (warned, and recorded in the calibrate receipt); false refuses channels outside it
     flux_jy: null  # manual: Stokes I, Q, U, V in Jy at reffreq_hz
     spix: null  # manual: spectral index coefficients (log10)
     reffreq_hz: null  # manual: the reference frequency
@@ -487,7 +488,9 @@ run:
 #   field: null  # fields solved (default: the section's)
 #   solint: "inf"  # inf, int, N integrations, or Ns (CASA seconds)
 #   freqint: "inf"  # complex, Sp, Sa: inf or N channels per solution
-#   combine: ""  # CASA combine, such as scan
+#   combine: ""  # CASA combine, such as scan (Xf at solint inf: scan unless given, as CASA polcal and CARACal; combine: '' solves per scan)
+#   scan: null  # the scans the term solves on, CASA's gaincal scan: 21, 17,21~23 or a list (default every scan)
+#   timerange: null  # the times the term solves on, CASA's gaincal timerange, such as 2026/03/01/20:10:00~20:40:00 or 20:10:00+00:30:00 (default all)
 #   calmode: null  # ap, p or a
 #   refant: null  # overrides calibrate.refant
 #   refantmode: null  # flex or strict
@@ -1444,11 +1447,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -fits-mask-scales         with -fits-mask and -multiscale: a scale's components only
                             where its whole shape lies in the mask, so the model has no
                             flux outside it (default: the mask confines the centres)
-  -multiscale-lattice <13|6> research flag (research/coarse-scales.md, stage 0): a scale's
-                            components are centred only on pixels whose x and y from the
-                            centre pixel are multiples of d, the largest power of two at
-                            most the scale / 13 (or / 6), scale in whole pixels, at least
-                            1. Nothing else changes; no speed-up (default: off)
   -multiscale-double        the minor loop's convolutions on f64 transforms and its
                             twice-convolved PSFs held in f64: the images of versions up
                             to 0.5.0, about 1.5 times slower and 5 GiB more at 4800² x 6.
@@ -1472,12 +1470,6 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -multiscale-trace <file>  a line of JSON per sub-minor loop: the scale, its pixels and
                             flux, and every scale's exact peak after it (the same
                             image; the run is slower, so not for timings)
-  -multiscale-bias-reference <r> the beam b of the scale bias: theoretic (default, radler's),
-                            first-scale (the first non-zero scale as radler's first
-                            automatic scale 4b) or a size in pixels
-                            (research/multiscale-flux-fix.md)
-  -multiscale-point-cap <c> cap every non-zero scale's bias at c / its PSF peak, so that a
-                            bare point is cleaned at scale 0 when c < 1 (default: none)
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):

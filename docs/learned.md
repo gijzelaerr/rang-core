@@ -1,7 +1,7 @@
 # Learned stages
 
 A learned stage replaces or helps part of a pipeline stage with a trained
-network. Its weights come in one ONNX file. **0.4.0 ships no weights file**:
+network. Its weights come in one ONNX file. **No release ships a weights file**:
 the contract, the reader and the interpreter are in place, but no stage has
 passed its gates yet ({doc}`limits`). Everything on this page is `off` unless
 you turn it on. The contract is in {gh}`research/dl1-contract.md`.

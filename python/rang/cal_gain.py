@@ -615,6 +615,23 @@ def solution_times(time, time_bin, weights, flag, ntime):
     return times_from_row_weights(time, time_bin, row_weights(weights, flag), ntime)
 
 
+def sigma_weights(sigma, shape):
+    """`1/sigma^2` as float32 of `shape` (rows, channels, correlations), 0
+    where sigma is not positive: the weights of a solve with pre-applied
+    tables (CASA resets them from SIGMA). A per-row SIGMA (rows,
+    correlations) is computed once per row and then copied to every channel
+    rather than computed per channel: each value is the same element-wise
+    expression of the same sigma, so the bytes are the same
+    (research/k-parallel.md section 4)."""
+    sigma = np.asarray(sigma, np.float64)
+    if sigma.ndim == 2:
+        with np.errstate(divide="ignore"):
+            w = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+        return np.broadcast_to(w[:, None, :], shape).copy()
+    with np.errstate(divide="ignore"):
+        return np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+
+
 def row_weights(weights, flag):
     """Per row the unflagged parallel-hand weight summed over its channels
     (`solution_times`; task W3b computes it per chunk of whole rows)."""
@@ -662,6 +679,8 @@ def _scan_keep(ms, scan, keep):
     selection as a list of numbers; None keeps `keep`; task C2e)."""
     if scan is None:
         return keep
+    if hasattr(scan, "keep"):  # a term's scan/timerange (issue #74, rang.cal_select)
+        return scan.keep(ms, keep)
     with core_ms.open_table(ms) as t:
         numbers = np.asarray(t.getcol("SCAN_NUMBER"))
     return keep & np.isin(numbers, [int(s) for s in np.atleast_1d(scan)])
@@ -837,11 +856,7 @@ class _Field:
             )  # fmt: skip
         weights = _weights(c, self.weight_column, data.shape)
         if self.tables:
-            sigma = np.asarray(c[self.sigma_column], np.float64)
-            if sigma.ndim == 2:
-                sigma = np.broadcast_to(sigma[:, None, :], weights.shape)
-            with np.errstate(divide="ignore"):
-                weights = np.where(sigma > 0, 1.0 / sigma**2, 0.0).astype(np.float32)
+            weights = sigma_weights(c[self.sigma_column], weights.shape)
             if self.solve_calwt:
                 # After the SIGMA reset, before the row weights (solution
                 # times), the model division and any average.

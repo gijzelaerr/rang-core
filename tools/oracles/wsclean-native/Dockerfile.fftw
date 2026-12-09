@@ -1,0 +1,25 @@
+# The nash-native WSClean 3.7 image (Dockerfile in this folder, built on the
+# host) with FFTW 3.3.10 rebuilt for the host's CPU (research/native-oracles.md):
+# Ubuntu's libfftw3 carries only SSE2 and AVX codelets ("fftw-3.3.10-sse2-avx"),
+# no AVX2/FMA. Single and double precision, threads, installed in /usr/local,
+# which the loader searches before the Ubuntu copy (ldconfig), so the same
+# wsclean binary and KERN's casacore pick it up by soname.
+#
+#   podman build --build-arg JOBS=6 -f Dockerfile.fftw -t rang-wsclean-native-nash-fftw:3.7 .
+ARG BASE=localhost/rang-wsclean-native-nash:3.7
+FROM $BASE
+ARG JOBS=
+ARG FFTW=fftw-3.3.10
+RUN apt-get update && apt-get install -y --no-install-recommends wget \
+    && wget -q https://www.fftw.org/$FFTW.tar.gz -O /tmp/$FFTW.tar.gz \
+    && sha256sum /tmp/$FFTW.tar.gz > /fftw-sha256.txt \
+    && tar -C /tmp -xzf /tmp/$FFTW.tar.gz \
+    && for p in "" "--enable-float"; do \
+         ( cd /tmp/$FFTW && make distclean >/dev/null 2>&1 || true; \
+           CFLAGS="-O3 -march=native" ./configure --prefix=/usr/local --enable-shared \
+             --enable-threads --enable-openmp --enable-sse2 --enable-avx --enable-avx2 \
+             --enable-fma $p > /dev/null \
+           && make -j "${JOBS:-$(nproc)}" > /dev/null && make install > /dev/null ) || exit 1; \
+       done \
+    && ldconfig && rm -rf /tmp/$FFTW /tmp/$FFTW.tar.gz \
+    && ldd /usr/local/bin/wsclean | grep fftw > /fftw-ldd.txt

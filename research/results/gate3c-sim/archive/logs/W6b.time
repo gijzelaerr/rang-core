@@ -1,0 +1,23 @@
+	Command being timed: "timeout 4h apptainer exec --containall --env HOME=/tmp --env OMP_NUM_THREADS=8 --pwd /tmp --bind /home/gijs/rang-data/outputs/20261208-gate3c-sim/S.ms:/c/S.ms:ro --bind /home/gijs/rang-data/outputs/20261208-gate3c-sim/W6b:/p /home/gijs/rang-data/oracle-images/rang-o-casa_6.7.6.14.sif wsclean -name /p/img -size 3072 3072 -scale 2asec -weight briggs 0.5 -wgridder-accuracy 0.0001 -channels-out 8 -join-channels -no-update-model-required -niter 10000000 -mgain 0.9 -auto-threshold 3.0 -auto-mask 5.0 -multiscale -fit-spectral-pol 2 -multiscale-max-scales 6 -gridder wgridder -no-min-grid-resolution -data-column DATA -j 8 -temp-dir /p/tmp /c/S.ms"
+	User time (seconds): 10161.89
+	System time (seconds): 6205.91
+	Percent of CPU this job got: 397%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:08:41
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5184428
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 409
+	Minor (reclaiming a frame) page faults: 1508105300
+	Voluntary context switches: 1126442
+	Involuntary context switches: 62108
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 25866560
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

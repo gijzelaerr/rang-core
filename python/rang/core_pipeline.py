@@ -587,6 +587,8 @@ def preflight(config, info, stages):
                 "or MODEL_DATA from an image with image.write_model: true)"
             )
         if not problems:
+            problems += _setjy_problems(config, info)
+        if not problems:
             problems += _polcal_problems(config, info)
         if not problems and uses_chain(config):
             problems += cal_refant.problems(config, info["ms"])  # task E0
@@ -594,6 +596,45 @@ def preflight(config, info, stages):
         problems += memory_problems(config, info, stages)
     if problems:
         raise Refused("\n".join(problems))
+
+
+def _setjy_problems(config, info):
+    """What `rang.fluxstd` would refuse when calibrate writes a setjy model
+    (issue #76): a primary field not in the standard, a model not verified
+    against CASA, or channels outside the model's range without
+    `calibrate.model.extrapolate`. Checked on the MS's first spectral
+    window (`inspect_ms`); the run writes every window."""
+    from . import fluxstd
+
+    model = config["calibrate"]["model"]
+    if model["source"] != "setjy":
+        return []
+    standard = model["standard"] or "Stevens-Reynolds 2016"
+    block = config["calibrate"]["primary"]
+    fields = set()
+    for term in block["terms"]:
+        fields.update(
+            resolve_fields(
+                term["field"] or block["field"], config, info, "calibrate.primary"
+            )
+        )
+    out = []
+    for f in sorted(fields):
+        name = info["fields"][f]
+        try:
+            fluxstd.flux(
+                name,
+                info["chan_freq"],
+                standard,
+                extrapolate=bool(model["extrapolate"]),
+            )
+        except ValueError as err:
+            text = str(err).replace(
+                "pass extrapolate=True",
+                "set calibrate.model.extrapolate: true (issue #77)",
+            )
+            out.append(f"calibrate.model: primary field {name!r}: {text}")
+    return out
 
 
 def _polcal_problems(config, info):
@@ -1928,7 +1969,10 @@ def model_spec(model, config_path):
     from . import calmodels
 
     if model["source"] == "setjy":
-        return calmodels.Standard(standard=model["standard"] or "Stevens-Reynolds 2016")
+        return calmodels.Standard(
+            standard=model["standard"] or "Stevens-Reynolds 2016",
+            extrapolate=bool(model.get("extrapolate", False)),
+        )
     if model["source"] == "manual":
         # I, Q, U, V and the polarisation keys as CASA's setjy (task C7a).
         return calmodels.Manual(
@@ -1973,6 +2017,21 @@ def write_models(ctx):
                 ms, sorted(fields), spec, session=w, chunk_rows=plan.rows("model")
             )
             out = {"spec": repr(spec), "fields": sorted(fields), "receipt": receipt}
+            for where, span in receipt.get("extrapolated", {}).items():
+                # Issue #77: calibrate.model.extrapolate; the span is in the
+                # receipt's models_written too.
+                parts = [
+                    f"{s[0] / 1e6:.3f}-{s[1] / 1e6:.3f} MHz"
+                    for s in (span["below_hz"], span["above_hz"])
+                    if s is not None
+                ]
+                lo, hi = span["valid_hz"]
+                ctx["log"](
+                    f"rang-core: calibrate: warning: {spec.standard} extrapolated "
+                    f"for {where} over {', '.join(parts)} "
+                    f"({span['channels_outside']} of {span['channels']} channels "
+                    f"outside its valid {lo / 1e6:.3f}-{hi / 1e6:.3f} MHz)"
+                )
         if polcal:
             # Task C6w: CARACal's nrao_xcal.yml model on the polcal fields
             # (Gpol, KCROSS, Xf), one field at a time.
@@ -2149,6 +2208,7 @@ def chain_terms(config, info, config_path):
                 "stop_fraction": 0.99,
                 "model": primary_model if section == "primary" else "unit",
             }
+            _add_selection(spec, term)
             if kind in ("G", "F"):
                 spec["calmode"] = term["calmode"] or "ap"
             if kind == "B":
@@ -2164,6 +2224,14 @@ def chain_terms(config, info, config_path):
                 fields_of[name] = sorted(set(fields) | set(fields_of[spec["base"]]))
     terms += polcal_terms(config, info, types, primary_model)
     return terms
+
+
+def _add_selection(spec, term):
+    """A term's `scan` and `timerange` (issue #74) into its solve spec, only
+    when given: a term without them makes the spec it made before."""
+    for key in ("scan", "timerange"):
+        if term.get(key) is not None:
+            spec[key] = term[key]
 
 
 # The table kind each term writes (`caltable.CalTable.kind`), for the
@@ -2242,6 +2310,7 @@ def polcal_terms(config, info, types, primary_model):
             "frame": block["frame"],
             "receptor_angle": receptor,
         }
+        _add_selection(spec, term)
         if kind == "Df":
             written = cal["model"]["source"] in core_config.MODEL_SOURCES
             if written and not set(fields) <= primary_fields:

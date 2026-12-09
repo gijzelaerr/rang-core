@@ -1,11 +1,15 @@
 # Rang: large multiscale scales on coarse grids (N7)
 
-Status, 2026-12-07: **stage 0 half measured.** The lattice flag exists (`-multiscale-lattice
-<13|6>`, a research flag) and both rules pass rule 1 on the simulated sky (section 3b). The
-ESO 137-006 arms (rule 2) have not run; no decision on N7 yet. Follows
+Status, 2026-12-07: **null, N7 closed.** The lattice flag exists (`-multiscale-lattice
+<13|6>`, a research flag) and both rules pass rule 1 on the simulated sky (section 3b), but both
+fail rule 2 on ESO 137-006 (section 3c): arm minus control 4.7σ and 5.3σ rms on source against
+1.55σ allowed, 205σ and 216σ at most against 52σ. Section 4 is not built. Follows
 [speed-research-2.md](speed-research-2.md) N7 and its stage 0 (section 4a). No novelty claim:
 multi-resolution CLEAN is Wakker and Schwarz (1988); the question is only whether GeMClean's
 sub-minor loops can use it without changing the image more than rounding does.
+
+Status, 2026-12-07 (later): the flag `-multiscale-lattice` was removed from gemclean in commit 12d2c502
+(branch `dead-flags`); the measurements below were made with it, before that commit.
 
 ## 1. What is proposed
 
@@ -207,7 +211,79 @@ lattice is not through pixel 0; f64 and f32, both resyncs, no mask, FITS mask, b
 automatic mask with and without a FITS mask; every component on its scale's lattice, the picks
 differ from the run without the flag).
 
-## 4. If stage 0 passes: the build (weeks, not started)
+## 3c. Stage 0, ESO 137-006, measured (2026-12-07): both rules fail rule 2, N7 closed
+
+nash, 8 shared slots per arm under the lock, binary of `origin/main` `26f1d0fb`, 4800² × 6
+channels joined, 9 scales, `-auto-mask 4 -auto-threshold 1 -memory-limit 31`, 8 threads, f32
+multiscale (the default; the reports say `single: true`). Each arm ends `Normal`, stop
+`Threshold`, 7 major cycles. Scripts, reports, logs and scores:
+`research/results/coarse-scales/eso137/`. σ is 1.4826 MAD of the control's residual in the ring
+of 12 to 25′, 19.79 µJy/beam.
+
+| | control | `s / 13` | `s / 6` | allowed |
+| --- | ---: | ---: | ---: | --- |
+| ring rms, µJy/beam (ratio) | 19.839 | 19.967 (1.0064) | 19.928 (1.0045) | within 2 % |
+| peak / rms (ratio) | 12,183 | 12,087 (0.9921) | 12,051 (0.9892) | within 2 % |
+| deepest negative, µJy/beam (deeper by) | −745.0 | −839.3 (**4.76σ**) | −734.7 (−0.52σ) | 1σ |
+| arm − control, rms off source | – | **0.177σ** | **0.200σ** | 0.164σ |
+| the same on source | – | **4.69σ** | **5.28σ** | 1.55σ |
+| largest difference | – | **205σ** | **216σ** | 52σ |
+| rule 2 | | **fail** | **fail** | |
+| peak, mJy/beam | 241.71 | 241.34 (−0.16 %) | 240.16 (−0.64 %) | – |
+| model flux, Jy | 66.344 | 66.333 (−0.016 %) | 66.190 (−0.232 %) | – |
+| components / sub-minor loops | 469,638 / 809 | 431,233 / 878 | 476,318 / 794 | – |
+| wall, s (`/usr/bin/time`) / peak RSS, GiB | 2,098 / 21.6 | 2,064 / 21.0 | 1,927 / 20.9 | – |
+
+The image terms pass except the negative of `s / 13` (both deepest negatives are at 14.7′ from
+the centre). The three difference terms fail in both arms, the on-source rms by 3.0 and 3.4 times
+the limit and the largest difference by 3.9 and 4.1 times. The largest differences are on the
+bright source: `s / 13` −4.06 mJy/beam at 1.4′ from the centre, where the control has
+60.1 mJy/beam (−6.8 %); `s / 6` +4.27 mJy/beam at 0.2′, where the control has 208.9 (+2.0 %).
+Wall times are single runs on a shared host at different loads: no timing claim.
+
+**Outcome, by the rule frozen in section 3: both fail; null; N7 closed.** A lattice on the
+centres of the large scales changes the ESO 137-006 image more than a rounding-level change
+does (against the yardstick itself: 4.5 and 5.1 times on source, 5.9 and 6.2 times at the
+maximum, 1.6 and 1.8 times off source), so the coarse-grid arithmetic of section 4 is not built. The simulated sky (3b) did
+not show this: its arms were at 0.17 to 0.43σ on source and 2.3 to 4.7σ at most.
+
+**Components / sub-minor loops per scale** (rule 3).
+
+| arm | 0 px | 13 px | 26 px | 52 px | 103 px | 207 px | 414 px | 827, 1654 px |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `d_s`, rule 13 | 1 | 1 | 2 | 4 | 4 | 8 | 16 | 32, 64 |
+| `d_s`, rule 6 | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128, 256 |
+| control | 388,426 / 366 | 15,339 / 83 | 18,164 / 94 | 16,102 / 94 | 19,251 / 77 | 10,622 / 70 | 1,734 / 25 | 0 / 0 |
+| `s / 13` | 356,780 / 424 | 14,863 / 82 | 16,940 / 98 | 13,376 / 95 | 18,449 / 81 | 9,344 / 71 | 1,481 / 27 | 0 / 0 |
+| `s / 6` | 394,324 / 370 | 15,946 / 76 | 19,457 / 94 | 14,821 / 85 | 19,750 / 80 | 10,305 / 64 | 1,715 / 25 | 0 / 0 |
+
+No scale's loops rise by more than 20 %. Largest: `s / 13` scale 0 +16 % (366 to 424), +8.5 % in
+all; `s / 6` 103 px +3.9 %, −1.9 % in all. Model flux per scale, control / `s / 13` / `s / 6`,
+Jy: 52 px 16.28 / 16.65 / 15.74; 103 px 21.53 / 20.53 / 23.53; 207 px 13.93 / 14.68 / 12.55: the
+lattice moves 1 to 2 Jy between the large scales at an unchanged sum.
+
+**Departures from section 3, all dated 2026-12-07 and post hoc to the frozen rule.**
+
+- Host and data: nash, not glacier, and the calibration of arm B of
+  [selfcal-warm-start.md](selfcal-warm-start.md), not 4c's masked rerun. The yardstick numbers
+  are 4c's, from glacier's data; this control's ring is 19.84 µJy/beam (std; MAD 19.79) against
+  19.72 (std; MAD 19.68, the number 4c printed) for 4c's f64 run.
+- On source: 4c's mask was not archived. Here "on source" is the control's restored image above
+  4σ (1.00 % of the pixels). That definition gives 0.107σ, 1.04σ and 34.8σ on 4c's own pair
+  (`yardstick-score.json`; 4c printed 0.109, 1.03, 34.8), so it is 4c's to 2 %; 4σ was picked from 3, 4 and 5σ for that
+  agreement (3σ gives 0.80σ on source for 4c's pair, 5σ 1.14σ). The yardstick pair read for this
+  is glacier's `D:/rang/outputs/20261205-eso137-masked/{pair2-f64,yard-f64,pair2-f32}`; the arms
+  were under nash's `~/rang-data/outputs/20261206-imager-next/lattice/` (images deleted after
+  scoring, reports and logs kept in the archive). With the union of
+  the control's saved automatic masks instead (0.18 % of the pixels) the arms are at 0.40σ / 7.1σ
+  (`s / 13`) and 0.45σ / 7.9σ (`s / 6`): fail as well.
+- Precision is the default (f32 since 2026-12-06), not given on the command line.
+- Not in the same hour: the arms waited for the lock in between (control 14:01 to 14:36, `s / 13`
+  done 16:33, `s / 6` done 17:36 SAST). One binary, one MS copy; the image terms do not depend on
+  the hour.
+- `-save-masks` was added to every arm, for the mask definition above.
+
+## 4. If stage 0 passes: the build (not built: stage 0 failed, section 3c)
 
 Compact convolvers at `n / d` for shapes of scale >= 4d (the spectrum of the shape truncated at
 the coarse Nyquist; the dropped power is stated per scale as `dropped_rms` does today); coarse
@@ -226,3 +302,11 @@ settings (control, `-multiscale-lattice 13`, `-multiscale-lattice 6`; 15 to 25 m
 slots, another host), scored by rule 2. Expect the off-source difference term to be the tight
 one (section 3b, post hoc). The scripts in `research/results/coarse-scales/` take `CS_OUT` and
 `CS_MS`; `score.py` is rule 1 only.
+
+2026-12-07, branch `coarse-scales-rule2` (from `612a5731`, note and results only, no code): the
+ESO 137-006 arms ran on nash and both rules fail rule 2 (section 3c). N7 is closed as a null by
+the frozen rule. `-multiscale-lattice` stays a research flag for now; it has no further use, and
+removing it (`multiscale.rs`, `cli.rs`, two unit tests, the CHANGELOG and CLI lines) is a small
+separate change, the coordinator's call. Checks run: ruff on the new script and the three licence tests; not
+`check_all`, no code changed. `research/STATE.md` still says stage 0 is open (its line of
+2026-12-07): the null goes there at the merge.

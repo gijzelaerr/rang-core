@@ -1,0 +1,21 @@
+{
+ "command": [
+  "/home/gijs/rang-data/outputs/20261202-sband-run/wheel/venv/bin/python",
+  "-m",
+  "rang.core_cli",
+  "run",
+  "/home/gijs/rang-data/outputs/20261202-sband-run/S0/cfg/s0-dev-3c.yaml",
+  "/home/gijs/rang-data/outputs/20261202-sband-run/S0/1747682474-dev.ms",
+  "--run-dir",
+  "/home/gijs/rang-data/outputs/20261202-sband-run/S0/R/c3/rang-run"
+ ],
+ "rc": 0,
+ "wall_s": 20053.035237789154,
+ "peak_tree_rss_bytes": 110869012480,
+ "peak_process_rss_bytes": 110784913408,
+ "host_cpu_load_pct_at_start": 0.8,
+ "host_cpu_load_pct_mean": 24.85239575899684,
+ "host_cpu_load_pct_max": 99.7,
+ "logical_cpus": 36,
+ "started": "2026-12-05T22:45:35"
+}

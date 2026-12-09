@@ -1,0 +1,22 @@
+{
+ "run": "O-S1-j8-r1-niter0",
+ "arm": "O",
+ "ds": "S1",
+ "j": 8,
+ "rep": 1,
+ "tag": "niter0",
+ "rc": 0,
+ "host": "nash",
+ "end": "2026-12-07T01:13:47+02:00",
+ "user_s": 98.62,
+ "sys_s": 9.25,
+ "wall_s": 34.47,
+ "maxrss_gb": 1.0755653381347656,
+ "exit": 0,
+ "cpu_per_wall": 3.1293878735132,
+ "outer_wall_s": 34.77748155267909,
+ "sha256": {
+  "GEMCLEAN_BENCHI.fits": "76a66d8aa15e546e84ecebf6147cfa7ea6a4ae1724de685b0ea4e19ce2c94a21"
+ },
+ "binary": "/home/gijs/rang-data/outputs/20261206-v5-obit/build/rang-obit_dc26694-p1.sif"
+}

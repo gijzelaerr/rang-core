@@ -1,0 +1,78 @@
+[
+ {
+  "task": "gaincal",
+  "args": {
+   "vis": "/c/1747682474-heldout.ms",
+   "refant": "m022,m023,m024",
+   "minsnr": 3.0,
+   "minblperant": 4,
+   "refantmode": "flex",
+   "uvrange": ">150",
+   "caltable": "/p/casa-1-leak18p-Gscan",
+   "field": "J1939-6342",
+   "scan": "1",
+   "gaintype": "G",
+   "combine": "",
+   "calmode": "p",
+   "solint": "60s",
+   "parang": true,
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear"
+   ]
+  }
+ },
+ {
+  "task": "applycal",
+  "args": {
+   "vis": "/c/1747682474-heldout.ms",
+   "field": "J1939-6342",
+   "scan": "1",
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B",
+    "/p/casa-1-leak18p-Gscan",
+    "/d/Kcross",
+    "/d/Xf",
+    "/d/Df"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear",
+    "linear",
+    "nearest",
+    "nearest",
+    "nearest"
+   ],
+   "gainfield": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "calwt": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "parang": true,
+   "applymode": "calflag",
+   "flagbackup": false
+  }
+ }
+]

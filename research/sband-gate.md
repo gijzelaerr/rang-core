@@ -684,6 +684,291 @@ watchers fired. `run` had not begun, and no visibility was read.
 - Before the restart the source is checked to open with 1 DATA_DESCRIPTION row. That the
   new copy does too is checked by the chain's `config-check`, which refuses otherwise.
 
+**2026-12-06, S0's restart and S1's start (records; protocol and configurations unchanged).**
+
+- **S0** restarted on 2026-12-04 with the `copy-ms` fix (`c3c63329`, tree
+  `~/Worktrees/rang/sband-run` on nash, `python/`, `core/`, `src/` equal to `6c4ee849`).
+  `copy` 2,953 s, then `config-check`, `data-state` and `columns-before` rc 0; `run`
+  120,932 s (33.6 h, 12 slots); `c3-run` 20,056 s; `ws3c-clean` 18,811 s; every step rc 0
+  through `drop-corrected-inplace` (2026-12-06 11:38); `qc-avg` running. No ALERT, no WARN.
+  S0's footprint at that point: 543 GiB (MS 458, flag versions 11, run dir 26, `R/` 50).
+- **S1's development chain started 2026-12-06 12:40:18 (nash local time)** on the
+  coordinator's instruction of the same day, from the same tree and wheel as S0's restart
+  (`SG_BLOCK=S1 SLOT_CAP=12 OTHERS_GIB=900 bash sg_start.sh`; `launch.txt` differs from
+  S0's only in the block's names, `R` and `OTHERS_GIB`). The configurations in `S1/cfg/`
+  hash equal to `results/sband-gate/s1-dev*.yaml`; the strategy hash is checked by the chain.
+- **Quota at the start:** 7,894 G of 10,240 G used, room 2,346 GiB. `OTHERS_GIB=900`:
+  S0's remaining growth (its frozen peak 850 less 543 now, about 310, chiefly CASA's
+  corrected column), S0's held-out chunks and MS (about 100), and the other 12-05 tasks on
+  nash (about 500 between them). 2,346 − 840 − 900 = 606 ≥ S1's peak of 460.
+- **Order (section 8.4).** 8.4 reads "S0 … then S1 the same way". The two development
+  chains now overlap; each block's held-out MS is still made, and its held-out rows read,
+  only after every development row of that block is recorded (sections 2 and 8.4 per block,
+  unchanged). This is scheduling, and is the coordinator's decision of 2026-12-06.
+- **One shared path, checked:** `e2_post.py`'s `qc-selfcal` writes its small MSs as
+  `~/e2a-qc/round-<k>.ms` (not per block). S0 is at `qc-avg`, one step before; S1 reaches
+  that step only after its `run`, `c3-run` and the WSClean cleans (more than a day). If S0
+  has not finished `qc-selfcal` when S1 nears it, S1 is held before that step. No other
+  path outside `$R` and the MS was found in `sg.py`, `ug.py`, `e2n_nash.py` or `e2_post.py`
+  (containers run with a private `/tmp`).
+- **Held-out chunks on nash.** The S0 (17, 35) and S1 (43) chunks of the 2026-12-03 record
+  are already in `~/rang-data/uhf-s/mvf/` on nash (copied there on 2026-12-03/04; that copy
+  was not recorded before). Checked 2026-12-06: `sha256sum -c` of all 818 + 3,264 files
+  against the receipts' `manifest.txt`, every one OK (131 s and 355 s, 1 slot). Nothing was
+  opened; no held-out MS exists.
+
+### S0's development rows (read 2026-12-07 01:20 SAST, nash; frozen tolerances of section 5)
+
+S0's chain ended `summary` rc 0 at 2026-12-07 01:00:14; all 52 steps rc 0, no ALERT, no WARN,
+no container non-zero in `post.log`. The table is `sg_summary.py`'s, verbatim, in
+[S0-rows/summary.md](results/sband-gate/S0-rows/summary.md); the step JSONs are in
+[S0-rows/](results/sband-gate/S0-rows/).
+
+**8.2's probe, first** (channels 2,048-2,079, first 800 rows): **native, unphased**. On
+J1939-6342 and J1331+3030 the coherence of I over baselines is 0.048 and 0.045, the XX phase
+scatter over baselines 104°; median |XX| 12.9 and 11.9, |XY| 0.44 and 0.97 (raw units).
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 1 | rc 0, every stage in the receipt | as A0 | met |
+| 2a after g2a, g3a-restore, final-restore | FLAG, FLAG_ROW hashes | equal | met (all three) |
+| 2b casacore, casa-ro, wsclean, daskms | exit 0 | exit 0 | met (all four) |
+| 2b applycal vs rang (in place) | 3,155,369,699 cells, 0 over class C (max 8.45 eps), flags 0 differ | class C | met |
+| 2c | astropy WCS | valid | met |
+| 3a | 460 of 4,326,469,632 cells differ (2 rang only, 458 Tricolour only, 0 partial over correlations) | 0 cells, or the chunk-edge rule | **not met** |
+| 3b K | median 0.00113 ns, p95 0.00318 ns (n 116) | ≤ 0.01, ≤ 0.03 ns | met |
+| 3b KCROSS | max 8.47e-5 ns (n 58) | ≤ 0.02 ns | met |
+| 3b Xf | median 0.0698°, p95 0.509° (n 3,683) | ≤ 0.5°, ≤ 2° | met |
+| 3b Df | median 3.67e-4, p95 8.33e-4 (n 23,297,732) | ≤ 1e-3, ≤ 5e-3 | met |
+| 3b Gpol | median 0.00113° (n 1,160) | ≤ 0.1° | met |
+| 3b fcal K G B composite | median 2.16e-6, p95 3.41e-4 (n 135,413,760, flags 0 differ) | class B: median 7e-4, p95 3e-3 | met |
+| 3b gcal K F B composite | median 5.27e-5, p95 3.55e-4 (n 582,279,168, flags 0 differ) | class B | met |
+| 3c dirty L∞ / peak | 6.41e-4 | ≤ 1e-6 | **not met** |
+| 3c compact (inner 0.4°) | n 237, median 0.9995, robust scatter 0.53 % | within 0.5 %, ≤ 1 % | met |
+| Secondary (J1311-2216), 8 bins | max \|ΔI\| 0.003 %, max \|Δp\| 0.003 point, max \|Δχ\| 0.663° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | met |
+| 3C 286 parity, 8 bins | max \|ΔI\| 0.001 %, max \|Δp\| 0.018 point, max \|Δχ\| 0.055° | \|Δp\| 0.1 point, \|Δχ\| 0.5° | met |
+| Target compact (inner 0.4°) | n 237, median 1.0001, robust scatter 0.63 % | within 1 %, ≤ 1.5 % | met |
+| Target noise, dynamic range | rms 1.000 ×, peak/rms 1.000 × | ≤ 1.2 ×; ≥ 0.8 × | met |
+| Self-calibration rms | after/before 0.910 | ≤ 1.02 | met |
+| Self-calibration gains vs QuartiCal (averaged form, labelled) | Sp median 1.2e-10, p95 2.3e-9; Sa median 1.1e-16, p95 4.4e-16 | class B | met |
+| Primary model row (5.2) | max 9.74e-8 of the peak (2,000 rows × 4,096 ch × 4 corr) | ≤ 1e-5 | met |
+| 3C 286 model row (5.2) | max 6.29e-11 of the peak (2,000 rows) | ≤ 1e-5 | met |
+
+**S0's development rows are recorded as of this commit.** Not met at first read: **3a** and
+**3c dirty L∞**. Every other gated development row is met at first read. Section 9's outcome
+A is therefore excluded for the gate; B or C is read when S1 is in.
+
+**Checks on the scorers, after the read (no rescoring).**
+- The compact rows used 0.4°: `sg.py` sets `ug.RADIUS_DEG = 0.4`; in `g3c.json` the largest
+  radius marked inside is 0.3991° and the smallest outside 0.4008° (237 of 457 isolated
+  sources). The keys `in_0p7deg` and the note "hold the 1.0 deg field limit" are stale names
+  from the E2 and UHF scripts.
+- `g3c.json`'s caveat "WSClean grids 4,096 channels, GeMClean 512 averaged (9.10)" is a
+  literal carried over from `e2_score3c_a.py`; the 3c run used `s0-dev-3c.yaml`
+  (`average_channels: 1`, `stages: [image]`), as section 5.1 says.
+
+**On the two misses (described, not explained; nothing rerun).**
+- **3c dirty L∞:** per output channel 1.0e-4 to 6.4e-4 of the peak, MFS 1.1e-4; the reported
+  profile gives 2.5e-5 inside the inner two thirds and within 0.7°, and a median of per-image
+  maxima of 3.0e-7. The same row was missed on UHF D (1.31e-3) and H (3.55e-4).
+- **3a:** by MS scan, 7 cells on 1 (J1939-6342), 4 on 2 (J1331+3030), 224 on 4 and 225 on 6
+  (A3528S, 224 dumps each), 0 on 3, 5 and 7 (J1311-2216): about one cell per dump on the two
+  target scans. A0's chunk-edge clause applies only when rang must chunk differently from
+  Tricolour; the step scores exact equality. Tricolour's flags are not kept (the MS was
+  restored), so the cells were not located. UHF D and H met this row with 0 cells.
+
+**Reported (not gated, 5.4).**
+- **3C 286 against PB2013, "same scan, not a transfer": inside the window.** rang's p per bin
+  10.35-10.92 % against `pb2013`'s 9.96-10.54 % (Δp +0.38 to +0.52 point, limit 0.6); χ 29.8°
+  to 31.4° (Δχ −3.2° to −1.6°, limit 5°). CASA's p and χ agree with rang's to 0.0002 and
+  0.06°.
+- CASA `fluxscale` J1311-2216: 3.324 ± 0.004 Jy at 2187.4 MHz (116 solutions); rang's
+  fluxscale record is empty. Flags 11.8 % → 26.4 % after the flag stage.
+- Stage times of `run` (120,925 s wall, peak RSS 64.6 GB, 12 slots): flag 4,549, calibrate
+  11,023, apply 2,432, image 19,272, selfcal 83,489 s. Native size in `native-size.json`.
+- "fcal second scan over model": no second primary scan in an S-band development half (NaN,
+  as designed). CARACal arm (section 6): **not run** (no script; reported only).
+- The cross-block Df overlap waits for S1.
+
+**S0's held-out rows are not started.** `S0/HELDOUT-GO` is not written. Section 8.4 allows
+one fix of a missed development row by a dated amendment, rerun on the development MS,
+**before** the held-out rows are read; reading them now gives that up. On UHF the owner
+declined the fix (2026-12-01) for that gate only. Open for the coordinator (below). The
+chunks are verified on nash, so S0's held-out conversion can start on the word.
+
+**Decision, 2026-12-07 (the coordinator's, on the owner's standing "do what you think is
+best"; the UHF precedent of 2026-12-01): S0 takes no fix.** The one fix that 8.4 allows is
+not used. 3a (460 cells, Tricolour only) and 3c dirty L∞ (6.4e-4; missed on UHF D and H too)
+stand as read and go to the release notes as known limitations. S0's development rows are
+recorded as of `c6ac5b13`; `S0/HELDOUT-GO` (written 2026-12-07 on nash) names that commit,
+and S0's held-out MS is made and its rows read from here on.
+
+**2026-12-07, S0's held-out MS and chain; S1's `run` (records; protocol unchanged).**
+- **S0 held-out MS:** `sg_convert.sh 1747682474 heldout 17,35` (inside the guard, 2 slots),
+  01:55-02:09 SAST, rc 0 (mvftoms 813 s, prep 31 s). 244,644 rows, 49,138,552,281 bytes; MS
+  scans 1 and 2, J1939-6342, 74 dumps each (katdal 17 and 35); channels 1750.00-2624.79 MHz;
+  RECEPTOR_ANGLE −π/2; token search empty. FLAG / FLAG_ROW SHA-256 `96077b42…` / `f1eed9b3…`.
+- **S0 held-out chain** started 02:10:46 (`CHAIN=sg_heldout.sh R=$RR/S0/RH HSCANS_MS="1 2"
+  SLOT_CAP=12`).
+- **S1's `run` ended rc 0 but the chain shell did not record it.** `rang-core run` finished
+  at 09:21:59 after 73,062 s (flag 1,835, calibrate 7,150, apply 1,126, image 13,669, selfcal
+  49,131 s; peak RSS 57.6 GB): `run-timed.json` rc 0, `/usr/bin/time` exit 0, the guard's end
+  rc 0, the receipt written. The chain's shell had received a SIGTERM during the run (sender
+  not found: not the lock, which would have stopped the run too; nothing in the watcher's log)
+  and exited 143 when `run` returned, so the watcher wrote an ALERT. **Plumbing fix, by hand:**
+  the END line (marked as written by hand) and `done/run` were added, the ALERT files renamed
+  `*.run-sigterm*`, and the chain restarted with the same settings; it resumed at `gate1`,
+  which reads the run's receipt (rc 0, every stage) and was met. Nothing was rerun; no value
+  was read to decide this.
+
+### S0's held-out rows (read once, 2026-12-07 13:35 SAST, nash; frozen tolerances of 5.2)
+
+The held-out chain ended rc 0 at 13:30:16 (23 steps, every one rc 0; no ALERT). Scores are
+`sg_heldout.py score`'s `heldout.json`, copied with every case's JSON and the held-out MS's
+receipts to [S0-heldout-rows/](results/sband-gate/S0-heldout-rows/). MS scan 1 is katdal 17
+(2.0 h after the development 1934-638 scan), MS scan 2 is katdal 35 (4.1 h). All 8 bins were
+scored on both scans in every case (unflagged 54-94 %).
+
+| Row (gated) | Scan | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- | --- |
+| Flux transfer, I / model per bin | 17 | +1.11, +1.15, +1.25, +1.48, +1.64, +1.75, +1.79, +1.93 % | within 2 % every bin | met |
+| Flux transfer, I / model per bin | 35 | +1.08, +1.17, +1.35, +1.69, +1.92, **+2.05, +2.08, +2.28** % | within 2 % every bin | **not met** (2250-2550 MHz) |
+| Flux transfer, rang against CASA | 17 / 35 | max \|Δ\| 0.0032 % / 0.0034 % | within 1 % per bin | met / met |
+| Leakage (`leak18p`), peak \|Q\|, \|U\|, \|V\| over peak I, inner 0.2° | 17 | rang 0.0115, 0.0071, 0.0121 %; CASA 0.0115, 0.0064, 0.0139 % | each ≤ 0.3 %; rang ≤ 1.2 × CASA | met |
+| Leakage (`leak18p`) | 35 | rang 0.0062, 0.0104, 0.0255 %; CASA 0.0063, 0.0103, 0.0272 % | as above | met |
+
+`heldout.json`'s overall `met` is false (the flux row on scan 35).
+
+**Reported beside them (not gated).**
+- `flux0` (the row as first frozen, no phase re-solve): scan 17 +0.02 to +0.31 %, scan 35 −0.69
+  to −1.42 %; rang against CASA ≤ 0.011 %.
+- `leak18ap` (the scan's own ap G): every Q, U, V ≤ 0.027 % in both arms, both scans.
+- `leak18list` (5.2's list alone, amendment 4): Q/I 4.8 % (scan 17) and 2.1 %, U/I 4.3 %
+  (scan 35), in both arms alike: the X/Y gain ratio, as amendment 3 named.
+- Description, not explanation: in `flux` the excess over the model rises with frequency on
+  both scans (about +1.1 % at 1.8 GHz to +1.9 and +2.3 % at 2.5 GHz) and is larger 4.1 h out
+  than 2.0 h out; both arms show it to 3e-5. `flux0` stays within ±1.5 %.
+
+**S0 read by section 9 (block level).** Gate 1, 2a and 2b are met on S0, so S0 does not give
+C. Rows not met: 3a and 3c dirty L∞ (development, first read, no fix) and the flux transfer on
+scan 35 (held out). **S0 reads B**: "S band runs; not validated", with those three misses by
+row. The gate's outcome is read when S1 is in (A is already excluded).
+
+### S1's development rows (read 2026-12-08, nash; frozen tolerances of section 5)
+
+S1's chain wrote OK at 2026-12-08 01:17:58: all 52 steps rc 0 (the `run` step with the
+2026-12-07 hand record above), no WARN, no container non-zero in `post.log`. The table is
+`sg_summary.py`'s, verbatim, in [S1-rows/summary.md](results/sband-gate/S1-rows/summary.md);
+step JSONs in [S1-rows/](results/sband-gate/S1-rows/).
+
+**8.2's probe, first: native, unphased** (coherence of I 0.040 on PKS0408-658 and 0.044 on
+3C138; XX phase scatter over baselines 100° and 99°).
+
+| Gate | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- |
+| 1 | rc 0, every stage in the receipt | as A0 | met |
+| 2a after g2a, g3a-restore, final-restore | FLAG, FLAG_ROW hashes | equal | met (all three) |
+| 2b casacore, casa-ro, wsclean, daskms | exit 0 | exit 0 | met (all four) |
+| 2b applycal vs rang (in place) | 1,515,550,411 cells, 0 over class C (max 10.41 eps), flags 0 differ | class C | met |
+| 2c | astropy WCS | valid | met |
+| 3a | 46 of 2,176,892,928 cells differ (45 rang only, 1 Tricolour only, 0 partial) | 0 cells, or the chunk-edge rule | **not met** |
+| 3b K | median 0.00193 ns, p95 0.00928 ns (n 114) | ≤ 0.01, ≤ 0.03 ns | met |
+| 3b KCROSS | max 1.64e-4 ns (n 57) | ≤ 0.02 ns | met |
+| 3b Xf | median 0.0765°, p95 0.244° (n 3,683) | ≤ 0.5°, ≤ 2° | met |
+| 3b Df | median 3.1e-4, p95 6.92e-4 (n 23,417,896) | ≤ 1e-3, ≤ 5e-3 | met |
+| 3b Gpol | median 0.00123° (n 570) | ≤ 0.1° | met |
+| 3b fcal K G B composite | median 2.3e-6, p95 4.02e-4 (n 65,372,160, flags 0 differ) | class B | met |
+| 3b gcal K F B composite | median 2.31e-5, p95 4.03e-4 (n 719,093,760, flags 0 differ) | class B | met |
+| 3c dirty L∞ / peak | 5.35e-4 | ≤ 1e-6 | **not met** |
+| 3c compact (inner 0.4°) | n 156, median 1.0001, robust scatter 0.56 % | within 0.5 %, ≤ 1 % | met |
+| Secondary (J0825-5010), 8 bins | max \|ΔI\| 0.001 %, max \|Δp\| 0.000 point, max \|Δχ\| 0.021° | I 1 %, \|Δp\| 0.1 point, \|Δχ\| 1° | met |
+| 3C 138 parity, 8 bins | max \|ΔI\| 0.016 %, max \|Δp\| 0.001 point, max \|Δχ\| 0.004° | \|Δp\| 0.1 point, \|Δχ\| 0.5° | met |
+| Target compact (inner 0.4°) | n 156, median 1.0000, robust scatter 0.48 % | within 1 %, ≤ 1.5 % | met |
+| Target noise, dynamic range | rms 1.001 ×, peak/rms 0.999 × | ≤ 1.2 ×; ≥ 0.8 × | met |
+| Self-calibration rms | after/before 0.780 | ≤ 1.02 | met |
+| Self-calibration gains vs QuartiCal (averaged form, labelled) | Sp median 2.1e-17, p95 1.8e-16; Sa median 4.6e-13, p95 9.9e-8 | class B | met |
+| Primary model row (5.2) | max 4.59e-8 of the peak (2,000 rows × 4,096 ch × 4 corr) | ≤ 1e-5 | met |
+| 3C 138 model row (reported) | max 0 of the peak (2,000 rows) | ≤ 1e-5 | met |
+
+**S1's development rows are recorded as of this commit.** Not met at first read: **3a** and
+**3c dirty L∞**, the same two rows as S0; every other gated development row is met.
+
+**On the two misses (described; nothing rerun).**
+- **3a:** 45 cells flagged by rang only on MS scan 2 (PKS 0408-658) and 1 by Tricolour only on
+  scan 4 (NGC2997); 0 on every other scan. On S0 the split was the other way (458 Tricolour
+  only, mostly on the target). Tricolour's flags are not kept, so the cells were not located.
+- **3c dirty L∞:** per output channel 1.2e-4 to 5.3e-4 of the peak, MFS 1.0e-4; the reported
+  profile gives 1.7e-6 inside the inner two thirds, 1.6e-6 within 0.7°, 4.3e-6 on the 5 %
+  border, and a median of per-image maxima of 2.4e-7: the maxima lie outside the inner field.
+
+**Reported (not gated, 5.4).**
+- **3C 138, "variable source, 2010 epoch, not a check":** rang's p per bin 9.66-10.36 % and χ
+  −14.1° to −12.7° (2020-2720 MHz bin centres); CASA within 0.0002 and 0.004°. The model used
+  (NRAO_XCAL, flat 7.8 %, −9.6°) is 1.9-2.6 points below; PB2013's December 2010 values are
+  9.0 %, −10° at 1.95 GHz and 10.4 %, −9° at 2.45 GHz.
+- CASA `fluxscale` J0825-5010: 5.291 ± 0.006 Jy at 2406.1 MHz (114 solutions); rang's record
+  is empty. Flags 11.4 % → 19.8 % after the flag stage.
+- `run` stage times: flag 1,835, calibrate 7,150, apply 1,126, image 13,669, selfcal 49,131 s
+  (73,062 s, peak RSS 57.6 GB). "fcal second scan over model": no second primary scan (NaN,
+  as designed). CARACal arm: not run (no script).
+- **Cross-block Df overlap (5.4): not produced.** No script computes it; it is reported only
+  and outside section 9.
+
+**HELDOUT-GO for S1 (decided 2026-12-08 by this task, on the coordinator's instruction to
+decide by the frozen rule).** Section 8.4 makes S1's held-out MS depend only on every
+development row being recorded, which this commit does; the one fix is optional. It is not
+taken, for the reasons the coordinator gave for S0 on 2026-12-07: the misses are the same two
+rows, they were missed on UHF D and H (3c) or are a few dozen cells (3a), and no fix can
+change the gate's outcome, since S0 already reads B. `S1/HELDOUT-GO` names this commit.
+
+**2026-12-08, S1's held-out MS (record).** `sg_convert.sh 1680455600 heldout 43` (inside the
+guard, 2 slots), 01:29-01:31 SAST, rc 0 (mvftoms 120 s, prep 11 s). 59,052 rows,
+11,866,345,413 bytes; MS scan 1, PKS0408-658, 37 dumps (katdal 43); channels
+1968.75-2843.54 MHz; token search empty. FLAG / FLAG_ROW SHA-256 `21911f4d…` / `a9412968…`.
+The held-out chain started 01:31:22 (`CHAIN=sg_heldout.sh R=$RR/S1/RH HSCANS_MS="1"
+SLOT_CAP=12`).
+
+### S1's held-out rows (read once, 2026-12-08, nash; frozen tolerances of 5.2)
+
+The chain ended rc 0 at 03:10:08 (13 steps, every one rc 0; no ALERT). `heldout.json`, every
+case's JSON and the MS receipts are in [S1-heldout-rows/](results/sband-gate/S1-heldout-rows/).
+Scan 43 is 3.4 h after the development PKS 0408-658 scan. All 8 bins scored (unflagged
+42-100 %).
+
+| Row (gated) | Scan | Reading | Tolerance | Outcome |
+| --- | --- | --- | --- | --- |
+| Flux transfer, I / model per bin | 43 | −0.17, −0.35, −0.56, −0.62, −0.65, −0.77, −0.84, −1.07 % | within 2 % every bin | met |
+| Flux transfer, rang against CASA | 43 | max \|Δ\| 0.0012 % | within 1 % per bin | met |
+| Leakage (`leak18p`), peak \|Q\|, \|U\|, \|V\| over peak I, inner 0.2° | 43 | rang 0.048, 0.049, 0.020 %; CASA 0.048, 0.049, 0.021 % | each ≤ 0.3 %; rang ≤ 1.2 × CASA | met |
+
+`heldout.json`'s overall `met` is true.
+
+**Reported beside them (not gated).** `flux0` (no phase re-solve): −6.8 to −9.0 % per bin,
+rang against CASA ≤ 0.0004 %. `leak18ap`: Q, U, V ≤ 0.049 % in both arms. `leak18list` (5.2's
+list alone): Q/I 1.46 % and U/I 1.97 % (rang), 1.54 % and 2.08 % (CASA).
+
+**S1 read by section 9 (block level).** Gate 1, 2a and 2b met. Not met: 3a and 3c dirty L∞
+(development, first read, no fix). Held-out rows all met. **S1 reads B.**
+
+### The S-band gate's outcome (section 9, read 2026-12-08)
+
+Both blocks ran and both were measured. Gate 1, 2a and 2b are met on both, so the outcome is not
+C; rows are not met on both, so it is not A. **Outcome B: "S band runs; not validated"** for
+1750-2844 MHz (S0 and S1); S2-S4 are not covered by any block. The misses by row and block:
+
+| Row | S0 (1747682474) | S1 (1680455600) |
+| --- | --- | --- |
+| 3a, rang against Tricolour 0.2.1 | 460 of 4.33e9 cells (458 Tricolour only) | 46 of 2.18e9 cells (45 rang only) |
+| 3c dirty L∞ / peak, rang against WSClean 3.7 | 6.41e-4 (≤ 1e-6) | 5.35e-4 (≤ 1e-6) |
+| Flux transfer against the model (held out) | katdal 35: +2.05, +2.08, +2.28 % at 2250-2550 MHz (≤ 2 %); katdal 17 met | met (−0.17 to −1.07 %) |
+
+Every other gated row is met on both blocks, development rows at their first read: 2b applycal,
+3b (K, KCROSS, Xf, Df, Gpol, both composites), 3c compact, the secondary, the
+polarisation-calibrator parity, target compact, noise and dynamic range, self-calibration, the
+primary and 3C 286 model rows, the flux transfer against CASA (≤ 0.0034 %) and the leakage row
+(≤ 0.049 % against 0.3 %) on all three held-out scans. No fix was taken on either block
+(2026-12-07 and 2026-12-08). The band warning stays.
+
 ## For the coordinator
 
 - Frozen: this note and `results/sband-gate/` (four rang files, two CARACal
@@ -695,3 +980,12 @@ watchers fired. `run` had not begun, and no visibility was read.
   point and ±5° (reported).
 - Open: core sets on nash for the runs (the UHF gate first); whether a second
   block per sub-band is asked for later, for a cross-block held-out set.
+- S0's fix question was decided 2026-12-07 (no fix). **S0 reads B** (3a, 3c dirty L∞, the
+  flux transfer on katdal 35 at 2250-2550 MHz: +2.05 to +2.28 % against 2 %). S0's MS, `R/`,
+  `RH/` and the held-out MS stay on nash until the gate is closed.
+- The two development chains overlapped from 2026-12-06 on the coordinator's instruction
+  (8.4 reads "S0 … then S1"); held-out order per block unchanged.
+- **Gate read 2026-12-08: outcome B** (table above). S1 reads B too (3a 46 cells, 3c dirty
+  5.35e-4; held-out met). Release-note wording: "S band runs; not validated", the three rows
+  by block. Every row is read, so the run root on nash (`~/rang-data/outputs/20261202-sband-run`,
+  670 GiB) can go once this is merged; receipts are in `results/sband-gate/`.

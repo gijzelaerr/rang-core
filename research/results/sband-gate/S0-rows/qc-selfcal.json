@@ -1,0 +1,124 @@
+{
+ "oracle": "QuartiCal 0.2.7 (rang-formats-oracle:20261030) on averaged inputs (9.10)",
+ "class_b": {
+  "median": 0.0007,
+  "p95": 0.003
+ },
+ "refant": 21,
+ "model_control_met": true,
+ "unaveraged_form": {
+  "run": false,
+  "samples_per_interval": 3249930240,
+  "gb_per_interval_data_model_weights": 64.9986048,
+  "wsl_memory_gb": 44,
+  "reason": "one interval of unaveraged data, model and weights exceeds WSL's memory (6.5: not checked)"
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sp",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sp"
+   },
+   "shape_rang": [
+    4,
+    1,
+    58,
+    2
+   ],
+   "shape_qc": [
+    4,
+    1,
+    58,
+    2
+   ],
+   "qc_wall_s": 155.44,
+   "qc_max_rss_mb": 1373.03515625,
+   "conv_iter": [
+    [
+     [
+      11
+     ],
+     [
+      11
+     ]
+    ],
+    [
+     [
+      10
+     ],
+     [
+      8
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 13224,
+   "median": 1.1979385387907557e-10,
+   "p95": 2.2679387833795348e-09,
+   "max": 7.091710047031542e-08,
+   "pass": true,
+   "gain_times_equal": true
+  },
+  {
+   "round": 2,
+   "term": {
+    "freqint": "inf",
+    "max_iterations": 50,
+    "name": "Sa",
+    "solint": 120,
+    "stop_criterion": 1e-07,
+    "stop_fraction": 0.99,
+    "type": "Sa"
+   },
+   "shape_rang": [
+    4,
+    1,
+    58,
+    2
+   ],
+   "shape_qc": [
+    4,
+    1,
+    58,
+    2
+   ],
+   "qc_wall_s": 145.2,
+   "qc_max_rss_mb": 1325.35546875,
+   "conv_iter": [
+    [
+     [
+      15
+     ],
+     [
+      15
+     ]
+    ],
+    [
+     [
+      15
+     ],
+     [
+      15
+     ]
+    ]
+   ],
+   "rang_flagged": 0,
+   "qc_flagged": 0,
+   "apply_flags_equal": true,
+   "products": 13224,
+   "median": 1.1116694440358132e-16,
+   "p95": 4.4056696286731314e-16,
+   "max": 6.701416176736617e-16,
+   "pass": true,
+   "gain_times_equal": true
+  }
+ ]
+}

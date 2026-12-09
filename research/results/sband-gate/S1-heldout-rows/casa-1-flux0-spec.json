@@ -1,0 +1,33 @@
+[
+ {
+  "task": "applycal",
+  "args": {
+   "vis": "/c/1680455600-heldout.ms",
+   "field": "PKS0408-658",
+   "scan": "1",
+   "gaintable": [
+    "/d/K",
+    "/d/G",
+    "/d/B"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear"
+   ],
+   "gainfield": [
+    "",
+    "",
+    ""
+   ],
+   "calwt": [
+    false,
+    false,
+    false
+   ],
+   "parang": false,
+   "applymode": "calflag",
+   "flagbackup": false
+  }
+ }
+]
