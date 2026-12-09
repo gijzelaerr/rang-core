@@ -24,6 +24,9 @@ the release notes are the section of this file for that version.
   `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
 - Calibrate (issue #41, closed null): the DL4a gain-solve warm start is removed (`diag::solve_from`, the `start=`
   argument of `cal_gain_solve` and `cal_selfcal.solve`); no pipeline path passed one, so results are unchanged.
+- GeMClean (issue #32): the `-reorder` memory test now fails if beam exteriors stay resident during the PSF builds
+  (the heap after the builds may grow by less than the later beams' exteriors); the overall peak bound, set by the
+  read's chunk buffers, could not see them.
 
 - Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
   `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation
