@@ -7,7 +7,7 @@ claimed: rang-core is checked for parity with CASA, QuartiCal, Tricolour and
 WSClean, not shown to beat them.
 
 ```{important}
-**Acceptance on real data, L band, as of 2026-12-02** ({gh}`research/v030-readiness.md`;
+**Acceptance on real data, L band, as of 2026-12-09** ({gh}`research/v030-readiness.md`;
 UHF is under Scope).
 E2-B (LUNO, full polarisation) and E2-A (ESO 137-006, Stokes I) have reported:
 the gates they miss are listed below and in `CHANGELOG.md`
@@ -27,11 +27,12 @@ limit, not solved (below).
   rang's K, Xf and calibrator composites differ from CASA's by more than the
   tolerances, while its flags equal Tricolour's cell for cell. Every row of both
   tracks is read (H on 2026-12-04, issue #11); gate 4 waits for H's CARACal arm.
-  S band is not validated: its first block, S0, reads B by
-  {gh}`research/sband-gate.md` section 9, with three rows not met (3a on
-  development, 460 cells; 3c dirty L∞ 6.4e-4 against 1e-6; held-out flux
-  transfer on scan 35 +2.05 to +2.28 % in 2250-2550 MHz against 2 %); the
-  second block, S1, is not read yet (issue #18). A stage
+  S band runs and is not validated: both blocks, S0 and S1 (1750-2844 MHz),
+  read B by {gh}`research/sband-gate.md` section 9, with three rows not met
+  (3a, S0 460 of 4.33e9 cells and S1 46 of 2.18e9; 3c dirty L∞ 6.4e-4 and
+  5.35e-4 against 1e-6; S0's held-out flux transfer on scan 35 +2.05 to
+  +2.28 % in 2250-2550 MHz against 2 %); S2-S4 are not covered and the
+  CARACal S arm was not run (issue #18). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
   page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
@@ -55,7 +56,11 @@ limit, not solved (below).
   GeMClean reports it ({gh}`research/gate3c-averaging.md`). With a component
   cap that cannot bind, GeMClean against WSClean 3.7 still scatters 1.20 %
   (limit 1 %), 1.00 % above WSClean against itself (limit 0.5 %), and no
-  stratum carries the excess ({gh}`research/gate3c-e2n.md`). The polarisation claim still rests on LUNO (processed
+  stratum carries the excess ({gh}`research/gate3c-e2n.md`). A simulation
+  from E2-N's own model does not reproduce the per-source difference
+  (Spearman 0.01); capping both imagers at 6 scales cuts it 15 % only, and
+  both share about 2.5 % error against truth, four times their disagreement
+  ({gh}`research/gate3c-attrib.md` section 11). It stays a known limitation. The polarisation claim still rests on LUNO (processed
   data) plus simulation ({gh}`research/e2n-native.md`, issue #7).
 - **Direction-dependent calibration is library code, not a stage**
   (`rang.cal_gain.solve_dd`, `rang.dd_facets`; issue #15). On the real
