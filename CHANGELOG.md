@@ -9,6 +9,17 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Quick check (issue #429, `tools/check_all.py --quick`, docs/agents/check-and-ci.md): pytest runs the whole suite,
+  as CI's `tests` job, instead of the test files the diff names (three red branch runs on 2026-12-06 to 12-09 failed
+  in tests the selection left out: the licence register, `docs/cli.md`, whole-FITS comparisons). On Windows a Linux
+  leg follows: the test files that skip on Windows but run on CI's Linux runner (POSIX or `/proc` marks, the
+  Linux-only `stimela-ninja` extra) and that the diff can affect, by import closure through `python/rang`, run in
+  WSL on a mirror of the worktree (`~/Build/cache/rang-quick-linux`, CI's extras, incremental `maturin develop`);
+  a missing import there fails the leg, and on glacier a missing WSL fails the check (run-hygiene's Stimela cab
+  test, 2026-12-09, failed only on Linux). `--linux auto|always|off`, `--wsl-distro`. Cargo steps of `rang.check`
+  pass `--locked` as CI does; an existing venv gets any extra added since it was made, and `dask-hpc` (CI's) joins
+  the check's extras. Wall time on glacier (shared 4 slots, warm targets): 195 s before (13 test files selected) and 413 s after (whole suite 251 s, Linux leg 23 s); a fresh worktree still spends about 20 min on its first Rust builds. Still CI-only: the Slurm tests and the runner-load-dependent timing
+  tests (issue #444).
 - Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
   in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
   order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY

@@ -104,23 +104,33 @@ def test_clear_stale_and_stamps(tmp_path):
     assert stamp.read_text(encoding="utf-8") == VV
 
 
-def test_quick_tests_follow_the_diff(tmp_path):
-    tests = tmp_path / "tests"
-    tests.mkdir()
-    files = {
-        "test_mod.py": "from rang import cal_gain\n",
-        "test_dotted.py": "import rang.formats.caltable\n",
-        "test_core.py": "import rang.core as core\n",
-        "test_tool.py": 'ROOT / "tools" / "heavy_lock.py"\n',
-        "test_path.py": 'read("research/x.md")\n',
-        "test_d1_docs.py": "\n",
-        "test_other.py": "import numpy\n",
-    }
+def _tree(tmp_path, files):
     for name, text in files.items():
-        (tests / name).write_text(text, encoding="utf-8")
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+def test_affected_tests_follow_the_diff(tmp_path):
+    _tree(
+        tmp_path,
+        {
+            "python/rang/__init__.py": "",
+            "python/rang/cal_gain.py": "",
+            "python/rang/formats/__init__.py": "",
+            "python/rang/formats/caltable.py": "",
+            "tests/test_mod.py": "from rang import cal_gain\n",
+            "tests/test_dotted.py": "import rang.formats.caltable\n",
+            "tests/test_core.py": "import rang.core as core\n",
+            "tests/test_tool.py": 'ROOT / "tools" / "heavy_lock.py"\n',
+            "tests/test_path.py": 'read("research/x.md")\n',
+            "tests/test_d1_docs.py": "\n",
+            "tests/test_other.py": "import numpy\n",
+        },
+    )
 
     def pick(*changed):
-        return [Path(p).name for p in ca.quick_tests(tmp_path, list(changed))]
+        return [Path(p).name for p in ca.affected_tests(tmp_path, list(changed))]
 
     assert pick("python/rang/cal_gain.py") == ["test_mod.py"]
     assert pick("python/rang/formats/caltable.py") == ["test_dotted.py"]
@@ -131,10 +141,136 @@ def test_quick_tests_follow_the_diff(tmp_path):
     assert pick("docs/index.md") == ["test_d1_docs.py"]
     assert pick("tests/test_other.py") == ["test_other.py"]
     assert pick("CHANGELOG.md") == []
-    # The metamorphic physics gates run in every quick check (issue #423).
-    (tests / "test_metamorphic.py").write_text("x = 1\n", encoding="utf-8")
-    assert pick("CHANGELOG.md") == ["test_metamorphic.py"]
-    assert pick("tests/test_other.py") == ["test_metamorphic.py", "test_other.py"]
+
+
+def test_affected_tests_follow_imports_through_modules(tmp_path):
+    """Issue #429: a test is affected by a module it reaches only through
+    another (run-hygiene, 2026-12-09: core_pipeline under core_cli), and a
+    Rust change reaches every module that imports the extension."""
+    _tree(
+        tmp_path,
+        {
+            "python/rang/__init__.py": "",
+            "python/rang/core_pipeline.py": "from rang import _core\n",
+            "python/rang/core_cli.py": "from . import core_pipeline\n",
+            "python/rang/unrelated.py": "import json\n",
+            "tests/test_ninja_recipe.py": "from rang import core_cli\n",
+            "tests/test_by_name.py": 'run(["python", "-m", "rang.core_cli"])\n',
+            "tests/test_unrelated.py": "from rang import unrelated\n",
+        },
+    )
+
+    def pick(*changed):
+        return [Path(p).name for p in ca.affected_tests(tmp_path, list(changed))]
+
+    want = ["test_by_name.py", "test_ninja_recipe.py"]
+    assert pick("python/rang/core_pipeline.py") == want
+    assert pick("core/src/lib.rs") == want
+    assert pick("python/rang/unrelated.py") == ["test_unrelated.py"]
+    # The package's __init__ runs before every module of it.
+    assert pick("python/rang/__init__.py") == [*want, "test_unrelated.py"]
+
+
+def test_the_linux_leg_takes_the_affected_linux_only_tests(tmp_path):
+    _tree(
+        tmp_path,
+        {
+            "python/rang/__init__.py": "",
+            "python/rang/core_cli.py": "",
+            "tests/test_ninja_recipe.py": (
+                'from rang import core_cli\nshinobi = pytest.importorskip("shinobi")\n'
+            ),
+            "tests/test_posix.py": (
+                "from rang import core_cli\n"
+                'POSIX = pytest.mark.skipif(os.name != "posix", reason="POSIX")\n'
+            ),
+            "tests/test_proc.py": (
+                'X = pytest.mark.skipif(\n    not Path("/proc").is_dir(), reason="p"\n)\n'
+            ),
+            "tests/test_windows.py": (
+                "from rang import core_cli\n"
+                'W = pytest.mark.skipif(sys.platform != "win32", reason="Job")\n'
+            ),
+        },
+    )
+    every = ["tests/test_ninja_recipe.py", "tests/test_posix.py", "tests/test_proc.py"]
+    assert ca.linux_only_tests(tmp_path) == every
+    changed = ["python/rang/core_cli.py"]
+    assert ca.linux_leg_tests(tmp_path, changed) == every[:2]
+    assert ca.linux_leg_tests(tmp_path, changed, "always") == every
+    assert ca.linux_leg_tests(tmp_path, changed, "off") == []
+    assert ca.linux_leg_tests(tmp_path, ["CHANGELOG.md"]) == []
+
+
+def test_the_repository_linux_only_tests_are_found():
+    """The files CI's Linux runner ran and its Windows runner skipped
+    (run 48315282885, 2026-12-09)."""
+    found = set(ca.linux_only_tests(ROOT))
+    for name in (
+        "c5_selfcal",
+        "heavy_lock_lend_late",
+        "heavy_lock_nice",
+        "heavy_lock_tree",
+        "ninja_recipe",
+        "p9_selfcal_model",
+        "pointing_sim",
+        "run_speed_image_reuse",
+        "selfcal_io",
+        "spool",
+        "w2_commands",
+        "w4_8_docs",
+        "core_response",  # the symlink fixture: Developer Mode on Windows
+    ):
+        assert f"tests/test_{name}.py" in found
+
+
+def test_quick_runs_the_whole_suite():
+    """Issue #429: --quick passes no --pytest-paths, so pytest runs every test
+    file as CI does; only the two gpu steps are left out."""
+    a = ca._parser().parse_args(["--quick"])
+    assert ca.check_args(a, ROOT) == ["--skip", ",".join(ca.GPU_STEPS)]
+
+
+def test_the_linux_script_mirrors_builds_and_runs():
+    script = ca.linux_script(ROOT, ["tests/a.py"], 4)
+    assert "tar -x -f - -C" in script  # the tree arrives on stdin
+    assert "rsync -rlc --delete" in script  # by content: cargo sees a new mtime
+    assert "flock 9" in script
+    assert "maturin develop --release --locked" in script
+    assert script.rstrip().endswith("-n 4 tests/a.py")
+    extras = ca.ci_extras()
+    assert "stimela-ninja" in extras.split(",")
+    for extra in extras.split(","):
+        assert f"--extra {extra}" in script
+
+
+def test_wsl_path():
+    assert ca.wsl_path(r"C:\Users\x\wt") == "/mnt/c/Users/x/wt"
+    assert ca.wsl_path("D:/rang") == "/mnt/d/rang"
+    assert ca.wsl_path("/home/x") == "/home/x"
+
+
+def test_the_tree_stream_holds_the_worktrees_files(tmp_path):
+    import io
+    import subprocess
+    import tarfile
+
+    _tree(tmp_path, {"a.py": "x\n", "sub/b.txt": "y\n", "ignored.log": "z\n"})
+    (tmp_path / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    buf = io.BytesIO()
+    ca.stream_tree(tmp_path, buf)
+    buf.seek(0)
+    with tarfile.open(fileobj=buf) as tar:
+        assert sorted(tar.getnames()) == [".gitignore", "a.py", "sub/b.txt"]
+
+
+def test_a_missing_import_fails_the_linux_leg():
+    lines = [
+        "SKIPPED [4] tests/test_ninja_recipe.py:74: could not import 'shinobi'",
+        "SKIPPED [1] tests/test_dask.py:9: no Slurm cluster answers here",
+    ]
+    assert ca.import_skips("\n".join(lines)) == lines[:1]
 
 
 def test_the_lock_is_a_heavy_lock_helper():
