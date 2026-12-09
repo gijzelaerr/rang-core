@@ -22,6 +22,8 @@ the release notes are the section of this file for that version.
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
   `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
+- Calibrate (issue #41, closed null): the DL4a gain-solve warm start is removed (`diag::solve_from`, the `start=`
+  argument of `cal_gain_solve` and `cal_selfcal.solve`); no pipeline path passed one, so results are unchanged.
 
 - Calibrate (issue #75, `research/cal-select.md`). **Behaviour change:** an Xf term with `solint: inf` and no
   `combine` now combines scans (`combine: scan`): one cross-hand phase spectrum over all the polarisation

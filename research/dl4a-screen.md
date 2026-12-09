@@ -225,5 +225,9 @@ branch.
   about 4e-5 of the solution, so the recommendation is to close #41 without a network pilot.
 - The branch carries `diag::solve_from` with the start (default path bit-identical, tests), to
   reuse or to drop.
+- 2026-12-09 (post hoc): `diag::solve_from` and the `start=` argument of `cal_gain_solve`,
+  `cal_gain._solve_gain_field` and `cal_selfcal.solve` were removed from main (branch
+  `small-fixes-1209`): no pipeline path passed a start. `research/results/dl4a-scripts/` runs
+  against `691d7748`, the commit that added them.
 - Left on nash: `~/rang-data/outputs/dl4a-screen-20261120/` (pilot.ms about 16 GB, models, solves,
   run); delete when the outcome is accepted.

@@ -239,7 +239,6 @@ def solve(
     budget=None,
     average_time=False,
     stream="auto",
-    start=None,
     average_cache=None,
     model=None,
 ):
@@ -253,9 +252,7 @@ def solve(
     research/selfcal-memory.md; Sp and Sa without `average_time`): `"auto"`
     solves an interval that does not fit `budget` streamed
     (`rang.cal_stream`, the same solution), True always, False never (the
-    refusal). `start` (DL4a, research/dl4a-screen.md; Sp and Sa, the
-    one-call path): kernel gains `(ntime, nfreq, nant, 2)` to start from
-    instead of unity. `average_cache` (a `cal_chunks.AverageCache`, issue
+    refusal). `average_cache` (a `cal_chunks.AverageCache`, issue
     #50, research/selfcal-io.md; Sp and Sa with `average_time`): the
     averaged rows read through it, kept for later solves of the same
     input; the solution is the same, and `settings["reads"]` counts the
@@ -303,10 +300,6 @@ def solve(
             raise ValueError("average_cache applies to Sp and Sa with average_time")
         extra["average_cache"] = average_cache
         reads_before = dict(average_cache.reads)
-    if start is not None:
-        if kind not in ("Sp", "Sa"):
-            raise ValueError("start applies to Sp and Sa only")
-        extra["start"] = start
     if kind in ("Sp", "Sa"):
         fb, gain_freq = freq_bins(freq, term.get("freqint", "inf"))
         sol, _ = cal_gain._solve_gain_field(
