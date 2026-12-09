@@ -1026,6 +1026,12 @@ TERM_KEYS = {
         "Df: flag channels whose unflagged cross-hand fraction is below this "
         "(rang's rule, CASA has none; default off)",
     ),
+    "skip_filled_b": _k(
+        None,
+        "bool?",
+        "Xf, Df: flag the solutions in channels where a pre-applied B is "
+        "interpolated, not solved (gap-filled; issue #92; default off)",
+    ),
     "strategy": _k(None, "path?", "A: a Tricolour strategy for the corrected data"),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
@@ -1050,7 +1056,7 @@ _CASA = {
 }
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
-ABSENT_TERM_KEYS = frozenset({"scan", "timerange"})
+ABSENT_TERM_KEYS = frozenset({"scan", "timerange", "skip_filled_b"})
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
 # `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
 # gaincal, CARACal; c6w-polwire decision 4).
@@ -1065,8 +1071,8 @@ ALLOWED_TERM_KEYS = {
     "F": _CASA | {"calmode", "smodel"},
     "Gpol": _CASA | {"calmode", "parang"},
     "KCROSS": _CASA | {"parang", "estimator"},
-    "Xf": _CASA | {"parang", "preavg"},
-    "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction"},
+    "Xf": _CASA | {"parang", "preavg", "skip_filled_b"},
+    "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction", "skip_filled_b"},
     "Sd": {
         "type",
         "name",

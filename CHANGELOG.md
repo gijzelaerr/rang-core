@@ -9,6 +9,17 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
+  in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
+  order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY
+  flagged). Tolerance: none for finite models; a NaN or infinite model under a flag gives NaN in the same cells, and
+  only the sign bit of such a NaN may differ from NumPy's (it does not reach a solution: the gauge test reads the
+  ratio's value, not its sign). Timing and fixture identity: `research/results/df-core/README.md`.
+- Calibrate (issue #92): Xf and Df take `skip_filled_b: true` (off by default; the stage hash is unchanged when it is
+  not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
+  a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
+  `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
+  flagged parameters). KCROSS is not covered. Fixture evidence: `research/results/df-core/README.md`.
 - Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
   would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
   with any source but `column`), naming the source that reads it and the keys this source takes; and a missing

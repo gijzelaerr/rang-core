@@ -282,6 +282,97 @@ pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
     Ok(())
 }
 
+/// The sorted rows of each target (a stable counting sort of `target`):
+/// `(count, rows)`, target `t`'s rows `rows[count[t]..count[t + 1]]`.
+fn rows_by_target(target: &[i64], ntarget: usize) -> (Vec<usize>, Vec<usize>) {
+    let mut count = vec![0usize; ntarget + 1];
+    for &t in target {
+        count[t as usize + 1] += 1;
+    }
+    for i in 0..ntarget {
+        count[i + 1] += count[i];
+    }
+    let mut rows = vec![0usize; target.len()];
+    let mut fill = count.clone();
+    for (r, &t) in target.iter().enumerate() {
+        rows[fill[t as usize]] = r;
+        fill[t as usize] += 1;
+    }
+    (count, rows)
+}
+
+/// Add block `b`'s sums of Df's gauge model (issue #80,
+/// research/df-gauge.md; `rang.cal_chunks.accumulate_gauge_numpy`) to `s.sw`
+/// (`sg`) and `s.swm` (`swg`); `b.data` and `s.swd` must be None. Cells are
+/// (channel, 4 correlations). Per cell, `used_k` (correlation `k` and its
+/// row unflagged) gives `w_k` (its weight as f64, or 0); the shared weight
+/// is `wg = 0.5 (w_0 + w_3)` where `used_0` and `used_3`, else 0, the same
+/// on the four correlations (times 1, NumPy's `* np.ones(4)`); `wg m_k` is
+/// NumPy's complex product of `wg + 0i` with the model as given (not zeroed
+/// under a flag, so a NaN model there stays NaN, as in NumPy). The sums are
+/// reduced per target as in [`accumulate`], bit for bit NumPy's.
+pub fn accumulate_gauge(b: &Block, s: &mut Sums) -> Result<(), String> {
+    check(b, s)?;
+    if b.data.is_some() || s.swd.is_some() {
+        return Err("the gauge sums take no data".into());
+    }
+    if !b.ncell.is_multiple_of(4) {
+        return Err(format!(
+            "{} cells are not whole 4-correlation cells",
+            b.ncell
+        ));
+    }
+    let nc = b.ncell;
+    let nchan = nc / 4;
+    let (count, rows) = rows_by_target(b.target, s.ntarget);
+    s.sw.par_chunks_mut(nc)
+        .zip(s.swm.par_chunks_mut(2 * nc))
+        .enumerate()
+        .for_each(|(t, (sg, swg))| {
+            let mine = &rows[count[t]..count[t + 1]];
+            if mine.is_empty() {
+                return;
+            }
+            let m = mine.len();
+            // Per channel the shared weight; per cell the product (cell-major).
+            let mut wg = vec![0.0f64; nchan * m];
+            let mut mr = vec![0.0f64; nc * m];
+            let mut mi = vec![0.0f64; nc * m];
+            for (k, &r) in mine.iter().enumerate() {
+                let skip = b.skip[r] != 0;
+                let base = r * nc;
+                for c in 0..nchan {
+                    let i0 = base + 4 * c;
+                    let used0 = !skip && b.flag[i0] == 0;
+                    let used3 = !skip && b.flag[i0 + 3] == 0;
+                    let w0 = if used0 { b.weights[i0] as f64 } else { 0.0 };
+                    let w3 = if used3 { b.weights[i0 + 3] as f64 } else { 0.0 };
+                    let g = if used0 && used3 { 0.5 * (w0 + w3) } else { 0.0 } * 1.0;
+                    wg[c * m + k] = g;
+                    for p in 0..4 {
+                        let i = i0 + p;
+                        let (re, im) = (b.model[2 * i] as f64, b.model[2 * i + 1] as f64);
+                        let at = (4 * c + p) * m + k;
+                        mr[at] = g * re - 0.0 * im;
+                        mi[at] = g * im + 0.0 * re;
+                    }
+                }
+            }
+            for c in 0..nchan {
+                let sum = segment_real(&wg[c * m..(c + 1) * m]);
+                for p in 0..4 {
+                    let j = 4 * c + p;
+                    sg[j] += sum;
+                    let cell = j * m..(j + 1) * m;
+                    let (re, im) = segment_complex(&mr[cell.clone()], &mi[cell]);
+                    swg[2 * j] += re;
+                    swg[2 * j + 1] += im;
+                }
+            }
+        });
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
