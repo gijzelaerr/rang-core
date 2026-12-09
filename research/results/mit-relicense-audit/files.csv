@@ -173,6 +173,7 @@ python/rang/core_compare.py,1662,a,-,-,-,0,-,-
 python/rang/core_config.py,2371,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 selfcal_worker image(), schema defaults",60,CARACal selfcal image() and schema defaults,-
 python/rang/core_controls.py,54,a,-,-,-,0,-,-
 python/rang/core_fetch.py,583,a,-,-,-,0,-,-
+python/rang/core_fieldcache.py,280,a,-,-,-,0,-,-
 python/rang/core_flag.py,359,b-permissive,Tricolour,BSD-3-Clause,"Tricolour 0.2.1 defaults, load_mask (SPDX line GPL only)",45,Tricolour defaults and load_mask,-
 python/rang/core_forecast.py,262,a,-,-,-,0,-,-
 python/rang/core_grid.py,460,b-copyleft,WSClean,GPL-3.0,makeKaiserBesselKernel transcription (kernel_reference); Stokes I reader,60,kernel_reference (makeKaiserBesselKernel),-
@@ -189,6 +190,7 @@ python/rang/core_patches.py,195,a,-,-,-,0,-,-
 python/rang/core_paths.py,22,a,-,-,-,0,-,-
 python/rang/core_pipeline.py,3403,c-src,CARACal,GPL-2.0,"CARACal 8f7bb363 crosscal, polcal and selfcal worker recipe",310,"CARACal crosscal, polcal and selfcal recipe",-
 python/rang/core_policy.py,236,a,-,-,-,0,-,-
+python/rang/core_profile.py,137,a,-,-,-,0,-,-
 python/rang/core_proposals.py,279,a,-,-,-,0,-,-
 python/rang/core_prospective.py,255,a,-,-,-,0,-,-
 python/rang/core_receipts.py,49,a,-,-,-,0,-,-
@@ -396,6 +398,7 @@ tests/test_heavy_lock_tree.py,165,a,-,-,-,0,-,-
 tests/test_heavy_lock_nested.py,208,a,-,-,-,0,-,-
 tests/test_heavy_lock_nice.py,88,a,-,-,-,0,-,-
 tests/test_heavy_lock_queue.py,288,a,-,-,-,0,-,-
+tests/test_heavy_lock_status.py,155,a,-,-,-,0,-,-
 tests/test_information_budget.py,51,a,-,-,-,0,-,-
 tests/test_l5_solver.py,133,a,-,-,-,0,-,-
 tests/test_l5c.py,117,a,-,-,-,0,-,-
@@ -662,9 +665,10 @@ tests/test_dd16.py,59,a,-,-,-,0,-,-
 tests/test_run_speed_image_reuse.py,151,a,-,-,-,0,-,-
 core/src/cal/average.rs,325,a,-,-,-,0,-,-
 core/py/src/cal_average.rs,64,a,-,-,-,0,-,-
-tests/test_run_speed_average.py,87,a,-,-,-,0,-,-
+tests/test_run_speed_average.py,142,a,-,-,-,0,-,-
 research/results/predict-recurrence/p5_check.py,77,a,-,-,-,0,-,-
 tests/test_run_speed_pass_cache.py,93,a,-,-,-,0,-,-
+tests/test_run_hygiene.py,318,a,-,-,-,0,-,-
 core/src/gemclean/replay.rs,214,a,-,-,-,0,-,-
 tests/test_gemclean_replay.py,90,a,-,-,-,0,-,-
 research/results/p10-fourier-minor/dsize_cut.py,130,a,-,-,-,0,-,-
@@ -751,7 +755,59 @@ research/results/coarse-scales/score.py,224,a,-,-,-,0,-,-
 research/results/sd-parallel/build.sh,11,a,-,-,-,0,-,-
 research/results/sd-parallel/smoke.sh,37,a,-,-,-,0,-,-
 research/results/sd-parallel/cut.sh,34,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile.py,130,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-smoke.sh,21,a,-,-,-,0,-,-
+research/results/selfcal-fastest/profile-cut.sh,28,a,-,-,-,0,-,-
+tests/test_selfcal_fastest.py,151,a,-,-,-,0,-,-
+research/results/selfcal-fastest/cut.sh,22,a,-,-,-,0,-,-
+research/results/selfcal-fastest/smoke.sh,40,a,-,-,-,0,-,-
+research/results/selfcal-fastest/compare_runs.py,81,a,-,-,-,0,-,-
+research/results/selfcal-fastest/chain2.sh,23,a,-,-,-,0,-,-
 python/rang/cal_select.py,352,c,-,-,"casacore note 263 (MSSelection syntax), casadocs Visibility Data Selection and gaincal pages; clean-room rewrite 2026-12-08: rules from these documents only, names and return shapes from rang's call sites and tests (research/cal-select.md section 7)",0,-,"clean-room rewrite from public docs, 2026-12-08 (owner decision; replaces the c-src version)"
 tests/test_cal_select.py,377,a,-,-,-,0,-,-
 research/results/cal-select/fixtures.py,178,a,-,-,-,0,-,-
 tests/test_setjy_check.py,182,a,-,-,-,0,-,-
+tools/output_hash_gate.py,483,a,-,-,-,0,-,-
+tools/determinism_matrix.py,335,a,-,-,-,0,-,-
+tests/test_output_hash_gate.py,109,a,-,-,-,0,-,-
+tools/lofar_l0/inspect_ms.py,69,a,-,-,-,0,-,-
+python/rang/lofar.py,265,a,-,-,-,0,-,-
+tests/test_lofar_l0.py,141,a,-,-,-,0,-,-
+tools/lofar_l0/oracle.sh,84,a,-,-,-,0,-,-
+tools/lofar_l0/compare.py,190,a,-,-,-,0,-,-
+tools/lofar_l0/run_rang.py,97,a,-,-,-,0,-,-
+tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
+tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
+tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
+tests/test_skip_filled_b.py,67,a,-,-,-,0,-,-
+tools/gpu_parity.py,283,a,-,-,-,0,-,-
+research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
+tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
+research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
+tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/profile-full/summarise.py,372,a,-,-,-,0,-,-
+research/results/profile-full/scripts/procmon.py,103,a,-,-,-,0,-,-
+research/results/profile-full/scripts/spystat.py,83,a,-,-,-,0,-,-
+research/results/profile-full/scripts/apply.sh,24,a,-,-,-,0,-,-
+research/results/profile-full/scripts/build.sh,13,a,-,-,-,0,-,-
+research/results/profile-full/scripts/chain.sh,20,a,-,-,-,0,-,-
+research/results/profile-full/scripts/common.sh,25,a,-,-,-,0,-,-
+research/results/profile-full/scripts/copy.sh,7,a,-,-,-,0,-,-
+research/results/profile-full/scripts/flag.sh,16,a,-,-,-,0,-,-
+research/results/profile-full/scripts/image.sh,30,a,-,-,-,0,-,-
+research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
+research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
+research/results/cal-kernel-fast/measure.sh,56,a,-,-,-,0,-,-
+research/results/cal-kernel-fast/profile.py,141,a,-,-,-,0,-,-
+research/results/flag-overlap/bench.sh,14,a,-,-,-,0,-,-
+research/results/flag-overlap/build.sh,18,a,-,-,-,0,-,-
+research/results/flag-overlap/campaign.sh,38,a,-,-,-,0,-,-
+research/results/flag-overlap/evict-wrapper.sh,8,a,-,-,-,0,-,-
+research/results/flag-overlap/phase_timer.py,68,a,-,-,-,0,-,-
+research/results/flag-overlap/save_bench.py,20,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/collect.py,73,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/empty.py,49,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/nash.sh,40,a,-,-,-,0,-,-
+research/results/multiscale-mask-scale-skip/s3.sh,66,a,-,-,-,0,-,-

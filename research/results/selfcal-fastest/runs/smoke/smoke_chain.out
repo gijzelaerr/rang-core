@@ -1,0 +1,76 @@
+2026-12-07T15:48:43+02:00 start sd16c-main-j8
+heavy_lock: waiting for head 01796646124653961442-linux-1003061.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646135656470109-linux-1003309.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796646970648263029-linux-1011950.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796650920353961574-linux-1053914.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+dev-smoke-sky flag: rc 0, 116.7 s
+dev-smoke-sky calibrate: rc 0, 211.0 s
+dev-smoke-sky apply: rc 0, 56.1 s
+dev-smoke-sky image: rc 0, 93.3 s
+dev-smoke-sky selfcal: rc 0, 282.2 s
+2026-12-07T16:49:08+02:00 end sd16c-main-j8 rc=0
+2026-12-07T16:49:08+02:00 start sd16c-branch-j8
+heavy_lock: waiting for head 01796653742160299752-linux-1088762.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796653996180922290-linux-1090934.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796654887990929869-linux-1099918.json, past its 15 min drain limit (draining)
+dev-smoke-sky flag: rc 0, 120.3 s
+dev-smoke-sky calibrate: rc 0, 216.8 s
+dev-smoke-sky apply: rc 0, 58.3 s
+dev-smoke-sky image: rc 0, 92.7 s
+dev-smoke-sky selfcal: rc 0, 194.2 s
+5 differences from /home/gijs/rang-data/outputs/20261207-selfcal-fastest/smoke/sd16c-main-j8/bench.json
+2026-12-07T17:22:12+02:00 end sd16c-branch-j8 rc=0
+2026-12-07T17:22:12+02:00 start sd-main-j8
+heavy_lock: waiting for head 01796656096916547687-linux-1111584.json (no room to backfill)
+heavy_lock: waiting for head 01796656096916547687-linux-1111584.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796656401487195241-linux-1114650.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
+dev-smoke-sky flag: rc 0, 106.1 s
+dev-smoke-sky calibrate: rc 0, 245.6 s
+dev-smoke-sky apply: rc 0, 60.8 s
+dev-smoke-sky image: rc 0, 91.7 s
+dev-smoke-sky selfcal: rc 0, 190.3 s
+2026-12-07T17:55:20+02:00 end sd-main-j8 rc=0
+2026-12-07T17:55:20+02:00 start sd-branch-j8
+heavy_lock: waiting for head 01796658226967333216-linux-1133782.json, which fits
+heavy_lock: waiting for shared jobs to fit
+dev-smoke-sky flag: rc 0, 112.0 s
+dev-smoke-sky calibrate: rc 0, 213.6 s
+dev-smoke-sky apply: rc 0, 57.3 s
+dev-smoke-sky image: rc 0, 92.9 s
+dev-smoke-sky selfcal: rc 0, 177.3 s
+5 differences from /home/gijs/rang-data/outputs/20261207-selfcal-fastest/smoke/sd-main-j8/bench.json
+2026-12-07T18:09:09+02:00 end sd-branch-j8 rc=0
+2026-12-07T18:09:09+02:00 start sd-branch-j2
+dev-smoke-sky flag: rc 0, 308.4 s
+dev-smoke-sky calibrate: rc 0, 439.3 s
+dev-smoke-sky apply: rc 0, 69.1 s
+dev-smoke-sky image: rc 0, 254.3 s
+dev-smoke-sky selfcal: rc 0, 400.0 s
+5 differences from /home/gijs/rang-data/outputs/20261207-selfcal-fastest/smoke/sd-main-j8/bench.json
+2026-12-07T18:36:08+02:00 end sd-branch-j2 rc=0
+2026-12-07T18:36:08+02:00 start smoke2r-main-j8
+dev-smoke-2r flag: rc 0, 107.6 s
+dev-smoke-2r calibrate: rc 0, 212.8 s
+dev-smoke-2r apply: rc 0, 58.1 s
+dev-smoke-2r image: rc 0, 67.1 s
+dev-smoke-2r selfcal: rc 0, 152.1 s
+2026-12-07T18:48:30+02:00 end smoke2r-main-j8 rc=0
+2026-12-07T18:48:30+02:00 start smoke2r-branch-j8
+dev-smoke-2r flag: rc 0, 120.1 s
+dev-smoke-2r calibrate: rc 0, 209.2 s
+dev-smoke-2r apply: rc 0, 58.8 s
+dev-smoke-2r image: rc 0, 66.9 s
+dev-smoke-2r selfcal: rc 0, 147.7 s
+6 differences from /home/gijs/rang-data/outputs/20261207-selfcal-fastest/smoke/smoke2r-main-j8/bench.json
+2026-12-07T19:00:56+02:00 end smoke2r-branch-j8 rc=0
+2026-12-07T19:00:56+02:00 start cal-main-j8
+dev-cal calibrate: rc 0, 1615.0 s
+2026-12-07T19:32:31+02:00 end cal-main-j8 rc=0
+2026-12-07T19:32:31+02:00 start cal-branch-j8
+dev-cal calibrate: rc 0, 1520.4 s
+0 differences from /home/gijs/rang-data/outputs/20261207-selfcal-fastest/smoke/cal-main-j8/bench.json
+2026-12-07T20:02:28+02:00 end cal-branch-j8 rc=0
+2026-12-07T20:02:28+02:00 smoke done

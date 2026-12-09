@@ -112,6 +112,12 @@ at scan edges.
 `calibrate.model.source` also takes `manual` (Stokes I, Q, U, V, spectral
 index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).
+Each source reads only its own keys: `standard` and `extrapolate` for `setjy`,
+`flux_jy`, `reffreq_hz`, `spix`, `polindex`, `polangle` and `rotmeas` for
+`manual`, `lsm` for `lsm` and `column` for `column`. `rang-core config check`
+refuses a key the chosen source would ignore (such as `standard` with
+`source: manual`), and an `lsm` file that does not exist; relative paths are
+relative to the configuration file.
 
 ### setjy standards and their frequency range
 
@@ -237,6 +243,33 @@ part of the gain error, and CARACal's masks do not lift it
 ({gh}`research/c5-selfcal.md`, {gh}`research/c5b-selfcal-masks.md`). Each
 round's solve itself equals QuartiCal's on the same MODEL_DATA.
 ```
+
+### Flags after each Sd solve
+
+CARACal's shipped selfcal flags with CubiCal's madmax after every gain solve
+(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). rang's equivalent is off by
+default:
+
+```yaml
+selfcal:
+  terms: [{type: Sd, solint: 120}]
+  solver_flags:
+    mode: quartical   # off (default) | quartical
+    sigma: 10         # QuartiCal threshold_bl
+    global_sigma: 10  # QuartiCal threshold_global
+```
+
+After each round's Sd solve, QuartiCal 0.2.7's `mad_flags` rule runs once on
+the residual d - g_p m g_q^* of the solve's unaveraged cells, per solution
+interval (diagonal correlations, as `calibrate.solver_flags`). The new flags go
+into FLAG (every correlation) before the apply, so the next image and solve
+see them. There is no re-solve, as in QuartiCal. Only Sd terms take the pass.
+On #65's cut (two Sd rounds, solint 120 s) it flags the same cells as
+QuartiCal's `mad_flags` in CARACal's sequence (Jaccard 0.992, 0.26 % of the
+cells), and the final image equals the one from QuartiCal's own gains and flags
+to within a few µJy per source ({gh}`research/selfcal-madflags.md`). The pass
+reads the data and predicts the model again: about 210 s per round on that cut,
+a quarter of the run.
 
 ## Refused for now
 

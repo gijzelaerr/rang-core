@@ -1,0 +1,9 @@
+msin=/work/hba.MS
+msout=.
+msout.datacolumn=MODEL_DATA
+msout.storagemanager=
+numthreads=2
+steps=[predict]
+predict.type=predict
+predict.sourcedb=/sky/3C295-sweijen.skymodel
+predict.usebeammodel=false

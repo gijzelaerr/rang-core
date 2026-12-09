@@ -1,0 +1,47 @@
+C:\Users\gijsm\Worktrees\rang\lofar-l0\tools\lofar_l0\compare.py:136: RuntimeWarning: All-NaN slice encountered
+  "cost_rel_max": float(np.nanmax(rel)),
+C:\Users\gijsm\Worktrees\rang\lofar-l0\tools\lofar_l0\compare.py:137: RuntimeWarning: All-NaN slice encountered
+  "cost_rel_min": float(np.nanmin(rel)),
+{"arm": "A", "mode": "diagonal", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": false, "phase_p95": false, "amp_median": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 23.44030614550555, "phase_p95": 165.521720769101, "amp_med": 0.993495341262437, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.034876399993663654, "rang_iter": 3, "rang_conv": 1.0}
+{"arm": "A", "mode": "diagonalphase", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": false, "phase_p95": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 0.5267971186794319, "phase_p95": 4.194998287554362, "amp_med": 1.1102230246251565e-16, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.0784587999805808, "rang_iter": 39, "rang_conv": 1.0}
+{"arm": "A", "mode": "scalarphase", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": true, "phase_p95": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 0.49544641619542823, "phase_p95": 3.7507102870613913, "amp_med": 1.1102230246251565e-16, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.16736589997890405, "rang_iter": 39, "rang_conv": 1.0}
+{"arm": "B", "mode": "diagonal", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": false, "phase_p95": false, "amp_median": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 23.47739782094223, "phase_p95": 165.32768090242098, "amp_med": 0.9934504058962099, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.02028040000004694, "rang_iter": 3, "rang_conv": 1.0}
+{"arm": "B", "mode": "diagonalphase", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": true, "phase_p95": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 0.22264506697880065, "phase_p95": 2.2780615167128704, "amp_med": 1.1102230246251565e-16, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.08611199998995289, "rang_iter": 33, "rang_conv": 1.0}
+{"arm": "B", "mode": "scalarphase", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": true, "phase_p95": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 0.343850963456943, "phase_p95": 2.042986733536913, "amp_med": 1.1102230246251565e-16, "flagged": {"rang": 0, "ddecal": 0}, "excluded": 0, "rang_wall_s": 0.2335458000015933, "rang_iter": 33, "rang_conv": 1.0}
+{"arm": "L", "mode": "diagonal", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": false, "phase_p95": false, "amp_median": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 47.81933656500232, "phase_p95": 157.90515112999117, "amp_med": 0.9945293386772285, "flagged": {"rang": 160, "ddecal": 160}, "excluded": 0, "rang_wall_s": 0.059389500005636364, "rang_iter": 3, "rang_conv": 1.0}
+{"arm": "L", "mode": "diagonalphase", "gates": true, "pass": false, "verdict": {"cost": true, "phase_median": false, "phase_p95": false}, "cost_rel_max": NaN, "cost_rel_min": NaN, "phase_med": 0.7710894561287528, "phase_p95": 2.54338806273198, "amp_med": 1.1102230246251565e-16, "flagged": {"rang": 160, "ddecal": 160}, "excluded": 0, "rang_wall_s": 0.21948770000017248, "rang_iter": 35, "rang_conv": 1.0}
+Traceback (most recent call last):
+  File "C:\Users\gijsm\Worktrees\rang\lofar-l0\tools\lofar_l0\run_rang.py", line 97, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\gijsm\Worktrees\rang\lofar-l0\tools\lofar_l0\run_rang.py", line 56, in main
+    sol = lofar.solve(cols, mode, solint=solint, nchan=nchan, **opts)
+  File "C:\Users\gijsm\Worktrees\rang\lofar-l0\python\rang\lofar.py", line 174, in solve
+    sol = cal_gain.solve(
+        *args,
+    ...<7 lines>...
+        stop_fraction=stop_fraction,
+    )
+  File "C:\Users\gijsm\Worktrees\rang\lofar-l0\python\rang\cal_gain.py", line 218, in solve
+    raw = _kernel(
+        data, model, weights, flag, flag_row, antenna1, antenna2, time_bin,
+    ...<3 lines>...
+        stop_fraction=stop_fraction,
+    )  # fmt: skip
+  File "C:\Users\gijsm\Worktrees\rang\lofar-l0\python\rang\cal_gain.py", line 466, in _kernel
+    iterations, fraction = ext.cal_gain_solve(
+                           ~~~~~~~~~~~~~~~~~~^
+        *common,
+        ^^^^^^^^
+    ...<19 lines>...
+        ),
+        ^^
+    )
+    ^
+ValueError: division by zero in the solver
+
+real	19m45.408s
+user	0m1.327s
+sys	0m5.077s
+
+[exited with code 0]

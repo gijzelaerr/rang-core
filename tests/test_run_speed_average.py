@@ -85,3 +85,85 @@ def test_a_broadcast_model_and_weights():
         fn(sw, swd, swm, b["data"], model, weights, b["flag"], b["skip"], b["here"])
         out.append((sw.tobytes(), swd.tobytes(), swm.tobytes()))
     assert out[0] == out[1]
+
+
+def _gauge_core():
+    _core()
+    from rang import core
+
+    if not hasattr(core.extension(), "cal_average_accumulate_gauge"):
+        pytest.skip("the extension lacks cal_average_accumulate_gauge")
+
+
+def _gauge_sums(fn, blocks, ntarget, nchan):
+    sg = np.zeros((ntarget, nchan, 4))
+    swg = np.zeros((ntarget, nchan, 4), np.complex128)
+    for b in blocks:
+        fn(sg, swg, b["model"], b["weights"], b["flag"], b["skip"], b["here"])
+    return sg.tobytes(), swg.tobytes()
+
+
+def _canonical(sums):
+    """The sums' bytes with every NaN the same NaN (its sign bit cleared)."""
+    out = []
+    for x in sums:
+        v = np.frombuffer(x, np.float64).copy()
+        v[np.isnan(v)] = np.nan
+        out.append(np.abs(v, where=np.isnan(v), out=v).tobytes())
+    return tuple(out)
+
+
+def _gauge_blocks(rng, nchan, nonfinite):
+    blocks = []
+    for nrow, ntarget in ((300, 37), (500, 3), (40, 40), (700, 2), (1, 5)):
+        b = block(rng, nrow, nchan, ntarget)
+        if nonfinite:
+            bad = b["flag"] & (rng.random(b["flag"].shape) < 0.3)
+            b["model"][bad] = np.nan
+            b["model"].real[b["flag"] & (rng.random(b["flag"].shape) < 0.1)] = np.inf
+        b["flag"][..., 3] |= rng.random((nrow, nchan)) < 0.2
+        blocks.append((b, ntarget))
+    return blocks
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_the_core_gauge_sums_are_numpys(seed):
+    """Issue #80: Df's gauge sums in the core are NumPy's bit for bit, with
+    XX used with YY flagged, skipped rows, empty targets, and segments of 1,
+    2-8, 9-129 and over 129 rows."""
+    _gauge_core()
+    rng = np.random.default_rng(20261209 + seed)
+    nchan = 6
+    for b, ntarget in _gauge_blocks(rng, nchan, nonfinite=False):
+        ref = _gauge_sums(cal_chunks.accumulate_gauge_numpy, [b], ntarget, nchan)
+        got = _gauge_sums(cal_chunks.accumulate_gauge, [b], ntarget, nchan)
+        assert ref == got
+    # Several blocks into one running sum.
+    same = [block(rng, 260, nchan, 37) for _ in range(4)]
+    ref = _gauge_sums(cal_chunks.accumulate_gauge_numpy, same, 37, nchan)
+    assert ref == _gauge_sums(cal_chunks.accumulate_gauge, same, 37, nchan)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_nonfinite_gauge_models_give_numpys_nans(seed):
+    """NaN and infinite models under flags (not zeroed, as NumPy's product
+    keeps them): the same bits except the sign of a NaN (x86 gives the
+    sign of whichever NaN operand an add meets first), NaN in the same
+    cells."""
+    _gauge_core()
+    rng = np.random.default_rng(seed)
+    for b, ntarget in _gauge_blocks(rng, 6, nonfinite=True):
+        ref = _gauge_sums(cal_chunks.accumulate_gauge_numpy, [b], ntarget, 6)
+        got = _gauge_sums(cal_chunks.accumulate_gauge, [b], ntarget, 6)
+        assert _canonical(ref) == _canonical(got)
+
+
+def test_a_broadcast_gauge_model_and_weights():
+    _gauge_core()
+    rng = np.random.default_rng(11)
+    b = block(rng, 200, 3, 11)
+    b["model"] = np.broadcast_to(b["model"][:, :1], b["model"].shape)
+    b["weights"] = np.broadcast_to(b["weights"][:, :, :1], b["weights"].shape)
+    ref = _gauge_sums(cal_chunks.accumulate_gauge_numpy, [b], 11, 3)
+    assert ref == _gauge_sums(cal_chunks.accumulate_gauge, [b], 11, 3)

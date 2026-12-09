@@ -1,0 +1,4 @@
+WSClean version 3.7 (2026-02-16)
+Determining min and max w & theoretical beam size... DONE (w=[0.0652517:8337.4] lambdas, maxuvw=27301.9 lambda)
+Determining min and max w & theoretical beam size... DONE (w=[0.0814382:10015.4] lambdas, maxuvw=32796.7 lambda)
+Determining min and max w & theoretical beam size... DONE (w=[0.0976246:11693.3] lambdas, maxuvw=38291.4 lambda)

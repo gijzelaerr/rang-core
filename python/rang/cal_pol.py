@@ -56,7 +56,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, cal_gain, cal_select, core_ms
+from . import cal_apply, cal_gain, cal_select, core_ms, core_profile
 from .formats import caltable
 
 FRAMES = ("casa", "rang")
@@ -1041,6 +1041,7 @@ class KcrossSolution:
     settings: dict = field(default_factory=dict)
 
 
+@core_profile.timed("solve")
 def kcross_solve(ld):
     """CASA's KCROSS estimator on loaded arrays, one delay per interval."""
     ntime = len(ld.keys)
@@ -1184,6 +1185,7 @@ class XfSolution:
     settings: dict = field(default_factory=dict)
 
 
+@core_profile.timed("solve")
 def xf_solve(ld):
     """CASA's Xf closed form on loaded arrays, per interval and channel."""
     ntime = len(ld.keys)
@@ -1326,6 +1328,7 @@ def _check_gauge(degenerate, rho):
         )
 
 
+@core_profile.timed("solve")
 def _df_kernel(ld, order, minblperant, degenerate):
     """The Df kernel on loaded arrays: per (interval, channel) arrays."""
     ntime = len(ld.keys)
@@ -1549,6 +1552,25 @@ def clip_df(table, limit=0.6):
     return out, int(new.sum() - flags.sum())
 
 
+def flag_channels(table, mask):
+    """Flag every solution of `table` in the channels `mask` (bool per
+    channel; issue #92, Xf and Df in B's filled channels). Returns a new
+    table and the number of newly flagged parameters; values are kept."""
+    flags = table.flags
+    mask = np.asarray(mask, bool)
+    if mask.shape != (flags.shape[1],):
+        raise ValueError(
+            f"a mask of {mask.size} channels for a table of {flags.shape[1]}"
+        )
+    new = flags | mask[None, :, None]
+    main = dict(table.main)
+    main["FLAG"] = [f for f in new]
+    out = caltable.CalTable(
+        table.vis_cal, main, table.subtables, dict(table.keywords), list(table.info)
+    )
+    return out, int(new.sum() - flags.sum())
+
+
 __all__ = [
     "FRAMES",
     "KCROSS_ESTIMATORS",
@@ -1564,6 +1586,7 @@ __all__ = [
     "df",
     "df_solve",
     "feed_types",
+    "flag_channels",
     "gpol",
     "kcross",
     "kcross_refine",

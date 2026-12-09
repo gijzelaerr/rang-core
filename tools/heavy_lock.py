@@ -103,7 +103,8 @@ backfill-aware shared ticket that fits too (``decide``). Backfill stops once
 the head has waited its drain limit since its ticket was taken (the head's own
 ``run --drain MIN``, written into its ticket; default ``RANG_HEAVY_DRAIN_MIN``,
 15 minutes; 0 means strict first come, first served), so the running jobs
-drain and the head starts. An exclusive head is backfilled past in the same
+drain and the head starts (since 2026-12-09 a fill may still start, below). An
+exclusive head is backfilled past in the same
 way until its limit. A critical head is never backfilled past, so critical
 keeps its meaning (served first, never preempting). Exclusive tickets never
 backfill themselves, and a backfill never uses the oversized-job-runs-alone
@@ -133,7 +134,7 @@ system's cores; and the overbooking stays within ``RANG_HEAVY_LEND_MAX``
 gates: a head that fits or could borrow goes first, never past a critical
 head or a head past its drain limit. Exclusive tickets, ``--no-lend``
 tickets and tickets of older copies never borrow; exclusive, ``--no-lend``,
-borrowed and older holds never lend (until ``lend`` turns it on, below). A borrowed hold carries ``"borrow": N``
+borrowed (until 2026-12-09, below) and older holds never lend (until ``lend`` turns it on, below). A borrowed hold carries ``"borrow": N``
 in its slot file; ``status`` marks it and each lender's sustained figure.
 Without a fresh measurement nothing is lent, so holds and waiters of older
 copies keep their behaviour.
@@ -202,6 +203,40 @@ included, under ``nice -n N``; ``N = 19`` adds ``ionice -c3`` (idle I/O) when
 host shared with other people, prefix everything else yourself. Set
 ``RANG_HEAVY_SLOTS`` and ``RANG_HEAVY_MEM_GB`` to the share of such a host the
 project may use; the lock sees only this account's jobs, not other users'.
+
+Liveness, a read-only status, fill and lending (added 2026-12-09):
+
+- On Windows ``pid_alive`` reads ``ERROR_ACCESS_DENIED`` from ``OpenProcess``
+  as alive (a process of another user, an elevated one, or a caller with a
+  restricted token), as POSIX reads ``EPERM``; any other failure is dead.
+  Before, such a waiter's ticket and hold were swept as dead. A dead
+  exclusive owner whose pid is reused by a protected process is now waited
+  on rather than removed; ``break`` covers that.
+- ``status`` removes nothing: ``live_tickets`` and ``live_shared`` take
+  ``sweep=False`` there, skip dead and stale files without unlinking them,
+  and leave them (slot files, CPU sidecars, lend flags, tickets) to the next
+  waiter's poll. ``status`` also prints, per waiting ticket, what ``decide``
+  says now ("may start: ..." or "waits for ..."), and on the lending line the
+  slots a borrower could take under each gate (cores, host, cap).
+- Fill (research/lock-backfill.md): on nash a 260 GB head past its drain
+  limit kept 20-28 of 44 slots idle for 40+ minutes. Now, past the drain
+  limit, a shared ticket of this helper (``"fill": true`` in its ticket) may
+  still start if it fits what is free now and, with every hold filled during
+  any drain (``"fill": true`` in the slot file) and every earlier fill ticket
+  that would start too, fits beside the head's whole booking in both slots
+  and memory (``fill_room``). The head then starts at the latest when every
+  hold that ran before its drain has ended, as without fill; a fill can
+  delay it only within that bound. No fill past an exclusive, oversized or
+  critical head, a ``--drain 0`` head, or a head that fits or could borrow;
+  a fill never borrows. An exclusive head still drains everything.
+- Lending (research/lock-lend.md): the meter also writes ``tree_lend``, the
+  peak of 5-minute means (``LEND_TREE_SPAN_S``) over the window, and a hold
+  lends against it when present (``tree_peak``, the 1-minute figure, for
+  holds of older copies). Bursty holds averaging 1-7 of 8-16 booked cores
+  lent 0 because a 1-minute burst reached the booking. A borrowed hold lends
+  once measured, like any other (before, borrowed holds never lent, so under
+  churn the lendable pool shrank). The host bound, the cap and the memory
+  rule are unchanged: memory is never lent.
 """
 
 from __future__ import annotations
@@ -237,6 +272,10 @@ LEND_VAR = "RANG_HEAVY_LEND_MAX"
 LEND_DEFAULT = 0.25  # overbooking cap, as a fraction of CAPACITY_SLOTS
 LEND_WINDOW_S = 600.0  # the sustained figure: peak over the last 10 min ...
 LEND_SPAN_S = 60.0  # ... of 1-minute means
+# What a hold lends against (2026-12-09): the peak of 5-minute means over the
+# same window, written as ``tree_lend``. Bursty holds (builds, benches) whose
+# 1-minute peak touched their booking lent nothing while averaging 1-7 cores.
+LEND_TREE_SPAN_S = 300.0
 METER_EVERY_S = 20.0  # a hold's heartbeat and measurement interval
 METER_STALE_S = 90.0  # a measurement older than this is ignored
 # In a Windows sidecar ("job"): measured by the outer job (`_WinJob`). Older
@@ -336,15 +375,29 @@ def lend_dir(d: Path) -> Path:
     return d.parent / (d.name + "-lend")
 
 
+ERROR_ACCESS_DENIED = 5
+
+
+def _last_error() -> int:
+    """The calling thread's last Win32 error, as saved by a ``use_last_error``
+    library (``_k32``); a function so tests can stand in for it."""
+    import ctypes
+
+    return ctypes.get_last_error()
+
+
 def pid_alive(pid: int) -> bool:
     if sys.platform == "win32":
         import ctypes
 
-        kernel32 = ctypes.windll.kernel32
+        kernel32 = _k32()
         # PROCESS_QUERY_LIMITED_INFORMATION
         handle = kernel32.OpenProcess(0x1000, False, pid)
         if not handle:
-            return False
+            # Access denied: the process exists but belongs to another user,
+            # runs elevated, or this token is restricted. Alive, as POSIX
+            # treats EPERM. Anything else (87: no such pid) is gone.
+            return _last_error() == ERROR_ACCESS_DENIED
         code = ctypes.c_ulong()
         ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
         kernel32.CloseHandle(handle)
@@ -473,6 +526,9 @@ def take_ticket(
         "drain_s": default_drain_s() if drain_s is None else max(0.0, drain_s),
         # May borrow lent CPU (research/lock-lend.md); absent in older tickets.
         "lend": bool(lend) and slots is not None,
+        # May fill past a draining head (research/lock-backfill.md, 2026-12-09);
+        # only such tickets get room reserved during a drain.
+        "fill": slots is not None,
     }
     if priority != "normal":
         info["priority"] = priority  # read by status only; the name decides
@@ -481,10 +537,14 @@ def take_ticket(
 
 
 def live_tickets(
-    d: Path, stale_s: float = STALE_TICKET_S, first_only: bool = False
+    d: Path,
+    stale_s: float = STALE_TICKET_S,
+    first_only: bool = False,
+    sweep: bool = True,
 ) -> list[tuple[Path, dict]]:
     """The live tickets in queue order with their contents; dead and stale
-    tickets are removed on the way."""
+    tickets are skipped, and removed on the way when ``sweep`` (waiters do;
+    ``status`` never removes anything)."""
     q = queue_dir(d)
     if not q.exists():
         return []
@@ -498,7 +558,8 @@ def live_tickets(
             int(info.get("pid", 0) or 0)
         )
         if dead or not _fresh(t, stale_s):
-            _unlink(t, tries=1)
+            if sweep:
+                _unlink(t, tries=1)
             continue
         out.append((t, info))
         if first_only:
@@ -566,6 +627,20 @@ def lends(hold: dict) -> bool:
     return hold.get("lend") is True
 
 
+def borrowed(hold: dict) -> bool:
+    """A hold that started on lent CPU. Only a lending ticket borrows, so it
+    lends in its turn once measured (2026-12-09; before, borrowed holds never
+    lent, and under churn the lendable pool shrank to nothing). A late flag
+    turned off (``lend --off``) still stops it."""
+    late = hold.get("_late")
+    if isinstance(late, dict) and late.get("lend") is not True:
+        return False
+    try:
+        return int(hold.get("borrow") or 0) > 0
+    except (TypeError, ValueError):
+        return False
+
+
 def msys_blind(cpu: dict) -> bool:
     """A Windows sidecar of an older copy: it may have missed the whole job."""
     return cpu.get("system") == "windows" and cpu.get("job") != JOB_MARK
@@ -575,15 +650,20 @@ def lender_use(hold: dict) -> int | None:
     """A lending hold's effective use (its sustained figure plus the margin,
     at most its booking), or None when the hold does not lend.
 
-    It lends only if the new code started it without ``--no-lend`` and it did
-    not borrow (``"lend": true``), and its own fresh measurement (``_cpu``,
-    attached by ``live_shared``) is not blind and covers the whole window.
+    It lends only if the new code started it without ``--no-lend``
+    (``"lend": true``), or it borrowed (``"borrow"``: only lending tickets
+    borrow, 2026-12-09), and its own fresh measurement (``_cpu``, attached by
+    ``live_shared``) is not blind and covers the whole window. The figure is
+    the peak of 5-minute means (``tree_lend``) when the hold's meter writes
+    it, else the peak of 1-minute means (``tree_peak``, older meters).
     """
     booked = int(hold.get("slots") or 0)
     cpu = hold.get("_cpu")
-    if not lends(hold) or hold.get("borrow") or not isinstance(cpu, dict):
+    if not (lends(hold) or borrowed(hold)) or not isinstance(cpu, dict):
         return None
-    peak = cpu.get("tree_peak")
+    peak = cpu.get("tree_lend")
+    if not isinstance(peak, (int, float)) or peak < 0:
+        peak = cpu.get("tree_peak")
     if cpu.get("blind") or not isinstance(peak, (int, float)) or peak < 0:
         return None
     if msys_blind(cpu):
@@ -633,6 +713,39 @@ def lending(shared: list[dict], now_s: float) -> dict | None:
     }
 
 
+def fill_room(head: dict, shared: list[dict]) -> tuple[int, float] | None:
+    """(slots, GB) a draining head can never use, beside every hold already
+    filled during a drain (``"fill": true``, whichever head it filled past;
+    counting them all errs safe), or None: an exclusive or oversized head, or
+    no room left in either. research/lock-backfill.md, 2026-12-09."""
+    if head.get("slots") is None:
+        return None  # exclusive: it needs every shared hold gone
+    filled = [j for j in shared if j.get("fill") is True]
+    slots = (
+        CAPACITY_SLOTS
+        - int(head.get("slots") or 0)
+        - sum(int(j.get("slots") or 0) for j in filled)
+    )
+    mem = (
+        CAPACITY_MEM_GB
+        - float(head.get("mem") or 0)
+        - sum(float(j.get("mem") or 0) for j in filled)
+    )
+    if slots <= 0 or mem <= 0:
+        return None
+    return slots, mem
+
+
+def lend_rooms(lent: dict) -> dict[str, int]:
+    """The slots a borrower could take now under each lending gate (cores,
+    host, cap; `decide`), for ``status`` to show which one binds."""
+    return {
+        "cores": CAPACITY_SLOTS - lent["eff"],
+        "host": min(n - h - lent["young"] for h, n in lent["hosts"]),
+        "cap": lent["cap"] + lent["base"] - lent["booked"],
+    }
+
+
 def decide(
     queue: list[tuple[Path, dict]],
     me: Path,
@@ -645,7 +758,8 @@ def decide(
     ``queue`` is the live tickets in order (``live_tickets``), ``shared`` the
     live shared holds, ``exclusive_held`` whether the exclusive lock exists.
     Returns ``("head", why)``, ``("backfill", why)``, ``("borrow", why)``
-    (the head, on lent CPU) or ``("backfill+borrow", why)`` to start and
+    (the head, on lent CPU), ``("backfill+borrow", why)`` or ``("fill",
+    why)`` (past a draining head, into room it cannot use) to start and
     ``(None, why)`` to wait. Pure: the caller re-reads the queue and the holds
     under the mutex and asks again before it starts.
     """
@@ -701,9 +815,42 @@ def decide(
     limit = drain_limit_s(head_info)
     waited = waited_s(head, now)
     if waited >= limit:
-        return None, (
-            f"head {head.name}, past its {limit / 60:g} min drain limit (draining)"
-        )
+        draining = f"head {head.name}, past its {limit / 60:g} min drain limit"
+        if head_fits(head_info) or borrows(head_info):
+            return None, f"{draining}, which fits"
+        room = fill_room(head_info, shared) if limit > 0 else None
+        if room is None or mine.get("slots") is None or mine.get("fill") is not True:
+            return None, f"{draining} (draining)"
+        # Fill (research/lock-backfill.md, 2026-12-09): start only into room
+        # the head can never need. Holds filled during any drain, this one
+        # and every earlier fill-aware ticket that would start too must fit
+        # beside the head's whole booking, so the head starts at the latest
+        # when every hold that ran before its drain has ended, as without it.
+        slots_room, mem_room = room
+
+        def fills(info: dict) -> bool:
+            return (
+                fits(info)
+                and int(info.get("slots") or 0) <= slots_room
+                and float(info.get("mem") or 0) <= mem_room
+            )
+
+        for t, info in queue[1:]:
+            if t == me:
+                break
+            if info.get("fill") is not True or info.get("slots") is None:
+                continue  # a ticket that never fills: it waits for the head
+            if fills(info):
+                free -= int(info["slots"])
+                free_mem -= float(info.get("mem") or 0)
+                slots_room -= int(info["slots"])
+                mem_room -= float(info.get("mem") or 0)
+        if fills(mine):
+            return "fill", (
+                f"filling past head {head.name} during its drain "
+                f"(room the head cannot use: {slots_room} slots, {mem_room:g} GB)"
+            )
+        return None, f"{draining} (draining; no room it cannot use)"
     if head_fits(head_info):
         return None, f"head {head.name}, which fits"
     if borrows(head_info):
@@ -750,10 +897,14 @@ def read_late(d: Path, slot_file: Path) -> dict | None:
     return info if isinstance(info, dict) else None
 
 
-def live_shared(d: Path, stale_s: float = STALE_TICKET_S) -> list[dict]:
+def live_shared(
+    d: Path, stale_s: float = STALE_TICKET_S, sweep: bool = True
+) -> list[dict]:
     """The live shared holds; each carries its fresh CPU measurement under
     ``_cpu`` and its late lending flag under ``_late`` when it has them (in
-    memory only, never written back)."""
+    memory only, never written back). Dead and stale holds are skipped, and
+    with ``sweep`` (waiters) removed with their sidecars and flags; ``status``
+    passes ``sweep=False`` and removes nothing."""
     jobs: list[dict] = []
     sd = slots_dir(d)
     if not sd.exists():
@@ -767,9 +918,10 @@ def live_shared(d: Path, stale_s: float = STALE_TICKET_S) -> list[dict]:
             continue
         dead = info.get("system") == system() and not pid_alive(int(info["pid"]))
         if dead or not _fresh(f, stale_s):
-            _unlink(f, tries=1)
-            _unlink(cpu_dir(d) / f.name, tries=1)
-            _unlink(lend_dir(d) / f.name, tries=1)
+            if sweep:
+                _unlink(f, tries=1)
+                _unlink(cpu_dir(d) / f.name, tries=1)
+                _unlink(lend_dir(d) / f.name, tries=1)
             continue
         live.add(f.name)
         cpu = read_cpu(d, f)
@@ -780,7 +932,7 @@ def live_shared(d: Path, stale_s: float = STALE_TICKET_S) -> list[dict]:
             info["_late"] = late
         jobs.append(info)
     # Sidecars and flags of holds that are gone, and torn temporary files.
-    for cd in (cpu_dir(d), lend_dir(d)):
+    for cd in (cpu_dir(d), lend_dir(d)) if sweep else ():
         if cd.exists():
             for f in cd.iterdir():
                 name = f.name if f.suffix == ".json" else ""
@@ -838,6 +990,7 @@ def _register_shared(
     backfill: bool = False,
     lend: bool = True,
     borrow: int = 0,
+    fill: bool = False,
 ) -> Path:
     sd = slots_dir(d)
     sd.mkdir(parents=True, exist_ok=True)
@@ -853,6 +1006,8 @@ def _register_shared(
     }
     if backfill:
         info["backfill"] = True
+    if fill:
+        info["fill"] = True  # started during a drain: counted by `fill_room`
     # research/lock-lend.md: whether the hold may lend (never after borrowing),
     # and how many of its slots were beyond the booked room when it started.
     info["lend"] = bool(lend) and borrow <= 0
@@ -918,9 +1073,10 @@ def _wait(
                             command,
                             slots,
                             mem,
-                            backfill="backfill" in verdict,
+                            backfill=verdict in ("backfill", "backfill+borrow"),
                             lend=lend,
                             borrow=max(1, borrow) if "borrow" in verdict else 0,
+                            fill=verdict == "fill",
                         )
             state = describe(read_owner(d)) if d.exists() else why
             if state != last:
@@ -1066,6 +1222,7 @@ def _k32():
         ("GetCurrentProcess", w.HANDLE, ()),
         ("OpenProcess", w.HANDLE, (w.DWORD, w.BOOL, w.DWORD)),
         ("GetProcessTimes", w.BOOL, (w.HANDLE, ptr, ptr, ptr, ptr)),
+        ("GetExitCodeProcess", w.BOOL, (w.HANDLE, ptr)),
         ("CloseHandle", w.BOOL, (w.HANDLE,)),
     ):
         f = getattr(k, name)
@@ -1331,12 +1488,16 @@ class Meter:
 
     def record(self) -> dict:
         tree_peak, tree_cov = sustained(self.tree)
+        tree_lend, _ = sustained(self.tree, span_s=LEND_TREE_SPAN_S)
         host_peak, host_cov = sustained(self.host)
         return {
             "system": system(),
             "window_s": LEND_WINDOW_S,
             "span_s": LEND_SPAN_S,
             "tree_peak": None if tree_peak is None else round(tree_peak, 3),
+            # Additive: older copies read only tree_peak (see lender_use).
+            "tree_lend": None if tree_lend is None else round(tree_lend, 3),
+            "tree_lend_span_s": LEND_TREE_SPAN_S,
             "tree_covered_s": round(tree_cov, 1),
             "host_peak": None if host_peak is None else round(host_peak, 3),
             "host_covered_s": round(host_cov, 1),
@@ -2363,11 +2524,16 @@ def lend_note(hold: dict) -> str:
             parts.append("not lending: measured by an older copy")
         elif use is not None:
             booked = int(hold.get("slots") or 0)
-            parts.append(f"sustained ~{peak:.1f} cores{over}, lends {booked - use}")
-        elif isinstance(peak, (int, float)):
+            tl = cpu.get("tree_lend")
+            five = f" (5-min ~{tl:.1f})" if isinstance(tl, (int, float)) else ""
             parts.append(
-                f"sustained ~{peak:.1f} cores{over} over {covered / 60:.0f} of "
-                f"{LEND_WINDOW_S / 60:g} min"
+                f"sustained ~{peak:.1f} cores{five}{over}, lends {booked - use}"
+            )
+        elif isinstance(peak, (int, float)):
+            # Rounded down: "10 of 10 min" once read for a hold short of it.
+            parts.append(
+                f"sustained ~{peak:.1f} cores{over} over "
+                f"{math.floor(covered / 60)} of {LEND_WINDOW_S / 60:g} min"
             )
     return "".join(", " + p for p in parts)
 
@@ -2375,7 +2541,7 @@ def lend_note(hold: dict) -> str:
 def status(d: Path, sample_s: float = SAMPLE_S) -> None:
     """Holds with booked and real use, then the queue. Reports only."""
     owner = read_owner(d) if d.exists() else None
-    shared = live_shared(d)
+    shared = live_shared(d, sweep=False)  # reports only: never removes a file
     here = system()
     holds = [j for j in shared if j.get("system") == here]
     if owner and owner.get("system") == here:
@@ -2442,7 +2608,10 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
         slots = int(j.get("slots") or 0)
         booked += slots
         using += total(j) or 0.0
-        mark = (", backfilled" if j.get("backfill") else "") + lend_note(j)
+        mark = (", backfilled" if j.get("backfill") else "") + (
+            ", filled during a drain" if j.get("fill") else ""
+        )
+        mark += lend_note(j)
         print(
             f"  {slots} slots {j['mem']:g} GB pid {j['pid']} "
             f"({note(j, slots)}{mark}): {j['command'][:140]}"
@@ -2451,6 +2620,7 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
     tail = f" ({away} holds of the other system not measured)" if away else ""
     q = queue_dir(d)
     waiting = sorted(q.glob("*.json")) if q.exists() else []
+    live = live_tickets(d, sweep=False)
     for i, t in enumerate(waiting, 1):
         try:
             info = json.loads(t.read_text(encoding="utf-8"))
@@ -2472,6 +2642,11 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
                 kind += f"; past its {limit / 60:g} min drain limit, draining"
             else:
                 kind += f"; later tickets may backfill until {limit / 60:g} min"
+        if any(t == lt for lt, _ in live):
+            verdict, why = decide(live, t, shared, d.exists())
+            kind += f"; {'may start: ' if verdict else 'waits for '}{why}"
+        else:
+            kind += "; dead or stale, left for the next waiter to sweep"
         print(f"queue {i}: {t.stem} ({kind})")
     res = {int(j["pid"]): resident(j) for j in every}
     res_gb = sum(r for r in res.values() if r) / 1e9
@@ -2496,9 +2671,17 @@ def status(d: Path, sample_s: float = SAMPLE_S) -> None:
         base = max([CAPACITY_SLOTS, *(int(j.get("slots") or 0) for j in shared)])
         lent = lending(shared, time.time())
         idle = lent["booked"] - lent["eff"] if lent else 0
+        rooms = ""
+        if lent:
+            # Which gate binds a borrower (2026-12-09): each gate's room.
+            r = lend_rooms(lent)
+            rooms = (
+                f"; a borrower fits up to {max(0, min(r.values()))} slots (cores "
+                f"{r['cores']}, host {r['host']}, cap {r['cap']})"
+            )
         print(
             f"lending: {idle} booked slots lendable by measurement; overbooked "
-            f"{max(0, used - base)} of cap {cap} ({LEND_VAR})"
+            f"{max(0, used - base)} of cap {cap} ({LEND_VAR}){rooms}"
         )
     print(
         f"booked {booked} slots, using ~{using:.1f} cores, "

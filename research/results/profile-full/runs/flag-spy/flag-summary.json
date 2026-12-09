@@ -1,0 +1,153 @@
+{
+ "chunking": {
+  "blocks": [
+   11,
+   11,
+   6,
+   5,
+   2,
+   2,
+   2,
+   2,
+   31,
+   31
+  ],
+  "chunk_gb": 7.160809516906738,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.8391904830932617,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 7332,
+   "calibrate": 7332,
+   "chain": 4888,
+   "flag": 14665,
+   "model": 7332,
+   "rows": 19553,
+   "selfcal": 10428
+  },
+  "tasks": {
+   "flag-block": 103
+  },
+  "threads_per_process": null
+ },
+ "column": "DATA",
+ "flag_sha256": "5d569b6a289d7f6f8fe9c93f836c61436fbd37e15a82e3849ad895b810020c12",
+ "flag_version": "rang_flag_20261209T074009Z",
+ "flagged_after": 0.31270248867259026,
+ "flagged_before": 0.14831149996079368,
+ "groups": [
+  {
+   "core_seconds": 470.72740502050146,
+   "ddid": 0,
+   "field": "J1939-6342",
+   "field_id": 0,
+   "flagged_after": 0.2923831237041276,
+   "flagged_before": 0.13039068299713286,
+   "rows": 148428,
+   "scan": 1
+  },
+  {
+   "core_seconds": 471.55643083993345,
+   "ddid": 0,
+   "field": "J1939-6342",
+   "field_id": 0,
+   "flagged_after": 0.3201849951730244,
+   "flagged_before": 0.13599134136251387,
+   "rows": 146475,
+   "scan": 10
+  },
+  {
+   "core_seconds": 232.02238353015855,
+   "ddid": 0,
+   "field": "J1331+3030",
+   "field_id": 1,
+   "flagged_after": 0.8276607630519932,
+   "flagged_before": 0.23410713088269228,
+   "rows": 74214,
+   "scan": 2
+  },
+  {
+   "core_seconds": 231.75619902089238,
+   "ddid": 0,
+   "field": "J1331+3030",
+   "field_id": 1,
+   "flagged_after": 0.2893808480769796,
+   "flagged_before": 0.1325719998106906,
+   "rows": 72261,
+   "scan": 9
+  },
+  {
+   "core_seconds": 118.77466506464407,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.6005489267979818,
+   "flagged_before": 0.25004230479083994,
+   "rows": 29295,
+   "scan": 3
+  },
+  {
+   "core_seconds": 122.92519381875172,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.5237069422443036,
+   "flagged_before": 0.19027308372735854,
+   "rows": 29295,
+   "scan": 5
+  },
+  {
+   "core_seconds": 117.77525723492727,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.6200707928640766,
+   "flagged_before": 0.24733860258723225,
+   "rows": 29295,
+   "scan": 6
+  },
+  {
+   "core_seconds": 120.52345167007297,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.3697784324863458,
+   "flagged_before": 0.15674194398441502,
+   "rows": 29295,
+   "scan": 8
+  },
+  {
+   "core_seconds": 1494.79604297271,
+   "ddid": 0,
+   "field": "ILTJ153010",
+   "field_id": 3,
+   "flagged_after": 0.2463773187039526,
+   "flagged_before": 0.13952841329067284,
+   "rows": 439425,
+   "scan": 4
+  },
+  {
+   "core_seconds": 1469.7252422315069,
+   "ddid": 0,
+   "field": "ILTJ153010",
+   "field_id": 3,
+   "flagged_after": 0.24270829388636428,
+   "flagged_before": 0.1386095754572737,
+   "rows": 439425,
+   "scan": 7
+  }
+ ],
+ "rang_original_saved_now": false,
+ "restored_before": null,
+ "rows_flagged": 1437408,
+ "static_masks": {
+  "4k_lband_meerkat.staticmask": "96969417441917454186ddcf5fe2fbc4e9cc0aa464f8d072c917749164108c33",
+  "4k_uhfband_meerkat.staticmask": "2d862fbe61e7cf4b7799fb9cf7ceaff81860a26d70eb770816dfb2a3e8ddc1bb"
+ },
+ "steps": 9,
+ "strategy": "/home/gijs/rang-data/outputs/20261209-profile-full/D/cfg/firstpass_UHF.yaml",
+ "strategy_sha256": "4c336933bd6c4ad2c075945394d76e270665ce301b8353b7974601e3a0459856",
+ "write": "replace"
+}

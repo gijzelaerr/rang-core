@@ -442,6 +442,28 @@ impl Convolver {
         self.apply_core(input, out, buffers, None);
     }
 
+    /// [`Convolver::apply_into_with`] for the output rows `y` with
+    /// `needed[y]` only (`n` values): a pair of output rows neither of which
+    /// is needed skips its inverse row transform and keeps what `out` held,
+    /// and every row written has the bits of the full convolution
+    /// (`find_maxima` under a mask, issue #412). The forward and column passes
+    /// are the full ones: each output row is its own inverse transform of
+    /// their result.
+    pub(crate) fn apply_rows_into_with(
+        &self,
+        input: &[f64],
+        out: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+        needed: &[bool],
+    ) {
+        let n = self.n;
+        assert_eq!(input.len(), n * n, "input must be n × n");
+        assert_eq!(out.len(), n * n, "output must be n × n");
+        assert_eq!(needed.len(), n, "needed must have n rows");
+        self.spectral_pass(input, buffers, None);
+        self.rows_to_image(&buffers.rows[..n * self.keep], out, Combine::Set, Some(needed));
+    }
+
     /// [`Convolver::apply_into`] with the kernel's spectrum times the real
     /// `factor` (a second kernel's half spectrum on this grid, `[kx][ky]`,
     /// at least `keep × m` values; [`Convolver::real_spectrum`]): the
@@ -512,7 +534,7 @@ impl Convolver {
         assert_eq!(input.len(), n * n, "input must be n × n");
         assert_eq!(out.len(), n * n, "output must be n × n");
         self.spectral_pass(input, buffers, factor);
-        self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set);
+        self.rows_to_image(&buffers.rows[..self.n * self.keep], out, Combine::Set, None);
     }
 
     /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
@@ -534,7 +556,7 @@ impl Convolver {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
         self.spectral_pass(input, buffers, factor);
-        self.rows_to_image(&buffers.rows[..n * self.keep], out, mode);
+        self.rows_to_image(&buffers.rows[..n * self.keep], out, mode, None);
     }
 
     /// [`Convolver::apply_into_with`] (with `factor`, [`Convolver::apply_scaled_into`])
@@ -554,7 +576,7 @@ impl Convolver {
             assert!(f.len() >= self.keep * self.m, "factor must be keep × m");
         }
         self.spectral_pass(buf, buffers, factor);
-        self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set);
+        self.rows_to_image(&buffers.rows[..self.n * self.keep], buf, Combine::Set, None);
     }
 
     /// The forward row pass and the column pass of a convolution of `input`;
@@ -637,8 +659,10 @@ impl Convolver {
     }
 
     /// The last pass of a convolution: `rows` (`n × keep`, the first `n` rows
-    /// of the column-inverted half spectra) to the `n × n` image.
-    fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine) {
+    /// of the column-inverted half spectra) to the `n × n` image. With
+    /// `needed` (`n` values), a pair of rows neither of which is needed is
+    /// left as it was in `out`.
+    fn rows_to_image(&self, rows: &[C64], out: &mut [f64], mode: Combine, needed: Option<&[bool]>) {
         let n = self.n;
         let m = self.m;
         let half = m / 2 + 1;
@@ -646,9 +670,16 @@ impl Convolver {
         let inverse = &self.inverse;
         rows.par_chunks(2 * keep)
             .zip(out.par_chunks_mut(2 * n))
+            .enumerate()
             .for_each_init(
                 || self.lease(),
-                |work, (chunk, o)| {
+                |work, (pair, (chunk, o))| {
+                    if let Some(needed) = needed {
+                        let y = 2 * pair;
+                        if !needed[y..(y + 2).min(n)].iter().any(|&v| v) {
+                            return;
+                        }
+                    }
                     let (z, s, _) = &mut **work;
                     let z = &mut z[..m];
                     let two = chunk.len() == 2 * keep;
@@ -750,7 +781,7 @@ impl Convolver {
                 }
             },
         );
-        self.rows_to_image(&rows, out, Combine::Set);
+        self.rows_to_image(&rows, out, Combine::Set, None);
     }
 }
 

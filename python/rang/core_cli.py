@@ -613,6 +613,29 @@ def _file_sha256(path):
     return digest.hexdigest()
 
 
+_REPLACE_RETRY_S = 2.0
+
+
+def _retry_while_replaced(call):
+    deadline = time.monotonic() + _REPLACE_RETRY_S
+    delay = 0.001
+    while True:
+        try:
+            return call()
+        except PermissionError:
+            if os.name != "nt" or time.monotonic() >= deadline:
+                raise
+            time.sleep(delay)
+            delay = min(2 * delay, 0.05)
+
+
+def _file_entry(path, content):
+    stat = path.stat()
+    if content:
+        return stat, _file_sha256(path)
+    return stat, f"{stat.st_size}:{stat.st_mtime_ns}"
+
+
 def _path_record(path, content):
     """A path as a receipt entry: a file by its content SHA256; a directory
     by a SHA256 over the POSIX relative path and either the content SHA256
@@ -623,23 +646,27 @@ def _path_record(path, content):
     if path.is_file():
         record.update(kind="file", bytes=path.stat().st_size, sha256=_file_sha256(path))
         return record
-    files = sorted(
+    listed = sorted(
         (p for p in path.rglob("*") if p.is_file()),
         key=lambda p: p.relative_to(path).as_posix(),
     )
-    digest = sha256()
-    for p in files:
+    # Another process may write in the directory while it is walked: the MCP
+    # job file lives in `<run>/mcp/jobs/` and its runner replaces it through
+    # `<job>.json.tmp` while the run starts (issue 438). A file that vanishes
+    # between the listing and its read is left out; each file is statted once.
+    # On Windows a file in the middle of a replace refuses to open
+    # (PermissionError) for a moment: that read is retried for a short while.
+    digest, files, total = sha256(), 0, 0
+    for p in listed:
+        try:
+            stat, entry = _retry_while_replaced(lambda p=p: _file_entry(p, content))
+        except FileNotFoundError:
+            continue
         digest.update(p.relative_to(path).as_posix().encode())
-        if content:
-            digest.update(_file_sha256(p).encode())
-        else:
-            stat = p.stat()
-            digest.update(f"{stat.st_size}:{stat.st_mtime_ns}".encode())
-    record.update(
-        kind="directory",
-        files=len(files),
-        bytes=sum(p.stat().st_size for p in files),
-    )
+        digest.update(entry.encode())
+        files += 1
+        total += stat.st_size
+    record.update(kind="directory", files=files, bytes=total)
     record["tree_sha256" if content else "listing_sha256"] = digest.hexdigest()
     return record
 
@@ -1309,6 +1336,12 @@ def _configure_pipeline(name):
                 action="store_true",
                 help="run the stage again if it finished",
             )
+        p.add_argument(
+            "--keep-stale-code",
+            action="store_true",
+            help="keep a finished stage made by a rang-core version before a release "
+            "that changed its outputs, instead of running it again (issue #272)",
+        )
 
     return configure
 
@@ -1324,8 +1357,10 @@ def _pipeline(argv, options, pinned):
         prog=prog,
         description=USER_COMMANDS[name].split(": ", 1)[1]
         + ". Validates the configuration for the stages it runs first. A finished "
-        "stage is skipped, or refused when its configuration changed, unless "
-        "forced. A failed or stale one runs again.",
+        "stage is skipped, or refused when its configuration or the contents of "
+        "its input files (strategy, sky model, masks) changed, unless forced. A "
+        "failed or stale one runs again; a finished one made by a version before "
+        "a release that changed its outputs is stale.",
     )
     _configure_pipeline(name)(parser)
     args = parser.parse_args(argv[1:])
@@ -1369,7 +1404,14 @@ def _pipeline(argv, options, pinned):
             core_pipeline.refuse_store_stages(ms, stages)
         config = core_config.validate(raw, stages, source=Path(args.config))
         state = core_pipeline.execute(
-            config, args.config, ms, stages, run_dir=run_dir, force=force, log=log
+            config,
+            args.config,
+            ms,
+            stages,
+            run_dir=run_dir,
+            force=force,
+            log=log,
+            keep_stale_code=args.keep_stale_code,
         )
     except (core_config.ConfigError, core_pipeline.Refused) as exc:
         finish(2)

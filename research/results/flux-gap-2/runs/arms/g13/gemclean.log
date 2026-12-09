@@ -1,0 +1,13 @@
+memory limit: no estimate for this path (-channels-out above 1); -memory-limit 48 GiB not checked
+/home/gijs/rang-data/outputs/20261209-flux-gap-2/ows.ms: 439425 rows (CORRECTED_DATA, field 3), 1024 channels into 3 output channels, per-channel weighting, joined, 92.27 s read, 26.15 s weights
+gemclean cycle 1: peak 1.9644e-1, threshold 1.2331e-3, 1602 components so far, 43.5 s
+gemclean cycle 2: peak 1.8421e-2, threshold 6.6292e-4, 5339 components so far, 73.5 s
+gemclean cycle 3: peak 2.4816e-3, threshold 4.2140e-5, 16214 components so far, 117.4 s
+gemclean cycle 4: peak 3.0753e-4, threshold 3.8716e-5, 26601 components so far, 173.9 s
+auto-mask: major iteration 1, sigma 2.055207e-4 Jy, threshold 1.233124e-3 Jy; continued in the mask at gain 0.9000, threshold 1.233124e-3 Jy
+auto-mask: major iteration 2, sigma 1.104867e-4 Jy, threshold 6.629204e-4 Jy; continued in the mask at gain 0.9000, threshold 6.629204e-4 Jy
+auto-mask: major iteration 3, sigma 8.428076e-5 Jy, threshold 5.056845e-4 Jy; continued in the mask at gain 0.5092, threshold 4.214038e-5 Jy
+auto-mask: major iteration 4, sigma 7.743113e-5 Jy, threshold 3.871557e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 3
+joined: 26601 components, 4 major cycles, 226 resyncs, stop Threshold; Q/Q0 2.7561e-1
+wall 362.28 s

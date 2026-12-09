@@ -1,0 +1,30 @@
+WALL 48.2944 main def f32 nomask r1 
+WALL 47.2234 branch def f32 nomask r1 
+WALL 35.6004 main def f32 automask r1 -auto-mask 5
+WALL 33.6326 branch def f32 automask r1 -auto-mask 5
+WALL 54.42 main def f64 nomask r1 
+WALL 55.9553 branch def f64 nomask r1 
+WALL 48.2749 main def f64 automask r1 -auto-mask 5
+WALL 52.1599 branch def f64 automask r1 -auto-mask 5
+WALL 54.2457 main nofou f32 nomask r1 
+WALL 53.499 branch nofou f32 nomask r1 
+WALL 48.3934 main nofou f32 automask r1 -auto-mask 5
+WALL 48.1655 branch nofou f32 automask r1 -auto-mask 5
+WALL 69.7952 main nofou f64 nomask r1 
+WALL 72.2928 branch nofou f64 nomask r1 
+WALL 67.3043 main nofou f64 automask r1 -auto-mask 5
+WALL 73.7394 branch nofou f64 automask r1 -auto-mask 5
+WALL 327.667 main def f32 fmask r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits
+WALL 47.4705 main def f32 fmaskscales r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits -fits-mask-scales
+WALL 322.84 branch def f32 fmask r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits
+WALL 42.413 branch def f32 fmaskscales r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits -fits-mask-scales
+WALL 436.254 main def f64 fmask r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits
+WALL 61.9464 main def f64 fmaskscales r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits -fits-mask-scales
+WALL 489.767 branch def f64 fmask r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits
+WALL 64.1867 branch def f64 fmaskscales r1 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits -fits-mask-scales
+WALL 46.2675 main def f32 nomask r2 
+WALL 45.3936 branch def f32 nomask r2 
+WALL 36.6846 main def f32 automask r2 -auto-mask 5
+WALL 36.3135 branch def f32 automask r2 -auto-mask 5
+WALL 299.12 main def f32 fmask r2 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits
+WALL 336.315 branch def f32 fmask r2 -fits-mask D:/rang/tmp/20261209-mask-rows/mask.fits

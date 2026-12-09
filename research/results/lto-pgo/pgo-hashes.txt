@@ -1,0 +1,70 @@
+315d006b7829be900e4a77038d0fd9c3c40124c52b841fd7b2886c63dbb04e9e  /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-1.profdata
+6caa95697a32ab066e798b01eafe99742ebfb8430ac13773dd1a653752bf74d8  /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-2.profdata
+-rw-rw-r-- 1 gijs gijs 4143704 Dec  9 10:48 /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-1.profdata
+-rw-rw-r-- 1 gijs gijs 4143704 Dec  9 10:50 /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-2.profdata
+gen 9034376 423d846669c9e90e53bcba9dce16ba4653d86d60b304a6c44b51266468df011f rang/_core.abi3.so
+use-e2e 5520093 fc04c8a5c1dcc6b1674a0ffbfcb21969009646c77bd317dd6a11fb7fadb43fa9 rang/_core.abi3.so
+use-e2e-b 5523753 d03d366a642e8e024bc78544d165011a45ba4aff63d0cdf9d604848262f21acf rang/_core.abi3.so
+use-e2e-c 5520092 fc04c8a5c1dcc6b1674a0ffbfcb21969009646c77bd317dd6a11fb7fadb43fa9 rang/_core.abi3.so
+== /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-1.profdata
+Maximum function count: 447840817
+Maximum internal block count: 230334570
+Total number of blocks: 219001
+Total count: 11186365423
+Top 25 functions with the largest internal block counts: 
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5alloc3vec16Vec$LT$T$C$A$GT$6resize17he54cbbe48ef2c8a1E, max count = 447840817
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5alloc3vec16Vec$LT$T$C$A$GT$6resize17hce586f1494bce841E, max count = 231369198
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder15GridIn$LT$T$GT$14grid_task_avx217he44c1372075a1a1fE, max count = 230557914
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hcd2db747f043beafE, max count = 187839346
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder17DegridIn$LT$T$GT$16degrid_task_avx217h73a521e48dea5a48E, max count = 183586134
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix8xnAvx$LT$A$C$T$GT$9transpose17hca4e9693624cdbeaE, max count = 176711680
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix8xnAvx$LT$A$C$T$GT$26perform_column_butterflies17h3a880eff2a5b0fdeE, max count = 161560672
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx17avx64_butterflies26Butterfly256Avx64$LT$T$GT$32column_butterflies_and_transpose17he863a74a4ae3742cE, max count = 152158080
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix7xnAvx$LT$A$C$T$GT$9transpose17hd1107ec5717a347cE, max count = 127065148
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17haf2efdadfa1d26acE, max count = 121726976
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core12sumthreshold21box_filter_axis0_with17hf96086fd20a5c98aE, max count = 120480376
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix7xnAvx$LT$A$C$T$GT$26perform_column_butterflies17h82e575794637450aE, max count = 117111463
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix30MixedRadix11xnAvx$LT$A$C$T$GT$9transpose17hcbd050c08a43ddb9E, max count = 101554310
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix30MixedRadix11xnAvx$LT$A$C$T$GT$26perform_column_butterflies17hec2cb964fdb7600bE, max count = 94170538
+  _ZN9rang_core5jones3mul17hcffc0feab9e2fa3eE, max count = 90894360
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix2xnAvx$LT$A$C$T$GT$9transpose17hf7dda56b46688883E, max count = 90005848
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hd589dd7a12f5f764E, max count = 84321561
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix2xnAvx$LT$A$C$T$GT$26perform_column_butterflies17hd897cf739f45098fE, max count = 78377492
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder15GridIn$LT$T$GT$14grid_task_avx217h94304b6adc4629c5E, max count = 67749591
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core12sumthreshold14convolve_flags17haba2cdba3fa3d98dE, max count = 65064937
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder4dump17h7b633d7ba36bccc2E, max count = 64283955
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hfa1b10c37a11eb02E, max count = 59703008
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17he1b64bef990e399bE, max count = 59506688
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17h1c3fca420b593fa5E, max count = 56999924
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hc1c043abd5cdd1a6E, max count = 55107620
+== /home/gijs/Build/tmp/20261209-lto-pgo/pgo/e2e-2.profdata
+Maximum function count: 447840817
+Maximum internal block count: 222536502
+Total number of blocks: 219001
+Total count: 11075971143
+Top 25 functions with the largest internal block counts: 
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5alloc3vec16Vec$LT$T$C$A$GT$6resize17he54cbbe48ef2c8a1E, max count = 447840817
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5alloc3vec16Vec$LT$T$C$A$GT$6resize17hce586f1494bce841E, max count = 231348973
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder15GridIn$LT$T$GT$14grid_task_avx217he44c1372075a1a1fE, max count = 222536502
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hcd2db747f043beafE, max count = 185636442
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder17DegridIn$LT$T$GT$16degrid_task_avx217h73a521e48dea5a48E, max count = 185538564
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix8xnAvx$LT$A$C$T$GT$9transpose17hca4e9693624cdbeaE, max count = 176580608
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix8xnAvx$LT$A$C$T$GT$26perform_column_butterflies17h3a880eff2a5b0fdeE, max count = 152414176
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx17avx64_butterflies26Butterfly256Avx64$LT$T$GT$32column_butterflies_and_transpose17he863a74a4ae3742cE, max count = 141723136
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core12sumthreshold21box_filter_axis0_with17hf96086fd20a5c98aE, max count = 136228768
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix7xnAvx$LT$A$C$T$GT$9transpose17hd1107ec5717a347cE, max count = 127106224
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17haf2efdadfa1d26acE, max count = 121702400
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix7xnAvx$LT$A$C$T$GT$26perform_column_butterflies17h82e575794637450aE, max count = 114484664
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix30MixedRadix11xnAvx$LT$A$C$T$GT$9transpose17hcbd050c08a43ddb9E, max count = 101606340
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix30MixedRadix11xnAvx$LT$A$C$T$GT$26perform_column_butterflies17hec2cb964fdb7600bE, max count = 94910387
+  _ZN9rang_core5jones3mul17hcffc0feab9e2fa3eE, max count = 94583264
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix2xnAvx$LT$A$C$T$GT$9transpose17hf7dda56b46688883E, max count = 89848442
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hd589dd7a12f5f764E, max count = 88018746
+  rang_core.d586aa7e5690005d-cgu.0;_ZN7rustfft3avx15avx_mixed_radix29MixedRadix2xnAvx$LT$A$C$T$GT$26perform_column_butterflies17hd897cf739f45098fE, max count = 74207048
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder15GridIn$LT$T$GT$14grid_task_avx217h94304b6adc4629c5E, max count = 70518315
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core12sumthreshold14convolve_flags17haba2cdba3fa3d98dE, max count = 65020211
+  rang_core.d586aa7e5690005d-cgu.0;_ZN9rang_core8wgridder4dump17h7b633d7ba36bccc2E, max count = 64316267
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17he1b64bef990e399bE, max count = 59768832
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hfa1b10c37a11eb02E, max count = 59760608
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17h1c3fca420b593fa5E, max count = 57179382
+  rang_core.d586aa7e5690005d-cgu.0;_ZN5rayon4iter8plumbing24bridge_producer_consumer6helper17hc1c043abd5cdd1a6E, max count = 55097805

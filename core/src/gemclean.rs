@@ -292,6 +292,22 @@ impl Convolver {
         }
     }
 
+    /// [`Convolver::apply_into_with`] for the output rows `y` with
+    /// `needed[y]` only: a pair of rows neither of which is needed keeps what
+    /// `out` held, and every other row has the full convolution's bits.
+    pub(crate) fn apply_rows_into_with(
+        &self,
+        input: &[f64],
+        out: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+        needed: &[bool],
+    ) {
+        match &self.0 {
+            Precise::Double(c) => c.apply_rows_into_with(input, out, &mut buffers.double, needed),
+            Precise::Single(c) => c.apply_rows_into_with(input, out, &mut buffers.single, needed),
+        }
+    }
+
     /// [`Convolver::apply_into`] with the kernel's spectrum times the real
     /// `factor` ([`Convolver::real_spectrum`]): both kernels in one FFT pair
     /// (research/p10-fourier-minor.md).
@@ -2568,6 +2584,44 @@ mod tests {
                         assert_eq!(out[i].to_bits(), want.to_bits(), "{mode:?} at {i}");
                     }
                 }
+            }
+        }
+    }
+
+    /// Issue #412: the needed rows of a row-limited convolution have the
+    /// bits of the full one, in both precisions and for odd and even sides;
+    /// a pair of rows neither of which is needed keeps what `out` held.
+    #[test]
+    fn needed_rows_have_the_full_convolutions_bits() {
+        for n in [9usize, 16, 17] {
+            let shape: Vec<f64> = (0..25).map(|i| 1.0 + (i % 7) as f64).collect();
+            let x: Vec<f64> = (0..n * n).map(|i| ((i * 37) % 11) as f64 - 5.0).collect();
+            // Row 1 alone, rows 6 and 7, the last row (alone in its pair when
+            // n is odd).
+            let needed: Vec<bool> = (0..n)
+                .map(|y| y == 1 || y == 6 || y == 7 || y == n - 1)
+                .collect();
+            for single in [false, true] {
+                let c = Convolver::compact_in(n, 5, &shape, single).unwrap();
+                let full = c.apply(&x);
+                let mut work = ConvolverBuffers::default();
+                let sentinel = -12345.5;
+                let mut out = vec![sentinel; n * n];
+                c.apply_rows_into_with(&x, &mut out, &mut work, &needed);
+                let mut skipped = 0;
+                for y in 0..n {
+                    let p = y - y % 2;
+                    let written = needed[p..(p + 2).min(n)].iter().any(|&v| v);
+                    skipped += !written as usize;
+                    for i in y * n..(y + 1) * n {
+                        if written {
+                            assert_eq!(out[i].to_bits(), full[i].to_bits(), "n {n} {single} {y}");
+                        } else {
+                            assert_eq!(out[i], sentinel, "n {n} {single} {y}");
+                        }
+                    }
+                }
+                assert!(skipped > 0);
             }
         }
     }

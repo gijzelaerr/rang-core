@@ -9,6 +9,206 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean multiscale (issue #432): `find_maxima` skips an active scale's whole convolution when the scale's mask
+  has no pixel inside its border (the automatic mask of a scale that has cleaned nothing): its peak search finds
+  nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the
+  multiscale report are unchanged. Byte-identical: 16/16 S3 replay pairs (every FITS and the untimed report; no mask,
+  FITS disc, `-fits-mask-scales`, `-auto-mask 5`, with and without each other, f64, without the Fourier resync) and
+  the output-hash gate. Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
+  on S3 except `-auto-mask 5` alone (6.9 %), where `find_maxima` goes 5.32 -> 4.86 s (median of 5, glacier, shared 8
+  slots, cut timing) (`research/results/multiscale-mask-scale-skip/README.md`).
+- Flag (issue #174): with `data.processes: 1` (the default) the flag stage overlaps the MS read of block i+1 and the
+  FLAG write of block i-1 with block i's kernel, which runs on one worker thread; every MS access stays on the main
+  thread, the writes keep plan order, at most three blocks are held, and a failed read is raised in its turn. FLAG is
+  byte-identical (unit tests against the serial loop; dev-smoke and dev-cal `differences: []`; 1, 8 and 16 threads).
+  On `dev-cal --stages flag` with the page cache dropped (nash, shared, cut timing): 711-745 -> 603-610 s; peak RSS
+  rises by one block read ahead (3.19 -> 5.15 GB, inside the 8 GB plan) (`research/results/flag-overlap/README.md`).
+- Flag versions (issue #249): `flagversions.save` reads the MS's FLAG once per chunk, through one reader, and checks
+  the version read back after its close against SHA-256 digests of the packed bits written, instead of reading the
+  MS again; the version's bytes are unchanged (dev-cal's two saves 111-122 -> 99-100 s).
+- Quick check (issue #429, `tools/check_all.py --quick`, docs/agents/check-and-ci.md): pytest runs the whole suite,
+  as CI's `tests` job, instead of the test files the diff names (imaging-quick, 2026-12-09, went red in
+  `tests/test_p9_selfcal_apply.py`'s whole-FITS comparisons, which the selection left out). On Windows a Linux
+  leg follows: the test files that skip on Windows but run on CI's Linux runner (POSIX or `/proc` marks, the
+  Linux-only `stimela-ninja` extra) and that the diff can affect, by import closure through `python/rang`, run in
+  WSL on a mirror of the worktree (`~/Build/cache/rang-quick-linux`, CI's extras, incremental `maturin develop`);
+  a missing import there fails the leg, and on glacier a missing WSL fails the check (run-hygiene's Stimela cab
+  test, 2026-12-09, failed only on Linux). On a Rust diff the leg also runs CI's clippy for both crates on Linux
+  (memlimit-71, 2026-12-03: a `cfg!(target_os = "linux")` constant assertion only Linux's clippy refused).
+  `--linux auto|always|off`, `--wsl-distro`. Cargo steps of `rang.check`
+  pass `--locked` as CI does; an existing venv gets any extra added since it was made, and `dask-hpc` (CI's) joins
+  the check's extras. Wall time on glacier (shared 4 slots, warm targets): 195 s before (13 test files selected) and
+  413 s after (whole suite 251 s, Linux leg 23 s); a fresh worktree still spends about 20 min on its first Rust
+  builds. Still CI-only: the Slurm tests, the Rust tests on Linux and the runner-load-dependent timing tests (issue
+  #444).
+- Receipts (issue #438): `rang-core` lists a directory argument and then reads each file's size and time (or
+  content); a file that vanishes in between is now left out, and on Windows a file in the middle of a replace is
+  read again for up to 2 s instead of failing. The MCP job file lives in `<run>/mcp/jobs/` and its runner replaces
+  it through `<job>.json.tmp` while the run starts, so `rang-core run` under `rang-core mcp` could fail at start
+  with FileNotFoundError on that `.tmp` (Windows CI run 48309930942; the cause was the walk, not two writers of one
+  job file). The MCP plan fingerprint skips vanished files the same way. A stress test (a thread replacing a job
+  file while the walk runs): 0/200 passes before the fix, 200/200 after; the stdio MCP test passed
+  200/200 on both arms on glacier (the CI race did not reproduce locally).
+- Calibration kernels (issue #414, `research/cal-kernel-fast.md`): the `delay_and_offset` (K, Sd) and `diag`
+  (`diag_complex`, `phase`: G, Sp, Sa) solvers compute only the parallel hands of each cell instead of 2x2 products
+  with the zeros and ones of `diag(g)` and the identity, in the same operations and order, so every gain, flag and
+  table is bit-identical. When a data, weight or model value is not finite, or a gain is outside
+  `1e-20 <= |g|^2 <= 1e20`, the 2x2 kernels run as before (also in streamed solves, `diag_stream`). On #65's cut
+  (one selfcal round, nash, shared host, single runs) the Sd kernel takes 119 s instead of 162 s, with the gain
+  store, images and applied MS byte-identical; dev-cal and dev-smoke are byte-identical too. #414's second step (a phasor
+  recurrence for the gains) was not made: the kernels are 9 % of that selfcal and 0.5 % of dev-cal's calibrate.
+- Calibrate (issue #80): Df's gauge-model averages (`cal_chunks._load_averaged`, research/df-gauge.md) are summed
+  in the core (`rang._core.cal_average_accumulate_gauge`), in parallel over averaged rows, in `np.add.reduceat`'s
+  order, so the sums are NumPy's bit for bit (tests over 1 to 350 rows per segment, skipped rows, XX used with YY
+  flagged). Tolerance: none for finite models; a NaN or infinite model under a flag gives NaN in the same cells, and
+  only the sign bit of such a NaN may differ from NumPy's (it does not reach a solution: the gauge test reads the
+  ratio's value, not its sign). On `dev-cal` (nash, shared 8 slots, cut timing): Df 287-300 -> 108-113 s, calibrate
+  1,463-1,474 -> 1,269-1,276 s, and `differences: []` against main in both run pairs
+  (`research/results/df-core/README.md`).
+- Calibrate (issue #92): Xf and Df take `skip_filled_b: true` (off by default; the stage hash is unchanged when it is
+  not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
+  a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
+  `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
+  flagged parameters). KCROSS is not covered. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
+  (0-64, 712-802, 905-922, 933-937, 973-1023); Xf and Df are flagged in all of them. K, G, B, Gsec, F, Gpol and
+  KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
+  in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
+  (`research/results/df-core/README.md`).
+- Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
+  that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
+  alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,
+  what the lock decides now, and each lending gate's room. Past a head's drain limit a shared ticket may still
+  start ("fill") into room the head can never use, so a memory-bound head no longer idles the host (nash: 20-28 of
+  44 slots for 40+ min); the head still starts once the holds that ran before its drain have ended. Holds lend
+  against their peak of 5-minute means instead of 1-minute means (bursty 8-16 slot holds averaging 1-7 cores lent
+  0), and borrowed holds lend once measured. Memory is never lent; a single exclusive job is unchanged.
+- Checks (issue #423): `tests/test_metamorphic.py`, metamorphic physics tests that need no oracle, run in every
+  quick check (`ALWAYS_QUICK` in `tools/check_all.py`) and in CI on Linux and Windows, in under a second: adjointness
+  of degridding and gridding (exact gridder 2D, w-planes, flipped and shifted, f64 and f32; the w-stacking gridder
+  against a direct Fourier sum), the RIME phase gauge of `apply_jones` (common and per antenna), feed-angle
+  equivariance of P (Stokes Q, U turn by 2a; inverse and composition), Fourier shift equivariance of
+  `predict_components` and `dirty2vis`, conjugation and baseline-swap symmetry, and a Hermitian PSF. Each tolerance
+  is derived in the test; 18 `mutation` tests apply a seeded defect (sign flip, missing conjugate, transposed antenna
+  index, wrong shift sign, off-by-one centre) by monkeypatch and require each check to fail by at least 100 times its
+  tolerance. Library behaviour is unchanged.
+- GeMClean multiscale (issue #412): under a mask (`-auto-mask`, `-fits-mask`, `-fits-mask-scales`), `find_maxima`
+  skips the inverse row transforms of each scale's convolution for row pairs its masked peak scan never reads (no
+  mask pixel inside the scale's border); the rows are found once per scale and mask state. Outputs are
+  byte-identical: 20/20 S3 replay pairs (4096², 4 channels, 3 cycles; no mask, `-auto-mask 5`, a FITS disc with and
+  without `-fits-mask-scales`; both resyncs and precisions; model and residual FITS and the multiscale report's
+  per-scale components and counts) and the `dev-img-3k` image stage (D's settings, `-auto-mask 5`; every FITS
+  equal). `find_maxima`, medians on S3 (glacier, shared 8 slots, `-j 8`, a small cut): FITS disc 52.4 → 45.0 s
+  (−14 %), `-fits-mask-scales` 8.2 → 6.8 s (−17 %), `-auto-mask 5` 5.5 → 5.6 s (f32, within the noise) and
+  −5 to −11 % on the single f64 and per-loop-resync runs; with no mask the code path is main's (5.0 → 4.5 s, noise).
+  `dev-img-3k` (nash, shared 8 slots, `--threads 8`, two runs per arm, main-1 in an earlier hold): `find_maxima`
+  117.3 / 123.0 → 104.9 / 100.8 s (−14 %), image stage 1064.9 / 1073.0 → 1071.6 / 1056.8 s (unchanged within noise). The forward and column passes
+  still run in full, so the gain is bounded by the inverse-row share; skipping a scale whose mask is empty is #432.
+- Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
+  `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
+  solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
+  (`flag_madmax: true`, `madmax_flag_thr [0, 10]`). Off by default: without the key, or with `off`, outputs and
+  the selfcal stage hash are unchanged. Only Sd terms take the pass. On #65's cut it flags the same cells as
+  QuartiCal 0.2.7 (Jaccard 0.992), and the final image matches QuartiCal's gains and flags to a few µJy per source;
+  the frozen reading is "partial" (`research/selfcal-madflags.md`).
+- Checks (issues #367, #390, `research/determinism-matrix.md`): a new `output-hashes` step in the full and quick
+  checks (`tools/output_hash_gate.py`, 20-32 s) runs A1 small through generate, flag, calibrate, apply, image and one
+  selfcal round and compares 215 hashes of canonical content (MS columns, calibration table columns, selfcal gains,
+  FITS pixels and headers without volatile cards) with this platform's reference in
+  `tests/data/output-hashes/a1-small.json` (Windows and Linux recorded; other platforms skip). An intended change of
+  outputs records the new reference with `--update` in the same commit. `tools/determinism_matrix.py` measured every
+  stage at 1, 4, 8 and 16 threads and 1 and 2 processes on Windows and Linux: bit-identical everywhere.
+- Calibrate (issue #312): every term records its seconds split into read, prepare, solve and write, and its MS I/O
+  counts, in the calibrate summary and the log (`rang-core watch` shows the running term). On dev-cal (nash, shared
+  host) the split is read 488, prepare 588, solve 123, write 51 s; outputs are unchanged.
+- Calibrate (issue #78): the calibrator fields' columns are read once per run into a scratch cache beside the MS and
+  served from it to every later term (`RANG_FIELD_CACHE=0` turns it off). Outputs are byte-identical; no wall-time
+  gain shown on a shared host (dev-cal calibrate 1,417 -> 1,454 s, single runs).
+- Calibrate (issue #79): FLAG and FLAG_ROW writes of the cached fields are held and written once at the end of the run.
+  Outputs are byte-identical (dev-cal `differences: []`); no wall-time claim (see #78).
+- Apply (issue #85): a new output column is written once, without first copying DATA into it, and rows that get
+  overwritten are not read. Outputs are byte-identical; apply's peak RSS on dev-smoke 5.47 -> 4.55 GB.
+- `rang-core config check` ([#323](https://github.com/gijzelaerr/rang-core/issues/323)): refuses, with or without
+  an MS, a missing `flag.strategy` (when flag runs), A-term `strategy` (else `flag.strategy`, when calibrate runs)
+  and FITS mask (`image.fits_mask`, selfcal `cleanmask_method` paths; before, masks were checked only with an MS),
+  and a strategy the flag stage could not run: a line the parser refuses, a step without a task or with an unknown
+  one, unused or bad keywords, named by step. Before, these failed at the stage start, after earlier stages ran.
+  `examples/gc-mosaic/rcw41.yaml` and `tests/data/w2/e2b.yaml` named a strategy beside them that was not in the
+  repository: CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` (the copy beside
+  `research/results/e2-acceptance-scripts/e2b.yaml`) is now there, so the tutorial's `config check` passes. Of the
+  170 in-repo configurations, 90 passed `config check` without an MS before and 43 now; `core_config.validate` is
+  unchanged (113 of 170). The 47 newly refused are archived run configurations under `research/results` whose
+  strategy was not archived beside them (as 23 already were for an unarchived sky model); they are left refused.
+- `rang-core config check CONFIG MS` and `run` ([#322](https://github.com/gijzelaerr/rang-core/issues/322)): refuse
+  an explicit reference antenna (`calibrate.refant`, a term's `refant`, `selfcal.refant`) that is not in the
+  ANTENNA table, a name not among the names or an index out of range, before anything is written. Before,
+  `refant: m999` passed and calibrate died with a traceback after flag. Not done: the warning for a first refant
+  flagged in more than half the calibrator rows.
+- `rang-core run` and the single stages ([#274](https://github.com/gijzelaerr/rang-core/issues/274)): each stage
+  records the SHA-256 of the input files it reads (`flag.strategy`, A-term strategies, `calibrate.model.lsm`, FITS
+  masks, without those with `{field}`; size and modification time above 1 GiB) as `inputs` in `state.json`; a finished stage whose files changed
+  is refused as a changed configuration is, until forced. Stage hashes (`config_sha256`) are unchanged for every
+  configuration: the digests are compared beside them, not hashed in. A stage finished before this change has no
+  record: the flag stage compares its summary's `strategy_sha256` (a mismatch refuses), and every such stage then
+  adopts the files as they are.
+- `rang-core run` and the single stages ([#272](https://github.com/gijzelaerr/rang-core/issues/272)): each stage
+  records the code that made it (`code`: rang-core version, `git describe` of a checkout, the extension's
+  SHA-256). Resuming with other code warns and keeps the stage, except where a release between the two versions
+  changed that stage's outputs (`core_config.BEHAVIOUR_CHANGES`, from the CHANGELOG's Behaviour changes: 0.5.0
+  calibrate, image, selfcal; 0.6.0 image, selfcal): such a stage is marked stale and runs again, as a stage after
+  a rerun one does, and the stages after it follow; `--keep-stale-code` keeps it. A stage with no recorded code
+  (made before this change) is kept without a warning. Add a row to the table in every release that changes
+  outputs.
+- GPU parity can no longer pass silently (issue #368): the Rust GPU tests write `GPU parity ran: <adapter>` or
+  `GPU parity not run: <reason>` past libtest's capture, `rang-core check` prints `GPU parity: ...` from those lines
+  (and keeps it in `--json`), says `not run (core-test-gpu not selected)` when the step is left out, and on GPU hosts
+  (`GPU_HOSTS`: glacier) runs the step with the new `RANG_REQUIRE_GPU=1`, which turns a missing adapter or SHADER_F64
+  into a failure. `tests/test_x2_gpu.py` honours the same variable. The f32 1e-4 limit is in `docs/limits.md`.
+- GPU test bounds follow `research/x2-wgpu.md` (issue #389): named constants cite criterion 7's frozen 1e-12
+  (criterion 4's 1e-10 is the comparator runs' bound), and a new test asserts all eight stats entries exactly on the
+  unit input, where `psf_normalization` is bit-equal (it differs by 2-4e-16 only on the C, K and whole-array inputs).
+- `tools/gpu_parity.py` and `docs/agents/gpu-parity.md` (issue #405): the GPU parity run for the GPU host. It books the
+  GPU, runs the Rust GPU tests, `tests/test_x2_gpu.py` and the public fixture's f64 image against the CPU (1e-10 of
+  the peak, counters exact) with `RANG_REQUIRE_GPU=1`, and writes a JSON record to `outputs/gpu-parity/`. No
+  schedule is created; the page gives the weekly command for the owner to decide on.
+- Lightcurve snapshots with `--gridder wstack` pad to the next size the GPU FFT takes (issue #400,
+  `core_grid.gpu_padding`) on both devices, instead of the GPU refusing: 2048² pads to 2464, not 2460. GPU against
+  CPU 5.6e-16 of the peak (bound 1e-6); 2.1 s against 8.5 s per snapshot (small synthetic cut, glacier, 4 threads).
+  Sizes the GPU already took (2000² → 2400) are unchanged. The CPU w-stacking image at 2048² moves by 7.7e-3 of the
+  peak (1.6e-4 in the inner half) from the padding change; the default gridder (wgrid) is untouched.
+- Calibrate (follow-up to #76, #77): the configuration check refuses a `calibrate.model` key the chosen source
+  would ignore (such as `standard` with `source: manual` or `lsm`, `flux_jy` with `setjy`, a non-default `column`
+  with any source but `column`), naming the source that reads it and the keys this source takes; and a missing
+  `calibrate.model.lsm` file, with or without `--ms`, before a run starts. Stage hashes are unchanged.
+- Calibrate (issue #41, closed null): the DL4a gain-solve warm start is removed (`diag::solve_from`, the `start=`
+  argument of `cal_gain_solve` and `cal_selfcal.solve`); no pipeline path passed one, so results are unchanged.
+- GeMClean (issue #32): the `-reorder` memory test now fails if beam exteriors stay resident during the PSF builds
+  (the heap after the builds may grow by less than the later beams' exteriors); the overall peak bound, set by the
+  read's chunk buffers, could not see them.
+- GeMClean (issue #65, `research/flux-gap-65.md` follow-up 2): `-padding <f>` (WSClean's flag) sizes the imaging
+  weight grid, and so the uv cell of uniform and Briggs weighting. GeMClean pads no image, because its gridder is exact.
+  The default, 1.2, is unchanged and byte-identical. WSClean sizes its weight grid from the padded image, so an
+  argv with `-padding 1.3` gave a different weighting in GeMClean. That was the whole imager part of #65's Q3 flux gap
+  (GeMClean with `-padding 1.3` against WSClean: median flux ratio 1.0003, equal rms). Pipelines can pass it through
+  `image.extra_args`.
+- gemclean: the FITS headers carry the observation keys WSClean 3.7 writes from the MS: `TELESCOP`, `OBSERVER`,
+  `OBJECT` (the field's name), `DATE-OBS` (the main table's first `TIME`, cut to 0.1 s, as WSClean writes it
+  whatever field is imaged), `WSCFIELD`, `WSCWEIGH`, `WSCGAIN` and `WSCMGAIN`; plus `MJD-OBS` and
+  `RADESYS` (`FK5` for a J2000 `PHASE_DIR`, `ICRS` for ICRS), which WSClean does not write. Primary-beam tools,
+  CARTA and astropy now read telescope, time and frame without header edits. A key the input does not give is left
+  out; a store read through the extension gets the time only. WSClean's `HISTORY` (the command line) and
+  `WSCDATAC` (the column read) are not written, so runs in two directories, and a selfcal round's gains applied at
+  read against the corrected column, still write the same bytes. Pixel data are byte-identical to before (29
+  files on the single, joined-channel and polarisation paths, nash); the keys match WSClean 3.7's on dev-smoke.
+- gemclean `-help`: the `-reorder` / `-temp-dir` block is one entry each again (four lines of `-reorder` had
+  slipped under a duplicated `-temp-dir`), and the `-fit-spectral-log-pol` refusal lost a run of stray spaces.
+- gemclean: `-super-weight <f>`, `-weighting-rank-filter <level>` and `-weighting-rank-filter-size <n>`, with
+  WSClean's names, semantics and defaults (1, 3, 16; a level below 1 switches the filter off). They were
+  implemented in the weight grid but fixed at the defaults. Without the flags images are byte-identical (dirty and
+  PSF data on dev-smoke). Against WSClean 3.7 on dev-smoke field 3 (1,536² × 6″, Briggs 0, dirty and PSF):
+  `-super-weight 2` and `0.5`, rank filter 0, and rank filter 1.5 over 8 cells agree to 2.5-4.0e-6 of the dirty
+  peak and 7.9-8.0e-6 of the PSF's, as the defaults do (3.4e-6, 7.9e-6), with `WSCNVIS` equal and `WSCIMGWG`
+  within 2.4e-12 (`research/results/imaging-quick/weights-oracle.json`).
+
 ## 0.6.0 (2026-12-09)
 
 0.6.0 reads S band, makes GeMClean's multiscale imaging 0.52-0.62 × v0.5.0's time on the dev

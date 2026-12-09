@@ -24,10 +24,47 @@ heavy lock itself (shared, 4 slots, 8 GB), so do not wrap it in another
 (set by `heavy_lock.py run` for its child) and runs inside the outer hold
 instead of queueing behind it; any nested `heavy_lock.py run` does the same,
 with a warning when it asks for more than the hold. It runs ruff, ruff format, `git diff --check`, cargo fmt,
-clippy with warnings as errors, the root and core Rust tests, the extension
-build into this worktree's `.venv` (created with `uv` if missing; ruff
-and maturin at the versions CI pins), pytest on
-the test files the diff against `origin/main` touches, and the gain-hash gate.
+clippy with warnings as errors, the root and core Rust tests (cargo with
+`--locked`, as CI), the extension build into this worktree's `.venv` (created
+with `uv` if missing, topped up with any extra added since; ruff and maturin
+at the versions CI pins), the whole pytest suite (as CI's `tests` job; since
+issue #429: on 2026-12-09 a selection by the diff left out the whole-FITS
+comparisons a branch then failed on CI), the gain-hash gate and
+the output-hash gate (`tools/output_hash_gate.py`, about 25 s: every stage of
+A1 small, flag to one selfcal round, hashed against this platform's reference
+in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
+A change that should keep results must keep every hash; an intended change of
+outputs records the new reference with `python tools/output_hash_gate.py
+--update` in the same commit, so the change shows in the diff.
+
+On Windows it then runs the **Linux leg**: the test files that skip on
+Windows and run on CI's Linux runner (a POSIX or `/proc` skip mark, or
+`shinobi` from the Linux-only `stimela-ninja` extra, or conftest's `symlink`
+fixture, which needs Developer Mode on Windows; `linux_only_tests`)
+and that the diff can affect (`affected_tests`: changed tests, tests that
+import a changed module or any module that imports one, directly or not, a
+Rust change reaching every importer of `rang._core`, and tests that name a
+changed file, tool or recipe). They run in WSL (`--wsl-distro`, default
+`Ubuntu`) on a mirror of the worktree on WSL's own disk,
+`~/Build/cache/rang-quick-linux` (one leg at a time, `flock`; safe to delete,
+it rebuilds), with its own venv carrying CI's pytest extras and an
+incremental `maturin develop`. When the diff changes Rust (`core/`, `src/`,
+`Cargo.*`) the leg first runs CI's clippy with warnings as errors for the
+root crate and `core/` on Linux, where `cfg!(target_os = "linux")` and
+`#[cfg(unix)]` code differ (memlimit-71, 2026-12-03, went red on a
+constant assertion only Linux's clippy saw; 13 s cold, 0 s warm). A selected test that skips for a missing
+import fails the leg. On glacier (`LINUX_LEG_HOSTS`) a missing WSL fails the
+check; elsewhere the leg says it did not run. `--linux always` runs every
+Linux-only file, `--linux off` none (the full check's default). Still
+CI-only: the Slurm tests (`tests/test_spool_launch.py`, one in
+`tests/test_dask.py`), which need CI's one-node cluster; the Rust tests on
+Linux (a build of about 135 s in the mirror plus the run, over the budget);
+and tests that only fail on a loaded runner (timing and process-tree
+measurements, issue #444). On a Linux host (nash) quick does not run the
+Windows-only tests (Job Objects) that CI's Windows runner runs.
+On glacier with warm targets the quick check takes about 7 min (413 s on
+2026-12-09: pytest 251 s, Linux leg 23 s; research/tool-timings.md); a
+fresh worktree adds about 20 min of Rust builds once.
 It leaves out the two `gpu` steps. The log is
 `outputs/check/<UTC time>-quick.log`, and the last line says
 `check_all: PASS` or `check_all: FAIL`.
@@ -76,7 +113,9 @@ pinned).
 ## 3. The gates CI lacks
 
 CI has no archives and no oracles (CASA, QuartiCal, WSClean), so the gain-hash
-gate and the oracle tests skip there. The quick check already runs the
+gate and the oracle tests skip there; the output-hash gate runs in the local
+checks only (its references are per platform and recorded on the owner's
+hosts, so CI's runners are not held to them). The quick check already runs the
 gain-hash gate. If the change touches an oracle-gated path (calibration
 solvers, imaging kernels, MS writing), either run the full check:
 
@@ -110,7 +149,21 @@ prints its real use next to its booking, marks a hold IDLE when it uses under
 5 % of one core per booked slot, and ends with `booked N slots, using ~M
 cores`; holds of the other system (WSL seen from Windows and back) show
 `n/a`. It only reports: it never stops or releases a hold, so ask the owner of
-an IDLE hold before doing anything about it.
+an IDLE hold before doing anything about it. Since 2026-12-09 it removes no
+file either (dead and stale tickets and holds are left for the next waiter
+to sweep), prints for each waiting ticket what the lock decides now ("may
+start: ..." or "waits for ..."), and on its `lending:` line the slots a
+borrower could take under each gate (cores, host, cap); on nash the host
+gate (36 cores against 44 slots) usually binds.
+
+Past a head's drain limit, a shared ticket may still start ("fill") when it
+fits now and leaves the head's whole booking free beside every other filled
+hold, so the head still starts once the holds that ran before its drain have
+ended. An exclusive head still waits for every shared job. Lending measures
+a hold's peak of 5-minute means over 10 minutes, so a bursty job (a build or
+a bench) lends what it does not use on average; borrowed holds lend too.
+Memory is never lent: book `--mem` at the job's peak. Background:
+`research/lock-backfill.md`, `research/lock-lend.md`.
 
 `run` caps the job's thread pools to the booking (issue #67): it exports
 `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and

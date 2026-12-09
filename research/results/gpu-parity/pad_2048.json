@@ -1,0 +1,31 @@
+{
+ "issue": 400,
+ "cut": "synthetic MeerKAT snapshot, 64 antennas, 8 x 8 s, 16 channels, seed 400",
+ "size": 2048,
+ "scale_arcsec": 2.0,
+ "padded_wsclean": 2460,
+ "padded_gpu": 2464,
+ "padding": 1.203125,
+ "rows": 16128,
+ "channels": 16,
+ "gpu_vs_cpu_of_peak": 5.56056630933249e-16,
+ "bound": 1e-06,
+ "pass": true,
+ "cpu_2460_vs_2464_of_peak": 0.007742363825536828,
+ "cpu_2460_vs_2464_inner_half_of_peak": 0.00016018958231666736,
+ "median_cpu_s": 8.490037799987476,
+ "median_gpu_s": 2.1243378999934066,
+ "cpu_s": [
+  8.490037799987476,
+  7.892390199995134,
+  11.979270700016059
+ ],
+ "gpu_s": [
+  2.1243378999934066,
+  2.3830254999920726,
+  2.1155452999810223
+ ],
+ "adapter": "NVIDIA GeForce RTX 4070 Ti (Vulkan, DiscreteGpu, driver NVIDIA 621.01; SHADER_F64 yes)",
+ "host": "glacier",
+ "rayon_threads": "4"
+}

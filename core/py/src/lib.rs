@@ -2984,6 +2984,10 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Task C2a: the gain term G (research/c2a-gain.md).
     m.add_function(wrap_pyfunction!(cal_delay::cal_delay_solve, m)?)?;
     m.add_function(wrap_pyfunction!(cal_average::cal_average_accumulate, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        cal_average::cal_average_accumulate_gauge,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_solve, m)?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_solve_dd, m)?)?;
     m.add_function(wrap_pyfunction!(cal_gain::cal_gain_minblperant, m)?)?;
@@ -3015,6 +3019,16 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         cal_delay_offset::cal_delay_offset_trace,
         m
     )?)?;
+    // selfcal-fastest: kept states of a chunked Sd/K solve (research/selfcal-fastest.md).
+    m.add_function(wrap_pyfunction!(
+        cal_delay_offset::cal_delay_offset_trace_kept,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        cal_delay_offset::cal_delay_offset_solve_kept,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(cal_delay_offset::all_finite_f32, m)?)?;
     // Task E0: CASA's flagdata mode=extend (research/e0-refant-extend.md).
     m.add_function(wrap_pyfunction!(flag_extend::flag_extend, m)?)?;
     m.add_function(wrap_pyfunction!(flag_model::subtract_smooth_model, m)?)?;

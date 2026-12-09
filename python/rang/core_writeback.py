@@ -51,7 +51,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_ms, core_ms_write
+from . import core_fieldcache, core_ms, core_ms_write, core_profile
 from .formats import _aipsio, flagversions
 
 JOURNAL = "rang-writeback.json"
@@ -450,6 +450,7 @@ class WriteBack:
         return self.table.getcol_rows(name, rows, chans=chans)
 
     # -- writes ----------------------------------------------------------------
+    @core_profile.timed("write")
     def _put(self, name, start, values):
         global _flag_puts
         if name == "DATA":
@@ -461,6 +462,17 @@ class WriteBack:
         # (E5-22: only a session that wrote FLAG is refused afterwards).
         if name not in self._journal["written"]:
             self._mark("written", name)
+        if core_fieldcache._ACTIVE and core_fieldcache.deferred(
+            self.table, name, start, values
+        ):
+            # Issue #79: held by the calibrate run's field cache, written to
+            # the MS once (`core_fieldcache`); every read sees it meanwhile.
+            if name == "FLAG":
+                _flag_puts += 1
+            if self._on_chunk is not None:
+                self._on_chunk("written", name, int(start), n)
+                self._on_chunk("flushed", name, int(start), n)
+            return
         self.table.putcol(name, values, int(start))
         if name == "FLAG":
             _flag_puts += 1
@@ -537,7 +549,12 @@ class WriteBack:
         "zero", "weight"/"sigma" (WEIGHT/SIGMA repeated over channels), a
         callable `(start, n) -> values`, or None (no initial write: the
         caller must write every row). Returns True when the column was
-        added."""
+        added. "deferred" (research/selfcal-fastest.md): no initial write,
+        and the column stays marked as being initialised until the caller,
+        having written every row, calls `initialised(name)`; an interrupted
+        session leaves it marked, so the next `ensure_column` initialises it
+        again. It returns True when the caller must write every row (the
+        column was added, or an interrupted session left it marked)."""
         self._require()
         spectrum = name in SPECTRUM_COMMENTS
         dtype = np.dtype("float32") if spectrum else np.dtype("complex64")
@@ -597,10 +614,18 @@ class WriteBack:
                 )
             if name not in self._journal["initialising"]:
                 return False
+        if init == "deferred":
+            return True
         if init is not None:
             self._initialise(name, init, dtype)
         self._mark("initialising", name, add=False)
         return added
+
+    def initialised(self, name):
+        """End `ensure_column(name, init="deferred")` once every row of
+        `name` is written."""
+        self._require()
+        self._mark("initialising", name, add=False)
 
     def _initialise(self, name, init, dtype):
         nchan, ncorr = self.layout["cell"]

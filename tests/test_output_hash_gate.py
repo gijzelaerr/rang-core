@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+"""The output-hash gate's canonical hashing and comparison (issue #367,
+tools/output_hash_gate.py, research/determinism-matrix.md) and the
+determinism matrix's difference measure (issue #390,
+tools/determinism_matrix.py). The gate itself runs as the `output-hashes`
+step of the full and quick checks; these tests are fast and need no MS."""
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(name):
+    path = ROOT / "tools" / f"{name}.py"
+    sys.path.insert(0, str(path.parent))
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+gate = _load("output_hash_gate")
+matrix = _load("determinism_matrix")
+
+
+def test_array_digest_is_byte_order_free_and_keeps_dtype_and_shape():
+    a = np.arange(12, dtype="<f4").reshape(3, 4)
+    assert gate.array_digest(a) == gate.array_digest(a.astype(">f4"))
+    assert gate.array_digest(a) == gate.array_digest(np.asfortranarray(a))
+    assert gate.array_digest(a) != gate.array_digest(a.astype("<f8"))
+    assert gate.array_digest(a) != gate.array_digest(a.reshape(4, 3))
+    b = a.copy()
+    b[1, 2] = np.nextafter(b[1, 2], np.float32(np.inf))
+    assert gate.array_digest(a) != gate.array_digest(b)  # one ulp shows
+
+
+def test_strings_hash_by_value():
+    names = np.asarray(["K", "G"], dtype=object)
+    assert gate.array_digest(names) == gate.array_digest(np.asarray(["K", "G"]))
+    assert gate.array_digest(names) != gate.array_digest(np.asarray(["G", "K"]))
+
+
+def test_fits_header_leaves_out_the_volatile_cards():
+    from astropy.io import fits
+
+    h1, h2 = fits.Header(), fits.Header()
+    for h, date in ((h1, "2026-12-09T08:00:00"), (h2, "2026-12-10T09:30:00")):
+        h["BMAJ"] = 0.008
+        h["DATE"] = date
+        h["ORIGIN"] = "rang " + date
+        h.add_history("made at " + date)
+    assert gate.fits_header_text(h1) == gate.fits_header_text(h2)
+    h2["BMAJ"] = 0.009
+    assert gate.fits_header_text(h1) != gate.fits_header_text(h2)
+
+
+def test_compare_names_missing_new_and_changed_items():
+    want = {"flag": {"ms:FLAG": "a", "ms:FLAG_ROW": "b"}, "image": {"x": "c"}}
+    got = {"flag": {"ms:FLAG": "a", "ms:FLAG_ROW": "B"}, "image": {"y": "c"}}
+    assert gate.compare(got, want) == [
+        "flag ms:FLAG_ROW (differs)",
+        "image x (missing)",
+        "image y (new)",
+    ]
+    assert gate.compare(want, want) == []
+
+
+def test_the_reference_records_provenance_for_each_platform():
+    ref = json.loads(gate.REFERENCE.read_text(encoding="utf-8"))
+    assert ref["schema"] == "rang-output-hashes" and ref["platforms"]
+    for key, entry in ref["platforms"].items():
+        prov = entry["provenance"]
+        assert prov["commit"] and prov["host"] and prov["recorded_utc"], key
+        assert prov["threads"] == gate.THREADS and prov["simd"] == gate.SIMD, key
+        assert set(entry["hashes"]) == set(gate.STAGES), key
+        assert all(entry["hashes"][s] for s in gate.STAGES), key
+
+
+def test_the_checks_run_the_gate():
+    from rang import check
+
+    names = [s[0] for s in check.steps("py")]
+    assert names[-2:] == ["gain-hashes", "output-hashes"]
+
+
+def test_matrix_difference_measures_abs_and_rel():
+    b = np.array([1.0, 2.0, 0.0, 4.0], dtype=np.float32)
+    assert matrix.difference(b, b.copy()) == {"identical": True}
+    a = b.copy()
+    a[1] = 2.5
+    d = matrix.difference(a, b)
+    assert d["elements"] == 1 and d["max_abs"] == 0.5 and d["max_rel"] == 0.25
+    flags = np.array([True, False, True])
+    d = matrix.difference(flags, ~flags)
+    assert d == {"identical": False, "elements": 3, "of": 3}
+    assert matrix.difference("A=1", "A=1") == {"identical": True}
+    assert not matrix.difference(b, b.reshape(2, 2))["identical"]
+
+
+def test_matrix_labels():
+    m = matrix.LABEL.match("t16-p2-c500-r2")
+    assert m and m.groups() == ("16", "2", "500")
+    assert matrix.LABEL.match("t4-p1").groups() == ("4", "1", None)
+    assert not matrix.LABEL.match("t4")

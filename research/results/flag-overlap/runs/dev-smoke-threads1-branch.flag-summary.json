@@ -1,0 +1,98 @@
+{
+ "chunking": {
+  "blocks": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "chunk_gb": 7.330473989248276,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.6695260107517242,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 120102,
+   "calibrate": 120102,
+   "chain": 80068,
+   "flag": 240204,
+   "model": 120102,
+   "rows": 320273,
+   "selfcal": 170812
+  },
+  "tasks": {
+   "flag-block": 5
+  },
+  "threads_per_process": null
+ },
+ "column": "DATA",
+ "flag_sha256": "1d2229cee7f0a4a35fb8c6393c74772bd321b204fd137cb3a47b5b0954e27367",
+ "flag_version": "rang_flag_20261209T154019Z",
+ "flagged_after": 0.32602527084609234,
+ "flagged_before": 0.1512964019239715,
+ "groups": [
+  {
+   "core_seconds": 110.05874280678108,
+   "ddid": 0,
+   "field": "J1939-6342",
+   "field_id": 0,
+   "flagged_after": 0.24613349447913055,
+   "flagged_before": 0.11351455525411691,
+   "rows": 60543,
+   "scan": 1
+  },
+  {
+   "core_seconds": 63.31592229800299,
+   "ddid": 0,
+   "field": "J1331+3030",
+   "field_id": 1,
+   "flagged_after": 0.7100459429403482,
+   "flagged_before": 0.25290699854790705,
+   "rows": 31248,
+   "scan": 2
+  },
+  {
+   "core_seconds": 68.22894822992384,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.5924917861409796,
+   "flagged_before": 0.23189684139784947,
+   "rows": 29295,
+   "scan": 3
+  },
+  {
+   "core_seconds": 70.16927199158818,
+   "ddid": 0,
+   "field": "J1609+2641",
+   "field_id": 2,
+   "flagged_after": 0.5414763878221539,
+   "flagged_before": 0.17266921749658645,
+   "rows": 29295,
+   "scan": 5
+  },
+  {
+   "core_seconds": 238.25912303384393,
+   "ddid": 0,
+   "field": "ILTJ153010",
+   "field_id": 3,
+   "flagged_after": 0.18265092650140136,
+   "flagged_before": 0.12518941343824952,
+   "rows": 148428,
+   "scan": 4
+  }
+ ],
+ "rang_original_saved_now": true,
+ "restored_before": null,
+ "rows_flagged": 298809,
+ "static_masks": {
+  "4k_lband_meerkat.staticmask": "96969417441917454186ddcf5fe2fbc4e9cc0aa464f8d072c917749164108c33",
+  "4k_uhfband_meerkat.staticmask": "2d862fbe61e7cf4b7799fb9cf7ceaff81860a26d70eb770816dfb2a3e8ddc1bb"
+ },
+ "steps": 9,
+ "strategy": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/cfg/firstpass_UHF.yaml",
+ "strategy_sha256": "4c336933bd6c4ad2c075945394d76e270665ce301b8353b7974601e3a0459856",
+ "write": "replace"
+}

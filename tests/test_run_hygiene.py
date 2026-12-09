@@ -1,0 +1,318 @@
+# SPDX-License-Identifier: MIT
+"""`rang-core config check`, `run` and `execute` hygiene (v0.7.0 first wave):
+missing or malformed strategy, LSM and mask files refused without an MS
+(#323); explicit reference antennas checked against ANTENNA (#322); the
+contents of referenced files compared when a run resumes (#274); a stage
+made by code a later release changed marked stale (#272)."""
+
+import json
+from pathlib import Path
+
+import pytest
+from rang import core_config
+from rang import core_pipeline as pipe
+
+ROOT = Path(__file__).resolve().parents[1]
+STRATEGY = ROOT / "examples" / "ms-to-image" / "strategy.yaml"
+GOOD = STRATEGY.read_text(encoding="utf-8")
+
+
+def _config(tmp_path, text):
+    path = tmp_path / "c.yaml"
+    path.write_text("version: 1\n" + text, encoding="utf-8")
+    return path
+
+
+# -- #323: strategy, LSM and mask files -----------------------------------------
+
+
+def test_config_check_refuses_a_missing_strategy_without_an_ms(tmp_path):
+    path = _config(tmp_path, "run: {stages: [flag]}\nflag: {strategy: nothere.yaml}\n")
+    with pytest.raises(pipe.Refused) as err:
+        pipe.check_config(path)
+    assert "flag.strategy: no file" in str(err.value)
+    assert str(tmp_path / "nothere.yaml") in str(err.value)
+    (tmp_path / "nothere.yaml").write_text(GOOD, encoding="utf-8")
+    pipe.check_config(path)
+
+
+def test_config_check_refuses_an_unknown_task_and_unused_kwargs(tmp_path):
+    (tmp_path / "s.yaml").write_text(
+        "strategies:\n"
+        "  - name: one\n    task: sum_threshold\n    kwargs:\n      bogus: 3\n"
+        "  - name: two\n    task: no_such_task\n",
+        encoding="utf-8",
+    )
+    path = _config(tmp_path, "run: {stages: [flag]}\nflag: {strategy: s.yaml}\n")
+    with pytest.raises(pipe.Refused) as err:
+        pipe.check_config(path)
+    text = str(err.value)
+    assert "step 1 (one, sum_threshold): unused kwargs" in text and "bogus" in text
+    assert "step 2 (two): unknown task 'no_such_task'" in text
+
+
+def test_strategy_problems_accepts_the_shipped_strategies():
+    for path in (ROOT / "examples").rglob("*strategy*.yaml"):
+        assert pipe.strategy_problems(path.read_text(encoding="utf-8")) == [], path
+
+
+def test_an_a_term_strategy_is_checked_when_calibrate_runs(tmp_path):
+    path = _config(
+        tmp_path,
+        "run: {stages: [calibrate]}\n"
+        f"flag: {{strategy: {STRATEGY.as_posix()}}}\n"
+        "calibrate:\n  primary:\n    terms:\n"
+        "      - {type: G}\n      - {type: A, strategy: gone.yaml}\n",
+    )
+    config = core_config.validate(core_config.load(path), ["calibrate"])
+    missing = pipe._missing_model_files(config, path, ["calibrate"])
+    assert len(missing) == 1
+    assert missing[0].startswith("calibrate.primary.terms[1].strategy: no file")
+    assert pipe._missing_model_files(config, path, ["image"]) == []
+
+
+def test_config_check_refuses_a_missing_mask_without_an_ms(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = _config(
+        tmp_path,
+        "run: {stages: [image]}\nimage: {size: [64, 64], scale: 1asec, "
+        "fits_mask: m.fits}\n",
+    )
+    with pytest.raises(pipe.Refused) as err:
+        pipe.check_config(path)
+    assert "image.fits_mask: no file" in str(err.value)
+    (tmp_path / "m.fits").write_bytes(b"")
+    pipe.check_config(path)
+
+
+# -- #322: reference antennas -----------------------------------------------------
+
+ANTENNAS = [f"m{i:03d}" for i in range(64)]
+
+
+def _refant_config(**calibrate):
+    raw = {"version": 1, "calibrate": calibrate}
+    config, errors = core_config.resolve(raw)
+    assert errors == [], errors
+    return config
+
+
+def test_an_unknown_refant_name_is_refused():
+    config = _refant_config(refant="m999")
+    (text,) = pipe.refant_problems(config, ANTENNAS, ["calibrate"])
+    assert text.startswith("calibrate.refant: no antenna named 'm999'")
+    assert "64 antennas" in text
+    assert pipe.refant_problems(config, ANTENNAS, ["image"]) == []
+
+
+def test_known_names_indices_and_auto_pass():
+    for refant in ("m000", ["m010", "m020"], 3, "auto", None):
+        config = _refant_config(refant=refant)
+        assert pipe.refant_problems(config, ANTENNAS, ["calibrate"]) == [], refant
+
+
+def test_an_index_out_of_range_and_a_term_refant_are_refused():
+    config = _refant_config(
+        refant=64,
+        primary={"terms": [{"type": "G", "refant": ["m001", "x9"]}]},
+    )
+    out = pipe.refant_problems(config, ANTENNAS, ["calibrate"])
+    assert out[0].startswith("calibrate.refant: no antenna 64")
+    assert out[1].startswith("calibrate.primary.terms[0].refant: no antenna named 'x9'")
+
+
+def test_selfcal_checks_its_own_refant_else_calibrates():
+    config = _refant_config(refant="m999")
+    (text,) = pipe.refant_problems(config, ANTENNAS, ["selfcal"])
+    assert text.startswith("calibrate.refant:")
+    config["selfcal"]["refant"] = ["nope"]
+    (text,) = pipe.refant_problems(config, ANTENNAS, ["selfcal"])
+    assert text.startswith("selfcal.refant: no antenna named 'nope'")
+
+
+def test_preflight_refuses_an_unknown_refant(monkeypatch):
+    config = _refant_config(refant="m999")
+    monkeypatch.setattr(pipe, "check_data", lambda *a: [])
+    monkeypatch.setattr(pipe, "resolve_fields", lambda *a, **k: [0])
+    monkeypatch.setattr(pipe, "_selection_problems", lambda *a: [])
+    monkeypatch.setattr(pipe, "_setjy_problems", lambda *a: [])
+    monkeypatch.setattr(pipe, "_polcal_problems", lambda *a: [])
+    monkeypatch.setattr(pipe, "memory_problems", lambda *a: [])
+    monkeypatch.setattr(pipe.cal_refant, "problems", lambda *a: [])
+    info = {"ms": Path("sim.ms"), "antennas": ANTENNAS, "columns": ["DATA"]}
+    with pytest.raises(pipe.Refused, match="no antenna named 'm999'"):
+        pipe.preflight(config, info, ["calibrate"])
+
+
+# -- #274 and #272: resuming a run -------------------------------------------------
+
+CODE = {"rang_core": "0.6.0", "git": "v0.6.0-1-gabc", "extension_sha256": "e" * 64}
+
+
+@pytest.fixture
+def harness(tmp_path, monkeypatch):
+    """execute with the MS inspection, preflight and stage work replaced:
+    flag and image record that they ran."""
+    ms = tmp_path / "x.ms"
+    ms.mkdir()
+    ran = []
+    info = {"ms": ms, "telescope": "MeerKAT", "antennas": ANTENNAS}
+    monkeypatch.setattr(pipe, "inspect_ms", lambda ms: info)
+    monkeypatch.setattr(pipe, "preflight", lambda *a: None)
+
+    def stage(name):
+        def run(ctx):
+            ran.append(name)
+            return {"stage": name}
+
+        return run
+
+    monkeypatch.setattr(
+        pipe, "STAGE_FUNCTIONS", {"flag": stage("flag"), "image": stage("image")}
+    )
+    (tmp_path / "s.yaml").write_text(GOOD, encoding="utf-8")
+    path = _config(
+        tmp_path,
+        "run: {stages: [flag, image]}\nflag: {strategy: s.yaml}\n"
+        "image: {size: [64, 64], scale: 1asec}\n",
+    )
+    config = core_config.validate(core_config.load(path), ["flag", "image"])
+
+    def go(stages=("flag", "image"), **kw):
+        del ran[:]
+        lines = []
+        pipe.execute(
+            config,
+            path,
+            ms,
+            list(stages),
+            run_dir=tmp_path / "run",
+            log=lines.append,
+            **kw,
+        )
+        return list(ran), lines
+
+    go.path, go.tmp, go.state = path, tmp_path, tmp_path / "run" / "state.json"
+    go.code = dict(CODE)
+    monkeypatch.setattr(pipe, "code_identity", lambda: dict(go.code))
+    return go
+
+
+def test_the_state_records_inputs_and_code(harness):
+    assert harness()[0] == ["flag", "image"]
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    flag = state["stages"]["flag"]
+    assert flag["code"] == CODE
+    assert set(flag["inputs"]) == {"flag.strategy"}
+    assert flag["inputs"]["flag.strategy"]["sha256"] == pipe._sha256_file(
+        harness.tmp / "s.yaml"
+    )
+    assert state["stages"]["image"]["inputs"] == {}
+    assert harness()[0] == []
+
+
+def test_an_edited_strategy_refuses_until_forced(harness):
+    harness()
+    (harness.tmp / "s.yaml").write_text(GOOD + "\n# edited\n", encoding="utf-8")
+    with pytest.raises(pipe.Refused) as err:
+        harness()
+    assert "flag finished with other contents of flag.strategy" in str(err.value)
+    assert "--force flag" in str(err.value)
+    assert harness(force=("flag",))[0] == ["flag", "image"]  # image went stale
+    assert harness()[0] == []
+
+
+def test_a_stage_from_before_274_adopts_its_inputs(harness):
+    harness()
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    del state["stages"]["flag"]["inputs"]
+    harness.state.write_text(json.dumps(state), encoding="utf-8")
+    assert harness()[0] == []
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    assert "inputs_adopted" in state["stages"]["flag"]
+    (harness.tmp / "s.yaml").write_text(GOOD + "\n# edited\n", encoding="utf-8")
+    with pytest.raises(pipe.Refused, match="other contents of flag.strategy"):
+        harness()
+
+
+def test_a_stage_from_before_274_compares_the_summary_strategy_digest(harness):
+    import hashlib
+
+    harness()
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    del state["stages"]["flag"]["inputs"]
+    old = hashlib.sha256(b"another strategy").hexdigest()
+    state["stages"]["flag"]["summary"]["strategy_sha256"] = old
+    harness.state.write_text(json.dumps(state), encoding="utf-8")
+    with pytest.raises(pipe.Refused, match="other contents of flag.strategy"):
+        harness()
+
+
+def test_other_code_warns_and_keeps_the_stage(harness):
+    harness()
+    harness.code = dict(CODE, git="v0.6.0-9-gdef")
+    ran, lines = harness()
+    assert ran == []
+    assert any(
+        "warning: flag was made by rang-core 0.6.0, git v0.6.0-1-gabc" in t
+        for t in lines
+    )
+
+
+def test_a_release_that_changed_the_stage_marks_it_stale(harness):
+    harness.code = dict(CODE, rang_core="0.5.0")
+    harness()
+    harness.code = dict(CODE)
+    ran, lines = harness()
+    assert ran == ["image"]  # 0.6.0 changed image, not flag
+    assert any("image: stale: rang-core 0.6.0 changed its outputs" in t for t in lines)
+    harness.code = dict(CODE, rang_core="0.5.0")
+    harness()
+    harness.code = dict(CODE)
+    ran, _ = harness(keep_stale_code=True)
+    assert ran == []
+
+
+def test_a_stage_without_a_recorded_version_is_kept(harness):
+    harness()
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    for entry in state["stages"].values():
+        del entry["code"]
+    harness.state.write_text(json.dumps(state), encoding="utf-8")
+    harness.code = dict(CODE, rang_core="9.0.0")
+    ran, lines = harness()
+    assert ran == [] and not any("warning" in t for t in lines)
+
+
+def test_behaviour_changes_table():
+    assert core_config.behaviour_changes("0.5.0", "0.6.0", "image") == ["0.6.0"]
+    assert core_config.behaviour_changes("0.6.0", "0.5.0", "image") == ["0.6.0"]
+    assert core_config.behaviour_changes("0.4.0", "0.6.0", "calibrate") == ["0.5.0"]
+    assert core_config.behaviour_changes("0.5.0", "0.6.0", "flag") == []
+    assert core_config.behaviour_changes(None, "0.6.0", "image") == []
+    assert core_config.behaviour_changes("0.6.0", "0.6.0", "image") == []
+
+
+def test_the_stage_hash_does_not_include_file_contents(harness):
+    """Configurations keep their stage hashes: the contents are compared
+    separately (state `inputs`), not hashed into `config_sha256`."""
+    config = core_config.validate(core_config.load(harness.path), ["flag"])
+    before = core_config.stage_hash(config, "flag")
+    (harness.tmp / "s.yaml").write_text(GOOD + "\n# edited\n", encoding="utf-8")
+    assert core_config.stage_hash(config, "flag") == before
+
+
+def test_stage_inputs_name_the_masks_and_the_sky_model(tmp_path):
+    for name in ("m.fits", "sky.lsm"):
+        (tmp_path / name).write_bytes(name.encode())
+    path = _config(
+        tmp_path,
+        "image: {size: [64, 64], scale: 1asec, fits_mask: m.fits}\n"
+        "calibrate: {model: {source: lsm, lsm: sky.lsm}}\n",
+    )
+    config, errors = core_config.resolve(core_config.load(path))
+    assert errors == []
+    assert set(pipe.stage_inputs(config, path, "image")) == {"image.fits_mask"}
+    assert set(pipe.stage_inputs(config, path, "selfcal")) == {"image.fits_mask"}
+    assert set(pipe.stage_inputs(config, path, "calibrate")) == {"calibrate.model.lsm"}
+    assert pipe.stage_inputs(config, path, "apply") == {}

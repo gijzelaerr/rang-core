@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from hashlib import sha256
 from pathlib import Path
 
@@ -506,16 +507,17 @@ EXPECTED_STEPS = [
     "ext-clippy",
     "pytest",
     "gain-hashes",  # task C2a: the C-stream gate (research/c2a-gain.md)
+    "output-hashes",  # issue #367: every stage on A1 small (research/determinism-matrix.md)
 ]
 
 
-def test_check_has_the_eighteen_steps_of_check_all_in_order():
+def test_check_has_the_nineteen_steps_of_check_all_in_order():
     from rang import check
 
     table = check.steps()
     assert [s[0] for s in table] == EXPECTED_STEPS
     labels = {s[0]: s[5] for s in table}
-    assert labels["root-build"] == "cargo +1.93 build --offline --release -q"
+    assert labels["root-build"] == "cargo +1.93 build --offline --locked --release -q"
     assert labels["core-test"] == "rust_test --manifest-path core/Cargo.toml"
     assert labels["core-test-gpu"] == (
         "rust_test --manifest-path core/Cargo.toml --features gpu"
@@ -555,6 +557,48 @@ def test_check_runs_every_step_and_reports_failures(tmp_path, monkeypatch, capsy
     out = capsys.readouterr().out
     assert code == 0 and "## pytest" not in out and out.endswith("## overall: PASS\n")
     assert "## ext-clippy" in out and "## ext-build" not in out
+
+
+def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
+    """Issue #368: the GPU tests' lines decide the verdict; a skipped or
+    deselected GPU step says "not run", and GPU hosts require an adapter."""
+    from rang import check
+
+    ran = "GPU parity ran: RTX (Vulkan, F64)\ntest result: ok. 401 passed\n"
+    skip = "GPU parity not run: no adapter\ntest result: ok. 401 passed\n"
+    assert check.gpu_parity(ran, 0) == "ran (RTX (Vulkan, F64))"
+    assert check.gpu_parity(skip, 0) == "not run (no adapter)"
+    assert check.gpu_parity(ran + skip, 0).startswith("partly run (")
+    assert check.gpu_parity("test result: ok. 1 passed", 0) == "not reported"
+    assert check.gpu_parity(skip, 101).startswith("failed (")
+    assert check.gpu_host("glacier", wsl=False) and check.gpu_host(
+        "Glacier.local", wsl=False
+    )
+    assert not check.gpu_host("glacier", wsl=True)  # WSL on glacier: no Vulkan
+    assert not check.gpu_host("nash")
+
+    monkeypatch.delenv("RANG_CHECKALL_LOCKED", raising=False)
+    monkeypatch.delenv("RANG_REQUIRE_GPU", raising=False)
+    monkeypatch.setenv("RANG_CHECKALL_LOCK", str(tmp_path / "lock"))
+    seen = {}
+
+    def runner(kind, argv, cwd, env):
+        seen[kind] = env.get("RANG_REQUIRE_GPU")
+        if kind == "gpu_test":
+            check.GPU_PARITY["verdict"] = "not run (no adapter)"
+        return 0
+
+    receipt = tmp_path / "steps.json"
+    monkeypatch.setattr(check, "gpu_host", lambda name=None: True)
+    check.main(["--only", "core-test-gpu,core-test", "--json", str(receipt)],
+               runner=runner, root=ROOT)  # fmt: skip
+    assert seen == {"gpu_test": "1", "rust_test": None}
+    steps = json.loads(receipt.read_text())["steps"]
+    assert [s.get("gpu_parity") for s in steps] == [None, "not run (no adapter)"]
+    capsys.readouterr()
+    check.main(["--only", "core-test"], runner=lambda *a: 0, root=ROOT)
+    out = capsys.readouterr().out
+    assert "GPU parity: not run (core-test-gpu not selected)" in out
 
 
 def test_check_fail_fast_stops_after_the_first_failure(tmp_path, monkeypatch, capsys):
@@ -752,3 +796,46 @@ def test_check_writes_a_receipt_only_when_asked(tmp_path, monkeypatch, capsys):
     assert saved["verdict"]["passed"] is False and saved["verdict"]["failures"] == 1
     assert saved["verdict"]["counts"]["steps"] == {"ruff": 1}
     assert saved["commit"]["dirty"] in (True, False)
+
+
+def test_receipt_walk_survives_a_job_file_being_replaced(tmp_path):
+    """`rang-core run` records its output directory in a receipt by listing
+    every file and then reading each one's size and time (or content). The
+    MCP job file lives in that directory (`<run>/mcp/jobs/`) and its runner
+    writes it while the run starts, so a `<job>.json.tmp` listed by the walk
+    can be gone a moment later: CI run 48309930942 failed so with
+    FileNotFoundError at `p.stat()` (issue 438). A file that vanishes
+    between the listing and the read is left out of the record."""
+    from rang import mcp_tools
+
+    run = tmp_path / "obs.ms.rang-run"
+    jobs = run / "mcp" / "jobs"
+    jobs.mkdir(parents=True)
+    (run / "stable.txt").write_text("x", encoding="utf-8")
+    job = jobs / "run-1.json"
+    mcp_tools._write_json(job, {"i": -1})
+    errors, stop = [], threading.Event()
+
+    def writer():
+        i = 0
+        try:
+            while not stop.is_set():
+                mcp_tools._write_json(job, {"i": i})
+                i += 1
+        except OSError as exc:
+            errors.append(exc)
+
+    t = threading.Thread(target=writer)
+    t.start()
+    try:
+        for i in range(400):
+            record = core_cli._path_record(run, content=bool(i % 2))
+            # stable.txt, plus the job file and its .tmp when the walk saw
+            # them: on Windows both names can be missing during a replace.
+            assert record["files"] in (1, 2, 3)
+    finally:
+        stop.set()
+        t.join()
+    assert not errors
+    record = core_cli._path_record(run, content=False)
+    assert record["files"] == 2

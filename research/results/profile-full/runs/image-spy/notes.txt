@@ -1,0 +1,6 @@
+restore rang_selfcal_20261128T123304Z: 1437408
+fincore before evict: cached 0 GB
+fincore after evict: cached 0 GB
+start 2026-12-09T12:28:02Z load 9.02 11.85 12.91 RAYON_NUM_THREADS=16 RANG_HEAVY_LOCK_HELD=16:110
+argv: /home/gijs/Build/tmp/20261209-profile-full/venv/bin/py-spy record --native --idle --threads --subprocesses --rate 10 --format raw -o spy.txt -- /home/gijs/Build/tmp/20261209-profile-full/venv/bin/rang-core image cfg.yaml /home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms --run-dir run
+end 2026-12-09T13:47:36Z load 5.25 12.71 15.11 rc 0

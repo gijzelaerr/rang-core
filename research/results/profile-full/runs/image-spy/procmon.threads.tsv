@@ -1,0 +1,8 @@
+pid	process	thread	n	user_s	sys_s
+3557204	python	python	16	47798.6	1727.9
+3557204	python	main	1	387.1	894.5
+3557165	py-spy	py-spy	4	241.6	440.5
+3557182	rang-core	main	1	36.6	4.0
+3557165	py-spy	main	1	4.6	1.2
+3557163	time	main	1	0.0	0.0
+3557165	py-spy	ctrl-c	1	0.0	0.0

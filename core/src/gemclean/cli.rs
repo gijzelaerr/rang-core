@@ -41,7 +41,7 @@ use crate::gemclean::stale_bound::{BoundKind, StaleBound, StopBound};
 use crate::gemclean::stokes::{self, Pol};
 use crate::gemclean::{self, Beam, CycleStop, Settings};
 use crate::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
-use crate::weights::{UvTapers, WeightClass};
+use crate::weights::{GridOptions, UvTapers, WeightClass};
 use crate::wgridder::{Options, Real};
 
 use std::path::{Path, PathBuf};
@@ -59,6 +59,13 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -size <width> <height>    image size in pixels (square, even)
   -scale <angle>            pixel size: 8asec, 1.5amin, 0.002deg, 500mas (plain number: degrees)
   -weight <mode> [robust]   natural | uniform | briggs <robust> (default uniform)
+  -super-weight <f>         weight-grid cells f times the uv cell (WSClean's; default 1, below 1
+                            for subpixel weighting; CASA's superuniform)
+  -weighting-rank-filter <l>
+                            clip weight-grid cells above l times their local mean (WSClean's;
+                            default 3; below 1: off)
+  -weighting-rank-filter-size <n>
+                            the rank filter's window, cells (default 16)
   -niter <n>                maximum number of components (default 0: dirty image only)
   -gain <g>                 loop gain (default 0.1)
   -mgain <g>                end every minor cycle at (1 - g) of its first peak, as WSClean's -mgain
@@ -114,18 +121,16 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -no-plan-reuse            replan every gridder call (same images, for comparison)
   -reorder                  with several polarisations: keep each polarisation's read and each
                             entry's visibilities in temporary files, read back where used (same
-                            images, less memory; research/gemclean-memory2.md); ignored, with a
-                            warning, for one polarisation; with -channel-range or
-                            -average-channels > 1 each polarisation is read whole first
-  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
-                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
                             images, less memory; research/gemclean-memory2.md, -memory3.md); the
-                            default with -join-polarizations. The files take 12 B per row, channel
+                            default with -join-polarizations; ignored, with a warning, for one
+                            polarisation; with -channel-range or -average-channels > 1 each
+                            polarisation is read whole first. The files take 12 B per row, channel
                             and polarisation read plus 8 B per weighted visibility and polarisation
                             (about 28 GB for 115,000 rows of 4096 channels in IQUV); a killed run
                             leaves them (<name>-*.tmp, *.spill)
   -no-reorder               keep all of that in memory, also with -join-polarizations
-  -temp-dir <dir>           where -reorder's files go (default: the directory of -name)
+  -temp-dir <dir>           where -reorder's files and the joined runs' dirty-image spill files
+                            (<name>-dirty-<n>.spill) go (default: the directory of -name)
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
@@ -238,6 +243,9 @@ Multiscale (research/g5-multiscale.md; WSClean's options and defaults):
   -no-negative              no negative components (radler's; with -multiscale only)
 
 Selection and masks (research/g4-masks.md; WSClean's options):
+  -padding <factor>         weight grid size over image size (WSClean's -padding, default
+                            1.2): the uv cell of uniform and Briggs weighting; no image
+                            padding (the gridder is exact over the field)
   -taper-gaussian <angle>   Gaussian taper of the weights, beam size (plain number: asec)
   -taper-tukey <lambda>     Tukey transition below -maxuv-l
   -taper-inner-tukey <l>    Tukey transition above -minuv-l
@@ -342,11 +350,19 @@ struct Args {
     /// Task G4: tapers and uv cuts of the weights, the |uvw| row range,
     /// the masks (the FITS file is read in `run`).
     tapers: UvTapers,
+    /// WSClean's `-padding`: the weight grid's size over the image size
+    /// (default 1.2); gemclean pads no image.
+    padding: f64,
+    /// `-super-weight` and `-weighting-rank-filter[-size]`.
+    grid_options: GridOptions,
     min_uvw_m: f64,
     max_uvw_m: f64,
     fits_mask: Option<PathBuf>,
     auto_mask: Option<AutoMask>,
     masking: Masking,
+    /// The header cards from the MS and the command line
+    /// ([`observation_cards`]), known once the data column is.
+    obs_cards: Vec<Card>,
 }
 
 /// An angle with WSClean's units, in radians, a plain number in arcseconds
@@ -462,11 +478,14 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         unit_weights: false,
         multiscale: None,
         tapers: UvTapers::default(),
+        padding: input::DEFAULT_PADDING,
+        grid_options: GridOptions::default(),
         min_uvw_m: 0.0,
         max_uvw_m: 0.0,
         fits_mask: None,
         auto_mask: None,
         masking: Masking::default(),
+        obs_cards: Vec::new(),
     };
     let (mut am_sigma, mut am_abs, mut am_nmiter) = (None::<f64>, None::<f64>, 2usize);
     // f32 transforms in the minor loop unless -multiscale-double
@@ -652,10 +671,34 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-start-model" => a.start_model = Some(value(&mut i)?),
             "-save-masks" => a.save_masks = true,
             "-fit-spectral-log-pol" => {
-                return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear                     power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
+                return Err("-fit-spectral-log-pol is not implemented (WSClean's non-linear power-law fitter is not ported; research/g3-spectral.md): use -fit-spectral-pol"
                     .into());
             }
+            "-padding" => {
+                let p: f64 = number(flag, value(&mut i)?)?;
+                if !(p.is_finite() && p >= 1.0) {
+                    return Err(format!("-padding must be at least 1, got {p}"));
+                }
+                a.padding = p;
+            }
             "-taper-gaussian" => a.tapers.gaussian_beam = parse_angle_asec(&value(&mut i)?)?,
+            "-super-weight" => {
+                let v: f64 = number(flag, value(&mut i)?)?;
+                if !(v.is_finite() && v > 0.0) {
+                    return Err(format!("{flag}: the factor must be above 0, not {v}"));
+                }
+                a.grid_options.super_weight = v;
+            }
+            "-weighting-rank-filter" => {
+                a.grid_options.rank_filter_level = non_negative(flag, value(&mut i)?)?
+            }
+            "-weighting-rank-filter-size" => {
+                let v: usize = number(flag, value(&mut i)?)?;
+                if v == 0 {
+                    return Err(format!("{flag}: the window must be at least 1 cell"));
+                }
+                a.grid_options.rank_filter_size = v;
+            }
             "-taper-tukey" => a.tapers.tukey = non_negative(flag, value(&mut i)?)?,
             "-taper-inner-tukey" => a.tapers.inner_tukey = non_negative(flag, value(&mut i)?)?,
             "-taper-edge" => a.tapers.edge = non_negative(flag, value(&mut i)?)?,
@@ -997,6 +1040,67 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     // (research/gemclean-memory3.md, section 6); -no-reorder switches it off.
     a.reorder = reorder.unwrap_or(a.pols.len() > 1 && a.join_pols);
     Ok(a)
+}
+
+/// The header cards WSClean 3.7 writes from the MS and the command line
+/// that the WCS and counter cards do not cover: `TELESCOP`, `OBSERVER`,
+/// `OBJECT`, `DATE-OBS` (and `MJD-OBS`), `RADESYS`, `WSCFIELD`, `WSCWEIGH`,
+/// `WSCGAIN` and `WSCMGAIN`. An entry the input does not give is left out,
+/// as WSClean leaves it out. Two WSClean keys are not written, so that the
+/// same image keeps the same bytes: `HISTORY` (the command line, with
+/// `-name` and the MS path) and `WSCDATAC` (the column read: the selfcal
+/// round's gains applied at read from DATA give the image of the corrected
+/// column, byte for byte; tests/test_p9_selfcal_apply.py).
+fn observation_cards(args: &Args) -> Vec<Card> {
+    // FITS strings are ASCII and at most 68 characters on one card.
+    let text = |v: &str| {
+        let s: String = v
+            .chars()
+            .map(|c| {
+                if c.is_ascii() && !c.is_ascii_control() {
+                    c
+                } else {
+                    '?'
+                }
+            })
+            .take(68)
+            .collect();
+        Value::Str(s)
+    };
+    let info = input::observation_info(&args.ms, args.field);
+    let mut c = Vec::new();
+    if let Some(t) = &info.telescope {
+        c.push(card("TELESCOP", text(t), ""));
+    }
+    if let Some(o) = &info.observer {
+        c.push(card("OBSERVER", text(o), ""));
+    }
+    if let Some(o) = &info.object {
+        c.push(card("OBJECT", text(o), ""));
+    }
+    if let Some(r) = info.radesys {
+        c.push(card("RADESYS", text(r), "frame of the MS PHASE_DIR"));
+    }
+    if let Some(t) = info.start_time {
+        c.push(card(
+            "DATE-OBS",
+            text(&fits::date_obs(t)),
+            "first TIME of the MS",
+        ));
+        c.push(card("MJD-OBS", Value::Float(t / 86_400.0), ""));
+    }
+    let weigh = match args.weight {
+        WeightClass::Natural => "natural".to_string(),
+        WeightClass::Uniform => "uniform".to_string(),
+        WeightClass::Briggs(r) => format!("Briggs'({r})"),
+    };
+    c.extend([
+        card("WSCFIELD", Value::Float(args.field as f64), ""),
+        card("WSCWEIGH", text(&weigh), ""),
+        card("WSCGAIN", Value::Float(args.gain), ""),
+        card("WSCMGAIN", Value::Float(args.mgain), ""),
+    ]);
+    c
 }
 
 fn write_image(
@@ -1648,6 +1752,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     {
         return Err(e);
     }
+    args.obs_cards = observation_cards(&args);
     let gains = match &args.apply_gains {
         Some(p) => Some(std::sync::Arc::new(input::read_row_gains(p)?)),
         None => None,
@@ -1724,8 +1829,15 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         bytes_of(&data.uvw) + bytes_of(&data.flag_row),
     );
     let t = Instant::now();
-    let mut weights =
-        input::gridding_weights_tapered(&data, args.weight, n, args.scale, &args.tapers)?;
+    let mut weights = input::gridding_weights_tapered(
+        &data,
+        args.weight,
+        n,
+        args.scale,
+        &args.tapers,
+        args.padding,
+        args.grid_options,
+    )?;
     let t_weights = t.elapsed().as_secs_f64();
     memory::mark("weights");
     memory::note("weights: gridding weights", bytes_of(&weights.weights));
@@ -1870,6 +1982,7 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         ),
         card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
     ]);
+    base.extend_from_slice(&args.obs_cards);
     let jy_pixel = [card("BUNIT", Value::Str("JY/PIXEL".into()), "")];
     let prefix = &args.name;
     let path = |kind: &str| PathBuf::from(format!("{prefix}-{kind}.fits"));
@@ -2602,6 +2715,8 @@ fn split_channels(
             args.size,
             args.scale,
             &args.tapers,
+            args.padding,
+            args.grid_options,
         )?)
     } else {
         None
@@ -2654,6 +2769,8 @@ fn split_channels(
                     args.size,
                     args.scale,
                     &args.tapers,
+                    args.padding,
+                    args.grid_options,
                 )?
                 .weights
             }
@@ -3378,6 +3495,7 @@ fn run_channels(
             card("WSCMAJOR", Value::Float(majors[k] as f64), "major cycles"),
             card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
         ]);
+        base.extend_from_slice(&args.obs_cards);
         write_set(
             &format!("{prefix}-{k:04}"),
             n,
@@ -3427,6 +3545,7 @@ fn run_channels(
         ),
         card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
     ]);
+    base.extend_from_slice(&args.obs_cards);
     let dirty_mfs = weighted_mean(&out.dirty, &weights);
     let model_mfs = weighted_mean(&out.model, &weights);
     let residual_mfs = weighted_mean(&out.residual, &weights);
@@ -4123,6 +4242,8 @@ impl Reordered {
                         args.weight,
                         args.size,
                         args.scale,
+                        args.padding,
+                        args.grid_options,
                     )?;
                     grids.push((key, g));
                 }
@@ -4341,8 +4462,16 @@ fn run_polarizations(
                     .map(|&s| data[s].as_ref().expect("weight sources are read first"))
                     .collect();
                 let chans = if mf { &all } else { group };
-                let w =
-                    stokes::imaging_weights(&src, chans, args.weight, n, args.scale, &args.tapers)?;
+                let w = stokes::imaging_weights(
+                    &src,
+                    chans,
+                    args.weight,
+                    n,
+                    args.scale,
+                    &args.tapers,
+                    args.padding,
+                    args.grid_options,
+                )?;
                 cache.push((key, w));
             }
         }
@@ -4546,7 +4675,7 @@ fn run_polarizations(
     // (WSClean's per-channel `OutputChannelInfo` holds it).
     let counters = |e: usize, components: usize, majors: usize| -> Vec<Card> {
         let (count, total, vsum, _) = meta[e];
-        vec![
+        let mut c = vec![
             card(
                 "WSCNVIS",
                 Value::Float(count as f64),
@@ -4561,7 +4690,9 @@ fn run_polarizations(
             card("WSCNITER", Value::Float(components as f64), "components"),
             card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
             card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
-        ]
+        ];
+        c.extend_from_slice(&args.obs_cards);
+        c
     };
     let jy_pixel = |cards: &[Card]| -> Vec<Card> {
         let mut c: Vec<Card> = cards
@@ -4679,6 +4810,7 @@ fn run_polarizations(
                 card("WSCMAJOR", Value::Float(majors as f64), "major cycles"),
                 card("ORIGIN", Value::Str("gemclean (rang-core)".into()), ""),
             ]);
+            b.extend_from_slice(&args.obs_cards);
             b
         };
         write_image(
@@ -5178,6 +5310,39 @@ mod tests {
     }
 
     #[test]
+    fn super_weight_and_rank_filter_flags() {
+        let a = args_of("-size 64 64 -scale 2asec x.ms");
+        assert_eq!(a.grid_options, GridOptions::default());
+        assert_eq!(
+            (
+                a.grid_options.super_weight,
+                a.grid_options.rank_filter_level
+            ),
+            (1.0, 3.0)
+        );
+        assert_eq!(a.grid_options.rank_filter_size, 16);
+        let a = args_of(
+            "-size 64 64 -scale 2asec -super-weight 0.5 -weighting-rank-filter 0 \
+             -weighting-rank-filter-size 8 x.ms",
+        );
+        assert_eq!(
+            a.grid_options,
+            GridOptions {
+                super_weight: 0.5,
+                rank_filter_level: 0.0,
+                rank_filter_size: 8,
+            }
+        );
+        let err = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw).err().unwrap()
+        };
+        assert!(err("-super-weight 0 x.ms").contains("above 0"));
+        assert!(err("-weighting-rank-filter -1 x.ms").contains("smaller than 0"));
+        assert!(err("-weighting-rank-filter-size 0 x.ms").contains("at least 1"));
+    }
+
+    #[test]
     fn reorder_and_temp_dir_warn_where_they_do_not_act() {
         // v0.3.0 review B-12 (research/v030-review.md).
         let w = temp_warnings(&args_of("-size 64 64 -scale 2asec -reorder x.ms"));
@@ -5199,6 +5364,20 @@ mod tests {
         ] {
             assert!(temp_warnings(&args_of(line)).is_empty(), "{line}");
         }
+    }
+
+    #[test]
+    fn padding_sets_the_weight_grid_only() {
+        assert_eq!(args_of("-size 64 64 -scale 2asec x.ms").padding, 1.2);
+        assert_eq!(
+            args_of("-size 64 64 -scale 2asec -padding 1.3 x.ms").padding,
+            1.3
+        );
+        let raw: Vec<String> = "-size 64 64 -scale 2asec -padding 0.9 x.ms"
+            .split(' ')
+            .map(String::from)
+            .collect();
+        assert!(parse_args(&raw).is_err());
     }
 
     #[test]

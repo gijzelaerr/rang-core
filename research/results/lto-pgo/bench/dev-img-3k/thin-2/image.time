@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261209-lto-pgo/venv-thin/bin/rang-core image /home/gijs/Build/tmp/20261209-lto-pgo/bench/dev-img-3k/thin-2/dev-img-3k.yaml /home/gijs/Build/tmp/20261209-lto-pgo/bench/dev-img-3k/thin-2/dev-img-3k.ms --run-dir /home/gijs/Build/tmp/20261209-lto-pgo/bench/dev-img-3k/thin-2/run"
+	User time (seconds): 6239.14
+	System time (seconds): 465.80
+	Percent of CPU this job got: 594%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:47.87
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 18959124
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 166361649
+	Voluntary context switches: 439879
+	Involuntary context switches: 124871
+	Swaps: 0
+	File system inputs: 5832
+	File system outputs: 3318712
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

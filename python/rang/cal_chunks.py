@@ -437,6 +437,57 @@ def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
     )  # fmt: skip
 
 
+def accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here):
+    """Add one block's sums of Df's gauge model to `sg` and `swg` in place,
+    per target `here` of each row (`_load_averaged`, research/df-gauge.md):
+    the weight shared by a cell's four correlations is the mean of its XX
+    and YY weights where both are used, else 0; NumPy, the reference of
+    `accumulate_gauge`."""
+    used = ~flag & ~np.asarray(skip, bool)[:, None, None]
+    w = np.where(used, weights.astype(np.float64), 0.0)
+    both = used[..., 0] & used[..., 3]
+    wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[..., None] * np.ones(
+        w.shape[-1]
+    )
+    wgm = wg * model.astype(np.complex128)
+    del used, w
+    order = np.argsort(here, kind="stable")
+    sorted_loc = here[order]
+    starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
+    targets = sorted_loc[starts]
+    sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
+    swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
+
+
+def accumulate_gauge(sg, swg, model, weights, flag, skip, here):
+    """`accumulate_gauge_numpy` in the core, in parallel over targets
+    (`rang._core.cal_average_accumulate_gauge`, issue #80), bit for bit the
+    same; NumPy for what the core does not take (a model other than
+    complex64, weights other than float32, other than 4 correlations)."""
+    core = None
+    if (
+        model.dtype == np.complex64
+        and weights.dtype == np.float32
+        and np.shape(flag)[-1] == 4
+    ):
+        from rang import core as _core
+
+        core = getattr(_core.extension(), "cal_average_accumulate_gauge", None)
+    if core is None:
+        return accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here)
+    ncell = int(np.prod(np.shape(flag)[1:], dtype=np.int64))
+    core(
+        len(here), ncell, len(sg),
+        np.ascontiguousarray(model).reshape(-1).view(np.float32),
+        np.ascontiguousarray(weights).reshape(-1),
+        np.ascontiguousarray(flag).reshape(-1).view(np.uint8),
+        np.ascontiguousarray(skip, bool).view(np.uint8),
+        np.ascontiguousarray(here, np.int64),
+        sg.reshape(-1),
+        swg.reshape(-1).view(np.float64),
+    )  # fmt: skip
+
+
 def _load_averaged(
     reader, rows, chunk, names, prepare, block_rows, average, *, data_column=None,
     expect=None, digest=None, reads=None, gauge_model=False,
@@ -484,15 +535,6 @@ def _load_averaged(
         weights = weights[:, chans]
         flag = np.asarray(got["flag"], bool)[:, chans]
         del got
-        if gauge_model:
-            used = ~flag & ~average.skip[part][:, None, None]
-            w = np.where(used, weights.astype(np.float64), 0.0)
-            both = used[..., 0] & used[..., 3]
-            wg = np.where(both, 0.5 * (w[..., 0] + w[..., 3]), 0.0)[
-                ..., None
-            ] * np.ones(w.shape[-1])
-            wgm = wg * model.astype(np.complex128)
-            del used, w
         if sw is None:
             shape = (nloc, *data.shape[1:])
             sw = np.zeros(shape)
@@ -507,14 +549,10 @@ def _load_averaged(
             model, weights, flag, average.skip[part], loc[b : b + len(part)],
         )  # fmt: skip
         if gauge_model:
-            here = loc[b : b + len(part)]
-            order = np.argsort(here, kind="stable")
-            sorted_loc = here[order]
-            starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
-            targets = sorted_loc[starts]
-            sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
-            swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
-            del wg, wgm
+            accumulate_gauge(
+                sg, swg, model, weights, flag, average.skip[part],
+                loc[b : b + len(part)],
+            )  # fmt: skip
         del data, model, weights, flag
     if sw is None:  # no source rows: cannot happen for a planned chunk
         raise ValueError("an averaged chunk without source rows")
@@ -865,6 +903,77 @@ def replayed(chunks, run, *, max_iterations, stop_fraction, row_w=None):
             results.append(result)
     j, fraction = stops[0]
     return results, (j + 1, float(fraction))
+
+
+# The most bytes of kept solver states a `replayed_kept` holds at once
+# (research/selfcal-fastest.md); above it, `replayed`.
+KEPT_STATE_BYTES = 1 << 30
+
+
+def replayed_kept(
+    chunks, run, *, max_iterations, stop_fraction, state_bytes, row_w=None
+):
+    """`replayed` for a kernel that can keep its states
+    (research/selfcal-fastest.md; the `delay_and_offset` term): the same
+    results, iterations and fraction, with less work. Every chunk but the
+    last is traced with the stop test off as in pass 1, keeping each
+    iteration's state (`run(..., trace=True, keep="record")` returns
+    `(counts, error, ngains, states)`); the last chunk is solved once with
+    their summed counts in its stop test (`keep=("prior", counts,
+    ngains)`), which finds the one-call stop `j` while it iterates; each
+    earlier chunk is then finished from its states at `j + 1` iterations
+    without iterating again (`keep=("resume", states)`, its delay errors on
+    its data). `replayed` runs instead for one chunk, inside a `Dispatch`
+    or `Only`, when the kept states of the earlier chunks would exceed
+    `KEPT_STATE_BYTES` (`state_bytes(chunk)` each), and from the point
+    where an earlier chunk's trace ends in a solver error."""
+    plain = {
+        "max_iterations": max_iterations,
+        "stop_fraction": stop_fraction,
+        "row_w": row_w,
+    }
+    if (
+        len(chunks) == 1
+        or _DISPATCH.get() is not None
+        or sum(state_bytes(c) for c in chunks[:-1]) > KEPT_STATE_BYTES
+    ):
+        return replayed(chunks, run, **plain)
+    want = max(int(max_iterations), 1)
+    totals, ngains, first, kept = None, 0, None, []
+    for c in chunks[:-1]:
+        counts, error, n, states = run(c, max_iterations, STOP_OFF, True, keep="record")
+        counts = np.asarray(counts, np.int64).reshape(-1, 2)
+        ngains += int(n)
+        if error is not None and (first is None or error[0] < first[0]):
+            first = error
+        if totals is None:
+            totals = counts
+        else:
+            k = min(len(totals), len(counts))
+            totals = totals[:k] + counts[:k]
+        kept.append(states)
+    if first is not None or len(totals) < want:
+        # replayed's pass 1 for the last chunk, its stop and its pass 2
+        counts, error, n = run(chunks[-1], max_iterations, STOP_OFF, True)
+        counts = np.asarray(counts, np.int64).reshape(-1, 2)
+        if error is not None and (first is None or error[0] < first[0]):
+            first = error
+        k = min(len(totals), len(counts))
+        j, fraction = _stop(
+            totals[:k] + counts[:k], ngains + int(n), first, stop_fraction
+        )
+        results = [run(c, j + 1, STOP_OFF, False) for c in chunks]
+        return results, (j + 1, float(fraction))
+    last = run(
+        chunks[-1], max_iterations, stop_fraction, False, keep=("prior", totals, ngains)
+    )
+    iterations, fraction = int(last.iterations), float(last.converged_fraction)
+    results = [
+        run(c, iterations, STOP_OFF, False, keep=("resume", states))
+        for c, states in zip(chunks[:-1], kept, strict=True)
+    ]
+    results.append(last)
+    return results, (iterations, fraction)
 
 
 def _stop(totals, ngains, first, stop_fraction):

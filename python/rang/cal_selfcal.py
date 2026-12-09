@@ -165,6 +165,10 @@ class SelfcalSolution:
     delays: np.ndarray | None = None
     offsets: np.ndarray | None = None
     settings: dict = field(default_factory=dict)
+    # selfcal.solver_flags (research/selfcal-madflags.md): `[(MS rows, (row,
+    # chan) bool)]`, the cells the flag pass adds, for FLAG before the apply;
+    # None when the pass is off.
+    new_flags: list | None = None
 
     def valid(self):
         """(time bin, freq bin, antenna): both hands unflagged and finite."""
@@ -239,9 +243,9 @@ def solve(
     budget=None,
     average_time=False,
     stream="auto",
-    start=None,
     average_cache=None,
     model=None,
+    solver_flags=None,
 ):
     """Solve self-calibration `term` (a dict with `type` Sp, Sa or Sd,
     `name`, `solint`, and for Sp and Sa `freqint`; `max_iterations`,
@@ -253,16 +257,19 @@ def solve(
     research/selfcal-memory.md; Sp and Sa without `average_time`): `"auto"`
     solves an interval that does not fit `budget` streamed
     (`rang.cal_stream`, the same solution), True always, False never (the
-    refusal). `start` (DL4a, research/dl4a-screen.md; Sp and Sa, the
-    one-call path): kernel gains `(ntime, nfreq, nant, 2)` to start from
-    instead of unity. `average_cache` (a `cal_chunks.AverageCache`, issue
+    refusal). `average_cache` (a `cal_chunks.AverageCache`, issue
     #50, research/selfcal-io.md; Sp and Sa with `average_time`): the
     averaged rows read through it, kept for later solves of the same
     input; the solution is the same, and `settings["reads"]` counts the
     source rows read per column. `model` (P9, research/p9-selfcal-io.md): a
     callable of field-row positions giving the model cells
     (`rang.core_model.ModelRows`), used instead of `model_column`, which is
-    then not read. Returns a `SelfcalSolution`."""
+    then not read. `solver_flags` (`selfcal.solver_flags`,
+    research/selfcal-madflags.md; Sd only): with `mode` quartical, one pass
+    of QuartiCal's `mad_flags` rule on the residual after the solve
+    (`rang.solver_flags.flag_pass`, guard 1, `min_cells` 0, no re-solve);
+    the cells it adds are in the solution's `new_flags`, nothing is written.
+    Returns a `SelfcalSolution`."""
     kind = term["type"]
     if kind not in TYPES:
         raise ValueError(f"self-calibration term type must be one of {TYPES}")
@@ -303,10 +310,6 @@ def solve(
             raise ValueError("average_cache applies to Sp and Sa with average_time")
         extra["average_cache"] = average_cache
         reads_before = dict(average_cache.reads)
-    if start is not None:
-        if kind not in ("Sp", "Sa"):
-            raise ValueError("start applies to Sp and Sa only")
-        extra["start"] = start
     if kind in ("Sp", "Sa"):
         fb, gain_freq = freq_bins(freq, term.get("freqint", "inf"))
         sol, _ = cal_gain._solve_gain_field(
@@ -342,7 +345,7 @@ def solve(
         }
         for n in fld.cells:
             reads.setdefault(n, 0)
-    return SelfcalSolution(
+    out = SelfcalSolution(
         name=str(term.get("name") or kind),
         type=kind,
         gains=np.asarray(gains, np.complex128),
@@ -376,6 +379,49 @@ def solve(
             **({"reads": reads} if reads is not None else {}),
         },
     )
+    if solver_flags is not None and solver_flags.get("mode", "off") != "off":
+        if kind != "Sd":
+            raise ValueError("selfcal solver_flags: Sd terms only")
+        _flag_pass(out, fld, tb, solver_flags)
+    return out
+
+
+def _flag_pass(sol, fld, tb, cfg):
+    """`selfcal.solver_flags` (research/selfcal-madflags.md section 2 and
+    amendment 2): one pass of QuartiCal 0.2.7's `mad_flags` rule per
+    solution interval on `sol`'s residual, guard 1 and `min_cells` 0 as
+    #58's reproduction of QuartiCal; the added cells into `sol.new_flags`
+    (rows with any), the record into `sol.settings["solver_flags"]`."""
+    import time
+
+    from . import solver_flags as _sf
+
+    started = time.perf_counter()
+    pending = []
+
+    def collect(rows, new):
+        keep = new.any(1)
+        pending.append((np.asarray(rows)[keep], new[keep]))
+
+    run = {
+        "mode": cfg["mode"],
+        "sigma": float(cfg["sigma"]),
+        "global_sigma": float(cfg["global_sigma"]),
+        "persist": 3.0,  # the rang rule's only
+        "guard": 1.0,
+        "min_cells": 0,
+    }
+    rec = _sf.flag_pass(fld, tb, sol, run, collect)
+    sol.new_flags = pending
+    sol.settings["solver_flags"] = {
+        **{k: run[k] for k in ("mode", "sigma", "global_sigma", "guard", "min_cells")},
+        "cells": int(rec["cells"]),
+        "input_flagged": int(rec["input_flagged"]),
+        "added": int(rec["added"]),
+        "intervals": len(rec["intervals"]),
+        "intervals_flagged": sum(1 for i in rec["intervals"] if i["added"]),
+        "seconds": time.perf_counter() - started,
+    }
 
 
 def bad_solutions(sol, threads=0):
@@ -446,7 +492,15 @@ def apply(
     column is read only for `copy_to`."""
     if copy_to is None and output_column == input_column:
         raise ValueError("the output column is the input column")
-    w.ensure_column(output_column, init="data")
+    # research/selfcal-fastest.md: an output column added now is not first
+    # filled with a copy of DATA and then overwritten; each chunk writes
+    # DATA's values in the rows outside the solution and the corrected ones
+    # in its rows, the same column as the copy and the apply gave.
+    if write_output:
+        fresh = w.ensure_column(output_column, init="deferred")
+    else:
+        fresh = False
+        w.ensure_column(output_column, init="data")
     if copy_to is not None:
         w.ensure_column(copy_to, init=None)
     nrows = w.layout["nrows"]
@@ -460,12 +514,17 @@ def apply(
     for start, n in w.chunks(chunk_rows):
         rb = row_bin[start : start + n]
         sel = np.flatnonzero(rb >= 0)
+        data = None
         if copy_to is not None:
             data = w.read(input_column, start, n)
             w.write(copy_to, start, np.asarray(data, np.complex64))
             if on_copied is not None:
                 on_copied(start + n)
         if not len(sel):
+            if fresh:
+                w.write(
+                    output_column, start, _data_init(w, input_column, data, start, n)
+                )
             continue
         if not write_output:
             flag = np.asarray(w.read("FLAG", start, n), bool)
@@ -486,19 +545,23 @@ def apply(
             cells += int(np.prod(new[sel].shape))
             w.write_flags(start, new)
             continue
-        if copy_to is None:
+        if data is None:
             data = w.read(input_column, start, n)
         flag = np.asarray(w.read("FLAG", start, n), bool)
-        if output_column == input_column:
-            out = np.array(data)
-        else:
-            out = np.array(w.read(output_column, start, n))
         a1 = w.read("ANTENNA1", start, n)
         a2 = w.read("ANTENNA2", start, n)
         got, gflag = cal_apply.apply_jones(
             data[sel], flag[sel], a1[sel], a2[sel], gains, valid, rb[sel], fb,
             threads=threads,
         )  # fmt: skip
+        if len(sel) == n:
+            out = got  # every row of the chunk is overwritten: nothing to read
+        elif output_column == input_column:
+            out = np.array(data)
+        elif fresh:
+            out = _data_init(w, input_column, data, start, n)
+        else:
+            out = np.array(w.read(output_column, start, n))
         out[sel] = got
         new = flag.copy()
         new[sel] = gflag | flag[sel]
@@ -507,6 +570,8 @@ def apply(
         cells += int(np.prod(got.shape))
         w.write(output_column, start, out)
         w.write_flags(start, new)
+    if fresh:
+        w.initialised(output_column)
     extra = {} if write_output else {"output_written": False}
     return {
         "input_column": input_column,
@@ -517,6 +582,15 @@ def apply(
         "cells_flagged_before": flagged_before,
         "cells_flagged_after": flagged_after,
     }
+
+
+def _data_init(w, input_column, data, start, n):
+    """Rows `start` to `start + n - 1` of an output column as
+    `WriteBack.ensure_column(init="data")` fills it: DATA as complex64
+    (`data`, already read, when it is DATA)."""
+    if input_column == "DATA" and data is not None:
+        return np.array(data, np.complex64)
+    return w.read("DATA", start, n).astype(np.complex64, copy=False)
 
 
 def to_store(sol, path, antennas, field_name="", ddid=0):

@@ -14,7 +14,7 @@ stage failed, 2 refused before anything was written) are the command's own.
 A non-zero exit fails the step and stops the recipe; the stages share the run
 directory, so running the recipe again skips the finished stages. Inputs as
 recipes/rang-cabs.yaml (the Stimela 2 cabs): `config` and `ms` positional,
-`--run-dir` and `--force`. Ninja's own cache stays off (its default): skipping
+`--run-dir`, `--force` and `--keep-stale-code`. Ninja's own cache stays off (its default): skipping
 a finished stage is rang's job, from state.json.
 """
 
@@ -47,6 +47,11 @@ class CommandInputs(BaseModel):
         description="The run directory with state.json (default <ms>.rang-run beside the MS).",
     )
     force: bool = Field(False, description="Run the stage again if it finished.")
+    keep_stale_code: bool = Field(
+        False,
+        description="Keep a finished stage made by a version before a release that "
+        "changed its outputs (issue 272).",
+    )
 
 
 class CommandOutputs(BaseModel):
@@ -69,6 +74,7 @@ FIELD_META = {
     "config": ParamMeta(positional_head=True, writable=False),
     "ms": ParamMeta(positional_head=True),
     "run_dir": ParamMeta(nom_de_guerre="run-dir"),
+    "keep_stale_code": ParamMeta(nom_de_guerre="keep-stale-code"),
 }
 
 CABS = {

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# selfcal-fastest: `rang-core` with profile.py's timers, for tools/dev_bench.py
+# (--rang-core this). Needs PROFILE_PY_VENV (the arm's venv) and
+# SELFCAL_PROFILE_DIR (where each call's JSON goes).
+exec "$PROFILE_PY_VENV/bin/python" "$(dirname "$(realpath "$0")")/profile.py" \
+  "$SELFCAL_PROFILE_DIR/" -- "$@"

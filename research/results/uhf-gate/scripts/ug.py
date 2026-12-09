@@ -384,6 +384,8 @@ def _wsclean(ms, r, sub, kind, column, threads, label):
     argv, dropped = P.wsclean_argv(gem, name=f"/p/{sub}/{tag}-{kind}", column=column,
                                    threads=threads, temp=f"/p/{sub}/tmp",
                                    ms_inside=f"/c/{ms.name}", dirty=kind == "dirty")  # fmt: skip
+    if kind == "dirty":  # post hoc 2026-12-09 (#437, g3c-small-inversion.md section 7)
+        argv.insert(-1, "-no-min-grid-resolution")
     t0 = time.perf_counter()
     rc = P.docker(r, P.WSCLEAN_IMAGE, P.inplace_mounts(ms, r), " ".join(argv), label,
                   int(threads))  # fmt: skip
@@ -413,10 +415,32 @@ def scorer():
     return mod
 
 
+# Dirty L-inf tolerance at the 1e-4 accuracy floor (post hoc 2026-12-09, #437;
+# g3c-small-inversion.md section 7): two 1e-4 gridders, or WSClean at -j 1 and
+# -j 8, differ by up to 3.4e-5 of the peak (S proxy), so 1e-6 holds only when
+# both imagers run at 1e-6.
+DIRTY_TOL_FLOOR = 5e-5
+
+
+def dirty_tolerance(gem):
+    """Gate 3c's dirty L-inf tolerance for a GeMClean argv `gem` (WSClean takes
+    the same -wgridder-accuracy through P.wsclean_argv): the frozen 1e-6 when
+    it runs at 1e-6 or finer, else the 1e-4 floor."""
+    acc = (
+        float(gem[gem.index("-wgridder-accuracy") + 1])
+        if "-wgridder-accuracy" in gem
+        else 1e-4
+    )
+    return 1e-6 if acc <= 1e-6 else DIRTY_TOL_FLOOR
+
+
 def score3c(ms, r):
     r = Path(r)
-    rc = scorer().main(r / "c3", r / "ws3c", r / "g3c.json")
+    mod = scorer()
+    mod.DIRTY_TOL = dirty_tolerance(c3_entry(r)["argv"])
+    rc = mod.main(r / "c3", r / "ws3c", r / "g3c.json")
     g = json.loads((r / "g3c.json").read_text())
+    g["dirty"]["met_at_1e-6"] = g["dirty"]["max_over_peak"] <= 1e-6
     g["field_limit_deg"] = RADIUS_DEG
     g["note"] = "keys named 0p7deg hold the 1.0 deg field limit (uhf-gate.md section 5)"
     P.write(r / "g3c.json", g)

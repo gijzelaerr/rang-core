@@ -37,7 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import cal_apply, core_ms
+from . import cal_apply, core_ms, core_profile
 from .formats import caltable
 
 KINDS = {"ap": 0, "p": 1}
@@ -241,6 +241,7 @@ class DDSolution:
     converged_fraction: float
 
 
+@core_profile.timed("solve")
 def solve_dd(
     data,
     models,
@@ -319,13 +320,34 @@ def solve_dd(
     )
 
 
+def _all_finite(data, model, weights):
+    """Every value of the three arrays finite, by the core's parallel scan
+    (`all_finite_f32`); None where the arrays are not C-contiguous
+    complex64, complex64 and float32 (the caller then checks in NumPy)."""
+    arrays = (data, model, weights)
+    kinds = (np.complex64, np.complex64, np.float32)
+    if not all(
+        isinstance(a, np.ndarray) and a.dtype == k and a.flags.c_contiguous
+        for a, k in zip(arrays, kinds, strict=True)
+    ):
+        return None
+    from . import core
+
+    ext = core.extension()
+    return all(ext.all_finite_f32(a.reshape(-1).view(np.float32)) for a in arrays)
+
+
 def finite_cells(data, model, weights, flag):
     """`(data, model, weights, flag)` with every non-finite data, model or
     weight cell flagged and zeroed. The diagonal and delay kernels have no
     non-finite guard: one NaN visibility made every solution NaN with its
     flag clear (research/correctness-audit-2026-11-13.md). solve.rs skips
     such cells, and this gives the same result as flagging them; finite
-    inputs are returned unchanged."""
+    inputs are returned unchanged (checked in parallel in the core first
+    when the arrays are complex64, complex64 and float32;
+    research/selfcal-fastest.md)."""
+    if _all_finite(data, model, weights):
+        return data, model, weights, flag
     bad = ~(np.isfinite(data) & np.isfinite(model) & np.isfinite(weights))
     if not bad.any():
         return data, model, weights, flag
@@ -348,6 +370,7 @@ def _check(calmode, refantmode, refant, nant):
     return refants
 
 
+@core_profile.timed("solve")
 def _kernel(
     data,
     model,
@@ -368,15 +391,12 @@ def _kernel(
     stop_criterion,
     stop_fraction,
     trace=False,
-    start=None,
 ):
     """`solve`'s kernel part, per interval: CASA's `minblperant`, then the
     solve with CASA's statistics. Returns a dict of the per-interval arrays
     (`gains`, `kernel_flags`, `snr`, `err`, `ok`) and `iterations`,
     `fraction`; with `trace` (task W3b) instead `(counts, error, ngains)`
-    of the counted kernel (`rang.cal_chunks.replayed`). `start` (DL4a,
-    research/dl4a-screen.md): gains `(ntime, nfreq, nant, 2)` to start from
-    instead of unity; None is today's solve."""
+    of the counted kernel (`rang.cal_chunks.replayed`)."""
     data = np.ascontiguousarray(data, np.complex64)
     nrow, nchan = data.shape[:2]
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
@@ -474,17 +494,6 @@ def _kernel(
         gf,
         snr,
         err,
-        **(
-            {}
-            if start is None
-            else {
-                "start": np.ascontiguousarray(
-                    np.broadcast_to(start, (ntime, nfreq, nant, 2)), np.complex128
-                )
-                .reshape(-1)
-                .view(np.float64)
-            }
-        ),
     )
     return {
         "gains": g.view(np.complex128).reshape(ntime, nfreq, nant, 2),
@@ -614,8 +623,15 @@ def sigma_weights(sigma, shape):
 def row_weights(weights, flag):
     """Per row the unflagged parallel-hand weight summed over its channels
     (`solution_times`; task W3b computes it per chunk of whole rows)."""
-    w = np.where(np.asarray(flag, bool), 0.0, np.asarray(weights, float))
-    return w[..., 0].sum(1) + w[..., 3].sum(1)
+    # Per hand, not over all four correlations (research/selfcal-fastest.md):
+    # the same values summed in the same order, without the float64 copy of
+    # the cross hands.
+    f, w = np.broadcast_arrays(np.asarray(flag, bool), np.asarray(weights))
+
+    def hand(k):
+        return np.where(f[..., k], 0.0, np.asarray(w[..., k], float)).sum(1)
+
+    return hand(0) + hand(3)
 
 
 def times_from_row_weights(time, time_bin, row_w, ntime):
@@ -955,7 +971,7 @@ def phase_only(data, model, weights, flag):
 def _solve_gain_field(
     fld, tb, *, nchan, per_channel, budget, what, freq_bin=None, average=False,
     average_freq=False, average_psi=None, casa_phase_weights=False, stream=False,
-    start=None, average_cache=None, **opts,
+    average_cache=None, **opts,
 ):  # fmt: skip
     """`solve` on the rows of `fld` (`_Field`) with interval index `tb`, in
     chunks of whole intervals under `budget` (task W3b; None: one call),
@@ -977,9 +993,7 @@ def _solve_gain_field(
     averages, one frequency bin per `freq_bin`): `"auto"` streams the solve
     (`rang.cal_stream`, the same solution, `snr` and `err` NaN) when one
     solution interval does not fit `budget`, True always, False never.
-    `start` (DL4a, research/dl4a-screen.md): kernel gains `(ntime, nfreq,
-    nant, 2)` to start from; one-call path only (no chunks, no stream, no
-    averages), refused otherwise. `average_cache` (a
+    `average_cache` (a
     `cal_chunks.AverageCache`, issue #50, research/selfcal-io.md; with
     `average`, no pre-applies): the averaged chunks read through it, the
     same arrays from fewer reads. Returns `(GainSolution, row weights)`."""
@@ -994,10 +1008,6 @@ def _solve_gain_field(
         raise ValueError("average_freq needs one frequency bin")
     if casa_phase_weights and not (average_freq and fld.model_divided):
         raise ValueError("casa_phase_weights needs average_freq and model-divided rows")
-    if start is not None and (average or average_freq or stream is True):
-        raise ValueError("start: the one-call path only (no averages, no stream)")
-    if start is not None:
-        stream = False
     if per_channel:
         freq_bin = np.arange(nchan)
     elif freq_bin is not None:
@@ -1060,7 +1070,7 @@ def _solve_gain_field(
     # first pass loaded (an average cache already keeps them).
     passes = (
         cal_chunks.PassCache(fld.ms)
-        if len(chunks) > 1 and start is None and average_cache is None
+        if len(chunks) > 1 and average_cache is None
         else None
     )
     with core_ms.open_table(fld.ms) as reader, contextlib.ExitStack() as stack:
@@ -1113,11 +1123,8 @@ def _solve_gain_field(
                 casa_rules=opts["casa_rules"], max_iterations=max_iterations,
                 stop_criterion=opts["stop_criterion"], stop_fraction=stop_fraction,
                 trace=trace,
-                start=None if start is None or trace else start,
             )  # fmt: skip
 
-        if start is not None and len(chunks) != 1:
-            raise ValueError("start: the solve must fit one chunk (raise the budget)")
         results, replay = cal_chunks.replayed(
             chunks,
             run,
