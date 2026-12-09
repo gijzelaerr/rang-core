@@ -9,6 +9,13 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Selfcal (`research/selfcal-madflags.md`): `selfcal.solver_flags` (`mode: off | quartical`, `sigma`,
+  `global_sigma`, both 10) runs QuartiCal 0.2.7's `mad_flags` rule once after each Sd solve, on the residual per
+  solution interval, and ORs the new flags into FLAG before the apply. This is CARACal's madmax
+  (`flag_madmax: true`, `madmax_flag_thr [0, 10]`). Off by default: without the key, or with `off`, outputs and
+  the selfcal stage hash are unchanged. Only Sd terms take the pass. On #65's cut it flags the same cells as
+  QuartiCal 0.2.7 (Jaccard 0.992), and the final image matches QuartiCal's gains and flags to a few µJy per source;
+  the frozen reading is "partial" (`research/selfcal-madflags.md`).
 - Checks (issues #367, #390, `research/determinism-matrix.md`): a new `output-hashes` step in the full and quick
   checks (`tools/output_hash_gate.py`, 20-32 s) runs A1 small through generate, flag, calibrate, apply, image and one
   selfcal round and compares 215 hashes of canonical content (MS columns, calibration table columns, selfcal gains,
