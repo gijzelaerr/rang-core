@@ -1,0 +1,1 @@
+{"argv": ["flag", "/home/gijs/rang-data/outputs/20261209-flag-overlap/dev-cal-flag-main/dev-cal.yaml"], "wall": 734.53, "seconds": {"kernel": 450.49, "read": 97.0, "version_save": 121.99, "write": 34.57}, "calls": {"kernel": 14, "read": 28, "version_save": 2, "write": 14}}

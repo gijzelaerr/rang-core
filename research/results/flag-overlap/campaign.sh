@@ -25,10 +25,14 @@ case $1 in
                --rang-core $B/branch-venv/bin/rang-core-timed --out $R/dev-smoke-threads$t-branch \
                --expect $R/dev-smoke-flag1-branch/bench.json)
            done ;;
-  calflag) # dev-cal's MS flagged with D's strategy, page cache dropped first (rang-core-evict)
+  calflag) # dev-cal's MS flagged with D's strategy, page cache dropped first (rang-core-evict);
+          # run 1 was moved to $R/run1 before run 2, whose branch arm compares with run 1's main
           for a in main branch; do
             s=8; [ $a = branch ] && s=9
-            (cd $(src $a) && $L --slots $s --mem 16 -- $N env PHASE_OUT=$R/calflag-$a.phases.jsonl               $B/$a-venv/bin/python tools/dev_bench.py dev-cal --stages flag --threads 8               --rang-core $B/$a-venv/bin/rang-core-evict --out $R/dev-cal-flag-$a               $([ $a = branch ] && echo --expect $R/dev-cal-flag-main/bench.json))
+            (cd $(src $a) && $L --slots $s --mem 16 -- $N env PHASE_OUT=$R/calflag-$a.phases.jsonl \
+              $B/$a-venv/bin/python tools/dev_bench.py dev-cal --stages flag --threads 8 \
+              --rang-core $B/$a-venv/bin/rang-core-evict --out $R/dev-cal-flag-$a \
+              $([ $a = branch ] && echo --expect $R/run1/dev-cal-flag-main/bench.json))
           done ;;
 esac
 echo CAMPAIGN_DONE $1
