@@ -130,6 +130,15 @@ ENVIRONMENT = (
         "core/src/gpu/invert.rs",
     ),
     _v(
+        "RANG_REQUIRE_GPU",
+        "unset (GPU tests report a skip; `rang-core check` sets 1 on its GPU hosts)",
+        "process",
+        "`1` makes a GPU test without a usable adapter (or SHADER_F64) fail "
+        "instead of skip (issue #368)",
+        "x2-wgpu",
+        "core/src/gpu/tests.rs",
+    ),
+    _v(
         "RANG_DF1_LIB",
         "no longer read",
         "retired",

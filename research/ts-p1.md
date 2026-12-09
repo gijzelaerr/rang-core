@@ -720,6 +720,14 @@ spent.
     WSClean-grade snapshots at the field edge. The product's default stays
     the wgridder.
 - **The 2048² padded width (2460) is refused by the GPU path** (13.6).
+- **Post hoc, 2026-12-09 (issue #400, branch `gpu-parity`).** Snapshots with
+  `gridder="wstack"` now pad to the next size the GPU FFT takes, on both
+  devices (`core_grid.gpu_padding`): 2048² pads to 2464. On a small synthetic
+  MeerKAT cut (not `tsp1-held2`, which is deleted) the GPU is 5.6e-16 of the
+  peak from the CPU (T5's bound 1e-6), 2.1 s against 8.5 s per snapshot
+  (glacier, 4 threads); the CPU w-stacking image moves 7.7e-3 of the peak
+  from the padding change (`research/results/gpu-parity/pad_2048.json`).
+  2000² (2400) is unchanged, so T5's amended measurement stands.
 ### 14.4 T6: not run
 
 The exclusive ticket (rang, then WSClean, each `heavy_lock.py run -- …`

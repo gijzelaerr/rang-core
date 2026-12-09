@@ -557,6 +557,45 @@ def test_check_runs_every_step_and_reports_failures(tmp_path, monkeypatch, capsy
     assert "## ext-clippy" in out and "## ext-build" not in out
 
 
+def test_check_never_counts_a_gpu_skip_as_parity(tmp_path, monkeypatch, capsys):
+    """Issue #368: the GPU tests' lines decide the verdict; a skipped or
+    deselected GPU step says "not run", and GPU hosts require an adapter."""
+    from rang import check
+
+    ran = "GPU parity ran: RTX (Vulkan, F64)\ntest result: ok. 401 passed\n"
+    skip = "GPU parity not run: no adapter\ntest result: ok. 401 passed\n"
+    assert check.gpu_parity(ran, 0) == "ran (RTX (Vulkan, F64))"
+    assert check.gpu_parity(skip, 0) == "not run (no adapter)"
+    assert check.gpu_parity(ran + skip, 0).startswith("partly run (")
+    assert check.gpu_parity("test result: ok. 1 passed", 0) == "not reported"
+    assert check.gpu_parity(skip, 101).startswith("failed (")
+    assert check.gpu_host("glacier") and check.gpu_host("Glacier.local")
+    assert not check.gpu_host("nash")
+
+    monkeypatch.delenv("RANG_CHECKALL_LOCKED", raising=False)
+    monkeypatch.delenv("RANG_REQUIRE_GPU", raising=False)
+    monkeypatch.setenv("RANG_CHECKALL_LOCK", str(tmp_path / "lock"))
+    seen = {}
+
+    def runner(kind, argv, cwd, env):
+        seen[kind] = env.get("RANG_REQUIRE_GPU")
+        if kind == "gpu_test":
+            check.GPU_PARITY["verdict"] = "not run (no adapter)"
+        return 0
+
+    receipt = tmp_path / "steps.json"
+    monkeypatch.setattr(check, "gpu_host", lambda name=None: True)
+    check.main(["--only", "core-test-gpu,core-test", "--json", str(receipt)],
+               runner=runner, root=ROOT)  # fmt: skip
+    assert seen == {"gpu_test": "1", "rust_test": None}
+    steps = json.loads(receipt.read_text())["steps"]
+    assert [s.get("gpu_parity") for s in steps] == [None, "not run (no adapter)"]
+    capsys.readouterr()
+    check.main(["--only", "core-test"], runner=lambda *a: 0, root=ROOT)
+    out = capsys.readouterr().out
+    assert "GPU parity: not run (core-test-gpu not selected)" in out
+
+
 def test_check_fail_fast_stops_after_the_first_failure(tmp_path, monkeypatch, capsys):
     from rang import check
 
