@@ -1,0 +1,7 @@
+pid	process	thread	n	user_s	sys_s
+3350068	rang-core	rang-core	8	34786.4	590.2
+3350068	rang-core	main	1	1076.4	1303.3
+3350067	py-spy	py-spy	3	432.0	793.8
+3350067	py-spy	main	1	12.3	1.4
+3350065	time	main	1	0.0	0.0
+3350067	py-spy	ctrl-c	1	0.0	0.0

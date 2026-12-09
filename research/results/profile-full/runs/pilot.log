@@ -1,0 +1,64 @@
+heavy_lock: waiting for head 01796797470597455749-linux-3273065.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796797477076598565-linux-3273158.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796797693265158339-linux-3275775.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for head 01796797715009372931-linux-3276039.json, past its 15 min drain limit (draining)
+heavy_lock: waiting for shared jobs to fit
++ R=/home/gijs/rang-data/outputs/20261209-profile-full
++ P=/home/gijs/rang-data/outputs/20261209-profile-full/pilot
++ mkdir -p /home/gijs/rang-data/outputs/20261209-profile-full/pilot
++ cd /home/gijs/rang-data/outputs/20261209-profile-full/pilot
++ SRC=/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms
++ for arm in plain spy
++ rm -rf /home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms
++ cp -a /home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms /home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms
++ MS=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms
++ FLAGVER=none
++ O=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-plain
++ bash /home/gijs/rang-data/outputs/20261209-profile-full/flag.sh plain
+++ cat /home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-plain/rc
++ echo 'flag plain rc 1'
+flag plain rc 1
++ for arm in plain spy
++ rm -rf /home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-spy.ms
++ cp -a /home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms /home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-spy.ms
++ MS=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-spy.ms
++ FLAGVER=none
++ O=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-spy
++ bash /home/gijs/rang-data/outputs/20261209-profile-full/flag.sh spy
+++ cat /home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-spy/rc
++ echo 'flag spy rc 0'
+flag spy rc 0
++ for arm in plain spy
++ MS=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms
++ FLAGVER=none
++ COLUMN=DATA
++ SIZE=1536
++ SCALE=6asec
++ O=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-plain
++ bash /home/gijs/rang-data/outputs/20261209-profile-full/image.sh plain 12
+++ cat /home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-plain/rc
++ echo 'image plain rc 0'
+image plain rc 0
++ for arm in plain spy
++ MS=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/ms-plain.ms
++ FLAGVER=none
++ COLUMN=DATA
++ SIZE=1536
++ SCALE=6asec
++ O=/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-spy
++ bash /home/gijs/rang-data/outputs/20261209-profile-full/image.sh spy 12
+++ cat /home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-spy/rc
++ echo 'image spy rc 0'
+image spy rc 0
++ grep -H 'Elapsed\|Maximum resident' /home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-plain/time.txt /home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-spy/time.txt /home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-plain/time.txt /home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-spy/time.txt
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-plain/time.txt:	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:17.77
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-plain/time.txt:	Maximum resident set size (kbytes): 1273628
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-spy/time.txt:	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:13.73
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/flag-spy/time.txt:	Maximum resident set size (kbytes): 1263224
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-plain/time.txt:	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:19.21
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-plain/time.txt:	Maximum resident set size (kbytes): 2404084
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-spy/time.txt:	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:20.04
+/home/gijs/rang-data/outputs/20261209-profile-full/pilot/image-spy/time.txt:	Maximum resident set size (kbytes): 2402712
++ echo PILOT_DONE
+PILOT_DONE
+heavy_lock: releasing the hold; processes of the job are left running in process group 3332335

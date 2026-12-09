@@ -1,0 +1,236 @@
+{
+ "applied": [
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 4599991356,
+   "cells_flagged_before": 4599991356,
+   "column": "CORRECTED_DATA",
+   "column_added": true,
+   "fields": [
+    "J1609+2641",
+    "ILTJ153010"
+   ],
+   "frame": "casa",
+   "ms": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+   "parang": true,
+   "parang_flags": "spread",
+   "receptor_angle": -1.5707963267948966,
+   "rows": 996030,
+   "scans": null,
+   "tables": [
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": 0,
+      "J1609+2641": 0
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": 2,
+      "J1609+2641": 2
+     },
+     "gainfield": "J1609+2641",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": 0,
+      "J1609+2641": 0
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "B"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Kcross"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Xf"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Df"
+    }
+   ],
+   "tables_applied": [
+    "K",
+    "F",
+    "B",
+    "Kcross",
+    "Xf",
+    "Df"
+   ],
+   "uncovered": [],
+   "weights_written": false
+  },
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 2928764456,
+   "cells_flagged_before": 2928764456,
+   "column": "CORRECTED_DATA",
+   "column_added": false,
+   "fields": [
+    "J1939-6342",
+    "J1331+3030"
+   ],
+   "frame": "casa",
+   "ms": "/home/gijs/rang-data/outputs/20261209-profile-full/D/1752418159.ms",
+   "parang": true,
+   "parang_flags": "spread",
+   "receptor_angle": -1.5707963267948966,
+   "rows": 441378,
+   "scans": null,
+   "tables": [
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "B"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Kcross"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Xf"
+    },
+    {
+     "calwt": false,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Df"
+    }
+   ],
+   "tables_applied": [
+    "K",
+    "G",
+    "B",
+    "Gpol",
+    "Kcross",
+    "Xf",
+    "Df"
+   ],
+   "uncovered": [],
+   "weights_written": false
+  }
+ ],
+ "applymode": "calflag",
+ "calwt": false,
+ "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; of the CASA tables only G, B and T do (rang.applycal)",
+ "chunking": {
+  "chunk_gb": 7.160809516906738,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.8391904830932617,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 7332,
+   "calibrate": 7332,
+   "chain": 4888,
+   "flag": 14665,
+   "model": 7332,
+   "rows": 19553,
+   "selfcal": 10428
+  },
+  "threads_per_process": null
+ },
+ "column": "CORRECTED_DATA",
+ "flag_version": "rang_apply_20261209T104724Z",
+ "parang": true,
+ "parang_flags": "spread",
+ "rang_original_saved_now": false,
+ "restored_before": null,
+ "warnings": []
+}

@@ -1,0 +1,10 @@
+py-spy> Sampling process 10 times a second. Press Control-C to exit.
+
+rang-core: warning: channels at 544.0-1087.9 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+rang-core: image: running
+rang-core: image: done in 4748.3 s
+rang-core: receipt run/receipts/image-20261209T122803Z.rang-receipt.json
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote raw flamegraph data to 'spy.txt'. Samples: 92868 Errors: 2056
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG

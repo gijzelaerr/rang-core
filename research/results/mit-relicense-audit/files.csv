@@ -787,3 +787,15 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/profile-full/summarise.py,372,a,-,-,-,0,-,-
+research/results/profile-full/scripts/procmon.py,103,a,-,-,-,0,-,-
+research/results/profile-full/scripts/spystat.py,83,a,-,-,-,0,-,-
+research/results/profile-full/scripts/apply.sh,24,a,-,-,-,0,-,-
+research/results/profile-full/scripts/build.sh,13,a,-,-,-,0,-,-
+research/results/profile-full/scripts/chain.sh,20,a,-,-,-,0,-,-
+research/results/profile-full/scripts/common.sh,25,a,-,-,-,0,-,-
+research/results/profile-full/scripts/copy.sh,7,a,-,-,-,0,-,-
+research/results/profile-full/scripts/flag.sh,16,a,-,-,-,0,-,-
+research/results/profile-full/scripts/image.sh,30,a,-,-,-,0,-,-
+research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
+research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
