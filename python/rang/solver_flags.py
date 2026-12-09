@@ -84,13 +84,42 @@ def _excluded(arr, fld, pos):
     return flag
 
 
+def residual_cells(arr, fld, pos, gains, gflags, fb):
+    """The residual `(n, nchan, 2)` complex64 and the excluded cells of field
+    rows `pos` from their prepared arrays `arr` (`fld.prepare` of the
+    undivided data: `data`, `model`, `weights`, `flag`); `gains` and `gflags`
+    are one interval's `(1, nfreq, nant, 2)` solutions."""
+    gains = np.ascontiguousarray(gains, np.complex128)
+    gflags = np.ascontiguousarray(gflags, np.uint8)
+    data = np.ascontiguousarray(arr["data"], np.complex64)
+    nrow, nchan = data.shape[:2]
+    model = np.ascontiguousarray(
+        np.broadcast_to(arr["model"], data.shape), np.complex64
+    )
+    res, bad = _ext().flag_residual_diag(
+        data.view(np.float32).reshape(-1),
+        model.view(np.float32).reshape(-1),
+        nrow,
+        nchan,
+        np.ascontiguousarray(fld.meta["ANTENNA1"][pos], np.uint32),
+        np.ascontiguousarray(fld.meta["ANTENNA2"][pos], np.uint32),
+        np.zeros(nrow, np.uint32),
+        fb,
+        gains.reshape(-1).view(np.float64),
+        gflags.reshape(-1),
+        1,
+        gains.shape[1],
+        fld.nant,
+    )
+    excl = _excluded(arr, fld, pos) | bad.reshape(nrow, nchan).astype(bool)
+    return res.view(np.complex64).reshape(nrow, nchan, 2), excl
+
+
 def _interval_residual(reader, fld, pos, sol, t, fb, block_rows):
     """The residual `(n, nchan, 2)` complex64 and the excluded cells of the
     field rows `pos` (one interval `t`)."""
-    nant = fld.nant
-    gains = np.ascontiguousarray(sol.gains[t : t + 1], np.complex128)
-    gflags = np.ascontiguousarray(sol.flags[t : t + 1], np.uint8)
-    nfreq = gains.shape[1]
+    gains = sol.gains[t : t + 1]
+    gflags = sol.flags[t : t + 1]
     res_parts, flag_parts = [], []
     divided = fld.model_divided
     fld.model_divided = False  # the residual of the undivided data
@@ -100,34 +129,41 @@ def _interval_residual(reader, fld, pos, sol, t, fb, block_rows):
             cols = {n: core_chunks.read_rows(reader, n, fld.rows[p]) for n in fld.cells}
             arr = fld.prepare(p, cols)
             del cols
-            data = np.ascontiguousarray(arr["data"], np.complex64)
-            nrow, nchan = data.shape[:2]
-            model = np.ascontiguousarray(
-                np.broadcast_to(arr["model"], data.shape), np.complex64
-            )
-            res, bad = _ext().flag_residual_diag(
-                data.view(np.float32).reshape(-1),
-                model.view(np.float32).reshape(-1),
-                nrow,
-                nchan,
-                np.ascontiguousarray(fld.meta["ANTENNA1"][p], np.uint32),
-                np.ascontiguousarray(fld.meta["ANTENNA2"][p], np.uint32),
-                np.zeros(nrow, np.uint32),
-                fb,
-                gains.reshape(-1).view(np.float64),
-                gflags.reshape(-1),
-                1,
-                nfreq,
-                nant,
-            )
-            res_parts.append(res.view(np.complex64).reshape(nrow, nchan, 2))
-            flag_parts.append(
-                _excluded(arr, fld, p) | bad.reshape(nrow, nchan).astype(bool)
-            )
-            del arr, data, model
+            res, excl = residual_cells(arr, fld, p, gains, gflags, fb)
+            res_parts.append(res)
+            flag_parts.append(excl)
+            del arr
     finally:
         fld.model_divided = divided
     return np.concatenate(res_parts), np.concatenate(flag_parts)
+
+
+def interval_flags(fld, pos, res, excl, s):
+    """`flag_residual_solver` on one interval (field rows `pos`, its residual
+    and excluded cells, `settings(cfg)` `s`): `(new (n, nchan) bool,
+    counts)`."""
+    m = fld.meta
+    nchan = res.shape[1]
+    _, dump = np.unique(m["TIME"][pos], return_inverse=True)
+    new, counts = _ext().flag_residual_solver(
+        np.ascontiguousarray(res).view(np.float32).reshape(-1),
+        np.ascontiguousarray(excl, np.uint8).reshape(-1),
+        len(pos),
+        nchan,
+        np.ascontiguousarray(m["ANTENNA1"][pos], np.uint32),
+        np.ascontiguousarray(m["ANTENNA2"][pos], np.uint32),
+        np.ascontiguousarray(dump, np.uint32),
+        fld.nant,
+        s["quartical"],
+        s["sigma"],
+        s["global_sigma"],
+        s["persist"],
+        s["block"],
+        s["guard"],
+        s["min_cells"],
+    )
+    new = new.reshape(len(pos), nchan).astype(bool)
+    return new, {k: int(v) for k, v in counts.items()}
 
 
 def flag_pass(fld, tb, sol, cfg, write=None):
@@ -141,7 +177,6 @@ def flag_pass(fld, tb, sol, cfg, write=None):
     fb = _freq_bins(sol, nchan)
     block_rows = max(1, BLOCK_CELLS // max(1, nchan * 4))
     tb = np.asarray(tb, np.int64)
-    m = fld.meta
     intervals = []
     totals = {"cells": 0, "input_flagged": 0, "added": 0}
     pending = []
@@ -153,27 +188,8 @@ def flag_pass(fld, tb, sol, cfg, write=None):
             if not len(pos):
                 continue
             res, excl = _interval_residual(reader, fld, pos, sol, t, fb, block_rows)
-            _, dump = np.unique(m["TIME"][pos], return_inverse=True)
-            new, counts = _ext().flag_residual_solver(
-                np.ascontiguousarray(res).view(np.float32).reshape(-1),
-                np.ascontiguousarray(excl, np.uint8).reshape(-1),
-                len(pos),
-                nchan,
-                np.ascontiguousarray(m["ANTENNA1"][pos], np.uint32),
-                np.ascontiguousarray(m["ANTENNA2"][pos], np.uint32),
-                np.ascontiguousarray(dump, np.uint32),
-                fld.nant,
-                s["quartical"],
-                s["sigma"],
-                s["global_sigma"],
-                s["persist"],
-                s["block"],
-                s["guard"],
-                s["min_cells"],
-            )
+            new, counts = interval_flags(fld, pos, res, excl, s)
             del res
-            new = new.reshape(len(pos), nchan).astype(bool)
-            counts = {k: int(v) for k, v in counts.items()}
             if counts["added"]:
                 pending.append((fld.rows[pos], new))
             intervals.append({"interval": int(t), **counts})

@@ -141,3 +141,82 @@ def test_or_flags_writes_every_correlation_before_the_apply(tmp_path):
     assert rec["cells_flagged_after"] - rec["cells_flagged_before"] == added
     assert int(flag.any(-1).sum()) == added
     assert applied["cells_flagged_before"] == applied["cells_flagged_after"]
+
+
+def _cells(sol):
+    return sorted(
+        (int(r), int(c))
+        for rr, new in sol.new_flags
+        for r, row in zip(rr, new)
+        for c in np.flatnonzero(row)
+    )
+
+
+@pytest.mark.parametrize(
+    "chunked,kept,dead",
+    [
+        (False, True, False),
+        (True, True, False),
+        (True, False, False),
+        (True, True, True),
+    ],
+)
+def test_the_fold_is_the_separate_pass_cell_for_cell(
+    tmp_path, monkeypatch, chunked, kept, dead
+):
+    """Issue #435: the flags computed in the Sd solve's last sweep (one
+    chunk; several chunks through `replayed_kept`; several through
+    `replayed`; an antenna flagged in the first scan, so flagged gains)
+    equal the separate pass's, which read the data again, and the gains
+    are the plain solve's."""
+    from rang import cal_chunks, core_chunks
+    from rang import solver_flags as _sf
+    from test_c5_selfcal import NCHAN
+
+    ms, rows, spikes = _spiked(tmp_path)
+    if dead:
+        flag, a1, a2, scan = columns(ms, "FLAG", "ANTENNA1", "ANTENNA2", "SCAN_NUMBER")
+        flag[((a1 == 2) | (a2 == 2)) & (scan == scan.min())] = True
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            t.putcol("FLAG", flag)
+    if not kept:
+        monkeypatch.setattr(cal_chunks, "KEPT_STATE_BYTES", 0)
+    budget = None
+    if chunked:  # chunks of 3 intervals of 15 rows
+        budget = core_chunks.ChainBudget(
+            chunk_bytes=core_chunks.CHAIN_ROW_BYTES * len(rows)
+            + core_chunks.CELL_BYTES["chain"] * 15 * 3 * NCHAN * 4
+        )
+    kw = {"budget": budget}
+    off = _solve(ms, rows, **kw)
+    passes = []
+    real = _sf.flag_pass
+    monkeypatch.setattr(
+        _sf, "flag_pass", lambda *a, **k: passes.append(1) or real(*a, **k)
+    )
+    calls = []
+    call = cal_selfcal._Fold.__call__
+    monkeypatch.setattr(
+        cal_selfcal._Fold,
+        "__call__",
+        lambda self, chunk, *a: calls.append(chunk.t0) or call(self, chunk, *a),
+    )
+    folded = _solve(ms, rows, solver_flags=ON, **kw)
+    assert not passes  # no second read
+    assert len(calls) == len(set(calls)) and (len(calls) > 1) == chunked
+    monkeypatch.setattr(cal_selfcal._Fold, "complete", lambda self: False)
+    separate = _solve(ms, rows, solver_flags=ON, **kw)
+    assert passes == [1]
+    for sol in (folded, separate):
+        assert np.array_equal(sol.gains, off.gains)
+        assert np.array_equal(sol.flags, off.flags)
+    assert _cells(folded) == _cells(separate)
+    assert dead or set(spikes) <= set(_cells(folded))
+    a, b = folded.settings["solver_flags"], separate.settings["solver_flags"]
+    assert a.pop("folded") and not b.pop("folded")
+    del a["seconds"], b["seconds"]
+    assert a == b
+    for (ra, na), (rb, nb) in zip(folded.new_flags, separate.new_flags, strict=True):
+        assert np.array_equal(ra, rb) and np.array_equal(na, nb)
+    if dead:
+        assert off.flags[..., 2, :].any()  # flagged gains in the exclusions
