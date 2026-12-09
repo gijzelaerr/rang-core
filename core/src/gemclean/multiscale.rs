@@ -973,6 +973,11 @@ struct Run<'a> {
     /// One per scale of a group convolved at once in [`Run::find_maxima`]
     /// (research/find-maxima-parallel.md).
     maxima_lanes: Vec<MaximaLane>,
+    /// Per scale: the rows its masked peak scan reads ([`searched_rows`]),
+    /// with the [`MaskKey`] of the mask they were found from (issue #412).
+    mask_rows: Vec<Option<(MaskKey, Vec<bool>)>>,
+    /// Bumped on every write to `masks`, so `mask_rows` sees the change.
+    masks_generation: u64,
     /// The most scales of a group at once, from the budget
     /// ([`maxima_at_once`]); None: as many as the convolver cache holds, and
     /// the maps are kept for the run.
@@ -990,13 +995,20 @@ thread_local! {
 
 /// A scale's work space in [`Run::find_maxima`]: the FFT rows and its
 /// convolved map, which every use overwrites where the scan reads it (in
-/// full without a mask; made on first use), and the rows the scan reads
-/// under a mask ([`searched_rows`]).
+/// full without a mask; made on first use).
 #[derive(Default)]
 struct MaximaLane {
     work: ConvolverBuffers,
     map: Vec<f64>,
-    rows: Vec<bool>,
+}
+
+/// Which mask [`Run::mask_of`] gives, and for the automatic masks, which
+/// state of them: [`Run::mask_rows`] is found again when it changes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MaskKey {
+    Auto(u64),
+    FitsScale,
+    Fits,
 }
 
 /// A channel's own convolution work space: the FFT rows and an `n × n`
@@ -1111,6 +1123,32 @@ impl Run<'_> {
         }
     }
 
+    /// The [`MaskKey`] of [`Run::mask_of`]`(s)`'s mask.
+    fn mask_key(&self) -> Option<MaskKey> {
+        if self.use_masks {
+            Some(MaskKey::Auto(self.masks_generation))
+        } else if !self.clean_scales.is_empty() {
+            Some(MaskKey::FitsScale)
+        } else {
+            self.clean.as_ref().map(|_| MaskKey::Fits)
+        }
+    }
+
+    /// Scale `s`'s searched rows under its mask, found again when the mask
+    /// changed ([`Run::mask_rows`]); None without a mask.
+    fn refresh_mask_rows(&mut self, s: usize) {
+        let Some(key) = self.mask_key() else {
+            return;
+        };
+        if matches!(&self.mask_rows[s], Some((k, _)) if *k == key) {
+            return;
+        }
+        let mut rows = self.mask_rows[s].take().map(|(_, r)| r).unwrap_or_default();
+        let mask = self.mask_of(s).expect("a key has a mask");
+        searched_rows(mask, self.n, scale_border(self.scales[s].scale), &mut rows);
+        self.mask_rows[s] = Some((key, rows));
+    }
+
     /// Scale `s`'s peak of its convolved map `conv`: inside the scale's
     /// border and the mask in force ([`Run::mask_of`]). Every search for a
     /// scale's peak goes through here; the sub-minor loop's position scan
@@ -1170,6 +1208,7 @@ impl Run<'_> {
             for &s in members {
                 if self.ensure_convolver(s)? {
                     self.convolutions += 1;
+                    self.refresh_mask_rows(s);
                 }
             }
             // Taken out for the group, so `mask_of` can borrow the run.
@@ -1200,16 +1239,13 @@ impl Run<'_> {
                         // `scale_peak` reads a pixel only where the mask is
                         // set, inside the border, so a row without one is
                         // never read and its inverse transform is skipped.
-                        match this.mask_of(s) {
-                            Some(mask) => {
-                                searched_rows(mask, n, scale_border(sc.scale), &mut lane.rows);
-                                c.apply_rows_into_with(
-                                    integrated,
-                                    &mut lane.map,
-                                    &mut lane.work,
-                                    &lane.rows,
-                                );
-                            }
+                        match this.mask_key().and(this.mask_rows[s].as_ref()) {
+                            Some((_, rows)) => c.apply_rows_into_with(
+                                integrated,
+                                &mut lane.map,
+                                &mut lane.work,
+                                rows,
+                            ),
                             None => c.apply_into_with(integrated, &mut lane.map, &mut lane.work),
                         }
                         &lane.map
@@ -1218,10 +1254,13 @@ impl Run<'_> {
                 })
                 .collect();
             #[cfg(test)]
-            for (&s, lane) in members.iter().zip(&lanes) {
-                if self.scales[s].scale != 0.0 && self.mask_of(s).is_some() {
-                    let skipped = lane
-                        .rows
+            for &s in members {
+                if self.scales[s].scale != 0.0
+                    && let Some(key) = self.mask_key()
+                {
+                    let (k, rows) = self.mask_rows[s].as_ref().expect("refreshed");
+                    assert!(*k == key, "the searched rows are of the mask in force");
+                    let skipped = rows
                         .chunks(2)
                         .filter(|pair| !pair.iter().any(|&v| v))
                         .count();
@@ -1682,6 +1721,8 @@ pub fn run_multiscale_masked<M: Measurement>(
         shape2n: Cache::new(count, capacities.2),
         lanes: (0..width).map(|_| Lane::default()).collect(),
         maxima_lanes: Vec::new(),
+        mask_rows: vec![None; count],
+        masks_generation: 0,
         maxima_width,
     };
     if ms.mask_bounds_scales
@@ -1729,6 +1770,7 @@ pub fn run_multiscale_masked<M: Measurement>(
             }
             None => vec![vec![false; n * n]; count],
         };
+        run.masks_generation += 1;
     }
     let mut another_prev = true;
     for sc in run.scales.iter_mut() {
@@ -2026,6 +2068,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                             run.masks[sel][p] = true;
                         }
                     }
+                    run.masks_generation += 1;
                 }
                 if ms.divergence_limit != 0.0 && maxv.abs() > first_peak * ms.divergence_limit {
                     diverging = true;
