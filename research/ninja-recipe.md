@@ -233,8 +233,11 @@ container and are not timing measurements.
   failed) and when it exits 2 (refused); its message carries the command's
   status (`returncode 1` or `returncode 2`). A caller that needs the
   difference reads the message or `state.json`.
-- **HOME.** `ninja` writes `~/.shinobi/workspace-owners.json` (and its lock)
-  in the user's home on every run.
+- **HOME.** `ninja` keeps `~/.shinobi/workspace-owners.json` (and its lock)
+  in the user's home. The pull request reports a write on every run; in WSL
+  on glacier the two files exist and the runs of 2026-12-09 (5.5) left their
+  modification times at 2026-12-04, so a write per run was not confirmed
+  here.
 - **Not run:** macOS, Stimela Ninja's `--sandbox`, containers, Slurm. Sandbox
   mode would move back only declared outputs, and the cabs declare none (the
   run directory and the MS are written in place), so it is not expected to
@@ -249,7 +252,11 @@ container and are not timing measurements.
   package. A future Stimela-2-only key in `rang-cabs.yaml` could break
   Ninja's loading; the CI job with the extra would catch it.
 
-### 5.4 Owner decisions (review of pull request #72, 2026-12-07)
+### 5.4 The pull request's questions for the owner
+
+The beta pins were accepted by the owner in the pull request on 2026-12-06,
+until a stable 0.2.0 is out. The rest are the recommendations of the review
+of 2026-12-07, which the owner can overrule; the port follows them.
 
 - The pytest job in CI keeps the extra, so the shinobi tests run on Linux.
 - The cabs stay in rang-core, one file for both runners; they are not

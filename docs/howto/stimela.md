@@ -67,7 +67,8 @@ would skip a step without asking rang.
 When a stage fails or is refused, `ninja` exits 1 in both cases and names the
 step and the command's own exit status (`returncode 1` failed, `returncode 2`
 refused). After the repair the same line resumes at that stage. `ninja` also
-writes `~/.shinobi/workspace-owners.json` in your home directory on every run.
+keeps a file of its own in your home directory,
+`~/.shinobi/workspace-owners.json`.
 
 ## Stimela 2
 
