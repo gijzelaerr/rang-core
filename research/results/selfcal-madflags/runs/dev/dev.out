@@ -14,3 +14,5 @@ HEAD is now at 84143ab0 selfcal-fastest: after merging main b51bec72, dev-cal di
 2026-12-09T12:12:02+02:00 start dev-cal base
 2026-12-09T12:42:27+02:00 end dev-cal base rc=0
 2026-12-09T12:42:27+02:00 start dev-cal branch
+2026-12-09T13:43:22+02:00 end dev-cal branch rc=0
+2026-12-09T13:43:22+02:00 dev done

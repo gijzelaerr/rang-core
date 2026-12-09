@@ -127,7 +127,8 @@ shared 8): dev-smoke and dev-smoke-sky equal in every MS column, flag version,
 gain table and image; the only `differences` are `image/summary.json` and
 `selfcal/summary.json`, whose changed fields are the venv path, the
 gemclean build's SHA-256 and gemclean's timing and memory telemetry inside
-`image-report.json` (the two arms ran from two venvs). dev-cal: see below.
+`image-report.json` (the two arms ran from two venvs). dev-cal: `differences: []`
+(calibrate 1,512 s base, 1,447 s branch; single runs, shared host).
 Unit tests: `tests/test_selfcal_madflags.py` (hash unchanged at the default,
 refusals, planted spikes found with the gains untouched, FLAG written in every
 correlation before the apply).
