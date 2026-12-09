@@ -15,7 +15,8 @@ the release notes are the section of this file for that version.
   it through `<job>.json.tmp` while the run starts, so `rang-core run` under `rang-core mcp` could fail at start
   with FileNotFoundError on that `.tmp` (Windows CI run 48309930942; the cause was the walk, not two writers of one
   job file). The MCP plan fingerprint skips vanished files the same way. A stress test (a thread replacing a job
-  file while the walk runs) failed 5/5 before the fix.
+  file while the walk runs): 0/200 passes before the fix, 200/200 after; the stdio MCP test passed
+  200/200 on both arms on glacier (the CI race did not reproduce locally).
 
 - GeMClean multiscale (issue #412): under a mask (`-auto-mask`, `-fits-mask`, `-fits-mask-scales`), `find_maxima`
   skips the inverse row transforms of each scale's convolution for row pairs its masked peak scan never reads (no

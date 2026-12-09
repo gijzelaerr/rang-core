@@ -830,7 +830,9 @@ def test_receipt_walk_survives_a_job_file_being_replaced(tmp_path):
     try:
         for i in range(400):
             record = core_cli._path_record(run, content=bool(i % 2))
-            assert record["files"] in (2, 3)
+            # stable.txt, plus the job file and its .tmp when the walk saw
+            # them: on Windows both names can be missing during a replace.
+            assert record["files"] in (1, 2, 3)
     finally:
         stop.set()
         t.join()
