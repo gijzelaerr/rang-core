@@ -10,14 +10,15 @@
 //! the sums are bit for bit those it gave: a cell is used when neither it nor
 //! its row is flagged; `w` is its weight (as f64) or 0; `w d` is NumPy's
 //! complex product of `w + 0i` and `d` (or 0): `(w d_r - 0 d_i, w d_i + 0
-//! d_r)`; per target, the block's rows (in their order, a stable sort) are
-//! reduced as `np.add.reduceat` reduces a segment: the first value plus
-//! NumPy's pairwise sum of the rest (`pairwise_real`, `pairwise_complex`;
-//! checked against NumPy 2.5 for every segment length to 80 and several
-//! larger), and that partial sum is added to the running sum
-//! (`sum[targets] += partial`). The targets
-//! run in parallel; each one's order is fixed, so the thread count changes
-//! no bit.
+//! d_r)`; per target, each of the block's rows (in their order, a stable
+//! sort) is added to the running sum in turn, as `np.add.at` adds them
+//! (issue #468). A target's sum is then the same sequential sum of its
+//! source rows in row order however the rows are cut into blocks, so the
+//! read block (`data.memory_limit_gb`) changes no bit. Until #468 the
+//! block's rows were reduced pairwise first (`np.add.reduceat`) and the
+//! partial sum added, which made the last bit depend on where blocks broke.
+//! The targets run in parallel; each one's order is fixed, so the thread
+//! count changes no bit either.
 
 use rayon::prelude::*;
 
@@ -94,121 +95,11 @@ fn check(b: &Block, s: &Sums) -> Result<(), String> {
     Ok(())
 }
 
-/// NumPy's `np.add.reduce` of one segment along the reduced axis
-/// (`np.add.reduceat`): the first value, plus the pairwise sum of the rest.
-fn segment_real(a: &[f64]) -> f64 {
-    match a.len() {
-        0 => 0.0,
-        1 => a[0],
-        _ => a[0] + pairwise_real(&a[1..]),
-    }
-}
-
-/// The complex [`segment_real`]: real and imaginary parts as NumPy's
-/// complex pairwise sum takes them.
-fn segment_complex(re: &[f64], im: &[f64]) -> (f64, f64) {
-    match re.len() {
-        0 => (0.0, 0.0),
-        1 => (re[0], im[0]),
-        _ => {
-            let (r, i) = pairwise_complex(&re[1..], &im[1..]);
-            (re[0] + r, im[0] + i)
-        }
-    }
-}
-
-/// NumPy's `pairwise_sum` of doubles: under 8 values in order from -0, up
-/// to 128 in eight running sums combined as a tree, larger halves (cut at a
-/// multiple of 8) summed apart.
-fn pairwise_real(a: &[f64]) -> f64 {
-    let n = a.len();
-    if n < 8 {
-        let mut res = -0.0;
-        for &x in a {
-            res += x;
-        }
-        res
-    } else if n <= 128 {
-        let mut r = [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]];
-        let end = n - n % 8;
-        let mut i = 8;
-        while i < end {
-            for k in 0..8 {
-                r[k] += a[i + k];
-            }
-            i += 8;
-        }
-        let mut res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
-        while i < n {
-            res += a[i];
-            i += 1;
-        }
-        res
-    } else {
-        let mut n2 = n / 2;
-        n2 -= n2 % 8;
-        pairwise_real(&a[..n2]) + pairwise_real(&a[n2..])
-    }
-}
-
-/// NumPy's complex `pairwise_sum`, counted in doubles (two per value): four
-/// values per block of eight doubles.
-fn pairwise_complex(re: &[f64], im: &[f64]) -> (f64, f64) {
-    let n = 2 * re.len();
-    if n < 8 {
-        let (mut rr, mut ri) = (-0.0, -0.0);
-        for (&x, &y) in re.iter().zip(im) {
-            rr += x;
-            ri += y;
-        }
-        (rr, ri)
-    } else if n <= 128 {
-        let mut r = [re[0], im[0], re[1], im[1], re[2], im[2], re[3], im[3]];
-        let end = n - n % 8;
-        let mut i = 8;
-        while i < end {
-            for k in 0..4 {
-                r[2 * k] += re[i / 2 + k];
-                r[2 * k + 1] += im[i / 2 + k];
-            }
-            i += 8;
-        }
-        let mut rr = (r[0] + r[2]) + (r[4] + r[6]);
-        let mut ri = (r[1] + r[3]) + (r[5] + r[7]);
-        while i < n {
-            rr += re[i / 2];
-            ri += im[i / 2];
-            i += 2;
-        }
-        (rr, ri)
-    } else {
-        let mut n2 = n / 2;
-        n2 -= n2 % 8;
-        let h = n2 / 2;
-        let (a, b) = pairwise_complex(&re[..h], &im[..h]);
-        let (c, d) = pairwise_complex(&re[h..], &im[h..]);
-        (a + c, b + d)
-    }
-}
-
 /// Add block `b`'s weighted sums to `s` (see the module notes).
 pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
     check(b, s)?;
     let nc = b.ncell;
-    // Each target's rows, in block order (a stable counting sort).
-    let mut count = vec![0usize; s.ntarget + 1];
-    for &t in b.target {
-        count[t as usize + 1] += 1;
-    }
-    for i in 0..s.ntarget {
-        count[i + 1] += count[i];
-    }
-    let mut rows = vec![0usize; b.nrow];
-    let mut fill = count.clone();
-    for (r, &t) in b.target.iter().enumerate() {
-        rows[fill[t as usize]] = r;
-        fill[t as usize] += 1;
-    }
+    let (count, rows) = rows_by_target(b.target, s.ntarget);
     let with_data = b.data.is_some();
     let empty: &mut [f64] = &mut [];
     let swd: &mut [f64] = match s.swd.as_deref_mut() {
@@ -225,21 +116,9 @@ pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
         .zip(swd_chunks.par_iter_mut())
         .enumerate()
         .for_each(|(t, ((sw, swm), swd))| {
-            let mine = &rows[count[t]..count[t + 1]];
-            if mine.is_empty() {
-                return;
-            }
-            let m = mine.len();
-            // The block's values of this target, per cell (cell-major).
-            let mut w = vec![0.0f64; nc * m];
-            let mut mr = vec![0.0f64; nc * m];
-            let mut mi = vec![0.0f64; nc * m];
-            let (mut dr, mut di) = if with_data {
-                (vec![0.0f64; nc * m], vec![0.0f64; nc * m])
-            } else {
-                (Vec::new(), Vec::new())
-            };
-            for (k, &r) in mine.iter().enumerate() {
+            // This target's rows in block order, each added to the running
+            // sums in turn.
+            for &r in &rows[count[t]..count[t + 1]] {
                 let skip = b.skip[r] != 0;
                 let base = r * nc;
                 for j in 0..nc {
@@ -251,31 +130,18 @@ pub fn accumulate(b: &Block, s: &mut Sums) -> Result<(), String> {
                     } else {
                         (0.0, 0.0)
                     };
-                    let at = j * m + k;
-                    w[at] = wv;
-                    mr[at] = wv * re - 0.0 * im;
-                    mi[at] = wv * im + 0.0 * re;
+                    sw[j] += wv;
+                    swm[2 * j] += wv * re - 0.0 * im;
+                    swm[2 * j + 1] += wv * im + 0.0 * re;
                     if let Some(d) = b.data {
                         let (re, im) = if used {
                             (d[2 * i] as f64, d[2 * i + 1] as f64)
                         } else {
                             (0.0, 0.0)
                         };
-                        dr[at] = wv * re - 0.0 * im;
-                        di[at] = wv * im + 0.0 * re;
+                        swd[2 * j] += wv * re - 0.0 * im;
+                        swd[2 * j + 1] += wv * im + 0.0 * re;
                     }
-                }
-            }
-            for j in 0..nc {
-                let cell = j * m..(j + 1) * m;
-                sw[j] += segment_real(&w[cell.clone()]);
-                let (re, im) = segment_complex(&mr[cell.clone()], &mi[cell.clone()]);
-                swm[2 * j] += re;
-                swm[2 * j + 1] += im;
-                if with_data {
-                    let (re, im) = segment_complex(&dr[cell.clone()], &di[cell]);
-                    swd[2 * j] += re;
-                    swd[2 * j + 1] += im;
                 }
             }
         });
@@ -309,8 +175,9 @@ fn rows_by_target(target: &[i64], ntarget: usize) -> (Vec<usize>, Vec<usize>) {
 /// is `wg = 0.5 (w_0 + w_3)` where `used_0` and `used_3`, else 0, the same
 /// on the four correlations (times 1, NumPy's `* np.ones(4)`); `wg m_k` is
 /// NumPy's complex product of `wg + 0i` with the model as given (not zeroed
-/// under a flag, so a NaN model there stays NaN, as in NumPy). The sums are
-/// reduced per target as in [`accumulate`], bit for bit NumPy's.
+/// under a flag, so a NaN model there stays NaN, as in NumPy). Each row is
+/// added to the running sums in turn as in [`accumulate`], bit for bit
+/// NumPy's `np.add.at`.
 pub fn accumulate_gauge(b: &Block, s: &mut Sums) -> Result<(), String> {
     check(b, s)?;
     if b.data.is_some() || s.swd.is_some() {
@@ -329,16 +196,7 @@ pub fn accumulate_gauge(b: &Block, s: &mut Sums) -> Result<(), String> {
         .zip(s.swm.par_chunks_mut(2 * nc))
         .enumerate()
         .for_each(|(t, (sg, swg))| {
-            let mine = &rows[count[t]..count[t + 1]];
-            if mine.is_empty() {
-                return;
-            }
-            let m = mine.len();
-            // Per channel the shared weight; per cell the product (cell-major).
-            let mut wg = vec![0.0f64; nchan * m];
-            let mut mr = vec![0.0f64; nc * m];
-            let mut mi = vec![0.0f64; nc * m];
-            for (k, &r) in mine.iter().enumerate() {
+            for &r in &rows[count[t]..count[t + 1]] {
                 let skip = b.skip[r] != 0;
                 let base = r * nc;
                 for c in 0..nchan {
@@ -348,25 +206,14 @@ pub fn accumulate_gauge(b: &Block, s: &mut Sums) -> Result<(), String> {
                     let w0 = if used0 { b.weights[i0] as f64 } else { 0.0 };
                     let w3 = if used3 { b.weights[i0 + 3] as f64 } else { 0.0 };
                     let g = if used0 && used3 { 0.5 * (w0 + w3) } else { 0.0 } * 1.0;
-                    wg[c * m + k] = g;
                     for p in 0..4 {
                         let i = i0 + p;
+                        let j = 4 * c + p;
                         let (re, im) = (b.model[2 * i] as f64, b.model[2 * i + 1] as f64);
-                        let at = (4 * c + p) * m + k;
-                        mr[at] = g * re - 0.0 * im;
-                        mi[at] = g * im + 0.0 * re;
+                        sg[j] += g;
+                        swg[2 * j] += g * re - 0.0 * im;
+                        swg[2 * j + 1] += g * im + 0.0 * re;
                     }
-                }
-            }
-            for c in 0..nchan {
-                let sum = segment_real(&wg[c * m..(c + 1) * m]);
-                for p in 0..4 {
-                    let j = 4 * c + p;
-                    sg[j] += sum;
-                    let cell = j * m..(j + 1) * m;
-                    let (re, im) = segment_complex(&mr[cell.clone()], &mi[cell]);
-                    swg[2 * j] += re;
-                    swg[2 * j + 1] += im;
                 }
             }
         });
@@ -412,5 +259,102 @@ mod tests {
         assert_eq!(sw[3], 0.0 + 8.0); // row 0 cell 1 flagged
         assert_eq!(sw[0], 3.0);
         assert_eq!(swd[0], 3.0 * (data[4] as f64));
+    }
+
+    /// Pseudo-random f32 in [-1, 1) (a 64-bit LCG), for the block test.
+    fn lcg(state: &mut u64) -> f32 {
+        *state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((*state >> 40) as f32) / (1u64 << 23) as f32 - 1.0
+    }
+
+    /// The sums of `nrow` rows accumulated in blocks of `step` rows (`gauge`:
+    /// `accumulate_gauge`; `with_data` false: no data summed), as bits.
+    #[allow(clippy::too_many_arguments)]
+    fn sums_in_blocks(
+        step: usize,
+        nrow: usize,
+        ncell: usize,
+        ntarget: usize,
+        cols: &(Vec<f32>, Vec<f32>, Vec<f32>, Vec<u8>, Vec<u8>, Vec<i64>),
+        with_data: bool,
+        gauge: bool,
+    ) -> Vec<u64> {
+        let (data, model, weights, flag, skip, target) = cols;
+        let out = ntarget * ncell;
+        let (mut sw, mut swd, mut swm) = (vec![0.0; out], vec![0.0; 2 * out], vec![0.0; 2 * out]);
+        let mut r0 = 0;
+        while r0 < nrow {
+            let r1 = (r0 + step).min(nrow);
+            let (c0, c1) = (r0 * ncell, r1 * ncell);
+            let b = Block {
+                nrow: r1 - r0,
+                ncell,
+                data: (with_data && !gauge).then(|| &data[2 * c0..2 * c1]),
+                model: &model[2 * c0..2 * c1],
+                weights: &weights[c0..c1],
+                flag: &flag[c0..c1],
+                skip: &skip[r0..r1],
+                target: &target[r0..r1],
+            };
+            let mut s = Sums {
+                ntarget,
+                sw: &mut sw,
+                swd: (with_data && !gauge).then_some(&mut swd[..]),
+                swm: &mut swm,
+            };
+            if gauge {
+                accumulate_gauge(&b, &mut s).unwrap();
+            } else {
+                accumulate(&b, &mut s).unwrap();
+            }
+            r0 = r1;
+        }
+        sw.iter()
+            .chain(&swd)
+            .chain(&swm)
+            .map(|v| v.to_bits())
+            .collect()
+    }
+
+    #[test]
+    fn one_block_equals_many_blocks_bit_for_bit() {
+        // Issue #468: 6 targets of 40 rows each, interleaved as baselines
+        // are in time, 3 channels of 4 correlations, some cells flagged and
+        // some rows skipped; any cut into blocks gives the bits of one block.
+        let (ntarget, per, ncell) = (6, 40, 12);
+        let nrow = ntarget * per;
+        let mut st = 0x5eed_u64;
+        let mut cols = (
+            (0..2 * nrow * ncell)
+                .map(|_| lcg(&mut st) * 37.0)
+                .collect::<Vec<_>>(),
+            (0..2 * nrow * ncell)
+                .map(|_| lcg(&mut st) * 5.0)
+                .collect::<Vec<_>>(),
+            (0..nrow * ncell)
+                .map(|_| lcg(&mut st).abs() * 3.0 + 0.1)
+                .collect::<Vec<_>>(),
+            (0..nrow * ncell)
+                .map(|_| (lcg(&mut st) > 0.8) as u8)
+                .collect::<Vec<_>>(),
+            (0..nrow)
+                .map(|_| (lcg(&mut st) > 0.9) as u8)
+                .collect::<Vec<_>>(),
+            (0..nrow).map(|r| (r % ntarget) as i64).collect::<Vec<_>>(),
+        );
+        // Two targets out of turn, so a block holds a target's rows apart.
+        cols.5.swap(7, 100);
+        for (with_data, gauge) in [(true, false), (false, false), (false, true)] {
+            let whole = sums_in_blocks(nrow, nrow, ncell, ntarget, &cols, with_data, gauge);
+            for step in [1, 2, 3, 7, 13, 50, nrow - 1] {
+                let got = sums_in_blocks(step, nrow, ncell, ntarget, &cols, with_data, gauge);
+                assert!(
+                    got == whole,
+                    "blocks of {step} rows (data {with_data}, gauge {gauge}) differ from one block"
+                );
+            }
+        }
     }
 }
