@@ -1,0 +1,80 @@
+{
+ "fn": "solve_pol",
+ "ms": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/dev-cal.ms",
+ "term": {
+  "type": "Xf",
+  "name": "Xf",
+  "fields": [
+   1
+  ],
+  "solint": "inf",
+  "combine": "scan",
+  "refant": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "refantmode": "flex",
+  "minsnr": 3.0,
+  "minblperant": 4,
+  "uvrange": ">150",
+  "preapply": [
+   "K",
+   "G",
+   "B",
+   "Gpol",
+   "Kcross"
+  ],
+  "interp": [
+   "linear",
+   "linear",
+   "linear",
+   "linear",
+   "nearest"
+  ],
+  "parang": true,
+  "frame": "casa",
+  "receptor_angle": -1.5707963267948966,
+  "model": "column",
+  "model_column": "MODEL_DATA"
+ },
+ "field": 1,
+ "tables": {
+  "K": {
+   "path": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/run/calibrate/K",
+   "type": "K"
+  },
+  "G": {
+   "path": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/run/calibrate/G",
+   "type": "G"
+  },
+  "B": {
+   "path": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/run/calibrate/B",
+   "type": "B"
+  },
+  "Gpol": {
+   "path": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/run/calibrate/Gpol",
+   "type": "Gpol"
+  },
+  "Kcross": {
+   "path": "/home/gijs/rang-data/outputs/20261210-df-determinism/bench/k/run/calibrate/Kcross",
+   "type": "KCROSS"
+  }
+ },
+ "common": {
+  "model_column": "MODEL_DATA",
+  "weight_column": null,
+  "average_time": true,
+  "average_freq": true,
+  "casa_phase_weights": true
+ },
+ "budget": {
+  "chunk_bytes": 7829476672,
+  "fixed_bytes": 760457920,
+  "limit_gb": 8.0,
+  "chunk_rows": null,
+  "limit_text": "8",
+  "cell_bytes": 96
+ },
+ "solve_calwt": false
+}

@@ -1,0 +1,11 @@
+build 384 s
+2026-12-10T17:32:10+02:00 arm a threads 8 env  args  rc 0 wall 947 s
+2026-12-10T17:48:06+02:00 arm b threads 8 env  args --expect /home/gijs/rang-data/outputs/20261210-df-determinism/bench/a/bench.json rc 0 wall 956 s
+2026-12-10T18:12:21+02:00 arm c threads 8 env  args --expect /home/gijs/rang-data/outputs/20261210-df-determinism/bench/a/bench.json --set data.memory_limit_gb=2.4 rc 0 wall 1455 s
+2026-12-10T18:37:19+02:00 arm d threads 2 env  args --expect /home/gijs/rang-data/outputs/20261210-df-determinism/bench/a/bench.json rc 0 wall 1498 s
+2026-12-10T18:54:40+02:00 arm k threads 8 keep dumpwrap rc 0 wall 1004 s
+2026-12-10T19:07:36+02:00 df_blocks plan rc 0 wall 776 s
+2026-12-10T19:07:36+02:00 df_blocks cross rc 0 wall 0 s
+2026-12-10T19:09:17+02:00 df_blocks compare rc 0
+2026-12-10T19:25:55+02:00 df_blocks cross rc 0 wall 998 s
+2026-12-10T19:45:13+02:00 arm e threads 8 env RANG_CAL_CONCURRENT=0 args --expect /home/gijs/rang-data/outputs/20261210-df-determinism/bench/c/bench.json --set data.memory_limit_gb=2.4 rc 0 wall 2216 s
