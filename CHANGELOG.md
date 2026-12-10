@@ -26,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core config check` (#324, #327, #329, #333): reports every problem at once (refusals, missing files and
+  the MS checks together; checks that need resolved fields are named as "not checked" instead of hidden); one
+  bad term type gives one error, not one per reference to its list's names, and references to a missing term
+  name collapse into one line; refuses a `flag.column` or explicit `image.column` the MS lacks unless an earlier
+  stage of the run writes it; `--all` help and docs now say it checks for every stage. Messages and checks
+  only, no output changes.
 - Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
   task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
   `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only

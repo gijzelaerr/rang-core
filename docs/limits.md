@@ -218,7 +218,7 @@ learned stage that you can turn on:
 - Options refused for now: `solnorm: true`, `calmode: a`, `gainfield` on
   pre-applied tables, `complex` terms mixed with K, G, B, A, F; complex gains
   are never transferred to a target (`rang-core config check --all CONFIG`
-  lists what is refused).
+  refuses those the configuration sets, for every stage).
 
 ## Self-calibration
 

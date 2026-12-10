@@ -78,12 +78,17 @@ CALIBRATE_SECTIONS = ("primary", "secondary", "polcal")
 
 
 class ConfigError(ValueError):
-    """A configuration that cannot run: every schema error and refusal."""
+    """A configuration that cannot run: every schema error and refusal, and
+    (from `config check`, issue #324) what its input files and the MS
+    refuse (`problems`, messages) and a `not checked` line for what needs
+    these fixed first."""
 
-    def __init__(self, errors, refusals=(), source=None):
+    def __init__(self, errors, refusals=(), source=None, problems=(), skipped=None):
         self.errors = list(errors)
         self.refusals = list(refusals)
         self.source = source
+        self.problems = list(problems)
+        self.skipped = skipped
         super().__init__(self.report())
 
     def report(self):
@@ -98,6 +103,11 @@ class ConfigError(ValueError):
                 f"  {r.path}: {r.text} (task {r.task}: {TASKS[r.task]})"
                 for r in self.refusals
             ]
+        if self.problems:
+            lines.append(f"{where}refused for the input files or the MS:")
+            lines += [f"  {line}" for p in self.problems for line in p.splitlines()]
+        if self.skipped:
+            lines.append(f"not checked: {self.skipped}")
         return "\n".join(lines)
 
 
@@ -1696,23 +1706,48 @@ def resolve(raw):
     errors += _selfcal_errors(config["selfcal"])
     if config["apply"]["column"] == "DATA":
         errors.append(("apply.column", "DATA is never written"))
+    # A term list with an error is replaced by its default (`_check`), so
+    # its names are gone; the names it was given still count for the
+    # references, which would otherwise repeat that one error (issue #327).
+    known = set(names)
+    for section in CALIBRATE_SECTIONS:
+        prefix = f"calibrate.{section}.terms"
+        if any(str(path).startswith(prefix) for path, _ in errors):
+            known.update(_raw_term_names(raw, section))
+    missing = {}
     for section in CALIBRATE_SECTIONS:
         for i, term in enumerate(config["calibrate"][section]["terms"]):
             for j, name in enumerate(term.get("preapply", [])):
-                if name not in names:
-                    errors.append(
-                        (
-                            f"calibrate.{section}.terms[{i}].preapply[{j}]",
-                            f"no term named {name!r}",
-                        )
-                    )
+                if name not in known:
+                    where = f"calibrate.{section}.terms[{i}].preapply[{j}]"
+                    missing.setdefault(name, []).append(where)
     for i, target in enumerate(config["apply"]["targets"]):
         for j, name in enumerate(target.get("tables") or []):
-            if name not in names:
-                errors.append(
-                    (f"apply.targets[{i}].tables[{j}]", f"no term named {name!r}")
-                )
+            if name not in known:
+                missing.setdefault(name, []).append(f"apply.targets[{i}].tables[{j}]")
+    for name, where in missing.items():  # one line per missing name
+        also = f" (also used in {', '.join(where[1:])})" if len(where) > 1 else ""
+        errors.append((where[0], f"no term named {name!r}{also}"))
     return config, errors
+
+
+def _raw_term_names(raw, section):
+    """The names the raw `calibrate.<section>.terms` gives its terms (a
+    term's `name`, else its `type`), whatever their other values."""
+    cal = raw.get("calibrate") if isinstance(raw, dict) else None
+    block = cal.get(section) if isinstance(cal, dict) else None
+    terms = block.get("terms") if isinstance(block, dict) else None
+    out = set()
+    for term in terms if isinstance(terms, list) else []:
+        if isinstance(term, str):
+            out.add(term)
+        elif isinstance(term, dict):
+            name = term.get("name")
+            if not isinstance(name, str):
+                name = term.get("type")
+            if isinstance(name, str):
+                out.add(name)
+    return out
 
 
 # -- what is not implemented yet --------------------------------------------------

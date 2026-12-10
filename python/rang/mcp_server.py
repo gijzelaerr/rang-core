@@ -89,7 +89,7 @@ def build(roots=(), allow_write=False, tools=None):
         """Validate a rang-core configuration (rang-core config check): every
         schema error and refusal at once. With ms, also resolve its fields
         against that MS and run the preflight. stages: any of flag, calibrate,
-        apply, image, selfcal (default run.stages)."""
+        apply, image, selfcal (default run.stages); all_stages: every stage."""
         return tools.config_check(config, ms, stages, all_stages)
 
     def run_status(run_dir: str | None = None, ms: str | None = None) -> dict[str, Any]:

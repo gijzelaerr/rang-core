@@ -53,7 +53,7 @@ frozen E2-B configuration on LUNO) are complete files to start from.
 
 ```sh
 rang-core config check config.yaml my.ms
-rang-core config check config.yaml my.ms --all    # also what no stage can run yet
+rang-core config check config.yaml my.ms --all    # for every stage, not only run.stages
 ```
 
 It validates the whole file and resolves every field against the MS, reports

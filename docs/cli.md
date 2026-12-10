@@ -7,7 +7,7 @@
 YAML configuration (schema `rang-config`, version 1; every key and default
 is listed under `config` below) drives every stage. The commands validate
 the whole configuration first and refuse what is not implemented yet
-(`rang-core config check --all CONFIG` lists it). Today `flag` runs the Tricolour port and
+(`rang-core config check --all CONFIG` checks the configuration for every stage). Today `flag` runs the Tricolour port and
 writes FLAG, `calibrate` writes calibrator models (setjy, manual, lsm) to
 MODEL_DATA and either solves the `complex` term into a QuartiCal gain store
 or runs CARACal's K, G, B, A and F terms in order into CASA tables, its A
@@ -576,7 +576,9 @@ options:
   --stage {flag,calibrate,apply,image,selfcal}
                         check for these stages (default: run.stages;
                         repeatable)
-  --all                 list what every stage cannot run yet
+  --all                 check for every stage, not only run.stages: refuses
+                        what this configuration sets that any stage cannot run
+                        yet
 ```
 
 ## `formats`
