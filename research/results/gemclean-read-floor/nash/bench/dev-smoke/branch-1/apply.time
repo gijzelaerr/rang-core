@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261210-gemclean-read-floor/venv-branch/bin/rang-core apply /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/branch-1/dev-smoke.yaml /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/branch-1/dev-smoke.ms --run-dir /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/branch-1/run"
+	User time (seconds): 45.42
+	System time (seconds): 12.69
+	Percent of CPU this job got: 144%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:40.24
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4771532
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4089599
+	Voluntary context switches: 774
+	Involuntary context switches: 146
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 4934008
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
