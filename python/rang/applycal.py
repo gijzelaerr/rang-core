@@ -195,9 +195,10 @@ def _median_over_channels(ws):
     element at index (n - 1) // 2 of the sorted channel values, so the lower
     of the two middle values for an even n (measured after run -02 of
     research/c4b-apply-ms.md: CASA's WEIGHT equals it on every value; the
-    upper one missed by up to 9.5e-3)."""
-    n = ws.shape[1]
-    return np.sort(ws, axis=1)[:, (n - 1) // 2, :]
+    upper one missed by up to 9.5e-3). `np.partition` puts that element
+    where the sort would, NaN last as the sort does (issue #469)."""
+    k = (ws.shape[1] - 1) // 2
+    return np.partition(ws, k, axis=1)[:, k, :]
 
 
 def _b_scale(table, interp, spw, table_field, nant, times):
@@ -222,7 +223,11 @@ def _b_scale(table, interp, spw, table_field, nant, times):
 
 
 def _weight_scale(kind, table, interp, spw, table_field, chunk, freqs, nant):
-    """(rows, chan or 1, 4) float32 weight scale of one table on one group."""
+    """(rows, chan or 1, 4) float32 weight scale of one table on one group.
+    A G or T table with one solution channel has the same value on every
+    data channel (the kernel's frequency resampling of one channel returns
+    it for every channel), so it is evaluated at the first channel only and
+    returned as (rows, 1, 4) (issue #469)."""
     a1, a2, time = chunk["ANTENNA1"], chunk["ANTENNA2"], chunk["TIME"]
     if kind == "B":
         uniq, inv = np.unique(time, return_inverse=True)
@@ -238,6 +243,8 @@ def _weight_scale(kind, table, interp, spw, table_field, chunk, freqs, nant):
             axis=-1,
         )
         return out[:, None, :].astype(np.float32)
+    if len(table.solution_frequencies(spw)) == 1:
+        freqs = freqs[:1]
     ones = np.ones((len(time), len(freqs), 4), np.complex64)
     g, _ = cal_apply.apply(
         ones,
@@ -408,15 +415,16 @@ def _read_chunk(source, start, nrow, ctxs):
     if not fresh and not inputs["all"]:
         inputs["old"] = read(column, start, nrow)
     inputs["weights"] = None
-    # read only where a group with calwt has rows, as its own pass would
+    # read only where a group with calwt has rows, as its own pass would.
+    # WEIGHT and WEIGHT_SPECTRUM are not read here: calwt resets them from
+    # SIGMA, so only the rows it does not write need their old values,
+    # which `_keep_old` reads when there are any (issue #469).
     if any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels)):
         inputs["weights"] = {
             "sigma": read("SIGMA", start, nrow),
             "sigsp": (
                 read("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
             ),
-            "weight": read("WEIGHT", start, nrow),
-            "wspec": read("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
         }
     return inputs
 
@@ -424,16 +432,26 @@ def _read_chunk(source, start, nrow, ctxs):
 def _keep_old(source, part, column):
     """`part` with the old values of the output column written into the rows
     a table did not cover, when `_compute_chunk` held no old value there
-    (`part['keep']`, removed here with `part['nrow']`). Reads `source`, so
-    it runs on the thread that owns it, before the chunk is written."""
+    (`part['keep']`, removed here with `part['nrow']`), and the old WEIGHT
+    and WEIGHT_SPECTRUM in the rows calwt did not write (`part['wkeep']`;
+    issue #469). Reads `source`, so it runs on the thread that owns it,
+    before the chunk is written."""
     if part is None:
         return None
     idx = part.pop("keep", None)
     nrow = part.pop("nrow", None)
-    if idx is not None:
-        from .core_chunks import _getter
+    widx = part.pop("wkeep", None)
+    if idx is None and widx is None:
+        return part
+    from .core_chunks import _getter
 
-        part["out"][idx] = _getter(source)(column, part["start"], nrow)[idx]
+    read = _getter(source)
+    if idx is not None:
+        part["out"][idx] = read(column, part["start"], nrow)[idx]
+    if widx is not None:
+        part["weight"][widx] = read("WEIGHT", part["start"], nrow)[widx]
+        if part["wspec"] is not None:
+            part["wspec"][widx] = read("WEIGHT_SPECTRUM", part["start"], nrow)[widx]
     return part
 
 
@@ -478,6 +496,14 @@ def _compute_chunk(inputs, ctxs):
             "groups": [None] * len(ctxs),
         }
     data, flag, weights = inputs["data"], inputs["flag"], inputs["weights"]
+    if weights is not None:
+        # filled by calwt in its rows, by `_keep_old` in the others
+        weights = {
+            **weights,
+            "weight": np.empty((nrow, data.shape[2]), np.float32),
+            "wspec": np.empty(data.shape, np.float32) if first.spectrum else None,
+            "done": np.zeros(nrow, bool),
+        }
     if fresh:
         out = np.array(data, np.complex64)  # clearcal's copy of DATA
     elif inputs["all"]:
@@ -503,6 +529,7 @@ def _compute_chunk(inputs, ctxs):
                 "uncovered": sorted(uncovered),
             }
         )
+    wkeep = np.flatnonzero(~weights["done"]) if weighted else None
     return {
         "start": start,
         "out": out,
@@ -511,6 +538,7 @@ def _compute_chunk(inputs, ctxs):
         "wspec": weights["wspec"] if weighted else None,
         "groups": groups,
         "keep": np.concatenate(keep) if keep else None,
+        "wkeep": wkeep if wkeep is not None and len(wkeep) else None,
         "nrow": nrow,
     }
 
@@ -530,6 +558,8 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
     rows_sel = np.flatnonzero(sel)
     for fid, ddid in np.unique(keys, axis=0):
         idx = rows_sel[(keys[:, 0] == fid) & (keys[:, 1] == ddid)]
+        # every row of the chunk: views, not copies (issue #469)
+        rows = slice(None) if len(idx) == len(sel) else idx
         spw = info["spw_of_ddid"][int(ddid)]
         freqs = info["chan_freq"][spw]
         use, strict_flag = [], False
@@ -543,7 +573,7 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
             else:
                 uncovered.add((i, int(fid), spw))
                 strict_flag |= ctx.applymode == "calflagstrict"
-        group = {k: v[idx] for k, v in c.items()}
+        group = {k: v[rows] for k, v in c.items()}
         if len(use) < len(tables):
             # `VisEquation::VBOKforCalApply` fails when any term has
             # no calibration for the buffer: `Calibrater::correct2`
@@ -556,8 +586,8 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
             continue
         if tables:
             got, gflag = cal_apply.apply(
-                data[idx],
-                flag[idx],
+                data[rows],
+                flag[rows],
                 group["TIME"],
                 group["ANTENNA1"],
                 group["ANTENNA2"],
@@ -570,7 +600,7 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
                 table_fields=[maps[i][int(fid)] for i in use],
             )
         else:
-            got, gflag = data[idx], flag[idx]
+            got, gflag = data[rows], flag[rows]
         if ctx.parang:
             angles = cal_pol.table_angles(
                 ctx.angle_tables[int(fid)],
@@ -580,19 +610,17 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
             )
             got = cal_pol.rotate(got, *angles, inverse=True)
             gflag = cal_pol.spread_flags(gflag, ctx.parang_flags)
-        out[idx] = got
-        new_flag[idx] = gflag
+        out[rows] = got
+        new_flag[rows] = gflag
         if ctx.write_weights:
             sigma, sigsp = weights["sigma"], weights["sigsp"]
-            if spectrum:
-                _, ws = _reset_weights(
-                    sigma[idx],
-                    None if sigsp is None else sigsp[idx],
-                    nchan,
-                    True,
-                )
+            if spectrum and sigsp is not None:
+                _, ws = _reset_weights(sigma[rows], sigsp[rows], nchan, True)
             else:
-                ws, _ = _reset_weights(sigma[idx], None, nchan, False)
+                # SIGMA per row: every channel holds the same value, so the
+                # spectrum stays (rows, 1, 4) while every scale does too
+                # (issue #469)
+                ws, _ = _reset_weights(sigma[rows], None, nchan, False)
                 ws = ws[:, None, :]
             for i in use:
                 if not ctx.weighted[i]:
@@ -611,10 +639,13 @@ def _correct(ctx, c, sel, data, flag, out, new_flag, weights, keep):
                     s = s[:, :1, :]
                 ws = (ws * s).astype(np.float32)
             if spectrum:
-                weights["wspec"][idx] = ws
-                weights["weight"][idx] = _median_over_channels(ws)
+                weights["wspec"][rows] = ws  # broadcast over the channels
+                weights["weight"][rows] = (
+                    ws[:, 0, :] if ws.shape[1] == 1 else _median_over_channels(ws)
+                )
             else:
-                weights["weight"][idx] = ws[:, 0, :]
+                weights["weight"][rows] = ws[:, 0, :]
+            weights["done"][rows] = True
     return uncovered
 
 
