@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
+  (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
+  0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
+  into the Rust kernel would save at most 3.5-3.6 s of a 35 s stage (derived), so it is not built; the flag backup
+  (8.4 s), `WriteBack.begin` (8.2 s) and the native writer's CPU are the larger parts (nash, shared 8 slots, cut
+  timing; `research/results/apply-rust-chunk/README.md`). No code changed.
 - Apply (issue #450): with `data.processes: 1` the CASA apply overlaps each row chunk's correction (on a worker
   thread) with the write of the chunk before and the read of the chunk after (`core_tasks.overlapped`, the loop of
   #174's flag overlap), and P's CASA-frame angle tables compute the antenna-independent apparent place once per field
