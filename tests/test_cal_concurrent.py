@@ -27,7 +27,8 @@ def _terms(pol_fields=(0,), gsec_fields=(1,), pol_preapply=("K", "G", "B")):
     k, g, b, a, f = reference_terms()
     gsec = dict(g, name="Gsec", fields=list(gsec_fields), preapply=["K", "B"],
                 interp=["linear", "linear"])  # fmt: skip
-    asec = dict(a, name="Asec", fields=list(gsec_fields), tables=["K", "Gsec", "B"])
+    asec = dict(a, name="Asec", fields=list(gsec_fields), tables=["K", "Gsec", "B"],
+                gainfield=["0", str(gsec_fields[0]), "0"])  # fmt: skip
     f = dict(f, fields=list(gsec_fields))
     pol = {"solint": "inf", "combine": "", "uvrange": "", "interp": [],
            "model": "unit", "parang": True, "refant": ["m000"],
