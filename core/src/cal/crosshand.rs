@@ -403,6 +403,39 @@ mod tests {
         }
     }
 
+    /// Issue #92 (`skip_filled_b` on KCROSS): a block of channels whose
+    /// cross-hand phase follows another delay (a gap-filled B there) pulls
+    /// the fit; flagged, as the option flags B's filled channels, they carry
+    /// no weight and the delay is the clean one.
+    #[test]
+    fn kcross_without_a_corrupt_channel_block() {
+        let (tau, nchan) = (2.5, 256);
+        let mut s = sim(5, nchan, tau, 0.0);
+        let bad = sim(5, nchan, tau + 0.6, 1.3);
+        let block = 100..180;
+        for r in 0..s.a1.len() {
+            for c in block.clone() {
+                let i = 8 * (r * nchan + c);
+                s.data[i..i + 8].copy_from_slice(&bad.data[i..i + 8]);
+            }
+        }
+        let pulled = kcross(&s.problem(1)).unwrap()[0].delay_ns;
+        assert!((pulled - tau).abs() > 0.05, "{pulled}");
+        for r in 0..s.a1.len() {
+            for c in block.clone() {
+                let i = 4 * (r * nchan + c);
+                s.flag[i..i + 4].fill(1);
+            }
+        }
+        let got = &kcross(&s.problem(1)).unwrap()[0];
+        assert!(got.ok);
+        assert!((got.delay_ns - tau).abs() < 0.02, "{}", got.delay_ns);
+        for c in block {
+            assert_eq!(got.sumwt[c], 0.0);
+            assert_eq!(got.spectrum[c], C64::new(0.0, 0.0));
+        }
+    }
+
     #[test]
     fn xf_recovers_the_phase_and_flags_empty_intervals() {
         let mut s = sim(4, 16, 0.0, 0.6);

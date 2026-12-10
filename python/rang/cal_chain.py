@@ -280,6 +280,7 @@ def _solve_pol(ms, term, field_id, tables, common):
             ms,
             refant=term["refant"],
             estimator=term.get("estimator", "casa"),
+            skip_channels=term.get("skip_channels"),
             **kwargs,
         )
         record.update(
@@ -640,23 +641,38 @@ def _solve_fields(fn_name, ms, term, tables, common, executor):
     return out
 
 
+def _filled_mask(term, tables, b_filled):
+    """Issue #92: `(names, mask)`, the B tables `term` pre-applies and the
+    channels (bool) where any of them is interpolated, not solved
+    (`rang.cal_bandpass.filled_channels`; `b_filled` the channels each B's
+    `fillgaps` filled)."""
+    names = [n for n in term["preapply"] if tables[n]["type"] == "B"]
+    mask = None
+    for n in names:
+        m = cal_bandpass.filled_channels(tables[n]["table"], b_filled.get(n))
+        if mask is not None and m.shape != mask.shape:
+            raise ValueError(
+                f"term {term['name']}: its B tables have {mask.size} and "
+                f"{m.size} channels"
+            )
+        mask = m if mask is None else mask | m
+    return names, mask
+
+
 def _skip_filled_b(table, term, tables, b_filled, step):
     """Issue #92 (`skip_filled_b`, Xf and Df): flag the term's solutions in
     the channels where a B it pre-applies is interpolated, not solved
-    (`rang.cal_bandpass.filled_channels`; `b_filled` the channels each B's
-    `fillgaps` filled), and record them in `step`. Off: `table` as given."""
+    (`_filled_mask`), and record them in `step`. Off: `table` as given."""
     if not term.get("skip_filled_b"):
         return table
-    names = [n for n in term["preapply"] if tables[n]["type"] == "B"]
-    mask = np.zeros(table.flags.shape[1], bool)
-    for n in names:
-        m = cal_bandpass.filled_channels(tables[n]["table"], b_filled.get(n))
-        if m.shape != mask.shape:
-            raise ValueError(
-                f"term {term['name']}: B {n} has {m.size} channels, the solve "
-                f"{mask.size}"
-            )
-        mask |= m
+    names, mask = _filled_mask(term, tables, b_filled)
+    if mask is None:
+        mask = np.zeros(table.flags.shape[1], bool)
+    if mask.shape != (table.flags.shape[1],):
+        raise ValueError(
+            f"term {term['name']}: B {names[0]} has {mask.size} channels, the "
+            f"solve {table.flags.shape[1]}"
+        )
     table, newly = cal_pol.flag_channels(table, mask)
     step["skip_filled_b"] = {
         "b_tables": names,
@@ -664,6 +680,43 @@ def _skip_filled_b(table, term, tables, b_filled, step):
         "newly_flagged": newly,
     }
     return table
+
+
+def _kcross_skip(term, tables, b_filled, step):
+    """Issue #92 (`skip_filled_b`, KCROSS): the term with `skip_channels`
+    (bool per channel) set to the channels where a B it pre-applies is
+    interpolated, so they stay out of the delay fit; recorded in `step`.
+    Off, or no B pre-applied: `term` as given."""
+    if not term.get("skip_filled_b"):
+        return term
+    names, mask = _filled_mask(term, tables, b_filled)
+    step["skip_filled_b"] = {
+        "b_tables": names,
+        "channels": [] if mask is None else [int(c) for c in np.flatnonzero(mask)],
+    }
+    if mask is None:
+        return term
+    return {**term, "skip_channels": [bool(v) for v in mask]}
+
+
+def _write_filled(out_dir, name, table, filled):
+    """Issue #92: B `name`'s filled mask beside its table,
+    `<out_dir>/<name>.filled.json` (written only when a later term has
+    `skip_filled_b` on). Returns its path."""
+    import json
+
+    mask = cal_bandpass.filled_channels(table, filled)
+    path = Path(out_dir) / f"{name}.filled.json"
+    doc = {
+        "table": name,
+        "rule": "a flagged solution of a receptor with an unflagged one in "
+        "some channel (any antenna), or a channel fillgaps filled "
+        "(rang.cal_bandpass.filled_channels)",
+        "nchan": int(mask.size),
+        "channels": [int(c) for c in np.flatnonzero(mask)],
+    }
+    path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    return path
 
 
 def run(
@@ -709,9 +762,11 @@ def run(
     `refant`, Xf `minsnr` and `minblperant`) and `parang`, `frame`,
     `receptor_angle` and optionally `model_column` (overrides
     `model_column`); KCROSS `estimator`; Df `clip` (an amplitude, or None)
-    and `min_data_fraction`; Xf and Df `skip_filled_b` (issue #92: their
-    solutions flagged in the channels where a pre-applied B is interpolated,
-    `_skip_filled_b`, recorded in the step). An `extend` term (task E0, `rang.flag_extend`)
+    and `min_data_fraction`; Xf, Df and KCROSS `skip_filled_b` (issue #92:
+    Xf's and Df's solutions flagged in the channels where a pre-applied B is
+    interpolated, `_skip_filled_b`; KCROSS fits without those channels,
+    `_kcross_skip`; recorded in the step, and each such B writes
+    `<name>.filled.json` beside its table). An `extend` term (task E0, `rang.flag_extend`)
     has `fields` and optionally `settings`. `weight_column` (None for unit weights) and `scan`
     reach every solve and A step. Every MS write goes through
     `core_writeback.WriteBack` with `flag_backup` (saved once, before the
@@ -758,6 +813,11 @@ def run(
     say = log or (lambda text: None)
     tables, steps = {}, []
     b_filled = {}  # issue #92: per B, the channels its fillgaps filled
+    # Issue #92: the B tables a `skip_filled_b` term pre-applies write their
+    # filled mask beside them; none when the option is off everywhere.
+    skip_bs = {
+        n for t in terms if t.get("skip_filled_b") for n in t.get("preapply", ())
+    }
     common = {"model_column": model_column, "weight_column": weight_column}
     if scan is not None:
         common["scan"] = [int(s) for s in np.atleast_1d(scan)]
@@ -918,6 +978,8 @@ def run(
                     continue
                 elif kind in POLARISATION:
                     made, records = [], []
+                    if kind == "KCROSS":
+                        term = _kcross_skip(term, tables, b_filled, step)
                     solved = _solve_fields(
                         "solve_pol", ms, term, tables, common, executor
                     )
@@ -935,7 +997,8 @@ def run(
                         table, clipped = cal_pol.clip_df(table, term["clip"])
                         step["clip"] = term["clip"]
                         step["clipped"] = clipped
-                    table = _skip_filled_b(table, term, tables, b_filled, step)
+                    if kind in ("Xf", "Df"):  # KCROSS's is in its fit
+                        table = _skip_filled_b(table, term, tables, b_filled, step)
                 else:
                     raise ValueError(
                         f"term {name}: type {kind} is not run by cal_chain.run"
@@ -953,6 +1016,10 @@ def run(
                     table_sha256=_sha(table),
                     rows=len(table.main["TIME"]),
                 )
+                if kind == "B" and name in skip_bs:
+                    step["filled_mask"] = str(
+                        _write_filled(out_dir, name, table, b_filled.get(name))
+                    )
                 steps.append(step)
     return {"tables": tables, "steps": steps}
 
