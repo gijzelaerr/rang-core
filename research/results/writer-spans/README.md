@@ -119,16 +119,14 @@ full-size timing belongs to the next release gate.
 
 ## For the coordinator
 
-- Branch `writer-spans` (cc298943 code; this note on top).
+- Branch `writer-spans` (cc298943 code; this note on top), based on main
+  dfdeffbd. It touches only `core/src/ms_write.rs`, not `core/src/ms.rs`
+  (#439). Ready to merge on ordinary checks.
 - The writer's casacore comparisons skip on nash: no frozen E3-E6 oracle
   runs or archive MSs there (`runs/pytest-writer.log`, 39 passed, 12
-  skipped). The byte-identity evidence here is the dev fixtures' (the range
-  path of flag, calibrate and apply) and the unit tests. The full local
-  check, where those oracles exist, is left to the merge check.
-  covers the whole-column and single-cell paths., based on main
-  dfdeffbd. It touches only `core/src/ms_write.rs`, not `core/src/ms.rs`
-  (#439). Ready to merge on ordinary checks. The full local check
-  (archives, oracles) is left to the coordinator's merge check.
+  skipped). The byte-identity evidence here is the dev fixtures and the unit
+  tests. The full local check, where those oracles exist, is left to the
+  coordinator's merge check.
 - On nash: the run root holds only logs and bench records (2.5 GB, mostly
   the image and selfcal outputs of the six dev-smoke arms). It and the
   worktrees `~/Worktrees/rang/writer-spans{,-main,-check}`, with their
