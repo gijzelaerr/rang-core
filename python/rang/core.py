@@ -92,6 +92,17 @@ ENVIRONMENT = (
         "python/rang/cal_chain.py",
     ),
     _v(
+        "RANG_CAL_CONCURRENT_SPLIT",
+        "cost",
+        "speed",
+        "how the calibrate chain's two processes (issue #82) share the rayon "
+        "threads and data.memory_limit_gb while both run: `cost` (each side's "
+        "measured cost per row), `half`, or the child's share as a number in "
+        "(0, 1); results are equal either way (issue #456)",
+        "results/cal-concurrent-budget/README",
+        "python/rang/cal_chain.py",
+    ),
+    _v(
         "RANG_SOLVE_OPTIONS",
         "unset (the archived solver)",
         "result",

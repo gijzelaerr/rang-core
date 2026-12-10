@@ -54,6 +54,7 @@ from . import (
     cal_gain,
     cal_pol,
     cal_select,
+    core_chunks,
     core_flag,
     core_ms,
     core_profile,
@@ -419,8 +420,6 @@ def flag_corrected(
     `max_rows` (task W3b, research/w3b-chainchunks.md): a group with more
     rows is flagged in blocks of consecutive baselines on the group's time
     grid, as `rang-core flag` (task W3), with the same flags."""
-    from . import core_chunks
-
     ms = Path(ms)
     lay = core_writeback.layout(ms)
     with core_ms.open_table(ms / "ANTENNA") as t:
@@ -602,8 +601,6 @@ def recipe(fn, ms, term, field_id, tables, common):
 def from_recipe(r, read_table):
     """`(fn, ms, term, field_id, tables, common)` of a recipe; `read_table`
     reads a table from its path."""
-    from . import core_chunks
-
     common = dict(r["common"])
     if r["solve_calwt"]:
         common["solve_calwt"] = frozenset(common["solve_calwt"])
@@ -735,22 +732,150 @@ def concurrent_plan(terms, sf=None, executor=None, cache=None):
     return {"first": first, "stop": stop, "spawn": spawn, "fields": sorted(fields)}
 
 
-def _spawn_block(ms, block, tables, b_filled, cache, plan, say, args):
+# Issue #456: CPU seconds per 1,000 MS rows of a term's fields, by term type,
+# from dev-cal's serial profile (research/results/cal-concurrent, prof
+# dev-cal-base-p2: 1,024 channels, 4 correlations; K, B from the primary
+# section, G from Gsec). `concurrent_split`'s "cost" share weighs the block
+# against the polarisation solves with them.
+TERM_COST = {
+    "K": 0.421,
+    "G": 0.607,
+    "B": 0.459,
+    "F": 0.516,
+    "A": 10.095,
+    "Gpol": 1.116,
+    "KCROSS": 0.592,
+    "Xf": 0.632,
+    "Df": 0.754,
+}
+SPLITS = ("cost", "half")
+
+
+def split_mode(env=None):
+    """`RANG_CAL_CONCURRENT_SPLIT`: "cost" (the default), "half", or the
+    child's share as a number in (0, 1)."""
+    value = (os.environ if env is None else env).get("RANG_CAL_CONCURRENT_SPLIT", "")
+    value = value.strip().lower() or "cost"
+    if value in SPLITS:
+        return value
+    try:
+        share = float(value)
+    except ValueError:
+        share = -1.0
+    if not 0.0 < share < 1.0:
+        raise ValueError(
+            f"RANG_CAL_CONCURRENT_SPLIT {value!r}: cost, half or a number in (0, 1)"
+        )
+    return share
+
+
+def _field_rows(ms, scan):
+    """{field id: MS rows} within `scan`."""
+    with core_ms.open_table(ms) as t:
+        field = np.asarray(t.getcol("FIELD_ID"))
+        if scan is not None:
+            field = field[np.isin(np.asarray(t.getcol("SCAN_NUMBER")), scan)]
+    ids, counts = np.unique(field, return_counts=True)
+    return {int(i): int(n) for i, n in zip(ids, counts)}
+
+
+def concurrent_split(block, tail, threads, budget, rows, mode=None):
+    """Issue #456: how the parent (`tail`, the polarisation solves) and the
+    child (`block`) share `threads` rayon threads and `budget`'s memory
+    limit while both run. "half": half each; "cost": the block's share of
+    the two sides' `TERM_COST` x rows (`rows`: {field: MS rows}); a number:
+    the child's share. Returns `{"mode", "share", "threads": (parent,
+    child), "budget": (parent, child)}` (budgets None without `budget`), or
+    a string saying why the two cannot share them (then the stage runs
+    serially): fewer than 2 threads, or a share in which a solve's field
+    does not fit."""
+    mode = split_mode() if mode is None else mode
+    if mode == "half":
+        share = 0.5
+    elif mode == "cost":
+
+        def cost(terms):
+            return sum(
+                TERM_COST.get(t["type"], 0.0)
+                * sum(rows.get(int(f), 0) for f in t["fields"])
+                for t in terms
+            )
+
+        whole = cost(block) + cost(tail)
+        share = cost(block) / whole if whole > 0 else 0.5
+    else:
+        share = float(mode)
+    threads = int(threads)
+    if threads < 2:
+        return f"{threads} thread: nothing to share"
+    child = min(threads - 1, max(1, round(threads * share)))
+    out = {"mode": mode, "share": share, "threads": (threads - child, child)}
+    if budget is None:
+        out["budget"] = (None, None)
+        return out
+    budgets = (budget.shared(1.0 - share), budget.shared(share))
+    for side, terms, b in (("parent", tail, budgets[0]), ("child", block, budgets[1])):
+        try:
+            chain = b.chain()
+            if any(t["type"] == "A" for t in terms):
+                b.rows("apply")
+        except core_chunks.MemoryLimitError as exc:
+            return f"the {side}'s memory share: {exc}"
+        for t in terms:
+            if t["type"] not in (*SOLVED, *POLARISATION):
+                continue
+            per_channel = t["type"] in ("B", "Xf", "Df")
+            for f in t["fields"]:
+                n = rows.get(int(f), 0)
+                _, _, block_rows = chain.plan(n, *budget.cell, per_channel)
+                if block_rows < 1:
+                    return (
+                        f"the {side}'s memory share ({b.limit_text} GiB) does not "
+                        f"hold {t['name']}'s field {f} ({n} rows)"
+                    )
+    out["budget"] = budgets
+    return out
+
+
+def _spawn_block(ms, block, tail, tables, b_filled, cache, plan, say, args):
     """Start `block` in a child process (`_Block`), after writing this
     process's held FLAG writes to the MS and filling the cache's FLAG and
     FLAG_ROW of the polarisation fields, so that this process reads no FLAG
-    cell of the MS while the child writes; None (run it here) when the cache
-    cannot hold them."""
+    cell of the MS while the child writes; `(block, split)`, or None (run it
+    here) when the cache cannot hold them or the two processes cannot share
+    the threads and memory (`concurrent_split`, issue #456)."""
+    from . import core
+
+    names = ", ".join(t["name"] for t in block)
+    split = concurrent_split(
+        block,
+        tail,
+        core.extension().kernel_pool_threads(),
+        args["budget"],
+        _field_rows(ms, args["scan"]),
+    )
+    if isinstance(split, str):
+        say(f"{names}: run here ({split}; issue #456)")
+        return None
     cache.flush()
     with core_ms.open_table(ms) as t:
         held = cache.prefill(t, ("FLAG", "FLAG_ROW"), plan["fields"])
-    names = ", ".join(t["name"] for t in block)
     if not held:
         say(f"{names}: run here (the field cache does not hold the flags)")
         return None
-    say(f"{names}: in a child process beside the polarisation solves (issue #82)")
-    given = {"tables": dict(tables), "b_filled": dict(b_filled)}
-    return _Block(ms, block, given, args, say)
+    parent, child = split["threads"]
+    say(
+        f"{names}: in a child process beside the polarisation solves (issue #82); "
+        f"split {split['mode']} (issue #456): child share {split['share']:.3f}, "
+        f"threads {parent} here and {child} there"
+    )
+    given = {
+        "tables": dict(tables),
+        "b_filled": dict(b_filled),
+        "threads": child,
+        "share": split["share"],
+    }
+    return _Block(ms, block, given, args, say), split
 
 
 class _Block:
@@ -799,6 +924,11 @@ class _Block:
             self._end = message
             return
 
+    @property
+    def running(self):
+        """True until the child has handed back its result or ended."""
+        return self._end is None
+
     def wait(self, raise_error=True):
         """The child's result, once it has ended (it writes the MS, so it
         is never killed); its error is raised (or, with `raise_error`
@@ -815,10 +945,35 @@ class _Block:
         return None
 
 
+def _share(common, whole, split):
+    """Issue #456: cap this process's calibration kernels at the parent's
+    threads of `split`, and plan its solves under its memory share; with
+    `split` None, lift both."""
+    from . import core
+
+    if split is None:
+        _share_back(common, whole)
+        return
+    core.extension().kernel_threads(split["threads"][0])
+    if split["budget"][0] is not None:
+        common["budget"] = split["budget"][0].chain()
+
+
+def _share_back(common, whole):
+    from . import core
+
+    core.extension().kernel_threads(0)
+    if whole is not None:
+        common["budget"] = whole
+
+
 def _block_main(ms, terms, given, args, queue):
     """The child process of `_Block`: `run` on `terms` with the earlier
     tables `given`; puts `("log", text)` lines, then `("done", result, FLAG
     writes)` (the block's own tables) or `("error", exception)`."""
+    # Issue #456: the child's share of the threads, before its rayon pool is
+    # built (at the first kernel; nothing has run one in this process yet).
+    os.environ["RAYON_NUM_THREADS"] = str(int(given["threads"]))
     try:
         before = core_writeback.flag_writes()
         out = run(
@@ -931,8 +1086,13 @@ def run(
     independent of a block of terms before them (CARACal's secondary
     section), that block runs in a child process (`_spawn_block`) while
     this one solves the polarisation terms, with the same tables, steps (in
-    term order) and MS bytes. `_given` (the child's): the tables and B
-    fills of the terms before the block. Returns
+    term order) and MS bytes. Issue #456: while both run they share the
+    rayon threads and `budget`'s limit (`concurrent_split`): the child's
+    pool and this process's calibration kernels (`rang._core.kernel_threads`)
+    take their shares of the threads, and each plans its solves and apply
+    chunks under its share of the memory; the A steps' flag blocks keep the
+    whole limit's `max_rows`. `_given` (the child's): the tables and B
+    fills of the terms before the block, its threads and memory share. Returns
     `{"tables": {name: {...}}, "steps": [...]}`."""
     ms = Path(ms)
     out_dir = Path(out_dir)
@@ -943,6 +1103,14 @@ def run(
     if _given is not None:
         tables.update(_given["tables"])
         b_filled.update(_given["b_filled"])
+    # Issue #456: a child plans its solves and apply chunks under its share of
+    # the memory limit; its A steps' flag blocks keep the whole limit's
+    # (`flag_corrected`'s `max_rows`, which its step records).
+    shared = budget
+    if _given is not None and budget is not None and _given.get("share") is not None:
+        shared = budget.shared(_given["share"])
+        if chunk_rows is not None:
+            chunk_rows = min(int(chunk_rows), shared.rows("apply"))
     # The arguments a child running a block of the terms gets (issue #82).
     block_args = {
         "out_dir": out_dir,
@@ -966,7 +1134,7 @@ def run(
     if scan is not None:
         common["scan"] = [int(s) for s in np.atleast_1d(scan)]
     if budget is not None:
-        common["budget"] = budget.chain()
+        common["budget"] = shared.chain()
     if average_time:
         common["average_time"] = True
     if average_freq:
@@ -1165,7 +1333,8 @@ def run(
         plan = (
             None if _given is not None else concurrent_plan(terms, sf, executor, cache)
         )
-        block, at = None, None
+        block, at, split = None, None, None
+        whole = common.get("budget")
         with contextlib.ExitStack() as pinned:
             try:
                 for idx, term in enumerate(terms):
@@ -1176,11 +1345,12 @@ def run(
                     if plan is not None and idx == plan["spawn"]:
                         # Row counts pinned before the child can write.
                         pinned.enter_context(core_ms.known_rows(ms))
-                        block = _spawn_block(
-                            ms, terms[plan["first"] : plan["stop"]], tables, b_filled,
-                            cache, plan, say, block_args,
+                        spawned = _spawn_block(
+                            ms, terms[plan["first"] : plan["stop"]],
+                            terms[plan["spawn"] :], tables, b_filled, cache, plan,
+                            say, block_args,
                         )  # fmt: skip
-                        if block is None:  # serially, here, in term order
+                        if spawned is None:  # serially, here, in term order
                             pinned.close()
                             n = len(steps)
                             for t in terms[plan["first"] : plan["stop"]]:
@@ -1188,6 +1358,13 @@ def run(
                             moved = steps[n:]
                             del steps[n:]
                             steps[at:at] = moved
+                        else:
+                            block, split = spawned
+                            pinned.callback(_share_back, common, whole)
+                    if block is not None:
+                        # Issue #456: this process's share of the threads and
+                        # of the memory while the child runs, all once it ends.
+                        _share(common, whole, split if block.running else None)
                     one(term)
             except BaseException:
                 if block is not None:

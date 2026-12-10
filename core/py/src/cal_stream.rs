@@ -4,7 +4,7 @@
 //! (`rang_core::cal::diag_stream`; issue #34, `research/selfcal-memory.md`),
 //! for `rang.cal_stream`.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::diag::{Kind, Settings};
@@ -70,7 +70,7 @@ pub fn cal_gain_solve_streamed(
         reference_antenna: usize::try_from(refant).ok(),
     };
     let live: Vec<bool> = live.iter().map(|&v| v != 0).collect();
-    let solution = detach(py, || {
+    let solution = detach_kernel(py, || {
         diag_stream::solve_file(&path, ncells, block, ntime, nfreq, nant, &live, &settings)
     })
     .map_err(|e| PyValueError::new_err(format!("{e}")))?;

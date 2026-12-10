@@ -190,7 +190,7 @@ def apply(
     """Correct (or corrupt) `data` (row, chan, 4) by `tables` (CalTable
     list) in the Rust kernel; returns (complex64 visibilities, bool flags).
     The flags are `flag` OR the tables' flags. `threads` 0 uses the global
-    rayon pool. `table_fields` (one per table: a table FIELD_ID or
+    rayon pool (or `rang_core::pool`'s cap, issue #456). `table_fields` (one per table: a table FIELD_ID or
     `POOLED`) overrides `field_id`'s row choice (task C4b). `channels` (a
     slice of `frequencies`, the window's whole band): `data` holds only
     those channels, corrected exactly as the same channels of the whole

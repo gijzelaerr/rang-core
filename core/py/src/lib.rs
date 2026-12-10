@@ -111,6 +111,33 @@ fn detach<R, F: FnOnce() -> R>(py: Python<'_>, f: F) -> R {
     py.detach(move || Detached(job.run())).0
 }
 
+/// A compute kernel without the GIL, in `rang_core::pool`'s capped pool
+/// when one is set (issue #456), else as `detach`. With a cap the job runs
+/// on one of the pool's threads while this one waits, so the borrowed
+/// buffers stay valid; it is only for kernels that return plain values and
+/// errors (no MS table, no thread-local error slot): the calibration
+/// bindings.
+fn detach_kernel<R, F: FnOnce() -> R>(py: Python<'_>, f: F) -> R {
+    let job = Detached(f);
+    py.detach(move || rang_core::pool::install(move || Detached(job.run())))
+        .0
+}
+
+/// `rang._core.kernel_threads(threads)`: cap the calibration kernels of
+/// this process at `threads` threads (0 lifts the cap; issue #456,
+/// `rang_core::pool`).
+#[pyfunction]
+fn kernel_threads(threads: usize) -> PyResult<()> {
+    rang_core::pool::set_threads(threads).map_err(PyRuntimeError::new_err)
+}
+
+/// `rang._core.kernel_pool_threads()`: the threads a calibration kernel of
+/// this process runs on (the cap's, else the global rayon pool's).
+#[pyfunction]
+fn kernel_pool_threads() -> usize {
+    rang_core::pool::threads()
+}
+
 /// The slice of a C-contiguous input array (task W4-2, W4R-04): rust-numpy's
 /// `as_slice` also accepts a Fortran-ordered array, which a kernel would read
 /// transposed, so that is a ValueError naming the argument.
@@ -2930,6 +2957,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "__doc__",
         "PyO3 extension over the Rang core (research/core-j-packaging.md, research/p7-architecture.md)",
     )?;
+    m.add_function(wrap_pyfunction!(kernel_threads, m)?)?;
+    m.add_function(wrap_pyfunction!(kernel_pool_threads, m)?)?;
     m.add_function(wrap_pyfunction!(data_address, m)?)?;
     m.add_function(wrap_pyfunction!(fused, m)?)?;
     m.add_function(wrap_pyfunction!(solve_complex, m)?)?;

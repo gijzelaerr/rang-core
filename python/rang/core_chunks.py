@@ -20,6 +20,7 @@ Chunking changes no arithmetic: every stage gives the bit-identical result at
 any chunk size (research/w3-chunking.md, section 3).
 """
 
+import dataclasses
 import re
 from dataclasses import dataclass
 
@@ -72,27 +73,43 @@ class Budget:
     """Chunk sizes of one MS under `limit_gb` (and `chunk_rows`, a cap on the
     rows of every chunk when set). With `processes` above 1 (the chunk-task
     executor, research/chunk-task-api.md 1.3) each process plans its chunks
-    under `limit_gb / processes`."""
+    under `limit_gb / processes`. `share` (issue #456, `shared`): the
+    fraction of that limit this process plans under while calibrate's
+    secondary block runs in a second process beside it."""
 
     limit_gb: float
     nrows: int
     cell: tuple
     chunk_rows: int | None = None
     processes: int = 1
+    share: float = 1.0
 
     @property
     def limit_bytes(self):
-        return int(self.limit_gb * GIB / max(1, int(self.processes)))
+        return int(self.limit_gb * GIB * self.share / max(1, int(self.processes)))
 
     @property
     def limit_text(self):
         """The limit as messages name it."""
         if int(self.processes) <= 1:
-            return f"{self.limit_gb:g}"
-        return (
-            f"{self.limit_gb:g} ({self.limit_gb / int(self.processes):g} per process "
-            f"of data.processes {int(self.processes)})"
-        )
+            text = f"{self.limit_gb:g}"
+        else:
+            text = (
+                f"{self.limit_gb:g} ({self.limit_gb / int(self.processes):g} per "
+                f"process of data.processes {int(self.processes)})"
+            )
+        if self.share != 1.0:
+            text += (
+                f" ({self.limit_bytes / GIB:.3g} GiB in this process, its share beside "
+                "calibrate's secondary block)"
+            )
+        return text
+
+    def shared(self, share):
+        """This budget at `share` (0 < share <= 1) of its limit (issue #456)."""
+        if not 0.0 < float(share) <= 1.0:
+            raise ValueError(f"share {share!r}: in (0, 1]")
+        return dataclasses.replace(self, share=float(share))
 
     @property
     def fixed_bytes(self):

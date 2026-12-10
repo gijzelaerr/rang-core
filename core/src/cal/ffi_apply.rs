@@ -251,7 +251,7 @@ unsafe fn run_calwt(
 
 /// Correct (`direction` 0) or corrupt (1) the chunk by the terms into
 /// `out_data` (`8 nrow nchan` floats) and `out_flags` (`4 nrow nchan`).
-/// `threads` 0 uses the global rayon pool.
+/// `threads` 0 uses the global rayon pool, or `pool`'s cap when set (issue #456).
 ///
 /// # Safety
 /// Every pointer must hold the lengths the structs document, and the

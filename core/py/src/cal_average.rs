@@ -12,7 +12,7 @@
 //! `rang_core::cal::average::Block` and `Sums` state (a ValueError says
 //! which is not).
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::average::{Block, Sums, accumulate, accumulate_gauge};
@@ -61,7 +61,7 @@ pub fn cal_average_accumulate(
         swd,
         swm: c_slice_mut(&mut swm, "swm")?,
     };
-    detach(py, || accumulate(&b, &mut s)).map_err(PyValueError::new_err)
+    detach_kernel(py, || accumulate(&b, &mut s)).map_err(PyValueError::new_err)
 }
 
 /// Add the block's sums of Df's gauge model to `sg` and `swg` (issue #80,
@@ -99,5 +99,5 @@ pub fn cal_average_accumulate_gauge(
         swd: None,
         swm: c_slice_mut(&mut swg, "swg")?,
     };
-    detach(py, || accumulate_gauge(&b, &mut s)).map_err(PyValueError::new_err)
+    detach_kernel(py, || accumulate_gauge(&b, &mut s)).map_err(PyValueError::new_err)
 }

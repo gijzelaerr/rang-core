@@ -763,7 +763,8 @@ pub fn apply(
         return err("outputs must have the shapes of data and flags");
     }
     if threads == 0 {
-        run(chunk, terms, direction, out_data, out_flags);
+        // Issue #456: the capped pool when there is one, else the global pool.
+        crate::pool::install(|| run(chunk, terms, direction, out_data, out_flags));
         return Ok(());
     }
     let pool = rayon::ThreadPoolBuilder::new()
@@ -1033,7 +1034,7 @@ pub fn calwt_scale(
         });
     };
     if threads == 0 {
-        body(out);
+        crate::pool::install(|| body(out)); // issue #456
         return Ok(());
     }
     let pool = rayon::ThreadPoolBuilder::new()
@@ -1258,7 +1259,7 @@ pub fn apply_jones(
             });
     };
     if threads == 0 {
-        body(out_data, out_flags);
+        crate::pool::install(|| body(out_data, out_flags)); // issue #456
         return Ok(());
     }
     let pool = rayon::ThreadPoolBuilder::new()

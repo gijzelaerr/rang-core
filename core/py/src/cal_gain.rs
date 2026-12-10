@@ -10,7 +10,7 @@
 //! must be C-contiguous with the stated length (a ValueError names it). A
 //! solver error raises ValueError.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::diag::{self, Kind, Settings};
@@ -172,7 +172,7 @@ pub fn cal_gain_solve(
         reference_antenna: usize::try_from(refant).ok(),
     };
     let p = problem(&a, nrow, nchan, ntime, nfreq, nant);
-    let result = detach(py, || {
+    let result = detach_kernel(py, || {
         let solution = diag::solve(&p, &settings)?;
         let stats = diag::solution_statistics(&p, &solution.gains, &solution.flags)?;
         Ok::<_, diag::Error>((solution, stats))
@@ -258,7 +258,7 @@ pub fn cal_gain_trace(
         reference_antenna: usize::try_from(refant).ok(),
     };
     let p = problem(&a, nrow, nchan, ntime, nfreq, nant);
-    let (result, trace) = detach(py, || diag::solve_counted(&p, &settings));
+    let (result, trace) = detach_kernel(py, || diag::solve_counted(&p, &settings));
     write_trace(result.map(|_| ()), &trace, counts)
 }
 
@@ -300,7 +300,7 @@ pub fn cal_gain_minblperant(
         return Err(PyValueError::new_err("antenna or bin index out of range"));
     }
     let p = problem(&a, nrow, nchan, ntime, nfreq, nant);
-    let result = detach(py, || reference::minblperant_ok(&p, minblperant));
+    let result = detach_kernel(py, || reference::minblperant_ok(&p, minblperant));
     for (o, r) in out.iter_mut().zip(result) {
         *o = u8::from(r);
     }
@@ -336,7 +336,7 @@ pub fn cal_gain_apply_refant(
     let mut s: Vec<C64> = sol.chunks(2).map(|c| C64::new(c[0], c[1])).collect();
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
     let mode = if strict { Mode::Strict } else { Mode::Flex };
-    let out = detach(py, || {
+    let out = detach_kernel(py, || {
         reference::apply_refant(
             &mut s, &mut f, ntime, nant, npar, nchan, positions, &refants, mode,
         )
@@ -452,7 +452,7 @@ pub fn cal_gain_solve_dd(
             }
         },
     };
-    let solution = detach(py, || diag_dd::solve(&p, ndir, &settings))
+    let solution = detach_kernel(py, || diag_dd::solve(&p, ndir, &settings))
         .map_err(|e| PyValueError::new_err(format!("{e}")))?;
     for (i, g) in solution.gains.iter().enumerate() {
         gains[4 * i..4 * i + 4].copy_from_slice(&[g[0].re, g[0].im, g[1].re, g[1].im]);

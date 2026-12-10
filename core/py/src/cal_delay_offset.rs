@@ -12,7 +12,7 @@
 //! must be C-contiguous with the stated length (a ValueError names it). A
 //! solver error raises ValueError.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::bandpass::{self, Complex32};
@@ -130,7 +130,7 @@ pub fn cal_delay_offset_solve(
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
     };
-    let result = detach(py, || {
+    let result = detach_kernel(py, || {
         let s = delay_offset::solve_with(&p, freq, &settings, start_offsets)?;
         let e = delay_offset::delay_errors(&p, freq, &s.delays, &s.offsets, &s.flags)?;
         Ok::<_, rang_core::cal::diag::Error>((s, e))
@@ -216,7 +216,7 @@ pub fn cal_delay_offset_trace(
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
     };
-    let (result, trace) = detach(py, || {
+    let (result, trace) = detach_kernel(py, || {
         delay_offset::solve_counted(&p, freq, &settings, start_offsets)
     });
     crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)
@@ -327,7 +327,7 @@ pub fn cal_delay_offset_trace_kept(
         gain_flags: c_slice_mut(&mut s_gain_flags, "s_gain_flags")?,
         fractions: c_slice_mut(&mut s_fractions, "s_fractions")?,
     };
-    let (result, trace) = detach(py, || {
+    let (result, trace) = detach_kernel(py, || {
         delay_offset::solve_recorded(&p, freq, &settings, start_offsets, &mut snapshots)
     });
     crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)
@@ -425,7 +425,7 @@ pub fn cal_delay_offset_solve_kept(
         gain_flags: c_slice_mut(&mut s_gain_flags, "s_gain_flags")?,
         fractions: c_slice_mut(&mut s_fractions, "s_fractions")?,
     };
-    let result = detach(py, || {
+    let result = detach_kernel(py, || {
         let s = if from_iteration > 0 {
             delay_offset::solve_from_snapshot(&p, freq, &settings, &snapshots, from_iteration)?
         } else if !prior.is_empty() {
@@ -466,7 +466,7 @@ pub fn cal_delay_offset_solve_kept(
 #[pyfunction]
 pub fn all_finite_f32(py: Python<'_>, a: Ro<'_, f32>) -> PyResult<bool> {
     let s = c_slice(&a, "a")?;
-    Ok(detach(py, || rang_core::solve::all_finite(s)))
+    Ok(detach_kernel(py, || rang_core::solve::all_finite(s)))
 }
 
 /// CASA's `fillgaps` in place on a B table's solutions: `sol` complex64 as
@@ -492,7 +492,7 @@ pub fn cal_bandpass_fill_gaps(
         .map(|c| Complex32::new(c[0], c[1]))
         .collect();
     let mut f: Vec<bool> = flag.iter().map(|&x| x != 0).collect();
-    detach(py, || {
+    detach_kernel(py, || {
         bandpass::fill_gaps(&mut s, &mut f, nrow, nchan, npar, maxgap)
     });
     for (o, v) in sol.chunks_exact_mut(2).zip(&s) {

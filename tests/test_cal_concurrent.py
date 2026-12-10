@@ -9,7 +9,7 @@ import shutil
 
 import numpy as np
 import pytest
-from rang import cal_chain, core, core_ms, core_ms_write
+from rang import cal_chain, core, core_chunks, core_ms, core_ms_write
 from rang import core_writeback as wb
 from test_c2e_calibrate import calibrator_ms, reference_terms, same_table
 from test_field_cache import COLUMNS, _sha
@@ -102,7 +102,55 @@ def test_a_pooled_executor_keeps_it_serial():
 
 
 def test_the_variable_is_registered():
-    assert "RANG_CAL_CONCURRENT" in {v.name for v in core.ENVIRONMENT}
+    names = {v.name for v in core.ENVIRONMENT}
+    assert {"RANG_CAL_CONCURRENT", "RANG_CAL_CONCURRENT_SPLIT"} <= names
+
+
+# -- the split (issue #456) -----------------------------------------------------------
+
+
+def test_the_split_mode(monkeypatch):
+    monkeypatch.delenv("RANG_CAL_CONCURRENT_SPLIT", raising=False)
+    assert cal_chain.split_mode() == "cost"
+    for value, want in (("half", "half"), (" Cost ", "cost"), ("0.25", 0.25)):
+        monkeypatch.setenv("RANG_CAL_CONCURRENT_SPLIT", value)
+        assert cal_chain.split_mode() == want
+    for bad in ("1", "0", "third", "-0.5"):
+        monkeypatch.setenv("RANG_CAL_CONCURRENT_SPLIT", bad)
+        with pytest.raises(ValueError, match="RANG_CAL_CONCURRENT_SPLIT"):
+            cal_chain.split_mode()
+
+
+def test_the_split_shares_threads_and_memory():
+    terms = _terms()
+    block, tail = terms[3:6], terms[7:]  # Gsec, Asec, F on 1; Kcross, Df on 0
+    rows = {0: 1000, 1: 500}
+    split = cal_chain.concurrent_split
+    half = split(block, tail, 8, None, rows, "half")
+    assert half == {"mode": "half", "share": 0.5, "threads": (4, 4),
+                    "budget": (None, None)}  # fmt: skip
+    c = cal_chain.TERM_COST
+    mine = (c["G"] + c["A"] + c["F"]) * 500
+    want = mine / (mine + (c["KCROSS"] + c["Df"]) * 1000)
+    cost = split(block, tail, 8, None, rows, "cost")
+    assert cost["share"] == pytest.approx(want)
+    assert cost["threads"] == (8 - round(8 * want), round(8 * want))
+    # Each side keeps at least one thread; one thread is not shared.
+    assert split(block, tail, 8, None, rows, 0.99)["threads"] == (1, 7)
+    assert split(block, tail, 8, None, rows, 0.01)["threads"] == (7, 1)
+    assert split(block, tail, 3, None, rows, "half")["threads"] in ((1, 2), (2, 1))
+    assert "nothing to share" in split(block, tail, 1, None, rows, "half")
+    # The memory limit: the two shares add up to it.
+    budget = core_chunks.Budget(8.0, 1500, (16, 4))
+    parent, child = split(block, tail, 8, budget, rows, 0.3)["budget"]
+    assert parent.share == pytest.approx(0.7) and child.share == pytest.approx(0.3)
+    total = parent.limit_bytes + child.limit_bytes
+    assert budget.limit_bytes - 2 <= total <= budget.limit_bytes
+    assert "share beside" in child.limit_text
+    assert budget.limit_text == "8"  # the stage's own budget is unchanged
+    # A share below what a process needs: serial instead of a failed run.
+    tight = core_chunks.Budget(1.0, 1500, (16, 4))
+    assert "memory share" in split(block, tail, 8, tight, rows, "half")
 
 
 # -- known row counts --------------------------------------------------------------------
@@ -141,24 +189,59 @@ def test_known_rows_does_not_read_table_lock(src, tmp_path):
 # -- the chain ----------------------------------------------------------------------------
 
 
-def _chain(ms, out, terms, lines):
+def _chain(ms, out, terms, lines, budget=None):
     return cal_chain.run(
-        ms, terms, out_dir=out, weight_column="WEIGHT", log=lines.append
+        ms,
+        terms,
+        out_dir=out,
+        weight_column="WEIGHT",
+        log=lines.append,
+        budget=budget,
+        chunk_rows=None if budget is None else budget.rows("apply"),
     )
 
 
+@pytest.fixture
+def four_threads():
+    """The calibration kernels of this process capped at 4 threads, so that
+    the chain has threads to share whatever pool the test runner has."""
+    core.extension().kernel_threads(4)
+    yield
+    core.extension().kernel_threads(0)
+
+
+def _binding_budget(ms, share):
+    """A `core_chunks.Budget` whose shares (`share` and 1 - share) leave
+    about 1 MiB for chunks: the solves and apply chunks are cut small there,
+    and the serial run plans under the whole limit."""
+    with core_ms.open_table(ms) as t:
+        nrows, cell = t.nrows, t.getcol("DATA", 0, 1).shape[1:]
+    fixed = core_chunks.BASE_BYTES + core_chunks.ROW_BYTES * nrows + (1 << 20)
+    limit = fixed / min(share, 1.0 - share) / core_chunks.GIB
+    return core_chunks.Budget(limit, nrows, tuple(cell))
+
+
 @posix
-def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypatch):
+@pytest.mark.parametrize("split", ["half", "0.01", "0.99"])
+def test_the_chain_is_bit_for_bit_serial_and_concurrent(
+    src, tmp_path, monkeypatch, four_threads, split
+):
+    # half: 2 threads each, and memory shares that cut the chunks; 0.01 and
+    # 0.99: one thread in the child or in this process (issue #456).
+    monkeypatch.setenv("RANG_CAL_CONCURRENT_SPLIT", split)
+    budget = _binding_budget(src, 0.5) if split == "half" else None
     arms = {}
     for arm in ("serial", "concurrent"):
         monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
         ms = shutil.copytree(src, tmp_path / arm / "x.ms")
         lines = []
         before = wb.flag_writes()
-        result = _chain(ms, tmp_path / arm / "tables", _terms(), lines)
+        result = _chain(ms, tmp_path / arm / "tables", _terms(), lines, budget)
         arms[arm] = (ms, result, lines, wb.flag_writes() - before)
     (s_ms, s_res, s_log, s_flags), (c_ms, c_res, c_log, c_flags) = arms.values()
-    assert any("in a child process" in line for line in c_log)  # it ran
+    want = {"half": "threads 2 here and 2 there", "0.01": "threads 3 here and 1 there",
+            "0.99": "threads 1 here and 3 there"}[split]  # fmt: skip
+    assert any("in a child process" in line and want in line for line in c_log), c_log
     assert not any("in a child process" in line for line in s_log)
     assert any(line.startswith("A Asec:") for line in c_log)  # the child's lines
     assert list(s_res["tables"]) == list(c_res["tables"])
@@ -180,6 +263,20 @@ def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypat
     assert [s["name"] for s in c_res["steps"]] == [t["name"] for t in _terms()]
     assert stable(s_res["steps"], "serial") == stable(c_res["steps"], "concurrent")
     assert s_flags == c_flags > 0  # the child's FLAG writes are counted here
+
+
+@posix
+def test_one_thread_runs_serially(src, tmp_path, monkeypatch):
+    monkeypatch.setenv("RANG_CAL_CONCURRENT", "1")
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    core.extension().kernel_threads(1)
+    try:
+        lines = []
+        _chain(ms, tmp_path / "tables", _terms(), lines)
+    finally:
+        core.extension().kernel_threads(0)
+    assert not any("in a child process" in line for line in lines)
+    assert any("run here (1 thread: nothing to share" in line for line in lines)
 
 
 @posix

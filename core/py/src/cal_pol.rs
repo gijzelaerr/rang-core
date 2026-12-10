@@ -11,7 +11,7 @@
 //! must be C-contiguous with the stated length (a ValueError names it). A
 //! kernel error raises ValueError.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::{crosshand, leakage, parang};
@@ -66,7 +66,7 @@ pub fn cal_parang_rotate(
     let ap = exact(&angle_p, "angle_p", nrow)?;
     let aq = exact(&angle_q, "angle_q", nrow)?;
     let out = exact_mut(&mut out, "out", 8 * n)?;
-    detach(py, || {
+    detach_kernel(py, || {
         parang::rotate(data, nrow, nchan, ap, aq, inverse, out)
     })
     .map_err(PyValueError::new_err)
@@ -151,7 +151,7 @@ pub fn cal_kcross_solve(
         time_bin: i.time_bin,
         freq,
     };
-    let sol = detach(py, || crosshand::kcross(&p)).map_err(PyValueError::new_err)?;
+    let sol = detach_kernel(py, || crosshand::kcross(&p)).map_err(PyValueError::new_err)?;
     let delay = exact_mut(&mut delay, "delay", ntime)?;
     for (d, s) in delay.iter_mut().zip(&sol) {
         *d = s.delay_ns;
@@ -214,7 +214,7 @@ pub fn cal_xf_solve(
         time_bin: i.time_bin,
         freq,
     };
-    let sol = detach(py, || crosshand::xf(&p)).map_err(PyValueError::new_err)?;
+    let sol = detach_kernel(py, || crosshand::xf(&p)).map_err(PyValueError::new_err)?;
     let n = ntime * nchan;
     let x = exact_mut(&mut x, "x", 2 * n)?;
     let ok = exact_mut(&mut ok, "ok", n)?;
@@ -285,7 +285,7 @@ pub fn cal_df_solve(
         gauge,
         refants: &refants,
     };
-    let sol = detach(py, || leakage::solve(&p, &s)).map_err(PyValueError::new_err)?;
+    let sol = detach_kernel(py, || leakage::solve(&p, &s)).map_err(PyValueError::new_err)?;
     let n = ntime * nchan;
     exact_mut(&mut d, "d", 4 * n * nant)?.copy_from_slice(&sol.d);
     for (o, &f) in exact_mut(&mut flags, "flags", 2 * n * nant)?

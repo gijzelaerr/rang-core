@@ -9,7 +9,7 @@
 //! must be C-contiguous with the stated length (a ValueError names it). A
 //! solver error raises ValueError.
 
-use crate::{Ro, Rw, c_slice, c_slice_mut, detach};
+use crate::{Ro, Rw, c_slice, c_slice_mut, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rang_core::cal::delay::{self, Settings};
@@ -126,7 +126,7 @@ pub fn cal_delay_solve(
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
     };
-    let result = detach(py, || {
+    let result = detach_kernel(py, || {
         let solution = delay::solve(&p, freq, &settings)?;
         let e = delay::delay_errors(&p, freq, &solution.delays, &solution.flags)?;
         Ok::<_, rang_core::cal::diag::Error>((solution, e))
@@ -208,6 +208,6 @@ pub fn cal_delay_trace(
         reference_antenna: usize::try_from(refant).ok(),
         estimate_antenna: usize::try_from(estimate_antenna).ok(),
     };
-    let (result, trace) = detach(py, || delay::solve_counted(&p, freq, &settings));
+    let (result, trace) = detach_kernel(py, || delay::solve_counted(&p, freq, &settings));
     crate::cal_gain::write_trace(result.map(|_| ()), &trace, counts)
 }

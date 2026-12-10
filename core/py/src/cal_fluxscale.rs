@@ -9,7 +9,7 @@
 //! Every array must be C-contiguous with the stated length (a ValueError
 //! names it); CASA's errors raise ValueError with CASA's message.
 
-use crate::{Ro, c_slice, detach};
+use crate::{Ro, c_slice, detach_kernel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -83,7 +83,8 @@ pub fn cal_fluxscale_scale<'py>(
         refspwmap,
         gainthreshold,
     };
-    let out = detach(py, || fluxscale::scale(&rows, &settings)).map_err(PyValueError::new_err)?;
+    let out =
+        detach_kernel(py, || fluxscale::scale(&rows, &settings)).map_err(PyValueError::new_err)?;
     let d = PyDict::new(py);
     d.set_item("fd", out.fd)?;
     d.set_item("fderr", out.fderr)?;
