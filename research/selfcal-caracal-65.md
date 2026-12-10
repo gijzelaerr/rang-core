@@ -127,6 +127,16 @@ an amendment before any cut run). Settings, CARACal's translated:
 
 ### 3.3 Arm O: CARACal's sequence, run by hand with WSClean 3.7 and QuartiCal 0.2.7
 
+*Post hoc correction, 2026-12-10:* the O-ws arm did not use w-stacking. WSClean
+3.7's default gridder is wgridder (`wsclean --help`: "Default: wgridder"), and
+`-nwlayers-factor 3` acts only with `-gridder wstacking`, so the argv below
+(no gridder flag) ran ducc's wgridder at accuracy 1e-4, as O-wg did. Read
+"w-stacking" in the table of section 3.1 (`image.use_wgridder` false), in O-ws
+below and in the result table as "wgridder (WSClean 3.7's default)". This is
+why O-ws and O-wg gave the same images (Q2 1.0000, Q3 1.0000). Found in
+[flux-gap-65.md](flux-gap-65.md), follow-up 2 (finding 1); the matched repeat
+is [flux-gap-65-repeat.md](flux-gap-65-repeat.md).
+
 `oracle_arm.sh` runs CARACal's five steps in its order with its argv, without
 Stimela and CARACal's Python around them. **This is not CARACal's worker as
 shipped**, and is named so in every result:
