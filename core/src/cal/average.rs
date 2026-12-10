@@ -269,6 +269,9 @@ mod tests {
         ((*state >> 40) as f32) / (1u64 << 23) as f32 - 1.0
     }
 
+    /// data, model, weights, flag, skip, target of the block test's rows.
+    type Cols = (Vec<f32>, Vec<f32>, Vec<f32>, Vec<u8>, Vec<u8>, Vec<i64>);
+
     /// The sums of `nrow` rows accumulated in blocks of `step` rows (`gauge`:
     /// `accumulate_gauge`; `with_data` false: no data summed), as bits.
     #[allow(clippy::too_many_arguments)]
@@ -277,7 +280,7 @@ mod tests {
         nrow: usize,
         ncell: usize,
         ntarget: usize,
-        cols: &(Vec<f32>, Vec<f32>, Vec<f32>, Vec<u8>, Vec<u8>, Vec<i64>),
+        cols: &Cols,
         with_data: bool,
         gauge: bool,
     ) -> Vec<u64> {
