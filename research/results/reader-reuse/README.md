@@ -38,13 +38,14 @@ a process-wide pool already broke `core/tests/gemclean_memory.rs`.
 - Booleans (bit packed) and rows in any other order keep the tile cache
   (`read_cached`, the old code unchanged).
 - Off Unix, `read_pieces` reads the span into the scratch buffer and copies
-  the pieces out (the same bytes; Windows keeps its old cost).
+  the pieces out (the same bytes; the Windows cost is not measured).
 - Safe Rust only: the output is still zeroed once at its size (no
   uninitialised read target in stable Rust); the carve into read targets
   uses `split_at_mut` and refuses pieces out of order. A short read fails
   with `read_at`'s message (unit test
   `read_pieces_scatter_the_span_and_refuse_short_reads`, gaps before,
-  between and after pieces, adjacent pieces, reused scratch).
+  between and after pieces, adjacent pieces, reused scratch, and 3,000
+  pieces, more than one `readv` takes).
 - Not touched: `ms_write.rs` (#442 in flight), `read_at`/`read_at_into`.
 
 ## Checks
@@ -52,11 +53,12 @@ a process-wide pool already broke `core/tests/gemclean_memory.rs`.
 - `cargo test --lib ms::` on Windows (copy path) and on nash (vectored
   path): 10 passed.
 - `tools/check_all.py --quick` on nash in a worktree of 9c4b2ec9 (inside
-  `heavy_lock.py run --slots 8 --mem 16`): PASS, pytest 2507 passed / 79
+  `heavy_lock.py run --slots 8 --mem 16`; the 3,000-piece test was added
+  after it and run with `cargo test --lib ms::` on nash): PASS, pytest 2507 passed / 79
   skipped (incl. `tests/test_sliced_read.py`: both tiled managers, both byte
   orders, tiles that do not divide the cells, ascending and non-ascending
   rows, channel slices), gain-hash and output-hash gates PASS; 1,957 s.
-- CI on the branch (tests, docs): green.
+- CI on the branch (tests, docs): green on every pushed commit.
 - `tools/dev_bench.py`: dev-cal `differences: []`; dev-smoke (3 pairs) and
   dev-img-3k list only `image/summary.json` and `selfcal/summary.json`,
   diffed by hand: the venv paths, the run paths, the GeMClean binary's
@@ -70,8 +72,7 @@ Main arm: merge base dfdeffbd, built in its own worktree; branch 9c4b2ec9.
 Runs one at a time, M B M B M B on dev-smoke, then one pair each of
 dev-img-3k and dev-cal (`drive.sh`, `bench.sh`, `phase_timer.py`, which
 adds apply's `applycal._read_chunk`; `compare.py`). Host load 3-32 from
-other jobs (`.notes`). The quick check overlapped dev-smoke r1 and r2's
-first half. Run root `nash:~/rang-data/outputs/20261210-reader-reuse`.
+other jobs (`.notes`). The quick check overlapped dev-smoke r1 and r2's main arm. Run root `nash:~/rang-data/outputs/20261210-reader-reuse`.
 Receipts in `runs/` (`bench.json`, `phases.jsonl`, `.notes`),
 `compare.json`, `micro/`.
 
@@ -101,9 +102,11 @@ Read seconds fall in every run: flag -13 to -21 %, apply -12 to -22 %,
 GeMClean on dev-smoke -17 to -22 %, calibrate -11 to -12 %, selfcal -27 to -31 %,
 dev-cal calibrate -7 %. Stage walls move by less than the shared host's
 run-to-run spread (flag 93.5-100.5 s), so no stage-wall claim. dev-img-3k's
-GeMClean read is 9.4 s in both arms (it was 43-86 s on 2026-12-09; GeMClean
-reads on several threads since, #447/#453), so the change does not show
-there. Peak RSS equal per stage (dev-smoke apply 4.83 → 4.86 GB, the rest
+GeMClean `seconds.read` is 9.44 → 9.32 s (it was 43-86 s on 2026-12-09):
+since `gemclean-read-par` (#440, 32037f9c, on main before the base) GeMClean
+reads chunks on several workers, so the serial copy this change removes is
+off its critical path there; dev-smoke's smaller input still reads on one
+worker (#453), where the same key falls about 20 %. Peak RSS equal per stage (dev-smoke apply 4.83 → 4.86 GB, the rest
 within 0.01 GB; dev-img-3k image 18.08 GB both).
 
 ## Left for later

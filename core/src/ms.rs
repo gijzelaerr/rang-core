@@ -2818,6 +2818,20 @@ mod tests {
                 assert_eq!(out, want, "at {at}, pieces {pieces:?}");
             }
         }
+        // More targets than one vectored read takes (IOV_MAX is 1,024 on
+        // Linux): 3,000 one-byte pieces with one-byte gaps, so the read
+        // continues over several calls.
+        let many: Vec<(usize, usize, usize)> = (0..3000).map(|i| (2 * i + 1, i, 1)).collect();
+        let big: Vec<u8> = (0..7000u32).map(|i| (i * 7 % 251) as u8).collect();
+        let big_path = path.with_extension("big");
+        std::fs::write(&big_path, &big).unwrap();
+        let mut big_file = File::open(&big_path).unwrap();
+        let mut out = vec![0u8; 3000];
+        read_pieces(&mut big_file, 5, &many, &mut out, &mut scratch).unwrap();
+        let want: Vec<u8> = (0..3000).map(|i| big[5 + 2 * i + 1]).collect();
+        assert_eq!(out, want);
+        drop(big_file);
+        std::fs::remove_file(&big_path).unwrap();
         // Past the end of the file: the message of `read_at`.
         let mut out = vec![0u8; 160];
         let e = read_pieces(
