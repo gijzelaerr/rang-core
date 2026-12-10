@@ -1,0 +1,40 @@
+# Frozen in README.md section 3 (2026-12-10), before any visibility of 1684345924 was read.
+schema: rang-config
+version: 1
+fields:
+  fcal: [J1939-6342]
+  bpcal: [J1939-6342]
+  gcal: [J1517-2422, J1605-1734]
+  target: [HD142990]
+data: {weights: uniform}
+flag: {strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml}   # E2-N's copy
+calibrate:
+  model: {source: setjy, standard: Stevens-Reynolds 2016}
+  refant: auto
+  uvrange: ">150"
+  average_time: true
+  average_freq: true
+  primary:
+    field: [fcal]
+    terms:
+      - {type: K, name: K, solint: inf}
+      - {type: G, name: G, solint: inf, calmode: ap, preapply: [K], interp: [linear]}
+      - {type: B, name: B, solint: inf, preapply: [K, G], interp: [linear, linear]}
+  secondary:
+    field: [gcal]
+    terms:
+      - {type: G, name: Gsec, solint: inf, calmode: ap, preapply: [K, B], interp: [linear, linear]}
+      - {type: F, name: F, solint: inf, calmode: ap, smodel: [1, 0, 0, 0],
+         preapply: [K, B], interp: [linear, linear]}
+apply:
+  calwt: false
+  targets:
+    - field: [fcal]
+      tables: [K, G, B]
+      interp: [linear, linear, linear]
+    - field: [gcal, target]
+      tables: [K, F, B]
+      gainfield: [J1939-6342, "", J1939-6342]
+      interp: [linear, linear, linear]
+run:
+  stages: [flag, calibrate, apply]
