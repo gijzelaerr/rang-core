@@ -74,6 +74,21 @@ def _fsync_dir(path):
         os.close(fd)
 
 
+def _fsync_tree(path):
+    """fsync every file of the table at `path` (its tile files, `table.dat`,
+    `table.lock`, `table.info`, ...), then its directories (issue #467: a
+    version is durable before it is renamed into place and listed)."""
+    path = Path(path)
+    for p in sorted(path.rglob("*")):
+        if p.is_file():
+            # Windows' fsync (_commit) needs a handle open for writing.
+            with open(p, "rb" if os.name == "posix" else "rb+") as fh:
+                os.fsync(fh.fileno())
+    for d in sorted((p for p in path.rglob("*") if p.is_dir()), reverse=True):
+        _fsync_dir(d)
+    _fsync_dir(path)
+
+
 def _create(path, name, nrow, nchan, ncorr):
     columns = [
         core_ms_write.makearrcoldesc(
@@ -113,9 +128,8 @@ def _create(path, name, nrow, nchan, ncorr):
     )
     # Issue #467: the version is written under its temporary name, which no
     # reader opens, so its flushes and close do not fsync `table.lock` (each
-    # fsync waited on the ext4 journal, up to 5 s on a busy host). Its tile
-    # and table files were never fsynced; the rename, the directory and the
-    # list line still are. The bytes written are the same.
+    # fsync waited on the ext4 journal, up to 5 s on a busy host). `save`
+    # fsyncs all its files once, before the rename. The bytes are the same.
     if hasattr(writer, "set_sync"):
         writer.set_sync(False)
     return core_ms_write.Table(path, _writer=writer)
@@ -266,6 +280,10 @@ def save(
         pool.shutdown(wait=True, cancel_futures=True)
     if differs:
         raise RuntimeError(f"flag version {name}: {differs}")
+    # Issue #467: the version's files reach the disk once, here, before the
+    # rename (they were never fsynced before; the writer's per-flush fsync of
+    # `table.lock` is off, `_create`).
+    _fsync_tree(partial)
     os.replace(partial, final)
     _fsync_dir(top)
     _list(top, name, comment)

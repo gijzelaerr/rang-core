@@ -201,6 +201,37 @@ def test_a_version_saved_on_threads_is_byte_identical(ms, monkeypatch):
     assert not flagversions.exists(ms, "v2")
 
 
+def test_a_version_is_synced_before_its_rename(ms, monkeypatch):
+    """Issue #467: every file of a version (tile files, table.dat,
+    table.lock, ...) is fsynced before the version is renamed into place,
+    and the list line after it."""
+    events = []
+    fsync, replace = os.fsync, os.replace
+
+    def spy_fsync(fd):
+        st = os.fstat(fd)
+        events.append(("fsync", (st.st_dev, st.st_ino)))
+        return fsync(fd)
+
+    def spy_replace(src, dst):
+        files = [p for p in Path(src).rglob("*") if p.is_file()]
+        ids = {(p.stat().st_dev, p.stat().st_ino) for p in files}
+        events.append(("replace", ids, len(files)))
+        return replace(src, dst)
+
+    monkeypatch.setattr(flagversions.os, "fsync", spy_fsync)
+    monkeypatch.setattr(flagversions.os, "replace", spy_replace)
+    flagversions.save(ms, "v1", chunk_rows=64)
+    at = next(i for i, e in enumerate(events) if e[0] == "replace")
+    ids, nfiles = events[at][1], events[at][2]
+    assert nfiles >= 5  # table.dat, table.f0, table.f0_TSM1, table.f1, ...
+    synced = {e[1] for e in events[:at] if e[0] == "fsync"}
+    assert ids <= synced
+    listing = (flagversions.root(ms) / flagversions.LIST).stat()
+    after = {e[1] for e in events[at + 1 :] if e[0] == "fsync"}
+    assert (listing.st_dev, listing.st_ino) in after
+
+
 def test_failed_session_refuses_until_restored(ms):
     f0 = w1.sha(ms, "FLAG")
     with pytest.raises(RuntimeError, match="boom"), wb.WriteBack(ms) as w:
