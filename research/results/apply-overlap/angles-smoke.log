@@ -1,0 +1,18 @@
+heavy_lock: waiting for head 01796863616156533785-linux-4111466.json, which fits
+rows 298809 metadata read 0.09 s
+field 0: 31 times 63 antennas angle_table_at 3.14 s
+   subset one (1): bitwise equal True, max diff 0.000e+00
+   subset half (15): bitwise equal True, max diff 0.000e+00
+   subset odd (10): bitwise equal True, max diff 0.000e+00
+field 1: 16 times 63 antennas angle_table_at 0.77 s
+   subset one (1): bitwise equal True, max diff 0.000e+00
+   subset half (8): bitwise equal True, max diff 0.000e+00
+   subset odd (5): bitwise equal True, max diff 0.000e+00
+field 2: 30 times 63 antennas angle_table_at 1.02 s
+   subset one (1): bitwise equal True, max diff 0.000e+00
+   subset half (15): bitwise equal True, max diff 0.000e+00
+   subset odd (10): bitwise equal True, max diff 0.000e+00
+field 3: 76 times 63 antennas angle_table_at 1.84 s
+   subset one (1): bitwise equal True, max diff 0.000e+00
+   subset half (38): bitwise equal True, max diff 0.000e+00
+   subset odd (25): bitwise equal True, max diff 0.000e+00

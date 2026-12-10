@@ -9,6 +9,14 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Apply (issue #450): with `data.processes: 1` the CASA apply overlaps each row chunk's correction (on a worker
+  thread) with the write of the chunk before and the read of the chunk after (`core_tasks.overlapped`, the loop of
+  #174's flag overlap), and P's CASA-frame angle tables compute the antenna-independent apparent place once per field
+  instead of once per antenna (`cal_pol.angle_table_at`: dev-smoke 5.11 -> 0.14 s, dev-cal 6.95 -> 0.16 s, the same
+  bits). Outputs are byte-identical: dev-cal (`--stages calibrate apply`) `differences: []` at processes 1 (two rounds)
+  and 4; dev-smoke equal except the interpreter path of two summaries (two worktrees). Apply stage, nash, shared 8
+  slots, cut timing: dev-smoke 42.8 / 43.9 -> 31.1 / 31.7 s (140 -> 187 % CPU), dev-cal 272.3 / 266.6 -> 172.0 / 207.7 s
+  (158 -> 224 %); peak RSS up to 0.55 GiB more (three chunks in flight) (`research/results/apply-overlap/README.md`).
 - Calibration interpolation (issue #446): new opt-in time mode `nearestvalid` beside `linearvalid`: per antenna,
   solution channel and parameter the nearest unflagged solution (the earlier on a tie, as CASA's `nearest`), flagged
   only where that element has no unflagged solution; rang's, not a CASA mode. It is taken wherever `interp` is

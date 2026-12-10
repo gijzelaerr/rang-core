@@ -114,6 +114,12 @@ Outcome so far (measured, single runs):
   the MS), but the fill itself costs what the reads it replaces cost. The
   issues stay open for a timing on an idle host; the code is kept behind
   `RANG_FIELD_CACHE` (on by default, outputs identical either way).
+- 2026-12-10 (added after the above): the timing of #78 with #79 asked for above,
+  `RANG_FIELD_CACHE` off against on, 3 interleaved runs per arm on nash (cut
+  timings, shared slots): dev-cal wall 945 vs 942 s (no change), user CPU
+  -2.6 %, sys CPU +13 %; dev-smoke +2 %; outputs identical. Read-once does
+  not pay on a warm page cache:
+  [results/cal-read-once/README.md](results/cal-read-once/README.md).
 - #85: apply's peak RSS 5.47 -> 4.55 GB (-0.92 GB) in both arms; its wall
   time 62.4 -> 55.4 and 70.8 s, so no wall-time claim.
 

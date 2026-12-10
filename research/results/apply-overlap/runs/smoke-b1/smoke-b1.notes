@@ -1,0 +1,8 @@
+start 2026-12-10T01:03:44Z load 14.45 14.51 14.53 commit fbe414d3
+dev-smoke flag: rc 0, 96.0 s
+dev-smoke calibrate: rc 0, 163.6 s
+dev-smoke apply: rc 0, 31.1 s
+dev-smoke image: rc 0, 66.1 s
+dev-smoke selfcal: rc 0, 92.3 s
+2 differences from /home/gijs/rang-data/outputs/20261210-apply-overlap/smoke-m1/bench.json
+rc 0 end 2026-12-10T01:13:37Z load 9.82 12.29 13.65

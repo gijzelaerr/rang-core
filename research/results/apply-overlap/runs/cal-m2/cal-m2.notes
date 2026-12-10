@@ -1,0 +1,4 @@
+start 2026-12-10T01:49:30Z load 3.82 6.11 9.07 commit 59d13e76
+dev-cal calibrate: rc 0, 958.2 s
+dev-cal apply: rc 0, 266.6 s
+rc 0 end 2026-12-10T02:17:53Z load 1.12 1.68 3.44

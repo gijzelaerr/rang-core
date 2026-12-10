@@ -1,0 +1,42 @@
+    _check_writable(self.ms)
+  File "/home/gijs/rang-data/outputs/20261210-cal-read-once/venv-main/lib/python3.12/site-packages/rang/core_writeback.py", line 134, in _check_writable
+    raise PermissionError(
+PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r1/dev-cal.ms is not writable (dev-cal.ms: permission denied); make it writable (or work on a copy) and run again. Nothing was written.
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r1/dev-cal.ms is not 
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r2/dev-cal.ms is not 
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r3/dev-cal.ms is not 
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r1/dev-cal.ms is not w
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r2/dev-cal.ms is not w
+      1 PermissionError: /home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r3/dev-cal.ms is not w
+      6     raise PermissionError(
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-on-r2/dev-smoke.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-on-r2/dev-smoke.ms.flagversions
+2026-12-10T07:26:56+02:00 dev-smoke main on r2 wall 158.7 rc 0
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-off-r2/dev-smoke.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-off-r2/dev-smoke.ms.flagversions
+2026-12-10T07:29:41+02:00 dev-smoke main off r2 wall 157.2 rc 0
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-off-r3/dev-smoke.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-off-r3/dev-smoke.ms.flagversions
+2026-12-10T07:32:25+02:00 dev-smoke main off r3 wall 156.5 rc 0
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-on-r3/dev-smoke.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-smoke-main-on-r3/dev-smoke.ms.flagversions
+2026-12-10T07:35:13+02:00 dev-smoke main on r3 wall 160.4 rc 0
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r1/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r1/dev-cal.ms.flagversions
+2026-12-10T07:37:17+02:00 dev-cal main off r1 wall 48.5 rc 1
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r1/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r1/dev-cal.ms.flagversions
+2026-12-10T07:39:23+02:00 dev-cal main on r1 wall 48.5 rc 1
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r2/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r2/dev-cal.ms.flagversions
+2026-12-10T07:41:27+02:00 dev-cal main on r2 wall 48.2 rc 1
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r2/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r2/dev-cal.ms.flagversions
+2026-12-10T07:43:37+02:00 dev-cal main off r2 wall 55.3 rc 1
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r3/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-off-r3/dev-cal.ms.flagversions
+2026-12-10T07:46:07+02:00 dev-cal main off r3 wall 48.7 rc 1
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r3/dev-cal.ms
+/home/gijs/rang-data/outputs/20261210-cal-read-once/time/dev-cal-main-on-r3/dev-cal.ms.flagversions
+2026-12-10T07:49:21+02:00 dev-cal main on r3 wall 50.0 rc 1
+468
