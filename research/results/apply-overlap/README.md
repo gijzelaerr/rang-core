@@ -35,10 +35,15 @@ ran at once (dev-smoke and dev-cal, 8 slots each) with other jobs on the host
    time, all 4 dev-smoke fields), but with the scan at 0.09 s they buy
    nothing. Calibrate's P solves (Gpol, Kcross, Xf, Df) use the same
    function.
-3. **Numpy work into Rust (optional): not done.** After 1 and 2 the
-   per-chunk compute is about as long as the chunk's read plus write, so
-   the stage is bound by I/O on the MS's thread. Moving the numpy into the
-   kernel would shorten a step that is already hidden.
+3. **Numpy work into Rust (optional): not done.** Derived, not measured
+   (a profile forces the serial loop, so no branch arm splits the time): in
+   #441's serial profile of dev-smoke's pass, read 6.5 + write 10.0 s = 16.5 s
+   on the MS's thread against Python 18.4 - 6.0 (P's angles) + kernel 3.4 =
+   15.8 s of compute. With the two overlapped, the MS's thread's I/O is the
+   longer side, so moving the numpy into the kernel would shorten a step
+   that is mostly hidden already. The measured pass (31 s stage) is above
+   that bound, which leaves GIL contention between the threads as a
+   candidate for the next step.
 
 ## Identity
 
@@ -51,9 +56,10 @@ ran at once (dev-smoke and dev-cal, 8 slots each) with other jobs on the host
 
 Every MS file after every stage, every table and image, and `apply/summary.json`
 are equal. The arms ran from two worktrees, `apply-overlap-main` at
-59d13e76 and `apply-overlap` at fbe414d3. The main one's venv was a copy of
-the branch's: the Rust is unchanged, so they had the same extension
-(`rang_commit` in each `bench.json`). That copy explains the interpreter
+59d13e76 and `apply-overlap` at fbe414d3. The extension `.so` was built once at 59d13e76 and
+copied, with the venv, into the base arm's worktree. The Rust is unchanged
+between the commits, and `rang_commit` in each `bench.json` names the
+checkout each arm's Python ran from. That copy explains the interpreter
 path in the summaries. dev-cal apply targets gcal | fcal+xcal
 (`dev-cal-targets.json`, as in #441). The first p4 dev-cal arms were refused
 before writing: calibrate's preflight needs 2.2 GiB per solution interval,
@@ -92,7 +98,7 @@ these arms.
 ## Files
 
 `arm.sh` (one arm), `lane-smoke.sh`, `lane-cal.sh`, `lane-cal-p4.sh` (the
-interleaved arms), `recheck.py` and `recheck.log`, `angles.py`,
+interleaved arms), `recheck.py` and `recheck.log` (typed from the run's output; the nash copy is gone), `angles.py`,
 `angles-smoke.log`, `angles2.py`, `angles2.log`, `dev-cal-targets.json` and
 `runs/` (bench.json, apply.time, calibrate.time and notes per arm). The run
 root on nash (`~/rang-data/outputs/20261210-apply-overlap`) and both nash
