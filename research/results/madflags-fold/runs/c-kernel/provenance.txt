@@ -1,0 +1,6 @@
+arm=kernel kind=cut tag=c-kernel cfg=/home/gijs/Worktrees/rang/madflags-fold-k/research/results/madflags-fold/../selfcal-madflags/rang-cut-madflags.yaml
+2026-12-10T01:53:25+02:00
+harness 37a496f1e842f5cd840454996e0a01ff9417bb43
+37a496f1e842f5cd840454996e0a01ff9417bb43
+ 01:53:25 up 32 days,  5:48, 13 users,  load average: 12.62, 11.17, 11.75
+rc=0

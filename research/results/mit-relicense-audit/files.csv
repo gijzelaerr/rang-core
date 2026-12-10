@@ -273,6 +273,8 @@ python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
 python/rang/watch.py,440,a,-,-,-,0,-,-
+research/results/gemclean-read-par/nash.sh,36,a,-,-,-,0,-,-
+research/results/gemclean-read-par/s3.sh,30,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_rang.sh,29,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/finalize.sh,32,a,-,-,-,0,-,-
@@ -789,6 +791,11 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/reader-nozero/build.sh,18,a,-,-,-,0,-,-
+research/results/reader-nozero/bench.sh,14,a,-,-,-,0,-,-
+research/results/reader-nozero/phase_timer.py,67,a,-,-,-,0,-,-
+research/results/reader-nozero/drive.sh,28,a,-,-,-,0,-,-
+research/results/reader-nozero/compare.py,62,a,-,-,-,0,-,-
 research/results/profile-full/summarise.py,372,a,-,-,-,0,-,-
 research/results/profile-full/scripts/procmon.py,103,a,-,-,-,0,-,-
 research/results/profile-full/scripts/spystat.py,83,a,-,-,-,0,-,-
@@ -803,6 +810,10 @@ research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
 research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/measure.sh,56,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/profile.py,141,a,-,-,-,0,-,-
+research/results/cal-layout/arms.sh,43,a,-,-,-,0,-,-
+research/results/cal-layout/bench.sh,12,a,-,-,-,0,-,-
+research/results/cal-layout/prof.sh,32,a,-,-,-,0,-,-
+research/results/cal-layout/retime.sh,8,a,-,-,-,0,-,-
 research/results/flag-overlap/bench.sh,14,a,-,-,-,0,-,-
 research/results/flag-overlap/build.sh,18,a,-,-,-,0,-,-
 research/results/flag-overlap/campaign.sh,38,a,-,-,-,0,-,-

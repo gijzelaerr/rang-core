@@ -15,6 +15,7 @@
 //! weight, `ν_ref` the weighted mean frequency.
 
 use super::input::StokesI;
+use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 
 /// The input channels of each output channel, as indices into the read
@@ -59,15 +60,16 @@ pub fn select_channels(data: StokesI, keep: &[usize]) -> StokesI {
     if keep.len() == nchan && keep.iter().enumerate().all(|(i, &k)| i == k) {
         return data;
     }
-    let rows = data.rows();
-    let mut vis = Vec::with_capacity(rows * keep.len());
-    let mut weight = Vec::with_capacity(rows * keep.len());
-    for row in 0..rows {
-        for &k in keep {
-            vis.push(data.vis[row * nchan + k]);
-            weight.push(data.weight[row * nchan + k]);
-        }
-    }
+    // Cell by cell on the pool, each written to its place (issue #440).
+    let n = keep.len();
+    let (mut vis, mut weight) = (Vec::new(), Vec::new());
+    (0..data.rows() * n)
+        .into_par_iter()
+        .map(|c| {
+            let k = (c / n) * nchan + keep[c % n];
+            (data.vis[k], data.weight[k])
+        })
+        .unzip_into_vecs(&mut vis, &mut weight);
     StokesI {
         freq: keep.iter().map(|&k| data.freq[k]).collect(),
         vis,
@@ -90,11 +92,14 @@ pub fn average_channels(data: StokesI, width: usize) -> StokesI {
         .step_by(width)
         .map(|a| (a, (a + width).min(nchan)))
         .collect();
-    let rows = data.rows();
-    let mut vis = Vec::with_capacity(rows * groups.len());
-    let mut weight = Vec::with_capacity(rows * groups.len());
-    for row in 0..rows {
-        for &(a, b) in &groups {
+    // Group by group on the pool, each written to its place (issue #440);
+    // a group's sums run over its channels in order, as before.
+    let ng = groups.len();
+    let (mut vis, mut weight) = (Vec::new(), Vec::new());
+    (0..data.rows() * ng)
+        .into_par_iter()
+        .map(|c| {
+            let (row, (a, b)) = (c / ng, groups[c % ng]);
             let (mut re, mut im, mut wsum) = (0.0f64, 0.0f64, 0.0f64);
             let (mut pre, mut pim) = (0.0f64, 0.0f64);
             for k in a..b {
@@ -112,10 +117,9 @@ pub fn average_channels(data: StokesI, width: usize) -> StokesI {
                 let m = (b - a) as f64;
                 (pre / m, pim / m)
             };
-            vis.push(Complex::new(vr as f32, vi as f32));
-            weight.push(wsum as f32);
-        }
-    }
+            (Complex::new(vr as f32, vi as f32), wsum as f32)
+        })
+        .unzip_into_vecs(&mut vis, &mut weight);
     let freq = groups
         .iter()
         .map(|&(a, b)| data.freq[a..b].iter().sum::<f64>() / (b - a) as f64)

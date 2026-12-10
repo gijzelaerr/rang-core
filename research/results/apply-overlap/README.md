@@ -2,7 +2,7 @@
 
 Engineering change (AGENTS.md, Claims): byte-identity on the dev fixtures and
 timings on small cuts. Branch `apply-overlap`, code commit fbe414d3, on
-`apply-one-pass` 59d13e76 (#441, not yet merged; the base arm). Host nash,
+`apply-one-pass` 59d13e76 (#441, merged into main as fc26816a; the base arm). Host nash,
 shared, 8 slots and `--threads 8` per arm, nice 19 / ionice -c3, plain
 `rang-core` (no profiling shim: a profile forces the serial loop). Two lanes
 ran at once (dev-smoke and dev-cal, 8 slots each) with other jobs on the host
@@ -103,3 +103,16 @@ interleaved arms), `recheck.py` and `recheck.log` (typed from the run's output; 
 `runs/` (bench.json, apply.time, calibrate.time and notes per arm). The run
 root on nash (`~/rang-data/outputs/20261210-apply-overlap`) and both nash
 worktrees have been removed.
+
+## Merge with main (2026-12-10)
+
+Merged with main c85a3717 (after #441, #448, #435, #440 and #446). Only
+`CHANGELOG.md` and `research/tool-timings.md` conflicted (both sides kept).
+The arms above were not rerun: 59d13e76 is an ancestor of main, and main has
+not changed `applycal.py`, `cal_pol.py` or `core_tasks.py` since it; the
+merged tree's copies of those files and of `tests/test_apply_overlap.py` are
+byte-equal to fbe414d3. Main's one change on the apply path, #446's
+`cal_apply.py`, adds the `nearestvalid` code to `INTERP` and the parser's
+message (no shared state, default `linear` unchanged). Identity stands as
+measured: dev-cal `differences: []`; dev-smoke equal but for the
+interpreter path in two summaries, `[]` after the path swap.

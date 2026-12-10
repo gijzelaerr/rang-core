@@ -1,0 +1,6 @@
+dev-smoke flag: rc 0, 101.3 s
+dev-smoke calibrate: rc 0, 173.4 s
+dev-smoke apply: rc 0, 48.8 s
+dev-smoke image: rc 0, 62.6 s
+dev-smoke selfcal: rc 0, 82.2 s
+2 differences from /home/gijs/rang-data/outputs/20261210-boxfilter-small/ident-main/bench.json

@@ -1,0 +1,10 @@
+heavy_lock: waiting for shared jobs to fit
+heavy_lock: head of the queue, on lent CPU
+2026-12-09T23:17:05+02:00 start dev-img-3k main-1
+2026-12-09T23:37:39+02:00 end dev-img-3k main-1 dev-img-3k image: rc 0, 1040.7 s
+2026-12-09T23:37:39+02:00 start dev-img-3k branch-1
+2026-12-09T23:57:10+02:00 end dev-img-3k branch-1 1 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-img-3k/main-1/bench.json
+2026-12-09T23:57:10+02:00 start dev-img-3k branch-2
+2026-12-10T00:16:48+02:00 end dev-img-3k branch-2 1 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-img-3k/main-1/bench.json
+2026-12-10T00:16:48+02:00 start dev-img-3k main-2
+2026-12-10T00:36:57+02:00 end dev-img-3k main-2 0 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-img-3k/main-1/bench.json

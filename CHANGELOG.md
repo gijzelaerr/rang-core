@@ -17,6 +17,43 @@ the release notes are the section of this file for that version.
   and 4; dev-smoke equal except the interpreter path of two summaries (two worktrees). Apply stage, nash, shared 8
   slots, cut timing: dev-smoke 42.8 / 43.9 -> 31.1 / 31.7 s (140 -> 187 % CPU), dev-cal 272.3 / 266.6 -> 172.0 / 207.7 s
   (158 -> 224 %); peak RSS up to 0.55 GiB more (three chunks in flight) (`research/results/apply-overlap/README.md`).
+- Calibration interpolation (issue #446): new opt-in time mode `nearestvalid` beside `linearvalid`: per antenna,
+  solution channel and parameter the nearest unflagged solution (the earlier on a tie, as CASA's `nearest`), flagged
+  only where that element has no unflagged solution; rang's, not a CASA mode. It is taken wherever `interp` is
+  (`calibrate.<primary|secondary>.terms[].interp`, `apply.targets[].interp`, `rang.applycal`, `rang.cal_apply`), also
+  as `nearestvalid,<freq>`. The in-chain `type: A` term gets an `interp` key: one entry (such as `[linearvalid]` or
+  `[nearestvalid]`) for every table the step applies, checked when the configuration is read; without it the step
+  applies with `linear` as before, and the key is left out of the resolved term, so the calibrate stage's hash is
+  unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
+  Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
+  solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
+  output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
+  error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
+  Workers are the pool's threads, capped by 2 GiB of complex cells in flight and by the output's size (the read's
+  peak stays under twice the output). A source read through the extension and `-reorder`'s sink stay serial (#447).
+  Byte-identical against fb8aa11e: dev-img-3k and dev-smoke every FITS, MS file and report equal (the summaries
+  differ only in interpreter path and binary hash), and a unit test at 1 and 4 workers and the sink. dev-img-3k
+  (nash, shared 8 slots, cut timing): read 63.0 / 64.3 / 63.2 -> 15.5 / 14.7 s, image stage 1,040.7 / 1,037.7 /
+  1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
+  as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
+  (`research/results/gemclean-read-par/README.md`).
+- Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
+  sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
+  (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all
+  calibration tables, FITS and stores equal to main (two summaries differ in run metadata only). On dev-smoke (nash,
+  shared 8 slots, 3 interleaved runs per arm, cut timing): flag user CPU 629.7 -> 595.1 s (-5.5 %), wall 104.7 ->
+  99.2 s; calibrate user CPU 617.2 -> 592.4 s (-4.0 %), wall not resolved (`research/results/boxfilter-small/README.md`).
+- Selfcal (issue #435): with `selfcal.solver_flags` on, the mad-flag pass is folded into the Sd solve. Each chunk's
+  final solve hands its data and model, still in memory, to the flag rule, so the second read and second predict
+  of the separate pass are gone (the pass stays as reference and fallback; the record gains `folded: true`).
+  QuartiCal's `mad_flags` rule (`flags_quartical`) now runs in parallel, byte for byte the serial form (tested), and
+  the excluded cells come from the core (`flag_residual_excluded`). The rule is shared, so the parallel kernel
+  also runs in `calibrate.solver_flags` and in the flag stage's residual rule with `method: quartical` (not timed
+  there). Byte-identical: FLAG, both rounds' gain stores and all 60 FITS equal to main on #65's cut and the smoke
+  cut; dev-cal `differences: []`, dev-smoke only run metadata in two summaries. On #65's cut (nash, shared 16 slots,
+  cut timing): pass 219 -> 14.6 s per round, whole run 2,766 -> 2,350 s (-15.0 %), CPU 15,321 -> 13,962 s, peak
+  30.3 -> 30.7 GB; smoke cut 352 -> 307 s (`research/results/madflags-fold/README.md`).
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
@@ -27,6 +64,38 @@ the release notes are the section of this file for that version.
   stage, nash, shared 8 slots, cut timing: dev-smoke 74.4 / 54.1 -> 45.7 / 45.4 s, dev-cal 292.6 / 286.5 -> 272.8 /
   273.9 s, peak RSS unchanged (`research/results/apply-one-pass/README.md`). Why apply runs at about 1.2 cores (serial
   read, Python, kernel, write per chunk) is issue #450.
+- Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
+  indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
+  iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences); gain-hash and output-hash
+  gates. dev-smoke calibrate CPU 710 -> 661 s user + system (-7.0 %, median of 3, every branch run below every main
+  run; nash, shared 8 slots, cut timing), wall within the host's spread; dev-cal has no predict (frozen MODEL_DATA)
+  (`research/cal-layout.md`).
+- Tests (issue #444): the timing and process-tree tests that went red on loaded CI runners now assert on counts and
+  CPU time, not wall time. GIL release (`tests/test_dask.py`): ticks of another thread inside the middle half of the
+  kernel's run, with the switch interval raised so only a released GIL lets one in, repeated until 3 ticks (cap 5 s);
+  a new control shows a call that holds the GIL (`sorted`) gets none. Pool threads
+  (`tests/test_heavy_lock_threads.py`): each thread's own CPU time; exactly `slots` threads do at least 0.05 s and
+  2 % of the pool's work (the child runs on, to 30 s, until a second thread has), now checked on CI too (the
+  CPU-over-wall lower bound was skipped there). Git Bash and orphan jobs
+  (`tests/test_heavy_lock_msys.py`): a hold's tree figure must be at least half the cores the burner itself got in
+  the same window, the measurement repeated (up to 5) when the burner got under 0.1 core, instead of `> 0.4` cores;
+  a pid file met mid-replace (`PermissionError`, empty read) is read again. 100 runs each on glacier, the tests pinned
+  to 2 logical CPUs shared with 4 busy processes, failures before -> after: pool threads 100 -> 0, Git Bash job
+  figures 142/300 -> 0/300, run inside a run 63 -> 0, process left behind 0 -> 0, GIL 0 -> 0 (the control 0/100);
+  on WSL (Linux, 2 CPUs, 4 busy processes) the orphan test 66 -> 0. The GIL and threads controls fail as they should
+  (a GIL-holding call gets 0 ticks; a pool of 1 or 4 threads gives 1 or 4 busy threads).
+- MS reader (issue #439): the tiled reader no longer takes a zero-filled `Vec` per tile. A read's output is allocated
+  once at its size (was grown row by row), evicted tiles' buffers are read into again, strides and the column's tile
+  offset are computed once per hypercube, and booleans decode straight into the cell; StandardStMan and
+  IncrementalStMan reuse one bucket buffer per read, and the tiled writer keeps up to 64 written tiles' buffers for its
+  next tile reads. No `unsafe`; a short read fails with the same message. Outputs byte-identical (gain-hash and
+  output-hash gates; `tools/dev_bench.py` lists only the stages' `summary.json`, which hold the venv path and binary
+  hash; `dev-cal` gives `differences: []`). Cut timings (nash, shared, 8 slots per arm, two runs of `dev-smoke` and
+  `dev-img-3k`, one of `dev-cal`): flag's MS read 7.2-7.4 -> 3.1 s, GeMClean's read 66-86 -> 43-51 s on `dev-img-3k`,
+  calibrate's read 228.6 -> 186.3 s on `dev-cal`; stage walls move within the host's spread. The `-reorder` heap case's peaks fall by
+  93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
+  (`research/results/reader-nozero/README.md`).
 - Calibration apply (issue #446): no outputs change. Re-measured against CASA 6.7.6.14 applycal on a case shaped as the
   report (four solution intervals, flagged solutions per antenna, first and last interval, one receptor, per channel):
   rang's `linear` and `nearest` already equal CASA (G, B, G+B; 0 class-C failures, FLAG exact), and CASA does not
@@ -38,7 +107,7 @@ the release notes are the section of this file for that version.
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the
   multiscale report are unchanged. Byte-identical: 16/16 S3 replay pairs (every FITS and the untimed report; no mask,
   FITS disc, `-fits-mask-scales`, `-auto-mask 5`, with and without each other, f64, without the Fourier resync) and
-  the output-hash gate. Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
+  the output-hash gate, and every FITS of dev-img-3k's image stage (2 runs per arm, nash). Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
   on S3 except `-auto-mask 5` alone (6.9 %), where `find_maxima` goes 5.32 -> 4.86 s (median of 5, glacier, shared 8
   slots, cut timing) (`research/results/multiscale-mask-scale-skip/README.md`).
 - Flag (issue #174): with `data.processes: 1` (the default) the flag stage overlaps the MS read of block i+1 and the

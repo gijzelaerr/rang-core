@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Build/tmp/20261210-madflags-fold/kernel-venv/bin/rang-core calibrate /home/gijs/rang-data/outputs/20261210-madflags-fold/dev/dev-cal-kernel/dev-cal.yaml /home/gijs/rang-data/outputs/20261210-madflags-fold/dev/dev-cal-kernel/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261210-madflags-fold/dev/dev-cal-kernel/run"
+	User time (seconds): 1854.46
+	System time (seconds): 462.65
+	Percent of CPU this job got: 233%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 16:30.75
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5716928
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 162385596
+	Voluntary context switches: 40782
+	Involuntary context switches: 10268
+	Swaps: 0
+	File system inputs: 96
+	File system outputs: 129608168
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

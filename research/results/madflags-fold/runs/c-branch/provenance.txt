@@ -1,0 +1,6 @@
+arm=branch kind=cut tag=c-branch cfg=/home/gijs/Worktrees/rang/madflags-fold/research/results/madflags-fold/../selfcal-madflags/rang-cut-madflags.yaml
+2026-12-10T01:01:57+02:00
+harness eee8bb1d8d0f5120eb9bba5cf78058c202486c32
+eee8bb1d8d0f5120eb9bba5cf78058c202486c32
+ 01:01:57 up 32 days,  4:57, 14 users,  load average: 9.74, 12.49, 12.26
+rc=0

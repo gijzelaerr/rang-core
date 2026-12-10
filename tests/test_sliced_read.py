@@ -77,7 +77,7 @@ def _values(seed):
     }
 
 
-def _make(path, manager, endian):
+def _make(path, manager, endian, tile=None):
     w = core_ms_write
     cell = [NCHAN, NCORR]
     cols = [
@@ -95,7 +95,7 @@ def _make(path, manager, endian):
             f"*{i + 1}": {
                 "TYPE": manager,
                 "NAME": f"T{name}",
-                "SPEC": {"DEFAULTTILESHAPE": TILE},
+                "SPEC": {"DEFAULTTILESHAPE": tile or TILE},
                 "COLUMNS": [name],
             }
             for i, name in enumerate(spectral)
@@ -407,3 +407,44 @@ def test_sliced_reads_of_the_oracle_measurement_sets(rel):
                     t.getcol_rows(name, rows, chans=chans),
                     np.stack([t.getcol(name, int(r), 1)[0] for r in rows])[:, chans],
                 )
+
+
+@pytest.mark.parametrize("manager", ["TiledShapeStMan", "TiledColumnStMan"])
+def test_reads_through_an_evicting_tile_cache(tmp_path, manager):
+    """Tiles of one correlation, two channels and one row: 644 tiles a
+    column, so one read evicts the 64-tile cache many times and reads into
+    reused tile buffers (#439); every read still equals the values cut."""
+    path = tmp_path / f"{manager}-small-tiles.tab"
+    values = _make(path, manager, "little", tile=[1, 2, 1])
+    with core_ms.open_table(path) as t:
+        for name, v in values.items():
+            np.testing.assert_array_equal(t.getcol(name), v)
+            for chans in CHANS:
+                c = _cut(name, chans)
+                np.testing.assert_array_equal(t.getcol(name, chans=c), v[:, c])
+                for rows in ROWS:
+                    assert (
+                        t.getcol_rows(name, rows, chans=c).tobytes()
+                        == v[rows][:, c].tobytes()
+                    )
+
+
+def test_a_short_tile_read_is_an_error(tmp_path):
+    """A tile file cut short fails the read as before (#439: tiles read into
+    reused buffers must not turn a short read into stale or zero values)."""
+    path = tmp_path / "short.tab"
+    _make(path, "TiledColumnStMan", "little")
+    tiles = sorted(path.glob("table.f*_TSM*"), key=lambda p: p.stat().st_size)
+    assert tiles
+    big = tiles[-1]
+    with open(big, "r+b") as f:
+        f.truncate(big.stat().st_size // 2)
+    with core_ms.open_table(path) as t:
+        failed = 0
+        for name in ("DATA", "FLAG", "WEIGHT_SPECTRUM", "SIGMA_SPECTRUM", "INTS"):
+            try:
+                t.getcol(name)
+            except OSError as e:
+                assert "failed" in str(e)
+                failed += 1
+        assert failed >= 1

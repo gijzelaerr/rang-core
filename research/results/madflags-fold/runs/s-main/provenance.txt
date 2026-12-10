@@ -1,0 +1,6 @@
+arm=main kind=smoke tag=s-main cfg=/home/gijs/Worktrees/rang/madflags-fold/research/results/madflags-fold/../selfcal-madflags/rang-smoke-madflags.yaml
+2026-12-10T00:02:13+02:00
+harness eee8bb1d8d0f5120eb9bba5cf78058c202486c32
+fb8aa11ec7442aff82d376d0c561da0d96af4dc9
+ 00:02:13 up 32 days,  3:57, 13 users,  load average: 14.55, 12.24, 12.36
+rc=0

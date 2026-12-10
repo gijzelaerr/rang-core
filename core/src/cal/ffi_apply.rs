@@ -162,7 +162,7 @@ unsafe fn with_terms<R>(
             time_interp: Interp::from_code(ti[t])
                 .ok_or(format!("term {t}: unknown time interpolation {}", ti[t]))?,
             freq_interp: Interp::from_code(fi[t])
-                .filter(|&m| m != Interp::LinearValid)
+                .filter(|&m| matches!(m, Interp::Linear | Interp::Nearest))
                 .ok_or(format!(
                     "term {t}: unknown frequency interpolation {}",
                     fi[t]

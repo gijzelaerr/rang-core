@@ -1,0 +1,13 @@
+arm	round	pass_s	folded	added	sd_solve_s	apply_s	image_s	predict_s
+s-main	1	26.6	False	65709	68.4	58.1	41.8	6.4
+s-main	2	24.5	False	3545	63.1	33.1	41.7	6.2
+s-branch	1	22.5	True	65709	62.8	55.4	41.4	6.5
+s-branch	2	21.2	True	3545	60.7	32.2	41.8	6.4
+s-kernel	1	2.7	True	65709	41.8	62.1	41.4	6.3
+s-kernel	2	2.6	True	3545	40.9	32.4	41.1	6.3
+c-main	1	218.6	False	422854	573.4	381.5	344.4	151.3
+c-main	2	219.8	False	13878	566.3	165.4	350.6	149.6
+c-branch	1	139.4	True	422854	489.0	411.1	350.8	91.3
+c-branch	2	137.8	True	13878	486.0	158.4	344.1	91.1
+c-kernel	1	14.6	True	422854	368.9	376.1	353.0	91.8
+c-kernel	2	14.6	True	13878	361.3	159.7	349.2	90.6
