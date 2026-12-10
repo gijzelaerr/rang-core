@@ -65,6 +65,11 @@ the release notes are the section of this file for that version.
   unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
   Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
   solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #453): the output-size bound on `read_ms`'s workers no longer goes below a floor of four
+  chunks holding at most 1 GiB of complex cells (still under the 2 GiB budget, the pool's threads and the chunk
+  count), so small inputs read in parallel too. dev-smoke's image read 3.9-4.4 -> 1.2-1.3 s (3.4x) for 0.11-0.24 GB
+  more image peak RSS (1.69 -> 1.80-1.93 GB); dev-img-3k, already at six workers, unchanged. Every output equal to
+  main on both fixtures (cut timings, nash; `research/results/gemclean-read-floor/README.md`).
 - GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
   output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
   error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
