@@ -9,12 +9,6 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-- Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
-  (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
-  0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
-  into the Rust kernel would save at most 3.5-3.6 s of a 35 s stage (derived), so it is not built; the flag backup
-  (8.4 s), `WriteBack.begin` (8.2 s) and the native writer's CPU are the larger parts (nash, shared 8 slots, cut
-  timing; `research/results/apply-rust-chunk/README.md`). No code changed.
 ### Behaviour changes (changes results)
 
 - Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
@@ -31,6 +25,13 @@ the release notes are the section of this file for that version.
   selfcal. The selfcal summary gains `solver_flags` (the pass as run, and the configured mode) when the pass runs.
 
 ### Changes
+
+- Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
+  (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
+  0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
+  into the Rust kernel would save at most 3.5-3.6 s of a 35 s stage (derived), so it is not built; the flag backup
+  (8.4 s), `WriteBack.begin` (8.2 s) and the native writer's CPU are the larger parts (nash, shared 8 slots, cut
+  timing; `research/results/apply-rust-chunk/README.md`). No code changed.
 - Calibrate (issue #82): the secondary section (Gsec, Asec, F) runs in a child process beside the polarisation
   solves when the resolved terms show they are independent (no shared table, disjoint fields, extendflags first);
   otherwise, and on Windows, with `RANG_CAL_CONCURRENT=0`, solver flags, workers or no field cache, serially as
