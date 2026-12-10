@@ -196,10 +196,13 @@ def _untimed(match):
     return match.group(1) + b"<time>"
 
 
-def flagversion_hashes(ms):
+def flagversion_hashes(ms, out=None):
     """SHA-256 of every file under `<ms>.flagversions` (issue #457), with
     the save time in version names written as `<time>` in paths and bytes,
-    so two runs of one stage compare."""
+    so two runs of one stage compare; the write-back journal
+    (`rang-writeback.json`) as `file_hash` hashes JSON, without its pid,
+    host and times, and with the version name untimed; `out` as in
+    `_stable`."""
     root = ms.with_name(ms.name + ".flagversions")
     hashes = {}
     if not root.exists():
@@ -208,6 +211,12 @@ def flagversion_hashes(ms):
         if p.is_file() and p.name not in UNHASHED:
             rel = str(p.relative_to(root)).replace(os.sep, "/")
             rel = VERSION_TIME.sub(_untimed, rel.encode()).decode()
+            if p.suffix == ".json":
+                data = json.loads(p.read_text(encoding="utf-8"))
+                text = json.dumps(_stable(data, out), sort_keys=True).encode()
+                text = VERSION_TIME.sub(_untimed, text)
+                hashes[rel] = hashlib.sha256(text).hexdigest()
+                continue
             if p.stat().st_size > 1 << 20:  # tile data: no names in it
                 hashes[rel] = sha256_file(p)
                 continue
@@ -421,7 +430,7 @@ def main(argv=None):
         rec["sha256"] = tree_hashes(run_dir / stage, str(out))
         t1 = time.time()
         rec["ms_sha256"] = tree_hashes(ms)
-        rec["flagversions_sha256"] = flagversion_hashes(ms)
+        rec["flagversions_sha256"] = flagversion_hashes(ms, str(out))
         rec["hash_seconds"] = round(time.time() - t1, 1)
         result["stages"][stage] = rec
         print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
