@@ -348,7 +348,7 @@ scratch and S3L run for the first time. The edits were on disk and intact.
 `estimate_bounds_the_peak_and_changes_no_image` was flaky. At its 256² image
 the estimate is short, and a measured peak decided whether that showed. In a
 debug build the 2n PSF pass peaked 5-7 % above its modelled bytes (62.5-63.7
-MB against 59.4-59.7 MB). That is about 4 MB of allocator and thread overhead
+MB against 59.4-59.7 MB). That is about 4 MB, inferred (not measured) to be allocator and thread overhead
 that the per-pixel parts fitted in section 6 do not scale down to, and it is
 beyond the 3 % margin. The estimate's measured "read and weights" phase hid it
 whenever the read peaked higher (60.6-66.5 MB from run to run). On 9d2cbef3,

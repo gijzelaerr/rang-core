@@ -18,7 +18,7 @@ decided whether that showed.
   peak to the byte or a modelled phase.
 - In a **debug** build at 256² the 2n PSF pass peaked at 62.5-63.7 MB
   against its modelled 59.4-59.7 MB: 5-7 % over, beyond the 3 % margin. That
-  is a few MB of allocator and thread overhead that the per-pixel parts
+  is a few MB, inferred (not measured) to be allocator and thread overhead, that the per-pixel parts
   (fitted at 2048²-4096², `research/gemclean-memlimit.md` section 6) do not
   scale down to.
 - The read's peak varied from 60.6 to 66.5 MB between identical runs. When it
@@ -99,7 +99,7 @@ after the job ends. No new window was found, so no code changed.
 | --- | --- | ---: | ---: |
 | `test_confirmed_run_backs_up_then_runs`, 4 at once (`mcp_loop.py`) | pre-#438 walk (d74d6500's `_path_record` in main's `core_cli.py`) | 460 | 460 |
 | same | main | 460 | 460 |
-| #438 stress test `test_receipt_walk_survives_a_job_file_being_replaced` (`stress30.sh`) | pre-#438 walk | 30 | 0 (PermissionError / FileNotFoundError on the job file) |
+| #438 stress test `test_receipt_walk_survives_a_job_file_being_replaced` (`stress30.sh`) | pre-#438 walk | 30 | 0 (PermissionError in the failure inspected on the job file) |
 | same | main | 30 | 30 |
 
 The real test did not reproduce the race on glacier, even before the fix
