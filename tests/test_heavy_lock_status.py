@@ -164,7 +164,9 @@ def test_a_waiters_sweep_keeps_an_access_denied_hold(tmp_path, monkeypatch):
     sd, q = hl.slots_dir(d), hl.queue_dir(d)
     sd.mkdir(parents=True)
     q.mkdir(parents=True)
-    me = {"system": hl.system(), "host": "h", "command": "c", "start": "x"}
+    # Windows records on any host: ``system()`` follows sys.platform.
+    monkeypatch.setattr(hl, "system", lambda: "windows")
+    me = {"system": "windows", "host": "h", "command": "c", "start": "x"}
     pid = _dead_pid()  # gone, but OpenProcess answers "access denied"
     (sd / "other.json").write_text(
         json.dumps({**me, "pid": pid, "slots": 2, "mem": 1.0}), encoding="utf-8"
