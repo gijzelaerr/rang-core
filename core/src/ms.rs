@@ -1713,9 +1713,8 @@ impl Tsm {
         let last = self.nrdim - 1;
         let native = dtype.native_size();
         let mut first_cell: Option<Vec<i64>> = None;
-        // Bytes of one output cell, and the rows written so far.
+        // Bytes of one output cell.
         let cell_bytes = product(len) * native;
-        let mut done = 0usize;
         // What depends on the hypercube only, kept while consecutive rows
         // share it: strides of the tile grid, of the pixels inside a tile
         // and of the output cell (the slice's lengths), the column's offset
@@ -1734,7 +1733,7 @@ impl Tsm {
         let mut b_start: Vec<i64> = Vec::with_capacity(last);
         let mut b_len: Vec<i64> = Vec::with_capacity(last);
         let mut idx: Vec<i64> = Vec::with_capacity(last);
-        for &row in rows {
+        for (done, &row) in rows.iter().enumerate() {
             let (cube_index, pos) = self.locate(row)?;
             let cube = &self.cubes[cube_index];
             let cell = &cube.shape[..last];
@@ -1791,7 +1790,6 @@ impl Tsm {
             let out_pixels = product(len);
             let out_at = done * cell_bytes;
             let cell_out = &mut out[out_at..out_at + cell_bytes];
-            done += 1;
             // Visit every such tile (at the row's tile along the last axis)
             // and copy its block of the region as runs.
             tpos.clear();
@@ -2264,7 +2262,7 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
     }
     let mut k = 0;
     let mut bit = bit0;
-    while k < count && bit % 8 != 0 {
+    while k < count && !bit.is_multiple_of(8) {
         out[k] = (src[bit / 8] >> (bit % 8)) & 1;
         k += 1;
         bit += 1;
