@@ -1,0 +1,7 @@
+start 2026-12-09T22:26:19Z load 14.80 15.22 14.07 commit fb8aa11e
+dev-smoke flag: rc 0, 94.8 s
+dev-smoke calibrate: rc 0, 166.7 s
+dev-smoke apply: rc 0, 54.1 s
+dev-smoke image: rc 0, 64.6 s
+dev-smoke selfcal: rc 0, 94.6 s
+rc 0 end 2026-12-09T22:36:35Z load 5.56 10.36 12.67

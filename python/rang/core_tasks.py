@@ -340,21 +340,14 @@ def _ms_info(ms):
     return applycal.ms_info(Path(ms))
 
 
-def _run_apply_casa(spec, source):
-    """One row chunk of `applycal.applycal` (research/chunk-task-api-1b.md
-    1.1): the tables read from their paths, P's angle tables from the
-    spec."""
+def _apply_casa_context(p, a, info):
     from . import applycal, cal_apply
 
-    a, p = spec.arrays, spec.params
-    angle_tables = {
-        int(f): (a[f"angle_times{f}"], a[f"angle_q{f}"]) for f in p["angle_fields"]
-    }
-    ctx = applycal.ApplyContext(
+    return applycal.ApplyContext(
         tables=[_caltable(_stamp(t)) for t in p["tables"]],
         interp=list(p["interp"]),
         maps=[
-            # `cal_apply.POOLED` itself: `_apply_rows` tests it by identity.
+            # `cal_apply.POOLED` itself: `_correct` tests it by identity.
             {
                 int(f): (cal_apply.POOLED if v == cal_apply.POOLED else int(v))
                 for f, v in m.items()
@@ -369,14 +362,30 @@ def _run_apply_casa(spec, source):
         spectrum=bool(p["spectrum"]),
         sigma_spectrum=bool(p["sigma_spectrum"]),
         nchan=int(p["nchan"]),
-        info=_ms_info(spec.ms),
+        info=info,
         threads=int(p["threads"]),
         parang=bool(p["parang"]),
-        angle_tables=angle_tables,
+        angle_tables={
+            int(f): (a[f"angle_times{f}"], a[f"angle_q{f}"]) for f in p["angle_fields"]
+        },
         parang_flags=p["parang_flags"],
         fresh=bool(p.get("fresh", False)),
     )
-    return applycal._apply_rows(source, int(p["start"]), int(p["n"]), ctx)
+
+
+def _run_apply_casa(spec, source):
+    """One row chunk of `applycal.applycal` (research/chunk-task-api-1b.md
+    1.1), or of `applycal.applycal_groups` (params `groups`, issue #441):
+    the tables read from their paths, P's angle tables from the spec."""
+    from . import applycal
+
+    a, p = spec.arrays, spec.params
+    info = _ms_info(spec.ms)
+    start, n = int(p["start"]), int(p["n"])
+    if "groups" in p:
+        ctxs = [_apply_casa_context(g, a, info) for g in p["groups"]]
+        return applycal._apply_chunk(source, start, n, ctxs)
+    return applycal._apply_rows(source, start, n, _apply_casa_context(p, a, info))
 
 
 def _read_caltable(path):
@@ -671,13 +680,8 @@ def plan_apply(ms, chunks, row_part, row_bin, grids, input_column, column, threa
     return specs
 
 
-def plan_apply_casa(ms, chunks, ctx, paths):
-    """`applycal.applycal`'s specs: one per row chunk `(start, n)`, with
-    the tables by `paths` and the call's settings (`ctx`, an
-    `applycal.ApplyContext`); P's angle tables as arrays. A chunk with no
-    selected row gives a None partial, as the serial loop skips it (with
-    `ctx.fresh`, a partial of DATA's values: issue #85)."""
-    params = {
+def _apply_casa_params(ctx, paths):
+    return {
         "tables": list(paths),
         "interp": list(ctx.interp),
         "maps": [{str(f): v for f, v in m.items()} for m in ctx.maps],
@@ -695,8 +699,25 @@ def plan_apply_casa(ms, chunks, ctx, paths):
         "angle_fields": sorted(int(f) for f in ctx.angle_tables),
         "fresh": bool(ctx.fresh),
     }
+
+
+def plan_apply_casa(ms, chunks, ctx, paths):
+    """`applycal.applycal`'s specs: one per row chunk `(start, n)`, with
+    the tables by `paths` and the call's settings (`ctx`, an
+    `applycal.ApplyContext`); P's angle tables as arrays. A chunk with no
+    selected row gives a None partial, as the serial loop skips it (with
+    `ctx.fresh`, a partial of DATA's values: issue #85). With `ctx` a list
+    of contexts and `paths` a list of their path lists (the target groups
+    of `applycal.applycal_groups`, issue #441), each task applies every
+    group to its chunk and gives `applycal._apply_chunk`'s partial."""
+    if isinstance(ctx, (list, tuple)):
+        params = {"groups": [_apply_casa_params(c, p) for c, p in zip(ctx, paths)]}
+        angle_tables = {f: a for c in ctx for f, a in c.angle_tables.items()}
+    else:
+        params = _apply_casa_params(ctx, paths)
+        angle_tables = ctx.angle_tables
     arrays = {}
-    for f, (times, q) in ctx.angle_tables.items():
+    for f, (times, q) in angle_tables.items():
         arrays[f"angle_times{int(f)}"] = np.asarray(times)
         arrays[f"angle_q{int(f)}"] = np.asarray(q)
     return [
