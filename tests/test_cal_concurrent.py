@@ -55,7 +55,9 @@ def test_the_plan_finds_the_secondary_block():
     plan = cal_chain.concurrent_plan(terms, cache=_Cache())
     assert plan == {"first": 3, "stop": 6, "spawn": 7, "fields": [0]}
     # A polarisation term that pre-applies Gsec leaves Asec and F to the block.
-    plan = cal_chain.concurrent_plan(_terms(pol_preapply=("K", "Gsec", "B")), cache=_Cache())
+    plan = cal_chain.concurrent_plan(
+        _terms(pol_preapply=("K", "Gsec", "B")), cache=_Cache()
+    )
     assert plan == {"first": 4, "stop": 6, "spawn": 7, "fields": [0]}
 
 
@@ -84,7 +86,9 @@ def test_a_pooled_executor_keeps_it_serial():
     class Pooled:
         inline = False
 
-    assert cal_chain.concurrent_plan(_terms(), executor=Pooled(), cache=_Cache()) is None
+    assert (
+        cal_chain.concurrent_plan(_terms(), executor=Pooled(), cache=_Cache()) is None
+    )
 
 
 def test_the_variable_is_registered():
@@ -149,7 +153,9 @@ def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypat
     assert any(line.startswith("A Asec:") for line in c_log)  # the child's lines
     assert list(s_res["tables"]) == list(c_res["tables"])
     for name in s_res["tables"]:
-        same_table(tmp_path / "serial/tables" / name, tmp_path / "concurrent/tables" / name)
+        same_table(
+            tmp_path / "serial/tables" / name, tmp_path / "concurrent/tables" / name
+        )
     for name in COLUMNS:
         assert _sha(s_ms, name) == _sha(c_ms, name), name
     for f in sorted(p.name for p in s_ms.iterdir() if p.is_file()):

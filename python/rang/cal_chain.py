@@ -1152,9 +1152,12 @@ def run(
                     rows=len(table.main["TIME"]),
                 )
                 steps.append(step)
+
         # Issue #82: the secondary block in a child process while this one
         # solves the polarisation terms, when they are independent.
-        plan = None if _given is not None else concurrent_plan(terms, sf, executor, cache)
+        plan = (
+            None if _given is not None else concurrent_plan(terms, sf, executor, cache)
+        )
         block, at = None, None
         with contextlib.ExitStack() as pinned:
             try:

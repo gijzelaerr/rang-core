@@ -1569,6 +1569,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | Variable | Default | Kind | What it changes | Report | Read by |
 | --- | --- | --- | --- | --- | --- |
 | `RANG_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/rang/core_fieldcache.py` |
+| `RANG_CAL_CONCURRENT` | 1 (on) | speed | `0` runs the calibrate chain's secondary section serially, not in a child process beside the polarisation solves (issue #82); results are equal either way | `research/results/cal-concurrent/README.md` | `python/rang/cal_chain.py` |
 | `RANG_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/rang/core_grid.py` |

@@ -266,9 +266,8 @@ class FieldCache:
         (from `source`, as `get` would on first use); True when the cache
         holds every one of them for every row of those fields."""
         fields = [int(f) for f in fields]
-        if os.getpid() != self.pid or not set(fields) <= set(
-            int(f) for f in np.unique(self.field_of)
-        ):
+        present = {int(f) for f in np.unique(self.field_of)}
+        if os.getpid() != self.pid or not set(fields) <= present:
             return False
         for name in names:
             if name not in self.columns:
