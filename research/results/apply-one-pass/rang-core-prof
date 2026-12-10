@@ -1,0 +1,107 @@
+#!/usr/bin/env python
+"""rang-core with a per-pass profile of the apply stage (issue #441).
+
+Each `applycal.applycal` / `applycal.applycal_groups` / `apply_complex` call
+appends one JSON line to $APPLY_PASS_LOG: wall, read / write seconds
+(core_profile), kernel seconds (cal_apply.apply), the chunks visited and
+what each gave. Changes no result."""
+
+import json
+import os
+import sys
+import time
+
+from rang import applycal, cal_apply, core_profile
+
+LOG = os.environ.get("APPLY_PASS_LOG", "apply-passes.jsonl")
+state = {"kernel": 0.0, "chunks": {}, "depth": 0, "angles": 0.0}
+STAGE = sys.argv[1] if len(sys.argv) > 1 else None
+
+_kernel = cal_apply.apply
+
+
+def kernel(*a, **k):
+    t = time.perf_counter()
+    try:
+        return _kernel(*a, **k)
+    finally:
+        state["kernel"] += time.perf_counter() - t
+
+
+cal_apply.apply = kernel
+
+
+def chunk_counter(fn, name):
+    def inner(*a, **k):
+        part = fn(*a, **k)
+        if part is None:
+            kind = "none"
+        elif part.get("flag") is None:
+            kind = "data_copy"
+        else:
+            kind = "corrected"
+        state["chunks"][kind] = state["chunks"].get(kind, 0) + 1
+        return part
+
+    return inner
+
+
+for name in ("_apply_rows", "_apply_chunk"):
+    if hasattr(applycal, name):
+        setattr(applycal, name, chunk_counter(getattr(applycal, name), name))
+
+
+def angles(fn):
+    def inner(*a, **k):
+        t = time.perf_counter()
+        try:
+            return fn(*a, **k)
+        finally:
+            state["angles"] += time.perf_counter() - t
+
+    return inner
+
+
+applycal._field_angles = angles(applycal._field_angles)
+
+
+def passes(fn, label):
+    def inner(*a, **k):
+        if state["depth"]:  # applycal inside applycal_groups: one record
+            return fn(*a, **k)
+        state["kernel"] = state["angles"] = 0.0
+        state["chunks"] = {}
+        state["depth"] += 1
+        t0 = time.time()
+        try:
+            with core_profile.profile() as p:
+                out = fn(*a, **k)
+        finally:
+            state["depth"] -= 1
+        rec = {
+            "stage": STAGE,
+            "call": label,
+            "t0": round(t0, 3),
+            **p.record(),
+            "kernel_s": round(state["kernel"], 3),
+            "field_angles_s": round(state["angles"], 3),
+        }
+        rec["chunks"] = dict(state["chunks"])
+        outs = out if isinstance(out, list) else [out]
+        rec["groups"] = [
+            {"fields": o.get("fields"), "rows": o.get("rows")} for o in outs
+        ]
+        with open(LOG, "a") as f:
+            f.write(json.dumps(rec) + "\n")
+        return out
+
+    return inner
+
+
+for name in ("applycal", "applycal_groups", "apply_complex"):
+    if hasattr(applycal, name):
+        setattr(applycal, name, passes(getattr(applycal, name), name))
+
+from rang.core_cli import main  # noqa: E402
+
+sys.exit(main())
