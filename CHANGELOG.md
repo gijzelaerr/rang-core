@@ -26,6 +26,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
+  at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
+  small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`
+  (glacier) and `linux-x86_64` (nash) with the new `--add`, which records only a platform's missing cases after the
+  recorded ones match; the six existing stages' hashes are unchanged. Turning the pass off fails the gate. The gate
+  takes 39-43 s on glacier and 44-50 s on nash instead of 20-32 s (`research/determinism-matrix.md` section 7).
+
 - Flaky tests (#452, #449): `gemclean_memlimit::estimate_bounds_the_peak_and_changes_no_image` images 1024²
   instead of 256² and asserts that a modelled phase, not the read's measured peak, sets the estimate. At 256² a debug
   build's PSF pass peaked 5-7 % above its model, past the 3 % margin, and the read's run-to-run peak decided whether
