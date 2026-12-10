@@ -8,7 +8,7 @@ set -uo pipefail
 R=$HOME/rang-data/outputs/20261210-cal-concurrent-budget
 fx=$1; venv=$2; split=$3; tag=$4; shift 4; out=$R/bench/$fx-$tag
 [ -e "$out" ] && { echo "$out exists"; exit 1; }
-mkdir -p "$out"
+mkdir -p "$R/bench"
 env_split=(); [ "$split" != "-" ] && env_split=(RANG_CAL_CONCURRENT_SPLIT="$split")
 s=$(date +%s.%N)
 env "${env_split[@]}" "$R/venv-$venv/bin/python" "$R/src-$venv/tools/dev_bench.py" "$fx" \
