@@ -1,0 +1,13 @@
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261209-gemclean-read-par/src-branch/core)
+    Finished `release` profile [optimized] target(s) in 6m 31s
+     Running tests/gemclean_memory.rs (/home/gijs/rang-data/outputs/20261209-gemclean-read-par/target-test/release/build/rang-core/b31375c9f75f41e7/out/gemclean_memory-b31375c9f75f41e7)
+
+running 4 tests
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+test single_image_keeps_only_the_active_visibilities ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 76.59s
+
+rc=0 469 s
