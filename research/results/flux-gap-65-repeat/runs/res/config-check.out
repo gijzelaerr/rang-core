@@ -1,0 +1,2 @@
+rang-core config check: warning: channels at 544.2-1087.7 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+/home/gijs/Worktrees/rang/flux-gap-65-repeat/research/results/flux-gap-65-repeat/rang-cut-repeat.yaml: valid for selfcal
