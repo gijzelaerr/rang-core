@@ -26,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, KCROSS and Xf (issue #484): the accumulation runs in parallel over 64-channel blocks instead of over
+  solution intervals, which at `solint: inf` are one or two, so it ran on one or two threads. Each channel still
+  sums its rows in their order: solutions are bit-identical (dev-cal `differences: []`, 3 pairs). Kernel on
+  40,000 rows x 1,024 channels at 10 threads: KCROSS 2.6-3.2 -> 0.32-0.44 s, Xf 3.7-4.1 -> 0.49-0.50 s; on dev-cal
+  (`average_time` on) 0.10 -> 0.044 s and 0.13 -> 0.05 s per term, calibrate within noise
+  (`research/results/crosshand-par/`).
 - MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
   adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
   (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).

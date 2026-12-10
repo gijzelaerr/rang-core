@@ -1,0 +1,27 @@
+rang-core: warning: channels at 544.2-1087.7 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+rang-core: calibrate: running
+rang-core: calibrate: K K on fields [0]
+rang-core: calibrate: K K: 79.2 s (read 54.5, prepare 22.7, solve 2.0, write 0.0)
+rang-core: calibrate: G G on fields [0]
+rang-core: calibrate: G G: 55.1 s (read 19.5, prepare 35.5, solve 0.0, write 0.0)
+rang-core: calibrate: B B on fields [0]
+rang-core: calibrate: B B: 56.6 s (read 18.1, prepare 36.2, solve 2.3, write 0.0)
+rang-core: calibrate: extend extendflags on fields [1, 0]
+rang-core: calibrate: extend extendflags: 43.2 s (read 14.2, prepare 27.0, solve 0.0, write 2.0)
+rang-core: calibrate: Gsec, Asec, F: in a child process beside the polarisation solves (issue #82)
+rang-core: calibrate: Gpol Gpol on fields [1]
+rang-core: calibrate: G Gsec on fields [2]
+rang-core: calibrate: G Gsec: 39.2 s (read 12.5, prepare 26.6, solve 0.0, write 0.0)
+rang-core: calibrate: A Asec on fields [2]
+rang-core: calibrate: Gpol Gpol: 115.9 s (read 26.0, prepare 89.8, solve 0.0, write 0.1)
+rang-core: calibrate: KCROSS Kcross on fields [1]
+rang-core: calibrate: KCROSS Kcross: 33.1 s (read 9.4, prepare 23.6, solve 0.0, write 0.0)
+rang-core: calibrate: Xf Xf on fields [1]
+rang-core: calibrate: Xf Xf: 34.9 s (read 9.5, prepare 25.3, solve 0.0, write 0.0)
+rang-core: calibrate: Df Df on fields [0]
+rang-core: calibrate: A Asec: 205.3 s (read 21.1, prepare 22.4, solve 126.0, write 35.9)
+rang-core: calibrate: F F on fields [2]
+rang-core: calibrate: Df Df: 71.1 s (read 18.8, prepare 49.7, solve 2.6, write 0.0)
+rang-core: calibrate: F F: 33.9 s (read 3.9, prepare 25.9, solve 0.0, write 4.1)
+rang-core: calibrate: done in 580.4 s
+rang-core: receipt /home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/receipts/calibrate-20261210T210719Z.rang-receipt.json
