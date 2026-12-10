@@ -1014,8 +1014,20 @@ fn read_pols_sink(
     } else {
         reorder_workers(span, rayon::current_num_threads())
     };
+    // A range holds every polarisation's formed cells (12 bytes each per
+    // polarisation) on top of its decoded columns, so with several
+    // polarisations its rows are divided by their number (at least
+    // REORDER_RANGE_ROWS): the bytes alive at once stay at about one
+    // polarisation's (issue #465; formed at full length, four
+    // polarisations raised the memory test's peak heap from 122 to 219 MB
+    // against its 227 MB bound on nash).
     let range = if workers > 1 {
-        span.div_ceil(2 * workers as u64).max(1)
+        let one = span.div_ceil(2 * workers as u64).max(1);
+        if npol > 1 {
+            one.div_ceil(npol as u64).max(REORDER_RANGE_ROWS.min(one))
+        } else {
+            one
+        }
     } else {
         step
     };

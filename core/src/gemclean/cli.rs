@@ -4310,8 +4310,7 @@ impl Reordered {
                     return Err("-reorder: the output channels do not cover the band".into());
                 }
                 let mut row0 = 0;
-                for i in 0..at[s][0].len() {
-                    let r = at[s][0][i].2;
+                for (i, &(_, _, r)) in at[s][0].iter().enumerate() {
                     let mut weight = vec![0.0f32; r * nchan];
                     for (k, group) in groups.iter().enumerate() {
                         let (_, ow, rk) = at[s][k][i];
