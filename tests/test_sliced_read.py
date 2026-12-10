@@ -448,3 +448,96 @@ def test_a_short_tile_read_is_an_error(tmp_path):
                 assert "failed" in str(e)
                 failed += 1
         assert failed >= 1
+
+
+def _dirty(t):
+    """Fill every buffer `t` keeps for reuse with 0xff (issue #460): a read
+    into one must write every byte it returns."""
+    for bufs in t._buffers._bufs.values():
+        for b in bufs:
+            b.fill(0xFF)
+
+
+@pytest.mark.parametrize("writer", [False, True], ids=["reader", "writer"])
+def test_reads_into_reused_buffers_equal_fresh_reads(table, writer):
+    """`reuse=True` reads (issue #460) into buffers filled with 0xff between
+    reads equal the plain reads, for every column, slice and row list, in
+    reused buffers larger than the read and when they must grow."""
+    path, values = table
+    opener = (
+        (lambda: core_ms_write.open_table(path, readonly=False))
+        if writer
+        else (lambda: core_ms.open_table(path))
+    )
+    with opener() as t:
+        for name, v in values.items():
+            for chans in CHANS:
+                c = _cut(name, chans)
+                for start, n in ((0, NROW), (5, 9), (22, 1), (0, NROW)):
+                    _dirty(t)
+                    got = t.getcol(name, start, n, chans=c, reuse=True)
+                    assert got.dtype == v.dtype
+                    assert got.tobytes() == v[start : start + n][:, c].tobytes()
+                    del got
+                for rows in ROWS:
+                    _dirty(t)
+                    got = t.getcol_rows(name, rows, chans=c, reuse=True)
+                    assert got.tobytes() == v[rows][:, c].tobytes()
+                    del got
+        assert any(t._buffers._bufs.values()) == (path.name[:5] == "Tiled")
+
+
+def test_a_reused_buffer_is_never_one_an_array_still_uses(table):
+    """A buffer goes to a read only when no array (or view of one) refers to
+    it: arrays kept from earlier reads keep their values, and the buffers
+    of dropped ones are read into again (issue #460)."""
+    path, values = table
+    if not path.name.startswith("Tiled"):
+        pytest.skip("only the tiled managers read into reused buffers")
+    v = values["DATA"]
+    with core_ms.open_table(path) as t:
+        a = t.getcol("DATA", 0, 10, reuse=True)
+        view = t.getcol("DATA", 10, 10, reuse=True)[2:5, 1]
+        b = t.getcol_rows("DATA", [3, 4, 5], reuse=True)
+        assert not np.shares_memory(a, b)
+        assert not np.shares_memory(a, view) and not np.shares_memory(b, view)
+        np.testing.assert_array_equal(a, v[0:10])
+        np.testing.assert_array_equal(view, v[10:20][2:5, 1])
+        np.testing.assert_array_equal(b, v[[3, 4, 5]])
+        bufs = t._buffers._bufs["DATA"]
+        assert len(bufs) == 3
+        # a memoryview of `a` holds its buffer too
+        mem = memoryview(a)
+        del a
+        c = t.getcol("DATA", 0, 2, reuse=True)
+        assert len(bufs) == 4 and np.shares_memory(c, bufs[3])
+        got = np.frombuffer(mem, v.dtype).reshape(10, NCHAN, NCORR)
+        np.testing.assert_array_equal(got, v[0:10])
+        del mem, got
+        # the buffer of `a`, which nothing refers to now, is read into again
+        d = t.getcol("DATA", 1, 2, reuse=True)
+        assert len(bufs) == 4 and np.shares_memory(d, bufs[0])
+        np.testing.assert_array_equal(c, v[0:2])
+        np.testing.assert_array_equal(d, v[1:3])
+        np.testing.assert_array_equal(view, v[10:20][2:5, 1])
+        np.testing.assert_array_equal(b, v[[3, 4, 5]])
+        del b, c, d, view
+        for _ in range(10):
+            got = t.getcol("DATA", 0, NROW, reuse=True)
+            np.testing.assert_array_equal(got, v)
+            del got
+        assert len(bufs) <= core_ms.Buffers.KEEP
+
+
+def test_reuse_through_the_chunk_readers(table):
+    """`core_chunks.read_rows` and `_getter` with `reuse` give the reads
+    without it."""
+    path, values = table
+    with core_ms.open_table(path) as t:
+        for name in values:
+            for rows in ROWS:
+                want = core_chunks.read_rows(t, name, rows)
+                got = core_chunks.read_rows(t, name, rows, reuse=True)
+                assert got.tobytes() == want.tobytes()
+                got = core_chunks._getter(t, reuse=True)(name, 2, 7)
+                assert got.tobytes() == t.getcol(name, 2, 7).tobytes()

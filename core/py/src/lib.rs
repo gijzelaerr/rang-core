@@ -28,7 +28,7 @@
 
 use numpy::{
     Complex32, Complex64, Element, IntoPyArray, PyArray1, PyReadonlyArray1, PyReadonlyArrayDyn,
-    PyReadwriteArrayDyn,
+    PyReadwriteArray1, PyReadwriteArrayDyn,
 };
 use numpy::{PyReadonlyArray, PyReadwriteArray, PyUntypedArrayMethods, ndarray::Dimension};
 #[cfg(feature = "gpu")]
@@ -47,7 +47,7 @@ use rang_core::ffi_weights::{
     ImagingWeightInputs, ImagingWeightOutputs, StokesIInputs, StokesIOutputs,
 };
 use rang_core::ffi_wgridder::{self, WgridderOptions};
-use rang_core::ms::{DataType, Table};
+use rang_core::ms::{DataType, ReadInto, Table};
 use rang_core::ms_write::TableWriter;
 use rang_core::sim;
 use std::ffi::c_void;
@@ -87,6 +87,17 @@ type Ro<'py, T> = PyReadonlyArrayDyn<'py, T>;
 type Rw<'py, T> = PyReadwriteArrayDyn<'py, T>;
 /// A column read: packed bytes, nrows, cell shape, dtype code, nstrings.
 type Column<'py> = (Bound<'py, PyArray1<u8>>, u64, Vec<i64>, i32, usize);
+/// A column read into a caller's buffer (#460): as `Column`, the bytes None
+/// when they are in the buffer, then the bytes the read needs (`ColumnInto`
+/// with no bytes and more than the buffer holds: nothing was read).
+type ColumnInto<'py> = (
+    Option<Bound<'py, PyArray1<u8>>>,
+    u64,
+    Vec<i64>,
+    i32,
+    usize,
+    usize,
+);
 
 /// A job that runs with the GIL released. It holds raw pointers into NumPy
 /// buffers (not `Send`); they stay valid because the borrowed arrays outlive
@@ -1833,6 +1844,79 @@ impl MsTable {
             .map_err(|e| PyOSError::new_err(e.0))?;
         pack_column(py, data)
     }
+
+    /// `read` into `out`, a writable uint8 array the caller reuses across
+    /// reads (#460): returns (bytes, nrows, cell shape, dtype code,
+    /// nstrings, nbytes). A tiled column's cells are written to the first
+    /// `nbytes` bytes of `out` (every one of them) and bytes is None; when
+    /// `out` is shorter than `nbytes`, bytes is None, the dtype code -1 and
+    /// nothing is read. Other columns come back in new bytes, as `read`
+    /// gives them, and `out` is not touched.
+    #[pyo3(signature = (name, start, count, slice, out))]
+    fn read_into<'py>(
+        &self,
+        py: Python<'py>,
+        name: &str,
+        start: u64,
+        count: u64,
+        slice: Option<Vec<(i64, i64)>>,
+        mut out: PyReadwriteArray1<'_, u8>,
+    ) -> PyResult<ColumnInto<'py>> {
+        let buf = into_slice(&mut out)?;
+        let table = &self.table;
+        let read = detach(py, || {
+            table.read_column_slice_into(name, start, count, slice.as_deref(), buf)
+        })
+        .map_err(|e| PyOSError::new_err(e.0))?;
+        pack_into(py, read)
+    }
+
+    /// `read_rows` into `out`, as `read_into`.
+    #[pyo3(signature = (name, rows, slice, out))]
+    fn read_rows_into<'py>(
+        &self,
+        py: Python<'py>,
+        name: &str,
+        rows: PyReadonlyArray1<'_, u64>,
+        slice: Option<Vec<(i64, i64)>>,
+        mut out: PyReadwriteArray1<'_, u8>,
+    ) -> PyResult<ColumnInto<'py>> {
+        let rows = rows.as_slice()?;
+        let buf = into_slice(&mut out)?;
+        let table = &self.table;
+        let read = detach(py, || {
+            table.read_rows_into(name, rows, slice.as_deref(), buf)
+        })
+        .map_err(|e| PyOSError::new_err(e.0))?;
+        pack_into(py, read)
+    }
+}
+
+/// The buffer of a read into a caller's array: a writable, C-contiguous
+/// uint8 array (`MsTable.read_into`).
+fn into_slice<'a>(out: &'a mut PyReadwriteArray1<'_, u8>) -> PyResult<&'a mut [u8]> {
+    if !out.is_c_contiguous() {
+        return Err(PyValueError::new_err("out must be C-contiguous"));
+    }
+    Ok(out.as_slice_mut()?)
+}
+
+/// A read into a caller's buffer as `MsTable.read_into` returns it.
+fn pack_into(py: Python<'_>, read: ReadInto) -> PyResult<ColumnInto<'_>> {
+    Ok(match read {
+        ReadInto::Filled {
+            dtype,
+            shape,
+            nrows,
+            nbytes,
+        } => (None, nrows, shape, dtype.code(), 0, nbytes),
+        ReadInto::Needs(nbytes) => (None, 0, Vec::new(), -1, 0, nbytes),
+        ReadInto::Read(data) => {
+            let (raw, nrows, shape, dtype, nstrings) = pack_column(py, data)?;
+            let nbytes = raw.len();
+            (Some(raw), nrows, shape, dtype, nstrings, nbytes)
+        }
+    })
 }
 
 /// A column read as `MsTable.read` returns it.
@@ -1994,6 +2078,67 @@ impl MsWriter {
         let data = detach(py, || w.read_rows(name, rows, slice.as_deref()))
             .map_err(|e| PyOSError::new_err(e.0))?;
         pack_column(py, data)
+    }
+
+    /// Flush, then read as `MsTable.read_into` (#460); the table's lock is
+    /// kept. What the task E reader cannot read comes back in new bytes
+    /// from the writer's own reads, as `read` gives them.
+    #[pyo3(signature = (name, start, count, slice, out))]
+    fn read_into<'py>(
+        &mut self,
+        py: Python<'py>,
+        name: &str,
+        start: u64,
+        count: u64,
+        slice: Option<Vec<(i64, i64)>>,
+        mut out: PyReadwriteArray1<'_, u8>,
+    ) -> PyResult<ColumnInto<'py>> {
+        let buf = into_slice(&mut out)?;
+        let w = self.get()?;
+        let read = detach(py, || {
+            w.flush()?;
+            // As `TableWriter::read_column_slice`: a read-only view of the
+            // files, not touching `table.lock`; its fallback on error.
+            match Table::open_with_rows(&w.dir, Some(w.nrows))
+                .and_then(|t| t.read_column_slice_into(name, start, count, slice.as_deref(), buf))
+            {
+                Ok(read) => Ok(read),
+                Err(_) => w
+                    .read_column_slice(name, start, count, slice.as_deref())
+                    .map(ReadInto::Read),
+            }
+        })
+        .map_err(|e| PyOSError::new_err(e.0))?;
+        pack_into(py, read)
+    }
+
+    /// Flush, then read the rows `rows` as `MsTable.read_rows_into`; the
+    /// table's lock is kept.
+    #[pyo3(signature = (name, rows, slice, out))]
+    fn read_rows_into<'py>(
+        &mut self,
+        py: Python<'py>,
+        name: &str,
+        rows: PyReadonlyArray1<'_, u64>,
+        slice: Option<Vec<(i64, i64)>>,
+        mut out: PyReadwriteArray1<'_, u8>,
+    ) -> PyResult<ColumnInto<'py>> {
+        let rows = rows.as_slice()?;
+        let buf = into_slice(&mut out)?;
+        let w = self.get()?;
+        let read = detach(py, || {
+            w.flush()?;
+            match Table::open_with_rows(&w.dir, Some(w.nrows))
+                .and_then(|t| t.read_rows_into(name, rows, slice.as_deref(), buf))
+            {
+                Ok(read) => Ok(read),
+                Err(_) => w
+                    .read_rows(name, rows, slice.as_deref())
+                    .map(ReadInto::Read),
+            }
+        })
+        .map_err(|e| PyOSError::new_err(e.0))?;
+        pack_into(py, read)
     }
 
     /// Write one cell as `ArrayColumn::put` does (`putcell`): native bytes,

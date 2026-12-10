@@ -375,10 +375,13 @@ def _apply_chunk(source, start, nrow, ctxs):
 def _read_chunk(source, start, nrow, ctxs):
     """Every read of `_apply_chunk` but the old values of rows a table does
     not cover (`_keep_old`): the inputs of `_compute_chunk`, which reads no
-    MS, so it may run on another thread than `source`'s (issue #450)."""
+    MS, so it may run on another thread than `source`'s (issue #450). The
+    cell columns go into buffers of the reader's that no earlier chunk's
+    arrays still use (issue #460)."""
     from .core_chunks import _getter
 
     read = _getter(source)
+    cells = _getter(source, reuse=True)
     first = ctxs[0]
     fresh, column = first.fresh, first.column
     c = {
@@ -402,21 +405,21 @@ def _read_chunk(source, start, nrow, ctxs):
         return inputs
     inputs["empty"] = False
     inputs["all"] = bool(union.all())
-    inputs["data"] = read("DATA", start, nrow)
-    inputs["flag"] = read("FLAG", start, nrow)
+    inputs["data"] = cells("DATA", start, nrow)
+    inputs["flag"] = cells("FLAG", start, nrow)
     inputs["old"] = None
     if not fresh and not inputs["all"]:
-        inputs["old"] = read(column, start, nrow)
+        inputs["old"] = cells(column, start, nrow)
     inputs["weights"] = None
     # read only where a group with calwt has rows, as its own pass would
     if any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels)):
         inputs["weights"] = {
             "sigma": read("SIGMA", start, nrow),
             "sigsp": (
-                read("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
+                cells("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
             ),
             "weight": read("WEIGHT", start, nrow),
-            "wspec": read("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
+            "wspec": cells("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
         }
     return inputs
 

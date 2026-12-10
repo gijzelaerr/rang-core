@@ -159,13 +159,15 @@ def _strategies(text):
 
 
 def _read_flag(spec, source):
-    """The cell columns one flag block reads: [data, flag] of its rows."""
+    """The cell columns one flag block reads: [data, flag] of its rows,
+    into buffers of the reader's that no earlier block's arrays still use
+    (issue #460)."""
     from . import core_chunks
 
     block, column = spec.arrays["rows"], spec.params["column"]
     return [
-        core_chunks.read_rows(source, column, block),
-        core_chunks.read_rows(source, "FLAG", block),
+        core_chunks.read_rows(source, column, block, reuse=True),
+        core_chunks.read_rows(source, "FLAG", block, reuse=True),
     ]
 
 
