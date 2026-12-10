@@ -481,11 +481,8 @@ def flag_corrected(
                 ]
             before = after = 0
             for block in parts:
-                # into buffers the previous block's reads used (issue #460)
-                data = core_chunks.read_rows(w, column, block, reuse=True)
-                flag = np.asarray(
-                    core_chunks.read_rows(w, "FLAG", block, reuse=True), bool
-                )
+                data = core_chunks.read_rows(w, column, block)
+                flag = np.asarray(core_chunks.read_rows(w, "FLAG", block), bool)
                 result = core_flag.flag_rows(
                     data,
                     flag,
@@ -508,7 +505,6 @@ def flag_corrected(
                 after += int(new.sum())
                 core_chunks.write_rows(w, "FLAG", block, new)
                 del flag, new, result
-            core_ms.release_buffers(w)  # the blocks' read buffers (#460)
             blocks.append(len(parts))
             total_before += before
             total_after += after

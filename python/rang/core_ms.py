@@ -14,7 +14,6 @@ the C ABI handle path was removed by task P7, research/p7-architecture.md).
 
 import contextlib
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -57,99 +56,8 @@ def _decode(raw, nrows, cell, dtype, nstrings):
     return raw.view(DTYPES[dtype]).reshape(shape)
 
 
-class Buffers:
-    """Output buffers reused across the reads of one table (issue #460).
-
-    A read with `reuse=True` goes into a buffer that no array refers to any
-    more, so its pages are already mapped and need no fault on every read
-    (most of a tiled read's time once the copies went, #439). Whether a
-    buffer is free is its reference count: the arrays a read returns are
-    views whose base is the buffer (it owns its memory, so NumPy keeps it as
-    their base), and any array, view or memoryview of them that is still
-    alive holds it. A buffer is never handed out while anything refers to
-    it, whatever the caller keeps. Memory: a free buffer too small for a
-    read is dropped, not kept beside the new one, and at most `KEEP`
-    (the three blocks the overlapped loops hold, `core_tasks.overlapped`)
-    are kept per column; the loops `release` them when they end.
-    """
-
-    KEEP = 3
-    _EMPTY = np.empty(0, np.uint8)
-
-    def __init__(self):
-        self._bufs = {}
-
-    @staticmethod
-    def _refs(bufs, i):
-        return sys.getrefcount(bufs[i])
-
-    def _free(self, bufs):
-        return [i for i in range(len(bufs)) if self._refs(bufs, i) <= _UNHELD]
-
-    def free(self, name):
-        """The largest buffer of column `name` that nothing refers to (an
-        empty array when there is none)."""
-        bufs = self._bufs.get(name, [])
-        free = self._free(bufs)
-        if not free:
-            return self._EMPTY
-        return bufs[max(free, key=lambda i: len(bufs[i]))]
-
-    def new(self, name, nbytes):
-        """A new buffer of `nbytes` for column `name`, after dropping the
-        free ones (all too small: `free` gives the largest); kept for reuse
-        when fewer than `KEEP` are kept."""
-        bufs = self._bufs.setdefault(name, [])
-        for i in sorted(self._free(bufs), reverse=True):
-            del bufs[i]
-        buf = np.empty(int(nbytes), np.uint8)
-        if len(bufs) < self.KEEP:
-            bufs.append(buf)
-        return buf
-
-    def read(self, read_into, name, *args):
-        """`read_into(name, *args, out)` (an extension's `read_into` or
-        `read_rows_into`) into a free buffer of column `name`, as `_decode`
-        takes it."""
-        buf = self.free(name)
-        raw, nrows, cell, dtype, nstrings, nbytes = read_into(name, *args, buf)
-        if raw is None and nbytes > len(buf):
-            del buf  # so that `new` sees it free and drops it
-            buf = self.new(name, nbytes)
-            raw, nrows, cell, dtype, nstrings, nbytes = read_into(name, *args, buf)
-            if raw is None and nbytes > len(buf):
-                raise OSError(f"{name}: read needs {nbytes} bytes, buffer {len(buf)}")
-        if raw is None:
-            raw = buf[:nbytes]
-        return raw, nrows, cell, dtype, nstrings
-
-    def clear(self):
-        """Drop every buffer (arrays still using one keep it alive)."""
-        self._bufs = {}
-
-
-def release_buffers(source):
-    """Drop the reused read buffers (`Buffers`) of a reader, a writer table
-    or a `WriteBack` session's table, when a loop that reads with
-    `reuse=True` ends; anything else is left alone."""
-    table = (
-        getattr(source, "table", source) if hasattr(source, "write_flags") else source
-    )
-    buffers = getattr(table, "_buffers", None)
-    if isinstance(buffers, Buffers):
-        buffers.clear()
-
-
-# The reference count of a buffer only `Buffers` holds, as `Buffers._refs`
-# sees it (measured, not assumed: it differs between Python versions).
-_UNHELD = Buffers._refs([np.empty(1, np.uint8)], 0)
-
-
 class Table:
     """An open casacore table; use as a context manager or call `close`."""
-
-    # Reads take `reuse=True` (`Buffers`, issue #460).
-    REUSE = True
 
     def __init__(self, path):
         self.path = Path(path)
@@ -161,11 +69,9 @@ class Table:
         self.description = json.loads(self._table.describe())
         self.nrows = int(self.description["nrows"])
         self.columns = {c["name"]: c for c in self.description["columns"]}
-        self._buffers = Buffers()
 
     def close(self):
         self._table = None
-        self._buffers.clear()
 
     def _cache_key(self):
         if getattr(self, "_key", None) is None:
@@ -185,13 +91,11 @@ class Table:
         return Table(self.path / name)
 
     @core_profile.timed("read")
-    def getcol(self, name, startrow=0, nrow=None, chans=None, reuse=False):
+    def getcol(self, name, startrow=0, nrow=None, chans=None):
         """Rows `startrow` onwards (all, or `nrow` of them) of one column.
         `chans` (a slice of the first cell axis, the channels of a
         visibility column) reads only those channels: the tiled managers
-        read only the tiles they intersect (research/sliced-read.md).
-        `reuse` reads into a buffer of this table's that no array refers
-        to any more (`Buffers`, issue #460)."""
+        read only the tiles they intersect (research/sliced-read.md)."""
         if self._table is None:
             raise ValueError("table is closed")
         count = 0 if nrow is None else int(nrow)
@@ -207,29 +111,24 @@ class Table:
         cut = reader_slice(chans)
         if cut is False:
             return self.getcol(name, startrow, nrow)[:, chans]
-        if reuse:
-            raw, nrows, cell, dtype, nstrings = self._buffers.read(
-                self._table.read_into, name, int(startrow), count, cut
-            )
-        else:
-            raw, nrows, cell, dtype, nstrings = self._table.read(
-                name, int(startrow), count, cut
-            )
+        raw, nrows, cell, dtype, nstrings = self._table.read(
+            name, int(startrow), count, cut
+        )
         return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
     @core_profile.timed("read")
-    def getcol_rows(self, name, rows, chans=None, reuse=False):
+    def getcol_rows(self, name, rows, chans=None):
         """The rows `rows` (any order) of one column, in that order, read in
-        one call; `chans` and `reuse` as `getcol`."""
+        one call through one tile cache; `chans` as `getcol`."""
         if self._table is None:
             raise ValueError("table is closed")
         if core_fieldcache._ACTIVE:  # issue #78
             hit = core_fieldcache.lookup(self, name, rows, chans)
             if hit is not None:
                 return hit
-        return self._getcol_rows(name, rows, chans, reuse=reuse)
+        return self._getcol_rows(name, rows, chans)
 
-    def _getcol_rows(self, name, rows, chans=None, _raw=False, reuse=False):
+    def _getcol_rows(self, name, rows, chans=None, _raw=False):
         """`getcol_rows` from the MS itself, not `core_fieldcache` (whose
         held writes, issue #79, are written first unless `_raw`)."""
         if not _raw and core_fieldcache._ACTIVE:
@@ -238,12 +137,7 @@ class Table:
         if cut is False:
             return self._getcol_rows(name, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
-        if reuse:
-            raw, nrows, cell, dtype, nstrings = self._buffers.read(
-                self._table.read_rows_into, name, rows, cut
-            )
-        else:
-            raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
+        raw, nrows, cell, dtype, nstrings = self._table.read_rows(name, rows, cut)
         return core_profile.count_read(_decode(raw, nrows, cell, dtype, nstrings))
 
 

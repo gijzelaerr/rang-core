@@ -435,23 +435,19 @@ class WriteBack:
         self._require()
         return self.table.colnames()
 
-    # Reads take `reuse=True` (`core_ms.Buffers`, issue #460).
-    REUSE = True
-
-    def read(self, name, start, n, chans=None, reuse=False):
+    def read(self, name, start, n, chans=None):
         """Rows `start` to `start + n - 1` of a column, read through the
         session's writer (opening the MS with another reader in this
         process would drop the lock); `chans` reads only those channels
-        and `reuse` reads into a free reused buffer
         (`core_ms.Table.getcol`)."""
         self._require()
-        return self.table.getcol(name, int(start), int(n), chans=chans, reuse=reuse)
+        return self.table.getcol(name, int(start), int(n), chans=chans)
 
-    def read_rows(self, name, rows, chans=None, reuse=False):
+    def read_rows(self, name, rows, chans=None):
         """The rows `rows` (any order) of a column in one read through the
-        session's writer; `chans` and `reuse` as `read`."""
+        session's writer; `chans` as `read`."""
         self._require()
-        return self.table.getcol_rows(name, rows, chans=chans, reuse=reuse)
+        return self.table.getcol_rows(name, rows, chans=chans)
 
     # -- writes ----------------------------------------------------------------
     @core_profile.timed("write")

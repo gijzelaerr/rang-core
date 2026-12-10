@@ -375,13 +375,10 @@ def _apply_chunk(source, start, nrow, ctxs):
 def _read_chunk(source, start, nrow, ctxs):
     """Every read of `_apply_chunk` but the old values of rows a table does
     not cover (`_keep_old`): the inputs of `_compute_chunk`, which reads no
-    MS, so it may run on another thread than `source`'s (issue #450). The
-    cell columns go into buffers of the reader's that no earlier chunk's
-    arrays still use (issue #460)."""
+    MS, so it may run on another thread than `source`'s (issue #450)."""
     from .core_chunks import _getter
 
     read = _getter(source)
-    cells = _getter(source, reuse=True)
     first = ctxs[0]
     fresh, column = first.fresh, first.column
     c = {
@@ -405,21 +402,21 @@ def _read_chunk(source, start, nrow, ctxs):
         return inputs
     inputs["empty"] = False
     inputs["all"] = bool(union.all())
-    inputs["data"] = cells("DATA", start, nrow)
-    inputs["flag"] = cells("FLAG", start, nrow)
+    inputs["data"] = read("DATA", start, nrow)
+    inputs["flag"] = read("FLAG", start, nrow)
     inputs["old"] = None
     if not fresh and not inputs["all"]:
-        inputs["old"] = cells(column, start, nrow)
+        inputs["old"] = read(column, start, nrow)
     inputs["weights"] = None
     # read only where a group with calwt has rows, as its own pass would
     if any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels)):
         inputs["weights"] = {
             "sigma": read("SIGMA", start, nrow),
             "sigsp": (
-                cells("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
+                read("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
             ),
             "weight": read("WEIGHT", start, nrow),
-            "wspec": cells("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
+            "wspec": read("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
         }
     return inputs
 
@@ -447,23 +444,19 @@ def _inline_partials(w, chunks, ctxs, overlap=True):
     the one that owns `w`, hands back chunk i-1 for writing and reads chunk
     i+1 (`core_tasks.overlapped`, issue #450). The partials are those of the
     serial loop."""
-    from . import core_ms, core_profile
+    from . import core_profile
 
     column = ctxs[0].column
-    try:
-        if not overlap or len(chunks) < 2 or core_profile.active():
-            for start, nrow in chunks:
-                yield _apply_chunk(w, start, nrow, ctxs)
-            return
-        for part in core_tasks.overlapped(
-            chunks,
-            lambda chunk: _read_chunk(w, chunk[0], chunk[1], ctxs),
-            lambda chunk, inputs: _compute_chunk(inputs, ctxs),
-        ):
-            yield _keep_old(w, part, column)
-    finally:
-        # the chunks' reused read buffers (issue #460)
-        core_ms.release_buffers(w)
+    if not overlap or len(chunks) < 2 or core_profile.active():
+        for start, nrow in chunks:
+            yield _apply_chunk(w, start, nrow, ctxs)
+        return
+    for part in core_tasks.overlapped(
+        chunks,
+        lambda chunk: _read_chunk(w, chunk[0], chunk[1], ctxs),
+        lambda chunk, inputs: _compute_chunk(inputs, ctxs),
+    ):
+        yield _keep_old(w, part, column)
 
 
 def _compute_chunk(inputs, ctxs):

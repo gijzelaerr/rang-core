@@ -192,24 +192,6 @@ pub struct ColumnData {
     pub strings: Vec<String>,
 }
 
-/// What a read into a caller's buffer did (`Table::read_column_slice_into`,
-/// #460).
-#[derive(Debug)]
-pub enum ReadInto {
-    /// The cells, `nrows` of `shape` in Fortran order, are the buffer's
-    /// first `nbytes` bytes.
-    Filled {
-        dtype: DataType,
-        shape: Vec<i64>,
-        nrows: u64,
-        nbytes: usize,
-    },
-    /// The buffer is shorter than the bytes the read needs; nothing was read.
-    Needs(usize),
-    /// Read as the call without a buffer reads it, into new memory.
-    Read(ColumnData),
-}
-
 // ---------------------------------------------------------------------------
 // AipsIO: the serialisation used by table.dat and the storage-manager headers.
 
@@ -1575,136 +1557,50 @@ impl Tsm {
         ))
     }
 
-    /// Rows `rows` (in any order) of a column, each cell cut to `slice`
-    /// (per cell axis, casacore order: first pixel and length; None the
-    /// whole cell). Only the tiles that intersect the slice are read.
-    fn read(
+    /// Rows `rows` (`count` of them, in any order) of a column, each cell
+    /// cut to `slice` (per cell axis, casacore order: first pixel and
+    /// length; None the whole cell). Only the tiles that intersect the
+    /// slice are read, through one tile cache for every row.
+    fn read<I: Iterator<Item = u64>>(
         &self,
         desc: &ColumnDesc,
         col: usize,
-        rows: &[u64],
+        rows: I,
+        count: u64,
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
-        let mut data = ColumnData {
-            dtype: Some(self.columns[col]),
-            nrows: rows.len() as u64,
-            ..Default::default()
-        };
-        let Some((lo, shape, nbytes)) = self.layout(desc, col, rows, slice)? else {
-            return Ok(data);
-        };
-        // Every byte is written by `fill`; zeroed only because safe Rust
-        // has no uninitialised read target.
-        data.bytes = vec![0u8; nbytes];
-        self.fill(desc, col, rows, &lo, &shape, &mut data.bytes)?;
-        data.shape = shape;
-        Ok(data)
-    }
-
-    /// `read` into the first bytes of `out` when it holds them
-    /// (`Table::read_column_slice_into`).
-    fn read_into(
-        &self,
-        desc: &ColumnDesc,
-        col: usize,
-        rows: &[u64],
-        slice: Option<&[(i64, i64)]>,
-        out: &mut [u8],
-    ) -> Result<ReadInto> {
-        let in_column = |e: MsError| MsError(format!("{}: {e}", desc.name));
-        let dtype = self.columns[col];
-        let Some((lo, shape, nbytes)) = self.layout(desc, col, rows, slice).map_err(in_column)?
-        else {
-            return err(format!("{}: no rows to read", desc.name));
-        };
-        if out.len() < nbytes {
-            return Ok(ReadInto::Needs(nbytes));
-        }
-        self.fill(desc, col, rows, &lo, &shape, &mut out[..nbytes])
-            .map_err(in_column)?;
-        Ok(ReadInto::Filled {
-            dtype,
-            shape,
-            nrows: rows.len() as u64,
-            nbytes,
-        })
-    }
-
-    /// The output of `read` of `rows` with `slice`, before any data is
-    /// read: the region's first pixel and length per cell axis (from the
-    /// first row's cell; every row must have its shape) and the bytes of
-    /// all rows' cells. None for no rows.
-    #[allow(clippy::type_complexity)]
-    fn layout(
-        &self,
-        desc: &ColumnDesc,
-        col: usize,
-        rows: &[u64],
-        slice: Option<&[(i64, i64)]>,
-    ) -> Result<Option<(Vec<i64>, Vec<i64>, usize)>> {
         if self.nrdim < 2 {
             return err(format!(
                 "tiled scalar column {} is not supported",
                 desc.name
             ));
         }
-        let Some(&first) = rows.first() else {
-            return Ok(None);
-        };
-        let (cube_index, _) = self.locate(first)?;
-        let cell = &self.cubes[cube_index].shape[..self.nrdim - 1];
-        let region = match slice {
-            None => cell.iter().map(|&n| (0, n)).collect(),
-            Some(s) => resolve_slice(s, cell)?,
-        };
-        let lo: Vec<i64> = region.iter().map(|&(a, _)| a).collect();
-        let shape: Vec<i64> = region.iter().map(|&(_, n)| n).collect();
-        let nbytes = rows
-            .len()
-            .saturating_mul(product(&shape) * self.columns[col].native_size());
-        Ok(Some((lo, shape, nbytes)))
-    }
-
-    /// Fill `out` (exactly the bytes `layout` gives) with the cells of
-    /// `rows`, cut to the region `lo`, `len`. Every byte of `out` is
-    /// written, so a buffer reused across reads (#460) needs no zeroing.
-    /// Rows in ascending order (ranges, and the stages' row lists) go
-    /// straight from the file into the output (#439; booleans unpacked from
-    /// the span read, #461); rows in any other order take the tile cache.
-    fn fill(
-        &self,
-        desc: &ColumnDesc,
-        col: usize,
-        rows: &[u64],
-        lo: &[i64],
-        len: &[i64],
-        out: &mut [u8],
-    ) -> Result<()> {
-        let cell_bytes = product(len) * self.columns[col].native_size();
-        if out.len() != rows.len().saturating_mul(cell_bytes) {
-            return err(format!(
-                "a buffer of {} bytes for {} rows of {cell_bytes} bytes",
-                out.len(),
-                rows.len()
-            ));
-        }
+        // Rows in ascending order (ranges, and the stages' row lists) go
+        // straight from the file into the output (#439; booleans unpacked
+        // from the span read, #461); rows in any other order take the tile
+        // cache below.
+        let rows: Vec<u64> = rows.collect();
         if rows.windows(2).all(|w| w[0] < w[1]) {
-            return self.read_ascending(desc, col, rows, lo, len, out);
+            return self.read_ascending(desc, col, &rows, slice);
         }
-        self.read_cached(desc, col, rows, lo, len, out)
+        self.read_cached(desc, col, rows.into_iter(), count, slice)
     }
 
-    /// `fill` through a cache of whole tiles: any row order, any type.
-    fn read_cached(
+    /// `read` through a cache of whole tiles: any row order, any type.
+    fn read_cached<I: Iterator<Item = u64>>(
         &self,
         desc: &ColumnDesc,
         col: usize,
-        rows: &[u64],
-        lo: &[i64],
-        len: &[i64],
-        out: &mut [u8],
-    ) -> Result<()> {
+        rows: I,
+        count: u64,
+        slice: Option<&[(i64, i64)]>,
+    ) -> Result<ColumnData> {
         let dtype = self.columns[col];
+        let mut data = ColumnData {
+            dtype: Some(dtype),
+            nrows: count,
+            ..Default::default()
+        };
         let mut cache: HashMap<(usize, usize), Vec<u8>> = HashMap::new();
         // The buffers of evicted tiles, read into again: once the cache has
         // filled, a tile is neither allocated nor zero-filled (#439).
@@ -1713,8 +1609,10 @@ impl Tsm {
         let last = self.nrdim - 1;
         let native = dtype.native_size();
         let mut first_cell: Option<Vec<i64>> = None;
-        // Bytes of one output cell.
-        let cell_bytes = product(len) * native;
+        let mut lo: Vec<i64> = Vec::new();
+        // Bytes of one output cell, and the rows written so far.
+        let mut cell_bytes = 0usize;
+        let mut done = 0usize;
         // What depends on the hypercube only, kept while consecutive rows
         // share it: strides of the tile grid, of the pixels inside a tile
         // and of the output cell (the slice's lengths), the column's offset
@@ -1733,13 +1631,24 @@ impl Tsm {
         let mut b_start: Vec<i64> = Vec::with_capacity(last);
         let mut b_len: Vec<i64> = Vec::with_capacity(last);
         let mut idx: Vec<i64> = Vec::with_capacity(last);
-        for (done, &row) in rows.iter().enumerate() {
+        for row in rows {
             let (cube_index, pos) = self.locate(row)?;
             let cube = &self.cubes[cube_index];
             let cell = &cube.shape[..last];
             match &first_cell {
-                // Every row's cell has the first row's shape (`layout`).
-                None => first_cell = Some(cell.to_vec()),
+                None => {
+                    let region = match slice {
+                        None => cell.iter().map(|&n| (0, n)).collect(),
+                        Some(s) => resolve_slice(s, cell)?,
+                    };
+                    lo = region.iter().map(|&(a, _)| a).collect();
+                    data.shape = region.iter().map(|&(_, n)| n).collect();
+                    first_cell = Some(cell.to_vec());
+                    // Every row's cell has this shape, so the output is
+                    // allocated once at its size, not grown row by row.
+                    cell_bytes = product(&data.shape) * native;
+                    data.bytes = vec![0u8; (count as usize).saturating_mul(cell_bytes)];
+                }
                 Some(first) if first.as_slice() != cell => {
                     return err(format!(
                         "rows of {} differ in shape; read fewer rows at once",
@@ -1750,6 +1659,7 @@ impl Tsm {
             }
             // The region of the cell to copy: first pixel `lo` and length
             // `len` per axis.
+            let len = &data.shape;
             let file_index = cube
                 .file
                 .ok_or_else(|| MsError(format!("hypercube of {} has no file", desc.name)))?;
@@ -1789,7 +1699,11 @@ impl Tsm {
             let in_tile_last = pos % cube.tile[last];
             let out_pixels = product(len);
             let out_at = done * cell_bytes;
-            let cell_out = &mut out[out_at..out_at + cell_bytes];
+            if data.bytes.len() < out_at + cell_bytes {
+                data.bytes.resize(out_at + cell_bytes, 0);
+            }
+            let out = &mut data.bytes[out_at..out_at + cell_bytes];
+            done += 1;
             // Visit every such tile (at the row's tile along the last axis)
             // and copy its block of the region as runs.
             tpos.clear();
@@ -1812,7 +1726,7 @@ impl Tsm {
                 let tile = &cache[&key][column_at..];
                 let base = (in_tile_last * pixel_stride[last]) as usize;
                 if contiguous {
-                    copy_pixels(cell_out, 0, tile, base, out_pixels, dtype, self.big)?;
+                    copy_pixels(out, 0, tile, base, out_pixels, dtype, self.big)?;
                     break;
                 }
                 // The block of this tile within the region, per axis: its
@@ -1846,7 +1760,7 @@ impl Tsm {
                             as usize;
                         dst += ((b_start[i] - lo[i] + step) * out_stride[i]) as usize;
                     }
-                    copy_pixels(cell_out, dst, tile, src, run, dtype, self.big)?;
+                    copy_pixels(out, dst, tile, src, run, dtype, self.big)?;
                     let mut i = k;
                     while i < last {
                         idx[i] += 1;
@@ -1874,10 +1788,11 @@ impl Tsm {
                 }
             }
         }
-        Ok(())
+        data.bytes.truncate(done * cell_bytes);
+        Ok(data)
     }
 
-    /// `fill` for rows in ascending order, with no tile
+    /// `read` of a column for rows in ascending order, with no tile
     /// buffer (#439). Consecutive rows that share a hypercube and a tile
     /// along the last axis form a group; each tile the region intersects is
     /// read once per group, and its bytes of the region go straight to their
@@ -1895,10 +1810,8 @@ impl Tsm {
         desc: &ColumnDesc,
         col: usize,
         rows: &[u64],
-        lo: &[i64],
-        len: &[i64],
-        out: &mut [u8],
-    ) -> Result<()> {
+        slice: Option<&[(i64, i64)]>,
+    ) -> Result<ColumnData> {
         let dtype = self.columns[col];
         let bits = dtype == DataType::Bool;
         // Units of the runs and pieces: bytes for numbers, in the tile and
@@ -1906,13 +1819,19 @@ impl Tsm {
         // per value) in the output, so one pixel is one unit on both sides.
         let size = if bits { 1 } else { dtype.size() };
         let last = self.nrdim - 1;
+        let mut data = ColumnData {
+            dtype: Some(dtype),
+            nrows: rows.len() as u64,
+            ..Default::default()
+        };
         let located = rows
             .iter()
             .map(|&row| self.locate(row))
             .collect::<Result<Vec<_>>>()?;
         let mut handles: HashMap<usize, File> = HashMap::new();
         let mut first_cell: Option<Vec<i64>> = None;
-        let cell_bytes = product(len) * size;
+        let mut lo: Vec<i64> = Vec::new();
+        let mut cell_bytes = 0usize;
         // What depends on the hypercube only, as in `read_cached`.
         let mut geometry_of: Option<usize> = None;
         let mut grid_stride = vec![1i64; self.nrdim];
@@ -1951,7 +1870,19 @@ impl Tsm {
                 end += 1;
             }
             match &first_cell {
-                None => first_cell = Some(cell.to_vec()),
+                None => {
+                    let region = match slice {
+                        None => cell.iter().map(|&n| (0, n)).collect(),
+                        Some(s) => resolve_slice(s, cell)?,
+                    };
+                    lo = region.iter().map(|&(a, _)| a).collect();
+                    data.shape = region.iter().map(|&(_, n)| n).collect();
+                    first_cell = Some(cell.to_vec());
+                    cell_bytes = product(&data.shape) * size;
+                    // Every byte is written below; zeroed only because safe
+                    // Rust has no uninitialised read target.
+                    data.bytes = vec![0u8; rows.len().saturating_mul(cell_bytes)];
+                }
                 Some(first) if first.as_slice() != cell => {
                     return err(format!(
                         "rows of {} differ in shape; read fewer rows at once",
@@ -1960,6 +1891,7 @@ impl Tsm {
                 }
                 Some(_) => {}
             }
+            let len = &data.shape;
             let file_index = cube
                 .file
                 .ok_or_else(|| MsError(format!("hypercube of {} has no file", desc.name)))?;
@@ -2069,9 +2001,9 @@ impl Tsm {
                 let at =
                     cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
                 if bits {
-                    unpack_pieces(file, at, &pieces, out, &mut scratch)?;
+                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
                 } else {
-                    read_pieces(file, at, &pieces, out, &mut scratch)?;
+                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
                 }
                 let mut i = 0;
                 while i < last {
@@ -2089,11 +2021,11 @@ impl Tsm {
             g = end;
         }
         if self.big != cfg!(target_endian = "big") && size > 1 {
-            for unit in out.chunks_exact_mut(dtype.swap_unit()) {
+            for unit in data.bytes.chunks_exact_mut(dtype.swap_unit()) {
                 unit.reverse();
             }
         }
-        Ok(())
+        Ok(data)
     }
 }
 
@@ -2697,10 +2629,7 @@ impl Table {
         let mut data = match &manager.manager {
             Manager::Ssm(ssm) => ssm.read(desc, col, start, count).and_then(cut),
             Manager::Ism(ism) => ism.read(desc, col, start, count).and_then(cut),
-            Manager::Tsm(tsm) => {
-                let rows: Vec<u64> = (start..start + count).collect();
-                tsm.read(desc, col, &rows, slice)
-            }
+            Manager::Tsm(tsm) => tsm.read(desc, col, start..start + count, count, slice),
             Manager::Unsupported(reason) => err(reason.clone()),
         }
         .map_err(|e| MsError(format!("{}: {e}", desc.name)))?;
@@ -2747,7 +2676,7 @@ impl Table {
         let (slot, col) = self.binding[index];
         if let Manager::Tsm(tsm) = &self.managers[slot].manager {
             return tsm
-                .read(desc, col, rows, slice)
+                .read(desc, col, rows.iter().copied(), rows.len() as u64, slice)
                 .map_err(|e| MsError(format!("{}: {e}", desc.name)));
         }
         let mut out: Option<ColumnData> = None;
@@ -2781,58 +2710,6 @@ impl Table {
             at += n;
         }
         Ok(out.unwrap())
-    }
-
-    /// `read_column_slice` into a buffer the caller owns and reuses across
-    /// reads (#460), so the output's pages are not faulted in afresh on
-    /// every read. A tiled column's cells go into the first bytes of `out`
-    /// (`ReadInto::Filled`), every one of them written, when `out` holds
-    /// them; when it does not, nothing is read and `ReadInto::Needs` gives
-    /// the bytes needed. Columns of the other managers, and no rows, are
-    /// read as `read_column_slice` reads them (`ReadInto::Read`).
-    pub fn read_column_slice_into(
-        &self,
-        name: &str,
-        start: u64,
-        count: u64,
-        slice: Option<&[(i64, i64)]>,
-        out: &mut [u8],
-    ) -> Result<ReadInto> {
-        let index = self.column(name)?;
-        let count = if count == 0 {
-            self.nrows.saturating_sub(start)
-        } else {
-            count
-        };
-        let (slot, col) = self.binding[index];
-        match &self.managers[slot].manager {
-            Manager::Tsm(tsm) if count > 0 && start + count <= self.nrows => {
-                let rows: Vec<u64> = (start..start + count).collect();
-                tsm.read_into(&self.columns[index], col, &rows, slice, out)
-            }
-            _ => self
-                .read_column_slice(name, start, count, slice)
-                .map(ReadInto::Read),
-        }
-    }
-
-    /// `read_rows` into a buffer the caller owns, as
-    /// `read_column_slice_into`.
-    pub fn read_rows_into(
-        &self,
-        name: &str,
-        rows: &[u64],
-        slice: Option<&[(i64, i64)]>,
-        out: &mut [u8],
-    ) -> Result<ReadInto> {
-        let index = self.column(name)?;
-        let (slot, col) = self.binding[index];
-        match &self.managers[slot].manager {
-            Manager::Tsm(tsm) if !rows.is_empty() && rows.iter().all(|&r| r < self.nrows) => {
-                tsm.read_into(&self.columns[index], col, rows, slice, out)
-            }
-            _ => self.read_rows(name, rows, slice).map(ReadInto::Read),
-        }
     }
 
     /// JSON description of the table for the Python layer.

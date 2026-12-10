@@ -330,13 +330,9 @@ def _cell(kind, shape, raw, strings, code):
 class Table:
     """A casacore table open for writing; use as a context manager."""
 
-    # Reads take `reuse=True` (`core_ms.Buffers`, issue #460).
-    REUSE = True
-
     def __init__(self, path, lock_attempts=10, lock_wait=1.0, _writer=None):
         self.path = Path(path)
         self._info = None
-        self._buffers = core_ms.Buffers()
         if _writer is None:
             _writer = core.extension().MsWriter(
                 str(self.path), int(lock_attempts), int(lock_wait * 1000)
@@ -451,13 +447,13 @@ class Table:
             self.putcol(columnname, np.asarray([value]), rownr, 1)
 
     @core_profile.timed("read")
-    def getcol(self, columnname, startrow=0, nrow=None, chans=None, reuse=False):
+    def getcol(self, columnname, startrow=0, nrow=None, chans=None):
         """Flush, then read with the core reader through the writer (an
         extra flush that python-casacore would not do). Opening the table
         with `core_ms` or python-casacore in this process instead would
         close a descriptor of `table.lock` and so drop this process's lock
         (POSIX fcntl); the writer re-takes it before writing. On Windows the
-        lock is per handle and is not dropped. `chans` and `reuse` as
+        lock is per handle and is not dropped. `chans` as
         `core_ms.Table.getcol`."""
         count = 0 if nrow is None else int(nrow)
         if nrow is not None and count > 0 and core_fieldcache._ACTIVE:  # issue #78
@@ -470,29 +466,24 @@ class Table:
         cut = core_ms.reader_slice(chans)
         if cut is False:
             return self.getcol(columnname, startrow, nrow)[:, chans]
-        if reuse:
-            raw, nrows, cell, dtype, nstrings = self._buffers.read(
-                self._writer.read_into, columnname, int(startrow), count, cut
-            )
-        else:
-            raw, nrows, cell, dtype, nstrings = self._writer.read(
-                columnname, int(startrow), count, cut
-            )
+        raw, nrows, cell, dtype, nstrings = self._writer.read(
+            columnname, int(startrow), count, cut
+        )
         return core_profile.count_read(
             core_ms._decode(raw, nrows, cell, dtype, nstrings)
         )
 
     @core_profile.timed("read")
-    def getcol_rows(self, columnname, rows, chans=None, reuse=False):
+    def getcol_rows(self, columnname, rows, chans=None):
         """Flush, then read the rows `rows` (any order) in one call, as
         `core_ms.Table.getcol_rows`."""
         if core_fieldcache._ACTIVE:  # issue #78
             hit = core_fieldcache.lookup(self, columnname, rows, chans)
             if hit is not None:
                 return hit
-        return self._getcol_rows(columnname, rows, chans, reuse=reuse)
+        return self._getcol_rows(columnname, rows, chans)
 
-    def _getcol_rows(self, columnname, rows, chans=None, _raw=False, reuse=False):
+    def _getcol_rows(self, columnname, rows, chans=None, _raw=False):
         """`getcol_rows` from the table itself, not `core_fieldcache` (whose
         held writes, issue #79, are written first unless `_raw`)."""
         if not _raw and core_fieldcache._ACTIVE:
@@ -501,14 +492,9 @@ class Table:
         if cut is False:
             return self._getcol_rows(columnname, rows, _raw=True)[:, chans]
         rows = np.ascontiguousarray(rows, np.uint64)
-        if reuse:
-            raw, nrows, cell, dtype, nstrings = self._buffers.read(
-                self._writer.read_rows_into, columnname, rows, cut
-            )
-        else:
-            raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
-                columnname, rows, cut
-            )
+        raw, nrows, cell, dtype, nstrings = self._writer.read_rows(
+            columnname, rows, cut
+        )
         return core_profile.count_read(
             core_ms._decode(raw, nrows, cell, dtype, nstrings)
         )
@@ -685,7 +671,6 @@ class Table:
         self._writer.flush()
 
     def close(self):
-        self._buffers.clear()
         if self._writer is not None:
             try:
                 self._writer.close()

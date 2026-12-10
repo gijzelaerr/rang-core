@@ -248,46 +248,32 @@ def runs(rows):
     return [(int(rows[s]), int(e - s)) for s, e in zip(starts, ends)]
 
 
-def _getter(source, reuse=False):
-    """`(name, start, n) -> array` of a `WriteBack` session or a reader.
-    `reuse`: the core's readers read into a reused buffer no array refers
-    to any more (`core_ms.Buffers`, issue #460); other readers ignore it."""
-    reuse = reuse and getattr(source, "REUSE", False)
+def _getter(source):
+    """`(name, start, n) -> array` of a `WriteBack` session or a reader."""
     if hasattr(source, "write_flags"):  # core_writeback.WriteBack
-        if reuse:
-            return lambda name, start, n: source.read(name, start, n, reuse=True)
         return source.read
-    if reuse:
-        return lambda name, start, n: source.getcol(
-            name, int(start), int(n), reuse=True
-        )
     return lambda name, start, n: source.getcol(name, int(start), int(n))
 
 
-def _rows_getter(source, reuse=False):
+def _rows_getter(source):
     """`(name, rows, chans) -> array` of a `WriteBack` session or a core
     reader (`core_ms`, `core_ms_write`), which read a list of rows and a
-    channel slice in one call; None for other readers. `reuse` as
-    `_getter`."""
-    wb = hasattr(source, "write_flags")  # core_writeback.WriteBack
-    get = getattr(source, "read_rows" if wb else "getcol_rows", None)
+    channel slice in one call; None for other readers."""
+    if hasattr(source, "write_flags"):  # core_writeback.WriteBack
+        return getattr(source, "read_rows", None)
+    get = getattr(source, "getcol_rows", None)
     if get is None:
         return None
-    if reuse and getattr(source, "REUSE", False):
-        return lambda name, rows, chans: get(name, rows, chans=chans, reuse=True)
-    if wb:
-        return get
     return lambda name, rows, chans: get(name, rows, chans=chans)
 
 
-def read_rows(source, name, rows, chans=None, block_rows=None, reuse=False):
+def read_rows(source, name, rows, chans=None, block_rows=None):
     """Column `name` at `rows` (any order; duplicates not allowed) from a
     `WriteBack` session or a reader, in the order of `rows`. `chans` (a
     slice) keeps only those channels. The core's readers read the rows in
     one call per block of `block_rows` rows, only the channels kept
     (research/sliced-read.md); other readers (python-casacore) read runs of
-    consecutive rows and cut the channels in NumPy. `reuse`: a read in one
-    call goes into a reused buffer (`_getter`, issue #460)."""
+    consecutive rows and cut the channels in NumPy."""
     rows = np.asarray(rows, np.int64)
     if not len(rows):
         raise ValueError("no rows")
@@ -295,8 +281,6 @@ def read_rows(source, name, rows, chans=None, block_rows=None, reuse=False):
     sliced = _rows_getter(source)
     if sliced is not None:
         if step >= len(rows):
-            if reuse:
-                return _rows_getter(source, reuse=True)(name, rows, chans)
             return sliced(name, rows, chans)
         out = None
         for b in range(0, len(rows), step):
