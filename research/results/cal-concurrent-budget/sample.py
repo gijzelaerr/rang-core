@@ -10,6 +10,7 @@ resident GB of the parent, of the child and of the whole tree."""
 import os
 import sys
 import time
+from pathlib import Path
 
 root, out = int(sys.argv[1]), sys.argv[2]
 tick = os.sysconf("SC_CLK_TCK")
@@ -22,7 +23,7 @@ def tree(root):
         if not p.isdigit():
             continue
         try:
-            st = open(f"/proc/{p}/stat").read()
+            st = Path(f"/proc/{p}/stat").read_text()
         except OSError:
             continue
         kids.setdefault(int(st.rsplit(")", 1)[1].split()[1]), []).append(int(p))
@@ -36,8 +37,8 @@ def tree(root):
 
 def stat(p):
     try:
-        f = open(f"/proc/{p}/stat").read().rsplit(")", 1)[1].split()
-        cmd = open(f"/proc/{p}/cmdline", "rb").read().replace(b"\0", b" ")
+        f = Path(f"/proc/{p}/stat").read_text().rsplit(")", 1)[1].split()
+        cmd = Path(f"/proc/{p}/cmdline").read_bytes().replace(b"\0", b" ")
     except OSError:
         return None
     return (int(f[11]) + int(f[12])) / tick, int(f[21]) * page / 2**30, cmd

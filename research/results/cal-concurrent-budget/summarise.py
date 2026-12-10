@@ -4,10 +4,11 @@ peak resident GB of the parent, the child and their sum, from sample.py's
 TSV. python3 summarise.py SAMPLES.tsv [WINDOW]"""
 
 import sys
+from pathlib import Path
 
 rows = [
     list(map(float, line.split("\t")))
-    for line in open(sys.argv[1]).read().splitlines()[1:]
+    for line in Path(sys.argv[1]).read_text().splitlines()[1:]
 ]
 w = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 t, pc, pr, cc, cr, tr = zip(*rows)
