@@ -162,11 +162,20 @@ the release notes are the section of this file for that version.
   not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
   a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
   `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
-  flagged parameters). KCROSS is not covered. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
+  flagged parameters). KCROSS: see below. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
   (0-64, 712-802, 905-922, 933-937, 973-1023); Xf and Df are flagged in all of them. K, G, B, Gsec, F, Gpol and
   KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
   in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
   (`research/results/df-core/README.md`).
+- Calibrate (issue #92, follow-up): KCROSS takes `skip_filled_b: true` too (opt-in, off by default, byte-identical
+  when off: dev-cal `differences: []` against main). Unlike Xf and Df, it flags B's interpolated channels in
+  KCROSS's data before the delay fit, so the delay and every Xf channel move. With the option on any term, B writes
+  `<B>.filled.json` (the channels) beside its table; off, the run directory is unchanged. UHF gate tables against
+  CASA 6.7.6.14 with Xf and Df on (table level, KCROSS off): run D Xf phase p95 10.67 -> 0.517 deg, median 0.179 ->
+  0.156 deg, 88 % of compared channels kept (outcome A of the frozen rule); held-out run H p95 5.33 -> 2.10 deg,
+  median 0.695 -> 0.587 deg (outcome C; the rest of H's miss is in channels B solved, issue #458); the Df row met in
+  every arm. No kept Xf value changes: the option removes solutions no B supports. On dev-cal, KCROSS on moves its
+  delay by 6 ps and Xf by up to 0.86 deg (descriptive, no CASA arm) (`research/skip-filled-b.md`).
 - Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
   that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
   alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,

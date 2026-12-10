@@ -3,7 +3,10 @@
 Branch `skip-filled-b` from main dfdeffbd. **Status now (2026-12-10):
 implemented and measured. D: outcome A (Xf p95 10.7° -> 0.52°, median
 0.156°, 88 % of channels kept); held-out H: outcome C (p95 5.33° -> 2.10°,
-median 0.587°); Df row met in every arm.** The default is unchanged (off).
+median 0.587°); Df row met in every arm. dev-cal (section 6): off
+byte-identical to main; on changes only the mask's channels (and Df by
+float32 rounding); KCROSS on moves Xf by up to 0.86° (descriptive). H's
+remainder is issue #458.** The default is unchanged (off).
 **Status at freeze (2026-12-10): proposed; nothing new implemented or
 measured.** Results go under "Measured
 result"; nothing above it changes except by dated, labelled amendment.
@@ -214,6 +217,8 @@ heavy lock (1 slot, 4 GB), nice 19, ionice -c3. It reads tables only: 15 s
   1.10°, 1050-1088 MHz 1.59°, against 0.18-0.19° on D. That is not a
   gap-fill effect, and its cause is not diagnosed here.
 - Df met in every arm on H too (on 2.23e-4 / 7.38e-4).
+- Added 2026-12-10: H's remainder (the 853-912 MHz miss and the raised
+  median) is filed as issue #458.
 
 ### Reading
 
@@ -225,3 +230,76 @@ heavy lock (1 slot, 4 GB), nice 19, ionice -c3. It reads tables only: 15 s
 - What the option buys is the removal of solutions no B supports. It does
   not make the kept ones agree better with CASA. That is the frozen caveat,
   and the control confirms it.
+
+### dev-cal (section 6)
+
+Written 2026-12-10, after the D and H results above; post hoc only where
+labelled. Receipts in [results/skip-filled-b/dev-cal/](results/skip-filled-b/dev-cal/):
+the `dev_bench.py` receipts and logs of each run (`bench/`), the stage
+summaries, resolved configurations and `B.filled.json` files (no tables, no
+MS), and the comparisons (`cmp/`, driver `cmp/run.sh`).
+
+- **Runs.** `nash.sh bench` on nash, each run under the heavy lock (8 slots,
+  24 GB), `--threads 8`, nice 19, ionice -c3, nash shared with other jobs.
+  main-1 used venv-main (main dfdeffbd); off-1, on-xd-1 (Xf and Df on) and
+  on-kxd-1 (KCROSS, Xf and Df on) used venv-branch, built at f68b5306. The
+  only code change from f68b5306 to the branch head is the explicit
+  `newline="\n"` in `cal_chain._write_filled`: a no-op on Linux, reached
+  only with the option on.
+- **Comparisons.** `df-core/compare_92.py` (every table of `run/calibrate`:
+  FLAG and CPARAM bits per channel, PARAMERR, SNR, TIME, antennas) and
+  `kx.py`, both from the branch, with venv-branch, under the heavy lock
+  (1 slot, 4 GB), nice 19, ionice -c3: 0.4-7.9 s each, peak RSS 0.05 GB.
+
+**1. Off is byte-identical.** off-1 against main-1: `dev_bench.py --expect`
+gives `differences: []` (`bench/off-1/bench.json`, `bench/off-1.out`: every
+table and report of the stage, and the MS after it). `compare_92` main-1
+against off-1 agrees: no bit differs in any of the 10 tables. Neither off
+run writes `B.filled.json`.
+
+**2. Xf and Df on (on-xd-1 against off-1).**
+- K, G, B, Gsec, F, F.append, Gpol and Kcross: byte-identical.
+- B is interpolated in 230 of 1,024 channels by the any-antenna rule (181
+  by the all-antennas rule): 0-64, 712-802, 905-922, 933-937, 973-1023, the
+  same 230 as df-core on main.
+- Xf: flagged in all 230 (106 of them newly, 6,678 parameters); no flag
+  changes outside them, and no Xf value changes in any bit
+  (`param_changed_cells` 0). `kx.py` reports a largest Xf phase change of
+  1.5e-6° here; that is rounding in its complex division, not a value
+  change.
+- Df: flagged in all 230 (5,872 parameters newly flagged, 200 channels
+  changed). Its flags change only there. Its values change outside them by
+  at most 1.67e-8 in |D| (p95 2.3e-10), with PARAMERR and SNR moving with
+  them: the float32 rounding through the Xf pre-apply that section 4's Df
+  caveat expected (df-core: 1.7e-8).
+- Receipts: the summary's `skip_filled_b` steps for Xf and Df, and
+  `B.filled.json`, list the same 230 channels as the mask `compare_92`
+  computes from B (compared as lists: equal).
+- Additional, post hoc: main-1 against on-xd-1 gives the same table-by-table
+  result as off-1 against on-xd-1.
+
+**3. KCROSS, Xf and Df on (on-kxd-1 against off-1).** Descriptive; dev-cal
+has no CASA arm, and no quality claim is made.
+- Kcross delays: 0.1253 / 0.1793 ns off, 0.1315 / 0.1732 ns on (largest
+  change 0.0062 ns). Kcross's receipt step lists the same 230 channels.
+- Xf, over parameters unflagged in both (n 49,959 cells, rows × channels):
+  phase change median 0.244°, p95 0.539°, max 0.861°. Xf is flagged in all
+  230 mask channels; 899 channels change in all.
+- Df, over cells unflagged in both (n 99,918): |ΔD| median 3.9e-6, p95
+  2.6e-5, max 2.3e-4: a solution change, not rounding (arm 2: at most
+  1.7e-8), and the p95 two orders below the gate's Df p95 row (5e-3).
+- Every table before Kcross is byte-identical (`compare_92`).
+- Additional, post hoc: on-kxd-1 against on-xd-1 isolates KCROSS's option
+  and gives the same Kcross, Xf and Df changes to the digits above.
+
+**Cut timings** (single runs, shared host; main-1 and on-kxd-1 ran at the
+same time): calibrate stage main-1 891.0 s, off-1 893.2 s, on-xd-1
+912.7 s, on-kxd-1 893.8 s; peak RSS 5.45-5.47 GB; 239-244 % CPU. The
+option adds no measurable time.
+
+**Reading.** The engineering checks hold: off is byte-identical to main,
+and with the option on only the mask's channels change (Df's float32
+rounding aside), with the channels recorded in the receipt and in
+`B.filled.json`. KCROSS's option moves its delay by 6 ps on dev-cal, which
+moves every Xf channel by up to 0.86°; whether that helps against CASA is
+not measured (section 6.3 leaves a D re-solve as a follow-up).
