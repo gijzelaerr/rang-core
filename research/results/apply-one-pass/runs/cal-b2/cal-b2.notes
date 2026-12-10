@@ -1,0 +1,5 @@
+start 2026-12-09T23:16:01Z load 8.70 11.02 11.93 commit 6715d333
+dev-cal calibrate: rc 0, 972.4 s
+dev-cal apply: rc 0, 273.9 s
+0 differences from /home/gijs/rang-data/outputs/20261209-apply-one-pass/cal-m2/bench.json
+rc 0 end 2026-12-09T23:45:01Z load 19.12 14.96 13.04

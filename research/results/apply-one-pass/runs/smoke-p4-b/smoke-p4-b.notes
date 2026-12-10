@@ -1,0 +1,7 @@
+dev-smoke flag: rc 0, 96.1 s
+dev-smoke calibrate: rc 0, 157.4 s
+dev-smoke apply: rc 0, 32.8 s
+dev-smoke image: rc 0, 67.5 s
+dev-smoke selfcal: rc 0, 92.7 s
+1 differences from /home/gijs/rang-data/outputs/20261209-apply-one-pass/smoke-p4-m/bench.json
+rc 0 2026-12-10T00:06:17Z

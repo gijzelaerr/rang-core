@@ -28,13 +28,10 @@ fn err<T>(message: impl Into<String>) -> Result<T> {
     Err(MsError(message.into()))
 }
 
-pub(crate) fn read_at(file: &mut File, offset: u64, n: usize) -> Result<Vec<u8>> {
-    let mut out = vec![0u8; n];
-    file.seek(SeekFrom::Start(offset))?;
-    file.read_exact(&mut out)
-        .map_err(|e| MsError(format!("read of {n} bytes at {offset} failed: {e}")))?;
-    Ok(out)
-}
+pub(crate) use crate::ms::read_at;
+
+/// Written tiles' buffers a tiled manager keeps for its next tile reads.
+const SPARE_TILES: usize = 64;
 
 pub(crate) fn write_at(file: &mut File, offset: u64, bytes: &[u8]) -> Result<()> {
     file.seek(SeekFrom::Start(offset))?;
@@ -3179,6 +3176,9 @@ struct TsmW {
     /// Tiles written since the last flush, by (tile file, offset): the
     /// cubes' caches, written at the manager's flush.
     pending: BTreeMap<(usize, u64), Vec<u8>>,
+    /// Buffers of pending tiles already written, read into again (#439):
+    /// at most `SPARE_TILES`, so no tile read is zero-filled once one exists.
+    spare: Vec<Vec<u8>>,
     /// The write log of a MultiFile table and each tile file's length at
     /// the last flush.
     mf: Option<crate::multifile::MfLog>,
@@ -3247,6 +3247,7 @@ impl TsmW {
             write_header: false,
             fixed_cell: None,
             pending: BTreeMap::new(),
+            spare: Vec::new(),
             mf: crate::multifile::current(),
             flushed: BTreeMap::new(),
             caches: BTreeMap::new(),
@@ -4152,7 +4153,9 @@ impl TsmW {
             for (tile_nr, pixel, element, n) in self.runs(&cube, &pos) {
                 let at = cube.offset + (tile_nr * bucket) as u64;
                 if !self.pending.contains_key(&(file, at)) {
-                    let bytes = read_at(self.file(file)?, at, bucket)?;
+                    // A pooled buffer: no zero-fill per tile (#439).
+                    let mut bytes = self.spare.pop().unwrap_or_default();
+                    crate::ms::read_at_into(self.file(file)?, at, bucket, &mut bytes)?;
                     self.pending.insert((file, at), bytes);
                 }
                 let tile = &mut self.pending.get_mut(&(file, at)).unwrap()[column_at..];
@@ -4308,6 +4311,7 @@ impl TsmW {
         }
         for ((file, at), bytes) in std::mem::take(&mut self.pending) {
             write_at(self.file(file)?, at, &bytes)?;
+            self.recycle(bytes);
         }
         let changed = self.changed || self.write_header;
         if changed {
@@ -4401,6 +4405,13 @@ impl TsmW {
         }
     }
 
+    /// Keep a written tile's buffer for the next tile read.
+    fn recycle(&mut self, bytes: Vec<u8>) {
+        if self.spare.len() < SPARE_TILES {
+            self.spare.push(bytes);
+        }
+    }
+
     /// `BucketCache::writeBucket` of slot `i`: the tile written (and its
     /// MultiFile event).
     fn write_slot(&mut self, c: usize, i: usize) -> Result<()> {
@@ -4410,6 +4421,7 @@ impl TsmW {
         let bucket = self.bucket_size(&self.h.cubes[c]) as u64;
         if let Some(bytes) = self.pending.remove(&(file, at)) {
             write_at(self.file(file)?, at, &bytes)?;
+            self.recycle(bytes);
         }
         let name = self.tile_name(file);
         self.event(crate::multifile::Event::Write(name, at, bucket));

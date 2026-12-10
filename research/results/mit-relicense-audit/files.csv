@@ -294,6 +294,7 @@ tests/test_agent_bench.py,226,a,-,-,-,0,-,-
 tests/test_a1_simtruth.py,234,a,-,-,-,0,-,-
 tests/test_a3_casa_phase_weights.py,274,c-src,CASA,LGPL-2.0-or-later,divideCorrByModel in NumPy,27,divideCorrByModel reference,-
 tests/test_aflag.py,185,a,-,-,-,0,-,-
+tests/test_applycal_groups.py,102,a,-,-,-,0,-,-
 tests/test_b1_baselines.py,107,a,-,-,-,0,-,-
 tests/test_b1_identifiability.py,347,a,-,-,-,0,-,-
 tests/test_b1_pointing_selfcal.py,628,a,-,-,-,0,-,-
@@ -789,6 +790,11 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+research/results/reader-nozero/build.sh,18,a,-,-,-,0,-,-
+research/results/reader-nozero/bench.sh,14,a,-,-,-,0,-,-
+research/results/reader-nozero/phase_timer.py,67,a,-,-,-,0,-,-
+research/results/reader-nozero/drive.sh,28,a,-,-,-,0,-,-
+research/results/reader-nozero/compare.py,62,a,-,-,-,0,-,-
 research/results/profile-full/summarise.py,372,a,-,-,-,0,-,-
 research/results/profile-full/scripts/procmon.py,103,a,-,-,-,0,-,-
 research/results/profile-full/scripts/spystat.py,83,a,-,-,-,0,-,-
@@ -803,6 +809,10 @@ research/results/profile-full/scripts/pilot-flag.sh,12,a,-,-,-,0,-,-
 research/results/profile-full/scripts/pilot.sh,18,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/measure.sh,56,a,-,-,-,0,-,-
 research/results/cal-kernel-fast/profile.py,141,a,-,-,-,0,-,-
+research/results/cal-layout/arms.sh,43,a,-,-,-,0,-,-
+research/results/cal-layout/bench.sh,12,a,-,-,-,0,-,-
+research/results/cal-layout/prof.sh,32,a,-,-,-,0,-,-
+research/results/cal-layout/retime.sh,8,a,-,-,-,0,-,-
 research/results/flag-overlap/bench.sh,14,a,-,-,-,0,-,-
 research/results/flag-overlap/build.sh,18,a,-,-,-,0,-,-
 research/results/flag-overlap/campaign.sh,38,a,-,-,-,0,-,-
