@@ -593,3 +593,61 @@ fn single_image_keeps_only_the_active_visibilities() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Issue #465: `-reorder` reads every polarisation in one pass. Without
+/// joined polarisations and with joined channels, one imaging-weight grid
+/// is filled from all four polarisations (WSClean's MF weighting); the pass
+/// fills it from the first and the others from the temporary file. The
+/// FITS files equal those without `-reorder`.
+#[test]
+fn reorder_with_a_grid_of_every_polarisation_keeps_the_bytes() {
+    let dir = std::env::temp_dir().join(format!("gemclean-reorder-mf-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let ms = dir.join("case.ms");
+    write_case(&ms, 8, 20, 16);
+    let run = |tag: &str, extra: &[&str]| -> Vec<(String, Vec<u8>)> {
+        let out_dir = dir.join(tag);
+        std::fs::create_dir_all(&out_dir).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_gemclean"))
+            .args(["-name", out_dir.join("g").to_str().unwrap()])
+            .args(["-size", "64", "64", "-scale", "4asec"])
+            .args(["-weight", "briggs", "0", "-niter", "200", "-mgain", "0.9"])
+            .args(["-pol", "IQUV", "-channels-out", "2", "-join-channels"])
+            .args(["-data-column", "DATA", "-no-update-model-required"])
+            .args(["-j", "2"])
+            .args(extra)
+            .arg(&ms)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let mut files: Vec<(String, Vec<u8>)> = std::fs::read_dir(&out_dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|x| x == "fits"))
+            .map(|p| {
+                (
+                    p.file_name().unwrap().to_string_lossy().into_owned(),
+                    std::fs::read(&p).unwrap(),
+                )
+            })
+            .collect();
+        files.sort();
+        files
+    };
+    let tmp = dir.join("tmp");
+    std::fs::create_dir_all(&tmp).unwrap();
+    let plain = run("plain", &["-no-reorder"]);
+    let reorder = run("reorder", &["-reorder", "-temp-dir", tmp.to_str().unwrap()]);
+    assert!(plain.len() >= 8, "{} FITS files", plain.len());
+    let names = |f: &[(String, Vec<u8>)]| f.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&plain), names(&reorder));
+    for ((name, a), (_, b)) in plain.iter().zip(&reorder) {
+        assert!(a == b, "-reorder changed {name}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
