@@ -40,6 +40,20 @@ INPUTS = {
     "run_dir": ("str", False, None),
 }
 
+
+def _describe(model):
+    """Give each option of `--help` the `info` of that input in rang-cabs.yaml.
+    Stimela Ninja 0.2.0b1 keeps it in the cab's field_meta and builds the help
+    from the fields' descriptions, which it leaves empty."""
+    for name, field in model.model_fields.items():
+        field.description = flag.field_meta[name].info
+    model.model_rebuild(force=True)
+    return model
+
+
+for _cab in CABS.values():
+    _describe(_cab.inputs_model)
+
 # cache: off, so state.json in the run directory alone decides what is
 # skipped. after: the stages share the MS and the run directory, which no step
 # declares as an output, so the order is an explicit edge and holds at any
@@ -49,7 +63,7 @@ chain = Recipe(
     info="Flag, calibrate, apply and image a Measurement Set with the rang-core commands, from one configuration.",
     backend="native",
     cache=False,
-    inputs_model=build_model("RangChainInputs", INPUTS),
+    inputs_model=_describe(build_model("RangChainInputs", INPUTS)),
     outputs_model=build_model("RangChainOutputs", {}),
     steps=[
         StepRef(

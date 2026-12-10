@@ -140,6 +140,26 @@ def test_cabs_inputs_are_the_commands_arguments(recipe):
         assert "--force" not in build_argv(cab, inputs.model_dump())
 
 
+def test_help_describes_each_option_with_the_cabs_info(recipe):
+    """`ninja run ...:chain --help` and `...:<verb> --help` say what each
+    option is, in the words of rang-cabs.yaml (no second copy in Python)."""
+    import yaml
+    from shinobi.clickutil import build_options
+
+    cabs = yaml.safe_load(RECIPE.with_name("rang-cabs.yaml").read_text("utf-8"))
+    for verb in VERBS:
+        cab = recipe.CABS[f"rang-{verb}"]
+        info = {
+            name.replace("-", "_"): spec["info"]
+            for name, spec in cabs["cabs"][cab.name]["inputs"].items()
+        }
+        assert len(info) == 5 and all(info.values())
+        helps = {o.name: o.help for o in build_options(cab.inputs_model)}
+        assert helps == info
+    helps = {o.name: o.help for o in build_options(recipe.chain.inputs_model)}
+    assert helps == {name: info[name] for name in ("config", "ms", "run_dir")}
+
+
 def test_chain_runs_the_four_commands_in_order(recipe):
     from shinobi.graph import build_graph
 

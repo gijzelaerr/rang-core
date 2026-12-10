@@ -12,7 +12,10 @@ the release notes are the section of this file for that version.
 - Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
   `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
   second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any
-  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. The
+  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. Changed for
+  a recipe of your own written from the 0.6.0 how-to: the cabs and `chain` no longer have an `ms` output, so order
+  your steps with `after=[...]` instead of wiring `ms` from the step before, and the keys of `CABS` are the cabs'
+  names (`rang-flag`, was `flag`; the module names `flag`, `calibrate`, `apply` and `image` are unchanged). The
   `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
   install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
   wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.

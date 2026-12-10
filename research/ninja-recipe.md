@@ -271,8 +271,10 @@ The ported recipe (5.1) at commit `b75f2dbf` on main `effff6f4` (empty
 `diff.patch`), `tools/oracles/ninja/run.sh
 ~/Build/tmp/20261209-ninja-rebase/run-01` in WSL on glacier under
 `heavy_lock.py run --slots 3 --mem 6`. Environment: CPython 3.14.8, rang-core
-0.6.0 built from the branch with `maturin develop --release --locked` (Rust
-1.99.1, WSL's stable, not the project's 1.93.1; both arms on the same build),
+0.6.0 with the extension built at main `df6261c4`, an ancestor of
+`effff6f4`, with `maturin develop --release --locked` (no file under `core/`,
+`src/` or `Cargo.*` differs between `df6261c4` and `b75f2dbf`; Rust 1.99.1,
+WSL's stable, not the project's 1.93.1; both arms on the same build),
 stimela-ninja 0.2.0b1, dosho 0.2.0b2, pydantic 2.14.4, casacure 3.8.35. Data
 and configuration as section 3. The script ended `status 0`; compact
 receipts in

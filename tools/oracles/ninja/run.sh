@@ -8,10 +8,10 @@
 # 2) at the first stage and at a later one, and the recipe without its `after`
 # edges under four workers.
 # Usage: bash tools/oracles/ninja/run.sh RUN_DIR
-# Needs a Linux or macOS venv at $VENV (default <checkout>/.venv) with this
-# checkout's rang-core (extension built) and the extras stimela-ninja,
-# casacure and test; Stimela Ninja does not import on Windows. CPU-light,
-# under a minute; not a timing run.
+# Needs Linux (GNU coreutils, sed and time; on Windows, WSL: Stimela Ninja
+# does not import there) and a venv at $VENV (default <checkout>/.venv) with
+# this checkout's rang-core (extension built) and the extras stimela-ninja,
+# casacure and test. CPU-light, under a minute; not a timing run.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 venv=${VENV:-$root/.venv}
@@ -47,12 +47,13 @@ s = json.load(open(sys.argv[1]))["stages"]
 print(" ".join(f"{k}={s[k]['status']}" for k in ("flag", "calibrate", "apply", "image") if k in s))
 PY
 }
-receipts() {  # stage:exit of each receipt, by start second
+receipts() {  # stage:exit of each receipt, by start second, then by the time the file was written
   python - "$1" <<'PY'
 import json, sys
 from pathlib import Path
-rs = [json.loads(p.read_text()) for p in sorted(Path(sys.argv[1], "receipts").glob("*.rang-receipt.json"))]
-print(" ".join(f"{r['stage']}:{r['exit']}" for r in sorted(rs, key=lambda r: r["started_utc"])))
+ps = Path(sys.argv[1], "receipts").glob("*.rang-receipt.json")
+rs = sorted((json.loads(p.read_text())["started_utc"], p.stat().st_mtime_ns, p) for p in ps)
+print(" ".join("{stage}:{exit}".format(**json.loads(p.read_text())) for _, _, p in rs))
 PY
 }
 all_done="flag=done calibrate=done apply=done image=done"
