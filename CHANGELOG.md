@@ -9,6 +9,38 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
+  indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
+  iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences); gain-hash and output-hash
+  gates. dev-smoke calibrate CPU 710 -> 661 s user + system (-7.0 %, median of 3, every branch run below every main
+  run; nash, shared 8 slots, cut timing), wall within the host's spread; dev-cal has no predict (frozen MODEL_DATA)
+  (`research/cal-layout.md`).
+- Tests (issue #444): the timing and process-tree tests that went red on loaded CI runners now assert on counts and
+  CPU time, not wall time. GIL release (`tests/test_dask.py`): ticks of another thread inside the middle half of the
+  kernel's run, with the switch interval raised so only a released GIL lets one in, repeated until 3 ticks (cap 5 s);
+  a new control shows a call that holds the GIL (`sorted`) gets none. Pool threads
+  (`tests/test_heavy_lock_threads.py`): each thread's own CPU time; exactly `slots` threads do at least 0.05 s and
+  2 % of the pool's work (the child runs on, to 30 s, until a second thread has), now checked on CI too (the
+  CPU-over-wall lower bound was skipped there). Git Bash and orphan jobs
+  (`tests/test_heavy_lock_msys.py`): a hold's tree figure must be at least half the cores the burner itself got in
+  the same window, the measurement repeated (up to 5) when the burner got under 0.1 core, instead of `> 0.4` cores;
+  a pid file met mid-replace (`PermissionError`, empty read) is read again. 100 runs each on glacier, the tests pinned
+  to 2 logical CPUs shared with 4 busy processes, failures before -> after: pool threads 100 -> 0, Git Bash job
+  figures 142/300 -> 0/300, run inside a run 63 -> 0, process left behind 0 -> 0, GIL 0 -> 0 (the control 0/100);
+  on WSL (Linux, 2 CPUs, 4 busy processes) the orphan test 66 -> 0. The GIL and threads controls fail as they should
+  (a GIL-holding call gets 0 ticks; a pool of 1 or 4 threads gives 1 or 4 busy threads).
+- MS reader (issue #439): the tiled reader no longer takes a zero-filled `Vec` per tile. A read's output is allocated
+  once at its size (was grown row by row), evicted tiles' buffers are read into again, strides and the column's tile
+  offset are computed once per hypercube, and booleans decode straight into the cell; StandardStMan and
+  IncrementalStMan reuse one bucket buffer per read, and the tiled writer keeps up to 64 written tiles' buffers for its
+  next tile reads. No `unsafe`; a short read fails with the same message. Outputs byte-identical (gain-hash and
+  output-hash gates; `tools/dev_bench.py` lists only the stages' `summary.json`, which hold the venv path and binary
+  hash; `dev-cal` gives `differences: []`). Cut timings (nash, shared, 8 slots per arm, two runs of `dev-smoke` and
+  `dev-img-3k`, one of `dev-cal`): flag's MS read 7.2-7.4 -> 3.1 s, GeMClean's read 66-86 -> 43-51 s on `dev-img-3k`,
+  calibrate's read 228.6 -> 186.3 s on `dev-cal`; stage walls move within the host's spread. The `-reorder` heap case's peaks fall by
+  93 MB on Linux; its Linux bound in `core/tests/gemclean_memory.rs` is re-frozen at 1.2 x the new peak (post hoc)
+  (`research/results/reader-nozero/README.md`).
 - Calibration apply (issue #446): no outputs change. Re-measured against CASA 6.7.6.14 applycal on a case shaped as the
   report (four solution intervals, flagged solutions per antenna, first and last interval, one receptor, per channel):
   rang's `linear` and `nearest` already equal CASA (G, B, G+B; 0 class-C failures, FLAG exact), and CASA does not
@@ -20,7 +52,7 @@ the release notes are the section of this file for that version.
   nothing whatever the map holds. The convolver is still reserved and the convolution counted, so the cache and the
   multiscale report are unchanged. Byte-identical: 16/16 S3 replay pairs (every FITS and the untimed report; no mask,
   FITS disc, `-fits-mask-scales`, `-auto-mask 5`, with and without each other, f64, without the Fourier resync) and
-  the output-hash gate. Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
+  the output-hash gate, and every FITS of dev-img-3k's image stage (2 runs per arm, nash). Empty-mask scales are 0.35 % of the per-scale `find_maxima` seconds on dev-img-3k and 0-1.6 %
   on S3 except `-auto-mask 5` alone (6.9 %), where `find_maxima` goes 5.32 -> 4.86 s (median of 5, glacier, shared 8
   slots, cut timing) (`research/results/multiscale-mask-scale-skip/README.md`).
 - Flag (issue #174): with `data.processes: 1` (the default) the flag stage overlaps the MS read of block i+1 and the
