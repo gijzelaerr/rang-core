@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
+  pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
+  FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
+  byte-identical (CORRECTED_DATA, FLAG, weights, `apply/summary.json`); groups sharing a field or with a complex
+  (QuartiCal) term keep one pass per group. With `data.processes` above 1 the summary's `chunking.tasks["apply-casa"]`
+  is one task per chunk instead of one per chunk per group, so that count halves on a two-group run. dev-smoke and
+  dev-cal (`--stages calibrate apply`) `differences: []` in two rounds; gain-hash and output-hash gates pass. Apply
+  stage, nash, shared 8 slots, cut timing: dev-smoke 74.4 / 54.1 -> 45.7 / 45.4 s, dev-cal 292.6 / 286.5 -> 272.8 /
+  273.9 s, peak RSS unchanged (`research/results/apply-one-pass/README.md`). Why apply runs at about 1.2 cores (serial
+  read, Python, kernel, write per chunk) is issue #450.
 - Calibration apply (issue #446): no outputs change. Re-measured against CASA 6.7.6.14 applycal on a case shaped as the
   report (four solution intervals, flagged solutions per antenna, first and last interval, one receptor, per channel):
   rang's `linear` and `nearest` already equal CASA (G, B, G+B; 0 class-C failures, FLAG exact), and CASA does not

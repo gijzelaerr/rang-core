@@ -1,0 +1,8 @@
+start 2026-12-09T21:16:45Z load 12.02 10.99 8.89 commit 6715d333
+dev-smoke flag: rc 0, 118.9 s
+dev-smoke calibrate: rc 0, 174.4 s
+dev-smoke apply: rc 0, 45.7 s
+dev-smoke image: rc 0, 64.7 s
+dev-smoke selfcal: rc 0, 92.0 s
+0 differences from /home/gijs/rang-data/outputs/20261209-apply-one-pass/smoke-m1/bench.json
+rc 0 end 2026-12-09T21:27:23Z load 17.44 18.54 14.66

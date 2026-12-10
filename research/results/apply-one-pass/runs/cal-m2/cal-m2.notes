@@ -1,0 +1,4 @@
+start 2026-12-09T22:46:54Z load 14.14 14.25 13.86 commit fb8aa11e
+dev-cal calibrate: rc 0, 966.7 s
+dev-cal apply: rc 0, 286.5 s
+rc 0 end 2026-12-09T23:16:01Z load 8.70 11.02 11.93
