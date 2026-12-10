@@ -26,6 +26,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
+  write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
+  takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from
+  36-39 s to 26-29 s (glacier, exclusive). dev-smoke with one Sd round: selfcal median 132.1 -> 112.2 s (nash, shared).
+  Flags, summaries and every hash are unchanged (`research/results/madflags-speed/`).
 - Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
   at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
   small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`
