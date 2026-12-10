@@ -1674,7 +1674,7 @@ mod tests {
             .map(|i| 0.5 + ((i * 31) % 17) as f32 * 0.25)
             .collect();
         write_ms(
-            &path,
+            path,
             &MsArrays {
                 uvw: &uvw,
                 antenna1: &ant1,
