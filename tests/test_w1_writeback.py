@@ -7,6 +7,7 @@ want of data."""
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -139,6 +140,63 @@ def test_a_version_save_reads_the_ms_flag_once(ms, monkeypatch):
 
     monkeypatch.setattr(core_ms.Table, "getcol", corrupt)
     with pytest.raises(RuntimeError, match="read back differently"):
+        flagversions.save(ms, "v2", chunk_rows=64)
+    assert not flagversions.exists(ms, "v2")
+
+
+def test_a_version_saved_on_threads_is_byte_identical(ms, monkeypatch):
+    """Issue #467: on threads, each chunk of the MS's FLAG is read once, in
+    row parts, the next chunk while this one is written, and the read-back
+    runs per part. The version's files are byte for byte those of a save on
+    one thread, and a part that reads back differently is refused."""
+    rng = np.random.default_rng(467)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("FLAG", rng.random((150, 16, 4)) < 0.3, 0)
+        t.putcol("FLAG_ROW", rng.random(150) < 0.1, 0)
+    monkeypatch.setattr(flagversions, "PART_ROWS", 8)
+    top = flagversions.root(ms)
+
+    def files():
+        return {
+            p.relative_to(top).as_posix(): p.read_bytes()
+            for p in top.rglob("*")
+            if p.is_file()
+        }
+
+    monkeypatch.setattr(flagversions, "_threads", lambda: 1)
+    flagversions.save(ms, "v1", chunk_rows=64)
+    one = files()
+    shutil.rmtree(top)
+    reads = []
+    getcol = core_ms.Table.getcol
+
+    def counted(self, name, *args, **kwargs):
+        if self.path == ms and name == "FLAG":
+            reads.append(args)
+        return getcol(self, name, *args, **kwargs)
+
+    monkeypatch.setattr(core_ms.Table, "getcol", counted)
+    monkeypatch.setattr(flagversions, "_threads", lambda: 3)
+    flagversions.save(ms, "v1", chunk_rows=64)
+    assert files() == one
+    # the row-0 shape probe, then each chunk in three parts (a third of its
+    # rows, rounded up to a multiple of 8)
+    assert sorted(reads) == [
+        (0, 1), (0, 24), (24, 24), (48, 16), (64, 24), (88, 24), (112, 16),
+        (128, 8), (136, 8), (144, 6),
+    ]  # fmt: skip
+
+    def corrupt(self, name, *args, **kwargs):
+        out = getcol(self, name, *args, **kwargs)
+        start, n = args
+        partial = self.path.name.endswith(flagversions.PARTIAL)
+        if partial and name == "FLAG" and start <= 100 < start + n:
+            out = out.copy()
+            out[100 - start, 0, 0] = ~out[100 - start, 0, 0]
+        return out
+
+    monkeypatch.setattr(core_ms.Table, "getcol", corrupt)
+    with pytest.raises(RuntimeError, match="rows 88-111 read back differently"):
         flagversions.save(ms, "v2", chunk_rows=64)
     assert not flagversions.exists(ms, "v2")
 
