@@ -2381,20 +2381,19 @@ def chain_terms(config, info, config_path):
                         f"calibrate {name}: strategy {strategy} not found"
                     )
                 text = strategy.read_text(encoding="utf-8")
-                terms.append(
-                    {
-                        "type": "A",
-                        "name": name,
-                        "fields": fields,
-                        "tables": names,
-                        "gainfield": [_table_gainfield(fields_of[n]) for n in names],
-                        "strategies": core_flag.parse_strategy(text),
-                        "strategy": str(strategy),
-                        "strategy_sha256": hashlib.sha256(
-                            text.encode("utf-8")
-                        ).hexdigest(),
-                    }
-                )
+                a_term = {
+                    "type": "A",
+                    "name": name,
+                    "fields": fields,
+                    "tables": names,
+                    "gainfield": [_table_gainfield(fields_of[n]) for n in names],
+                    "strategies": core_flag.parse_strategy(text),
+                    "strategy": str(strategy),
+                    "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                }
+                if term.get("interp"):  # issue #446: one mode for every table
+                    a_term["interp"] = term["interp"][0]
+                terms.append(a_term)
                 continue
             for pre in term["preapply"]:
                 if (pre, types[pre]) not in history:

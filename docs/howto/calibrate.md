@@ -103,11 +103,29 @@ apply:
 `nearest`, optionally `<time>,<freq>`. As in CASA's `applycal`, `linear` flags
 a sample when either solution around it in time is flagged, so a flagged
 solution at the edge of a calibrator scan flags the target scan next to it
-for that antenna. rang also has `linearvalid` (not a CASA mode): linear over
-the unflagged solutions only, flagged only where an antenna has no unflagged
-solution ({gh}`research/calinterp-edge.md`). Use it, or `solint: inf` on the
-gain-calibrator terms, when short solution intervals leave flagged solutions
-at scan edges.
+for that antenna. rang also has two modes that skip flagged solutions (not
+CASA modes; neither is a default):
+
+- `linearvalid`: linear between the nearest unflagged solutions in time, per
+  antenna, solution channel and correlation; beyond the first or last unflagged
+  solution it holds that solution. It equals CASA's `linear` on the table with
+  the flagged rows deleted ({gh}`research/calinterp-edge.md`).
+- `nearestvalid`: the nearest unflagged solution in time, per antenna, solution
+  channel and correlation (the earlier one when two are equally near, as CASA's
+  `nearest`). It equals rang's `nearest` on the table with the flagged rows
+  deleted (issue #446; kernel tests, not a CASA comparison).
+
+With either, a cell is flagged only where its antenna (and channel and
+correlation) has no unflagged solution at all. Both are time modes and take a
+frequency part as the others (`linearvalid,nearest`). Use them, or `solint:
+inf` on the gain-calibrator terms, when short solution intervals leave flagged
+solutions at scan edges. They are taken by `apply.targets[].interp`, by a
+term's `interp` for its pre-applied tables, and by a `type: A` term, which
+takes one entry for every table it applies:
+
+```yaml
+      - {type: A, name: A, interp: [linearvalid]}
+```
 
 `calibrate.model.source` also takes `manual` (Stokes I, Q, U, V, spectral
 index, polarisation fraction, angle and rotation measure at a reference

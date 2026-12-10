@@ -1015,7 +1015,13 @@ TERM_KEYS = {
     "minsnr": _k(None, "float?", "overrides calibrate.minsnr"),
     "minblperant": _k(None, "int?", "overrides calibrate.minblperant"),
     "preapply": _k([], "strs", "terms applied while solving, by name"),
-    "interp": _k([], "strs", "per pre-applied term: linear, nearest or linearvalid"),
+    "interp": _k(
+        [],
+        "strs",
+        "per pre-applied term: linear, nearest, linearvalid or nearestvalid "
+        "(optionally <time>,<freq>); A: one, for every table it applies "
+        "(default linear)",
+    ),
     "gainfield": _k([], "strs", "per pre-applied term: a field, nearest or empty"),
     "fillgaps": _k(None, "int?", "B: channels bridged (CARACal: 70)"),
     "solnorm": _k(None, "bool?", "B: normalise"),
@@ -1084,7 +1090,7 @@ ALLOWED_TERM_KEYS = {
     "K": _CASA,
     "G": _CASA | {"calmode"},
     "B": _CASA | {"fillgaps", "solnorm"},
-    "A": {"type", "name", "field", "strategy"},
+    "A": {"type", "name", "field", "strategy", "interp"},
     "F": _CASA | {"calmode", "smodel"},
     "Gpol": _CASA | {"calmode", "parang"},
     "KCROSS": _CASA | {"parang", "estimator"},
@@ -1105,7 +1111,12 @@ TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
     "tables": _k(None, "strs", "terms applied, by name, in order", required=True),
     "gainfield": _k([], "strs", "per table: a field, nearest or empty"),
-    "interp": _k([], "strs", "per table: linear, nearest or linearvalid"),
+    "interp": _k(
+        [],
+        "strs",
+        "per table: linear, nearest, linearvalid or nearestvalid "
+        "(optionally <time>,<freq>)",
+    ),
 }
 
 # The configuration sections each stage depends on: a finished stage is
@@ -1442,11 +1453,39 @@ def _terms(path, value, errors):
             term["combine"] = "scan"
         if term.get("name") is None:
             term["name"] = kind
+        if kind == "A":
+            _a_interp(where, term, errors)
         for name in ("interp", "gainfield"):
-            if name in term and term[name] and len(term[name]) != len(term["preapply"]):
+            if (
+                "preapply" in term
+                and term.get(name)
+                and len(term[name]) != len(term["preapply"])
+            ):
                 errors.append((f"{where}.{name}", "needs one entry per preapply entry"))
         out.append(term)
     return out
+
+
+def _a_interp(where, term, errors):
+    """An A term's `interp` (issue #446): one CASA interp string for every
+    table the step applies, such as linearvalid or nearestvalid; left out of
+    the resolved term when empty, so a configuration without it hashes as
+    before (`stage_hash`)."""
+    interp = term.get("interp")
+    if not interp:
+        term.pop("interp", None)
+        return
+    if len(interp) != 1:
+        errors.append(
+            (f"{where}.interp", "an A term takes one entry, for every table it applies")
+        )
+        return
+    from . import cal_apply
+
+    try:
+        cal_apply.parse_interp(interp[0])
+    except ValueError as exc:
+        errors.append((f"{where}.interp", str(exc)))
 
 
 def _targets(path, value, errors):

@@ -277,9 +277,10 @@ def _interpolate(times, values, flags, at, mode="linear"):
     series: `values` (slot, ...) float32 (amp/phase stacked for complex),
     `times` sorted float64; returns the values and flags at each time of
     `at`. `linearvalid` (rang's, research/calinterp-edge.md) is `linear`
-    over each element's unflagged slots."""
-    if mode == "linearvalid":
-        return _interpolate_valid(times, values, flags, at)
+    over each element's unflagged slots, `nearestvalid` (rang's, issue #446)
+    `nearest` over them."""
+    if mode in ("linearvalid", "nearestvalid"):
+        return _interpolate_valid(times, values, flags, at, mode == "nearestvalid")
     if mode not in ("linear", "nearest"):
         raise ValueError(f"unsupported time interpolation {mode!r}")
     ref = np.floor(times[0] - 1.0)
@@ -311,12 +312,13 @@ def _interpolate(times, values, flags, at, mode="linear"):
     return out, fout
 
 
-def _interpolate_valid(times, values, flags, at):
+def _interpolate_valid(times, values, flags, at, nearest=False):
     """`linearvalid`: per element of `flags`' trailing shape, `linear` over the
     slots where it is unflagged (unflagged result), or over every slot
     (flagged result) when none is. Times are relative to `floor(t_r - 1)`,
-    `t_r` the first slot with any unflagged element. The Python reference of
-    `apply.rs`'s `interpolate_valid`."""
+    `t_r` the first slot with any unflagged element. `nearest`
+    (`nearestvalid`): the nearest of those slots in float32, the earlier on a
+    tie. The Python reference of `apply.rs`'s `interpolate_valid`."""
     flags = np.asarray(flags, bool)
     n = len(times)
     lead = flags.reshape(n, -1)
@@ -335,6 +337,10 @@ def _interpolate_valid(times, values, flags, at):
         tl = (times[idx] - ref).astype(np.float32)
         m = len(idx)
         for k, x in enumerate(ft):
+            fout[k, e] = none
+            if nearest:
+                out[k, e] = vals[idx[int(np.argmin(np.abs(tl - x)))], e]
+                continue
             if m == 1 or x <= tl[0]:
                 j, exact = 0, True
             elif x >= tl[-1]:
@@ -348,7 +354,6 @@ def _interpolate_valid(times, values, flags, at):
                 x0, x1 = tl[j], tl[j + 1]
                 y0, y1 = vals[idx[j], e], vals[idx[j + 1], e]
                 out[k, e] = y0 + (x - x0) * (y1 - y0) / (x1 - x0)
-            fout[k, e] = none
     return out.reshape((len(ft),) + values.shape[1:]), fout.reshape(
         (len(ft),) + flags.shape[1:]
     )

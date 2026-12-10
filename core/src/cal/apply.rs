@@ -130,19 +130,24 @@ impl Kind {
     }
 }
 
-/// Time or frequency interpolation. FFI codes 0, 1 and 2.
+/// Time or frequency interpolation. FFI codes 0, 1, 2 and 3.
 ///
 /// `LinearValid` (time only; rang's, not CASA's; `research/calinterp-edge.md`)
 /// is `Linear` with the flagged slots left out per solution channel and
 /// parameter: between the nearest unflagged slots on each side, the one
 /// unflagged slot beyond the ends, flagged only where no slot is unflagged.
 /// Where whole slots are flagged it equals CASA's `linear` on the table with
-/// those rows deleted.
+/// those rows deleted. `NearestValid` (time only; rang's; issue #446) is
+/// `Nearest` the same way: the nearest unflagged slot per solution channel
+/// and parameter, the earlier one on a tie (CASA's `nearest` moves to the
+/// later slot only when it is strictly nearer, `CTTimeInterp1::
+/// findTimeRegistration`), flagged only where no slot is unflagged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Interp {
     Linear = 0,
     Nearest = 1,
     LinearValid = 2,
+    NearestValid = 3,
 }
 
 impl Interp {
@@ -151,6 +156,7 @@ impl Interp {
             0 => Some(Interp::Linear),
             1 => Some(Interp::Nearest),
             2 => Some(Interp::LinearValid),
+            3 => Some(Interp::NearestValid),
             _ => None,
         }
     }
@@ -412,7 +418,7 @@ fn interpolate_time(
     out: &mut [f32],
     oflag: &mut [bool],
 ) {
-    if t.time_interp == Interp::LinearValid {
+    if matches!(t.time_interp, Interp::LinearValid | Interp::NearestValid) {
         interpolate_valid(t, times, vals, flags, at, out, oflag);
         return;
     }
@@ -484,6 +490,8 @@ fn interpolate_time(
 /// when none is unflagged. Times are relative to `floor(t_r - 1)`, `t_r` the
 /// first slot with any unflagged element (CASA's reference for a table whose
 /// flagged rows are deleted), the first slot when there is none.
+/// `Interp::NearestValid` takes `nearest` over the same slots instead (the
+/// first of equal float32 distances: ties go to the earlier slot).
 fn interpolate_valid(
     t: &Term,
     times: &[f64],
@@ -513,6 +521,21 @@ fn interpolate_valid(
             idx.extend(0..n);
         }
         oflag[e] = none;
+        let base = e * nf;
+        if t.time_interp == Interp::NearestValid {
+            let mut best = idx[0];
+            let mut best_d = (rel[best] - x).abs();
+            for &i in &idx[1..] {
+                let d = (rel[i] - x).abs();
+                if d < best_d {
+                    best = i;
+                    best_d = d;
+                }
+            }
+            out[base..base + nf]
+                .copy_from_slice(&vals[best * per_v + base..best * per_v + base + nf]);
+            continue;
+        }
         let m = idx.len();
         let (j, exact) = if m == 1 || x <= rel[idx[0]] {
             (0, true)
@@ -522,7 +545,6 @@ fn interpolate_valid(
             let j = idx.partition_point(|&i| rel[i] <= x) - 1;
             (j, rel[idx[j]] == x)
         };
-        let base = e * nf;
         if exact {
             let i = idx[j];
             out[base..base + nf].copy_from_slice(&vals[i * per_v + base..i * per_v + base + nf]);
@@ -2155,5 +2177,216 @@ mod tests {
             );
             assert_eq!(fl, [true, true]);
         }
+    }
+
+    #[test]
+    fn nearest_valid_is_nearest_without_flags() {
+        let mut rng = Rng(20261210);
+        let v = vis(&mut rng);
+        let mut t = terms(&mut rng);
+        for o in t.iter_mut() {
+            o.flags.iter_mut().for_each(|f| *f = 0);
+            o.time_interp = Interp::Nearest;
+        }
+        let near = run_with(&v, &t, Direction::Correct, 0);
+        for o in t.iter_mut() {
+            o.time_interp = Interp::NearestValid;
+        }
+        let val = run_with(&v, &t, Direction::Correct, 0);
+        assert!(same_bits(&near.0, &val.0));
+        assert_eq!(near.1, val.1);
+    }
+
+    /// Whole slots flagged (leading, middle, trailing, runs): `NearestValid`
+    /// on the table equals `Nearest` on the table with those slots deleted,
+    /// bit for bit, at every thread count; `Nearest` on the flagged table
+    /// flags cells (issue #446).
+    #[test]
+    fn nearest_valid_is_nearest_with_flagged_slots_deleted() {
+        let mut rng = Rng(20261210);
+        let v = vis(&mut rng);
+        let mut g = make_term(&mut rng, Kind::G, 7, 1);
+        let mut b = make_term(&mut rng, Kind::B, 4, 16);
+        let bad = |a: usize, s: usize| match a {
+            0 => s == 0,                     // the first slot (the time reference moves)
+            1 => s == 3,                     // a middle slot
+            2 => s >= 2,                     // every slot from the third on: trailing
+            3 => s == 0 || s == 1 || s == 3, // leading run and a middle slot
+            4 => (1..6).contains(&s),
+            _ => false,
+        };
+        for o in [&mut g, &mut b] {
+            let per = o.nchan_sol * o.kind.npar();
+            o.flags.iter_mut().for_each(|f| *f = 0);
+            for a in 0..NANT {
+                for (j, s) in (o.slot_start[a]..o.slot_start[a + 1]).enumerate() {
+                    if bad(a, j) {
+                        o.flags[s * per..(s + 1) * per]
+                            .iter_mut()
+                            .for_each(|f| *f = 1);
+                    }
+                }
+            }
+        }
+        let deleted: Vec<Owned> = [&g, &b]
+            .iter()
+            .map(|o| Owned {
+                time_interp: Interp::Nearest,
+                ..without_slots(o, bad)
+            })
+            .collect();
+        let want = run_with(&v, &deleted, Direction::Correct, 0);
+        g.time_interp = Interp::NearestValid;
+        b.time_interp = Interp::NearestValid;
+        let t = vec![g, b];
+        let got = run_with(&v, &t, Direction::Correct, 0);
+        assert!(same_bits(&got.0, &want.0));
+        assert_eq!(got.1, want.1);
+        assert!(got.1.iter().zip(&v.flags).all(|(&o, &i)| o == i));
+        for threads in [2, 7] {
+            let again = run_with(&v, &t, Direction::Correct, threads);
+            assert!(same_bits(&again.0, &got.0));
+            assert_eq!(again.1, got.1);
+        }
+        let near: Vec<Owned> = t
+            .iter()
+            .map(|o| Owned {
+                time_interp: Interp::Nearest,
+                ..without_slots(o, |_, _| false)
+            })
+            .collect();
+        let n = run_with(&v, &near, Direction::Correct, 0);
+        assert!(n.1.iter().zip(&v.flags).any(|(&o, &i)| o > i));
+    }
+
+    /// Per receptor: a flagged X slot is skipped on X alone, Y is `Nearest`'s
+    /// on the whole table; an antenna without any unflagged slot is flagged.
+    #[test]
+    fn nearest_valid_per_receptor_and_all_flagged() {
+        let mut rng = Rng(20261210);
+        let mut g = make_term(&mut rng, Kind::G, 5, 1);
+        g.flags.iter_mut().for_each(|f| *f = 0);
+        let per = 2;
+        let s1 = g.slot_start[1] + 2; // antenna 1, slot 2, X
+        g.flags[s1 * per] = 1;
+        for s in g.slot_start[5]..g.slot_start[6] {
+            g.flags[s * per] = 1;
+            g.flags[s * per + 1] = 1;
+        }
+        g.time_interp = Interp::NearestValid;
+        let t = g.term();
+        let ser1 = series(&t, 1);
+        let x_only = Owned {
+            time_interp: Interp::Nearest,
+            ..without_slots(&g, |a, s| a == 1 && s == 2)
+        };
+        let tx = x_only.term();
+        let ser1x = series(&tx, 1);
+        let near = Owned {
+            time_interp: Interp::Nearest,
+            ..without_slots(&g, |_, _| false)
+        };
+        let tn = near.term();
+        let (s0, s1e) = (t.slot_start[1], t.slot_start[2]);
+        let (x0, x1) = (tx.slot_start[1], tx.slot_start[2]);
+        let (a0, a1) = (t.slot_start[5], t.slot_start[6]);
+        let ser5 = series(&t, 5);
+        let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for at in [50.0, 100.0, 150.0, 170.0, 191.5, 230.0, 400.0] {
+            let mut out = [0f32; 4];
+            let mut fl = [false; 2];
+            interpolate_time(
+                &t,
+                &t.slot_time[s0..s1e],
+                &ser1,
+                &t.flags[s0 * per..s1e * per],
+                at,
+                &mut out,
+                &mut fl,
+            );
+            assert_eq!(fl, [false, false]);
+            let mut ox = [0f32; 4];
+            let mut fx = [false; 2];
+            interpolate_time(
+                &tx,
+                &tx.slot_time[x0..x1],
+                &ser1x,
+                &tx.flags[x0 * per..x1 * per],
+                at,
+                &mut ox,
+                &mut fx,
+            );
+            assert_eq!(bits(&out[..2]), bits(&ox[..2]));
+            let mut oy = [0f32; 4];
+            let mut fy = [false; 2];
+            interpolate_time(
+                &tn,
+                &tn.slot_time[s0..s1e],
+                &ser1,
+                &tn.flags[s0 * per..s1e * per],
+                at,
+                &mut oy,
+                &mut fy,
+            );
+            assert_eq!(bits(&out[2..]), bits(&oy[2..]));
+            interpolate_time(
+                &t,
+                &t.slot_time[a0..a1],
+                &ser5,
+                &t.flags[a0 * per..a1 * per],
+                at,
+                &mut out,
+                &mut fl,
+            );
+            assert_eq!(fl, [true, true]);
+        }
+    }
+
+    /// A time halfway between two slots takes the earlier one, as `Nearest`
+    /// (CASA moves to the later slot only when it is strictly nearer); with
+    /// the earlier slot's X flagged, X takes the later one.
+    #[test]
+    fn nearest_valid_tie_goes_to_the_earlier_slot() {
+        let mut rng = Rng(20261210);
+        let mut g = make_term(&mut rng, Kind::G, 2, 1);
+        g.flags.iter_mut().for_each(|f| *f = 0);
+        let per = 2;
+        let mid = 0.5 * (g.slot_time[0] + g.slot_time[1]);
+        for mode in [Interp::Nearest, Interp::NearestValid] {
+            g.time_interp = mode;
+            let t = g.term();
+            let ser = series(&t, 0);
+            let mut out = [0f32; 4];
+            let mut fl = [false; 2];
+            interpolate_time(
+                &t,
+                &t.slot_time[0..2],
+                &ser,
+                &t.flags[0..2 * per],
+                mid,
+                &mut out,
+                &mut fl,
+            );
+            assert_eq!(out, ser[..4]);
+            assert_eq!(fl, [false, false]);
+        }
+        g.flags[0] = 1; // slot 0, X
+        g.time_interp = Interp::NearestValid;
+        let t = g.term();
+        let ser = series(&t, 0);
+        let mut out = [0f32; 4];
+        let mut fl = [false; 2];
+        interpolate_time(
+            &t,
+            &t.slot_time[0..2],
+            &ser,
+            &t.flags[0..2 * per],
+            mid,
+            &mut out,
+            &mut fl,
+        );
+        assert_eq!(out[..2], ser[4..6]);
+        assert_eq!(out[2..], ser[2..4]);
+        assert_eq!(fl, [false, false]);
     }
 }
