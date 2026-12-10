@@ -23,6 +23,22 @@ the release notes are the section of this file for that version.
   second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
   four workers (reruns of 2026-12-09 and 2026-12-10, sections 5.5 and 5.6). `--help` of the chain and of
   each cab describes its options with the cabs' own `info`.
+- Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
+  sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
+  (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all
+  calibration tables, FITS and stores equal to main (two summaries differ in run metadata only). On dev-smoke (nash,
+  shared 8 slots, 3 interleaved runs per arm, cut timing): flag user CPU 629.7 -> 595.1 s (-5.5 %), wall 104.7 ->
+  99.2 s; calibrate user CPU 617.2 -> 592.4 s (-4.0 %), wall not resolved (`research/results/boxfilter-small/README.md`).
+- Selfcal (issue #435): with `selfcal.solver_flags` on, the mad-flag pass is folded into the Sd solve. Each chunk's
+  final solve hands its data and model, still in memory, to the flag rule, so the second read and second predict
+  of the separate pass are gone (the pass stays as reference and fallback; the record gains `folded: true`).
+  QuartiCal's `mad_flags` rule (`flags_quartical`) now runs in parallel, byte for byte the serial form (tested), and
+  the excluded cells come from the core (`flag_residual_excluded`). The rule is shared, so the parallel kernel
+  also runs in `calibrate.solver_flags` and in the flag stage's residual rule with `method: quartical` (not timed
+  there). Byte-identical: FLAG, both rounds' gain stores and all 60 FITS equal to main on #65's cut and the smoke
+  cut; dev-cal `differences: []`, dev-smoke only run metadata in two summaries. On #65's cut (nash, shared 16 slots,
+  cut timing): pass 219 -> 14.6 s per round, whole run 2,766 -> 2,350 s (-15.0 %), CPU 15,321 -> 13,962 s, peak
+  30.3 -> 30.7 GB; smoke cut 352 -> 307 s (`research/results/madflags-fold/README.md`).
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are

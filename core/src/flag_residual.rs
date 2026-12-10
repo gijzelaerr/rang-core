@@ -374,9 +374,171 @@ fn med_mad(v: &mut [f32]) -> Option<(f32, f32)> {
 
 /// QuartiCal 0.2.7's `mad_flags` on one data chunk (unwhitened residual,
 /// the selected correlations `corr_sel`, `max_deviation` 0 as its default
-/// unless given). `flag` is `(row, chan)`.
+/// unless given). `flag` is `(row, chan)`. Parallel over the (correlation,
+/// part) gathers, the baselines' medians and the rows (issue #435); every
+/// median sees the values it saw serially, so the flags are the serial
+/// form's byte for byte (`flags_quartical_serial`, tested).
 #[allow(clippy::too_many_arguments)]
 pub fn flags_quartical(
+    res: &[f32],
+    flag: &[u8],
+    nrow: usize,
+    nchan: usize,
+    ncorr: usize,
+    a1: &[u32],
+    a2: &[u32],
+    nant: usize,
+    corr_sel: &[usize],
+    bl_threshold: f64,
+    gbl_threshold: f64,
+    max_deviation: f64,
+) -> Result<Vec<u8>, String> {
+    check(nrow, nchan, ncorr, res, a1, a2)?;
+    if flag.len() != nrow * nchan {
+        return Err("flag must be (row, chan) for the QuartiCal rule".into());
+    }
+    let nbl = nant * (nant + 1) / 2;
+    let ids: Vec<usize> = (0..nrow).map(|r| qc_bl_id(a1[r], a2[r], nant)).collect();
+    let part =
+        |r: usize, c: usize, k: usize, im: usize| res[((r * nchan + c) * ncorr + k) * 2 + im];
+    let unflagged = |r: usize, c: usize| flag[r * nchan + c] != 1;
+    let scale = 1.4826_f32;
+    let inf_or = |t: f64| if t * t == 0.0 { f64::INFINITY } else { t * t };
+    let (bl_t2, gbl_t2, maxdev2) = (
+        inf_or(bl_threshold),
+        inf_or(gbl_threshold),
+        inf_or(max_deviation),
+    );
+    // Global and per-baseline (mad, med) of each (correlation, part).
+    let parts: Vec<(usize, usize)> = corr_sel
+        .iter()
+        .flat_map(|&k| [(k, 0usize), (k, 1usize)])
+        .collect();
+    // per (correlation, part): the global (mad, med), the baselines' (mad, med)
+    type MedMad = ((f32, f32), Vec<(f32, f32)>);
+    let med: Vec<MedMad> = parts
+        .par_iter()
+        .map(|&(k, im)| {
+            let mut all = Vec::new();
+            let mut per: Vec<Vec<f32>> = vec![Vec::new(); nbl];
+            for r in 0..nrow {
+                for c in 0..nchan {
+                    if unflagged(r, c) {
+                        let v = part(r, c, k, im);
+                        all.push(v);
+                        per[ids[r]].push(v);
+                    }
+                }
+            }
+            let g = med_mad(&mut all).unwrap_or((0.0, 0.0));
+            drop(all);
+            let b: Vec<(f32, f32)> = per
+                .par_iter_mut()
+                .map(|v| med_mad(v).unwrap_or((0.0, 0.0)))
+                .collect();
+            (g, b)
+        })
+        .collect();
+    struct Corr {
+        gmad: (f32, f32),
+        gmed: (f32, f32),
+        bmad_re: Vec<f32>,
+        bmad_im: Vec<f32>,
+        bmed: Vec<(f32, f32)>,
+        dev: Option<(f64, f64, f64, f64)>,
+    }
+    let use_dev = maxdev2.is_finite();
+    let stats = |v: &[f32]| -> (f64, f64) {
+        let x: Vec<f64> = v.iter().filter(|&&m| m > 0.0).map(|&m| m as f64).collect();
+        let n = x.len() as f64;
+        let mean = x.iter().sum::<f64>() / n;
+        let var = x.iter().map(|m| (m - mean) * (m - mean)).sum::<f64>() / n;
+        (mean, var.sqrt())
+    };
+    let corrs: Vec<Corr> = med
+        .chunks(2)
+        .map(|pair| {
+            let (re, im) = (&pair[0], &pair[1]);
+            let bmad_re: Vec<f32> = re.1.iter().map(|b| b.0 * scale).collect();
+            let bmad_im: Vec<f32> = im.1.iter().map(|b| b.0 * scale).collect();
+            let dev = use_dev.then(|| {
+                let (mre, sre) = stats(&bmad_re);
+                let (mim, sim) = stats(&bmad_im);
+                (mre, sre, mim, sim)
+            });
+            Corr {
+                gmad: (re.0.0 * scale, im.0.0 * scale),
+                gmed: (re.0.1, im.0.1),
+                bmed: re.1.iter().zip(&im.1).map(|(a, b)| (a.1, b.1)).collect(),
+                bmad_re,
+                bmad_im,
+                dev,
+            }
+        })
+        .collect();
+    let mut out = vec![0u8; nrow * nchan];
+    // The serial form fills every cell for a correlation whose global MAD is
+    // zero; the other correlations only add flags.
+    if corrs.iter().any(|q| q.gmad.0 == 0.0 || q.gmad.1 == 0.0) {
+        out.fill(1);
+        return Ok(out);
+    }
+    if nchan == 0 {
+        return Ok(out);
+    }
+    out.par_chunks_mut(nchan).enumerate().for_each(|(r, orow)| {
+        if a1[r] == a2[r] {
+            return;
+        }
+        let b = ids[r];
+        for (q, &k) in corrs.iter().zip(corr_sel) {
+            let (mad_re, med_re) = (q.bmad_re[b], q.bmed[b].0);
+            let (mad_im, med_im) = (q.bmad_im[b], q.bmed[b].1);
+            if mad_re == 0.0 || mad_im == 0.0 {
+                orow.fill(1);
+                continue;
+            }
+            if let Some((mre, sre, mim, sim)) = q.dev {
+                let dre = (mad_re as f64 - mre).abs() / sre;
+                let dim = (mad_im as f64 - mim).abs() / sim;
+                if dre * dre + dim * dim > maxdev2 {
+                    orow.fill(1);
+                    continue;
+                }
+            }
+            let (gmad_re, gmad_im) = q.gmad;
+            let (gmed_re, gmed_im) = q.gmed;
+            for (c, o) in orow.iter_mut().enumerate() {
+                // QuartiCal subtracts each real median (of the real part, and of
+                // the imaginary part) from the complex whitened residual and
+                // takes the complex magnitude: `np.abs(wres[row, chan, corr] -
+                // med_pq_im)` shifts the real part by the imaginary median.
+                // Reproduced as is (the oracle arm), research/flag-residual.md
+                // amendment 5.
+                let (vre, vim) = (part(r, c, k, 0), part(r, c, k, 1));
+                let bre = (vre - med_re).hypot(vim) / mad_re;
+                let bim = (vre - med_im).hypot(vim) / mad_im;
+                if ((bre * bre + bim * bim) as f64) > bl_t2 {
+                    *o = 1;
+                }
+                let gre = (vre - gmed_re).hypot(vim) / gmad_re;
+                let gim = (vre - gmed_im).hypot(vim) / gmad_im;
+                if ((gre * gre + gim * gim) as f64) > gbl_t2 {
+                    *o = 1;
+                }
+            }
+        }
+    });
+    Ok(out)
+}
+
+/// The serial form of [`flags_quartical`] (issue #435), kept as its reference:
+/// QuartiCal 0.2.7's `mad_flags` on one data chunk (unwhitened residual,
+/// the selected correlations `corr_sel`, `max_deviation` 0 as its default
+/// unless given). `flag` is `(row, chan)`.
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+fn flags_quartical_serial(
     res: &[f32],
     flag: &[u8],
     nrow: usize,
@@ -610,6 +772,47 @@ pub fn diag_residual(
             }
         });
     Ok((res, bad))
+}
+
+/// The `(row, chan)` cells of a chunk that take no part in the flags at the
+/// gain solve (issue #435; `rang.solver_flags._excluded` without the per-row
+/// FLAG_ROW and autocorrelation terms): flagged in any of the four
+/// correlations, or in a parallel hand (0 or 3) a data or model value with a
+/// non-finite part or equal to zero, or a zero weight. `data` and `model` are
+/// `(row, chan, 4)` complex as f32 pairs, `weights` and `flag` `(row, chan, 4)`.
+pub fn diag_excluded(
+    data: &[f32],
+    model: &[f32],
+    weights: &[f32],
+    flag: &[u8],
+    nrow: usize,
+    nchan: usize,
+) -> Result<Vec<u8>, String> {
+    let cells = nrow * nchan;
+    if data.len() != cells * 8 || model.len() != cells * 8 {
+        return Err("data and model must be (row, chan, 4) complex".into());
+    }
+    if weights.len() != cells * 4 || flag.len() != cells * 4 {
+        return Err("weights and flag must be (row, chan, 4)".into());
+    }
+    let mut out = vec![0u8; cells];
+    out.par_chunks_mut(nchan.max(1))
+        .enumerate()
+        .for_each(|(r, orow)| {
+            for (c, o) in orow.iter_mut().enumerate() {
+                let i = r * nchan + c;
+                let mut x = flag[i * 4..i * 4 + 4].iter().any(|&f| f != 0);
+                for k in [0usize, 3] {
+                    for v in [data, model] {
+                        let (re, im) = (v[(i * 4 + k) * 2], v[(i * 4 + k) * 2 + 1]);
+                        x |= !(re.is_finite() && im.is_finite()) || (re == 0.0 && im == 0.0);
+                    }
+                    x |= weights[i * 4 + k] == 0.0;
+                }
+                *o = u8::from(x);
+            }
+        });
+    Ok(out)
 }
 
 /// Settings of [`solver_flags`] (`calibrate.solver_flags`).
@@ -937,6 +1140,118 @@ mod tests {
         }
         let n: usize = out.iter().map(|&v| v as usize).sum();
         assert!(n < nrow * nchan / 50, "{n} flagged");
+    }
+
+    /// Issue #435: the parallel rule is the serial one byte for byte, with
+    /// flags (1 and other nonzero values), NaN and infinite residuals, a
+    /// baseline of zero MAD, autocorrelations, two and one correlations, and
+    /// with and without `max_deviation`.
+    #[test]
+    fn parallel_quartical_rule_is_the_serial_one() {
+        let (nant, nchan, ncorr) = (6usize, 24usize, 2usize);
+        let (mut a1, mut a2) = (Vec::new(), Vec::new());
+        for _ in 0..12 {
+            for p in 0..nant {
+                for q in p..nant {
+                    a1.push(p as u32);
+                    a2.push(q as u32);
+                }
+            }
+        }
+        let nrow = a1.len();
+        let mut seed = 11u64;
+        let mut res: Vec<f32> = (0..nrow * nchan * ncorr * 2)
+            .map(|_| gauss(&mut seed) as f32)
+            .collect();
+        let mut flag: Vec<u8> = (0..nrow * nchan)
+            .map(|_| {
+                let u = lcg(&mut seed);
+                if u < 0.2 {
+                    1
+                } else if u < 0.22 {
+                    2
+                } else {
+                    0
+                }
+            })
+            .collect();
+        for (i, v) in res.iter_mut().enumerate() {
+            let u = lcg(&mut seed);
+            if u < 0.003 {
+                *v = f32::NAN;
+            } else if u < 0.004 {
+                *v = f32::INFINITY;
+            } else if u < 0.01 {
+                *v *= 40.0;
+            }
+            if i % 997 == 0 {
+                *v = 0.0;
+            }
+        }
+        // baseline (1, 2): every value 0.5, so its MAD is zero
+        for r in 0..nrow {
+            if a1[r] == 1 && a2[r] == 2 {
+                for c in 0..nchan {
+                    for k in 0..ncorr {
+                        let i = ((r * nchan + c) * ncorr + k) * 2;
+                        res[i] = 0.5;
+                        res[i + 1] = 0.5;
+                    }
+                }
+            }
+        }
+        flag[3] = 1;
+        for sel in [&[0usize, 1][..], &[1usize][..]] {
+            for (bl, gbl, dev) in [(5.0, 10.0, 0.0), (3.0, 4.0, 2.0), (10.0, 0.0, 0.0)] {
+                let args = (&res, &flag, nrow, nchan, ncorr, &a1, &a2, nant, sel);
+                let par = flags_quartical(
+                    args.0, args.1, args.2, args.3, args.4, args.5, args.6, args.7, args.8, bl,
+                    gbl, dev,
+                )
+                .unwrap();
+                let ser = flags_quartical_serial(
+                    args.0, args.1, args.2, args.3, args.4, args.5, args.6, args.7, args.8, bl,
+                    gbl, dev,
+                )
+                .unwrap();
+                assert_eq!(par, ser, "corr {sel:?} thresholds {bl} {gbl} {dev}");
+                assert!(par.contains(&1) && par.contains(&0));
+            }
+        }
+        // a correlation whose global MAD is zero flags every cell
+        let zero = vec![0.25f32; res.len()];
+        let par = flags_quartical(
+            &zero,
+            &flag,
+            nrow,
+            nchan,
+            ncorr,
+            &a1,
+            &a2,
+            nant,
+            &[0, 1],
+            5.0,
+            10.0,
+            0.0,
+        )
+        .unwrap();
+        let ser = flags_quartical_serial(
+            &zero,
+            &flag,
+            nrow,
+            nchan,
+            ncorr,
+            &a1,
+            &a2,
+            nant,
+            &[0, 1],
+            5.0,
+            10.0,
+            0.0,
+        )
+        .unwrap();
+        assert_eq!(par, ser);
+        assert!(par.iter().all(|&v| v == 1));
     }
 
     #[test]

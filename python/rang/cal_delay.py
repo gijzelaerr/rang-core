@@ -602,18 +602,22 @@ def zero_kept_of_chunks(results):
     return kept
 
 
-def _solve_field(fld, tb, *, budget, what, average=False, **opts):
+def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts):
     """`solve` on the rows of `fld` (`rang.cal_gain._Field`) in chunks of
     whole intervals under `budget` (task W3b; None: one call), the stop test
     replayed (`rang.cal_chunks.replayed`); K's referencing is per interval,
     so every chunk is a whole `solve`. `average` (task E2): on the rows
-    averaged in time within each interval. Returns `(DelaySolution, row
-    weights)`."""
+    averaged in time within each interval. `on_solved(chunk, arr, sol)`
+    (issue #435, without `average`): called after each chunk's final solve
+    with the chunk's prepared arrays, still in memory, and its solution.
+    Returns `(DelaySolution, row weights)`."""
     from . import cal_chunks
 
     nchan = len(opts["chan_freq"])
     m = fld.meta
     avg = None
+    if on_solved is not None and average:
+        raise ValueError("on_solved applies to the unaveraged solve")
     if average:
         avg = fld.averaged(tb)
         chunks, block = cal_chunks.plan(
@@ -650,11 +654,14 @@ def _solve_field(fld, tb, *, budget, what, average=False, **opts):
             kw = dict(opts, max_iterations=max_iterations, stop_fraction=stop_fraction)
             if keep is not None:
                 kw["keep"] = keep
-            return solve(
+            got = solve(
                 arr["data"], arr["model"], arr["weights"], arr["flag"],
                 flag_row[pos], ant1[pos], ant2[pos],
                 bins[pos] - chunk.t0, trace=trace, **kw,
             )  # fmt: skip
+            if on_solved is not None and not trace:
+                on_solved(chunk, arr, got)
+            return got
 
         replay_kw = {
             "max_iterations": opts["max_iterations"],
