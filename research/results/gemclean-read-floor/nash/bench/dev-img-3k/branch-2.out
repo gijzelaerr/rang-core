@@ -1,0 +1,4 @@
+heavy_lock: waiting for head 01796899944754981811-linux-434631.json, which fits
+heavy_lock: waiting for shared jobs to fit
+dev-img-3k image: rc 0, 972.4 s
+1 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json

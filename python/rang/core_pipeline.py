@@ -3899,6 +3899,9 @@ def stage_selfcal(ctx):
 
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     sc, img = config["selfcal"], config["image"]
+    # selfcal.solver_flags as it runs (issue #436: `auto` is quartical when
+    # every term is Sd, off otherwise).
+    flag_pass = core_config.selfcal_solver_flags(sc)
     binary = find_gemclean(img["gemclean"])
     refant = selfcal_refant(config, info)
     scans = config["data"]["scans"] or ()
@@ -4001,11 +4004,7 @@ def stage_selfcal(ctx):
                     else {}
                 ),
                 model=memory,
-                **(
-                    {"solver_flags": sc["solver_flags"]}
-                    if sc["solver_flags"]["mode"] != "off"
-                    else {}
-                ),
+                **({"solver_flags": flag_pass} if flag_pass["mode"] != "off" else {}),
             )
             solved = sol.summary()
             solved["wall_seconds"] = time.perf_counter() - started
@@ -4090,6 +4089,13 @@ def stage_selfcal(ctx):
         "output_column": sc["output_column"],
         "restored_before": restored,
         "fields": fields,
+        # issue #436: the flag pass as it ran (left out when off, so a run
+        # without it keeps its summary)
+        **(
+            {"solver_flags": {**flag_pass, "configured": sc["solver_flags"]["mode"]}}
+            if flag_pass["mode"] != "off"
+            else {}
+        ),
         **written,
     }
     _write_json(out_dir / "summary.json", summary)

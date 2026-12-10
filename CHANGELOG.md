@@ -9,6 +9,44 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Behaviour changes (changes results)
+
+- Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
+  `selfcal.solver_flags.mode` takes a new default, `auto`: QuartiCal 0.2.7's `mad_flags` pass after each Sd solve
+  (`quartical`) when every `selfcal.terms` entry is Sd, and no pass otherwise. **Results change for every selfcal
+  whose terms are all Sd** and that did not set the key: the pass adds flags (0.26 % of the cells on #65's cut) before
+  each apply, so the later images, solves and FLAG change; the selfcal stage hash of such a configuration changes, so
+  a resumed run redoes selfcal. Nothing changes for the default terms (Sp, Sa), for mixes of Sd with Sp or Sa (not
+  measured, so not switched on) or with an explicit `mode`; their stage hashes are as before. `solver_flags: {mode:
+  off}` turns the pass off and gives 0.6.0's results and stage hash. Evidence: with the pass and `-padding 1.3`,
+  rang's selfcal gives CARACal's final image on #65's cut (`research/flux-gap-65-repeat.md`: matched, Q3 1.0001, Q2
+  0.9997, Q1 1.0002; flags Jaccard 0.992 against QuartiCal, `research/selfcal-madflags.md`). No gated reference
+  moved: the output-hash gate (A1 small, one Sp round), the gain-hash gate and the dev fixtures (Sp, Sa) run no Sd
+  selfcal. The selfcal summary gains `solver_flags` (the pass as run, and the configured mode) when the pass runs.
+
+### Changes
+
+- Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
+  task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
+  `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
+  a real parity failure (a GPU test or the fixture comparison failed on an adapter) is filed, as a comment on the open
+  issue `Weekly GPU parity failed` or as that issue on v0.7.0; infrastructure failures are only logged.
+  `tools/gpu_parity.py` now records a failing part's test names and output tail (`docs/agents/gpu-parity.md`).
+- Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
+  (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
+  0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
+  into the Rust kernel would save at most 3.5-3.6 s of a 35 s stage (derived), so it is not built; the flag backup
+  (8.4 s), `WriteBack.begin` (8.2 s) and the native writer's CPU are the larger parts (nash, shared 8 slots, cut
+  timing; `research/results/apply-rust-chunk/README.md`). No code changed.
+- Calibrate (issue #82): the secondary section (Gsec, Asec, F) runs in a child process beside the polarisation
+  solves when the resolved terms show they are independent (no shared table, disjoint fields, extendflags first);
+  otherwise, and on Windows, with `RANG_CAL_CONCURRENT=0`, solver flags, workers or no field cache, serially as
+  before. The parent writes its held flags before the spawn and reads the MS with a known row count while the
+  child writes (`MsTable(path, rows)`, a new optional argument). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences: interpreter path, extension
+  hash). dev-cal calibrate 947 -> 718 s wall (-24 %, median of 3 interleaved, every branch run below every base
+  run; nash, shared 10 slots, cut timing), CPU unchanged, parent and child peak RSS 7.0-7.4 GB against 5.0-5.3 GB
+  (`research/results/cal-concurrent/README.md`).
 - Apply (issue #450): with `data.processes: 1` the CASA apply overlaps each row chunk's correction (on a worker
   thread) with the write of the chunk before and the read of the chunk after (`core_tasks.overlapped`, the loop of
   #174's flag overlap), and P's CASA-frame angle tables compute the antenna-independent apparent place once per field
@@ -27,6 +65,11 @@ the release notes are the section of this file for that version.
   unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
   Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
   solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #453): the output-size bound on `read_ms`'s workers no longer goes below a floor of four
+  chunks holding at most 1 GiB of complex cells (still under the 2 GiB budget, the pool's threads and the chunk
+  count), so small inputs read in parallel too. dev-smoke's image read 3.9-4.4 -> 1.2-1.3 s (3.4x) for 0.11-0.24 GB
+  more image peak RSS (1.69 -> 1.80-1.93 GB); dev-img-3k, already at six workers, unchanged. Every output equal to
+  main on both fixtures (cut timings, nash; `research/results/gemclean-read-floor/README.md`).
 - GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
   output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
   error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
@@ -38,6 +81,20 @@ the release notes are the section of this file for that version.
   1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
   as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
   (`research/results/gemclean-read-par/README.md`).
+- Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
+  `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
+  second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any
+  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. Changed for
+  a recipe of your own written from the 0.6.0 how-to: the cabs and `chain` no longer have an `ms` output, so order
+  your steps with `after=[...]` instead of wiring `ms` from the step before, and the keys of `CABS` are the cabs'
+  names (`rang-flag`, was `flag`; the module names `flag`, `calibrate`, `apply` and `image` are unchanged). The
+  `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
+  install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
+  wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
+  On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
+  second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
+  four workers (reruns of 2026-12-09 and 2026-12-10, sections 5.5 and 5.6). `--help` of the chain and of
+  each cab describes its options with the cabs' own `info`.
 - Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
   sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
   (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all

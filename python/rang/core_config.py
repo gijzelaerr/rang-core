@@ -930,16 +930,20 @@ SCHEMA = {
             False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
         # research/selfcal-madflags.md: CARACal's madmax (CubiCal flag_madmax)
-        # as QuartiCal's mad_flags, one pass after each Sd solve.
+        # as QuartiCal's mad_flags, one pass after each Sd solve. Issue #436
+        # (owner 2026-12-10, research/flux-gap-65-repeat.md): on by default
+        # when every term is Sd, CARACal's Fslope selfcal.
         "solver_flags": {
             "mode": _k(
-                "off",
+                "auto",
                 "choice",
                 "residual flags after each selfcal solve (research/selfcal-madflags.md, "
-                "CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule "
+                "CARACal's madmax): quartical: QuartiCal 0.2.7's mad_flags rule "
                 "on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the "
-                "apply, one pass and no re-solve; Sd terms only",
-                ("off", "quartical"),
+                "apply, one pass and no re-solve, Sd terms only; auto (default): "
+                "quartical when every term is Sd (CARACal's Fslope), off otherwise; "
+                "off: no pass",
+                ("auto", "off", "quartical"),
             ),
             "sigma": _k(10.0, "float", "cell threshold (QuartiCal: threshold_bl)"),
             "global_sigma": _k(
@@ -2132,10 +2136,22 @@ def _solver_flag_refusals(config, no):
         )
 
 
+def selfcal_solver_flags(sc):
+    """`selfcal.solver_flags` with `mode` as it runs (issue #436): `auto`
+    becomes `quartical` when every one of `sc["terms"]` is Sd (CARACal's
+    Fslope selfcal, the case research/flux-gap-65-repeat.md measured) and
+    `off` otherwise; `off` and `quartical` stay as given."""
+    sf = dict(sc["solver_flags"])
+    if sf["mode"] == "auto":
+        sd = bool(sc["terms"]) and all(t["type"] == "Sd" for t in sc["terms"])
+        sf["mode"] = "quartical" if sd else "off"
+    return sf
+
+
 def _selfcal_flag_refusals(sc):
     """`selfcal.solver_flags` (research/selfcal-madflags.md): Sd terms only,
-    positive thresholds."""
-    sf = sc["solver_flags"]
+    positive thresholds; `auto` as it runs (`selfcal_solver_flags`)."""
+    sf = selfcal_solver_flags(sc)
     if sf["mode"] == "off":
         return []
     where = "selfcal.solver_flags"
@@ -2706,7 +2722,8 @@ HASH_DEFAULTS = {
         "average_time": False,
         "write_model": False,
         "apply_in_imager": False,
-        # research/selfcal-madflags.md: the flag pass at its default (off).
+        # research/selfcal-madflags.md: the flag pass off, as it runs
+        # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
@@ -2769,6 +2786,11 @@ def stage_hash(config, stage):
         section = config[name]
         if name in RESOURCE_KEYS:
             section = {k: v for k, v in section.items() if k not in RESOURCE_KEYS[name]}
+        if name == "selfcal" and "solver_flags" in section:
+            # Issue #436: the flag pass's mode as it runs, so `auto` hashes
+            # as `off` (left out below) where it does not run, and as
+            # `quartical` where it does.
+            section = {**section, "solver_flags": selfcal_solver_flags(section)}
         if name in HASH_DEFAULTS:
             omit = HASH_DEFAULTS[name]
             section = {

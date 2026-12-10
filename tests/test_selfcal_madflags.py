@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT
 """`selfcal.solver_flags` (research/selfcal-madflags.md): CARACal's madmax as
 QuartiCal 0.2.7's `mad_flags`, one pass after each Sd solve, OR-ed into FLAG
-before the apply. Off by default: the stage hash, the solve and its record
+before the apply. Issue #436: the default `auto` runs it when every term is
+Sd (CARACal's Fslope selfcal) and is off otherwise; where it is off (the
+default Sp, Sa terms, or `mode: off`) the stage hash, the solve and its record
 are those without the key."""
 
 import copy
@@ -35,26 +37,56 @@ def _resolved(selfcal=None):
     return config
 
 
-def test_default_is_off_and_leaves_the_selfcal_hash():
-    config = _resolved()
+def _without_key(config):
+    before = copy.deepcopy(config)
+    del before["selfcal"]["solver_flags"]
+    return before
+
+
+def test_default_is_auto_off_for_sp_sa_and_leaves_the_selfcal_hash():
+    config = _resolved()  # the default terms: Sp, Sa
     assert config["selfcal"]["solver_flags"] == {
-        "mode": "off",
+        "mode": "auto",
         "sigma": 10.0,
         "global_sigma": 10.0,
     }
-    before = copy.deepcopy(config)
-    del before["selfcal"]["solver_flags"]
+    assert core_config.selfcal_solver_flags(config["selfcal"])["mode"] == "off"
     assert core_config.stage_hash(config, "selfcal") == core_config.stage_hash(
-        before, "selfcal"
+        _without_key(config), "selfcal"
     )
-    on = _resolved({"terms": [{"type": "Sd", "solint": 120}], "solver_flags": ON})
-    assert core_config.stage_hash(on, "selfcal") != core_config.stage_hash(
-        config, "selfcal"
+    # Sd then Sp (mixed, not measured) stays off under auto.
+    mixed = _resolved({"rounds": 2, "terms": [{"type": "Sd"}, {"type": "Sp"}]})
+    assert core_config.selfcal_solver_flags(mixed["selfcal"])["mode"] == "off"
+    assert not [
+        r for r in core_config.refusals(mixed, ["selfcal"]) if "solver_flags" in r.path
+    ]
+
+
+def test_default_is_on_for_sd_and_off_restores_the_old_hash():
+    sd = {"terms": [{"type": "Sd", "solint": 120}]}
+    auto = _resolved(sd)
+    assert core_config.selfcal_solver_flags(auto["selfcal"]) == ON
+    on = _resolved({**sd, "solver_flags": ON})
+    off = _resolved({**sd, "solver_flags": {"mode": "off"}})
+    # auto with Sd hashes as quartical (the same run) ...
+    assert core_config.stage_hash(auto, "selfcal") == core_config.stage_hash(
+        on, "selfcal"
+    )
+    # ... and mode off as the configuration had it before the key.
+    assert core_config.stage_hash(off, "selfcal") == core_config.stage_hash(
+        _without_key(off), "selfcal"
+    )
+    assert core_config.stage_hash(auto, "selfcal") != core_config.stage_hash(
+        off, "selfcal"
     )
     for stage in ("flag", "calibrate", "apply", "image"):
-        assert core_config.stage_hash(on, stage) == core_config.stage_hash(
-            config, stage
-        )
+        assert core_config.stage_hash(on, stage) == core_config.stage_hash(off, stage)
+    assert not [
+        r for r in core_config.refusals(auto, ["selfcal"]) if "solver_flags" in r.path
+    ]
+    bad = _resolved({**sd, "solver_flags": {"sigma": 0}})  # auto, on, bad sigma
+    paths = [r.path for r in core_config.refusals(bad, ["selfcal"])]
+    assert paths == ["selfcal.solver_flags.sigma"]
 
 
 def test_refusals():

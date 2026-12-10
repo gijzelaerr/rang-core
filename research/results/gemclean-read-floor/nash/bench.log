@@ -1,0 +1,25 @@
+2026-12-10T10:57:27+02:00 start dev-smoke main-1
+2026-12-10T11:07:09+02:00 end dev-smoke main-1 dev-smoke selfcal: rc 0, 80.0 s
+2026-12-10T11:07:09+02:00 start dev-smoke branch-1
+2026-12-10T11:16:33+02:00 end dev-smoke branch-1 2 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/main-1/bench.json
+2026-12-10T11:16:33+02:00 start dev-smoke main-2
+2026-12-10T11:26:10+02:00 end dev-smoke main-2 0 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/main-1/bench.json
+2026-12-10T11:26:10+02:00 start dev-smoke branch-2
+2026-12-10T11:35:41+02:00 end dev-smoke branch-2 2 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/main-1/bench.json
+2026-12-10T11:35:41+02:00 start dev-smoke main-3
+2026-12-10T11:45:23+02:00 end dev-smoke main-3 0 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/main-1/bench.json
+2026-12-10T11:45:23+02:00 start dev-smoke branch-3
+2026-12-10T11:54:51+02:00 end dev-smoke branch-3 2 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-smoke/main-1/bench.json
+2026-12-10T11:54:51+02:00 start dev-img-3k main-1
+2026-12-10T12:16:40+02:00 end dev-img-3k main-1 dev-img-3k image: rc 0, 993.6 s
+2026-12-10T12:16:40+02:00 start dev-img-3k branch-1
+2026-12-10T12:35:51+02:00 end dev-img-3k branch-1 1 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json
+2026-12-10T12:35:51+02:00 start dev-img-3k main-2
+2026-12-10T12:54:55+02:00 end dev-img-3k main-2 0 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json
+2026-12-10T12:54:55+02:00 start dev-img-3k branch-2
+2026-12-10T13:17:54+02:00 end dev-img-3k branch-2 1 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json
+2026-12-10T13:17:54+02:00 start dev-img-3k main-3
+2026-12-10T13:40:46+02:00 end dev-img-3k main-3 0 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json
+2026-12-10T13:40:46+02:00 start dev-img-3k branch-3
+2026-12-10T14:07:18+02:00 end dev-img-3k branch-3 1 differences from /home/gijs/rang-data/outputs/20261210-gemclean-read-floor/bench/dev-img-3k/main-1/bench.json
+DONE 2026-12-10T14:07:18+02:00

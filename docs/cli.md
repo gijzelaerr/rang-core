@@ -516,7 +516,7 @@ selfcal:
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
   solver_flags:
-    mode: "off"  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve; Sd terms only
+    mode: auto  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve, Sd terms only; auto (default): quartical when every term is Sd (CARACal's Fslope), off otherwise; off: no pass
     sigma: 10.0  # cell threshold (QuartiCal: threshold_bl)
     global_sigma: 10.0  # global threshold (QuartiCal: threshold_global)
   learned:
@@ -1569,6 +1569,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | Variable | Default | Kind | What it changes | Report | Read by |
 | --- | --- | --- | --- | --- | --- |
 | `RANG_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/rang/core_fieldcache.py` |
+| `RANG_CAL_CONCURRENT` | 1 (on) | speed | `0` runs the calibrate chain's secondary section serially, not in a child process beside the polarisation solves (issue #82); results are equal either way | `research/results/cal-concurrent/README.md` | `python/rang/cal_chain.py` |
 | `RANG_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/rang/core_grid.py` |

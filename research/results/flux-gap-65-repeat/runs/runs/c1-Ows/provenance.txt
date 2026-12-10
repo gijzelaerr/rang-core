@@ -1,0 +1,6 @@
+arm=Ows tag=c1-Ows cmd=/home/gijs/Worktrees/rang/flux-gap-65-repeat/research/results/flux-gap-65-repeat/../flux-gap-65/oracle_arm.sh /home/gijs/rang-data/outputs/20261210-flux-gap-65-repeat/runs/c1-Ows/run.ms /home/gijs/rang-data/outputs/20261210-flux-gap-65-repeat/runs/c1-Ows/out ws L1 4096 2asec 120
+2026-12-10T10:30:01+02:00
+harness ca514b2ccb0ad177b4495d4803161fb1bdae054a
+ca514b2ccb0ad177b4495d4803161fb1bdae054a
+ 10:30:01 up 32 days, 14:25, 10 users,  load average: 4.93, 8.73, 9.45
+rc=0

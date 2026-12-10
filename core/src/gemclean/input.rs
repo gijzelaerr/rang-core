@@ -943,20 +943,25 @@ fn read_ms_sink(
     Ok(out)
 }
 
-/// The chunks [`read_ms`] reads and forms at once (issue #440), from the
-/// bytes of one chunk's complex cells (eight per correlation, as the column
-/// reads), the bytes of the output (twelve per selected visibility: Stokes
-/// value and weight) and the pool's threads. A chunk holds about
+/// The chunks [`read_ms`] reads and forms at once (issues #440, #453), from
+/// the bytes of one chunk's complex cells (eight per correlation, as the
+/// column reads), the bytes of the output (twelve per selected visibility:
+/// Stokes value and weight) and the pool's threads. A chunk holds about
 /// [`READ_CHUNK_FACTOR`] times its cells while it is formed (the column's
 /// bytes, the decoded values, flags and weights). The chunks in flight hold
 /// at most [`READ_BUDGET_BYTES`] of cells, and at most the output's size in
 /// all, so the read's peak stays under twice the output, which the weights
-/// pass that follows reaches anyway; at least one chunk.
+/// pass that follows reaches anyway. A small output would get one chunk at a
+/// time from that rule (dev-smoke's 0.46 GB of Stokes I: one 164 MB chunk),
+/// so the output's bound never lowers the count below
+/// [`READ_FLOOR_WORKERS`] chunks holding at most [`READ_FLOOR_BYTES`] of
+/// cells; at least one chunk, at most the pool's threads.
 fn read_workers(chunk_bytes: usize, output_bytes: usize, threads: usize) -> usize {
     let chunk_bytes = chunk_bytes.max(1);
     let by_budget = READ_BUDGET_BYTES / chunk_bytes;
     let by_output = output_bytes / (READ_CHUNK_FACTOR * chunk_bytes);
-    by_budget.min(by_output).clamp(1, threads.max(1))
+    let floor = READ_FLOOR_WORKERS.min(READ_FLOOR_BYTES / chunk_bytes);
+    by_output.max(floor).min(by_budget).clamp(1, threads.max(1))
 }
 
 /// The bytes of complex cells of all the chunks in flight: at D's 4,096
@@ -968,6 +973,18 @@ const READ_BUDGET_BYTES: usize = 2 << 30;
 /// (the column's bytes and the decoded values, 2, flags and weights, about
 /// 0.6; rounded up).
 const READ_CHUNK_FACTOR: usize = 3;
+
+/// The chunks read at once however small the output (issue #453): with one,
+/// dev-smoke's image read took 6.5 s; with eight (no output bound) 1.3 s,
+/// for 0.6-0.9 GB more peak RSS. Four takes most of that gain for about
+/// half the memory.
+const READ_FLOOR_WORKERS: usize = 4;
+
+/// The cells of the floor's chunks: 1 GiB, so the floor adds at most about
+/// 3 GiB while formed at [`READ_CHUNK_FACTOR`] (on dev-smoke, eight 164 MB
+/// chunks raised the peak by 0.6-0.9 GB, about 0.1 GB per chunk), and at
+/// D's 256 MB chunks still four.
+const READ_FLOOR_BYTES: usize = 1 << 30;
 
 /// A chunk's place in the output: its selected rows' `uvw` (3 per row),
 /// row flags, visibilities and weights (`nchan` per row).
@@ -1606,6 +1623,12 @@ mod tests {
                 .install(|| read_ms_sink(&path, &small, None, Some(threads)))
                 .unwrap();
             assert_eq!(bits(&many), bits(&one), "{threads} threads");
+            // The default workers in this pool: the output is a few kB, so
+            // the floor (issue #453) sets them, `threads` of them.
+            let cells = 2 * one.freq.len() * one.correlations.len() * 8;
+            assert_eq!(read_workers(cells, one.vis.len() * 12, threads), threads);
+            let floor = pool.install(|| read_ms(&path, &small)).unwrap();
+            assert_eq!(bits(&floor), bits(&one), "{threads} threads, the floor");
         }
         let mut sunk = StokesI {
             uvw: Vec::new(),
@@ -1638,10 +1661,27 @@ mod tests {
         // D: 256 MB chunks, 43 GB out, 16 threads: the 2 GiB budget, 8.
         assert_eq!(read_workers(256 * mb, 43_000 * mb, 16), 8);
         assert_eq!(read_workers(256 * mb, 43_000 * mb, 4), 4);
-        // A small output: as many chunks as three times its size allows.
-        assert_eq!(read_workers(100 * mb, 1_000 * mb, 16), 3);
+        // dev-img-3k: 256 MiB chunks, 5.4 GB out: the output's bound, 6,
+        // above the floor.
+        assert_eq!(read_workers(256 * mb, 5_150 * mb, 8), 6);
+        // A small output: as many chunks as three times its size allows,
+        // but not fewer than the floor.
+        assert_eq!(read_workers(100 * mb, 4_000 * mb, 16), 13);
+        assert_eq!(read_workers(100 * mb, 1_000 * mb, 16), 4);
+        // The floor (issue #453). dev-smoke: 20,000 rows x 256 channels x 4
+        // correlations, 156 MiB chunks, 0.46 GB out: one chunk by the output,
+        // four by the floor.
+        assert_eq!(read_workers(20_000 * 256 * 4 * 8, 151_200 * 256 * 12, 8), 4);
+        assert_eq!(read_workers(256 * mb, mb, 16), 4);
+        // ... at most the pool's threads,
+        assert_eq!(read_workers(256 * mb, mb, 2), 2);
+        assert_eq!(read_workers(256 * mb, mb, 1), 1);
+        // ... and at most 1 GiB of cells: two 512 MiB chunks, none of
+        // 1.5 GiB (one, as for any size).
+        assert_eq!(read_workers(512 * mb, mb, 16), 2);
+        assert_eq!(read_workers(1536 * mb, mb, 16), 1);
         // At least one chunk, whatever the sizes.
-        assert_eq!(read_workers(256 * mb, mb, 16), 1);
+        assert_eq!(read_workers(4096 * mb, mb, 16), 1);
         assert_eq!(read_workers(0, 0, 0), 1);
     }
 

@@ -1,0 +1,193 @@
+# SPDX-License-Identifier: MIT
+"""Issue #82 (research/results/cal-concurrent/README.md): the calibrate
+chain's secondary block runs in a child process beside the polarisation
+solves when they are independent, with the same tables, steps and MS bytes
+as serially; `core_ms.known_rows` opens a table without its `table.lock`."""
+
+import os
+import shutil
+
+import numpy as np
+import pytest
+from rang import cal_chain, core, core_ms, core_ms_write
+from rang import core_writeback as wb
+from test_c2e_calibrate import calibrator_ms, reference_terms, same_table
+from test_field_cache import COLUMNS, _sha
+
+pytestmark = pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+posix = pytest.mark.skipif(os.name == "nt", reason="serial on Windows (cal_chain)")
+
+
+def _terms(pol_fields=(0,), gsec_fields=(1,), pol_preapply=("K", "G", "B")):
+    """K, G, B on field 0; the secondary block (Gsec, Asec, F) on field 1;
+    then extendflags and KCROSS, Df on field 0, as `chain_terms` orders
+    CARACal's sections."""
+    k, g, b, a, f = reference_terms()
+    gsec = dict(g, name="Gsec", fields=list(gsec_fields), preapply=["K", "B"],
+                interp=["linear", "linear"])  # fmt: skip
+    asec = dict(a, name="Asec", fields=list(gsec_fields), tables=["K", "Gsec", "B"],
+                gainfield=["0", str(gsec_fields[0]), "0"])  # fmt: skip
+    f = dict(f, fields=list(gsec_fields))
+    pol = {"solint": "inf", "combine": "", "uvrange": "", "interp": [],
+           "model": "unit", "parang": True, "refant": ["m000"],
+           "refantmode": "flex", "minsnr": 3.0, "minblperant": 2,
+           "preapply": list(pol_preapply)}  # fmt: skip
+    kc = dict(pol, type="KCROSS", name="Kcross", fields=list(pol_fields),
+              estimator="casa")  # fmt: skip
+    df = dict(pol, type="Df", name="Df", fields=list(pol_fields), combine="scan",
+              preapply=[*pol_preapply, "Kcross"], clip=0.6, min_data_fraction=None)  # fmt: skip
+    ext = {"type": "extend", "name": "extendflags", "fields": list(pol_fields)}
+    return [k, g, b, gsec, asec, f, ext, kc, df]
+
+
+# -- the plan --------------------------------------------------------------------------
+
+
+class _Cache:  # stands for an open field cache
+    pass
+
+
+@posix
+def test_the_plan_finds_the_secondary_block():
+    terms = _terms()
+    plan = cal_chain.concurrent_plan(terms, cache=_Cache())
+    assert plan == {"first": 3, "stop": 6, "spawn": 7, "fields": [0]}
+    # A polarisation term that pre-applies Gsec leaves Asec and F to the block.
+    plan = cal_chain.concurrent_plan(
+        _terms(pol_preapply=("K", "Gsec", "B")), cache=_Cache()
+    )
+    assert plan == {"first": 4, "stop": 6, "spawn": 7, "fields": [0]}
+
+
+@pytest.mark.parametrize(
+    "why",
+    [
+        "overlap",
+        "pol uses F",
+        "no cache",
+        "solver flags",
+        "env off",
+        "extend late",
+        "solve trace",
+    ],
+)
+def test_the_plan_refuses_what_is_not_independent(why, monkeypatch):
+    terms, kw = _terms(), {"cache": _Cache()}
+    if why == "overlap":
+        terms = _terms(pol_fields=(1,))
+    elif why == "pol uses F":  # the last term of the block: nothing left
+        terms = _terms(pol_preapply=("K", "F", "B"))
+    elif why == "no cache":
+        kw["cache"] = None
+    elif why == "solver flags":
+        kw["sf"] = {"cfg": {}}
+    elif why == "env off":
+        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0")
+    elif why == "solve trace":  # one trace file per solve, one process only
+        monkeypatch.setenv("RANG_SOLVE_TRACE", "trace")
+    elif why == "extend late":
+        terms = [*terms, dict(terms[6], name="extend2")]
+    assert cal_chain.concurrent_plan(terms, **kw) is None
+
+
+def test_a_pooled_executor_keeps_it_serial():
+    class Pooled:
+        inline = False
+
+    assert (
+        cal_chain.concurrent_plan(_terms(), executor=Pooled(), cache=_Cache()) is None
+    )
+
+
+def test_the_variable_is_registered():
+    assert "RANG_CAL_CONCURRENT" in {v.name for v in core.ENVIRONMENT}
+
+
+# -- known row counts --------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def src(tmp_path_factory):
+    pytest.importorskip("astropy")
+    from test_c6w_polwire import _with_feed
+
+    return _with_feed(calibrator_ms(tmp_path_factory.mktemp("cc") / "x.ms", seed=82))
+
+
+def test_known_rows_does_not_read_table_lock(src, tmp_path):
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    with core_ms.open_table(ms) as t:
+        n, time = t.nrows, t.getcol("TIME")
+    with core_ms.open_table(ms / "ANTENNA") as t:
+        nant = t.nrows
+    assert core.extension().MsTable(str(ms), n).describe()  # the binding
+    lock = (ms / "table.lock").read_bytes()
+    assert len(lock) > 264
+    with core_ms.known_rows(ms):
+        # A torn sync record, as a reader could see one mid-write.
+        (ms / "table.lock").write_bytes(lock[:264] + bytes(len(lock) - 264))
+        with core_ms.open_table(ms) as t:
+            assert t.nrows == n and np.array_equal(t.getcol("TIME"), time)
+        with core_ms.open_table(ms / "ANTENNA") as t:  # subtables as before
+            assert t.nrows == nant
+    assert not core_ms._KNOWN_ROWS
+    with pytest.raises(OSError):  # without it the record is read
+        core_ms.open_table(ms)
+    (ms / "table.lock").write_bytes(lock)
+
+
+# -- the chain ----------------------------------------------------------------------------
+
+
+def _chain(ms, out, terms, lines):
+    return cal_chain.run(
+        ms, terms, out_dir=out, weight_column="WEIGHT", log=lines.append
+    )
+
+
+@posix
+def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypatch):
+    arms = {}
+    for arm in ("serial", "concurrent"):
+        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        ms = shutil.copytree(src, tmp_path / arm / "x.ms")
+        lines = []
+        before = wb.flag_writes()
+        result = _chain(ms, tmp_path / arm / "tables", _terms(), lines)
+        arms[arm] = (ms, result, lines, wb.flag_writes() - before)
+    (s_ms, s_res, s_log, s_flags), (c_ms, c_res, c_log, c_flags) = arms.values()
+    assert any("in a child process" in line for line in c_log)  # it ran
+    assert not any("in a child process" in line for line in s_log)
+    assert any(line.startswith("A Asec:") for line in c_log)  # the child's lines
+    assert list(s_res["tables"]) == list(c_res["tables"])
+    for name in s_res["tables"]:
+        same_table(
+            tmp_path / "serial/tables" / name, tmp_path / "concurrent/tables" / name
+        )
+    for name in COLUMNS:
+        assert _sha(s_ms, name) == _sha(c_ms, name), name
+    for f in sorted(p.name for p in s_ms.iterdir() if p.is_file()):
+        if f != "table.lock":
+            assert (s_ms / f).read_bytes() == (c_ms / f).read_bytes(), f
+
+    def stable(steps, arm):
+        drop = ("seconds", "io", "path", "append_table")
+        text = repr([{k: v for k, v in s.items() if k not in drop} for s in steps])
+        return text.replace(repr(str(tmp_path / arm))[1:-1], "<arm>")
+
+    assert [s["name"] for s in c_res["steps"]] == [t["name"] for t in _terms()]
+    assert stable(s_res["steps"], "serial") == stable(c_res["steps"], "concurrent")
+    assert s_flags == c_flags > 0  # the child's FLAG writes are counted here
+
+
+@posix
+def test_an_error_in_the_child_fails_the_run(src, tmp_path, monkeypatch):
+    monkeypatch.setenv("RANG_CAL_CONCURRENT", "1")
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    terms = _terms()
+    terms[3] = dict(terms[3], calmode="nonsense")  # Gsec, in the child
+    with pytest.raises(Exception, match="nonsense|calmode"):
+        _chain(ms, tmp_path / "tables", terms, [])
+    assert not core_ms._KNOWN_ROWS
