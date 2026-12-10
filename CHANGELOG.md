@@ -26,6 +26,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate (issue #455): the secondary block (Gsec, Asec, F) now also runs in its child process beside the
+  polarisation solves on Windows (#82; it was serial there). The spawned child no longer runs the caller's
+  `__main__` again: a script that called `cal_chain.run` without an `if __name__ == "__main__":` guard repeated its
+  own work in the child beside the parent's writes to the same MS (on Linux too). If the child's arguments cannot be
+  pickled, the block runs in the parent and the log says why. dev-smoke on glacier: `differences: []` against
+  `RANG_CAL_CONCURRENT=0` in 3 of 3 pairs; calibrate 58.5 -> 49.3 s, medians of 3 interleaved runs (cut timing,
+  shared host). `research/results/cal-concurrent-win/README.md`
+
 - MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
   adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
   (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).
