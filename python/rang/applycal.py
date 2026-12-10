@@ -447,19 +447,23 @@ def _inline_partials(w, chunks, ctxs, overlap=True):
     the one that owns `w`, hands back chunk i-1 for writing and reads chunk
     i+1 (`core_tasks.overlapped`, issue #450). The partials are those of the
     serial loop."""
-    from . import core_profile
+    from . import core_ms, core_profile
 
     column = ctxs[0].column
-    if not overlap or len(chunks) < 2 or core_profile.active():
-        for start, nrow in chunks:
-            yield _apply_chunk(w, start, nrow, ctxs)
-        return
-    for part in core_tasks.overlapped(
-        chunks,
-        lambda chunk: _read_chunk(w, chunk[0], chunk[1], ctxs),
-        lambda chunk, inputs: _compute_chunk(inputs, ctxs),
-    ):
-        yield _keep_old(w, part, column)
+    try:
+        if not overlap or len(chunks) < 2 or core_profile.active():
+            for start, nrow in chunks:
+                yield _apply_chunk(w, start, nrow, ctxs)
+            return
+        for part in core_tasks.overlapped(
+            chunks,
+            lambda chunk: _read_chunk(w, chunk[0], chunk[1], ctxs),
+            lambda chunk, inputs: _compute_chunk(inputs, ctxs),
+        ):
+            yield _keep_old(w, part, column)
+    finally:
+        # the chunks' reused read buffers (issue #460)
+        core_ms.release_buffers(w)
 
 
 def _compute_chunk(inputs, ctxs):

@@ -863,11 +863,17 @@ class Executor:
         specs = list(specs)
         self.counts.update(s.kind for s in specs)
         if self.inline:
-            if self.overlap and _overlappable(specs, source):
-                yield from _map_overlapped(specs, source)
-                return
-            for spec in specs:
-                yield run(spec, source)
+            from . import core_ms
+
+            try:
+                if self.overlap and _overlappable(specs, source):
+                    yield from _map_overlapped(specs, source)
+                    return
+                for spec in specs:
+                    yield run(spec, source)
+            finally:
+                # the flag blocks' reused read buffers (issue #460)
+                core_ms.release_buffers(source)
             return
         if self.kind == "spool":
             yield from self._map_spool(specs)

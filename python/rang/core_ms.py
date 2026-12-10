@@ -66,11 +66,14 @@ class Buffers:
     buffer is free is its reference count: the arrays a read returns are
     views whose base is the buffer (it owns its memory, so NumPy keeps it as
     their base), and any array, view or memoryview of them that is still
-    alive holds it. Up to `KEEP` buffers are kept per column; a buffer is
-    never handed out while anything refers to it, whatever the caller keeps.
+    alive holds it. A buffer is never handed out while anything refers to
+    it, whatever the caller keeps. Memory: a free buffer too small for a
+    read is dropped, not kept beside the new one, and at most `KEEP`
+    (the three blocks the overlapped loops hold, `core_tasks.overlapped`)
+    are kept per column; the loops `release` them when they end.
     """
 
-    KEEP = 4
+    KEEP = 3
     _EMPTY = np.empty(0, np.uint8)
 
     def __init__(self):
@@ -93,17 +96,15 @@ class Buffers:
         return bufs[max(free, key=lambda i: len(bufs[i]))]
 
     def new(self, name, nbytes):
-        """A new buffer of `nbytes` for column `name`, kept for reuse when
-        fewer than `KEEP` are kept or one kept is free (the smallest free
-        one is dropped for it)."""
-        buf = np.empty(int(nbytes), np.uint8)
+        """A new buffer of `nbytes` for column `name`, after dropping the
+        free ones (all too small: `free` gives the largest); kept for reuse
+        when fewer than `KEEP` are kept."""
         bufs = self._bufs.setdefault(name, [])
-        if len(bufs) >= self.KEEP:
-            free = self._free(bufs)
-            if not free:
-                return buf
-            del bufs[min(free, key=lambda i: len(bufs[i]))]
-        bufs.append(buf)
+        for i in sorted(self._free(bufs), reverse=True):
+            del bufs[i]
+        buf = np.empty(int(nbytes), np.uint8)
+        if len(bufs) < self.KEEP:
+            bufs.append(buf)
         return buf
 
     def read(self, read_into, name, *args):
@@ -113,6 +114,7 @@ class Buffers:
         buf = self.free(name)
         raw, nrows, cell, dtype, nstrings, nbytes = read_into(name, *args, buf)
         if raw is None and nbytes > len(buf):
+            del buf  # so that `new` sees it free and drops it
             buf = self.new(name, nbytes)
             raw, nrows, cell, dtype, nstrings, nbytes = read_into(name, *args, buf)
             if raw is None and nbytes > len(buf):
@@ -122,7 +124,20 @@ class Buffers:
         return raw, nrows, cell, dtype, nstrings
 
     def clear(self):
+        """Drop every buffer (arrays still using one keep it alive)."""
         self._bufs = {}
+
+
+def release_buffers(source):
+    """Drop the reused read buffers (`Buffers`) of a reader, a writer table
+    or a `WriteBack` session's table, when a loop that reads with
+    `reuse=True` ends; anything else is left alone."""
+    table = (
+        getattr(source, "table", source) if hasattr(source, "write_flags") else source
+    )
+    buffers = getattr(table, "_buffers", None)
+    if isinstance(buffers, Buffers):
+        buffers.clear()
 
 
 # The reference count of a buffer only `Buffers` holds, as `Buffers._refs`

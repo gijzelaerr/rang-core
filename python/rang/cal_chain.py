@@ -508,6 +508,7 @@ def flag_corrected(
                 after += int(new.sum())
                 core_chunks.write_rows(w, "FLAG", block, new)
                 del flag, new, result
+            core_ms.release_buffers(w)  # the blocks' read buffers (#460)
             blocks.append(len(parts))
             total_before += before
             total_after += after

@@ -25,7 +25,15 @@ def phases(prefix):
     if not path.exists():
         return {}
     recs = [json.loads(line) for line in path.read_text().splitlines() if line]
-    return {r["argv"][0]: r["seconds"] for r in recs if r.get("argv")}
+    # a stage may write several records (calibrate's processes): summed
+    out = {}
+    for r in recs:
+        if not r.get("argv"):
+            continue
+        stage = out.setdefault(r["argv"][0], {})
+        for k, v in r["seconds"].items():
+            stage[k] = round(stage.get(k, 0.0) + v, 2)
+    return out
 
 
 def gemclean_read(run):

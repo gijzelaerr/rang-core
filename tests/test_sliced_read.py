@@ -509,24 +509,28 @@ def test_a_reused_buffer_is_never_one_an_array_still_uses(table):
         # a memoryview of `a` holds its buffer too
         mem = memoryview(a)
         del a
+        # every kept buffer is in use: a new one, not kept (KEEP is 3)
         c = t.getcol("DATA", 0, 2, reuse=True)
-        assert len(bufs) == 4 and np.shares_memory(c, bufs[3])
+        assert len(bufs) == 3 and not any(np.shares_memory(c, x) for x in bufs)
         got = np.frombuffer(mem, v.dtype).reshape(10, NCHAN, NCORR)
         np.testing.assert_array_equal(got, v[0:10])
         del mem, got
         # the buffer of `a`, which nothing refers to now, is read into again
         d = t.getcol("DATA", 1, 2, reuse=True)
-        assert len(bufs) == 4 and np.shares_memory(d, bufs[0])
+        assert len(bufs) == 3 and np.shares_memory(d, bufs[0])
         np.testing.assert_array_equal(c, v[0:2])
         np.testing.assert_array_equal(d, v[1:3])
         np.testing.assert_array_equal(view, v[10:20][2:5, 1])
         np.testing.assert_array_equal(b, v[[3, 4, 5]])
         del b, c, d, view
+        # free buffers too small for a read are dropped, not kept beside it
         for _ in range(10):
             got = t.getcol("DATA", 0, NROW, reuse=True)
             np.testing.assert_array_equal(got, v)
             del got
-        assert len(bufs) <= core_ms.Buffers.KEEP
+        assert len(t._buffers._bufs["DATA"]) == 1
+        core_ms.release_buffers(t)
+        assert not t._buffers._bufs
 
 
 def test_reuse_through_the_chunk_readers(table):
