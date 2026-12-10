@@ -22,6 +22,9 @@ run)
   cfg=$R/bench/count-$fx-main-on/$fx.yaml
   cp -a "$src" "$d/$fx.ms"
   [ -d "$src.flagversions" ] && cp -a "$src.flagversions" "$d/"
+  # the dev-cal fixture is read-only (dr-xr-xr-x) and cp -a keeps that; calibrate
+  # refuses a read-only MS (the first dev-cal phase 2 ended rc=1 at ~48 s)
+  chmod -R u+w "$d/$fx.ms"; [ -d "$d/$fx.ms.flagversions" ] && chmod -R u+w "$d/$fx.ms.flagversions"
   envs=(RAYON_NUM_THREADS=8 OMP_NUM_THREADS=8); [ "$mode" = off ] && envs+=(RANG_FIELD_CACHE=0)
   load=$(cut -d' ' -f1-3 /proc/loadavg)
   s=$(date +%s.%N)
