@@ -12,7 +12,18 @@ every averaged solve reads its source rows in blocks. The block size comes from
 blocks break. On dev-cal at 2.4 GiB this moves B in 3 CPARAM cells and 7
 PARAMERR/SNR cells, Df in 3 CPARAM cells, and Kcross's `err_ns` in its last
 digits. CORRECTED_DATA follows through B. The largest relative change is
-1.5e-7, one float32 ulp. Two threads instead of eight change no byte.
+1.5e-7, one or two float32 ulps (B's SNR, 2^-12 at about 1,640). Two threads
+instead of eight change no byte.
+
+**What was measured and what was inferred:**
+- *Measured, for Df*: Df's table follows the averaged read block, and nothing
+  else (section 2).
+- *Inferred, for B and Kcross*: they go through the same `plan` and
+  `load_averaged` path (`cal_gain.py:1019`, `cal_pol.py:768`). In arm c they
+  also changed chunk count, and their blocks were not crossed.
+- *Inferred, the exact arithmetic step*: that the per-block reduction in
+  `average.rs` carries the change is code reading plus an f64-only NumPy
+  repro. `prepare` also runs per block, but works per row.
 
 This is a determinism bug by the project's own rule: an output depends on a
 resource setting. The size is rounding level.
@@ -87,7 +98,8 @@ scan`), so each averaged baseline sums about 146 source rows.
 - p8 against p2.4 differs in **1 CPARAM cell of 129,024**: |Δ| 4.5e-13,
   relative 2.9e-10. PARAMERR, SNR and FLAG are equal
   (`blocks-cmp/report.json`, `blocks2/report.json`).
-- p4 and p2.4 agree although their blocks differ (2,222 and 1,130). A block of
+- p4 and p2.4 agree although their blocks differ (2,222 and 1,130). A likely
+  reason (inferred, not measured): a block of
   fewer than about 2,016 rows (one integration of 63 antennas) holds at most
   one row of each baseline, so the running sum becomes purely sequential. At
   2,222 rows only some baselines get two rows in a block, and on this field
@@ -106,7 +118,8 @@ scan`), so each averaged baseline sums about 146 source rows.
 2. `python/rang/cal_chunks.py:507-511` (`_load_averaged`): the source rows of
    the chunk are read `step = block_rows` at a time, and each block is
    accumulated into the running sums.
-3. `core/src/cal/average.rs:271` and the lines after it (`accumulate`; NumPy
+3. (Inferred from code reading and the NumPy repro.)
+   `core/src/cal/average.rs:271` and the lines after it (`accumulate`; NumPy
    reference `cal_chunks.accumulate_numpy`, `np.add.reduceat` then
    `sum[targets] += partial`): per target, the block's rows are reduced
    pairwise (`segment_real` and `segment_complex`, lines 99 and 109), and that
@@ -138,7 +151,7 @@ byte-identity that every engineering change relies on:
 - cut timings at another limit;
 - the #456 parent share;
 - a host with a smaller `memory_limit_gb`;
-- `data.processes` above 1, which divides the limit per process
+- `data.processes` above 1 (inferred), which divides the limit per process
   (`Budget.limit_bytes`).
 
 `research/determinism-matrix.md` (#390) promises bit-identity across threads
@@ -154,7 +167,7 @@ row, in both `average::accumulate` / `accumulate_gauge` and the NumPy
 references. `np.add.at` applies repeated indices in order, so it can be the
 reference.
 - Any read block then gives the same bits as one whole block.
-- It is about 20 lines and no slower. The f64 accuracy of a sequential sum of
+- It is about 20 lines and is expected to be no slower (not measured). The f64 accuracy of a sequential sum of
   about 150 float32 terms is far beyond the float32 output.
 
 It was not made here, because it is not result-neutral. It changes main's
@@ -170,11 +183,32 @@ whatever else rounds differently), so it needs its own pull request:
 
 What it gives back:
 - The #456 parent memory share needs no `summary.json` exception for Df and B.
+  The acceptance check: dev-cal at 2.4 GiB equals dev-cal at 8 GiB apart from
+  the `summary.json` echo of the limit. That check covers B and Kcross, which
+  this note did not isolate.
 - Cut runs at other limits become byte-comparable.
 
 The other way out is to pin the block to a constant number of rows, independent
 of the limit. It is smaller but wrong: it would break the memory bound that the
 block exists for.
+
+## For the coordinator
+
+- File an issue (`kind:correctness`, `area:calibrate`): averaged solves'
+  results depend on `data.memory_limit_gb` through the read block (this note,
+  sections 2 and 3). I filed nothing and posted nothing.
+- Add an `average_time` arm (`-avg`, with a low `data.memory_limit_gb`) to
+  `tools/determinism_matrix.py`. #390's matrix does not reach this path.
+- The fix in section 4 is a separate, result-changing pull request. Its
+  acceptance check is dev-cal at 2.4 GiB against 8 GiB.
+- #456 (cal-concurrent-budget): a threads-only split is not affected (arm d).
+  A memory share waits for the fix.
+- Checks: this branch adds research files only (scripts under
+  `research/results/`, receipts, one `tool-timings.md` row). Ruff was run on
+  the scripts. `check_all` was not run; the branch relies on CI (`tests`,
+  `docs`).
+- Arm e ran beside the x2.4 cross run, both under the heavy lock, so its 1,742.5 s
+  is not a clean timing.
 
 ## Files
 
