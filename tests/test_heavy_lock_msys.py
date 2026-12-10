@@ -397,9 +397,15 @@ def test_a_missing_program_takes_no_place_in_the_queue(tmp_path, monkeypatch, ca
     d = tmp_path / "heavy"
     monkeypatch.setenv("RANG_HEAVY_LOCK", str(d))
     monkeypatch.delenv("RANG_HEAVY_LOCK_HELD", raising=False)
-    monkeypatch.setattr(hl.sys, "platform", "win32")
+    # The Windows resolver on any host (patching sys.platform breaks
+    # shutil.which off Windows): nothing is found.
+    real = hl.resolve_child
+
+    def windows_resolve(command):
+        return real(command, platform="win32", which=lambda *a, **k: None)
+
+    monkeypatch.setattr(hl, "resolve_child", windows_resolve)
     rc = hl.run(["no-such-program-373"], 0.05, slots=1, mem=1.0)
-    monkeypatch.undo()
     assert rc == 127 and "not on PATH" in capsys.readouterr().err
     assert not tmp_path.joinpath("heavy").exists()
     assert not any(p.exists() for p in (hl.queue_dir(d), hl.slots_dir(d)))
