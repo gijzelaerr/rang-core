@@ -1,0 +1,51 @@
+dmain1024  runs  30 passed  30 model-set 30 headroom MB   26.34 to   30.05 peak MB  380.48 to  382.27 peak set by {'psf 2n': 30}
+finalj     runs  30 passed  30 model-set - headroom MB   28.93 to   32.01 peak MB  368.05 to  368.98 peak set by {'?': 30}
+finalold   runs  30 passed  30 model-set - headroom MB   29.06 to   31.50 peak MB  367.68 to  368.98 peak set by {'?': 30}
+lmain1024  runs  30 passed  30 model-set 30 headroom MB   29.05 to   32.00 peak MB  367.50 to  368.78 peak set by {'psf 2n': 30}
+lmain256   runs  30 passed  30 model-set 0 headroom MB    1.77 to    1.94 peak MB   58.91 to   64.63 peak set by {'read': 30}
+lold1024   runs  30 passed  30 model-set 30 headroom MB   28.80 to   31.94 peak MB  367.97 to  369.15 peak set by {'psf 2n': 30}
+lold256    runs  30 passed  30 model-set 0 headroom MB    1.60 to    1.77 peak MB   53.24 to   58.96 peak set by {'read': 30}
+oldpar     runs  24 passed  12 model-set 0 headroom MB   -1.02 to    2.00 peak MB   62.49 to   66.54 peak set by {'read': 9, 'psf 2n': 15}
+oldseq     runs  12 passed   5 model-set 0 headroom MB   -0.68 to    1.98 peak MB   62.78 to   66.04 peak set by {'read': 3, 'psf 2n': 9}
+par        runs  24 passed  24 model-set 0 headroom MB    1.99 to    2.16 peak MB   66.36 to   72.01 peak set by {'read': 24}
+r1024      runs   3 passed   3 model-set 3 headroom MB   29.17 to   29.88 peak MB  368.10 to  368.68 peak set by {'psf 2n': 3}
+r256       runs   3 passed   3 model-set 0 headroom MB    1.78 to    1.94 peak MB   59.45 to   64.63 peak set by {'read': 3}
+r512       runs   3 passed   3 model-set 3 headroom MB    3.68 to    4.30 peak MB  125.08 to  125.67 peak set by {'psf 2n': 3}
+r768       runs   3 passed   3 model-set 3 headroom MB   17.14 to   19.90 peak MB  215.75 to  216.22 peak set by {'psf 2n': 3}
+s1024seq   runs   2 passed   1 model-set 1 headroom MB   26.94 to   26.94 peak MB  381.66 to  381.66 peak set by {'psf 2n': 1}
+seq        runs  20 passed  20 model-set 0 headroom MB    2.00 to    2.16 peak MB   66.83 to   72.01 peak set by {'read': 20}
+
+seq (debug): 20 passed, 0 failed
+par (debug): 24 passed, 0 failed
+oldseq (debug): 5 passed, 7 failed
+oldpar (debug): 12 passed, 12 failed
+
+build rc 0 54 s
+seq 985 s
+j build rc 0
+par 844 s
+DRIVE_DONE
+old build rc 0 495 s
+s build rc 0
+oldseq 612 s
+oldpar 569 s
+OLD_DONE
+rel build j rc 0 629 s
+rel build old rc 0 413 s
+r256 8 s
+r512 12 s
+r768 18 s
+r1024 26 s
+REL_DONE
+lold256 165 s
+lmain256 15 s
+lmain1024 43 s
+lold1024 45 s
+LOAD_DONE
+final build j rc 0
+dmain1024 920 s
+DBG_DONE
+finalj 142 s
+final build old rc 0
+finalold 56 s
+FINAL_DONE
