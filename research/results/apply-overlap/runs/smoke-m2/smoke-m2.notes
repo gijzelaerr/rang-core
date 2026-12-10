@@ -1,0 +1,7 @@
+start 2026-12-10T01:13:37Z load 9.82 12.29 13.65 commit 59d13e76
+dev-smoke flag: rc 0, 98.3 s
+dev-smoke calibrate: rc 0, 180.8 s
+dev-smoke apply: rc 0, 43.9 s
+dev-smoke image: rc 0, 65.2 s
+dev-smoke selfcal: rc 0, 103.3 s
+rc 0 end 2026-12-10T01:24:10Z load 10.46 11.59 12.70

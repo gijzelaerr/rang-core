@@ -1,0 +1,5 @@
+start 2026-12-10T02:17:53Z load 1.12 1.68 3.44 commit fbe414d3
+dev-cal calibrate: rc 0, 947.1 s
+dev-cal apply: rc 0, 207.7 s
+0 differences from /home/gijs/rang-data/outputs/20261210-apply-overlap/cal-m2/bench.json
+rc 0 end 2026-12-10T02:45:11Z load 21.42 22.65 14.58

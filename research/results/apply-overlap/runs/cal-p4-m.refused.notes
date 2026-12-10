@@ -1,0 +1,4 @@
+start 2026-12-10T02:45:11Z load 21.42 22.65 14.58 commit 59d13e76
+dev-cal calibrate: rc 2, 5.1 s
+warning: calibrate wrote no file in /home/gijs/rang-data/outputs/20261210-apply-overlap/cal-p4-m/run/calibrate
+rc 1 end 2026-12-10T02:48:49Z load 12.52 17.36 14.12

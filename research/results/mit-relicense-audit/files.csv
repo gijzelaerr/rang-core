@@ -293,6 +293,7 @@ tests/test_a1_simtruth.py,234,a,-,-,-,0,-,-
 tests/test_a3_casa_phase_weights.py,274,c-src,CASA,LGPL-2.0-or-later,divideCorrByModel in NumPy,27,divideCorrByModel reference,-
 tests/test_aflag.py,185,a,-,-,-,0,-,-
 tests/test_applycal_groups.py,102,a,-,-,-,0,-,-
+tests/test_apply_overlap.py,199,a,-,-,-,0,-,-
 tests/test_b1_baselines.py,107,a,-,-,-,0,-,-
 tests/test_b1_identifiability.py,347,a,-,-,-,0,-,-
 tests/test_b1_pointing_selfcal.py,628,a,-,-,-,0,-,-
