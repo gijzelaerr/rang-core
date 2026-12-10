@@ -31,11 +31,13 @@ dev-cal `calibrate` with `--keep`. The copy includes the MS's
   saved again.
 - **No column is created.** `WriteBack.begin` is the save plus a lock (0.00
   s). `CORRECTED_DATA` exists after calibrate on both fixtures. The
-  `ensure_column` time is 0.00 s and `addcols` is never called. The MS
-  writer's `addcols` of a tiled column also builds its one hypercube in
-  one step (`add_column_in`), not per row.
-- **Writer CPU is hidden.** With #442 the MS writes are 3 putcols per stage
-  on dev-smoke and 19 on dev-cal. The putcol CPU is 1.9-2.4 s and 12-13.5 s.
+  `ensure_column` time is 0.00 s and `addcols` is never called (no
+  `addcols` record in any probe's `phases.json`). Read from the code, not
+  measured: the MS writer's `addcols` of a tiled column builds its one
+  hypercube in one step (`add_column_in`), not per row.
+- **Writer CPU is hidden.** With #442 the MS writes are one
+  `CORRECTED_DATA` and one `FLAG` putcol per row chunk: 3 chunks on
+  dev-smoke and 19 on dev-cal. The putcol CPU is 1.9-2.4 s and 12-13.5 s.
   `WriteBack.write`'s flush adds 2 s of wall at 0 CPU on dev-smoke (waiting on
   the disk). The chunk loop is compute-bound: the worker's compute is
   11.3-12.7 s on dev-smoke and 92-97 s on dev-cal, against the MS thread's
@@ -116,16 +118,16 @@ per fixture. Wall s, except where marked.
 - **The save's table creation is 7.5x cheaper.** dev-smoke 1.82 -> 0.25 s
   and dev-cal 3.32 -> 0.43 s per save. The save's CPU falls by 1.4-1.6 and
   2.3-3.2 s.
-- **The apply stage's wall does not move beyond noise.** dev-smoke means
-  are 20.8 against 22.3 s, or 20.4 against 20.8 s without the
-  first branch run. dev-cal means are 119.9 against 118.8 s. In the
-  branch's saves the wall exceeds the CPU: 8.21 s wall against 2.24 s CPU
-  in b-dev-smoke-1 and 16.56 s against 14.25 s in b-dev-cal-2. The time
-  appears in parts the probe does not wrap. The likely cause is the
-  save's fsyncs (`_list`, `_fsync_dir`) and its flush, waiting for the
-  writeback of the version just written at ionice idle. Base's slower
-  `_create` gave that writeback time to finish. So on this shared disk
-  the save is bound by I/O after the fix.
+- **The save's wall falls less, and the apply stage's wall does not move
+  beyond noise.** Median save 3.83 -> 2.76 s (dev-smoke) and 16.57 ->
+  14.55 s (dev-cal). Apply means: dev-smoke 20.8 against 22.3 s (20.8
+  against 20.4 s without the first branch run), dev-cal 119.9 against
+  118.8 s. In 2 of the 6 branch saves the wall exceeds the CPU (8.21 s
+  against 2.24 s in b-dev-smoke-1, 16.56 against 14.25 s in b-dev-cal-2).
+  The extra time is in parts the probe does not wrap (the version's
+  flush, close, rename and fsyncs). Its cause was not measured. Base runs
+  stall the same way elsewhere: dev-smoke m1's apply took 81.1 s at 53 %
+  CPU while the other lane copied 61 GB.
 - **The remaining save** on dev-cal (14.3 s) is the MS FLAG read 4.4 s,
   the version's read-back 4.4 s plus 1.3 s of digests, write-side digests
   1.3 s, the version's putcol 1.4 s and its flush 0.8 s. The read-back and
@@ -162,7 +164,17 @@ stalls during the other lane's 61 GB dev-cal copies. Peak RSS is unchanged.
 Quick check: `python3 tools/check_all.py --quick` in a nash worktree at
 cd645a38 under the heavy lock (8 slots, 16 GB): PASS in 1931 s
 (`check.DONE`). The later commits change only `tools/dev_bench.py`, its test
-and this note.
+and this note, plus the merge of main e03a0f94. The arms and the check
+predate that merge. After it, `git diff origin/main HEAD --stat` lists only
+`core/src/ms_write.rs`, `tools/dev_bench.py`, `tests/test_dev_bench.py`,
+`CHANGELOG.md`, `research/tool-timings.md` and this directory, and CI ran
+on it.
+
+The pushed `flagversion_hashes` (journal included) was run on the probe
+copies after apply (m-1, b-1, m-2, b-2 of each fixture): 22 files per
+dev-smoke copy and 17 per dev-cal copy, all equal to m-1's
+(`journal-check.log`). This is the real-data test of the journal hashing:
+the arms' dev_bench predates it.
 
 ## For the coordinator
 
@@ -173,8 +185,8 @@ and this note.
   - The save's remaining CPU on dev-cal: two FLAG reads (MS and read-back)
     of 4.4 s each and 2.6 s of SHA-256 digests. Options: one digest in
     Rust, or overlapping the read-back.
-  - Whether the save's fsyncs need to wait for the whole version's
-    writeback on a busy disk.
+  - Where the save's unwrapped wall goes (flush, close, rename, fsyncs)
+    when it exceeds its CPU, as in 2 of 6 branch saves here: not measured.
 - `tools/dev_bench.py` now compares flag versions. A bench.json made before
   this change has no `flagversions_sha256`, so `--expect` against an old
   run lists every flag-version file as absent.
