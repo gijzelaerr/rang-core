@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path.home() / "Worktrees/rang/apply-overlap/tools"))
-import dev_bench as db  # noqa: E402
+import dev_bench as db
 
 R = Path.home() / "rang-data/outputs/20261210-apply-overlap"
 
@@ -28,8 +28,8 @@ for arg in sys.argv[1:]:
     for d in diffs:
         stage, rel = d.split(":")[0].split("/", 1)
         pb, pm = R / b / "run" / stage / rel, R / m / "run" / stage / rel
-        if not (pb.suffix == ".json" and pb.exists() and pm.exists()):
-            left.append(d)
-        elif h(pb, str(R / b)) != h(pm, str(R / m)):
+        if not (pb.suffix == ".json" and pb.exists() and pm.exists()) or h(
+            pb, str(R / b)
+        ) != h(pm, str(R / m)):
             left.append(d)
     print(f"{b} vs {m}: bench differences {len(diffs)}, after the path swap {left}")
