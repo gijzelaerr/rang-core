@@ -1576,6 +1576,30 @@ impl Tsm {
                 desc.name
             ));
         }
+        if dtype != DataType::Bool {
+            // Numeric rows in ascending order (ranges, and the stages' row
+            // lists) go straight from the file into the output (#439);
+            // booleans, bit packed, and rows in any other order take the
+            // tile cache below.
+            let rows: Vec<u64> = rows.collect();
+            if rows.windows(2).all(|w| w[0] < w[1]) {
+                return self.read_ascending(desc, col, &rows, slice);
+            }
+            return self.read_cached(desc, col, rows.into_iter(), count, slice);
+        }
+        self.read_cached(desc, col, rows, count, slice)
+    }
+
+    /// `read` through a cache of whole tiles: any row order, any type.
+    fn read_cached<I: Iterator<Item = u64>>(
+        &self,
+        desc: &ColumnDesc,
+        col: usize,
+        rows: I,
+        count: u64,
+        slice: Option<&[(i64, i64)]>,
+    ) -> Result<ColumnData> {
+        let dtype = self.columns[col];
         let mut data = ColumnData {
             dtype: Some(dtype),
             nrows: count,
@@ -1771,6 +1795,320 @@ impl Tsm {
         data.bytes.truncate(done * cell_bytes);
         Ok(data)
     }
+
+    /// `read` of a numeric column for rows in ascending order, with no tile
+    /// buffer (#439). Consecutive rows that share a hypercube and a tile
+    /// along the last axis form a group; each tile the region intersects is
+    /// read once per group, and its bytes of the region go straight to their
+    /// places in the output (`read_pieces`: one vectored read on Unix), so
+    /// no tile is allocated, zero-filled or copied, and only the span of
+    /// the tile between the first and the last byte needed is read. Values
+    /// of the other byte order are swapped in the output afterwards. The
+    /// output is the one `read_cached` gives, byte for byte.
+    fn read_ascending(
+        &self,
+        desc: &ColumnDesc,
+        col: usize,
+        rows: &[u64],
+        slice: Option<&[(i64, i64)]>,
+    ) -> Result<ColumnData> {
+        let dtype = self.columns[col];
+        let size = dtype.size();
+        let last = self.nrdim - 1;
+        let mut data = ColumnData {
+            dtype: Some(dtype),
+            nrows: rows.len() as u64,
+            ..Default::default()
+        };
+        let located = rows
+            .iter()
+            .map(|&row| self.locate(row))
+            .collect::<Result<Vec<_>>>()?;
+        let mut handles: HashMap<usize, File> = HashMap::new();
+        let mut first_cell: Option<Vec<i64>> = None;
+        let mut lo: Vec<i64> = Vec::new();
+        let mut cell_bytes = 0usize;
+        // What depends on the hypercube only, as in `read_cached`.
+        let mut geometry_of: Option<usize> = None;
+        let mut grid_stride = vec![1i64; self.nrdim];
+        let mut pixel_stride = vec![1i64; self.nrdim];
+        let mut out_stride = vec![1i64; last];
+        let mut column_at = 0usize;
+        let mut column_bytes = 0usize;
+        let mut t_lo: Vec<i64> = Vec::with_capacity(last);
+        let mut t_hi: Vec<i64> = Vec::with_capacity(last);
+        // Per-tile scratch, reused: the tile's position in the grid, its
+        // block of the region, the block's runs (byte offsets in the tile
+        // row and in the cell, length; the same for every row) and the
+        // pieces of the group's rows (byte offsets in the column's part of
+        // the tile and in the output, length).
+        let mut tpos: Vec<i64> = Vec::with_capacity(last);
+        let mut b_start: Vec<i64> = Vec::with_capacity(last);
+        let mut b_len: Vec<i64> = Vec::with_capacity(last);
+        let mut idx: Vec<i64> = Vec::with_capacity(last);
+        let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+        let mut pieces: Vec<(usize, usize, usize)> = Vec::new();
+        let mut scratch: Vec<u8> = Vec::new();
+        let mut g = 0;
+        while g < located.len() {
+            let (cube_index, pos) = located[g];
+            let cube = &self.cubes[cube_index];
+            let cell = &cube.shape[..last];
+            let tile_last = pos / cube.tile[last];
+            // The group: rows of this hypercube in this tile along the last
+            // axis, positions ascending.
+            let mut end = g + 1;
+            while end < located.len()
+                && located[end].0 == cube_index
+                && located[end].1 / cube.tile[last] == tile_last
+                && located[end].1 > located[end - 1].1
+            {
+                end += 1;
+            }
+            match &first_cell {
+                None => {
+                    let region = match slice {
+                        None => cell.iter().map(|&n| (0, n)).collect(),
+                        Some(s) => resolve_slice(s, cell)?,
+                    };
+                    lo = region.iter().map(|&(a, _)| a).collect();
+                    data.shape = region.iter().map(|&(_, n)| n).collect();
+                    first_cell = Some(cell.to_vec());
+                    cell_bytes = product(&data.shape) * size;
+                    // Every byte is written below; zeroed only because safe
+                    // Rust has no uninitialised read target.
+                    data.bytes = vec![0u8; rows.len().saturating_mul(cell_bytes)];
+                }
+                Some(first) if first.as_slice() != cell => {
+                    return err(format!(
+                        "rows of {} differ in shape; read fewer rows at once",
+                        desc.name
+                    ));
+                }
+                Some(_) => {}
+            }
+            let len = &data.shape;
+            let file_index = cube
+                .file
+                .ok_or_else(|| MsError(format!("hypercube of {} has no file", desc.name)))?;
+            let path = self
+                .files
+                .get(file_index)
+                .and_then(|f| f.as_ref())
+                .ok_or_else(|| {
+                    MsError(format!(
+                        "tile file {file_index} of {} is missing from the header",
+                        desc.name
+                    ))
+                })?;
+            if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
+                slot.insert(File::open(path)?);
+            }
+            let file = handles.get_mut(&file_index).unwrap();
+            if geometry_of != Some(cube_index) {
+                column_at = self.offset_in_tile(col, cube);
+                column_bytes = tile_bytes(dtype, cube.tile_pixels);
+                for i in 1..self.nrdim {
+                    grid_stride[i] = grid_stride[i - 1] * cube.tiles_per_dim[i - 1];
+                    pixel_stride[i] = pixel_stride[i - 1] * cube.tile[i - 1];
+                    if i < last {
+                        out_stride[i] = out_stride[i - 1] * len[i - 1];
+                    }
+                }
+                t_lo.clear();
+                t_lo.extend((0..last).map(|i| lo[i] / cube.tile[i]));
+                t_hi.clear();
+                t_hi.extend((0..last).map(|i| (lo[i] + len[i] - 1) / cube.tile[i]));
+                geometry_of = Some(cube_index);
+            }
+            tpos.clear();
+            tpos.extend_from_slice(&t_lo);
+            loop {
+                let tile_nr = tile_last as usize * grid_stride[last] as usize
+                    + (0..last)
+                        .map(|i| (tpos[i] * grid_stride[i]) as usize)
+                        .sum::<usize>();
+                // The block of this tile within the region, and its runs,
+                // as `read_cached` walks them (in increasing pixel order in
+                // the tile and in the cell).
+                b_start.clear();
+                b_start.extend((0..last).map(|i| (tpos[i] * cube.tile[i]).max(lo[i])));
+                b_len.clear();
+                b_len.extend((0..last).map(|i| {
+                    ((tpos[i] + 1) * cube.tile[i])
+                        .min(lo[i] + len[i])
+                        .min(cell[i])
+                        - b_start[i]
+                }));
+                let mut k = 1;
+                let mut run = b_len[0];
+                while k < last && b_len[k - 1] == cube.tile[k - 1] && b_len[k - 1] == len[k - 1] {
+                    run *= b_len[k];
+                    k += 1;
+                }
+                runs.clear();
+                idx.clear();
+                idx.resize(last, 0);
+                loop {
+                    let mut src = 0usize;
+                    let mut dst = 0usize;
+                    for i in 0..last {
+                        let step = if i >= k { idx[i] } else { 0 };
+                        src += ((b_start[i] - tpos[i] * cube.tile[i] + step) * pixel_stride[i])
+                            as usize;
+                        dst += ((b_start[i] - lo[i] + step) * out_stride[i]) as usize;
+                    }
+                    runs.push((src * size, dst * size, run as usize * size));
+                    let mut i = k;
+                    while i < last {
+                        idx[i] += 1;
+                        if idx[i] < b_len[i] {
+                            break;
+                        }
+                        idx[i] = 0;
+                        i += 1;
+                    }
+                    if i >= last {
+                        break;
+                    }
+                }
+                // The group's pieces, adjacent ones merged (a tile that
+                // holds whole cells of consecutive rows is one piece).
+                pieces.clear();
+                for (r, &(_, pos)) in located[g..end].iter().enumerate() {
+                    let base = ((pos % cube.tile[last]) * pixel_stride[last]) as usize * size;
+                    let out_at = (g + r) * cell_bytes;
+                    for &(src, dst, n) in &runs {
+                        let (src, dst) = (base + src, out_at + dst);
+                        if src + n > column_bytes {
+                            return err("tile overrun");
+                        }
+                        match pieces.last_mut() {
+                            Some(p) if p.0 + p.2 == src && p.1 + p.2 == dst => p.2 += n,
+                            _ => pieces.push((src, dst, n)),
+                        }
+                    }
+                }
+                let at =
+                    cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
+                read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                let mut i = 0;
+                while i < last {
+                    tpos[i] += 1;
+                    if tpos[i] <= t_hi[i] {
+                        break;
+                    }
+                    tpos[i] = t_lo[i];
+                    i += 1;
+                }
+                if i >= last {
+                    break;
+                }
+            }
+            g = end;
+        }
+        if self.big != cfg!(target_endian = "big") && size > 1 {
+            for unit in data.bytes.chunks_exact_mut(dtype.swap_unit()) {
+                unit.reverse();
+            }
+        }
+        Ok(data)
+    }
+}
+
+/// Read the pieces `pieces` of the bytes from `at` of `file` into `out`:
+/// each `(src, dst, n)` is `n` bytes at `at + src` going to `out[dst..]`,
+/// both offsets increasing and the pieces disjoint (#439). One read covers
+/// the span from the first piece's first byte to the last piece's last
+/// byte. On Unix it is vectored, scattering straight into `out` with the
+/// gaps between pieces read into `scratch`; elsewhere the span is read into
+/// `scratch` and the pieces copied out. A short read is an error with the
+/// message of `read_at`.
+fn read_pieces(
+    file: &mut File,
+    at: u64,
+    pieces: &[(usize, usize, usize)],
+    out: &mut [u8],
+    scratch: &mut Vec<u8>,
+) -> Result<()> {
+    let (Some(&(first, _, _)), Some(&(end_src, _, end_n))) = (pieces.first(), pieces.last()) else {
+        return Ok(());
+    };
+    let span = (end_src + end_n)
+        .checked_sub(first)
+        .ok_or_else(|| MsError("tile pieces out of order".into()))?;
+    let offset = at + first as u64;
+    #[cfg(unix)]
+    {
+        use std::io::IoSliceMut;
+        let wanted: usize = pieces.iter().map(|p| p.2).sum();
+        let gap_bytes = span
+            .checked_sub(wanted)
+            .ok_or_else(|| MsError("tile pieces overlap".into()))?;
+        if scratch.len() < gap_bytes {
+            scratch.resize(gap_bytes, 0);
+        }
+        // Carve `out` and `scratch` into the read's targets in file order.
+        let mut slices: Vec<IoSliceMut<'_>> = Vec::with_capacity(2 * pieces.len());
+        let mut rest: &mut [u8] = out;
+        let mut rest_at = 0usize;
+        let mut gaps: &mut [u8] = scratch;
+        let mut src_at = first;
+        for &(src, dst, n) in pieces {
+            if src < src_at || dst < rest_at || dst + n > rest_at + rest.len() {
+                return err("tile pieces out of order");
+            }
+            if src > src_at {
+                let (gap, more) = std::mem::take(&mut gaps).split_at_mut(src - src_at);
+                gaps = more;
+                slices.push(IoSliceMut::new(gap));
+            }
+            let (_, tail) = std::mem::take(&mut rest).split_at_mut(dst - rest_at);
+            let (piece, tail) = tail.split_at_mut(n);
+            rest = tail;
+            rest_at = dst + n;
+            src_at = src + n;
+            slices.push(IoSliceMut::new(piece));
+        }
+        file.seek(SeekFrom::Start(offset))?;
+        let mut targets: &mut [IoSliceMut<'_>] = &mut slices;
+        let mut done = 0usize;
+        while done < span {
+            match file.read_vectored(targets) {
+                Ok(0) => {
+                    return err(format!(
+                        "read of {span} bytes at {offset} failed: failed to fill whole buffer"
+                    ));
+                }
+                Ok(n) => {
+                    done += n;
+                    IoSliceMut::advance_slices(&mut targets, n);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => {
+                    return err(format!("read of {span} bytes at {offset} failed: {e}"));
+                }
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        read_at_into(file, offset, span, scratch)?;
+        let mut rest_at = 0usize;
+        let mut src_at = first;
+        for &(src, dst, n) in pieces {
+            if src < src_at || dst < rest_at {
+                return err("tile pieces out of order");
+            }
+            let to = out
+                .get_mut(dst..dst + n)
+                .ok_or_else(|| MsError("tiled cell overrun".into()))?;
+            to.copy_from_slice(&scratch[src - first..src - first + n]);
+            rest_at = dst + n;
+            src_at = src + n;
+        }
+    }
+    Ok(())
 }
 
 /// A cell slice (first pixel and length per axis, casacore order; a
@@ -2448,6 +2786,68 @@ mod tests {
             read_at_into(&mut file, 900, 200, &mut buf).unwrap_err().0,
             want
         );
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn read_pieces_scatter_the_span_and_refuse_short_reads() {
+        let path =
+            std::env::temp_dir().join(format!("rang-read-pieces-{}.tmp", std::process::id()));
+        let bytes: Vec<u8> = (0..=255u8).cycle().take(1000).collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let mut scratch = Vec::new();
+        // Gaps before, between and after the pieces, adjacent pieces, and
+        // a scratch buffer reused across reads (shorter and longer gaps).
+        let cases: [&[(usize, usize, usize)]; 4] = [
+            &[(0, 0, 10)],
+            &[(5, 3, 7), (20, 10, 4), (24, 14, 6), (300, 40, 100)],
+            &[(1, 0, 1), (3, 1, 1), (900, 2, 50)],
+            &[],
+        ];
+        for at in [0u64, 17] {
+            for pieces in cases {
+                let mut out = vec![0xaau8; 160];
+                read_pieces(&mut file, at, pieces, &mut out, &mut scratch).unwrap();
+                let mut want = vec![0xaau8; 160];
+                for &(src, dst, n) in pieces {
+                    let s = at as usize + src;
+                    want[dst..dst + n].copy_from_slice(&bytes[s..s + n]);
+                }
+                assert_eq!(out, want, "at {at}, pieces {pieces:?}");
+            }
+        }
+        // Past the end of the file: the message of `read_at`.
+        let mut out = vec![0u8; 160];
+        let e = read_pieces(
+            &mut file,
+            900,
+            &[(0, 0, 10), (90, 10, 20)],
+            &mut out,
+            &mut scratch,
+        );
+        assert_eq!(
+            e.unwrap_err().0,
+            "read of 110 bytes at 900 failed: failed to fill whole buffer"
+        );
+        // Pieces out of order are refused, not read.
+        let e = read_pieces(
+            &mut file,
+            0,
+            &[(10, 20, 5), (0, 30, 5)],
+            &mut out,
+            &mut scratch,
+        );
+        assert!(e.is_err());
+        let e = read_pieces(
+            &mut file,
+            0,
+            &[(0, 20, 5), (10, 0, 5)],
+            &mut out,
+            &mut scratch,
+        );
+        assert!(e.is_err());
         drop(file);
         std::fs::remove_file(&path).unwrap();
     }
