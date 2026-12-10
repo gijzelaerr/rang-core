@@ -373,6 +373,34 @@ fn box_filter_axis0_with(
     if rows == 0 || passes == 0 {
         return;
     }
+    // Narrow blocks (issue #448): a fixed lane count keeps the accumulator
+    // in registers and drops the block/remainder split of the lane loops.
+    macro_rules! fixed {
+        ($($w:literal)*) => {
+            match cols {
+                $($w => return box_filter_axis0_fixed::<$w>(buf, rows, r, passes, padded),)*
+                _ => {}
+            }
+        };
+    }
+    fixed!(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16);
+    box_filter_axis0_lanes(buf, rows, cols, r, passes, padded, s);
+}
+
+/// The general path of `box_filter_axis0_with`: lane blocks of `LANES`
+/// columns and a scalar remainder per row.
+fn box_filter_axis0_lanes(
+    buf: &mut [f32],
+    rows: usize,
+    cols: usize,
+    r: usize,
+    passes: usize,
+    padded: &mut Vec<f32>,
+    s: &mut Vec<f64>,
+) {
+    if rows == 0 || passes == 0 {
+        return;
+    }
     let d = 2 * r + 1;
     let padding = r * passes;
     let prow = rows + padding;
@@ -407,6 +435,67 @@ fn box_filter_axis0_with(
     }
     let scale = powi_f32(d as f32, passes);
     for (out, &v) in buf[..rows * cols].iter_mut().zip(&padded[..rows * cols]) {
+        *out = v / scale;
+    }
+}
+
+/// `box_filter_axis0_with` for exactly `W` columns: the same operations per
+/// lane in the same order, with the running sums in a `[f64; W]` array and
+/// the rows as `[f32; W]` values, so every lane loop has a constant trip
+/// count and no remainder.
+fn box_filter_axis0_fixed<const W: usize>(
+    buf: &mut [f32],
+    rows: usize,
+    r: usize,
+    passes: usize,
+    padded: &mut Vec<f32>,
+) {
+    let d = 2 * r + 1;
+    let padding = r * passes;
+    let prow = rows + padding;
+    padded.clear();
+    padded.resize(prow * W, 0.0);
+    padded[padding * W..].copy_from_slice(&buf[..rows * W]);
+    let (prows, _) = padded.as_chunks_mut::<W>();
+    let mut prev_start = padding;
+    for p in 1..=passes {
+        let mut s = [0f64; W];
+        let mut start = padding as isize - 2 * (r * p) as isize;
+        let mut stop = start + (rows + 2 * padding) as isize;
+        start = start.max(0);
+        stop = stop.min(prow as isize);
+        let tail = stop.min(prow as isize - 2 * r as isize);
+        let pre_end = (start + 2 * r as isize).min(prow as isize);
+        let (start, stop) = (start as usize, stop.max(0) as usize);
+        let tail = tail.max(start as isize) as usize;
+        for row in &prows[prev_start..(pre_end as usize).max(prev_start)] {
+            for k in 0..W {
+                s[k] += row[k] as f64;
+            }
+        }
+        for i in start..tail {
+            // Row `i + 2r` is read before row `i` is written, as in the
+            // split borrow of the general path.
+            let x = prows[i + 2 * r];
+            let c = &mut prows[i];
+            for k in 0..W {
+                s[k] += x[k] as f64;
+                let prev = c[k];
+                c[k] = s[k] as f32;
+                s[k] -= prev as f64;
+            }
+        }
+        for c in &mut prows[tail..stop.max(tail)] {
+            for k in 0..W {
+                let prev = c[k];
+                c[k] = s[k] as f32;
+                s[k] -= prev as f64;
+            }
+        }
+        prev_start = start;
+    }
+    let scale = powi_f32(d as f32, passes);
+    for (out, &v) in buf[..rows * W].iter_mut().zip(&padded[..rows * W]) {
         *out = v / scale;
     }
 }
@@ -1599,6 +1688,63 @@ mod tests {
 
     fn bits(values: &[f32]) -> Vec<u32> {
         values.iter().map(|v| v.to_bits()).collect()
+    }
+
+    /// Issue #448: the fixed-width dispatch of `box_filter_axis0_with` gives
+    /// the bits of the general lane path for every width, radius and pass
+    /// count, on noise and on the weight and zeroed-data arrays that
+    /// `masked_gaussian_filter` builds from flags, with buffers reused
+    /// across shapes.
+    #[test]
+    fn fixed_width_box_filter_equals_lane_path() {
+        let (mut padded, mut acc) = (Vec::new(), Vec::new());
+        let (mut padded_ref, mut acc_ref) = (Vec::new(), Vec::new());
+        let widths = (1..=64).chain([65, 255, 256, 257]);
+        let mut cases = 0;
+        for cols in widths {
+            for &rows in &[1usize, 2, 3, 7, 30, 256, 301] {
+                for &(r, passes) in &[(1usize, PASSES), (5, PASSES), (40, PASSES), (3, 1), (2, 5)] {
+                    let seed = (cols * 1009 + rows * 31 + r * 7 + passes) as u64;
+                    let (data, flags) = noise(rows * cols, seed);
+                    let weight: Vec<f32> =
+                        flags.iter().map(|&f| if f { 0.0 } else { 1.0 }).collect();
+                    let zeroed: Vec<f32> = data
+                        .iter()
+                        .zip(&flags)
+                        .map(|(&v, &f)| if f { 0.0 } else { v })
+                        .collect();
+                    for input in [&data, &weight, &zeroed] {
+                        let mut expected = input.clone();
+                        box_filter_axis0_lanes(
+                            &mut expected,
+                            rows,
+                            cols,
+                            r,
+                            passes,
+                            &mut padded_ref,
+                            &mut acc_ref,
+                        );
+                        let mut got = input.clone();
+                        box_filter_axis0_with(
+                            &mut got,
+                            rows,
+                            cols,
+                            r,
+                            passes,
+                            &mut padded,
+                            &mut acc,
+                        );
+                        assert_eq!(
+                            bits(&got),
+                            bits(&expected),
+                            "rows {rows} cols {cols} r {r} passes {passes}"
+                        );
+                        cases += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(cases, 68 * 7 * 5 * 3);
     }
 
     #[test]
