@@ -53,18 +53,21 @@ def test_the_plan_finds_the_secondary_block():
     terms = _terms()
     plan = cal_chain.concurrent_plan(terms, cache=_Cache())
     assert plan == {"first": 3, "stop": 6, "spawn": 7, "fields": [0]}
+    # A polarisation term that pre-applies Gsec leaves Asec and F to the block.
+    plan = cal_chain.concurrent_plan(_terms(pol_preapply=("K", "Gsec", "B")), cache=_Cache())
+    assert plan == {"first": 4, "stop": 6, "spawn": 7, "fields": [0]}
 
 
 @pytest.mark.parametrize(
     "why",
-    ["overlap", "pol uses Gsec", "no cache", "solver flags", "env off", "extend late"],
+    ["overlap", "pol uses F", "no cache", "solver flags", "env off", "extend late"],
 )
 def test_the_plan_refuses_what_is_not_independent(why, monkeypatch):
     terms, kw = _terms(), {"cache": _Cache()}
     if why == "overlap":
         terms = _terms(pol_fields=(1,))
-    elif why == "pol uses Gsec":
-        terms = _terms(pol_preapply=("K", "Gsec", "B"))
+    elif why == "pol uses F":  # the last term of the block: nothing left
+        terms = _terms(pol_preapply=("K", "F", "B"))
     elif why == "no cache":
         kw["cache"] = None
     elif why == "solver flags":
