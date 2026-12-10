@@ -11,11 +11,11 @@ the release notes are the section of this file for that version.
 
 - MS writer (issue #442): a tiled column put no longer builds a run list per row and looks each run's tile up; a
   cell's spans per tile are computed once per cell and tile shape and copied with one tile lookup per row and tile
-  (FLAG: 64 spans per row instead of 4,096 runs), and `put_bits` packs eight booleans per multiply. Table files are
+  (one span per tile row instead of one run per channel for FLAG), and `put_bits` packs eight booleans per multiply. Table files are
   byte-identical: dev-cal (`--stages flag calibrate apply`) `differences: []` in three rounds, dev-smoke equal except
   the extension hash and worktree path in two summaries. Cut timings, nash, shared 9 slots, means of 3: FLAG `putcol`
   in the flag stage dev-cal 87.1 -> 5.0 s, dev-smoke 12.8 -> 1.1 s; dev-cal flag 542.6 -> 504.2 s, calibrate 852.9 ->
-  775.2 s, apply 165.4 -> 120.5 s; dev-smoke apply 28.9 -> 21.3 s (`research/results/writer-spans/README.md`).
+  775.2 s, apply 165.4 -> 120.5 s (-20 % without one slow main run); dev-smoke apply 28.9 -> 21.3 s (`research/results/writer-spans/README.md`).
 - Apply (issue #450): with `data.processes: 1` the CASA apply overlaps each row chunk's correction (on a worker
   thread) with the write of the chunk before and the read of the chunk after (`core_tasks.overlapped`, the loop of
   #174's flag overlap), and P's CASA-frame angle tables compute the antenna-independent apparent place once per field

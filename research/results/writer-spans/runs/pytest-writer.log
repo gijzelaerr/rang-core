@@ -1,0 +1,9 @@
+sssss..ssss.........s......s......s................                      [100%]
+=========================== short test summary info ============================
+SKIPPED [4] tests/test_core_ms_write.py:32: /home/gijs/Worktrees/rang/writer-spans-check/outputs/tv-caracal-wsl-20261029-01/original.ms not present
+SKIPPED [1] tests/test_core_ms_write.py:32: /home/gijs/Worktrees/rang/writer-spans-check/outputs/luno-solve-20261029-02/work.ms not present
+SKIPPED [4] tests/test_core_ms_write.py:193: frozen E3 oracle run not present
+SKIPPED [1] tests/test_e4_table_create.py:212: no E4 check run in outputs/
+SKIPPED [1] tests/test_e5_table_writer_rest.py:197: no E5 oracle run on disk
+SKIPPED [1] tests/test_e6_table_writer_final.py:176: no E6 oracle run on disk
+39 passed, 12 skipped in 7.96s

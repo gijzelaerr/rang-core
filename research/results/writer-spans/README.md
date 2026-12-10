@@ -23,8 +23,9 @@ phase lines, the quick check's log) are in `runs/`.
      The pattern is grouped by tile in first-touch order, and runs contiguous
      in both the tile and the cell are merged.
    - For a 2-d cell whose tile spans the correlations (FLAG, DATA), each tile
-     is now one span per row. FLAG at 64 channels per tile has 64 spans per
-     row instead of 4,096 runs, so one tile lookup per row and tile.
+     is now one span per row: one tile lookup per row and tile instead of one
+     run and lookup per channel. (The fixtures' FLAG tile shape was not read
+     out for this note, so no span count per row is given.)
    - `put_cells` makes the cube's file, offset, bucket size, column offset
      and grid only when the row's cube changes. It no longer clones the
      `TsmCube` (with its values record) per row.
@@ -53,10 +54,10 @@ phase lines, the quick check's log) are in `runs/`.
 | check | result |
 | --- | --- |
 | `cargo test --lib ms_write` (Windows, glacier) | 14 passed |
-| quick check on nash (`check_all.py --quick --no-lock` inside one 8-slot hold, worktree `writer-spans-check`): fmt, ruff, root and core tests (416 passed) and clippy, extension build and clippy, pytest (2,507 passed, 79 skipped), gain-hash gate, output-hash gate | PASS (`runs/check-quick.log`). The first attempt failed at the extension build: the pre-made 3.13 venv had no maturin (`runs/check-quick-1.DONE`). It passed after maturin 1.16.0 was installed |
+| quick check on nash (`check_all.py --quick --no-lock` inside one 8-slot hold, worktree `writer-spans-check`): fmt, ruff, root and core tests (416 passed) and clippy, extension build and clippy, pytest (2,507 passed, 79 skipped), gain-hash gate, output-hash gate | PASS (`runs/check-quick.log`). Two earlier attempts failed before testing anything: the first in 4 s in the lane worktree, whose 3.12 venv cannot resolve the docs extra (sphinx 9.2 needs Python 3.13); the second at the extension build, because the pre-made 3.13 venv of `writer-spans-check` had no maturin (`runs/check-quick-1.DONE`). It passed after maturin 1.16.0 was installed |
 | CI on the branch push (tests, docs) | green |
 | `dev_bench.py dev-cal --stages flag calibrate apply`, 3 rounds (apply targets gcal / fcal+xcal, `dev-cal-targets.json`, as #450) | `differences: []` in all three rounds |
-| `dev_bench.py dev-smoke` (flag, calibrate, apply, image, selfcal), 3 rounds | 2 differences each round: `image/summary.json`, `selfcal/summary.json`. `recheck.py` swaps the worktree path in `_stable` of both, which leaves only `gemclean_sha256`, the hash of the extension binary, whose Rust changed. Every MS file after every stage, every table, FITS image and the flag, calibrate and apply summaries are equal |
+| `dev_bench.py dev-smoke` (flag, calibrate, apply, image, selfcal), 3 rounds | 2 differences each round: `image/summary.json`, `selfcal/summary.json`. `recheck.py` (`runs/recheck.log`) swaps the worktree path in `_stable` of both, which leaves only `gemclean_sha256`, the hash of the extension binary, whose Rust changed. Every MS file after every stage, every table, FITS image and the flag, calibrate and apply summaries are equal |
 
 ## Cut timings (wall s per stage, `runs/<arm>/bench.json`; rounds run in order m1 b1 m2 b2 m3 b3 within each lane)
 
@@ -72,12 +73,14 @@ included. The two lanes ran at the same time.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | main 1 / 2 / 3 | 543.0 / 539.6 / 545.2 | 862.2 / 851.2 / 845.2 | 154.0 / 194.9 / 147.2 | 87.4 / 87.1 / 86.8 | 87.6 / 86.7 / 88.1 | 58.4 / 58.5 / 57.9 | 33.9 / 33.0 / 30.4 |
 | branch 1 / 2 / 3 | 519.2 / 503.2 / 490.2 | 790.7 / 774.3 / 760.5 | 119.8 / 122.6 / 119.1 | 5.0 / 5.1 / 5.0 | 51.1 / 34.3 / 32.9 | 2.9 / 3.0 / 2.9 | 10.6 / 10.4 / 10.8 |
-| mean change | 542.6 -> 504.2 (-7.1 %) | 852.9 -> 775.2 (-9.1 %) | 165.4 -> 120.5 (-27 %) | 87.1 -> 5.0 (17x) | 87.5 -> 39.4 | 58.3 -> 2.9 (20x) | 32.4 -> 10.6 (3x) |
+| mean change | 542.6 -> 504.2 (-7.1 %) | 852.9 -> 775.2 (-9.1 %) | 165.4 -> 120.5 (-27 %; -20 % without main run 2) | 87.1 -> 5.0 (17x) | 87.5 -> 39.4 | 58.3 -> 2.9 (20x) | 32.4 -> 10.6 (3x) |
 
-The flag kernel took 421-425 s on main and 426-438 s on the branch.
+Main's apply run 2 (194.9 s) is an outlier; without it main's apply mean
+is 150.6 s and the fall 20 %. The flag kernel took 421-425 s on main and
+426-438 s on the branch.
 `write_rows` took 45.4 / 35.4 / 38.1 s on main and 10.8 / 37.5 / 11.6 s on
-the branch. It is main-thread time, partly spent waiting while the kernel
-runs on the worker (#174's overlap), so it is noisy. In calibrate (rounds 1
+the branch. It is noisy; a likely cause, not verified, is that with #174's
+overlap the main thread's writes share the host with the kernel's threads. In calibrate (rounds 1
 and 3) the `putcol` of FLAG fell 58 -> 3 s, CORRECTED_DATA 41 -> 21 s and
 MODEL_DATA 15 -> 5 s, with its kernel at 102 s in both arms. That is the
 stage's 77 s.
@@ -116,7 +119,13 @@ full-size timing belongs to the next release gate.
 
 ## For the coordinator
 
-- Branch `writer-spans` (cc298943 code; this note on top), based on main
+- Branch `writer-spans` (cc298943 code; this note on top).
+- The writer's casacore comparisons skip on nash: no frozen E3-E6 oracle
+  runs or archive MSs there (`runs/pytest-writer.log`, 39 passed, 12
+  skipped). The byte-identity evidence here is the dev fixtures' (the range
+  path of flag, calibrate and apply) and the unit tests. The full local
+  check, where those oracles exist, is left to the merge check.
+  covers the whole-column and single-cell paths., based on main
   dfdeffbd. It touches only `core/src/ms_write.rs`, not `core/src/ms.rs`
   (#439). Ready to merge on ordinary checks. The full local check
   (archives, oracles) is left to the coordinator's merge check.
