@@ -98,7 +98,7 @@ task); other fields, bands or settings; which arm is closer to the true flux
 - **References copied into the run root** (read only, for the reported
   diagnostics of section 6): flux-gap-65's O-ws final MFS images (reproduction
   of O\*), flux-gap-2's g13 final MFS images (GeMClean `-padding 1.3` on O-ws's
-  calibrated MS).
+  calibrated MS; replaced by Xg13, amendment 1).
 
 ## 4. Measures
 
@@ -187,3 +187,15 @@ Stop rules: run root under 200 GB (base 21 GB, two run MS of about 50 GB, the
 score MS of about 25 GB); `quota -s` before the copies (quota 10,240 G). An arm
 that fails twice ends the task with what ran. The run MS copies are deleted
 only after F1 and the scoring have read them.
+
+## Amendment 1 (2026-12-10, before any run; not post hoc)
+
+Section 6's "calibration only" diagnostic named flux-gap-2's g13 images, which
+were deleted with flux-gap-2's run root after its merge. It is replaced, before
+any run of this task: **Xg13** is GeMClean with R+'s final-image argv (from R+'s
+`summary.json`, only `-name` and the MS changed; it carries `-padding 1.3`) on
+this task's O\* run MS (QuartiCal's round-2 CORRECTED_DATA and flags), as
+flux-gap-65's `cross.sh` made Xg (`results/flux-gap-65-repeat/xg13.sh`, a
+16-slot hold at 20 GB). Pairs, reported only: R+ against Xg13 (calibration
+only, same imager and settings) and Xg13 against O\* (imager only, same
+calibration). Nothing in section 5 changes.

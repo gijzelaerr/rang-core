@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # flux-gap-65-repeat (research/flux-gap-65-repeat.md section 7, stage 3): venv,
 # inputs, config check, arm R+ then arm O*, validity V, F1, #65's scoring, the
-# flux pairs. Every heavy step in its own heavy_lock hold, normal priority,
+# flux pairs and amendment 1's Xg13. Every heavy step in its own heavy_lock hold, normal priority,
 # nice 19 ionice -c3. Writes $R/DONE or $R/FAILED (with the failing step).
 # Run detached: nohup setsid chain.sh WORKTREE < /dev/null > $R/chain.out 2>&1 &
 set -uo pipefail
@@ -63,7 +63,12 @@ step=flux; log "flux pairs"
 lock 4 8 nice -n 19 ionice -c3 /usr/bin/time -v -o "$R/res/time-flux.txt" \
   "$PY" "$FG/flux.py" pair "$rp" "$o" "$SRC" "$R/res/Rp-O.json" > "$R/res/Rp-O.out" 2>&1
 lock 4 8 nice -n 19 ionice -c3 "$PY" "$FG/flux.py" pair "$o" "$R/ref/Ows65/img-3" "$SRC" "$R/res/O-O65.json" > "$R/res/O-O65.out" 2>&1
-lock 4 8 nice -n 19 ionice -c3 "$PY" "$FG/flux.py" pair "$rp" "$R/ref/g13/image" "$SRC" "$R/res/Rp-g13.json" > "$R/res/Rp-g13.out" 2>&1
+if [ ! -f "$R/cross/Xg13/image-MFS-image.fits" ]; then
+  step=Xg13; log Xg13
+  lock 16 20 nice -n 19 ionice -c3 "$H/xg13.sh" > "$R/res/xg13.out" 2>&1
+fi
+lock 4 8 nice -n 19 ionice -c3 "$PY" "$FG/flux.py" pair "$rp" "$R/cross/Xg13/image" "$SRC" "$R/res/Rp-Xg13.json" > "$R/res/Rp-Xg13.out" 2>&1
+lock 4 8 nice -n 19 ionice -c3 "$PY" "$FG/flux.py" pair "$R/cross/Xg13/image" "$o" "$SRC" "$R/res/Xg13-O.json" > "$R/res/Xg13-O.out" 2>&1
 lock 4 8 nice -n 19 ionice -c3 "$PY" "$S65/score.py" final "$o" "$R/ref/Ows65/img-3" \
   "$H/../selfcal-strategy/runs/sources.json" "$R/res/final-O-O65.json" > "$R/res/final-O-O65.out" 2>&1
 log "chain done"
