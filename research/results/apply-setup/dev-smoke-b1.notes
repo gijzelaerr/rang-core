@@ -1,0 +1,8 @@
+start 2026-12-10T16:17:54Z load 10.82 10.36 10.13 commit cd645a38
+dev-smoke flag: rc 0, 81.9 s
+dev-smoke calibrate: rc 0, 130.9 s
+dev-smoke apply: rc 0, 20.0 s
+dev-smoke image: rc 0, 64.2 s
+dev-smoke selfcal: rc 0, 69.5 s
+7 differences from /home/gijs/rang-data/outputs/20261210-apply-setup/runs/dev-smoke-m1/bench.json
+rc 0 end 2026-12-10T16:26:25Z load 14.10 14.37 12.38

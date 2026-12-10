@@ -26,6 +26,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
+  adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
+  (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).
+  Creating a flag version takes 1.8 -> 0.25 s on dev-smoke and 3.3 -> 0.43 s on dev-cal, every flag-version save
+  uses 1.4-3.2 s less CPU, and the apply stage's wall is unchanged within host noise (cut timings, nash). The issue's
+  two 8 s parts were one save counted twice by an earlier probe. `tools/dev_bench.py` now also hashes and compares
+  each stage's `<ms>.flagversions`.
 - MS writer (issue #442): a tiled column put no longer builds a run list per row and looks each run's tile up; a
   cell's spans per tile are computed once per cell and tile shape and copied with one tile lookup per row and tile
   (one span per tile row instead of one run per channel for FLAG), and `put_bits` packs eight booleans per multiply. Table files are
