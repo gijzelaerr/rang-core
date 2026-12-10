@@ -366,7 +366,16 @@ def _apply_chunk(source, start, nrow, ctxs):
     chunk, with per group (None where it has no row) the counts and the
     uncovered (table, field, spw). None when no group has a row in the chunk
     (with `fresh`, a partial of DATA's values and no FLAG). Never writes.
-    Each group's rows get what its own `_apply_rows` pass would give them."""
+    Each group's rows get what its own `_apply_rows` pass would give them.
+    `_read_chunk`, `_compute_chunk` and `_keep_old` in turn (issue #450)."""
+    inputs = _read_chunk(source, start, nrow, ctxs)
+    return _keep_old(source, _compute_chunk(inputs, ctxs), ctxs[0].column)
+
+
+def _read_chunk(source, start, nrow, ctxs):
+    """Every read of `_apply_chunk` but the old values of rows a table does
+    not cover (`_keep_old`): the inputs of `_compute_chunk`, which reads no
+    MS, so it may run on another thread than `source`'s (issue #450)."""
     from .core_chunks import _getter
 
     read = _getter(source)
@@ -386,31 +395,22 @@ def _apply_chunk(source, start, nrow, ctxs):
             sel &= np.isin(scans, ctx.scan)
         sels.append(sel)
     union = np.logical_or.reduce(sels)
+    inputs = {"start": int(start), "nrow": int(nrow), "c": c, "sels": sels}
     if not union.any():
-        if not fresh:
-            return None
-        return {
-            "start": int(start),
-            "out": _data_values(read, start, nrow),
-            "flag": None,
-            "weight": None,
-            "wspec": None,
-            "groups": [None] * len(ctxs),
-        }
-    data = read("DATA", start, nrow)
-    flag = read("FLAG", start, nrow)
-    if fresh:
-        out = np.array(data, np.complex64)  # clearcal's copy of DATA
-    elif union.all():
-        out = np.empty(data.shape, np.complex64)  # filled below
-    else:
-        out = read(column, start, nrow)
-    new_flag = flag.copy()
-    weights = None
+        inputs["empty"] = True
+        inputs["values"] = _data_values(read, start, nrow) if fresh else None
+        return inputs
+    inputs["empty"] = False
+    inputs["all"] = bool(union.all())
+    inputs["data"] = read("DATA", start, nrow)
+    inputs["flag"] = read("FLAG", start, nrow)
+    inputs["old"] = None
+    if not fresh and not inputs["all"]:
+        inputs["old"] = read(column, start, nrow)
+    inputs["weights"] = None
     # read only where a group with calwt has rows, as its own pass would
-    weighted = any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels))
-    if weighted:
-        weights = {
+    if any(ctx.write_weights and sel.any() for ctx, sel in zip(ctxs, sels)):
+        inputs["weights"] = {
             "sigma": read("SIGMA", start, nrow),
             "sigsp": (
                 read("SIGMA_SPECTRUM", start, nrow) if first.sigma_spectrum else None
@@ -418,9 +418,77 @@ def _apply_chunk(source, start, nrow, ctxs):
             "weight": read("WEIGHT", start, nrow),
             "wspec": read("WEIGHT_SPECTRUM", start, nrow) if first.spectrum else None,
         }
+    return inputs
+
+
+def _keep_old(source, part, column):
+    """`part` with the old values of the output column written into the rows
+    a table did not cover, when `_compute_chunk` held no old value there
+    (`part['keep']`, removed here with `part['nrow']`). Reads `source`, so
+    it runs on the thread that owns it, before the chunk is written."""
+    if part is None:
+        return None
+    idx = part.pop("keep", None)
+    nrow = part.pop("nrow", None)
+    if idx is not None:
+        from .core_chunks import _getter
+
+        part["out"][idx] = _getter(source)(column, part["start"], nrow)[idx]
+    return part
+
+
+def _inline_partials(w, chunks, ctxs, overlap=True):
+    """`_apply_chunk`'s partials of `chunks` in order, in this process: with
+    `overlap` (and two chunks or more, no profile open: its timers are not
+    thread-safe) chunk i is corrected on a worker thread while this thread,
+    the one that owns `w`, hands back chunk i-1 for writing and reads chunk
+    i+1 (`core_tasks.overlapped`, issue #450). The partials are those of the
+    serial loop."""
+    from . import core_profile
+
+    column = ctxs[0].column
+    if not overlap or len(chunks) < 2 or core_profile.active():
+        for start, nrow in chunks:
+            yield _apply_chunk(w, start, nrow, ctxs)
+        return
+    for part in core_tasks.overlapped(
+        chunks,
+        lambda chunk: _read_chunk(w, chunk[0], chunk[1], ctxs),
+        lambda chunk, inputs: _compute_chunk(inputs, ctxs),
+    ):
+        yield _keep_old(w, part, column)
+
+
+def _compute_chunk(inputs, ctxs):
+    """`_apply_chunk`'s partial from the inputs `_read_chunk` gave, with
+    `keep` (the row indices for `_keep_old`, or None) and `nrow`. Reads no
+    MS (issue #450)."""
+    first = ctxs[0]
+    fresh = first.fresh
+    start, nrow, c, sels = (inputs[k] for k in ("start", "nrow", "c", "sels"))
+    if inputs["empty"]:
+        if not fresh:
+            return None
+        return {
+            "start": start,
+            "out": inputs["values"],
+            "flag": None,
+            "weight": None,
+            "wspec": None,
+            "groups": [None] * len(ctxs),
+        }
+    data, flag, weights = inputs["data"], inputs["flag"], inputs["weights"]
+    if fresh:
+        out = np.array(data, np.complex64)  # clearcal's copy of DATA
+    elif inputs["all"]:
+        out = np.empty(data.shape, np.complex64)  # filled below
+    else:
+        out = inputs["old"]
+    new_flag = flag.copy()
+    weighted = weights is not None
     # rows of an existing column that keep their old value, when `out`
     # was not read from it
-    keep = [] if union.all() and not fresh else None
+    keep = [] if inputs["all"] and not fresh else None
     groups = []
     for ctx, sel in zip(ctxs, sels):
         if not sel.any():
@@ -435,16 +503,15 @@ def _apply_chunk(source, start, nrow, ctxs):
                 "uncovered": sorted(uncovered),
             }
         )
-    if keep:
-        idx = np.concatenate(keep)
-        out[idx] = read(column, start, nrow)[idx]
     return {
-        "start": int(start),
+        "start": start,
         "out": out,
         "flag": new_flag,
         "weight": weights["weight"] if weighted else None,
         "wspec": weights["wspec"] if weighted else None,
         "groups": groups,
+        "keep": np.concatenate(keep) if keep else None,
+        "nrow": nrow,
     }
 
 
@@ -805,7 +872,7 @@ def applycal_groups(
         if executor.inline or paths is None:
             # In this process (tables given as CalTables have no path a
             # worker could read; research/chunk-task-api-1b.md 1.1).
-            partials = (_apply_chunk(w, start, nrow, ctxs) for start, nrow in chunks)
+            partials = _inline_partials(w, chunks, ctxs, executor.overlap)
         else:
             specs = core_tasks.plan_apply_casa(ms, chunks, ctxs, paths)
             partials = executor.map(specs, w)

@@ -1,0 +1,27 @@
+== dev-smoke old
+cal_pol /home/gijs/rang-data/outputs/20261210-apply-overlap/old/cal_pol_old.py
+field 0: 31 times 1.189 s sha 9124032772f92f81
+field 1: 16 times 0.810 s sha 96609b5eddf0d4d0
+field 2: 30 times 1.054 s sha 4b417c261518c89e
+field 3: 76 times 2.060 s sha c056bcebd838e486
+total 5.114 s
+== dev-smoke new
+cal_pol /home/gijs/Worktrees/rang/apply-overlap/python/rang/cal_pol.py
+field 0: 31 times 0.030 s sha 9124032772f92f81
+field 1: 16 times 0.024 s sha 96609b5eddf0d4d0
+field 2: 30 times 0.029 s sha 4b417c261518c89e
+field 3: 76 times 0.053 s sha c056bcebd838e486
+total 0.136 s
+== dev-cal old
+cal_pol /home/gijs/rang-data/outputs/20261210-apply-overlap/old/cal_pol_old.py
+field 0: 151 times 3.400 s sha 4738e86617ae49e2
+field 1: 75 times 1.913 s sha e8dfd4a65b0d87f3
+field 2: 60 times 1.637 s sha e2b144695c4a546f
+total 6.951 s
+== dev-cal new
+cal_pol /home/gijs/Worktrees/rang/apply-overlap/python/rang/cal_pol.py
+field 0: 151 times 0.078 s sha 4738e86617ae49e2
+field 1: 75 times 0.044 s sha e8dfd4a65b0d87f3
+field 2: 60 times 0.039 s sha e2b144695c4a546f
+total 0.161 s
+ANGLES_DONE
