@@ -26,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core config check` (#324, #327, #329, #333): reports every problem at once (refusals, missing files and
+  the MS checks together; checks that need resolved fields are named as "not checked" instead of hidden); one
+  bad term type gives one error, not one per reference to its list's names, and references to a missing term
+  name collapse into one line; refuses a `flag.column` or explicit `image.column` the MS lacks unless an earlier
+  stage of the run writes it; `--all` help and docs now say it checks for every stage. Messages and checks
+  only, no output changes.
 - MS reader (issue #439, second step): numeric tiled columns read for rows in ascending order (ranges and the stages'
   row lists) no longer pass through a tile buffer: each tile's runs of the requested rows are read with one vectored
   read straight into the output cells (gaps into one reused scratch buffer), and only the span between the first and

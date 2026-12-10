@@ -25,8 +25,9 @@ reach the core:
 | `rang.formats` | the file formats of the tools the core replaces: CASA calibration tables, flag versions, sky models |
 | `rang.notebook` | the tutorials' plot, table and steering functions |
 
-What the chain refuses is listed by `rang-core config check CONFIG --all`
-(for one MS: `rang-core config check CONFIG MS --all`); the data it refuses
+What the chain refuses in a configuration is reported by
+`rang-core config check CONFIG --all`, which checks it for every stage (for
+one MS: `rang-core config check CONFIG MS --all`); the data it refuses
 are the cases of {gh}`research/w4-unsupported.md`.
 
 The stage drivers (`core_injections`, `core_actions`, `core_prospective`,

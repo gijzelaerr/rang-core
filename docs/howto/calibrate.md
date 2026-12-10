@@ -301,4 +301,4 @@ on that cut (Q3 1.0001, Q2 0.9997, Q1 1.0002;
 
 `solnorm: true`, `calmode: a`, `gainfield` on pre-applied tables, `complex`
 mixed with K, G, B, A or F; `preavg` on Xf and Df is not ported. `rang-core config check
---all CONFIG` lists everything refused.
+--all CONFIG` refuses those the configuration sets, for every stage.

@@ -26,7 +26,7 @@ INTRO = """\
 YAML configuration (schema `rang-config`, version 1; every key and default
 is listed under `config` below) drives every stage. The commands validate
 the whole configuration first and refuse what is not implemented yet
-(`rang-core config check --all CONFIG` lists it). Today `flag` runs the Tricolour port and
+(`rang-core config check --all CONFIG` checks the configuration for every stage). Today `flag` runs the Tricolour port and
 writes FLAG, `calibrate` writes calibrator models (setjy, manual, lsm) to
 MODEL_DATA and either solves the `complex` term into a QuartiCal gain store
 or runs CARACal's K, G, B, A and F terms in order into CASA tables, its A
@@ -164,9 +164,7 @@ def page():
         )
     parts.append(_block("`listobs`", "rang-core listobs -h", _help("listobs")))
     parts.append(_block("`flagdata`", "rang-core flagdata -h", _help("flagdata")))
-    parts.append(
-        _block("`lightcurve`", "rang-core lightcurve -h", _help("lightcurve"))
-    )
+    parts.append(_block("`lightcurve`", "rang-core lightcurve -h", _help("lightcurve")))
     parts.append(_block("`mcp`", "rang-core mcp -h", _help("mcp")))
     parts.append(_block("`watch`", "rang-core watch -h", _help("watch")))
     parts.append(_block("`spool`", "rang-core spool -h", _help("spool")))

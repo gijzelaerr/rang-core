@@ -561,7 +561,53 @@ def preflight(config, info, stages):
         else:
             resolved.append(item)
     problems += _selection_problems(config, info, resolved)
-    if "apply" in stages and not problems:
+    # Every check that needs only the configuration and the MS's tables runs
+    # whatever else failed; the ones below `ready` need supported data and
+    # resolved, non-empty field lists, and are named as not checked when
+    # those failed (issue #324).
+    ready = not problems
+    problems += column_problems(config, info, stages)
+    problems += refant_problems(config, info["antennas"], stages)
+    if "calibrate" in stages:
+        model = config["calibrate"]["model"]
+        if model["source"] == "column" and model["column"] not in info["columns"]:
+            problems.append(
+                f"calibrate.model.column: {info['ms']} has no {model['column']} "
+                "(write a calibrator model with model.source setjy, manual or lsm, "
+                "or MODEL_DATA from an image with image.write_model: true)"
+            )
+    if ready:
+        problems += _dependent_problems(config, info, stages)
+    else:
+        skipped = ["the memory estimate"]
+        if "apply" in stages:
+            skipped.insert(0, "complex-term transfer (apply)")
+        if "calibrate" in stages:
+            cal = config["calibrate"]
+            skipped[:0] = [
+                text
+                for text, used in (
+                    ("setjy model", cal["model"]["source"] == "setjy"),
+                    ("polcal model", bool(cal["polcal"]["terms"])),
+                    (
+                        "refant: auto",
+                        uses_chain(config) and cal_refant.uses_auto(config),
+                    ),
+                )
+                if used
+            ]
+        problems.append(
+            f"not checked: {', '.join(skipped)}; they need the problems above "
+            "fixed first"
+        )
+    if problems:
+        raise Refused("\n".join(problems))
+
+
+def _dependent_problems(config, info, stages):
+    """`preflight`'s checks that need supported data and resolved fields."""
+    problems = []
+    if "apply" in stages:
         solved = complex_fields(config, info)
         for i, target in enumerate(config["apply"]["targets"]):
             fields = resolve_fields(
@@ -579,24 +625,50 @@ def preflight(config, info, stages):
                         "G and F terms to transfer gains"
                     )
     if "calibrate" in stages:
-        model = config["calibrate"]["model"]
-        if model["source"] == "column" and model["column"] not in info["columns"]:
-            problems.append(
-                f"calibrate.model.column: {info['ms']} has no {model['column']} "
-                "(write a calibrator model with model.source setjy, manual or lsm, "
-                "or MODEL_DATA from an image with image.write_model: true)"
-            )
-        if not problems:
-            problems += _setjy_problems(config, info)
-        if not problems:
-            problems += _polcal_problems(config, info)
-        if not problems and uses_chain(config):
+        problems += _setjy_problems(config, info)
+        problems += _polcal_problems(config, info)
+        if uses_chain(config):
             problems += cal_refant.problems(config, info["ms"])  # task E0
-    problems += refant_problems(config, info["antennas"], stages)
-    if not problems:
-        problems += memory_problems(config, info, stages)
-    if problems:
-        raise Refused("\n".join(problems))
+    problems += memory_problems(config, info, stages)
+    return problems
+
+
+def column_problems(config, info, stages):
+    """[message] for each data column a stage reads that the MS lacks and no
+    earlier stage of this run writes (issue #329): `flag.column`, an explicit
+    `image.column` (apply writes `apply.column`; calibrate writes MODEL_DATA
+    when it writes a model). `calibrate.model.column` is checked by
+    `preflight`, `calibrate.polcal.model.column` by `_polcal_problems`; the
+    selfcal columns depend on the run directory's state and are checked by
+    the stage."""
+    have = set(info["columns"])
+    out = []
+    if "flag" in stages and config["flag"]["column"] not in have:
+        out.append(f"flag.column: {info['ms']} has no {config['flag']['column']}")
+    column = config["image"]["column"]
+    if "image" in stages and column != "auto":
+        written = set()
+        if "apply" in stages:
+            written.add(config["apply"]["column"])
+        if "calibrate" in stages and _writes_model(config):
+            written.add("MODEL_DATA")
+        if column not in have | written:
+            out.append(
+                f"image.column: {info['ms']} has no {column}, and no earlier stage "
+                "of this run writes it"
+            )
+    return out
+
+
+def _writes_model(config):
+    """Whether calibrate writes MODEL_DATA: a setjy, manual or lsm model, or
+    an nrao or pb2013 polcal model."""
+    cal = config["calibrate"]
+    polcal = cal["polcal"]["model"]["source"]
+    return cal["model"]["source"] in ("setjy", "manual", "lsm") or polcal in (
+        "nrao",
+        "pb2013",
+    )
 
 
 def refant_problems(config, antennas, stages):
@@ -1152,27 +1224,54 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
     Validates `config_path` for `stages` (default `run.stages`; every stage
     with `all_stages`) and, given `ms`, resolves its fields against that MS
     and runs the preflight. Reads only. Raises ConfigError, Refused or
-    OSError, as the command reports them (also used by `rang.mcp_tools`)."""
+    OSError, as the command reports them (also used by `rang.mcp_tools`).
+
+    Every problem is reported at once (issue #324): schema errors stop the
+    check, as the values the rest reads are then not known, and say what was
+    not checked; past them the refusals, the input files and the MS are all
+    checked and raised together (ConfigError when there is a refusal, else
+    Refused)."""
     raw = core_config.load(config_path)
     config, errors = core_config.resolve(raw)
+    source = Path(config_path)
     if errors:
-        raise core_config.ConfigError(errors, source=Path(config_path))
+        rest = "the refusals and the input files" + (" and the MS" if ms else "")
+        raise core_config.ConfigError(
+            errors,
+            source=source,
+            skipped=f"{rest}; they need the configuration errors fixed first",
+        )
     stages = (
         list(core_config.STAGES)
         if all_stages
         else (list(stages or ()) or list(config["run"]["stages"]))
     )
-    config = core_config.validate(raw, stages, source=Path(config_path))
-    missing = _missing_model_files(config, config_path, stages)
-    if missing:
-        raise Refused("; ".join(missing))
-    warnings = []
-    if ms and is_store(ms):
-        inspect_store(config, config_path, ms, stages)
-    elif ms:
-        info = inspect_ms(ms)
-        preflight(config, info, stages)
-        warnings = list(scope_warnings(info))
+    refused = core_config.refusals(config, stages)
+    required = [(r.path, r.text) for r in refused if not r.task]
+    refused = [r for r in refused if r.task]
+    problems = _missing_model_files(config, config_path, stages)
+    warnings, skipped = [], None
+    if ms:
+        try:
+            if is_store(ms):
+                inspect_store(config, config_path, ms, stages)
+            else:
+                info = inspect_ms(ms)
+                warnings = list(scope_warnings(info))
+                preflight(config, info, stages)
+        except Refused as exc:
+            problems.append(str(exc))
+        except (KeyError, TypeError, ValueError, IndexError):
+            # A refused value the MS checks cannot read: report the refusals.
+            if not (required or refused):
+                raise
+            skipped = "the MS; it needs the refusals above fixed first"
+    if required or refused:
+        raise core_config.ConfigError(
+            required, refused, source=source, problems=problems, skipped=skipped
+        )
+    if problems:
+        raise Refused("\n".join(problems))
     return config, stages, warnings + booking_warnings(config)
 
 

@@ -436,7 +436,7 @@ class Tools:
                 "config": str(config),
                 "ms": str(ms) if ms else None,
                 "errors": [{"key": k, "text": t} for k, t in exc.errors],
-                "refusals": [str(r) for r in exc.refusals],
+                "refusals": [str(r) for r in exc.refusals] + exc.problems,
                 "report": exc.report(),
             }
         except (core_pipeline.Refused, OSError) as exc:
