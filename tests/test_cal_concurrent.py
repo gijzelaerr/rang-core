@@ -191,3 +191,45 @@ def test_an_error_in_the_child_fails_the_run(src, tmp_path, monkeypatch):
     with pytest.raises(Exception, match="nonsense|calmode"):
         _chain(ms, tmp_path / "tables", terms, [])
     assert not core_ms._KNOWN_ROWS
+
+
+@posix
+def test_skip_filled_b_is_the_same_serial_and_concurrent(src, tmp_path, monkeypatch):
+    """Issue #92 under #82: B (before the block) writes `<B>.filled.json` in
+    this process before the child spawns, and KCROSS and Df with
+    `skip_filled_b` give the same tables and step records either way."""
+    terms = [
+        dict(t, skip_filled_b=True) if t["type"] in ("KCROSS", "Df") else t
+        for t in _terms()
+    ]
+    arms = {}
+    for arm in ("serial", "concurrent"):
+        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        ms = shutil.copytree(src, tmp_path / arm / "x.ms")
+        lines = []
+        arms[arm] = (ms, _chain(ms, tmp_path / arm / "tables", terms, lines), lines)
+    (s_ms, s_res, s_log), (c_ms, c_res, c_log) = arms.values()
+    assert any("in a child process" in line for line in c_log)
+    assert not any("in a child process" in line for line in s_log)
+    for arm, res in (("serial", s_res), ("concurrent", c_res)):
+        steps = {s["name"]: s for s in res["steps"]}
+        path = tmp_path / arm / "tables" / "B.filled.json"
+        assert steps["B"]["filled_mask"] == str(path) and path.is_file()
+        assert "filled_mask" not in steps["Gsec"]
+        assert set(steps["Kcross"]["skip_filled_b"]) == {"b_tables", "channels"}
+        assert steps["Df"]["skip_filled_b"]["b_tables"] == ["B"]
+    assert (tmp_path / "serial/tables/B.filled.json").read_bytes() == (
+        tmp_path / "concurrent/tables/B.filled.json"
+    ).read_bytes()
+    assert list(s_res["tables"]) == list(c_res["tables"])
+    for name in s_res["tables"]:
+        same_table(
+            tmp_path / "serial/tables" / name, tmp_path / "concurrent/tables" / name
+        )
+    for name in COLUMNS:
+        assert _sha(s_ms, name) == _sha(c_ms, name), name
+    for key in ("Kcross", "Df"):
+        s = next(x for x in s_res["steps"] if x["name"] == key)
+        c = next(x for x in c_res["steps"] if x["name"] == key)
+        assert s["skip_filled_b"] == c["skip_filled_b"]
+        assert s["table_sha256"] == c["table_sha256"]
