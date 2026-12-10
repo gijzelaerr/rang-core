@@ -9,6 +9,22 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Behaviour changes (changes results)
+
+- Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
+  `selfcal.solver_flags.mode` takes a new default, `auto`: QuartiCal 0.2.7's `mad_flags` pass after each Sd solve
+  (`quartical`) when every `selfcal.terms` entry is Sd, and no pass otherwise. **Results change for every selfcal
+  whose terms are all Sd** and that did not set the key: the pass adds flags (0.26 % of the cells on #65's cut) before
+  each apply, so the later images, solves and FLAG change; the selfcal stage hash of such a configuration changes, so
+  a resumed run redoes selfcal. Nothing changes for the default terms (Sp, Sa), for mixes of Sd with Sp or Sa (not
+  measured, so not switched on) or with an explicit `mode`; their stage hashes are as before. `solver_flags: {mode:
+  off}` turns the pass off and gives 0.6.0's results and stage hash. Evidence: with the pass and `-padding 1.3`,
+  rang's selfcal gives CARACal's final image on #65's cut (`research/flux-gap-65-repeat.md`: matched, Q3 1.0001, Q2
+  0.9997, Q1 1.0002; flags Jaccard 0.992 against QuartiCal, `research/selfcal-madflags.md`). No gated reference
+  moved: the output-hash gate (A1 small, one Sp round), the gain-hash gate and the dev fixtures (Sp, Sa) run no Sd
+  selfcal. The selfcal summary gains `solver_flags` (the pass as run, and the configured mode) when the pass runs.
+
+### Changes
 - Calibrate (issue #82): the secondary section (Gsec, Asec, F) runs in a child process beside the polarisation
   solves when the resolved terms show they are independent (no shared table, disjoint fields, extendflags first);
   otherwise, and on Windows, with `RANG_CAL_CONCURRENT=0`, solver flags, workers or no field cache, serially as

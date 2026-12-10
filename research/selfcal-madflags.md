@@ -3,7 +3,13 @@
 Follow-up 1 of [flux-gap-65.md](flux-gap-65.md), 2026-12-07. Status at freeze:
 proposed, nothing implemented or run. Later changes are dated amendments.
 
-**Status now (2026-12-09): implemented (`selfcal.solver_flags`, off by default,
+**Default (2026-12-10, issue #436, owner decision):** on by default when every
+selfcal term is Sd (`selfcal.solver_flags.mode: auto`), after the matched
+repeat [flux-gap-65-repeat.md](flux-gap-65-repeat.md) read MATCHED. Sp and Sa
+rounds, and mixes of Sd with them, get no pass (not measured); `mode: off`
+gives the earlier results. Branch `madmax-default`.
+
+**Status at measurement (2026-12-09): implemented (`selfcal.solver_flags`, off by default,
 byte-identical) and measured. Frozen outcome: partial** (F1 same flags, Jaccard
 0.992; F2 open by 3.4 µJy against a ±2 µJy null). Post hoc, R+ against
 QuartiCal's own gains and flags (Xg) reads H1 at M0 0.99998. See the measured

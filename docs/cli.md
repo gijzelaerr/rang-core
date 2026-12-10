@@ -516,7 +516,7 @@ selfcal:
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
   solver_flags:
-    mode: "off"  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve; Sd terms only
+    mode: auto  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve, Sd terms only; auto (default): quartical when every term is Sd (CARACal's Fslope), off otherwise; off: no pass
     sigma: 10.0  # cell threshold (QuartiCal: threshold_bl)
     global_sigma: 10.0  # global threshold (QuartiCal: threshold_global)
   learned:
