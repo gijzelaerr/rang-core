@@ -26,6 +26,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
+  (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
+  cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
+  order, its other sources from the temporary file. With several polarisations a range holds 1/npol of the rows (at
+  least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
+  within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
+  byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
 - Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
   at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
   small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`

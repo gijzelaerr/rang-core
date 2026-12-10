@@ -1,0 +1,29 @@
+2026-12-10T21:03:42+02:00 start iquv-main-1
+2026-12-10T21:05:21+02:00 end iquv-main-1 read 5.858473449 s, gemclean wall 97.099561324 s, process wall 97.7 s, peak RSS 1436940 kB, 51 FITS vs iquv-main-1 -
+2026-12-10T21:05:21+02:00 start iquv-branch2-1
+2026-12-10T21:06:58+02:00 end iquv-branch2-1 read 4.478858392 s, gemclean wall 94.860434559 s, process wall 95.4 s, peak RSS 1454132 kB, 51 FITS vs iquv-main-1 equal
+2026-12-10T21:06:58+02:00 start iquv-main-2
+2026-12-10T21:08:37+02:00 end iquv-main-2 read 5.667730609 s, gemclean wall 96.200593792 s, process wall 96.5 s, peak RSS 1434096 kB, 51 FITS vs iquv-main-1 equal
+2026-12-10T21:08:37+02:00 start iquv-branch2-2
+2026-12-10T21:10:16+02:00 end iquv-branch2-2 read 4.57916689 s, gemclean wall 96.943660939 s, process wall 97.3 s, peak RSS 1454696 kB, 51 FITS vs iquv-main-1 equal
+2026-12-10T21:10:16+02:00 start iquv-main-3
+2026-12-10T21:11:55+02:00 end iquv-main-3 read 5.626876092 s, gemclean wall 97.233960777 s, process wall 97.6 s, peak RSS 1439212 kB, 51 FITS vs iquv-main-1 equal
+2026-12-10T21:11:55+02:00 start iquv-branch2-3
+2026-12-10T21:13:33+02:00 end iquv-branch2-3 read 4.804553195 s, gemclean wall 96.129104723 s, process wall 96.5 s, peak RSS 1443836 kB, 51 FITS vs iquv-main-1 equal
+2026-12-10T21:13:33+02:00 start i-main-1
+2026-12-10T21:14:03+02:00 end i-main-1 read 1.252744242 s, gemclean wall 28.9802607 s, process wall 29.3 s, peak RSS 1841864 kB, 15 FITS vs i-main-1 -
+2026-12-10T21:14:03+02:00 start i-branch2-1
+2026-12-10T21:14:33+02:00 end i-branch2-1 read 1.381486667 s, gemclean wall 29.470253111 s, process wall 29.8 s, peak RSS 1845104 kB, 15 FITS vs i-main-1 equal
+2026-12-10T21:14:33+02:00 start i-main-2
+2026-12-10T21:15:03+02:00 end i-main-2 read 1.2600469300000001 s, gemclean wall 29.303462296 s, process wall 29.6 s, peak RSS 1844564 kB, 15 FITS vs i-main-1 equal
+2026-12-10T21:15:03+02:00 start i-branch2-2
+2026-12-10T21:15:34+02:00 end i-branch2-2 read 1.3259563 s, gemclean wall 29.555356758 s, process wall 29.9 s, peak RSS 1840660 kB, 15 FITS vs i-main-1 equal
+2026-12-10T21:15:34+02:00 start i-main-3
+2026-12-10T21:16:04+02:00 end i-main-3 read 1.283479522 s, gemclean wall 29.207024025 s, process wall 29.5 s, peak RSS 1846128 kB, 15 FITS vs i-main-1 equal
+2026-12-10T21:16:04+02:00 start i-branch2-3
+2026-12-10T21:16:34+02:00 end i-branch2-3 read 1.236090977 s, gemclean wall 29.48597567 s, process wall 29.8 s, peak RSS 1845096 kB, 15 FITS vs i-main-1 equal
+2026-12-10T21:16:34+02:00 start mf-main-1
+2026-12-10T21:18:18+02:00 end mf-main-1 read 7.128366108 s, gemclean wall 101.674184058 s, process wall 102.0 s, peak RSS 1478348 kB, 51 FITS vs mf-main-1 -
+2026-12-10T21:18:18+02:00 start mf-branch2-1
+2026-12-10T21:20:01+02:00 end mf-branch2-1 read 6.57151031 s, gemclean wall 100.645164134 s, process wall 101.0 s, peak RSS 1466468 kB, 51 FITS vs mf-main-1 equal
+DONE
