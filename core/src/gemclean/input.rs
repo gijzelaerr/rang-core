@@ -301,7 +301,9 @@ enum F32Cells {
 
 impl F32Cells {
     fn new(bytes: Vec<u8>) -> F32Cells {
-        if bytes.len() % 4 == 0 && bytes.as_ptr().align_offset(std::mem::align_of::<f32>()) == 0 {
+        if bytes.len().is_multiple_of(4)
+            && bytes.as_ptr().align_offset(std::mem::align_of::<f32>()) == 0
+        {
             F32Cells::Raw(bytes)
         } else {
             F32Cells::Owned(
