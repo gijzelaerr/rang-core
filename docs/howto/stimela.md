@@ -63,9 +63,10 @@ your own recipe, import the cabs from the file (`ninja run` loads it by path)
 and give each step `after=[<the step before>]`: without the edges and with
 more than one worker, the commands start at once and rang refuses all but one
 (the run directory is in use). A recipe written from the how-to of rang-core
-0.6.0 wired `ms` from the previous step's `ms` output and took the cabs as
-`CABS["flag"]`: the cabs have no output now, and the keys of `CABS` are the
-cabs' names (`rang-flag`). The recipe turns Stimela Ninja's step cache
+0.6.0 wired `ms` from the previous step's `ms` output: the cabs have no
+output now, so it needs the `after` edges instead. The names `flag`,
+`calibrate`, `apply` and `image` still import; the keys of the file's `CABS`
+are now the cabs' names (`rang-flag`). The recipe turns Stimela Ninja's step cache
 off: rang skips finished stages itself, from `state.json`, and Ninja's cache
 would skip a step without asking rang.
 
