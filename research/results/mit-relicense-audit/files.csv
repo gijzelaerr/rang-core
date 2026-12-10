@@ -784,7 +784,9 @@ tools/lofar_l0/read_probe.py,56,a,-,-,-,0,-,-
 tools/lofar_l0/dump_cols.py,27,a,-,-,-,0,-,-
 tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
 tests/test_skip_filled_b.py,67,a,-,-,-,0,-,-
-tools/gpu_parity.py,283,a,-,-,-,0,-,-
+tools/gpu_parity.py,290,a,-,-,-,0,-,-
+tools/gpu_parity_weekly.py,400,a,-,-,-,0,-,-
+tests/test_gpu_parity_weekly.py,206,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
 tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-

@@ -26,14 +26,16 @@ replaces. Three steps:
      CPU| / peak <= 1e-10 for the dirty image and the PSF (criterion 4 of
      research/x2-wgpu.md), and the f32 image reported against task A's
      8.8e-6 (as notebook 09 does).
-3. **record**: `<out>/<UTC time>.json` (pass, each part's status, adapter
-   and driver, the fixture figures, wall times, the commit) and one line in
+3. **record**: `<out>/<UTC time>.json` (pass, each part's status, a
+   failing part's test names and output tail, adapter and driver, the
+   fixture figures, wall times, the commit) and one line in
    `<out>/history.jsonl`; the last line printed is `gpu_parity: PASS` or
    `gpu_parity: FAIL`, and the exit status is 0 only for PASS. A tool-timings
    row is printed for the coordinator to copy.
 
 `<out>` defaults to the checkout's `outputs/gpu-parity`. How to schedule it
-weekly is in docs/agents/gpu-parity.md; nothing here creates a schedule.
+weekly is in docs/agents/gpu-parity.md; tools/gpu_parity_weekly.py is the
+scheduled wrapper.
 """
 
 import argparse
@@ -54,6 +56,7 @@ TOOLCHAIN = "1.93"
 GPU_TARGET = str(Path("core") / "target" / "feature-gpu")
 F64_BOUND = 1e-10  # research/x2-wgpu.md criterion 4 (frozen)
 F32_REPORT = 8.8e-6  # task A's dirty-pixel tolerance, reported only
+TAIL = 40  # output lines a failing part keeps in the record
 
 
 def venv_python(root):
@@ -164,14 +167,18 @@ def inner(out_json):
         "verdict": check.gpu_parity(text, status),
         "summary": summary[:1],
         "seconds": seconds,
+        "failed": re.findall(r"^---- (\S+) stdout ----$", text, re.MULTILINE),
+        "tail": text.strip().splitlines()[-TAIL:] if status else [],
     }
     status, text, seconds = run(
-        [sys.executable, "-m", "pytest", "-q", "-rxs", "tests/test_x2_gpu.py"], env
+        [sys.executable, "-m", "pytest", "-q", "-rfExs", "tests/test_x2_gpu.py"], env
     )
     record["parts"]["pytest_x2_gpu"] = {
         "status": status,
         "summary": text.strip().splitlines()[-1:] if text.strip() else [],
         "seconds": seconds,
+        "failed": re.findall(r"^(?:FAILED|ERROR) (\S+)", text, re.MULTILINE),
+        "tail": text.strip().splitlines()[-TAIL:] if status else [],
     }
     if available:
         try:

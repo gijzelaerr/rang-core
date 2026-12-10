@@ -9,6 +9,12 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
+  task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
+  `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
+  a real parity failure (a GPU test or the fixture comparison failed on an adapter) is filed, as a comment on the open
+  issue `Weekly GPU parity failed` or as that issue on v0.7.0; infrastructure failures are only logged.
+  `tools/gpu_parity.py` now records a failing part's test names and output tail (`docs/agents/gpu-parity.md`).
 ### Behaviour changes (changes results)
 
 - Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.

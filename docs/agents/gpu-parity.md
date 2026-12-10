@@ -29,16 +29,16 @@ git -C ~/Worktrees/rang/gpu-parity-weekly checkout --detach origin/main
 
 The first run needs the worktree's venv: run `python tools/check_all.py
 --quick` in it once, which creates `.venv` with `uv`. It also needs the public
-fixture, `outer_scans.zip`: pass it with `--fixture PATH` or `RANG_FIXTURE`,
-or put it in the notebook cache (`rang.notebook.data.download_fixture`). On
-glacier a copy is at `D:/rang/outputs/cta-20261113-inputs/outer_scans.zip`.
-Without it the fixture part fails, and so does the run.
+fixture, `outer_scans.zip`: pass it with `--fixture PATH` or `RANG_FIXTURE`.
+On glacier a verified copy is in the notebook cache,
+`~/.cache/rang-notebook/outer_scans.zip` (`rang.notebook.data.download_fixture`
+fetches it). Without it the fixture part fails, and so does the run.
 
 ## 2. Run it
 
 ```sh
 cd ~/Worktrees/rang/gpu-parity-weekly
-python tools/gpu_parity.py --fixture D:/rang/outputs/cta-20261113-inputs/outer_scans.zip
+python tools/gpu_parity.py --fixture ~/.cache/rang-notebook/outer_scans.zip
 ```
 
 The script does three things:
@@ -59,19 +59,51 @@ exit status is 0 only for PASS. A run with no adapter, or with a skipped GPU
 test, is a FAIL. `--no-build` reuses the last build.
 
 Copy the printed `tool-timings row:` into `research/tool-timings.md` with the
-next commit. A FAIL is filed as an issue (`kind:correctness`, `area:imaging`)
-with the JSON record linked.
+next commit. A failing test's names and output tail are in the record
+(`parts.<part>.failed`, `.tail`).
 
-## 3. Weekly schedule (the owner's decision)
+## 3. Weekly schedule
 
-Nothing in the repository creates a schedule. Ask the owner before you
-create one. The owner uses glacier in the daytime, so a weekly run starts
-after 21:00. On Windows, a Task Scheduler entry could be:
+The owner approved a weekly run on 2026-12-10. The Task Scheduler task
+`rang-gpu-parity-weekly` (current user, only while logged on, Sundays 22:00,
+stopped after 8 hours, a missed start is not caught up) runs the main
+checkout's copy of `tools/gpu_parity_weekly.py` with the main checkout as its
+working directory. That script does sections 1 and 2 itself:
 
-```text
-schtasks /Create /TN rang-gpu-parity /SC WEEKLY /D SUN /ST 21:30 ^
-  /TR "cmd /c cd /d %USERPROFILE%\Worktrees\rang\gpu-parity-weekly && git fetch origin && git checkout --detach origin/main && python tools\gpu_parity.py --fixture D:\rang\outputs\cta-20261113-inputs\outer_scans.zip >> outputs\gpu-parity\scheduled.log 2>&1"
+1. refreshes the detached worktree `~/Worktrees/rang/gpu-parity-weekly` to
+   `origin/main` (makes it on the first run; if it cannot be moved, removes
+   it with `git worktree remove` and makes it again), and its `.venv` through
+   that checkout's `tools/check_all.py`;
+2. runs that checkout's `tools/gpu_parity.py --fixture
+   ~/.cache/rang-notebook/outer_scans.zip --out <main>/outputs/gpu-parity`,
+   which takes the heavy lock and the GPU booking as above (no second lock
+   or booking around it);
+3. classifies the record: **pass**; **parity**, a GPU test or the fixture
+   comparison ran on an adapter and failed; **infra**, anything that kept
+   the tests from running (fixture, worktree, venv, build, booking, no
+   adapter);
+4. on **parity** only, files it: a comment on the open issue titled `Weekly
+   GPU parity failed`, else a new issue with that title on milestone v0.7.0,
+   labels `kind: correctness` and `area: infrastructure`, holding the
+   failing test names and the tests' output tail. If the open issues cannot
+   be listed, nothing is filed. An **infra** failure is only logged.
+
+The log is `outputs/gpu-parity/<date>.log` in the main checkout, beside the
+JSON records; exit status 0 pass, 1 parity, 2 infra, 3 outside 21:00-06:00.
+`--dry-run` changes nothing; `--record JSON` classifies an existing record
+and prints what would be filed; `--any-time` lifts the window for a run by
+hand. Read each result at the next coordinator wake; `tools/dev_status.py`
+shows the booking while the run holds the GPU.
+
+The task, as created:
+
+```powershell
+$a = New-ScheduledTaskAction -Execute <python.exe> `
+  -Argument 'C:\Users\gijsm\Github\rang\tools\gpu_parity_weekly.py' `
+  -WorkingDirectory 'C:\Users\gijsm\Github\rang'
+$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 22:00
+$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 8) `
+  -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName rang-gpu-parity-weekly -Action $a -Trigger $t `
+  -Settings $s -Description 'ra-ng weekly GPU parity (docs/agents/gpu-parity.md)'
 ```
-
-Read each result at the next coordinator wake. `tools/dev_status.py` shows
-the booking while the run holds the GPU.
