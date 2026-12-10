@@ -8,7 +8,8 @@ runs each stage with `rang-core <stage> CONFIG MS --run-dir RUN`, and writes
 `<out>/bench.json`: per stage the wall time, exit code, peak RSS (Linux,
 through /usr/bin/time -v) and the SHA-256 of every file the stage wrote in
 its run directory, and of every file of the MS copy after the stage (the
-flag, apply and selfcal stages write there); a JSON report is hashed without
+flag, apply and selfcal stages write there) and of its flag versions
+(`<ms>.flagversions`, the save time in version names left out); a JSON report is hashed without
 its wall times, dates, hosts and time-stamped names (`VOLATILE`). `bench.json` also records the
 `RANG_*` environment and the extension's git commit, so two arms of one
 build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
@@ -185,6 +186,33 @@ def tree_hashes(root, out=None):
     return hashes
 
 
+# A stage's flag version is named after the time it was saved
+# (`rang_<stage>_<UTC time>`, core_pipeline._version_name); the name is in
+# the version's directory, its table.dat and FLAG_VERSION_LIST.
+VERSION_TIME = re.compile(rb"(rang_[a-z0-9_]+?_)\d{8}T\d{6}Z")
+
+
+def _untimed(match):
+    return match.group(1) + b"<time>"
+
+
+def flagversion_hashes(ms):
+    """SHA-256 of every file under `<ms>.flagversions` (issue #457), with
+    the save time in version names written as `<time>` in paths and bytes,
+    so two runs of one stage compare."""
+    root = ms.with_name(ms.name + ".flagversions")
+    hashes = {}
+    if not root.exists():
+        return hashes
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.name not in UNHASHED:
+            rel = str(p.relative_to(root)).replace(os.sep, "/")
+            rel = VERSION_TIME.sub(_untimed, rel.encode()).decode()
+            data = VERSION_TIME.sub(_untimed, p.read_bytes())
+            hashes[rel] = hashlib.sha256(data).hexdigest()
+    return hashes
+
+
 def mask_all_baselines(strategy, path):
     """Write `strategy` to `path` without its one `uvrange` line (the static
     mask's), so that the mask applies to every baseline."""
@@ -285,7 +313,11 @@ def compare(new, old):
             continue
         if rec["rc"] or was["rc"]:
             diffs.append(f"{stage}: exit {was['rc']} -> {rec['rc']}")
-        for key, where in (("sha256", stage), ("ms_sha256", f"{stage} ms")):
+        for key, where in (
+            ("sha256", stage),
+            ("ms_sha256", f"{stage} ms"),
+            ("flagversions_sha256", f"{stage} flagversions"),
+        ):
             a, b = rec.get(key, {}), was.get(key, {})
             for f in sorted(set(a) | set(b)):
                 if a.get(f) != b.get(f):
@@ -386,6 +418,7 @@ def main(argv=None):
         rec["sha256"] = tree_hashes(run_dir / stage, str(out))
         t1 = time.time()
         rec["ms_sha256"] = tree_hashes(ms)
+        rec["flagversions_sha256"] = flagversion_hashes(ms)
         rec["hash_seconds"] = round(time.time() - t1, 1)
         result["stages"][stage] = rec
         print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
