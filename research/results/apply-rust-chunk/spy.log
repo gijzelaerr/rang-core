@@ -1,0 +1,130 @@
+== spy-ov --gil, 200 Hz:
+GIL-held seconds per thread: {'thread': 0.35, 'thread : MainThread': 2.54, 'thread : rang-kernel_0': 0.65}
+py-spy> 1.52s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+
+== spy-native --idle --native --threads, 100 Hz:
+seconds per thread: {'thread : MainThread': 47.7, 'thread': 0.9, 'thread : rang-kernel_0': 24.1}
+== inclusive, thread : MainThread
+    47.5 <module>
+    47.2 dispatch
+    47.2 _pipeline
+    47.2 main
+    46.3 execute
+    45.7 stage_apply
+    35.8 timed.<locals>.wrap.<locals>.inner
+    29.1 applycal_groups
+    23.8 Table.putcol
+    16.6 writeback_session
+    16.6 _GeneratorContextManager.__enter__
+    16.5 save
+    14.9 WriteBack._put
+    12.6 0x7c0d4aa2a1ca (libc.so.6)
+    10.7 overlapped
+    10.7 _inline_partials
+     9.8 rang_core::ms_write::TsmW::runs::h982969aadb99d77f (rang/_core.abi3.so)
+     8.5 WriteBack.write
+     8.4 stage_version
+     8.4 backup_flags
+     8.2 WriteBack.begin
+     8.2 WriteBack.__enter__
+     7.2 _wrap.<locals>.g
+     7.2 Table.getcol
+     6.6 Future.result
+     6.6 Condition.wait
+     6.6 0x7c0d4aa98b41 (libc.so.6)
+     6.5 0x7c0d4aaa4d88 (libc.so.6)
+     6.5 PyThread_acquire_lock_timed (python3.12)
+     6.4 WriteBack.write_flags
+     5.3 rang_core::ms_write::TsmW::put::h2624b5b5bcfc8bfa (rang/_core.abi3.so)
+     5.3 rang_core::ms::copy_pixels::h30050d946c909ceb (rang/_core.abi3.so)
+     4.2 WriteBack.read
+     4.1 overlapped.<locals>.prefetch
+     4.1 _read_chunk
+     4.1 _inline_partials.<locals>.<lambda>
+     3.7 _create
+     3.4 rang_core::ms_write::TsmW::extend_file::h21e039d2e20cef91 (rang/_core.abi3.so)
+     3.4 rang_core::ms_write::put_bits::h8ca8340c1e136b0b (rang/_core.abi3.so)
+     3.1 _field_angles
+== inclusive, thread : rang-kernel_0
+    24.1 Thread.run
+    24.1 _worker
+    24.1 Thread._bootstrap_inner
+    24.1 Thread._bootstrap
+    19.3 0x7c0d4ab29b0c (libc.so.6)
+    19.3 0x7c0d4aa9c874 (libc.so.6)
+    18.4 _compute_chunk
+    18.4 _wrap.<locals>.g
+    18.4 _WorkItem.run
+    18.4 _inline_partials.<locals>.<lambda>
+    16.2 _correct
+     7.0 _contig_to_contig (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     5.6 0x7c0d4aa98b41 (libc.so.6)
+     5.5 0x7c0d4aaa4d88 (libc.so.6)
+     5.5 PyThread_acquire_lock_timed (python3.12)
+     5.5 0x7c0d4a32be11 (_queue.cpython-312-x86_64-linux-gnu.so)
+     4.9 apply
+     4.2 rayon_core::latch::LockLatch::wait_and_reset::h1dbdb10eb63d93c4 (rang/_core.abi3.so)
+     4.2 syscall (libc.so.6)
+     4.0 spread_flags
+     3.6 array_subscript (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     3.6 mapiter_get (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     3.5 PyUFunc_GenericReduction (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     3.5 PyUFunc_ReduceWrapper (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     3.1 reduce_loop (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.9 array_assign_subscript (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.9 mapiter_set (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.8 array_any (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.8 _any
+     2.6 raw_array_assign_array (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.6 PyArray_AssignArray (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     2.4 0x7c0d4ab916b6 (libc.so.6)
+     1.9 0x7c0d4ab91687 (libc.so.6)
+     1.8 array_copy (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     1.8 PyArray_NewCopy (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     1.3 generic_wrapped_legacy_loop (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     1.1 _aligned_strided_to_contig_size1_srcstride0 (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     1.0 BOOL_logical_or_X86_V3 (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+     0.9 rotate
+     0.7 rang_core::cal::apply::run::h3f60e64b102fdea1 (rang/_core.abi3.so)
+== stage_apply [core_pipeline.py:3110]  16.6 s
+     16.6 _GeneratorContextManager.__enter__ [contextlib.py:137]
+== _GeneratorContextManager.__enter__ [contextlib.py:137]  16.6 s
+      8.4 writeback_session [core_pipeline.py:1087]
+      8.2 writeback_session [core_pipeline.py:1089]
+== writeback_session [core_pipeline.py:1087]  8.4 s
+      8.4 stage_version [core_pipeline.py:1067]
+      0.0 stage_version [core_pipeline.py:1072]
+      0.0 stage_version [core_pipeline.py:1070]
+== stage_version [core_pipeline.py:1067]  8.4 s
+      8.4 backup_flags [core_writeback.py:667]
+== save [flagversions.py:202]  9.0 s
+      9.0 timed.<locals>.wrap.<locals>.inner [core_profile.py:94]
+== save [flagversions.py:191]  3.7 s
+      3.7 _create [flagversions.py:99]
+== writeback_session [core_pipeline.py:1089]  8.2 s
+      8.2 WriteBack.__enter__ [core_writeback.py:390]
+== stage_apply [core_pipeline.py:3152]  29.1 s
+     10.7 applycal_groups [applycal.py:880]
+      8.5 applycal_groups [applycal.py:891]
+      6.4 applycal_groups [applycal.py:894]
+      3.1 applycal_groups [applycal.py:834]
+      0.3 applycal_groups [applycal.py:745]
+      0.0 array_dealloc (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+      0.0 applycal_groups [applycal.py:759]
+      0.0 applycal_groups [applycal.py:764]
+== applycal_groups [applycal.py:834]  3.1 s
+      3.1 _wrap.<locals>.g [probe.py:35]
+== applycal_groups [applycal.py:880]  10.7 s
+     10.7 _inline_partials [probe.py:70]
+      0.0 array_dealloc (numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so)
+== applycal_groups [applycal.py:891]  8.5 s
+      8.5 WriteBack.write [core_writeback.py:505]
+      0.0 WriteBack.write [core_writeback.py:489]
+== save [flagversions.py:217]  1.9 s
+      1.3 _differs [flagversions.py:249]
+      0.6 _differs [flagversions.py:248]
+      0.0 _differs [flagversions.py:241]
+== applycal_groups [applycal.py:894]  6.4 s
+      6.4 WriteBack.write_flags [core_writeback.py:521]
+== save [flagversions.py:195]  1.4 s
+      1.4 save.<locals>.source [flagversions.py:171]
