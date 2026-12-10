@@ -1,0 +1,238 @@
+{
+ "gate1": {
+  "pass": true,
+  "receipts_H": {
+   "apply": [
+    {
+     "command": [
+      "rang-core",
+      "apply",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "calibrate": [
+    {
+     "command": [
+      "rang-core",
+      "calibrate",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "flag": [
+    {
+     "command": [
+      "rang-core",
+      "flag",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "image": [
+    {
+     "command": [
+      "rang-core",
+      "image",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ]
+  },
+  "receipts_S": {
+   "apply": [
+    {
+     "command": [
+      "rang-core",
+      "apply",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "calibrate": [
+    {
+     "command": [
+      "rang-core",
+      "calibrate",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "flag": [
+    {
+     "command": [
+      "rang-core",
+      "flag",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ],
+   "image": [
+    {
+     "command": [
+      "rang-core",
+      "image",
+      "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/config.yaml",
+      "<ARM>/a1-small.ms"
+     ],
+     "exit": 0
+    }
+   ]
+  },
+  "states": {
+   "H": {
+    "apply": "done",
+    "calibrate": "done",
+    "flag": "done",
+    "image": "done"
+   },
+   "S": {
+    "apply": "done",
+    "calibrate": "done",
+    "flag": "done",
+    "image": "done"
+   }
+  }
+ },
+ "gate2a": {
+  "columns": 25,
+  "differing": [],
+  "pass": true,
+  "sha256_S": {
+   "ANTENNA1": "07dc41246a003a12073db29634c80074b37b4a969eff07dad7421d5cf7fd1801",
+   "ANTENNA2": "7a7c33c76570cbe77c871b5c88bb5e5de729a5ea5287a2680d7c5b778a6c254d",
+   "ARRAY_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+   "CORRECTED_DATA": "0a1c53b56a5a2d999f8ece2a020a976640c8edacb999b80c26b76c874162d5f8",
+   "DATA": "84122931d68760f8d15998e4bed542531fe6a51a42bc00f3499dfe00e0dbb5a5",
+   "DATA_DESC_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+   "EXPOSURE": "2faf0120fdf992155f9fada6d3878bca02a987c5b596abd3362ad503735b8ba0",
+   "FEED1": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+   "FEED2": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+   "FIELD_ID": "c6cef82fee1e3564148b06c77147df15adefa7af3979da33a1fe692e528d165d",
+   "FLAG": "4645bd7abdc2a358bdfe9d59b69e6c07371c5b882841902c33f93e226e7fb476",
+   "FLAG_CATEGORY": "3cca6d8861b43dbda84f426888fd613f763b91bcab37399b96f7bf53a4f61422",
+   "FLAG_ROW": "3cca6d8861b43dbda84f426888fd613f763b91bcab37399b96f7bf53a4f61422",
+   "INTERVAL": "2faf0120fdf992155f9fada6d3878bca02a987c5b596abd3362ad503735b8ba0",
+   "MODEL_DATA": "c23585aa6801669218fa9478315ef48935b40edc48d9ac47441ec1ad09585bf6",
+   "OBSERVATION_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+   "PROCESSOR_ID": "5d2bef0110c6d3edd19764cbe397f65d845da7ef0eca646a212c46913ae48b00",
+   "SCAN_NUMBER": "a40fd9760619f7dad2f2c0756a4a81bda2f1e8d0546603082ad4169d2eee2024",
+   "SIGMA": "b7487e48afc54a978fc3613e374c78c8cfeadc09d5ab0d4bac2013593a6804f8",
+   "STATE_ID": "c6cef82fee1e3564148b06c77147df15adefa7af3979da33a1fe692e528d165d",
+   "TIME": "2587e031a4a9f22f1fdeb9b6baaa37e91deefca924d9186cad301d5cbe657455",
+   "TIME_CENTROID": "2587e031a4a9f22f1fdeb9b6baaa37e91deefca924d9186cad301d5cbe657455",
+   "UVW": "1fc8c4575c06914e2a93d1e9c8cb865fba8ea2967209fde9ec7ffcffce39629d",
+   "WEIGHT": "30e7be1a4fc6d561dd5f0eb1fdb72811795378b3fcae209aeeae5daf1561b380",
+   "WEIGHT_SPECTRUM": "d98d8046dabb5f405d02ff13da302a53c6e2809cb76a331d1c35f74f5eca508a"
+  }
+ },
+ "gate2b": {
+  "all_files_identical": true,
+  "pass": true,
+  "tables": {
+   "B": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   },
+   "F": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   },
+   "F.append": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   },
+   "G": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   },
+   "Gsec": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   },
+   "K": {
+    "differences": [],
+    "equal": true,
+    "files_differing": [],
+    "files_identical": true
+   }
+  }
+ },
+ "gate2c": {
+  "files": 5,
+  "images": {
+   "image/SIM-TARGET/image-dirty.fits": {
+    "equal": true,
+    "header_differences": []
+   },
+   "image/SIM-TARGET/image-image.fits": {
+    "equal": true,
+    "header_differences": []
+   },
+   "image/SIM-TARGET/image-model.fits": {
+    "equal": true,
+    "header_differences": []
+   },
+   "image/SIM-TARGET/image-psf.fits": {
+    "equal": true,
+    "header_differences": []
+   },
+   "image/SIM-TARGET/image-residual.fits": {
+    "equal": true,
+    "header_differences": []
+   }
+  },
+  "pass": true
+ },
+ "gate2d": {
+  "pass": true,
+  "versions_H": [
+   "rang_original",
+   "rang_flag_20261210T061952Z",
+   "rang_calibrate_20261210T061953Z",
+   "rang_apply_20261210T061954Z"
+  ],
+  "versions_S": [
+   "rang_original",
+   "rang_flag_20261210T061946Z",
+   "rang_calibrate_20261210T061947Z",
+   "rang_apply_20261210T061948Z"
+  ]
+ },
+ "h_ms": "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/H/a1-small.ms",
+ "pass": true,
+ "reported_summary_differences": {
+  "apply": [],
+  "calibrate": [],
+  "flag": [],
+  "image": [
+   ".images[0].files.image-report.json"
+  ],
+  "state": []
+ },
+ "s_ms": "/home/gijsm/Build/tmp/20261210-ninja-review/run-02/S/a1-small.ms"
+}

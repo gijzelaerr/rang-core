@@ -1,0 +1,5 @@
+~/Worktrees/rang/ninja-yaml-cabs/.venv/bin/rang-core
+~/Worktrees/rang/ninja-yaml-cabs/.venv/bin/ninja
+~/Worktrees/rang/ninja-yaml-cabs/.venv/bin/gemclean
+~/Worktrees/rang/ninja-yaml-cabs/.venv/bin/python
+3.14.8 rang-core 0.6.0 stimela-ninja 0.2.0b1 dosho 0.2.0b2 pydantic 2.14.4 casacure 3.8.35

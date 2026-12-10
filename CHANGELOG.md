@@ -55,6 +55,20 @@ the release notes are the section of this file for that version.
   1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
   as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
   (`research/results/gemclean-read-par/README.md`).
+- Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
+  `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
+  second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any
+  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. Changed for
+  a recipe of your own written from the 0.6.0 how-to: the cabs and `chain` no longer have an `ms` output, so order
+  your steps with `after=[...]` instead of wiring `ms` from the step before, and the keys of `CABS` are the cabs'
+  names (`rang-flag`, was `flag`; the module names `flag`, `calibrate`, `apply` and `image` are unchanged). The
+  `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
+  install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
+  wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
+  On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
+  second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
+  four workers (reruns of 2026-12-09 and 2026-12-10, sections 5.5 and 5.6). `--help` of the chain and of
+  each cab describes its options with the cabs' own `info`.
 - Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
   sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
   (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all
