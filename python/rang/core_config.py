@@ -1057,7 +1057,8 @@ TERM_KEYS = {
         None,
         "bool?",
         "Xf, Df: flag the solutions in channels where a pre-applied B is "
-        "interpolated, not solved (gap-filled; issue #92; default off)",
+        "interpolated, not solved (gap-filled); KCROSS: leave those channels "
+        "out of the delay fit (issue #92; default off)",
     ),
     "strategy": _k(None, "path?", "A: a Tricolour strategy for the corrected data"),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
@@ -1097,7 +1098,7 @@ ALLOWED_TERM_KEYS = {
     "A": {"type", "name", "field", "strategy", "interp"},
     "F": _CASA | {"calmode", "smodel"},
     "Gpol": _CASA | {"calmode", "parang"},
-    "KCROSS": _CASA | {"parang", "estimator"},
+    "KCROSS": _CASA | {"parang", "estimator", "skip_filled_b"},
     "Xf": _CASA | {"parang", "preavg", "skip_filled_b"},
     "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction", "skip_filled_b"},
     "Sd": {
