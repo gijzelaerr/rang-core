@@ -1430,11 +1430,15 @@ pub(crate) fn put_bits(out: &mut [u8], dst: usize, src: &[u8]) {
     while k < src.len() {
         let bit = dst + k;
         if bit.is_multiple_of(8) && src.len() - k >= 8 {
-            let mut byte = 0u8;
-            for (j, &v) in src[k..k + 8].iter().enumerate() {
-                byte |= u8::from(v != 0) << j;
-            }
-            out[bit / 8] = byte;
+            // Eight booleans at once (#442): each byte folded to its bit 0
+            // (non-zero -> 1), then gathered with a multiply, byte j into
+            // bit j of the top byte (no two partial products overlap).
+            let mut x = u64::from_le_bytes(src[k..k + 8].try_into().unwrap());
+            x |= x >> 4;
+            x |= x >> 2;
+            x |= x >> 1;
+            x &= 0x0101_0101_0101_0101;
+            out[bit / 8] = (x.wrapping_mul(0x0102_0408_1020_4080) >> 56) as u8;
             k += 8;
         } else {
             if src[k] != 0 {
@@ -3187,6 +3191,38 @@ struct TsmW {
     /// file's physical size as casacore has written it.
     caches: BTreeMap<usize, TileCache>,
     phys: BTreeMap<usize, u64>,
+    /// The cell spans of the last cube written (#442), kept across puts.
+    spans: CellSpans,
+}
+
+/// A run of a cell's elements contiguous in a tile and in the cell: its
+/// first pixel in the tile, first element in the cell and length.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Span {
+    pixel: usize,
+    element: usize,
+    count: usize,
+}
+
+/// A cell's spans per tile for a cell and tile shape (`TsmW::cell_spans`):
+/// (tile offset, range of `spans`) in first-touch order.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct CellSpans {
+    cell: Vec<i64>,
+    tile: Vec<i64>,
+    tiles: Vec<(usize, std::ops::Range<usize>)>,
+    spans: Vec<Span>,
+}
+
+/// What `TsmW::put_cells` keeps of the cube of its current row.
+struct CubeAt {
+    index: usize,
+    file: usize,
+    offset: u64,
+    bucket: usize,
+    column_at: usize,
+    grid: Vec<i64>,
+    pstride: Vec<i64>,
 }
 
 impl TsmW {
@@ -3252,6 +3288,7 @@ impl TsmW {
             flushed: BTreeMap::new(),
             caches: BTreeMap::new(),
             phys: BTreeMap::new(),
+            spans: CellSpans::default(),
         }
     }
 
@@ -4084,6 +4121,63 @@ impl TsmW {
         out
     }
 
+    /// A cube's cell spans (#442): `runs` of the cell at the origin of the
+    /// tile grid, grouped by tile in first-touch order and merged where
+    /// consecutive runs are contiguous in both the tile and the cell. Any
+    /// cell's runs are these offset by its row tile and pixel (`origin`).
+    fn cell_spans(&self, cube: &TsmCube) -> CellSpans {
+        let zero = vec![0i64; cube.shape.len() - self.ncell];
+        let runs = self.runs(cube, &zero);
+        let mut order: Vec<usize> = Vec::new();
+        let mut by_tile: Vec<Vec<Span>> = Vec::new();
+        for (tile, pixel, element, count) in runs {
+            let at = match order.iter().position(|&t| t == tile) {
+                Some(at) => at,
+                None => {
+                    order.push(tile);
+                    by_tile.push(Vec::new());
+                    order.len() - 1
+                }
+            };
+            let spans = &mut by_tile[at];
+            match spans.last_mut() {
+                Some(s) if s.pixel + s.count == pixel && s.element + s.count == element => {
+                    s.count += count;
+                }
+                _ => spans.push(Span {
+                    pixel,
+                    element,
+                    count,
+                }),
+            }
+        }
+        let mut out = CellSpans {
+            cell: cube.shape[..self.ncell].to_vec(),
+            tile: cube.tile.clone(),
+            ..CellSpans::default()
+        };
+        for (tile, spans) in order.into_iter().zip(by_tile) {
+            let from = out.spans.len();
+            out.spans.extend(spans);
+            out.tiles.push((tile, from..out.spans.len()));
+        }
+        out
+    }
+
+    /// The tile number and first pixel of the cell at `pos` (the row axes)
+    /// in a cube whose tile grid has strides `grid` and pixel strides
+    /// `pstride` (`Self::grid`).
+    fn origin(&self, cube: &TsmCube, grid: &[i64], pstride: &[i64], pos: &[i64]) -> (usize, usize) {
+        let mut row_tile = 0i64;
+        let mut base = 0i64;
+        for (j, &p) in pos.iter().enumerate() {
+            let d = self.ncell + j;
+            row_tile += (p / cube.tile[d]) * grid[d];
+            base += (p % cube.tile[d]) * pstride[d];
+        }
+        (row_tile as usize, base as usize)
+    }
+
     /// Write `count` rows of data column `col` from native bytes in Fortran
     /// cell order.
     fn put(
@@ -4098,8 +4192,6 @@ impl TsmW {
             return self.put_values(col, start, count, shape, data);
         }
         let dtype = self.dtype(col);
-        let native = dtype.native_size();
-        let cell_pixels = product(shape);
         let ordered;
         let data = if self.h.big != cfg!(target_endian = "big") && dtype.size() > 1 {
             ordered = to_order(dtype, data, self.h.big);
@@ -4112,7 +4204,35 @@ impl TsmW {
         // or cell by cell (`accessCell`).
         let column = start == 0 && count == self.h.nrows && count > 1 && self.h.cubes.len() == 1;
         let range = count > 1 && !(start == 0 && count == self.h.nrows);
+        let mut spans = std::mem::take(&mut self.spans);
+        let result = self.put_cells(col, start, count, shape, data, column, range, &mut spans);
+        self.spans = spans;
+        result
+    }
+
+    /// `put`'s rows: per row the cache's bookkeeping, then the cell's spans
+    /// copied tile by tile, each tile looked up once per row (#442). The
+    /// cube's spans, sizes and grid are made when the row's cube changes;
+    /// `spans` is kept across puts while the cell and tile shapes stay.
+    #[allow(clippy::too_many_arguments)]
+    fn put_cells(
+        &mut self,
+        col: usize,
+        start: u64,
+        count: u64,
+        shape: &[i64],
+        data: &[u8],
+        column: bool,
+        range: bool,
+        spans: &mut CellSpans,
+    ) -> Result<()> {
+        let dtype = self.dtype(col);
+        let native = dtype.native_size();
+        let cell_pixels = product(shape);
         let mut last_cube = None;
+        // The current cube: index, file, offset, bucket, column offset,
+        // tile grid and pixel strides.
+        let mut cur: Option<CubeAt> = None;
         for i in 0..count {
             let row = start + i;
             let (ci, pos) = self
@@ -4138,20 +4258,37 @@ impl TsmW {
             } else {
                 self.touch_tiles(ci, Some(&pos), false)?;
             }
-            let cube = self.h.cubes[ci].clone();
-            let cell = &cube.shape[..self.ncell];
-            if cell != shape {
-                return err(format!(
-                    "row {row}: cell shape {shape:?} differs from the hypercube's {cell:?}"
-                ));
+            if cur.as_ref().map(|c| c.index) != Some(ci) {
+                let cube = &self.h.cubes[ci];
+                let cell = &cube.shape[..self.ncell];
+                if cell != shape {
+                    return err(format!(
+                        "row {row}: cell shape {shape:?} differs from the hypercube's {cell:?}"
+                    ));
+                }
+                let file = usize::try_from(cube.file_seq)
+                    .map_err(|_| MsError("hypercube without a file".into()))?;
+                if spans.cell != cell || spans.tile != cube.tile {
+                    *spans = self.cell_spans(cube);
+                }
+                let (_, grid, pstride) = Self::grid(cube);
+                cur = Some(CubeAt {
+                    index: ci,
+                    file,
+                    offset: cube.offset,
+                    bucket: self.bucket_size(cube),
+                    column_at: self.offset_in_tile(col, cube),
+                    grid,
+                    pstride,
+                });
             }
-            let file = usize::try_from(cube.file_seq)
-                .map_err(|_| MsError("hypercube without a file".into()))?;
-            let bucket = self.bucket_size(&cube);
-            let column_at = self.offset_in_tile(col, &cube);
+            let c = cur.as_ref().unwrap();
+            let (file, bucket, column_at) = (c.file, c.bucket, c.column_at);
+            let (row_tile, base) = self.origin(&self.h.cubes[ci], &c.grid, &c.pstride, &pos);
+            let offset = c.offset;
             let src = &data[i as usize * cell_pixels * native..][..cell_pixels * native];
-            for (tile_nr, pixel, element, n) in self.runs(&cube, &pos) {
-                let at = cube.offset + (tile_nr * bucket) as u64;
+            for (tile_nr, run) in &spans.tiles {
+                let at = offset + ((row_tile + tile_nr) * bucket) as u64;
                 if !self.pending.contains_key(&(file, at)) {
                     // A pooled buffer: no zero-fill per tile (#439).
                     let mut bytes = self.spare.pop().unwrap_or_default();
@@ -4159,7 +4296,9 @@ impl TsmW {
                     self.pending.insert((file, at), bytes);
                 }
                 let tile = &mut self.pending.get_mut(&(file, at)).unwrap()[column_at..];
-                put_pixels(tile, pixel, src, element, n, dtype);
+                for s in &spans.spans[run.clone()] {
+                    put_pixels(tile, base + s.pixel, src, s.element, s.count, dtype);
+                }
             }
         }
         if count > 0 {
@@ -6506,6 +6645,120 @@ mod tests {
         assert_eq!(out[0], 0b1000_0011 | 0b1000);
         put_bits(&mut out, 8, &[0; 8]);
         assert_eq!(out[1], 0);
+    }
+
+    /// The eight-at-once packing equals the bit-by-bit one for any offset,
+    /// length and byte values, non-zero bytes other than 1 included (#442).
+    #[test]
+    fn put_bits_packs_like_the_bit_loop() {
+        let slow = |out: &mut [u8], dst: usize, src: &[u8]| {
+            for (k, &v) in src.iter().enumerate() {
+                let bit = dst + k;
+                if v != 0 {
+                    out[bit / 8] |= 1 << (bit % 8);
+                } else {
+                    out[bit / 8] &= !(1 << (bit % 8));
+                }
+            }
+        };
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for _ in 0..2000 {
+            let dst = (next() % 40) as usize;
+            let n = (next() % 70) as usize;
+            let src: Vec<u8> = (0..n)
+                .map(|_| match next() % 4 {
+                    0 | 1 => (next() % 2) as u8,
+                    _ => next() as u8,
+                })
+                .collect();
+            let fill = next() as u8;
+            let mut a = vec![fill; 20];
+            let mut b = a.clone();
+            put_bits(&mut a, dst, &src);
+            slow(&mut b, dst, &src);
+            assert_eq!(a, b, "dst {dst} src {src:?}");
+        }
+    }
+
+    /// A cell's spans, offset by its origin, put every element at the tile
+    /// and pixel `runs` gives it, and merge whole tile rows (#442).
+    #[test]
+    fn cell_spans_cover_the_runs_of_every_cell() {
+        let shapes: [(&[i64], &[i64]); 7] = [
+            (&[4, 64, 10], &[4, 16, 4]),
+            (&[4, 60, 9], &[4, 16, 4]),
+            (&[4, 64, 10], &[2, 16, 4]),
+            (&[3, 64, 7], &[4, 16, 4]),
+            (&[2, 5, 3, 6], &[2, 2, 2, 4]),
+            (&[7, 5], &[3, 2]),
+            (&[9], &[4]),
+        ];
+        for (shape, tile) in shapes {
+            let nrdim = shape.len() as u32;
+            let cube = TsmCube {
+                values: empty_values_record(),
+                extensible: true,
+                nrdim,
+                shape: shape.to_vec(),
+                tile: tile.to_vec(),
+                file_seq: 0,
+                offset: 0,
+            };
+            let h = TsmHeader::new("TiledColumnStMan", 0, "TCS", vec![0], nrdim, false);
+            let t = TsmW::with_header(Path::new("."), h, vec![TsmRole::Data], vec!["F".into()]);
+            let nc = t.ncell;
+            assert_eq!(nc, shape.len() - 1);
+            let spans = t.cell_spans(&cube);
+            let (_, grid, pstride) = TsmW::grid(&cube);
+            let rows = shape[nc..].iter().product::<i64>();
+            let expand = |v: &mut Vec<(usize, usize)>, tile: usize, pixel: usize, el: usize, n| {
+                for k in 0..n {
+                    v[el + k] = (tile, pixel + k);
+                }
+            };
+            let cell = product(&shape[..nc]);
+            for r in 0..rows {
+                let mut pos = Vec::new();
+                let mut rest = r;
+                for &s in &shape[nc..] {
+                    pos.push(rest % s);
+                    rest /= s;
+                }
+                let mut want = vec![(usize::MAX, 0); cell];
+                for (tile, pixel, el, n) in t.runs(&cube, &pos) {
+                    expand(&mut want, tile, pixel, el, n);
+                }
+                let (row_tile, base) = t.origin(&cube, &grid, &pstride, &pos);
+                let mut got = vec![(usize::MAX, 0); cell];
+                for (tile, range) in &spans.tiles {
+                    for s in &spans.spans[range.clone()] {
+                        expand(
+                            &mut got,
+                            row_tile + tile,
+                            base + s.pixel,
+                            s.element,
+                            s.count,
+                        );
+                    }
+                }
+                assert_eq!(got, want, "shape {shape:?} tile {tile:?} pos {pos:?}");
+            }
+            // Each tile is listed once; for a 2-d cell whose tile spans its
+            // first axis (FLAG, DATA), a tile's row is one span.
+            let mut seen: Vec<usize> = spans.tiles.iter().map(|t| t.0).collect();
+            seen.sort_unstable();
+            seen.dedup();
+            assert_eq!(seen.len(), spans.tiles.len());
+            if nc == 2 && tile[0] == shape[0] {
+                assert!(spans.tiles.iter().all(|(_, r)| r.len() == 1));
+            }
+        }
     }
 
     #[test]
