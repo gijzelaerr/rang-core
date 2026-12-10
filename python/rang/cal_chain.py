@@ -715,7 +715,8 @@ def _write_filled(out_dir, name, table, filled):
         "nchan": int(mask.size),
         "channels": [int(c) for c in np.flatnonzero(mask)],
     }
-    path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
+    text = json.dumps(doc, indent=1) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
 

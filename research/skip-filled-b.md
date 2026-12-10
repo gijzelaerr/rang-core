@@ -1,7 +1,11 @@
 # skip-filled-b: Xf, Df and KCROSS without B's gap-filled channels (issue #92)
 
-Branch `skip-filled-b` from main dfdeffbd. **Status at freeze (2026-12-10):
-proposed; nothing new implemented or measured.** Results go under "Measured
+Branch `skip-filled-b` from main dfdeffbd. **Status now (2026-12-10):
+implemented and measured. D: outcome A (Xf p95 10.7° -> 0.52°, median
+0.156°, 88 % of channels kept); held-out H: outcome C (p95 5.33° -> 2.10°,
+median 0.587°); Df row met in every arm.** The default is unchanged (off).
+**Status at freeze (2026-12-10): proposed; nothing new implemented or
+measured.** Results go under "Measured
 result"; nothing above it changes except by dated, labelled amendment.
 
 Owner decision, 2026-12-10: `skip_filled_b` stays opt-in, off by default and
@@ -154,4 +158,70 @@ Venvs are built from main dfdeffbd and from the branch in the run root
 
 ## Measured result
 
-Not yet measured.
+2026-12-10, nash. `score.py` ([results/skip-filled-b/](results/skip-filled-b/),
+receipts `score-D.json`, `score-H.json`) with the branch's wheel (`venv-branch`,
+commit f68b5306; score.py at 1e8c3604, which only moves an import), under the
+heavy lock (1 slot, 4 GB), nice 19, ionice -c3. It reads tables only: 15 s
+(D) and 7 s (H), peak RSS 0.6 GB.
+
+### D (decides)
+
+| Arm | n | median (°) | p95 (°) | max (°) |
+| --- | ---: | ---: | ---: | ---: |
+| off (gate as run) | 3,597 | 0.179 | 10.67 | 179.9 |
+| **on** (any antenna) | **3,170** | **0.156** | **0.517** | **2.15** |
+| control (off on on's channels) | 3,170 | 0.156 | 0.517 | 2.15 |
+| on-all (secondary) | 3,368 | 0.166 | 0.625 | 174.6 |
+
+- **Validity:** the off arm reproduces the gate (0.179°, 10.7°, n 3,597
+  exactly). The control equals the on arm exactly, so the option changes no
+  Xf value.
+- **Outcome A** (p95 ≤ 1.0°, median ≤ 0.5°), as predicted: 0.52° against
+  the predicted ~0.7°.
+- **Cost:** 925 of 4,096 channels in the mask (727 by the all-antennas
+  rule); 427 of the 3,597 compared channels removed, so 88.1 % kept, above
+  the 75 % bar (not "by excision"). Xf gains 26,901 flagged parameters and
+  Df 3,116.
+- **What was removed, by band (MHz):** 571-580: 54; 900-925: 23; 925-962:
+  193 (all of them); 962-1050: 157. Of the off arm's 224 channels over 2°,
+  223 are removed; the one kept is 578.80 MHz (2.15°).
+- **On by band:** 580-900 median 0.143°, p95 0.563° (n 2,409, unchanged);
+  962-1050 p95 0.343° (n 505); the 11 channels left in 571-580 have median
+  1.25°, p95 2.06°.
+- **Secondary (all antennas):** p95 0.625° but max 174.6°; it keeps
+  channels where some antennas are bridged, including part of the GSM-900
+  tail. It decides nothing.
+- **Df guard:** met in every arm. Off 2.07e-4 / 7.35e-4 (median / p95),
+  on 2.06e-4 / 7.10e-4 (max 0.0120 -> 0.0043), on-all 2.07e-4 / 7.30e-4.
+
+### H (held out, reported, does not decide)
+
+| Arm | n | median (°) | p95 (°) | max (°) |
+| --- | ---: | ---: | ---: | ---: |
+| off (gate as run) | 3,605 | 0.695 | 5.33 | 46.3 |
+| **on** | **3,106** | **0.587** | **2.10** | **22.9** |
+| on-all | 3,377 | 0.649 | 2.24 | 22.9 |
+
+- Validity holds (the gate's 0.695°, 5.33°, n 3,605); the control equals
+  the on arm.
+- **By the same rule H is outcome C:** the median is above 0.5° and the
+  p95 above 2°. The p95 more than halves (5.33° -> 2.10°).
+- The mask (989 channels; 86.2 % of compared channels kept) removes 231 of
+  H's 409 channels over 2°. **The 178 it keeps lie in 853-912 MHz**, which
+  have a B solution in H; there the median is 0.47° and the p95 2.27° over
+  580-900 MHz.
+- H's median is raised across the band: 900-925 MHz 1.25°, 962-1050 MHz
+  1.10°, 1050-1088 MHz 1.59°, against 0.18-0.19° on D. That is not a
+  gap-fill effect, and its cause is not diagnosed here.
+- Df met in every arm on H too (on 2.23e-4 / 7.38e-4).
+
+### Reading
+
+- On D the filled channels carry the Xf miss: removing them gives the
+  predicted p95, and no kept channel changes.
+- On H they carry part of it. H has a second miss in channels with a B
+  solution (853-912 MHz, and a raised median), which this option cannot
+  touch.
+- What the option buys is the removal of solutions no B supports. It does
+  not make the kept ones agree better with CASA. That is the frozen caveat,
+  and the control confirms it.
