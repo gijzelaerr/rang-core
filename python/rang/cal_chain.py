@@ -481,8 +481,11 @@ def flag_corrected(
                 ]
             before = after = 0
             for block in parts:
-                data = core_chunks.read_rows(w, column, block)
-                flag = np.asarray(core_chunks.read_rows(w, "FLAG", block), bool)
+                # into buffers the previous block's reads used (issue #460)
+                data = core_chunks.read_rows(w, column, block, reuse=True)
+                flag = np.asarray(
+                    core_chunks.read_rows(w, "FLAG", block, reuse=True), bool
+                )
                 result = core_flag.flag_rows(
                     data,
                     flag,
