@@ -26,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `tools/heavy_lock.py run` on Windows (issue #373) resolves the command's program before it queues: a bare name on
+  the caller's PATH, as the shell would (`CreateProcess` searched System32 first, so `bash` from Git Bash started WSL),
+  a relative program such as `.venv/Scripts/python.exe` made absolute against the current directory. A program that is
+  not found, or a bare `bash` that still resolves to WSL's launcher under Git Bash, ends `run` with 127 and a hint
+  before it takes a ticket, instead of failing after the lock wait. POSIX unchanged; lock files and queue unchanged.
+  A test now also covers #410's fix (in since 81d60c8c): a waiter's sweep keeps a hold whose pid answers access denied.
 - `rang-core config check` (#324, #327, #329, #333): reports every problem at once (refusals, missing files and
   the MS checks together; checks that need resolved fields are named as "not checked" instead of hidden); one
   bad term type gives one error, not one per reference to its list's names, and references to a missing term

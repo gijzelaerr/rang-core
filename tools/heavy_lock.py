@@ -237,6 +237,15 @@ Liveness, a read-only status, fill and lending (added 2026-12-09):
   once measured, like any other (before, borrowed holds never lent, so under
   churn the lendable pool shrank). The host bound, the cap and the memory
   rule are unchanged: memory is never lent.
+
+The command's program on Windows (added 2026-12-10, issue #373): ``run``
+resolves the program before it queues (``resolve_child``). A bare name is
+looked up on the caller's PATH, as the shell would; ``CreateProcess`` alone
+searched the interpreter's directory and System32 first, so ``bash`` from Git
+Bash started WSL. A relative program (``.venv/Scripts/python.exe``) is made
+absolute against the current directory. A bare ``bash`` that still resolves
+to WSL's launcher under Git Bash is refused with a hint. A program that is not
+found ends ``run`` with 127 before it takes a ticket. POSIX is unchanged.
 """
 
 from __future__ import annotations
@@ -322,6 +331,65 @@ def niced(command: list[str], environ=None) -> list[str]:
     if level == 19 and shutil.which("ionice"):
         prefix += ["ionice", "-c3"]
     return prefix + list(command)
+
+
+class ChildNotFound(ValueError):
+    """``run``'s command cannot be started; raised before any queueing."""
+
+
+def _wsl_launcher(path: str, environ) -> bool:
+    """Whether ``path`` is WSL's ``bash.exe`` (System32 or the WindowsApps alias)."""
+    import ntpath
+
+    if ntpath.splitext(ntpath.basename(path))[0].lower() != "bash":
+        return False
+    here = ntpath.normcase(ntpath.dirname(ntpath.abspath(path)))
+    root = environ.get("SystemRoot") or environ.get("SYSTEMROOT") or r"C:\Windows"
+    homes = [ntpath.join(root, "System32"), ntpath.join(root, "Sysnative")]
+    local = environ.get("LOCALAPPDATA")
+    if local:
+        homes.append(ntpath.join(local, "Microsoft", "WindowsApps"))
+    return here in {ntpath.normcase(h) for h in homes}
+
+
+def resolve_child(
+    command: list[str], cwd=None, environ=None, platform=None, which=None
+) -> list[str]:
+    """The command ``run`` starts, with its program resolved as the caller's
+    shell would (issue #373). Windows only; elsewhere ``command`` as given.
+
+    ``CreateProcess`` searches the interpreter's directory, the current one
+    and System32 before PATH, so a bare ``bash`` from Git Bash started WSL's
+    launcher, and it did not find a relative program such as
+    ``.venv/Scripts/python.exe``; both failed only after the lock wait. Here a
+    bare name is looked up on the caller's PATH (``shutil.which``), a path is
+    made absolute against ``cwd``, and WSL's ``bash.exe`` reached by a bare
+    ``bash`` from Git Bash (``MSYSTEM`` set) is refused with a hint. Raises
+    ``ChildNotFound``; the arguments are passed unchanged."""
+    import ntpath
+
+    platform = sys.platform if platform is None else platform
+    if platform != "win32" or not command:
+        return list(command)
+    environ = os.environ if environ is None else environ
+    which = shutil.which if which is None else which
+    cwd = os.getcwd() if cwd is None else str(cwd)
+    exe = command[0]
+    if ntpath.dirname(exe) or ntpath.splitdrive(exe)[0]:
+        found = which(ntpath.join(cwd, exe))
+        if not found:
+            raise ChildNotFound(f"no program {exe!r} (relative to {cwd})")
+        return [ntpath.abspath(found), *command[1:]]
+    found = which(exe, path=environ.get("PATH"))
+    if not found:
+        raise ChildNotFound(f"{exe!r} is not on PATH")
+    if environ.get("MSYSTEM") and _wsl_launcher(found, environ):
+        raise ChildNotFound(
+            f"{exe!r} resolves to WSL's launcher {found} from Git Bash; pass Git "
+            "Bash by path (e.g. 'C:/Program Files/Git/bin/bash.exe') or run "
+            "WSL explicitly ('wsl -- bash ...')"
+        )
+    return [ntpath.abspath(found), *command[1:]]
 
 
 def default_drain_s(environ=None) -> float:
@@ -1800,7 +1868,12 @@ def run(
         want = (CAPACITY_SLOTS, CAPACITY_MEM_GB)
     else:
         want = (slots, mem)
-    child = niced(command)
+    try:
+        # Before any queueing: a command that cannot start takes no place.
+        child = niced(resolve_child(command))
+    except ChildNotFound as e:
+        print(f"heavy_lock: cannot run the command: {e}", file=sys.stderr, flush=True)
+        return 127
     if nested_note("heavy_lock", *want):
         return subprocess.call(child)
     warn_over(command, exclusive_threads() if slots is None else slots)

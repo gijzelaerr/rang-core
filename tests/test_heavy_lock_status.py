@@ -155,3 +155,29 @@ def test_read_only_listing_matches_the_sweeping_one(tmp_path):
         assert hl.live_tickets(d, sweep=False) == hl.live_tickets(d) == []
     finally:
         hl._unlink(f)
+
+
+def test_a_waiters_sweep_keeps_an_access_denied_hold(tmp_path, monkeypatch):
+    """A waiter's poll (``sweep=True``) keeps the hold and ticket of a process
+    that ``OpenProcess`` refuses with ERROR_ACCESS_DENIED (issue #410)."""
+    d = tmp_path / "heavy"
+    sd, q = hl.slots_dir(d), hl.queue_dir(d)
+    sd.mkdir(parents=True)
+    q.mkdir(parents=True)
+    # Windows records on any host: ``system()`` follows sys.platform.
+    monkeypatch.setattr(hl, "system", lambda: "windows")
+    me = {"system": "windows", "host": "h", "command": "c", "start": "x"}
+    pid = _dead_pid()  # gone, but OpenProcess answers "access denied"
+    (sd / "other.json").write_text(
+        json.dumps({**me, "pid": pid, "slots": 2, "mem": 1.0}), encoding="utf-8"
+    )
+    t = q / hl.ticket_name(now_ns=time.time_ns())
+    t.write_text(json.dumps({**me, "pid": pid, "slots": 1, "mem": 1.0}))
+    _windows(monkeypatch, _Kernel32(0), hl.ERROR_ACCESS_DENIED)
+    assert [j["pid"] for j in hl.live_shared(d)] == [pid]
+    assert len(hl.live_tickets(d)) == 1
+    assert (sd / "other.json").exists() and t.exists()
+    # With "no such process" (87) the same poll sweeps both.
+    _windows(monkeypatch, _Kernel32(0), 87)
+    assert hl.live_shared(d) == [] and hl.live_tickets(d) == []
+    assert not (sd / "other.json").exists() and not t.exists()
