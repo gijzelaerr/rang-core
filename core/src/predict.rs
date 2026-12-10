@@ -315,13 +315,18 @@ fn predict_block_recurrence(
                         zr[k] = r;
                     }
                 }
-                for (k, (out, &x)) in row[2 * full..]
-                    .chunks_exact_mut(2)
-                    .zip(&amp[full..])
-                    .enumerate()
-                {
-                    out[0] += zr[k] * x;
-                    out[1] += zi[k] * x;
+                // The last `b - a - full` (< LANES) channels. Constant lane
+                // indices (this loop unrolls) keep `zr` and `zi` in
+                // registers: an index that varies at run time made the
+                // compiler keep both arrays in memory and store them on
+                // every iteration of the loop above (issue #445; PGO found
+                // this layout).
+                let (tail, xs) = (&mut row[2 * full..], &amp[full..]);
+                for k in 0..LANES {
+                    if k < xs.len() {
+                        tail[2 * k] += zr[k] * xs[k];
+                        tail[2 * k + 1] += zi[k] * xs[k];
+                    }
                 }
             }
         }

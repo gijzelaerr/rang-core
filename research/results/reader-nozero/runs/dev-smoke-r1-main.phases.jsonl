@@ -1,0 +1,5 @@
+{"argv": ["flag", "/home/gijs/rang-data/outputs/20261209-reader-nozero/dev-smoke-r1-main/dev-smoke.yaml"], "wall": 126.43, "seconds": {"kernel": 77.45, "read": 7.24, "version_save": 19.31, "write": 16.26}, "calls": {"kernel": 5, "read": 10, "version_save": 2, "write": 5}}
+{"argv": ["calibrate", "/home/gijs/rang-data/outputs/20261209-reader-nozero/dev-smoke-r1-main/dev-smoke.yaml"], "wall": 175.05, "seconds": {"kernel": 17.49, "read": 14.1, "version_save": 9.61, "write": 0.03}, "calls": {"kernel": 2, "read": 172, "version_save": 1, "write": 2}}
+{"argv": ["apply", "/home/gijs/rang-data/outputs/20261209-reader-nozero/dev-smoke-r1-main/dev-smoke.yaml"], "wall": 57.26, "seconds": {"version_save": 11.2}, "calls": {"version_save": 1}}
+{"argv": ["image", "/home/gijs/rang-data/outputs/20261209-reader-nozero/dev-smoke-r1-main/dev-smoke.yaml"], "wall": 65.48, "seconds": {}, "calls": {}}
+{"argv": ["selfcal", "/home/gijs/rang-data/outputs/20261209-reader-nozero/dev-smoke-r1-main/dev-smoke.yaml"], "wall": 101.38, "seconds": {"read": 4.0, "version_save": 9.53}, "calls": {"read": 16, "version_save": 1}}
