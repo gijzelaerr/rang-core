@@ -9,6 +9,7 @@ host are left out and counted."""
 
 import json
 import sys
+from pathlib import Path
 
 VOLATILE = ("seconds", "wall", "elapsed", "time", "date", "started", "finished", "host")
 
@@ -25,8 +26,8 @@ def leaves(v, path=()):
 
 
 def main(argv):
-    a = dict(leaves(json.load(open(argv[0]))))
-    b = dict(leaves(json.load(open(argv[1]))))
+    a = dict(leaves(json.loads(Path(argv[0]).read_text())))
+    b = dict(leaves(json.loads(Path(argv[1]).read_text())))
     diff, skipped = [], 0
     for p in sorted(set(a) | set(b)):
         if a.get(p, "<absent>") == b.get(p, "<absent>"):
@@ -35,7 +36,9 @@ def main(argv):
             skipped += 1
             continue
         diff.append(["/".join(p), a.get(p, "<absent>"), b.get(p, "<absent>")])
-    json.dump({"differ": diff, "volatile_left_out": skipped}, open(argv[2], "w"), indent=1)
+    Path(argv[2]).write_text(
+        json.dumps({"differ": diff, "volatile_left_out": skipped}, indent=1)
+    )
     for d in diff:
         print(*d, sep="\t")
     print(f"{len(diff)} leaves differ; {skipped} volatile left out")
