@@ -36,6 +36,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
+  write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
+  takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from
+  36.3-38.9 s to 25.5-28.9 s (glacier, exclusive). dev-smoke with one Sd round: selfcal median 132.1 -> 112.2 s, the
+  gain in 2 of 3 rounds (nash, shared).
+  Flags, summaries and every hash are unchanged (`research/results/madflags-speed/`).
 - Calibrate (issue #455): the secondary block (Gsec, Asec, F) now also runs in its child process beside the
   polarisation solves on Windows (#82; it was serial there). The spawned child no longer runs the caller's
   `__main__` again: a script that called `cal_chain.run` without an `if __name__ == "__main__":` guard repeated its

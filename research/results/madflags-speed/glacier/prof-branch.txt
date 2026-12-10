@@ -1,0 +1,40 @@
+Thu Dec 10 22:33:46 2026    prof-branch.pstats
+
+         956754 function calls (912771 primitive calls) in 7.947 seconds
+
+   Ordered by: cumulative time
+   List reduced from 2520 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    245/1    0.012    0.000    7.949    7.949 {built-in method builtins.exec}
+        1    0.000    0.000    7.949    7.949 <frozen runpy>:206(run_module)
+        1    0.000    0.000    7.806    7.806 <frozen runpy>:65(_run_code)
+        1    0.000    0.000    7.797    7.797 python\rang\core_cli.py:1305(main)
+        1    0.000    0.000    7.797    7.797 python\rang\core_cli.py:1865(dispatch)
+        1    0.000    0.000    7.797    7.797 python\rang\core_cli.py:1352(_pipeline)
+        1    0.000    0.000    6.682    6.682 python\rang\core_pipeline.py:4316(execute)
+        1    0.003    0.003    6.463    6.463 python\rang\core_pipeline.py:3986(stage_selfcal)
+        2    0.000    0.000    4.946    2.473 python\rang\core_pipeline.py:3850(_selfcal_image)
+        5    0.000    0.000    4.940    0.988 Lib\subprocess.py:513(run)
+        5    0.000    0.000    4.911    0.982 Lib\subprocess.py:1179(communicate)
+        2    0.000    0.000    4.843    2.421 python\rang\core_pipeline.py:3711(run_gemclean)
+       10    0.000    0.000    4.830    0.483 Lib\subprocess.py:1276(wait)
+       10    0.000    0.000    4.830    0.483 Lib\subprocess.py:1597(_wait)
+        5    4.830    0.966    4.830    0.966 {built-in method _winapi.WaitForSingleObject}
+    77/66    0.000    0.000    1.145    0.017 python\rang\core_profile.py:91(inner)
+      227    0.000    0.000    0.921    0.004 {built-in method builtins.next}
+        2    0.000    0.000    0.906    0.453 python\rang\core_pipeline.py:1149(writeback_session)
+        7    0.000    0.000    0.900    0.129 Lib\contextlib.py:136(__enter__)
+        1    0.000    0.000    0.888    0.888 python\rang\core_writeback.py:389(__enter__)
+        1    0.000    0.000    0.888    0.888 python\rang\core_writeback.py:285(begin)
+        1    0.000    0.000    0.877    0.877 python\rang\formats\flagversions.py:118(save)
+        1    0.000    0.000    0.829    0.829 python\rang\formats\flagversions.py:72(_create)
+        1    0.828    0.828    0.828    0.828 {built-in method rang._core.ms_create_table}
+   835/24    0.009    0.000    0.823    0.034 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+   244/14    0.002    0.000    0.823    0.059 <frozen importlib._bootstrap>:1358(_find_and_load)
+   244/14    0.001    0.000    0.822    0.059 <frozen importlib._bootstrap>:1306(_find_and_load_unlocked)
+   236/13    0.001    0.000    0.814    0.063 <frozen importlib._bootstrap>:911(_load_unlocked)
+   211/13    0.001    0.000    0.813    0.063 <frozen importlib._bootstrap_external>:1021(exec_module)
+   555/29    0.001    0.000    0.759    0.026 {built-in method builtins.__import__}
+
+

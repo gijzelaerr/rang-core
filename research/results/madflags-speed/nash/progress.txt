@@ -1,0 +1,7 @@
+main-1 rc=0 wall=557 load=12.45 12.95 11.95
+branch-1 rc=0 wall=579 load=21.00 16.90 14.20
+main-2 rc=0 wall=927 load=12.84 15.23 15.81
+branch-2 rc=0 wall=549 load=13.07 16.43 16.91
+main-3 rc=0 wall=580 load=16.04 16.99 17.07
+branch-3 rc=0 wall=569 load=15.95 16.12 16.67
+BENCH-DONE
