@@ -4,7 +4,7 @@ Status: **measured, implemented** (2026-12-10). The claim is true for the
 kernel. Branch `crosshand-par` (baad888d) parallelises it over channel
 blocks with bit-identical solutions. On dev-cal as configured the kernel was
 already only 0.25 s of a 560-600 s calibrate, so the end-to-end gain there
-is within noise. Decision rule committed (51e83329) before the measurement.
+is within noise. Decision rule committed (51e83329) before any result was read.
 
 ## Claim
 
