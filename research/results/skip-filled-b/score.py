@@ -25,12 +25,15 @@ from pathlib import Path
 
 import numpy as np
 
+# The installed wheel's rang (with its extension), imported before
+# e2avg_common puts the checkout's python/ first on the path.
+from rang import cal_chain, cal_pol, core_ms
+
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research" / "results" / "e2-average-time"))
 
 import e2avg_common as C
 from e2avg_luno import _first_unflagged
-from rang import cal_chain, cal_pol, core_ms
 
 GATE = {  # uhf-gate.md, the 3b Xf rows as read
     "D": {"n": 3597, "median": 0.179, "p95": 10.7},
