@@ -1,0 +1,12 @@
+flag	main	r1	102.8	635.69	15.16
+flag	branch	r2	99.3	603.03	15.71
+flag	branch	r3	99.5	587.44	10.04
+flag	main	r4	108.3	629.47	12.56
+flag	main	r5	103.0	623.82	9.61
+flag	branch	r6	98.7	594.97	10.73
+calibrate	main	r1	179.0	616.87	43.14	0
+calibrate	branch	r2	175.1	591.12	41.04	0
+calibrate	branch	r3	169.4	592.98	40.96	0
+calibrate	main	r4	170.7	617.31	42.99	0
+calibrate	main	r5	167.8	617.51	44.56	0
+calibrate	branch	r6	164.4	593.18	44.03	0
