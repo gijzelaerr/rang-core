@@ -1,0 +1,12 @@
+2026-12-10T11:10:54Z start
+2026-12-10T11:21:25Z dev-smoke r1 main rc 0
+2026-12-10T11:38:21Z dev-smoke r1 branch rc 0
+2026-12-10T11:50:17Z dev-smoke r2 main rc 0
+2026-12-10T12:00:09Z dev-smoke r2 branch rc 0
+2026-12-10T12:09:33Z dev-smoke r3 main rc 0
+2026-12-10T12:18:46Z dev-smoke r3 branch rc 0
+2026-12-10T12:37:42Z dev-img-3k r1 main rc 0
+2026-12-10T12:56:51Z dev-img-3k r1 branch rc 0
+2026-12-10T13:19:00Z dev-cal r1 main rc 0
+2026-12-10T13:47:22Z dev-cal r1 branch rc 0
+2026-12-10T13:47:22Z done compare rc 0

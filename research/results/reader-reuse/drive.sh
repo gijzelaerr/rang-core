@@ -14,6 +14,7 @@ if [ ! -d $R/micro/dev-smoke.ms ]; then
   cp -a ~/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms $R/micro/dev-smoke.ms && chmod -R u+w $R/micro/dev-smoke.ms
 fi
 for arm in main branch; do
+  [ -f $R/micro/$arm.json ] && continue
   $L --slots 2 --mem 8 -- $N $R/$arm-venv/bin/python $R/read_micro.py $R/micro/dev-smoke.ms $R/micro/$arm.json 3 > $R/micro/$arm.log 2>&1
   log "micro $arm rc $?"
 done

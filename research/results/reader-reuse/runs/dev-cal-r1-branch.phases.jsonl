@@ -1,0 +1,1 @@
+{"argv": ["calibrate", "/home/gijs/rang-data/outputs/20261210-reader-reuse/runs/dev-cal-r1-branch/dev-cal.yaml"], "wall": 932.2, "seconds": {"apply_read": 25.91, "kernel": 104.08, "read": 160.26, "version_save": 86.37, "write": 0.21}, "calls": {"apply_read": 19, "kernel": 4, "read": 1478, "version_save": 2, "write": 4}}
