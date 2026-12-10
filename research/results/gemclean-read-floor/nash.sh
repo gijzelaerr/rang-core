@@ -3,7 +3,9 @@
 # gemclean-read-floor (issue #453) on nash: dev-smoke and dev-img-3k, main
 # against the branch, arms interleaved, every run's hashes checked against its
 # fixture's main-1. Run root: ~/rang-data/outputs/20261210-gemclean-read-floor.
-# Phases: src <arm> <commit> | build <arm> | bench <fixture> <arm>-<rep>...
+# Phases: src <arm> <commit> [bundle] | build <arm> | bench <fixture> <arm>-<rep>...
+# (the branch came over as a git bundle before it was pushed:
+# `src branch d4353f8f floor.bundle`)
 # Each build and run takes the heavy lock (main checkout's copy) at nice 19,
 # ionice -c3. Fresh directories only: a phase fails if its output exists.
 set -euo pipefail
@@ -13,10 +15,10 @@ NICE=(nice -n 19 ionice -c3)
 export UV_INDEX_URL=https://pypi.org/simple
 case $1 in
 src)
-  arm=$2; commit=$3
+  arm=$2; commit=$3; bundle=${4:-}
   [ ! -e "$R/src-$arm" ] || { echo "$R/src-$arm exists"; exit 1; }
   git clone -q https://github.com/gijzelaerr/rang-core.git "$R/src-$arm"
-  git -C "$R/src-$arm" fetch -q origin "$commit"
+  [ -z "$bundle" ] || git -C "$R/src-$arm" fetch -q "$R/$bundle" gemclean-read-floor
   git -C "$R/src-$arm" checkout -q "$commit"
   echo "SRC $arm $(git -C "$R/src-$arm" rev-parse HEAD)" ;;
 build)
