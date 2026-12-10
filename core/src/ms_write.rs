@@ -3193,6 +3193,9 @@ struct TsmW {
     phys: BTreeMap<usize, u64>,
     /// The cell spans of the last cube written (#442), kept across puts.
     spans: CellSpans,
+    /// Each tile file's length on disk as `extend_file` last made sure of
+    /// (#457): a later extension within it opens nothing.
+    sized: BTreeMap<usize, u64>,
 }
 
 /// A run of a cell's elements contiguous in a tile and in the cell: its
@@ -3289,6 +3292,7 @@ impl TsmW {
             caches: BTreeMap::new(),
             phys: BTreeMap::new(),
             spans: CellSpans::default(),
+            sized: BTreeMap::new(),
         }
     }
 
@@ -3463,6 +3467,13 @@ impl TsmW {
         let at = entry.length;
         entry.length += bytes;
         let length = entry.length;
+        // #457: adding a row to a TiledShapeStMan extends its cube by one
+        // row, mostly within the last tile (0 bytes); the file is then
+        // already long enough, and opening it per row cost 84 % of creating
+        // a flag version.
+        if self.sized.get(&file).is_some_and(|&n| n >= length) {
+            return Ok(at);
+        }
         let path = self
             .dir
             .join(format!("table.f{}_TSM{}", self.h.seq, entry.seq));
@@ -3472,9 +3483,12 @@ impl TsmW {
             .create(true)
             .truncate(false)
             .open(&path)?;
-        if f.metadata()?.len() < length {
+        let mut on_disk = f.metadata()?.len();
+        if on_disk < length {
             f.set_len(length)?;
+            on_disk = length;
         }
+        self.sized.insert(file, on_disk);
         Ok(at)
     }
 
@@ -3620,6 +3634,7 @@ impl TsmW {
                     length: 0,
                 }));
                 File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
+                self.sized.remove(&file);
                 self.event(crate::multifile::Event::Create(format!(
                     "table.f{}_TSM{file}",
                     self.h.seq
@@ -3904,6 +3919,7 @@ impl TsmW {
                 length: 0,
             });
             File::create(self.dir.join(format!("table.f{}_TSM{file}", self.h.seq)))?;
+            self.sized.remove(&file);
             self.event(crate::multifile::Event::Create(format!(
                 "table.f{}_TSM{file}",
                 self.h.seq

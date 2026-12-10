@@ -1,0 +1,5 @@
+start 2026-12-10T16:36:32Z load 13.42 12.80 12.51 commit cd645a38
+dev-cal calibrate: rc 0, 834.8 s
+dev-cal apply: rc 0, 118.3 s
+2 differences from /home/gijs/rang-data/outputs/20261210-apply-setup/runs/dev-cal-m1/bench.json
+rc 0 end 2026-12-10T17:00:24Z load 8.51 9.37 11.05

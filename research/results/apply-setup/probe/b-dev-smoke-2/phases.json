@@ -1,0 +1,480 @@
+{
+"total": 20.075492198113352,
+"parts": {
+"applycal_groups": [
+1,
+15.229694084264338,
+6.992174047
+],
+"applycal_groups/angles": [
+1,
+1.3411626596935093,
+1.3401625560000001
+],
+"applycal_groups/angles/getcol[ms:ANTENNA_ID]": [
+4,
+0.00010810839012265205,
+0.0001091159999995206
+],
+"applycal_groups/angles/getcol[ms:NAME]": [
+4,
+0.0003838716074824333,
+0.0003861580000004139
+],
+"applycal_groups/angles/getcol[ms:PHASE_DIR]": [
+4,
+0.00022097723558545113,
+0.00022222599999910386
+],
+"applycal_groups/angles/getcol[ms:POLARIZATION_TYPE]": [
+4,
+0.0007223775610327721,
+0.0007248459999997792
+],
+"applycal_groups/angles/getcol[ms:POSITION]": [
+4,
+0.00015754718333482742,
+0.00015906699999979068
+],
+"applycal_groups/angles/getcol[ms:RECEPTOR_ANGLE]": [
+4,
+0.0013258508406579494,
+0.0013273699999998279
+],
+"applycal_groups/angles/open_table": [
+20,
+0.0033202399499714375,
+0.003325731000002552
+],
+"applycal_groups/angles/w.getcol[ms:ANTENNA1]": [
+3,
+0.022401160094887018,
+0.022404427000000116
+],
+"applycal_groups/angles/w.getcol[ms:ANTENNA2]": [
+3,
+0.022627027239650488,
+0.022631909999999422
+],
+"applycal_groups/angles/w.getcol[ms:FIELD_ID]": [
+3,
+0.022282655350863934,
+0.02228612299999977
+],
+"applycal_groups/angles/w.getcol[ms:TIME]": [
+3,
+0.02226832788437605,
+0.022269542999999725
+],
+"applycal_groups/getcol[ms:CHAN_FREQ]": [
+1,
+3.707176074385643e-05,
+3.7408999999932746e-05
+],
+"applycal_groups/getcol[ms:NAME]": [
+1,
+4.284130409359932e-05,
+4.315300000001798e-05
+],
+"applycal_groups/getcol[ms:PHASE_DIR]": [
+1,
+4.887394607067108e-05,
+4.9082999999949806e-05
+],
+"applycal_groups/getcol[ms:SPECTRAL_WINDOW_ID]": [
+1,
+2.168724313378334e-05,
+2.186200000009464e-05
+],
+"applycal_groups/layout": [
+1,
+0.02948231203481555,
+0.029482022999999913
+],
+"applycal_groups/layout/getcol[ms:CORR_TYPE]": [
+1,
+3.760121762752533e-05,
+3.7907000000281244e-05
+],
+"applycal_groups/layout/getcol[ms:DATA]": [
+1,
+0.00024860817939043045,
+0.00024781099999993117
+],
+"applycal_groups/layout/getcol[ms:DATA_DESC_ID]": [
+1,
+0.018143686931580305,
+0.018145681999999663
+],
+"applycal_groups/layout/getcol[ms:NUM_CHAN]": [
+1,
+2.384185791015625e-05,
+2.4118000000239448e-05
+],
+"applycal_groups/layout/getcol[ms:POLARIZATION_ID]": [
+1,
+1.4392193406820297e-05,
+1.4575999999877354e-05
+],
+"applycal_groups/layout/getcol[ms:SPECTRAL_WINDOW_ID]": [
+1,
+2.418598160147667e-05,
+2.4434999999822793e-05
+],
+"applycal_groups/layout/open_table": [
+4,
+0.0024517029523849487,
+0.0024545589999993567
+],
+"applycal_groups/open_table": [
+76,
+0.011863001622259617,
+0.01184883800000014
+],
+"applycal_groups/read_chunk": [
+3,
+3.150016606785357,
+3.1499151239999996
+],
+"applycal_groups/read_chunk/w.getcol[ms:ANTENNA1]": [
+3,
+0.022674037143588066,
+0.022678636000001084
+],
+"applycal_groups/read_chunk/w.getcol[ms:ANTENNA2]": [
+3,
+0.02244136668741703,
+0.022446454999999865
+],
+"applycal_groups/read_chunk/w.getcol[ms:DATA]": [
+3,
+2.4206880000419915,
+2.420643459999999
+],
+"applycal_groups/read_chunk/w.getcol[ms:DATA_DESC_ID]": [
+3,
+0.022938197478652,
+0.022945797999999407
+],
+"applycal_groups/read_chunk/w.getcol[ms:FIELD_ID]": [
+3,
+0.02322357799857855,
+0.02323226699999914
+],
+"applycal_groups/read_chunk/w.getcol[ms:FLAG]": [
+3,
+0.6107158930972219,
+0.6106755990000012
+],
+"applycal_groups/read_chunk/w.getcol[ms:TIME]": [
+3,
+0.02296476298943162,
+0.022972936999999582
+],
+"applycal_groups/wb.ensure_column": [
+1,
+0.0019550188444554806,
+0.0019544670000000153
+],
+"applycal_groups/wb.ensure_column/w.getcol[ms:CORRECTED_DATA]": [
+1,
+0.0019257031381130219,
+0.001926760999999999
+],
+"applycal_groups/wb.write": [
+3,
+3.2519861003383994,
+1.617979741
+],
+"applycal_groups/wb.write/flush": [
+3,
+1.634890342131257,
+0.0019180639999989424
+],
+"applycal_groups/wb.write/putcol[ms:CORRECTED_DATA]": [
+3,
+1.61415095301345,
+1.6139808999999996
+],
+"applycal_groups/wb.write_flags": [
+3,
+0.34132538409903646,
+0.32102222800000035
+],
+"applycal_groups/wb.write_flags/flush": [
+3,
+0.020852855872362852,
+0.001027977999999763
+],
+"applycal_groups/wb.write_flags/putcol[ms:FLAG]": [
+3,
+0.31907695112749934,
+0.3190776459999993
+],
+"compute_chunk": [
+3,
+11.538424299098551,
+8.776469049
+],
+"getcol[ms:ANTENNA1]": [
+1,
+0.0183642259798944,
+0.018334952999999987
+],
+"getcol[ms:ANTENNA2]": [
+1,
+0.01836757129058242,
+0.018339863999999984
+],
+"getcol[ms:CHAN_FREQ]": [
+2,
+0.00013298727571964264,
+0.00012298099999991097
+],
+"getcol[ms:CHAN_WIDTH]": [
+1,
+3.4448690712451935e-05,
+3.4809000000024515e-05
+],
+"getcol[ms:DATA_DESC_ID]": [
+1,
+0.01830637827515602,
+0.018287092999999977
+],
+"getcol[ms:FIELD_ID]": [
+1,
+0.01847081072628498,
+0.018432105000000032
+],
+"getcol[ms:NAME]": [
+3,
+0.00022714026272296906,
+0.00022848299999966848
+],
+"getcol[ms:PHASE_DIR]": [
+1,
+8.02045688033104e-05,
+8.058699999979879e-05
+],
+"getcol[ms:POSITION]": [
+1,
+3.1029339879751205e-05,
+3.131000000000661e-05
+],
+"getcol[ms:SCAN_NUMBER]": [
+1,
+0.018230033107101917,
+0.01819438299999998
+],
+"getcol[ms:SPECTRAL_WINDOW_ID]": [
+2,
+5.888473242521286e-05,
+5.955899999998682e-05
+],
+"getcol[ms:TELESCOPE_NAME]": [
+1,
+3.5150907933712006e-05,
+3.545799999998822e-05
+],
+"getcol[ms:TIME]": [
+1,
+0.02083595097064972,
+0.020800950999999956
+],
+"getcol[ms:WEIGHT_SPECTRUM]": [
+1,
+0.0001644832082092762,
+0.00016508800000003543
+],
+"layout": [
+1,
+0.04007225017994642,
+0.03998076900000003
+],
+"layout/getcol[ms:CORR_TYPE]": [
+1,
+6.615696474909782e-05,
+5.311200000002181e-05
+],
+"layout/getcol[ms:DATA]": [
+1,
+0.00029490329325199127,
+0.00029271100000000105
+],
+"layout/getcol[ms:DATA_DESC_ID]": [
+1,
+0.019230506848543882,
+0.019190070999999975
+],
+"layout/getcol[ms:NUM_CHAN]": [
+1,
+2.440623939037323e-05,
+2.4674000000002305e-05
+],
+"layout/getcol[ms:POLARIZATION_ID]": [
+1,
+1.536402851343155e-05,
+1.562300000002015e-05
+],
+"layout/getcol[ms:SPECTRAL_WINDOW_ID]": [
+1,
+2.774689346551895e-05,
+2.8093000000006807e-05
+],
+"layout/open_table": [
+4,
+0.002574619371443987,
+0.0025781190000000453
+],
+"open_table": [
+10,
+0.0034869713708758354,
+0.003493059999999437
+],
+"stage_version": [
+1,
+1.147316818125546,
+0.0010518059999999885
+],
+"stage_version/backup_flags": [
+1,
+0.00010128645226359367,
+0.00010157700000001935
+],
+"wb.begin": [
+1,
+2.8192183822393417,
+2.364903651
+],
+"wb.begin/fv.save": [
+1,
+2.759621231816709,
+2.305680495
+],
+"wb.begin/fv.save/flush": [
+1,
+0.0013187099248170853,
+0.001086047999999895
+],
+"wb.begin/fv.save/fv.create": [
+1,
+0.27830696990713477,
+0.27830802999999993
+],
+"wb.begin/fv.save/fv.differs": [
+1,
+0.7976800189353526,
+0.7976468039999998
+],
+"wb.begin/fv.save/fv.differs/fv.digest": [
+1,
+0.1756742182187736,
+0.1756765200000001
+],
+"wb.begin/fv.save/fv.differs/getcol[fv:FLAG]": [
+1,
+0.605833294801414,
+0.605801918
+],
+"wb.begin/fv.save/fv.differs/getcol[fv:FLAG_ROW]": [
+1,
+0.0007497780025005341,
+0.0007506660000000664
+],
+"wb.begin/fv.save/fv.differs/open_table": [
+1,
+0.00042435480281710625,
+0.00042513600000004814
+],
+"wb.begin/fv.save/fv.digest": [
+1,
+0.1966629852540791,
+0.196658279
+],
+"wb.begin/fv.save/getcol[ms:FLAG]": [
+2,
+0.6050200778990984,
+0.6050122449999998
+],
+"wb.begin/fv.save/getcol[ms:FLAG_ROW]": [
+1,
+0.018377663102000952,
+0.018379858999999943
+],
+"wb.begin/fv.save/open_table": [
+2,
+0.004506535828113556,
+0.004507563999999964
+],
+"wb.begin/fv.save/putcol[fv:FLAG]": [
+1,
+0.3868853677995503,
+0.386886219
+],
+"wb.begin/fv.save/putcol[fv:FLAG_ROW]": [
+1,
+0.0008315020240843296,
+0.0008319970000001398
+],
+"wb.begin/fv.save/w.close": [
+1,
+0.0005441373214125633,
+0.00035156100000000023
+],
+"wb.begin/layout": [
+1,
+0.055653400253504515,
+0.05563651999999997
+],
+"wb.begin/layout/getcol[ms:CORR_TYPE]": [
+1,
+5.8486126363277435e-05,
+5.887999999998339e-05
+],
+"wb.begin/layout/getcol[ms:DATA]": [
+1,
+0.00033167703077197075,
+0.0003310450000000298
+],
+"wb.begin/layout/getcol[ms:DATA_DESC_ID]": [
+1,
+0.03482853202149272,
+0.03483066899999998
+],
+"wb.begin/layout/getcol[ms:NUM_CHAN]": [
+1,
+3.471784293651581e-05,
+3.506400000008458e-05
+],
+"wb.begin/layout/getcol[ms:POLARIZATION_ID]": [
+1,
+2.236524596810341e-05,
+2.255099999992627e-05
+],
+"wb.begin/layout/getcol[ms:SPECTRAL_WINDOW_ID]": [
+1,
+3.797002136707306e-05,
+3.8558000000077364e-05
+],
+"wb.begin/layout/open_table": [
+4,
+0.004386493004858494,
+0.004374184000000003
+],
+"wb.begin/msw.open_table": [
+1,
+0.00220738397911191,
+0.002200658000000022
+],
+"wb.close": [
+1,
+0.00196952186524868,
+0.0013234479999990612
+],
+"wb.close/w.close": [
+1,
+0.0010159583762288094,
+0.0007501539999985596
+]
+}
+}

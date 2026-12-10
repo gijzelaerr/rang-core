@@ -1,0 +1,11 @@
+02f4a16d apply-setup (#457): measured on nash, cut timings; one flag-version save per apply (the issue's two were a probe artifact), no column created, writer CPU hidden behind compute; _create 1.8 -> 0.25 s (dev-smoke), 3.3 -> 0.43 s (dev-cal), apply wall unchanged within noise; differences [] after recheck in 3 pairs, flag versions included; README, CHANGELOG, tool-timings
+dev-smoke m-dev-smoke-1 22 files; differs from m-dev-smoke-1: []
+dev-smoke b-dev-smoke-1 22 files; differs from m-dev-smoke-1: []
+dev-smoke m-dev-smoke-2 22 files; differs from m-dev-smoke-1: []
+dev-smoke b-dev-smoke-2 22 files; differs from m-dev-smoke-1: []
+dev-cal m-dev-cal-1 17 files; differs from m-dev-cal-1: []
+dev-cal b-dev-cal-1 17 files; differs from m-dev-cal-1: []
+dev-cal m-dev-cal-2 17 files; differs from m-dev-cal-1: []
+dev-cal b-dev-cal-2 17 files; differs from m-dev-cal-1: []
+"ms": "/home/gijs/rang-data/outputs/20261210-apply-setup/probe/b-dev-cal-1/dev-cal.ms"
+/home/gijs/rang-data/outputs/20261210-apply-setup

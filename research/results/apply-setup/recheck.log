@@ -1,0 +1,27 @@
+== dev-smoke-b1 against dev-smoke-m1
+journal (volatile): flag flagversions/rang-writeback.json: 312bafc997fb -> 8673b37ddee5
+journal (volatile): calibrate flagversions/rang-writeback.json: 9300298e1925 -> 279c30a38952
+journal (volatile): apply flagversions/rang-writeback.json: 31e99db91773 -> 3e43573436cb
+image/summary.json: equal after the path swap
+journal (volatile): image flagversions/rang-writeback.json: 31e99db91773 -> 3e43573436cb
+selfcal/summary.json: equal after the path swap
+journal (volatile): selfcal flagversions/rang-writeback.json: 288f71717049 -> 87186dd7f757
+unexplained: []
+rc 0
+== dev-smoke-b2 against dev-smoke-m2
+journal (volatile): flag flagversions/rang-writeback.json: 7e65d899b5e8 -> e5564dc4891d
+journal (volatile): calibrate flagversions/rang-writeback.json: e15446bce09a -> 6d04a77ced94
+journal (volatile): apply flagversions/rang-writeback.json: 81a92666f860 -> 61ef8afd500e
+image/summary.json: equal after the path swap
+journal (volatile): image flagversions/rang-writeback.json: 81a92666f860 -> 61ef8afd500e
+selfcal/summary.json: equal after the path swap
+journal (volatile): selfcal flagversions/rang-writeback.json: 54bf384765dc -> 87da2b5ae83c
+unexplained: []
+rc 0
+== dev-cal-b1 against dev-cal-m1
+journal (volatile): calibrate flagversions/rang-writeback.json: 5a82cb69e9dd -> f8c9b7ab934b
+journal (volatile): apply flagversions/rang-writeback.json: 2a8afe78e2e1 -> ee83bddb2e85
+unexplained: []
+rc 0
+== base against base: dev-smoke-m2 against dev-smoke-m1 (dev_bench.compare)
+['flag flagversions/rang-writeback.json: 312bafc997fb -> 7e65d899b5e8', 'calibrate flagversions/rang-writeback.json: 9300298e1925 -> e15446bce09a', 'apply flagversions/rang-writeback.json: 31e99db91773 -> 81a92666f860', 'image flagversions/rang-writeback.json: 31e99db91773 -> 81a92666f860', 'selfcal flagversions/rang-writeback.json: 288f71717049 -> 54bf384765dc']

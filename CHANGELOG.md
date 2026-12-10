@@ -26,6 +26,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
+  adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
+  (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).
+  Creating a flag version takes 1.8 -> 0.25 s on dev-smoke and 3.3 -> 0.43 s on dev-cal, every flag-version save
+  uses 1.4-3.2 s less CPU, and the apply stage's wall is unchanged within host noise (cut timings, nash). The issue's
+  two 8 s parts were one save counted twice by an earlier probe. `tools/dev_bench.py` now also hashes and compares
+  each stage's `<ms>.flagversions`.
 - Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
   at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
   small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`
