@@ -3,8 +3,12 @@
 Engineering change (AGENTS.md, Claims): byte-identity on the output-hash gate
 and dev-smoke with an Sd round, and timings on cuts. No result changes.
 Branch `madflags-speed`; base origin/main 564d0cc0. Python only: both arms run
-the same `rang._core` build (no Rust change), the base arm through
-`PYTHONPATH` on an archive of 564d0cc0's `python/`.
+the same `rang._core` build (no Rust change). On glacier the base arm is an
+archive of 564d0cc0's `python/` with the branch's `_core.pyd` copied in; on
+nash a second worktree at 564d0cc0 with the branch build's `.so` copied in;
+each selected by `PYTHONPATH` (an import check showed `_or_flags_runs` absent
+in the base arm and present in the branch arm). Both nash arms'
+`bench.json` therefore record `rang_commit` `v0.6.0-297-g564d0cc0-dirty`.
 
 ## Profile
 
@@ -50,8 +54,9 @@ entry, random gaps, block and gap limits from 1 row to the whole MS, one
 single-correlation flag in the input: FLAG bytes and both counts equal) and
 `test_or_flags_with_repeated_rows_is_the_run_by_run_write`.
 
-After: `_or_flags` 0.032 s on the same state (cProfile), 6 FLAG reads and 6
-flushes in the whole stage (1,626 and 1,626 before), stage 23.2 -> 6.5 s under
+After: `_or_flags` 0.032 s on the same state (cProfile), 6 reads and 6
+flushes through the writer in the whole stage, the apply's included (1,626 and
+1,626 before); `stage_selfcal` 21.8 -> 6.5 s, the process 23.2 -> 7.9 s, under
 the profiler.
 
 ## Identity
@@ -86,11 +91,11 @@ so the stock bench never runs the pass), M B M B M B, shared 8 slots, nice 19
 | main 3 | 132.1 | 44.2 | 43.9 | 5.24 GB | 577.9 |
 | branch 3 | 130.1 | 45.3 | 38.3 | 5.35 GB | 566.5 |
 
-Medians: selfcal 132.1 -> 112.2 s, its apply 43.9 -> 20.5 s; branch 3 ran
-with the host at load 16 and is near main. The pass's write is part of
+Medians: selfcal 132.1 -> 112.2 s, its apply 43.9 -> 20.5 s. The gain
+shows in 2 of 3 rounds; branch 3 (host load 16) is near main. The pass's write is part of
 "apply" (`stage_selfcal` times the writeback session, the FLAG OR first);
-that part was not timed alone on nash. Peak RSS +0.1-0.2 GB (the merged
-pending arrays and one block of FLAG).
+that part was not timed alone on nash. Peak RSS of the stage 5.16-5.24 ->
+5.34-5.35 GB; not attributed (see Open).
 
 ### A1 small: the gate and the Sd round alone (glacier, exclusive)
 
@@ -107,9 +112,9 @@ round alone on the after-image copy, without the restore). Seconds
 | 3 | 37.0 | 28.9 | 17.52 | 6.41 | 17.83 | 5.96 |
 
 Every run passed the gate with no difference (base against its own
-reference, branch against the same reference). The Sd round now costs about
-what #466 measured with the pass off (6.3 s); the pass with its write is
-within the noise of the runs.
+reference, branch against the same reference). The Sd round now takes about
+what #466 measured with the pass off (6.3 s); the pass itself costs 0.02 s
+(the rule) and 0.03 s (the write), measured above.
 
 ## Runs and scripts
 
@@ -137,10 +142,18 @@ cumulative time):
 
 ## Open
 
-- One FLAG read of a single row cost about 5 ms and one flushed `putcol` about
-  4 ms through `MsWriter` on glacier (1,625 of each in 15.4 s). Other callers
-  that write many short runs through `WriteBack` pay the same; not looked at
-  here.
+- One FLAG read of a short run cost about 5 ms and one flushed `putcol` about
+  4 ms through `MsWriter` on glacier (1,625 reads and 1,622 writes in 15.4 s).
+  Other callers that write many short runs through `WriteBack` pay the same;
+  not looked at here.
+- Memory: `_or_flags` now holds the pending `(row, chan)` flags of every
+  interval in one array for the write, and a second, sorted copy while it
+  reorders (main sorted one interval at a time): up to twice (rows gaining a
+  flag) x nchan bytes extra, plus one FLAG block (at most 2^26 cells, 64 MB).
+  On dev-smoke the pending flags are at most 38 MB, so these cuts cannot show
+  the cost; on a large MS with many flagged rows it could matter.
+- dev-smoke has no Sd configuration in `tools/dev_bench.py`'s `CONFIGS`, so
+  the stock bench never runs this path; the runs here used `--set`.
 - `solver_flags.or_writer` (calibrate's `solver_flags`, #58) writes per
   interval with the same run loop; its intervals are whole, so its runs are
   long, and it was not changed or timed.
