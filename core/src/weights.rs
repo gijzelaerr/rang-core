@@ -25,6 +25,14 @@
 //! C++ (float weights accumulated in doubles, float lookups), so results are
 //! meant to be bit-identical to WSClean's `-store-imaging-weights` column.
 
+use rayon::prelude::*;
+
+/// Samples per block of [`WeightGrid::grid_rows`] (8 MB of cell indices).
+const GRID_BLOCK: usize = 1 << 20;
+
+/// No cell: the sample is off the grid or its row is not selected.
+const NO_CELL: usize = usize::MAX;
+
 /// The weighting class of `-weight natural|uniform|briggs <robust>`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum WeightClass {
@@ -143,6 +151,16 @@ impl WeightGrid {
         x >= 0 && x < self.width as i64 && y < (self.height / 2) as i64
     }
 
+    /// The cell index of (u, v), or [`NO_CELL`] off the grid.
+    fn cell_of(&self, u: f64, v: f64) -> usize {
+        let (x, y) = self.uv_to_xy(u, v);
+        if self.within(x, y) {
+            x as usize + y as usize * self.width
+        } else {
+            NO_CELL
+        }
+    }
+
     /// Add one sample at (u, v) in wavelengths with a float weight.
     pub fn grid_sample(&mut self, u: f64, v: f64, weight: f32) {
         let (x, y) = self.uv_to_xy(u, v);
@@ -155,12 +173,32 @@ impl WeightGrid {
     /// Grid every selected row and channel as `ImageWeights::Grid` does:
     /// `uvw` is `nrow × 3` metres, `wavelength` has `nchan` values and
     /// `weights` is `nrow × nchan` Stokes I weights (zero where flagged).
+    /// In blocks of rows (issue #470): the cell of every sample of a block
+    /// is found on the pool; then the grid is cut into one band of cells
+    /// per thread, and each band adds the block's samples that fall in it,
+    /// in row and channel order, while one task sums the total in the same
+    /// order. Every cell and the total see the serial loop's additions in
+    /// the serial loop's order, so they are its sums bit for bit, at any
+    /// number of threads.
     pub fn grid_rows(
         &mut self,
         uvw: &[f64],
         wavelength: &[f64],
         weights: &[f32],
         selected: &[bool],
+    ) -> Result<(), &'static str> {
+        self.grid_rows_in_blocks(uvw, wavelength, weights, selected, GRID_BLOCK)
+    }
+
+    /// [`Self::grid_rows`] with blocks of about `block` samples (at least one
+    /// row).
+    fn grid_rows_in_blocks(
+        &mut self,
+        uvw: &[f64],
+        wavelength: &[f64],
+        weights: &[f32],
+        selected: &[bool],
+        block_len: usize,
     ) -> Result<(), &'static str> {
         if self.finished {
             return Err("grid already finished");
@@ -170,18 +208,69 @@ impl WeightGrid {
         if uvw.len() != 3 * nrow || weights.len() != nrow * nchan {
             return Err("uvw, wavelength, weights and selection lengths disagree");
         }
-        for row in 0..nrow {
-            if !selected[row] {
-                continue;
-            }
-            let (mut u_m, mut v_m) = (uvw[3 * row], uvw[3 * row + 1]);
-            if v_m < 0.0 {
-                u_m = -u_m;
-                v_m = -v_m;
-            }
-            for (ch, &lambda) in wavelength.iter().enumerate() {
-                self.grid_sample(u_m / lambda, v_m / lambda, weights[row * nchan + ch]);
-            }
+        if nchan == 0 {
+            return Ok(());
+        }
+        let block_rows = (block_len / nchan).max(1);
+        let mut cells = Vec::new();
+        let mut start = 0;
+        while start < nrow {
+            let end = (start + block_rows).min(nrow);
+            cells.resize((end - start) * nchan, NO_CELL);
+            let this = &*self;
+            cells
+                .par_chunks_mut(nchan)
+                .zip(start..end)
+                .for_each(|(out, row)| {
+                    if !selected[row] {
+                        out.fill(NO_CELL);
+                        return;
+                    }
+                    let (mut u_m, mut v_m) = (uvw[3 * row], uvw[3 * row + 1]);
+                    if v_m < 0.0 {
+                        u_m = -u_m;
+                        v_m = -v_m;
+                    }
+                    for (c, &lambda) in out.iter_mut().zip(wavelength) {
+                        *c = this.cell_of(u_m / lambda, v_m / lambda);
+                    }
+                });
+            let block = &weights[start * nchan..end * nchan];
+            // Each cell's samples are added in row and channel order: the
+            // grid is cut into bands of cells, each band scans the block for
+            // its own cells; the total is one serial sum beside them.
+            let band = self
+                .grid
+                .len()
+                .div_ceil(rayon::current_num_threads())
+                .max(1);
+            let idx = &cells;
+            let (_, total) = rayon::join(
+                || {
+                    self.grid
+                        .par_chunks_mut(band)
+                        .enumerate()
+                        .for_each(|(b, out)| {
+                            let lo = b * band;
+                            for (&c, &w) in idx.iter().zip(block) {
+                                if c.wrapping_sub(lo) < out.len() {
+                                    out[c - lo] += f64::from(w);
+                                }
+                            }
+                        })
+                },
+                || {
+                    let mut total = self.total;
+                    for (&c, &w) in idx.iter().zip(block) {
+                        if c != NO_CELL {
+                            total += f64::from(w);
+                        }
+                    }
+                    total
+                },
+            );
+            self.total = total;
+            start = end;
         }
         Ok(())
     }
@@ -251,19 +340,25 @@ impl WeightGrid {
     }
 
     /// `ImageWeights::RankFilter`: clip cells above `limit × window mean`.
+    /// Each cell reads the unfiltered grid, so the rows of the new grid are
+    /// filled on the pool.
     pub fn rank_filter(&mut self, limit: f64, window: usize) {
         let mut new_grid = self.grid.clone();
-        for y in 0..self.height / 2 {
-            for x in 0..self.width {
-                let w = self.grid[y * self.width + x];
-                if w != 0.0 {
-                    let mean = self.window_mean(x, y, window);
-                    if w > mean * limit {
-                        new_grid[y * self.width + x] = mean * limit;
+        let this = &*self;
+        new_grid
+            .par_chunks_mut(self.width)
+            .enumerate()
+            .for_each(|(y, row)| {
+                for (x, cell) in row.iter_mut().enumerate() {
+                    let w = *cell;
+                    if w != 0.0 {
+                        let mean = this.window_mean(x, y, window);
+                        if w > mean * limit {
+                            *cell = mean * limit;
+                        }
                     }
                 }
-            }
-        }
+            });
         self.grid = new_grid;
     }
 
@@ -279,7 +374,7 @@ impl WeightGrid {
 
     /// Look up the imaging weight of every selected row and channel as
     /// `CalculateWeightsImplementation` does, as floats; unselected rows get
-    /// zero.
+    /// zero. Rows are looked up on the pool.
     pub fn lookup_rows(
         &self,
         uvw: &[f64],
@@ -292,18 +387,22 @@ impl WeightGrid {
         if uvw.len() != 3 * nrow || out.len() != nrow * nchan {
             return Err("uvw, wavelength, output and selection lengths disagree");
         }
-        for row in 0..nrow {
-            let cells = &mut out[row * nchan..(row + 1) * nchan];
-            if !selected[row] {
-                cells.fill(0.0);
-                continue;
-            }
-            for (ch, &lambda) in wavelength.iter().enumerate() {
-                let u = uvw[3 * row] / lambda;
-                let v = uvw[3 * row + 1] / lambda;
-                cells[ch] = self.sample(u, v) as f32;
-            }
+        if nchan == 0 {
+            return Ok(());
         }
+        out.par_chunks_mut(nchan)
+            .enumerate()
+            .for_each(|(row, cells)| {
+                if !selected[row] {
+                    cells.fill(0.0);
+                    return;
+                }
+                for (cell, &lambda) in cells.iter_mut().zip(wavelength) {
+                    let u = uvw[3 * row] / lambda;
+                    let v = uvw[3 * row + 1] / lambda;
+                    *cell = self.sample(u, v) as f32;
+                }
+            });
         Ok(())
     }
 }
@@ -728,6 +827,183 @@ mod tests {
         assert!(out[0] > 0.0 && out[1] > 0.0);
         assert_eq!(&out[2..], &[0.0, 0.0]);
         assert_eq!(grid.cells().iter().filter(|&&c| c != 0.0).count(), 2);
+    }
+
+    /// The serial passes as they were before issue #470, the reference of
+    /// [`parallel_passes_equal_serial_bit_for_bit`].
+    mod serial {
+        use super::super::*;
+
+        pub fn grid_rows(g: &mut WeightGrid, uvw: &[f64], wl: &[f64], w: &[f32], sel: &[bool]) {
+            let nchan = wl.len();
+            for row in 0..sel.len() {
+                if !sel[row] {
+                    continue;
+                }
+                let (mut u_m, mut v_m) = (uvw[3 * row], uvw[3 * row + 1]);
+                if v_m < 0.0 {
+                    u_m = -u_m;
+                    v_m = -v_m;
+                }
+                for (ch, &lambda) in wl.iter().enumerate() {
+                    g.grid_sample(u_m / lambda, v_m / lambda, w[row * nchan + ch]);
+                }
+            }
+        }
+
+        pub fn rank_filter(g: &mut WeightGrid, limit: f64, window: usize) {
+            let mut new_grid = g.grid.clone();
+            for y in 0..g.height / 2 {
+                for x in 0..g.width {
+                    let w = g.grid[y * g.width + x];
+                    if w != 0.0 {
+                        let mean = g.window_mean(x, y, window);
+                        if w > mean * limit {
+                            new_grid[y * g.width + x] = mean * limit;
+                        }
+                    }
+                }
+            }
+            g.grid = new_grid;
+        }
+
+        pub fn gaussian(g: &mut WeightGrid, m: f64) {
+            for y in 0..g.height / 2 {
+                for x in 0..g.width {
+                    let (u, v) = g.xy_to_uv(x as i64, y as i64);
+                    let k = y * g.width + x;
+                    let val = g.grid[k];
+                    g.grid[k] = if val != 0.0 {
+                        val * ((u * u + v * v) / m).exp()
+                    } else {
+                        val
+                    };
+                }
+            }
+        }
+
+        pub fn lookup_rows(g: &WeightGrid, uvw: &[f64], wl: &[f64], sel: &[bool]) -> Vec<f32> {
+            let nchan = wl.len();
+            let mut out = vec![0.0f32; sel.len() * nchan];
+            for row in 0..sel.len() {
+                if !sel[row] {
+                    continue;
+                }
+                for (ch, &lambda) in wl.iter().enumerate() {
+                    let u = uvw[3 * row] / lambda;
+                    let v = uvw[3 * row + 1] / lambda;
+                    out[row * nchan + ch] = g.sample(u, v) as f32;
+                }
+            }
+            out
+        }
+    }
+
+    /// Issue #470: grid_rows, rank_filter and lookup_rows (and the taper
+    /// after them) on pools of 1, 2 and 8 threads equal the serial loops bit
+    /// for bit: every grid cell, the total and every looked-up weight. Rows are unselected, off the grid, NaN and
+    /// on both sides of v = 0; grid_rows runs in blocks of 1, 7 and 1,000
+    /// samples and in the default block.
+    #[test]
+    fn parallel_passes_equal_serial_bit_for_bit() {
+        let mut state = 0x2545_f491_4f6c_dd1du64;
+        let mut rnd = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let (nrow, nchan) = (613usize, 37usize);
+        let mut uvw = Vec::with_capacity(3 * nrow);
+        let mut selected = Vec::with_capacity(nrow);
+        for row in 0..nrow {
+            // Dense near the centre so cells collect several samples; a few
+            // far off the grid and one NaN.
+            let r = if row % 50 == 3 { 4.0e4 } else { 900.0 * rnd() };
+            let a = std::f64::consts::TAU * rnd();
+            let (u, v) = if row == 11 {
+                (f64::NAN, 1.0)
+            } else {
+                (r * a.cos(), r * a.sin())
+            };
+            uvw.extend_from_slice(&[u, v, 10.0 * rnd()]);
+            selected.push(row % 17 != 5);
+        }
+        let wavelength: Vec<f64> = (0..nchan).map(|c| 0.21 + 0.004 * c as f64).collect();
+        let weights: Vec<f32> = (0..nrow * nchan)
+            .map(|k| {
+                if k % 23 == 0 {
+                    0.0
+                } else {
+                    (0.1 + 3.0 * rnd()) as f32
+                }
+            })
+            .collect();
+        let classes = [
+            WeightClass::Briggs(-0.3),
+            WeightClass::Uniform,
+            WeightClass::Natural,
+        ];
+        let new_grid = |class| WeightGrid::new(class, 256, 256, SCALE, SCALE, 1.0).unwrap();
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        let bits32 = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        let gauss_m = {
+            // As apply_tapers computes it.
+            let h = 1.0 / (40.0 * SCALE * 2.0 * std::f64::consts::PI);
+            let p = h * 2.3548200450309493;
+            let e = h.mul_add(2.3548200450309493, -p) + h * 5.5077470362263625e-17;
+            let m = p + e;
+            m * (-2.0 * m)
+        };
+        // References.
+        let mut refs = Vec::new();
+        for &class in &classes {
+            let mut g = new_grid(class);
+            serial::grid_rows(&mut g, &uvw, &wavelength, &weights, &selected);
+            let gridded = (bits(g.cells()), g.total().to_bits());
+            g.finish().unwrap();
+            serial::rank_filter(&mut g, 1.5, 16);
+            let ranked = bits(g.cells());
+            let mut tapered = g.clone();
+            serial::gaussian(&mut tapered, gauss_m);
+            let lookup = serial::lookup_rows(&tapered, &uvw, &wavelength, &selected);
+            refs.push((gridded, ranked, bits(tapered.cells()), bits32(&lookup)));
+        }
+        assert!(refs[0].0.0.iter().filter(|&&b| b != 0).count() > 100);
+        for threads in [1, 2, 8] {
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap();
+            pool.install(|| {
+                for (&class, r) in classes.iter().zip(&refs) {
+                    for block in [1, 7, 1000, GRID_BLOCK] {
+                        let mut g = new_grid(class);
+                        g.grid_rows_in_blocks(&uvw, &wavelength, &weights, &selected, block)
+                            .unwrap();
+                        assert_eq!(
+                            (bits(g.cells()), g.total().to_bits()),
+                            r.0,
+                            "grid, {threads} threads, block {block}"
+                        );
+                    }
+                    let mut g = new_grid(class);
+                    g.grid_rows(&uvw, &wavelength, &weights, &selected).unwrap();
+                    g.finish().unwrap();
+                    g.rank_filter(1.5, 16);
+                    assert_eq!(bits(g.cells()), r.1, "rank filter, {threads} threads");
+                    g.apply_tapers(&UvTapers {
+                        gaussian_beam: 40.0 * SCALE,
+                        ..UvTapers::default()
+                    });
+                    assert_eq!(bits(g.cells()), r.2, "taper, {threads} threads");
+                    let mut out = vec![1.0f32; nrow * nchan];
+                    g.lookup_rows(&uvw, &wavelength, &selected, &mut out)
+                        .unwrap();
+                    assert_eq!(bits32(&out), r.3, "lookup, {threads} threads");
+                }
+            });
+        }
     }
 
     /// Task G4: the uv cuts zero cells by their lower corner, the Gaussian
