@@ -1,0 +1,6 @@
+start 2026-12-10T13:09:00Z load 17.66 14.95 13.15 commit cc298943 held 9:10
+dev-cal flag: rc 0, 503.2 s
+dev-cal calibrate: rc 0, 774.3 s
+dev-cal apply: rc 0, 122.6 s
+0 differences from /home/gijs/rang-data/outputs/20261210-writer-spans/cal-m2/bench.json
+rc 0 end 2026-12-10T13:42:45Z load 6.13 10.55 12.25

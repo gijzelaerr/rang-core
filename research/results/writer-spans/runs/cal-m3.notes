@@ -1,0 +1,5 @@
+start 2026-12-10T13:42:45Z load 6.13 10.55 12.25 commit dfdeffbd held 9:10
+dev-cal flag: rc 0, 545.2 s
+dev-cal calibrate: rc 0, 845.2 s
+dev-cal apply: rc 0, 147.2 s
+rc 0 end 2026-12-10T14:18:46Z load 8.26 12.28 13.17
