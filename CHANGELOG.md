@@ -21,7 +21,8 @@ the release notes are the section of this file for that version.
   wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
   On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
   second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
-  four workers (rerun of 2026-12-09, section 5.5).
+  four workers (reruns of 2026-12-09 and 2026-12-10, sections 5.5 and 5.6). `--help` of the chain and of
+  each cab describes its options with the cabs' own `info`.
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are

@@ -1,0 +1,41 @@
+## generate: 1.68 s, exit 0 (expected 0)
+   ok: arms S and H start from identical files
+## config-check: 0.14 s, exit 0 (expected 0)
+## S-ninja: 5.34 s, exit 0 (expected 0)
+## H-flag: 0.64 s, exit 0 (expected 0)
+## H-calibrate: 1.28 s, exit 0 (expected 0)
+## H-apply: 0.65 s, exit 0 (expected 0)
+## H-image: 2.78 s, exit 0 (expected 0)
+## compare: 0.64 s, exit 0 (expected 0)
+{"gate1": true, "gate2a": true, "gate2b": true, "gate2c": true, "gate2d": true}
+   ok: S equals H: every gate of tools/oracles/w5/compare.py
+## S-ninja-rerun: 1.06 s, exit 0 (expected 0)
+   ok: second run: four stages skipped
+   ok: second run: no file of the MS, calibrate/ or image/ changed
+   ok: second run: the stages of state.json unchanged
+## S2-flag: 0.89 s, exit 0 (expected 0)
+## S2-flag-force: 0.94 s, exit 0 (expected 0)
+   ok: one cab alone: flag ran twice, the second time with --force
+   ok: one cab alone: --force did not skip the finished stage
+## F-fail: 3.08 s, exit 1 (expected 1)
+   ok: failure: ninja names image and exit status 1
+   ok: failure: flag, calibrate and apply done, image failed
+## F-resume: 3.61 s, exit 0 (expected 0)
+   ok: resume: three stages skipped, image run again
+   ok: resume: image was failed
+   ok: resume: every stage done
+## R-refuse: 0.40 s, exit 1 (expected 1)
+   ok: refusal: ninja names flag and exit status 2
+   ok: refusal: the MS is unchanged
+## C-refuse: 1.18 s, exit 1 (expected 1)
+   ok: refusal at calibrate: ninja names calibrate and exit status 2
+   ok: refusal at calibrate: flag done, apply and image not started
+## C-resume: 4.80 s, exit 0 (expected 0)
+   ok: resume after the refusal: flag skipped, every stage done
+## W4-noafter: 0.45 s, exit 1 (expected 1)
+   ok: no edges, 4 workers: commands refused as concurrent
+## W1-noafter: 5.28 s, exit 0 (expected 0)
+   ok: no edges, 1 worker: every stage done
+## E4-after: 5.11 s, exit 0 (expected 0)
+   ok: edges, 4 workers: every stage done
+done: ~/Build/tmp/20261210-ninja-review/run-01 (status 0)

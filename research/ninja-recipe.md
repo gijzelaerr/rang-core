@@ -303,6 +303,64 @@ against 0.7 + 1.0 + 0.6 + 2.7 s by hand; the steps 39 s in all, peak RSS
 406 MB (image). Not run here: macOS, containers, Slurm, `--sandbox`, and the
 full `tools/check_all.py` (left to the merge check).
 
+**2026-12-10, correction.** The receipt lists in this run's `fail.txt` and
+`rerun.txt` are sorted by the receipts' start second alone, so stages that
+started in the same second are listed out of order (`C-refuse: ... receipts:
+calibrate:2 flag:0`). The stage statuses, exit codes and every check are
+unaffected: no check reads the order of a list with more than one stage. The
+archive is left as written; `run.sh` now breaks a tie by the time the
+receipt file was written, and the runs of 5.6 list them in order.
+
+### 5.6 After the review of pull request 451 (runs `-01` and `-02` of 2026-12-10)
+
+The review found six things, all changed:
+
+- `CHANGELOG.md` and the how-to say what changed for a recipe written from
+  the 0.6.0 how-to: the cabs and `chain` have no `ms` output (order the steps
+  with `after`), and the keys of `CABS` are the cabs' names.
+- `ninja run ...:chain --help` and `...:<verb> --help` describe each option
+  again. Stimela Ninja 0.2.0b1 keeps an input's `info` from the YAML in the
+  cab's `field_meta` and builds the help from the fields' descriptions, which
+  it leaves empty; the recipe copies the one to the other, and
+  `tests/test_ninja_recipe.py` compares the help with `rang-cabs.yaml`.
+- `run.sh` orders a receipt list by start second, then by the file's write
+  time (the correction in 5.5).
+- `run.sh` needs Linux: it uses GNU `realpath -m`, `time -f`, `sha256sum`,
+  `sort -z` and `sed`. Its header said Linux or macOS.
+- 5.5 names the commit the extension was built at.
+- The how-to names the minimum Python: on 3.10 the extra installs nothing.
+
+Run `-01`: commit `dbd47192` (these changes on the branch as merged with
+main `9d2cbef3`), the extension rebuilt at that commit (`maturin develop
+--release --locked`, 153 s, Rust 1.99.1). Run `-02`: commit `068b8c35`, the
+same with main `fc26816a` merged in (apply in one pass, #441); no file under
+`core/`, `src/` or `Cargo.*` differs from `dbd47192`, so the same build.
+Both: `tools/oracles/ninja/run.sh ~/Build/tmp/20261210-ninja-review/run-NN`
+in WSL on glacier under `heavy_lock.py run` (shared; `-01` in a 6-slot job
+with the build, `-02` in 3 slots), empty `diff.patch`, environment as 5.5,
+`status 0`, all 20 checks `ok`. Receipts in
+[results/ninja-recipe-20261210-01/](results/ninja-recipe-20261210-01/) and
+[results/ninja-recipe-20261210-02/](results/ninja-recipe-20261210-02/).
+
+| Check | `-01` (`dbd47192`) | `-02` (`068b8c35`) |
+| --- | --- | --- |
+| Chain end to end | exit 0 in 5.3 s | exit 0 in 6.0 s |
+| S equals H (gates 1, 2a to 2d) | all true | all true |
+| Second run | exit 0 in 1.1 s, four skipped, no file changed | exit 0 in 1.6 s, four skipped, no file changed |
+| S2: one cab alone, then `--force` | receipts flag:0 flag:0 | flag:0 flag:0 |
+| F: image fails | exit 1, receipts flag:0 calibrate:0 apply:0 image:1 | the same |
+| F: resume | exit 0, three skipped, then flag:0 calibrate:0 apply:0 image:0 | the same |
+| R: refusal at flag | exit 1 (returncode 2), no receipt, MS unchanged | the same |
+| C: refusal at calibrate | exit 1 (returncode 2), receipts flag:0 calibrate:2 | the same |
+| W4: no edges, 4 workers | exit 1, refused as in use | exit 1, refused as in use |
+| W1 and E4 | exit 0, all four `done` | exit 0, all four `done` |
+| Tests | 9 passed (5 in `tests/test_ninja_recipe.py`) | 9 passed |
+
+Wall times (shared host, not timing measurements): `-01` the steps 40 s, the
+chain 5.3 s against 0.6 + 1.3 + 0.7 + 2.8 s by hand; `-02` the steps 46 s,
+the chain 6.0 s against 0.8 + 1.4 + 0.7 + 4.0 s; peak RSS 406 MB (image) in
+both. Not run: macOS, containers, Slurm, `--sandbox`.
+
 ## For the coordinator
 
 - Shared files changed: `pyproject.toml` (new extra), `.github/workflows/tests.yml`
@@ -326,3 +384,7 @@ full `tools/check_all.py` (left to the merge check).
   pyproject change triggers the wheels workflow. Pull request #72 itself
   cannot be updated (the contributor's branch does not allow maintainer
   edits); it is superseded by this branch and closes with issue #70.
+- **2026-12-10, review of pull request 451 (section 5.6).** Six findings
+  changed; rerun twice, the second at the head merged with main `fc26816a`.
+  The recipe's `--help` text depends on a field of Stimela Ninja's cab model
+  (`field_meta[name].info`); the test fails if a new pin drops it.
