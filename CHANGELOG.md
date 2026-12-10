@@ -26,6 +26,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- MS reader (issue #439, second step): numeric tiled columns read for rows in ascending order (ranges and the stages'
+  row lists) no longer pass through a tile buffer: each tile's runs of the requested rows are read with one vectored
+  read straight into the output cells (gaps into one reused scratch buffer), and only the span between the first and
+  the last byte needed is read. Booleans and other row orders keep the tile cache; off Unix the span is read and
+  copied. No `unsafe`. Outputs byte-identical (`dev-cal` `differences: []`; dev-smoke and dev-img-3k differ only in
+  the summaries' paths, binary hash and timings; hash gates). Cut timings (nash, shared 8 slots, three interleaved
+  dev-smoke pairs): read seconds flag 3.0-3.2 -> 2.5-2.6 s, apply 3.2-3.4 -> 2.6-2.8 s, GeMClean 4.1 -> 3.2-3.4 s,
+  calibrate 11.6-11.9 -> 10.2-10.6 s; stage walls within the host's spread; read micro-benchmark -22 to -35 % wall,
+  user time 2.7-5x lower (`research/results/reader-reuse/README.md`).
 - Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
   task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
   `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
