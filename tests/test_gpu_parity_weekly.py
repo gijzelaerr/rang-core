@@ -5,6 +5,7 @@ and whether to open one or comment on the open one."""
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import sys
 from pathlib import Path
@@ -189,3 +190,17 @@ def test_record_mode_never_writes_to_github(tmp_path, monkeypatch):
     assert calls == [("issue", "list")]
     log = next((tmp_path / "outputs" / "gpu-parity").glob("*.log")).read_text("utf-8")
     assert "dry run: would create" in log
+
+
+def test_log_survives_a_console_without_the_character(tmp_path, monkeypatch):
+    """The test run of 2026-12-10 died on cargo output that cp1252 cannot
+    print; the log keeps the character, the console gets a replacement."""
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    log = w.Log(tmp_path / "x.log")
+    code = "import sys; sys.stdout.buffer.write('a\\ufffd\\u2713b\\n'.encode())"
+    assert log.stream([sys.executable, "-c", code], tmp_path) == 0
+    log("done \u2713")
+    assert "a\ufffd\u2713b" in (tmp_path / "x.log").read_text("utf-8")
+    sys.stdout.flush()
+    assert b"a??b" in raw.getvalue()

@@ -176,9 +176,24 @@ class Log:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
 
+    @staticmethod
+    def echo(text):
+        """Write to stdout when there is one; a character the console's
+        code page lacks (cargo's output on cp1252, 2026-12-10) is replaced,
+        never raised: the log file is UTF-8 and complete."""
+        out = sys.stdout
+        if out is None:
+            return
+        try:
+            out.write(text)
+        except UnicodeEncodeError:
+            encoding = out.encoding or "ascii"
+            out.write(text.encode(encoding, "replace").decode(encoding))
+        out.flush()
+
     def __call__(self, text=""):
         stamped = f"[{datetime.now():%H:%M:%S}] {text}"
-        print(stamped, flush=True)
+        self.echo(stamped + "\n")
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(stamped + "\n")
 
@@ -197,7 +212,7 @@ class Log:
                 errors="replace",
             )
             for line in proc.stdout:
-                sys.stdout.write(line)
+                self.echo(line)
                 f.write(line)
                 f.flush()
             return proc.wait()
