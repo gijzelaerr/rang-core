@@ -953,20 +953,39 @@ def _map_overlapped(specs, source):
     task i+1. At most three tasks are held: one in the kernel, one read
     ahead and one partial being written. A failed read is raised in its
     turn, after the partials before it (issue #174)."""
+    return overlapped(
+        specs,
+        lambda spec: SPLIT[spec.kind][0](spec, source),
+        lambda spec, inputs: SPLIT[spec.kind][1](spec, inputs),
+    )
+
+
+def overlapped(items, read, kernel):
+    """`kernel(item, read(item))` of each of `items` in order, as the serial
+    loop gives them, with item i's kernel on one worker thread while this
+    thread yields result i-1 for the caller to write and runs `read` of item
+    i+1: `read` (and the caller, between results) may touch the MS, which is
+    bound to this thread; `kernel` must not. At most three items are held:
+    one in the kernel, one read ahead and one result being written. A failed
+    read is raised in its turn, after the results before it (issue #174;
+    the CASA apply's chunks, issue #450)."""
     from concurrent.futures import ThreadPoolExecutor, wait
 
-    def prefetch(spec):
-        read, _ = SPLIT[spec.kind]
+    items = list(items)
+
+    def prefetch(item):
         try:
-            return read(spec, source), None
+            return read(item), None
         except Exception as exc:  # noqa: BLE001 - raised in its turn, not dropped
             return None, exc
 
     pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rang-kernel")
     future = done = None
     try:
-        ahead = prefetch(specs[0])
-        for i, spec in enumerate(specs):
+        if not items:
+            return
+        ahead = prefetch(items[0])
+        for i, item in enumerate(items):
             inputs, error = ahead
             ahead = None
             if error is not None:
@@ -975,14 +994,14 @@ def _map_overlapped(specs, source):
                     yield part
                     del part
                 raise error
-            future = pool.submit(SPLIT[spec.kind][1], spec, inputs)
+            future = pool.submit(kernel, item, inputs)
             del inputs
             if done is not None:
                 part, done = done, None
                 yield part  # the caller writes it while the kernel runs
                 del part
-            if i + 1 < len(specs):
-                ahead = prefetch(specs[i + 1])
+            if i + 1 < len(items):
+                ahead = prefetch(items[i + 1])
             done, future = future.result(), None
         if done is not None:
             part, done = done, None

@@ -96,6 +96,15 @@ def parallactic_angle_casa(times_mjd_s, ra_rad, dec_rad, itrf_xyz_m):
     TOPO -> HADEC step (a shift of g2 = 2 pi R / day / c towards the zenith,
     then polar motion), and the hour-angle formula with the geocentric
     latitude. Matches casacore within 2e-7 rad (`tests/data/pa_casacore.json`)."""
+    return _casa_at(_casa_sky(times_mjd_s, ra_rad, dec_rad), itrf_xyz_m)
+
+
+def _casa_sky(times_mjd_s, ra_rad, dec_rad):
+    """The antenna-independent part of `parallactic_angle_casa`: the apparent
+    place, sidereal time, the zenith shift's time factor and polar motion at
+    `times_mjd_s`, computed once for every antenna (issue #450: one astropy
+    transform per field instead of one per antenna; `_casa_at` does the
+    same arithmetic on the same arrays, so the angles keep their bits)."""
     import erfa
     from astropy import units
     from astropy.coordinates import TETE, SkyCoord
@@ -104,7 +113,6 @@ def parallactic_angle_casa(times_mjd_s, ra_rad, dec_rad, itrf_xyz_m):
 
     iers.conf.auto_download = False
     times = np.atleast_1d(np.asarray(times_mjd_s, float))
-    x, y, z = (float(v) for v in itrf_xyz_m)
     when = Time(times / MJD_SECONDS, format="mjd", scale="utc")
     # 1. geocentric apparent place, IAU 2006/2000A -> casacore's 1976/1980
     app = SkyCoord(ra_rad * units.rad, dec_rad * units.rad, frame="icrs").transform_to(
@@ -115,19 +123,35 @@ def parallactic_angle_casa(times_mjd_s, ra_rad, dec_rad, itrf_xyz_m):
     tt = when.tt
     m = erfa.pnm80(tt.jd1, tt.jd2) @ np.swapaxes(erfa.pnm06a(tt.jd1, tt.jd2), -1, -2)
     v = np.einsum("...ij,...j->...i", m, v)
-    # 2. casacore's apparent sidereal time
+    # 2. casacore's apparent sidereal time (Greenwich; the longitude per antenna)
     ut1 = when.ut1
-    last = erfa.gst94(ut1.jd1, ut1.jd2) + np.arctan2(y, x)
-    # 3. casacore's TOPO -> HADEC: zenith shift, then polar motion
-    phi = np.arctan2(z, np.hypot(x, y))
+    gst = erfa.gst94(ut1.jd1, ut1.jd2)
     t_cen = (tt.mjd - 51544.5) / 36525.0
     ut_to_st = 1.002737909350795 + (5.9006e-11 - 5.9e-15 * t_cen) * t_cen
+    xp, yp = iers.earth_orientation_table.get().pm_xy(when)
+    xp = np.atleast_1d(xp.to_value(units.arcsec))
+    yp = np.atleast_1d(yp.to_value(units.arcsec))
+    return {
+        "v": v,
+        "gst": gst,
+        "ut_to_st": ut_to_st,
+        "pm_y": _elementary(1, -yp * _ARCSEC),
+        "pm_x": _elementary(2, -xp * _ARCSEC),
+    }
+
+
+def _casa_at(sky, itrf_xyz_m):
+    """`parallactic_angle_casa` at one antenna from `_casa_sky`'s part."""
+    x, y, z = (float(v) for v in itrf_xyz_m)
+    last = sky["gst"] + np.arctan2(y, x)
+    # 3. casacore's TOPO -> HADEC: zenith shift, then polar motion
+    phi = np.arctan2(z, np.hypot(x, y))
     g2 = (
         2.0
         * np.pi
         * float(np.sqrt(x * x + y * y + z * z))
         / 86400.0
-        * ut_to_st
+        * sky["ut_to_st"]
         / _C_LIGHT
     )
     zen = np.stack(
@@ -138,16 +162,9 @@ def parallactic_angle_casa(times_mjd_s, ra_rad, dec_rad, itrf_xyz_m):
         ],
         -1,
     )
-    v = v + g2[..., None] * zen
+    v = sky["v"] + g2[..., None] * zen
     v = v / np.linalg.norm(v, axis=-1, keepdims=True)
-    xp, yp = iers.earth_orientation_table.get().pm_xy(when)
-    xp = np.atleast_1d(xp.to_value(units.arcsec))
-    yp = np.atleast_1d(yp.to_value(units.arcsec))
-    rot = (
-        _elementary(3, last)
-        @ _elementary(1, -yp * _ARCSEC)
-        @ _elementary(2, -xp * _ARCSEC)
-    )
+    rot = _elementary(3, last) @ sky["pm_y"] @ sky["pm_x"]
     w = np.einsum("...ij,...j->...i", rot, v)
     h = np.arctan2(-w[..., 1], w[..., 0])
     dd = np.arcsin(np.clip(w[..., 2], -1.0, 1.0))
@@ -286,7 +303,13 @@ def angle_table_at(ms, times, used, field_id, frame="casa", receptor_angle=None)
         recept = np.full(len(recept), float(receptor_angle))
     times = np.asarray(times, float)
     q = np.zeros((len(times), len(xyz)))
-    for a in np.asarray(used, np.int64):
+    used = np.asarray(used, np.int64)
+    if frame == "casa" and len(used):
+        sky = _casa_sky(times, ra, dec)  # once for every antenna (issue #450)
+        for a in used:
+            q[:, a] = _casa_at(sky, xyz[a]) + recept[a]
+        return times, q
+    for a in used:
         q[:, a] = parallactic_angle(times, ra, dec, xyz[a], frame) + recept[a]
     return times, q
 
