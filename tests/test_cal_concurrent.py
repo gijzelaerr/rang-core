@@ -63,7 +63,15 @@ def test_the_plan_finds_the_secondary_block():
 
 @pytest.mark.parametrize(
     "why",
-    ["overlap", "pol uses F", "no cache", "solver flags", "env off", "extend late"],
+    [
+        "overlap",
+        "pol uses F",
+        "no cache",
+        "solver flags",
+        "env off",
+        "extend late",
+        "solve trace",
+    ],
 )
 def test_the_plan_refuses_what_is_not_independent(why, monkeypatch):
     terms, kw = _terms(), {"cache": _Cache()}
@@ -77,6 +85,8 @@ def test_the_plan_refuses_what_is_not_independent(why, monkeypatch):
         kw["sf"] = {"cfg": {}}
     elif why == "env off":
         monkeypatch.setenv("RANG_CAL_CONCURRENT", "0")
+    elif why == "solve trace":  # one trace file per solve, one process only
+        monkeypatch.setenv("RANG_SOLVE_TRACE", "trace")
     elif why == "extend late":
         terms = [*terms, dict(terms[6], name="extend2")]
     assert cal_chain.concurrent_plan(terms, **kw) is None

@@ -130,9 +130,26 @@ the parent's and the child's resident sets (shared pages count twice);
 ## 5. What is left
 
 - The child is now the critical path: Asec takes 232 s of its 301 s. The
-  parent waits 47 s for it after Df (`prof/dev-cal-branch-p2`).
+  parent waits 47 s for it after Df. That figure and the next come from the
+  run's stamped log on nash, which was removed with the run root; the
+  committed `calibrate.log` has the per-term seconds.
 - Before the child starts, extendflags (41 s) and the flush, prefill and
   spawn (28 s) run alone. Starting the child before extendflags would need
   extendflags' writes held until the child ends. Not tried.
 - Windows stays serial: a rename of `table.dat` may meet a reader's open
   handle there. Not measured.
+- Also serial with `RANG_SOLVE_TRACE` (one trace file per solve, one process
+  only).
+- Known limitation, threads and memory: the parent and the child each keep
+  the whole `RAYON_NUM_THREADS` pool and the whole chunk budget.
+  - Under `--threads 8` the stage peaks at about 10.7 cores.
+  - Parent and child together are not bounded by `data.memory_limit_gb`.
+    On dev-cal they measured 7.4 GB against the 8 GiB default; other inputs
+    were not measured.
+  - The `--slots 8` recipe in `docs/agents/dev-fixtures.md` under-books
+    calibrate now: book 10.
+  - #82 proposed half the threads and memory for each process. That split
+    was not tried; it would need byte identity checked at the smaller pool.
+- The child is spawned, so a script that calls `cal_chain.run` without an
+  `if __name__ == "__main__":` guard re-imports its main module in the
+  child.

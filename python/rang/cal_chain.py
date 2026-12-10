@@ -694,10 +694,13 @@ def concurrent_plan(terms, sf=None, executor=None, cache=None):
     executor with workers, or without the field cache (whose held FLAG
     writes keep this process's polarisation fields' flags off the MS), and
     on Windows (serial there: a writer's rename of `table.dat` may meet a
-    reader's open handle)."""
+    reader's open handle), and with `RANG_SOLVE_TRACE` (one trace file per
+    solve, for one process only: research/chunk-task-api.md 1.1)."""
     if not concurrent() or sf is not None or cache is None or os.name == "nt":
         return None
     if executor is not None and not executor.inline:
+        return None
+    if os.environ.get("RANG_SOLVE_TRACE"):
         return None
     pol = (*POLARISATION, "extend")
     stop = len(terms)
