@@ -22,6 +22,16 @@ the release notes are the section of this file for that version.
   On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
   second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
   four workers (rerun of 2026-12-09, section 5.5).
+- Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
+  pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
+  FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
+  byte-identical (CORRECTED_DATA, FLAG, weights, `apply/summary.json`); groups sharing a field or with a complex
+  (QuartiCal) term keep one pass per group. With `data.processes` above 1 the summary's `chunking.tasks["apply-casa"]`
+  is one task per chunk instead of one per chunk per group, so that count halves on a two-group run. dev-smoke and
+  dev-cal (`--stages calibrate apply`) `differences: []` in two rounds; gain-hash and output-hash gates pass. Apply
+  stage, nash, shared 8 slots, cut timing: dev-smoke 74.4 / 54.1 -> 45.7 / 45.4 s, dev-cal 292.6 / 286.5 -> 272.8 /
+  273.9 s, peak RSS unchanged (`research/results/apply-one-pass/README.md`). Why apply runs at about 1.2 cores (serial
+  read, Python, kernel, write per chunk) is issue #450.
 - Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
   indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
   iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke
