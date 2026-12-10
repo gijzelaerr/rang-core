@@ -1,0 +1,5 @@
+floor1 rc=0 wall=446s peak heap 306440135 bytes without -reorder, 121023078 with
+fix rc=0 wall=435s peak heap 353966788 bytes without -reorder, 99083931 with
+fixfloor1 rc=0 wall=434s peak heap 266177730 bytes without -reorder, 106007537 with
+head rc=0 wall=442s peak heap 410724685 bytes without -reorder, 121023044 with
+DONE

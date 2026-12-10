@@ -1,0 +1,6 @@
+    Finished `release` profile [optimized] target(s) in 6m 13s
+test joined_clean_images_stay_under_the_frozen_bound ... clean peak heap 80250398 bytes, 38.27 images of 512²
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... peak heap 88043649 bytes, peak resident Some(96329728) bytes
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... peak heap 307410578 bytes without -reorder, 189324405 with;          in the clean 95802546 and 24175107
+test single_image_keeps_only_the_active_visibilities ... visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.40s

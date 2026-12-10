@@ -26,6 +26,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read memory (issue #464): a chunk's DATA and WEIGHT_SPECTRUM are read as `f32` from the column's own
+  bytes instead of a converted copy, and FLAG's bytes are taken instead of cloned. `gemclean_memory`'s `-no-reorder`
+  peak heap 404-411 -> 354 MB on nash (356 MB on Windows), `-reorder` 121 -> 99 MB; the rise from 307 MB was #453's
+  read-worker floor forming the case's two chunks at once (by design; 306 MB with the floor at 1). FITS byte-identical
+  (`research/results/gemclean-mem-464/`).
 - Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
   at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
   small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`
