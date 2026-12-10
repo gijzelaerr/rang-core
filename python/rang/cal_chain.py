@@ -41,6 +41,7 @@ warning wherever that happens.
 import contextlib
 import copy
 import hashlib
+import os
 from pathlib import Path
 
 import numpy as np
@@ -666,6 +667,179 @@ def _skip_filled_b(table, term, tables, b_filled, step):
     return table
 
 
+# -- the secondary block beside the polarisation solves (issue #82) --------------
+
+BLOCK_TYPES = ("K", "G", "B", "F", "A")
+
+
+def concurrent(env=None):
+    """False when `RANG_CAL_CONCURRENT` is `0` (or `off`, `false`, `no`)."""
+    value = (os.environ if env is None else env).get("RANG_CAL_CONCURRENT", "1")
+    return value.strip().lower() not in ("0", "off", "false", "no")
+
+
+def concurrent_plan(terms, sf=None, executor=None, cache=None):
+    """Issue #82: `{"first", "stop", "spawn", "fields"}` when `terms[first:stop]`
+    (the block, CARACal's secondary section) can run in a child process
+    while this one runs `terms[spawn:]`, else None.
+
+    The terms from `stop` on are polarisation terms, `extend` steps first
+    (run here before the child starts, so that every MS write of this
+    process ends before it) and then solves only (which write no MS). The
+    block is the terms after the last one whose table a polarisation term
+    pre-applies; its K, G, B, F and A terms use only tables made before it
+    or in it, and its fields are disjoint from the polarisation terms'
+    fields, so that neither reads a cell the other writes. Off with
+    `RANG_CAL_CONCURRENT=0`, solver flags (written as the solves go), an
+    executor with workers, or without the field cache (whose held FLAG
+    writes keep this process's polarisation fields' flags off the MS), and
+    on Windows (serial there: a writer's rename of `table.dat` may meet a
+    reader's open handle), and with `RANG_SOLVE_TRACE` (one trace file per
+    solve, for one process only: research/chunk-task-api.md 1.1)."""
+    if not concurrent() or sf is not None or cache is None or os.name == "nt":
+        return None
+    if executor is not None and not executor.inline:
+        return None
+    if os.environ.get("RANG_SOLVE_TRACE"):
+        return None
+    pol = (*POLARISATION, "extend")
+    stop = len(terms)
+    while stop > 0 and terms[stop - 1]["type"] in pol:
+        stop -= 1
+    spawn = stop
+    while spawn < len(terms) and terms[spawn]["type"] == "extend":
+        spawn += 1
+    if spawn == len(terms) or any(t["type"] == "extend" for t in terms[spawn:]):
+        return None
+    tail = terms[stop:]
+    pos = {t["name"]: i for i, t in enumerate(terms)}
+    names = {t["name"] for t in tail}
+    deps = {n for t in tail for n in t.get("preapply", ()) if n not in names}
+    if any(n not in pos or pos[n] >= stop for n in deps):
+        return None
+    first = max((pos[n] for n in deps), default=-1) + 1
+    block = terms[first:stop]
+    if not block or any(t["type"] not in BLOCK_TYPES for t in block):
+        return None
+    known = {t["name"] for t in terms[:first]}
+    for t in block:
+        used = set(t.get("preapply", ())) | set(t.get("tables", ()))
+        if t["type"] == "F":
+            used.add(t["base"])
+        if not used <= known:
+            return None
+        known.add(t["name"])
+    fields = {int(f) for t in tail for f in t["fields"]}
+    if fields & {int(f) for t in block for f in t["fields"]}:
+        return None
+    return {"first": first, "stop": stop, "spawn": spawn, "fields": sorted(fields)}
+
+
+def _spawn_block(ms, block, tables, b_filled, cache, plan, say, args):
+    """Start `block` in a child process (`_Block`), after writing this
+    process's held FLAG writes to the MS and filling the cache's FLAG and
+    FLAG_ROW of the polarisation fields, so that this process reads no FLAG
+    cell of the MS while the child writes; None (run it here) when the cache
+    cannot hold them."""
+    cache.flush()
+    with core_ms.open_table(ms) as t:
+        held = cache.prefill(t, ("FLAG", "FLAG_ROW"), plan["fields"])
+    names = ", ".join(t["name"] for t in block)
+    if not held:
+        say(f"{names}: run here (the field cache does not hold the flags)")
+        return None
+    say(f"{names}: in a child process beside the polarisation solves (issue #82)")
+    given = {"tables": dict(tables), "b_filled": dict(b_filled)}
+    return _Block(ms, block, given, args, say)
+
+
+class _Block:
+    """A block of terms run by `run` in a spawned child process: its log
+    lines reach `say` as they come; `wait()` returns its `run` result (the
+    block's tables and steps) and counts its FLAG writes in this process."""
+
+    def __init__(self, ms, terms, given, args, say):
+        import multiprocessing
+        import threading
+
+        ctx = multiprocessing.get_context("spawn")
+        self._say = say
+        self._queue = ctx.Queue()
+        self._proc = ctx.Process(
+            target=_block_main,
+            args=(str(ms), terms, given, args, self._queue),
+            name="rang-calibrate-block",
+        )
+        self._proc.start()
+        self._end = None
+        self._thread = threading.Thread(target=self._drain, daemon=True)
+        self._thread.start()
+
+    def _drain(self):
+        import queue
+
+        while True:
+            try:
+                message = self._queue.get(timeout=2.0)
+            except queue.Empty:
+                if self._proc.is_alive():
+                    continue
+                try:  # what it put before it exited
+                    message = self._queue.get(timeout=10.0)
+                except queue.Empty:
+                    code = self._proc.exitcode
+                    self._end = ("error", RuntimeError(
+                        f"calibrate: the secondary block's process ended (exit code "
+                        f"{code}) without a result"
+                    ))  # fmt: skip
+                    return
+            if message[0] == "log":
+                self._say(message[1])
+                continue
+            self._end = message
+            return
+
+    def wait(self, raise_error=True):
+        """The child's result, once it has ended (it writes the MS, so it
+        is never killed); its error is raised (or, with `raise_error`
+        False, dropped: an error here is already on its way)."""
+        self._thread.join()
+        self._proc.join()
+        kind, *rest = self._end
+        if kind == "done":
+            result, flag_writes = rest
+            core_writeback.add_flag_writes(flag_writes)
+            return result
+        if raise_error:
+            raise rest[0]
+        return None
+
+
+def _block_main(ms, terms, given, args, queue):
+    """The child process of `_Block`: `run` on `terms` with the earlier
+    tables `given`; puts `("log", text)` lines, then `("done", result, FLAG
+    writes)` (the block's own tables) or `("error", exception)`."""
+    try:
+        before = core_writeback.flag_writes()
+        out = run(
+            ms, terms, log=lambda text: queue.put(("log", text)), _given=given, **args
+        )
+        names = {t["name"] for t in terms}
+        out["tables"] = {n: v for n, v in out["tables"].items() if n in names}
+        queue.put(("done", out, core_writeback.flag_writes() - before))
+    except BaseException as error:  # noqa: BLE001 - handed to the parent
+        import pickle
+        import traceback
+
+        text = traceback.format_exc()
+        try:
+            pickle.dumps(error)
+        except Exception:  # noqa: BLE001
+            error = RuntimeError(text)
+        queue.put(("log", f"secondary block failed:\n{text}"))
+        queue.put(("error", error))
+
+
 def run(
     ms,
     terms,
@@ -689,6 +863,7 @@ def run(
     solve_calwt=(),
     executor=None,
     solver_flags=None,
+    _given=None,
 ):
     """Run `terms` in order on `ms`, writing each table to `out_dir/<name>`.
 
@@ -750,7 +925,14 @@ def run(
     when its mode is not off, every G and B solve of the types in its
     `terms` runs flag passes on its residual and re-solves
     (`rang.solver_flags.rounds`), the flags OR-ed into FLAG as the solve
-    goes; each solution record carries the passes. Returns
+    goes; each solution record carries the passes.
+
+    Issue #82: when `concurrent_plan` finds the polarisation terms
+    independent of a block of terms before them (CARACal's secondary
+    section), that block runs in a child process (`_spawn_block`) while
+    this one solves the polarisation terms, with the same tables, steps (in
+    term order) and MS bytes. `_given` (the child's): the tables and B
+    fills of the terms before the block. Returns
     `{"tables": {name: {...}}, "steps": [...]}`."""
     ms = Path(ms)
     out_dir = Path(out_dir)
@@ -758,6 +940,28 @@ def run(
     say = log or (lambda text: None)
     tables, steps = {}, []
     b_filled = {}  # issue #92: per B, the channels its fillgaps filled
+    if _given is not None:
+        tables.update(_given["tables"])
+        b_filled.update(_given["b_filled"])
+    # The arguments a child running a block of the terms gets (issue #82).
+    block_args = {
+        "out_dir": out_dir,
+        "model_column": model_column,
+        "weight_column": weight_column,
+        "scan": scan,
+        "masks": masks,
+        "chunk_rows": chunk_rows,
+        "flag_backup": flag_backup,
+        "stage": stage,
+        "budget": budget,
+        "average_time": average_time,
+        "average_freq": average_freq,
+        "casa_phase_weights": casa_phase_weights,
+        "bandpass_model_divided": bandpass_model_divided,
+        "k_zero_start": k_zero_start,
+        "xf_calwt": xf_calwt,
+        "solve_calwt": tuple(sorted(solve_calwt)),
+    }
     common = {"model_column": model_column, "weight_column": weight_column}
     if scan is not None:
         common["scan"] = [int(s) for s in np.atleast_1d(scan)]
@@ -794,8 +998,9 @@ def run(
                 ms, flag_backup=flag_backup, stage=stage, chunk_rows=chunk_rows
             ),
         }
-    with _field_cache(ms, terms, common, executor):
-        for term in terms:
+    with _field_cache(ms, terms, common, executor) as cache:
+
+        def one(term):
             kind, name = term["type"], term["name"]
             say(f"{kind} {name} on fields {term['fields']}")
             step = {"type": kind, "name": name, "fields": list(term["fields"])}
@@ -900,7 +1105,7 @@ def run(
                     if k_alone(kinds):
                         step["warning"] = K_ALONE
                     steps.append(step)
-                    continue
+                    return
                 elif kind == "extend":
                     # Task E0: CARACal's flagdata mode=extend (rang.flag_extend).
                     from . import flag_extend
@@ -915,7 +1120,7 @@ def run(
                         stage=stage,
                     )
                     steps.append(step)
-                    continue
+                    return
                 elif kind in POLARISATION:
                     made, records = [], []
                     solved = _solve_fields(
@@ -954,6 +1159,47 @@ def run(
                     rows=len(table.main["TIME"]),
                 )
                 steps.append(step)
+
+        # Issue #82: the secondary block in a child process while this one
+        # solves the polarisation terms, when they are independent.
+        plan = (
+            None if _given is not None else concurrent_plan(terms, sf, executor, cache)
+        )
+        block, at = None, None
+        with contextlib.ExitStack() as pinned:
+            try:
+                for idx, term in enumerate(terms):
+                    if plan is not None and idx == plan["first"]:
+                        at = len(steps)
+                    if plan is not None and plan["first"] <= idx < plan["stop"]:
+                        continue
+                    if plan is not None and idx == plan["spawn"]:
+                        # Row counts pinned before the child can write.
+                        pinned.enter_context(core_ms.known_rows(ms))
+                        block = _spawn_block(
+                            ms, terms[plan["first"] : plan["stop"]], tables, b_filled,
+                            cache, plan, say, block_args,
+                        )  # fmt: skip
+                        if block is None:  # serially, here, in term order
+                            pinned.close()
+                            n = len(steps)
+                            for t in terms[plan["first"] : plan["stop"]]:
+                                one(t)
+                            moved = steps[n:]
+                            del steps[n:]
+                            steps[at:at] = moved
+                    one(term)
+            except BaseException:
+                if block is not None:
+                    block.wait(raise_error=False)
+                raise
+            if block is not None:
+                child = block.wait()
+                steps[at:at] = child["steps"]
+                tables.update(child["tables"])
+    if plan is not None:
+        made = dict(tables)
+        tables = {t["name"]: made[t["name"]] for t in terms if t["name"] in made}
     return {"tables": tables, "steps": steps}
 
 

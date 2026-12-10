@@ -1,0 +1,4 @@
+rang-core: warning: channels at 545.0-1086.9 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+rang-core: selfcal: running
+rang-core: selfcal: done in 83.3 s
+rang-core: receipt /home/gijs/rang-data/outputs/20261210-cal-concurrent/prof/dev-smoke-base-p2/run/receipts/selfcal-20261210T080020Z.rang-receipt.json
