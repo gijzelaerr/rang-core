@@ -111,6 +111,13 @@ def _create(path, name, nrow, nchan, ncorr):
         False,
         False,
     )
+    # Issue #467: the version is written under its temporary name, which no
+    # reader opens, so its flushes and close do not fsync `table.lock` (each
+    # fsync waited on the ext4 journal, up to 5 s on a busy host). Its tile
+    # and table files were never fsynced; the rename, the directory and the
+    # list line still are. The bytes written are the same.
+    if hasattr(writer, "set_sync"):
+        writer.set_sync(False)
     return core_ms_write.Table(path, _writer=writer)
 
 
