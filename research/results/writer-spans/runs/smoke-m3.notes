@@ -1,0 +1,7 @@
+start 2026-12-10T11:59:14Z load 15.01 19.86 19.43 commit dfdeffbd held 9:8
+dev-smoke flag: rc 0, 93.3 s
+dev-smoke calibrate: rc 0, 152.3 s
+dev-smoke apply: rc 0, 29.9 s
+dev-smoke image: rc 0, 62.2 s
+dev-smoke selfcal: rc 0, 84.5 s
+rc 0 end 2026-12-10T12:08:38Z load 13.35 17.44 18.86

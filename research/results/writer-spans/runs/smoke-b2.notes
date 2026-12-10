@@ -1,0 +1,8 @@
+start 2026-12-10T11:50:21Z load 26.61 19.53 17.24 commit cc298943 held 9:8
+dev-smoke flag: rc 0, 99.4 s
+dev-smoke calibrate: rc 0, 133.9 s
+dev-smoke apply: rc 0, 21.8 s
+dev-smoke image: rc 0, 64.7 s
+dev-smoke selfcal: rc 0, 71.1 s
+2 differences from /home/gijs/rang-data/outputs/20261210-writer-spans/smoke-m2/bench.json
+rc 0 end 2026-12-10T11:59:14Z load 15.01 19.86 19.43

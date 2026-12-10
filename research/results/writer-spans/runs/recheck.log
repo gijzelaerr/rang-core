@@ -1,0 +1,18 @@
+== round 1
+flag: 0 differences after the path swap; 0 without gemclean_sha256
+calibrate: 0 differences after the path swap; 0 without gemclean_sha256
+apply: 0 differences after the path swap; 0 without gemclean_sha256
+image: 1 differences after the path swap; 0 without gemclean_sha256
+selfcal: 1 differences after the path swap; 0 without gemclean_sha256
+== round 2
+flag: 0 differences after the path swap; 0 without gemclean_sha256
+calibrate: 0 differences after the path swap; 0 without gemclean_sha256
+apply: 0 differences after the path swap; 0 without gemclean_sha256
+image: 1 differences after the path swap; 0 without gemclean_sha256
+selfcal: 1 differences after the path swap; 0 without gemclean_sha256
+== round 3
+flag: 0 differences after the path swap; 0 without gemclean_sha256
+calibrate: 0 differences after the path swap; 0 without gemclean_sha256
+apply: 0 differences after the path swap; 0 without gemclean_sha256
+image: 1 differences after the path swap; 0 without gemclean_sha256
+selfcal: 1 differences after the path swap; 0 without gemclean_sha256
