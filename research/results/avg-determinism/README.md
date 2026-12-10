@@ -41,6 +41,20 @@ Other paths the chunk or block size reaches, checked:
 - **Selfcal Sp/Sa with `selfcal.average_time`**: they share this kernel, and
   the matrix arm below caught the bug there.
 - **`AverageCache`**: keys include `block_rows`.
+- **`cal_chunks.whole_row_weights`**: per row, written into its own slot.
+- **`solver_flags` residual**: per row and concatenated. Its block
+  (`BLOCK_CELLS`) is a constant, not the limit.
+- **`cal_stream`** (streamed diagonal solve): blocked by the limit. Its
+  `diag_stream` sums an interval's cells in sweep order whatever the
+  blocks, and its test `streamed_equals_whole_at_every_block_size` holds
+  this.
+- **`core_model` predict blocks** (`gemclean_block_rows(nchan)`, not the
+  limit) and **`msv4_convert`** import blocks: per row.
+
+None of these reduces across rows inside a block in a way that depends on
+the cut. That is from code reading; only the averaged path was measured.
+The averaged matrix arm sets `selfcal.average_time`, so it does not run the
+non-averaged selfcal path at a low limit.
 
 The dev-cal acceptance below covers all of them end to end.
 
@@ -111,8 +125,16 @@ Wheels: `tools/wheel/build.py` of main `564d0cc0` (395 s) and the branch
 - Branch: 575.6 and 571.0 s (mean 573.3).
 - No cost within noise: the difference of means is -1.7 %, and main's two
   runs differ by 5 %.
-- The matrix runs below shared the host with b1 and m2.
+- Other jobs ran beside the arms:
+  - the two matrix runs below, during b1 to b2;
+  - both `check_all --quick` runs, the first during the builds, m1 and b1,
+    the second during m2 to b24;
+  - other sessions' jobs on the shared host.
 - Peak RSS is unchanged.
+- The NumPy fallback (`accumulate_numpy`, used only for dtypes the core does
+  not take) is not slower. On one block of 4,953 rows × 64 channels × 4
+  correlations into 2,016 targets, glacier, Python 3.14, NumPy 2.5, best of
+  3: `reduceat` 64 ms against `np.add.at` 47 ms.
 
 ## 4. Determinism matrix, averaged arm (`tools/determinism_matrix.py`)
 
@@ -149,6 +171,8 @@ Driver: `matrix.sh 0.72`. The same branch tool ran with each build's
   - **gain-hash gate PASS** (archive `/home/gijs/rang-data/outputs`).
   - **output-hash gate PASS** (linux-x86_64, reference `6052f6ab`).
   - No reference changes: neither gate's configuration averages in time.
+  - Measured on nash only, against `linux-x86_64`. The `win32-amd64`
+    reference was not run; it is expected unchanged for the same reason.
 - The first quick check at `faf749b8` failed on two things, both fixed in
   `5da1dd63`: clippy `type_complexity` in the new test, and
   `test_matrix_labels`, which expected the label regex's old group count.
