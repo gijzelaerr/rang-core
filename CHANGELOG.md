@@ -9,6 +9,27 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration interpolation (issue #446): new opt-in time mode `nearestvalid` beside `linearvalid`: per antenna,
+  solution channel and parameter the nearest unflagged solution (the earlier on a tie, as CASA's `nearest`), flagged
+  only where that element has no unflagged solution; rang's, not a CASA mode. It is taken wherever `interp` is
+  (`calibrate.<primary|secondary>.terms[].interp`, `apply.targets[].interp`, `rang.applycal`, `rang.cal_apply`), also
+  as `nearestvalid,<freq>`. The in-chain `type: A` term gets an `interp` key: one entry (such as `[linearvalid]` or
+  `[nearestvalid]`) for every table the step applies, checked when the configuration is read; without it the step
+  applies with `linear` as before, and the key is left out of the resolved term, so the calibrate stage's hash is
+  unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
+  Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
+  solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
+  output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
+  error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
+  Workers are the pool's threads, capped by 2 GiB of complex cells in flight and by the output's size (the read's
+  peak stays under twice the output). A source read through the extension and `-reorder`'s sink stay serial (#447).
+  Byte-identical against fb8aa11e: dev-img-3k and dev-smoke every FITS, MS file and report equal (the summaries
+  differ only in interpreter path and binary hash), and a unit test at 1 and 4 workers and the sink. dev-img-3k
+  (nash, shared 8 slots, cut timing): read 63.0 / 64.3 / 63.2 -> 15.5 / 14.7 s, image stage 1,040.7 / 1,037.7 /
+  1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
+  as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
+  (`research/results/gemclean-read-par/README.md`).
 - Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
   `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
   second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any

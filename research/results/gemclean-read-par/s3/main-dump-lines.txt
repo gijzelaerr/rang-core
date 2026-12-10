@@ -1,0 +1,2 @@
+D:/rang/data/20261102-gemclean-bench-sims/s3.ms: 1814400 rows (DATA, field 0), 8 channels into 4 output channels, MF weighting, joined, 3.13 s read, 0.44 s weights
+wall 36.81 s

@@ -79,3 +79,8 @@ Timings: CASA build and five applies 14.3 s wall (incl. container starts), rang 
   target apply: result-changing, and it breaks CASA parity for `linear` (C4b's `s-G-flags` case,
   the E2 chain comparisons against CASA would need the flag-skipping arm); (2) a valid-only
   `nearest` (`nearestvalid`), which does not exist; (3) an `interp` key on the `type: A` term.
+- 2026-12-10, implemented (owner: keep the CASA defaults; add (2) and (3)): `nearestvalid` (time
+  mode, code 3 in `core/src/cal/apply.rs`; Python reference `caltable._interpolate`) and an
+  `interp` key on the `type: A` term (one entry for every table the step applies; absent: `linear`,
+  and the calibrate hash is unchanged). Opt-in, defaults unchanged, no quality claim; tests in
+  `tests/test_interp_valid.py` and the kernel's `nearest_valid_*`. (1) stays open.
