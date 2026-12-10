@@ -100,6 +100,12 @@ the release notes are the section of this file for that version.
   unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
   Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
   solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #447): `-reorder` (the default with joined polarisations) forms the MS's rows on W workers
+  in ranges of a chunk over 2W rows (at least 256 rows), W at a time, handed to the sink in row order on the calling
+  thread while the next W form; the rows in flight stay at most one chunk's, so the memory bound needs no new budget.
+  dev-smoke field 3, IQUV joined, 1536^2, `-j 8`: read 21.3-22.0 -> 5.4-5.5 s (3.9-4.0x), GeMClean wall 112.3-113.2 ->
+  95.3-96.6 s, peak RSS 1.43 -> 1.44 GB; every FITS equal to main 2813d0fc. `gemclean_memory`'s `-reorder` peak heap
+  220.5 -> 123.5 MB (bound 227 MB) (cut timings, nash; `research/results/gemclean-reorder-par/README.md`).
 - GeMClean read (issue #453): the output-size bound on `read_ms`'s workers no longer goes below a floor of four
   chunks holding at most 1 GiB of complex cells (still under the 2 GiB budget, the pool's threads and the chunk
   count), so small inputs read in parallel too. dev-smoke's image read 3.9-4.4 -> 1.2-1.3 s (3.4x) for 0.11-0.24 GB
