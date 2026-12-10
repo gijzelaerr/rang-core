@@ -104,6 +104,7 @@ core/src/ms_desc.rs,469,c-src,casacore,LGPL-2.0-or-later,"BaseTable, TableDesc, 
 core/src/ms_schema.rs,2130,d,casacore,LGPL-2.0-or-later (schema strings),"MS v2 and NewCalTable column names, comments and keywords from table.dat written by casacore 3.8.1 and CASA 6.7.6 (interface data)",2130,MS v2 and NewCalTable schema strings (data),-
 core/src/ms_write.rs,6610,b-copyleft,casacore,LGPL-2.0-or-later,"casacore 3.8.1 SSMBase, SSMIndex, SSMStringHandler, StManArrayFile, FilebufIO, BucketCache, TSMCube (L927-4754); the rest c-src",3830,"SSM, StManArrayFile, FilebufIO, BucketCache, TSMCube writers",-
 core/src/multifile.rs,796,b-copyleft,casacore,LGPL-2.0-or-later,"casacore MultiFile, MultiFileBase",600,MultiFile container,-
+core/src/pool.rs,91,a,-,-,-,0,-,-
 core/src/predict.rs,607,b-permissive,codex-africanus,BSD-3-Clause,"0.4.4 rime/wsclean_predict.py, model/wsclean/spec_model.py",180,wsclean_predict and spectral model,-
 core/src/prox_solver.rs,1509,a,-,-,-,0,-,-
 core/src/reweight.rs,335,c-src,CASA,LGPL-2.0-or-later (casa6),"casa6 master StatWtVarianceAndWeightCalculator::computeVariance, read 2026-11-21 (apply-reweight.md 2); the same rules are in casadocs' statwt page ((v_r + v_i)/2, divisor N, weight 1/v)",0,"block_variance classic (statwt estimator; restate from casadocs, about 0 lines)",-
