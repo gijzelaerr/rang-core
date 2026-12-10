@@ -9,12 +9,6 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
-- Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
-  task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
-  `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
-  a real parity failure (a GPU test or the fixture comparison failed on an adapter) is filed, as a comment on the open
-  issue `Weekly GPU parity failed` or as that issue on v0.7.0; infrastructure failures are only logged.
-  `tools/gpu_parity.py` now records a failing part's test names and output tail (`docs/agents/gpu-parity.md`).
 ### Behaviour changes (changes results)
 
 - Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
@@ -32,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
+  task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
+  `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
+  a real parity failure (a GPU test or the fixture comparison failed on an adapter) is filed, as a comment on the open
+  issue `Weekly GPU parity failed` or as that issue on v0.7.0; infrastructure failures are only logged.
+  `tools/gpu_parity.py` now records a failing part's test names and output tail (`docs/agents/gpu-parity.md`).
 - Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
   (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
   0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
