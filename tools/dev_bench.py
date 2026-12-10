@@ -208,6 +208,9 @@ def flagversion_hashes(ms):
         if p.is_file() and p.name not in UNHASHED:
             rel = str(p.relative_to(root)).replace(os.sep, "/")
             rel = VERSION_TIME.sub(_untimed, rel.encode()).decode()
+            if p.stat().st_size > 1 << 20:  # tile data: no names in it
+                hashes[rel] = sha256_file(p)
+                continue
             data = VERSION_TIME.sub(_untimed, p.read_bytes())
             hashes[rel] = hashlib.sha256(data).hexdigest()
     return hashes
