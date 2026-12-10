@@ -9,6 +9,16 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration interpolation (issue #446): new opt-in time mode `nearestvalid` beside `linearvalid`: per antenna,
+  solution channel and parameter the nearest unflagged solution (the earlier on a tie, as CASA's `nearest`), flagged
+  only where that element has no unflagged solution; rang's, not a CASA mode. It is taken wherever `interp` is
+  (`calibrate.<primary|secondary>.terms[].interp`, `apply.targets[].interp`, `rang.applycal`, `rang.cal_apply`), also
+  as `nearestvalid,<freq>`. The in-chain `type: A` term gets an `interp` key: one entry (such as `[linearvalid]` or
+  `[nearestvalid]`) for every table the step applies, checked when the configuration is read; without it the step
+  applies with `linear` as before, and the key is left out of the resolved term, so the calibrate stage's hash is
+  unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
+  Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
+  solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
