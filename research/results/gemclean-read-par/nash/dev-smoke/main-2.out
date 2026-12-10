@@ -1,0 +1,6 @@
+dev-smoke flag: rc 0, 95.9 s
+dev-smoke calibrate: rc 0, 169.2 s
+dev-smoke apply: rc 0, 54.0 s
+dev-smoke image: rc 0, 65.2 s
+dev-smoke selfcal: rc 0, 96.4 s
+0 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-smoke/main-1/bench.json

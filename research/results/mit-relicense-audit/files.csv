@@ -273,6 +273,8 @@ python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
 python/rang/watch.py,440,a,-,-,-,0,-,-
+research/results/gemclean-read-par/nash.sh,36,a,-,-,-,0,-,-
+research/results/gemclean-read-par/s3.sh,30,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_images.sh,26,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/build_rang.sh,29,a,-,-,-,0,-,-
 research/results/v5-obit-scripts/nash/finalize.sh,32,a,-,-,-,0,-,-

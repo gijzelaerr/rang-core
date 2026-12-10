@@ -1,0 +1,8 @@
+2026-12-10T00:36:57+02:00 start dev-smoke main-1
+2026-12-10T00:47:25+02:00 end dev-smoke main-1 dev-smoke selfcal: rc 0, 92.4 s
+2026-12-10T00:47:25+02:00 start dev-smoke branch-1
+2026-12-10T00:57:55+02:00 end dev-smoke branch-1 2 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-smoke/main-1/bench.json
+2026-12-10T00:57:55+02:00 start dev-smoke branch-2
+2026-12-10T01:08:13+02:00 end dev-smoke branch-2 2 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-smoke/main-1/bench.json
+2026-12-10T01:08:13+02:00 start dev-smoke main-2
+2026-12-10T01:18:33+02:00 end dev-smoke main-2 0 differences from /home/gijs/rang-data/outputs/20261209-gemclean-read-par/bench/dev-smoke/main-1/bench.json
