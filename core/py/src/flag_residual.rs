@@ -2,7 +2,8 @@
 //! `rang._core.flag_residual_rang`, `flag_residual_quartical` and
 //! `flag_residual_median_model`: the residual flagging kernels of
 //! `rang_core::flag_residual` (issue #51, `research/flag-residual.md`), for
-//! `rang.flag_residual`; `flag_residual_diag` and `flag_residual_solver`:
+//! `rang.flag_residual`; `flag_residual_diag`, `flag_residual_excluded` and
+//! `flag_residual_solver`:
 //! the flags at the gain solve (issue #58, `research/solver-flags.md`), for
 //! `rang.solver_flags`.
 //!
@@ -19,8 +20,8 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use rang_core::flag_residual::{
-    RangSettings, SolverSettings, diag_residual, flags_quartical, flags_rang, median_model,
-    solver_flags,
+    RangSettings, SolverSettings, diag_excluded, diag_residual, flags_quartical, flags_rang,
+    median_model, solver_flags,
 };
 
 /// The rang rule on one block of rows: `(new flags (row*chan,) uint8, counts dict)`.
@@ -164,6 +165,28 @@ pub fn flag_residual_diag<'py>(
     })
     .map_err(PyValueError::new_err)?;
     Ok((res.into_pyarray(py), bad.into_pyarray(py)))
+}
+
+/// The cells that take no part in the flags at the gain solve, without the
+/// per-row terms: `(row*chan,) uint8` (issue #435, `rang.solver_flags`).
+#[pyfunction]
+#[pyo3(signature = (data, model, weights, flag, nrow, nchan))]
+pub fn flag_residual_excluded<'py>(
+    py: Python<'py>,
+    data: Ro<'py, f32>,
+    model: Ro<'py, f32>,
+    weights: Ro<'py, f32>,
+    flag: Ro<'py, u8>,
+    nrow: usize,
+    nchan: usize,
+) -> PyResult<Bound<'py, PyArray1<u8>>> {
+    let (data, model) = (c_slice(&data, "data")?, c_slice(&model, "model")?);
+    let (weights, flag) = (c_slice(&weights, "weights")?, c_slice(&flag, "flag")?);
+    let out = detach(py, || {
+        diag_excluded(data, model, weights, flag, nrow, nchan)
+    })
+    .map_err(PyValueError::new_err)?;
+    Ok(out.into_pyarray(py))
 }
 
 /// The flags of one solution interval's chunk: `(new flags (row*chan,) uint8,

@@ -9,6 +9,53 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibration interpolation (issue #446): new opt-in time mode `nearestvalid` beside `linearvalid`: per antenna,
+  solution channel and parameter the nearest unflagged solution (the earlier on a tie, as CASA's `nearest`), flagged
+  only where that element has no unflagged solution; rang's, not a CASA mode. It is taken wherever `interp` is
+  (`calibrate.<primary|secondary>.terms[].interp`, `apply.targets[].interp`, `rang.applycal`, `rang.cal_apply`), also
+  as `nearestvalid,<freq>`. The in-chain `type: A` term gets an `interp` key: one entry (such as `[linearvalid]` or
+  `[nearestvalid]`) for every table the step applies, checked when the configuration is read; without it the step
+  applies with `linear` as before, and the key is left out of the resolved term, so the calibrate stage's hash is
+  unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
+  Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
+  solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
+  output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
+  error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
+  Workers are the pool's threads, capped by 2 GiB of complex cells in flight and by the output's size (the read's
+  peak stays under twice the output). A source read through the extension and `-reorder`'s sink stay serial (#447).
+  Byte-identical against fb8aa11e: dev-img-3k and dev-smoke every FITS, MS file and report equal (the summaries
+  differ only in interpreter path and binary hash), and a unit test at 1 and 4 workers and the sink. dev-img-3k
+  (nash, shared 8 slots, cut timing): read 63.0 / 64.3 / 63.2 -> 15.5 / 14.7 s, image stage 1,040.7 / 1,037.7 /
+  1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
+  as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
+  (`research/results/gemclean-read-par/README.md`).
+- Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
+  sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
+  (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all
+  calibration tables, FITS and stores equal to main (two summaries differ in run metadata only). On dev-smoke (nash,
+  shared 8 slots, 3 interleaved runs per arm, cut timing): flag user CPU 629.7 -> 595.1 s (-5.5 %), wall 104.7 ->
+  99.2 s; calibrate user CPU 617.2 -> 592.4 s (-4.0 %), wall not resolved (`research/results/boxfilter-small/README.md`).
+- Selfcal (issue #435): with `selfcal.solver_flags` on, the mad-flag pass is folded into the Sd solve. Each chunk's
+  final solve hands its data and model, still in memory, to the flag rule, so the second read and second predict
+  of the separate pass are gone (the pass stays as reference and fallback; the record gains `folded: true`).
+  QuartiCal's `mad_flags` rule (`flags_quartical`) now runs in parallel, byte for byte the serial form (tested), and
+  the excluded cells come from the core (`flag_residual_excluded`). The rule is shared, so the parallel kernel
+  also runs in `calibrate.solver_flags` and in the flag stage's residual rule with `method: quartical` (not timed
+  there). Byte-identical: FLAG, both rounds' gain stores and all 60 FITS equal to main on #65's cut and the smoke
+  cut; dev-cal `differences: []`, dev-smoke only run metadata in two summaries. On #65's cut (nash, shared 16 slots,
+  cut timing): pass 219 -> 14.6 s per round, whole run 2,766 -> 2,350 s (-15.0 %), CPU 15,321 -> 13,962 s, peak
+  30.3 -> 30.7 GB; smoke cut 352 -> 307 s (`research/results/madflags-fold/README.md`).
+- Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
+  pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
+  FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
+  byte-identical (CORRECTED_DATA, FLAG, weights, `apply/summary.json`); groups sharing a field or with a complex
+  (QuartiCal) term keep one pass per group. With `data.processes` above 1 the summary's `chunking.tasks["apply-casa"]`
+  is one task per chunk instead of one per chunk per group, so that count halves on a two-group run. dev-smoke and
+  dev-cal (`--stages calibrate apply`) `differences: []` in two rounds; gain-hash and output-hash gates pass. Apply
+  stage, nash, shared 8 slots, cut timing: dev-smoke 74.4 / 54.1 -> 45.7 / 45.4 s, dev-cal 292.6 / 286.5 -> 272.8 /
+  273.9 s, peak RSS unchanged (`research/results/apply-one-pass/README.md`). Why apply runs at about 1.2 cores (serial
+  read, Python, kernel, write per chunk) is issue #450.
 - Predict (issue #445): the lsm predict's channel recurrence adds a segment's last channels with constant lane
   indices, so the four phasor chains stay in registers; the thin-LTO build stored them to the stack on every
   iteration of the hot loop (the layout a PGO build found). Byte-identical: dev-cal `differences: []`; dev-smoke

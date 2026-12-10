@@ -2381,20 +2381,19 @@ def chain_terms(config, info, config_path):
                         f"calibrate {name}: strategy {strategy} not found"
                     )
                 text = strategy.read_text(encoding="utf-8")
-                terms.append(
-                    {
-                        "type": "A",
-                        "name": name,
-                        "fields": fields,
-                        "tables": names,
-                        "gainfield": [_table_gainfield(fields_of[n]) for n in names],
-                        "strategies": core_flag.parse_strategy(text),
-                        "strategy": str(strategy),
-                        "strategy_sha256": hashlib.sha256(
-                            text.encode("utf-8")
-                        ).hexdigest(),
-                    }
-                )
+                a_term = {
+                    "type": "A",
+                    "name": name,
+                    "fields": fields,
+                    "tables": names,
+                    "gainfield": [_table_gainfield(fields_of[n]) for n in names],
+                    "strategies": core_flag.parse_strategy(text),
+                    "strategy": str(strategy),
+                    "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                }
+                if term.get("interp"):  # issue #446: one mode for every table
+                    a_term["interp"] = term["interp"][0]
+                terms.append(a_term)
                 continue
             for pre in term["preapply"]:
                 if (pre, types[pre]) not in history:
@@ -3120,24 +3119,44 @@ def stage_apply(ctx):
             from . import initweights
 
             initialised = initweights.ones(w, plan.rows("apply"))
+        # The CASA-table groups' applycal arguments (None: a complex term).
+        groups = [
+            {
+                "gaintable": [made[n]["path"] for n in names],
+                "interp": list(target["interp"]) or ["linear"],
+                "gainfield": list(target["gainfield"]) or [""],
+                "calwt": [cfg["calwt"]],
+                "field": fields,
+            }
+            if all(made[n].get("format") == "casa" for n in names)
+            else None
+            for fields, names, target in targets
+        ]
+        shared = {
+            "applymode": cfg["applymode"],
+            "column": cfg["column"],
+            "session": w,
+            "chunk_rows": plan.rows("apply"),
+            "scan": scans,
+            "executor": ex,
+            **parang,
+        }
+        one_pass = None
+        if (
+            len(groups) > 1
+            and None not in groups
+            and applycal.disjoint(ms, [g["field"] for g in groups])
+        ):
+            # Issue #441: every target group in one pass over the MS, the
+            # bytes and summaries of one call per group.
+            one_pass = iter(applycal.applycal_groups(ms, groups, **shared))
         for i, (fields, names, target) in enumerate(targets):
-            if all(made[n].get("format") == "casa" for n in names):
+            if groups[i] is not None:
                 kinds = [made[n]["type"] for n in names]
-                result = applycal.applycal(
-                    ms,
-                    [made[n]["path"] for n in names],
-                    interp=list(target["interp"]) or ["linear"],
-                    gainfield=list(target["gainfield"]) or [""],
-                    calwt=[cfg["calwt"]],
-                    field=fields,
-                    applymode=cfg["applymode"],
-                    column=cfg["column"],
-                    session=w,
-                    chunk_rows=plan.rows("apply"),
-                    scan=scans,
-                    executor=ex,
-                    **parang,
-                )
+                if one_pass is not None:
+                    result = next(one_pass)
+                else:
+                    result = applycal.applycal(ms, **groups[i], **shared)
                 result["tables_applied"] = names
                 if cal_chain.k_alone(kinds):
                     result["warning"] = cal_chain.K_ALONE

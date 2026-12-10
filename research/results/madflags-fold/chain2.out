@@ -1,0 +1,18 @@
+2026-12-10T01:47:08+02:00 chain.sh stopped after the cut comparison
+2026-12-10T01:47:16+02:00 start s-kernel
+2026-12-10T01:52:24+02:00 end s-kernel rc=0
+2026-12-10T01:52:24+02:00 compare smoke kernel
+{"flag": {"main": ["325c9fb86226aa640ea883e3d683e4ecf3dc932f687e6af46b1ea1aee0e274b7", 191331428, 74214], "branch": ["325c9fb86226aa640ea883e3d683e4ecf3dc932f687e6af46b1ea1aee0e274b7", 191331428, 74214], "equal": true}, "stores": 2, "fits": 60, "all_equal": true, "differ": []}
+2026-12-10T01:53:25+02:00 start c-kernel
+2026-12-10T02:32:35+02:00 end c-kernel rc=0
+2026-12-10T02:32:35+02:00 compare cut kernel
+{"flag": {"main": ["89377bba130bfd664ea603b694ab0ce8e1fa0bf2cba8675e81b7e898e3deaa1e", 1121015744, 439425], "branch": ["89377bba130bfd664ea603b694ab0ce8e1fa0bf2cba8675e81b7e898e3deaa1e", 1121015744, 439425], "equal": true}, "stores": 2, "fits": 60, "all_equal": true, "differ": []}
+2026-12-10T02:33:07+02:00 start dev-smoke main
+2026-12-10T02:43:17+02:00 end dev-smoke main rc=0
+2026-12-10T02:43:17+02:00 start dev-smoke kernel
+2026-12-10T02:53:46+02:00 end dev-smoke kernel rc=0
+2026-12-10T02:53:46+02:00 start dev-cal main
+2026-12-10T03:15:11+02:00 end dev-cal main rc=0
+2026-12-10T03:15:11+02:00 start dev-cal kernel
+2026-12-10T03:37:29+02:00 end dev-cal kernel rc=0
+2026-12-10T03:37:29+02:00 chain2 done

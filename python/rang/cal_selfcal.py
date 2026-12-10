@@ -324,10 +324,16 @@ def solve(
         streamed = sol.settings.get("streamed")
     else:
         fb, gain_freq = np.arange(len(freq)), freq.copy()
+        if solver_flags is not None and solver_flags.get("mode", "off") != "off":
+            fold = _Fold(fld, tb, solver_flags, gain_clip)
+            extra = {"on_solved": fold}
+        else:
+            extra = {}
         sol, _ = cal_delay._solve_field(
             fld, tb, budget=budget, what=what, nant=nant, chan_freq=freq,
             refant=[refant], casa_rules=False, initial_estimate=False,
             return_gains=True, kind="delay_and_offset", offset_start=True, **solver,
+            **extra,
         )  # fmt: skip
         gains = sol.gains
         flags = sol.gain_flags[..., None] | sol.flags  # (t, chan, ant, 2)
@@ -382,8 +388,127 @@ def solve(
     if solver_flags is not None and solver_flags.get("mode", "off") != "off":
         if kind != "Sd":
             raise ValueError("selfcal solver_flags: Sd terms only")
-        _flag_pass(out, fld, tb, solver_flags)
+        if fold.complete():
+            fold.finish(out)
+        else:  # pragma: no cover - every chunk of the Sd solve is folded
+            _flag_pass(out, fld, tb, solver_flags)
     return out
+
+
+def _flag_run(cfg):
+    """The `rang.solver_flags` settings of `selfcal.solver_flags`
+    (research/selfcal-madflags.md amendment 2: guard 1, `min_cells` 0)."""
+    return {
+        "mode": cfg["mode"],
+        "sigma": float(cfg["sigma"]),
+        "global_sigma": float(cfg["global_sigma"]),
+        "persist": 3.0,  # the rang rule's only
+        "guard": 1.0,
+        "min_cells": 0,
+    }
+
+
+def _flag_record(run, rec, seconds, folded):
+    return {
+        **{k: run[k] for k in ("mode", "sigma", "global_sigma", "guard", "min_cells")},
+        "cells": int(rec["cells"]),
+        "input_flagged": int(rec["input_flagged"]),
+        "added": int(rec["added"]),
+        "intervals": len(rec["intervals"]),
+        "intervals_flagged": sum(1 for i in rec["intervals"] if i["added"]),
+        "seconds": seconds,
+        "folded": folded,
+    }
+
+
+class _Fold:
+    """`selfcal.solver_flags` folded into the Sd solve (issue #435): the
+    `on_solved` of `cal_delay._solve_field`. After each chunk's final solve
+    its data and model are still in memory; per solution interval of the
+    chunk, the residual on the chunk's final gains (gain flags and the gain
+    clip as `solve` makes them) and QuartiCal's `mad_flags` rule, the same
+    calls as `_flag_pass`, which read the interval's data again and
+    predicted its model a second time. The flags are the same cell for
+    cell (tests/test_selfcal_madflags.py)."""
+
+    def __init__(self, fld, tb, cfg, gain_clip):
+        from . import solver_flags as _sf
+
+        self.fld, self.tb = fld, np.asarray(tb, np.int64)
+        self.run = _flag_run(cfg)
+        self.s = _sf.settings(self.run)
+        self.gain_clip = gain_clip
+        # one gain per channel (Sd), as `solver_flags._freq_bins` gives
+        nchan = len(fld.freq)
+        self.fb = (
+            np.zeros(1, np.uint32) if nchan == 1 else np.arange(nchan, dtype=np.uint32)
+        )
+        self.done = {}  # interval: (rows, new, counts)
+        self.seconds = 0.0
+
+    def __call__(self, chunk, arr, sol):
+        import time
+
+        from . import solver_flags as _sf
+
+        if not chunk.whole or self.fld.model_divided:  # pragma: no cover
+            return  # left to the pass
+        started = time.perf_counter()
+        gains = np.asarray(sol.gains, np.complex128)
+        flags = sol.gain_flags[..., None] | sol.flags
+        flags, _ = _clip(gains, np.broadcast_to(flags, gains.shape), self.gain_clip)
+        local = self.tb[chunk.pos]
+        shape = np.shape(arr["data"])
+        full = {
+            "data": np.asarray(arr["data"]),
+            "model": np.broadcast_to(arr["model"], shape),
+            "weights": np.broadcast_to(arr["weights"], shape),
+            "flag": np.asarray(arr["flag"]),
+        }
+        for t in range(chunk.t0, chunk.t1):
+            idx = np.flatnonzero(local == t)
+            if not len(idx):
+                continue
+            pos = chunk.pos[idx]
+            if idx[-1] - idx[0] + 1 == len(idx):  # the usual case: views
+                idx = slice(int(idx[0]), int(idx[-1]) + 1)
+            cells = {k: v[idx] for k, v in full.items()}
+            k = t - chunk.t0
+            res, excl = _sf.residual_cells(
+                cells, self.fld, pos, gains[k : k + 1], flags[k : k + 1], self.fb
+            )
+            del cells
+            new, counts = _sf.interval_flags(self.fld, pos, res, excl, self.s)
+            del res, excl
+            self.done[t] = (
+                self.fld.rows[pos],
+                new if counts["added"] else None,
+                counts,
+            )
+        self.seconds += time.perf_counter() - started
+
+    def complete(self):
+        """Every interval with rows was folded."""
+        return set(self.done) == {int(t) for t in np.unique(self.tb)}
+
+    def finish(self, sol):
+        """The added cells into `sol.new_flags`, the record into
+        `sol.settings["solver_flags"]`, as `_flag_pass`."""
+        pending, intervals = [], []
+        totals = {"cells": 0, "input_flagged": 0, "added": 0}
+        for t in sorted(self.done):
+            rows, new, counts = self.done[t]
+            if new is not None:
+                keep = new.any(1)
+                pending.append((np.asarray(rows)[keep], new[keep]))
+            intervals.append({"interval": int(t), **counts})
+            for key in totals:
+                totals[key] += counts[key]
+        sol.new_flags = pending
+        sol.settings["solver_flags"] = _flag_record(
+            self.run, {**totals, "intervals": intervals}, self.seconds, True
+        )
+        self.done = {}
 
 
 def _flag_pass(sol, fld, tb, cfg):
@@ -391,7 +516,8 @@ def _flag_pass(sol, fld, tb, cfg):
     amendment 2): one pass of QuartiCal 0.2.7's `mad_flags` rule per
     solution interval on `sol`'s residual, guard 1 and `min_cells` 0 as
     #58's reproduction of QuartiCal; the added cells into `sol.new_flags`
-    (rows with any), the record into `sol.settings["solver_flags"]`."""
+    (rows with any), the record into `sol.settings["solver_flags"]`. The
+    reference for `_Fold`, and its fallback: it reads every interval again."""
     import time
 
     from . import solver_flags as _sf
@@ -403,25 +529,12 @@ def _flag_pass(sol, fld, tb, cfg):
         keep = new.any(1)
         pending.append((np.asarray(rows)[keep], new[keep]))
 
-    run = {
-        "mode": cfg["mode"],
-        "sigma": float(cfg["sigma"]),
-        "global_sigma": float(cfg["global_sigma"]),
-        "persist": 3.0,  # the rang rule's only
-        "guard": 1.0,
-        "min_cells": 0,
-    }
+    run = _flag_run(cfg)
     rec = _sf.flag_pass(fld, tb, sol, run, collect)
     sol.new_flags = pending
-    sol.settings["solver_flags"] = {
-        **{k: run[k] for k in ("mode", "sigma", "global_sigma", "guard", "min_cells")},
-        "cells": int(rec["cells"]),
-        "input_flagged": int(rec["input_flagged"]),
-        "added": int(rec["added"]),
-        "intervals": len(rec["intervals"]),
-        "intervals_flagged": sum(1 for i in rec["intervals"] if i["added"]),
-        "seconds": time.perf_counter() - started,
-    }
+    sol.settings["solver_flags"] = _flag_record(
+        run, rec, time.perf_counter() - started, False
+    )
 
 
 def bad_solutions(sol, threads=0):

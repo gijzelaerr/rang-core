@@ -702,8 +702,9 @@ def run(
     `rang.cal_select`: the rows the term solves on, within `scan`);
     G and F `calmode`; B `fillgaps`; K optionally `kind`; F `base` (the G
     table copied, CARACal's primary G) and `smodel`. A has `tables` (names,
-    see `a_tables`), `gainfield` (one per table) and `strategies` (parsed
-    Tricolour steps). Gpol, KCROSS, Xf and Df (task C6w, `rang.cal_pol`,
+    see `a_tables`), `gainfield` (one per table), `strategies` (parsed
+    Tricolour steps) and optionally `interp` (one CASA interp string for
+    every table, default `linear`; issue #446). Gpol, KCROSS, Xf and Df (task C6w, `rang.cal_pol`,
     research/c6w-polwire.md) have the K, G, B keys (KCROSS and Xf ignore
     `refant`, Xf `minsnr` and `minblperant`) and `parang`, `frame`,
     `receptor_angle` and optionally `model_column` (overrides
@@ -862,10 +863,11 @@ def run(
                     names = list(term["tables"])
                     applied = [tables[n]["table"] for n in names]
                     kinds = [tables[n]["type"] for n in names]
+                    mode = term.get("interp") or "linear"  # issue #446
                     summary = applycal.applycal(
                         ms,
                         applied,
-                        interp=["linear"] * len(applied),
+                        interp=[mode] * len(applied),
                         gainfield=list(term["gainfield"]),
                         calwt=[False],
                         field=list(term["fields"]),
@@ -893,6 +895,8 @@ def run(
                         applied=summary,
                         flagged=flagged,
                     )
+                    if term.get("interp"):
+                        step["interp"] = mode
                     if k_alone(kinds):
                         step["warning"] = K_ALONE
                     steps.append(step)

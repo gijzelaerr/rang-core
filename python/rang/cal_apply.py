@@ -19,6 +19,9 @@ rang adds the time mode `'linearvalid'` (not CASA's; research/calinterp-edge.md)
 `linear` over the unflagged slots only, per solution channel and parameter,
 flagged only where no slot is unflagged. CASA's `linear` flags the result
 where either bracketing slot is flagged, and `linear` here does the same.
+`'nearestvalid'` (rang's, issue #446) is `nearest` the same way: the nearest
+unflagged slot per solution channel and parameter (the earlier on a tie),
+flagged only where none is unflagged. Neither is a default.
 """
 
 import numpy as np
@@ -28,7 +31,7 @@ from .formats import caltable
 # The kernel's codes (`apply::Kind`); KCROSS, Xf and P are refused by the
 # kernel with the C1 step that adds them.
 KINDS = {"B": 0, "K": 1, "Kcross": 2, "G": 3, "T": 4, "Df": 5, "Xf": 6, "P": 7}
-INTERP = {"linear": 0, "nearest": 1, "linearvalid": 2}
+INTERP = {"linear": 0, "nearest": 1, "linearvalid": 2, "nearestvalid": 3}
 FREQ_INTERP = ("linear", "nearest")
 DIRECTIONS = {"correct": 0, "corrupt": 1}
 
@@ -52,8 +55,9 @@ def parse_interp(text):
         parts.append("linear")
     if len(parts) != 2 or parts[0] not in INTERP or parts[1] not in FREQ_INTERP:
         raise ValueError(
-            f"unsupported interp {text!r}: use 'linear', 'nearest', 'linearvalid' or "
-            "'<time>,<freq>' with the frequency part 'linear' or 'nearest'"
+            f"unsupported interp {text!r}: use 'linear', 'nearest', 'linearvalid', "
+            "'nearestvalid' or '<time>,<freq>' with the frequency part 'linear' "
+            "or 'nearest'"
         )
     return INTERP[parts[0]], INTERP[parts[1]]
 

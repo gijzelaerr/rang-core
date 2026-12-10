@@ -1,0 +1,6 @@
+arm=kernel kind=smoke tag=s-kernel cfg=/home/gijs/Worktrees/rang/madflags-fold-k/research/results/madflags-fold/../selfcal-madflags/rang-smoke-madflags.yaml
+2026-12-10T01:47:16+02:00
+harness 37a496f1e842f5cd840454996e0a01ff9417bb43
+37a496f1e842f5cd840454996e0a01ff9417bb43
+ 01:47:16 up 32 days,  5:42, 12 users,  load average: 9.71, 12.60, 12.42
+rc=0
