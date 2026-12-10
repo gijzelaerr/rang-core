@@ -10,7 +10,7 @@ this note is frozen and committed before the harness and before any run. Later
 changes are dated amendments, labelled post hoc for anything they could have
 seen. **#65's frozen reading (LOSS) is not reopened** whatever this note finds.
 
-**Status at freeze: proposed. Nothing run.**
+**Status now (2026-12-10): measured. Frozen outcome: matched** (T1-T6 all hold; section 5 rule 2). With CARACal's madmax flags and WSClean's `-padding 1.3`, rang's selfcal gives CARACal's final image on #65's cut: Q3 1.0001, Q2 0.9997, Q1 1.0002. #65's LOSS (on #65's settings) is not reopened. Status at freeze: proposed, nothing run.
 
 ## 1. Already read (not blind)
 
@@ -199,3 +199,93 @@ flux-gap-65's `cross.sh` made Xg (`results/flux-gap-65-repeat/xg13.sh`, a
 16-slot hold at 20 GB). Pairs, reported only: R+ against Xg13 (calibration
 only, same imager and settings) and Xg13 against O\* (imager only, same
 calibration). Nothing in section 5 changes.
+
+## Measured result (2026-12-10, nash; read once by section 5)
+
+**Frozen outcome: matched.** Every tolerance holds, with margins of 3x or more:
+
+| | Measure | Tolerance | Value | Result |
+| --- | --- | --- | ---: | --- |
+| T1 | M0 on S23 | \|M0 − 1\| ≤ 0.005 | **1.00011** | holds |
+| T2 | Q2 = rms R+ / O\* | \|Q2 − 1\| ≤ 0.005 | **0.99969** (78.800 / 78.824 µJy/beam) | holds |
+| T3 | median ΔF on S23 | ≤ 10 µJy | **+1.50 µJy** | holds |
+| T4 | blank ΔF robust sd | ≤ 20 µJy | **7.11 µJy** (400 blanks) | holds |
+| T5 | M1; Theil-Sen b 95 % | ±0.005; inside ±0.02 | **0.99932**; b −0.0001 (−0.0016, +0.0005) | holds |
+| T6 | Q1 = E_R / E_O\* | \|Q1 − 1\| ≤ 0.02 | **1.0002** (8.1758e-5 / 8.1742e-5 Jy/beam) | holds |
+
+Not-read checks all pass: V (all three GeMClean argvs carry `-padding 1.3`;
+`solver_flags` `quartical` in both rounds, 422,607 and 13,925 cells added), C1
+(median relative difference 2.2e-8 for both arms, 126 of 126 intervals rebuilt),
+K1 2.0e-16, 400 blank positions accepted, Q1 valid (E < E_N in both arms: R+
+8.176e-5 < 8.663e-5, O\* 8.174e-5 < 8.672e-5; T 1.920e-5 Jy/beam).
+
+**#65's own measures** (`score_all.sh`, `runs/score/cut1/final.json`): Q1 1.0002,
+Q2 0.9997, **Q3 1.0001** over 23 sources (the same 23 as S23), robust scatter
+0.0014 (was 0.057 in #65), peak ratio 0.9993, dynamic range ratio 0.9996.
+By #65's words all three are comparable. flux.py's label (reported only,
+section 1): **H1** (ΔF +1.50 against I_null [−3.47, +3.53] µJy; M2 terms t_C
+−1.3, t_R +4.9, t_B −1.2 µJy).
+
+From #65 to here, Q3 went 1.0376 (#65) → 1.0212 (madmax flags, padding 1.2) →
+1.0001 (both), and Q2 1.033 → 1.014 → 0.9997.
+
+**Diagnostics (section 6 and amendment 1, reported only; `runs/res/`):**
+
+| Pair | What differs | M0 | M1 | median ΔF / I_null (µJy) | blank sd (µJy) | rms (µJy/beam) | flux.py |
+| --- | --- | ---: | ---: | --- | ---: | --- | --- |
+| R+ vs O\* | the comparison | 1.00011 | 0.99932 | +1.50 / [−3.47, +3.53] | 7.11 | 78.800 / 78.824 | H1 |
+| R+ vs Xg13 | calibration only (rang vs QuartiCal), both GeMClean at 1.3 | 0.99993 | 1.00001 | −0.48 / [−1.52, +2.18] | 3.57 | 78.800 / 78.813 | H1 |
+| Xg13 vs O\* | imager only (GeMClean vs WSClean), QuartiCal's calibration | 1.00033 | 0.99941 | +4.01 / [−4.08, +2.98] | 7.08 | 78.813 / 78.824 | H2-additive (t_R) |
+| O\* vs flux-gap-65's O-ws | reproduction of the oracle | 0.99989 | 1.00001 | −0.57 / [−0.49, +1.10] | 1.61 | 78.824 / 78.823 | H2-additive (t_R) |
+
+- **Reproduction of O\*: reproduced** by flux-gap-65's words: Q2 1.000009, peak
+  0.99998, #65's Q3 0.99989, per-source ΔF robust scatter 0.80 µJy (limit 56);
+  the largest single-source change is 1.45 %, as flux-gap-65 saw (1.4 %).
+  WSClean's and QuartiCal's threads do not repeat bit for bit.
+- **Xg13 vs O\*** repeats flux-gap-2's g13 vs O\* (M0 1.0003, +4.0 µJy against
+  ±3 µJy) to 0.04 µJy: the GeMClean-WSClean deconvolution difference at matched
+  settings, which flux.py's narrow null labels H2-additive, as section 1 expected.
+  The O\* rerun against the earlier O-ws gets the same label at −0.57 µJy.
+- **R+ vs Xg13:** rang's selfcal gains and flags give QuartiCal's calibrated image
+  to −0.5 µJy per source and rms 78.800 against 78.813.
+- **F1** (`runs/res/f1.json`): Jaccard **0.9934** ("same flags"); A cells flagged
+  by selfcal R+ 436,532 (0.2566 %), O\* 435,613 (0.2560 %), both 434,619.
+
+**Runs** (nash, shared holds, normal priority, nice 19 / ionice -c3, not pinned;
+run root `~/rang-data/outputs/20261210-flux-gap-65-repeat/`; harness at
+`ca514b2c`; venv `~/Build/tmp/20261210-flux-gap-65-repeat/venv` from the same
+commit). Indicative walls only (section 2), not a timing comparison:
+
+| Step | Wall | Peak RSS | Note |
+| --- | ---: | ---: | --- |
+| venv build (`build.sh`, shared 8) | 396 s | 1.7 GB | |
+| stage: base copy + check, reference images (shared 1) | 204 s | 0.1 GB | DATA/FLAG/WEIGHT_SPECTRUM equal the manifest; every file equals #65's base |
+| arm R+ (`rang-core selfcal`, shared 16) | 2,117 s | 31.0 GB | images 313, 320, 319 s; Sd solves incl. flag pass 326, 316 s (pass 14.5 s per round); applies 356, 136 s; neighbour cores mean 4.5 |
+| arm O\* (WSClean 3.7 + QuartiCal L1, shared 16) | 2,525 s | 87.5 GB | images 553, 537, 539 s; solves 446, 451 s; neighbour cores mean 4.5 |
+| F1 (`f1.py`, shared 2) | 40 s | 0.3 GB | |
+| #65 scoring (`score_all.sh`, shared 16) | 1,464 s | 4.9 GB | |
+| flux pairs (`flux.py pair`, shared 4) | 15 s each | 1.7 GB | |
+| Xg13 (GeMClean, shared 16) | 337 s | 14.1 GB | |
+
+R+'s wall is 0.84 times O\*'s here, at 0.35 times the memory; single runs on a
+shared host, so this is no timing reading (#65's tier 1 is a separate task).
+
+**Reading.** H holds on this cut: with CARACal's madmax flags and WSClean's
+weight-grid padding, rang's selfcal gives CARACal's final image, to the level of
+the deconvolution difference between GeMClean and WSClean on one calibrated MS
+(a few µJy per source, 0.03 % in M0). #65's Q3 gap (3.8 %) was two untranslated
+settings, not a calibration or imager defect. #65's LOSS stands as read on its
+settings; the quality part of #65's question is now matched, and its timing part
+waits for a tier-1 repeat.
+
+**For the coordinator.** (1) `selfcal.solver_flags` stays off by default and
+GeMClean's default padding stays 1.2: making either CARACal's default is an owner
+decision (#436 for the flags); a first-class `image.padding` key would save the
+`extra_args` (flux-gap-2, proposed). (2) #65's tier-1 timing repeat can now use
+this matched configuration (`results/flux-gap-65-repeat/rang-cut-repeat.yaml`).
+(3) Kept on nash (159 GB, `~/rang-data/outputs/20261210-flux-gap-65-repeat/`):
+base copy (21 GB), both run MSs (about 50 GB each), the score MS, all images.
+All of it can be deleted after the merge; the receipts are in
+`results/flux-gap-65-repeat/runs/`. The venv
+`~/Build/tmp/20261210-flux-gap-65-repeat/` and the nash worktree
+`~/Worktrees/rang/flux-gap-65-repeat` go with the branch.
