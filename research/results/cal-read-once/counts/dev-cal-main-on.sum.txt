@@ -1,0 +1,394 @@
+== -
+  ms        ANTENNA1 [0,1,2]                         n      1     0.00 GB      0.0 s
+  ms        ANTENNA2 [0,1,2]                         n      1     0.00 GB      0.0 s
+  ms        DATA [0]                                 n      2     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [0,1,2]                     n      3     0.01 GB      0.2 s
+  ms        DATA_DESC_ID [0,1]                       n      2     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [0]                         n      9     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [1,2]                       n      2     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [1]                         n      3     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [2]                         n      3     0.00 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      2     0.00 GB      0.1 s
+  ms        FIELD_ID [0,1]                           n      2     0.00 GB      0.0 s
+  ms        FIELD_ID [0]                             n      9     0.00 GB      0.0 s
+  ms        FIELD_ID [1,2]                           n      2     0.00 GB      0.0 s
+  ms        FIELD_ID [1]                             n      3     0.00 GB      0.0 s
+  ms        FIELD_ID [2]                             n      3     0.00 GB      0.0 s
+  ms        FLAG [0,1]                               n      4     1.30 GB      2.6 s
+  ms        FLAG [0]                                 n      8     1.31 GB      2.6 s
+  ms        FLAG [1,2]                               n      4     1.30 GB      2.6 s
+  ms        FLAG [2]                                 n      2     0.65 GB      1.3 s
+  ms        FLAG_ROW [0,1]                           n      4     0.00 GB      0.0 s
+  ms        FLAG_ROW [0]                             n      6     0.00 GB      0.0 s
+  ms        FLAG_ROW [1,2]                           n      4     0.00 GB      0.0 s
+  ms        FLAG_ROW [2]                             n      2     0.00 GB      0.0 s
+  ms        MODEL_DATA [0,1]                         n      2     1.96 GB      1.8 s
+  ms        MODEL_DATA [0]                           n      1     0.00 GB      0.0 s
+  ms        MODEL_DATA [1,2]                         n      2     1.96 GB      1.8 s
+  ms        MODEL_DATA [1]                           n      3     2.94 GB      2.7 s
+  ms        SCAN_NUMBER [0,1,2]                      n      1     0.00 GB      0.1 s
+  ms        TIME [0,1,2]                             n      1     0.00 GB      0.1 s
+  ms        WEIGHT_SPECTRUM [0]                      n      1     0.00 GB      0.0 s
+  sub       ANTENNA                                  n      7     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      7     0.00 GB      0.0 s
+  sub       FIELD                                    n      3     0.00 GB      0.0 s
+  sub       OBSERVATION                              n      3     0.00 GB      0.0 s
+  sub       POLARIZATION                             n      3     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      6     0.00 GB      0.0 s
+  sub       flags.rang_calibrate_20261210T043914Z.rang-partial n     16     2.29 GB      4.4 s
+  sub       flags.rang_original.rang-partial         n     16     2.29 GB      4.4 s
+== K K
+  fill      ANTENNA1 [0]                             n      1     0.00 GB      0.0 s
+  fill      ANTENNA2 [0]                             n      1     0.00 GB      0.0 s
+  fill      DATA [0]                                 n      1     9.66 GB     19.2 s
+  fill      FIELD_ID [0]                             n      1     0.00 GB      0.0 s
+  fill      FLAG [0]                                 n      1     1.21 GB      3.4 s
+  fill      FLAG_ROW [0]                             n      1     0.00 GB      0.0 s
+  fill      MODEL_DATA [0]                           n      1     9.66 GB     18.9 s
+  fill      SCAN_NUMBER [0]                          n      1     0.00 GB      0.0 s
+  fill      TIME [0]                                 n      1     0.00 GB      0.0 s
+  fill      UVW [0]                                  n      1     0.01 GB      0.1 s
+  fill-put  ANTENNA1 [0]                             n      1     0.00 GB      0.0 s
+  fill-put  ANTENNA2 [0]                             n      1     0.00 GB      0.0 s
+  fill-put  DATA [0]                                 n      1     0.00 GB      9.5 s
+  fill-put  FIELD_ID [0]                             n      1     0.00 GB      0.0 s
+  fill-put  FLAG [0]                                 n      1     0.00 GB      1.0 s
+  fill-put  FLAG_ROW [0]                             n      1     0.00 GB      0.0 s
+  fill-put  MODEL_DATA [0]                           n      1     0.00 GB      9.3 s
+  fill-put  SCAN_NUMBER [0]                          n      1     0.00 GB      0.0 s
+  fill-put  TIME [0]                                 n      1     0.00 GB      0.0 s
+  fill-put  UVW [0]                                  n      1     0.00 GB      0.0 s
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     60     9.66 GB      8.0 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     60     1.21 GB      0.3 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     60     9.66 GB      8.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.01 GB      0.0 s
+  ms        ANTENNA1 [0]                             n      1     0.00 GB      0.0 s
+  ms        ANTENNA2 [0]                             n      1     0.00 GB      0.0 s
+  ms        DATA [0]                                 n      1     0.00 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  ms        FIELD_ID [0]                             n      1     0.00 GB      0.0 s
+  ms        FLAG [0]                                 n      1     0.00 GB      0.0 s
+  ms        FLAG_ROW [0]                             n      1     0.00 GB      0.0 s
+  ms        MODEL_DATA [0]                           n      1     0.00 GB      0.0 s
+  ms        SCAN_NUMBER [0]                          n      1     0.00 GB      0.0 s
+  ms        TIME [0]                                 n      1     0.00 GB      0.0 s
+  ms        UVW [0]                                  n      1     0.00 GB      0.0 s
+  ms-fill   ANTENNA1 [0]                             n      1     0.00 GB      0.0 s
+  ms-fill   ANTENNA2 [0]                             n      1     0.00 GB      0.0 s
+  ms-fill   DATA [0]                                 n    144     9.66 GB      9.2 s
+  ms-fill   FIELD_ID [0]                             n      1     0.00 GB      0.0 s
+  ms-fill   FLAG [0]                                 n     18     1.21 GB      2.4 s
+  ms-fill   FLAG_ROW [0]                             n      1     0.00 GB      0.0 s
+  ms-fill   MODEL_DATA [0]                           n    144     9.66 GB      9.1 s
+  ms-fill   SCAN_NUMBER [0]                          n      1     0.00 GB      0.0 s
+  ms-fill   TIME [0]                                 n      1     0.00 GB      0.0 s
+  ms-fill   UVW [0]                                  n      1     0.01 GB      0.1 s
+  sub       ANTENNA                                  n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== G G
+  fill      SIGMA [0]                                n      1     0.00 GB      1.4 s
+  fill-put  SIGMA [0]                                n      1     0.00 GB      0.0 s
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     60     9.66 GB      8.0 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     60     1.21 GB      1.0 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     60     9.66 GB      8.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     60     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.01 GB      0.0 s
+  ms        DATA_DESC_ID [0,1,2]                     n      1     0.00 GB      0.1 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  ms        SIGMA [0]                                n      1     0.00 GB      0.0 s
+  ms-fill   SIGMA [0]                                n      1     0.00 GB      1.4 s
+  sub       ANTENNA                                  n      2     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== B B
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     60     9.66 GB      8.1 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     60     1.21 GB      1.0 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     60     9.66 GB      8.2 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     60     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.01 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  sub       ANTENNA                                  n      2     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== G Gsec
+  fill      ANTENNA1 [2]                             n      1     0.00 GB      0.0 s
+  fill      ANTENNA2 [2]                             n      1     0.00 GB      0.0 s
+  fill      DATA [2]                                 n      1     3.84 GB      7.2 s
+  fill      FIELD_ID [2]                             n      1     0.00 GB      0.0 s
+  fill      FLAG [2]                                 n      1     0.48 GB      1.3 s
+  fill      FLAG_ROW [2]                             n      1     0.00 GB      0.0 s
+  fill      SCAN_NUMBER [2]                          n      1     0.00 GB      0.0 s
+  fill      SIGMA [2]                                n      1     0.00 GB      0.5 s
+  fill      TIME [2]                                 n      1     0.00 GB      0.0 s
+  fill      UVW [2]                                  n      1     0.00 GB      0.0 s
+  fill-put  ANTENNA1 [2]                             n      1     0.00 GB      0.0 s
+  fill-put  ANTENNA2 [2]                             n      1     0.00 GB      0.0 s
+  fill-put  DATA [2]                                 n      1     0.00 GB      3.2 s
+  fill-put  FIELD_ID [2]                             n      1     0.00 GB      0.0 s
+  fill-put  FLAG [2]                                 n      1     0.00 GB      0.4 s
+  fill-put  FLAG_ROW [2]                             n      1     0.00 GB      0.0 s
+  fill-put  SCAN_NUMBER [2]                          n      1     0.00 GB      0.0 s
+  fill-put  SIGMA [2]                                n      1     0.00 GB      0.0 s
+  fill-put  TIME [2]                                 n      1     0.00 GB      0.0 s
+  fill-put  UVW [2]                                  n      1     0.00 GB      0.0 s
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     24     3.84 GB      3.2 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     24     0.48 GB      0.4 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     24     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [0,1,2]                     n      2     0.00 GB      0.1 s
+  ms        FIELD_ID [0,1,2]                         n      2     0.00 GB      0.1 s
+  ms-fill   ANTENNA1 [2]                             n      1     0.00 GB      0.0 s
+  ms-fill   ANTENNA2 [2]                             n      1     0.00 GB      0.0 s
+  ms-fill   DATA [2]                                 n     58     3.84 GB      3.7 s
+  ms-fill   FIELD_ID [2]                             n      1     0.00 GB      0.0 s
+  ms-fill   FLAG [2]                                 n      8     0.48 GB      0.9 s
+  ms-fill   FLAG_ROW [2]                             n      1     0.00 GB      0.0 s
+  ms-fill   SCAN_NUMBER [2]                          n      1     0.00 GB      0.0 s
+  ms-fill   SIGMA [2]                                n      1     0.00 GB      0.5 s
+  ms-fill   TIME [2]                                 n      1     0.00 GB      0.0 s
+  ms-fill   UVW [2]                                  n      1     0.00 GB      0.0 s
+  sub       ANTENNA                                  n      2     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      2     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      2     0.00 GB      0.0 s
+== A Asec
+  fill      ANTENNA1 [1]                             n      1     0.00 GB      0.0 s
+  fill      ANTENNA2 [1]                             n      1     0.00 GB      0.0 s
+  fill      DATA [1]                                 n      1     4.80 GB      9.6 s
+  fill      DATA_DESC_ID [0]                         n      1     0.00 GB      0.0 s
+  fill      DATA_DESC_ID [1]                         n      1     0.00 GB      0.0 s
+  fill      DATA_DESC_ID [2]                         n      1     0.00 GB      0.0 s
+  fill      FIELD_ID [1]                             n      1     0.00 GB      0.0 s
+  fill      FLAG [1]                                 n      1     0.60 GB      1.7 s
+  fill      SCAN_NUMBER [1]                          n      1     0.00 GB      0.0 s
+  fill      TIME [1]                                 n      1     0.00 GB      0.0 s
+  fill-put  ANTENNA1 [1]                             n      1     0.00 GB      0.0 s
+  fill-put  ANTENNA2 [1]                             n      1     0.00 GB      0.0 s
+  fill-put  DATA [1]                                 n      1     0.00 GB      4.6 s
+  fill-put  DATA_DESC_ID [0]                         n      1     0.00 GB      0.0 s
+  fill-put  DATA_DESC_ID [1]                         n      1     0.00 GB      0.0 s
+  fill-put  DATA_DESC_ID [2]                         n      1     0.00 GB      0.0 s
+  fill-put  FIELD_ID [1]                             n      1     0.00 GB      0.0 s
+  fill-put  FLAG [1]                                 n      1     0.00 GB      0.4 s
+  fill-put  SCAN_NUMBER [1]                          n      1     0.00 GB      0.0 s
+  fill-put  TIME [1]                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA1                                 n     38     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n     38     0.00 GB      0.0 s
+  gather    DATA                                     n     23    18.30 GB     15.3 s
+  gather    DATA_DESC_ID                             n     42     0.01 GB      0.0 s
+  gather    FIELD_ID                                 n     38     0.00 GB      0.0 s
+  gather    FLAG                                     n     13     1.57 GB      1.3 s
+  gather    SCAN_NUMBER                              n     19     0.00 GB      0.0 s
+  gather    TIME                                     n     38     0.01 GB      0.0 s
+  ms        CORRECTED_DATA [2]                       n      4     3.84 GB      3.8 s
+  ms        DATA_DESC_ID [0]                         n      1     0.00 GB      0.0 s
+  ms-fill   ANTENNA1 [1]                             n      1     0.00 GB      0.0 s
+  ms-fill   ANTENNA2 [1]                             n      1     0.00 GB      0.0 s
+  ms-fill   DATA [1]                                 n     72     4.80 GB      4.7 s
+  ms-fill   DATA_DESC_ID [0]                         n      1     0.00 GB      0.0 s
+  ms-fill   DATA_DESC_ID [1]                         n      1     0.00 GB      0.0 s
+  ms-fill   DATA_DESC_ID [2]                         n      1     0.00 GB      0.0 s
+  ms-fill   FIELD_ID [1]                             n      1     0.00 GB      0.0 s
+  ms-fill   FLAG [1]                                 n      9     0.60 GB      1.2 s
+  ms-fill   SCAN_NUMBER [1]                          n      1     0.00 GB      0.0 s
+  ms-fill   TIME [1]                                 n      1     0.00 GB      0.0 s
+  sub       ANTENNA                                  n      1     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      9     0.00 GB      0.0 s
+  sub       FIELD                                    n      2     0.00 GB      0.0 s
+  sub       POLARIZATION                             n      4     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      7     0.00 GB      0.0 s
+== F F
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     24     3.84 GB      3.2 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     24     0.48 GB      0.4 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     24     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [0,1,2]                     n      2     0.00 GB      0.1 s
+  ms        FIELD_ID [0,1,2]                         n      2     0.00 GB      0.1 s
+  sub       ANTENNA                                  n      2     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      2     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      3     0.00 GB      0.0 s
+== extend extendflags
+  gather    ANTENNA1                                 n     19     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n     19     0.00 GB      0.0 s
+  gather    DATA                                     n      1     0.00 GB      0.0 s
+  gather    DATA_DESC_ID                             n     20     0.00 GB      0.0 s
+  gather    FIELD_ID                                 n     19     0.00 GB      0.0 s
+  gather    FLAG                                     n     96    11.63 GB      9.8 s
+  gather    SCAN_NUMBER                              n     19     0.00 GB      0.0 s
+  gather    TIME                                     n     19     0.00 GB      0.0 s
+  ms        ARRAY_ID [0,1]                           n      2     0.00 GB      0.0 s
+  ms        ARRAY_ID [0]                             n      9     0.00 GB      0.0 s
+  ms        ARRAY_ID [1,2]                           n      2     0.00 GB      0.0 s
+  ms        ARRAY_ID [1]                             n      3     0.00 GB      0.0 s
+  ms        ARRAY_ID [2]                             n      3     0.00 GB      0.0 s
+  ms        OBSERVATION_ID [0,1]                     n      2     0.00 GB      0.0 s
+  ms        OBSERVATION_ID [0]                       n      9     0.00 GB      0.0 s
+  ms        OBSERVATION_ID [1,2]                     n      2     0.00 GB      0.0 s
+  ms        OBSERVATION_ID [1]                       n      3     0.00 GB      0.0 s
+  ms        OBSERVATION_ID [2]                       n      3     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      2     0.00 GB      0.0 s
+  sub       POLARIZATION                             n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== Gpol Gpol
+  fill      FLAG_ROW [1]                             n      1     0.00 GB      0.0 s
+  fill      MODEL_DATA [1]                           n      1     4.80 GB      9.5 s
+  fill      SIGMA [1]                                n      1     0.00 GB      0.7 s
+  fill      UVW [1]                                  n      1     0.00 GB      0.0 s
+  fill-put  FLAG_ROW [1]                             n      1     0.00 GB      0.0 s
+  fill-put  MODEL_DATA [1]                           n      1     0.00 GB      4.6 s
+  fill-put  SIGMA [1]                                n      1     0.00 GB      0.0 s
+  fill-put  UVW [1]                                  n      1     0.00 GB      0.0 s
+  gather    ANTENNA1                                 n      2     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      2     0.00 GB      0.0 s
+  gather    DATA                                     n     30     4.80 GB      4.0 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     30     0.60 GB      0.5 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     30     4.80 GB      4.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     30     0.00 GB      0.0 s
+  gather    TIME                                     n      2     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.00 GB      0.0 s
+  ms        DATA_DESC_ID [0,1,2]                     n      1     0.00 GB      0.1 s
+  ms        FIELD_ID [0,1,2]                         n      2     0.00 GB      0.1 s
+  ms-fill   FLAG_ROW [1]                             n      1     0.00 GB      0.0 s
+  ms-fill   MODEL_DATA [1]                           n     72     4.80 GB      4.6 s
+  ms-fill   SIGMA [1]                                n      1     0.00 GB      0.7 s
+  ms-fill   UVW [1]                                  n      1     0.00 GB      0.0 s
+  sub       ANTENNA                                  n      4     0.00 GB      0.0 s
+  sub       DATA_DESCRIPTION                         n      1     0.00 GB      0.0 s
+  sub       FEED                                     n      3     0.00 GB      0.0 s
+  sub       FIELD                                    n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== KCROSS Kcross
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     30     4.80 GB      4.0 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     30     0.60 GB      0.5 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     30     4.80 GB      4.0 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     30     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.00 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  sub       ANTENNA                                  n      4     0.00 GB      0.0 s
+  sub       FEED                                     n      3     0.00 GB      0.0 s
+  sub       FIELD                                    n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== Xf Xf
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     30     4.80 GB      4.0 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     30     0.60 GB      0.5 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     30     4.80 GB      4.1 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     30     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.00 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  sub       ANTENNA                                  n      4     0.00 GB      0.0 s
+  sub       FEED                                     n      3     0.00 GB      0.0 s
+  sub       FIELD                                    n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== Df Df
+  gather    ANTENNA1                                 n      1     0.00 GB      0.0 s
+  gather    ANTENNA2                                 n      1     0.00 GB      0.0 s
+  gather    DATA                                     n     60     9.66 GB      8.2 s
+  gather    FIELD_ID                                 n      1     0.00 GB      0.0 s
+  gather    FLAG                                     n     60     1.21 GB      1.0 s
+  gather    FLAG_ROW                                 n      1     0.00 GB      0.0 s
+  gather    MODEL_DATA                               n     60     9.66 GB      8.1 s
+  gather    SCAN_NUMBER                              n      1     0.00 GB      0.0 s
+  gather    SIGMA                                    n     60     0.00 GB      0.0 s
+  gather    TIME                                     n      1     0.00 GB      0.0 s
+  gather    UVW                                      n      1     0.01 GB      0.0 s
+  ms        FIELD_ID [0,1,2]                         n      1     0.00 GB      0.1 s
+  sub       ANTENNA                                  n      4     0.00 GB      0.0 s
+  sub       FEED                                     n      3     0.00 GB      0.0 s
+  sub       FIELD                                    n      1     0.00 GB      0.0 s
+  sub       SPECTRAL_WINDOW                          n      1     0.00 GB      0.0 s
+== stage totals by kind
+  fill      n     35    35.09 GB     74.1 s
+  fill-put  n     35     0.00 GB     33.0 s
+  gather    n   1931   153.06 GB    127.7 s
+  ms        n    164    15.34 GB     21.1 s
+  ms-fill   n    552    35.09 GB     38.9 s
+  sub       n    147     4.58 GB      8.8 s
+== MS reads per (field, column) over the stage
+  (reads, of which fills, single-field GB and s, multi-field reads)
+  field   0 ANTENNA1           reads     3 fills   1     0.00 GB      0.0 s multi 1
+  field   0 ANTENNA2           reads     3 fills   1     0.00 GB      0.0 s multi 1
+  field   0 ARRAY_ID           reads    11 fills   0     0.00 GB      0.0 s multi 2
+  field   0 DATA               reads   147 fills 144     9.66 GB      9.2 s multi 0
+  field   0 DATA_DESC_ID       reads    22 fills   1     0.00 GB      0.1 s multi 11
+  field   0 FIELD_ID           reads    27 fills   1     0.00 GB      0.1 s multi 16
+  field   0 FLAG               reads    31 fills  18     2.52 GB      4.9 s multi 4
+  field   0 FLAG_ROW           reads    12 fills   1     0.00 GB      0.1 s multi 4
+  field   0 MODEL_DATA         reads   148 fills 144     9.66 GB      9.1 s multi 2
+  field   0 OBSERVATION_ID     reads    11 fills   0     0.00 GB      0.0 s multi 2
+  field   0 SCAN_NUMBER        reads     3 fills   1     0.00 GB      0.0 s multi 1
+  field   0 SIGMA              reads     2 fills   1     0.00 GB      1.4 s multi 0
+  field   0 TIME               reads     3 fills   1     0.00 GB      0.0 s multi 1
+  field   0 UVW                reads     2 fills   1     0.01 GB      0.1 s multi 0
+  field   0 WEIGHT_SPECTRUM    reads     1 fills   0     0.00 GB      0.0 s multi 0
+  field   1 ANTENNA1           reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   1 ANTENNA2           reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   1 ARRAY_ID           reads     7 fills   0     0.00 GB      0.0 s multi 4
+  field   1 DATA               reads    72 fills  72     4.80 GB      4.7 s multi 0
+  field   1 DATA_DESC_ID       reads    17 fills   1     0.00 GB      0.0 s multi 13
+  field   1 FIELD_ID           reads    22 fills   1     0.00 GB      0.0 s multi 18
+  field   1 FLAG               reads    17 fills   9     0.60 GB      1.2 s multi 8
+  field   1 FLAG_ROW           reads     9 fills   1     0.00 GB      0.0 s multi 8
+  field   1 MODEL_DATA         reads    79 fills  72     7.74 GB      7.3 s multi 4
+  field   1 OBSERVATION_ID     reads     7 fills   0     0.00 GB      0.0 s multi 4
+  field   1 SCAN_NUMBER        reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   1 SIGMA              reads     1 fills   1     0.00 GB      0.7 s multi 0
+  field   1 TIME               reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   1 UVW                reads     1 fills   1     0.00 GB      0.0 s multi 0
+  field   2 ANTENNA1           reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   2 ANTENNA2           reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   2 ARRAY_ID           reads     5 fills   0     0.00 GB      0.0 s multi 2
+  field   2 CORRECTED_DATA     reads     4 fills   0     3.84 GB      3.8 s multi 0
+  field   2 DATA               reads    58 fills  58     3.84 GB      3.7 s multi 0
+  field   2 DATA_DESC_ID       reads    15 fills   1     0.00 GB      0.0 s multi 11
+  field   2 FIELD_ID           reads    20 fills   1     0.00 GB      0.0 s multi 16
+  field   2 FLAG               reads    14 fills   8     1.13 GB      2.2 s multi 4
+  field   2 FLAG_ROW           reads     7 fills   1     0.00 GB      0.0 s multi 4
+  field   2 MODEL_DATA         reads     2 fills   0     0.00 GB      0.0 s multi 2
+  field   2 OBSERVATION_ID     reads     5 fills   0     0.00 GB      0.0 s multi 2
+  field   2 SCAN_NUMBER        reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   2 SIGMA              reads     1 fills   1     0.00 GB      0.5 s multi 0
+  field   2 TIME               reads     2 fills   1     0.00 GB      0.0 s multi 1
+  field   2 UVW                reads     1 fills   1     0.00 GB      0.0 s multi 0
