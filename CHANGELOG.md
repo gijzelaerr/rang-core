@@ -26,6 +26,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read memory (issue #464): a chunk's DATA and WEIGHT_SPECTRUM are read as `f32` from the column's own
+  bytes instead of a converted copy, and FLAG's bytes are taken instead of cloned. `gemclean_memory`'s `-no-reorder`
+  peak heap 404-411 -> 354 MB on nash (356 MB on Windows), `-reorder` 121 -> 99 MB; the rise from 307 MB was #453's
+  read-worker floor forming the case's two chunks at once (by design; 306 MB with the floor at 1). FITS byte-identical
+  (`research/results/gemclean-mem-464/`).
 - MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
   adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
   (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).
