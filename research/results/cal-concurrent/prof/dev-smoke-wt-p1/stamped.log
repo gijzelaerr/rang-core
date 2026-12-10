@@ -1,0 +1,25 @@
+1.07	2.01	rang-core: warning: channels at 545.0-1086.9 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+1.07	2.01	rang-core: calibrate: running
+72.65	377.68	rang-core: calibrate: K K on fields [0]
+77.84	386.42	rang-core: calibrate: K K: 5.2 s (read 3.3, prepare 1.3, solve 0.5, write 0.0)
+77.84	386.42	rang-core: calibrate: G G on fields [0]
+81.99	392.39	rang-core: calibrate: G G: 4.3 s (read 1.3, prepare 1.9, solve 0.0, write 1.1)
+81.99	392.39	rang-core: calibrate: B B on fields [0]
+85.11	400.06	rang-core: calibrate: B B: 3.1 s (read 1.0, prepare 1.9, solve 0.2, write 0.0)
+85.11	400.06	rang-core: calibrate: extend extendflags on fields [1, 0]
+88.22	404.85	rang-core: calibrate: extend extendflags: 2.3 s (read 0.9, prepare 1.3, solve 0.0, write 0.1)
+89.26	405.90	rang-core: calibrate: Gsec, Asec, F: in a child process beside the polarisation solves (issue #82)
+90.30	407.92	rang-core: calibrate: Gpol Gpol on fields [1]
+90.30	407.92	rang-core: calibrate: G Gsec on fields [2]
+95.49	424.47	rang-core: calibrate: G Gsec: 5.4 s (read 2.0, prepare 3.4, solve 0.0, write 0.0)
+95.49	424.47	rang-core: calibrate: A Asec on fields [2]
+97.57	430.00	rang-core: calibrate: Gpol Gpol: 7.6 s (read 1.8, prepare 5.7, solve 0.0, write 0.0)
+97.57	430.00	rang-core: calibrate: KCROSS Kcross on fields [1]
+99.64	437.13	rang-core: calibrate: KCROSS Kcross: 2.5 s (read 0.5, prepare 1.9, solve 0.0, write 0.0)
+99.64	437.13	rang-core: calibrate: Xf Xf on fields [1]
+102.76	446.38	rang-core: calibrate: Xf Xf: 2.5 s (read 0.5, prepare 2.0, solve 0.0, write 0.0)
+102.76	446.38	rang-core: calibrate: Df Df on fields [0]
+107.95	467.46	rang-core: calibrate: Df Df: 5.3 s (read 1.0, prepare 3.6, solve 0.7, write 0.0)
+130.79	601.91	rang-core: calibrate: A Asec: 35.7 s (read 4.0, prepare 4.2, solve 16.2, write 11.2)
+130.79	601.91	rang-core: calibrate: F F on fields [2]
+134.94	609.54	rang-core: calibrate: F F: 3.8 s (read 0.6, prepare 3.1, solve 0.0, write 0.1)

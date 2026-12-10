@@ -1,0 +1,13 @@
+# /home/gijs/rang-data/outputs/20261210-cal-concurrent/prof/dev-cal-wt-p1
+type	name	fields	summary_s	read_s	sampled_wall_s	cpu_s	cores
+K	K	[0]	97.0	72.4	97.4	128.1	1.31
+G	G	[0]	54.7	19.7	53.9	113.9	2.11
+B	B	[0]	56.5	18.3	57.0	137.5	2.41
+extend	extendflags	[1, 0]	41.2	14.4	41.5	73.1	1.76
+G	Gsec	[2]	40.0	13.6	40.4	124.3	3.08
+Gpol	Gpol	[1]	117.6	28.3	117.1	330.0	2.82
+KCROSS	Kcross	[1]	32.2	8.5	33.1	227.4	6.86
+Xf	Xf	[1]	32.1	8.8	31.1	321.7	10.34
+Df	Df	[0]	70.3	18.2	70.5	755.0	10.72
+A	Asec	[2]	219.1	29.5	218.7	1544.2	7.06
+F	F	[2]	29.5	3.9	29.0	59.8	2.06

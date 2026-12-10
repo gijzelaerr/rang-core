@@ -9,6 +9,15 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- Calibrate (issue #82): the secondary section (Gsec, Asec, F) runs in a child process beside the polarisation
+  solves when the resolved terms show they are independent (no shared table, disjoint fields, extendflags first);
+  otherwise, and on Windows, with `RANG_CAL_CONCURRENT=0`, solver flags, workers or no field cache, serially as
+  before. The parent writes its held flags before the spawn and reads the MS with a known row count while the
+  child writes (`MsTable(path, rows)`, a new optional argument). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences: interpreter path, extension
+  hash). dev-cal calibrate 947 -> 718 s wall (-24 %, median of 3 interleaved, every branch run below every base
+  run; nash, shared 10 slots, cut timing), CPU unchanged, parent and child peak RSS 7.0-7.4 GB against 5.0-5.3 GB
+  (`research/results/cal-concurrent/README.md`).
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
