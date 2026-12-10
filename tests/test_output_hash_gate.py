@@ -77,8 +77,11 @@ def test_the_reference_records_provenance_for_each_platform():
         prov = entry["provenance"]
         assert prov["commit"] and prov["host"] and prov["recorded_utc"], key
         assert prov["threads"] == gate.THREADS and prov["simd"] == gate.SIMD, key
-        assert set(entry["hashes"]) == set(gate.STAGES), key
-        assert all(entry["hashes"][s] for s in gate.STAGES), key
+        assert set(entry["hashes"]) == set(gate.CASES), key
+        assert all(entry["hashes"][s] for s in gate.CASES), key
+        # issue #459: the Sd case ran the solver_flags pass at its default
+        flags = entry["hashes"][gate.SD_CASE]["summary:solver_flags"]
+        assert flags != gate.text_digest("absent"), key
 
 
 def test_the_checks_run_the_gate():

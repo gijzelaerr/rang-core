@@ -26,6 +26,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
+  at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
+  small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`
+  (glacier) and `linux-x86_64` (nash) with the new `--add`, which records only a platform's missing cases after the
+  recorded ones match; the six existing stages' hashes are unchanged. Turning the pass off fails the gate. The gate
+  takes 39-43 s on glacier and 44-50 s on nash instead of 20-32 s (`research/determinism-matrix.md` section 7).
 - MS writer (issue #442): a tiled column put no longer builds a run list per row and looks each run's tile up; a
   cell's spans per tile are computed once per cell and tile shape and copied with one tile lookup per row and tile
   (one span per tile row instead of one run per channel for FLAG), and `put_bits` packs eight booleans per multiply. Table files are

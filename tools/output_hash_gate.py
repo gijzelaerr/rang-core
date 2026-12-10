@@ -11,8 +11,12 @@ research/determinism-matrix.md).
 It writes A1 small (research/a1-simtruth.md, from seeds) into a scratch
 directory, then runs the stages of `rang-core run` one at a time on the
 tutorial's configuration (examples/ms-to-image/config.yaml) with one selfcal
-round (Sp) added: generate, flag, calibrate, apply, image, selfcal. After each
-stage it hashes canonical content, not file bytes:
+round (Sp) added: generate, flag, calibrate, apply, image, selfcal. A second
+case, `selfcal-sd` (issue #459), runs one Sd round with the selfcal defaults,
+so `selfcal.solver_flags.mode: auto` runs QuartiCal's mad_flags pass (#436),
+on the MS and run directory as image left them (restored to the same path, as
+a run directory refuses another MS). After each stage it hashes canonical
+content, not file bytes:
 
 - the Measurement Set columns the stage writes (`MS_COLUMNS`);
 - every column of every CASA table in the stage's run directory (the
@@ -22,7 +26,9 @@ stage it hashes canonical content, not file bytes:
 
 The stage's JSON reports, logs, `state.json` and receipts are not hashed:
 they hold wall times, hosts and paths (tools/dev_bench.py hashes them
-stabilised on the dev fixtures). Arrays are hashed as little-endian bytes
+stabilised on the dev fixtures). The exception is the Sd case's
+`summary.json` `solver_flags` record (the pass as run and the configured
+mode), so the case fails when the pass does not run. Arrays are hashed as little-endian bytes
 with their dtype and shape, so a byte-identical change keeps every hash.
 
 Thread pools are pinned (`THREADS`, through `RAYON_NUM_THREADS` and the
@@ -36,7 +42,9 @@ References are per platform (`<sys.platform>-<machine>`, e.g. `linux-x86_64`,
 byte-identical across platforms (docs/limits.md). A platform without a
 reference is reported as SKIPPED with exit 0, for contributors on other
 systems. An intended change of outputs records the new reference with
-`--update` in the same commit, so the change shows in the diff.
+`--update` in the same commit, so the change shows in the diff. `--add`
+records only the cases a platform's reference lacks, after every case it has
+matched, and leaves the rest of the entry as it was.
 """
 
 from __future__ import annotations
@@ -62,6 +70,9 @@ CONFIG = ROOT / "examples" / "ms-to-image" / "config.yaml"
 STRATEGY = ROOT / "examples" / "ms-to-image" / "strategy.yaml"
 MS_NAME = "a1-small.ms"
 STAGES = ("generate", "flag", "calibrate", "apply", "image", "selfcal")
+# Issue #459: one Sd round on image's outputs, solver_flags at its default.
+SD_CASE = "selfcal-sd"
+CASES = STAGES + (SD_CASE,)
 THREADS = 4
 GENERATE_WORKERS = 2
 # The Measurement Set columns each stage writes (those present are hashed).
@@ -85,6 +96,7 @@ MS_COLUMNS = {
     "image": ("MODEL_DATA",),
     "selfcal": ("CORRECTED_DATA", "CORRECTED_1GC", "MODEL_DATA", "FLAG"),
 }
+MS_COLUMNS[SD_CASE] = MS_COLUMNS["selfcal"]
 # FITS header cards that change from run to run or with the version, not
 # with the result: dates, the software and its version, free text.
 VOLATILE_CARDS = frozenset(
@@ -103,6 +115,11 @@ VOLATILE_CARDS = frozenset(
 SELFCAL = {
     "rounds": 1,
     "terms": [{"type": "Sp"}],
+}
+# No solver_flags key: the default (`auto`) is what the case gates.
+SELFCAL_SD = {
+    "rounds": 1,
+    "terms": [{"type": "Sd"}],
 }
 
 
@@ -218,10 +235,22 @@ def run_dir_items(stage_dir: Path):
 
 
 def stage_items(stage: str, ms: Path, run_dir: Path):
-    """(name, array-or-text) of everything the gate hashes after `stage`."""
+    """(name, array-or-text) of everything the gate hashes after `stage`
+    (a stage, or the Sd case, whose outputs are selfcal's)."""
     yield from ms_arrays(ms, stage)
-    if stage != "generate":
+    if stage == SD_CASE:
+        yield from run_dir_items(run_dir / "selfcal")
+        yield "summary:solver_flags", solver_flags_record(run_dir / "selfcal")
+    elif stage != "generate":
         yield from run_dir_items(run_dir / stage)
+
+
+def solver_flags_record(stage_dir: Path) -> str:
+    """selfcal's `summary.json` `solver_flags` record as sorted JSON, or
+    `absent` (issue #459: the Sd case fails when the pass did not run)."""
+    summary = json.loads((stage_dir / "summary.json").read_text(encoding="utf-8"))
+    record = summary.get("solver_flags")
+    return "absent" if record is None else json.dumps(record, sort_keys=True)
 
 
 def digest(value) -> str:
@@ -232,10 +261,16 @@ def digest(value) -> str:
 
 
 def write_config(
-    work: Path, threads: int = THREADS, processes: int = 1, chunk_rows=None
+    work: Path,
+    threads: int = THREADS,
+    processes: int = 1,
+    chunk_rows=None,
+    selfcal=None,
+    name: str = "config.yaml",
 ) -> Path:
-    """The tutorial configuration with one selfcal round, pinned threads
-    (`chunk_rows`: data.chunk_rows, for the determinism matrix)."""
+    """The tutorial configuration with one selfcal round (`selfcal`, default
+    `SELFCAL`), pinned threads (`chunk_rows`: data.chunk_rows, for the
+    determinism matrix), written to `work / name`."""
     import yaml
 
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
@@ -245,10 +280,10 @@ def write_config(
     config["data"]["processes"] = processes
     if chunk_rows:
         config["data"]["chunk_rows"] = chunk_rows
-    config["selfcal"] = dict(SELFCAL)
+    config["selfcal"] = dict(SELFCAL if selfcal is None else selfcal)
     config["run"]["stages"] = list(STAGES[1:])
     shutil.copy(STRATEGY, work / STRATEGY.name)
-    path = work / "config.yaml"
+    path = work / name
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     return path
 
@@ -280,9 +315,9 @@ def generate(work: Path, workers: int = GENERATE_WORKERS, log=None) -> Path:
     return work / MS_NAME
 
 
-def run_stage(stage: str, config: Path, ms: Path, threads: int) -> None:
+def run_stage(stage: str, config: Path, ms: Path, threads: int, log=None) -> None:
     cmd = [sys.executable, "-m", "rang.core_cli", stage, str(config), str(ms)]
-    _call(cmd, ms.parent / f"{stage}.log", stage_env(threads))
+    _call(cmd, log or ms.parent / f"{stage}.log", stage_env(threads))
 
 
 def _call(cmd, log: Path, env) -> None:
@@ -312,11 +347,27 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
         stage_items("generate", ms, run_dir),
     )
     config = write_config(work, threads, processes)
+    snap = work / "after-image"
     for stage in STAGES[1:]:
         started = time.perf_counter()
         run_stage(stage, config, ms, threads)
         seconds = time.perf_counter() - started
+        if stage == "image":  # the Sd case starts from here
+            shutil.copytree(ms, snap / ms.name)
+            shutil.copytree(run_dir, snap / run_dir.name)
         yield stage, seconds, stage_items(stage, ms, run_dir)
+    # Issue #459: one Sd round on image's outputs at the same path (its
+    # seconds include the restore, not the copy after image).
+    started = time.perf_counter()
+    for path in (ms, run_dir):
+        shutil.rmtree(path)
+        shutil.move(str(snap / path.name), str(path))
+    sd_config = write_config(
+        work, threads, processes, selfcal=SELFCAL_SD, name="config-sd.yaml"
+    )
+    run_stage("selfcal", sd_config, ms, threads, log=work / f"{SD_CASE}.log")
+    seconds = time.perf_counter() - started
+    yield SD_CASE, seconds, stage_items(SD_CASE, ms, run_dir)
 
 
 def hashes(work: Path, threads: int = THREADS, processes: int = 1):
@@ -366,6 +417,7 @@ def provenance(seconds: dict) -> dict:
         "simd": SIMD,
         "generate_workers": GENERATE_WORKERS,
         "selfcal": SELFCAL,
+        "selfcal_sd": SELFCAL_SD,
         "seconds": seconds,
         "command": "python tools/output_hash_gate.py --update",
     }
@@ -390,7 +442,7 @@ def load_reference() -> dict:
 def compare(got: dict, want: dict) -> list[str]:
     """Items whose hash differs, or that one side lacks, as `stage item`."""
     out = []
-    for stage in STAGES:
+    for stage in CASES:
         g, w = got.get(stage, {}), want.get(stage, {})
         for name in sorted(set(g) | set(w)):
             if g.get(name) != w.get(name):
@@ -405,9 +457,51 @@ def compare(got: dict, want: dict) -> list[str]:
     return out
 
 
+def add_cases(reference: dict, key: str, got: dict, seconds: dict, total) -> int:
+    """`--add`: record the cases `key`'s reference lacks, with their own
+    provenance under `provenance["added"]`, when every case it has matches
+    (the recorded hashes and provenance are left as they were)."""
+    entry = reference["platforms"].get(key)
+    if entry is None:
+        raise SystemExit(f"output-hash gate: no reference for {key}; use --update")
+    have = entry["hashes"]
+    diffs = compare({s: got.get(s, {}) for s in have}, have)
+    if diffs:
+        print("\n".join(f"  {d}" for d in diffs))
+        raise SystemExit(
+            f"output-hash gate: {key} differs from its reference; not added"
+        )
+    new = [s for s in CASES if s not in have]
+    if not new:
+        print(f"output-hash gate: {key} has every case; nothing added")
+        return 0
+    added = provenance({s: seconds[s] for s in new})
+    for name in ("threads", "simd", "generate_workers", "selfcal"):
+        added.pop(name)
+    added["command"] = "python tools/output_hash_gate.py --add"
+    added["total_seconds"] = total
+    for stage in new:
+        entry["hashes"][stage] = got[stage]
+        entry["provenance"].setdefault("added", {})[stage] = added
+    REFERENCE.write_text(
+        json.dumps(reference, indent=1, sort_keys=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    n = sum(len(got[s]) for s in new)
+    print(f"output-hash gate: added {n} hashes of {', '.join(new)} for {key}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--update", action="store_true", help="record this platform")
+    p.add_argument(
+        "--add",
+        action="store_true",
+        help="record only the cases this platform's reference lacks, "
+        "after every case it has matched",
+    )
     p.add_argument("--json", action="store_true", help="print the report as JSON")
     p.add_argument("--keep", help="run in this directory and keep it")
     a = p.parse_args(argv)
@@ -423,6 +517,8 @@ def main(argv=None) -> int:
             got, seconds = hashes(Path(tmp) / "run")
     total = round(time.perf_counter() - started, 1)
     reference = load_reference()
+    if a.add:
+        return add_cases(reference, key, got, seconds, total)
     if a.update:
         reference["platforms"][key] = {
             "provenance": provenance(seconds),
@@ -457,7 +553,7 @@ def main(argv=None) -> int:
     if a.json:
         print(json.dumps(report, indent=1))
     else:
-        for stage in STAGES:
+        for stage in CASES:
             bad = [d for d in diffs if d.split(" ", 1)[0] == stage]
             n = len(got.get(stage, {}))
             print(

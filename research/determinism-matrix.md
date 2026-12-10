@@ -60,6 +60,10 @@
 
 Under the 60 s bound, so the gate runs in the quick check too. Peak RSS 390 MB (nash, `time -v`).
 
+With the Sd case (2026-12-10, issue #459, section 7): glacier 39.3-42.6 s (3 runs, `selfcal-sd`
+17.9-21.6 s), nash 44.4-50.3 s (2 runs, `selfcal-sd` 13.6-20.8 s); shared 4-slot holds. Still under
+60 s.
+
 ## 3. Stability of the gate
 
 Five gate runs on glacier and three on nash (215 items), each in a new temporary directory, gave the same 215
@@ -161,3 +165,32 @@ python tools/determinism_matrix.py report $O
 Run each thread count under its own heavy-lock hold (`--slots` equal to the threads); labels of one
 run root run one after another (they share `$O/work`, the base's path, because a run directory
 refuses an MS at another path).
+
+## 7. The Sd selfcal case (issue #459, 2026-12-10)
+
+Engineering (gate coverage); no scientific claim. Branch `gate-sd-selfcal`.
+
+- **Why**: #436 made `selfcal.solver_flags.mode: auto` the default (QuartiCal's mad_flags after each
+  Sd solve when every term is Sd). The gate's one Sp round, the gain-hash gate and the dev fixtures
+  (Sp, Sa) run no Sd selfcal, so neither the Sd path nor the new default was gated.
+- **What**: a seventh case, `selfcal-sd`, after the six stages. After image the gate copies the MS
+  and its run directory aside; after the Sp selfcal has been hashed it puts them back at the same
+  path (a run directory refuses an MS at another path) and runs `selfcal` with `{rounds: 1, terms:
+  [{type: Sd}]}` and no `solver_flags` key, so the default `auto` runs as `quartical`. It hashes
+  what the selfcal stage hashes (MS CORRECTED_DATA, CORRECTED_1GC, MODEL_DATA, FLAG; the Sd
+  `gains.qc` arrays; every FITS) plus one text item, `summary:solver_flags`: the selfcal
+  `summary.json` `solver_flags` record as sorted JSON (`absent` when the pass did not run). 109
+  items; 324 in all. On A1 small the pass flags 5,193 cells (20,772 with correlations, all on
+  SIM-TARGET, all with non-zero weight): `cells_flagged_before` 86,509, `after` 91,702.
+- **Reference**: recorded with a new `--add` (only the cases a platform lacks, after every recorded
+  case matched; the recorded hashes and provenance are left as they were, the new case's provenance
+  is under `provenance.added`). `win32-amd64` on glacier at f8dd25e6, `linux-x86_64` on nash at
+  9109502a (worktree venv, Python 3.14, the six stages matched the 2026-12-09 reference first).
+  Windows and Linux agree on 78 of 109 items (the `summary:solver_flags` record among them).
+- **Checks**: three compare runs on glacier, each in a new temporary directory, PASS with 0
+  differences; two on nash, PASS. With the default flipped to `off` by hand in `rang.core_config`
+  (then reverted), the gate failed in `selfcal-sd` only (`ms:FLAG` and `summary:solver_flags` among
+  the differences; the six other stages ok), and the case took 6.3 s instead of 17.9-21.6 s: on A1
+  small the pass costs about 12-15 s of the case's wall on glacier (indicative, shared hold).
+- **Cost**: the case adds 14-21 s to the gate, so to `check_all --quick` and the full check (section 2).
+- Not covered: Sd mixed with Sp or Sa (`auto` is off there), more than one round, `data.processes` 2.

@@ -30,12 +30,15 @@ with `uv` if missing, topped up with any extra added since; ruff and maturin
 at the versions CI pins), the whole pytest suite (as CI's `tests` job; since
 issue #429: on 2026-12-09 a selection by the diff left out the whole-FITS
 comparisons a branch then failed on CI), the gain-hash gate and
-the output-hash gate (`tools/output_hash_gate.py`, about 25 s: every stage of
-A1 small, flag to one selfcal round, hashed against this platform's reference
+the output-hash gate (`tools/output_hash_gate.py`, about 40-50 s: every stage of
+A1 small, flag to one selfcal round (Sp), and one Sd round at the
+`selfcal.solver_flags` default (issue #459), hashed against this platform's reference
 in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
 A change that should keep results must keep every hash; an intended change of
 outputs records the new reference with `python tools/output_hash_gate.py
---update` in the same commit, so the change shows in the diff.
+--update` in the same commit, so the change shows in the diff. A new case is
+recorded with `--add`, which keeps the recorded cases as they are and refuses
+when any of them differs.
 
 On Windows it then runs the **Linux leg**: the test files that skip on
 Windows and run on CI's Linux runner (a POSIX or `/proc` skip mark, or

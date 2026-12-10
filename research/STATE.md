@@ -45,6 +45,8 @@ A new paragraph goes directly under this heading.
 
 - 2026-12-09 selfcal-madflags ([selfcal-madflags.md](selfcal-madflags.md)): `selfcal.solver_flags` (QuartiCal mad_flags after each Sd solve; off by default, byte-identical off). On #65's cut: flags Jaccard 0.992 against QuartiCal; Q1 1.004 -> 0.99994, Q2 1.033 -> 1.014, Q3 1.0375 -> 1.021 (rest is GeMClean padding). Frozen rule: partial (F2 open against the Rf proxy); post hoc H1 against Xg (M0 0.99998). Costs 212 s per round (#435); default and Sp/Sa extension are owner decisions (#436).
 
+- 2026-12-10 gate-sd-selfcal (#459): the output-hash gate gains a `selfcal-sd` case, one Sd round at the `solver_flags` default (`auto`, mad_flags runs: 5,193 cells on A1 small); references added on glacier and nash with `--add`, existing hashes unchanged; fails with the pass off; gate 39-50 s ([determinism-matrix.md](determinism-matrix.md) section 7).
+
 - 2026-12-09 hash-gates: output-hash gate on A1 small (215 items, 20-40 s, quick and full check); determinism matrix bit-identical at 1-16 threads and 1-2 processes on glacier and nash ([determinism-matrix.md](determinism-matrix.md)).
 
 - 2026-12-09 lofar-l0 ([lofar-l0.md](lofar-l0.md), frozen 6ac4e692): not met as frozen; met post hoc in `rang.lofar` (weight normalisation and a least-squares phase statistic, no `core/` change). rang matches DP3 DDECal `diagonal`, `diagonalphase` and `scalarphase` to <= 3.1e-5 deg phase p95 on the LINC CI HBA (3C295) and LBA (3C196) calibrators; DP3 applycal with rang's H5parm 3.4e-7; Dysco still refused. Issues #427 (`ap` returns unit gains on tiny weights), #428 (native `p` is not least squares).
