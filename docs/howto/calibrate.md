@@ -265,17 +265,23 @@ round's solve itself equals QuartiCal's on the same MODEL_DATA.
 ### Flags after each Sd solve
 
 CARACal's shipped selfcal flags with CubiCal's madmax after every gain solve
-(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). rang's equivalent is off by
-default:
+(`flag_madmax: true`, `madmax_flag_thr [0, 10]`). rang's equivalent is on by
+default when every selfcal term is Sd (CARACal's Fslope), since issue #436:
 
 ```yaml
 selfcal:
   terms: [{type: Sd, solint: 120}]
   solver_flags:
-    mode: quartical   # off (default) | quartical
+    mode: auto        # auto (default) | quartical | off
     sigma: 10         # QuartiCal threshold_bl
     global_sigma: 10  # QuartiCal threshold_global
 ```
+
+`auto` runs the pass when every term is Sd and nothing otherwise (the default
+Sp, Sa terms, or a mix of Sd with Sp or Sa, which has not been measured).
+`quartical` runs it and is refused unless every term is Sd. `off` turns it
+off: `solver_flags: {mode: off}` gives the results of rang 0.6.0 and earlier
+for an Sd selfcal, with the same stage hash.
 
 After each round's Sd solve, QuartiCal 0.2.7's `mad_flags` rule runs once on
 the residual d - g_p m g_q^* of the solve's unaveraged cells, per solution
@@ -285,12 +291,14 @@ see them. There is no re-solve, as in QuartiCal. Only Sd terms take the pass.
 On #65's cut (two Sd rounds, solint 120 s) it flags the same cells as
 QuartiCal's `mad_flags` in CARACal's sequence (Jaccard 0.992, 0.26 % of the
 cells), and the final image equals the one from QuartiCal's own gains and flags
-to within a few µJy per source ({gh}`research/selfcal-madflags.md`). The pass
-reads the data and predicts the model again: about 210 s per round on that cut,
-a quarter of the run.
+to within a few µJy per source ({gh}`research/selfcal-madflags.md`). With
+WSClean's `-padding 1.3` as well, rang's selfcal gives CARACal's final image
+on that cut (Q3 1.0001, Q2 0.9997, Q1 1.0002;
+{gh}`research/flux-gap-65-repeat.md`). The pass is folded into the Sd solve
+(issue #435): about 15 s per round on that cut.
 
 ## Refused for now
 
 `solnorm: true`, `calmode: a`, `gainfield` on pre-applied tables, `complex`
 mixed with K, G, B, A or F; `preavg` on Xf and Df is not ported. `rang-core config check
---all CONFIG` lists everything refused.
+--all CONFIG` refuses those the configuration sets, for every stage.

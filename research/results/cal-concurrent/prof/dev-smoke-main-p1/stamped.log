@@ -1,0 +1,24 @@
+1.07	2.04	rang-core: warning: channels at 545.0-1086.9 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+1.07	2.04	rang-core: calibrate: running
+75.68	403.29	rang-core: calibrate: K K on fields [0]
+80.87	412.46	rang-core: calibrate: K K: 5.2 s (read 3.3, prepare 1.3, solve 0.5, write 0.0)
+80.87	412.46	rang-core: calibrate: G G on fields [0]
+85.02	419.27	rang-core: calibrate: G G: 4.1 s (read 1.3, prepare 2.0, solve 0.0, write 0.8)
+85.02	419.27	rang-core: calibrate: B B on fields [0]
+88.13	425.93	rang-core: calibrate: B B: 3.2 s (read 1.0, prepare 1.9, solve 0.2, write 0.0)
+88.13	425.93	rang-core: calibrate: G Gsec on fields [2]
+93.31	434.82	rang-core: calibrate: G Gsec: 5.1 s (read 1.9, prepare 3.2, solve 0.0, write 0.0)
+93.31	434.82	rang-core: calibrate: A Asec on fields [2]
+139.93	601.63	rang-core: calibrate: A Asec: 47.4 s (read 6.3, prepare 9.5, solve 18.6, write 13.0)
+139.93	601.63	rang-core: calibrate: F F on fields [2]
+174.12	608.90	rang-core: calibrate: F F: 33.6 s (read 0.6, prepare 3.2, solve 0.0, write 29.9)
+174.12	608.90	rang-core: calibrate: extend extendflags on fields [1, 0]
+177.23	613.19	rang-core: calibrate: extend extendflags: 3.6 s (read 0.6, prepare 2.1, solve 0.0, write 0.8)
+177.23	613.19	rang-core: calibrate: Gpol Gpol on fields [1]
+184.48	623.18	rang-core: calibrate: Gpol Gpol: 7.1 s (read 1.3, prepare 5.7, solve 0.0, write 0.1)
+184.48	623.18	rang-core: calibrate: KCROSS Kcross on fields [1]
+186.55	628.20	rang-core: calibrate: KCROSS Kcross: 2.5 s (read 0.5, prepare 2.0, solve 0.0, write 0.0)
+186.55	628.20	rang-core: calibrate: Xf Xf on fields [1]
+189.66	634.15	rang-core: calibrate: Xf Xf: 2.8 s (read 0.5, prepare 2.0, solve 0.0, write 0.2)
+189.66	634.15	rang-core: calibrate: Df Df on fields [0]
+194.84	650.72	rang-core: calibrate: Df Df: 5.4 s (read 1.0, prepare 3.7, solve 0.7, write 0.0)

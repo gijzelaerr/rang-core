@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/apply-rust-chunk-main/.venv/bin/python /home/gijs/rang-data/outputs/20261210-apply-rust-chunk/probe.py apply /home/gijs/rang-data/outputs/20261210-apply-rust-chunk/prep/dev-smoke.yaml /home/gijs/rang-data/outputs/20261210-apply-rust-chunk/probe/ov2/dev-smoke.ms --run-dir /home/gijs/rang-data/outputs/20261210-apply-rust-chunk/probe/ov2/run"
+	User time (seconds): 47.66
+	System time (seconds): 13.43
+	Percent of CPU this job got: 176%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.52
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4985056
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 4281314
+	Voluntary context switches: 937
+	Involuntary context switches: 523
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 5006864
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

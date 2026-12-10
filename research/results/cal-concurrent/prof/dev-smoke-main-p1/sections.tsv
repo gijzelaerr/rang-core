@@ -1,0 +1,13 @@
+# /home/gijs/rang-data/outputs/20261210-cal-concurrent/prof/dev-smoke-main-p1
+type	name	fields	summary_s	read_s	sampled_wall_s	cpu_s	cores
+K	K	[0]	5.2	3.3	5.2	9.2	1.77
+G	G	[0]	4.1	1.3	4.1	6.8	1.64
+B	B	[0]	3.2	1.0	3.1	6.7	2.14
+G	Gsec	[2]	5.1	1.9	5.2	8.9	1.72
+A	Asec	[2]	47.4	6.3	46.6	166.8	3.58
+F	F	[2]	33.6	0.6	34.2	7.3	0.21
+extend	extendflags	[1, 0]	3.6	0.6	3.1	4.3	1.38
+Gpol	Gpol	[1]	7.1	1.3	7.2	10.0	1.38
+KCROSS	Kcross	[1]	2.5	0.5	2.1	5.0	2.43
+Xf	Xf	[1]	2.8	0.5	3.1	5.9	1.91
+Df	Df	[0]	5.4	1.0	5.2	16.6	3.20

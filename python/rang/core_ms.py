@@ -12,6 +12,7 @@ is reached through the extension's `MsTable` (research/core-j-packaging.md;
 the C ABI handle path was removed by task P7, research/p7-architecture.md).
 """
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -60,7 +61,11 @@ class Table:
 
     def __init__(self, path):
         self.path = Path(path)
-        self._table = core.extension().MsTable(str(self.path))
+        rows = _KNOWN_ROWS.get(core_fieldcache.key(self.path)) if _KNOWN_ROWS else None
+        if rows is None:
+            self._table = core.extension().MsTable(str(self.path))
+        else:
+            self._table = core.extension().MsTable(str(self.path), rows)
         self.description = json.loads(self._table.describe())
         self.nrows = int(self.description["nrows"])
         self.columns = {c["name"]: c for c in self.description["columns"]}
@@ -158,3 +163,27 @@ def reader_slice(chans):
 
 def open_table(path):
     return Table(path)
+
+
+# Issue #82: tables opened with a known row count (realpath -> rows).
+_KNOWN_ROWS = {}
+
+
+@contextlib.contextmanager
+def known_rows(path):
+    """Inside the block, every `Table` of `path` (the table itself, not its
+    subtables) is opened with the row count it has now, so that its
+    `table.lock` is not read: a writer in another process (issue #82, the
+    calibrate stage's secondary block) rewrites that file's sync record in
+    place. The row count must not change meanwhile."""
+    k = core_fieldcache.key(path)
+    if k in _KNOWN_ROWS:
+        yield
+        return
+    with Table(path) as t:
+        rows = t.nrows
+    _KNOWN_ROWS[k] = rows
+    try:
+        yield
+    finally:
+        del _KNOWN_ROWS[k]

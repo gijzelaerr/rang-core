@@ -1,0 +1,23 @@
+	Command being timed: "python3 /home/gijs/Github/rang/tools/heavy_lock.py run --slots 1 --mem 4 -- nice -n 19 ionice -c3 /home/gijs/rang-data/outputs/20261210-skip-filled-b/venv-branch/bin/python /home/gijs/rang-data/outputs/20261210-skip-filled-b/src-branch/research/results/skip-filled-b/score.py /home/gijs/rang-data/outputs/uhf-gate-20261126/D/R /home/gijs/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms D"
+	User time (seconds): 4.85
+	System time (seconds): 1.74
+	Percent of CPU this job got: 43%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:15.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 620780
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 716271
+	Voluntary context switches: 556
+	Involuntary context switches: 22
+	Swaps: 0
+	File system inputs: 84336
+	File system outputs: 1608
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

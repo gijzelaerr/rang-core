@@ -1,0 +1,11 @@
+py-spy> Sampling process 200 times a second. Press Control-C to exit.
+
+rang-core: warning: channels at 545.0-1086.9 MHz (MeerKAT UHF band) reach outside MeerKAT L band (856-1712 MHz): only L band is validated; see docs/limits.md
+rang-core: apply: running
+py-spy> 1.52s behind in sampling, results may be inaccurate. Try reducing the sampling rate
+rang-core: apply: done in 38.8 s
+rang-core: receipt /home/gijs/rang-data/outputs/20261210-apply-rust-chunk/probe/spy-ov/run/receipts/apply-20261210T095756Z.rang-receipt.json
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote raw flamegraph data to '/home/gijs/rang-data/outputs/20261210-apply-rust-chunk/probe/spy-ov/gil.txt'. Samples: 707 Errors: 0
+py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG

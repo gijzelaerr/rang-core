@@ -261,6 +261,25 @@ class FieldCache:
         core_profile.count("flag_writes_deferred")
         return True
 
+    def prefill(self, source, names, fields):
+        """Issue #82: read columns `names` of `fields` into the files now
+        (from `source`, as `get` would on first use); True when the cache
+        holds every one of them for every row of those fields."""
+        fields = [int(f) for f in fields]
+        present = {int(f) for f in np.unique(self.field_of)}
+        if os.getpid() != self.pid or not set(fields) <= present:
+            return False
+        for name in names:
+            if name not in self.columns:
+                return False
+            col = self._column(source, name)
+            if col is None:
+                return False
+            for f in fields:
+                if f not in col.filled:
+                    self._fill(source, name, col, f)
+        return True
+
     def flush(self, name=None, table=None):
         """Write the dirty rows of `name` (every deferred column when None)
         to the MS, through `table` when it is a writer, else a writer opened

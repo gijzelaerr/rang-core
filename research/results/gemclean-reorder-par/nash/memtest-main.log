@@ -1,0 +1,31 @@
+   Compiling autocfg v1.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+   Compiling strength_reduce v0.2.4
+   Compiling either v1.19.0
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-gemclean-reorder-par/src-main)
+   Compiling num-traits v0.2.19
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling transpose v0.2.3
+   Compiling primal-check v0.3.4
+   Compiling rayon v1.12.0
+   Compiling rustfft v6.4.1
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-gemclean-reorder-par/src-main/core)
+    Finished `release` profile [optimized] target(s) in 6m 15s
+     Running tests/gemclean_memory.rs (/home/gijs/rang-data/outputs/20261210-gemclean-reorder-par/target-main-test/release/build/rang-core/3a2ab67ced7005fc/out/gemclean_memory-3a2ab67ced7005fc)
+
+running 4 tests
+peak heap 88043841 bytes, peak resident Some(102645760) bytes
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test single_image_keeps_only_the_active_visibilities ... ok
+clean peak heap 80250398 bytes, 38.27 images of 512²
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+peak heap 411118066 bytes without -reorder, 220544437 with;          in the clean 95802546 and 24175107
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.58s
+

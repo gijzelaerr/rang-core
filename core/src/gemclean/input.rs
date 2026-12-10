@@ -784,8 +784,89 @@ fn read_ms_sink(
         direct,
         weight_spectrum,
     };
+    let table = matches!(main, Main::Table(_));
     if let Some(f) = sink.as_mut() {
-        // `-reorder`: chunk by chunk in row order, each handed to the sink.
+        // `-reorder` on several threads (issue #447): each chunk's rows are
+        // read and formed as 2 W ranges, W at a time on the pool, and handed
+        // to the sink in row order on this thread while the next W form. The
+        // rows alive at once (one wave sunk, one forming) are at most a
+        // chunk's, as in the loop below, so `-reorder`'s memory bound holds.
+        // A source read through the extension (the GIL) stays below. A
+        // Measurement Set shorter than a chunk is split as one chunk.
+        let span = step.min(nrows).max(1);
+        let workers = if !table {
+            1
+        } else if let Some(w) = workers {
+            w.max(1)
+        } else {
+            reorder_workers(span, rayon::current_num_threads())
+        };
+        if workers > 1 {
+            let range = span.div_ceil(2 * workers as u64).max(1);
+            let ranges: Vec<(u64, u64)> = (0..nrows)
+                .step_by(range as usize)
+                .map(|s| (s, range.min(nrows - s)))
+                .collect();
+            let form_range = |(start, count): (u64, u64)| -> Result<Option<Formed>, String> {
+                let keep = selected(start, count)?;
+                let kept = keep.iter().filter(|&&k| k).count();
+                if kept == 0 {
+                    return Ok(None);
+                }
+                let mut r = Formed {
+                    uvw: vec![0.0; 3 * kept],
+                    flag_row: vec![false; kept],
+                    vis: vec![Complex::new(0.0, 0.0); kept * nchan],
+                    weight: vec![0.0; kept * nchan],
+                };
+                form.chunk(
+                    start,
+                    count,
+                    &keep,
+                    ChunkOut {
+                        uvw: &mut r.uvw,
+                        flag_row: &mut r.flag_row,
+                        vis: &mut r.vis,
+                        weight: &mut r.weight,
+                    },
+                )?;
+                Ok(Some(r))
+            };
+            let form_wave = |wave: &[(u64, u64)]| -> Vec<Result<Option<Formed>, String>> {
+                wave.par_iter().map(|&r| form_range(r)).collect()
+            };
+            let waves: Vec<&[(u64, u64)]> = ranges.chunks(workers).collect();
+            let mut ready = waves.first().map(|w| form_wave(w)).unwrap_or_default();
+            for k in 0..waves.len() {
+                let mut next = Vec::new();
+                let mut sunk = Ok(());
+                rayon::in_place_scope(|s| {
+                    if let Some(w) = waves.get(k + 1) {
+                        let next = &mut next;
+                        let form_wave = &form_wave;
+                        s.spawn(move |_| *next = form_wave(w));
+                    }
+                    // In row order; the first error ends the read, after the
+                    // rows before it were sunk, as in the loop below.
+                    sunk = std::mem::take(&mut ready).into_iter().try_for_each(|r| {
+                        let Some(r) = r? else { return Ok(()) };
+                        (out.uvw, out.flag_row, out.vis, out.weight) =
+                            (r.uvw, r.flag_row, r.vis, r.weight);
+                        let done = f(&out);
+                        out.uvw = Vec::new();
+                        out.flag_row = Vec::new();
+                        out.vis = Vec::new();
+                        out.weight = Vec::new();
+                        done
+                    });
+                });
+                sunk?;
+                ready = next;
+            }
+            return Ok(out);
+        }
+        // `-reorder` on one thread: chunk by chunk in row order, each handed
+        // to the sink.
         for &(start, count) in &chunks {
             let keep = selected(start, count)?;
             let kept = keep.iter().filter(|&&k| k).count();
@@ -819,7 +900,6 @@ fn read_ms_sink(
     // ran on one thread at 164 MB/s while the pool idled. A source read
     // through the extension takes the GIL per call, so it stays on this
     // thread; so does a single chunk.
-    let table = matches!(main, Main::Table(_));
     // The row masks of every chunk (four integer columns, small), kept for
     // the second pass. Counting the selected rows first allocates each array
     // once at its size: grown by doubling, the visibilities would pass
@@ -943,20 +1023,25 @@ fn read_ms_sink(
     Ok(out)
 }
 
-/// The chunks [`read_ms`] reads and forms at once (issue #440), from the
-/// bytes of one chunk's complex cells (eight per correlation, as the column
-/// reads), the bytes of the output (twelve per selected visibility: Stokes
-/// value and weight) and the pool's threads. A chunk holds about
+/// The chunks [`read_ms`] reads and forms at once (issues #440, #453), from
+/// the bytes of one chunk's complex cells (eight per correlation, as the
+/// column reads), the bytes of the output (twelve per selected visibility:
+/// Stokes value and weight) and the pool's threads. A chunk holds about
 /// [`READ_CHUNK_FACTOR`] times its cells while it is formed (the column's
 /// bytes, the decoded values, flags and weights). The chunks in flight hold
 /// at most [`READ_BUDGET_BYTES`] of cells, and at most the output's size in
 /// all, so the read's peak stays under twice the output, which the weights
-/// pass that follows reaches anyway; at least one chunk.
+/// pass that follows reaches anyway. A small output would get one chunk at a
+/// time from that rule (dev-smoke's 0.46 GB of Stokes I: one 164 MB chunk),
+/// so the output's bound never lowers the count below
+/// [`READ_FLOOR_WORKERS`] chunks holding at most [`READ_FLOOR_BYTES`] of
+/// cells; at least one chunk, at most the pool's threads.
 fn read_workers(chunk_bytes: usize, output_bytes: usize, threads: usize) -> usize {
     let chunk_bytes = chunk_bytes.max(1);
     let by_budget = READ_BUDGET_BYTES / chunk_bytes;
     let by_output = output_bytes / (READ_CHUNK_FACTOR * chunk_bytes);
-    by_budget.min(by_output).clamp(1, threads.max(1))
+    let floor = READ_FLOOR_WORKERS.min(READ_FLOOR_BYTES / chunk_bytes);
+    by_output.max(floor).min(by_budget).clamp(1, threads.max(1))
 }
 
 /// The bytes of complex cells of all the chunks in flight: at D's 4,096
@@ -968,6 +1053,40 @@ const READ_BUDGET_BYTES: usize = 2 << 30;
 /// (the column's bytes and the decoded values, 2, flags and weights, about
 /// 0.6; rounded up).
 const READ_CHUNK_FACTOR: usize = 3;
+
+/// The chunks read at once however small the output (issue #453): with one,
+/// dev-smoke's image read took 6.5 s; with eight (no output bound) 1.3 s,
+/// for 0.6-0.9 GB more peak RSS. Four takes most of that gain for about
+/// half the memory.
+const READ_FLOOR_WORKERS: usize = 4;
+
+/// The cells of the floor's chunks: 1 GiB, so the floor adds at most about
+/// 3 GiB while formed at [`READ_CHUNK_FACTOR`] (on dev-smoke, eight 164 MB
+/// chunks raised the peak by 0.6-0.9 GB, about 0.1 GB per chunk), and at
+/// D's 256 MB chunks still four.
+const READ_FLOOR_BYTES: usize = 1 << 30;
+
+/// The ranges `-reorder`'s read forms at once (issue #447), from a chunk's
+/// rows (`step`) and the pool's threads: each range holds a chunk's rows over
+/// twice the workers, and at least [`REORDER_RANGE_ROWS`] (ranges shorter
+/// than a few storage tiles would decode the tiles at their edges twice);
+/// at least one, at most the pool's threads.
+fn reorder_workers(step: u64, threads: usize) -> usize {
+    let by_rows = (step / (2 * REORDER_RANGE_ROWS)) as usize;
+    by_rows.clamp(1, threads.max(1))
+}
+
+/// The fewest rows in a range of `-reorder`'s parallel read.
+const REORDER_RANGE_ROWS: u64 = 256;
+
+/// A range's selected rows formed by `-reorder`'s parallel read, waiting
+/// for the sink.
+struct Formed {
+    uvw: Vec<f64>,
+    flag_row: Vec<bool>,
+    vis: Vec<Complex<f32>>,
+    weight: Vec<f32>,
+}
 
 /// A chunk's place in the output: its selected rows' `uvw` (3 per row),
 /// row flags, visibilities and weights (`nchan` per row).
@@ -1529,11 +1648,9 @@ mod tests {
     /// Issue #440: chunks read on several threads give the bytes of one
     /// chunk read on one, with unselected rows inside a chunk, a chunk with
     /// no selected row and a short last chunk; so does the sink's path.
-    #[test]
-    fn parallel_chunks_equal_one_chunk_and_the_sink() {
-        let dir = std::env::temp_dir().join(format!("gemclean-chunks-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("t.ms");
+    /// 23 rows of 5 channels for the chunk tests: rows 6, 7 and 12 are
+    /// autocorrelations (unselected).
+    fn write_chunk_case(path: &Path) -> usize {
         let (nrow, nchan) = (23usize, 5usize);
         let uvw: Vec<f64> = (0..3 * nrow)
             .map(|i| (i as f64 * 0.37).sin() * 900.0)
@@ -1557,7 +1674,7 @@ mod tests {
             .map(|i| 0.5 + ((i * 31) % 17) as f32 * 0.25)
             .collect();
         write_ms(
-            &path,
+            path,
             &MsArrays {
                 uvw: &uvw,
                 antenna1: &ant1,
@@ -1573,6 +1690,57 @@ mod tests {
             },
         )
         .unwrap();
+        nrow
+    }
+
+    /// Every bit of a read's rows: uvw, row flags, visibilities, weights.
+    #[allow(clippy::type_complexity)]
+    fn bits(d: &StokesI) -> (Vec<u64>, Vec<bool>, Vec<(u32, u32)>, Vec<u32>) {
+        (
+            d.uvw.iter().map(|x| x.to_bits()).collect(),
+            d.flag_row.clone(),
+            d.vis
+                .iter()
+                .map(|v| (v.re.to_bits(), v.im.to_bits()))
+                .collect(),
+            d.weight.iter().map(|x| x.to_bits()).collect(),
+        )
+    }
+
+    /// The sink's chunks of `read_ms_sink` with `workers`, joined in the
+    /// order received, and the number of chunks.
+    fn sunk(path: &Path, sel: &Selection, workers: Option<usize>) -> (StokesI, usize) {
+        let mut all = StokesI {
+            uvw: Vec::new(),
+            freq: Vec::new(),
+            vis: Vec::new(),
+            weight: Vec::new(),
+            flag_row: Vec::new(),
+            phase_dir: (0.0, 0.0),
+            rows_total: 0,
+            correlations: Vec::new(),
+            weight_spectrum: false,
+        };
+        let mut n = 0;
+        let mut sink = |c: &StokesI| {
+            all.uvw.extend_from_slice(&c.uvw);
+            all.flag_row.extend_from_slice(&c.flag_row);
+            all.vis.extend_from_slice(&c.vis);
+            all.weight.extend_from_slice(&c.weight);
+            n += 1;
+            Ok(())
+        };
+        let head = read_ms_sink(path, sel, Some(&mut sink), workers).unwrap();
+        assert_eq!(head.rows(), 0);
+        (all, n)
+    }
+
+    #[test]
+    fn parallel_chunks_equal_one_chunk_and_the_sink() {
+        let dir = std::env::temp_dir().join(format!("gemclean-chunks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.ms");
+        let nrow = write_chunk_case(&path);
         let one = read_ms(
             &path,
             &Selection {
@@ -1582,17 +1750,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(one.rows(), nrow - 3);
-        let bits = |d: &StokesI| {
-            (
-                d.uvw.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                d.flag_row.clone(),
-                d.vis
-                    .iter()
-                    .map(|v| (v.re.to_bits(), v.im.to_bits()))
-                    .collect::<Vec<_>>(),
-                d.weight.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-            )
-        };
         let small = Selection {
             chunk_rows: 2,
             ..Selection::default()
@@ -1606,8 +1763,14 @@ mod tests {
                 .install(|| read_ms_sink(&path, &small, None, Some(threads)))
                 .unwrap();
             assert_eq!(bits(&many), bits(&one), "{threads} threads");
+            // The default workers in this pool: the output is a few kB, so
+            // the floor (issue #453) sets them, `threads` of them.
+            let cells = 2 * one.freq.len() * one.correlations.len() * 8;
+            assert_eq!(read_workers(cells, one.vis.len() * 12, threads), threads);
+            let floor = pool.install(|| read_ms(&path, &small)).unwrap();
+            assert_eq!(bits(&floor), bits(&one), "{threads} threads, the floor");
         }
-        let mut sunk = StokesI {
+        let mut got = StokesI {
             uvw: Vec::new(),
             vis: Vec::new(),
             weight: Vec::new(),
@@ -1615,10 +1778,10 @@ mod tests {
             ..one.clone()
         };
         let mut sink = |c: &StokesI| {
-            sunk.uvw.extend_from_slice(&c.uvw);
-            sunk.flag_row.extend_from_slice(&c.flag_row);
-            sunk.vis.extend_from_slice(&c.vis);
-            sunk.weight.extend_from_slice(&c.weight);
+            got.uvw.extend_from_slice(&c.uvw);
+            got.flag_row.extend_from_slice(&c.flag_row);
+            got.vis.extend_from_slice(&c.vis);
+            got.weight.extend_from_slice(&c.weight);
             Ok(())
         };
         assert_eq!(
@@ -1628,8 +1791,96 @@ mod tests {
         );
         let head = read_ms_chunks(&path, &small, &mut sink).unwrap();
         assert_eq!(head.rows(), 0);
-        assert_eq!(bits(&sunk), bits(&one));
+        assert_eq!(bits(&got), bits(&one));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Issue #447: `-reorder`'s read on several threads hands the sink the
+    /// rows of the serial read, bit for bit and in row order, in smaller
+    /// ranges; ranges with no selected row are skipped, and an error ends
+    /// the read after the rows before it.
+    #[test]
+    fn parallel_reorder_equals_the_serial_sink() {
+        let dir = std::env::temp_dir().join(format!("gemclean-reorder-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.ms");
+        let nrow = write_chunk_case(&path);
+        for chunk_rows in [2, 5, 1000] {
+            let sel = Selection {
+                chunk_rows,
+                ..Selection::default()
+            };
+            let (serial, n_serial) = sunk(&path, &sel, Some(1));
+            assert_eq!(serial.rows(), nrow - 3);
+            // Chunk 3 of two rows holds only autocorrelations.
+            let chunks = match chunk_rows {
+                2 => 11,
+                5 => 5,
+                _ => 1,
+            };
+            assert_eq!(n_serial, chunks);
+            for threads in [1, 2, 4] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                for workers in [2, 3, 4, 8] {
+                    let (par, n) = pool.install(|| sunk(&path, &sel, Some(workers)));
+                    assert_eq!(
+                        bits(&par),
+                        bits(&serial),
+                        "chunks of {chunk_rows}, {threads} threads, {workers} workers"
+                    );
+                    // The ranges are smaller than the chunks: the parallel
+                    // path ran.
+                    assert!(n > n_serial, "{n} ranges, {n_serial} chunks");
+                }
+                // The default: a chunk of a few rows gets one worker, the
+                // serial loop.
+                let (def, n) = pool.install(|| sunk(&path, &sel, None));
+                assert_eq!(bits(&def), bits(&serial));
+                assert_eq!(n, n_serial);
+            }
+        }
+        // The first error in row order, after the rows before it.
+        let sel = Selection {
+            chunk_rows: 6,
+            ..Selection::default()
+        };
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(4)
+            .build()
+            .unwrap();
+        for workers in [None, Some(1), Some(4)] {
+            let mut rows = 0;
+            let mut calls = 0;
+            let mut sink = |c: &StokesI| {
+                calls += 1;
+                if calls == 3 {
+                    return Err(format!("stop at {rows}"));
+                }
+                rows += c.rows();
+                Ok(())
+            };
+            let e = pool
+                .install(|| read_ms_sink(&path, &sel, Some(&mut sink), workers))
+                .unwrap_err();
+            assert!(e.starts_with("stop at "), "{e}");
+            assert_eq!(calls, 3);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn reorder_workers_follow_the_chunk_and_the_pool() {
+        // dev-smoke and the memory test: chunks of 20,000 rows.
+        assert_eq!(reorder_workers(20_000, 8), 8);
+        assert_eq!(reorder_workers(20_000, 2), 2);
+        assert_eq!(reorder_workers(20_000, 64), 39);
+        // At least 256 rows per range: a chunk of 1,024 rows gets two.
+        assert_eq!(reorder_workers(1_024, 8), 2);
+        assert_eq!(reorder_workers(511, 8), 1);
+        assert_eq!(reorder_workers(0, 0), 1);
     }
 
     #[test]
@@ -1638,10 +1889,27 @@ mod tests {
         // D: 256 MB chunks, 43 GB out, 16 threads: the 2 GiB budget, 8.
         assert_eq!(read_workers(256 * mb, 43_000 * mb, 16), 8);
         assert_eq!(read_workers(256 * mb, 43_000 * mb, 4), 4);
-        // A small output: as many chunks as three times its size allows.
-        assert_eq!(read_workers(100 * mb, 1_000 * mb, 16), 3);
+        // dev-img-3k: 256 MiB chunks, 5.4 GB out: the output's bound, 6,
+        // above the floor.
+        assert_eq!(read_workers(256 * mb, 5_150 * mb, 8), 6);
+        // A small output: as many chunks as three times its size allows,
+        // but not fewer than the floor.
+        assert_eq!(read_workers(100 * mb, 4_000 * mb, 16), 13);
+        assert_eq!(read_workers(100 * mb, 1_000 * mb, 16), 4);
+        // The floor (issue #453). dev-smoke: 20,000 rows x 256 channels x 4
+        // correlations, 156 MiB chunks, 0.46 GB out: one chunk by the output,
+        // four by the floor.
+        assert_eq!(read_workers(20_000 * 256 * 4 * 8, 151_200 * 256 * 12, 8), 4);
+        assert_eq!(read_workers(256 * mb, mb, 16), 4);
+        // ... at most the pool's threads,
+        assert_eq!(read_workers(256 * mb, mb, 2), 2);
+        assert_eq!(read_workers(256 * mb, mb, 1), 1);
+        // ... and at most 1 GiB of cells: two 512 MiB chunks, none of
+        // 1.5 GiB (one, as for any size).
+        assert_eq!(read_workers(512 * mb, mb, 16), 2);
+        assert_eq!(read_workers(1536 * mb, mb, 16), 1);
         // At least one chunk, whatever the sizes.
-        assert_eq!(read_workers(256 * mb, mb, 16), 1);
+        assert_eq!(read_workers(4096 * mb, mb, 16), 1);
         assert_eq!(read_workers(0, 0, 0), 1);
     }
 

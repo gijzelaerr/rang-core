@@ -168,6 +168,20 @@ fn fits(prefix: &Path) -> Vec<(String, Vec<u8>)> {
     out
 }
 
+/// The bound test's image side (issue #452). At 256² the peak is mostly a
+/// few MB of allocator and thread overhead that the fitted per-pixel parts do
+/// not scale to: in a debug build the 2n PSF pass peaked 5-7 % above its
+/// modelled bytes, beyond the 3 % margin, and whether that showed depended on
+/// the read's measured peak (61-66 MB), so main failed 2 of 3 runs on nash. In
+/// a release build, and in any build since the parallel read (#440), the
+/// read's own peak set both the estimate and the peak, so the check compared a
+/// measurement with itself. At 1024² the PSF pass sets both, and the estimate
+/// was 28.8-32.0 MB above a peak of 367.5-369.2 MB (release, nash, 120 runs six
+/// at once), 26.3-30.1 MB above 380.5-382.3 MB (debug, nash, 30 runs) and
+/// 28.8-29.7 MB above 365.6-367.0 MB (release, glacier, 33 runs):
+/// research/results/flaky-tests/.
+const BOUND_SIDE: &str = "1024";
+
 #[test]
 fn estimate_bounds_the_peak_and_changes_no_image() {
     let d = dir("bound");
@@ -176,9 +190,14 @@ fn estimate_bounds_the_peak_and_changes_no_image() {
     let (a, b) = (d.join("a"), d.join("b"));
     std::fs::create_dir_all(&a).unwrap();
     std::fs::create_dir_all(&b).unwrap();
-    let plain = gemclean(&a.join("g"), &ms, &[]);
+    let size = ["-size", BOUND_SIDE, BOUND_SIDE];
+    let plain = gemclean(&a.join("g"), &ms, &size);
     assert!(plain.status.success(), "{}", text(&plain));
-    let limited = gemclean(&b.join("g"), &ms, &["-memory-limit", "1000"]);
+    let limited = gemclean(
+        &b.join("g"),
+        &ms,
+        &[&size[..], &["-memory-limit", "1000"]].concat(),
+    );
     let log = text(&limited);
     assert!(limited.status.success(), "{log}");
     assert!(log.contains("memory estimate: "), "{log}");
@@ -186,6 +205,13 @@ fn estimate_bounds_the_peak_and_changes_no_image() {
     let estimate = number_after(
         &report,
         "\"memory_estimate\": {\"limit_gib\": 1000, \"bytes\":",
+    );
+    // A modelled phase, not the read's measured peak, sets the estimate;
+    // otherwise the bound below compares a measurement with itself.
+    let read_peak = number_after(&report, "\"resident_peak\":");
+    assert!(
+        estimate as f64 > read_peak as f64 * rang_core::gemclean::memlimit::MARGIN + 1.0,
+        "estimate {estimate} is the read's peak {read_peak} with the margin\n{log}"
     );
     if let Some(i) = report.find("\"peak_memory_bytes\": ")
         && !report[i..].starts_with("\"peak_memory_bytes\": null")

@@ -82,6 +82,16 @@ ENVIRONMENT = (
         "python/rang/core_fieldcache.py",
     ),
     _v(
+        "RANG_CAL_CONCURRENT",
+        "1 (on)",
+        "speed",
+        "`0` runs the calibrate chain's secondary section serially, not in a "
+        "child process beside the polarisation solves (issue #82); results are "
+        "equal either way",
+        "results/cal-concurrent/README",
+        "python/rang/cal_chain.py",
+    ),
+    _v(
         "RANG_SOLVE_OPTIONS",
         "unset (the archived solver)",
         "result",

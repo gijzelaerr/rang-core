@@ -1776,9 +1776,13 @@ struct MsTable {
 
 #[pymethods]
 impl MsTable {
+    /// `rows` (issue #82): the row count, known to the caller, used instead
+    /// of the one in `table.lock`, which is then not read (a writer in
+    /// another process rewrites its sync record in place).
     #[new]
-    fn new(py: Python<'_>, path: &str) -> PyResult<Self> {
-        match detach(py, || Table::open(path)) {
+    #[pyo3(signature = (path, rows=None))]
+    fn new(py: Python<'_>, path: &str, rows: Option<u64>) -> PyResult<Self> {
+        match detach(py, || Table::open_with_rows(path, rows)) {
             Ok(table) => Ok(MsTable { table }),
             Err(e) => Err(PyOSError::new_err(format!("{path}: {e}"))),
         }

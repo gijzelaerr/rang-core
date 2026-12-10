@@ -321,3 +321,137 @@ def test_an_orphan_in_the_jobs_process_group_is_counted(tmp_path):
         (tmp_path / "stop").touch()
         rc = p.wait(60)
     assert rc == 0
+
+
+# --- the command's program on Windows (issue #373) ---------------------------
+
+WSL_BASH = r"C:\WINDOWS\system32\bash.EXE"
+GIT_BASH = r"C:\Program Files\Git\usr\bin\bash.EXE"
+
+
+def _which(table: dict, seen: list | None = None):
+    def which(cmd, path=None):
+        if seen is not None:
+            seen.append((cmd, path))
+        return table.get(cmd)
+
+    return which
+
+
+def test_resolve_child_leaves_posix_alone():
+    cmd = ["bash", "-c", "true"]
+    assert hl.resolve_child(cmd, platform="linux", which=_which({})) == cmd
+
+
+def test_resolve_child_uses_the_callers_path():
+    seen: list = []
+    env = {"PATH": r"C:\Program Files\Git\usr\bin;C:\WINDOWS\system32"}
+    got = hl.resolve_child(
+        ["bash", "C:/x/qs.sh", "a b"],
+        cwd=r"C:\w",
+        environ=env,
+        platform="win32",
+        which=_which({"bash": GIT_BASH}, seen),
+    )
+    assert got == [GIT_BASH, "C:/x/qs.sh", "a b"]
+    assert seen == [("bash", env["PATH"])]
+
+
+def test_resolve_child_refuses_wsl_bash_from_git_bash():
+    env = {"MSYSTEM": "UCRT64", "SystemRoot": r"C:\WINDOWS", "PATH": "p"}
+    which = _which({"bash": WSL_BASH, "wsl": r"C:\WINDOWS\system32\wsl.EXE"})
+    with pytest.raises(hl.ChildNotFound, match="WSL's launcher"):
+        hl.resolve_child(["bash", "x.sh"], r"C:\w", env, "win32", which)
+    # The WindowsApps alias too.
+    env2 = {**env, "LOCALAPPDATA": r"C:\Users\u\AppData\Local"}
+    alias = r"c:\users\u\appdata\local\microsoft\windowsapps\bash.exe"
+    with pytest.raises(hl.ChildNotFound):
+        hl.resolve_child(["bash"], r"C:\w", env2, "win32", _which({"bash": alias}))
+    # wsl itself, and WSL's bash from PowerShell or cmd (no MSYSTEM), run.
+    assert hl.resolve_child(["wsl", "--", "bash"], r"C:\w", env, "win32", which)[0]
+    no_msys = {k: v for k, v in env.items() if k != "MSYSTEM"}
+    assert hl.resolve_child(["bash"], r"C:\w", no_msys, "win32", which) == [WSL_BASH]
+
+
+def test_resolve_child_makes_a_relative_program_absolute():
+    seen: list = []
+    joined = r"C:\w\.venv/Scripts/python.exe"
+    got = hl.resolve_child(
+        [".venv/Scripts/python.exe", "-m", "pytest"],
+        cwd=r"C:\w",
+        environ={"PATH": ""},
+        platform="win32",
+        which=_which({joined: joined}, seen),
+    )
+    assert got == [r"C:\w\.venv\Scripts\python.exe", "-m", "pytest"]
+    assert seen == [(joined, None)]
+
+
+def test_resolve_child_reports_a_missing_program():
+    for cmd in (["no-such-program"], ["bin/no-such-program.exe"]):
+        with pytest.raises(hl.ChildNotFound):
+            hl.resolve_child(cmd, r"C:\w", {"PATH": ""}, "win32", _which({}))
+
+
+def test_a_missing_program_takes_no_place_in_the_queue(tmp_path, monkeypatch, capsys):
+    d = tmp_path / "heavy"
+    monkeypatch.setenv("RANG_HEAVY_LOCK", str(d))
+    monkeypatch.delenv("RANG_HEAVY_LOCK_HELD", raising=False)
+    # The Windows resolver on any host (patching sys.platform breaks
+    # shutil.which off Windows): nothing is found.
+    real = hl.resolve_child
+
+    def windows_resolve(command):
+        return real(command, platform="win32", which=lambda *a, **k: None)
+
+    monkeypatch.setattr(hl, "resolve_child", windows_resolve)
+    rc = hl.run(["no-such-program-373"], 0.05, slots=1, mem=1.0)
+    assert rc == 127 and "not on PATH" in capsys.readouterr().err
+    assert not tmp_path.joinpath("heavy").exists()
+    assert not any(p.exists() for p in (hl.queue_dir(d), hl.slots_dir(d)))
+
+
+@windows
+def test_run_starts_a_relative_venv_python(tmp_path):
+    subprocess.run(
+        [EXE, "-m", "venv", "--without-pip", str(tmp_path / ".venv")], check=True
+    )
+    out = subprocess.run(
+        _helper(
+            "--slots",
+            "1",
+            "--mem",
+            "1",
+            "--",
+            ".venv/Scripts/python.exe",
+            "-c",
+            "print(373)",
+        ),
+        check=False,
+        cwd=tmp_path,
+        env=_env(tmp_path),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "373"
+
+
+@windows
+def test_run_starts_git_bash_for_a_bare_bash_under_git_bash(tmp_path):
+    gb = Path(git_bash())
+    env = _env(tmp_path)
+    env["MSYSTEM"] = "UCRT64"
+    env["PATH"] = os.pathsep.join([str(gb.parent), env.get("PATH", "")])
+    out = subprocess.run(
+        _helper("--slots", "1", "--mem", "1", "--", "bash", "-c", "uname -s"),
+        check=False,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0, out.stderr
+    assert not out.stdout.startswith("Linux"), out.stdout

@@ -1442,7 +1442,10 @@ def _configure_config(p):
         help="check for these stages (default: run.stages; repeatable)",
     )
     check.add_argument(
-        "--all", action="store_true", help="list what every stage cannot run yet"
+        "--all",
+        action="store_true",
+        help="check for every stage, not only run.stages: refuses what this "
+        "configuration sets that any stage cannot run yet",
     )
 
 

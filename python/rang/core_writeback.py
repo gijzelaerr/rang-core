@@ -673,6 +673,13 @@ def flag_writes():
     return _flag_puts
 
 
+def add_flag_writes(n):
+    """Count `n` chunks of FLAG written for this process by a child process
+    (issue #82, the calibrate stage's secondary block)."""
+    global _flag_puts
+    _flag_puts += int(n)
+
+
 def restore_flags(ms, name=DEFAULT_BACKUP, chunk_rows=None):
     """Write flag version `name` back into FLAG and FLAG_ROW, in chunks,
     and mark an interrupted session's journal as restored. Returns the

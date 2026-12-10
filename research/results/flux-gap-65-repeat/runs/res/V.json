@@ -1,0 +1,22 @@
+{
+ "argv": {
+  "selfcal/ILTJ153010/final/image-report.json": true,
+  "selfcal/ILTJ153010/round-1/image-report.json": true,
+  "selfcal/ILTJ153010/round-2/image-report.json": true
+ },
+ "solver_flags": [
+  {
+   "mode": "quartical",
+   "added": 422607,
+   "seconds": 14.539412220939994
+  },
+  {
+   "mode": "quartical",
+   "added": 13925,
+   "seconds": 14.538354008924216
+  }
+ ],
+ "V_padding": true,
+ "V_solver_flags": true,
+ "V": true
+}

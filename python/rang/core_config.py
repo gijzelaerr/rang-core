@@ -78,12 +78,17 @@ CALIBRATE_SECTIONS = ("primary", "secondary", "polcal")
 
 
 class ConfigError(ValueError):
-    """A configuration that cannot run: every schema error and refusal."""
+    """A configuration that cannot run: every schema error and refusal, and
+    (from `config check`, issue #324) what its input files and the MS
+    refuse (`problems`, messages) and a `not checked` line for what needs
+    these fixed first."""
 
-    def __init__(self, errors, refusals=(), source=None):
+    def __init__(self, errors, refusals=(), source=None, problems=(), skipped=None):
         self.errors = list(errors)
         self.refusals = list(refusals)
         self.source = source
+        self.problems = list(problems)
+        self.skipped = skipped
         super().__init__(self.report())
 
     def report(self):
@@ -98,6 +103,11 @@ class ConfigError(ValueError):
                 f"  {r.path}: {r.text} (task {r.task}: {TASKS[r.task]})"
                 for r in self.refusals
             ]
+        if self.problems:
+            lines.append(f"{where}refused for the input files or the MS:")
+            lines += [f"  {line}" for p in self.problems for line in p.splitlines()]
+        if self.skipped:
+            lines.append(f"not checked: {self.skipped}")
         return "\n".join(lines)
 
 
@@ -930,16 +940,20 @@ SCHEMA = {
             False, "bool", "breizorro masks: fill the closed holes of the mask"
         ),
         # research/selfcal-madflags.md: CARACal's madmax (CubiCal flag_madmax)
-        # as QuartiCal's mad_flags, one pass after each Sd solve.
+        # as QuartiCal's mad_flags, one pass after each Sd solve. Issue #436
+        # (owner 2026-12-10, research/flux-gap-65-repeat.md): on by default
+        # when every term is Sd, CARACal's Fslope selfcal.
         "solver_flags": {
             "mode": _k(
-                "off",
+                "auto",
                 "choice",
                 "residual flags after each selfcal solve (research/selfcal-madflags.md, "
-                "CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule "
+                "CARACal's madmax): quartical: QuartiCal 0.2.7's mad_flags rule "
                 "on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the "
-                "apply, one pass and no re-solve; Sd terms only",
-                ("off", "quartical"),
+                "apply, one pass and no re-solve, Sd terms only; auto (default): "
+                "quartical when every term is Sd (CARACal's Fslope), off otherwise; "
+                "off: no pass",
+                ("auto", "off", "quartical"),
             ),
             "sigma": _k(10.0, "float", "cell threshold (QuartiCal: threshold_bl)"),
             "global_sigma": _k(
@@ -1053,7 +1067,8 @@ TERM_KEYS = {
         None,
         "bool?",
         "Xf, Df: flag the solutions in channels where a pre-applied B is "
-        "interpolated, not solved (gap-filled; issue #92; default off)",
+        "interpolated, not solved (gap-filled); KCROSS: leave those channels "
+        "out of the delay fit (issue #92; default off)",
     ),
     "strategy": _k(None, "path?", "A: a Tricolour strategy for the corrected data"),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
@@ -1093,7 +1108,7 @@ ALLOWED_TERM_KEYS = {
     "A": {"type", "name", "field", "strategy", "interp"},
     "F": _CASA | {"calmode", "smodel"},
     "Gpol": _CASA | {"calmode", "parang"},
-    "KCROSS": _CASA | {"parang", "estimator"},
+    "KCROSS": _CASA | {"parang", "estimator", "skip_filled_b"},
     "Xf": _CASA | {"parang", "preavg", "skip_filled_b"},
     "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction", "skip_filled_b"},
     "Sd": {
@@ -1692,23 +1707,48 @@ def resolve(raw):
     errors += _selfcal_errors(config["selfcal"])
     if config["apply"]["column"] == "DATA":
         errors.append(("apply.column", "DATA is never written"))
+    # A term list with an error is replaced by its default (`_check`), so
+    # its names are gone; the names it was given still count for the
+    # references, which would otherwise repeat that one error (issue #327).
+    known = set(names)
+    for section in CALIBRATE_SECTIONS:
+        prefix = f"calibrate.{section}.terms"
+        if any(str(path).startswith(prefix) for path, _ in errors):
+            known.update(_raw_term_names(raw, section))
+    missing = {}
     for section in CALIBRATE_SECTIONS:
         for i, term in enumerate(config["calibrate"][section]["terms"]):
             for j, name in enumerate(term.get("preapply", [])):
-                if name not in names:
-                    errors.append(
-                        (
-                            f"calibrate.{section}.terms[{i}].preapply[{j}]",
-                            f"no term named {name!r}",
-                        )
-                    )
+                if name not in known:
+                    where = f"calibrate.{section}.terms[{i}].preapply[{j}]"
+                    missing.setdefault(name, []).append(where)
     for i, target in enumerate(config["apply"]["targets"]):
         for j, name in enumerate(target.get("tables") or []):
-            if name not in names:
-                errors.append(
-                    (f"apply.targets[{i}].tables[{j}]", f"no term named {name!r}")
-                )
+            if name not in known:
+                missing.setdefault(name, []).append(f"apply.targets[{i}].tables[{j}]")
+    for name, where in missing.items():  # one line per missing name
+        also = f" (also used in {', '.join(where[1:])})" if len(where) > 1 else ""
+        errors.append((where[0], f"no term named {name!r}{also}"))
     return config, errors
+
+
+def _raw_term_names(raw, section):
+    """The names the raw `calibrate.<section>.terms` gives its terms (a
+    term's `name`, else its `type`), whatever their other values."""
+    cal = raw.get("calibrate") if isinstance(raw, dict) else None
+    block = cal.get(section) if isinstance(cal, dict) else None
+    terms = block.get("terms") if isinstance(block, dict) else None
+    out = set()
+    for term in terms if isinstance(terms, list) else []:
+        if isinstance(term, str):
+            out.add(term)
+        elif isinstance(term, dict):
+            name = term.get("name")
+            if not isinstance(name, str):
+                name = term.get("type")
+            if isinstance(name, str):
+                out.add(name)
+    return out
 
 
 # -- what is not implemented yet --------------------------------------------------
@@ -2131,10 +2171,22 @@ def _solver_flag_refusals(config, no):
         )
 
 
+def selfcal_solver_flags(sc):
+    """`selfcal.solver_flags` with `mode` as it runs (issue #436): `auto`
+    becomes `quartical` when every one of `sc["terms"]` is Sd (CARACal's
+    Fslope selfcal, the case research/flux-gap-65-repeat.md measured) and
+    `off` otherwise; `off` and `quartical` stay as given."""
+    sf = dict(sc["solver_flags"])
+    if sf["mode"] == "auto":
+        sd = bool(sc["terms"]) and all(t["type"] == "Sd" for t in sc["terms"])
+        sf["mode"] = "quartical" if sd else "off"
+    return sf
+
+
 def _selfcal_flag_refusals(sc):
     """`selfcal.solver_flags` (research/selfcal-madflags.md): Sd terms only,
-    positive thresholds."""
-    sf = sc["solver_flags"]
+    positive thresholds; `auto` as it runs (`selfcal_solver_flags`)."""
+    sf = selfcal_solver_flags(sc)
     if sf["mode"] == "off":
         return []
     where = "selfcal.solver_flags"
@@ -2705,7 +2757,8 @@ HASH_DEFAULTS = {
         "average_time": False,
         "write_model": False,
         "apply_in_imager": False,
-        # research/selfcal-madflags.md: the flag pass at its default (off).
+        # research/selfcal-madflags.md: the flag pass off, as it runs
+        # (stage_hash resolves `auto`, issue #436).
         "solver_flags": {"mode": "off", "sigma": 10.0, "global_sigma": 10.0},
     },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
@@ -2768,6 +2821,11 @@ def stage_hash(config, stage):
         section = config[name]
         if name in RESOURCE_KEYS:
             section = {k: v for k, v in section.items() if k not in RESOURCE_KEYS[name]}
+        if name == "selfcal" and "solver_flags" in section:
+            # Issue #436: the flag pass's mode as it runs, so `auto` hashes
+            # as `off` (left out below) where it does not run, and as
+            # `quartical` where it does.
+            section = {**section, "solver_flags": selfcal_solver_flags(section)}
         if name in HASH_DEFAULTS:
             omit = HASH_DEFAULTS[name]
             section = {

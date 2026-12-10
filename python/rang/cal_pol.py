@@ -925,16 +925,20 @@ def _table(kind, ld, values, flags, snr, err, refant, ntime, single_channel):
     )
 
 
-def _flat(ld):
+def _flat(ld, skip=None):
     """The arrays of a kernel call, rows as loaded; non-finite cells flagged
     and zeroed (`rang.cal_gain.finite_cells`: the Df kernel's leakages were
-    all NaN with their flags clear from one NaN visibility)."""
+    all NaN with their flags clear from one NaN visibility). `skip` (bool
+    per channel, or None): those channels' cells flagged too (issue #92,
+    KCROSS `skip_filled_b`)."""
     data, model, weights, flag = cal_gain.finite_cells(
         np.ascontiguousarray(ld.data, np.complex64),
         np.ascontiguousarray(ld.model, np.complex64),
         ld.weights,
         ld.flag,
     )
+    if skip is not None:
+        flag = np.asarray(flag, bool) | np.asarray(skip, bool)[None, :, None]
     return (
         np.ascontiguousarray(data).view(np.float32).reshape(-1),
         np.ascontiguousarray(model).view(np.float32).reshape(-1),
@@ -1065,10 +1069,14 @@ class KcrossSolution:
 
 
 @core_profile.timed("solve")
-def kcross_solve(ld):
-    """CASA's KCROSS estimator on loaded arrays, one delay per interval."""
+def kcross_solve(ld, skip=None):
+    """CASA's KCROSS estimator on loaded arrays, one delay per interval.
+    `skip` (bool per channel, or None): channels left out of the fit, as if
+    flagged (issue #92)."""
     ntime = len(ld.keys)
     nrow, nchan = ld.data.shape[:2]
+    if skip is not None and np.shape(skip) != (nchan,):
+        raise ValueError(f"skip has {np.size(skip)} channels, the data {nchan}")
     delay = np.zeros(ntime)
     ok = np.zeros(ntime, np.uint8)
     err = np.zeros(ntime)
@@ -1077,7 +1085,7 @@ def kcross_solve(ld):
         nrow,
         nchan,
         ntime,
-        *_flat(ld),
+        *_flat(ld, skip),
         np.ascontiguousarray(ld.freq, np.float64),
         delay,
         ok,
@@ -1134,6 +1142,7 @@ def kcross(
     estimator="casa",
     budget=None,
     average_time=False,
+    skip_channels=None,
     **load_options,
 ):
     """CARACal's KCROSS: `gaincal(gaintype='KCROSS', parang=True)`. Returns
@@ -1143,7 +1152,10 @@ def kcross(
     reference, it depends on the refant of the earlier terms. `estimator`
     (task C6w): `casa`, CASA's FFT and parabola; `refined`, then
     `kcross_refine`. `average_time` (task E2): solve on the rows averaged
-    in time within each interval, after P and the pre-apply per row."""
+    in time within each interval, after P and the pre-apply per row.
+    `skip_channels` (issue #92, `skip_filled_b`; bool per channel, or None):
+    channels left out of the fit, as if flagged; None leaves the solve as
+    it was."""
     if estimator not in KCROSS_ESTIMATORS:
         raise ValueError(f"estimator must be one of {KCROSS_ESTIMATORS}")
     ld, parts = _chunked(
@@ -1151,12 +1163,15 @@ def kcross(
         field_id=field_id, solved="Kcross", solint=solint, combine=combine,
         average_time=average_time, **load_options,
     )  # fmt: skip
+    skip = None if skip_channels is None else np.asarray(skip_channels, bool)
     if parts is None:
-        sol = kcross_solve(ld)
+        sol = kcross_solve(ld, skip)
     else:  # task W3b: one delay per interval, chunks of whole intervals
         fld, (chunks, get) = ld, parts
         row_w = np.zeros(len(fld.rows))
-        got = [kcross_solve(c_ld) for _, c_ld in _each_chunk(fld, chunks, get, row_w)]
+        got = [
+            kcross_solve(c_ld, skip) for _, c_ld in _each_chunk(fld, chunks, get, row_w)
+        ]
         sol = KcrossSolution(
             delay_ns=np.concatenate([s.delay_ns for s in got]),
             ok=np.concatenate([s.ok for s in got]),

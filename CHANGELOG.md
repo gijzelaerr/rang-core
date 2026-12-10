@@ -9,6 +9,23 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+### Behaviour changes (changes results)
+
+- Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
+  `selfcal.solver_flags.mode` takes a new default, `auto`: QuartiCal 0.2.7's `mad_flags` pass after each Sd solve
+  (`quartical`) when every `selfcal.terms` entry is Sd, and no pass otherwise. **Results change for every selfcal
+  whose terms are all Sd** and that did not set the key: the pass adds flags (0.26 % of the cells on #65's cut) before
+  each apply, so the later images, solves and FLAG change; the selfcal stage hash of such a configuration changes, so
+  a resumed run redoes selfcal. Nothing changes for the default terms (Sp, Sa), for mixes of Sd with Sp or Sa (not
+  measured, so not switched on) or with an explicit `mode`; their stage hashes are as before. `solver_flags: {mode:
+  off}` turns the pass off and gives 0.6.0's results and stage hash. Evidence: with the pass and `-padding 1.3`,
+  rang's selfcal gives CARACal's final image on #65's cut (`research/flux-gap-65-repeat.md`: matched, Q3 1.0001, Q2
+  0.9997, Q1 1.0002; flags Jaccard 0.992 against QuartiCal, `research/selfcal-madflags.md`). No gated reference
+  moved: the output-hash gate (A1 small, one Sp round), the gain-hash gate and the dev fixtures (Sp, Sa) run no Sd
+  selfcal. The selfcal summary gains `solver_flags` (the pass as run, and the configured mode) when the pass runs.
+
+### Changes
+
 - MS writer (issue #442): a tiled column put no longer builds a run list per row and looks each run's tile up; a
   cell's spans per tile are computed once per cell and tile shape and copied with one tile lookup per row and tile
   (one span per tile row instead of one run per channel for FLAG), and `put_bits` packs eight booleans per multiply. Table files are
@@ -16,6 +33,55 @@ the release notes are the section of this file for that version.
   the extension hash and worktree path in two summaries. Cut timings, nash, shared 9 slots, means of 3: FLAG `putcol`
   in the flag stage dev-cal 87.1 -> 5.0 s, dev-smoke 12.8 -> 1.1 s; dev-cal flag 542.6 -> 504.2 s, calibrate 852.9 ->
   775.2 s, apply 165.4 -> 120.5 s (-20 % without one slow main run); dev-smoke apply 28.9 -> 21.3 s (`research/results/writer-spans/README.md`).
+- Flaky tests (#452, #449): `gemclean_memlimit::estimate_bounds_the_peak_and_changes_no_image` images 1024²
+  instead of 256² and asserts that a modelled phase, not the read's measured peak, sets the estimate. At 256² a debug
+  build's PSF pass peaked 5-7 % above its model, past the 3 % margin, and the read's run-to-run peak decided whether
+  that showed (9d2cbef3, nash: 19 of 36 failed). In release, and since #440, the check compared the read's peak with
+  itself. At 1024² the estimate is 26-32 MB above the peak in 187 of 187 runs (nash and glacier, debug and release).
+  The estimate is unchanged. #449's vanished file was the MCP job's `.json.tmp`, already handled by #438 on main (the
+  failing run's branch predated it): no code change; `research/results/flaky-tests/README.md`.
+- `tools/heavy_lock.py run` on Windows (issue #373) resolves the command's program before it queues: a bare name on
+  the caller's PATH, as the shell would (`CreateProcess` searched System32 first, so `bash` from Git Bash started WSL),
+  a relative program such as `.venv/Scripts/python.exe` made absolute against the current directory. A program that is
+  not found, or a bare `bash` that still resolves to WSL's launcher under Git Bash, ends `run` with 127 and a hint
+  before it takes a ticket, instead of failing after the lock wait. POSIX unchanged; lock files and queue unchanged.
+  A test now also covers #410's fix (in since 81d60c8c): a waiter's sweep keeps a hold whose pid answers access denied.
+- `rang-core config check` (#324, #327, #329, #333): reports every problem at once (refusals, missing files and
+  the MS checks together; checks that need resolved fields are named as "not checked" instead of hidden); one
+  bad term type gives one error, not one per reference to its list's names, and references to a missing term
+  name collapse into one line; refuses a `flag.column` or explicit `image.column` the MS lacks unless an earlier
+  stage of the run writes it; `--all` help and docs now say it checks for every stage. Messages and checks
+  only, no output changes.
+- MS reader (issue #439, second step): numeric tiled columns read for rows in ascending order (ranges and the stages'
+  row lists) no longer pass through a tile buffer: each tile's runs of the requested rows are read with one vectored
+  read straight into the output cells (gaps into one reused scratch buffer), and only the span between the first and
+  the last byte needed is read. Booleans and other row orders keep the tile cache; off Unix the span is read and
+  copied. No `unsafe`. Outputs byte-identical (`dev-cal` `differences: []`; dev-smoke and dev-img-3k differ only in
+  the summaries' paths, binary hash and timings; hash gates). Cut timings (nash, shared 8 slots, three interleaved
+  dev-smoke pairs): read seconds flag 3.0-3.2 -> 2.5-2.6 s, apply 3.2-3.4 -> 2.6-2.8 s, GeMClean 4.1 -> 3.2-3.4 s,
+  calibrate 11.6-11.9 -> 10.2-10.6 s; stage walls within the host's spread; read micro-benchmark -22 to -35 % wall,
+  user time 2.7-5x lower (`research/results/reader-reuse/README.md`).
+- Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
+  task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
+  `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
+  a real parity failure (a GPU test or the fixture comparison failed on an adapter) is filed, as a comment on the open
+  issue `Weekly GPU parity failed` or as that issue on v0.7.0; infrastructure failures are only logged.
+  `tools/gpu_parity.py` now records a failing part's test names and output tail (`docs/agents/gpu-parity.md`).
+- Apply (issue #450, step 2 measured, not built): the overlapped apply's threads do not contend for the GIL
+  (dev-smoke, main dfdeffbd: worker compute 11.3-11.6 s overlapped vs 11.4-12.1 s serial at the same CPU, the same
+  0.4 s wait in both modes; the loop at its 3-chunk pipeline bound, 16.1 / 17.8 s). Moving `_compute_chunk`'s NumPy
+  into the Rust kernel would save at most 3.5-3.6 s of a 35 s stage (derived), so it is not built; the flag backup
+  (8.4 s), `WriteBack.begin` (8.2 s) and the native writer's CPU are the larger parts (nash, shared 8 slots, cut
+  timing; `research/results/apply-rust-chunk/README.md`). No code changed.
+- Calibrate (issue #82): the secondary section (Gsec, Asec, F) runs in a child process beside the polarisation
+  solves when the resolved terms show they are independent (no shared table, disjoint fields, extendflags first);
+  otherwise, and on Windows, with `RANG_CAL_CONCURRENT=0`, solver flags, workers or no field cache, serially as
+  before. The parent writes its held flags before the spawn and reads the MS with a known row count while the
+  child writes (`MsTable(path, rows)`, a new optional argument). Byte-identical: dev-cal `differences: []`; dev-smoke
+  every flag, table, MS file and FITS image equal (2 run-metadata JSON differences: interpreter path, extension
+  hash). dev-cal calibrate 947 -> 718 s wall (-24 %, median of 3 interleaved, every branch run below every base
+  run; nash, shared 10 slots, cut timing), CPU unchanged, parent and child peak RSS 7.0-7.4 GB against 5.0-5.3 GB
+  (`research/results/cal-concurrent/README.md`).
 - Apply (issue #450): with `data.processes: 1` the CASA apply overlaps each row chunk's correction (on a worker
   thread) with the write of the chunk before and the read of the chunk after (`core_tasks.overlapped`, the loop of
   #174's flag overlap), and P's CASA-frame angle tables compute the antenna-independent apparent place once per field
@@ -34,6 +100,17 @@ the release notes are the section of this file for that version.
   unchanged. Defaults are unchanged (CASA's `linear`): no outputs change (gain-hash and output-hash gates, test suite).
   Kernel tests: `nearestvalid` equals `nearest` bit for bit without flags and `nearest` on the table with the flagged
   solutions deleted (leading, middle, trailing, runs; every thread count), per receptor, all flagged, ties.
+- GeMClean read (issue #447): `-reorder` (the default with joined polarisations) forms the MS's rows on W workers
+  in ranges of a chunk over 2W rows (at least 256 rows), W at a time, handed to the sink in row order on the calling
+  thread while the next W form; the rows in flight stay at most one chunk's, so the memory bound needs no new budget.
+  dev-smoke field 3, IQUV joined, 1536^2, `-j 8`: read 21.3-22.0 -> 5.4-5.5 s (3.9-4.0x), GeMClean wall 112.3-113.2 ->
+  95.3-96.6 s, peak RSS 1.43 -> 1.44 GB; every FITS equal to main 2813d0fc. `gemclean_memory`'s `-reorder` peak heap
+  220.5 -> 123.5 MB (bound 227 MB) (cut timings, nash; `research/results/gemclean-reorder-par/README.md`).
+- GeMClean read (issue #453): the output-size bound on `read_ms`'s workers no longer goes below a floor of four
+  chunks holding at most 1 GiB of complex cells (still under the 2 GiB budget, the pool's threads and the chunk
+  count), so small inputs read in parallel too. dev-smoke's image read 3.9-4.4 -> 1.2-1.3 s (3.4x) for 0.11-0.24 GB
+  more image peak RSS (1.69 -> 1.80-1.93 GB); dev-img-3k, already at six workers, unchanged. Every output equal to
+  main on both fixtures (cut timings, nash; `research/results/gemclean-read-floor/README.md`).
 - GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
   output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
   error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
@@ -45,6 +122,20 @@ the release notes are the section of this file for that version.
   1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
   as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
   (`research/results/gemclean-read-par/README.md`).
+- Stimela Ninja recipe (#70; pull request #72 by Sphesihle Makhathini; `research/ninja-recipe.md` section 5):
+  `recipes/rang_ninja.py` reads the cabs of the Stimela 2 recipe (`recipes/rang-cabs.yaml`, unchanged) instead of a
+  second copy in Python, and orders the four steps with explicit `after` edges, so the chain runs in order at any
+  `execution.max_workers`. The entry `chain` and the single cabs (`...:calibrate --force`) are kept. Changed for
+  a recipe of your own written from the 0.6.0 how-to: the cabs and `chain` no longer have an `ms` output, so order
+  your steps with `after=[...]` instead of wiring `ms` from the step before, and the keys of `CABS` are the cabs'
+  names (`rang-flag`, was `flag`; the module names `flag`, `calibrate`, `apply` and `image` are unchanged). The
+  `stimela-ninja` extra pins Stimela Ninja 0.2.0b1 and Dosho 0.2.0b2 (was 0.1.0); below Python 3.14 it does not
+  install into one environment with `recipes`. The how-to installs from a clone, since the recipe is not in the
+  wheel. `ninja` exits 1 for both a failed stage (rang exit 1) and a refusal (exit 2), naming the return code.
+  On A1 small every MS column, calibration table and FITS pixel is bit-identical to the four commands by hand; a
+  second run skips every stage, a failed stage resumes after the repair, and without the edges the chain fails at
+  four workers (reruns of 2026-12-09 and 2026-12-10, sections 5.5 and 5.6). `--help` of the chain and of
+  each cab describes its options with the cabs' own `info`.
 - Flagging (issue #448): SumThreshold's box filter takes a fixed-width path for blocks of 1-16 columns, the running
   sums in a `[f64; W]` array with constant-trip lane loops instead of an 8-lane block plus scalar remainder per row
   (56 % of flag and 67 % of calibrate box-filter calls on dev-smoke). Byte-identical: dev-smoke flag MS, all
@@ -169,11 +260,20 @@ the release notes are the section of this file for that version.
   not given), which flags their solutions in the channels where a pre-applied B is interpolated rather than solved:
   a flagged solution of a receptor that has an unflagged one (the apply bridges it in frequency, as CASA's
   `applycal`), or a channel B's `fillgaps` filled. The step records `skip_filled_b` (B tables, channels, newly
-  flagged parameters). KCROSS is not covered. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
+  flagged parameters). KCROSS: see below. On `dev-cal` with it on: B is interpolated in 230 of 1,024 channels
   (0-64, 712-802, 905-922, 933-937, 973-1023); Xf and Df are flagged in all of them. K, G, B, Gsec, F, Gpol and
   KCROSS are byte-identical. Xf changes only in those channels (flags only). Df's flags change only there. Its values
   in 146 other channels move by at most 1.7e-8 (float32 rounding through the pre-applied Xf)
   (`research/results/df-core/README.md`).
+- Calibrate (issue #92, follow-up): KCROSS takes `skip_filled_b: true` too (opt-in, off by default, byte-identical
+  when off: dev-cal `differences: []` against main). Unlike Xf and Df, it flags B's interpolated channels in
+  KCROSS's data before the delay fit, so the delay and every Xf channel move. With the option on any term, B writes
+  `<B>.filled.json` (the channels) beside its table; off, the run directory is unchanged. UHF gate tables against
+  CASA 6.7.6.14 with Xf and Df on (table level, KCROSS off): run D Xf phase p95 10.67 -> 0.517 deg, median 0.179 ->
+  0.156 deg, 88 % of compared channels kept (outcome A of the frozen rule); held-out run H p95 5.33 -> 2.10 deg,
+  median 0.695 -> 0.587 deg (outcome C; the rest of H's miss is in channels B solved, issue #458); the Df row met in
+  every arm. No kept Xf value changes: the option removes solutions no B supports. On dev-cal, KCROSS on moves its
+  delay by 6 ps and Xf by up to 0.86 deg (descriptive, no CASA arm) (`research/skip-filled-b.md`).
 - Heavy lock (`tools/heavy_lock.py`, `research/lock-backfill.md`, `research/lock-lend.md`): on Windows a process
   that `OpenProcess` refuses with access denied (another user's, an elevated one, or a restricted caller) counts as
   alive, so its ticket and hold are no longer swept as dead. `status` removes nothing and shows, per waiting ticket,

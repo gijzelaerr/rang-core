@@ -1,0 +1,4 @@
+F-fail: flag=done calibrate=done apply=done image=failed; receipts: calibrate:0 flag:0 apply:0 image:1
+F-resume: flag=done calibrate=done apply=done image=done; receipts: calibrate:0 flag:0 apply:0 image:1 apply:0 calibrate:0 flag:0 image:0
+R-refuse: receipts: 
+C-refuse: flag=done; receipts: calibrate:2 flag:0

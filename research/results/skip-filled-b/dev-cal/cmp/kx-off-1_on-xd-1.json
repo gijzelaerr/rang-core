@@ -1,0 +1,30 @@
+{
+ "kcross_delay_ns": {
+  "off": [
+   0.1252959966659546,
+   0.17932100594043732
+  ],
+  "on": [
+   0.1252959966659546,
+   0.17932100594043732
+  ],
+  "abs_change_max": 0.0
+ },
+ "xf_change_deg": {
+  "n": 49959,
+  "median": 0.0,
+  "p95": 0.0,
+  "max": 1.526447249489138e-06
+ },
+ "df_change_abs": {
+  "n": 99918,
+  "median": 0.0,
+  "p95": 2.3283064365386963e-10,
+  "max": 1.666000493116826e-08
+ },
+ "b_filled_channels": 230,
+ "xf_df_flagged_in_all_mask_channels": {
+  "Xf": true,
+  "Df": true
+ }
+}

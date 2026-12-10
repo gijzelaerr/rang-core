@@ -44,6 +44,9 @@ ran at once (dev-smoke and dev-cal, 8 slots each) with other jobs on the host
    that is mostly hidden already. The measured pass (31 s stage) is above
    that bound, which leaves GIL contention between the threads as a
    candidate for the next step.
+   Measured since (`research/results/apply-rust-chunk/README.md`): no GIL
+   contention; the loop is at its 3-chunk pipeline bound, and step 2 was
+   not built.
 
 ## Identity
 

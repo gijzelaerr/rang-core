@@ -7,7 +7,7 @@
 YAML configuration (schema `rang-config`, version 1; every key and default
 is listed under `config` below) drives every stage. The commands validate
 the whole configuration first and refuse what is not implemented yet
-(`rang-core config check --all CONFIG` lists it). Today `flag` runs the Tricolour port and
+(`rang-core config check --all CONFIG` checks the configuration for every stage). Today `flag` runs the Tricolour port and
 writes FLAG, `calibrate` writes calibrator models (setjy, manual, lsm) to
 MODEL_DATA and either solves the `complex` term into a QuartiCal gain store
 or runs CARACal's K, G, B, A and F terms in order into CASA tables, its A
@@ -516,7 +516,7 @@ selfcal:
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
   cleanmask_fill_holes: false  # breizorro masks: fill the closed holes of the mask
   solver_flags:
-    mode: "off"  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): off; quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve; Sd terms only
+    mode: auto  # residual flags after each selfcal solve (research/selfcal-madflags.md, CARACal's madmax): quartical: QuartiCal 0.2.7's mad_flags rule on d - g_p m g_q^* per solution interval, OR-ed into FLAG before the apply, one pass and no re-solve, Sd terms only; auto (default): quartical when every term is Sd (CARACal's Fslope), off otherwise; off: no pass
     sigma: 10.0  # cell threshold (QuartiCal: threshold_bl)
     global_sigma: 10.0  # global threshold (QuartiCal: threshold_global)
   learned:
@@ -551,7 +551,7 @@ run:
 #   clip: null  # Df: amplitude range kept, [-a, a] (default CARACal's [-0.6, 0.6]; [] for none)
 #   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias)
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
-#   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled; issue #92; default off)
+#   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
@@ -576,7 +576,9 @@ options:
   --stage {flag,calibrate,apply,image,selfcal}
                         check for these stages (default: run.stages;
                         repeatable)
-  --all                 list what every stage cannot run yet
+  --all                 check for every stage, not only run.stages: refuses
+                        what this configuration sets that any stage cannot run
+                        yet
 ```
 
 ## `formats`
@@ -1569,6 +1571,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | Variable | Default | Kind | What it changes | Report | Read by |
 | --- | --- | --- | --- | --- | --- |
 | `RANG_FIELD_CACHE` | 1 (on) | speed | `0` turns off the calibrate chain's field cache (issue #78), which reads each calibrator field's columns once per run into a scratch file beside the MS; results are equal either way | `research/cal-io-fast.md` | `python/rang/core_fieldcache.py` |
+| `RANG_CAL_CONCURRENT` | 1 (on) | speed | `0` runs the calibrate chain's secondary section serially, not in a child process beside the polarisation solves (issue #82); results are equal either way | `research/results/cal-concurrent/README.md` | `python/rang/cal_chain.py` |
 | `RANG_SOLVE_OPTIONS` | unset (the archived solver) | result | solver options `qp_weights`, `stop`, `anderson`, `freeze`; read by `core.solve_complex` when `options=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_SOLVE_TRACE` | unset (no trace) | output | file for the per-iteration solver trace; read by `core.solve_complex` when `trace=` is None | `research/l5-solver-science.md` | `python/rang/core.py` |
 | `RANG_GRIDDER_DEVICE` | cpu | result | `gpu` runs the inversion on wgpu (cargo feature `gpu`) | `research/x2-wgpu.md` | `python/rang/core_grid.py` |
