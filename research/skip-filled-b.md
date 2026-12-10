@@ -303,3 +303,29 @@ rounding aside), with the channels recorded in the receipt and in
 `B.filled.json`. KCROSS's option moves its delay by 6 ps on dev-cal, which
 moves every Xf channel by up to 0.86°; whether that helps against CASA is
 not measured (section 6.3 leaves a D re-solve as a follow-up).
+
+### After merging main (#82 concurrent calibrate, #436, #446, #453)
+
+2026-12-10, nash, run root `~/rang-data/outputs/20261210-skip-filled-b-2`
+(driver [results/skip-filled-b/merge-2/nash.sh](results/skip-filled-b/merge-2/nash.sh),
+receipts beside it). Wheels from main 2813d0fc and the merged branch
+f4804ad4 (sources from a bundle), `tools/dev_bench.py dev-cal` under the heavy
+lock (shared 10 slots, 16 GB, `--threads 8`, nice 19, ionice -c3). B runs in
+the primary section in the parent; the B a `skip_filled_b` term pre-applies
+always precedes `concurrent_plan`'s block, so `b_filled` and `B.filled.json`
+exist before the child spawns and before the polarisation solves.
+
+- **Off is byte-identical:** off-1 against main-1 `differences: []`. Both
+  arms' calibrate logs show the secondary block in a child process (the
+  concurrent path), not "run here".
+- **On, concurrent against serial:** KCROSS, Xf and Df on; on-c-1 (child
+  process) against on-s-1 (`RANG_CAL_CONCURRENT=0`, no child)
+  `differences: []`; `B.filled.json` 230 of 1,024 channels in both.
+- **Against the pre-merge receipts:** main-1 here equals `dev-cal/bench/main-1`
+  (main dfdeffbd) and on-c-1 equals `dev-cal/bench/on-kxd-1` file for file
+  (0 differing hashes), so the merge changes no dev-cal output.
+- Calibrate wall (cut timings, shared host): main-1 715.7 s, off-1 677.1 s,
+  on-c-1 703.7 s, on-s-1 900.2 s; peak RSS 5.3-5.4 GB.
+- Tests: `tests/test_cal_concurrent.py::test_skip_filled_b_is_the_same_serial_and_concurrent`
+  (POSIX) checks the same on the synthetic chain; it and
+  `tests/test_skip_filled_b.py` pass on Linux (WSL) and Windows.
