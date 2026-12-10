@@ -1,0 +1,17 @@
+2026-12-10T09:42:57+02:00 chain start, harness ca514b2ccb0ad177b4495d4803161fb1bdae054a
+/dev/mapper/vg--home-lv--home
+                  7859G  10240G  10240G            938k       0       0        
+2026-12-10T09:42:57+02:00 build
+2026-12-10T09:49:33+02:00 stage
+2026-12-10T09:52:57+02:00 config check
+2026-12-10T09:52:58+02:00 start c1-Rp
+2026-12-10T10:29:09+02:00 end c1-Rp
+2026-12-10T10:29:09+02:00 start c1-Ows
+2026-12-10T11:12:07+02:00 end c1-Ows
+2026-12-10T11:12:07+02:00 validity V
+{"argv": {"selfcal/ILTJ153010/final/image-report.json": true, "selfcal/ILTJ153010/round-1/image-report.json": true, "selfcal/ILTJ153010/round-2/image-report.json": true}, "solver_flags": [{"mode": "quartical", "added": 422607, "seconds": 14.539412220939994}, {"mode": "quartical", "added": 13925, "seconds": 14.538354008924216}], "V_padding": true, "V_solver_flags": true, "V": true}
+2026-12-10T11:12:07+02:00 F1
+2026-12-10T11:12:47+02:00 score
+2026-12-10T11:37:11+02:00 flux pairs
+2026-12-10T11:37:40+02:00 Xg13
+2026-12-10T11:43:54+02:00 chain done

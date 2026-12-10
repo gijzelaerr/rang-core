@@ -1,0 +1,6 @@
+arm=Rp tag=c1-Rp cmd=/home/gijs/Worktrees/rang/flux-gap-65-repeat/research/results/flux-gap-65-repeat/../selfcal-caracal-65/rang_arm.sh /home/gijs/Build/tmp/20261210-flux-gap-65-repeat/venv /home/gijs/Worktrees/rang/flux-gap-65-repeat/research/results/flux-gap-65-repeat/rang-cut-repeat.yaml /home/gijs/rang-data/outputs/20261210-flux-gap-65-repeat/runs/c1-Rp/run.ms /home/gijs/rang-data/outputs/20261210-flux-gap-65-repeat/runs/c1-Rp/out
+2026-12-10T09:53:51+02:00
+harness ca514b2ccb0ad177b4495d4803161fb1bdae054a
+ca514b2ccb0ad177b4495d4803161fb1bdae054a
+ 09:53:51 up 32 days, 13:49, 11 users,  load average: 8.56, 7.16, 7.13
+rc=0
