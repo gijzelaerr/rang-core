@@ -11,6 +11,16 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate and selfcal time averaging (issue #468): the weighted sums of `calibrate.average_time` and
+  `selfcal.average_time` add each source row to its averaged row's running sum in turn, instead of reducing each read
+  block's rows pairwise first. Results no longer depend on `data.memory_limit_gb` (which sets the read block): dev-cal
+  at 2.4 GiB now equals the default byte for byte, apart from the limit's echo in `summary.json`. **Results change at
+  rounding level wherever `average_time` is on**: on dev-cal against main 564d0cc0, B differs in 3 CPARAM cells (relative
+  1.9e-9) and 7 PARAMERR and SNR cells (1.2e-7, 1.5e-7), Df in 3 CPARAM cells (9.2e-9), Kcross `err_ns` in its last
+  digits, and CORRECTED_DATA in 2,588 of 2.3e9 cells (1.1e-7); every other table is unchanged. Calibrate wall time is
+  unchanged within noise (cut timings on nash). No gate reference moved (the gates do not average). The determinism
+  matrix gains an averaged arm (`base --average`, labels `-mG` and `-avg`; `research/determinism-matrix.md` section 8,
+  `research/results/avg-determinism/README.md`).
 - Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
   `selfcal.solver_flags.mode` takes a new default, `auto`: QuartiCal 0.2.7's `mad_flags` pass after each Sd solve
   (`quartical`) when every `selfcal.terms` entry is Sd, and no pass otherwise. **Results change for every selfcal

@@ -15,7 +15,7 @@ from rang import cal_chunks, core_chunks, core_config, core_pipeline
 
 
 def main(argv):
-    config0 = core_config.load(argv[0])
+    config0 = core_config.resolve(core_config.load(argv[0]))[0]
     info = core_pipeline.inspect_ms(argv[1])
     seen = []
     plan0 = cal_chunks.plan
@@ -32,15 +32,15 @@ def main(argv):
         config = copy.deepcopy(config0)
         config["data"]["memory_limit_gb"] = float(limit)
         budget = core_chunks.budget(config, info)
-        for where, _, field, _ in core_pipeline.chain_chunk_plans(config, info, budget):
-            if not seen:
-                continue
-            nsource, block, nchunks = seen.pop()
+        seen.clear()
+        plans = core_pipeline.chain_chunk_plans(config, info, budget)
+        for (where, _, field, _), (nsource, block, nchunks) in zip(
+            plans, seen, strict=True
+        ):
             print(
                 f"limit {limit} {where} field {field}: {nsource} source rows, "
                 f"block {block}, chunks {nchunks}, split {nsource > block}"
             )
-            seen.clear()
 
 
 if __name__ == "__main__":

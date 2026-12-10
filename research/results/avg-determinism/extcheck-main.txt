@@ -1,0 +1,2 @@
+extension /home/gijs/rang-data/outputs/20261210-avg-determinism/main/venv/lib/python3.12/site-packages/rang/_core.abi3.so
+block-independent: False
