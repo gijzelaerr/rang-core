@@ -2,7 +2,9 @@
 """research/run-speed.md H2: the core's weighted sums of the time
 pre-averaging (`cal_chunks.accumulate`) are NumPy's (`accumulate_numpy`) bit
 for bit, over several blocks, with flags, skipped rows, zero and negative
-zero values and weights."""
+zero values and weights; and (issue #468) each target's sum is the
+sequential sum of its rows in row order, so one block and any cut into
+blocks give the same bits."""
 
 import numpy as np
 import pytest
@@ -167,3 +169,78 @@ def test_a_broadcast_gauge_model_and_weights():
     b["weights"] = np.broadcast_to(b["weights"][:, :, :1], b["weights"].shape)
     ref = _gauge_sums(cal_chunks.accumulate_gauge_numpy, [b], 11, 3)
     assert ref == _gauge_sums(cal_chunks.accumulate_gauge, [b], 11, 3)
+
+
+def _loop_sums(b, ntarget, nchan, with_data):
+    """The sequential reference: each row added to its target in turn."""
+    sw = np.zeros((ntarget, nchan, 4))
+    swd = np.zeros((ntarget, nchan, 4), np.complex128)
+    swm = np.zeros((ntarget, nchan, 4), np.complex128)
+    used = ~b["flag"] & ~b["skip"][:, None, None]
+    w = np.where(used, b["weights"].astype(np.float64), 0.0)
+    wd = w * np.where(used, b["data"], 0).astype(np.complex128)
+    wm = w * np.where(used, b["model"], 0).astype(np.complex128)
+    for r, t in enumerate(b["here"]):
+        sw[t] += w[r]
+        swd[t] += wd[r]
+        swm[t] += wm[r]
+    return sw, (swd if with_data else None), swm
+
+
+@pytest.mark.parametrize("with_data", [True, False])
+def test_numpys_sums_are_the_row_loop(with_data):
+    """Issue #468: `accumulate_numpy` (np.add.at) adds each row in turn."""
+    rng = np.random.default_rng(468)
+    ntarget, nchan = 7, 3
+    b = block(rng, 400, nchan, ntarget)
+    sw = np.zeros((ntarget, nchan, 4))
+    swd = np.zeros((ntarget, nchan, 4), np.complex128) if with_data else None
+    swm = np.zeros((ntarget, nchan, 4), np.complex128)
+    cal_chunks.accumulate_numpy(
+        sw, swd, swm, b["data"] if with_data else None, b["model"], b["weights"],
+        b["flag"], b["skip"], b["here"],
+    )  # fmt: skip
+    ref = _loop_sums(b, ntarget, nchan, with_data)
+    for x, y in zip((sw, swd, swm), ref, strict=True):
+        if x is None:
+            continue
+        assert x.tobytes() == y.tobytes()
+
+
+def _cut(b, step):
+    n = len(b["here"])
+    return [{k: v[i : i + step] for k, v in b.items()} for i in range(0, n, step)]
+
+
+@pytest.mark.parametrize("core", [False, True])
+def test_one_block_equals_many_blocks(core):
+    """Issue #468: the sums of one block and of the same rows cut into
+    blocks of 1, 2, 3, 7, 13 and 99 rows are equal bit for bit (they
+    differed in the last bit while each block was reduced pairwise first),
+    for the data and model sums and for Df's gauge sums."""
+    if core:
+        _gauge_core()
+    acc = cal_chunks.accumulate if core else cal_chunks.accumulate_numpy
+    gauge = cal_chunks.accumulate_gauge if core else cal_chunks.accumulate_gauge_numpy
+    rng = np.random.default_rng(20261210)
+    ntarget, nchan = 9, 4
+    b = block(rng, 9 * 40, nchan, ntarget)
+    b["here"] = np.arange(len(b["here"])) % ntarget  # baselines in time order
+    b["here"][[5, 200]] = b["here"][[200, 5]]
+
+    def sums(blocks):
+        sw = np.zeros((ntarget, nchan, 4))
+        swd = np.zeros((ntarget, nchan, 4), np.complex128)
+        swm = np.zeros((ntarget, nchan, 4), np.complex128)
+        for x in blocks:
+            acc(
+                sw, swd, swm, x["data"], x["model"], x["weights"], x["flag"],
+                x["skip"], x["here"],
+            )  # fmt: skip
+        return sw.tobytes(), swd.tobytes(), swm.tobytes()
+
+    whole = sums([b])
+    whole_g = _gauge_sums(gauge, [b], ntarget, nchan)
+    for step in (1, 2, 3, 7, 13, 99):
+        assert sums(_cut(b, step)) == whole, step
+        assert _gauge_sums(gauge, _cut(b, step), ntarget, nchan) == whole_g, step

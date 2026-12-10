@@ -107,6 +107,9 @@ def test_matrix_difference_measures_abs_and_rel():
 
 def test_matrix_labels():
     m = matrix.LABEL.match("t16-p2-c500-r2")
-    assert m and m.groups() == ("16", "2", "500")
-    assert matrix.LABEL.match("t4-p1").groups() == ("4", "1", None)
+    assert m and m.groups() == ("16", "2", "500", None, None)
+    assert matrix.LABEL.match("t4-p1").groups() == ("4", "1", None, None, None)
+    # Issue #468: the averaged arm and a memory limit.
+    m = matrix.LABEL.match("t4-p1-m0.72-avg-r2")
+    assert m and m.groups() == ("4", "1", None, "0.72", "-avg")
     assert not matrix.LABEL.match("t4")

@@ -383,7 +383,9 @@ def _block_digest(cols, names):
 def accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here):
     """Add one block's weighted sums to `sw`, `swd` (None: no data) and
     `swm` in place, per target `here` of each row (`_load_averaged`): NumPy,
-    the reference of `accumulate`."""
+    the reference of `accumulate`. Each row is added to its target's running
+    sum in turn, so the sums are the same however the rows are cut into
+    blocks (issue #468)."""
     used = ~flag & ~np.asarray(skip, bool)[:, None, None]
     del flag
     w = np.where(used, weights.astype(np.float64), 0.0)
@@ -391,15 +393,15 @@ def accumulate_numpy(sw, swd, swm, data, model, weights, flag, skip, here):
         wd = w * np.where(used, data, 0).astype(np.complex128)
     wm = w * np.where(used, model, 0).astype(np.complex128)
     del used
-    order = np.argsort(here, kind="stable")
-    sorted_loc = here[order]
-    starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
-    targets = sorted_loc[starts]
-    sw[targets] += np.add.reduceat(w[order], starts, axis=0)
+    here = np.asarray(here, np.int64)
+    # Each row added to its target's running sum in turn (np.add.at applies
+    # repeated indices in order): the sums do not depend on where the
+    # blocks break (issue #468).
+    np.add.at(sw, here, w)
     if swd is not None:
-        swd[targets] += np.add.reduceat(wd[order], starts, axis=0)
+        np.add.at(swd, here, wd)
         del wd
-    swm[targets] += np.add.reduceat(wm[order], starts, axis=0)
+    np.add.at(swm, here, wm)
 
 
 def accumulate(sw, swd, swm, data, model, weights, flag, skip, here):
@@ -451,12 +453,9 @@ def accumulate_gauge_numpy(sg, swg, model, weights, flag, skip, here):
     )
     wgm = wg * model.astype(np.complex128)
     del used, w
-    order = np.argsort(here, kind="stable")
-    sorted_loc = here[order]
-    starts = np.flatnonzero(np.r_[True, sorted_loc[1:] != sorted_loc[:-1]])
-    targets = sorted_loc[starts]
-    sg[targets] += np.add.reduceat(wg[order], starts, axis=0)
-    swg[targets] += np.add.reduceat(wgm[order], starts, axis=0)
+    here = np.asarray(here, np.int64)
+    np.add.at(sg, here, wg)
+    np.add.at(swg, here, wgm)
 
 
 def accumulate_gauge(sg, swg, model, weights, flag, skip, here):

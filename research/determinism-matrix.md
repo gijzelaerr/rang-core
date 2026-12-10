@@ -194,3 +194,37 @@ Engineering (gate coverage); no scientific claim. Branch `gate-sd-selfcal`.
   small the pass costs about 12-15 s of the case's wall on glacier (indicative, shared hold).
 - **Cost**: the case adds 14-21 s to the gate, so to `check_all --quick` and the full check (section 2).
 - Not covered: Sd mixed with Sp or Sa (`auto` is off there), more than one round, `data.processes` 2.
+
+## 8. The averaged arm (issue #468, 2026-12-10)
+
+Engineering (measured), branch `avg-determinism`; details in
+`research/results/avg-determinism/README.md`.
+
+- **Why**: section 5's matrix never set `average_time`. On dev-cal,
+  `data.memory_limit_gb` changed the averaged solves' results by up to 1.5e-7
+  relative (branch `df-determinism`). The cause: each read block's rows were
+  reduced pairwise before being added to the running sum.
+- **Tool**:
+  - `base OUT --average`: `calibrate.average_time`,
+    `calibrate.average_freq` and `selfcal.average_time` on, in its own run
+    root.
+  - Labels `-mG` (`data.memory_limit_gb` G) and `-avg`, so
+    `tN-pM[-cR][-mG][-avg][-rK]`.
+  - On A1 small, 0.72 GiB cuts every averaged solve's read block to about
+    1,013 rows, against one block of up to 2,400 at the default.
+    `research/results/avg-determinism/blocks.py` computes the planned blocks.
+- **Result** (nash, labels t4-p1-avg, t4-p1-m0.72-avg and t1-p1-m0.72-avg
+  against base t1-p1 averaged):
+  - Main `564d0cc0` differs in selfcal at 0.72 GiB: CORRECTED_DATA in 2 of
+    3,194,880 cells (relative 3.9e-10) and the Sp gains in 16 of 64 (1.3e-13).
+  - The fix (each row added to the running sum in turn) is identical in every
+    stage and label.
+  - The gate's own configuration has no averaging, so its references are
+    unchanged.
+
+```sh
+python tools/determinism_matrix.py generate $O --workers 2
+python tools/determinism_matrix.py base $O --average
+python tools/determinism_matrix.py run $O t4-p1-avg t4-p1-m0.72-avg t1-p1-m0.72-avg
+python tools/determinism_matrix.py report $O
+```

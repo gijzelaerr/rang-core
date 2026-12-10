@@ -1,0 +1,4 @@
+heavy_lock: waiting for head 01796927663173201269-linux-1002673.json, which fits
+heavy_lock: waiting for shared jobs to fit
+dev-cal calibrate: rc 0, 575.6 s
+4 differences from /home/gijs/rang-data/outputs/20261210-avg-determinism/bench/m1/bench.json

@@ -1,0 +1,1996 @@
+{
+ "generate": {
+  "gen-w2": {
+   "seconds": 4.25,
+   "items": {
+    "ms:ANTENNA1": {
+     "identical": true
+    },
+    "ms:ANTENNA2": {
+     "identical": true
+    },
+    "ms:DATA": {
+     "identical": true
+    },
+    "ms:FIELD_ID": {
+     "identical": true
+    },
+    "ms:FLAG": {
+     "identical": true
+    },
+    "ms:FLAG_ROW": {
+     "identical": true
+    },
+    "ms:SIGMA": {
+     "identical": true
+    },
+    "ms:TIME": {
+     "identical": true
+    },
+    "ms:UVW": {
+     "identical": true
+    },
+    "ms:WEIGHT": {
+     "identical": true
+    },
+    "ms:WEIGHT_SPECTRUM": {
+     "identical": true
+    }
+   }
+  }
+ },
+ "runs": {
+  "t1-p1-m0.72-avg": {
+   "flag": {
+    "identical": true,
+    "seconds": 3.82,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:FLAG_ROW": {
+      "identical": true
+     }
+    }
+   },
+   "calibrate": {
+    "identical": true,
+    "seconds": 4.72,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/B:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/B:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/B:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/B:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/B:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/B:SNR": {
+      "identical": true
+     },
+     "table:calibrate/B:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:TIME": {
+      "identical": true
+     },
+     "table:calibrate/B:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F.append:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F.append:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F.append:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F.append:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/G:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/G:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/G:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/G:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/G:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/G:SNR": {
+      "identical": true
+     },
+     "table:calibrate/G:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:TIME": {
+      "identical": true
+     },
+     "table:calibrate/G:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SNR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:TIME": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/K:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/K:FPARAM": {
+      "identical": true
+     },
+     "table:calibrate/K:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/K:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/K:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/K:SNR": {
+      "identical": true
+     },
+     "table:calibrate/K:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:TIME": {
+      "identical": true
+     },
+     "table:calibrate/K:WEIGHT": {
+      "identical": true
+     }
+    }
+   },
+   "apply": {
+    "identical": true,
+    "seconds": 2.76,
+    "items": {
+     "ms:CORRECTED_DATA": {
+      "identical": true
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:WEIGHT_SPECTRUM": {
+      "identical": true
+     }
+    }
+   },
+   "image": {
+    "identical": true,
+    "seconds": 16.73,
+    "items": {
+     "fits:image/SIM-TARGET/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     }
+    }
+   },
+   "selfcal": {
+    "identical": false,
+    "seconds": 31.61,
+    "items": {
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:CORRECTED_1GC": {
+      "identical": true
+     },
+     "ms:CORRECTED_DATA": {
+      "identical": false,
+      "elements": 2,
+      "of": 3194880,
+      "max_abs": 2.3283064365386963e-10,
+      "max_rel": 3.9218916451005066e-10,
+      "peak": 45.051736256717575
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gains": {
+      "identical": false,
+      "elements": 16,
+      "of": 64,
+      "max_abs": 1.281277888219211e-13,
+      "max_rel": 1.2812778882192112e-13,
+      "peak": 1.0000000000000002
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/time_chunk": {
+      "identical": true
+     }
+    }
+   }
+  },
+  "t4-p1-avg": {
+   "flag": {
+    "identical": true,
+    "seconds": 1.46,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:FLAG_ROW": {
+      "identical": true
+     }
+    }
+   },
+   "calibrate": {
+    "identical": true,
+    "seconds": 2.15,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/B:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/B:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/B:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/B:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/B:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/B:SNR": {
+      "identical": true
+     },
+     "table:calibrate/B:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:TIME": {
+      "identical": true
+     },
+     "table:calibrate/B:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F.append:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F.append:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F.append:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F.append:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/G:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/G:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/G:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/G:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/G:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/G:SNR": {
+      "identical": true
+     },
+     "table:calibrate/G:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:TIME": {
+      "identical": true
+     },
+     "table:calibrate/G:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SNR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:TIME": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/K:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/K:FPARAM": {
+      "identical": true
+     },
+     "table:calibrate/K:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/K:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/K:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/K:SNR": {
+      "identical": true
+     },
+     "table:calibrate/K:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:TIME": {
+      "identical": true
+     },
+     "table:calibrate/K:WEIGHT": {
+      "identical": true
+     }
+    }
+   },
+   "apply": {
+    "identical": true,
+    "seconds": 0.99,
+    "items": {
+     "ms:CORRECTED_DATA": {
+      "identical": true
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:WEIGHT_SPECTRUM": {
+      "identical": true
+     }
+    }
+   },
+   "image": {
+    "identical": true,
+    "seconds": 6.33,
+    "items": {
+     "fits:image/SIM-TARGET/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     }
+    }
+   },
+   "selfcal": {
+    "identical": true,
+    "seconds": 12.61,
+    "items": {
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:CORRECTED_1GC": {
+      "identical": true
+     },
+     "ms:CORRECTED_DATA": {
+      "identical": true
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/time_chunk": {
+      "identical": true
+     }
+    }
+   }
+  },
+  "t4-p1-m0.72-avg": {
+   "flag": {
+    "identical": true,
+    "seconds": 1.89,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:FLAG_ROW": {
+      "identical": true
+     }
+    }
+   },
+   "calibrate": {
+    "identical": true,
+    "seconds": 2.28,
+    "items": {
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/B:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/B:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/B:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/B:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/B:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/B:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/B:SNR": {
+      "identical": true
+     },
+     "table:calibrate/B:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/B:TIME": {
+      "identical": true
+     },
+     "table:calibrate/B:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F.append:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F.append:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F.append:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F.append:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F.append:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F.append:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F.append:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/F:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/F:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/F:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/F:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/F:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/F:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/F:SNR": {
+      "identical": true
+     },
+     "table:calibrate/F:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/F:TIME": {
+      "identical": true
+     },
+     "table:calibrate/F:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/G:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/G:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/G:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/G:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/G:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/G:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/G:SNR": {
+      "identical": true
+     },
+     "table:calibrate/G:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/G:TIME": {
+      "identical": true
+     },
+     "table:calibrate/G:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:CPARAM": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SNR": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:TIME": {
+      "identical": true
+     },
+     "table:calibrate/Gsec:WEIGHT": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA1": {
+      "identical": true
+     },
+     "table:calibrate/K:ANTENNA2": {
+      "identical": true
+     },
+     "table:calibrate/K:FIELD_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:FLAG": {
+      "identical": true
+     },
+     "table:calibrate/K:FPARAM": {
+      "identical": true
+     },
+     "table:calibrate/K:INTERVAL": {
+      "identical": true
+     },
+     "table:calibrate/K:OBSERVATION_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:PARAMERR": {
+      "identical": true
+     },
+     "table:calibrate/K:SCAN_NUMBER": {
+      "identical": true
+     },
+     "table:calibrate/K:SNR": {
+      "identical": true
+     },
+     "table:calibrate/K:SPECTRAL_WINDOW_ID": {
+      "identical": true
+     },
+     "table:calibrate/K:TIME": {
+      "identical": true
+     },
+     "table:calibrate/K:WEIGHT": {
+      "identical": true
+     }
+    }
+   },
+   "apply": {
+    "identical": true,
+    "seconds": 1.02,
+    "items": {
+     "ms:CORRECTED_DATA": {
+      "identical": true
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:WEIGHT_SPECTRUM": {
+      "identical": true
+     }
+    }
+   },
+   "image": {
+    "identical": true,
+    "seconds": 6.84,
+    "items": {
+     "fits:image/SIM-TARGET/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits": {
+      "identical": true
+     },
+     "fits:image/SIM-TARGET/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     }
+    }
+   },
+   "selfcal": {
+    "identical": false,
+    "seconds": 14.62,
+    "items": {
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/final/image-residual.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-dirty.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-image.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-model.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-psf.fits#header": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits": {
+      "identical": true
+     },
+     "fits:selfcal/SIM-TARGET/round-1/image-residual.fits#header": {
+      "identical": true
+     },
+     "ms:CORRECTED_1GC": {
+      "identical": true
+     },
+     "ms:CORRECTED_DATA": {
+      "identical": false,
+      "elements": 2,
+      "of": 3194880,
+      "max_abs": 2.3283064365386963e-10,
+      "max_rel": 3.9218916451005066e-10,
+      "peak": 45.051736256717575
+     },
+     "ms:FLAG": {
+      "identical": true
+     },
+     "ms:MODEL_DATA": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_0/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_1/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_2/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_3/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/gains": {
+      "identical": false,
+      "elements": 16,
+      "of": 64,
+      "max_abs": 1.281277888219211e-13,
+      "max_rel": 1.2812778882192112e-13,
+      "peak": 1.0000000000000002
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_4/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_5/time_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/antenna": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_iter": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/conv_perc": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/correlation": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/direction": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/freq_chunk": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_flags": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_freq": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gain_time": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/gains": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/jhj": {
+      "identical": true
+     },
+     "zarr:selfcal/SIM-TARGET/round-1/gains.qc/Sp/Sp_6/time_chunk": {
+      "identical": true
+     }
+    }
+   }
+  }
+ }
+}
