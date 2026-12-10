@@ -115,4 +115,6 @@ against main, then the dev fixtures), `build.sh` (one arm's venv),
 with wall, CPU and peak RSS samples, `provenance.txt`, `selfcal-summary.json`),
 `dev/` (bench.json and stage `/usr/bin/time` output per fixture and arm),
 `rounds.tsv`. The run root on nash
-(`~/rang-data/outputs/20261210-madflags-fold`) has been removed.
+(`~/rang-data/outputs/20261210-madflags-fold`, 157 GB with the cut and smoke
+MS copies and every arm's run directory) is kept for the coordinator to
+discard after the merge.
