@@ -200,6 +200,20 @@ const REORDER_SIDE: usize = 128;
 /// main's 282,696,742 and 400,782,911), so the run without `-reorder` fell
 /// under the old 339,000,000. The Linux bound is now 1.2 × the new value with
 /// `-reorder`; Windows passes unchanged.
+///
+/// Post hoc, 2026-12-10 (#464, research/results/gemclean-mem-464/): the run
+/// without `-reorder` rose from 307 to 404-413 MB with #453's read-worker
+/// floor, which at `-j 2` reads this case's two chunks (20,000 and 13,120
+/// rows) at once instead of one after the other (by design: the floor trades
+/// memory for read speed; at head with the floor at 1 the peak is
+/// 306,440,135 on nash). With `-reorder` the peak rose from 189 to 220.5 MB
+/// with #440 and fell to 121 MB with #447. #464 reads DATA and
+/// WEIGHT_SPECTRUM's bytes as `f32` in place of a converted copy. Peaks, main
+/// `564d0cc0` -> #464, without / with `-reorder`: nash (`HugePageAlloc`)
+/// 404,006,478-410,724,685 / 121,022,041-121,023,044 (two runs; the two
+/// chunks overlap differently) -> 353,966,788 / 99,083,931; Windows
+/// (`CountingAlloc`) 410,723,750 / 121,022,513 -> 356,063,002 / 110,940,801.
+/// Bounds unchanged; the run without `-reorder` still exceeds them.
 const REORDER_BOUND_BYTES: u64 = if cfg!(target_os = "linux") {
     227_000_000
 } else {

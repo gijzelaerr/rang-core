@@ -1,0 +1,6 @@
+python 3.12.3 linux x86_64 rust 1.93.1 maturin 1.16.0 RUSTFLAGS=-C target-cpu=x86-64
+## rustc: rustc --version
+   0.0 s, exit 0
+## wheel: uv tool run --from maturin==1.16.0 maturin build --release --locked --out /home/gijs/rang-data/outputs/20261210-df-determinism/wheel/dist --interpreter /usr/bin/python3
+   384.3 s, exit 0
+4884bcfb2832fbf9d10c3fde31e5e3ff7bf07971ad1b6c86d608fd61149e9deb  dist/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl  6454007

@@ -1,0 +1,82 @@
+{
+ "recipe": "recipes/Df-0.json",
+ "variants": {},
+ "pairs": {
+  "Ba vs Bc": {
+   "ANTENNA1": "equal",
+   "ANTENNA2": "equal",
+   "CPARAM": {
+    "cells": 3,
+    "of": 258048,
+    "max_abs": 1.862645149230957e-09,
+    "max_rel": 1.9152203943699263e-09
+   },
+   "FIELD_ID": "equal",
+   "FLAG": "equal",
+   "INTERVAL": "equal",
+   "OBSERVATION_ID": "equal",
+   "PARAMERR": {
+    "cells": 7,
+    "of": 258048,
+    "max_abs": 1.1641532182693481e-10,
+    "max_rel": 1.1531250958535236e-07
+   },
+   "SCAN_NUMBER": "equal",
+   "SNR": {
+    "cells": 7,
+    "of": 258048,
+    "max_abs": 0.000244140625,
+    "max_rel": 1.4894068913665338e-07
+   },
+   "SPECTRAL_WINDOW_ID": "equal",
+   "TIME": "equal",
+   "WEIGHT": "equal"
+  },
+  "Ba vs Bd": {
+   "ANTENNA1": "equal",
+   "ANTENNA2": "equal",
+   "CPARAM": "equal",
+   "FIELD_ID": "equal",
+   "FLAG": "equal",
+   "INTERVAL": "equal",
+   "OBSERVATION_ID": "equal",
+   "PARAMERR": "equal",
+   "SCAN_NUMBER": "equal",
+   "SNR": "equal",
+   "SPECTRAL_WINDOW_ID": "equal",
+   "TIME": "equal",
+   "WEIGHT": "equal"
+  },
+  "Bc vs Bd": {
+   "ANTENNA1": "equal",
+   "ANTENNA2": "equal",
+   "CPARAM": {
+    "cells": 3,
+    "of": 258048,
+    "max_abs": 1.862645149230957e-09,
+    "max_rel": 1.9152203943699263e-09
+   },
+   "FIELD_ID": "equal",
+   "FLAG": "equal",
+   "INTERVAL": "equal",
+   "OBSERVATION_ID": "equal",
+   "PARAMERR": {
+    "cells": 7,
+    "of": 258048,
+    "max_abs": 1.1641532182693481e-10,
+    "max_rel": 1.1531252288232877e-07
+   },
+   "SCAN_NUMBER": "equal",
+   "SNR": {
+    "cells": 7,
+    "of": 258048,
+    "max_abs": 0.000244140625,
+    "max_rel": 1.4894066695332782e-07
+   },
+   "SPECTRAL_WINDOW_ID": "equal",
+   "TIME": "equal",
+   "WEIGHT": "equal"
+  }
+ },
+ "against": {}
+}

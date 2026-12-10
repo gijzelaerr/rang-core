@@ -33,6 +33,18 @@ the release notes are the section of this file for that version.
   least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
   within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
   byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
+- GeMClean read memory (issue #464): a chunk's DATA and WEIGHT_SPECTRUM are read as `f32` from the column's own
+  bytes instead of a converted copy, and FLAG's bytes are taken instead of cloned. `gemclean_memory`'s `-no-reorder`
+  peak heap 404-411 -> 354 MB on nash (356 MB on Windows), `-reorder` 121 -> 99 MB; the rise from 307 MB was #453's
+  read-worker floor forming the case's two chunks at once (by design; 306 MB with the floor at 1). FITS byte-identical
+  (`research/results/gemclean-mem-464/`).
+- MS writer (issue #457): a tiled storage manager no longer opens, stats and closes its tile file for each row it
+  adds when the file is already long enough, which was 84 % of creating a flag version. Files are byte-identical
+  (dev-smoke and dev-cal `differences: []` after the recheck of run metadata, the flag versions included).
+  Creating a flag version takes 1.8 -> 0.25 s on dev-smoke and 3.3 -> 0.43 s on dev-cal, every flag-version save
+  uses 1.4-3.2 s less CPU, and the apply stage's wall is unchanged within host noise (cut timings, nash). The issue's
+  two 8 s parts were one save counted twice by an earlier probe. `tools/dev_bench.py` now also hashes and compares
+  each stage's `<ms>.flagversions`.
 - Checks (issue #459): the output-hash gate runs a seventh case, `selfcal-sd`: one Sd selfcal round on image's outputs
   at the `selfcal.solver_flags` default (`auto`, so QuartiCal's mad_flags pass runs, #436; 5,193 cells flagged on A1
   small), hashed like the selfcal stage plus the summary's `solver_flags` record. References added for `win32-amd64`

@@ -135,3 +135,44 @@ def test_memory_estimate_is_hashed_without_measured_memory(tmp_path):
     kept = dev_bench._stable(report(1000))["memory_estimate"]
     assert kept["inputs"] == {"n": 512, "kept_cells": [10], "threads": 8}
     assert kept["phases"] == [{"phase": "psf 2n"}]
+
+
+def test_flag_versions_are_hashed_without_the_save_time(tmp_path):
+    """Issue #457: `<ms>.flagversions` is hashed per stage; two runs that
+    differ only in the time in a version's name (in the path, table.dat, the
+    version list and the journal) or in the journal's pid, host and times
+    hash the same, and a flag bit or another name still counts."""
+
+    def run(root, stamp, pid, flag=b"\x00", name="apply"):
+        ms = root / "x.ms"
+        top = root / "x.ms.flagversions"
+        version = top / f"flags.rang_{name}_{stamp}"
+        version.mkdir(parents=True)
+        (version / "table.dat").write_bytes(
+            b"desc rang_" + name.encode() + b"_" + stamp.encode()
+        )
+        (version / "table.f0_TSM1").write_bytes(flag * 16)
+        (version / "table.lock").write_bytes(stamp.encode())
+        (top / "FLAG_VERSION_LIST").write_text(
+            f"rang_original : x\nrang_{name}_{stamp} : y\n"
+        )
+        journal = {
+            "state": "closed",
+            "ms": str(ms),
+            "flag_backup": f"rang_{name}_{stamp}",
+            "pid": pid,
+            "host": f"h{pid}",
+            "started": stamp,
+            "finished": stamp,
+        }
+        (top / "rang-writeback.json").write_text(json.dumps(journal))
+        return dev_bench.flagversion_hashes(ms, str(root))
+
+    a = run(tmp_path / "a", "20261210T161609Z", 1)
+    b = run(tmp_path / "b", "20261210T162450Z", 2)
+    assert a == b
+    assert "flags.rang_apply_<time>/table.dat" in a
+    assert "flags.rang_apply_<time>/table.lock" not in a
+    assert run(tmp_path / "c", "20261210T162450Z", 2, flag=b"\x01") != a
+    assert run(tmp_path / "d", "20261210T162450Z", 2, name="flag") != a
+    assert dev_bench.flagversion_hashes(tmp_path / "none.ms") == {}

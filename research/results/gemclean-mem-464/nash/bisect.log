@@ -1,0 +1,7 @@
+0f134509 rc=0 wall=448s peak heap 307410578 bytes without -reorder, 189324405 with
+d2f04078 rc=0 wall=439s peak heap 307410578 bytes without -reorder, 189324405 with
+e6ae9305 rc=0 wall=441s peak heap 307423986 bytes without -reorder, 220544437 with
+c866e816 rc=0 wall=437s peak heap 307423986 bytes without -reorder, 220544437 with
+2813d0fc rc=0 wall=448s peak heap 413215234 bytes without -reorder, 220544437 with
+564d0cc0 rc=0 wall=447s peak heap 404006478 bytes without -reorder, 121022041 with
+DONE

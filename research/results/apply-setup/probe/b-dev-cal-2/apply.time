@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/apply-setup/.venv/bin/python /home/gijs/rang-data/outputs/20261210-apply-setup/probe.py apply /home/gijs/rang-data/outputs/20261210-apply-setup/prep-dev-cal/dev-cal.yaml /home/gijs/rang-data/outputs/20261210-apply-setup/probe/b-dev-cal-2/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261210-apply-setup/probe/b-dev-cal-2/run"
+	User time (seconds): 222.62
+	System time (seconds): 92.83
+	Percent of CPU this job got: 258%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:01.86
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6046208
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 32
+	Minor (reclaiming a frame) page faults: 30188460
+	Voluntary context switches: 5013
+	Involuntary context switches: 2467
+	Swaps: 0
+	File system inputs: 33248
+	File system outputs: 36881760
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

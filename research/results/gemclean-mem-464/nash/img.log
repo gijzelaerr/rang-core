@@ -1,0 +1,9 @@
+iquv-main-1 rc=0 read=5.734656149999999 wall=98.194115141 rss_kB=1415936 files=51 vs main-1 equal
+i-main-1 rc=0 read=1.29958668 wall=29.360427515 rss_kB=1811124 files=15 vs main-1 equal
+iquv-fix-1 rc=0 read=5.37340718 wall=98.150508421 rss_kB=1412980 files=51 vs main-1 equal
+i-fix-1 rc=0 read=0.767279333 wall=29.099311642 rss_kB=1777028 files=15 vs main-1 equal
+iquv-main-2 rc=0 read=5.890334845 wall=99.500307789 rss_kB=1400928 files=51 vs main-1 equal
+i-main-2 rc=0 read=1.225909929 wall=29.474272104 rss_kB=1808636 files=15 vs main-1 equal
+iquv-fix-2 rc=0 read=5.186580235 wall=94.884506067 rss_kB=1403704 files=51 vs main-1 equal
+i-fix-2 rc=0 read=0.70764021 wall=28.191243417 rss_kB=1772068 files=15 vs main-1 equal
+DONE

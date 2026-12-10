@@ -1,0 +1,13 @@
+p8 {'memory_limit_gb': 8.0, 'block_arg': 'plan', 'planned_block': 4953, 'chunks': 1, 'block': 4953, 'seconds': 77.6, 'table_sha256': '9a1a6882d40da06c258ae34189b68c49e91134f953642b076033b9901ffdbab3'}
+p4 {'memory_limit_gb': 4.0, 'block_arg': 'plan', 'planned_block': 2222, 'chunks': 1, 'block': 2222, 'seconds': 78.3, 'table_sha256': '8e226843a46ae445d319c3149d088dc419d82fe030ad0fa7124f3c99107be980'}
+p2.4 {'memory_limit_gb': 2.4, 'block_arg': 'plan', 'planned_block': 1130, 'chunks': 2, 'block': 1130, 'seconds': 610.0, 'table_sha256': '8e226843a46ae445d319c3149d088dc419d82fe030ad0fa7124f3c99107be980'}
+Traceback (most recent call last):
+  File "/home/gijs/rang-data/outputs/20261210-df-determinism/df_blocks.py", line 127, in <module>
+    main(sys.argv[1:])
+  File "/home/gijs/rang-data/outputs/20261210-df-determinism/df_blocks.py", line 117, in main
+    report["pairs"][f"{a} vs {b}"] = compare(tables[a], tables[b])
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/rang-data/outputs/20261210-df-determinism/df_blocks.py", line 47, in compare
+    same = (x == y) | (np.isnan(x) & np.isnan(y))
+                       ^^^^^^^^^^^
+TypeError: ufunc 'isnan' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''

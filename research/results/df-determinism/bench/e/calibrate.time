@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261210-df-determinism/venv/bin/rang-core calibrate /home/gijs/rang-data/outputs/20261210-df-determinism/bench/e/dev-cal.yaml /home/gijs/rang-data/outputs/20261210-df-determinism/bench/e/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261210-df-determinism/bench/e/run"
+	User time (seconds): 3823.10
+	System time (seconds): 828.29
+	Percent of CPU this job got: 266%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 29:02.52
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2529516
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 83
+	Minor (reclaiming a frame) page faults: 225146809
+	Voluntary context switches: 444517
+	Involuntary context switches: 14516
+	Swaps: 0
+	File system inputs: 60863448
+	File system outputs: 129299320
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

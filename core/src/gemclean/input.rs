@@ -284,25 +284,82 @@ fn floats(data: &ColumnData, name: &str) -> Result<Vec<f32>, String> {
         .collect())
 }
 
-fn bools(data: &ColumnData, name: &str) -> Result<Vec<u8>, String> {
-    expect(data, DataType::Bool, name)?;
-    Ok(data.bytes.clone())
+/// The column's bytes, taken, not copied (issue #464).
+fn bools(data: ColumnData, name: &str) -> Result<Vec<u8>, String> {
+    expect(&data, DataType::Bool, name)?;
+    Ok(data.bytes)
+}
+
+/// A chunk's `f32` cells (issue #464): the column's own bytes read as `f32`
+/// when they are aligned for it, otherwise a converted copy. Converting
+/// always held each chunk's DATA (and WEIGHT_SPECTRUM) bytes and their `f32`
+/// copy at once. The values are the bits `f32::from_ne_bytes` gives.
+enum F32Cells {
+    Raw(Vec<u8>),
+    Owned(Vec<f32>),
+}
+
+impl F32Cells {
+    fn new(bytes: Vec<u8>) -> F32Cells {
+        if bytes.len().is_multiple_of(4)
+            && bytes.as_ptr().align_offset(std::mem::align_of::<f32>()) == 0
+        {
+            F32Cells::Raw(bytes)
+        } else {
+            F32Cells::Owned(
+                bytes
+                    .chunks_exact(4)
+                    .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
+                    .collect(),
+            )
+        }
+    }
+}
+
+impl std::ops::Deref for F32Cells {
+    type Target = [f32];
+    fn deref(&self) -> &[f32] {
+        match self {
+            // SAFETY: `new` keeps only bytes aligned for `f32` and a
+            // multiple of four long, and every bit pattern is an `f32`.
+            F32Cells::Raw(b) => unsafe {
+                std::slice::from_raw_parts(b.as_ptr().cast::<f32>(), b.len() / 4)
+            },
+            F32Cells::Owned(v) => v,
+        }
+    }
+}
+
+impl std::ops::DerefMut for F32Cells {
+    fn deref_mut(&mut self) -> &mut [f32] {
+        match self {
+            // SAFETY: as in `deref`; the bytes are borrowed mutably.
+            F32Cells::Raw(b) => unsafe {
+                std::slice::from_raw_parts_mut(b.as_mut_ptr().cast::<f32>(), b.len() / 4)
+            },
+            F32Cells::Owned(v) => v,
+        }
+    }
+}
+
+/// A Float column's cells as [`F32Cells`].
+fn float_cells(data: ColumnData, name: &str) -> Result<F32Cells, String> {
+    expect(&data, DataType::Float, name)?;
+    Ok(F32Cells::new(data.bytes))
 }
 
 /// Complex values as interleaved `f32` pairs (DComplex is rounded to float,
-/// as WSClean reads the data column in single precision).
-fn complex_f32(data: &ColumnData, name: &str) -> Result<Vec<f32>, String> {
+/// as WSClean reads the data column in single precision); Complex cells
+/// without a copy ([`F32Cells`]).
+fn complex_f32(data: ColumnData, name: &str) -> Result<F32Cells, String> {
     match data.dtype {
-        Some(DataType::Complex) => Ok(data
-            .bytes
-            .chunks_exact(4)
-            .map(|b| f32::from_ne_bytes(b.try_into().unwrap()))
-            .collect()),
-        Some(DataType::DComplex) => Ok(data
-            .bytes
-            .chunks_exact(8)
-            .map(|b| f64::from_ne_bytes(b.try_into().unwrap()) as f32)
-            .collect()),
+        Some(DataType::Complex) => Ok(F32Cells::new(data.bytes)),
+        Some(DataType::DComplex) => Ok(F32Cells::Owned(
+            data.bytes
+                .chunks_exact(8)
+                .map(|b| f64::from_ne_bytes(b.try_into().unwrap()) as f32)
+                .collect(),
+        )),
         other => err(format!(
             "{name}: expected a complex column, found {other:?}"
         )),
@@ -1161,7 +1218,9 @@ const READ_BUDGET_BYTES: usize = 2 << 30;
 
 /// A chunk's bytes while it is formed, over its complex cells' bytes
 /// (the column's bytes and the decoded values, 2, flags and weights, about
-/// 0.6; rounded up).
+/// 0.6; rounded up). Since issue #464 the decoded values are the column's
+/// bytes ([`F32Cells`]), so a chunk holds about 1.6; the factor stays 3 so
+/// that the workers, and the read's speed, are unchanged by that fix.
 const READ_CHUNK_FACTOR: usize = 3;
 
 /// The chunks read at once however small the output (issue #453): with one,
@@ -1253,12 +1312,9 @@ impl Former<'_> {
         cells_out: &mut [(&mut [Complex<f32>], &mut [f32])],
     ) -> Result<(), String> {
         let (main, sel, nchan, ncorr) = (self.main, self.sel, self.nchan, self.ncorr);
-        let flag_row = bools(&main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
+        let flag_row = bools(main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
         let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
-        let mut data = complex_f32(
-            &main.read(&sel.data_column, start, count)?,
-            &sel.data_column,
-        )?;
+        let mut data = complex_f32(main.read(&sel.data_column, start, count)?, &sel.data_column)?;
         if let Some(g) = &sel.gains {
             if data.len() != count as usize * nchan * ncorr * 2 {
                 return err(format!(
@@ -1269,12 +1325,12 @@ impl Former<'_> {
             }
             apply_row_gains(g, main, start, keep, nchan, ncorr, &mut data)?;
         }
-        let flag = bools(&main.read("FLAG", start, count)?, "FLAG")?;
+        let flag = bools(main.read("FLAG", start, count)?, "FLAG")?;
         let weights = if sel.unit_weights {
-            vec![1.0f32; count as usize * nchan * ncorr]
+            F32Cells::Owned(vec![1.0f32; count as usize * nchan * ncorr])
         } else if self.weight_spectrum {
-            floats(
-                &main.read("WEIGHT_SPECTRUM", start, count)?,
+            float_cells(
+                main.read("WEIGHT_SPECTRUM", start, count)?,
                 "WEIGHT_SPECTRUM",
             )?
         } else {
@@ -1285,7 +1341,7 @@ impl Former<'_> {
                     full.extend_from_slice(row);
                 }
             }
-            full
+            F32Cells::Owned(full)
         };
         let cells = nchan * ncorr;
         if data.len() != count as usize * cells * 2
@@ -2129,6 +2185,26 @@ mod tests {
         assert_eq!(reorder_workers(1_024, 8), 2);
         assert_eq!(reorder_workers(511, 8), 1);
         assert_eq!(reorder_workers(0, 0), 1);
+    }
+
+    #[test]
+    fn f32_cells_are_the_bits_of_the_bytes() {
+        // Issue #464: aligned bytes are read in place, others converted; both
+        // give f32::from_ne_bytes's bits, and writes through either land.
+        let values: Vec<f32> = vec![1.5, -0.0, f32::NAN, f32::MIN_POSITIVE / 2.0, 3e38];
+        let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let bits = |c: &[f32]| c.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        let want: Vec<u32> = values.iter().map(|v| v.to_bits()).collect();
+        let mut raw = F32Cells::new(bytes.clone());
+        assert!(matches!(raw, F32Cells::Raw(_)) || bytes.as_ptr().align_offset(4) != 0);
+        assert_eq!(bits(&raw), want);
+        raw[1] = 2.0;
+        assert_eq!(raw[1], 2.0);
+        // A length that is not a multiple of four is converted, cut (the
+        // path misaligned bytes take; the allocator does not hand those out).
+        let cut = F32Cells::new(bytes[..bytes.len() - 1].to_vec());
+        assert!(matches!(cut, F32Cells::Owned(_)));
+        assert_eq!(bits(&cut), want[..want.len() - 1]);
     }
 
     #[test]
