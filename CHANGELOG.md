@@ -26,6 +26,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- MS reader (#461): boolean tiled columns (FLAG) read with rows in ascending order no longer go through the tile
+  cache: the bytes holding each piece's bits are read once and unpacked straight into the output, eight values at a
+  time. FLAG reads -57 to -61 % on dev-smoke (read calls, warm cache, nash); flag stage `read` 2.53 -> 2.13 s, apply
+  `apply_read` 2.63 -> 2.28 s (cut medians); outputs byte-identical on dev-smoke and dev-cal. Reads into reused buffers
+  (#460) were measured and dropped: peak RSS +0.3 to +1.0 GB per stage (`research/results/reader-reuse-2/`).
 - Flaky tests (#452, #449): `gemclean_memlimit::estimate_bounds_the_peak_and_changes_no_image` images 1024²
   instead of 256² and asserts that a modelled phase, not the read's measured peak, sets the estimate. At 256² a debug
   build's PSF pass peaked 5-7 % above its model, past the 3 % margin, and the read's run-to-run peak decided whether
