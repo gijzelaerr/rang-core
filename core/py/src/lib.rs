@@ -128,7 +128,7 @@ fn detach_kernel<R, F: FnOnce() -> R>(py: Python<'_>, f: F) -> R {
 /// `rang_core::pool`).
 #[pyfunction]
 fn kernel_threads(threads: usize) -> PyResult<()> {
-    rang_core::pool::set_threads(threads).map_err(PyRuntimeError::new_err)
+    rang_core::pool::set_threads(threads).map_err(pyo3::exceptions::PyRuntimeError::new_err)
 }
 
 /// `rang._core.kernel_pool_threads()`: the threads a calibration kernel of
