@@ -9,6 +9,17 @@ the release notes are the section of this file for that version.
 
 ## Unreleased
 
+- GeMClean read (issue #440): `read_ms` reads and forms the MS's row chunks on several workers into fixed places in
+  output arrays allocated once at their size (row masks read once, on the pool; chunks taken in row order; first
+  error in row order returned), and `-channel-range` / `-average-channels` compute each output cell on the pool.
+  Workers are the pool's threads, capped by 2 GiB of complex cells in flight and by the output's size (the read's
+  peak stays under twice the output). A source read through the extension and `-reorder`'s sink stay serial (#447).
+  Byte-identical against fb8aa11e: dev-img-3k and dev-smoke every FITS, MS file and report equal (the summaries
+  differ only in interpreter path and binary hash), and a unit test at 1 and 4 workers and the sink. dev-img-3k
+  (nash, shared 8 slots, cut timing): read 63.0 / 64.3 / 63.2 -> 15.5 / 14.7 s, image stage 1,040.7 / 1,037.7 /
+  1,043.1 -> 1,010.3 / 993.1 s, peak RSS unchanged (18.09 GB); dev-smoke's read is unchanged (6.5-6.7 -> 6.1-6.4 s),
+  as the output-size cap keeps its peak RSS at 1.69 GB (an uncapped build read 1.3 s at 2.3-2.6 GB)
+  (`research/results/gemclean-read-par/README.md`).
 - Apply (issue #441): the apply stage applies every target group that uses CASA tables, on disjoint fields, in one
   pass over the MS (`rang.applycal.applycal_groups`): per row chunk DATA and FLAG are read and the output column and
   FLAG written once for all groups, not once per group, and P's angle tables come from one metadata scan. Outputs are
