@@ -1,0 +1,6 @@
+2026-12-10T17:10:32+02:00 end main-1 read 21.348240741 s, wall 113.0 s (time 1:52.85), peak RSS 1432884 kB, FITS vs main-1 -
+2026-12-10T17:12:10+02:00 end branch-1 read 5.475685256 s, wall 96.3 s (time 1:36.22), peak RSS 1443764 kB, FITS vs main-1 equal
+2026-12-10T17:14:05+02:00 end main-2 read 22.008519488 s, wall 113.5 s (time 1:53.39), peak RSS 1432892 kB, FITS vs main-1 equal
+2026-12-10T17:15:44+02:00 end branch-2 read 5.478001238 s, wall 96.9 s (time 1:36.75), peak RSS 1438148 kB, FITS vs main-1 equal
+2026-12-10T17:17:38+02:00 end main-3 read 21.517629837 s, wall 112.6 s (time 1:52.49), peak RSS 1432220 kB, FITS vs main-1 equal
+2026-12-10T17:19:15+02:00 end branch-3 read 5.403043553 s, wall 95.6 s (time 1:35.52), peak RSS 1437696 kB, FITS vs main-1 equal
