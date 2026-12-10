@@ -47,6 +47,7 @@ for owner, name, tag in (
     (os, "replace", "os.replace"),
     (shutil, "rmtree", "rmtree"),
     (flagversions, "_fsync_dir", "fsync_dir"),
+    (flagversions, "_fsync_tree", "fsync_tree"),
     (flagversions, "_list", "list"),
     (flagversions, "_create", "create"),
     (flagversions, "_differs", "differs"),

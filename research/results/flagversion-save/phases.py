@@ -7,7 +7,8 @@ Columns (wall s): the apply command (/usr/bin/time), the flag backup
 (`flagversions.save`, all calls), of which the version table's creation
 (`_create`), the read-back (`_differs` on main, `_read_back` on the
 branch), the save's process CPU (all threads), the rename, directory fsync
-and list line, and the version's flushes; `WriteBack.begin` (the backup
+and list line (with the branch's fsync of the version's files), and the
+version's flushes; `WriteBack.begin` (the backup
 plus the open); the output column's `ensure_column`; the writer on the MS
 (`WriteBack.write` and `write_flags`, and the CPU of their putcols); the
 chunk loop's compute (worker thread); P's angles; peak RSS (GiB).
@@ -43,7 +44,14 @@ def main(root):
                 part(p, lambda k: k[-1] == "fv.create"),
                 part(p, lambda k: k[-1] in ("fv.differs", "fv.read_back")),
                 part(p, lambda k: k[-1] == "fv.save", 3),
-                part(p, lambda k: k[-1] in ("os.replace", "fv.fsync_dir", "fv.list")),
+                part(
+                    p,
+                    lambda k: (
+                        k[-1]
+                        in ("os.replace", "fv.fsync_dir", "fv.fsync_tree", "fv.list")
+                        and "fv.fsync_tree" not in k[:-1]
+                    ),
+                ),
                 part(p, lambda k: k[-1] == "flush" and "fv.save" in k),
                 part(p, lambda k: k[-1] == "wb.begin"),
                 part(p, lambda k: k[-1] == "wb.ensure_column"),
@@ -63,7 +71,7 @@ def main(root):
         )
     print(
         "arm | apply wall | fv.save | fv.create | read-back | fv.save CPU | "
-        "rename+list | fv flush | wb.begin | "
+        "sync+rename+list | fv flush | wb.begin | "
         "ensure_column | MS writes | putcol CPU | compute | angles | peak RSS GiB"
     )
     for r in rows:

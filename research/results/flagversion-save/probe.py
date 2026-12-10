@@ -77,6 +77,7 @@ for owner, name, tag, bt in (
     (flagversions, "_digest", "fv.digest", False),
     (flagversions, "_read_back", "fv.read_back", False),
     (flagversions, "_fsync_dir", "fv.fsync_dir", False),
+    (flagversions, "_fsync_tree", "fv.fsync_tree", False),
     (flagversions, "_list", "fv.list", False),
     (flagversions.os, "replace", "os.replace", False),
     (flagversions.os, "fsync", "os.fsync", False),
