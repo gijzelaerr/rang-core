@@ -342,3 +342,24 @@ scratch and S3L run for the first time. The edits were on disk and intact.
 - Not done: counting the compact convolvers' true sizes in the cache; an estimate E for the multiscale
   path; D; the validation of the estimate on nash.
 - Archive: [results/gemclean-mem-loop/](results/gemclean-mem-loop/) (runs, scripts, hashes).
+
+## 9. The bound test at 256² (2026-12-10, issue #452, post hoc)
+
+`estimate_bounds_the_peak_and_changes_no_image` was flaky. At its 256² image
+the estimate is short, and a measured peak decided whether that showed. In a
+debug build the 2n PSF pass peaked 5-7 % above its modelled bytes (62.5-63.7
+MB against 59.4-59.7 MB). That is about 4 MB of allocator and thread overhead
+that the per-pixel parts fitted in section 6 do not scale down to, and it is
+beyond the 3 % margin. The estimate's measured "read and weights" phase hid it
+whenever the read peaked higher (60.6-66.5 MB from run to run). On 9d2cbef3,
+19 of 36 debug runs failed on nash. In release builds, and since the parallel
+read (#440) in debug too, the read's peak set both the estimate and the peak,
+so the check compared a measurement with itself.
+
+The test now images 1024², where the PSF pass sets both (the estimate 26-32 MB
+above the peak in 187 runs, debug and release, nash and glacier). It also
+asserts that a modelled phase sets the estimate. The model, the margin and the
+refusals are unchanged. Not done: a fixed term for small images. Adding one to
+`with_margin` would move F1 at 16 threads (8.5) over the 8 GiB refusal, so that
+is left to the coordinator. Tables and scripts:
+[results/flaky-tests/](results/flaky-tests/).

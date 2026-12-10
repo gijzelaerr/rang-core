@@ -26,6 +26,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flaky tests (#452, #449): `gemclean_memlimit::estimate_bounds_the_peak_and_changes_no_image` images 1024²
+  instead of 256² and asserts that a modelled phase, not the read's measured peak, sets the estimate. At 256² a debug
+  build's PSF pass peaked 5-7 % above its model, past the 3 % margin, and the read's run-to-run peak decided whether
+  that showed (9d2cbef3, nash: 19 of 36 failed). In release, and since #440, the check compared the read's peak with
+  itself. At 1024² the estimate is 26-32 MB above the peak in 187 of 187 runs (nash and glacier, debug and release).
+  The estimate is unchanged. #449's vanished file was the MCP job's `.json.tmp`, already handled by #438 on main (the
+  failing run's branch predated it): no code change; `research/results/flaky-tests/README.md`.
 - Weekly GPU parity (owner's approval 2026-12-10): `tools/gpu_parity_weekly.py`, run on glacier by the Task Scheduler
   task `rang-gpu-parity-weekly` on Sundays at 22:00, refreshes a detached worktree to `origin/main`, runs
   `tools/gpu_parity.py` there (heavy lock and GPU booking as before) and logs to `outputs/gpu-parity/<date>.log`. Only
