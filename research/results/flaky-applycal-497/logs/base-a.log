@@ -1,0 +1,45 @@
+iteration 0 done, 3 s, fails 0
+iteration 10 done, 28 s, fails 0
+iteration 20 done, 51 s, fails 0
+iteration 30 done, 73 s, fails 0
+iteration 40 done, 96 s, fails 0
+iteration 50 done, 119 s, fails 0
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_tasks.py", line 150, in run
+    with core_ms.open_table(spec.ms) as reader:
+         ~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_ms.py", line 165, in open_table
+    return Table(path)
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_ms.py", line 66, in __init__
+    self._table = core.extension().MsTable(str(self.path))
+                  ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+OSError: <work>\a\it59\True\x.ms: io: The system cannot find the file specified. (os error 2)
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\stress497.py", line 86, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\stress497.py", line 50, in main
+    out, cols, tasks = T._run(ms, paths, one_pass, processes, existing, **kw)
+                       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\tests\test_applycal_groups.py", line 61, in _run
+    out = applycal.applycal_groups(ms, groups, chunk_rows=7, executor=ex, **kw)
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\applycal.py", line 911, in applycal_groups
+    for part in partials:
+                ^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_tasks.py", line 883, in map
+    yield pending.popleft().result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+OSError: <work>\a\it59\True\x.ms: io: The system cannot find the file specified. (os error 2)

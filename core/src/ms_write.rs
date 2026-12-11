@@ -4478,7 +4478,10 @@ impl TsmW {
     /// A header whose bytes are those already in the file (a put into
     /// existing tiles) is not written again (#491), except in a MultiFile
     /// table, whose log records every header write. The manager still
-    /// reports the change (the sync record counts it).
+    /// reports the change (the sync record counts it). This also closes a
+    /// Windows race (#497): a reader in another process (a worker of
+    /// `core_tasks.Executor`) that opens the header while a rename replaces
+    /// it can find no file, and every chunk write used to replace it.
     fn flush(&mut self) -> Result<bool> {
         // The cubes' caches in order (`flushCaches`), then what is left.
         for c in 0..self.h.cubes.len() {

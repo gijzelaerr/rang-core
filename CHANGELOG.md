@@ -52,6 +52,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Table writer (issue #497): the flaky `test_one_pass_equals_one_call_per_group[2-False-True]` was a Windows race:
+  each flush replaced a written tiled manager's header file (`table.f<N>`) by a rename, and a process-pool worker of
+  apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
+  stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
+  tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
 - GeMClean PSF (issue #498): the 2n PSF pass grids the plane group two w-planes at a time instead of four, in the
   group's own tasks (`wgridder::vis2dirty_multi_held`), so every bit is the same; on dev-smoke field 3 every FITS is
   unchanged, the PSF phase's peak heap falls 1.79 -> 1.44 GB (Stokes I) and 1.40 -> 1.04 GB (IQUV `-reorder`), and
