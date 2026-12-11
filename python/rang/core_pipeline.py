@@ -2880,6 +2880,13 @@ def _calibrate_chain_summary(
             **(executor_record or {}),
         },
     }
+    fluxscale = {
+        step["name"]: step["fluxscale"]
+        for step in steps
+        if "fluxscale" in step and "name" in step
+    }
+    if fluxscale:  # issue #473: the F terms' fluxscale, one key per term
+        summary["fluxscale"] = fluxscale
     if refant_auto is not None:
         summary["refant_auto"] = refant_auto
     if residual is not None:

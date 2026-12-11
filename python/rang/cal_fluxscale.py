@@ -31,7 +31,6 @@ write past its coefficient matrix).
 """
 
 import copy
-import math
 from pathlib import Path
 
 import numpy as np
@@ -412,20 +411,50 @@ def bootstrap(
 
 def summary(record):
     """The fitted flux density and spectral index of each transfer field,
-    as plain numbers (for receipts and logs)."""
+    as plain numbers (for receipts and logs), with each window's flux
+    density, error and solution count (CASA's `fluxd`, `fluxdErr` and
+    `numSol`, Stokes I).
+
+    `record` mirrors CASA's return dictionary, which pre-fills `spidx` with
+    zeros and leaves `fitFluxdErr` 0 when no spectral fit ran (one valid
+    window; issue #473). Here `spectral_index` is None unless the fit had
+    order 1 or more, the fitted values are None when no window gave a flux
+    density, and with one valid window the flux error is that window's
+    `fluxdErr` (the fitted flux density is that window's `fluxd`)."""
+    rang = record.get("rang", {})
+    orders = {str(f): int(o) for f, o in rang.get("fit_order", {}).items()}
+    ok = rang.get("ok")
     out = {}
     for key, entry in record.items():
         if not key.isdigit():
             continue
+        windows = [int(w) for w in record["spwID"]]
+        valid = (
+            [w for w in windows if bool(ok[w, int(key)])] if ok is not None else []
+        )
+        order = orders.get(key)
         spix = np.asarray(entry["spidx"], float)
+        fitted = order is not None
+        if not fitted:
+            flux_err = None
+        elif len(valid) == 1:
+            flux_err = float(entry[str(valid[0])]["fluxdErr"][0])
+        else:
+            flux_err = float(entry["fitFluxdErr"])
         out[entry["fieldName"]] = {
-            "fitted_flux_jy": float(entry["fitFluxd"]),
-            "fitted_flux_err_jy": float(entry["fitFluxdErr"]),
-            "reference_frequency_hz": float(entry["fitRefFreq"]),
-            "spectral_index": float(spix[1]) if len(spix) > 1 else math.nan,
-            "per_window_flux_jy": [
-                float(entry[str(w)]["fluxd"][0]) for w in record["spwID"]
+            "fitted_flux_jy": float(entry["fitFluxd"]) if fitted else None,
+            "fitted_flux_err_jy": flux_err,
+            "reference_frequency_hz": float(entry["fitRefFreq"]) if fitted else None,
+            "fit_order": order,
+            "valid_windows": len(valid),
+            "spectral_index": (
+                float(spix[1]) if fitted and order >= 1 and len(spix) > 1 else None
+            ),
+            "per_window_flux_jy": [float(entry[str(w)]["fluxd"][0]) for w in windows],
+            "per_window_flux_err_jy": [
+                float(entry[str(w)]["fluxdErr"][0]) for w in windows
             ],
+            "per_window_num_sol": [int(entry[str(w)]["numSol"][0]) for w in windows],
         }
     return out
 
