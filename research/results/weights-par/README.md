@@ -37,6 +37,8 @@ profile") had been seen, before any run of this session's timing block.
   (about 15 s, `research/tool-timings.md`, #440 and #453 rows).
 - Otherwise it is pushed as a null result.
 
+(Committed in a759750f before the timing block's results were read.)
+
 ## Earlier profile (previous session, one run per arm, not this block)
 
 Profiling builds of main 135d3a53 and of 135d3a53 + 1feb25c1, each with only
@@ -56,6 +58,86 @@ lines beyond the commit are timers and prints), GeMClean on dev-img-3k
 the two runs equal (`cmp`). Their read times (157 s and 6.6 s) and walls
 reflect the page cache, not the change, and are not used.
 
-## Results
+## Runs (this session, 2026-12-11, host nash)
+
+`nash.sh` and `drive.sh` in run root `~/rang-data/outputs/20261210-weights-par`
+(removed afterwards). Arms: main 517f1151; branch f4b8d5de (1feb25c1 with
+origin/main 517f1151 merged in). Release wheels (`maturin 1.16.0`, `--locked`)
+into one venv per arm. Every run under `heavy_lock.py run --slots 8 --mem 16`
+(dev-img-3k: `--mem 24`), nice 19, ionice -c3, `--threads 8`. Another user
+job (8 slots) shared the host for part of the dev-img-3k block; load 4-8 at
+its end. Receipts in `nash/`: `bench.json`, the bench logs and each run's
+GeMClean `image-report.json`, `unit.log`, the uniform runs' logs, reports and
+FITS SHA-256 list, `drive.log`, and the earlier profile's logs and patches
+(`nash/prof/`).
+
+## Identity
+
+- `cargo test --release --locked --lib weights::` on nash:
+  `parallel_passes_equal_serial_bit_for_bit ... ok`, 9 of 9 passed (grid
+  cells, total, rank-filtered and tapered grids, every looked-up weight, at
+  1, 2 and 8 threads; Briggs, uniform, natural; blocks of 1, 7, 1,000 and
+  2^20 samples).
+- GeMClean `-weight uniform` on a copy of dev-smoke (field 3, 1,536² at 6″,
+  2 channels joined, `-niter 2000 -auto-threshold 3`): all 15 FITS equal
+  (`cmp`, and `nash/uniform-sha256.txt`: 15 hashes, each twice).
+- `tools/dev_bench.py dev-smoke` (whole chain, image with D's Briggs 0.5):
+  `differences` only `image/summary.json` and `selfcal/summary.json`, which
+  name the venv and the binary's SHA-256; equal after that normalisation
+  (`summary_equal.py`, copied from gemclean-read-floor). All 18 image and 76
+  selfcal hashes equal.
+- `tools/dev_bench.py dev-img-3k` (3,072², 8 channels, D's multiscale):
+  every branch run against main-1: only `image/summary.json`, equal after
+  normalisation; all 48 image hashes equal. main-2 and main-3: `[]`.
+- Output-hash gate: in the quick check below.
+
+## Timing (cut timings, nash shared)
+
+dev-img-3k, interleaved M1 B1 B2 M2 M3 B3, GeMClean report `seconds`:
+
+| run | weights s | GeMClean wall s | image stage s (bench) |
+| --- | --- | --- | --- |
+| main-1 | 33.53 | 997.1 | 1,009.5 |
+| branch-1 | 29.26 | 972.7 | 986.1 |
+| branch-2 | 29.39 | 970.9 | 984.9 |
+| main-2 | 30.51 | 973.4 | 985.9 |
+| main-3 | 30.33 | 972.1 | 984.8 |
+| branch-3 | 24.19 | 963.7 | 975.9 |
+
+- Weights phase median 30.51 -> 29.26 s (-1.25 s, -4 %); branch median below
+  main's lowest run (30.33 s), so the rule's "pays" holds, by 1.07 s.
+- Share of imaging: the weights phase is 3.1 % of GeMClean's wall on main
+  (30.5 of 973 s) and 3.0 % on the branch. Wall median 973.4 -> 970.9 s and
+  image stage 985.9 -> 984.9 s: within run-to-run noise (main's own spread
+  is 25 s).
+- Peak RSS 18.08-18.09 GB in both arms (unchanged).
+- dev-smoke (one run per arm): weights 2.59 -> 1.82 s, GeMClean wall 56.4 /
+  56.5 s. Uniform on dev-smoke: weights 2.77 -> 1.97 s, wall 29.6 -> 28.0 s.
+- The gain is far smaller than the earlier profile's (37.4 -> 28.0 s). That
+  profile was one run per arm on an older main (135d3a53) with `-niter 0`.
+  This block's main is faster (about 30.5 s), and the three passes are only
+  part of the phase: `gridding_weights_tapered` spends about 5.6 s outside
+  them and the per-group split about 17 s (profile). The `grid_rows` scatter
+  costs 18.7 CPU s at 8 threads for 4.3 s wall, because every band scans the
+  whole block.
+
+## Quick check
 
 (pending)
+
+## Verdict
+
+Kept: byte-identical everywhere it was checked. The weights phase is 1.25 s
+(4 %) faster at the median on dev-img-3k, passing the rule written
+beforehand by 1.07 s. The image-stage gain is not resolved, and the phase is
+3 % of imaging, so the most it could ever save is about 3 %.
+
+## For the coordinator
+
+- Open in #470: `apply_tapers` (0.000 s with no taper set) and
+  `stokes_i_from_linear` are still serial. The phase's larger costs are
+  outside the three passes: the per-group channel split in
+  `gemclean/cli.rs::split_channels` (about 17 s of the about 30 s on
+  dev-img-3k, profile) and the rest of `gridding_weights_tapered`.
+- `grid_rows`' band scan costs CPU that grows with the thread count. A
+  stable counting sort of cell indices by band would bound it.

@@ -36,6 +36,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean imaging weights (issue #470): `grid_rows`, `rank_filter` and `lookup_rows` in `core/src/weights.rs` run
+  on the thread pool; every grid cell, the total and every looked-up weight equal the serial loops bit for bit at 1, 2
+  and 8 threads, and every FITS of dev-smoke (Briggs and uniform) and dev-img-3k is unchanged. dev-img-3k weights phase
+  median 30.5 -> 29.3 s (3 % of GeMClean's wall; the wall is within noise; cut timings on nash,
+  `research/results/weights-par/README.md`).
 - Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
   write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
   takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from
