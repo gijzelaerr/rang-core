@@ -1,0 +1,4 @@
+/home/gijs/rang-data/outputs/20261210-weights-par/uniform/dev-smoke.ms: 148428 rows (DATA, field 3), 256 channels into 2 output channels, MF weighting, joined, 0.77 s read, 1.97 s weights
+gemclean cycle 1: peak 4.5883e-2, threshold 2.9000e-2, 2000 components so far, 10.8 s
+joined: 2000 components, 1 major cycles, 4 resyncs, stop Components; Q/Q0 9.9945e-1
+wall 27.95 s

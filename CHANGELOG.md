@@ -52,6 +52,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean imaging weights (issue #470): `grid_rows`, `rank_filter` and `lookup_rows` in `core/src/weights.rs` run
+  on the thread pool; every grid cell, the total and every looked-up weight equal the serial loops bit for bit at 1, 2
+  and 8 threads, and every FITS of dev-smoke (Briggs and uniform) and dev-img-3k is unchanged. dev-img-3k weights phase
+  median 30.5 -> 29.3 s (3 % of GeMClean's wall; the wall is within noise; cut timings on nash,
+  `research/results/weights-par/README.md`).
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
