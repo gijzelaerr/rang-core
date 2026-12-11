@@ -1,0 +1,27 @@
+2026-12-11T11:07:56Z load 13.57 10.04 8.05 check: cgroup 0::/user.slice/user-1069.slice/session-49244.scope ionice idle
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+TypeError: run_stage() takes 7 positional arguments but 8 were given
+2026-12-11T11:07:56Z load 13.57 10.04 8.05 start m0
+2026-12-11T11:15:58Z load 15.66 14.96 11.14 end m0 rc 0 482 s
+2026-12-11T11:15:58Z load 15.66 14.96 11.14 start n1
+2026-12-11T11:23:57Z load 18.89 15.76 12.71 end n1 rc 0 479 s
+2026-12-11T11:23:57Z load 18.89 15.76 12.71 start s1
+2026-12-11T11:32:01Z load 14.76 13.92 12.91 end s1 rc 0 484 s
+2026-12-11T11:32:01Z load 14.76 13.92 12.91 start n2
+2026-12-11T11:40:05Z load 13.98 15.72 14.48 end n2 rc 0 484 s
+2026-12-11T11:40:05Z load 13.98 15.72 14.48 start s2
+2026-12-11T11:48:34Z load 14.23 12.51 13.15 end s2 rc 0 509 s
+2026-12-11T11:48:34Z load 14.23 12.51 13.15 start n3
+2026-12-11T11:56:43Z load 9.48 10.70 12.20 end n3 rc 0 489 s
+2026-12-11T11:56:43Z load 9.48 10.70 12.20 start s3
+2026-12-11T12:04:52Z load 9.10 11.36 12.10 end s3 rc 0 489 s
+2026-12-11T12:04:52Z load 9.10 11.36 12.10 start pn
+2026-12-11T12:08:49Z load 9.21 11.04 11.88 noise start pn
+2026-12-11T12:08:57Z load 10.15 11.21 11.93 noise end pn
+2026-12-11T12:09:38Z load 9.05 10.86 11.78 end pn rc 0 286 s
+2026-12-11T12:09:38Z load 9.05 10.86 11.78 start ps
+2026-12-11T12:13:38Z load 7.25 9.77 11.19 noise start ps
+2026-12-11T12:13:46Z load 6.83 9.59 11.12 noise end ps
+2026-12-11T12:14:37Z load 5.57 8.82 10.77 end ps rc 0 299 s
+2026-12-11T12:14:37Z load 5.57 8.82 10.77 driver end

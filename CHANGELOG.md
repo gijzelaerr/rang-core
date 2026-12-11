@@ -52,6 +52,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `tools/dev_bench.py` (issue #494): each stage's record holds its CPU seconds and I/O wait (cgroup and host PSI
+  `io.pressure`, sampled D-state time), GB read and written and the host's dirty memory; a stage that waited over 2 s
+  and 10 % of its wall gets a `note`, and `--expect` prints wall, CPU and wait of both arms. `--sync` (off by default)
+  flushes the file system before each stage. On nash three of 18 dev-smoke stage runs were 11-20 s slow at equal CPU,
+  each with a matching I/O wait, two of them with `--sync`; hashes unchanged (0 differences in 8 arms).
+  `research/results/dev-bench-iowait-494/`.
 - GeMClean read memory (issue #489): when #453's floor, not the output's size, sets the in-memory read's workers,
   they read ranges of the chunks the output allows (one on small reads) instead of a whole chunk each. FITS
   byte-identical (dev-smoke field 3, Stokes I `-no-reorder` and IQUV `-reorder`, 2 runs each). `gemclean_memory`
