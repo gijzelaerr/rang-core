@@ -86,7 +86,8 @@ Wall s / CPU s / cgroup I/O wait s per stage:
 4. **Provoked writer, weak.** The 6 GB writer finished in 6.2-6.4 s (about
    1 GB/s), much faster than the disk saturation planned, so it barely
    touched pn's apply (1.1 s wait). ps's apply ran 27.9 s (+9.8 s over the
-   18.1 s median) with 6.6 s wait and was noted. Whether `--sync` changes the effect
+   18.1 s median) with 6.6 s wait and was noted. Whether `--sync`
+   changes the effect
    of a concurrent writer is not separable from this one pair.
 
 ## 4. How to read a dev_bench timing now
