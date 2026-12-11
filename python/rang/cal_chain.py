@@ -981,7 +981,10 @@ def run(
     table copied, CARACal's primary G) and `smodel`. A has `tables` (names,
     see `a_tables`), `gainfield` (one per table), `strategies` (parsed
     Tricolour steps) and optionally `interp` (one CASA interp string for
-    every table, default `linear`; issue #446). Gpol, KCROSS, Xf and Df (task C6w, `rang.cal_pol`,
+    every table, default `linear`; issue #446; `rang-core calibrate` gives
+    an A term without one the section's own mode,
+    `core_pipeline.section_interp`, issue #493) and `interp_from`
+    (recorded in the step). Gpol, KCROSS, Xf and Df (task C6w, `rang.cal_pol`,
     research/c6w-polwire.md) have the K, G, B keys (KCROSS and Xf ignore
     `refant`, Xf `minsnr` and `minblperant`) and `parang`, `frame`,
     `receptor_angle` and optionally `model_column` (overrides
@@ -1211,6 +1214,8 @@ def run(
                     )
                     if term.get("interp"):
                         step["interp"] = mode
+                    if term.get("interp_from"):  # issue #493: the section's mode
+                        step["interp_from"] = term["interp_from"]
                     if k_alone(kinds):
                         step["warning"] = K_ALONE
                     steps.append(step)

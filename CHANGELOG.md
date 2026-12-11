@@ -11,6 +11,18 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate (issue #493): a `type: A` term without `interp` applies with the section's own mode: when every table
+  the terms before it in the section pre-apply has one `interp` (an empty `interp` counts as `linear`), A uses that
+  one, else `linear` as before. With Gsec and F pre-applying K and B with `linearvalid`, the A step between them
+  applied with CASA's `linear` and, with applymode calflag, wrote `linear`'s flags around a flagged K, B or Gsec
+  solution into FLAG; F then solved on them, so an antenna flagged in one fcal interval was flagged at every gcal
+  time in F (and an all-flagged interval left F with no solutions), while Gsec, before A, interpolated past it.
+  F's own pre-apply was never the cause: it passes `cal_gain.gaincal` the same tables and interp as Gsec. **Results
+  change only for a section whose pre-applies all use one non-`linear` mode** and whose A term sets no `interp`;
+  the step then records `interp_from: section`. Sections left at `linear` (every shipped example and gate
+  configuration) resolve to the same terms as before; no gate reference moved. An explicit A `interp` still wins.
+  The default stays CASA's `linear` (owner decision on #446). Fixture and checks:
+  `research/results/f-preapply-flags/README.md`, `tests/test_f_preapply_flags.py`.
 - Calibrate and selfcal time averaging (issue #468): the weighted sums of `calibrate.average_time` and
   `selfcal.average_time` add each source row to its averaged row's running sum in turn, instead of reducing each read
   block's rows pairwise first. Results no longer depend on `data.memory_limit_gb` (which sets the read block): dev-cal

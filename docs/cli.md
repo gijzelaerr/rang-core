@@ -541,7 +541,7 @@ run:
 #   minsnr: null  # overrides calibrate.minsnr
 #   minblperant: null  # overrides calibrate.minblperant
 #   preapply: []  # terms applied while solving, by name
-#   interp: []  # per pre-applied term: linear, nearest, linearvalid or nearestvalid (optionally <time>,<freq>); A: one, for every table it applies (default linear)
+#   interp: []  # per pre-applied term: linear, nearest, linearvalid or nearestvalid (optionally <time>,<freq>); A: one, for every table it applies (default: the one mode of every table pre-applied in the section before it, else linear)
 #   gainfield: []  # per pre-applied term: a field, nearest or empty
 #   fillgaps: null  # B: channels bridged (CARACal: 70)
 #   solnorm: null  # B: normalise

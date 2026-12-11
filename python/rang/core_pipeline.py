@@ -2465,6 +2465,7 @@ def chain_terms(config, info, config_path):
     for section in ("primary", "secondary"):
         block = cal[section]
         history = []
+        first = len(terms)  # this section's terms are terms[first:]
         for term in block["terms"]:
             fields = resolve_fields(
                 term["field"] or block["field"], config, info, f"calibrate.{section}"
@@ -2492,6 +2493,11 @@ def chain_terms(config, info, config_path):
                 }
                 if term.get("interp"):  # issue #446: one mode for every table
                     a_term["interp"] = term["interp"][0]
+                else:  # issue #493: the section's own mode, when it has one
+                    mode = section_interp(terms[first:])
+                    if mode != "linear":
+                        a_term["interp"] = mode
+                        a_term["interp_from"] = "section"
                 terms.append(a_term)
                 continue
             for pre in term["preapply"]:
@@ -2540,6 +2546,31 @@ def chain_terms(config, info, config_path):
                 fields_of[name] = sorted(set(fields) | set(fields_of[spec["base"]]))
     terms += polcal_terms(config, info, types, primary_model)
     return terms
+
+
+def section_interp(before):
+    """The interp an A term without its own applies with (issue #493,
+    research/results/f-preapply-flags/README.md): the one interp every
+    pre-applied table of the section's solve terms `before` it was
+    interpolated with (an empty `interp` is `linear` per table, as the
+    solves read it; entries compared as parsed, so `linearvalid` and
+    `linearvalid,linear` agree), or `linear` when they differ or nothing is
+    pre-applied. The A step's flags (applymode calflag) are what the
+    section's later solves see, so it interpolates as those solves do: a
+    section whose solves all pre-apply with `linearvalid` does not get CASA
+    `linear`'s flags from its A step. An all-linear section is unchanged."""
+    from . import cal_apply
+
+    seen = {}
+    for term in before:
+        if term["type"] == "A":
+            continue
+        pre = term.get("preapply") or []
+        for mode in term.get("interp") or ["linear"] * len(pre):
+            seen.setdefault(cal_apply.parse_interp(mode), mode)
+    if len(seen) != 1 or cal_apply.parse_interp("linear") in seen:
+        return "linear"
+    return next(iter(seen.values()))
 
 
 def _add_selection(spec, term):

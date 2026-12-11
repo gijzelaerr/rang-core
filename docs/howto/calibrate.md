@@ -127,6 +127,14 @@ takes one entry for every table it applies:
       - {type: A, name: A, interp: [linearvalid]}
 ```
 
+An A term without `interp` takes the section's mode: when every table the
+terms before it in the section pre-apply has the same `interp` (an empty
+`interp` counts as `linear`), A applies with that one; otherwise, and in a
+section that leaves `interp` at `linear`, with `linear`. A writes its flags
+into the MS, so with `linear` it would flag, next to a flagged K, B or Gsec
+solution, the rows that the later terms (F after Gsec) solve on, even though
+those terms pre-apply with `linearvalid` (issue #493).
+
 `calibrate.model.source` also takes `manual` (Stokes I, Q, U, V, spectral
 index, polarisation fraction, angle and rotation measure at a reference
 frequency), `lsm` (a Tigger sky model) or `column` (an existing model column).
