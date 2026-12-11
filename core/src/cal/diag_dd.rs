@@ -98,8 +98,6 @@ pub enum DirectionUpdate {
 
 /// Trend above which `finalize_gain_flags` hard-flags a gain.
 const TREND_LIMIT: f64 = 1e-6;
-/// `invert` (non-generalised): no update below this determinant.
-const DET_LIMIT: f64 = 1e-6;
 /// Iterations each interval runs between two global stop tests.
 const EPOCH: usize = 8;
 
@@ -275,6 +273,11 @@ struct GainState {
     jhr_r: [f64; 2],
     update_r: [f64; 2],
     flag: i8,
+    /// The largest `w |m_d|^2` of the parallel hands of the
+    /// gain's unflagged cells (positive and finite; 0 for none), with `m_d`
+    /// the model of the gain's direction: the scale of `diag::det_limit`
+    /// (`diag_complex`) and of the CG threshold (`phase`), issue #501.
+    wscale: f64,
 }
 
 const FRESH: GainState = GainState {
@@ -290,6 +293,7 @@ const FRESH: GainState = GainState {
     jhr_r: [0.; 2],
     update_r: [0.; 2],
     flag: 1,
+    wscale: 0.,
 };
 
 /// The kernel and its options, as `run_interval` needs them.
@@ -308,9 +312,10 @@ struct CellRef {
 
 /// The unflagged cells of every interval in the serial sweep's order, and
 /// `init_flags`: every direction's gain of an antenna an unflagged cell
-/// involves starts unflagged.
+/// involves starts unflagged. Also each gain's `GainState::wscale`.
 fn interval_cells(
     problem: &Problem,
+    models: &[f32],
     ndir: usize,
     flags_cell: &[bool],
     states: &mut [GainState],
@@ -344,8 +349,11 @@ fn interval_cells(
                     if !flags_cell[cell] {
                         cells.push(CellRef { cell, p, q });
                         for d in 0..ndir {
-                            chunk[p as usize * ndir + d].flag = 0;
-                            chunk[q as usize * ndir + d].flag = 0;
+                            let w = cell_wscale(problem, models, ndir, cell, d);
+                            for a in [p as usize * ndir + d, q as usize * ndir + d] {
+                                chunk[a].flag = 0;
+                                chunk[a].wscale = chunk[a].wscale.max(w);
+                            }
                         }
                     }
                 }
@@ -353,6 +361,19 @@ fn interval_cells(
             cells
         })
         .collect()
+}
+
+/// The scale one cell gives its two gains of direction `d` (issue #501):
+/// the larger of its parallel hands' `w |m_d|^2` (its term of direction
+/// d's `J^H J` at unit gains) that is positive and finite, 0 for none.
+fn cell_wscale(problem: &Problem, models: &[f32], ndir: usize, cell: usize, d: usize) -> f64 {
+    let base = 8 * (cell * ndir + d);
+    let m = jones::from_f32(&models[base..base + 8]);
+    [(0usize, 0usize), (3, 3)]
+        .into_iter()
+        .map(|(k, c)| f64::from(problem.weights[4 * cell + k]) * m[c].norm2())
+        .filter(|x| x.is_finite() && *x > 0.)
+        .fold(0., f64::max)
 }
 
 /// `compute_jhwj_jhwr_elem` of `diag_complex` (four correlations, lop = I).
@@ -405,8 +426,22 @@ fn elem_phase(
 }
 
 /// Generalised `invert`: conjugate gradients on the real 2x2 system,
-/// warm-started from `x`, at most two steps (as `diag`).
-fn conjugate_gradient(a: &[f64; 4], b: &[f64; 2], x: &mut [f64; 2]) -> Result<(), Error> {
+/// warm-started from `x`, at most two steps (as `diag`). The stopping
+/// threshold on `r^T r` is QuartiCal's `1e-30` when the gain's scale
+/// (`GainState::wscale`) is 1 or more (or 0), `1e-30 * wscale^2` below 1,
+/// as `r^T r` scales with the weights squared (issue #501: the absolute
+/// threshold changed DD `phase` solutions under weights times 2^-39).
+fn conjugate_gradient(
+    a: &[f64; 4],
+    b: &[f64; 2],
+    x: &mut [f64; 2],
+    wscale: f64,
+) -> Result<(), Error> {
+    let tolerance = if wscale > 0. && wscale < 1. {
+        CG_TOLERANCE * wscale * wscale
+    } else {
+        CG_TOLERANCE
+    };
     let mat_vec = |v: &[f64; 2]| [a[0] * v[0] + a[1] * v[1], a[2] * v[0] + a[3] * v[1]];
     let dot = |u: &[f64; 2], v: &[f64; 2]| u[0] * v[0] + u[1] * v[1];
     let ax = mat_vec(x);
@@ -428,7 +463,7 @@ fn conjugate_gradient(a: &[f64; 4], b: &[f64; 2], x: &mut [f64; 2]) -> Result<()
             r[i] -= alpha * ap[i];
         }
         let r_next = dot(&r, &r);
-        if r_next < CG_TOLERANCE {
+        if r_next < tolerance {
             break;
         }
         let beta = r_next / r_k;
@@ -573,7 +608,7 @@ fn gauss_seidel_sweep(
             elem_complex(&rop_qp[d], &w, &wr_qp, &mut sq.jhr, &mut sq.jhj);
         }
         for state in states.iter_mut().skip(d).step_by(ndir) {
-            let update = update_complex(&state.jhj, &state.jhr)?;
+            let update = update_complex(&state.jhj, &state.jhr, state.wscale)?;
             if state.flag == 1 {
                 state.gain = [ONE, ONE];
             } else {
@@ -587,10 +622,14 @@ fn gauss_seidel_sweep(
     Ok(())
 }
 
-/// Non-generalised `invert` then `v1_imul_v2(b, x, x)` on the diagonal.
-fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2]) -> Result<[C64; 2], Error> {
+/// Non-generalised `invert` then `v1_imul_v2(b, x, x)` on the diagonal,
+/// with `diag`'s determinant limit relative to the gain's scale below 1
+/// (`diag::det_limit`; QuartiCal's absolute `1e-6` otherwise; issue #501).
+fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2], wscale: f64) -> Result<[C64; 2], Error> {
     let det = jhj[0] * jhj[1] - C64::ZERO * C64::ZERO;
-    if det.re < DET_LIMIT {
+    // `det.re <= 0` adds nothing at QuartiCal's limit; below it (a limit
+    // that underflows to 0) it keeps a zero determinant from dividing.
+    if det.re < crate::cal::diag::det_limit(wscale) || det.re <= 0. {
         return Ok([C64::ZERO; 2]);
     }
     let x0 = divide(jhj[1], det)?;
@@ -613,7 +652,7 @@ fn step_gain(
 ) -> Result<(bool, bool), Error> {
     match kind {
         Kind::DiagComplex => {
-            let update = update_complex(&state.jhj, &state.jhr)?;
+            let update = update_complex(&state.jhj, &state.jhr, state.wscale)?;
             if !pinned {
                 if state.flag == 1 {
                     state.gain = [ONE, ONE];
@@ -627,7 +666,12 @@ fn step_gain(
             Ok(flag_ladder(state, loop_idx, stop2, NUMBNESS))
         }
         Kind::Phase => {
-            conjugate_gradient(&state.jhj_r, &state.jhr_r, &mut state.update_r)?;
+            conjugate_gradient(
+                &state.jhj_r,
+                &state.jhr_r,
+                &mut state.update_r,
+                state.wscale,
+            )?;
             if !pinned {
                 if state.flag == 1 {
                     state.params = [0., 0.];
@@ -825,6 +869,7 @@ pub fn solve(problem: &Problem, ndir: usize, settings: &Settings) -> Result<Solu
     } else {
         interval_cells(
             problem,
+            models,
             ndir,
             &crate::solve::data_flags(problem),
             &mut states,
@@ -1312,6 +1357,54 @@ mod tests {
             }
             if (g % width) / ndir == 0 {
                 assert!(gain.iter().all(|h| h.im.abs() < 1e-12));
+            }
+        }
+    }
+
+    /// Issue #501 (as #427 for `diag`): a power-of-two weight scale gives the
+    /// unit-weight solution bit for bit, for every kernel and update (`phase`
+    /// above a scale of 1: within rounding); the absolute determinant limit
+    /// left DD gains at 1 under weights times 2^-39, and the absolute CG
+    /// threshold changed DD `phase` gains in their last bits.
+    #[test]
+    fn the_weights_scale_leaves_the_solution() {
+        let ndir = 3;
+        let phase = |last| Settings {
+            kind: Kind::Phase,
+            phase_last_direction_gain: last,
+            ..Settings::default()
+        };
+        for settings in [
+            Settings::default(),
+            gauss_seidel(),
+            phase(true),
+            phase(false),
+        ] {
+            let s = sim(ndir);
+            let want = solve(&problem(&s, &s.models), ndir, &settings).unwrap();
+            assert!(want.gains.iter().any(|g| g[0] != ONE), "{settings:?}");
+            for scale in [2f32.powi(-39), 2f32.powi(-100), 2f32.powi(40)] {
+                let mut t = sim(ndir);
+                for w in t.weights.iter_mut() {
+                    *w *= scale;
+                }
+                let got = solve(&problem(&t, &t.models), ndir, &settings).unwrap();
+                assert_eq!(got.flags, want.flags, "{settings:?} {scale}");
+                assert_eq!(got.iterations, want.iterations, "{settings:?} {scale}");
+                if settings.kind == Kind::Phase && scale > 1. {
+                    // Above a scale of 1 the CG threshold stays QuartiCal's
+                    // absolute 1e-30 (as `diag::det_limit`), so the second
+                    // CG step may run where it did not: rounding only.
+                    let worst = got
+                        .gains
+                        .iter()
+                        .zip(&want.gains)
+                        .flat_map(|(g, w)| (0..2).map(move |h| (g[h] - w[h]).norm2().sqrt()))
+                        .fold(0., f64::max);
+                    assert!(worst < 1e-12, "{settings:?} {scale}: {worst}");
+                } else {
+                    assert_eq!(got.gains, want.gains, "{settings:?} {scale}");
+                }
             }
         }
     }

@@ -361,7 +361,7 @@ pub(crate) fn note_wscale(problem: &Problem, cells: &[CellRef], states: &mut [Ga
 /// solve depends neither on the weights' scale nor on the model's (CASA's
 /// solver has no absolute limit: `VisCalSolver2::solveGradHess` skips only
 /// a zero Hessian). A scale of 1 or more gives QuartiCal's limit unchanged.
-fn det_limit(wscale: f64) -> f64 {
+pub(crate) fn det_limit(wscale: f64) -> f64 {
     if wscale > 0. && wscale < 1. {
         DET_LIMIT * wscale * wscale
     } else {
