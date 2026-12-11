@@ -807,6 +807,16 @@ fn read_ms_sink(
         let mut one = |c: &[StokesI]| f(&c[0]);
         return read_pols_sink(path, sel, &[sel.polarization], &mut one, workers);
     }
+    read_in_memory(path, sel, workers.map(|w| (w, u64::MAX)))
+}
+
+/// [`read_ms`]: `force`, the ranges formed at once and their rows, in place
+/// of [`read_workers`]' and [`read_ranges`]' (tests).
+fn read_in_memory(
+    path: &Path,
+    sel: &Selection,
+    force: Option<(usize, u64)>,
+) -> Result<StokesI, String> {
     let opened = Opened::open(path)?;
     let main = opened.main();
     let nrows = main.nrows();
@@ -867,18 +877,36 @@ fn read_ms_sink(
         .map(|m| m.iter().filter(|&&k| k).count())
         .collect();
     let rows: usize = kept.iter().sum();
-    let workers = if !table {
-        1
-    } else if let Some(w) = workers {
-        w.clamp(1, chunks.len().max(1))
+    let (workers, range) = if !table {
+        (1, step)
+    } else if let Some((w, r)) = force {
+        (w.max(1), r.clamp(1, step))
     } else {
-        read_workers(
-            step as usize * nchan * ncorr * 8,
-            rows * nchan * 12,
-            rayon::current_num_threads(),
-        )
-        .min(chunks.len().max(1))
+        let (chunk_bytes, output_bytes) = (step as usize * nchan * ncorr * 8, rows * nchan * 12);
+        let threads = rayon::current_num_threads();
+        let w = read_workers(chunk_bytes, output_bytes, threads);
+        (w, read_ranges(step, w, chunk_bytes, output_bytes, threads))
     };
+    // When the floor, not the output, sets the workers, each chunk is read
+    // and formed as ranges of `range` rows (issue #489), so the rows in
+    // flight stay at the output rule's chunks while the floor's workers
+    // read; the masks were counted per chunk and are split with them.
+    let (chunks, masks, kept) = if range < step {
+        let mut split = (Vec::new(), Vec::new(), Vec::new());
+        for (&(s, c), m) in chunks.iter().zip(&masks) {
+            for off in (0..c).step_by(range as usize) {
+                let n = range.min(c - off);
+                let part = m[off as usize..(off + n) as usize].to_vec();
+                split.2.push(part.iter().filter(|&&k| k).count());
+                split.0.push((s + off, n));
+                split.1.push(part);
+            }
+        }
+        split
+    } else {
+        (chunks, masks, kept)
+    };
+    let workers = workers.min(chunks.len().max(1));
     // Every chunk's place in the output is fixed by the counts, so the
     // order, and every value, is that of the serial loop whatever the
     // schedule.
@@ -931,8 +959,9 @@ fn read_ms_sink(
     if workers == 1 {
         (0..chunks.len()).try_for_each(one)?;
     } else {
-        // Each worker takes the next chunk in row order, so at most
-        // `workers` chunks are in memory and the reads stay near-sequential.
+        // Each worker takes the next chunk (or range) in row order, so at
+        // most `workers` of them are in memory and the reads stay
+        // near-sequential.
         // The first error in row order is returned.
         let next = std::sync::atomic::AtomicUsize::new(0);
         let failed: Mutex<Option<(usize, String)>> = Mutex::new(None);
@@ -1202,13 +1231,44 @@ fn read_pols_sink(
 /// time from that rule (dev-smoke's 0.46 GB of Stokes I: one 164 MB chunk),
 /// so the output's bound never lowers the count below
 /// [`READ_FLOOR_WORKERS`] chunks holding at most [`READ_FLOOR_BYTES`] of
-/// cells; at least one chunk, at most the pool's threads.
+/// cells; at least one chunk, at most the pool's threads. Since issue #489
+/// the floor's workers read ranges of the chunks the output's rule allows
+/// ([`read_ranges`]), not a chunk each, so the floor costs read calls, not
+/// memory.
 fn read_workers(chunk_bytes: usize, output_bytes: usize, threads: usize) -> usize {
     let chunk_bytes = chunk_bytes.max(1);
     let by_budget = READ_BUDGET_BYTES / chunk_bytes;
     let by_output = output_bytes / (READ_CHUNK_FACTOR * chunk_bytes);
     let floor = READ_FLOOR_WORKERS.min(READ_FLOOR_BYTES / chunk_bytes);
     by_output.max(floor).min(by_budget).clamp(1, threads.max(1))
+}
+
+/// The rows of [`read_ms`]'s ranges (issue #489): a chunk's `step` rows
+/// when the output rule sets the `workers` (one chunk each), else the rows
+/// of the chunks that rule allows in flight divided among the floor's
+/// workers, at least [`REORDER_RANGE_ROWS`] (shorter ranges would decode the
+/// storage tiles at their edges twice). Rows are independent and every
+/// range's place in the output is fixed by the counts, so the values do not
+/// depend on it. On the memory test's case (`-j 2`) the floor read both
+/// chunks at once, 47-57 MB over one at a time; on dev-smoke four 164 MB
+/// chunks.
+fn read_ranges(
+    step: u64,
+    workers: usize,
+    chunk_bytes: usize,
+    output_bytes: usize,
+    threads: usize,
+) -> u64 {
+    let chunk_bytes = chunk_bytes.max(1);
+    let in_flight = (output_bytes / (READ_CHUNK_FACTOR * chunk_bytes))
+        .min(READ_BUDGET_BYTES / chunk_bytes)
+        .clamp(1, threads.max(1));
+    if workers <= in_flight {
+        return step;
+    }
+    (step * in_flight as u64)
+        .div_ceil(workers as u64)
+        .max(REORDER_RANGE_ROWS.min(step))
 }
 
 /// The bytes of complex cells of all the chunks in flight: at D's 4,096
@@ -2205,6 +2265,69 @@ mod tests {
         let cut = F32Cells::new(bytes[..bytes.len() - 1].to_vec());
         assert!(matches!(cut, F32Cells::Owned(_)));
         assert_eq!(bits(&cut), want[..want.len() - 1]);
+    }
+
+    /// Issue #489: the in-memory read split into ranges shorter than a
+    /// chunk, formed several at once, gives the one-chunk read's bits,
+    /// with ranges of unselected rows only and a short last range.
+    #[test]
+    fn ranges_of_a_chunk_equal_one_chunk() {
+        let dir = std::env::temp_dir().join(format!("gemclean-ranges-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.ms");
+        write_chunk_case(&path);
+        let whole = Selection {
+            chunk_rows: 1000,
+            ..Selection::default()
+        };
+        let one = read_ms(&path, &whole).unwrap();
+        for chunk_rows in [6, 1000] {
+            let sel = Selection {
+                chunk_rows,
+                ..Selection::default()
+            };
+            for threads in [1, 2, 4] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                for range in [1, 2, 4, 5, 7] {
+                    let got = pool
+                        .install(|| read_in_memory(&path, &sel, Some((threads, range))))
+                        .unwrap();
+                    assert_eq!(
+                        bits(&got),
+                        bits(&one),
+                        "chunks of {chunk_rows}, ranges of {range}, {threads} threads"
+                    );
+                }
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn read_ranges_split_the_chunks_only_for_the_floor() {
+        let mb = 1usize << 20;
+        // dev-smoke: one 164 MB chunk by the output, four workers by the
+        // floor: four ranges of 5,000 rows.
+        let (chunk, out) = (20_000 * 256 * 4 * 8, 151_200 * 256 * 12);
+        assert_eq!(read_workers(chunk, out, 8), 4);
+        assert_eq!(read_ranges(20_000, 4, chunk, out, 8), 5_000);
+        // The memory test's case at -j 2: two workers, ranges of half a chunk.
+        let (chunk, out) = (20_000 * 128 * 4 * 8, 33_120 * 128 * 12);
+        assert_eq!(read_workers(chunk, out, 2), 2);
+        assert_eq!(read_ranges(20_000, 2, chunk, out, 2), 10_000);
+        // The output's rule sets the workers: whole chunks (D, dev-img-3k).
+        assert_eq!(read_ranges(20_000, 8, 256 * mb, 43_000 * mb, 16), 20_000);
+        assert_eq!(read_ranges(20_000, 6, 256 * mb, 5_150 * mb, 8), 20_000);
+        assert_eq!(read_ranges(20_000, 13, 100 * mb, 4_000 * mb, 16), 20_000);
+        // Two chunks by the output, four by the floor: half chunks.
+        assert_eq!(read_ranges(20_000, 4, 100 * mb, 600 * mb, 16), 10_000);
+        // One worker, and never under REORDER_RANGE_ROWS (or the chunk).
+        assert_eq!(read_ranges(20_000, 1, 256 * mb, mb, 1), 20_000);
+        assert_eq!(read_ranges(600, 4, 256 * mb, mb, 16), 256);
+        assert_eq!(read_ranges(100, 4, 256 * mb, mb, 16), 100);
     }
 
     #[test]
