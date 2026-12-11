@@ -126,7 +126,8 @@ def count_read(value):
 
 def count(name, n=1):
     """Add `n` to the I/O count `name` of every open profile (issue #78:
-    `cache_fills`, `cache_reads`, `cache_read_bytes`)."""
+    `cache_fills`, `cache_reads`, `cache_read_bytes`; issue #454:
+    `cache_views`, `cache_moves`)."""
     for p in _open:
         p.io[name] = p.io.get(name, 0) + int(n)
 

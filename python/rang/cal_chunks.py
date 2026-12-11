@@ -42,7 +42,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import core_chunks
+from . import core_chunks, core_fieldcache
 
 # The stop test is off (no fraction reaches it) in both passes of a replay.
 STOP_OFF = 2.0
@@ -140,14 +140,9 @@ def load(reader, rows, chunk, names, prepare, block_rows):
     chunks of the interval and by the second pass of a replay."""
     pos = chunk.pos
     if chunk.whole:
-        cols = {n: core_chunks.read_rows(reader, n, rows[pos]) for n in names}
+        cols = _read(reader, names, rows[pos])
         return prepare(pos, cols)
-    cols = {
-        n: core_chunks.read_rows(
-            reader, n, rows[pos], chunk.chans if _has_channels(reader, n) else None
-        )
-        for n in names
-    }
+    cols = _read(reader, names, rows[pos], chunk.chans)
     got = prepare(pos, cols, chans=chunk.chans)
     del cols
     out = {}
@@ -167,6 +162,23 @@ def load(reader, rows, chunk, names, prepare, block_rows):
                 task_key=None if task is None else task[0],
             )  # fmt: skip
     return out
+
+
+def _read(reader, names, rows, chans=None):
+    """Columns `names` at MS `rows` for a `prepare`, `chans` (a slice) cut
+    from the columns with a channel axis. Issue #454: the field cache may
+    hand out read-only views of its file (`rang.core_fieldcache.views`):
+    the `prepare` functions (`rang.cal_gain._Field`, `rang.cal_pol._PolField`)
+    write into none of their inputs."""
+    with core_fieldcache.views():
+        if chans is None:
+            return {n: core_chunks.read_rows(reader, n, rows) for n in names}
+        return {
+            n: core_chunks.read_rows(
+                reader, n, rows, chans if _has_channels(reader, n) else None
+            )
+            for n in names
+        }
 
 
 # Per field (the owner of its `prepare`), the rows' weight sums of whole
@@ -203,7 +215,7 @@ def whole_row_weights(reader, rows, pos, names, prepare, block_rows, task_key=No
     step = max(1, int(block_rows))
     for b in range(0, len(pos), step):
         part = pos[b : b + step]
-        cols = {n: core_chunks.read_rows(reader, n, rows[part]) for n in names}
+        cols = _read(reader, names, rows[part])
         row_w[b : b + len(part)] = prepare(part, cols)["row_w"]
         del cols
     memo[key] = row_w
@@ -509,7 +521,7 @@ def _load_averaged(
     digests = []
     for b in range(0, len(src), step):
         part = src[b : b + step]
-        cols = {n: core_chunks.read_rows(reader, n, rows[part]) for n in read}
+        cols = _read(reader, read, rows[part])
         if reads is not None:
             for n in read:
                 reads[n] = reads.get(n, 0) + len(part)

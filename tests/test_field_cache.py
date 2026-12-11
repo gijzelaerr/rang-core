@@ -148,6 +148,8 @@ def test_the_chain_is_bit_for_bit_with_and_without_the_cache(
 
     assert stable(r_on["steps"], "on") == stable(r_off["steps"], "off")
     assert any(s["io"].get("cache_reads") for s in r_on["steps"])
+    # issue #454: the solves' chunk loads read views of the cache
+    assert any(s["io"].get("cache_views") for s in r_on["steps"])
     assert not any(s["io"].get("cache_reads") for s in r_off["steps"])
 
 
@@ -183,3 +185,56 @@ def test_held_flag_writes_reach_the_ms_once_and_every_read_sees_them(src, tmp_pa
         assert c._dirty["FLAG"].any()
     with core_ms.open_table(ms) as t:
         assert np.array_equal(t.getcol("FLAG"), flag)  # written at close
+
+
+def test_views_are_read_only_and_keep_their_values_across_writes(src, tmp_path):
+    """Issue #454: inside `views()` a read of one run of cached rows, all
+    channels, is a read-only view of the cache's file; a write of the column
+    afterwards moves the column to a new file, so the view keeps the values
+    it was read with (as a copy), and later reads see the write."""
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    field = _fields(ms)
+    rows = np.flatnonzero(field == 0)
+    run = rows[:6]
+    assert np.all(np.diff(run) == 1)
+    with core_ms.open_table(ms) as t:
+        want = {n: t.getcol(n) for n in ("DATA", "FLAG")}
+    nchan = want["DATA"].shape[1]
+    with core_fieldcache.active(ms, rows, field[rows], {"DATA", "FLAG"}) as c:
+        with core_profile.profile() as p, core_ms.open_table(ms) as t:
+            with core_fieldcache.views():
+                data = t.getcol_rows("DATA", run)
+                whole = t.getcol_rows("DATA", run, chans=slice(0, nchan))
+                flag = t.getcol_rows("FLAG", run)
+                sliced = t.getcol_rows("DATA", run, chans=slice(2, 9))
+                reordered = t.getcol_rows("DATA", run[::-1])
+            copied = t.getcol_rows("DATA", run)  # outside views(): a copy
+        assert p.io["cache_reads"] == 6 and p.io["cache_views"] == 3
+        for v in (data, whole, flag):
+            assert type(v) is np.ndarray and not v.flags.writeable
+        for v in (sliced, reordered, copied):
+            assert v.flags.writeable and v.flags.c_contiguous
+        assert np.array_equal(data, want["DATA"][run])
+        assert np.array_equal(whole, want["DATA"][run])
+        assert np.array_equal(sliced, want["DATA"][run][:, 2:9])
+        assert np.array_equal(reordered, want["DATA"][run[::-1]])
+        with pytest.raises(ValueError):
+            data[0, 0, 0] = 0
+        # A FLAG write (not deferred here) after a view: the view keeps the
+        # old flags, the next reads see the new ones, all copies from then on.
+        new = ~want["FLAG"][run]
+        with wb.WriteBack(ms, stage="test") as w:
+            w.write_flags(int(run[0]), new)
+        assert np.array_equal(flag, want["FLAG"][run])
+        with core_profile.profile() as p, core_ms.open_table(ms) as t:
+            with core_fieldcache.views():
+                again = t.getcol_rows("FLAG", run)
+            assert np.array_equal(again, new) and again.flags.writeable
+            with wb.WriteBack(ms, stage="test") as w:
+                w.write_flags(int(run[0]), want["FLAG"][run])
+        assert p.io.get("cache_moves", 0) == 0  # moved once, before
+        assert c._moves == 1
+        directory = c.directory
+        del data, whole, flag
+    assert not directory.exists()
+

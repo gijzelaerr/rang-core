@@ -28,6 +28,15 @@ the solver flags no longer write and flush FLAG after each step. Deferral
 is for one process only: `cal_chain.run` turns it off when its executor runs
 workers.
 
+Issue #454: a read made inside `views()` (the solves' chunk loads, which
+only read their columns) of one run of consecutive cached rows, all
+channels, of a column that is not deferred, is a read-only view of the
+file instead of a copy out of it. The first write of such a column
+(`written`, `deferred`) after a view moves the column to a new file, so a
+view keeps the values it was read with, as a copy would; a column once
+written is copied out on every later read, so it moves at most once. Every
+other read is copied as before.
+
 A read with rows outside the cached rows (another field, a whole column)
 goes to the MS as before. Only the process that opened the cache uses it
 (the executor's workers are spawned and read the MS). The cache is off when
@@ -35,6 +44,8 @@ goes to the MS as before. Only the process that opened the cache uses it
 space than the column's file and a margin (`FREE_MARGIN`).
 """
 
+import atexit
+import contextvars
 import os
 import shutil
 import tempfile
@@ -52,6 +63,20 @@ FREE_MARGIN = 4 << 30
 FILL_BLOCK_BYTES = 64 << 20
 
 _ACTIVE = {}  # realpath of the MS -> FieldCache
+# Issue #454: True inside `views()`.
+_VIEWS = contextvars.ContextVar("rang_fieldcache_views", default=False)
+
+
+@contextmanager
+def views():
+    """Inside the block, a read the cache serves may be a read-only view of
+    its file (module docstring, issue #454) instead of a copy: for callers
+    that do not write into what they read."""
+    token = _VIEWS.set(True)
+    try:
+        yield
+    finally:
+        _VIEWS.reset(token)
 
 
 def enabled():
@@ -74,6 +99,8 @@ class _Column:
         self.row_bytes = int(np.prod(self.cell, dtype=np.int64)) * self.dtype.itemsize
         self.nrows = int(nrows)
         self.filled = set()  # fields whose rows the file holds
+        self.viewed = False  # issue #454: a view of the file was handed out
+        self.written = False  # issue #454: written to; no views of it then
         # Unbuffered, so that a memory map of the file sees every write.
         self.handle = open(path, "w+b", buffering=0)  # noqa: SIM115 - FieldCache.close
         self.handle.truncate(self.row_bytes * self.nrows)
@@ -90,6 +117,26 @@ class _Column:
         """The file as a read-only (slot, *cell) array (a memory map: a
         read touches only the pages of the cells and channels it takes)."""
         return np.memmap(self.path, self.dtype, "r", shape=(self.nrows, *self.cell))
+
+    def view(self, first, n):
+        """Slots `first` to `first + n` as a read-only array mapped from the
+        file (issue #454); the map lives as long as the array."""
+        mm = np.memmap(
+            self.path, self.dtype, "r", offset=first * self.row_bytes, shape=(n, *self.cell)
+        )
+        self.viewed = True
+        return np.asarray(mm)
+
+    def copied(self, path):
+        """A new column file at `path` with this file's bytes and fields."""
+        new = _Column(path, self.cell, self.dtype, self.nrows)
+        new.filled = set(self.filled)
+        block = max(1, FILL_BLOCK_BYTES // max(1, self.row_bytes))
+        mm = self.mapped()
+        for first in range(0, self.nrows, block):
+            new.put(first, np.ascontiguousarray(mm[first : first + block]))
+        del mm
+        return new
 
 
 class FieldCache:
@@ -110,6 +157,7 @@ class FieldCache:
         self.defer = frozenset(defer) & self.columns
         self._dirty = {}  # name -> bool per slot: in the file, not in the MS
         self._flushing = False
+        self._moves = 0  # issue #454: columns moved to a new file
         self.stats = {"hits": 0, "misses": 0, "fills": 0, "filled_bytes": 0}
 
     # -- lookups -------------------------------------------------------------
@@ -144,7 +192,8 @@ class FieldCache:
             if int(f) not in col.filled:
                 self._fill(source, name, col, int(f))
         self.stats["hits"] += 1
-        return self._gather(col, idx, chans)
+        view = _VIEWS.get() and name not in self.defer and not col.written
+        return self._gather(col, idx, chans, view)
 
     def _column(self, source, name):
         if name in self._cols:
@@ -192,7 +241,14 @@ class FieldCache:
         self.stats["fills"] += 1
         core_profile.count("cache_fills")
 
-    def _gather(self, col, idx, chans):
+    def _gather(self, col, idx, chans, view=False):
+        if view and _whole(chans, col.cell) and np.all(np.diff(idx) == 1):
+            # Issue #454: one ascending run of slots, every channel.
+            out = col.view(int(idx[0]), len(idx))
+            core_profile.count("cache_reads")
+            core_profile.count("cache_views")
+            core_profile.count("cache_read_bytes", out.nbytes)
+            return out
         order = None
         if len(idx) > 1 and np.any(np.diff(idx) <= 0):
             order = np.argsort(idx, kind="stable")
@@ -213,6 +269,25 @@ class FieldCache:
         return out
 
     # -- writes --------------------------------------------------------------
+    def _unshared(self, name, col):
+        """`col`, about to be written, or, when a view of its file was handed
+        out, a copy of it in a new file that takes its place (issue #454):
+        the views keep the values they were read with."""
+        col.written = True
+        if not col.viewed:
+            return col
+        self._moves += 1
+        new = col.copied(self.directory / f"{name}.{self._moves}.bin")
+        new.written = True
+        self._cols[name] = new
+        col.handle.close()
+        try:
+            col.path.unlink()
+        except OSError:  # Windows: still mapped by a view; removed at close
+            pass
+        core_profile.count("cache_moves")
+        return new
+
     def written(self, name, start, values):
         """MS rows `start` onwards of column `name` were written as `values`."""
         col = self._cols.get(name)
@@ -227,6 +302,7 @@ class FieldCache:
         filled = np.isin(self.field_of[slots], list(col.filled))
         slots = slots[filled]
         if len(slots):
+            col = self._unshared(name, col)
             self._put(col, slots, values[self.rows[slots] - start])
 
     def deferred(self, table, name, start, values):
@@ -253,6 +329,7 @@ class FieldCache:
         for f in np.unique(self.field_of[slots]):
             if int(f) not in col.filled:
                 self._fill(table, name, col, int(f))
+        col = self._unshared(name, col)
         col.put(lo, np.ascontiguousarray(values, col.dtype))
         dirty = self._dirty.get(name)
         if dirty is None:
@@ -331,7 +408,10 @@ class FieldCache:
         col = self._cols.pop(name, None)
         if col is not None:
             col.handle.close()
-            col.path.unlink(missing_ok=True)
+            try:
+                col.path.unlink(missing_ok=True)
+            except OSError:  # Windows: still mapped by a view; removed at close
+                pass
         self.columns.discard(name)
 
     def close(self):
@@ -346,6 +426,19 @@ class FieldCache:
                 col.handle.close()
         self._cols = {}
         shutil.rmtree(self.directory, ignore_errors=True)
+        if self.directory.exists():
+            # Windows: a view still maps a file (issue #454); try at exit.
+            atexit.register(shutil.rmtree, self.directory, ignore_errors=True)
+
+
+def _whole(chans, cell):
+    """True when `chans` (None or a slice of the first cell axis) keeps
+    every channel of a cell of shape `cell`."""
+    if chans is None:
+        return True
+    if not isinstance(chans, slice) or not cell:
+        return False
+    return chans.indices(int(cell[0])) == (0, int(cell[0]), 1)
 
 
 def lookup(table, name, rows, chans):
@@ -421,5 +514,6 @@ __all__ = [
     "deferred",
     "enabled",
     "lookup",
+    "views",
     "written",
 ]
