@@ -1034,7 +1034,8 @@ TERM_KEYS = {
         "strs",
         "per pre-applied term: linear, nearest, linearvalid or nearestvalid "
         "(optionally <time>,<freq>); A: one, for every table it applies "
-        "(default linear)",
+        "(default: the one mode of every table pre-applied in the section "
+        "before it, else linear)",
     ),
     "gainfield": _k([], "strs", "per pre-applied term: a field, nearest or empty"),
     "fillgaps": _k(None, "int?", "B: channels bridged (CARACal: 70)"),
