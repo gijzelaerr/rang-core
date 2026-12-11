@@ -59,7 +59,8 @@ could save up to the polarisation solves after extendflags, 244 s, about
   - the field sets are disjoint;
   - the extend steps come before the polarisation solves;
   - the field cache is on, the executor is inline and solver flags are off;
-  - the host is not Windows;
+  - the host is not Windows (lifted by #455, 2026-12-10:
+    `research/results/cal-concurrent-win/README.md`);
   - `RANG_CAL_CONCURRENT` is not `0`.
   Otherwise the stage runs serially, as before.
 - Who writes what, and in which order: the parent writes no MS cell while the
@@ -136,7 +137,8 @@ the parent's and the child's resident sets (shared pages count twice);
 - Before the child starts, extendflags (41 s) and the flush, prefill and
   spawn (28 s) run alone. Starting the child before extendflags would need
   extendflags' writes held until the child ends. Not tried.
-- Windows stays serial: a rename of `table.dat` may meet a reader's open
+- (2026-12-10: measured and lifted by #455,
+  `research/results/cal-concurrent-win/README.md`.) Windows stays serial: a rename of `table.dat` may meet a reader's open
   handle there. Not measured.
 - Also serial with `RANG_SOLVE_TRACE` (one trace file per solve, one process
   only).
@@ -150,6 +152,7 @@ the parent's and the child's resident sets (shared pages count twice);
     calibrate now: book 10.
   - #82 proposed half the threads and memory for each process. That split
     was not tried; it would need byte identity checked at the smaller pool.
-- The child is spawned, so a script that calls `cal_chain.run` without an
+- (2026-12-10: fixed by #455, the child no longer runs `__main__`;
+  `research/results/cal-concurrent-win/README.md`.) The child is spawned, so a script that calls `cal_chain.run` without an
   `if __name__ == "__main__":` guard re-imports its main module in the
   child.

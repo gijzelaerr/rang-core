@@ -747,10 +747,10 @@ def concurrent_plan(terms, sf=None, executor=None, cache=None):
     `RANG_CAL_CONCURRENT=0`, solver flags (written as the solves go), an
     executor with workers, or without the field cache (whose held FLAG
     writes keep this process's polarisation fields' flags off the MS), and
-    on Windows (serial there: a writer's rename of `table.dat` may meet a
-    reader's open handle), and with `RANG_SOLVE_TRACE` (one trace file per
-    solve, for one process only: research/chunk-task-api.md 1.1)."""
-    if not concurrent() or sf is not None or cache is None or os.name == "nt":
+    with `RANG_SOLVE_TRACE` (one trace file per solve, for one process only:
+    research/chunk-task-api.md 1.1). On Windows too since issue #455
+    (research/results/cal-concurrent-win/README.md)."""
+    if not concurrent() or sf is not None or cache is None:
         return None
     if executor is not None and not executor.inline:
         return None
@@ -794,17 +794,64 @@ def _spawn_block(ms, block, tables, b_filled, cache, plan, say, args):
     process's held FLAG writes to the MS and filling the cache's FLAG and
     FLAG_ROW of the polarisation fields, so that this process reads no FLAG
     cell of the MS while the child writes; None (run it here) when the cache
-    cannot hold them."""
+    cannot hold them, or when the child's arguments cannot be sent to it
+    (`_unshippable`, issue #455)."""
+    names = ", ".join(t["name"] for t in block)
+    given = {"tables": dict(tables), "b_filled": dict(b_filled)}
+    why = _unshippable((str(ms), block, given, args))
+    if why is not None:
+        say(f"{names}: run here, not in a child process (its arguments cannot "
+            f"be sent to one: {why})")  # fmt: skip
+        return None
     cache.flush()
     with core_ms.open_table(ms) as t:
         held = cache.prefill(t, ("FLAG", "FLAG_ROW"), plan["fields"])
-    names = ", ".join(t["name"] for t in block)
     if not held:
         say(f"{names}: run here (the field cache does not hold the flags)")
         return None
     say(f"{names}: in a child process beside the polarisation solves (issue #82)")
-    given = {"tables": dict(tables), "b_filled": dict(b_filled)}
     return _Block(ms, block, given, args, say)
+
+
+@contextlib.contextmanager
+def _bare_main():
+    """Issue #455: an empty `__main__` while a spawned child starts, so that
+    multiprocessing's spawn neither runs the caller's script again in the
+    child (`init_main_from_path`) nor imports its `-m` module
+    (`init_main_from_name`). A script that calls `run` without an
+    `if __name__ == "__main__":` guard would otherwise repeat its own work,
+    `run` included, in the child, beside this process's writes to the same
+    MS and tables. The child needs nothing from `__main__`: `_block_main`
+    and its arguments come from rang (`_unshippable` checks that). Restored
+    when the start returns; spawn writes its preparation data and the
+    process object before `Process.start` returns, on Windows and POSIX."""
+    import sys
+    import types
+
+    main = sys.modules.get("__main__")
+    sys.modules["__main__"] = types.ModuleType("__main__")
+    try:
+        yield
+    finally:
+        if main is None:
+            del sys.modules["__main__"]
+        else:
+            sys.modules["__main__"] = main
+
+
+def _unshippable(payload):
+    """Issue #455: None when `payload` pickles with an empty `__main__`
+    (`_bare_main`), as the spawned child receives it; else why not (an
+    object defined in the caller's script, a lambda or a local class, an
+    open handle), and the block runs in this process instead."""
+    import pickle
+
+    with _bare_main():
+        try:
+            pickle.dumps(payload)
+        except Exception as error:  # noqa: BLE001 - any pickling failure
+            return f"{type(error).__name__}: {error}"
+    return None
 
 
 class _Block:
@@ -824,7 +871,8 @@ class _Block:
             args=(str(ms), terms, given, args, self._queue),
             name="rang-calibrate-block",
         )
-        self._proc.start()
+        with _bare_main():  # issue #455: the caller's script is not run again
+            self._proc.start()
         self._end = None
         self._thread = threading.Thread(target=self._drain, daemon=True)
         self._thread.start()
