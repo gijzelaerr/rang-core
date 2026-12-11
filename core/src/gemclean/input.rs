@@ -1460,6 +1460,81 @@ pub fn gridding_weights_tapered(
     padding: f64,
     grid: GridOptions,
 ) -> Result<GriddingWeights, String> {
+    let (imaging, padded) = imaging_weights_of(data, class, size, scale, tapers, padding, grid)?;
+    let nchan = data.freq.len();
+    // Issue #496: the products are filled on the pool; the counters stay
+    // one serial sum in row and channel order beside them, so they are the
+    // serial loop's bit for bit.
+    let mut weights = vec![0.0; imaging.len()];
+    let ((), (count, total, vsum)) = rayon::join(
+        || {
+            if nchan == 0 {
+                return;
+            }
+            weights
+                .par_chunks_mut(nchan)
+                .enumerate()
+                .for_each(|(row, out)| {
+                    if data.flag_row[row] {
+                        return;
+                    }
+                    let k = row * nchan;
+                    for ((g, &w), &i) in out
+                        .iter_mut()
+                        .zip(&data.weight[k..k + nchan])
+                        .zip(&imaging[k..k + nchan])
+                    {
+                        *g = gridding_weight(w, i);
+                    }
+                });
+        },
+        || {
+            let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+            for row in 0..data.rows() {
+                if data.flag_row[row] {
+                    continue;
+                }
+                let k = row * nchan;
+                for (&w, &i) in data.weight[k..k + nchan].iter().zip(&imaging[k..k + nchan]) {
+                    let g = gridding_weight(w, i);
+                    if g != 0.0 {
+                        count += 1;
+                        total += g;
+                        vsum += f64::from(w);
+                    }
+                }
+            }
+            (count, total, vsum)
+        },
+    );
+    Ok(GriddingWeights {
+        weights,
+        count,
+        total,
+        visibility_weight_sum: vsum,
+        padded,
+    })
+}
+
+/// The gridding weight of a visibility of Stokes I weight `w` and imaging
+/// weight `imaging`: their product in doubles.
+#[inline]
+pub fn gridding_weight(w: f32, imaging: f32) -> f64 {
+    f64::from(w) * f64::from(imaging)
+}
+
+/// The imaging weights of [`gridding_weights_tapered`] (`rows × nchan`
+/// floats, zero in FLAG_ROW rows) and the padded weight grid size, without
+/// the products and counters.
+pub fn imaging_weights_of(
+    data: &StokesI,
+    class: WeightClass,
+    size: usize,
+    scale: f64,
+    tapers: &UvTapers,
+    padding: f64,
+    grid: GridOptions,
+) -> Result<(Vec<f32>, usize), String> {
     let padded = padded_size(size, padding);
     let settings = WeightSettings {
         class,
@@ -1483,31 +1558,7 @@ pub fn gridding_weights_tapered(
         &selected,
     )
     .map_err(|e| e.to_string())?;
-    let nchan = data.freq.len();
-    let mut weights = vec![0.0; imaging.len()];
-    let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
-    for row in 0..data.rows() {
-        if data.flag_row[row] {
-            continue;
-        }
-        for ch in 0..nchan {
-            let k = row * nchan + ch;
-            let g = f64::from(data.weight[k]) * f64::from(imaging[k]);
-            if g != 0.0 {
-                count += 1;
-                total += g;
-                vsum += f64::from(data.weight[k]);
-            }
-            weights[k] = g;
-        }
-    }
-    Ok(GriddingWeights {
-        weights,
-        count,
-        total,
-        visibility_weight_sum: vsum,
-        padded,
-    })
+    Ok((imaging, padded))
 }
 
 /// Arrays of a simulated observation for [`write_ms`]: one field, one

@@ -1,0 +1,12 @@
+PROF weights.rs: grid_rows 4.239 finish+rank+taper 0.166 lookup(+alloc) 0.810 s; samples per band [409401618, 38905322, 1602667, 61593, 0, 0, 0, 0]
+PROF gwt: prep+imaging_weights 11.279 combine 4.430 s
+PROF split: gwt(mf) 15.843 s
+PROF split group 0: gather vis+weight 1.864 wgt 0.516 counters 0.149 uvw clone 0.008 compact 0.143 total 2.681 s; kept 435534/439425
+PROF split group 1: gather vis+weight 0.808 wgt 0.499 counters 0.221 uvw clone 0.007 compact 0.134 total 1.669 s; kept 435534/439425
+PROF split group 2: gather vis+weight 0.783 wgt 0.499 counters 0.217 uvw clone 0.007 compact 0.134 total 1.640 s; kept 435534/439425
+PROF split group 3: gather vis+weight 0.809 wgt 0.552 counters 0.217 uvw clone 0.007 compact 0.134 total 1.721 s; kept 435534/439425
+PROF split group 4: gather vis+weight 1.651 wgt 0.515 counters 0.217 uvw clone 0.007 compact 0.134 total 2.525 s; kept 435534/439425
+PROF split group 5: gather vis+weight 0.785 wgt 0.507 counters 0.143 uvw clone 0.007 compact 0.134 total 1.576 s; kept 435534/439425
+PROF split group 6: gather vis+weight 0.773 wgt 0.497 counters 0.182 uvw clone 0.007 compact 0.137 total 1.597 s; kept 435534/439425
+PROF split group 7: gather vis+weight 0.829 wgt 0.539 counters 0.144 uvw clone 0.007 compact 0.134 total 1.652 s; kept 435534/439425
+/home/gijs/rang-data/dev-fixtures/dev-img-3k/dev-img-3k.ms: 439425 rows (CORRECTED_DATA, field 3), 1024 channels into 8 output channels, MF weighting, joined, 6.10 s read, 31.77 s weights

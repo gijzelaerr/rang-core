@@ -44,6 +44,7 @@ use crate::gridder_gram::{GramMeasurement, GramOperator, WExpansion};
 use crate::weights::{GridOptions, UvTapers, WeightClass};
 use crate::wgridder::{Options, Real};
 
+use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -2699,6 +2700,13 @@ impl ChannelData {
 /// Split `data` into the output channels, with MF weights (one weight grid
 /// for all) or weights per output channel, and keep in each the rows with
 /// weight there.
+///
+/// Issue #496: each output channel is gathered straight from `data` into
+/// its kept rows (the rows with a nonzero gridding weight there), MF
+/// channels on the pool. The counters are one serial sum per channel in row
+/// and channel order over the kept rows; the rows left out add nothing to
+/// them (every weight there is zero), so every array and counter is the
+/// earlier copy-then-compact loop's bit for bit.
 fn split_channels(
     data: input::StokesI,
     widths: &[f64],
@@ -2706,10 +2714,8 @@ fn split_channels(
     mf: bool,
 ) -> Result<Vec<ChannelData>, String> {
     let groups = spectral::channel_groups(&data.freq, None, args.channels_out)?;
-    let nchan = data.freq.len();
-    let rows = data.rows();
-    let full = if mf {
-        Some(input::gridding_weights_tapered(
+    if mf {
+        let (imaging, _) = input::imaging_weights_of(
             &data,
             args.weight,
             args.size,
@@ -2717,112 +2723,141 @@ fn split_channels(
             &args.tapers,
             args.padding,
             args.grid_options,
-        )?)
-    } else {
-        None
-    };
-    let mut out = Vec::with_capacity(groups.len());
-    for (k, group) in groups.into_iter().enumerate() {
-        let freq: Vec<f64> = group.iter().map(|&c| data.freq[c]).collect();
-        let low = group
-            .iter()
-            .map(|&c| data.freq[c] - 0.5 * widths[c])
-            .fold(f64::INFINITY, f64::min);
-        let high = group
-            .iter()
-            .map(|&c| data.freq[c] + 0.5 * widths[c])
-            .fold(f64::NEG_INFINITY, f64::max);
-        let m = group.len();
-        let mut vis = Vec::with_capacity(rows * m);
-        let mut weight = Vec::with_capacity(rows * m);
-        for row in 0..rows {
-            for &c in &group {
-                vis.push(data.vis[row * nchan + c]);
-                weight.push(data.weight[row * nchan + c]);
-            }
-        }
-        let mut wgt = match &full {
-            Some(w) => {
-                let mut g = Vec::with_capacity(rows * m);
-                for row in 0..rows {
-                    for &c in &group {
-                        g.push(w.weights[row * nchan + c]);
-                    }
-                }
-                g
-            }
-            None => {
-                let sub = input::StokesI {
-                    uvw: data.uvw.clone(),
-                    freq: freq.clone(),
-                    vis: Vec::new(),
-                    weight: weight.clone(),
-                    flag_row: data.flag_row.clone(),
-                    phase_dir: data.phase_dir,
-                    rows_total: data.rows_total,
-                    correlations: data.correlations.clone(),
-                    weight_spectrum: data.weight_spectrum,
-                };
-                input::gridding_weights_tapered(
-                    &sub,
-                    args.weight,
-                    args.size,
-                    args.scale,
-                    &args.tapers,
-                    args.padding,
-                    args.grid_options,
-                )?
-                .weights
+        )?;
+        let nchan = data.freq.len();
+        let data = &data;
+        let imaging = &imaging;
+        let gridding = |row: usize, _: usize, c: usize| {
+            if data.flag_row[row] {
+                0.0
+            } else {
+                let k = row * nchan + c;
+                input::gridding_weight(data.weight[k], imaging[k])
             }
         };
-        // WSClean's counters over this channel's visibilities (flagged rows
-        // carry zero gridding weight).
-        let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
-        for (g, w) in wgt.iter().zip(&weight) {
-            if *g != 0.0 {
+        let built: Vec<Result<ChannelData, String>> = groups
+            .into_par_iter()
+            .enumerate()
+            .map(|(k, group)| gather_channel(data, widths, k, group, &gridding))
+            .collect();
+        // The first error in channel order, as the serial loop stopped there.
+        built.into_iter().collect()
+    } else {
+        let rows = data.rows();
+        let nchan = data.freq.len();
+        let mut out = Vec::with_capacity(groups.len());
+        for (k, group) in groups.into_iter().enumerate() {
+            let m = group.len();
+            let mut weight = Vec::with_capacity(rows * m);
+            for row in 0..rows {
+                for &c in &group {
+                    weight.push(data.weight[row * nchan + c]);
+                }
+            }
+            let sub = input::StokesI {
+                uvw: data.uvw.clone(),
+                freq: group.iter().map(|&c| data.freq[c]).collect(),
+                vis: Vec::new(),
+                weight,
+                flag_row: data.flag_row.clone(),
+                phase_dir: data.phase_dir,
+                rows_total: data.rows_total,
+                correlations: data.correlations.clone(),
+                weight_spectrum: data.weight_spectrum,
+            };
+            let wgt = input::gridding_weights_tapered(
+                &sub,
+                args.weight,
+                args.size,
+                args.scale,
+                &args.tapers,
+                args.padding,
+                args.grid_options,
+            )?
+            .weights;
+            drop(sub);
+            let gridding = |row: usize, j: usize, _: usize| wgt[row * m + j];
+            out.push(gather_channel(&data, widths, k, group, &gridding)?);
+        }
+        Ok(out)
+    }
+}
+
+/// Output channel `k` of `data` (input channels `group`): its rows with a
+/// nonzero gridding weight, which `gridding(row, j, c)` gives for row `row`
+/// and input channel `c`, the `j`-th of the group, and WSClean's counters.
+fn gather_channel(
+    data: &input::StokesI,
+    widths: &[f64],
+    k: usize,
+    group: Vec<usize>,
+    gridding: &(impl Fn(usize, usize, usize) -> f64 + Sync),
+) -> Result<ChannelData, String> {
+    let rows = data.rows();
+    let nchan = data.freq.len();
+    let m = group.len();
+    let freq: Vec<f64> = group.iter().map(|&c| data.freq[c]).collect();
+    let low = group
+        .iter()
+        .map(|&c| data.freq[c] - 0.5 * widths[c])
+        .fold(f64::INFINITY, f64::min);
+    let high = group
+        .iter()
+        .map(|&c| data.freq[c] + 0.5 * widths[c])
+        .fold(f64::NEG_INFINITY, f64::max);
+    // WSClean's counters over this channel's visibilities (flagged rows
+    // carry zero gridding weight), and the rows kept: those with a nonzero
+    // (or NaN) weight in this channel.
+    let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+    let mut kept = Vec::new();
+    for row in 0..rows {
+        let mut any = false;
+        for (j, &c) in group.iter().enumerate() {
+            let g = gridding(row, j, c);
+            if g != 0.0 {
+                any = true;
                 count += 1;
                 total += g;
-                vsum += f64::from(*w);
+                vsum += f64::from(data.weight[row * nchan + c]);
             }
         }
-        if total <= 0.0 {
-            return Err(format!("output channel {k} has no weighted visibilities"));
+        if any {
+            kept.push(row);
         }
-        drop(weight);
-        let mut uvw = data.uvw.clone();
-        let mut kept_rows = 0;
-        for row in 0..rows {
-            let (a, b) = (row * m, (row + 1) * m);
-            if wgt[a..b].iter().any(|&x| x != 0.0) {
-                if kept_rows != row {
-                    uvw.copy_within(3 * row..3 * row + 3, 3 * kept_rows);
-                    vis.copy_within(a..b, kept_rows * m);
-                    wgt.copy_within(a..b, kept_rows * m);
-                }
-                kept_rows += 1;
-            }
-        }
-        uvw.truncate(3 * kept_rows);
-        vis.truncate(kept_rows * m);
-        wgt.truncate(kept_rows * m);
-        uvw.shrink_to_fit();
-        vis.shrink_to_fit();
-        wgt.shrink_to_fit();
-        out.push(ChannelData {
-            channels: group,
-            freq,
-            low,
-            high,
-            uvw,
-            vis,
-            wgt,
-            rows: kept_rows,
-            count,
-            total,
-            visibility_weight_sum: vsum,
-        });
     }
-    Ok(out)
+    if total <= 0.0 {
+        return Err(format!("output channel {k} has no weighted visibilities"));
+    }
+    let n = kept.len();
+    let mut uvw = vec![0.0; 3 * n];
+    let mut vis = vec![Complex::new(0.0f32, 0.0); n * m];
+    let mut wgt = vec![0.0; n * m];
+    if m > 0 {
+        uvw.par_chunks_mut(3)
+            .zip(vis.par_chunks_mut(m))
+            .zip(wgt.par_chunks_mut(m))
+            .zip(&kept)
+            .for_each(|(((u, v), w), &row)| {
+                u.copy_from_slice(&data.uvw[3 * row..3 * row + 3]);
+                for (j, &c) in group.iter().enumerate() {
+                    v[j] = data.vis[row * nchan + c];
+                    w[j] = gridding(row, j, c);
+                }
+            });
+    }
+    Ok(ChannelData {
+        channels: group,
+        freq,
+        low,
+        high,
+        uvw,
+        vis,
+        wgt,
+        rows: n,
+        count,
+        total,
+        visibility_weight_sum: vsum,
+    })
 }
 
 /// The deconvolved output channels.
@@ -5338,6 +5373,339 @@ mod tests {
         let pool = worker_pool(Some(2)).build().unwrap();
         let sum = pool.install(|| rayon::join(|| deep(128), || deep(128)));
         assert_eq!(sum.0, sum.1);
+    }
+
+    /// The output-channel split before issue #496 (copy, compact, and the
+    /// serial products and counters of the gridding weights), the reference
+    /// of [`split_channels_equals_reference_bit_for_bit`].
+    mod split_reference {
+        use super::super::*;
+        use crate::gemclean::input::GriddingWeights;
+        use crate::weights::{GridOptions, UvTapers, WeightClass};
+
+        pub fn gridding_weights_tapered(
+            data: &input::StokesI,
+            class: WeightClass,
+            size: usize,
+            scale: f64,
+            tapers: &UvTapers,
+            padding: f64,
+            grid: GridOptions,
+        ) -> Result<GriddingWeights, String> {
+            let (imaging, padded) =
+                input::imaging_weights_of(data, class, size, scale, tapers, padding, grid)?;
+            let nchan = data.freq.len();
+            let mut weights = vec![0.0; imaging.len()];
+            let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+            for row in 0..data.rows() {
+                if data.flag_row[row] {
+                    continue;
+                }
+                for ch in 0..nchan {
+                    let k = row * nchan + ch;
+                    let g = f64::from(data.weight[k]) * f64::from(imaging[k]);
+                    if g != 0.0 {
+                        count += 1;
+                        total += g;
+                        vsum += f64::from(data.weight[k]);
+                    }
+                    weights[k] = g;
+                }
+            }
+            Ok(GriddingWeights {
+                weights,
+                count,
+                total,
+                visibility_weight_sum: vsum,
+                padded,
+            })
+        }
+
+        pub fn split_channels(
+            data: input::StokesI,
+            widths: &[f64],
+            args: &Args,
+            mf: bool,
+        ) -> Result<Vec<ChannelData>, String> {
+            let groups = spectral::channel_groups(&data.freq, None, args.channels_out)?;
+            let nchan = data.freq.len();
+            let rows = data.rows();
+            let full = if mf {
+                Some(gridding_weights_tapered(
+                    &data,
+                    args.weight,
+                    args.size,
+                    args.scale,
+                    &args.tapers,
+                    args.padding,
+                    args.grid_options,
+                )?)
+            } else {
+                None
+            };
+            let mut out = Vec::with_capacity(groups.len());
+            for (k, group) in groups.into_iter().enumerate() {
+                let freq: Vec<f64> = group.iter().map(|&c| data.freq[c]).collect();
+                let low = group
+                    .iter()
+                    .map(|&c| data.freq[c] - 0.5 * widths[c])
+                    .fold(f64::INFINITY, f64::min);
+                let high = group
+                    .iter()
+                    .map(|&c| data.freq[c] + 0.5 * widths[c])
+                    .fold(f64::NEG_INFINITY, f64::max);
+                let m = group.len();
+                let mut vis = Vec::with_capacity(rows * m);
+                let mut weight = Vec::with_capacity(rows * m);
+                for row in 0..rows {
+                    for &c in &group {
+                        vis.push(data.vis[row * nchan + c]);
+                        weight.push(data.weight[row * nchan + c]);
+                    }
+                }
+                let mut wgt = match &full {
+                    Some(w) => {
+                        let mut g = Vec::with_capacity(rows * m);
+                        for row in 0..rows {
+                            for &c in &group {
+                                g.push(w.weights[row * nchan + c]);
+                            }
+                        }
+                        g
+                    }
+                    None => {
+                        let sub = input::StokesI {
+                            uvw: data.uvw.clone(),
+                            freq: freq.clone(),
+                            vis: Vec::new(),
+                            weight: weight.clone(),
+                            flag_row: data.flag_row.clone(),
+                            phase_dir: data.phase_dir,
+                            rows_total: data.rows_total,
+                            correlations: data.correlations.clone(),
+                            weight_spectrum: data.weight_spectrum,
+                        };
+                        gridding_weights_tapered(
+                            &sub,
+                            args.weight,
+                            args.size,
+                            args.scale,
+                            &args.tapers,
+                            args.padding,
+                            args.grid_options,
+                        )?
+                        .weights
+                    }
+                };
+                // WSClean's counters over this channel's visibilities (flagged rows
+                // carry zero gridding weight).
+                let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+                for (g, w) in wgt.iter().zip(&weight) {
+                    if *g != 0.0 {
+                        count += 1;
+                        total += g;
+                        vsum += f64::from(*w);
+                    }
+                }
+                if total <= 0.0 {
+                    return Err(format!("output channel {k} has no weighted visibilities"));
+                }
+                drop(weight);
+                let mut uvw = data.uvw.clone();
+                let mut kept_rows = 0;
+                for row in 0..rows {
+                    let (a, b) = (row * m, (row + 1) * m);
+                    if wgt[a..b].iter().any(|&x| x != 0.0) {
+                        if kept_rows != row {
+                            uvw.copy_within(3 * row..3 * row + 3, 3 * kept_rows);
+                            vis.copy_within(a..b, kept_rows * m);
+                            wgt.copy_within(a..b, kept_rows * m);
+                        }
+                        kept_rows += 1;
+                    }
+                }
+                uvw.truncate(3 * kept_rows);
+                vis.truncate(kept_rows * m);
+                wgt.truncate(kept_rows * m);
+                uvw.shrink_to_fit();
+                vis.shrink_to_fit();
+                wgt.shrink_to_fit();
+                out.push(ChannelData {
+                    channels: group,
+                    freq,
+                    low,
+                    high,
+                    uvw,
+                    vis,
+                    wgt,
+                    rows: kept_rows,
+                    count,
+                    total,
+                    visibility_weight_sum: vsum,
+                });
+            }
+            Ok(out)
+        }
+    }
+
+    /// Issue #496: split_channels (MF and per-channel weights) on pools of
+    /// 1, 2 and 8 threads equals the earlier loop bit for bit: every kept
+    /// row's uvw, visibility and gridding weight, the row count and the
+    /// three counters, and the gridding_weights_tapered products and
+    /// counters. Rows are flagged, zero in some output channels only,
+    /// off the grid; channels run in falling frequency; a run with empty
+    /// output channels fails at the first.
+    #[test]
+    fn split_channels_equals_reference_bit_for_bit() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut rnd = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let (nrow, nchan) = (701usize, 12usize);
+        let freq: Vec<f64> = (0..nchan).map(|c| 1.6e9 - 2.0e7 * c as f64).collect();
+        let widths = vec![2.0e7; nchan];
+        let mut uvw = Vec::with_capacity(3 * nrow);
+        let mut flag_row = Vec::with_capacity(nrow);
+        let mut weight = Vec::with_capacity(nrow * nchan);
+        let mut vis = Vec::with_capacity(nrow * nchan);
+        for row in 0..nrow {
+            let r = if row % 61 == 7 { 3.0e4 } else { 400.0 * rnd() };
+            let a = std::f64::consts::TAU * rnd();
+            uvw.extend_from_slice(&[r * a.cos(), r * a.sin(), 5.0 * rnd()]);
+            flag_row.push(row % 19 == 4);
+            for c in 0..nchan {
+                // Rows 3 mod 10 have weight only in the lower half of the
+                // channels; a few single cells are zero.
+                let zero = (row % 10 == 3 && c < nchan / 2) || (row * nchan + c) % 29 == 0;
+                weight.push(if zero {
+                    0.0
+                } else {
+                    (0.2 + 2.0 * rnd()) as f32
+                });
+                vis.push(Complex::new(rnd() as f32 - 0.5, rnd() as f32 - 0.5));
+            }
+        }
+        let data = input::StokesI {
+            uvw,
+            freq,
+            vis,
+            weight,
+            flag_row,
+            phase_dir: (0.1, -0.5),
+            rows_total: nrow as u64,
+            correlations: vec![9, 12],
+            weight_spectrum: true,
+        };
+        let b64 = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        let key = |c: &ChannelData| {
+            (
+                c.channels.clone(),
+                b64(&c.freq),
+                c.low.to_bits(),
+                c.high.to_bits(),
+                b64(&c.uvw),
+                c.vis
+                    .iter()
+                    .map(|v| (v.re.to_bits(), v.im.to_bits()))
+                    .collect::<Vec<_>>(),
+                b64(&c.wgt),
+                c.rows,
+                c.count,
+                c.total.to_bits(),
+                c.visibility_weight_sum.to_bits(),
+            )
+        };
+        let lines = [
+            "-size 64 64 -scale 20asec -weight briggs -0.3 -channels-out 3 x.ms",
+            "-size 64 64 -scale 20asec -weight uniform -channels-out 4 x.ms",
+            "-size 48 48 -scale 30asec -weight natural -channels-out 2 -taper-gaussian 60asec x.ms",
+        ];
+        for line in lines {
+            let args = args_of(line);
+            for mf in [true, false] {
+                let want: Vec<_> =
+                    split_reference::split_channels(data.clone(), &widths, &args, mf)
+                        .unwrap()
+                        .iter()
+                        .map(key)
+                        .collect();
+                assert!(want.iter().all(|w| w.7 > 0 && w.7 < nrow), "{line}");
+                let reference = {
+                    let g = split_reference_gwt(&data, &args);
+                    (
+                        b64(&g.weights),
+                        g.count,
+                        g.total.to_bits(),
+                        g.visibility_weight_sum.to_bits(),
+                    )
+                };
+                for threads in [1, 2, 8] {
+                    let pool = worker_pool(Some(threads)).build().unwrap();
+                    pool.install(|| {
+                        let got: Vec<_> = split_channels(data.clone(), &widths, &args, mf)
+                            .unwrap()
+                            .iter()
+                            .map(key)
+                            .collect();
+                        assert!(got == want, "{line}, mf {mf}, {threads} threads");
+                        let g = input::gridding_weights_tapered(
+                            &data,
+                            args.weight,
+                            args.size,
+                            args.scale,
+                            &args.tapers,
+                            args.padding,
+                            args.grid_options,
+                        )
+                        .unwrap();
+                        assert!(
+                            (
+                                b64(&g.weights),
+                                g.count,
+                                g.total.to_bits(),
+                                g.visibility_weight_sum.to_bits()
+                            ) == reference,
+                            "gridding weights, {line}, {threads} threads"
+                        );
+                    });
+                }
+            }
+        }
+        // No weight in output channels 1 and 2 of 4: both fail at channel 1.
+        let mut empty = data.clone();
+        for row in 0..nrow {
+            for c in 3..9 {
+                empty.weight[row * nchan + c] = 0.0;
+            }
+        }
+        let args = args_of("-size 64 64 -scale 20asec -channels-out 4 x.ms");
+        for mf in [true, false] {
+            let want = split_reference::split_channels(empty.clone(), &widths, &args, mf)
+                .err()
+                .unwrap();
+            assert_eq!(want, "output channel 1 has no weighted visibilities");
+            for threads in [1, 8] {
+                let pool = worker_pool(Some(threads)).build().unwrap();
+                let got = pool.install(|| split_channels(empty.clone(), &widths, &args, mf));
+                assert_eq!(got.err().unwrap(), want, "mf {mf}, {threads} threads");
+            }
+        }
+    }
+
+    fn split_reference_gwt(data: &input::StokesI, args: &Args) -> input::GriddingWeights {
+        split_reference::gridding_weights_tapered(
+            data,
+            args.weight,
+            args.size,
+            args.scale,
+            &args.tapers,
+            args.padding,
+            args.grid_options,
+        )
+        .unwrap()
     }
 
     fn args_of(line: &str) -> Args {
