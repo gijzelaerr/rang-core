@@ -89,7 +89,7 @@ FITS SHA-256 list, `drive.log`, and the earlier profile's logs and patches
 - `tools/dev_bench.py dev-img-3k` (3,072², 8 channels, D's multiscale):
   every branch run against main-1: only `image/summary.json`, equal after
   normalisation; all 48 image hashes equal. main-2 and main-3: `[]`.
-- Output-hash gate: in the quick check below.
+- Output-hash gate: PASS in the quick check below.
 
 ## Timing (cut timings, nash shared)
 
@@ -123,7 +123,12 @@ dev-img-3k, interleaved M1 B1 B2 M2 M3 B3, GeMClean report `seconds`:
 
 ## Quick check
 
-(pending)
+`python3 tools/check_all.py --quick` on nash in a worktree of ed606920 (the
+measured code plus these notes; nice 19, ionice -c3, the check's own lock):
+PASS in 1,995 s. Root and core Rust tests (423 passed), pytest 2,584
+passed / 81 skipped, gain-hash gate PASS, output-hash gate PASS (40.8 s,
+linux-x86_64, reference 6052f6ab). The full check with the oracle
+and archive gates is left to the coordinator's merge check.
 
 ## Verdict
 
