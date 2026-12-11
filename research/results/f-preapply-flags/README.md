@@ -131,8 +131,11 @@ No new CASA run. What is recorded:
 - `test_linear_section_is_unchanged`: guard, passes before and after (A `linear`; Gsec and F both
   lose antenna 2 at scans 2 and 4, as CASA's `linear`).
 
-Gates: see the coordinator section (gain-hash and output-hash gate results from
-`python tools/check_all.py --quick`).
+Checks: `python tools/check_all.py --quick` on cdadc0cb (glacier, 4 slots): PASS in 1,575 s;
+pytest 2517 passed, 152 skipped; gain-hash gate PASS (every hash ok); output-hash gate PASS
+(reference 079b840a, every stage ok, no reference changed); Linux leg 136 passed. The table in
+section 3 was re-run on the extension that check built (same flags). Full local check (CASA,
+QuartiCal, WSClean oracles) not run: left to the coordinator's merge check.
 
 ## 7. For the coordinator
 
