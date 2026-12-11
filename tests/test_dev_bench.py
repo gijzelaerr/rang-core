@@ -176,3 +176,61 @@ def test_flag_versions_are_hashed_without_the_save_time(tmp_path):
     assert run(tmp_path / "c", "20261210T162450Z", 2, flag=b"\x01") != a
     assert run(tmp_path / "d", "20261210T162450Z", 2, name="flag") != a
     assert dev_bench.flagversion_hashes(tmp_path / "none.ms") == {}
+
+
+def test_pressure_totals_and_io_note(tmp_path):
+    """Issue #494: a PSI file's totals in seconds; a stage whose I/O wait
+    passes 2 s and 10 % of its wall gets a note, and compare_times shows
+    wall, CPU and wait of both runs."""
+    psi = tmp_path / "io.pressure"
+    psi.write_text(
+        "some avg10=0.00 avg60=0.00 avg300=0.02 total=2500000\n"
+        "full avg10=0.00 avg60=0.00 avg300=0.02 total=1000000\n"
+    )
+    assert dev_bench._pressure(str(psi)) == {"some": 2.5, "full": 1.0}
+    assert dev_bench._pressure(str(tmp_path / "absent")) is None
+    assert dev_bench._pressure(None) is None
+
+    quiet = {
+        "seconds": 21.2,
+        "cpu_seconds": 60.0,
+        "io": {"cgroup_io_some_seconds": 1.5},
+    }
+    slow = {
+        "seconds": 36.4,
+        "cpu_seconds": 60.3,
+        "io": {"cgroup_io_some_seconds": 15.0},
+    }
+    sampled = {"seconds": 36.4, "io": {"d_state_seconds": 14.0}}
+    assert dev_bench.io_note("apply", quiet) is None
+    assert "waited 15.0 s of its 36.4 s" in dev_bench.io_note("apply", slow)
+    assert "waited 14.0 s" in dev_bench.io_note("apply", sampled)
+    assert dev_bench.io_note("apply", {"seconds": 5.0, "io": {}}) is None
+
+    lines = dev_bench.compare_times(
+        {"stages": {"apply": slow}}, {"stages": {"apply": quiet, "flag": quiet}}
+    )
+    assert lines == [
+        "apply: wall 21.2 -> 36.4 s, CPU 60.0 -> 60.3 s, I/O wait 1.5 -> 15.0 s"
+    ]
+
+
+def test_run_stage_records_cpu_and_io(tmp_path):
+    """run_stage runs `<rang-core> <stage> CONFIG MS --run-dir RUN` and adds
+    the CPU seconds and an `io` record (Linux figures, or empty)."""
+    import sys
+
+    script = tmp_path / "stage.py"
+    script.write_text(
+        "import sys, pathlib\n"
+        "pathlib.Path(sys.argv[-1]).mkdir()\n"
+        "(pathlib.Path(sys.argv[-1]) / 'out.bin').write_bytes(b'x' * 1000)\n"
+    )
+    run = tmp_path / "run"
+    rec = dev_bench.run_stage(
+        sys.executable, str(script), "c.yaml", "x.ms", run, tmp_path / "s.log", None
+    )
+    assert rec["rc"] == 0 and (run / "out.bin").exists()
+    assert set(rec) >= {"seconds", "cpu_seconds", "io"}
+    if sys.platform == "linux":
+        assert rec["io"]["write_gb"] >= 0 and rec["io"]["dirty_gb_at_start"] >= 0
