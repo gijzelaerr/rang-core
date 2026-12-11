@@ -142,6 +142,41 @@ pub struct KcrossSolution {
     pub sumwt: Vec<f64>,
 }
 
+/// Channels per parallel block of the KCROSS and Xf accumulations (issue
+/// #484): at `solint: inf` there are only one or two intervals, so the
+/// threads split the channels; each channel's sums still run over the
+/// interval's rows in their order, so the result is the same bits on any
+/// thread count and equal to the row-major loop.
+const CHAN_BLOCK: usize = 64;
+
+/// The KCROSS sums of one interval: per channel `sum w V_XY + conj(w V_YX)`
+/// and the summed weight, each channel over `rows` in order.
+fn kcross_sums(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<f64>) {
+    let nchan = p.nchan;
+    let mut s = vec![C64::new(0.0, 0.0); nchan];
+    let mut sw = vec![0f64; nchan];
+    s.par_chunks_mut(CHAN_BLOCK)
+        .zip(sw.par_chunks_mut(CHAN_BLOCK))
+        .enumerate()
+        .for_each(|(b, (s, sw))| {
+            let c0 = b * CHAN_BLOCK;
+            for &r in rows {
+                for (j, (s, sw)) in s.iter_mut().zip(sw.iter_mut()).enumerate() {
+                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
+                    if ok1 {
+                        *s += v1 * w1;
+                        *sw += w1;
+                    }
+                    if ok2 {
+                        *s += (v2 * w2).conj();
+                        *sw += w2;
+                    }
+                }
+            }
+        });
+    (s, sw)
+}
+
 /// CASA's KCROSS estimator per interval.
 pub fn kcross(p: &Problem) -> Result<Vec<KcrossSolution>, String> {
     check(p)?;
@@ -149,26 +184,11 @@ pub fn kcross(p: &Problem) -> Result<Vec<KcrossSolution>, String> {
         return Err("KCROSS needs at least two channels".into());
     }
     let rows = rows_by_interval(p);
-    let nchan = p.nchan;
     let df = p.freq[1] - p.freq[0];
     Ok(rows
         .par_iter()
         .map(|rows| {
-            let mut s = vec![C64::new(0.0, 0.0); nchan];
-            let mut sw = vec![0f64; nchan];
-            for &r in rows {
-                for c in 0..nchan {
-                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c);
-                    if ok1 {
-                        s[c] += v1 * w1;
-                        sw[c] += w1;
-                    }
-                    if ok2 {
-                        s[c] += (v2 * w2).conj();
-                        sw[c] += w2;
-                    }
-                }
-            }
+            let (mut s, sw) = kcross_sums(p, rows);
             for (v, &w) in s.iter_mut().zip(&sw) {
                 *v = if w > 0.0 { *v / w } else { C64::new(0.0, 0.0) };
             }
@@ -250,21 +270,28 @@ pub struct XfSolution {
     pub err: Vec<f64>,
 }
 
-/// CASA's Xf estimator per interval.
-pub fn xf(p: &Problem) -> Result<Vec<XfSolution>, String> {
-    check(p)?;
-    let rows = rows_by_interval(p);
+/// The Xf sums of one interval, per channel over `rows` in order: `rl`,
+/// `lr`, `var`, and the interval's total weight. The total is summed per
+/// channel block and the blocks added, an order other than the row-major
+/// loop's; only `total > 0` is used, and a sum of terms that are each
+/// positive (`wt > 0`) or NaN is positive, or NaN, in any order, so the
+/// solutions are unchanged.
+fn xf_sums(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<C64>, Vec<f64>, f64) {
     let nchan = p.nchan;
-    Ok(rows
-        .par_iter()
-        .map(|rows| {
-            let mut rl = vec![C64::new(0.0, 0.0); nchan];
-            let mut lr = vec![C64::new(0.0, 0.0); nchan];
-            let mut var = vec![0f64; nchan];
+    let mut rl = vec![C64::new(0.0, 0.0); nchan];
+    let mut lr = vec![C64::new(0.0, 0.0); nchan];
+    let mut var = vec![0f64; nchan];
+    let sumwt: f64 = rl
+        .par_chunks_mut(CHAN_BLOCK)
+        .zip(lr.par_chunks_mut(CHAN_BLOCK))
+        .zip(var.par_chunks_mut(CHAN_BLOCK))
+        .enumerate()
+        .map(|(b, ((rl, lr), var))| {
+            let c0 = b * CHAN_BLOCK;
             let mut sumwt = 0f64;
             for &r in rows {
-                for c in 0..nchan {
-                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c);
+                for j in 0..rl.len() {
+                    let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c0 + j);
                     if !(ok1 && ok2) {
                         continue;
                     }
@@ -273,21 +300,38 @@ pub fn xf(p: &Problem) -> Result<Vec<XfSolution>, String> {
                         continue;
                     }
                     if v1.norm() > 0.0 {
-                        rl[c] += v1 * wt;
+                        rl[j] += v1 * wt;
                         sumwt += wt;
                         if w1 > 0.0 {
-                            var[c] += 2.0 * wt * wt / w1;
+                            var[j] += 2.0 * wt * wt / w1;
                         }
                     }
                     if v2.norm() > 0.0 {
-                        lr[c] += v2 * wt;
+                        lr[j] += v2 * wt;
                         sumwt += wt;
                         if w2 > 0.0 {
-                            var[c] += 2.0 * wt * wt / w2;
+                            var[j] += 2.0 * wt * wt / w2;
                         }
                     }
                 }
             }
+            sumwt
+        })
+        .collect::<Vec<f64>>()
+        .iter()
+        .sum();
+    (rl, lr, var, sumwt)
+}
+
+/// CASA's Xf estimator per interval.
+pub fn xf(p: &Problem) -> Result<Vec<XfSolution>, String> {
+    check(p)?;
+    let rows = rows_by_interval(p);
+    let nchan = p.nchan;
+    Ok(rows
+        .par_iter()
+        .map(|rows| {
+            let (rl, lr, var, sumwt) = xf_sums(p, rows);
             let mut x = vec![C64::new(1.0, 0.0); nchan];
             let mut ok = vec![false; nchan];
             let mut err = vec![0f64; nchan];
@@ -468,6 +512,164 @@ mod tests {
         // Xf needs both hands: every channel unsolved.
         let x = xf(&s.problem(1)).unwrap();
         assert!(x[0].ok.iter().all(|&o| !o));
+    }
+
+    /// The row-major loops the channel blocks replaced (issue #484), kept as
+    /// the reference the blocked sums must equal bit for bit.
+    fn kcross_sums_rowmajor(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<f64>) {
+        let nchan = p.nchan;
+        let mut s = vec![C64::new(0.0, 0.0); nchan];
+        let mut sw = vec![0f64; nchan];
+        for &r in rows {
+            for c in 0..nchan {
+                let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c);
+                if ok1 {
+                    s[c] += v1 * w1;
+                    sw[c] += w1;
+                }
+                if ok2 {
+                    s[c] += (v2 * w2).conj();
+                    sw[c] += w2;
+                }
+            }
+        }
+        (s, sw)
+    }
+
+    fn xf_sums_rowmajor(p: &Problem, rows: &[usize]) -> (Vec<C64>, Vec<C64>, Vec<f64>, f64) {
+        let nchan = p.nchan;
+        let mut rl = vec![C64::new(0.0, 0.0); nchan];
+        let mut lr = vec![C64::new(0.0, 0.0); nchan];
+        let mut var = vec![0f64; nchan];
+        let mut sumwt = 0f64;
+        for &r in rows {
+            for c in 0..nchan {
+                let [(v1, w1, ok1), (v2, w2, ok2)] = normalised(p, r * nchan + c);
+                if !(ok1 && ok2) {
+                    continue;
+                }
+                let wt = (w1 + w2) / 2.0;
+                if wt <= 0.0 {
+                    continue;
+                }
+                if v1.norm() > 0.0 {
+                    rl[c] += v1 * wt;
+                    sumwt += wt;
+                    if w1 > 0.0 {
+                        var[c] += 2.0 * wt * wt / w1;
+                    }
+                }
+                if v2.norm() > 0.0 {
+                    lr[c] += v2 * wt;
+                    sumwt += wt;
+                    if w2 > 0.0 {
+                        var[c] += 2.0 * wt * wt / w2;
+                    }
+                }
+            }
+        }
+        (rl, lr, var, sumwt)
+    }
+
+    fn bits(v: &[C64]) -> Vec<(u64, u64)> {
+        v.iter().map(|z| (z.re.to_bits(), z.im.to_bits())).collect()
+    }
+
+    fn fbits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+
+    /// A noisy problem over several channel blocks with a ragged last one
+    /// (200 = 3 x 64 + 8), three intervals, weights from 0 to 2, random
+    /// flags (some rows flagged whole), zero data and zero model cells.
+    fn noisy(nchan: usize) -> Sim {
+        let mut s = sim(7, nchan, 1.7, 0.4);
+        let mut state = 484u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        for v in s.data.iter_mut() {
+            *v += (next() - 0.5) as f32;
+        }
+        for v in s.model.iter_mut() {
+            if next() < 0.02 {
+                *v = 0.0;
+            }
+        }
+        for (i, v) in s.data.iter_mut().enumerate() {
+            if i % 97 == 5 {
+                *v = 0.0;
+            }
+        }
+        for w in s.weight.iter_mut() {
+            *w = if next() < 0.03 {
+                0.0
+            } else {
+                (2.0 * next()) as f32
+            };
+        }
+        for f in s.flag.iter_mut() {
+            *f = u8::from(next() < 0.15);
+        }
+        for (r, f) in s.flag_row.iter_mut().enumerate() {
+            *f = u8::from(r % 11 == 3);
+        }
+        s.tb = (0..s.a1.len()).map(|r| (r % 3) as u32).collect();
+        s
+    }
+
+    /// Issue #484: the channel-blocked sums equal the row-major loop's bit
+    /// for bit, on 1 and on 4 threads, and so do the solutions.
+    #[test]
+    fn channel_blocks_equal_the_row_major_loop() {
+        let s = noisy(200);
+        let p = s.problem(3);
+        let rows = rows_by_interval(&p);
+        let pools = [1, 4].map(|n| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(n)
+                .build()
+                .unwrap()
+        });
+        for rows in &rows {
+            let (s0, w0) = kcross_sums_rowmajor(&p, rows);
+            let (rl0, lr0, v0, t0) = xf_sums_rowmajor(&p, rows);
+            assert!(t0 > 0.0);
+            for pool in &pools {
+                let (s1, w1) = pool.install(|| kcross_sums(&p, rows));
+                assert_eq!(bits(&s0), bits(&s1));
+                assert_eq!(fbits(&w0), fbits(&w1));
+                let (rl1, lr1, v1, t1) = pool.install(|| xf_sums(&p, rows));
+                assert_eq!(bits(&rl0), bits(&rl1));
+                assert_eq!(bits(&lr0), bits(&lr1));
+                assert_eq!(fbits(&v0), fbits(&v1));
+                assert_eq!(t0 > 0.0, t1 > 0.0);
+            }
+        }
+        let k: Vec<_> = pools
+            .iter()
+            .map(|pool| pool.install(|| kcross(&p).unwrap()))
+            .collect();
+        let x: Vec<_> = pools
+            .iter()
+            .map(|pool| pool.install(|| xf(&p).unwrap()))
+            .collect();
+        for t in 0..3 {
+            let (a, b) = (&k[0][t], &k[1][t]);
+            assert!(a.ok);
+            assert_eq!(a.delay_ns.to_bits(), b.delay_ns.to_bits());
+            assert_eq!(a.err_ns.to_bits(), b.err_ns.to_bits());
+            assert_eq!(bits(&a.spectrum), bits(&b.spectrum));
+            assert_eq!(fbits(&a.sumwt), fbits(&b.sumwt));
+            let (a, b) = (&x[0][t], &x[1][t]);
+            assert!(a.ok.iter().any(|&o| o));
+            assert_eq!(bits(&a.x), bits(&b.x));
+            assert_eq!(a.ok, b.ok);
+            assert_eq!(fbits(&a.err), fbits(&b.err));
+        }
     }
 
     #[test]

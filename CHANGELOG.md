@@ -36,6 +36,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, KCROSS and Xf (issue #484): the accumulation runs in parallel over 64-channel blocks instead of over
+  solution intervals, which at `solint: inf` are one or two, so it ran on one or two threads. Each channel still
+  sums its rows in their order: solutions are bit-identical (dev-cal `differences: []`, 3 pairs). Kernel on
+  40,000 rows x 1,024 channels at 10 threads: KCROSS 2.6-3.2 -> 0.32-0.44 s, Xf 3.7-4.1 -> 0.49-0.50 s; on dev-cal
+  (`average_time` on) 0.10 -> 0.044 s and 0.13 -> 0.05 s per term, calibrate within noise
+  (`research/results/crosshand-par/`).
 - MS reader (#461): boolean tiled columns (FLAG) read with rows in ascending order no longer go through the tile
   cache: the bytes holding each piece's bits are read once and unpacked straight into the output, eight values at a
   time. FLAG reads -57 to -61 % on dev-smoke (read calls, warm cache, nash); flag stage `read` 2.53 -> 2.13 s, apply
