@@ -190,3 +190,40 @@ on Windows (`nash/memtest-*.log`). The case uses `-j 2`. Peak heap:
 - nash run root: `~/rang-data/outputs/20261210-reorder-one-pass`. It held the
   sources, targets, venvs, wheels, the 3.6 GB MS copy and `img/`. It was
   deleted after its receipts were collected here.
+
+## 6. After merging main (2026-12-11, post hoc)
+
+The branch was merged with `origin/main` twice: `b8d03d19` took `c872c33e`
+(#464's `F32Cells`: `Former::chunk` reads DATA and WEIGHT_SPECTRUM as `f32`
+from the column's bytes), and `4adfdf7f` took `517f1151` (#466, #455, #468;
+of `core/` only `cal/average.rs`, no GeMClean code). The resolution keeps
+both changes: `Former::chunk_pols` (#465) reads through `complex_f32` /
+`float_cells` into `F32Cells` (#464), and `Former::chunk` calls it.
+
+Host nash, shared 8 slots, `-j 8`, nice 19 / ionice -c3, arms interleaved,
+main `c872c33e` against merge `b8d03d19`, 2 runs each (`nash-merge.sh`,
+receipts in `nash-merge/`). Cut timings.
+
+| configuration | read (s), main -> merge | GeMClean wall (s) | peak RSS (GB) | FITS vs main-1 |
+| --- | --- | --- | --- | --- |
+| IQUV joined, `-reorder` | 5.20 / 5.32 -> 4.86 / 4.32 | 96.6 / 97.0 -> 96.4 / 96.9 | 1.448 / 1.435 -> 1.453 / 1.452 | 51 equal, every run |
+| `-pol I`, `-no-reorder` | 0.75 / 0.74 -> 0.77 / 0.80 | 28.8 / 29.4 -> 29.1 / 29.5 | 1.815 / 1.810 -> 1.814 / 1.815 | 15 equal, every run |
+| IQUV not joined, `-reorder` | 7.17 / 14.35 -> 6.53 / 15.33 | 102.1 / 109.8 -> 100.1 / 112.1 | 1.481 / 1.480 -> 1.476 / 1.496 | 51 equal, every run |
+
+- The second not-joined pair ran while the host was loaded (both arms about
+  twice as slow to read); its read times say nothing about the change.
+- `gemclean_memory` (peak heap, bytes):
+
+| | main `c872c33e` (nash) | merge `b8d03d19` (nash) | merge `4adfdf7f` (Windows, glacier, shared 4) |
+| --- | ---: | ---: | ---: |
+| `-reorder` | 99,082,962 | 53,886,760 | 58,139,311 |
+| `-no-reorder` | 353,966,047 | 353,966,047 | 356,063,002 |
+| joined IQUV case | 76,864,878 | 76,864,878 | 77,913,257 |
+
+  4 of 4 (main) and 5 of 5 (merge) pass. With #464, `-reorder` falls from
+  58.9 MB (branch alone) to 53.9 MB; `-no-reorder` is #464's 354 MB.
+- `cargo test --release --lib` in `core/` on `b8d03d19` (nash): 422 passed,
+  3 ignored (`nash-merge/unit-merge.log`).
+- `tools/check_all.py --quick` on `4adfdf7f` (nash): PASS in 1,992 s (core 423 passed, pytest 2,584 passed, gain-hash and output-hash gates PASS).
+- The nash run root `~/rang-data/outputs/20261210-reorder-one-pass-2` was
+  deleted after these receipts were copied.

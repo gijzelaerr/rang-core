@@ -1,0 +1,32 @@
+heavy_lock: waiting for head 01796937429772278071-linux-1331706.json, which fits
+   Compiling autocfg v1.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+   Compiling strength_reduce v0.2.4
+   Compiling either v1.19.0
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-reorder-one-pass-2/src-merge)
+   Compiling num-traits v0.2.19
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling rayon v1.12.0
+   Compiling primal-check v0.3.4
+   Compiling transpose v0.2.3
+   Compiling rustfft v6.4.1
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-reorder-one-pass-2/src-merge/core)
+    Finished `release` profile [optimized] target(s) in 6m 38s
+     Running tests/gemclean_memory.rs (/home/gijs/rang-data/outputs/20261210-reorder-one-pass-2/target-merge-test/release/build/rang-core/89c1bcadf2de96b3/out/gemclean_memory-89c1bcadf2de96b3)
+
+running 5 tests
+test reorder_with_a_grid_of_every_polarisation_keeps_the_bytes ... ok
+peak heap 76864878 bytes, peak resident Some(88674304) bytes
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... ok
+visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+test single_image_keeps_only_the_active_visibilities ... ok
+clean peak heap 80250407 bytes, 38.27 images of 512²
+test joined_clean_images_stay_under_the_frozen_bound ... ok
+peak heap 353966047 bytes without -reorder, 53886760 with;          in the clean 95802552 and 24175119
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.14s
