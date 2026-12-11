@@ -3188,6 +3188,8 @@ struct TsmW {
     /// The header file's bytes as read at open or last written (#491): a
     /// flush whose header serialises to them does not write it again.
     header_on_disk: Option<Vec<u8>>,
+    /// Whether the last flush wrote the header file.
+    header_written: bool,
     /// Buffers of pending tiles already written, read into again (#439):
     /// at most `SPARE_TILES`, so no tile read is zero-filled once one exists.
     spare: Vec<Vec<u8>>,
@@ -3297,6 +3299,7 @@ impl TsmW {
             fixed_cell: None,
             pending: BTreeMap::new(),
             header_on_disk: None,
+            header_written: false,
             spare: Vec::new(),
             mf: crate::multifile::current(),
             flushed: BTreeMap::new(),
@@ -4486,6 +4489,7 @@ impl TsmW {
             self.recycle(bytes);
         }
         let changed = self.changed || self.write_header;
+        self.header_written = false;
         if changed {
             self.h.writable()?;
             let bytes = self.h.serialise();
@@ -4498,6 +4502,7 @@ impl TsmW {
                 self.event(crate::multifile::Event::Create(name.clone()));
                 self.event(crate::multifile::Event::Write(name, 0, bytes.len() as u64));
                 self.header_on_disk = Some(bytes);
+                self.header_written = true;
             }
             self.write_header = false;
         }
@@ -5045,6 +5050,10 @@ pub struct TableWriter {
     /// Read handles of the data files, kept between this writer's reads
     /// (#491, `crate::ms::OpenFiles`); forgotten when the table changes.
     read_files: crate::ms::OpenFiles,
+    /// The task E reader of the table as flushed, with the row count it
+    /// was opened with, kept between reads (#491) until a flush writes
+    /// anything it parsed at open (see `put_file`).
+    reader: Option<(crate::ms::Table, u64)>,
 }
 
 /// The text of `table.info` (`TableInfo::flush`): type, subtype, an empty
@@ -5093,6 +5102,7 @@ impl TableWriter {
             files: dir,
             mf,
             read_files: crate::ms::OpenFiles::default(),
+            reader: None,
         })
     }
 
@@ -5171,6 +5181,7 @@ impl TableWriter {
             files,
             mf,
             read_files: crate::ms::OpenFiles::default(),
+            reader: None,
         }
     }
 
@@ -5411,18 +5422,27 @@ impl TableWriter {
     }
 
     /// Read with the task E reader (after a flush), without touching
-    /// `table.lock` (which would drop this process's lock), through the
-    /// data-file handles kept from the last read (#491). A MultiFile table
-    /// is read as before.
-    fn read_direct<T>(&mut self, read: impl FnOnce(crate::ms::Table) -> Result<T>) -> Result<T> {
-        let open = |dir: &Path, nrows: u64| {
-            crate::ms::Table::open_with_rows(dir, Some(nrows)).and_then(read)
-        };
+    /// `table.lock` (which would drop this process's lock). Issue #491:
+    /// the reader opened at the last read is used again unless a flush
+    /// since wrote what it parsed at open, and its data files are read
+    /// through the handles kept from the last read. A MultiFile table is
+    /// opened anew for each read, as before.
+    fn read_direct<T>(&mut self, read: impl FnOnce(&crate::ms::Table) -> Result<T>) -> Result<T> {
         if self.mf.is_some() {
-            return open(&self.dir, self.nrows);
+            return crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
+                .and_then(|t| read(&t));
         }
         let (dir, nrows) = (self.dir.clone(), self.nrows);
-        crate::ms::with_open_files(&mut self.read_files, || open(&dir, nrows))
+        if self.reader.as_ref().is_some_and(|(_, n)| *n != nrows) {
+            self.reader = None;
+        }
+        let reader = &mut self.reader;
+        crate::ms::with_open_files(&mut self.read_files, || {
+            if reader.is_none() {
+                *reader = Some((crate::ms::Table::open_with_rows(&dir, Some(nrows))?, nrows));
+            }
+            read(&reader.as_ref().unwrap().0)
+        })
     }
 
     /// Flush, then read rows of a column with the task E reader, without
@@ -5903,6 +5923,11 @@ impl TableWriter {
     /// `always`; then the sync record when anything was written.
     fn put_file(&mut self, always: bool) -> Result<()> {
         self.guard()?;
+        // The kept reader (#491) is put back only when this flush wrote
+        // nothing it parsed at open: no `table.dat`, no StandardStMan or
+        // IncrementalStMan change (headers and indexes), no tiled header.
+        // Tile data it reads from the files at each read.
+        let mut reader = self.reader.take();
         let mut dm_changed = Vec::with_capacity(self.mgrs.len());
         for (i, m) in self.mgrs.iter_mut().enumerate() {
             let changed = match m {
@@ -5912,6 +5937,13 @@ impl TableWriter {
                 Mgr::Msm | Mgr::Other(_) => false,
             };
             let fresh = self.fresh.get_mut(i).is_some_and(std::mem::take);
+            let parsed = match m {
+                Mgr::Tsm(t) => t.header_written,
+                _ => changed,
+            };
+            if parsed || fresh {
+                reader = None;
+            }
             dm_changed.push(changed || fresh);
         }
         self.mf_flush()?;
@@ -5921,6 +5953,10 @@ impl TableWriter {
             // (their files are written in place, but stay on the safe side).
             self.read_files.clear();
         }
+        if write_table {
+            reader = None;
+        }
+        self.reader = reader;
         if write_table {
             self.dat.nrows = self.nrows;
             // `SSMBase::flush` puts its current blob (a recreated manager
