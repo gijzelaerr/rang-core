@@ -86,6 +86,7 @@ on fresh copies and compares them with each other and with the first iteration. 
 | before, main's extension (logs a, b; the script stopped at the first error) | 2 × 500 | 453 | 2 | 0 |
 | before, worktree build with path in errors (logs c, d, e) | 3 × 400 | 1,200 | 4 (both arms: True ×2, False ×2) | 0 |
 | after, commit 495e7a3b (logs f, g, h) | 3 × 600 | 1,800 | 0 | 0 |
+| merged with main bbd65672 (#491's skip and handle cache), commit 4157dcb0 (logs m, n, o) | 3 × 400 | 1,200 | 0 | 0 |
 
 Before the fix the base rate is 6 errors in 1,653 iterations: about 1 in 275. Each iteration opens the MS in 105 tasks (35 chunks one-pass, 2 × 35 per group), so that is about 1 in 29,000 task opens.
 
