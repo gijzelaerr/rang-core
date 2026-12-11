@@ -1,0 +1,1 @@
+probe {'rc': 0, 'seconds': 2.4, 'max_rss_gb': 0.0, 'cpu_seconds': 1.0, 'io': {'d_state_seconds': 0.4, 'io_stall_seconds': 0.4, 'cgroup_io_some_seconds': 0.2, 'cgroup_io_full_seconds': 0.2, 'host_io_some_seconds': 0.0, 'host_io_full_seconds': 0.0, 'read_gb': 0.0, 'write_gb': 1.05, 'dirty_gb_at_start': 0.08, 'dirty_gb_at_end': 0.12}}

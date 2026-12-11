@@ -52,6 +52,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `tools/dev_bench.py` (issue #494): each stage's record holds its CPU seconds and I/O wait (cgroup and host PSI
+  `io.pressure`, sampled D-state time), GB read and written and the host's dirty memory; a stage that waited over 2 s
+  and 10 % of its wall gets a `note`, and `--expect` prints wall, CPU and wait of both arms. `--sync` (off by default)
+  flushes the file system before each stage. On nash three of 18 dev-smoke stage runs were 11-20 s slow at equal CPU,
+  each with a matching I/O wait, two of them with `--sync`; hashes unchanged (0 differences in 8 arms).
+  `research/results/dev-bench-iowait-494/`.
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
