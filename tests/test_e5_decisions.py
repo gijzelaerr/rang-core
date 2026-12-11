@@ -41,3 +41,11 @@ def test_a_run_without_run_stages_runs_the_whole_chain(tmp_path, monkeypatch):
     state = w2.cli("run", config, ms)
     assert list(state["stages"]) == ["flag", "calibrate", "apply", "image", "selfcal"]
     assert {e["status"] for e in state["stages"].values()} == {"done"}
+    # Issue #502: the selfcal images of this noise-only MS have no clean
+    # component, so every round skips its solve with a warning (unit gains
+    # applied, the old no-op) instead of solving against a zero model.
+    run = Path(str(ms) + ".rang-run")
+    summary = json.loads((run / "selfcal" / "summary.json").read_text("utf-8"))
+    rounds = [r for f in summary["fields"] for r in f["rounds"]]
+    assert rounds and {r["skipped"] for r in rounds} == {"empty model"}
+    assert len(summary["warnings"]) == len(rounds)

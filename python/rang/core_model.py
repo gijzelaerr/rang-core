@@ -24,7 +24,14 @@ import numpy as np
 
 from . import _core, core_ms, core_writeback
 
-__all__ = ["ModelRows", "band", "selected_rows", "write_model_data"]
+__all__ = [
+    "ModelRows",
+    "band",
+    "empty_model",
+    "model_paths",
+    "selected_rows",
+    "write_model_data",
+]
 
 SELECT_CHUNK = 1 << 20
 
@@ -116,6 +123,40 @@ class _Blocks:
         if not rows:
             return np.zeros(0, np.int64), None
         return np.concatenate(rows), np.concatenate(values)
+
+
+def model_paths(name, channels_out=1):
+    """The model images the predictor reads (`rang_core::gemclean::predict::
+    model_paths`): `<name>-model.fits`, or `<name>-000k-model.fits` for
+    each of `channels_out` > 1 output channels."""
+    name = str(name)
+    if int(channels_out) <= 1:
+        return [Path(f"{name}-model.fits")]
+    return [Path(f"{name}-{k:04d}-model.fits") for k in range(int(channels_out))]
+
+
+def empty_model(name, channels_out=1):
+    """Whether every model image of `name` that exists (`model_paths`) is
+    all zero (issue #502: gemclean found no clean component), so a predict
+    gives zero visibilities. False when none exists (the predictor then
+    refuses) or any pixel is non-zero (NaN counts as non-zero). Read one
+    plane at a time through a memory map."""
+    from astropy.io import fits
+
+    found = False
+    for path in model_paths(name, channels_out):
+        if not path.is_file():
+            continue
+        found = True
+        with fits.open(str(path), memmap=True) as hdus:
+            data = hdus[0].data
+            if data is None:
+                continue
+            planes = data.reshape(-1, *data.shape[-2:]) if data.ndim >= 2 else [data]
+            for plane in planes:
+                if np.any(np.asarray(plane) != 0):
+                    return False
+    return found
 
 
 def _predictor(

@@ -75,6 +75,21 @@ signal in `J^H J` (zero model, or a determinant far below the cells' own scale).
 A pipeline-level refusal of selfcal on an empty model is the better route; for the
 coordinator to file.
 
+*Addendum 2026-12-11, issue #502 (filed from this note):* selfcal now checks
+each round's model images before the model step (`core_model.empty_model`:
+every `<name>-model.fits` / `<name>-000k-model.fits` all zero). On an empty
+model it skips the solve, logs a warning, lists it in the selfcal summary's
+`warnings` and records the round as `skipped: "empty model"` with
+`gains_from`. It does not fail the stage: selfcal reports gemclean's stop
+rather than acting on it, `rounds` is a fixed count and CARACal's aimfast
+stop is not ported, and E5-28 (`test_a_run_without_run_stages_runs_the_whole_chain`)
+is about the whole chain running, not the no-op. The round still applies the
+last solved round's gains (unit gains when none), so a first empty round
+leaves the output column as the old unit-gain solve did and a later one keeps
+the earlier correction. E5-28 keeps its assertions and now also checks that
+every round was skipped; `tests/test_selfcal_empty_model.py` covers an empty
+model, a non-empty one and an empty second round.
+
 **Not changed, for the coordinator.**
 
 - `core/src/cal/diag_dd.rs` (`solve_dd`, DD facets) has the same absolute

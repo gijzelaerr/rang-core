@@ -4050,6 +4050,8 @@ def stage_selfcal(ctx):
     out_dir = run.stage_dir("selfcal", fresh=True)
     marker = run.path / "selfcal-input.json"
     written = {}
+    warnings = []  # issue #502: rounds skipped on an empty model
+    say = ctx.get("log") or print
     targets = resolve_fields(img["fields"], config, info, "image.fields")
     # Issue #49 (research/selfcal-io.md): the copy is made by round 1's
     # apply, which reads the source anyway; until then the source is read.
@@ -4100,6 +4102,9 @@ def stage_selfcal(ctx):
         # the round before, applied by GeMClean as it reads the input column.
         row_gains = None
         before = None
+        # Issue #502: the last solved round's solution and number, applied
+        # again by a round whose model is empty.
+        last, last_round = None, None
 
         for k in range(1, sc["rounds"] + 1):
             where = field_dir / f"round-{k}"
@@ -4111,47 +4116,84 @@ def stage_selfcal(ctx):
                 previous=before,
             )  # fmt: skip
             before = prefix
-            memory = None
-            if not sc["write_model"]:
-                started = time.perf_counter()
-                memory = _selfcal_model_rows(ctx, field, prefix, rows)
-                setup = time.perf_counter() - started
-            if memory is None:
-                model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
-                if not sc["write_model"]:
-                    model["in_memory"] = False
-                    model["why_column"] = "a channel without a model image"
             term = selfcal_round_term(config, k)
-            started = time.perf_counter()
-            sol = cal_selfcal.solve(
-                ms,
-                term,
-                rows=rows,
-                field_id=field,
-                input_column=read_in,
-                model_column=sc["model_column"],
-                weight_column=weights,
-                refant=refant,
-                minuvw_m=sc["minuvw_m"],
-                gain_clip=sc["gain_clip"],
-                budget=plan.selfcal(),
-                **(
-                    {"average_time": True, "average_cache": cache}
-                    if sc["average_time"] and term["type"] in ("Sp", "Sa")
-                    else {}
-                ),
-                model=memory,
-                **({"solver_flags": flag_pass} if flag_pass["mode"] != "off" else {}),
-            )
-            solved = sol.summary()
-            solved["wall_seconds"] = time.perf_counter() - started
-            if memory is not None:
-                model = memory.summary()
-                # the model step's own time; its predict is in the solve's
-                model["wall_seconds"] = setup
-                memory = None  # its kept block (up to 1 GiB) goes
-            store = where / "gains.qc"
-            cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
+            if core_model.empty_model(prefix, img["channels_out"]):
+                # Issue #502: no clean component, so a solve would fit the
+                # data to a zero model (unit gains, or with CASA's zero-Hessian
+                # rule every gain and the whole field flagged). As with
+                # gemclean's stop (reported, not acted on) the rounds go on:
+                # the round's term is not solved and the gains of the last
+                # solved round (unit gains when none) are applied again, so
+                # the output column and the next image are as that left them.
+                if last is None:
+                    sol = cal_selfcal.identity(
+                        rows, field, len(info["antennas"]), cal_selfcal._window(ms)
+                    )
+                else:
+                    sol = last
+                text = (
+                    f"selfcal: field {name}: round {k}: image {k} has an empty model "
+                    f"(no clean component); its {term['type']} solve is skipped and "
+                    + (
+                        f"round {last_round}'s gains are applied again"
+                        if last is not None
+                        else "unit gains are applied"
+                    )
+                )
+                warnings.append(text)
+                say(f"rang-core: warning: {text}")
+                skipped = {
+                    "skipped": "empty model",
+                    "gains_from": "unit" if last is None else last_round,
+                }
+                model, solved, store = {"empty": True}, None, None
+            else:
+                skipped = {}
+                memory = None
+                if not sc["write_model"]:
+                    started = time.perf_counter()
+                    memory = _selfcal_model_rows(ctx, field, prefix, rows)
+                    setup = time.perf_counter() - started
+                if memory is None:
+                    model = _selfcal_model(ctx, field, prefix, plan.rows("model"))
+                    if not sc["write_model"]:
+                        model["in_memory"] = False
+                        model["why_column"] = "a channel without a model image"
+                started = time.perf_counter()
+                sol = cal_selfcal.solve(
+                    ms,
+                    term,
+                    rows=rows,
+                    field_id=field,
+                    input_column=read_in,
+                    model_column=sc["model_column"],
+                    weight_column=weights,
+                    refant=refant,
+                    minuvw_m=sc["minuvw_m"],
+                    gain_clip=sc["gain_clip"],
+                    budget=plan.selfcal(),
+                    **(
+                        {"average_time": True, "average_cache": cache}
+                        if sc["average_time"] and term["type"] in ("Sp", "Sa")
+                        else {}
+                    ),
+                    model=memory,
+                    **(
+                        {"solver_flags": flag_pass}
+                        if flag_pass["mode"] != "off"
+                        else {}
+                    ),
+                )
+                solved = sol.summary()
+                solved["wall_seconds"] = time.perf_counter() - started
+                if memory is not None:
+                    model = memory.summary()
+                    # the model step's own time; its predict is in the solve's
+                    model["wall_seconds"] = setup
+                    memory = None  # its kept block (up to 1 GiB) goes
+                store = where / "gains.qc"
+                cal_selfcal.to_store(sol, store, info["antennas"], field_name=name)
+                last, last_round = sol, k
             started = time.perf_counter()
             fuse = {}
             if pending:
@@ -4193,8 +4235,9 @@ def stage_selfcal(ctx):
                     "image": imaged,
                     "model": model,
                     "term": dict(term),
+                    **skipped,
                     "solve": solved,
-                    "store": str(store),
+                    "store": None if store is None else str(store),
                     "apply": applied,
                 }
             )
@@ -4233,6 +4276,8 @@ def stage_selfcal(ctx):
             if flag_pass["mode"] != "off"
             else {}
         ),
+        # issue #502: left out when no round was skipped
+        **({"warnings": warnings} if warnings else {}),
         **written,
     }
     _write_json(out_dir / "summary.json", summary)
