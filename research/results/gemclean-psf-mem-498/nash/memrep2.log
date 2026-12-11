@@ -1,0 +1,6 @@
+memrep i-held2-1 rc=0 psf-phase peak=1438599894 [channel 1: psf and beam] | other peak=1728327572 [residual: grid] | run peak [residual: grid]
+memrep iquv-held2-1 rc=0 psf-phase peak=1040823405 [entry 2: psf and beam] | other peak=1229728621 [residual: grid] | run peak [residual: grid]
+memrep i-held2-2 rc=0 psf-phase peak=1438134798 [channel 1: psf and beam] | other peak=1728416804 [residual: grid] | run peak [residual: grid]
+memrep iquv-held2-2 rc=0 psf-phase peak=1040953954 [entry 6: psf and beam] | other peak=1225628533 [residual: grid] | run peak [residual: grid]
+unit3 rc=0 test result: ok. 12 passed; 0 failed
+DONE

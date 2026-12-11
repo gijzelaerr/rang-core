@@ -1,0 +1,122 @@
+heap at its highest: 1.794 GB, during the phase ended by "channel 1: psf and beam"; blocks of 1 MiB or more then:
+      4 x     170755200 bytes     0.683 GB
+      2 x     135918752 bytes     0.272 GB
+      2 x     129661624 bytes     0.259 GB
+      1 x     149836800 bytes     0.150 GB
+      1 x      75546624 bytes     0.076 GB
+      1 x      74918400 bytes     0.075 GB
+      1 x      67959376 bytes     0.068 GB
+      3 x      18898952 bytes     0.057 GB
+      1 x      37748736 bytes     0.038 GB
+      1 x      37724164 bytes     0.038 GB
+      1 x      18874368 bytes     0.019 GB
+      2 x       4730888 bytes     0.009 GB
+      2 x       3515400 bytes     0.007 GB
+      2 x       3511800 bytes     0.007 GB
+  smaller blocks                             0.037 GB
+heap at its highest: 1.399 GB, during the phase ended by "entry 2: psf and beam"; blocks of 1 MiB or more then:
+      4 x     170755200 bytes     0.683 GB
+      2 x     135918752 bytes     0.272 GB
+      1 x     149990400 bytes     0.150 GB
+      1 x      74995200 bytes     0.075 GB
+      3 x      18898952 bytes     0.057 GB
+      1 x      37748736 bytes     0.038 GB
+      4 x       4730888 bytes     0.019 GB
+      2 x       9437184 bytes     0.019 GB
+      4 x       3515400 bytes     0.014 GB
+      1 x      13601344 bytes     0.014 GB
+      2 x       3511800 bytes     0.007 GB
+      1 x       4399104 bytes     0.004 GB
+  smaller blocks                             0.048 GB
+== memrep/i-branch-1
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.460  most   1.530  rss   0.469  peak rss   1.535  swap  0.000
+  weights                    held   0.607  most   1.447  rss   0.621  peak rss   1.535  swap  0.000
+  channel 0: psf and beam    held   0.871  most   1.096  rss   0.914  peak rss   1.535  swap  0.000
+  channel 1: psf and beam    held   1.045  most   1.270  rss   1.087  peak rss   1.535  swap  0.000
+  residual: grid             held   1.422  most   1.478  rss   1.464  peak rss   1.535  swap  0.000
+  residual: grid             held   1.492  most   1.538  rss   1.532  peak rss   1.535  swap  0.000
+  cycle 1: minor             held   1.285  most   1.511  rss   1.344  peak rss   1.547  swap  0.000
+heap at its highest: 1.729 GB, during the phase ended by "residual: grid"; blocks of 1 MiB or more then:
+      3 x     135918752 bytes     0.408 GB
+      2 x     129661624 bytes     0.259 GB
+      4 x      52428800 bytes     0.210 GB
+      2 x      75546624 bytes     0.151 GB
+      8 x      18874368 bytes     0.151 GB
+      2 x      67959376 bytes     0.136 GB
+      2 x      64830812 bytes     0.130 GB
+      2 x      37724164 bytes     0.075 GB
+      7 x       9437184 bytes     0.066 GB
+      1 x      37773312 bytes     0.038 GB
+      5 x       4730888 bytes     0.024 GB
+      2 x       3515400 bytes     0.007 GB
+      2 x       3511800 bytes     0.007 GB
+  smaller blocks                             0.067 GB
+== memrep/iquv-branch-1
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.018  most   0.115  rss   0.097  peak rss   0.121  swap  0.000
+  weights                    held   0.018  most   0.018  rss   0.097  peak rss   0.121  swap  0.000
+  entry 0: psf and beam      held   0.045  most   0.800  rss   0.131  peak rss   0.871  swap  0.000
+  entry 4: psf and beam      held   0.071  most   0.813  rss   0.155  peak rss   0.882  swap  0.000
+  entry 1: psf and beam      held   0.075  most   0.683  rss   0.158  peak rss   0.882  swap  0.000
+  entry 5: psf and beam      held   0.078  most   0.686  rss   0.162  peak rss   0.882  swap  0.000
+  entry 2: psf and beam      held   0.095  most   0.861  rss   0.175  peak rss   0.925  swap  0.000
+heap at its highest: 1.229 GB, during the phase ended by "residual: grid"; blocks of 1 MiB or more then:
+      3 x     135918752 bytes     0.408 GB
+      4 x      52428800 bytes     0.210 GB
+      4 x      37724164 bytes     0.151 GB
+      2 x      67959376 bytes     0.136 GB
+      6 x      18874368 bytes     0.113 GB
+      5 x       9437184 bytes     0.047 GB
+      9 x       4730888 bytes     0.043 GB
+      1 x      37773312 bytes     0.038 GB
+      1 x       3515400 bytes     0.004 GB
+  smaller blocks                             0.080 GB
+== memrep/i-main-1
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.460  most   1.530  rss   0.470  peak rss   1.536  swap  0.000
+  weights                    held   0.607  most   1.447  rss   0.622  peak rss   1.536  swap  0.000
+  channel 0: psf and beam    held   0.871  most   1.628  rss   0.925  peak rss   1.638  swap  0.000
+  channel 1: psf and beam    held   1.045  most   1.791  rss   1.105  peak rss   1.816  swap  0.000
+  residual: grid             held   1.422  most   1.481  rss   1.471  peak rss   1.816  swap  0.000
+  residual: grid             held   1.492  most   1.537  rss   1.539  peak rss   1.816  swap  0.000
+  cycle 1: minor             held   1.285  most   1.511  rss   1.352  peak rss   1.816  swap  0.000
+heap at its highest: 1.790 GB, during the phase ended by "channel 1: psf and beam"; blocks of 1 MiB or more then:
+      4 x     170755200 bytes     0.683 GB
+      2 x     135918752 bytes     0.272 GB
+      2 x     129661624 bytes     0.259 GB
+      1 x     149836800 bytes     0.150 GB
+      1 x      75546624 bytes     0.076 GB
+      1 x      74918400 bytes     0.075 GB
+      1 x      67959376 bytes     0.068 GB
+      3 x      18898952 bytes     0.057 GB
+      1 x      37748736 bytes     0.038 GB
+      1 x      37724164 bytes     0.038 GB
+      1 x      18874368 bytes     0.019 GB
+      2 x       4730888 bytes     0.009 GB
+      2 x       3515400 bytes     0.007 GB
+      2 x       3511800 bytes     0.007 GB
+  smaller blocks                             0.033 GB
+== memrep/iquv-main-1
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.018  most   0.115  rss   0.124  peak rss   0.129  swap  0.000
+  weights                    held   0.018  most   0.018  rss   0.124  peak rss   0.129  swap  0.000
+  entry 0: psf and beam      held   0.045  most   1.340  rss   0.156  peak rss   1.406  swap  0.000
+  entry 4: psf and beam      held   0.071  most   1.344  rss   0.179  peak rss   1.420  swap  0.000
+  entry 1: psf and beam      held   0.075  most   0.683  rss   0.182  peak rss   1.420  swap  0.000
+  entry 5: psf and beam      held   0.078  most   0.686  rss   0.186  peak rss   1.420  swap  0.000
+  entry 2: psf and beam      held   0.095  most   1.400  rss   0.199  peak rss   1.462  swap  0.000
+heap at its highest: 1.400 GB, during the phase ended by "entry 2: psf and beam"; blocks of 1 MiB or more then:
+      4 x     170755200 bytes     0.683 GB
+      2 x     135918752 bytes     0.272 GB
+      1 x     149990400 bytes     0.150 GB
+      1 x      74995200 bytes     0.075 GB
+      3 x      18898952 bytes     0.057 GB
+      1 x      37748736 bytes     0.038 GB
+      4 x       4730888 bytes     0.019 GB
+      2 x       9437184 bytes     0.019 GB
+      4 x       3515400 bytes     0.014 GB
+      1 x      13601344 bytes     0.014 GB
+      2 x       3511800 bytes     0.007 GB
+      1 x       4399104 bytes     0.004 GB
+  smaller blocks                             0.049 GB
