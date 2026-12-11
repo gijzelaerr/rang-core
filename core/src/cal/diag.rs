@@ -245,13 +245,10 @@ pub(crate) struct GainState {
     jhr_r: [f64; 2],
     update_r: [f64; 2],
     flag: i8,
-    /// The largest positive finite parallel-hand weight of the gain's
-    /// unflagged cells (0 for none): the scale of [`det_limit`] (#427).
+    /// The largest `w |m|^2` of the parallel hands of the gain's unflagged
+    /// cells (positive and finite; 0 for none), each cell's term of `J^H J`
+    /// at unit gains: the scale of [`det_limit`] (#427).
     wscale: f64,
-    /// `diag_complex`: whether any iteration's `J^H J` passed
-    /// [`det_limit`]; a live gain that never did is flagged at the end
-    /// rather than returned as an unsolved unit gain (#427).
-    inverted: bool,
 }
 
 impl GainState {
@@ -275,7 +272,6 @@ pub(crate) const FRESH: GainState = GainState {
     update_r: [0.; 2],
     flag: 1,
     wscale: 0.,
-    inverted: false,
 };
 
 /// One unflagged cell of a solution interval and its two antennas.
@@ -334,13 +330,15 @@ fn interval_cells(
         .collect()
 }
 
-/// The weight scale one cell gives its two gains (issue #427): its larger
-/// positive finite parallel-hand weight, 0 for none.
+/// The scale one cell gives its two gains (issue #427): the larger of its
+/// parallel hands' `w |m|^2` (its term of `J^H J` at unit gains) that is
+/// positive and finite, 0 for none.
 fn cell_wscale(problem: &Problem, cell: usize) -> f64 {
-    [problem.weights[4 * cell], problem.weights[4 * cell + 3]]
+    let m = model_at(problem, cell, cell % problem.nchan);
+    [(0usize, 0usize), (3, 3)]
         .into_iter()
-        .map(f64::from)
-        .filter(|w| w.is_finite() && *w > 0.)
+        .map(|(k, c)| f64::from(problem.weights[4 * cell + k]) * m[c].norm2())
+        .filter(|x| x.is_finite() && *x > 0.)
         .fold(0., f64::max)
 }
 
@@ -357,11 +355,12 @@ pub(crate) fn note_wscale(problem: &Problem, cells: &[CellRef], states: &mut [Ga
 }
 
 /// The determinant below which `diag_complex` makes no update (issue #427):
-/// QuartiCal's absolute `1e-6` when the gain's weight scale is 1 or more
-/// (or unknown), `1e-6 * wscale^2` below 1, so the limit follows the scale
-/// of `J^H J` and the solve does not depend on the weights' scale (CASA's
+/// QuartiCal's absolute `1e-6` when the gain's scale (`GainState::wscale`,
+/// the largest `w |m|^2` of its cells) is 1 or more (or 0), `1e-6 *
+/// wscale^2` below 1, so the limit follows the scale of `J^H J` and the
+/// solve depends neither on the weights' scale nor on the model's (CASA's
 /// solver has no absolute limit: `VisCalSolver2::solveGradHess` skips only
-/// a zero Hessian). Weights of 1 or more give QuartiCal's limit unchanged.
+/// a zero Hessian). A scale of 1 or more gives QuartiCal's limit unchanged.
 fn det_limit(wscale: f64) -> f64 {
     if wscale > 0. && wscale < 1. {
         DET_LIMIT * wscale * wscale
@@ -759,17 +758,16 @@ pub(crate) fn accumulate_cells(
 
 /// Non-generalised `invert` (four correlations) then `v1_imul_v2(b, x, x)`,
 /// on the diagonal `jhj` and `jhr` (their off-diagonal entries are zero).
-/// Returns the update and whether `J^H J` passed [`det_limit`].
-fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2], wscale: f64) -> Result<([C64; 2], bool), Error> {
+fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2], wscale: f64) -> Result<[C64; 2], Error> {
     let det = jhj[0] * jhj[1] - C64::ZERO * C64::ZERO;
     // `det.re <= 0` adds nothing at QuartiCal's limit; below it (a limit
     // that underflows to 0) it keeps a zero determinant from dividing.
     if det.re < det_limit(wscale) || det.re <= 0. {
-        return Ok(([C64::ZERO; 2], false));
+        return Ok([C64::ZERO; 2]);
     }
     let x0 = divide(jhj[1], det)?;
     let x3 = divide(jhj[0], det)?;
-    Ok(([jhr[0] * x0, jhr[1] * x3], true))
+    Ok([jhr[0] * x0, jhr[1] * x3])
 }
 
 /// Generalised `invert`: conjugate gradients on the real 2x2 system,
@@ -818,8 +816,7 @@ fn step_gain(
 ) -> Result<(bool, bool), Error> {
     match kind {
         Kind::DiagComplex => {
-            let (mut update, inverted) = update_complex(&state.jhj_c, &state.jhr_c, state.wscale)?;
-            state.inverted |= inverted;
+            let mut update = update_complex(&state.jhj_c, &state.jhr_c, state.wscale)?;
             if state.flag == 1 {
                 state.gain = [ONE, ONE];
             } else {
@@ -911,7 +908,6 @@ pub(crate) struct Snapshot {
     param_flag: bool,
     trend: f64,
     flag: i8,
-    inverted: bool,
 }
 
 impl Snapshot {
@@ -922,7 +918,6 @@ impl Snapshot {
             param_flag: state.param_flag,
             trend: state.trend,
             flag: state.flag,
-            inverted: state.inverted,
         }
     }
 }
@@ -933,7 +928,6 @@ const EMPTY_SNAPSHOT: Snapshot = Snapshot {
     param_flag: false,
     trend: 0.,
     flag: 0,
-    inverted: false,
 };
 
 /// One interval's epoch: (converged, flagged) per completed iteration, and
@@ -1144,13 +1138,6 @@ pub(crate) fn finish(
             s.gain = [ONE, ONE];
         } else if s.flag == -1 {
             s.flag = 0;
-        }
-        // Issue #427: a live `diag_complex` gain whose `J^H J` never passed
-        // `det_limit` was never solved; flagged rather than returned as an
-        // unflagged unit gain (QuartiCal returns it unflagged).
-        if kind == Kind::DiagComplex && s.flag == 0 && !s.inverted {
-            s.flag = 1;
-            s.gain = [ONE, ONE];
         }
     }
     if let Some(r) = settings.reference_antenna {
@@ -1703,18 +1690,24 @@ mod tests {
         }
     }
 
-    /// Issue #427: a live gain the limit never let `diag_complex` solve (here
-    /// a model and data of 1e-5, so `J^H J` stays below `1e-6` at unit
-    /// weights) is flagged, not returned as an unflagged unit gain.
+    /// Issue #427: a faint model (1e-5 of the sim's) at unit weights solves
+    /// as the sim does (the limit follows `w |m|^2`); it returned unit gains.
     #[test]
-    fn a_gain_never_solved_is_flagged() {
-        let mut s = sim(4, 1, 2, 0., false);
-        for x in s.model.iter_mut().chain(s.data.iter_mut()) {
+    fn faint_models_solve() {
+        let s = sim(4, 1, 4, 0., false);
+        let want = solve(&problem(&s), &Settings::new(Kind::DiagComplex)).unwrap();
+        let mut t = sim(4, 1, 4, 0., false);
+        for x in t.model.iter_mut().chain(t.data.iter_mut()) {
             *x *= 1e-5;
         }
-        let sol = solve(&problem(&s), &Settings::new(Kind::DiagComplex)).unwrap();
-        assert!(sol.flags.iter().all(|&f| f == 1));
-        assert!(sol.gains.iter().all(|g| *g == [ONE, ONE]));
+        let got = solve(&problem(&t), &Settings::new(Kind::DiagComplex)).unwrap();
+        assert_eq!(got.flags, want.flags);
+        assert!(got.flags.iter().all(|&f| f == 0));
+        for (g, w) in got.gains.iter().zip(&want.gains) {
+            for h in 0..2 {
+                assert!((g[h] - w[h]).norm2().sqrt() < 1e-6);
+            }
+        }
     }
 
     #[test]

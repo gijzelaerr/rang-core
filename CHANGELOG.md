@@ -12,13 +12,13 @@ the release notes are the section of this file for that version.
 ### Behaviour changes (changes results)
 
 - Calibrate, G, B and selfcal `ap` solves (issue #427): the `diag_complex` kernel's determinant limit (QuartiCal's
-  absolute `det(J^H J) < 1e-6`, no update below it) is relative to the gain's weight scale when its largest weight is
-  below 1 (`1e-6 * wscale^2`), so very small weights (LOFAR's raw 2.3e-12) solve as unit weights do, as CASA's
-  solver does (no absolute limit, `VisCalSolver2::solveGradHess`); they used to return unit gains, unflagged. A
-  power-of-two weight scale now gives the unit-weight solution bit for bit. A live gain that the limit never let the
-  kernel solve is flagged instead of returned as an unflagged unit gain (QuartiCal returns it unflagged). **Solutions
-  change only where the largest weight of a gain is below 1 or a gain was never solved**; weights of 1 or more keep
-  QuartiCal's comparison unchanged. `solve_dd` (DD facets) keeps the absolute limit (`research/cal-fixes-427-431.md`).
+  absolute `det(J^H J) < 1e-6`, no update below it) is relative to the gain's scale when that is below 1
+  (`1e-6 * s^2`, `s` the largest `w |m|^2` of the gain's cells), so very small weights (LOFAR's raw 2.3e-12) and faint
+  models solve as unit-scale data do, as CASA's solver does (no absolute limit, `VisCalSolver2::solveGradHess`); they
+  used to return unit gains, unflagged. A power-of-two weight scale now gives the unit-weight solution bit for bit.
+  **Solutions change only for gains whose largest `w |m|^2` is below 1 and whose determinant was below 1e-6**; at a
+  scale of 1 or more the comparison is QuartiCal's. Gain-hash and output-hash references unchanged. `solve_dd` (DD
+  facets) keeps the absolute limit (`research/cal-fixes-427-431.md`).
 - Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
   0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
   `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls

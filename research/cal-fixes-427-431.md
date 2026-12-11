@@ -43,33 +43,40 @@ parallel-hand weight is already dropped from the solve (`solve::data_flags`),
 so a gain without weighted data is already flagged by `init_flags`; no rang
 change was needed for that case.
 
-**Fix.**
+**Fix.** The limit is relative to the gain's scale when that is below 1:
+`det_limit(wscale) = 1e-6 * wscale^2` for `0 < wscale < 1`, QuartiCal's `1e-6`
+otherwise. `wscale` is the largest `w |m|^2` over the parallel hands of the
+gain's unflagged cells (positive and finite), each cell's term of `J^H J` at unit
+gains (`interval_cells`; `note_wscale` in `diag_stream`, so the streamed solve
+stays the whole solve's bit for bit). So neither tiny weights nor a faint model
+leave the gains at 1, and a scale of 1 or more keeps QuartiCal's comparison
+unchanged. A power-of-two weight scale now gives the unit-weight solution bit
+for bit (every sum scales exactly), for `diag_complex` and `phase`.
 
-1. The limit is relative to the gain's weight scale when that is below 1:
-   `det_limit(wscale) = 1e-6 * wscale^2` for `0 < wscale < 1`, QuartiCal's
-   `1e-6` otherwise. `wscale` is the largest positive finite parallel-hand
-   weight of the gain's unflagged cells (`interval_cells`; `note_wscale` in
-   `diag_stream`, so the streamed solve stays the whole solve's bit for bit).
-   With weights of 1 or more the comparison is QuartiCal's unchanged. A
-   power-of-two weight scale now gives the unit-weight solution bit for bit
-   (every sum scales exactly), for `diag_complex` and `phase`.
-2. A live `diag_complex` gain whose `J^H J` never passed the limit in any
-   iteration up to the stopping one is flagged at the end (`finish`) instead
-   of returned as an unflagged unit gain. QuartiCal returns it unflagged; this
-   is a deliberate departure, in both `casa_rules` modes. Test: a model and data
-   of 1e-5 at unit weights (`a_gain_never_solved_is_flagged`, Rust and Python).
+**The issue's "flag rather than return unit gains": tried and withdrawn.** A
+first version also flagged every live `diag_complex` gain whose `J^H J` never
+passed the limit. The quick check failed
+`tests/test_e5_decisions.py::test_a_run_without_run_stages_runs_the_whole_chain`:
+its selfcal images have 0 clean components, so the Sp solve sees a zero model,
+every TGT gain was flagged, all TGT data with it, and the final gemclean refused
+(weight sum 0). Before, such a solve returned unit gains, a no-op. CASA flags a
+zero-Hessian parameter (`solveGradHess`), so the flag is CASA's rule, but in
+rang's pipeline it turns an empty selfcal model into a fully flagged target. It
+is not shipped. With the `w |m|^2` scale the only gains still left at 1 have no
+signal in `J^H J` (zero model, or a determinant far below the cells' own scale).
+A pipeline-level refusal of selfcal on an empty model is the better route; for the
+coordinator to file.
 
 **Not changed, for the coordinator.**
 
 - `core/src/cal/diag_dd.rs` (`solve_dd`, DD facets) has the same absolute
   `DET_LIMIT` (line 102, used at line 593); it is not fixed here.
-- The limit still does not follow the model's amplitude: a very faint model at
-  unit weights falls below it. Such gains are now flagged, not solved. CASA
-  would solve them.
 - The `phase` kernel's `CG_TOLERANCE` (1e-30 on `r^T r`) is absolute too; the
   scale test passes for `phase` at 2^-100..2^40, so it was left alone.
-- The reported `converged_fraction` still counts never-solved gains as
-  converged during the iterations (the stop test is unchanged).
+- `solution_statistics` gives SNR 9999999 for a live hand with a zero Hessian
+  where CASA gives 0 (not OK). Not reachable through zero weights (the kernel
+  drops a cell with a zero parallel-hand weight, `solve::data_flags`, so such a
+  gain is already flagged by `init_flags`); reachable with a zero model.
 
 ## #431: `solver_flags` with a second B after A failed in `solution_times`
 

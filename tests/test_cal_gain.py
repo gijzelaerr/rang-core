@@ -225,13 +225,14 @@ def test_the_weights_scale_leaves_the_solution(scale):
         assert np.max(np.abs(got.gains - want.gains)) < 1e-9
 
 
-def test_a_gain_never_solved_is_flagged():
-    """Issue #427: a live gain whose `J^H J` never passes the kernel's
-    determinant limit (a model and data of 1e-5 at unit weights) is
-    flagged, not returned as an unflagged unit gain."""
-    s = simulate(nant=4, ntime=1, nchan=2)
+def test_faint_models_solve():
+    """Issue #427: a model and data of 1e-5 (unit weights) solve as at full
+    scale (the determinant limit follows `w |m|^2`); they returned unit
+    gains, unflagged."""
+    s = simulate(nant=5, ntime=1, nchan=4, noise=0.0)
+    want = run(s, calmode="ap")
     s["model"] *= np.complex64(1e-5)
     s["data"] *= np.complex64(1e-5)
-    for casa_rules in (True, False):
-        sol = run(s, calmode="ap", minblperant=1, casa_rules=casa_rules)
-        assert sol.kernel_flags.all() and sol.flags.all()
+    got = run(s, calmode="ap")
+    assert np.array_equal(got.flags, want.flags) and not got.flags.any()
+    assert np.max(np.abs(got.gains - want.gains)) < 1e-6
