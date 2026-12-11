@@ -1,0 +1,5 @@
+start 2026-12-10T22:30:10Z load 10.33 7.58 7.69 commit d18f29d7
+dev-cal calibrate: rc 0, 536.2 s
+dev-cal apply: rc 0, 134.9 s
+0 differences from /home/gijs/rang-data/outputs/20261210-flagversion-save/runs/dev-cal-m1/bench.json
+rc 0 end 2026-12-10T22:49:56Z load 3.42 4.10 5.32

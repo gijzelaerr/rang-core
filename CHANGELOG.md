@@ -36,6 +36,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flag versions (issue #467): a save reads the MS's FLAG and reads the version back in row parts on up to 4 threads,
+  the next chunk read while this one is written; the version's writer no longer fsyncs `table.lock` on each flush
+  (those fsyncs stalled up to 5 s on a busy host), and instead every file of the version is fsynced once before it is
+  renamed into place and listed (main never fsynced the version's data files). Files byte-identical (dev-smoke and
+  dev-cal `differences: []` after the recheck of run metadata, flag versions included). Save median 13.97 -> 5.99 s on
+  dev-cal, 2.27 -> 1.31 s on dev-smoke, at 0.3-1.9 s more CPU; dev-cal apply 123.2 -> 111.0 s in the probes (cut
+  timings, nash). One thread, given flags or a field cache keep the one-reader path.
 - Calibrate, KCROSS and Xf (issue #484): the accumulation runs in parallel over 64-channel blocks instead of over
   solution intervals, which at `solint: inf` are one or two, so it ran on one or two threads. Each channel still
   sums its rows in their order: solutions are bit-identical (dev-cal `differences: []`, 3 pairs). Kernel on

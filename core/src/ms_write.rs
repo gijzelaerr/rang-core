@@ -319,6 +319,9 @@ impl SyncRecord {
 /// byte 0, length 1) and the "in use" read lock (byte 1).
 pub struct LockFile {
     file: File,
+    /// fsync the sync record after each write (casacore's behaviour); off
+    /// only for a table no reader sees yet (#467, `TableWriter::set_sync`).
+    sync: bool,
 }
 
 impl LockFile {
@@ -334,7 +337,7 @@ impl LockFile {
         for i in 0..attempts.max(1) {
             if fcntl::write_lock(&file, 0).map_err(failed)? {
                 fcntl::read_lock(&file, 1).map_err(failed)?;
-                return Ok(LockFile { file });
+                return Ok(LockFile { file, sync: true });
             }
             if i + 1 < attempts {
                 std::thread::sleep(wait);
@@ -386,7 +389,9 @@ impl LockFile {
         let mut sync = SyncRecord::parse(&bytes)?.unwrap_or_default();
         sync.update(nrows, ncolumns, table_changed, dm_changed);
         write_at(&mut self.file, LOCK_REQUESTS as u64, &sync.serialise())?;
-        self.file.sync_all()?;
+        if self.sync {
+            self.file.sync_all()?;
+        }
         Ok(())
     }
 }
@@ -5909,6 +5914,17 @@ impl TableWriter {
         Ok(())
     }
 
+    /// Whether each flush and the close fsync `table.lock`'s sync record
+    /// (on by default, as casacore does). Issue #467: a flag version is
+    /// written under a temporary name no reader opens; its writer turns this
+    /// off, so a flush does not wait on an ext4 journal commit (stalls of up
+    /// to 5 s on a busy host). The bytes written are the same.
+    pub fn set_sync(&mut self, on: bool) {
+        if let Some(lock) = self.lock.as_mut() {
+            lock.sync = on;
+        }
+    }
+
     /// Flush as `Table::flush` does (`putFile(False)`).
     pub fn flush(&mut self) -> Result<()> {
         self.put_file(false)
@@ -6484,6 +6500,14 @@ mod tests {
         let bytes = std::fs::read(dir.join("table.lock")).unwrap();
         assert_eq!(SyncRecord::parse(&bytes).unwrap().unwrap().nrows, 7);
         assert_eq!(held.contents().unwrap(), bytes);
+        // #467: without the fsync the bytes written are the same.
+        held.sync = false;
+        held.write_sync(8, 3, true, &[true]).unwrap();
+        let unsynced = held.contents().unwrap();
+        write_at(&mut held.file, 0, &bytes).unwrap();
+        held.sync = true;
+        held.write_sync(8, 3, true, &[true]).unwrap();
+        assert_eq!(held.contents().unwrap(), unsynced);
         // Windows locks are per handle, so a second open in this process is
         // refused as another process's would be; fcntl locks are per process.
         #[cfg(windows)]

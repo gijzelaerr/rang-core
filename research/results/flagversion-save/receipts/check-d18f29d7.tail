@@ -1,0 +1,26 @@
+🛠 Installed rang-core-0.6.0
+## ext-clippy
+## pytest
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2574 passed, 81 skipped, 296 warnings in 201.69s (0:03:21)
+## gain-hashes
+  ok   slice_original
+  ok   fixture_D
+  ok   luno_iterations
+  ok   luno_converged_fraction
+  ok   luno_gain_flags
+gain-hash gate: PASS (10.87 s, archive /home/gijs/rang-data/outputs)
+## output-hashes
+  ok   generate: 11 items, 4.0 s
+  ok   flag: 2 items, 1.2 s
+  ok   calibrate: 80 items, 1.5 s
+  ok   apply: 3 items, 0.8 s
+  ok   image: 11 items, 5.9 s
+  ok   selfcal: 108 items, 12.1 s
+  ok   selfcal-sd: 109 items, 14.7 s
+output-hash gate: PASS (42.5 s, linux-x86_64, reference 6052f6ab on nash)
+GPU parity: not run (core-test-gpu not selected)
+## overall: PASS
+linux leg: not needed, pytest ran the Linux-only tests above
+check_all: PASS in 1869 s (lock wait excluded); log /home/gijs/Worktrees/rang/flagversion-save-check/outputs/check/20261210T215137Z-quick.log
+

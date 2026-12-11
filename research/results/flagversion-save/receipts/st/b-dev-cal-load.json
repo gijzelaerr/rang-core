@@ -1,0 +1,68 @@
+{
+ "label": "b-dev-cal-load",
+ "ms": "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-cal.ms",
+ "chunk_rows": 69888,
+ "runs": [
+  {
+   "rep": 0,
+   "wall": 8.782429730985314,
+   "cpu": 19.750191769,
+   "main_cpu": 4.232996442,
+   "mem_before_kB": {
+    "Dirty": 1568144,
+    "Writeback": 30556
+   },
+   "load": [
+    "10.56",
+    "11.34",
+    "11.41"
+   ],
+   "parts": {
+    "create": [
+     1,
+     0.4906
+    ],
+    "digest": [
+     64,
+     2.5921
+    ],
+    "flush": [
+     8,
+     0.8531
+    ],
+    "fsync_dir": [
+     2,
+     0.0014
+    ],
+    "getcol": [
+     129,
+     14.2584
+    ],
+    "list": [
+     1,
+     0.0021
+    ],
+    "os.fsync": [
+     3,
+     0.0014
+    ],
+    "os.replace": [
+     1,
+     0.0003
+    ],
+    "putcol": [
+     16,
+     1.6338
+    ],
+    "rmtree": [
+     1,
+     0.0001
+    ],
+    "w.close": [
+     1,
+     0.0018
+    ]
+   }
+  }
+ ]
+}
