@@ -117,7 +117,14 @@ pushed with these receipts), Python 3.14 venv, inside `heavy_lock.py run
 --slots 8 --mem 16`, nice 19 / ionice -c3: **PASS** in 939 s; pytest 2602
 passed / 81 skipped, cargo test 23 + 422 passed, gain-hash gate PASS,
 output-hash gate PASS (linux-x86_64, reference 6052f6ab)
-(`runs/check-quick2.log`, `runs/check-quick-full.log`). Two earlier tries
+(`runs/check-quick2-517f.log`, `runs/check-quick-full.log`).
+origin/main then moved to b9daa170 (#461 Bool FLAG reads, #484 KCROSS/Xf
+kernels; neither touches `applycal.py`). Merged (b2f1267d, tree 749f20fb;
+CHANGELOG and tool-timings conflicts kept both sides) and checked again in
+the same worktree (`check-rerun.sh`): **PASS** in 1,859 s, pytest 2602
+passed / 81 skipped, gain-hash gate PASS, output-hash gate PASS
+(`runs/check-quick-b9da.log`, `runs/check-quick-b9da-full.log`). The
+dev-fixture arms above ran against main 135d3a53 and were not rerun. Two earlier tries
 failed on setup, not on code: the arms' Python 3.12 venv cannot install the
 docs extra's sphinx 9.2 (`runs/check-quick-py312.log`), and a fresh 3.14
 venv had no maturin, so the extension was not built and the tests could not
