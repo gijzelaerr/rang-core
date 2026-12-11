@@ -5093,13 +5093,13 @@ mod tests {
     #[test]
     fn held_planes_keep_the_bits_of_the_group() {
         let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let mut c = case(64, 64, 0.3, 2000.0, 3000, 31);
+        let mut c = case(64, 64, 0.3, 2000.0, 20000, 31);
         // An accuracy that both precisions have a kernel for.
         c.opts.epsilon = 1e-5;
         // Short baselines: the visibilities crowd a few central tiles.
         for r in c.uvw.chunks_exact_mut(3) {
-            r[0] *= 0.15;
-            r[1] *= 0.15;
+            r[0] *= 0.05;
+            r[1] *= 0.05;
         }
         let vis32: Vec<Complex<f32>> = c
             .vis
