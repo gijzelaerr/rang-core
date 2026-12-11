@@ -1,0 +1,12 @@
+2026-12-10T21:45:59+02:00 build main 564b4ba88c7bf023506f7b52fd369780a0c5b586 381 s
+2026-12-10T21:53:09+02:00 arm main um-1 args --set calibrate.average_time=false rc 1 wall 217 s
+2026-12-10T21:55:58+02:00 build branch baad888d0703cace1c10a4f7eb183b710901cf83 384 s
+2026-12-10T22:02:45+02:00 arm main main-1 args  rc 0 wall 872 s
+2026-12-10T22:03:26+02:00 arm branch ub-1 args --set calibrate.average_time=false --expect bench/um-1/bench.json rc 1 wall 437 s
+2026-12-10T22:07:18+02:00 arm main um-2 args --set calibrate.average_time=false --expect bench/um-1/bench.json rc 1 wall 232 s
+2026-12-10T22:10:11+02:00 arm branch ub-2 args --set calibrate.average_time=false --expect bench/um-1/bench.json rc 241 wall 173 s
+2026-12-10T22:19:26+02:00 arm branch br-1 args --expect bench/main-1/bench.json rc 0 wall 927 s
+2026-12-10T22:33:35+02:00 arm main main-2 args --expect bench/main-1/bench.json rc 0 wall 849 s
+2026-12-10T22:47:33+02:00 arm branch br-2 args --expect bench/main-1/bench.json rc 0 wall 838 s
+2026-12-10T23:05:27+02:00 arm main main-3 args --expect bench/main-1/bench.json rc 0 wall 1074 s
+2026-12-10T23:20:57+02:00 arm branch br-3 args --expect bench/main-1/bench.json rc 0 wall 930 s

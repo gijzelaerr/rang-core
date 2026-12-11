@@ -1,0 +1,1340 @@
+{
+ "chunking": {
+  "chunk_gb": 7.291768372058868,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.7082316279411316,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 29867,
+   "calibrate": 29867,
+   "chain": 19911,
+   "flag": 59734,
+   "model": 29867,
+   "rows": 79645,
+   "selfcal": 42477
+  },
+  "solves": [
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1939-6342",
+    "term": "K"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1939-6342",
+    "term": "G"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1939-6342",
+    "term": "B"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1609+2641",
+    "term": "Gsec"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1609+2641",
+    "term": "F"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 2,
+    "field": "J1331+3030",
+    "term": "Gpol"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1331+3030",
+    "term": "Kcross"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1331+3030",
+    "term": "Xf"
+   },
+   {
+    "channel_chunks": 0,
+    "chunks": 1,
+    "field": "J1939-6342",
+    "term": "Df"
+   }
+  ],
+  "threads_per_process": null
+ },
+ "flag_version": "rang_calibrate_20261210T210738Z",
+ "k_offsets": "rang's K table holds the delays only and its phase offsets are left for G (research/c2c-bandpass.md, decision 2)",
+ "model": "column",
+ "models_written": {
+  "flag_version": "rang_calibrate_20261210T210738Z",
+  "polcal": [
+   {
+    "field": 1,
+    "name": "3C286",
+    "receipt": {
+     "column": "MODEL_DATA",
+     "column_added": false,
+     "fields": {
+      "J1331+3030": {
+       "field_id": 1,
+       "rows": 146475,
+       "spectral_windows": {
+        "0": {
+         "freq_hz": [
+          544199218.75,
+          816199218.75,
+          1087667968.75
+         ],
+         "stokes_i_jy": [
+          21.182296483665784,
+          18.648918606391586,
+          16.735132883447235
+         ],
+         "stokes_iquv_jy": [
+          [
+           21.182296483665784,
+           0.8443290686114145,
+           1.8963976777367926,
+           0.0
+          ],
+          [
+           18.648918606391586,
+           0.7433482998260693,
+           1.6695907341649627,
+           0.0
+          ],
+          [
+           16.735132883447235,
+           0.6670645541886941,
+           1.4982543163466142,
+           0.0
+          ]
+         ]
+        }
+       }
+      }
+     },
+     "ms": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/dev-cal.ms",
+     "spec": {
+      "casa_path": "tabular",
+      "fluxdensity": 14.7172,
+      "kind": "manual",
+      "polangle": [
+       0.575959
+      ],
+      "polindex": [
+       0.098
+      ],
+      "q": 0.0,
+      "reffreq_hz": 1470000000.0,
+      "rotmeas": 0.0,
+      "spix": [
+       -0.4507,
+       -0.1798,
+       0.0357
+      ],
+      "u": 0.0,
+      "v": 0.0
+     }
+    },
+    "spec": "Manual(fluxdensity=14.7172, reffreq_hz=1470000000.0, spix=(-0.4507, -0.1798, 0.0357), q=0.0, u=0.0, v=0.0, polindex=(0.098,), polangle=(0.575959,), rotmeas=0.0)"
+   }
+  ],
+  "rang_original_saved_now": true
+ },
+ "polcal": {
+  "defaults": "provisional (research/c6w-polwire.md): KCROSS per scan and CASA's estimator; Df's clip 0.6, no data-fraction rule",
+  "feed_angle_rotation": -90.0,
+  "frame": "casa",
+  "model": {
+   "column": "MODEL_DATA",
+   "name": "3C286",
+   "source": "nrao"
+  }
+ },
+ "refant_auto": {
+  "antennas": [
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 55.31651089987041,
+    "id": 0,
+    "name": "m000",
+    "shortest_baseline": 29.256520999577873,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 79.94004694639489,
+    "id": 1,
+    "name": "m001",
+    "shortest_baseline": 36.74674815855517,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 57.720977195830024,
+    "id": 2,
+    "name": "m002",
+    "shortest_baseline": 29.256520999577873,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 88.56151185006702,
+    "id": 3,
+    "name": "m003",
+    "shortest_baseline": 40.81758034496882,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 133.46440897170473,
+    "id": 4,
+    "name": "m004",
+    "shortest_baseline": 76.34524294276056,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 76.10736414016941,
+    "id": 5,
+    "name": "m006",
+    "shortest_baseline": 72.53476613681599,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 193.84919948559258,
+    "id": 6,
+    "name": "m007",
+    "shortest_baseline": 125.99593373120207,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 315.46010246246624,
+    "id": 7,
+    "name": "m008",
+    "shortest_baseline": 132.35423543358613,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 144.6583066283424,
+    "id": 8,
+    "name": "m009",
+    "shortest_baseline": 55.030760963765566,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 291.51920636364565,
+    "id": 9,
+    "name": "m010",
+    "shortest_baseline": 137.6649156224575,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 148.76096486619923,
+    "id": 10,
+    "name": "m011",
+    "shortest_baseline": 54.02912150397934,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 196.33806797587192,
+    "id": 11,
+    "name": "m012",
+    "shortest_baseline": 58.30104873403352,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 286.4975151053672,
+    "id": 12,
+    "name": "m013",
+    "shortest_baseline": 100.00030152712921,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 287.58796706791514,
+    "id": 13,
+    "name": "m014",
+    "shortest_baseline": 96.67736794480231,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 215.4494242803817,
+    "id": 14,
+    "name": "m015",
+    "shortest_baseline": 77.17159871020958,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 295.4161815798395,
+    "id": 15,
+    "name": "m016",
+    "shortest_baseline": 84.3531213499646,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 239.2829843499239,
+    "id": 16,
+    "name": "m017",
+    "shortest_baseline": 107.44797827104102,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 114.66401308984703,
+    "id": 17,
+    "name": "m018",
+    "shortest_baseline": 54.470589851319986,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 182.30399393711238,
+    "id": 18,
+    "name": "m019",
+    "shortest_baseline": 75.165926664226,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 123.26118251783811,
+    "id": 19,
+    "name": "m020",
+    "shortest_baseline": 54.02912150397934,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 313.41620418373446,
+    "id": 20,
+    "name": "m021",
+    "shortest_baseline": 148.43325716593426,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 445.54468369781637,
+    "id": 21,
+    "name": "m022",
+    "shortest_baseline": 151.14933108674785,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 339.99037822345434,
+    "id": 22,
+    "name": "m023",
+    "shortest_baseline": 151.46894147860493,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 525.4928542473024,
+    "id": 23,
+    "name": "m024",
+    "shortest_baseline": 151.14933108674785,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 499.97971375029795,
+    "id": 24,
+    "name": "m025",
+    "shortest_baseline": 185.17199624703431,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 277.1919345886706,
+    "id": 25,
+    "name": "m026",
+    "shortest_baseline": 114.66747065097367,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 222.70779845931588,
+    "id": 26,
+    "name": "m027",
+    "shortest_baseline": 111.82036866543923,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 165.4405275296574,
+    "id": 27,
+    "name": "m028",
+    "shortest_baseline": 52.698063372584755,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 151.50139978442996,
+    "id": 28,
+    "name": "m029",
+    "shortest_baseline": 52.698063372584755,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 393.20979317584744,
+    "id": 29,
+    "name": "m030",
+    "shortest_baseline": 77.94725995959783,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 414.88695681511655,
+    "id": 30,
+    "name": "m031",
+    "shortest_baseline": 77.94725995959783,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 620.107235487228,
+    "id": 31,
+    "name": "m032",
+    "shortest_baseline": 228.57627674381993,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1245.5523174570208,
+    "id": 32,
+    "name": "m033",
+    "shortest_baseline": 698.7414482699995,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 416.20227412046734,
+    "id": 33,
+    "name": "m034",
+    "shortest_baseline": 155.2008738332582,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 392.0812974460985,
+    "id": 34,
+    "name": "m035",
+    "shortest_baseline": 98.1206807942628,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 393.665488605154,
+    "id": 35,
+    "name": "m036",
+    "shortest_baseline": 107.70242214325354,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 441.88414550573174,
+    "id": 36,
+    "name": "m037",
+    "shortest_baseline": 157.88492722402717,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 396.4375528755849,
+    "id": 37,
+    "name": "m038",
+    "shortest_baseline": 46.558152963926915,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 437.98203971868804,
+    "id": 38,
+    "name": "m039",
+    "shortest_baseline": 46.558152963926915,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 477.7197427150858,
+    "id": 39,
+    "name": "m040",
+    "shortest_baseline": 189.32522640598577,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 514.9275012195932,
+    "id": 40,
+    "name": "m041",
+    "shortest_baseline": 214.59012755609575,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": false,
+    "array_centre_dist": 427.97690481326464,
+    "id": 41,
+    "name": "m042",
+    "shortest_baseline": 148.43325716593426,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 641.7085524613727,
+    "id": 42,
+    "name": "m043",
+    "shortest_baseline": 287.36746741070766,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1228.4231780719867,
+    "id": 43,
+    "name": "m044",
+    "shortest_baseline": 707.1436032771074,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1902.4136394561006,
+    "id": 44,
+    "name": "m045",
+    "shortest_baseline": 994.3770632873353,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 2473.0574245041694,
+    "id": 45,
+    "name": "m046",
+    "shortest_baseline": 1285.3278173574386,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 644.7802777990481,
+    "id": 46,
+    "name": "m047",
+    "shortest_baseline": 223.9533232450238,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 4053.6320908546495,
+    "id": 47,
+    "name": "m048",
+    "shortest_baseline": 1632.5437143530023,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 3669.7070906786507,
+    "id": 48,
+    "name": "m049",
+    "shortest_baseline": 1781.2023564674573,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 2141.3469518169254,
+    "id": 49,
+    "name": "m050",
+    "shortest_baseline": 1131.9579023588453,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1004.6263414505931,
+    "id": 50,
+    "name": "m051",
+    "shortest_baseline": 370.8065176713241,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1088.5992169305364,
+    "id": 51,
+    "name": "m052",
+    "shortest_baseline": 458.2064914976184,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1067.9612209546506,
+    "id": 52,
+    "name": "m053",
+    "shortest_baseline": 593.3583043624805,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 910.8509184205691,
+    "id": 53,
+    "name": "m054",
+    "shortest_baseline": 493.36086591083307,
+    "within_maxdist": true
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1247.2488859279597,
+    "id": 54,
+    "name": "m055",
+    "shortest_baseline": 542.5393082402654,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 1746.3214046767466,
+    "id": 55,
+    "name": "m056",
+    "shortest_baseline": 542.5393082402654,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 3510.091912089394,
+    "id": 56,
+    "name": "m057",
+    "shortest_baseline": 2319.1903614762496,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 4052.2872893089548,
+    "id": 57,
+    "name": "m058",
+    "shortest_baseline": 2119.647439729862,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 3818.0627893195774,
+    "id": 58,
+    "name": "m059",
+    "shortest_baseline": 2108.3795862520465,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 3776.1381502668,
+    "id": 59,
+    "name": "m060",
+    "shortest_baseline": 2613.0505870128004,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 2086.87365646864,
+    "id": 60,
+    "name": "m061",
+    "shortest_baseline": 1019.6620675511825,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 2686.372900551463,
+    "id": 61,
+    "name": "m062",
+    "shortest_baseline": 1435.5518580071864,
+    "within_maxdist": false
+   },
+   {
+    "all_baselines_ge_minbase": true,
+    "array_centre_dist": 3777.868135739104,
+    "id": 62,
+    "name": "m063",
+    "shortest_baseline": 1692.0496194755087,
+    "within_maxdist": false
+   }
+  ],
+  "caracal_string": "m022,m023,m024",
+  "centre": [
+   5109217.420823876,
+   2006797.675146036,
+   -3239133.867335175
+  ],
+  "centre_source": "casacore MeerKAT (WGS84)",
+  "maxdist": 1000.0,
+  "minbase": 150.0,
+  "names": [
+   "m022",
+   "m023",
+   "m024"
+  ],
+  "telescope": "MeerKAT"
+ },
+ "restored_before": null,
+ "scans": null,
+ "steps": [
+  {
+   "fields": [
+    0
+   ],
+   "io": {
+    "cache_fills": 10,
+    "cache_read_bytes": 20549135943,
+    "cache_reads": 187,
+    "read_bytes": 20551448552,
+    "reads": 326,
+    "rows_read": 3507662,
+    "rows_written": 1160,
+    "writes": 1160,
+    "written_bytes": 5721
+   },
+   "name": "K",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/K",
+   "rows": 126,
+   "seconds": {
+    "prepare": 22.69,
+    "read": 54.492,
+    "solve": 1.988,
+    "total": 79.202,
+    "write": 0.032
+   },
+   "solutions": [
+    {
+     "converged_fraction": 1.0,
+     "field_id": 0,
+     "flagged_fraction": 0.0,
+     "intervals": 2,
+     "iterations": 21,
+     "rows": 294903
+    }
+   ],
+   "table_sha256": "efd3d180c48702ed3d9ee73538cc1df4ace1b8e6bfa7b34edf08d7cf059effe2",
+   "type": "K"
+  },
+  {
+   "fields": [
+    0
+   ],
+   "io": {
+    "cache_fills": 1,
+    "cache_read_bytes": 20553854391,
+    "cache_reads": 247,
+    "read_bytes": 9197140,
+    "reads": 8,
+    "rows_read": 1412148,
+    "rows_written": 1160,
+    "writes": 1160,
+    "written_bytes": 5721
+   },
+   "name": "G",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/G",
+   "rows": 126,
+   "seconds": {
+    "prepare": 35.542,
+    "read": 19.482,
+    "solve": 0.004,
+    "total": 55.061,
+    "write": 0.033
+   },
+   "solutions": [
+    {
+     "converged_fraction": 0.9920634920634921,
+     "field_id": 0,
+     "flagged_fraction": 0.0,
+     "intervals": 2,
+     "iterations": 19,
+     "rows": 294903,
+     "used_alternate_refant": false
+    }
+   ],
+   "table_sha256": "3663b956f5aa118250ed365f3493ba0b574be7c13d30743b8681be868448cb57",
+   "type": "G"
+  },
+  {
+   "fields": [
+    0
+   ],
+   "io": {
+    "cache_read_bytes": 20553854391,
+    "cache_reads": 247,
+    "read_bytes": 2244440,
+    "reads": 4,
+    "rows_read": 558685,
+    "rows_written": 1160,
+    "writes": 1160,
+    "written_bytes": 5721
+   },
+   "name": "B",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/B",
+   "rows": 126,
+   "seconds": {
+    "prepare": 36.227,
+    "read": 18.073,
+    "solve": 2.285,
+    "total": 56.627,
+    "write": 0.042
+   },
+   "solutions": [
+    {
+     "converged_fraction": 0.9777074630289937,
+     "field_id": 0,
+     "flagged_fraction": 0.18922836061507936,
+     "intervals": 2,
+     "iterations": 50,
+     "rows": 294903,
+     "used_alternate_refant": false
+    }
+   ],
+   "table_sha256": "3958efd07efffec061423476de720efd850e1f6f17c640beff080b08db103687",
+   "type": "B"
+  },
+  {
+   "fields": [
+    2
+   ],
+   "io": {
+    "cache_fills": 10,
+    "cache_read_bytes": 4327340220,
+    "cache_reads": 79,
+    "read_bytes": 4336324297,
+    "reads": 94,
+    "rows_read": 3406172,
+    "rows_written": 2168,
+    "writes": 2168,
+    "written_bytes": 10761
+   },
+   "name": "Gsec",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Gsec",
+   "rows": 252,
+   "seconds": {
+    "prepare": 26.637,
+    "read": 12.52,
+    "solve": 0.009,
+    "total": 39.213,
+    "write": 0.047
+   },
+   "solutions": [
+    {
+     "converged_fraction": 1.0,
+     "field_id": 2,
+     "flagged_fraction": 0.0,
+     "intervals": 4,
+     "iterations": 49,
+     "rows": 117180,
+     "used_alternate_refant": false
+    }
+   ],
+   "table_sha256": "7e7ee4f7b4d8de463fdf1637181522816b62e6786e2bc89e3d292236253b115b",
+   "type": "G"
+  },
+  {
+   "applied": {
+    "applymode": "calflag",
+    "cells_flagged_after": 247044336,
+    "cells_flagged_before": 247044336,
+    "column": "CORRECTED_DATA",
+    "column_added": true,
+    "fields": [
+     "J1609+2641"
+    ],
+    "ms": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/dev-cal.ms",
+    "parang": false,
+    "parang_flags": null,
+    "rows": 117180,
+    "scans": null,
+    "tables": [
+     {
+      "calwt": false,
+      "calwt_effective": false,
+      "field_map": {
+       "J1609+2641": 0
+      },
+      "gainfield": "0",
+      "interp": "linear",
+      "kind": "K"
+     },
+     {
+      "calwt": false,
+      "calwt_effective": false,
+      "field_map": {
+       "J1609+2641": 0
+      },
+      "gainfield": "0",
+      "interp": "linear",
+      "kind": "B"
+     },
+     {
+      "calwt": false,
+      "calwt_effective": false,
+      "field_map": {
+       "J1609+2641": 2
+      },
+      "gainfield": "2",
+      "interp": "linear",
+      "kind": "G"
+     }
+    ],
+    "uncovered": [],
+    "weights_written": false
+   },
+   "fields": [
+    2
+   ],
+   "flagged": {
+    "chunking": {
+     "blocks": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "max_rows": 59734
+    },
+    "column": "CORRECTED_DATA",
+    "fields": [
+     2
+    ],
+    "flag_sha256": "89c5a52eb37e7f0f0c519e28349c2e6598f2c769b469d52d2c3a1f8fc39cb6a5",
+    "flagged_after": 0.5547780224601041,
+    "flagged_before": 0.5147086413530466,
+    "groups": [
+     {
+      "ddid": 0,
+      "field_id": 2,
+      "flagged_after": 0.620075518166496,
+      "flagged_before": 0.5834125384024578,
+      "rows": 29295,
+      "scan": 3
+     },
+     {
+      "ddid": 0,
+      "field_id": 2,
+      "flagged_after": 0.5500133341867213,
+      "flagged_before": 0.5091650532300734,
+      "rows": 29295,
+      "scan": 5
+     },
+     {
+      "ddid": 0,
+      "field_id": 2,
+      "flagged_after": 0.6340292112028503,
+      "flagged_before": 0.6045500245349036,
+      "rows": 29295,
+      "scan": 6
+     },
+     {
+      "ddid": 0,
+      "field_id": 2,
+      "flagged_after": 0.41499402628434884,
+      "flagged_before": 0.36170694924475166,
+      "rows": 29295,
+      "scan": 8
+     }
+    ],
+    "rows": 117180
+   },
+   "gainfield": [
+    "0",
+    "0",
+    "2"
+   ],
+   "io": {
+    "cache_fills": 1,
+    "cache_read_bytes": 4267649076,
+    "cache_reads": 47,
+    "flag_flushes": 1,
+    "flag_writes_deferred": 7,
+    "read_bytes": 19485156468,
+    "reads": 231,
+    "rows_read": 8155906,
+    "rows_written": 707893,
+    "writes": 27,
+    "written_bytes": 18914504704
+   },
+   "name": "Asec",
+   "seconds": {
+    "prepare": 22.354,
+    "read": 21.146,
+    "solve": 125.95,
+    "total": 205.318,
+    "write": 35.868
+   },
+   "strategy": "/home/gijs/rang-data/outputs/uhf-gate-20261126/D/cfg/firstpass_UHF.yaml",
+   "strategy_sha256": "4c336933bd6c4ad2c075945394d76e270665ce301b8353b7974601e3a0459856",
+   "tables": [
+    "K",
+    "B",
+    "Gsec"
+   ],
+   "type": "A"
+  },
+  {
+   "append_table": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/F.append",
+   "base": "G",
+   "fields": [
+    2
+   ],
+   "fluxscale": {
+    "J1609+2641": {
+     "fitted_flux_err_jy": 0.0,
+     "fitted_flux_jy": 5.346032775220028,
+     "per_window_flux_jy": [
+      5.346032775220028
+     ],
+     "reference_frequency_hz": 815933593.75,
+     "spectral_index": 0.0
+    }
+   },
+   "io": {
+    "cache_read_bytes": 4327340220,
+    "cache_reads": 79,
+    "read_bytes": 8947152,
+    "reads": 11,
+    "rows_read": 2234363,
+    "rows_written": 6352,
+    "writes": 6352,
+    "written_bytes": 31602
+   },
+   "name": "F",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/F",
+   "rows": 378,
+   "seconds": {
+    "prepare": 25.899,
+    "read": 3.885,
+    "solve": 0.009,
+    "total": 33.893,
+    "write": 4.1
+   },
+   "table_sha256": "2c2a28890d3bcdf38a4acb88648e543a73e102167afbfdc965fd5180d380ea70",
+   "type": "F"
+  },
+  {
+   "extended": {
+    "added": {
+     "extendpols": 0,
+     "growaround": 1450116,
+     "growfreq": 6332940,
+     "grown": 28175204,
+     "growtime": 1799092,
+     "nearfreq": 16211112,
+     "neartime": 13348116
+    },
+    "cells": 1807884288,
+    "chunks": 30,
+    "fields": [
+     0,
+     1
+    ],
+    "flag_sha256": "283ee6b8cf3d24fee315148919dc949937de8232a3db4ef5402cd84c4f8fd947",
+    "flagged_after": 737047316,
+    "flagged_before": 700740080,
+    "rows": 441378,
+    "scans": null,
+    "settings": {
+     "extendpols": true,
+     "flagnearfreq": true,
+     "flagneartime": true,
+     "growaround": true,
+     "growfreq": 80.0,
+     "growtime": 80.0,
+     "ntime": 60.0
+    }
+   },
+   "fields": [
+    1,
+    0
+   ],
+   "io": {
+    "cache_fills": 15,
+    "cache_read_bytes": 11652541376,
+    "cache_reads": 212,
+    "flag_writes_deferred": 40,
+    "read_bytes": 1092961328,
+    "reads": 73,
+    "rows_read": 3257609,
+    "rows_written": 0,
+    "writes": 0,
+    "written_bytes": 0
+   },
+   "name": "extendflags",
+   "seconds": {
+    "prepare": 27.011,
+    "read": 14.227,
+    "solve": 0.0,
+    "total": 43.232,
+    "write": 1.994
+   },
+   "type": "extend"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "frame": "casa",
+   "io": {
+    "cache_fills": 4,
+    "cache_read_bytes": 10211211675,
+    "cache_reads": 130,
+    "read_bytes": 9611961856,
+    "reads": 159,
+    "rows_read": 2262021,
+    "rows_written": 5192,
+    "writes": 5192,
+    "written_bytes": 25881
+   },
+   "name": "Gpol",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Gpol",
+   "rows": 630,
+   "seconds": {
+    "prepare": 89.818,
+    "read": 25.959,
+    "solve": 0.049,
+    "total": 115.926,
+    "write": 0.099
+   },
+   "solutions": [
+    {
+     "converged_fraction": 0.8,
+     "field_id": 1,
+     "flagged_fraction": 0.0,
+     "intervals": 10,
+     "iterations": 50,
+     "rows": 146475,
+     "used_alternate_refant": false
+    }
+   ],
+   "table_sha256": "c6f65a1e3174a0621d4e470e19f2ebef43c2d82353b65aa2afc3d7a0f331784d",
+   "type": "Gpol"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "frame": "casa",
+   "io": {
+    "cache_read_bytes": 10208868075,
+    "cache_reads": 127,
+    "read_bytes": 2248788,
+    "reads": 10,
+    "rows_read": 559004,
+    "rows_written": 1160,
+    "writes": 1160,
+    "written_bytes": 5721
+   },
+   "name": "Kcross",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Kcross",
+   "rows": 126,
+   "seconds": {
+    "prepare": 23.599,
+    "read": 9.408,
+    "solve": 0.045,
+    "total": 33.096,
+    "write": 0.044
+   },
+   "solutions": [
+    {
+     "delay_ns": [
+      0.12529601097183476,
+      0.17932125867821636
+     ],
+     "err_ns": [
+      0.0016994913010853483,
+      0.0001424893420023922
+     ],
+     "estimator": "casa",
+     "field_id": 1,
+     "intervals": 2,
+     "rows": 146475
+    }
+   ],
+   "table_sha256": "29aeb015c7bb397a1e30e72554bef4d7c8f02c083de377a189decad0c516f26f",
+   "type": "KCROSS"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "frame": "casa",
+   "io": {
+    "cache_read_bytes": 10208868075,
+    "cache_reads": 127,
+    "read_bytes": 2248788,
+    "reads": 10,
+    "rows_read": 559004,
+    "rows_written": 656,
+    "writes": 656,
+    "written_bytes": 3201
+   },
+   "name": "Xf",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Xf",
+   "rows": 63,
+   "seconds": {
+    "prepare": 25.278,
+    "read": 9.504,
+    "solve": 0.049,
+    "total": 34.858,
+    "write": 0.027
+   },
+   "solutions": [
+    {
+     "field_id": 1,
+     "flagged_fraction": 0.1220703125,
+     "intervals": 1,
+     "rows": 146475
+    }
+   ],
+   "table_sha256": "c7402e3a3782587685188e34a56a1488d1002bcdd64334b8557e87fec84c2cb0",
+   "type": "Xf"
+  },
+  {
+   "clip": 0.6,
+   "clipped": 0,
+   "fields": [
+    0
+   ],
+   "frame": "casa",
+   "io": {
+    "cache_read_bytes": 20553854391,
+    "cache_reads": 247,
+    "read_bytes": 2248788,
+    "reads": 10,
+    "rows_read": 559004,
+    "rows_written": 656,
+    "writes": 656,
+    "written_bytes": 3201
+   },
+   "name": "Df",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Df",
+   "rows": 63,
+   "seconds": {
+    "prepare": 49.671,
+    "read": 18.795,
+    "solve": 2.618,
+    "total": 71.113,
+    "write": 0.029
+   },
+   "solutions": [
+    {
+     "data_fraction_flagged_channels": 0,
+     "field_id": 0,
+     "flagged_fraction": 0.1800750248015873,
+     "gauge_fixed": true,
+     "intervals": 1,
+     "rows": 294903
+    }
+   ],
+   "table_sha256": "9a1a6882d40da06c258ae34189b68c49e91134f953642b076033b9901ffdbab3",
+   "type": "Df"
+  }
+ ],
+ "tables": [
+  {
+   "fields": [
+    0
+   ],
+   "format": "casa",
+   "name": "K",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/K",
+   "section": "chain",
+   "type": "K"
+  },
+  {
+   "fields": [
+    0
+   ],
+   "format": "casa",
+   "name": "G",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/G",
+   "section": "chain",
+   "type": "G"
+  },
+  {
+   "fields": [
+    0
+   ],
+   "format": "casa",
+   "name": "B",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/B",
+   "section": "chain",
+   "type": "B"
+  },
+  {
+   "fields": [
+    2
+   ],
+   "format": "casa",
+   "name": "Gsec",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Gsec",
+   "section": "chain",
+   "type": "G"
+  },
+  {
+   "fields": [
+    2
+   ],
+   "format": "casa",
+   "name": "F",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/F",
+   "section": "chain",
+   "type": "F"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "format": "casa",
+   "name": "Gpol",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Gpol",
+   "section": "chain",
+   "type": "Gpol"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "format": "casa",
+   "name": "Kcross",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Kcross",
+   "section": "chain",
+   "type": "KCROSS"
+  },
+  {
+   "fields": [
+    1
+   ],
+   "format": "casa",
+   "name": "Xf",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Xf",
+   "section": "chain",
+   "type": "Xf"
+  },
+  {
+   "fields": [
+    0
+   ],
+   "format": "casa",
+   "name": "Df",
+   "path": "/home/gijs/rang-data/outputs/20261210-crosshand-par/bench/br-3/run/calibrate/Df",
+   "section": "chain",
+   "type": "Df"
+  }
+ ],
+ "weight_column": "unit",
+ "weights": "uniform"
+}
