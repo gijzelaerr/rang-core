@@ -251,6 +251,8 @@ fn accumulate_block(
         .for_each(|(k, chunk)| {
             let group = &cells[start[k]..start[k + 1]];
             if !group.is_empty() {
+                // Every pass sees the same cells; the maximum is unchanged.
+                diag::note_wscale(&problem, group, chunk);
                 diag::accumulate_cells(&problem, kind, group, chunk);
             }
         });

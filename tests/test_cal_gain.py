@@ -203,3 +203,35 @@ def test_sigma_weights_are_main_byte_for_byte(per_channel):
     assert got.shape == want.shape == shape
     assert got.flags.c_contiguous and got.flags.writeable
     assert got.tobytes() == want.tobytes()
+
+
+@pytest.mark.parametrize("scale", [2.3e-12, 2.0**-39, 2.0**40])
+def test_the_weights_scale_leaves_the_solution(scale):
+    """Issue #427: `calmode='ap'` on LOFAR's raw weights (about 2.3e-12)
+    stopped after 3 iterations with unit gains, unflagged: the kernel's
+    determinant limit was absolute. CASA's solver has no absolute limit
+    (`VisCalSolver2::solveGradHess`), so the solution does not depend on
+    the weights' scale; a power-of-two scale gives the same bits."""
+    s = simulate(noise=0.01)
+    want = run(s, calmode="ap")
+    s["weights"] = (s["weights"] * scale).astype(np.float32)
+    got = run(s, calmode="ap")
+    assert not np.allclose(got.gains, 1.0)
+    assert np.array_equal(got.flags, want.flags)
+    if np.log2(scale).is_integer():
+        assert np.array_equal(got.gains, want.gains)
+        assert got.iterations == want.iterations
+    else:
+        assert np.max(np.abs(got.gains - want.gains)) < 1e-9
+
+
+def test_a_gain_never_solved_is_flagged():
+    """Issue #427: a live gain whose `J^H J` never passes the kernel's
+    determinant limit (a model and data of 1e-5 at unit weights) is
+    flagged, not returned as an unflagged unit gain."""
+    s = simulate(nant=4, ntime=1, nchan=2)
+    s["model"] *= np.complex64(1e-5)
+    s["data"] *= np.complex64(1e-5)
+    for casa_rules in (True, False):
+        sol = run(s, calmode="ap", minblperant=1, casa_rules=casa_rules)
+        assert sol.kernel_flags.all() and sol.flags.all()

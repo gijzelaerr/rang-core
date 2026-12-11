@@ -241,15 +241,18 @@ def solution_flag_fraction(sol):
     return float(np.mean(sol.flags)) if sol.flags.size else 0.0
 
 
-def rounds(fld, tb, sol, cfg, write, resolve):
+def rounds(fld, tb, sol, cfg, write, resolve, extra=None):
     """Flag passes and re-solves on one field: `(sol, extra, record)`, the
-    last solve's solution, whatever else `resolve()` returned with it, and
-    the record. `resolve()` solves the term again on the MS's flags and
-    returns `(solution, extra)`. Raises `TripwireFired` (after writing the
+    last solve's solution, whatever else that solve returned with it, and
+    the record. `sol` and `extra` are the first solve's; `resolve()` solves
+    the term again on the MS's flags and returns `(solution, extra)`. When
+    no pass adds a flag there is no re-solve and the first `extra` comes
+    back (issue #431: it came back None, and `solution_times` failed on it).
+    Raises `TripwireFired` (after writing the
     record into the exception's `record`) when the solutions' flagged
     fraction rises by more than `cfg["tripwire"]`."""
     first = solution_flag_fraction(sol)
-    passes, extra = [], None
+    passes = []
     for _ in range(int(cfg["rounds"])):
         rec = flag_pass(fld, tb, sol, cfg, write)
         passes.append({k: v for k, v in rec.items()})

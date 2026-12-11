@@ -11,6 +11,14 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate, G, B and selfcal `ap` solves (issue #427): the `diag_complex` kernel's determinant limit (QuartiCal's
+  absolute `det(J^H J) < 1e-6`, no update below it) is relative to the gain's weight scale when its largest weight is
+  below 1 (`1e-6 * wscale^2`), so very small weights (LOFAR's raw 2.3e-12) solve as unit weights do, as CASA's
+  solver does (no absolute limit, `VisCalSolver2::solveGradHess`); they used to return unit gains, unflagged. A
+  power-of-two weight scale now gives the unit-weight solution bit for bit. A live gain that the limit never let the
+  kernel solve is flagged instead of returned as an unflagged unit gain (QuartiCal returns it unflagged). **Solutions
+  change only where the largest weight of a gain is below 1 or a gain was never solved**; weights of 1 or more keep
+  QuartiCal's comparison unchanged. `solve_dd` (DD facets) keeps the absolute limit (`research/cal-fixes-427-431.md`).
 - Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
   0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
   `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls
@@ -52,6 +60,9 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, `calibrate.solver_flags` (issue #431): a G or B term whose first flag pass adds nothing (such as a second
+  B after an A step) no longer fails with `TypeError` in `solution_times`; `solver_flags.rounds` returns the first
+  solve's row weights when it does not re-solve (`research/cal-fixes-427-431.md`).
 - Light curves, `--position` (issue #471): sexagesimal coordinates are read as astropy's `Angle` reads them. A
   suffixed field now lands in its own slot, and a form with a skipped field is refused as astropy refuses it:
   `12h30s` and `0d15s` used to read as 12h30m00s and 0d15m00s (a 60x position error) and are now refused; write

@@ -69,7 +69,9 @@ const NUMBNESS_COMPLEX: f64 = 1e-6;
 const NUMBNESS_PHASE: f64 = 1e9;
 /// Trend above which `finalize_gain_flags` hard-flags a gain.
 const TREND_LIMIT: f64 = 1e-6;
-/// `invert` (non-generalised): no update below this determinant.
+/// `invert` (non-generalised): no update below this determinant, scaled by
+/// the square of the gain's weight scale when that is below 1 (issue #427,
+/// [`det_limit`]).
 const DET_LIMIT: f64 = 1e-6;
 /// Conjugate-gradient stopping threshold on `r^T r` (generalised `invert`).
 const CG_TOLERANCE: f64 = 1e-30;
@@ -243,6 +245,13 @@ pub(crate) struct GainState {
     jhr_r: [f64; 2],
     update_r: [f64; 2],
     flag: i8,
+    /// The largest positive finite parallel-hand weight of the gain's
+    /// unflagged cells (0 for none): the scale of [`det_limit`] (#427).
+    wscale: f64,
+    /// `diag_complex`: whether any iteration's `J^H J` passed
+    /// [`det_limit`]; a live gain that never did is flagged at the end
+    /// rather than returned as an unsolved unit gain (#427).
+    inverted: bool,
 }
 
 impl GainState {
@@ -265,6 +274,8 @@ pub(crate) const FRESH: GainState = GainState {
     jhr_r: [0.; 2],
     update_r: [0.; 2],
     flag: 1,
+    wscale: 0.,
+    inverted: false,
 };
 
 /// One unflagged cell of a solution interval and its two antennas.
@@ -311,12 +322,52 @@ fn interval_cells(
                         cells.push(CellRef { cell, p, q });
                         chunk[p as usize].flag = 0;
                         chunk[q as usize].flag = 0;
+                        let w = cell_wscale(problem, cell);
+                        for a in [p as usize, q as usize] {
+                            chunk[a].wscale = chunk[a].wscale.max(w);
+                        }
                     }
                 }
             }
             cells
         })
         .collect()
+}
+
+/// The weight scale one cell gives its two gains (issue #427): its larger
+/// positive finite parallel-hand weight, 0 for none.
+fn cell_wscale(problem: &Problem, cell: usize) -> f64 {
+    [problem.weights[4 * cell], problem.weights[4 * cell + 3]]
+        .into_iter()
+        .map(f64::from)
+        .filter(|w| w.is_finite() && *w > 0.)
+        .fold(0., f64::max)
+}
+
+/// [`GainState::wscale`] of `states` from `cells` (`diag_stream`, whose
+/// cells arrive in blocks): the maximum, so any split of the cells gives the
+/// same scale as one call on all of them.
+pub(crate) fn note_wscale(problem: &Problem, cells: &[CellRef], states: &mut [GainState]) {
+    for c in cells {
+        let w = cell_wscale(problem, c.cell);
+        for a in [c.p as usize, c.q as usize] {
+            states[a].wscale = states[a].wscale.max(w);
+        }
+    }
+}
+
+/// The determinant below which `diag_complex` makes no update (issue #427):
+/// QuartiCal's absolute `1e-6` when the gain's weight scale is 1 or more
+/// (or unknown), `1e-6 * wscale^2` below 1, so the limit follows the scale
+/// of `J^H J` and the solve does not depend on the weights' scale (CASA's
+/// solver has no absolute limit: `VisCalSolver2::solveGradHess` skips only
+/// a zero Hessian). Weights of 1 or more give QuartiCal's limit unchanged.
+fn det_limit(wscale: f64) -> f64 {
+    if wscale > 0. && wscale < 1. {
+        DET_LIMIT * wscale * wscale
+    } else {
+        DET_LIMIT
+    }
 }
 
 /// `iabsdivsq` on one value: `0` for `0`, else `1/|v|^2`.
@@ -708,14 +759,17 @@ pub(crate) fn accumulate_cells(
 
 /// Non-generalised `invert` (four correlations) then `v1_imul_v2(b, x, x)`,
 /// on the diagonal `jhj` and `jhr` (their off-diagonal entries are zero).
-fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2]) -> Result<[C64; 2], Error> {
+/// Returns the update and whether `J^H J` passed [`det_limit`].
+fn update_complex(jhj: &[C64; 2], jhr: &[C64; 2], wscale: f64) -> Result<([C64; 2], bool), Error> {
     let det = jhj[0] * jhj[1] - C64::ZERO * C64::ZERO;
-    if det.re < DET_LIMIT {
-        return Ok([C64::ZERO; 2]);
+    // `det.re <= 0` adds nothing at QuartiCal's limit; below it (a limit
+    // that underflows to 0) it keeps a zero determinant from dividing.
+    if det.re < det_limit(wscale) || det.re <= 0. {
+        return Ok(([C64::ZERO; 2], false));
     }
     let x0 = divide(jhj[1], det)?;
     let x3 = divide(jhj[0], det)?;
-    Ok([jhr[0] * x0, jhr[1] * x3])
+    Ok(([jhr[0] * x0, jhr[1] * x3], true))
 }
 
 /// Generalised `invert`: conjugate gradients on the real 2x2 system,
@@ -764,7 +818,8 @@ fn step_gain(
 ) -> Result<(bool, bool), Error> {
     match kind {
         Kind::DiagComplex => {
-            let mut update = update_complex(&state.jhj_c, &state.jhr_c)?;
+            let (mut update, inverted) = update_complex(&state.jhj_c, &state.jhr_c, state.wscale)?;
+            state.inverted |= inverted;
             if state.flag == 1 {
                 state.gain = [ONE, ONE];
             } else {
@@ -856,6 +911,7 @@ pub(crate) struct Snapshot {
     param_flag: bool,
     trend: f64,
     flag: i8,
+    inverted: bool,
 }
 
 impl Snapshot {
@@ -866,6 +922,7 @@ impl Snapshot {
             param_flag: state.param_flag,
             trend: state.trend,
             flag: state.flag,
+            inverted: state.inverted,
         }
     }
 }
@@ -876,6 +933,7 @@ const EMPTY_SNAPSHOT: Snapshot = Snapshot {
     param_flag: false,
     trend: 0.,
     flag: 0,
+    inverted: false,
 };
 
 /// One interval's epoch: (converged, flagged) per completed iteration, and
@@ -1086,6 +1144,13 @@ pub(crate) fn finish(
             s.gain = [ONE, ONE];
         } else if s.flag == -1 {
             s.flag = 0;
+        }
+        // Issue #427: a live `diag_complex` gain whose `J^H J` never passed
+        // `det_limit` was never solved; flagged rather than returned as an
+        // unflagged unit gain (QuartiCal returns it unflagged).
+        if kind == Kind::DiagComplex && s.flag == 0 && !s.inverted {
+            s.flag = 1;
+            s.gain = [ONE, ONE];
         }
     }
     if let Some(r) = settings.reference_antenna {
@@ -1601,6 +1666,55 @@ mod tests {
             assert_eq!(sol.gains[t * 4 + 3], [ONE, ONE]);
             assert_eq!(sol.flags[t * 4], 0);
         }
+    }
+
+    /// Issue #427: the solve does not depend on the weights' scale. A
+    /// power-of-two scale changes every sum by an exact factor, so the gains
+    /// and flags are the unit-weight solve's bit for bit; LOFAR's raw
+    /// weights (about 2.3e-12) gave unit gains, unflagged, before the
+    /// determinant limit became relative to the weights.
+    #[test]
+    fn the_weights_scale_leaves_the_solution() {
+        for kind in [Kind::DiagComplex, Kind::Phase] {
+            let s = sim(5, 2, 8, 0.01, kind == Kind::Phase);
+            let want = solve(&problem(&s), &Settings::new(kind)).unwrap();
+            assert!(want.gains.iter().any(|g| g[0] != ONE), "{kind:?}");
+            for scale in [2f32.powi(-39), 2f32.powi(-100), 2f32.powi(40)] {
+                let mut t = sim(5, 2, 8, 0.01, kind == Kind::Phase);
+                for w in t.weights.iter_mut() {
+                    *w *= scale;
+                }
+                let got = solve(&problem(&t), &Settings::new(kind)).unwrap();
+                assert_eq!(got.flags, want.flags, "{kind:?} {scale}");
+                assert_eq!(got.gains, want.gains, "{kind:?} {scale}");
+                assert_eq!(got.iterations, want.iterations, "{kind:?} {scale}");
+            }
+            let mut t = sim(5, 2, 8, 0.01, kind == Kind::Phase);
+            for w in t.weights.iter_mut() {
+                *w *= 2.3e-12;
+            }
+            let got = solve(&problem(&t), &Settings::new(kind)).unwrap();
+            assert_eq!(got.flags, want.flags, "{kind:?}");
+            for (g, w) in got.gains.iter().zip(&want.gains) {
+                for h in 0..2 {
+                    assert!((g[h] - w[h]).norm2().sqrt() < 1e-9, "{kind:?}");
+                }
+            }
+        }
+    }
+
+    /// Issue #427: a live gain the limit never let `diag_complex` solve (here
+    /// a model and data of 1e-5, so `J^H J` stays below `1e-6` at unit
+    /// weights) is flagged, not returned as an unflagged unit gain.
+    #[test]
+    fn a_gain_never_solved_is_flagged() {
+        let mut s = sim(4, 1, 2, 0., false);
+        for x in s.model.iter_mut().chain(s.data.iter_mut()) {
+            *x *= 1e-5;
+        }
+        let sol = solve(&problem(&s), &Settings::new(Kind::DiagComplex)).unwrap();
+        assert!(sol.flags.iter().all(|&f| f == 1));
+        assert!(sol.gains.iter().all(|g| *g == [ONE, ONE]));
     }
 
     #[test]

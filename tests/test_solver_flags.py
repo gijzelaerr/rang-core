@@ -404,3 +404,50 @@ def test_known_rfi_pass_flags_short_baselines_only_for_the_short_list():
     for r in (3, 4):
         assert out[r][every].all() and not out[r][~every].any()
     assert rec["added"] == int(out.sum())
+
+
+# -- issue #431: a pass that adds nothing keeps the solve's row weights ------------
+
+
+def test_rounds_keep_the_first_extra_when_no_pass_adds(monkeypatch):
+    """Issue #431: when the first pass adds no flag there is no re-solve, so
+    `rounds` returns the first solve's extra (the row weights of
+    `solution_times`), not None."""
+
+    class Sol:
+        flags = np.zeros(4, bool)
+
+    monkeypatch.setattr(
+        solver_flags, "flag_pass", lambda *a, **k: {"added": 0, "intervals": []}
+    )
+    row_w = np.arange(3.0)
+
+    def resolve():
+        raise AssertionError("no re-solve after a pass that adds nothing")
+
+    _, extra, record = solver_flags.rounds(
+        None, None, Sol(), _cfg(), None, resolve, extra=row_w
+    )
+    assert extra is row_w and record["resolved"] == 0
+
+
+def test_a_second_b_after_a_with_solver_flags_solves(tmp_path):
+    """Issue #431's reproducer: the C2e chain with a second B after the A
+    step and solver flags (quartical, `min_cells=0`, `tripwire=1.0`) raised
+    TypeError in `solution_times` (row weights None) because B2's first
+    pass added no flag."""
+    from rang import cal_chain
+    from test_c2e_calibrate import calibrator_ms, reference_terms
+
+    ms = calibrator_ms(tmp_path / "x.ms", seed=78)
+    terms = reference_terms()
+    terms = [*terms[:4], dict(terms[2], name="B2"), terms[4]]
+    result = cal_chain.run(
+        ms, terms, out_dir=tmp_path / "tables", weight_column="WEIGHT",
+        solver_flags=_cfg(min_cells=0, tripwire=1.0),
+    )  # fmt: skip
+    b2 = next(s for s in result["steps"] if s["name"] == "B2")
+    assert (tmp_path / "tables" / "B2").exists()
+    # The path of the issue: B2's one pass added nothing, so no re-solve.
+    record = b2["solutions"][0]["solver_flags"]
+    assert record["added"] == 0 and record["resolved"] == 0
