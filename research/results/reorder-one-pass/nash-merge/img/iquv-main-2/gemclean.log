@@ -1,0 +1,7 @@
+heavy_lock: waiting for head 01796936068486983784-linux-1276429.json, which fits
+heavy_lock: waiting for head 01796936097057637999-linux-1276665.json (no room to backfill)
+heavy_lock: waiting for head 01796936111724845671-linux-1276792.json (no room to backfill)
+heavy_lock: waiting for shared jobs to fit
+/home/gijs/rang-data/outputs/20261210-reorder-one-pass-2/dev-smoke.ms: 148428 rows (DATA, field 3), 256 channels into 2 output channels, polarisations I,Q,U,V joined, MF weighting, channels joined, 5.32 s read, 8.23 s weights
+gemclean cycle 1: peak 8.6794e-2, threshold 3.6567e-2, 2000 components so far, 45.6 s
+1 groups deconvolved; wall 96.95 s

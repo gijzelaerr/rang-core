@@ -776,36 +776,45 @@ pub fn read_ms_chunks(path: &Path, sel: &Selection, sink: ChunkSink) -> Result<S
 /// A receiver of [`read_ms_chunks`]'s chunks.
 pub type ChunkSink<'a> = &'a mut dyn FnMut(&StokesI) -> Result<(), String>;
 
+/// [`read_ms_chunks`] for several polarisations in one pass (issue #465):
+/// each range of rows is read and decoded once and every polarisation of
+/// `pols` formed from it, by the same code as a read of that polarisation
+/// alone. `sink` receives one [`StokesI`] per polarisation, in `pols`' order,
+/// for each range in row order; each holds the range's uvw and row flags.
+/// `sel.polarization` is not used.
+pub fn read_ms_chunks_pols(
+    path: &Path,
+    sel: &Selection,
+    pols: &[Pol],
+    sink: PolsSink,
+) -> Result<StokesI, String> {
+    read_pols_sink(path, sel, pols, sink, None)
+}
+
+/// A receiver of [`read_ms_chunks_pols`]'s ranges.
+pub type PolsSink<'a> = &'a mut dyn FnMut(&[StokesI]) -> Result<(), String>;
+
 /// `workers`: the chunks formed at once, in place of [`read_workers`]'s
 /// (tests).
 fn read_ms_sink(
     path: &Path,
     sel: &Selection,
-    mut sink: Option<ChunkSink>,
+    sink: Option<ChunkSink>,
     workers: Option<usize>,
 ) -> Result<StokesI, String> {
+    if let Some(f) = sink {
+        // `-reorder`: the sink path of several polarisations, with one.
+        let mut one = |c: &[StokesI]| f(&c[0]);
+        return read_pols_sink(path, sel, &[sel.polarization], &mut one, workers);
+    }
     let opened = Opened::open(path)?;
     let main = opened.main();
     let nrows = main.nrows();
     let (freq, correlations, dir) = spectral(path, &main, sel)?;
-    let pol = sel.polarization;
-    let (a, b, direct) = match pol {
-        Pol::I => {
-            let (a, b) = parallel_hands(&correlations)?;
-            (a, b, false)
-        }
-        p => stokes::correlation_indices(p, &correlations)?,
-    };
+    let (_, a, b, direct) = pol_form(sel.polarization, &correlations)?;
     let nchan = freq.len();
     let ncorr = correlations.len();
-    // WSClean's rule (`OpenWeightSpectrumColumn`: `isDefined(0)`): the
-    // column is used when row 0 holds a cell of the data's shape; a declared
-    // column whose cells were never written falls back to WEIGHT (task W6).
-    let weight_spectrum = main.has("WEIGHT_SPECTRUM")
-        && nrows > 0
-        && main
-            .read("WEIGHT_SPECTRUM", 0, 1)
-            .is_ok_and(|d| d.dtype == Some(DataType::Float) && d.bytes.len() == nchan * ncorr * 4);
+    let weight_spectrum = weight_spectrum_of(&main, nrows, nchan, ncorr);
     let mut out = StokesI {
         uvw: Vec::new(),
         freq,
@@ -818,15 +827,7 @@ fn read_ms_sink(
         weight_spectrum,
     };
     let selected = |start: u64, count: u64| mask_rows(&main, sel, start, count);
-    // At most `chunk_rows` rows, and at most about 256 MB of complex cells
-    // per chunk: a chunk holds its cells several times over (the column's
-    // bytes, the decoded values, flags and weights), so 20,000 rows of 4,096
-    // channels and four correlations held 7 GB at once (research/gemclean-memory.md).
-    // Rows are independent, so the values do not depend on it.
-    let step = sel
-        .chunk_rows
-        .max(1)
-        .min(((1u64 << 28) / (nchan * ncorr).max(1) as u64 / 8).max(64));
+    let step = chunk_step(sel, nchan, ncorr);
     let chunks: Vec<(u64, u64)> = (0..nrows)
         .step_by(step as usize)
         .map(|s| (s, step.min(nrows - s)))
@@ -842,117 +843,6 @@ fn read_ms_sink(
         weight_spectrum,
     };
     let table = matches!(main, Main::Table(_));
-    if let Some(f) = sink.as_mut() {
-        // `-reorder` on several threads (issue #447): each chunk's rows are
-        // read and formed as 2 W ranges, W at a time on the pool, and handed
-        // to the sink in row order on this thread while the next W form. The
-        // rows alive at once (one wave sunk, one forming) are at most a
-        // chunk's, as in the loop below, so `-reorder`'s memory bound holds.
-        // A source read through the extension (the GIL) stays below. A
-        // Measurement Set shorter than a chunk is split as one chunk.
-        let span = step.min(nrows).max(1);
-        let workers = if !table {
-            1
-        } else if let Some(w) = workers {
-            w.max(1)
-        } else {
-            reorder_workers(span, rayon::current_num_threads())
-        };
-        if workers > 1 {
-            let range = span.div_ceil(2 * workers as u64).max(1);
-            let ranges: Vec<(u64, u64)> = (0..nrows)
-                .step_by(range as usize)
-                .map(|s| (s, range.min(nrows - s)))
-                .collect();
-            let form_range = |(start, count): (u64, u64)| -> Result<Option<Formed>, String> {
-                let keep = selected(start, count)?;
-                let kept = keep.iter().filter(|&&k| k).count();
-                if kept == 0 {
-                    return Ok(None);
-                }
-                let mut r = Formed {
-                    uvw: vec![0.0; 3 * kept],
-                    flag_row: vec![false; kept],
-                    vis: vec![Complex::new(0.0, 0.0); kept * nchan],
-                    weight: vec![0.0; kept * nchan],
-                };
-                form.chunk(
-                    start,
-                    count,
-                    &keep,
-                    ChunkOut {
-                        uvw: &mut r.uvw,
-                        flag_row: &mut r.flag_row,
-                        vis: &mut r.vis,
-                        weight: &mut r.weight,
-                    },
-                )?;
-                Ok(Some(r))
-            };
-            let form_wave = |wave: &[(u64, u64)]| -> Vec<Result<Option<Formed>, String>> {
-                wave.par_iter().map(|&r| form_range(r)).collect()
-            };
-            let waves: Vec<&[(u64, u64)]> = ranges.chunks(workers).collect();
-            let mut ready = waves.first().map(|w| form_wave(w)).unwrap_or_default();
-            for k in 0..waves.len() {
-                let mut next = Vec::new();
-                let mut sunk = Ok(());
-                rayon::in_place_scope(|s| {
-                    if let Some(w) = waves.get(k + 1) {
-                        let next = &mut next;
-                        let form_wave = &form_wave;
-                        s.spawn(move |_| *next = form_wave(w));
-                    }
-                    // In row order; the first error ends the read, after the
-                    // rows before it were sunk, as in the loop below.
-                    sunk = std::mem::take(&mut ready).into_iter().try_for_each(|r| {
-                        let Some(r) = r? else { return Ok(()) };
-                        (out.uvw, out.flag_row, out.vis, out.weight) =
-                            (r.uvw, r.flag_row, r.vis, r.weight);
-                        let done = f(&out);
-                        out.uvw = Vec::new();
-                        out.flag_row = Vec::new();
-                        out.vis = Vec::new();
-                        out.weight = Vec::new();
-                        done
-                    });
-                });
-                sunk?;
-                ready = next;
-            }
-            return Ok(out);
-        }
-        // `-reorder` on one thread: chunk by chunk in row order, each handed
-        // to the sink.
-        for &(start, count) in &chunks {
-            let keep = selected(start, count)?;
-            let kept = keep.iter().filter(|&&k| k).count();
-            if kept == 0 {
-                continue;
-            }
-            out.uvw.resize(3 * kept, 0.0);
-            out.flag_row.resize(kept, false);
-            out.vis.resize(kept * nchan, Complex::new(0.0, 0.0));
-            out.weight.resize(kept * nchan, 0.0);
-            form.chunk(
-                start,
-                count,
-                &keep,
-                ChunkOut {
-                    uvw: &mut out.uvw,
-                    flag_row: &mut out.flag_row,
-                    vis: &mut out.vis,
-                    weight: &mut out.weight,
-                },
-            )?;
-            f(&out)?;
-            out.uvw.clear();
-            out.flag_row.clear();
-            out.vis.clear();
-            out.weight.clear();
-        }
-        return Ok(out);
-    }
     // Several chunks at once (issue #440): the read and decode of a chunk
     // ran on one thread at 164 MB/s while the pool idled. A source read
     // through the extension takes the GIL per call, so it stays on this
@@ -1080,6 +970,226 @@ fn read_ms_sink(
     Ok(out)
 }
 
+/// A polarisation and the correlations it is formed from: (polarisation,
+/// a, b, direct), as [`Former`] takes them.
+type PolForm = (Pol, usize, usize, bool);
+
+/// Stokes I by [`stokes_cell`]'s rule from the parallel hands, any other
+/// polarisation by [`stokes::correlation_indices`].
+fn pol_form(pol: Pol, correlations: &[i32]) -> Result<PolForm, String> {
+    match pol {
+        Pol::I => {
+            let (a, b) = parallel_hands(correlations)?;
+            Ok((pol, a, b, false))
+        }
+        p => {
+            let (a, b, direct) = stokes::correlation_indices(p, correlations)?;
+            Ok((p, a, b, direct))
+        }
+    }
+}
+
+/// WSClean's rule (`OpenWeightSpectrumColumn`: `isDefined(0)`): the
+/// column is used when row 0 holds a cell of the data's shape; a declared
+/// column whose cells were never written falls back to WEIGHT (task W6).
+fn weight_spectrum_of(main: &Main, nrows: u64, nchan: usize, ncorr: usize) -> bool {
+    main.has("WEIGHT_SPECTRUM")
+        && nrows > 0
+        && main
+            .read("WEIGHT_SPECTRUM", 0, 1)
+            .is_ok_and(|d| d.dtype == Some(DataType::Float) && d.bytes.len() == nchan * ncorr * 4)
+}
+
+/// The rows of a chunk: at most `chunk_rows`, and at most about 256 MB of
+/// complex cells per chunk: a chunk holds its cells several times over (the
+/// column's bytes, the decoded values, flags and weights), so 20,000 rows of
+/// 4,096 channels and four correlations held 7 GB at once
+/// (research/gemclean-memory.md). Rows are independent, so the values do not
+/// depend on it.
+fn chunk_step(sel: &Selection, nchan: usize, ncorr: usize) -> u64 {
+    sel.chunk_rows
+        .max(1)
+        .min(((1u64 << 28) / (nchan * ncorr).max(1) as u64 / 8).max(64))
+}
+
+/// `-reorder`'s read ([`read_ms_chunks`], [`read_ms_chunks_pols`]):
+/// `workers` in place of [`reorder_workers`]'s (tests).
+fn read_pols_sink(
+    path: &Path,
+    sel: &Selection,
+    pols: &[Pol],
+    sink: PolsSink,
+    workers: Option<usize>,
+) -> Result<StokesI, String> {
+    let opened = Opened::open(path)?;
+    let main = opened.main();
+    let nrows = main.nrows();
+    let (freq, correlations, dir) = spectral(path, &main, sel)?;
+    let forms: Vec<PolForm> = pols
+        .iter()
+        .map(|&p| pol_form(p, &correlations))
+        .collect::<Result<_, _>>()?;
+    let first = *forms.first().ok_or("no polarisation to read")?;
+    let npol = forms.len();
+    let nchan = freq.len();
+    let ncorr = correlations.len();
+    let weight_spectrum = weight_spectrum_of(&main, nrows, nchan, ncorr);
+    let head = StokesI {
+        uvw: Vec::new(),
+        freq,
+        vis: Vec::new(),
+        weight: Vec::new(),
+        flag_row: Vec::new(),
+        phase_dir: dir,
+        rows_total: nrows,
+        correlations,
+        weight_spectrum,
+    };
+    let step = chunk_step(sel, nchan, ncorr);
+    let form = Former {
+        main: &main,
+        sel,
+        nchan,
+        ncorr,
+        a: first.1,
+        b: first.2,
+        direct: first.3,
+        weight_spectrum,
+    };
+    let table = matches!(main, Main::Table(_));
+    // On several threads (issue #447): each chunk's rows are read and formed
+    // as 2 W ranges, W at a time on the pool, and handed to the sink in row
+    // order on this thread while the next W form. The rows alive at once
+    // (one wave sunk, one forming) are at most a chunk's. A source read
+    // through the extension (the GIL) and W = 1 read chunk by chunk on this
+    // thread. A Measurement Set shorter than a chunk is split as one chunk.
+    let span = step.min(nrows).max(1);
+    let workers = if !table {
+        1
+    } else if let Some(w) = workers {
+        w.max(1)
+    } else {
+        reorder_workers(span, rayon::current_num_threads())
+    };
+    // A range holds every polarisation's formed cells (12 bytes each per
+    // polarisation) on top of its decoded columns, so with several
+    // polarisations its rows are divided by their number (at least
+    // REORDER_RANGE_ROWS): the bytes alive at once stay at about one
+    // polarisation's (issue #465; formed at full length, four
+    // polarisations raised the memory test's peak heap from 122 to 219 MB
+    // against its 227 MB bound on nash).
+    let range = if workers > 1 {
+        let one = span.div_ceil(2 * workers as u64).max(1);
+        if npol > 1 {
+            one.div_ceil(npol as u64).max(REORDER_RANGE_ROWS.min(one))
+        } else {
+            one
+        }
+    } else {
+        step
+    };
+    let ranges: Vec<(u64, u64)> = (0..nrows)
+        .step_by(range as usize)
+        .map(|s| (s, range.min(nrows - s)))
+        .collect();
+    // Each range's columns are read and decoded once, and every
+    // polarisation formed from them (issue #465).
+    let form_range = |(start, count): (u64, u64)| -> Result<Option<Formed>, String> {
+        let keep = mask_rows(&main, sel, start, count)?;
+        let kept = keep.iter().filter(|&&k| k).count();
+        if kept == 0 {
+            return Ok(None);
+        }
+        let mut r = Formed {
+            uvw: vec![0.0; 3 * kept],
+            flag_row: vec![false; kept],
+            vis: (0..npol)
+                .map(|_| vec![Complex::new(0.0, 0.0); kept * nchan])
+                .collect(),
+            weight: (0..npol).map(|_| vec![0.0; kept * nchan]).collect(),
+        };
+        let mut cells: Vec<(&mut [Complex<f32>], &mut [f32])> = r
+            .vis
+            .iter_mut()
+            .zip(r.weight.iter_mut())
+            .map(|(v, w)| (&mut v[..], &mut w[..]))
+            .collect();
+        form.chunk_pols(
+            start,
+            count,
+            &keep,
+            &forms,
+            &mut r.uvw,
+            &mut r.flag_row,
+            &mut cells,
+        )?;
+        drop(cells);
+        Ok(Some(r))
+    };
+    // One range to the sink: a Stokes set per polarisation, each with the
+    // range's uvw and row flags.
+    let mut outs: Vec<StokesI> = (0..npol).map(|_| head.clone()).collect();
+    let mut hand = |r: Formed| -> Result<(), String> {
+        let Formed {
+            mut uvw,
+            mut flag_row,
+            vis,
+            weight,
+        } = r;
+        for (p, (v, w)) in vis.into_iter().zip(weight).enumerate() {
+            let o = &mut outs[p];
+            (o.uvw, o.flag_row) = if p + 1 == npol {
+                (std::mem::take(&mut uvw), std::mem::take(&mut flag_row))
+            } else {
+                (uvw.clone(), flag_row.clone())
+            };
+            (o.vis, o.weight) = (v, w);
+        }
+        let done = sink(&outs);
+        for o in outs.iter_mut() {
+            o.uvw = Vec::new();
+            o.flag_row = Vec::new();
+            o.vis = Vec::new();
+            o.weight = Vec::new();
+        }
+        done
+    };
+    if workers == 1 {
+        // Chunk by chunk in row order, each handed to the sink.
+        for &r in &ranges {
+            if let Some(r) = form_range(r)? {
+                hand(r)?;
+            }
+        }
+        return Ok(head);
+    }
+    let form_wave = |wave: &[(u64, u64)]| -> Vec<Result<Option<Formed>, String>> {
+        wave.par_iter().map(|&r| form_range(r)).collect()
+    };
+    let waves: Vec<&[(u64, u64)]> = ranges.chunks(workers).collect();
+    let mut ready = waves.first().map(|w| form_wave(w)).unwrap_or_default();
+    for k in 0..waves.len() {
+        let mut next = Vec::new();
+        let mut sunk = Ok(());
+        rayon::in_place_scope(|s| {
+            if let Some(w) = waves.get(k + 1) {
+                let next = &mut next;
+                let form_wave = &form_wave;
+                s.spawn(move |_| *next = form_wave(w));
+            }
+            // In row order; the first error ends the read, after the rows
+            // before it were sunk.
+            sunk = std::mem::take(&mut ready).into_iter().try_for_each(|r| {
+                let Some(r) = r? else { return Ok(()) };
+                hand(r)
+            });
+        });
+        sunk?;
+        ready = next;
+    }
+    Ok(head)
+}
+
 /// The chunks [`read_ms`] reads and forms at once (issues #440, #453), from
 /// the bytes of one chunk's complex cells (eight per correlation, as the
 /// column reads), the bytes of the output (twelve per selected visibility:
@@ -1138,13 +1248,14 @@ fn reorder_workers(step: u64, threads: usize) -> usize {
 /// The fewest rows in a range of `-reorder`'s parallel read.
 const REORDER_RANGE_ROWS: u64 = 256;
 
-/// A range's selected rows formed by `-reorder`'s parallel read, waiting
-/// for the sink.
+/// A range's selected rows formed by `-reorder`'s read, waiting for the
+/// sink: uvw and row flags, and per polarisation the visibilities and
+/// weights.
 struct Formed {
     uvw: Vec<f64>,
     flag_row: Vec<bool>,
-    vis: Vec<Complex<f32>>,
-    weight: Vec<f32>,
+    vis: Vec<Vec<Complex<f32>>>,
+    weight: Vec<Vec<f32>>,
 }
 
 /// A chunk's place in the output: its selected rows' `uvw` (3 per row),
@@ -1173,8 +1284,34 @@ impl Former<'_> {
     /// Read rows `start..start + count`, apply the gains, and write the rows
     /// `keep` selects, in row order, into `out`.
     fn chunk(&self, start: u64, count: u64, keep: &[bool], out: ChunkOut) -> Result<(), String> {
+        let form = (self.sel.polarization, self.a, self.b, self.direct);
+        self.chunk_pols(
+            start,
+            count,
+            keep,
+            &[form],
+            out.uvw,
+            out.flag_row,
+            &mut [(out.vis, out.weight)],
+        )
+    }
+
+    /// [`Former::chunk`] for several polarisations (issue #465): the rows
+    /// are read, and the gains applied, once; each polarisation of `forms`
+    /// is then formed into its `cells` (visibilities, weights) by the same
+    /// code as a read of it alone.
+    #[allow(clippy::too_many_arguments)]
+    fn chunk_pols(
+        &self,
+        start: u64,
+        count: u64,
+        keep: &[bool],
+        forms: &[PolForm],
+        out_uvw: &mut [f64],
+        out_flag_row: &mut [bool],
+        cells_out: &mut [(&mut [Complex<f32>], &mut [f32])],
+    ) -> Result<(), String> {
         let (main, sel, nchan, ncorr) = (self.main, self.sel, self.nchan, self.ncorr);
-        let (a, b, direct, pol) = (self.a, self.b, self.direct, sel.polarization);
         let flag_row = bools(main.read("FLAG_ROW", start, count)?, "FLAG_ROW")?;
         let uvw = doubles(&main.read("UVW", start, count)?, "UVW")?;
         let mut data = complex_f32(main.read(&sel.data_column, start, count)?, &sel.data_column)?;
@@ -1218,31 +1355,34 @@ impl Former<'_> {
         }
         let kept: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
         for (j, &i) in kept.iter().enumerate() {
-            out.uvw[3 * j..3 * j + 3].copy_from_slice(&uvw[3 * i..3 * i + 3]);
-            out.flag_row[j] = flag_row[i] != 0;
+            out_uvw[3 * j..3 * j + 3].copy_from_slice(&uvw[3 * i..3 * i + 3]);
+            out_flag_row[j] = flag_row[i] != 0;
         }
-        // Stokes I per row in parallel: the rows are independent.
-        out.vis
-            .par_chunks_mut(nchan)
-            .zip(out.weight.par_chunks_mut(nchan))
-            .zip(kept.par_iter())
-            .for_each(|((vis, wgt), &i)| {
-                for ch in 0..nchan {
-                    let cell = i * cells + ch * ncorr;
-                    let (d, w, f) = (
-                        &data[2 * cell..2 * (cell + ncorr)],
-                        &weights[cell..cell + ncorr],
-                        &flag[cell..cell + ncorr],
-                    );
-                    let (v, w) = if pol == Pol::I {
-                        stokes_cell(d, w, f, a, b)
-                    } else {
-                        stokes::cell(pol, d, w, f, a, b, direct)
-                    };
-                    vis[ch] = Complex::new(v.0, v.1);
-                    wgt[ch] = w;
-                }
-            });
+        for (&(pol, a, b, direct), (out_vis, out_weight)) in forms.iter().zip(cells_out.iter_mut())
+        {
+            // Stokes values per row in parallel: the rows are independent.
+            out_vis
+                .par_chunks_mut(nchan)
+                .zip(out_weight.par_chunks_mut(nchan))
+                .zip(kept.par_iter())
+                .for_each(|((vis, wgt), &i)| {
+                    for ch in 0..nchan {
+                        let cell = i * cells + ch * ncorr;
+                        let (d, w, f) = (
+                            &data[2 * cell..2 * (cell + ncorr)],
+                            &weights[cell..cell + ncorr],
+                            &flag[cell..cell + ncorr],
+                        );
+                        let (v, w) = if pol == Pol::I {
+                            stokes_cell(d, w, f, a, b)
+                        } else {
+                            stokes::cell(pol, d, w, f, a, b, direct)
+                        };
+                        vis[ch] = Complex::new(v.0, v.1);
+                        wgt[ch] = w;
+                    }
+                });
+        }
         Ok(())
     }
 }
@@ -1922,6 +2062,114 @@ mod tests {
                 .install(|| read_ms_sink(&path, &sel, Some(&mut sink), workers))
                 .unwrap_err();
             assert!(e.starts_with("stop at "), "{e}");
+            assert_eq!(calls, 3);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Issue #465: one pass forming every polarisation hands the sink, for
+    /// each polarisation, the bits of a read of that polarisation alone, in
+    /// the same ranges; serial and parallel, and an error ends the read
+    /// after the ranges before it.
+    #[test]
+    fn one_pass_of_every_polarisation_equals_a_read_of_each() {
+        let dir = std::env::temp_dir().join(format!("gemclean-pols-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.ms");
+        write_chunk_case(&path);
+        let pols = [Pol::I, Pol::Q, Pol::U, Pol::V];
+        let empty = |head: &StokesI| StokesI {
+            uvw: Vec::new(),
+            vis: Vec::new(),
+            weight: Vec::new(),
+            flag_row: Vec::new(),
+            ..head.clone()
+        };
+        for chunk_rows in [2, 5, 1000] {
+            let sel = Selection {
+                chunk_rows,
+                ..Selection::default()
+            };
+            for threads in [1, 2, 4] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                for workers in [None, Some(1), Some(2), Some(3), Some(8)] {
+                    let alone: Vec<(StokesI, usize)> = pols
+                        .iter()
+                        .map(|&p| {
+                            let s = Selection {
+                                polarization: p,
+                                ..sel.clone()
+                            };
+                            pool.install(|| sunk(&path, &s, workers))
+                        })
+                        .collect();
+                    let mut got: Vec<StokesI> = alone.iter().map(|(d, _)| empty(d)).collect();
+                    let mut n = 0;
+                    let mut sink = |cs: &[StokesI]| {
+                        assert_eq!(cs.len(), pols.len());
+                        for (g, c) in got.iter_mut().zip(cs) {
+                            assert_eq!(c.rows(), cs[0].rows());
+                            g.uvw.extend_from_slice(&c.uvw);
+                            g.flag_row.extend_from_slice(&c.flag_row);
+                            g.vis.extend_from_slice(&c.vis);
+                            g.weight.extend_from_slice(&c.weight);
+                        }
+                        n += 1;
+                        Ok(())
+                    };
+                    let head = pool
+                        .install(|| read_pols_sink(&path, &sel, &pols, &mut sink, workers))
+                        .unwrap();
+                    assert_eq!(head.rows(), 0);
+                    for (p, ((one, n_one), g)) in alone.iter().zip(&got).enumerate() {
+                        assert!(one.rows() > 0);
+                        assert_eq!(
+                            bits(g),
+                            bits(one),
+                            "pol {p}, chunks of {chunk_rows}, {threads} threads, {workers:?}"
+                        );
+                        assert_eq!(n, *n_one, "the same ranges");
+                    }
+                }
+            }
+        }
+        // Stokes Q differs from I: the test compares formed values.
+        let q = sunk(
+            &path,
+            &Selection {
+                polarization: Pol::Q,
+                ..Selection::default()
+            },
+            Some(1),
+        )
+        .0;
+        let i = sunk(&path, &Selection::default(), Some(1)).0;
+        assert_ne!(bits(&q).2, bits(&i).2);
+        // The first error in row order, after the ranges before it.
+        let sel = Selection {
+            chunk_rows: 6,
+            ..Selection::default()
+        };
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(4)
+            .build()
+            .unwrap();
+        for workers in [None, Some(1), Some(4)] {
+            let mut calls = 0;
+            let mut sink = |_: &[StokesI]| {
+                calls += 1;
+                if calls == 3 {
+                    return Err("stop".to_string());
+                }
+                Ok(())
+            };
+            let e = pool
+                .install(|| read_pols_sink(&path, &sel, &pols, &mut sink, workers))
+                .unwrap_err();
+            assert_eq!(e, "stop");
             assert_eq!(calls, 3);
         }
         std::fs::remove_dir_all(&dir).unwrap();

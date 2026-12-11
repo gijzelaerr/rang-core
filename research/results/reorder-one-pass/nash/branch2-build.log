@@ -1,0 +1,36 @@
+SRC branch2 324c01d19f924529a4d3db7d71ead209ab0fb64d
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Build/cache/uv/archive-v0/TeoMukqEdRLKOzAK/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.10 support
+   Compiling num-traits v0.2.19
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-reorder-one-pass/src-branch2)
+   Compiling proc-macro2 v1.0.107
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling target-lexicon v0.13.5
+   Compiling crossbeam-utils v0.8.23
+   Compiling matrixmultiply v0.3.11
+   Compiling pyo3-build-config v0.30.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling quote v1.0.47
+   Compiling syn v3.0.9
+   Compiling crossbeam-deque v0.8.8
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling numpy v0.30.0
+   Compiling rayon-core v1.13.0
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling primal-check v0.3.4
+   Compiling transpose v0.2.3
+   Compiling rayon v1.12.0
+   Compiling ndarray v0.17.2
+   Compiling rustfft v6.4.1
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-reorder-one-pass/src-branch2/core)
+   Compiling pyo3-macros v0.30.1
+   Compiling rang-core-py v0.6.0 (/home/gijs/rang-data/outputs/20261210-reorder-one-pass/src-branch2/core/py)
+    Finished `release` profile [optimized] target(s) in 6m 37s
+📦 Built wheel for abi3 Python ≥ 3.10 to /home/gijs/rang-data/outputs/20261210-reorder-one-pass/wheel-branch2/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl
+BUILD branch2 399.4 s
+MEMTEST branch2 ok
+DONE

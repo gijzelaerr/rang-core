@@ -36,6 +36,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
+  (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
+  cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
+  order, its other sources from the temporary file. With several polarisations a range holds 1/npol of the rows (at
+  least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
+  within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
+  byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
+  With #464 and #461 merged: `-reorder` peak heap 106.0 -> 53.9 MB against main `b9daa170` (nash), FITS
+  byte-identical in 12 interleaved runs.
 - Apply with `calwt` (issue #469): WEIGHT and WEIGHT_SPECTRUM are read only for rows calwt does not write; a G or T
   table with one solution channel scales the weights at the first channel only; without SIGMA_SPECTRUM the weight
   spectrum stays one channel wide until it is written; WEIGHT's channel median takes `np.partition`; and a group that

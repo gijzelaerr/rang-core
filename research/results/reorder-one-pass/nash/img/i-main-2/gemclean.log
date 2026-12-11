@@ -1,0 +1,5 @@
+warning: -temp-dir has no effect without -reorder or a joined deconvolution
+/home/gijs/rang-data/outputs/20261210-reorder-one-pass/dev-smoke.ms: 148428 rows (DATA, field 3), 256 channels into 2 output channels, MF weighting, joined, 1.26 s read, 2.82 s weights
+gemclean cycle 1: peak 2.8112e-2, threshold 1.3109e-2, 2000 components so far, 10.9 s
+joined: 2000 components, 1 major cycles, 4 resyncs, stop Components; Q/Q0 9.9968e-1
+wall 29.30 s
