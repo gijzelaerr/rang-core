@@ -49,8 +49,8 @@ check below.
 | --- | --- | --- |
 | dev-cal `--stages calibrate apply`, `apply.calwt=true`, D's apply targets without the target field (`dev-cal-targets.json`) | `id-dev-cal-m` / `-b` | `[]` |
 | dev-smoke, all stages, `apply.calwt=true` | `id-dev-smoke-m` / `-b` | `image/summary.json`, `selfcal/summary.json`; `[]` after `recheck.py` (below) |
-| dev-smoke, all stages, the fixture's own configuration (calwt off, D's default) | `def-dev-smoke-m` / `-b` | DEFAULT_PAIR |
-| the apply alone on copies of one prepared MS (`probe.sh`), SHA-256 of every MS file, flag version and apply output | 8 arms per fixture (m0-m3, b0-b3) | all 16 `hashes.json` of a fixture equal |
+| dev-smoke, all stages, the fixture's own configuration (calwt off, D's default) | `def-dev-smoke-m` / `-b` | `image/summary.json`, `selfcal/summary.json`; `[]` after `recheck.py` (the same causes) |
+| the apply alone on copies of one prepared MS (`probe.sh`), SHA-256 of every MS file, flag version and apply output | 8 arms per fixture (m0-m3, b0-b3), calwt on; 6 dev-smoke arms (`off-m1..3`, `off-b1..3`), calwt off | every `hashes.json` of a fixture and setting equal |
 
 The two dev-smoke summaries differ only in what names each arm's own build,
 checked key by key by `recheck.py` (`runs/recheck.log`): the interpreter path
@@ -82,6 +82,13 @@ calibrate, `apply.calwt=true` in the written configuration), timed by
 
 dev-cal apply: median 368.3 -> 121.9 s (-67 %), peak RSS 11.9 -> 6.3 GiB.
 dev-smoke apply: median 41.1 -> 25.5 s (-38 %), peak RSS 7.4 -> 5.3-5.8 GiB.
+
+With calwt off (D's default; only the `slice(None)` change runs), the
+dev-smoke apply alone (`off.sh`, m b m b m b): main 18.6 / 20.6 / 22.9 s,
+branch 20.2 / 21.0 / 19.9 s, peak RSS 5.08-5.15 vs 5.15 GiB: unchanged within
+noise. The default pair's single dev_bench apply stage (main 20.0 s, branch
+47.6 s) ran beside the quick check's cargo build (load 10-14) and did not
+repeat.
 In the identity arms (dev_bench's own stage times): dev-cal apply 345.6 ->
 116.8 s, dev-smoke apply 39.1 -> 24.3 s.
 
@@ -104,14 +111,24 @@ not the reads.
 
 ## Quick check
 
-CHECK_RESULT
+`tools/check_all.py --quick` on nash in the worktree `apply-calwt-fast-check`
+at the branch merged with origin/main 517f1151 (tree e9142738, the tree
+pushed with these receipts), Python 3.14 venv, inside `heavy_lock.py run
+--slots 8 --mem 16`, nice 19 / ionice -c3: **PASS** in 939 s; pytest 2602
+passed / 81 skipped, cargo test 23 + 422 passed, gain-hash gate PASS,
+output-hash gate PASS (linux-x86_64, reference 6052f6ab)
+(`runs/check-quick2.log`, `runs/check-quick-full.log`). Two earlier tries
+failed on setup, not on code: the arms' Python 3.12 venv cannot install the
+docs extra's sphinx 9.2 (`runs/check-quick-py312.log`), and a fresh 3.14
+venv had no maturin, so the extension was not built and the tests could not
+import `rang` (`runs/check-quick2-nomaturin.log`).
 
 ## Files
 
 `setup.sh`, `venv.sh` (worktrees and release builds), `prep.sh` (main's
 stages before apply, MS kept), `probe.sh`, `probe.py`, `phases.py` (the
 apply-alone arms and their part times), `arm.sh`, `lane.sh` (one lane per
-fixture), `default-pair.sh` (the calwt-off pair), `check.sh` (the quick
+fixture), `default-pair.sh` (the calwt-off identity pair), `off.sh` (the calwt-off apply-alone arms), `check.sh` (the quick
 check), `recheck.py`, `dev-cal-targets.json`; `runs/` holds every arm's
 notes, `apply.time`, `hashes.json`, `phases.json` (arm 0), `summary.json`,
 the identity arms' `bench.json` and stage `.time` files, `recheck.log`,
