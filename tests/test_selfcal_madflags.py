@@ -305,3 +305,63 @@ def test_the_core_exclusions_are_the_numpy_ones():
     )
     wide = {**arr, "data": arr["data"].astype(np.complex128)}
     assert np.array_equal(_sf._excluded(wide, fld, pos), want)
+
+
+@pytest.mark.parametrize(
+    "block_cells,gap_cells",
+    [(None, None), (40, 0), (200, 24), (1, None), (10**9, 10**9)],
+)
+def test_merged_or_flags_is_the_run_by_run_write(tmp_path, block_cells, gap_cells):
+    """Issue #466: `_or_flags` merges the pending rows into blocks (bounded
+    span, read across short gaps, the gap rows written back as read); FLAG
+    and the counts are those of one read and write per contiguous run."""
+    import shutil
+
+    ms, _, _ = make_ms(tmp_path / "a.ms", "delay")
+    rng = np.random.default_rng(466)
+    (flag,) = columns(ms, "FLAG")
+    nrow, nchan = flag.shape[:2]
+    flag[rng.random(flag.shape[:2]) < 0.05] = True
+    flag[3, 1, 2] = True  # one correlation only
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        t.putcol("FLAG", flag)
+    other = tmp_path / "b.ms"
+    shutil.copytree(ms, other)
+    rows = rng.permutation(nrow)[: nrow // 3]
+    rows = np.concatenate([rows, [0, nrow - 1]])
+    rows = np.unique(rows)[rng.permutation(len(np.unique(rows)))]  # unsorted
+    new = rng.random((len(rows), nchan)) < 0.2
+    pending = [(rows[:5], new[:5]), (rows[:0], new[:0]), (rows[5:], new[5:])]
+    with wb.WriteBack(ms, stage="test") as w:
+        got = pipe._or_flags(w, pending, block_cells, gap_cells)
+    with wb.WriteBack(other, stage="test") as w:
+        want = pipe._or_flags_runs(w, pending)
+    assert got == want
+    (a,), (b,) = columns(ms, "FLAG"), columns(other, "FLAG")
+    assert a.tobytes() == b.tobytes()
+    assert want["cells_flagged_after"] > want["cells_flagged_before"]
+    with wb.WriteBack(ms, stage="test") as w:
+        assert pipe._or_flags(w, []) == {
+            "cells_flagged_before": 0,
+            "cells_flagged_after": 0,
+        }
+
+
+def test_or_flags_with_repeated_rows_is_the_run_by_run_write(tmp_path):
+    import shutil
+
+    ms, _, _ = make_ms(tmp_path / "a.ms", "delay")
+    other = tmp_path / "b.ms"
+    shutil.copytree(ms, other)
+    nchan = columns(ms, "FLAG")[0].shape[1]
+    one = np.zeros((2, nchan), bool)
+    one[:, 0] = True
+    two = np.zeros((1, nchan), bool)
+    two[0, 1] = True
+    pending = [(np.array([4, 5]), one), (np.array([5]), two)]
+    with wb.WriteBack(ms, stage="test") as w:
+        got = pipe._or_flags(w, pending)
+    with wb.WriteBack(other, stage="test") as w:
+        want = pipe._or_flags_runs(w, pending)
+    assert got == want
+    assert columns(ms, "FLAG")[0].tobytes() == columns(other, "FLAG")[0].tobytes()
