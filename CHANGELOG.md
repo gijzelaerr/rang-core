@@ -11,6 +11,16 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate and selfcal time averaging (issue #468): the weighted sums of `calibrate.average_time` and
+  `selfcal.average_time` add each source row to its averaged row's running sum in turn, instead of reducing each read
+  block's rows pairwise first. Results no longer depend on `data.memory_limit_gb` (which sets the read block): dev-cal
+  at 2.4 GiB now equals the default byte for byte, apart from the limit's echo in `summary.json`. **Results change at
+  rounding level wherever `average_time` is on**: on dev-cal against main 564d0cc0, B differs in 3 CPARAM cells (relative
+  1.9e-9) and 7 PARAMERR and SNR cells (1.2e-7, 1.5e-7), Df in 3 CPARAM cells (9.2e-9), Kcross `err_ns` in its last
+  digits, and CORRECTED_DATA in 2,588 of 2.3e9 cells (1.1e-7); every other table is unchanged. Calibrate wall time is
+  unchanged within noise (cut timings on nash). No gate reference moved (the gates do not average). The determinism
+  matrix gains an averaged arm (`base --average`, labels `-mG` and `-avg`; `research/determinism-matrix.md` section 8,
+  `research/results/avg-determinism/README.md`).
 - Selfcal (issue #436, owner decision 2026-12-10): CARACal's madmax is on by default for CARACal's Fslope selfcal.
   `selfcal.solver_flags.mode` takes a new default, `auto`: QuartiCal 0.2.7's `mad_flags` pass after each Sd solve
   (`quartical`) when every `selfcal.terms` entry is Sd, and no pass otherwise. **Results change for every selfcal
@@ -33,6 +43,19 @@ the release notes are the section of this file for that version.
   least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
   within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
   byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
+- Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
+  write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
+  takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from
+  36.3-38.9 s to 25.5-28.9 s (glacier, exclusive). dev-smoke with one Sd round: selfcal median 132.1 -> 112.2 s, the
+  gain in 2 of 3 rounds (nash, shared).
+  Flags, summaries and every hash are unchanged (`research/results/madflags-speed/`).
+- Calibrate (issue #455): the secondary block (Gsec, Asec, F) now also runs in its child process beside the
+  polarisation solves on Windows (#82; it was serial there). The spawned child no longer runs the caller's
+  `__main__` again: a script that called `cal_chain.run` without an `if __name__ == "__main__":` guard repeated its
+  own work in the child beside the parent's writes to the same MS (on Linux too). If the child's arguments cannot be
+  pickled, the block runs in the parent and the log says why. dev-smoke on glacier: `differences: []` against
+  `RANG_CAL_CONCURRENT=0` in 3 of 3 pairs; calibrate 58.5 -> 49.3 s, medians of 3 interleaved runs (cut timing,
+  shared host). `research/results/cal-concurrent-win/README.md`
 - GeMClean read memory (issue #464): a chunk's DATA and WEIGHT_SPECTRUM are read as `f32` from the column's own
   bytes instead of a converted copy, and FLAG's bytes are taken instead of cloned. `gemclean_memory`'s `-no-reorder`
   peak heap 404-411 -> 354 MB on nash (356 MB on Windows), `-reorder` 121 -> 99 MB; the rise from 307 MB was #453's

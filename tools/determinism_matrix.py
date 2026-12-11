@@ -3,7 +3,7 @@
 (issue #390, research/determinism-matrix.md).
 
     python tools/determinism_matrix.py generate OUT [--workers 1,2,4,16]
-    python tools/determinism_matrix.py base OUT [--chunk-rows R]
+    python tools/determinism_matrix.py base OUT [--chunk-rows R] [--average]
     python tools/determinism_matrix.py run OUT LABEL [LABEL ...]
     python tools/determinism_matrix.py report OUT
 
@@ -13,14 +13,20 @@ chain (tools/output_hash_gate.py: flag, calibrate, apply, image, one
 selfcal round) at one thread and one process from the MS of `gen-w2` (the
 gate's) and keeps a snapshot of the working directory (MS, run directory,
 flag versions) before each stage in OUT/snap/<stage>/, and the base's
-canonical items in OUT/base/.
+canonical items in OUT/base/. `--average` (issue #468): the averaged
+arm, `calibrate.average_time`, `calibrate.average_freq` and
+`selfcal.average_time` on; its labels end in `-avg` and need a run root of
+their own (every snapshot after flag differs from the plain base's).
 
 `run` runs every stage alone from its snapshot (restored at OUT/work, the
 base's own path: a run directory refuses an MS at another path), so that a difference in one
-stage does not hide the next: LABEL `tN-pM[-cR][-rK]` sets N threads
-(RAYON_NUM_THREADS, `data.threads`, `image.threads`), M processes
+stage does not hide the next: LABEL `tN-pM[-cR][-mG][-avg][-rK]` sets N
+threads (RAYON_NUM_THREADS, `data.threads`, `image.threads`), M processes
 (`data.processes`), R rows per chunk (`data.chunk_rows`, so that a small
-MS has chunks for the processes to share) and a repeat number K. Each
+MS has chunks for the processes to share), G GiB of `data.memory_limit_gb`
+(with `-avg`: a limit low enough to cut an averaged solve's read block,
+`cal_chunks.plan`), the averaged arm (`-avg`, against a base made with
+`--average`) and a repeat number K. Each
 stage's canonical items go to OUT/LABEL/items.npz and items.json, with the
 stage times; a stage that exits non-zero is recorded as refused. Run the
 labels of one thread count under one heavy-lock hold with honest slots.
@@ -46,12 +52,36 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import output_hash_gate as gate
 
-LABEL = re.compile(r"^t(\d+)-p(\d+)(?:-c(\d+))?(?:-r\d+)?$")
+LABEL = re.compile(
+    r"^t(\d+)-p(\d+)(?:-c(\d+))?(?:-m(\d+(?:\.\d+)?))?(-avg)?(?:-r\d+)?$"
+)
 GATE_MS = f"gen-w{gate.GENERATE_WORKERS}"
 CHAIN = gate.STAGES[1:]
 # One working path for the base and every run: a run directory records the
 # path of its MS and refuses another one.
 WORK = "work"
+
+
+def write_config(
+    work: Path, threads, processes, chunk_rows, *, average=False, memory_gb=None
+):
+    """The gate's configuration (`output_hash_gate.write_config`), with the
+    averaged arm's keys (`average`, issue #468) and `data.memory_limit_gb`
+    (`memory_gb`) when given."""
+    import yaml
+
+    path = gate.write_config(work, threads, processes, chunk_rows)
+    if not average and memory_gb is None:
+        return path
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if average:
+        config["calibrate"]["average_time"] = True
+        config["calibrate"]["average_freq"] = True
+        config["selfcal"]["average_time"] = True
+    if memory_gb is not None:
+        config["data"]["memory_limit_gb"] = memory_gb
+    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    return path
 
 
 def save(out: Path, records: list, extra: dict) -> None:
@@ -107,8 +137,9 @@ def _copy_work(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst)
 
 
-def cmd_base(out: Path, chunk_rows) -> None:
-    """The chain at t1-p1 with a snapshot before each stage."""
+def cmd_base(out: Path, chunk_rows, average=False) -> None:
+    """The chain at t1-p1 with a snapshot before each stage (`average`:
+    the averaged arm's configuration)."""
     work = out / WORK
     if work.exists():
         shutil.rmtree(work)
@@ -117,7 +148,7 @@ def cmd_base(out: Path, chunk_rows) -> None:
     ms = work / gate.MS_NAME
     run_dir = ms.with_name(ms.name + ".rang-run")
     records = _collect("generate", ms, run_dir)
-    config = gate.write_config(work, 1, 1, chunk_rows)
+    config = write_config(work, 1, 1, chunk_rows, average=average)
     seconds = {}
     for stage in CHAIN:
         _copy_work(work, out / "snap" / stage)
@@ -126,16 +157,29 @@ def cmd_base(out: Path, chunk_rows) -> None:
         seconds[stage] = round(time.perf_counter() - started, 2)
         records += _collect(stage, ms, run_dir)
         print(f"base {stage}: {seconds[stage]} s", flush=True)
-    save(out / "base", records, {"seconds": seconds, "chunk_rows": chunk_rows})
+    save(
+        out / "base",
+        records,
+        {"seconds": seconds, "chunk_rows": chunk_rows, "average": average},
+    )
     shutil.rmtree(work)
 
 
 def cmd_run(out: Path, label: str) -> None:
     m = LABEL.match(label)
     if not m:
-        raise SystemExit(f"label {label!r}: want tN-pM[-cR][-rK]")
+        raise SystemExit(f"label {label!r}: want tN-pM[-cR][-mG][-avg][-rK]")
     threads, processes = int(m.group(1)), int(m.group(2))
     chunk_rows = int(m.group(3)) if m.group(3) else None
+    memory_gb = float(m.group(4)) if m.group(4) else None
+    average = bool(m.group(5))
+    _, base_meta = load(out / "base")
+    if average != bool(base_meta.get("average")):
+        raise SystemExit(
+            f"label {label!r}: the base of {out} was made "
+            + ("with" if base_meta.get("average") else "without")
+            + " --average"
+        )
     records, seconds, refused = [], {}, {}
     if (out / label).exists():
         shutil.rmtree(out / label)
@@ -144,7 +188,9 @@ def cmd_run(out: Path, label: str) -> None:
         work = out / WORK
         _copy_work(out / "snap" / stage, work)
         ms = work / gate.MS_NAME
-        config = gate.write_config(work, threads, processes, chunk_rows)
+        config = write_config(
+            work, threads, processes, chunk_rows, average=average, memory_gb=memory_gb
+        )
         started = time.perf_counter()
         try:
             gate.run_stage(stage, config, ms, threads)
@@ -175,6 +221,8 @@ def cmd_run(out: Path, label: str) -> None:
             "threads": threads,
             "processes": processes,
             "chunk_rows": chunk_rows,
+            "memory_limit_gb": memory_gb,
+            "average": average,
         },
     )
 
@@ -311,6 +359,12 @@ def main(argv=None) -> int:
     b = sub.add_parser("base")
     b.add_argument("out")
     b.add_argument("--chunk-rows", type=int, default=None)
+    b.add_argument(
+        "--average",
+        action="store_true",
+        help="the averaged arm (issue #468): calibrate.average_time, "
+        "calibrate.average_freq and selfcal.average_time on",
+    )
     r = sub.add_parser("run")
     r.add_argument("out")
     r.add_argument("labels", nargs="+")
@@ -322,7 +376,7 @@ def main(argv=None) -> int:
     if a.command == "generate":
         cmd_generate(out, [int(w) for w in a.workers.split(",")])
     elif a.command == "base":
-        cmd_base(out, a.chunk_rows)
+        cmd_base(out, a.chunk_rows, a.average)
     elif a.command == "run":
         for label in a.labels:
             cmd_run(out, label)

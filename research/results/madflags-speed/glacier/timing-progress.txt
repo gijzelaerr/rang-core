@@ -1,0 +1,13 @@
+gate base-1 rc=0
+sd base-1 rc=0
+gate branch-1 rc=0
+sd branch-1 rc=0
+gate base-2 rc=0
+sd base-2 rc=0
+gate branch-2 rc=0
+sd branch-2 rc=0
+gate base-3 rc=0
+sd base-3 rc=0
+gate branch-3 rc=0
+sd branch-3 rc=0
+TIMING-DONE
