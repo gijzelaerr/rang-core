@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261211-gemclean-floor-489/target-branch/release/gemclean -name /home/gijs/rang-data/outputs/20261211-gemclean-floor-489/img/iquv-branch-1/img -size 1536 1536 -scale 6asec -weight briggs -0.3 -niter 2000 -mgain 0.9 -auto-threshold 3 -channels-out 2 -join-channels -data-column DATA -no-update-model-required -j 8 -field 3 -pol IQUV -join-polarizations -reorder -temp-dir /home/gijs/rang-data/outputs/20261211-gemclean-floor-489/img/iquv-branch-1/tmp /home/gijs/rang-data/outputs/20261211-gemclean-floor-489/dev-smoke.ms"
+	User time (seconds): 424.53
+	System time (seconds): 34.31
+	Percent of CPU this job got: 485%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:34.48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1420616
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 9938849
+	Voluntary context switches: 59137
+	Involuntary context switches: 10883
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 10155096
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

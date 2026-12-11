@@ -52,6 +52,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read memory (issue #489): when #453's floor, not the output's size, sets the in-memory read's workers,
+  they read ranges of the chunks the output allows (one on small reads) instead of a whole chunk each. FITS
+  byte-identical (dev-smoke field 3, Stokes I `-no-reorder` and IQUV `-reorder`, 2 runs each). `gemclean_memory`
+  without `-reorder` 354.0 -> 266.2 MB (nash, 3 of 3; the floor-1 target), Windows 270.4 MB; dev-smoke's read phase
+  1.53 -> 0.73 GB of heap at the same read time (0.67-0.73 s); run peak RSS unchanged (the PSF phase sets it). The
+  test's Windows `-reorder` bound is now 70 MB (post hoc, 1.2 x its peak). `research/results/gemclean-floor-489/`.
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
