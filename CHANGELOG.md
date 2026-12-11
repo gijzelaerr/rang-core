@@ -36,6 +36,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Apply with `calwt` (issue #469): WEIGHT and WEIGHT_SPECTRUM are read only for rows calwt does not write; a G or T
+  table with one solution channel scales the weights at the first channel only; without SIGMA_SPECTRUM the weight
+  spectrum stays one channel wide until it is written; WEIGHT's channel median takes `np.partition`; and a group that
+  holds a whole chunk is sliced, not copied. dev-cal apply 368 -> 122 s, peak RSS 11.9 -> 6.3 GiB; dev-smoke
+  41 -> 26 s (medians of 3 interleaved runs, nash, shared; cut timings). Outputs byte-identical (dev-cal and dev-smoke
+  `differences: []` after the recheck of build paths; `research/results/apply-calwt-fast/`).
 - Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
   write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
   takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from

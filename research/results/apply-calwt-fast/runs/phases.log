@@ -1,0 +1,5 @@
+arm | apply wall | WEIGHT read | WEIGHT_SPECTRUM read | compute | correct | weight_scale | of which kernel | reset_weights | median | correction kernel | MS writes | groups (whole) | peak RSS GiB
+dev-cal-b0 | 121.28 | 0.00 | 0.00 | 94.31 | 84.62 | 2.00 | 0.41 | 0.02 | 0.00 | 29.54 | 52.23 | 23 (15) | 6.31
+dev-cal-m0 | 379.19 | 2.76 | 7.56 | 341.79 | 330.95 | 163.60 | 18.69 | 6.32 | 12.69 | 29.29 | 92.13 | 23 (15) | 11.88
+dev-smoke-b0 | 22.99 | 0.00 | 0.00 | 13.85 | 12.62 | 0.24 | 0.03 | 0.01 | 0.00 | 3.30 | 5.99 | 7 (0) | 5.76
+dev-smoke-m0 | 44.09 | 1.39 | 0.94 | 27.68 | 26.38 | 7.13 | 0.82 | 0.80 | 2.26 | 3.26 | 8.86 | 7 (0) | 7.36

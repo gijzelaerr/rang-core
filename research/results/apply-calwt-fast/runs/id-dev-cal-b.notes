@@ -1,0 +1,5 @@
+start 2026-12-10T22:43:44Z load 2.68 4.75 5.98 commit 5e705a7d
+dev-cal calibrate: rc 0, 525.5 s
+dev-cal apply: rc 0, 116.8 s
+0 differences from /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/id-dev-cal-m/bench.json
+rc 0 end 2026-12-10T23:02:27Z load 1.38 2.50 3.99

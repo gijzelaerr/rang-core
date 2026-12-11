@@ -1,0 +1,411 @@
+{
+"total": 378.8411423792131,
+"correct": {
+"chunks": 21,
+"groups": 23,
+"whole": 15,
+"rows": 558558
+},
+"parts": {
+"applycal_groups": [
+1,
+356.08835843065754,
+61.773635768999995
+],
+"applycal_groups/angles": [
+1,
+1.672232077922672,
+1.6713734700000007
+],
+"applycal_groups/angles/getcol[ANTENNA_ID]": [
+3,
+9.195972234010696e-05,
+9.097699999571773e-05
+],
+"applycal_groups/angles/getcol[NAME]": [
+3,
+0.0003061629831790924,
+0.0003056739999998115
+],
+"applycal_groups/angles/getcol[PHASE_DIR]": [
+3,
+0.0001824731007218361,
+0.00018147199999951624
+],
+"applycal_groups/angles/getcol[POLARIZATION_TYPE]": [
+3,
+0.0005925665609538555,
+0.000592623000001069
+],
+"applycal_groups/angles/getcol[POSITION]": [
+3,
+0.0001491950824856758,
+0.0001448839999991236
+],
+"applycal_groups/angles/getcol[RECEPTOR_ANGLE]": [
+3,
+0.001042309682816267,
+0.0010431689999972349
+],
+"applycal_groups/angles/wb.read[ANTENNA1]": [
+19,
+0.08292099041864276,
+0.08292105399999983
+],
+"applycal_groups/angles/wb.read[ANTENNA1]/w.getcol[ANTENNA1]": [
+19,
+0.08280062908306718,
+0.0828148070000072
+],
+"applycal_groups/angles/wb.read[ANTENNA2]": [
+19,
+0.08272521430626512,
+0.08272566499999634
+],
+"applycal_groups/angles/wb.read[ANTENNA2]/w.getcol[ANTENNA2]": [
+19,
+0.08261018106713891,
+0.0826243569999967
+],
+"applycal_groups/angles/wb.read[FIELD_ID]": [
+19,
+0.09000542713329196,
+0.0899942350000007
+],
+"applycal_groups/angles/wb.read[FIELD_ID]/w.getcol[FIELD_ID]": [
+19,
+0.08983657509088516,
+0.08985294100000019
+],
+"applycal_groups/angles/wb.read[TIME]": [
+19,
+0.08454495761543512,
+0.08453122599999752
+],
+"applycal_groups/angles/wb.read[TIME]/w.getcol[TIME]": [
+19,
+0.08437243150547147,
+0.08438867299999764
+],
+"applycal_groups/getcol[CHAN_FREQ]": [
+1,
+4.378100857138634e-05,
+4.347399999993229e-05
+],
+"applycal_groups/getcol[CORR_TYPE]": [
+1,
+4.1635241359472275e-05,
+4.14119999998519e-05
+],
+"applycal_groups/getcol[DATA]": [
+1,
+0.00011823000386357307,
+0.00011819900000098471
+],
+"applycal_groups/getcol[DATA_DESC_ID]": [
+1,
+0.039876236114650965,
+0.03987652999999902
+],
+"applycal_groups/getcol[NAME]": [
+1,
+4.889210686087608e-05,
+4.8403999999280245e-05
+],
+"applycal_groups/getcol[NUM_CHAN]": [
+1,
+2.564815804362297e-05,
+2.5383999998851436e-05
+],
+"applycal_groups/getcol[PHASE_DIR]": [
+1,
+5.048885941505432e-05,
+5.088400000019533e-05
+],
+"applycal_groups/getcol[POLARIZATION_ID]": [
+1,
+1.3796146959066391e-05,
+1.4058999999733146e-05
+],
+"applycal_groups/getcol[SPECTRAL_WINDOW_ID]": [
+2,
+5.123298615217209e-05,
+5.045999999886419e-05
+],
+"applycal_groups/keep_old": [
+19,
+0.0003771749325096607,
+0.0003444130000040957
+],
+"applycal_groups/read_chunk": [
+19,
+32.39569185907021,
+31.844960847000003
+],
+"applycal_groups/read_chunk/wb.read[ANTENNA1]": [
+19,
+0.09068805538117886,
+0.09069037899999444
+],
+"applycal_groups/read_chunk/wb.read[ANTENNA1]/w.getcol[ANTENNA1]": [
+19,
+0.09048618841916323,
+0.0905064200000254
+],
+"applycal_groups/read_chunk/wb.read[ANTENNA2]": [
+19,
+0.09035454178228974,
+0.09034239
+],
+"applycal_groups/read_chunk/wb.read[ANTENNA2]/w.getcol[ANTENNA2]": [
+19,
+0.09019732289016247,
+0.09020629600000518
+],
+"applycal_groups/read_chunk/wb.read[DATA]": [
+19,
+14.111299980897456,
+14.013051842000031
+],
+"applycal_groups/read_chunk/wb.read[DATA]/w.getcol[DATA]": [
+19,
+14.110935495700687,
+14.012774108999995
+],
+"applycal_groups/read_chunk/wb.read[DATA_DESC_ID]": [
+19,
+0.09206907590851188,
+0.08967995600000478
+],
+"applycal_groups/read_chunk/wb.read[DATA_DESC_ID]/w.getcol[DATA_DESC_ID]": [
+19,
+0.09187278337776661,
+0.08950193799999795
+],
+"applycal_groups/read_chunk/wb.read[FIELD_ID]": [
+19,
+0.10542778670787811,
+0.10511173399997631
+],
+"applycal_groups/read_chunk/wb.read[FIELD_ID]/w.getcol[FIELD_ID]": [
+19,
+0.10498150158673525,
+0.10469251200000329
+],
+"applycal_groups/read_chunk/wb.read[FLAG]": [
+19,
+4.665536116342992,
+4.654729795999987
+],
+"applycal_groups/read_chunk/wb.read[FLAG]/w.getcol[FLAG]": [
+19,
+4.665169649757445,
+4.654423487999985
+],
+"applycal_groups/read_chunk/wb.read[SIGMA]": [
+19,
+2.8032089513726532,
+2.651300823000021
+],
+"applycal_groups/read_chunk/wb.read[SIGMA]/w.getcol[SIGMA]": [
+19,
+2.802886438090354,
+2.651038626999995
+],
+"applycal_groups/read_chunk/wb.read[TIME]": [
+19,
+0.0934960120357573,
+0.09349808900003254
+],
+"applycal_groups/read_chunk/wb.read[TIME]/w.getcol[TIME]": [
+19,
+0.09332793625071645,
+0.0933511020000175
+],
+"applycal_groups/read_chunk/wb.read[WEIGHT]": [
+19,
+2.7627281094901264,
+2.689658869999999
+],
+"applycal_groups/read_chunk/wb.read[WEIGHT]/w.getcol[WEIGHT]": [
+19,
+2.7624317179434,
+2.6894178319999966
+],
+"applycal_groups/read_chunk/wb.read[WEIGHT_SPECTRUM]": [
+19,
+7.564297310542315,
+7.350317834999988
+],
+"applycal_groups/read_chunk/wb.read[WEIGHT_SPECTRUM]/w.getcol[WEIGHT_SPECTRUM]": [
+19,
+7.563956202473491,
+7.350039652999985
+],
+"applycal_groups/w.getcol[CORRECTED_DATA]": [
+1,
+0.002980056218802929,
+0.00298019799999949
+],
+"applycal_groups/wb.write[CORRECTED_DATA]": [
+19,
+33.87545103300363,
+14.847989962000007
+],
+"applycal_groups/wb.write[WEIGHT]": [
+19,
+0.3353219199925661,
+0.33440189300003453
+],
+"applycal_groups/wb.write[WEIGHT_SPECTRUM]": [
+19,
+34.17088703252375,
+8.100454525000025
+],
+"applycal_groups/wb.write_flags": [
+19,
+23.744970665778965,
+1.8122479380000058
+],
+"compute_chunk": [
+19,
+341.7916608834639,
+309.760165807
+],
+"compute_chunk/correct": [
+21,
+330.9490717994049,
+298.9220749600001
+],
+"compute_chunk/correct/cal_apply": [
+23,
+29.29457282135263,
+8.663145097000033
+],
+"compute_chunk/correct/median": [
+23,
+12.692716348916292,
+12.691119366999938
+],
+"compute_chunk/correct/reset_weights": [
+23,
+6.3225873545743525,
+6.3210887870000745
+],
+"compute_chunk/correct/weight_scale": [
+64,
+163.5969682331197,
+155.25261854899992
+],
+"compute_chunk/correct/weight_scale/b_scale": [
+23,
+1.5297015910036862,
+1.5291505129999585
+],
+"compute_chunk/correct/weight_scale/cal_apply": [
+41,
+18.68891449831426,
+10.369422467999911
+],
+"getcol[ANTENNA1]": [
+1,
+0.03838670579716563,
+0.03839000600000003
+],
+"getcol[ANTENNA2]": [
+1,
+0.03852835204452276,
+0.038531577999999955
+],
+"getcol[CHAN_FREQ]": [
+2,
+0.00011159293353557587,
+0.00011113599999879042
+],
+"getcol[CHAN_WIDTH]": [
+1,
+3.402773290872574e-05,
+3.436000000001105e-05
+],
+"getcol[CORR_TYPE]": [
+2,
+0.00010809209197759628,
+0.00010801199999999067
+],
+"getcol[DATA]": [
+2,
+0.00027597229927778244,
+0.00027525700000008424
+],
+"getcol[DATA_DESC_ID]": [
+3,
+0.1424519056454301,
+0.142441019
+],
+"getcol[FIELD_ID]": [
+1,
+0.03949426719918847,
+0.039495732000000006
+],
+"getcol[FLAG]": [
+17,
+8.863334752619267,
+8.863032918000005
+],
+"getcol[FLAG_ROW]": [
+16,
+0.04078779788687825,
+0.040790629999999384
+],
+"getcol[NAME]": [
+3,
+0.0002694963477551937,
+0.0002684030000003057
+],
+"getcol[NUM_CHAN]": [
+2,
+5.146767944097519e-05,
+5.075099999996002e-05
+],
+"getcol[PHASE_DIR]": [
+1,
+0.00010142289102077484,
+0.00010208099999964304
+],
+"getcol[POLARIZATION_ID]": [
+2,
+2.9124319553375244e-05,
+2.97720000000945e-05
+],
+"getcol[POSITION]": [
+1,
+3.5841017961502075e-05,
+3.555700000001938e-05
+],
+"getcol[SCAN_NUMBER]": [
+1,
+0.03847128199413419,
+0.03847344899999999
+],
+"getcol[SPECTRAL_WINDOW_ID]": [
+4,
+0.00011722557246685028,
+0.00011625299999956651
+],
+"getcol[TELESCOPE_NAME]": [
+1,
+3.875186666846275e-05,
+3.865600000008129e-05
+],
+"getcol[TIME]": [
+1,
+0.04323346400633454,
+0.04322559800000003
+],
+"getcol[WEIGHT_SPECTRUM]": [
+1,
+9.15643759071827e-05,
+9.207999999993888e-05
+]
+}
+}

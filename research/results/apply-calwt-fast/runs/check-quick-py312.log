@@ -1,0 +1,20 @@
+check_all: /home/gijs/.local/bin/uv pip install --python /home/gijs/Worktrees/rang/apply-calwt-fast/.venv/bin/python --index-url https://pypi.org/simple ruff==0.17.3
+Resolved 1 package in 198ms
+Installed 1 package in 2.50s
+ + ruff==0.17.3
+error: No solution found when resolving dependencies
+  cause: Because the current Python version (3.12.3) does not satisfy Python>=3.13 and sphinx==9.2.0 depends on Python>=3.13, we can conclude that sphinx==9.2.0 cannot be used.
+         And because only sphinx<=9.2.0 is available and rang-core depends on sphinx>=9.2, we can conclude that your requirements are unsatisfiable.
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast/tools/check_all.py", line 820, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast/tools/check_all.py", line 768, in main
+    py = ensure_venv(root, a.extras, a.dry_run)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast/tools/check_all.py", line 156, in ensure_venv
+    subprocess.run(
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/gijs/.local/bin/uv', 'pip', 'install', '-q', '--python', '/home/gijs/Worktrees/rang/apply-calwt-fast/.venv/bin/python', '--index-url', 'https://pypi.org/simple', '-r', '/home/gijs/Worktrees/rang/apply-calwt-fast/pyproject.toml', '--extra', 'pointing', '--extra', 'beam', '--extra', 'test', '--extra', 'imaging', '--extra', 'formats', '--extra', 'casacure', '--extra', 'docs', '--extra', 'notebook', '--extra', 'mcp', '--extra', 'msv4', '--extra', 'stimela-ninja', '--extra', 'dask-hpc']' returned non-zero exit status 1.
+rc 1 wall 13 s

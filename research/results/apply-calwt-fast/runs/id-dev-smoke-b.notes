@@ -1,0 +1,8 @@
+start 2026-12-10T21:31:09Z load 12.74 14.03 13.83 commit 5e705a7d
+dev-smoke flag: rc 0, 81.3 s
+dev-smoke calibrate: rc 0, 123.5 s
+dev-smoke apply: rc 0, 24.3 s
+dev-smoke image: rc 0, 61.6 s
+dev-smoke selfcal: rc 0, 71.2 s
+2 differences from /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/id-dev-smoke-m/bench.json
+rc 0 end 2026-12-10T21:39:36Z load 8.74 12.34 13.60
