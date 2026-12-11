@@ -118,6 +118,12 @@ the release notes are the section of this file for that version.
   apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
   stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
   tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- GeMClean PSF under `-reorder` (issue #503): the polarisation build's 2n PSF pass holds one w-plane's grid at a
+  time instead of two (`REORDER_PSF_GRIDS_HELD = 1`, `GridMeasurement::psf_image_held`), in the plane group's tasks
+  (#498), so every bit is the same; without `-reorder` it keeps two. On stop28's h5.ms at 2048² every FITS is
+  unchanged; IQUV `-reorder` peak RSS falls 1,311 -> 1,000 MB (the two 2n grids were 0.735 of its 1.374 GB peak
+  heap; the major cycle now sets it), PSF and beams +0.12 s, wall +0.19 s (+0.6 %); Stokes I unchanged (cut timings
+  on glacier, `research/results/gemclean-psf-peak-503/README.md`).
 - GeMClean major cycle (issue #500): the prepared plan's passes (the residual's predict and grid, `dirty2vis`,
   `vis2dirty`) hold two w-planes' grids at a time instead of the plane group's four (`Prepared::holding`,
   `MAJOR_GRIDS_HELD = 2`); gridding uses the group's tasks (#498) and degridding adds each plane's term in plane

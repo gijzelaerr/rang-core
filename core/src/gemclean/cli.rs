@@ -28,7 +28,7 @@ use crate::gemclean::joined::{
 use crate::gemclean::json::{arr, num, obj, opt, text};
 use crate::gemclean::kernels::{self, Level};
 use crate::gemclean::mask::{self, AutoMask, Masking};
-use crate::gemclean::measure::{GridMeasurement, Started};
+use crate::gemclean::measure::{GridMeasurement, PSF_GRIDS_HELD, REORDER_PSF_GRIDS_HELD, Started};
 use crate::gemclean::memlimit;
 use crate::gemclean::memory::{self, bytes_of};
 use crate::gemclean::multiscale::{self, MultiscaleSettings};
@@ -3875,7 +3875,13 @@ impl<T: Real + Send + Sync> PolBuild<T> {
         }
         let same = found.map(|x| x.1);
         let psf2n = if p == 0 || same.is_none() {
-            Some(m.psf_image_with(2 * n, args.wgridding && !args.beam_no_w)?)
+            // -reorder: one w-plane's grid at a time (issue #503).
+            let held = if self.vis_file.is_some() {
+                REORDER_PSF_GRIDS_HELD
+            } else {
+                PSF_GRIDS_HELD
+            };
+            Some(m.psf_image_held(2 * n, args.wgridding && !args.beam_no_w, held)?)
         } else {
             None
         };
