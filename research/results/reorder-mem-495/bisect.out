@@ -1,0 +1,37 @@
+c872c33e run 1 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2043597/case.ms
+c872c33e run 2 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2043951/case.ms
+c872c33e run 3 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2044658/case.ms
+135d3a53 run 1 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2050660/case.ms
+135d3a53 run 2 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2050975/case.ms
+135d3a53 run 3 rc=0 peak heap 353966736 bytes without -reorder, 99083863 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2051308/case.ms
+c0dc19df run 1 rc=0 peak heap 353966736 bytes without -reorder, 99083863 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2051775/case.ms
+c0dc19df run 2 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2052240/case.ms
+c0dc19df run 3 rc=0 peak heap 353966736 bytes without -reorder, 99083863 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2052702/case.ms
+517f1151 run 1 rc=0 peak heap 353966736 bytes without -reorder, 99083863 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2053270/case.ms
+517f1151 run 2 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2053716/case.ms
+517f1151 run 3 rc=0 peak heap 353966736 bytes without -reorder, 99083863 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2054265/case.ms
+61c33739 run 1 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2059569/case.ms
+61c33739 run 2 rc=0 peak heap 354203284 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2059949/case.ms
+61c33739 run 3 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2060333/case.ms
+b9daa170 run 1 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2065894/case.ms
+b9daa170 run 2 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2066280/case.ms
+b9daa170 run 3 rc=0 peak heap 353966736 bytes without -reorder, 106007367 with
+kept /home/gijs/rang-data/outputs/20261211-reorder-mem-495/tmp/gemclean-reorder-2066671/case.ms
+DONE
