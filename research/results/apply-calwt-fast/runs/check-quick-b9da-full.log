@@ -1,0 +1,49 @@
+$ /home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python /home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/check.py --skip core-clippy-gpu,core-test-gpu --json /home/gijs/Worktrees/rang/apply-calwt-fast-check/outputs/check/20261211T084045Z-quick.json
+## root-fmt
+## core-fmt
+## ext-fmt
+## ruff
+All checks passed!
+## ruff-format
+696 files already formatted
+## diff-check
+## root-build
+## root-test
+test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.53s
+## root-clippy
+## core-build
+## core-test
+test result: ok. 425 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 111.70s
+## core-clippy
+## ext-build
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.10 support
+Checked 43 packages in 3ms
+📦 Built wheel for abi3 Python ≥ 3.10 to /tmp/.tmpy66eR5/rang_core-0.6.0-cp310-abi3-linux_x86_64.whl
+✏️ Setting installed package as editable
+🛠 Installed rang-core-0.6.0
+## ext-clippy
+## pytest
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2602 passed, 81 skipped, 296 warnings in 176.41s (0:02:56)
+## gain-hashes
+  ok   slice_original
+  ok   fixture_D
+  ok   luno_iterations
+  ok   luno_converged_fraction
+  ok   luno_gain_flags
+gain-hash gate: PASS (3.1 s, archive /home/gijs/rang-data/outputs)
+## output-hashes
+  ok   generate: 11 items, 4.3 s
+  ok   flag: 2 items, 1.3 s
+  ok   calibrate: 80 items, 1.6 s
+  ok   apply: 3 items, 0.9 s
+  ok   image: 11 items, 6.2 s
+  ok   selfcal: 108 items, 12.2 s
+  ok   selfcal-sd: 109 items, 12.7 s
+output-hash gate: PASS (41.7 s, linux-x86_64, reference 6052f6ab on nash)
+GPU parity: not run (core-test-gpu not selected)
+## overall: PASS
+linux leg: not needed, pytest ran the Linux-only tests above
+check_all: PASS in 1859 s (lock wait excluded); log /home/gijs/Worktrees/rang/apply-calwt-fast-check/outputs/check/20261211T084045Z-quick.log

@@ -1,0 +1,6 @@
+rang-core calibrate: refused
+calibrate.primary.terms[0] (K, K): field 'J1939-6342': one solution interval holds 607961088 visibility cells of 294903 rows and needs 55.099 GiB, above data.memory_limit_gb 8; raise the limit, or use a shorter solint (a solution interval is solved whole)
+calibrate.primary.terms[1] (G, G): field 'J1939-6342': one solution interval holds 607961088 visibility cells of 294903 rows and needs 55.099 GiB, above data.memory_limit_gb 8; raise the limit, or use a shorter solint (a solution interval is solved whole)
+calibrate.secondary.terms[0] (Gsec, G): field 'J1609+2641': one solution interval holds 119992320 visibility cells of 117180 rows and needs 11.450 GiB, above data.memory_limit_gb 8; raise the limit, or use a shorter solint (a solution interval is solved whole)
+calibrate.secondary.terms[2] (F, F): field 'J1609+2641': one solution interval holds 119992320 visibility cells of 117180 rows and needs 11.450 GiB, above data.memory_limit_gb 8; raise the limit, or use a shorter solint (a solution interval is solved whole)
+calibrate.polcal.terms[1] (Kcross, KCROSS): field 'J1331+3030': one solution interval holds 303980544 visibility cells of 146475 rows and needs 27.904 GiB, above data.memory_limit_gb 8; raise the limit, or use a shorter solint (a solution interval is solved whole)

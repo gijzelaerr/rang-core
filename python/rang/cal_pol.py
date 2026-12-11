@@ -1148,7 +1148,8 @@ def kcross(
     """CARACal's KCROSS: `gaincal(gaintype='KCROSS', parang=True)`. Returns
     `(CalTable, KcrossSolution, Loaded)`; the table is CASA's `Kcross Jones`
     (`FPARAM (1, 2)`, the delay in ns on X and 0 on Y for every antenna,
-    `ANTENNA2 = -1`). `refant` is recorded only: KCROSS has no antenna
+    `ANTENNA2 = -1`, `SNR` 0 as CASA writes it, rang's delay error in
+    `PARAMERR`). `refant` is recorded only: KCROSS has no antenna
     reference, it depends on the refant of the earlier terms. `estimator`
     (task C6w): `casa`, CASA's FFT and parabola; `refined`, then
     `kcross_refine`. `average_time` (task E2): solve on the rows averaged
@@ -1202,11 +1203,13 @@ def kcross(
     )
     err = np.zeros((ntime, nant, 1, 2))
     err[:, :, 0, 0] = sol.err_ns[:, None]
+    # SNR 0, as CASA writes it (issue #474): KcrossJones inherits
+    # KJones::useGenericSolveOne() == false, so Calibrater's self-solve
+    # branch never calls formSolveSNR and the zeroed SNR array is kept, as
+    # O-CASA measured for K (research/c2b-delay.md, rang.cal_delay). The
+    # former |delay| / err was not an SNR: near 0 for a small, well
+    # determined delay. rang's delay error stays in PARAMERR.
     snr = np.zeros((ntime, nant, 1, 2))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        snr[:, :, 0, 0] = np.where(
-            sol.err_ns > 0, np.abs(sol.delay_ns) / sol.err_ns, 0.0
-        )[:, None]
     table = _table("Kcross", ld, values, flags, snr, err, -1, ntime, True)
     sol.settings["refant"] = None if refant is None else str(refant)
     return table, sol, ld

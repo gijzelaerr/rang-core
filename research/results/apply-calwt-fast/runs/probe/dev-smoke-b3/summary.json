@@ -1,0 +1,227 @@
+{
+ "applied": [
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 80073960,
+   "cells_flagged_before": 80073960,
+   "column": "CORRECTED_DATA",
+   "column_added": false,
+   "fields": [
+    "J1609+2641",
+    "ILTJ153010"
+   ],
+   "frame": "casa",
+   "ms": "/home/gijs/rang-data/outputs/20261210-apply-calwt-fast/probe/dev-smoke-b3/dev-smoke.ms",
+   "parang": true,
+   "parang_flags": "spread",
+   "receptor_angle": -1.5707963267948966,
+   "rows": 207018,
+   "scans": null,
+   "tables": [
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": 0,
+      "J1609+2641": 0
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": true,
+     "field_map": {
+      "ILTJ153010": 0,
+      "J1609+2641": 0
+     },
+     "gainfield": "J1939-6342",
+     "interp": "linear",
+     "kind": "B"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Kcross"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Xf"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "ILTJ153010": "pooled",
+      "J1609+2641": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Df"
+    }
+   ],
+   "tables_applied": [
+    "K",
+    "B",
+    "Kcross",
+    "Xf",
+    "Df"
+   ],
+   "uncovered": [],
+   "warning": "K applied without a later G or F: rang's K table holds the delays only and its phase offsets are left for G (research/c2c-bandpass.md, decision 2)",
+   "weights_written": true
+  },
+  {
+   "applymode": "calflag",
+   "cells_flagged_after": 44870572,
+   "cells_flagged_before": 44870572,
+   "column": "CORRECTED_DATA",
+   "column_added": false,
+   "fields": [
+    "J1939-6342",
+    "J1331+3030"
+   ],
+   "frame": "casa",
+   "ms": "/home/gijs/rang-data/outputs/20261210-apply-calwt-fast/probe/dev-smoke-b3/dev-smoke.ms",
+   "parang": true,
+   "parang_flags": "spread",
+   "receptor_angle": -1.5707963267948966,
+   "rows": 91791,
+   "scans": null,
+   "tables": [
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "K"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": true,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": true,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "B"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": true,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "linear",
+     "kind": "G"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Kcross"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Xf"
+    },
+    {
+     "calwt": true,
+     "calwt_effective": false,
+     "field_map": {
+      "J1331+3030": "pooled",
+      "J1939-6342": "pooled"
+     },
+     "gainfield": "",
+     "interp": "nearest",
+     "kind": "Df"
+    }
+   ],
+   "tables_applied": [
+    "K",
+    "G",
+    "B",
+    "Gpol",
+    "Kcross",
+    "Xf",
+    "Df"
+   ],
+   "uncovered": [],
+   "weights_written": true
+  }
+ ],
+ "applymode": "calflag",
+ "calwt": true,
+ "calwt_note": "a complex (general Jones) term does not scale weights, as CASA; of the CASA tables only G, B and T do (rang.applycal)",
+ "chunking": {
+  "chunk_gb": 7.330473989248276,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.6695260107517242,
+  "memory_limit_gb": 8.0,
+  "processes": 1,
+  "rows": {
+   "apply": 120102,
+   "calibrate": 120102,
+   "chain": 80068,
+   "flag": 240204,
+   "model": 120102,
+   "rows": 320273,
+   "selfcal": 170812
+  },
+  "threads_per_process": null
+ },
+ "column": "CORRECTED_DATA",
+ "flag_version": "rang_apply_20261210T212108Z",
+ "parang": true,
+ "parang_flags": "spread",
+ "rang_original_saved_now": false,
+ "restored_before": null,
+ "warnings": [
+  "apply.targets[0]: K applied without a later G or F: rang's K table holds the delays only and its phase offsets are left for G (research/c2c-bandpass.md, decision 2)"
+ ]
+}

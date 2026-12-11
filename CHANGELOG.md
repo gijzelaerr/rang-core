@@ -11,6 +11,22 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
+  0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
+  `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls
+  `formSolveSNR` and the zeroed SNR array is written, as O-CASA measured for K (`research/c2b-delay.md`) and
+  `rang.cal_delay` already writes. **The Kcross table's SNR bytes change**; delays (`FPARAM`), `PARAMERR` (rang's
+  delay error), flags and every applied output are unchanged, since nothing reads a Kcross SNR. The issue's
+  alternative, a coherent cross-hand detection SNR, was not taken: it would differ from CASA. No gate reference
+  moved (the output-hash gate's A1 small configuration has no polcal terms; the gain-hash gate solves no KCROSS); dev
+  fixtures with polcal will differ in the Kcross SNR column only.
+- Calibrate summary (issue #473): `calibrate/summary.json` gains a top-level `fluxscale` (one key per F term, the
+  step's record), so the gate reports' `rang_fluxscale`, which read top-level keys only, is no longer empty. Each
+  field's record now has `spectral_index` null unless the fit had order 1 or more (one valid window, or two with
+  `fitorder` 2, used to report CASA's pre-filled 0.0 as an index), the fitted values null when no window gave a flux
+  density, `fitted_flux_err_jy` the window's `fluxdErr` with one valid window (was 0.0), and new `fit_order`,
+  `valid_windows`, `per_window_flux_err_jy` and `per_window_num_sol`. The fluxscale record (CASA's return dictionary)
+  and the F table are unchanged.
 - Calibrate and selfcal time averaging (issue #468): the weighted sums of `calibrate.average_time` and
   `selfcal.average_time` add each source row to its averaged row's running sum in turn, instead of reducing each read
   block's rows pairwise first. Results no longer depend on `data.memory_limit_gb` (which sets the read block): dev-cal
@@ -41,6 +57,39 @@ the release notes are the section of this file for that version.
   and 8 threads, and every FITS of dev-smoke (Briggs and uniform) and dev-img-3k is unchanged. dev-img-3k weights phase
   median 30.5 -> 29.3 s (3 % of GeMClean's wall; the wall is within noise; cut timings on nash,
   `research/results/weights-par/README.md`).
+- GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
+  (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
+  cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
+  order, its other sources from the temporary file. With several polarisations a range holds 1/npol of the rows (at
+  least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
+  within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
+  byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
+  With #464 and #461 merged: `-reorder` peak heap 106.0 -> 53.9 MB against main `b9daa170` (nash), FITS
+  byte-identical in 12 interleaved runs.
+- Apply with `calwt` (issue #469): WEIGHT and WEIGHT_SPECTRUM are read only for rows calwt does not write; a G or T
+  table with one solution channel scales the weights at the first channel only; without SIGMA_SPECTRUM the weight
+  spectrum stays one channel wide until it is written; WEIGHT's channel median takes `np.partition`; and a group that
+  holds a whole chunk is sliced, not copied. dev-cal apply 368 -> 122 s, peak RSS 11.9 -> 6.3 GiB; dev-smoke
+  41 -> 26 s (medians of 3 interleaved runs, nash, shared; cut timings). Outputs byte-identical (dev-cal and dev-smoke
+  `differences: []` after the recheck of build paths; `research/results/apply-calwt-fast/`).
+- Flag versions (issue #467): a save reads the MS's FLAG and reads the version back in row parts on up to 4 threads,
+  the next chunk read while this one is written; the version's writer no longer fsyncs `table.lock` on each flush
+  (those fsyncs stalled up to 5 s on a busy host), and instead every file of the version is fsynced once before it is
+  renamed into place and listed (main never fsynced the version's data files). Files byte-identical (dev-smoke and
+  dev-cal `differences: []` after the recheck of run metadata, flag versions included). Save median 13.97 -> 5.99 s on
+  dev-cal, 2.27 -> 1.31 s on dev-smoke, at 0.3-1.9 s more CPU; dev-cal apply 123.2 -> 111.0 s in the probes (cut
+  timings, nash). One thread, given flags or a field cache keep the one-reader path.
+- Calibrate, KCROSS and Xf (issue #484): the accumulation runs in parallel over 64-channel blocks instead of over
+  solution intervals, which at `solint: inf` are one or two, so it ran on one or two threads. Each channel still
+  sums its rows in their order: solutions are bit-identical (dev-cal `differences: []`, 3 pairs). Kernel on
+  40,000 rows x 1,024 channels at 10 threads: KCROSS 2.6-3.2 -> 0.32-0.44 s, Xf 3.7-4.1 -> 0.49-0.50 s; on dev-cal
+  (`average_time` on) 0.10 -> 0.044 s and 0.13 -> 0.05 s per term, calibrate within noise
+  (`research/results/crosshand-par/`).
+- MS reader (#461): boolean tiled columns (FLAG) read with rows in ascending order no longer go through the tile
+  cache: the bytes holding each piece's bits are read once and unpacked straight into the output, eight values at a
+  time. FLAG reads -57 to -61 % on dev-smoke (read calls, warm cache, nash); flag stage `read` 2.53 -> 2.13 s, apply
+  `apply_read` 2.63 -> 2.28 s (cut medians); outputs byte-identical on dev-smoke and dev-cal. Reads into reused buffers
+  (#460) were measured and dropped: peak RSS +0.3 to +1.0 GB per stage (`research/results/reader-reuse-2/`).
 - Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
   write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
   takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from

@@ -2095,6 +2095,12 @@ impl MsWriter {
         detach(py, || w.flush()).map_err(|e| PyOSError::new_err(e.0))
     }
 
+    /// Whether flushes and the close fsync `table.lock` (default on; #467).
+    fn set_sync(&mut self, on: bool) -> PyResult<()> {
+        self.get()?.set_sync(on);
+        Ok(())
+    }
+
     /// Flush and release the lock; the table is closed even on an error.
     fn close(&mut self, py: Python<'_>) -> PyResult<()> {
         match self.writer.take() {

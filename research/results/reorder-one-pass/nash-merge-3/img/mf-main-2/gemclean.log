@@ -1,0 +1,6 @@
+/home/gijs/rang-data/outputs/20261211-reorder-one-pass-3/dev-smoke.ms: 148428 rows (DATA, field 3), 256 channels into 2 output channels, polarisations I,Q,U,V, MF weighting, channels joined, 6.99 s read, 8.38 s weights
+gemclean cycle 1: peak 2.8042e-2, threshold 1.3131e-2, 2000 components so far, 12.6 s
+gemclean cycle 1: peak 4.1989e-2, threshold 1.9455e-2, 2000 components so far, 12.0 s
+gemclean cycle 1: peak 3.2892e-2, threshold 1.4643e-2, 2000 components so far, 12.8 s
+gemclean cycle 1: peak 2.6024e-2, threshold 1.5917e-2, 2000 components so far, 12.0 s
+4 groups deconvolved; wall 103.10 s

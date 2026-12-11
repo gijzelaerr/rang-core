@@ -1569,25 +1569,21 @@ impl Tsm {
         count: u64,
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
-        let dtype = self.columns[col];
         if self.nrdim < 2 {
             return err(format!(
                 "tiled scalar column {} is not supported",
                 desc.name
             ));
         }
-        if dtype != DataType::Bool {
-            // Numeric rows in ascending order (ranges, and the stages' row
-            // lists) go straight from the file into the output (#439);
-            // booleans, bit packed, and rows in any other order take the
-            // tile cache below.
-            let rows: Vec<u64> = rows.collect();
-            if rows.windows(2).all(|w| w[0] < w[1]) {
-                return self.read_ascending(desc, col, &rows, slice);
-            }
-            return self.read_cached(desc, col, rows.into_iter(), count, slice);
+        // Rows in ascending order (ranges, and the stages' row lists) go
+        // straight from the file into the output (#439; booleans unpacked
+        // from the span read, #461); rows in any other order take the tile
+        // cache below.
+        let rows: Vec<u64> = rows.collect();
+        if rows.windows(2).all(|w| w[0] < w[1]) {
+            return self.read_ascending(desc, col, &rows, slice);
         }
-        self.read_cached(desc, col, rows, count, slice)
+        self.read_cached(desc, col, rows.into_iter(), count, slice)
     }
 
     /// `read` through a cache of whole tiles: any row order, any type.
@@ -1796,15 +1792,19 @@ impl Tsm {
         Ok(data)
     }
 
-    /// `read` of a numeric column for rows in ascending order, with no tile
+    /// `read` of a column for rows in ascending order, with no tile
     /// buffer (#439). Consecutive rows that share a hypercube and a tile
     /// along the last axis form a group; each tile the region intersects is
     /// read once per group, and its bytes of the region go straight to their
     /// places in the output (`read_pieces`: one vectored read on Unix), so
     /// no tile is allocated, zero-filled or copied, and only the span of
     /// the tile between the first and the last byte needed is read. Values
-    /// of the other byte order are swapped in the output afterwards. The
-    /// output is the one `read_cached` gives, byte for byte.
+    /// of the other byte order are swapped in the output afterwards.
+    /// Booleans (#461), bit packed, are read the same way in units of bits:
+    /// the span of bytes holding a tile's bits for the group is read once
+    /// into a reused buffer and each piece unpacked from it straight into
+    /// the output (`unpack_pieces`), with no tile cache and no tile copy.
+    /// The output is the one `read_cached` gives, byte for byte.
     fn read_ascending(
         &self,
         desc: &ColumnDesc,
@@ -1813,7 +1813,11 @@ impl Tsm {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         let dtype = self.columns[col];
-        let size = dtype.size();
+        let bits = dtype == DataType::Bool;
+        // Units of the runs and pieces: bytes for numbers, in the tile and
+        // in the output alike; for booleans bits in the tile and bytes (one
+        // per value) in the output, so one pixel is one unit on both sides.
+        let size = if bits { 1 } else { dtype.size() };
         let last = self.nrdim - 1;
         let mut data = ColumnData {
             dtype: Some(dtype),
@@ -1907,7 +1911,12 @@ impl Tsm {
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
                 column_at = self.offset_in_tile(col, cube);
-                column_bytes = tile_bytes(dtype, cube.tile_pixels);
+                // The column's extent in a tile, in units (bits for booleans).
+                column_bytes = if bits {
+                    cube.tile_pixels
+                } else {
+                    tile_bytes(dtype, cube.tile_pixels)
+                };
                 for i in 1..self.nrdim {
                     grid_stride[i] = grid_stride[i - 1] * cube.tiles_per_dim[i - 1];
                     pixel_stride[i] = pixel_stride[i - 1] * cube.tile[i - 1];
@@ -1991,7 +2000,11 @@ impl Tsm {
                 }
                 let at =
                     cube.file_offset + tile_nr as u64 * cube.bucket_size as u64 + column_at as u64;
-                read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                if bits {
+                    unpack_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                } else {
+                    read_pieces(file, at, &pieces, &mut data.bytes, &mut scratch)?;
+                }
                 let mut i = 0;
                 while i < last {
                     tpos[i] += 1;
@@ -2111,6 +2124,96 @@ fn read_pieces(
     Ok(())
 }
 
+/// Read the boolean pieces `pieces` of the bit-packed column bytes from
+/// `at` of `file` into `out` (#461): each `(src, dst, n)` is `n` values from
+/// bit `src` (least significant first) going to `out[dst..]`, one byte of 0
+/// or 1 per value, both offsets increasing. One read covers the bytes from
+/// the first piece's first bit to the last piece's last bit, into
+/// `scratch` (reused, so neither allocated nor zero-filled once it has
+/// grown), and each piece is unpacked from it (`unpack_bits`). A short read
+/// is an error with the message of `read_at`.
+fn unpack_pieces(
+    file: &mut File,
+    at: u64,
+    pieces: &[(usize, usize, usize)],
+    out: &mut [u8],
+    scratch: &mut Vec<u8>,
+) -> Result<()> {
+    let (Some(&(first, _, _)), Some(&(end_src, _, end_n))) = (pieces.first(), pieces.last()) else {
+        return Ok(());
+    };
+    let (b0, b1) = (first / 8, (end_src + end_n).div_ceil(8));
+    if b1 < b0 {
+        return err("tile pieces out of order");
+    }
+    read_at_into(file, at + b0 as u64, b1 - b0, scratch)?;
+    let (mut src_at, mut dst_at) = (first, 0usize);
+    for &(src, dst, n) in pieces {
+        if src < src_at || dst < dst_at {
+            return err("tile pieces out of order");
+        }
+        let to = out
+            .get_mut(dst..dst + n)
+            .ok_or_else(|| MsError("tiled cell overrun".into()))?;
+        unpack_bits(to, scratch, src - b0 * 8)?;
+        src_at = src + n;
+        dst_at = dst + n;
+    }
+    Ok(())
+}
+
+/// Each byte's eight bits, least significant first, as eight bytes of 0 or
+/// 1 in a little-endian `u64`.
+const BIT_BYTES: [u64; 256] = {
+    let mut table = [0u64; 256];
+    let mut b = 0;
+    while b < 256 {
+        let mut v = 0u64;
+        let mut k = 0;
+        while k < 8 {
+            v |= (((b >> k) & 1) as u64) << (8 * k);
+            k += 1;
+        }
+        table[b] = v;
+        b += 1;
+    }
+    table
+};
+
+/// `out.len()` booleans stored as bits from bit `bit0` of `src`, least
+/// significant first, unpacked into `out` as bytes of 0 or 1 (as
+/// `bits_into` decodes them): bit by bit up to a byte boundary and at the
+/// end, eight at a time from a table in between (#461).
+fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
+    let count = out.len();
+    if count == 0 {
+        return Ok(());
+    }
+    if bit0 + count > src.len() * 8 {
+        return err("truncated boolean bits");
+    }
+    let mut k = 0;
+    let mut bit = bit0;
+    while k < count && !bit.is_multiple_of(8) {
+        out[k] = (src[bit / 8] >> (bit % 8)) & 1;
+        k += 1;
+        bit += 1;
+    }
+    let whole = (count - k) / 8;
+    let from = &src[bit / 8..bit / 8 + whole];
+    for (to, &byte) in out[k..k + 8 * whole].chunks_exact_mut(8).zip(from) {
+        to.copy_from_slice(&BIT_BYTES[byte as usize].to_le_bytes());
+    }
+    k += 8 * whole;
+    bit += 8 * whole;
+    while k < count {
+        out[k] = (src[bit / 8] >> (bit % 8)) & 1;
+        k += 1;
+        bit += 1;
+    }
+    Ok(())
+}
+
 /// A cell slice (first pixel and length per axis, casacore order; a
 /// negative length runs to the end of the axis) checked against a cell of
 /// `shape`, with the lengths resolved. A slice of fewer axes than the cell
@@ -2216,18 +2319,14 @@ fn copy_pixels(
 ) -> Result<()> {
     if dtype == DataType::Bool {
         // Bits to bytes straight into the cell, as `bits_into` decodes them
-        // (no buffer per run, #439).
+        // (no buffer per run, #439; eight at a time, #461).
         if count > 0 && src + count > tile.len() * 8 {
             return err("truncated boolean bits");
         }
         let to = out
             .get_mut(dst..dst + count)
             .ok_or_else(|| MsError("tiled cell overrun".into()))?;
-        for (k, value) in to.iter_mut().enumerate() {
-            let bit = src + k;
-            *value = (tile[bit / 8] >> (bit % 8)) & 1;
-        }
-        return Ok(());
+        return unpack_bits(to, tile, src);
     }
     let size = dtype.size();
     let from = tile
@@ -2882,6 +2981,91 @@ mod tests {
         let mut out = vec![0u8; 8];
         assert!(copy_pixels(&mut out, 0, &tile, 30, 3, DataType::Bool, false).is_err());
         assert!(copy_pixels(&mut out, 6, &tile, 0, 3, DataType::Bool, false).is_err());
+    }
+
+    #[test]
+    fn unpack_bits_equals_the_bit_loop() {
+        // Every byte value at every bit offset, lengths that end inside a
+        // byte, on one and across several bytes (#461).
+        let src: Vec<u8> = (0..=255u8).chain((0..=255u8).rev()).collect();
+        for bit0 in 0..24 {
+            for count in [
+                0usize,
+                1,
+                3,
+                7,
+                8,
+                9,
+                15,
+                16,
+                17,
+                63,
+                255,
+                1000,
+                4000 - bit0,
+            ] {
+                let mut want = Vec::new();
+                bits_into(&mut want, &src, bit0, count).unwrap();
+                let mut out = vec![9u8; count];
+                unpack_bits(&mut out, &src, bit0).unwrap();
+                assert_eq!(out, want, "bit0 {bit0}, count {count}");
+            }
+        }
+        let mut out = vec![0u8; 9];
+        assert!(unpack_bits(&mut out, &[0xff], 0).is_err());
+        assert!(unpack_bits(&mut out[..8], &[0xff], 1).is_err());
+        unpack_bits(&mut out[..8], &[0xff], 0).unwrap();
+    }
+
+    #[test]
+    fn unpack_pieces_read_the_span_and_refuse_short_reads() {
+        let path =
+            std::env::temp_dir().join(format!("rang-unpack-pieces-{}.tmp", std::process::id()));
+        let bytes: Vec<u8> = (0..1000u32).map(|i| (i * 37 % 256) as u8).collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let mut scratch = vec![0x55u8; 3];
+        let cases: [&[(usize, usize, usize)]; 4] = [
+            &[(0, 0, 13)],
+            &[(5, 3, 7), (20, 10, 4), (24, 14, 6), (300, 40, 100)],
+            &[(1, 0, 1), (3, 1, 1), (900, 2, 50)],
+            &[],
+        ];
+        for at in [0u64, 17] {
+            for pieces in cases {
+                let mut out = vec![0xaau8; 160];
+                unpack_pieces(&mut file, at, pieces, &mut out, &mut scratch).unwrap();
+                let mut want = vec![0xaau8; 160];
+                for &(src, dst, n) in pieces {
+                    let mut bits = Vec::new();
+                    bits_into(&mut bits, &bytes[at as usize..], src, n).unwrap();
+                    want[dst..dst + n].copy_from_slice(&bits);
+                }
+                assert_eq!(out, want, "at {at}, pieces {pieces:?}");
+            }
+        }
+        let mut out = vec![0u8; 160];
+        let e = unpack_pieces(
+            &mut file,
+            990,
+            &[(0, 0, 10), (90, 10, 20)],
+            &mut out,
+            &mut scratch,
+        );
+        assert_eq!(
+            e.unwrap_err().0,
+            "read of 14 bytes at 990 failed: failed to fill whole buffer"
+        );
+        let e = unpack_pieces(
+            &mut file,
+            0,
+            &[(10, 20, 5), (0, 30, 5)],
+            &mut out,
+            &mut scratch,
+        );
+        assert!(e.is_err());
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

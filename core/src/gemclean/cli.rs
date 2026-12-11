@@ -4256,31 +4256,24 @@ impl Reordered {
         ))?;
         let mut at = vec![vec![Vec::new(); groups.len()]; npol];
         let (mut uvw, mut flag_row) = (Vec::new(), Vec::new());
-        let mut rows = vec![0usize; npol];
         let mut vis = Vec::new();
         let mut wgt = Vec::new();
-        for p in 0..npol {
-            let sel = Selection {
-                polarization: args.pols[p],
-                ..selection.clone()
-            };
-            let mut sink = |c: &input::StokesI| -> Result<(), String> {
+        // One pass over the MS for every polarisation (issue #465): each
+        // range of rows is read once and arrives formed as each
+        // polarisation, in `args.pols`' order.
+        let mut sink = |cs: &[input::StokesI]| -> Result<(), String> {
+            let c0 = &cs[0];
+            let r = c0.rows();
+            uvw.extend_from_slice(&c0.uvw);
+            flag_row.extend_from_slice(&c0.flag_row);
+            for (p, c) in cs.iter().enumerate() {
                 let nchan = c.freq.len();
-                let r = c.rows();
-                if p == 0 {
-                    uvw.extend_from_slice(&c.uvw);
-                    flag_row.extend_from_slice(&c.flag_row);
-                } else if flag_row.len() < rows[p] + r
-                    || flag_row[rows[p]..rows[p] + r] != c.flag_row[..]
-                    || uvw[3 * rows[p]..3 * (rows[p] + r)] != c.uvw[..]
-                {
-                    return Err("the polarisations differ in rows or channels".into());
-                }
-                rows[p] += r;
-                // The grids in the order imaging_weights fills them: source
-                // by source (polarisations in order), rows in order.
+                // A grid is filled source by source (polarisations in
+                // order), rows in order, as imaging_weights fills it: here
+                // its first source; the others are added from the file
+                // after the pass.
                 for (key, g) in grids.iter_mut() {
-                    if key.0.contains(&p) {
+                    if key.0.first() == Some(&p) {
                         g.add(c)?;
                     }
                 }
@@ -4297,15 +4290,58 @@ impl Reordered {
                     let ow = file.append_f32(&wgt)?;
                     at[p][k].push((ov, ow, r));
                 }
-                Ok(())
-            };
-            let h = input::read_ms_chunks(&args.ms, &sel, &mut sink)?;
-            if h.freq.len() != b.freq.len() {
-                return Err("the polarisations differ in rows or channels".into());
             }
-        }
-        if rows.iter().any(|&r| r != flag_row.len()) {
+            Ok(())
+        };
+        let h = input::read_ms_chunks_pols(&args.ms, selection, &args.pols, &mut sink)?;
+        if h.freq.len() != b.freq.len() {
             return Err("the polarisations differ in rows or channels".into());
+        }
+        // The grids' other sources, each over all its rows in order, from
+        // the weights in the file (the channel groups cover the band).
+        let nchan = b.freq.len();
+        let mut covered = vec![false; nchan];
+        for &ch in groups.iter().flatten() {
+            covered[ch] = true;
+        }
+        for (key, g) in grids.iter_mut() {
+            for &s in key.0.iter().skip(1) {
+                if !covered.iter().all(|&c| c) {
+                    return Err("-reorder: the output channels do not cover the band".into());
+                }
+                let mut row0 = 0;
+                for (i, &(_, _, r)) in at[s][0].iter().enumerate() {
+                    let mut weight = vec![0.0f32; r * nchan];
+                    for (k, group) in groups.iter().enumerate() {
+                        let (_, ow, rk) = at[s][k][i];
+                        if rk != r {
+                            return Err("the polarisations differ in rows or channels".into());
+                        }
+                        let w = file.read_f32(ow, r * group.len())?;
+                        for row in 0..r {
+                            for (j, &ch) in group.iter().enumerate() {
+                                weight[row * nchan + ch] = w[row * group.len() + j];
+                            }
+                        }
+                    }
+                    let c = input::StokesI {
+                        uvw: uvw[3 * row0..3 * (row0 + r)].to_vec(),
+                        freq: b.freq.clone(),
+                        vis: Vec::new(),
+                        weight,
+                        flag_row: flag_row[row0..row0 + r].to_vec(),
+                        phase_dir: b.phase_dir,
+                        rows_total: b.rows_total,
+                        correlations: b.correlations.clone(),
+                        weight_spectrum: h.weight_spectrum,
+                    };
+                    g.add(&c)?;
+                    row0 += r;
+                }
+                if row0 != flag_row.len() {
+                    return Err("the polarisations differ in rows or channels".into());
+                }
+            }
         }
         for (_, g) in grids.iter_mut() {
             g.finish(&args.tapers)?;

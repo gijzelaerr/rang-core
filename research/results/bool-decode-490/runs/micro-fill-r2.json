@@ -1,0 +1,78 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261211-bool-decode-490/sl/dev-cal.ms",
+ "nrows": 558558,
+ "patterns": {
+  "flag_range": {
+   "warm_runs": [
+    {
+     "wall": 1.708,
+     "user": 0.478,
+     "sys": 1.23,
+     "minflt": 558736,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    },
+    {
+     "wall": 1.708,
+     "user": 0.502,
+     "sys": 1.206,
+     "minflt": 558565,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    },
+    {
+     "wall": 1.715,
+     "user": 0.524,
+     "sys": 1.191,
+     "minflt": 558558,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    }
+   ],
+   "cold": {
+    "wall": 1.712,
+    "user": 0.51,
+    "sys": 1.202,
+    "minflt": 559155,
+    "bytes": 2287853568,
+    "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+   }
+  },
+  "flag_rows": {
+   "warm_runs": [
+    {
+     "wall": 2.002,
+     "user": 0.633,
+     "sys": 1.369,
+     "minflt": 559918,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    },
+    {
+     "wall": 2.019,
+     "user": 0.599,
+     "sys": 1.42,
+     "minflt": 560176,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    },
+    {
+     "wall": 2.01,
+     "user": 0.579,
+     "sys": 1.431,
+     "minflt": 558728,
+     "bytes": 2287853568,
+     "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+    }
+   ],
+   "cold": {
+    "wall": 2.009,
+    "user": 0.585,
+    "sys": 1.424,
+    "minflt": 560081,
+    "bytes": 2287853568,
+    "sha256": "e775f603714fddf0aa0701746257ed8189da84a91a36f9dd31ac6b971ae84680"
+   }
+  }
+ }
+}

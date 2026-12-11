@@ -1,0 +1,9 @@
+rc 0 1899 s commit 73858d60
+  ok   image: 11 items, 6.2 s
+  ok   selfcal: 108 items, 12.5 s
+  ok   selfcal-sd: 109 items, 12.8 s
+output-hash gate: PASS (43.1 s, linux-x86_64, reference 6052f6ab on nash)
+GPU parity: not run (core-test-gpu not selected)
+## overall: PASS
+linux leg: not needed, pytest ran the Linux-only tests above
+check_all: PASS in 1899 s (lock wait excluded); log /home/gijs/Worktrees/rang/flagversion-save-check/outputs/check/20261211T082459Z-quick.log

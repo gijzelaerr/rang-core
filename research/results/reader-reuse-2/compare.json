@@ -1,0 +1,641 @@
+{
+ "dev-cal-r1": {
+  "differences": {
+   "bool": [],
+   "reuse": []
+  },
+  "main": {
+   "stage_seconds": {
+    "calibrate": 668.4
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.65,
+     "kernel": 106.91,
+     "read": 171.75,
+     "write": 0.21,
+     "version_save": 88.02
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "calibrate": 653.2
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.14,
+     "kernel": 106.59,
+     "read": 168.45,
+     "write": 0.21,
+     "version_save": 75.6
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "calibrate": 678.5
+   },
+   "stage_peak": {
+    "calibrate": 6.34
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.49,
+     "kernel": 106.26,
+     "read": 168.74,
+     "write": 0.24,
+     "version_save": 79.8
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  }
+ },
+ "dev-cal-r2": {
+  "differences": {
+   "bool": [],
+   "reuse": []
+  },
+  "main": {
+   "stage_seconds": {
+    "calibrate": 667.5
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.59,
+     "kernel": 106.33,
+     "read": 169.97,
+     "write": 0.22,
+     "version_save": 86.6
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "calibrate": 679.5
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.66,
+     "kernel": 105.82,
+     "read": 170.94,
+     "write": 1.25,
+     "version_save": 75.94
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "calibrate": 643.0
+   },
+   "stage_peak": {
+    "calibrate": 6.34
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 19.83,
+     "kernel": 104.66,
+     "read": 165.3,
+     "write": 0.2,
+     "version_save": 80.0
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  }
+ },
+ "dev-cal-r3": {
+  "differences": {
+   "bool": [],
+   "reuse": []
+  },
+  "main": {
+   "stage_seconds": {
+    "calibrate": 686.8
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 24.05,
+     "kernel": 106.17,
+     "read": 171.27,
+     "write": 4.69,
+     "version_save": 86.29
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "calibrate": 731.3
+   },
+   "stage_peak": {
+    "calibrate": 5.31
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 20.68,
+     "kernel": 105.39,
+     "read": 167.82,
+     "write": 4.46,
+     "version_save": 75.39
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "calibrate": 670.6
+   },
+   "stage_peak": {
+    "calibrate": 6.34
+   },
+   "phase_seconds": {
+    "calibrate": {
+     "apply_read": 19.99,
+     "kernel": 106.05,
+     "read": 182.66,
+     "write": 0.21,
+     "version_save": 75.71
+    }
+   },
+   "gemclean_read_seconds": {},
+   "commit": null
+  }
+ },
+ "dev-smoke-r1": {
+  "differences": {
+   "bool": [
+    "image/summary.json: 3fc1673f6f61 -> 478b1e5e3af4",
+    "selfcal/summary.json: d066f0031ebd -> 48b5ff98b51d"
+   ],
+   "reuse": [
+    "image/summary.json: 3fc1673f6f61 -> a5632a203acc",
+    "selfcal/summary.json: d066f0031ebd -> f8297c803e57"
+   ]
+  },
+  "main": {
+   "stage_seconds": {
+    "flag": 96.4,
+    "calibrate": 134.5,
+    "apply": 27.5,
+    "image": 60.5,
+    "selfcal": 117.2
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.86,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 70.97,
+     "read": 2.53,
+     "version_save": 15.89,
+     "write": 4.38
+    },
+    "calibrate": {
+     "apply_read": 2.6,
+     "kernel": 14.32,
+     "read": 10.81,
+     "write": 0.03,
+     "version_save": 7.71
+    },
+    "apply": {
+     "apply_read": 2.63,
+     "version_save": 7.69
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.21,
+     "version_save": 30.9
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.076208883,
+    "run/selfcal/ILTJ153010/final/image-report.json": 1.024897949,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.076208883
+   },
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "flag": 93.7,
+    "calibrate": 139.3,
+    "apply": 25.9,
+    "image": 59.9,
+    "selfcal": 99.3
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.86,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 69.24,
+     "read": 2.13,
+     "version_save": 14.96,
+     "write": 4.31
+    },
+    "calibrate": {
+     "apply_read": 2.35,
+     "kernel": 14.46,
+     "read": 10.99,
+     "write": 0.84,
+     "version_save": 7.44
+    },
+    "apply": {
+     "apply_read": 2.34,
+     "version_save": 6.91
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.03,
+     "version_save": 14.97
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 0.942110331,
+    "run/selfcal/ILTJ153010/final/image-report.json": 0.958931092,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 0.942110331
+   },
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "flag": 125.0,
+    "calibrate": 151.5,
+    "apply": 31.7,
+    "image": 62.7,
+    "selfcal": 113.7
+   },
+   "stage_peak": {
+    "flag": 2.16,
+    "calibrate": 4.45,
+    "apply": 5.68,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 71.29,
+     "read": 2.31,
+     "version_save": 26.87,
+     "write": 7.04
+    },
+    "calibrate": {
+     "apply_read": 1.72,
+     "kernel": 14.54,
+     "read": 10.83,
+     "write": 0.03,
+     "version_save": 6.97
+    },
+    "apply": {
+     "apply_read": 2.18,
+     "version_save": 6.89
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.06,
+     "version_save": 10.73
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.087239077,
+    "run/selfcal/ILTJ153010/final/image-report.json": 1.019538112,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.087239077
+   },
+   "commit": null
+  }
+ },
+ "dev-smoke-r2": {
+  "differences": {
+   "bool": [
+    "image/summary.json: 3fc1673f6f61 -> 478b1e5e3af4",
+    "selfcal/summary.json: d066f0031ebd -> 48b5ff98b51d"
+   ],
+   "reuse": [
+    "image/summary.json: 3fc1673f6f61 -> a5632a203acc",
+    "selfcal/summary.json: d066f0031ebd -> f8297c803e57"
+   ]
+  },
+  "main": {
+   "stage_seconds": {
+    "flag": 92.2,
+    "calibrate": 169.8,
+    "apply": 30.3,
+    "image": 60.7,
+    "selfcal": 78.3
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.65,
+    "image": 1.7,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 69.29,
+     "read": 2.49,
+     "version_save": 15.39,
+     "write": 4.23
+    },
+    "calibrate": {
+     "apply_read": 2.6,
+     "kernel": 14.16,
+     "read": 10.84,
+     "write": 0.03,
+     "version_save": 7.65
+    },
+    "apply": {
+     "apply_read": 2.58,
+     "version_save": 7.72
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.15,
+     "version_save": 7.63
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.023637255,
+    "run/selfcal/ILTJ153010/final/image-report.json": 0.935735675,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.023637255
+   },
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "flag": 96.2,
+    "calibrate": 131.0,
+    "apply": 27.3,
+    "image": 60.6,
+    "selfcal": 76.2
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.65,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 70.37,
+     "read": 2.13,
+     "version_save": 15.78,
+     "write": 4.24
+    },
+    "calibrate": {
+     "apply_read": 2.3,
+     "kernel": 14.29,
+     "read": 10.62,
+     "write": 0.03,
+     "version_save": 6.94
+    },
+    "apply": {
+     "apply_read": 2.28,
+     "version_save": 6.87
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.0,
+     "version_save": 6.98
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 0.957119449,
+    "run/selfcal/ILTJ153010/final/image-report.json": 1.02787672,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 0.957119449
+   },
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "flag": 91.0,
+    "calibrate": 130.3,
+    "apply": 26.4,
+    "image": 60.6,
+    "selfcal": 75.6
+   },
+   "stage_peak": {
+    "flag": 2.16,
+    "calibrate": 4.45,
+    "apply": 5.68,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 69.98,
+     "read": 2.12,
+     "version_save": 13.78,
+     "write": 4.44
+    },
+    "calibrate": {
+     "apply_read": 1.73,
+     "kernel": 14.73,
+     "read": 10.9,
+     "write": 0.03,
+     "version_save": 6.98
+    },
+    "apply": {
+     "apply_read": 2.1,
+     "version_save": 6.91
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.04,
+     "version_save": 6.92
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.036900536,
+    "run/selfcal/ILTJ153010/final/image-report.json": 0.98012134,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.036900536
+   },
+   "commit": null
+  }
+ },
+ "dev-smoke-r3": {
+  "differences": {
+   "bool": [
+    "image/summary.json: 3fc1673f6f61 -> 478b1e5e3af4",
+    "selfcal/summary.json: d066f0031ebd -> 48b5ff98b51d"
+   ],
+   "reuse": [
+    "image/summary.json: 3fc1673f6f61 -> a5632a203acc",
+    "selfcal/summary.json: d066f0031ebd -> f8297c803e57"
+   ]
+  },
+  "main": {
+   "stage_seconds": {
+    "flag": 93.5,
+    "calibrate": 131.8,
+    "apply": 26.3,
+    "image": 59.9,
+    "selfcal": 77.2
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.86,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 69.76,
+     "read": 2.62,
+     "version_save": 15.34,
+     "write": 4.28
+    },
+    "calibrate": {
+     "apply_read": 2.75,
+     "kernel": 14.23,
+     "read": 10.7,
+     "write": 0.03,
+     "version_save": 7.63
+    },
+    "apply": {
+     "apply_read": 2.7,
+     "version_save": 7.59
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.22,
+     "version_save": 7.63
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.0650407,
+    "run/selfcal/ILTJ153010/final/image-report.json": 1.055536074,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.0650407
+   },
+   "commit": null
+  },
+  "bool": {
+   "stage_seconds": {
+    "flag": 89.7,
+    "calibrate": 133.6,
+    "apply": 25.8,
+    "image": 60.2,
+    "selfcal": 75.7
+   },
+   "stage_peak": {
+    "flag": 1.89,
+    "calibrate": 4.45,
+    "apply": 4.86,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 69.0,
+     "read": 2.1,
+     "version_save": 13.71,
+     "write": 4.22
+    },
+    "calibrate": {
+     "apply_read": 2.21,
+     "kernel": 14.31,
+     "read": 10.7,
+     "write": 0.03,
+     "version_save": 6.85
+    },
+    "apply": {
+     "apply_read": 2.21,
+     "version_save": 6.84
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.08,
+     "version_save": 6.9
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.029844344,
+    "run/selfcal/ILTJ153010/final/image-report.json": 0.971483778,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.029844344
+   },
+   "commit": null
+  },
+  "reuse": {
+   "stage_seconds": {
+    "flag": 92.2,
+    "calibrate": 129.5,
+    "apply": 26.9,
+    "image": 60.6,
+    "selfcal": 75.5
+   },
+   "stage_peak": {
+    "flag": 2.16,
+    "calibrate": 4.45,
+    "apply": 5.68,
+    "image": 1.69,
+    "selfcal": 3.3
+   },
+   "phase_seconds": {
+    "flag": {
+     "kernel": 71.32,
+     "read": 2.32,
+     "version_save": 13.81,
+     "write": 4.46
+    },
+    "calibrate": {
+     "apply_read": 1.81,
+     "kernel": 14.41,
+     "read": 10.75,
+     "write": 0.03,
+     "version_save": 6.98
+    },
+    "apply": {
+     "apply_read": 2.11,
+     "version_save": 6.94
+    },
+    "image": {},
+    "selfcal": {
+     "read": 1.05,
+     "version_save": 6.94
+    }
+   },
+   "gemclean_read_seconds": {
+    "run/image/ILTJ153010/image-report.json": 1.066348518,
+    "run/selfcal/ILTJ153010/final/image-report.json": 0.969714231,
+    "run/selfcal/ILTJ153010/round-1/image-report.json": 1.066348518
+   },
+   "commit": null
+  }
+ }
+}

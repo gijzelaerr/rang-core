@@ -20,6 +20,7 @@ writes a version back into the MS's FLAG and FLAG_ROW, in row chunks.
 `load` reads a version back.
 """
 
+import concurrent.futures
 import hashlib
 import os
 import shutil
@@ -27,10 +28,14 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import core, core_ms, core_ms_write, core_profile
+from .. import core, core_fieldcache, core_ms, core_ms_write, core_profile
 
 LIST = "FLAG_VERSION_LIST"
 PARTIAL = ".rang-partial"
+# Issue #467: the most reader threads of a save, and the rows its parts are
+# a multiple of (a version's tile rows, `_create`).
+READ_THREADS = 4
+PART_ROWS = 1024
 
 
 def root(ms):
@@ -67,6 +72,21 @@ def _fsync_dir(path):
         pass
     finally:
         os.close(fd)
+
+
+def _fsync_tree(path):
+    """fsync every file of the table at `path` (its tile files, `table.dat`,
+    `table.lock`, `table.info`, ...), then its directories (issue #467: a
+    version is durable before it is renamed into place and listed)."""
+    path = Path(path)
+    for p in sorted(path.rglob("*")):
+        if p.is_file():
+            # Windows' fsync (_commit) needs a handle open for writing.
+            with open(p, "rb" if os.name == "posix" else "rb+") as fh:
+                os.fsync(fh.fileno())
+    for d in sorted((p for p in path.rglob("*") if p.is_dir()), reverse=True):
+        _fsync_dir(d)
+    _fsync_dir(path)
 
 
 def _create(path, name, nrow, nchan, ncorr):
@@ -106,6 +126,12 @@ def _create(path, name, nrow, nchan, ncorr):
         False,
         False,
     )
+    # Issue #467: the version is written under its temporary name, which no
+    # reader opens, so its flushes and close do not fsync `table.lock` (each
+    # fsync waited on the ext4 journal, up to 5 s on a busy host). `save`
+    # fsyncs all its files once, before the rename. The bytes are the same.
+    if hasattr(writer, "set_sync"):
+        writer.set_sync(False)
     return core_ms_write.Table(path, _writer=writer)
 
 
@@ -185,38 +211,79 @@ def save(
         return final
     shutil.rmtree(partial, ignore_errors=True)
 
-    # Issue #249: the MS's FLAG is read once, through one reader; the read-back
-    # below compares the version with a digest of each chunk as written.
-    digests = []
-    t = _create(partial, name, nrow, nchan, ncorr)
-    reader = None if given else core_ms.open_table(ms)
+    # Issue #249: the MS's FLAG is read once; the read-back below compares the
+    # version with a digest of each part as written. Issue #467: the reads
+    # (the MS's chunks and the read-back) and the digests run on up to
+    # READ_THREADS threads, each chunk read in row parts, the next chunk read
+    # while this one is written. The puts and flushes are the same as before,
+    # in order, on this thread. With one thread, or inside a field cache
+    # (`core_fieldcache`, issue #79), everything runs here, the MS read
+    # through one reader.
+    workers = 1 if given or core_fieldcache._ACTIVE else _threads()
+    pool = concurrent.futures.ThreadPoolExecutor(workers) if workers > 1 else _Now()
+    reader = None
+
+    def read(start, n):
+        if reader is not None or given:
+            return source(start, n, reader)
+        return _read(ms, start, n)  # a reader per part, on its own thread
+
+    def fetch(start, n):
+        return [(s, m, pool.submit(read, s, m)) for s, m in _parts(start, n, workers)]
+
+    digests = []  # (start, n, digest) of each part as written
     try:
-        for start, n in spans(nrow, chunk_rows):
-            f, r = source(start, n, reader)
-            if f.shape[1:] != (nchan, ncorr):
-                raise ValueError(
-                    f"rows {start}-{start + n - 1}: FLAG cells {f.shape[1:]} differ "
-                    f"from row 0's {(nchan, ncorr)}; a flag version needs one shape"
-                )
-            digests.append(_digest(f, r))
-            t.putcol("FLAG", f, start)
-            t.putcol("FLAG_ROW", r, start)
-            t.flush()
-            del f, r
-            if on_chunk is not None:
-                on_chunk(start, n)
+        t = _create(partial, name, nrow, nchan, ncorr)
+        try:
+            if not given and workers == 1:
+                reader = core_ms.open_table(ms)
+            chunks = spans(nrow, chunk_rows)
+            ahead = None
+            for i, (start, n) in enumerate(chunks):
+                if ahead is None:
+                    ahead = fetch(start, n)
+                parts = [(s, m, x.result()) for s, m, x in ahead]
+                for s, m, (f, _) in parts:
+                    if f.shape[1:] != (nchan, ncorr):
+                        raise ValueError(
+                            f"rows {s}-{s + m - 1}: FLAG cells {f.shape[1:]} differ "
+                            f"from row 0's {(nchan, ncorr)}; a flag version needs "
+                            "one shape"
+                        )
+                if len(parts) == 1:
+                    f, r = parts[0][2]
+                else:
+                    f = np.concatenate([p[2][0] for p in parts])
+                    r = np.concatenate([p[2][1] for p in parts])
+                cuts = [(s, m, slice(s - start, s - start + m)) for s, m, _ in parts]
+                del parts
+                # The next chunk is read while this one is written (threads only:
+                # one thread keeps one chunk in memory, as before).
+                ahead = None
+                if workers > 1 and i + 1 < len(chunks):
+                    ahead = fetch(*chunks[i + 1])
+                sums = [(s, m, pool.submit(_digest, f[c], r[c])) for s, m, c in cuts]
+                t.putcol("FLAG", f, start)
+                t.putcol("FLAG_ROW", r, start)
+                t.flush()
+                digests.extend((s, m, d.result()) for s, m, d in sums)
+                del f, r, sums
+                if on_chunk is not None:
+                    on_chunk(start, n)
+        finally:
+            if reader is not None:
+                reader.close()
+            t.close()
+        # Read back and compare before the version counts as saved.
+        differs = _read_back(partial, nrow, digests, pool)
     finally:
-        if reader is not None:
-            reader.close()
-        t.close()
-
-    def same_as_written(start, n, f, r):
-        return _digest(f, r) == digests[start // max(1, int(chunk_rows))]
-
-    # Read back and compare before the version counts as saved.
-    differs = _differs(partial, nrow, same_as_written, chunk_rows)
+        pool.shutdown(wait=True, cancel_futures=True)
     if differs:
         raise RuntimeError(f"flag version {name}: {differs}")
+    # Issue #467: the version's files reach the disk once, here, before the
+    # rename (they were never fsynced before; the writer's per-flush fsync of
+    # `table.lock` is off, `_create`).
+    _fsync_tree(partial)
     os.replace(partial, final)
     _fsync_dir(top)
     _list(top, name, comment)
@@ -232,6 +299,76 @@ def _digest(flag, flag_row):
         h.update(repr(a.shape).encode())
         h.update(np.packbits(a, axis=None).data)
     return h.digest()
+
+
+def _threads():
+    """Reader threads of a save: `RAYON_NUM_THREADS` (the host's CPUs
+    without it), at most READ_THREADS."""
+    try:
+        n = int(os.environ.get("RAYON_NUM_THREADS") or 0)
+    except ValueError:
+        n = 0
+    return max(1, min(READ_THREADS, n or os.cpu_count() or 1))
+
+
+def _parts(start, n, k):
+    """[(start, n)] of rows `start` to `start + n - 1` in at most `k` parts,
+    each but the last a multiple of PART_ROWS rows."""
+    step = -(-n // max(1, k))
+    step = -(-step // PART_ROWS) * PART_ROWS
+    return [(start + s, m) for s, m in spans(n, step)]
+
+
+class _Now:
+    """An executor that runs each call at once, on the calling thread."""
+
+    def submit(self, fn, *args):
+        future = concurrent.futures.Future()
+        try:
+            future.set_result(fn(*args))
+        except BaseException as exc:  # noqa: BLE001 - raised again by result()
+            future.set_exception(exc)
+        return future
+
+    def shutdown(self, wait=True, cancel_futures=False):
+        pass
+
+
+def _read(path, start, n):
+    """FLAG and FLAG_ROW of rows `start` to `start + n - 1` of the table at
+    `path`, through a reader of the calling thread's own (a reader is not
+    shared between threads)."""
+    with core_ms.open_table(path) as t:
+        return t.getcol("FLAG", start, n), t.getcol("FLAG_ROW", start, n)
+
+
+def _read_back(path, nrow, digests, pool):
+    """Why the version table at `path` does not hold `nrow` rows whose parts
+    have `digests` [(start, n, digest)], or ''; the parts are read and
+    digested on `pool`."""
+    try:
+        v = core_ms.open_table(path)
+    except (OSError, ValueError, RuntimeError) as exc:  # not this version
+        return f"{path} cannot be read ({exc})"
+    with v:
+        if v.nrows != nrow:
+            return f"{v.nrows} rows, expected {nrow}"
+
+    def same(start, n, digest):
+        return _digest(*_read(path, start, n)) == digest
+
+    checks = [(s, m, pool.submit(same, s, m, d)) for s, m, d in digests]
+    try:
+        for s, m, check in checks:
+            if not check.result():
+                return (
+                    f"rows {s}-{s + m - 1} read back differently from what was written"
+                )
+    finally:
+        for _, _, check in checks:
+            check.cancel()
+        concurrent.futures.wait([c for _, _, c in checks])
+    return ""
 
 
 def _differs(path, nrow, same, chunk_rows):

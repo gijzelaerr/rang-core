@@ -1,0 +1,72 @@
+{
+ "label": "m-dev-smoke-quiet",
+ "ms": "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms",
+ "chunk_rows": 1048576,
+ "runs": [
+  {
+   "rep": 0,
+   "wall": 7.792261774186045,
+   "cpu": 2.8131689150000003,
+   "main_cpu": 2.580946223,
+   "mem_before_kB": {
+    "Dirty": 836308,
+    "Writeback": 0
+   },
+   "load": [
+    "8.52",
+    "11.77",
+    "11.55"
+   ],
+   "parts": {
+    "create": [
+     1,
+     0.2786
+    ],
+    "differs": [
+     1,
+     0.8366
+    ],
+    "digest": [
+     2,
+     0.429
+    ],
+    "flush": [
+     1,
+     4.4148
+    ],
+    "fsync_dir": [
+     2,
+     0.0309
+    ],
+    "getcol": [
+     5,
+     2.065
+    ],
+    "list": [
+     1,
+     0.0221
+    ],
+    "os.fsync": [
+     3,
+     0.045
+    ],
+    "os.replace": [
+     1,
+     0.0003
+    ],
+    "putcol": [
+     2,
+     0.4324
+    ],
+    "rmtree": [
+     1,
+     0.0001
+    ],
+    "w.close": [
+     1,
+     0.0022
+    ]
+   }
+  }
+ ]
+}
