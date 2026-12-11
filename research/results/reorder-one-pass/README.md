@@ -225,5 +225,30 @@ receipts in `nash-merge/`). Cut timings.
 - `cargo test --release --lib` in `core/` on `b8d03d19` (nash): 422 passed,
   3 ignored (`nash-merge/unit-merge.log`).
 - `tools/check_all.py --quick` on `4adfdf7f` (nash): PASS in 1,992 s (core 423 passed, pytest 2,584 passed, gain-hash and output-hash gates PASS).
-- The nash run root `~/rang-data/outputs/20261210-reorder-one-pass-2` was
-  deleted after these receipts were copied.
+- Windows `4adfdf7f` log: `nash-merge/memtest-windows-4adfdf7f.log`.
+
+### 6.1 Third merge: `d7ffd20f` takes `b9daa170` (2026-12-11)
+
+`origin/main` had moved to `b9daa170` (#461: Bool tiled reads in
+`core/src/ms.rs`, which GeMClean's FLAG read goes through; #484). The merge
+touched no GeMClean code; the round above was repeated on it: main `b9daa170`
+against merge `d7ffd20f`, same settings (`nash-merge-3.sh`, receipts in
+`nash-merge-3/`, cut timings).
+
+| configuration | read (s), main -> merge | GeMClean wall (s) | peak RSS (GB) | FITS vs main-1 |
+| --- | --- | --- | --- | --- |
+| IQUV joined, `-reorder` | 7.29 / 5.35 -> 4.50 / 4.39 | 98.5 / 95.9 -> 98.6 / 95.6 | 1.437 / 1.434 -> 1.445 / 1.456 | 51 equal, every run |
+| `-pol I`, `-no-reorder` | 1.37 / 0.71 -> 0.92 / 0.70 | 29.6 / 28.8 -> 31.2 / 29.1 | 1.808 / 1.807 -> 1.807 / 1.816 | 15 equal, every run |
+| IQUV not joined, `-reorder` | 7.27 / 6.99 -> 6.53 / 6.49 | 103.3 / 103.1 -> 102.6 / 101.6 | 1.483 / 1.486 -> 1.470 / 1.489 | 51 equal, every run |
+
+`gemclean_memory` peak heap (bytes): main `b9daa170` `-reorder` 106,006,274,
+`-no-reorder` 353,966,047 (4 of 4 pass); merge `d7ffd20f` 53,887,016 and
+353,966,047 (5 of 5, nash); Windows (glacier, shared 4) 57,921,967 and
+356,063,002 (5 of 5). Main's `-reorder` peak moved 99.1 -> 106.0 MB between
+`c872c33e` and `b9daa170` (not this branch's change; not investigated).
+
+`tools/check_all.py --quick` on `d7ffd20f` (nash): PASS in 1,962 s (core 426
+passed, pytest 2,584 passed, gain-hash and output-hash gates PASS).
+
+Both nash run roots (`~/rang-data/outputs/20261210-reorder-one-pass-2`,
+`20261211-reorder-one-pass-3`) were deleted after these receipts were copied.

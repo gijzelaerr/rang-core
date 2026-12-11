@@ -43,8 +43,8 @@ the release notes are the section of this file for that version.
   least 256). dev-smoke field 3, `-pol IQUV -join-polarizations`, 1536², `-j 8`: read 5.63-5.86 -> 4.48-4.80 s, wall
   within noise, peak RSS +5-21 MB; memory test `-reorder` peak heap 121.9 -> 58.9 MB (bound 227 MB); every FITS
   byte-identical, `-pol I` and the MF case included (cut timings, nash; `research/results/reorder-one-pass/README.md`).
-  With #464 merged: `-reorder` peak heap 99.1 -> 53.9 MB against main (nash), FITS byte-identical in 12 interleaved
-  runs.
+  With #464 and #461 merged: `-reorder` peak heap 106.0 -> 53.9 MB against main `b9daa170` (nash), FITS
+  byte-identical in 12 interleaved runs.
 - Calibrate, KCROSS and Xf (issue #484): the accumulation runs in parallel over 64-channel blocks instead of over
   solution intervals, which at `solint: inf` are one or two, so it ran on one or two threads. Each channel still
   sums its rows in their order: solutions are bit-identical (dev-cal `differences: []`, 3 pairs). Kernel on
