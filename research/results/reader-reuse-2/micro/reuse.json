@@ -1,0 +1,223 @@
+{
+ "ms": "/home/gijs/rang-data/outputs/20261210-reader-reuse-2/micro/dev-smoke.ms",
+ "nrows": 298809,
+ "nchan": 256,
+ "patterns": {
+  "range": {
+   "warm_runs": [
+    {
+     "wall": 3.029,
+     "user": 0.167,
+     "sys": 2.862,
+     "minflt": 971810,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    },
+    {
+     "wall": 3.029,
+     "user": 0.176,
+     "sys": 2.853,
+     "minflt": 972564,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    },
+    {
+     "wall": 3.021,
+     "user": 0.131,
+     "sys": 2.89,
+     "minflt": 971790,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    }
+   ],
+   "cold": {
+    "wall": 3.028,
+    "user": 0.174,
+    "sys": 2.854,
+    "minflt": 972997,
+    "bytes": 3977745408,
+    "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+   }
+  },
+  "rows": {
+   "warm_runs": [
+    {
+     "wall": 3.168,
+     "user": 0.224,
+     "sys": 2.943,
+     "minflt": 675951,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    },
+    {
+     "wall": 3.149,
+     "user": 0.229,
+     "sys": 2.92,
+     "minflt": 674033,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    },
+    {
+     "wall": 3.134,
+     "user": 0.194,
+     "sys": 2.94,
+     "minflt": 673923,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    }
+   ],
+   "cold": {
+    "wall": 3.125,
+    "user": 0.209,
+    "sys": 2.916,
+    "minflt": 674576,
+    "bytes": 2753823744,
+    "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+   }
+  },
+  "flag_range": {
+   "warm_runs": [
+    {
+     "wall": 0.237,
+     "user": 0.072,
+     "sys": 0.164,
+     "minflt": 74000,
+     "bytes": 305980416,
+     "sha256": "13c533c0d5525bc88be4fa454c32debb06a21de4e150997fb28370ab14b06e1c"
+    },
+    {
+     "wall": 0.238,
+     "user": 0.078,
+     "sys": 0.16,
+     "minflt": 74000,
+     "bytes": 305980416,
+     "sha256": "13c533c0d5525bc88be4fa454c32debb06a21de4e150997fb28370ab14b06e1c"
+    },
+    {
+     "wall": 0.238,
+     "user": 0.077,
+     "sys": 0.161,
+     "minflt": 74000,
+     "bytes": 305980416,
+     "sha256": "13c533c0d5525bc88be4fa454c32debb06a21de4e150997fb28370ab14b06e1c"
+    }
+   ],
+   "cold": {
+    "wall": 0.233,
+    "user": 0.079,
+    "sys": 0.154,
+    "minflt": 74586,
+    "bytes": 305980416,
+    "sha256": "13c533c0d5525bc88be4fa454c32debb06a21de4e150997fb28370ab14b06e1c"
+   }
+  },
+  "flag_rows": {
+   "warm_runs": [
+    {
+     "wall": 0.283,
+     "user": 0.102,
+     "sys": 0.181,
+     "minflt": 74803,
+     "bytes": 305980416,
+     "sha256": "cf9e01c234aa84516b931388ab0bd2d657dd3983d399bbe4d2d84401eee72ef2"
+    },
+    {
+     "wall": 0.284,
+     "user": 0.098,
+     "sys": 0.187,
+     "minflt": 76153,
+     "bytes": 305980416,
+     "sha256": "cf9e01c234aa84516b931388ab0bd2d657dd3983d399bbe4d2d84401eee72ef2"
+    },
+    {
+     "wall": 0.282,
+     "user": 0.096,
+     "sys": 0.185,
+     "minflt": 74886,
+     "bytes": 305980416,
+     "sha256": "cf9e01c234aa84516b931388ab0bd2d657dd3983d399bbe4d2d84401eee72ef2"
+    }
+   ],
+   "cold": {
+    "wall": 0.284,
+    "user": 0.095,
+    "sys": 0.189,
+    "minflt": 76254,
+    "bytes": 305980416,
+    "sha256": "cf9e01c234aa84516b931388ab0bd2d657dd3983d399bbe4d2d84401eee72ef2"
+   }
+  },
+  "range_reuse": {
+   "warm_runs": [
+    {
+     "wall": 1.438,
+     "user": 0.165,
+     "sys": 1.273,
+     "minflt": 8363,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    },
+    {
+     "wall": 1.438,
+     "user": 0.165,
+     "sys": 1.273,
+     "minflt": 3993,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    },
+    {
+     "wall": 1.473,
+     "user": 0.164,
+     "sys": 1.309,
+     "minflt": 20370,
+     "bytes": 3977745408,
+     "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+    }
+   ],
+   "cold": {
+    "wall": 1.515,
+    "user": 0.176,
+    "sys": 1.34,
+    "minflt": 41883,
+    "bytes": 3977745408,
+    "sha256": "8c3995ced50013e84f74f8799c5d90a105600dda4721ee733f13011a345376bf"
+   }
+  },
+  "rows_reuse": {
+   "warm_runs": [
+    {
+     "wall": 1.99,
+     "user": 0.193,
+     "sys": 1.797,
+     "minflt": 1,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    },
+    {
+     "wall": 1.965,
+     "user": 0.219,
+     "sys": 1.745,
+     "minflt": 0,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    },
+    {
+     "wall": 1.99,
+     "user": 0.22,
+     "sys": 1.769,
+     "minflt": 33089,
+     "bytes": 2753823744,
+     "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+    }
+   ],
+   "cold": {
+    "wall": 2.151,
+    "user": 0.204,
+    "sys": 1.947,
+    "minflt": 85623,
+    "bytes": 2753823744,
+    "sha256": "19c3bcb2094f95ddff09d7df7d582f54799c6cf50dbd9dc73623447543d11cdd"
+   }
+  }
+ }
+}

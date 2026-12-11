@@ -1,0 +1,25 @@
+## root-fmt
+## core-fmt
+## ext-fmt
+## ruff
+All checks passed!
+## ruff-format
+## diff-check
+## root-build
+## root-test
+test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.49s
+## root-clippy
+## core-build
+## core-test
+test result: ok. 421 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 113.71s
+## core-clippy
+## ext-build
+## ext-clippy
+## pytest
+2570 passed, 81 skipped, 297 warnings in 281.41s (0:04:41)
+## gain-hashes
+gain-hash gate: PASS (3.29 s, archive /home/gijs/rang-data/outputs)
+## output-hashes
+output-hash gate: PASS (42.0 s, linux-x86_64, reference 6052f6ab on nash)
+## overall: PASS
+check_all: PASS in 1978 s (lock wait excluded); log /home/gijs/Worktrees/rang/crosshand-par/outputs/check/20261210T201025Z-quick.log
