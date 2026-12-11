@@ -24,7 +24,15 @@ from rang import cal_chain, core_fieldcache
 _DIR = os.environ.get("GATHERLOG_DIR")
 _state = {"step": "-"}
 _out = None
-_SKIP = ("core_fieldcache", "core_ms", "core_ms_write", "core_chunks", "core_writeback", "gatherlog")
+_SKIP = (
+    "core_profile",
+    "core_fieldcache",
+    "core_ms",
+    "core_ms_write",
+    "core_chunks",
+    "core_writeback",
+    "gatherlog",
+)
 
 
 def _write(rec):
@@ -54,25 +62,26 @@ _FC = core_fieldcache.FieldCache
 _orig_gather = _FC._gather
 
 
-def _gather(self, col, idx, chans):
+def _gather(self, col, idx, chans, *rest):
     s = np.sort(np.asarray(idx))
     runs = len(self._runs(s))
     reordered = bool(len(idx) > 1 and np.any(np.diff(idx) <= 0))
     t0 = time.perf_counter()
-    out = _orig_gather(self, col, idx, chans)
+    out = _orig_gather(self, col, idx, chans, *rest)
     sec = time.perf_counter() - t0
     cut = None if chans is None else [chans.start, chans.stop, chans.step]
     _write(
         {
             "kind": "gather",
             "column": col.path.stem,
-            "rows": int(len(idx)),
+            "rows": len(idx),
             "runs": runs,
             "reordered": reordered,
             "chans": cut,
             "nchan": int(col.cell[0]) if col.cell else 0,
             "bytes": int(out.nbytes),
             "contiguous": bool(out.flags.c_contiguous),
+            "view": not out.flags.writeable,
             "seconds": sec,
             "callers": _callers(),
         }
@@ -88,10 +97,18 @@ def _logged(meth, kind):
 
     def wrapper(self, name, *args, **kwargs):
         col = self._cols.get(name)
-        rec = {"kind": kind, "column": name, "cached": bool(col is not None and col.filled)}
+        rec = {
+            "kind": kind,
+            "column": name,
+            "cached": bool(col is not None and col.filled),
+        }
         if args:
             values = args[-1]
-            rec["rows"] = int(getattr(values, "shape", [0])[0]) if hasattr(values, "shape") else None
+            rec["rows"] = (
+                int(getattr(values, "shape", [0])[0])
+                if hasattr(values, "shape")
+                else None
+            )
         out = orig(self, name, *args, **kwargs)
         if kind == "deferred":
             rec["taken"] = bool(out)
@@ -110,7 +127,14 @@ _orig_deferred = _FC.deferred
 
 def _deferred(self, table, name, start, values):
     out = _orig_deferred(self, table, name, start, values)
-    _write({"kind": "deferred", "column": name, "rows": int(values.shape[0]), "taken": bool(out)})
+    _write(
+        {
+            "kind": "deferred",
+            "column": name,
+            "rows": int(values.shape[0]),
+            "taken": bool(out),
+        }
+    )
     return out
 
 

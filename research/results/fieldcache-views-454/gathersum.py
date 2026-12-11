@@ -32,15 +32,26 @@ def main(directory):
         return r["runs"] == 1 and not r["reordered"] and whole
 
     def line(label, rs):
-        n, gb, s = len(rs), sum(r["bytes"] for r in rs) / 1e9, sum(r["seconds"] for r in rs)
+        n, gb, s = (
+            len(rs),
+            sum(r["bytes"] for r in rs) / 1e9,
+            sum(r["seconds"] for r in rs),
+        )
         return f"{label:<44} {n:>6} {gb:>9.2f} {s:>8.1f}"
 
     print(f"{'':<44} {'reads':>6} {'GB':>9} {'s':>8}")
     print(line("all", g))
     print(line("  view possible (1 run, all channels)", [r for r in g if viewable(r)]))
-    print(line("  channel cut", [r for r in g if r["chans"] is not None and not viewable(r)]))
+    print(
+        line(
+            "  channel cut",
+            [r for r in g if r["chans"] is not None and not viewable(r)],
+        )
+    )
     print(line("  out of order", [r for r in g if r["reordered"]]))
     print(line("  several runs", [r for r in g if r["runs"] > 1]))
+    if any("view" in r for r in g):
+        print(line("  served as views (branch)", [r for r in g if r.get("view")]))
     print("\nper step (all | view possible)")
     by = collections.defaultdict(list)
     for r in g:

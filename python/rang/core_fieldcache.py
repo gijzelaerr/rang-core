@@ -122,7 +122,11 @@ class _Column:
         """Slots `first` to `first + n` as a read-only array mapped from the
         file (issue #454); the map lives as long as the array."""
         mm = np.memmap(
-            self.path, self.dtype, "r", offset=first * self.row_bytes, shape=(n, *self.cell)
+            self.path,
+            self.dtype,
+            "r",
+            offset=first * self.row_bytes,
+            shape=(n, *self.cell),
         )
         self.viewed = True
         return np.asarray(mm)

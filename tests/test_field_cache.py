@@ -237,4 +237,3 @@ def test_views_are_read_only_and_keep_their_values_across_writes(src, tmp_path):
         directory = c.directory
         del data, whole, flag
     assert not directory.exists()
-

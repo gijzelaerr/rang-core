@@ -20,6 +20,9 @@ R=$HOME/rang-data/outputs/20261211-fieldcache-views-454
 LOCK=(python3 "$HOME/Github/rang/tools/heavy_lock.py" run)
 NICE=(nice -n 19 ionice -c3)
 export UV_INDEX_URL=https://pypi.org/simple
+# Copies, not hard links into uv's cache: `overlay` writes into the installed
+# package (a hard link once made it write into the cache and venv-main).
+export UV_LINK_MODE=copy
 el() { python3 -c "print(round($(date +%s.%N) - $1, 1))"; }
 case $1 in
 src)
@@ -29,6 +32,11 @@ src)
   [ -z "$bundle" ] || git -C "$R/src-$arm" fetch -q "$R/$bundle" fieldcache-views-454
   git -C "$R/src-$arm" checkout -q "$commit"
   echo "SRC $arm $(git -C "$R/src-$arm" rev-parse HEAD)" ;;
+venv)  # venv <arm>: a venv from the arm's existing wheel
+  arm=$2; [ ! -e "$R/venv-$arm" ] || { echo "$R/venv-$arm exists"; exit 1; }
+  uv venv -q --python 3.12 "$R/venv-$arm"
+  uv pip install -q --python "$R/venv-$arm/bin/python" "$R"/wheel-$arm/*.whl pyyaml
+  echo "VENV $arm" ;;
 build)
   arm=$2
   for d in venv wheel; do [ ! -e "$R/$d-$arm" ] || { echo "$R/$d-$arm exists"; exit 1; }; done
@@ -44,7 +52,7 @@ overlay)
   uv venv -q --python 3.12 "$R/venv-branch"
   uv pip install -q --python "$R/venv-branch/bin/python" "$R"/wheel-main/*.whl pyyaml
   site=$("$R/venv-branch/bin/python" -c "import rang, os; print(os.path.dirname(rang.__file__))")
-  cp "$R"/src-branch/python/rang/*.py "$site/"
+  cp --remove-destination "$R"/src-branch/python/rang/*.py "$site/"
   (cd "$site" && sha256sum core_fieldcache.py) > "$R/overlay.sha"
   echo "OVERLAY $(git -C "$R/src-branch" rev-parse HEAD) into $site" ;;
 prof)
