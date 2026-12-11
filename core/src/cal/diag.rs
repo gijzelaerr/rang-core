@@ -1212,7 +1212,11 @@ fn reference_params(interval: &mut [Snapshot], r: usize) {
 /// their count; per gain and hand `hess = sum w |dV/dg|^2`;
 /// `k2 = chi2 / max(2 (nWt - nParOK), 1)`, `err = 1 / sqrt(hess / k2 / 2)`,
 /// `snr = |g| / err` (9999999 when `err` is 0). Gains flagged in `flags`
-/// are not OK and get SNR 0. Returns `(snr, err)`, `ngains * 2` each.
+/// are not OK and get SNR 0; so does a hand of an unflagged gain whose
+/// `hess` is 0 (issue #501: `VisCalSolver2::solveGradHess` sets `parOK`
+/// false where `hess == 0`, `formSolveSNR` leaves SNR 0 for a parameter not
+/// OK), and such a hand is not counted in `nParOK`. Returns `(snr, err)`,
+/// `ngains * 2` each.
 pub fn solution_statistics(
     problem: &Problem,
     gains: &[[C64; 2]],
@@ -1268,12 +1272,17 @@ pub fn solution_statistics(
                     hess[q][h] += w * (g[p][h] * m[k]).norm2();
                 }
             }
-            let nparok = 2 * f.iter().filter(|&&x| x == 0).count();
+            // CASA's nParOK after solveGradHess: unflagged hands with a
+            // nonzero Hessian.
+            let nparok = (0..width)
+                .filter(|&a| f[a] == 0)
+                .map(|a| hess[a].iter().filter(|&&x| x != 0.).count())
+                .sum::<usize>();
             let ndof = (2 * nwt.saturating_sub(nparok)).max(1);
             let k2 = chi2 / ndof as f64;
             for a in 0..width {
                 for h in 0..2 {
-                    if f[a] != 0 {
+                    if f[a] != 0 || hess[a][h] == 0. {
                         continue;
                     }
                     let e = if hess[a][h] > 0. {
@@ -1708,6 +1717,53 @@ mod tests {
                 assert!((g[h] - w[h]).norm2().sqrt() < 1e-6);
             }
         }
+    }
+
+    /// Issue #501: a live hand with a zero Hessian (no model on any of its
+    /// baselines) gets SNR 0 and error 0 (CASA: not OK), not 9999999, and
+    /// leaves `nParOK`; the other hands keep a finite SNR.
+    #[test]
+    fn a_zero_hessian_hand_has_snr_zero() {
+        let mut s = sim(5, 1, 8, 0.01, false);
+        for row in 0..s.nrow {
+            if s.a1[row] == 2 || s.a2[row] == 2 {
+                for ch in 0..s.nchan {
+                    let cell = row * s.nchan + ch;
+                    s.model[8 * cell] = 0.;
+                    s.model[8 * cell + 1] = 0.;
+                }
+            }
+        }
+        let flags = vec![0i8; s.nant];
+        let (snr, err) = solution_statistics(&problem(&s), &s.truth, &flags).unwrap();
+        assert_eq!((snr[4], err[4]), (0., 0.));
+        for (i, (&x, &e)) in snr.iter().zip(&err).enumerate() {
+            if i != 4 {
+                assert!(x > 1. && x < 9_999_999. && e > 0., "{i} {x} {e}");
+            }
+        }
+        // nParOK is 9 of the 10 hands: the other SNRs follow from
+        // k2 = chi2 / (2 (nWt - 9)).
+        let (mut chi2, mut nwt, mut hess) = (0f64, 0usize, 0f64);
+        for row in 0..s.nrow {
+            let (p, q) = (s.a1[row] as usize, s.a2[row] as usize);
+            for ch in 0..s.nchan {
+                let cell = row * s.nchan + ch;
+                let d = jones::from_f32(&s.data[8 * cell..8 * cell + 8]);
+                let m = jones::from_f32(&s.model[8 * cell..8 * cell + 8]);
+                for (h, k) in [(0usize, 0usize), (1, 3)] {
+                    let v = s.truth[p][h] * m[k] * s.truth[q][h].conj();
+                    chi2 += (d[k] - v).norm2();
+                    nwt += 1;
+                    if p == 0 && h == 0 {
+                        hess += (m[k] * s.truth[q][h].conj()).norm2();
+                    }
+                }
+            }
+        }
+        let k2 = chi2 / (2 * (nwt - 9)) as f64;
+        let want = (1. / (hess / k2 / 2.).sqrt()) as f32;
+        assert!((err[0] - want).abs() <= 1e-6 * want, "{} {want}", err[0]);
     }
 
     #[test]
