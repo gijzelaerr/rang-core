@@ -1,0 +1,70 @@
+tree e9142738f76b95e5e51795d50105333ed018cafa head bf132f33
+check_all: /home/gijs/.local/bin/uv pip install --python /home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python --index-url https://pypi.org/simple ruff==0.17.3
+Resolved 1 package in 283ms
+Installed 1 package in 35ms
+ + ruff==0.17.3
+check_all: already inside a heavy-lock hold (8 slots, 16 GB, RANG_HEAVY_LOCK_HELD); running without queueing again (do not wrap check_all, it locks itself)
+check_all: log /home/gijs/Worktrees/rang/apply-calwt-fast-check/outputs/check/20261211T075650Z-quick.log
+## root-fmt
+## core-fmt
+## ext-fmt
+## ruff
+All checks passed!
+## ruff-format
+696 files already formatted
+## diff-check
+## root-build
+## root-test
+test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.51s
+## root-clippy
+## core-build
+## core-test
+test result: ok. 422 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 110.12s
+## core-clippy
+## ext-build
+/home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python: No module named maturin
+FAILED: env RUSTUP_TOOLCHAIN=1.93 .venv/bin/maturin develop --release --offline --locked -q
+## ext-clippy
+## pytest
+ERROR tests/test_d3_notebooks.py::test_notebook_07_executes_with_switches_off
+425 failed, 1047 passed, 108 skipped, 50 warnings, 201 errors in 186.05s (0:03:06)
+FAILED: bash -c set -o pipefail; .venv/bin/python -m pytest -q 2>&1 | tail -2
+## gain-hashes
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/gain_hash_gate.py", line 200, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/gain_hash_gate.py", line 171, in main
+    got = {"slice_original": slice_original(root), "fixture_D": fixture(root)}
+                             ~~~~~~~~~~~~~~^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/gain_hash_gate.py", line 109, in slice_original
+    from rang import core_campaign_array as cca
+ModuleNotFoundError: No module named 'rang'
+FAILED: .venv/bin/python tools/gain_hash_gate.py
+## output-hashes
+Traceback (most recent call last):
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 579, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 517, in main
+    got, seconds = hashes(Path(tmp) / "run")
+                   ~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 376, in hashes
+    for stage, wall, items in run_chain(work, threads, processes):
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 339, in run_chain
+    ms = generate(work)
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 314, in generate
+    _call(cmd, work / "generate.log", dict(os.environ))
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gijs/Worktrees/rang/apply-calwt-fast-check/tools/output_hash_gate.py", line 330, in _call
+    raise RuntimeError(f"{' '.join(map(str, cmd))} exited {rc}:\n{tail}")
+RuntimeError: /home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python -m rang.simtruth_ms generate small /tmp/rang-output-hashes-_ne88x_9/run --workers 2 exited 1:
+/home/gijs/Worktrees/rang/apply-calwt-fast-check/.venv/bin/python: Error while finding module specification for 'rang.simtruth_ms' (ModuleNotFoundError: No module named 'rang')
+
+FAILED: .venv/bin/python tools/output_hash_gate.py
+GPU parity: not run (core-test-gpu not selected)
+## overall: FAIL
+linux leg: not needed, pytest ran the Linux-only tests above
+check_all: FAIL in 1484 s (lock wait excluded); log /home/gijs/Worktrees/rang/apply-calwt-fast-check/outputs/check/20261211T075650Z-quick.log
+rc 1 wall 1489 s

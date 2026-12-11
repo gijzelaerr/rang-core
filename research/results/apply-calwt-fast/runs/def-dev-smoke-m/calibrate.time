@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/apply-calwt-fast-main/.venv/bin/rang-core calibrate /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/def-dev-smoke-m/dev-smoke.yaml /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/def-dev-smoke-m/dev-smoke.ms --run-dir /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/def-dev-smoke-m/run"
+	User time (seconds): 523.35
+	System time (seconds): 39.73
+	Percent of CPU this job got: 480%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:57.23
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4664088
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 12223020
+	Voluntary context switches: 5408
+	Involuntary context switches: 1515
+	Swaps: 0
+	File system inputs: 464
+	File system outputs: 18286440
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
