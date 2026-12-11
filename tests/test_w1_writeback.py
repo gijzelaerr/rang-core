@@ -93,6 +93,36 @@ def test_existing_columns_are_kept_and_backup_not_retaken(ms):
         assert np.all(t.getcol("CORRECTED_DATA", 0, 10) == 3 + 1j)
 
 
+def _tiled_headers(ms):
+    """{name: (file id, bytes)} of the tiled managers' header files."""
+    out = {}
+    for p in sorted(Path(ms).glob("table.f*")):
+        if "_" not in p.name and b"Tiled" in p.read_bytes()[:64]:
+            out[p.name] = (os.stat(p).st_ino, p.read_bytes())
+    return out
+
+
+def test_chunk_writes_do_not_replace_unchanged_tiled_headers(ms):
+    """Issue #497: every flush replaced each written tiled manager's header
+    file by a rename, its bytes unchanged; on Windows a process opening the
+    MS meanwhile (a worker of a process pool) could find no header file. A
+    header is now replaced only when its bytes change."""
+    with wb.WriteBack(ms, chunk_rows=10) as w:
+        assert w.ensure_column("CORRECTED_DATA", init="deferred")
+        w.write("CORRECTED_DATA", 0, np.ones((10, 16, 4), np.complex64))
+        w.write_flags(0, np.ones((10, 16, 4), bool))
+        before = _tiled_headers(ms)
+        assert before  # CORRECTED_DATA's at least
+        for start in range(10, 150, 10):
+            w.write("CORRECTED_DATA", start, np.ones((10, 16, 4), np.complex64))
+            w.write_flags(start, np.ones((10, 16, 4), bool))
+            assert _tiled_headers(ms) == before
+        w.initialised("CORRECTED_DATA")
+    with core_ms.open_table(ms) as t:
+        assert np.all(t.getcol("CORRECTED_DATA") == 1)
+        assert t.getcol("FLAG").all()
+
+
 def test_a_version_renamed_but_not_listed_is_listed_on_the_next_save(ms):
     """E5-42 (WB-10): a kill between the rename of `flags.<name>` and its list
     line leaves a complete, unlisted version. The next save of the same flags

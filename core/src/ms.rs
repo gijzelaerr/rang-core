@@ -48,6 +48,17 @@ impl From<std::io::Error> for MsError {
 
 pub type Result<T> = std::result::Result<T, MsError>;
 
+/// `File::open` with the path in the error (issue #497: a bare "os error 2"
+/// did not say which of a table's files was missing).
+fn open_path(path: &Path) -> Result<File> {
+    File::open(path).map_err(|e| MsError(format!("{}: {e}", path.display())))
+}
+
+/// `std::fs::read` with the path in the error (issue #497).
+fn read_path(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| MsError(format!("{}: {e}", path.display())))
+}
+
 fn err<T>(message: impl Into<String>) -> Result<T> {
     Err(MsError(message.into()))
 }
@@ -510,7 +521,7 @@ impl Ssm {
         let col_index = c.block_u32()?;
         c.end(&object);
         let data_file = table.file(seq, "");
-        let header = read_at(&mut File::open(&data_file)?, 0, BUCKET_START as usize)?;
+        let header = read_at(&mut open_path(&data_file)?, 0, BUCKET_START as usize)?;
         let mut h = Cursor::new(&header, !table.little);
         h.magic()?;
         let object = h.start_expect("StandardStMan")?;
@@ -535,7 +546,7 @@ impl Ssm {
         let nr_indices = h.u32()? as usize;
         // The index lives in a chain of buckets; each starts with two copies
         // of its own number (canonical format).
-        let mut file = File::open(&data_file)?;
+        let mut file = open_path(&data_file)?;
         let mut index_bytes = Vec::with_capacity(index_length);
         let mut bucket = first_idx_bucket;
         let mut left = index_length;
@@ -1104,7 +1115,7 @@ impl Ism {
         let _name = c.string()?;
         c.end(&object);
         let data_file = table.file(seq, "");
-        let mut file = File::open(&data_file)?;
+        let mut file = open_path(&data_file)?;
         let header = read_at(&mut file, 0, BUCKET_START as usize)?;
         let mut h = Cursor::new(&header, !table.little);
         h.magic()?;
@@ -1371,7 +1382,7 @@ struct Tsm {
 impl Tsm {
     fn open(table: &TableFiles, seq: u32, kind: &str, columns: &[&ColumnDesc]) -> Result<Self> {
         let header_file = table.file(seq, "");
-        let header = std::fs::read(&header_file)?;
+        let header = read_path(&header_file)?;
         let mut h = Cursor::new(&header, true);
         h.magic()?;
         let outer = h.start_expect(kind)?;
@@ -2758,7 +2769,7 @@ fn lock_sync_rows(dir: &Path) -> Result<Option<u64>> {
     if !path.is_file() {
         return Ok(None);
     }
-    let bytes = std::fs::read(&path)?;
+    let bytes = read_path(&path)?;
     const REQUESTS: usize = (1 + 2 * 32) * 4;
     if bytes.len() < REQUESTS + 4 {
         return Ok(None);

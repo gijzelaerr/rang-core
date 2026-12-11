@@ -52,6 +52,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Table writer (issue #497): a flush no longer replaces a tiled manager's header file (`table.f<N>`, written by a
+  temporary file and a rename) when its bytes are unchanged, which was every flush after a chunk write. On Windows a
+  process opening the MS during that rename could find no file, so a process-pool worker of apply or flag
+  (`data.processes > 1`) failed now and then with `os error 2` (the flaky
+  `test_one_pass_equals_one_call_per_group[2-False-True]`: 6 errors in 1,653 stress iterations before, see
+  `research/results/flaky-applycal-497/`). No bytes change. The reader's errors now name the file it could not open.
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old

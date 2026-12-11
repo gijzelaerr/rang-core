@@ -1,0 +1,90 @@
+iteration 0 done, 3 s, fails 0
+iteration 10 done, 28 s, fails 0
+iteration 20 done, 51 s, fails 0
+iteration 30 done, 73 s, fails 0
+iteration 40 done, 96 s, fails 0
+iteration 50 done, 119 s, fails 0
+iteration 60 done, 151 s, fails 0
+iteration 70 done, 184 s, fails 0
+iteration 80 done, 215 s, fails 0
+iteration 90 done, 251 s, fails 0
+iteration 100 done, 280 s, fails 0
+iteration 110 done, 303 s, fails 0
+iteration 120 done, 328 s, fails 0
+iteration 130 done, 351 s, fails 0
+iteration 140 done, 372 s, fails 0
+iteration 150 done, 396 s, fails 0
+iteration 160 done, 421 s, fails 0
+iteration 170 done, 445 s, fails 0
+iteration 180 done, 469 s, fails 0
+iteration 190 done, 493 s, fails 0
+iteration 200 done, 518 s, fails 0
+iteration 210 done, 540 s, fails 0
+iteration 220 done, 565 s, fails 0
+iteration 230 done, 588 s, fails 0
+iteration 240 done, 612 s, fails 0
+iteration 250 done, 633 s, fails 0
+iteration 260 done, 655 s, fails 0
+iteration 270 done, 677 s, fails 0
+iteration 280 done, 698 s, fails 0
+iteration 290 done, 719 s, fails 0
+iteration 300 done, 739 s, fails 0
+iteration 310 done, 760 s, fails 0
+iteration 320 done, 781 s, fails 0
+iteration 330 done, 802 s, fails 0
+iteration 340 done, 822 s, fails 0
+iteration 350 done, 842 s, fails 0
+iteration 360 done, 860 s, fails 0
+iteration 370 done, 879 s, fails 0
+iteration 380 done, 898 s, fails 0
+iteration 390 done, 918 s, fails 0
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_tasks.py", line 150, in run
+    with core_ms.open_table(spec.ms) as reader:
+         ~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_ms.py", line 165, in open_table
+    return Table(path)
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_ms.py", line 66, in __init__
+    self._table = core.extension().MsTable(str(self.path))
+                  ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+OSError: <work>\b\it394\False\x.ms: io: The system cannot find the file specified. (os error 2)
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\stress497.py", line 86, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\stress497.py", line 50, in main
+    out, cols, tasks = T._run(ms, paths, one_pass, processes, existing, **kw)
+                       ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\tests\test_applycal_groups.py", line 64, in _run
+    applycal.applycal(ms, **g, chunk_rows=7, executor=ex, **kw)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\applycal.py", line 701, in applycal
+    return applycal_groups(
+           ~~~~~~~~~~~~~~~^
+        ms,
+        ^^^
+    ...<13 lines>...
+        executor=executor,
+        ^^^^^^^^^^^^^^^^^^
+    )[0]
+    ^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\applycal.py", line 911, in applycal_groups
+    for part in partials:
+                ^^^^^^^^
+  File "C:\Users\gijsm\Worktrees\rang\flaky-applycal-497\python\rang\core_tasks.py", line 885, in map
+    yield pending.popleft().result()
+          ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\gijsm\AppData\Local\Programs\Python\Python314\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+OSError: <work>\b\it394\False\x.ms: io: The system cannot find the file specified. (os error 2)
