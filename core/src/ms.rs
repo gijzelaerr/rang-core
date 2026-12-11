@@ -338,6 +338,76 @@ impl<'a> Cursor<'a> {
 }
 
 // ---------------------------------------------------------------------------
+// Data files lent by the table writer (#491).
+
+/// Read handles of a table's data files, by path, that the table writer
+/// keeps open between its reads (`ms_write::TableWriter::read_column_slice`).
+/// Opening a file this process has just written costs about 3 ms on Windows
+/// (the real-time scan on open), and a writer that reads back many short
+/// runs paid that on every read; a handle kept open sees every write made
+/// since through the writer's own handle (the same file).
+/// Only files written in place go through it: StandardStMan and
+/// IncrementalStMan data files and tile files, never `table.dat` or a tiled
+/// header (replaced by rename) nor an indirect array file (removed and made
+/// anew). Every reader of these seeks before it reads (`read_at`,
+/// `read_pieces`), so clones sharing a file position are safe.
+#[derive(Default)]
+pub struct OpenFiles(Vec<(PathBuf, File)>);
+
+impl OpenFiles {
+    /// Forget every handle.
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+thread_local! {
+    static OPEN_FILES: std::cell::RefCell<Option<OpenFiles>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` with `files` lent to the reader on this thread: a data file it
+/// opens is a clone of a kept handle, or opened and kept. `files` holds
+/// every handle afterwards, also when `f` fails or panics.
+pub fn with_open_files<R>(files: &mut OpenFiles, f: impl FnOnce() -> R) -> R {
+    struct Back<'a>(&'a mut OpenFiles);
+    impl Drop for Back<'_> {
+        fn drop(&mut self) {
+            if let Some(kept) = OPEN_FILES.with(|cell| cell.borrow_mut().take()) {
+                *self.0 = kept;
+            }
+        }
+    }
+    let lent = std::mem::take(files);
+    OPEN_FILES.with(|cell| *cell.borrow_mut() = Some(lent));
+    let _back = Back(files);
+    f()
+}
+
+/// Open a data file written in place (see `OpenFiles`) for reading.
+fn open_data(path: &Path) -> std::io::Result<File> {
+    OPEN_FILES.with(|cell| match cell.borrow_mut().as_mut() {
+        None => File::open(path),
+        Some(files) => {
+            if let Some((_, f)) = files.0.iter().find(|(p, _)| p == path) {
+                return f.try_clone();
+            }
+            let file = File::open(path)?;
+            files.0.push((path.to_path_buf(), file.try_clone()?));
+            Ok(file)
+        }
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Byte helpers for the data files.
 
 /// Read `n` bytes at `offset` of `file`.
@@ -510,7 +580,7 @@ impl Ssm {
         let col_index = c.block_u32()?;
         c.end(&object);
         let data_file = table.file(seq, "");
-        let header = read_at(&mut File::open(&data_file)?, 0, BUCKET_START as usize)?;
+        let header = read_at(&mut open_data(&data_file)?, 0, BUCKET_START as usize)?;
         let mut h = Cursor::new(&header, !table.little);
         h.magic()?;
         let object = h.start_expect("StandardStMan")?;
@@ -535,7 +605,7 @@ impl Ssm {
         let nr_indices = h.u32()? as usize;
         // The index lives in a chain of buckets; each starts with two copies
         // of its own number (canonical format).
-        let mut file = File::open(&data_file)?;
+        let mut file = open_data(&data_file)?;
         let mut index_bytes = Vec::with_capacity(index_length);
         let mut bucket = first_idx_bucket;
         let mut left = index_length;
@@ -674,7 +744,7 @@ impl Ssm {
     }
 
     fn read(&self, desc: &ColumnDesc, col: usize, start: u64, count: u64) -> Result<ColumnData> {
-        let mut file = File::open(&self.data_file)?;
+        let mut file = open_data(&self.data_file)?;
         let column = &self.columns[col];
         let big = self.big;
         let mut data = ColumnData {
@@ -1104,7 +1174,7 @@ impl Ism {
         let _name = c.string()?;
         c.end(&object);
         let data_file = table.file(seq, "");
-        let mut file = File::open(&data_file)?;
+        let mut file = open_data(&data_file)?;
         let header = read_at(&mut file, 0, BUCKET_START as usize)?;
         let mut h = Cursor::new(&header, !table.little);
         h.magic()?;
@@ -1176,7 +1246,7 @@ impl Ism {
         if let IsmValue::Unsupported(reason) = form {
             return err(reason.clone());
         }
-        let mut file = File::open(&self.data_file)?;
+        let mut file = open_data(&self.data_file)?;
         let mut data = ColumnData {
             dtype: Some(desc.dtype),
             nrows: count,
@@ -1674,7 +1744,7 @@ impl Tsm {
                     ))
                 })?;
             if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
-                slot.insert(File::open(path)?);
+                slot.insert(open_data(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
@@ -1906,7 +1976,7 @@ impl Tsm {
                     ))
                 })?;
             if let std::collections::hash_map::Entry::Vacant(slot) = handles.entry(file_index) {
-                slot.insert(File::open(path)?);
+                slot.insert(open_data(path)?);
             }
             let file = handles.get_mut(&file_index).unwrap();
             if geometry_of != Some(cube_index) {
