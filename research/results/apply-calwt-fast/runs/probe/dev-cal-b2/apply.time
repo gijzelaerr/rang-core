@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/Worktrees/rang/apply-calwt-fast/.venv/bin/rang-core apply /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/prep-dev-cal/dev-cal.yaml /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/probe/dev-cal-b2/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261210-apply-calwt-fast/probe/dev-cal-b2/run"
+	User time (seconds): 232.53
+	System time (seconds): 93.19
+	Percent of CPU this job got: 275%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:58.03
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6563512
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 28
+	Minor (reclaiming a frame) page faults: 28554244
+	Voluntary context switches: 6142
+	Involuntary context switches: 877
+	Swaps: 0
+	File system inputs: 18640
+	File system outputs: 54814416
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

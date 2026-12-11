@@ -36,6 +36,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Apply with `calwt` (issue #469): WEIGHT and WEIGHT_SPECTRUM are read only for rows calwt does not write; a G or T
+  table with one solution channel scales the weights at the first channel only; without SIGMA_SPECTRUM the weight
+  spectrum stays one channel wide until it is written; WEIGHT's channel median takes `np.partition`; and a group that
+  holds a whole chunk is sliced, not copied. dev-cal apply 368 -> 122 s, peak RSS 11.9 -> 6.3 GiB; dev-smoke
+  41 -> 26 s (medians of 3 interleaved runs, nash, shared; cut timings). Outputs byte-identical (dev-cal and dev-smoke
+  `differences: []` after the recheck of build paths; `research/results/apply-calwt-fast/`).
 - Flag versions (issue #467): a save reads the MS's FLAG and reads the version back in row parts on up to 4 threads,
   the next chunk read while this one is written; the version's writer no longer fsyncs `table.lock` on each flush
   (those fsyncs stalled up to 5 s on a busy host), and instead every file of the version is fsynced once before it is
