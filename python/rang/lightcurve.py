@@ -102,22 +102,76 @@ class LightcurveError(ValueError):
     """A refusal: the inputs cannot give a light curve as asked."""
 
 
+# Sexagesimal fields as astropy's `Angle` reads them (issue #471): a suffix
+# names its field's slot, `h`/`d`, `m`, `s`, in that order with none skipped
+# (astropy refuses '12h30s'); only the last field may drop its suffix (it takes
+# the next slot) or have a fraction; minutes and seconds after a higher field
+# are below 60; `30m` or `15s` alone are arcminutes or arcseconds.
+_NUM = r"(?:\d+\.?\d*|\.\d+)"
+_FIELD = re.compile(rf"\s*({_NUM})\s*([hdms]?)")
+_SLOT = {"h": 0, "d": 0, "m": 1, "s": 2}
+
+
+def _sexagesimal(fields, text):
+    """`whole + minutes/60 + seconds/3600` from three strings (None where
+    absent), refusing what astropy refuses."""
+    given = [f for f in fields if f is not None]
+    if any("." in f for f in given[:-1]):
+        raise ValueError(f"{text!r}: only the last field may have a fraction")
+    whole, minutes, seconds = (0.0 if f is None else float(f) for f in fields)
+    if (fields[0] is not None and minutes >= 60.0) or (
+        fields[1] is not None and seconds >= 60.0
+    ):
+        raise ValueError(f"{text!r}: minutes and seconds must be below 60")
+    return whole + minutes / 60.0 + seconds / 3600.0
+
+
 def _angle(text, hours):
+    """Degrees from one coordinate: a plain number of degrees, `hh:mm[:ss.s]`
+    (hours when `hours`, else degrees) or suffixed (`12h30m15s`, `-36d15m`,
+    `30m`, `15s`; an `h` field is hours, refused when not `hours`)."""
     text = text.strip()
-    if ":" in text or re.search(r"[hdms]", text):
-        parts = [float(p) for p in re.split(r"[:hdms]+", text.lstrip("+-")) if p]
-        while len(parts) < 3:
-            parts.append(0.0)
-        value = parts[0] + parts[1] / 60.0 + parts[2] / 3600.0
-        if text.startswith("-"):
-            value = -value
-        return value * (15.0 if hours else 1.0)
-    return float(text)
+    if not (":" in text or re.search(r"[hdms]", text)):
+        return float(text)
+    sign = -1.0 if text[:1] == "-" else 1.0
+    body = text[1:] if text[:1] in "+-" else text
+    if ":" in body:
+        parts = [p.strip() for p in body.split(":")]
+        if len(parts) > 3 or not all(re.fullmatch(_NUM, p) for p in parts):
+            raise ValueError(f"{text!r}: write hh:mm[:ss.s]")
+        parts += [None] * (3 - len(parts))
+        return sign * _sexagesimal(parts, text) * (15.0 if hours else 1.0)
+    fields = list(_FIELD.finditer(body))
+    if not fields or "".join(f[0] for f in fields) != body.rstrip():
+        raise ValueError(f"{text!r}: write 12h30m15s or 36d15m10s")
+    slots, unit, last = [None] * 3, None, -1
+    for k, f in enumerate(fields):
+        number, suffix = f.groups()
+        if suffix:
+            slot = _SLOT[suffix]
+            unit = unit or (suffix if suffix in "hd" else None)
+        elif k == len(fields) - 1 and 0 <= last < 2:
+            slot = last + 1
+        else:
+            raise ValueError(f"{text!r}: only the last field may drop its unit")
+        if last >= 0 and slot != last + 1 or last < 0 and slot > 0 and len(fields) > 1:
+            raise ValueError(
+                f"{text!r}: fields in order h|d, m, s with none skipped "
+                "(12h00m30s, not 12h30s)"
+            )
+        slots[slot], last = number, slot
+    if unit is None:  # one field: arcminutes or arcseconds
+        return sign * float(slots[last]) / (60.0 if last == 1 else 3600.0)
+    if unit == "h" and not hours:
+        raise ValueError(f"{text!r}: a declination in hours")
+    return sign * _sexagesimal(slots, text) * (15.0 if unit == "h" else 1.0)
 
 
 def parse_position(text, index=0):
-    """`[NAME=]RA,DEC`: degrees, or sexagesimal (RA in hours,
-    `hh:mm:ss.s`; Dec `dd:mm:ss.s`). Returns (name, ra_deg, dec_deg)."""
+    """`[NAME=]RA,DEC`: degrees, or sexagesimal as astropy's `Angle` reads
+    it: `hh:mm:ss.s` (RA in hours) or `dd:mm:ss.s`, or with units
+    (`12h30m15s`, `-36d15m10s`; no field skipped). Returns
+    (name, ra_deg, dec_deg)."""
     name, sep, rest = text.partition("=")
     if not sep:
         name, rest = f"p{index}", text

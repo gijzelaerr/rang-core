@@ -11,6 +11,14 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Light curves, `--position` (issue #471): sexagesimal coordinates are read as astropy's `Angle` reads them. A
+  suffixed field now lands in its own slot, and a form with a skipped field is refused as astropy refuses it:
+  `12h30s` and `0d15s` used to read as 12h30m00s and 0d15m00s (a 60x position error) and are now refused; write
+  `12h00m30s`, `0d00m15s`. `30m` and `15s` alone are now arcminutes and arcseconds (were whole degrees or hours, as
+  astropy reads them); a fraction in a field other than the last, minutes or seconds of 60 or more, a fourth colon
+  field, `:` mixed with units and a Dec in hours (`-1h`) are refused. Every other accepted form gives the same
+  degrees as before, and as astropy within 1e-12 (`tests/test_lightcurve_angles.py`, 50 forms, RA and Dec).
+
 - Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
   0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
   `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls
@@ -51,6 +59,17 @@ the release notes are the section of this file for that version.
   selfcal. The selfcal summary gains `solver_flags` (the pass as run, and the configured mode) when the pass runs.
 
 ### Changes
+
+- MCP server (issue #472): `_pid_alive` types kernel32's `OpenProcess` and `GetExitCodeProcess` (a pointer-sized
+  HANDLE instead of ctypes' default 32-bit int) and reads `ERROR_ACCESS_DENIED` as alive, as
+  `tools/heavy_lock.py` has since #410, so `job_status` no longer marks a live job lost when its process runs
+  elevated, as another user or behind a restricted token (pid 4 read as dead before). The `gemclean` tool's
+  allowlist gains `-padding`, `-super-weight`, `-weighting-rank-filter`, `-weighting-rank-filter-size`,
+  `-no-negative`, `-average-channels-max-loss`, `-multiscale-cache-gb` and `-memory-limit`;
+  `tests/test_mcp_pid_and_options.py` keeps it in step with gemclean's usage text (every listed option allowed with
+  the right number of values, or refused with a reason). `-mem`, `-abs-mem`, `-small-inversion`,
+  `-no-small-inversion` and `-no-min-grid-resolution`, also named in the issue, are not gemclean options. MSv4 stores
+  through `_ms()` (the issue's third item) are not changed here.
 
 - GeMClean PSF (issue #498): the 2n PSF pass grids the plane group two w-planes at a time instead of four, in the
   group's own tasks (`wgridder::vis2dirty_multi_held`), so every bit is the same; on dev-smoke field 3 every FITS is
