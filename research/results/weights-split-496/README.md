@@ -69,3 +69,53 @@ timing run of the branch.
   stage wall is reported but not decisive (run-to-run scatter about 15-25 s).
 - Peak RSS must not rise above main's.
 - Otherwise it is pushed as a null result.
+
+## Results so far (2026-12-11, incomplete)
+
+Run root on nash `~/rang-data/outputs/20261211-weights-split-496`, `drive.sh`
+and `nash.sh` here. Arms: main 37cc0ca6, branch acd061f9 (release wheels,
+`maturin 1.16.0`, `--locked`; builds 384 / 382 s). Every run under
+`heavy_lock.py run --slots 8 --mem 16` (dev-img-3k: `--mem 24`), nice 19,
+ionice -c3, `--threads 8`.
+
+Identity, all equal so far:
+
+- `cargo test --release --locked --lib -- weights:: split_channels` on nash:
+  10 of 10 passed, including `split_channels_equals_reference_bit_for_bit`
+  and `parallel_passes_equal_serial_bit_for_bit` (306.7 s with build).
+- GeMClean on a copy of dev-smoke (field 3, 1,536² at 6″, 2 channels joined,
+  `-niter 2000 -auto-threshold 3`): `-weight uniform` (MF) 15 of 15 FITS
+  equal (`cmp`), weights 1.98 -> 0.89 s; `-weight briggs 0
+  -no-mf-weighting` (per-channel weights) 15 of 15 FITS equal, weights
+  1.86 -> 1.49 s.
+- `tools/dev_bench.py dev-smoke`: `differences` only `image/summary.json`
+  and `selfcal/summary.json`, equal after `summary_equal.py` (copied from
+  weights-par). GeMClean weights 1.92 -> 0.84 s (image stage), wall 57.9 ->
+  56.7 s.
+- `tools/dev_bench.py dev-img-3k`: branch-1 and branch-2 against main-1 only
+  `image/summary.json` (normalised comparison pending); main-2, main-3: none.
+- Output-hash gate: PASS in the quick check (glacier, below).
+
+Timing, dev-img-3k, interleaved M1 B1 B2 M2 M3 B3, GeMClean report `seconds`:
+
+| run | weights s | GeMClean wall s | image stage s | peak RSS GB | weights-phase RSS peak GB |
+| --- | --- | --- | --- | --- | --- |
+| main-1 | 25.26 | 963.4 | 976.4 | 19.43 | 16.51 |
+| branch-1 | 9.22 | 943.5 | - | 19.41 | 14.50 |
+| branch-2, main-2, main-3, branch-3 | not read | | | | |
+
+The block ran to at least branch-3's start (16:22); from about 16:35 ssh to
+nash refused the session's key, so the last four reports, the decision
+rule's verdict and the post-block profiles (`prof/branch-prof.patch`,
+queued after `DONE`, marker `PROF-DONE`) are not read yet. Fill the table
+with `python table.py <run root>/bench/dev-img-3k` after copying each run's
+`run/image/ILTJ153010/image-report.json` to `<run>/image-report.json`.
+
+## Quick check
+
+`python tools/check_all.py --quick` on glacier (Windows, the check's own
+lock) on 7dc53826: PASS in 1,918 s. Root Rust 23 and core 428 passed,
+clippy, pytest 2,537 passed / 152 skipped, gain-hash gate PASS, output-hash
+gate PASS (33.7 s, win32-amd64, reference 079b840a), Linux leg 167 passed.
+CI on 7dc53826: `tests` and `docs` green. The full check with the oracle and
+archive gates is left to the coordinator's merge check.
