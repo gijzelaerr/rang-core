@@ -1318,7 +1318,13 @@ def gaincal(
         from . import solver_flags as _sf
 
         sol, row_w, sf_record = _sf.rounds(
-            fld, tb, sol, solver_flags["cfg"], solver_flags["write"], solve_once
+            fld,
+            tb,
+            sol,
+            solver_flags["cfg"],
+            solver_flags["write"],
+            solve_once,
+            extra=row_w,
         )
     if sol.flags.all():
         raise NoSolutions(

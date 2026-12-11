@@ -203,3 +203,36 @@ def test_sigma_weights_are_main_byte_for_byte(per_channel):
     assert got.shape == want.shape == shape
     assert got.flags.c_contiguous and got.flags.writeable
     assert got.tobytes() == want.tobytes()
+
+
+@pytest.mark.parametrize("scale", [2.3e-12, 2.0**-39, 2.0**40])
+def test_the_weights_scale_leaves_the_solution(scale):
+    """Issue #427: `calmode='ap'` on LOFAR's raw weights (about 2.3e-12)
+    stopped after 3 iterations with unit gains, unflagged: the kernel's
+    determinant limit was absolute. CASA's solver has no absolute limit
+    (`VisCalSolver2::solveGradHess`), so the solution does not depend on
+    the weights' scale; a power-of-two scale gives the same bits."""
+    s = simulate(noise=0.01)
+    want = run(s, calmode="ap")
+    s["weights"] = (s["weights"] * scale).astype(np.float32)
+    got = run(s, calmode="ap")
+    assert not np.allclose(got.gains, 1.0)
+    assert np.array_equal(got.flags, want.flags)
+    if np.log2(scale).is_integer():
+        assert np.array_equal(got.gains, want.gains)
+        assert got.iterations == want.iterations
+    else:
+        assert np.max(np.abs(got.gains - want.gains)) < 1e-9
+
+
+def test_faint_models_solve():
+    """Issue #427: a model and data of 1e-5 (unit weights) solve as at full
+    scale (the determinant limit follows `w |m|^2`); they returned unit
+    gains, unflagged."""
+    s = simulate(nant=5, ntime=1, nchan=4, noise=0.0)
+    want = run(s, calmode="ap")
+    s["model"] *= np.complex64(1e-5)
+    s["data"] *= np.complex64(1e-5)
+    got = run(s, calmode="ap")
+    assert np.array_equal(got.flags, want.flags) and not got.flags.any()
+    assert np.max(np.abs(got.gains - want.gains)) < 1e-6
