@@ -11,6 +11,16 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate, DD facet solves and solution SNR (issue #501, after #427): `solve_dd`'s `diag_complex` determinant limit
+  and its `phase` CG threshold (`r^T r < 1e-30`) are relative to the gain's scale when that is below 1 (`1e-6 s^2`,
+  `1e-30 s^2`, `s` the largest `w |m_d|^2` of the gain's cells for its direction), as #427 made `diag`'s; very small
+  weights left every DD gain at 1, and a power-of-two weight scale now gives the unit-weight DD solution bit for bit.
+  **DD solutions change only for gains with `s` below 1** whose determinant or CG residual fell below the old
+  absolute limit. `solution_statistics` (CASA's SNR for G, B and `ap` solves) gives a live hand with a zero Hessian
+  (no model on any of its baselines) SNR 0 and error 0, as CASA (`solveGradHess` sets it not OK, `formSolveSNR`),
+  instead of 9999999, and leaves it out of `nParOK`; with `minsnr` such a hand is now flagged, as in CASA. The DI
+  `phase` CG threshold is unchanged (its scale test already passed). Gain-hash and output-hash references unchanged
+  (`research/cal-limits-501.md`).
 - Calibrate, G, B and selfcal `ap` solves (issue #427): the `diag_complex` kernel's determinant limit (QuartiCal's
   absolute `det(J^H J) < 1e-6`, no update below it) is relative to the gain's scale when that is below 1
   (`1e-6 * s^2`, `s` the largest `w |m|^2` of the gain's cells), so very small weights (LOFAR's raw 2.3e-12) and faint
@@ -18,7 +28,7 @@ the release notes are the section of this file for that version.
   used to return unit gains, unflagged. A power-of-two weight scale now gives the unit-weight solution bit for bit.
   **Solutions change only for gains whose largest `w |m|^2` is below 1 and whose determinant was below 1e-6**; at a
   scale of 1 or more the comparison is QuartiCal's. Gain-hash and output-hash references unchanged. `solve_dd` (DD
-  facets) keeps the absolute limit (`research/cal-fixes-427-431.md`).
+  facets): issue #501 above (`research/cal-fixes-427-431.md`).
 - Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
   0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
   `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls
