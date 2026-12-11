@@ -36,6 +36,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Flag versions (issue #467): a save reads the MS's FLAG and reads the version back in row parts on up to 4 threads,
+  the next chunk read while this one is written; the version's writer no longer fsyncs `table.lock` on each flush
+  (those fsyncs stalled up to 5 s on a busy host), and instead every file of the version is fsynced once before it is
+  renamed into place and listed (main never fsynced the version's data files). Files byte-identical (dev-smoke and
+  dev-cal `differences: []` after the recheck of run metadata, flag versions included). Save median 13.97 -> 5.99 s on
+  dev-cal, 2.27 -> 1.31 s on dev-smoke, at 0.3-1.9 s more CPU; dev-cal apply 123.2 -> 111.0 s in the probes (cut
+  timings, nash). One thread, given flags or a field cache keep the one-reader path.
 - Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
   write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
   takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from

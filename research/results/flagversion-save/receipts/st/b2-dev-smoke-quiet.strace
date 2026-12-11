@@ -1,0 +1,27 @@
+1231788 22:36:34.878980 rename("/home/gijs/Worktrees/rang/flagversion-save/python/rang/formats/__pycache__/flagversions.cpython-312.pyc.140004692863008", "/home/gijs/Worktrees/rang/flagversion-save/python/rang/formats/__pycache__/flagversions.cpython-312.pyc") = 0 <0.000169>
+1231788 22:36:36.354625 rename("/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.f0_tmp", "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.f0") = 0 <0.000037>
+1231788 22:36:36.373494 rename("/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.dat_tmp", "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.dat") = 0 <0.000030>
+1231788 22:36:36.404556 rename("/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.dat_tmp", "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial/table.dat") = 0 <0.000154>
+1231823 22:36:36.701488 +++ exited with 0 +++
+1231822 22:36:36.701832 +++ exited with 0 +++
+1231825 22:36:36.702045 +++ exited with 0 +++
+1231824 22:36:36.702188 +++ exited with 0 +++
+1231788 22:36:36.703184 fsync(3)        = 0 <0.001222>
+1231788 22:36:36.704692 fsync(3)        = 0 <0.000225>
+1231788 22:36:36.705175 fsync(3)        = 0 <0.010555>
+1231788 22:36:36.716004 fsync(3)        = 0 <0.000239>
+1231788 22:36:36.716499 fsync(3)        = 0 <0.000177>
+1231788 22:36:36.716931 fsync(3)        = 0 <0.000173>
+1231788 22:36:36.717920 fsync(3)        = 0 <0.000092>
+1231788 22:36:36.718100 rename("/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0.rang-partial", "/home/gijs/rang-data/outputs/20261210-flagversion-save/sl/dev-smoke.ms.flagversions/flags.bench_0") = 0 <0.000040>
+1231788 22:36:36.718244 fsync(3)        = 0 <0.000093>
+1231788 22:36:36.718788 fsync(3)        = 0 <0.000184>
+1231788 22:36:36.719100 fsync(3)        = 0 <0.000015>
+1231789 22:36:36.753215 +++ exited with 0 +++
+1231790 22:36:36.753430 +++ exited with 0 +++
+1231792 22:36:36.753546 +++ exited with 0 +++
+1231791 22:36:36.753557 +++ exited with 0 +++
+1231793 22:36:36.753591 +++ exited with 0 +++
+1231794 22:36:36.753653 +++ exited with 0 +++
+1231795 22:36:36.753697 +++ exited with 0 +++
+1231788 22:36:36.761910 +++ exited with 0 +++
