@@ -55,9 +55,11 @@ fn widen_vis<T: Real>(v: Complex<f32>) -> Complex<T> {
 /// The w-planes whose grids the PSF pass holds at a time (issue #498): the
 /// PSF of a `2n` image grids on four times the image's grid, and with the
 /// binary's plane group of four its grids set the run's peak heap (683 MB of
-/// 1.79 GB on dev-smoke at 1536²). One at a time, in the group's tasks, gives
-/// the same bits ([`wgridder::vis2dirty_multi_held`]).
-pub const PSF_GRIDS_HELD: usize = 1;
+/// 1.79 GB on dev-smoke at 1536²). A few at a time, in the group's tasks,
+/// gives the same bits ([`wgridder::vis2dirty_multi_held`]). Two, not one:
+/// the same peak RSS on dev-smoke (the PSF phase no longer sets it) at about
+/// half the extra PSF time (research/results/gemclean-psf-mem-498).
+pub const PSF_GRIDS_HELD: usize = 2;
 
 /// The measurement operator in precision `T`.
 pub struct GridMeasurement<T: Real> {
