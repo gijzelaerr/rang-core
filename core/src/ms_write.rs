@@ -3185,6 +3185,9 @@ struct TsmW {
     /// Tiles written since the last flush, by (tile file, offset): the
     /// cubes' caches, written at the manager's flush.
     pending: BTreeMap<(usize, u64), Vec<u8>>,
+    /// The header file's bytes as read at open or last written (#491): a
+    /// flush whose header serialises to them does not write it again.
+    header_on_disk: Option<Vec<u8>>,
     /// Buffers of pending tiles already written, read into again (#439):
     /// at most `SPARE_TILES`, so no tile read is zero-filled once one exists.
     spare: Vec<Vec<u8>>,
@@ -3235,9 +3238,11 @@ struct CubeAt {
 
 impl TsmW {
     fn open(dir: &Path, seq: u32) -> Result<Self> {
-        let h = TsmHeader::parse(&std::fs::read(dir.join(format!("table.f{seq}")))?)?;
+        let bytes = std::fs::read(dir.join(format!("table.f{seq}")))?;
+        let h = TsmHeader::parse(&bytes)?;
         let n = h.dtypes.len();
         let mut t = Self::with_header(dir, h, vec![TsmRole::Data; n], vec![String::new(); n]);
+        t.header_on_disk = Some(bytes);
         for (i, f) in t.h.files.iter().enumerate() {
             if let Some(f) = f {
                 t.flushed.insert(i, f.length);
@@ -3291,6 +3296,7 @@ impl TsmW {
             write_header: false,
             fixed_cell: None,
             pending: BTreeMap::new(),
+            header_on_disk: None,
             spare: Vec::new(),
             mf: crate::multifile::current(),
             flushed: BTreeMap::new(),
@@ -3309,10 +3315,12 @@ impl TsmW {
         let fixed = self.fixed_cell.take();
         let flushed = std::mem::take(&mut self.flushed);
         let phys = std::mem::take(&mut self.phys);
+        let on_disk = self.header_on_disk.take();
         *self = Self::with_header(&self.dir.clone(), h, roles, names);
         self.fixed_cell = fixed;
         self.flushed = flushed;
         self.phys = phys;
+        self.header_on_disk = on_disk;
         if let Some(n) = ncell {
             self.ncell = n;
         }
@@ -4464,6 +4472,10 @@ impl TsmW {
     /// a rename (casacore truncates and rewrites it), so a process killed
     /// during a flush leaves the old header or the new one, never a
     /// truncated one (research/w1-writeback.md); the bytes are unchanged.
+    /// A header whose bytes are those already in the file (a put into
+    /// existing tiles) is not written again (#491), except in a MultiFile
+    /// table, whose log records every header write. The manager still
+    /// reports the change (the sync record counts it).
     fn flush(&mut self) -> Result<bool> {
         // The cubes' caches in order (`flushCaches`), then what is left.
         for c in 0..self.h.cubes.len() {
@@ -4477,13 +4489,16 @@ impl TsmW {
         if changed {
             self.h.writable()?;
             let bytes = self.h.serialise();
-            let header = self.dir.join(format!("table.f{}", self.h.seq));
-            let tmp = self.dir.join(format!("table.f{}_tmp", self.h.seq));
-            std::fs::write(&tmp, &bytes)?;
-            std::fs::rename(&tmp, &header)?;
-            let name = format!("table.f{}", self.h.seq);
-            self.event(crate::multifile::Event::Create(name.clone()));
-            self.event(crate::multifile::Event::Write(name, 0, bytes.len() as u64));
+            if self.mf.is_some() || self.header_on_disk.as_deref() != Some(&bytes[..]) {
+                let header = self.dir.join(format!("table.f{}", self.h.seq));
+                let tmp = self.dir.join(format!("table.f{}_tmp", self.h.seq));
+                std::fs::write(&tmp, &bytes)?;
+                std::fs::rename(&tmp, &header)?;
+                let name = format!("table.f{}", self.h.seq);
+                self.event(crate::multifile::Event::Create(name.clone()));
+                self.event(crate::multifile::Event::Write(name, 0, bytes.len() as u64));
+                self.header_on_disk = Some(bytes);
+            }
             self.write_header = false;
         }
         self.changed = false;
@@ -5027,6 +5042,9 @@ pub struct TableWriter {
     files: PathBuf,
     /// The MultiFile container of a MultiFile table.
     mf: Option<crate::multifile::Container>,
+    /// Read handles of the data files, kept between this writer's reads
+    /// (#491, `crate::ms::OpenFiles`); forgotten when the table changes.
+    read_files: crate::ms::OpenFiles,
 }
 
 /// The text of `table.info` (`TableInfo::flush`): type, subtype, an empty
@@ -5074,6 +5092,7 @@ impl TableWriter {
             fresh: Vec::new(),
             files: dir,
             mf,
+            read_files: crate::ms::OpenFiles::default(),
         })
     }
 
@@ -5151,6 +5170,7 @@ impl TableWriter {
             fresh,
             files,
             mf,
+            read_files: crate::ms::OpenFiles::default(),
         }
     }
 
@@ -5390,6 +5410,21 @@ impl TableWriter {
         }
     }
 
+    /// Read with the task E reader (after a flush), without touching
+    /// `table.lock` (which would drop this process's lock), through the
+    /// data-file handles kept from the last read (#491). A MultiFile table
+    /// is read as before.
+    fn read_direct<T>(&mut self, read: impl FnOnce(crate::ms::Table) -> Result<T>) -> Result<T> {
+        let open = |dir: &Path, nrows: u64| {
+            crate::ms::Table::open_with_rows(dir, Some(nrows)).and_then(read)
+        };
+        if self.mf.is_some() {
+            return open(&self.dir, self.nrows);
+        }
+        let (dir, nrows) = (self.dir.clone(), self.nrows);
+        crate::ms::with_open_files(&mut self.read_files, || open(&dir, nrows))
+    }
+
     /// Flush, then read rows of a column with the task E reader, without
     /// touching `table.lock` (which would drop this process's lock).
     pub fn read_column(&mut self, name: &str, start: u64, count: u64) -> Result<ColumnData> {
@@ -5406,8 +5441,7 @@ impl TableWriter {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         self.flush()?;
-        let direct = crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
-            .and_then(|t| t.read_column_slice(name, start, count, slice));
+        let direct = self.read_direct(|t| t.read_column_slice(name, start, count, slice));
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
@@ -5439,8 +5473,7 @@ impl TableWriter {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         self.flush()?;
-        let direct = crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
-            .and_then(|t| t.read_rows(name, rows, slice));
+        let direct = self.read_direct(|t| t.read_rows(name, rows, slice));
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
@@ -5883,6 +5916,11 @@ impl TableWriter {
         }
         self.mf_flush()?;
         let write_table = always || self.table_changed;
+        if self.table_changed {
+            // A column added or removed rows: forget the read handles
+            // (their files are written in place, but stay on the safe side).
+            self.read_files.clear();
+        }
         if write_table {
             self.dat.nrows = self.nrows;
             // `SSMBase::flush` puts its current blob (a recreated manager
