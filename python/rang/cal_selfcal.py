@@ -54,6 +54,7 @@ __all__ = [
     "SelfcalSolution",
     "apply",
     "freq_bins",
+    "identity",
     "read_store",
     "solve",
     "time_bins",
@@ -206,6 +207,32 @@ class SelfcalSolution:
             "clipped": int(self.clipped),
             "settings": dict(self.settings),
         }
+
+
+def identity(rows, field_id, nant, chan_freq, name="identity", kind="Sp"):
+    """Unit gains, unflagged, on one time and one frequency bin for MS
+    `rows` of one field (issue #502): what a skipped round applies when no
+    round before it solved, the same output column as the old solve against
+    an empty model gave (unit gains). Not a solve: no store is written."""
+    rows = np.asarray(rows, np.int64)
+    chan_freq = np.asarray(chan_freq, np.float64)
+    return SelfcalSolution(
+        name=str(name),
+        type=kind,
+        gains=np.ones((1, 1, int(nant), 2), np.complex128),
+        flags=np.zeros((1, 1, int(nant), 2), bool),
+        rows=rows,
+        time_bin=np.zeros(len(rows), np.int64),
+        freq_bin=np.zeros(len(chan_freq), np.int64),
+        bin_scan=np.zeros(1, np.int64),
+        gain_time=np.zeros(1),
+        gain_freq=np.array([chan_freq.mean()]) if len(chan_freq) else np.zeros(1),
+        field_id=int(field_id),
+        iterations=0,
+        converged_fraction=1.0,
+        clipped=0,
+        settings={"identity": True},
+    )
 
 
 def _clip(gains, flags, gain_clip):

@@ -11,6 +11,15 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Selfcal, a round whose model is empty (issue #502, after #427): when every model image of round k's image is
+  all zero (gemclean found no clean component), the round's solve is skipped instead of fitting the data to a zero
+  model, a warning is logged (`rang-core: warning: selfcal: field F: round k: ...`) and listed in the selfcal
+  summary's `warnings`, and the round's record says `skipped: "empty model"` with `gains_from` (the last solved
+  round, or `"unit"`), `solve` and `store` null (no `gains.qc`). The round still applies: the last solved round's
+  gains again, or unit gains when none solved, so the output column and the next image are as that round left them.
+  As with gemclean's stop, the rounds go on rather than the stage failing. **Outputs change only for runs with an
+  empty selfcal model**: a first empty round applies unit gains, as the old zero-model solve returned; an empty later round now keeps the earlier round's correction instead of applying unit
+  gains. Gain-hash and output-hash references unchanged (`research/cal-fixes-427-431.md`).
 - Calibrate, DD facet solves and solution SNR (issue #501, after #427): `solve_dd`'s `diag_complex` determinant limit
   and its `phase` CG threshold (`r^T r < 1e-30`) are relative to the gain's scale when that is below 1 (`1e-6 s^2`,
   `1e-30 s^2`, `s` the largest `w |m_d|^2` of the gain's cells for its direction), as #427 made `diag`'s; very small
