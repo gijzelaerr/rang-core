@@ -2600,28 +2600,9 @@ impl<T> Default for GridWork<T> {
 
 /// The gridding half of `vis2dirty_multi` on a finished plan and layout; the
 /// outputs are zero on entry. The grids of `buffers` are zeroed on entry and
-/// left zeroed.
-#[allow(clippy::too_many_arguments)]
-fn grid_images<T: Real>(
-    setup: &Setup,
-    bl: &Baselines,
-    lay: &Layout,
-    tables: &Tables<T>,
-    buffers: &mut GridWork<T>,
-    data: VisData,
-    wgt: Weights,
-    dirty: Option<&mut [T]>,
-    psf: Option<&mut [T]>,
-    timer: Timer,
-) -> Plan {
-    grid_images_from::<T>(
-        setup, bl, lay, tables, buffers, data, wgt, dirty, psf, false, 0, timer,
-    )
-}
-
-/// [`grid_images`], or with `prestored` the data values of a dirty image
-/// alone already in `buffers.stored` (as [`Prepared::residual`] forms them),
-/// holding the grids of `held` planes at a time (0: the plane group's).
+/// left zeroed. With `prestored` the data values of a dirty image alone are
+/// already in `buffers.stored` (as [`Prepared::residual`] forms them). The
+/// grids of `held` planes are held at a time (0: the plane group's).
 #[allow(clippy::too_many_arguments)]
 fn grid_images_from<T: Real>(
     setup: &Setup,
@@ -3097,14 +3078,17 @@ pub fn dirty2vis_multi<T: Real>(
     let tables = Tables::<T>::new(&setup);
     let mut grids = Vec::new();
     Ok(degrid_images::<T>(
-        &setup, &bl, &lay, &tables, &mut grids, false, dirty, wgt, vis, false, timer,
+        &setup, &bl, &lay, &tables, &mut grids, false, dirty, wgt, vis, false, 0, timer,
     ))
 }
 
 /// The degridding half of `dirty2vis_multi` on a finished plan and layout;
 /// `vis` is zero on entry. `grids` are work grids to reuse; every pass fills
 /// the rows it reads, and with `leave_zero` zeroes them again for the gridding
-/// direction.
+/// direction. At most `held` planes' grids are filled at a time (0: the plane
+/// group's). Every bit is the same whatever the planes taken together: a
+/// plane's term of a visibility depends on that plane's grid alone, and is
+/// added to the visibility in plane order, group after group (issue #500).
 #[allow(clippy::too_many_arguments)]
 fn degrid_images<T: Real>(
     setup: &Setup,
@@ -3117,6 +3101,7 @@ fn degrid_images<T: Real>(
     wgt: Weights,
     vis: &mut [Complex<T>],
     sorted: bool,
+    held: usize,
     mut timer: Timer,
 ) -> Plan {
     trace_plan("degrid", setup);
@@ -3158,6 +3143,7 @@ fn degrid_images<T: Real>(
         sorted,
     };
     let group = plane_group::<T>(setup, 1);
+    let group = if held == 0 { group } else { held.min(group) };
     while grids.len() < group {
         grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
     }
@@ -3236,6 +3222,9 @@ pub struct Prepared<T: Real> {
     state: std::sync::RwLock<PlanState<T>>,
     /// The work space of both directions; its grids are zero between passes.
     grids: std::sync::Mutex<GridWork<T>>,
+    /// The w-planes whose grids a pass holds at a time (0: the plane group's;
+    /// [`Prepared::holding`]).
+    held: usize,
 }
 
 /// The largest active-visibility count whose visibility-order permutation
@@ -3402,7 +3391,27 @@ impl<T: Real> Prepared<T> {
                 home: None,
             }),
             grids: std::sync::Mutex::new(GridWork::default()),
+            held: 0,
         })
+    }
+
+    /// Hold the grids of at most `held` w-planes at a time in every pass
+    /// (0: the plane group's). The planes are gridded in the plane group's
+    /// tasks and degridded in plane order, so every bit is the same as with
+    /// the whole group, at the cost of the u and v taps once per held block
+    /// instead of once per group (issues #498 and #500).
+    pub fn holding(mut self, held: usize) -> Self {
+        self.held = held;
+        self
+    }
+
+    /// The grids a pass holds of a plane group of `group`.
+    fn held_of(&self, group: usize) -> usize {
+        if self.held == 0 {
+            group
+        } else {
+            self.held.min(group)
+        }
     }
 
     fn state(&self) -> std::sync::RwLockReadGuard<'_, PlanState<T>> {
@@ -3623,6 +3632,7 @@ impl<T: Real> Prepared<T> {
                 Weights::None,
                 stored,
                 true,
+                self.held,
                 Timer::new(),
             );
             stored
@@ -3681,7 +3691,7 @@ impl<T: Real> Prepared<T> {
             Some(dirty),
             None,
             true,
-            0,
+            self.held,
             Timer::new(),
         );
         Ok(q)
@@ -3739,7 +3749,7 @@ impl<T: Real> Prepared<T> {
         let active = self.active();
         let st = self.state.read().expect("no panic while planning");
         st.prepared.as_ref().map_or(0, |(setup, _, _)| {
-            (plane_group::<T>(setup, 1) * setup.nu * setup.nv + active)
+            (self.held_of(plane_group::<T>(setup, 1)) * setup.nu * setup.nv + active)
                 * std::mem::size_of::<Complex<T>>()
         })
     }
@@ -3766,7 +3776,7 @@ impl<T: Real> Prepared<T> {
         let st = self.state();
         Ok(match &st.prepared {
             None => Plan::default(),
-            Some((setup, lay, tables)) => grid_images::<T>(
+            Some((setup, lay, tables)) => grid_images_from::<T>(
                 setup,
                 &st.bl,
                 lay,
@@ -3776,6 +3786,8 @@ impl<T: Real> Prepared<T> {
                 wgt,
                 Some(dirty),
                 None,
+                false,
+                self.held,
                 Timer::new(),
             ),
         })
@@ -3811,6 +3823,7 @@ impl<T: Real> Prepared<T> {
                 wgt,
                 vis,
                 false,
+                self.held,
                 Timer::new(),
             ),
         })
@@ -5172,6 +5185,79 @@ mod tests {
             four, one,
             "group 1 and group 4 agree: the case does not separate"
         );
+    }
+
+    /// Issue #500: a prepared plan holding the grids of fewer planes than its
+    /// plane group keeps every bit of its residual (predict and grid), its
+    /// `dirty2vis` and its `vis2dirty`, in `f32` and `f64`, on the crowded case
+    /// of [`held_planes_keep_the_bits_of_the_group`], and holds fewer grids.
+    #[test]
+    fn prepared_holding_keeps_the_bits_of_the_group() {
+        let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut c = case(64, 64, 0.3, 2000.0, 20000, 31);
+        c.opts.epsilon = 1e-5;
+        for r in c.uvw.chunks_exact_mut(3) {
+            r[0] *= 0.05;
+            r[1] *= 0.05;
+        }
+        let mut s = 7u64;
+        let model: Vec<f64> = (0..64 * 64)
+            .map(|i| if i % 37 == 0 { lcg(&mut s) } else { 0.0 })
+            .collect();
+        fn run<T: Real + Send + Sync>(c: &Case, model: &[f64], held: usize) -> (Vec<u64>, usize) {
+            let wgt: Vec<T> = c.wgt.iter().map(|&w| T::of(w)).collect();
+            let vis: Vec<Complex<T>> = c
+                .vis
+                .iter()
+                .map(|v| Complex::new(T::of(v.re), T::of(v.im)))
+                .collect();
+            let m: Vec<T> = model.iter().map(|&x| T::of(x)).collect();
+            let p = Prepared::<T>::new(&c.opts, &c.uvw, &c.freq, T::weights(&wgt))
+                .unwrap()
+                .holding(held);
+            let n = c.opts.nx * c.opts.ny;
+            let mut bits = Vec::new();
+            for model in [None, Some(&m[..])] {
+                let mut d = vec![T::zero(); n];
+                let q = p.residual(T::vis_data(&vis), &wgt, model, &mut d).unwrap();
+                bits.push(q.to_bits());
+                bits.extend(d.iter().map(|v| v.to().to_bits()));
+            }
+            let mut v = vec![czero::<T>(); vis.len()];
+            p.dirty2vis(&m, T::weights(&wgt), &mut v).unwrap();
+            bits.extend(
+                v.iter()
+                    .flat_map(|a| [a.re.to().to_bits(), a.im.to().to_bits()]),
+            );
+            let mut d = vec![T::zero(); n];
+            p.vis2dirty(T::vis_data(&vis), T::weights(&wgt), &mut d)
+                .unwrap();
+            bits.extend(d.iter().map(|v| v.to().to_bits()));
+            let grids = p
+                .memory()
+                .iter()
+                .find(|(k, _)| *k == "gridder: grids")
+                .map_or(0, |&(_, b)| b);
+            (bits, grids)
+        }
+        for g in [4, 3] {
+            FORCED_GROUP.store(g, std::sync::atomic::Ordering::Relaxed);
+            let (w0, wg0) = run::<f64>(&c, &model, 0);
+            let (n0, ng0) = run::<f32>(&c, &model, 0);
+            for held in [1, 2, 3, 7] {
+                let (w, wg) = run::<f64>(&c, &model, held);
+                let (n, ng) = run::<f32>(&c, &model, held);
+                assert_eq!(w0, w, "f64 group {g} held {held}");
+                assert_eq!(n0, n, "f32 group {g} held {held}");
+                if held < g {
+                    assert!(
+                        wg < wg0 && ng < ng0,
+                        "group {g} held {held}: grids not fewer"
+                    );
+                }
+            }
+        }
+        FORCED_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
     }
 
     #[test]

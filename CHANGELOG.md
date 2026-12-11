@@ -118,6 +118,13 @@ the release notes are the section of this file for that version.
   apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
   stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
   tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- GeMClean major cycle (issue #500): the prepared plan's passes (the residual's predict and grid, `dirty2vis`,
+  `vis2dirty`) hold two w-planes' grids at a time instead of the plane group's four (`Prepared::holding`,
+  `MAJOR_GRIDS_HELD = 2`); gridding uses the group's tasks (#498) and degridding adds each plane's term in plane
+  order, so every bit is the same. On stop28's h5.ms at 2048² every FITS is unchanged, Stokes I peak RSS falls
+  1.81 -> 1.63 GB at no measurable time; IQUV `-reorder`'s peak (set by the PSF phase there) is unchanged, its major
+  cycle heap 1.21 -> 1.02 GB, wall +0.5 s (cut timings on glacier,
+  `research/results/gemclean-major-mem-500/README.md`).
 - GeMClean PSF (issue #498): the 2n PSF pass grids the plane group two w-planes at a time instead of four, in the
   group's own tasks (`wgridder::vis2dirty_multi_held`), so every bit is the same; on dev-smoke field 3 every FITS is
   unchanged, the PSF phase's peak heap falls 1.79 -> 1.44 GB (Stokes I) and 1.40 -> 1.04 GB (IQUV `-reorder`), and

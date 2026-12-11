@@ -61,6 +61,13 @@ fn widen_vis<T: Real>(v: Complex<f32>) -> Complex<T> {
 /// half the extra PSF time (research/results/gemclean-psf-mem-498).
 pub const PSF_GRIDS_HELD: usize = 2;
 
+/// The w-planes whose grids the prepared passes of the major cycle hold at a
+/// time (issue #500): with the 2n PSF's grids held two at a time, the residual
+/// grid and predict passes' four grids set gemclean's peak heap. The prepared
+/// plan grids its planes in the plane group's tasks and degrids them in plane
+/// order, so every bit is the same ([`Prepared::holding`]).
+pub const MAJOR_GRIDS_HELD: usize = 2;
+
 /// The measurement operator in precision `T`.
 pub struct GridMeasurement<T: Real> {
     uvw: Vec<f64>,
@@ -195,7 +202,8 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
     /// Make the plan of the image grid, if it is still to be made.
     pub fn prepare(mut self) -> Result<GridMeasurement<T>, String> {
         if self.pending {
-            let plan = Prepared::new(&self.opts, &self.uvw, &self.freq, T::weights(&self.wgt()))?;
+            let plan = Prepared::new(&self.opts, &self.uvw, &self.freq, T::weights(&self.wgt()))?
+                .holding(MAJOR_GRIDS_HELD);
             self.prepared = Some(Arc::new(plan));
             self.pending = false;
         }
