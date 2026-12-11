@@ -429,9 +429,7 @@ def summary(record):
         if not key.isdigit():
             continue
         windows = [int(w) for w in record["spwID"]]
-        valid = (
-            [w for w in windows if bool(ok[w, int(key)])] if ok is not None else []
-        )
+        valid = [w for w in windows if bool(ok[w, int(key)])] if ok is not None else []
         order = orders.get(key)
         spix = np.asarray(entry["spidx"], float)
         fitted = order is not None
