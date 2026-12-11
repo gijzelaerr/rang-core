@@ -2123,6 +2123,11 @@ impl<T: Real> GridIn<'_, T> {
         let t = &lay.tiles[task.tile];
         let (bu, bv) = (t.tu << tiling.log2, t.tv << tiling.log2);
         for &(mp, start, end) in &task.runs {
+            // A run on none of these planes adds nothing to them (a task of
+            // a wider group gridded a few planes at a time, `grid_group`).
+            if s.do_wgridding && (mp >= p0 + ng || mp + S <= p0) {
+                continue;
+            }
             for k in start..end {
                 let r = lay.refs[k];
                 if let Some(next) = lay.refs.get(k + PREFETCH_AHEAD) {
@@ -2168,8 +2173,14 @@ impl<T: Real> GridIn<'_, T> {
     /// in parallel, then the buffers added to the grids tile by tile in task
     /// order (tiles of a class in parallel; wrapping tiles in order).
     /// Returns per plane the rows whose v transform is needed.
+    ///
+    /// The tiles and tasks are those of the group `t0..=t1`, which holds
+    /// `p0..p0 + ng`: gridding a group a few planes at a time (fewer grids
+    /// held) adds the same task sums to each plane's grid in the same order
+    /// as gridding it whole, so every bit is the same (issue #498).
     fn grid_group<const S: usize>(
         &self,
+        (t0, t1): (usize, usize),
         p0: usize,
         ng: usize,
         grids: &mut [Vec<Complex<T>>],
@@ -2177,12 +2188,12 @@ impl<T: Real> GridIn<'_, T> {
     ) -> Vec<Vec<bool>> {
         let s = self.setup;
         let lay = self.lay;
-        let (classes, _) = plane_tiles(s, lay, p0, p0 + ng - 1);
+        let (classes, _) = plane_tiles(s, lay, t0, t1);
         let ptrs: Vec<SyncPtr<Complex<T>>> =
             grids.iter_mut().map(|g| SyncPtr(g.as_mut_ptr())).collect();
         let nbuf = ptrs.len();
         for (ci, class) in classes.iter().enumerate() {
-            let tasks = plane_tasks(s, lay, class, p0, p0 + ng - 1);
+            let tasks = plane_tasks(s, lay, class, t0, t1);
             let run = |task: &Task| {
                 let mut b = pool.take(nbuf, &lay.tiling);
                 self.grid_task::<S>(task, p0, ng, &mut b);
@@ -2448,8 +2459,28 @@ pub fn vis2dirty_multi<T: Real>(
     data: VisData,
     wgt: Weights,
     mask: Option<&[u8]>,
+    dirty: Option<&mut [T]>,
+    psf: Option<&mut [T]>,
+) -> Result<Plan, String> {
+    vis2dirty_multi_held(opts, uvw, freq, data, wgt, mask, dirty, psf, 0)
+}
+
+/// [`vis2dirty_multi`] holding the grids of at most `held` w-planes at a
+/// time (0: the plane group's). The planes are still gridded in the plane
+/// group's tasks, so every bit is [`vis2dirty_multi`]'s, at the cost of the
+/// u and v taps once per plane instead of once per group (issue #498: the
+/// 2n PSF's grids set gemclean's peak heap).
+#[allow(clippy::too_many_arguments)]
+pub fn vis2dirty_multi_held<T: Real>(
+    opts: &Options,
+    uvw: &[f64],
+    freq: &[f64],
+    data: VisData,
+    wgt: Weights,
+    mask: Option<&[u8]>,
     mut dirty: Option<&mut [T]>,
     mut psf: Option<&mut [T]>,
+    held: usize,
 ) -> Result<Plan, String> {
     let mut timer = Timer::new();
     let nchan = freq.len();
@@ -2489,7 +2520,7 @@ pub fn vis2dirty_multi<T: Real>(
     timer.lap("layout");
     let tables = Tables::<T>::new(&setup);
     let mut buffers = GridWork::default();
-    Ok(grid_images::<T>(
+    Ok(grid_images_from::<T>(
         &setup,
         &bl,
         &lay,
@@ -2499,6 +2530,8 @@ pub fn vis2dirty_multi<T: Real>(
         wgt,
         dirty,
         psf,
+        false,
+        held,
         timer,
     ))
 }
@@ -2582,12 +2615,13 @@ fn grid_images<T: Real>(
     timer: Timer,
 ) -> Plan {
     grid_images_from::<T>(
-        setup, bl, lay, tables, buffers, data, wgt, dirty, psf, false, timer,
+        setup, bl, lay, tables, buffers, data, wgt, dirty, psf, false, 0, timer,
     )
 }
 
 /// [`grid_images`], or with `prestored` the data values of a dirty image
-/// alone already in `buffers.stored` (as [`Prepared::residual`] forms them).
+/// alone already in `buffers.stored` (as [`Prepared::residual`] forms them),
+/// holding the grids of `held` planes at a time (0: the plane group's).
 #[allow(clippy::too_many_arguments)]
 fn grid_images_from<T: Real>(
     setup: &Setup,
@@ -2600,6 +2634,7 @@ fn grid_images_from<T: Real>(
     dirty: Option<&mut [T]>,
     psf: Option<&mut [T]>,
     prestored: bool,
+    held: usize,
     mut timer: Timer,
 ) -> Plan {
     trace_plan(if prestored { "grid (residual)" } else { "grid" }, setup);
@@ -2633,54 +2668,72 @@ fn grid_images_from<T: Real>(
     let mut images: Vec<&mut [T]> = [dirty, psf].into_iter().flatten().collect();
     let nout = images.len();
     let group = plane_group::<T>(setup, nout);
-    while grids.len() < group * nout {
+    // Planes whose grids are held at once: the group's, or fewer (each in
+    // the group's tasks, so with the same bits; `vis2dirty_multi_held`).
+    let held = if held == 0 { group } else { held.min(group) };
+    while grids.len() < held * nout {
         grids.push(vec![czero::<T>(); setup.nu * setup.nv]);
     }
     let mut screen = Vec::new();
     let pool = TilePool::<T>::new();
     timer.lap("setup");
     let nplanes = setup.nplanes.max(1);
-    let mut p0 = 0;
-    while p0 < nplanes {
-        let ng = group.min(nplanes - p0);
-        let (_, active) = plane_tiles(setup, lay, p0, p0 + ng - 1);
+    let mut t0 = 0;
+    while t0 < nplanes {
+        let ng = group.min(nplanes - t0);
+        let t1 = t0 + ng - 1;
+        let (_, active) = plane_tiles(setup, lay, t0, t1);
         if active.is_empty() {
-            p0 += ng;
+            t0 += ng;
             continue;
         }
-        let gridded = &mut grids[..ng * nout];
-        let touched = with_supp!(setup.supp, grid_group, input, p0, ng, gridded, &pool);
-        timer.lap("grid");
-        for (g, rows_needed) in touched.iter().enumerate() {
-            if !rows_needed.iter().any(|&x| x) {
-                continue;
+        let mut p0 = t0;
+        while p0 <= t1 {
+            let nh = held.min(t1 + 1 - p0);
+            let gridded = &mut grids[..nh * nout];
+            let touched = with_supp!(
+                setup.supp,
+                grid_group,
+                input,
+                (t0, t1),
+                p0,
+                nh,
+                gridded,
+                &pool
+            );
+            timer.lap("grid");
+            for (g, rows_needed) in touched.iter().enumerate() {
+                if !rows_needed.iter().any(|&x| x) {
+                    continue;
+                }
+                let w0 = setup.wmin + (p0 + g) as f64 * setup.dw;
+                if setup.do_wgridding {
+                    screen_par(table, w0, true, &mut screen);
+                }
+                timer.lap("screen");
+                for (o, img) in images.iter_mut().enumerate() {
+                    let grid = &mut gridded[g * nout + o];
+                    grid_to_image(setup, ffts, grid, rows_needed, &screen, rows, cols, img);
+                }
+                timer.lap("fft");
             }
-            let w0 = setup.wmin + (p0 + g) as f64 * setup.dw;
-            if setup.do_wgridding {
-                screen_par(table, w0, true, &mut screen);
+            // Only the rows of active tiles were written: zero them for reuse.
+            for (g, rows_needed) in touched.iter().enumerate() {
+                for grid in &mut gridded[g * nout..(g + 1) * nout] {
+                    grid.par_chunks_mut(setup.nv)
+                        .zip(rows_needed.par_iter())
+                        .with_min_len(64)
+                        .for_each(|(r, &t)| {
+                            if t {
+                                zero_row(r);
+                            }
+                        });
+                }
             }
-            timer.lap("screen");
-            for (o, img) in images.iter_mut().enumerate() {
-                let grid = &mut gridded[g * nout + o];
-                grid_to_image(setup, ffts, grid, rows_needed, &screen, rows, cols, img);
-            }
-            timer.lap("fft");
+            timer.lap("zero");
+            p0 += nh;
         }
-        // Only the rows of active tiles were written: zero them for reuse.
-        for (g, rows_needed) in touched.iter().enumerate() {
-            for grid in &mut gridded[g * nout..(g + 1) * nout] {
-                grid.par_chunks_mut(setup.nv)
-                    .zip(rows_needed.par_iter())
-                    .with_min_len(64)
-                    .for_each(|(r, &t)| {
-                        if t {
-                            zero_row(r);
-                        }
-                    });
-            }
-        }
-        timer.lap("zero");
-        p0 += ng;
+        t0 += ng;
     }
     for img in images.iter_mut() {
         correct_image(setup, img, corr, cfuv);
@@ -3628,6 +3681,7 @@ impl<T: Real> Prepared<T> {
             Some(dirty),
             None,
             true,
+            0,
             Timer::new(),
         );
         Ok(q)
@@ -5029,8 +5083,100 @@ mod tests {
     pub(super) static FORCED_GROUP: std::sync::atomic::AtomicUsize =
         std::sync::atomic::AtomicUsize::new(0);
 
+    /// Held by the tests that set [`FORCED_GROUP`] and compare bits across it.
+    static GROUP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// Issue #498: gridding a plane group a few planes at a time holds fewer
+    /// grids and keeps every bit, in `f32` and `f64`, for a PSF, a dirty
+    /// image and both at once, on a case whose central tiles hold more than
+    /// `CHUNK` visibilities (where a smaller plane group does change bits).
+    #[test]
+    fn held_planes_keep_the_bits_of_the_group() {
+        let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut c = case(64, 64, 0.3, 2000.0, 20000, 31);
+        // An accuracy that both precisions have a kernel for.
+        c.opts.epsilon = 1e-5;
+        // Short baselines: the visibilities crowd a few central tiles.
+        for r in c.uvw.chunks_exact_mut(3) {
+            r[0] *= 0.05;
+            r[1] *= 0.05;
+        }
+        let vis32: Vec<Complex<f32>> = c
+            .vis
+            .iter()
+            .map(|v| Complex::new(v.re as f32, v.im as f32))
+            .collect();
+        let wgt32: Vec<f32> = c.wgt.iter().map(|&w| w as f32).collect();
+        fn run<T: Real>(
+            c: &Case,
+            data: VisData,
+            wgt: Weights,
+            dirty: bool,
+            psf: bool,
+            held: usize,
+        ) -> Vec<u64> {
+            let n = c.opts.nx * c.opts.ny;
+            let (mut d, mut p) = (vec![T::zero(); n], vec![T::zero(); n]);
+            vis2dirty_multi_held(
+                &c.opts,
+                &c.uvw,
+                &c.freq,
+                data,
+                wgt,
+                None,
+                dirty.then_some(&mut d[..]),
+                psf.then_some(&mut p[..]),
+                held,
+            )
+            .unwrap();
+            d.iter().chain(&p).map(|v| v.to().to_bits()).collect()
+        }
+        let outputs = [(false, true), (true, false), (true, true)];
+        for g in [4, 3] {
+            FORCED_GROUP.store(g, std::sync::atomic::Ordering::Relaxed);
+            for (dirty, psf) in outputs {
+                let wide = |held| {
+                    run::<f64>(
+                        &c,
+                        VisData::C128(&c.vis),
+                        Weights::F64(&c.wgt),
+                        dirty,
+                        psf,
+                        held,
+                    )
+                };
+                let narrow = |held| {
+                    run::<f32>(
+                        &c,
+                        VisData::C64(&vis32),
+                        Weights::F32(&wgt32),
+                        dirty,
+                        psf,
+                        held,
+                    )
+                };
+                let (w0, n0) = (wide(0), narrow(0));
+                for held in [1, 2, 3, 7] {
+                    assert_eq!(w0, wide(held), "f64 group {g} held {held} {dirty} {psf}");
+                    assert_eq!(n0, narrow(held), "f32 group {g} held {held} {dirty} {psf}");
+                }
+            }
+        }
+        // The case separates: the plane group itself changes the PSF's bits.
+        FORCED_GROUP.store(4, std::sync::atomic::Ordering::Relaxed);
+        let four = run::<f32>(&c, VisData::Unit, Weights::F32(&wgt32), false, true, 0);
+        FORCED_GROUP.store(1, std::sync::atomic::Ordering::Relaxed);
+        let one = run::<f32>(&c, VisData::Unit, Weights::F32(&wgt32), false, true, 0);
+        FORCED_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
+        assert_ne!(
+            four, one,
+            "group 1 and group 4 agree: the case does not separate"
+        );
+    }
+
     #[test]
     fn plane_groups_and_kept_work_change_no_bit() {
+        let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let bits = |v: &[Complex<f64>]| -> Vec<(u64, u64)> {
             v.iter().map(|a| (a.re.to_bits(), a.im.to_bits())).collect()
         };

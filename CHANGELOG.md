@@ -52,6 +52,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean PSF (issue #498): the 2n PSF pass grids the plane group two w-planes at a time instead of four, in the
+  group's own tasks (`wgridder::vis2dirty_multi_held`), so every bit is the same; on dev-smoke field 3 every FITS is
+  unchanged, the PSF phase's peak heap falls 1.79 -> 1.44 GB (Stokes I) and 1.40 -> 1.04 GB (IQUV `-reorder`), and
+  peak RSS by 99 MB and 208 MB; PSF phase +0.2 s or within noise (cut timings on nash,
+  `research/results/gemclean-psf-mem-498/README.md`).
 - Table writer (issue #491): `MsWriter` keeps its parsed reader between reads (dropped when a flush writes
   `table.dat`, a StandardStMan or IncrementalStMan change or a tiled header) and reads data files through handles it
   keeps open, so a read no longer re-parses the table (1.7 ms on dev-smoke's MS, nash) nor reopens files it has just

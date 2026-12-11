@@ -1,0 +1,28 @@
+unit rc=101 
+mem main-1 rc=0 wall=193s test result: ok. 5 passed peak heap 353966892 bytes without -reorder, 50975323 with
+mem branch-1 rc=0 wall=194s test result: ok. 5 passed peak heap 353966918 bytes without -reorder, 50969469 with
+mem main-2 rc=0 wall=74s test result: ok. 5 passed peak heap 353966892 bytes without -reorder, 50975323 with
+mem branch-2 rc=0 wall=63s test result: ok. 5 passed peak heap 354203466 bytes without -reorder, 50975101 with
+mem main-3 rc=0 wall=57s test result: ok. 5 passed peak heap 354203440 bytes without -reorder, 50975067 with
+mem branch-3 rc=0 wall=58s test result: ok. 5 passed peak heap 353966918 bytes without -reorder, 50975101 with
+img i-main-1 rc=0 psf=12.38 wall=27.72 rss_kB=1776744 files=15 vs main-1 equal
+img iquv-main-1 rc=0 psf=29.06 wall=94.05 rss_kB=1426348 files=51 vs main-1 equal
+img i-branch-1 rc=0 psf=12.82 wall=28.54 rss_kB=1684784 files=15 vs main-1 equal
+img iquv-branch-1 rc=0 psf=29.99 wall=96.01 rss_kB=1217816 files=51 vs main-1 equal
+img i-held2-1 rc=0 psf=12.50 wall=28.09 rss_kB=1677268 files=15 vs main-1 equal
+img iquv-held2-1 rc=0 psf=29.27 wall=94.81 rss_kB=1217772 files=51 vs main-1 equal
+img i-main-2 rc=0 psf=12.32 wall=27.76 rss_kB=1781348 files=15 vs main-1 equal
+img iquv-main-2 rc=0 psf=28.84 wall=94.34 rss_kB=1423200 files=51 vs main-1 equal
+img i-branch-2 rc=0 psf=13.07 wall=28.59 rss_kB=1681372 files=15 vs main-1 equal
+img iquv-branch-2 rc=0 psf=30.24 wall=96.19 rss_kB=1217576 files=51 vs main-1 equal
+img i-held2-2 rc=0 psf=12.61 wall=28.18 rss_kB=1683356 files=15 vs main-1 equal
+img iquv-held2-2 rc=0 psf=28.64 wall=94.26 rss_kB=1216764 files=51 vs main-1 equal
+memrep i-main-1 rc=0 psf-phase peak=1790750010 [channel 1: psf and beam] | other peak=1720487512 [residual: grid] | run peak [channel 1: psf and beam]
+memrep iquv-main-1 rc=0 psf-phase peak=1400290925 [entry 2: psf and beam] | other peak=1228012035 [residual: grid] | run peak [entry 2: psf and beam]
+memrep i-branch-1 rc=0 psf-phase peak=1269623314 [channel 1: psf and beam] | other peak=1729161888 [residual: grid] | run peak [residual: grid]
+memrep iquv-branch-1 rc=0 psf-phase peak=863227762 [entry 6: psf and beam] | other peak=1228849158 [residual: grid] | run peak [residual: grid]
+memrep i-main-2 rc=0 psf-phase peak=1791677778 [channel 1: psf and beam] | other peak=1722246928 [residual: grid] | run peak [channel 1: psf and beam]
+memrep iquv-main-2 rc=0 psf-phase peak=1399409525 [entry 2: psf and beam] | other peak=1225276035 [residual: grid] | run peak [entry 2: psf and beam]
+memrep i-branch-2 rc=0 psf-phase peak=1269623314 [channel 1: psf and beam] | other peak=1727315160 [residual: grid] | run peak [residual: grid]
+memrep iquv-branch-2 rc=0 psf-phase peak=863532802 [entry 6: psf and beam] | other peak=1225716133 [residual: grid] | run peak [residual: grid]
+DONE
