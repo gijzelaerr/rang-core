@@ -41,6 +41,8 @@ STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
 # gemclean options the MCP tool passes on, with the number of values each
 # takes (-weight briggs takes two, handled below). Anything else is refused:
 # the prototype and audit options, and every option not in gemclean's usage.
+# tests/test_mcp_pid_and_options.py keeps this in step with gemclean's usage
+# text (issue #472), with the refused options and why.
 GEMCLEAN_OPTIONS = {
     **dict.fromkeys(
         (
@@ -71,6 +73,7 @@ GEMCLEAN_OPTIONS = {
             "-save-masks",
             "-reorder",
             "-no-reorder",
+            "-no-negative",
         ),
         0,
     ),
@@ -130,6 +133,13 @@ GEMCLEAN_OPTIONS = {
             "-auto-mask-nmiter",
             "-major-iteration-mode",
             "-temp-dir",
+            "-padding",
+            "-super-weight",
+            "-weighting-rank-filter",
+            "-weighting-rank-filter-size",
+            "-average-channels-max-loss",
+            "-multiscale-cache-gb",
+            "-memory-limit",
         ),
         1,
     ),
@@ -169,18 +179,32 @@ def _json_safe(value):
     return value
 
 
+ERROR_ACCESS_DENIED = 5
+
+
+def _last_error():
+    """The last Win32 error of a `_kernel32` call (a function so tests can
+    stand in for it)."""
+    import ctypes
+
+    return ctypes.get_last_error()
+
+
 def _pid_alive(pid):
     if not pid:
         return False
-    if os.name == "nt":
+    if sys.platform == "win32":
         import ctypes
 
-        kernel = ctypes.windll.kernel32
+        kernel = _kernel32()
         handle = kernel.OpenProcess(0x1000, False, int(pid))  # QUERY_LIMITED
         if not handle:
-            return False
+            # Access denied: the process exists but runs elevated, as another
+            # user or behind a restricted token; alive, as POSIX treats EPERM
+            # (tools/heavy_lock.py since #410). Anything else (87) is gone.
+            return _last_error() == ERROR_ACCESS_DENIED
         try:
-            code = ctypes.c_ulong()
+            code = ctypes.c_ulong()  # DWORD
             if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
                 return False
             return code.value == 259  # STILL_ACTIVE
@@ -262,6 +286,12 @@ def _kernel32():
         wintypes.HANDLE,
     ]
     k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    # `_pid_alive`'s calls: a pointer-sized HANDLE, not ctypes' default
+    # 32-bit int (issue #472).
+    k32.OpenProcess.restype = wintypes.HANDLE
+    k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k32.GetExitCodeProcess.restype = wintypes.BOOL
+    k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
     return k32
 
 
