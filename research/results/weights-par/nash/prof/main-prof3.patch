@@ -1,0 +1,83 @@
+diff --git a/core/src/gemclean/cli.rs b/core/src/gemclean/cli.rs
+index ea6ef452..481c03f6 100644
+--- a/core/src/gemclean/cli.rs
++++ b/core/src/gemclean/cli.rs
+@@ -2708,6 +2708,8 @@ fn split_channels(
+     let groups = spectral::channel_groups(&data.freq, None, args.channels_out)?;
+     let nchan = data.freq.len();
+     let rows = data.rows();
++    let cp = crate::weights::prof_cpu();
++    let tp = Instant::now();
+     let full = if mf {
+         Some(input::gridding_weights_tapered(
+             &data,
+@@ -2721,8 +2723,14 @@ fn split_channels(
+     } else {
+         None
+     };
++    eprintln!(
++        "PROF split: gridding_weights_tapered (mf) {:.3} s, cpu {:.2} s",
++        tp.elapsed().as_secs_f64(),
++        crate::weights::prof_cpu() - cp
++    );
+     let mut out = Vec::with_capacity(groups.len());
+     for (k, group) in groups.into_iter().enumerate() {
++        let tg = Instant::now();
+         let freq: Vec<f64> = group.iter().map(|&c| data.freq[c]).collect();
+         let low = group
+             .iter()
+@@ -2808,6 +2816,7 @@ fn split_channels(
+         uvw.shrink_to_fit();
+         vis.shrink_to_fit();
+         wgt.shrink_to_fit();
++        eprintln!("PROF split: group {k} {:.3} s", tg.elapsed().as_secs_f64());
+         out.push(ChannelData {
+             channels: group,
+             freq,
+diff --git a/core/src/weights.rs b/core/src/weights.rs
+index 94e88a1e..8d156329 100644
+--- a/core/src/weights.rs
++++ b/core/src/weights.rs
+@@ -517,17 +517,42 @@ pub fn imaging_weights_tapered(
+         settings.scale_y,
+         settings.super_weight,
+     )?;
++    let t0 = std::time::Instant::now();
++    let c0 = prof_cpu();
+     grid.grid_rows(uvw, wavelength, weights, selected)?;
++    let c1 = prof_cpu();
++    let t1 = t0.elapsed().as_secs_f64();
+     grid.finish()?;
++    let t2 = t0.elapsed().as_secs_f64();
++    let c2 = prof_cpu();
+     if settings.rank_filter_level >= 1.0 {
+         grid.rank_filter(settings.rank_filter_level, settings.rank_filter_size);
+     }
++    let t3 = t0.elapsed().as_secs_f64();
++    let c3 = prof_cpu();
+     grid.apply_tapers(tapers);
++    let t4 = t0.elapsed().as_secs_f64();
+     let mut out = vec![0.0f32; weights.len()];
+     grid.lookup_rows(uvw, wavelength, selected, &mut out)?;
++    let t5 = t0.elapsed().as_secs_f64();
++    let c5 = prof_cpu();
++    eprintln!("PROF cpu s: grid_rows {:.2} rank_filter {:.2} lookup {:.2}", c1 - c0, c3 - c2, c5 - c3);
++    eprintln!("PROF weights.rs: grid_rows {:.3} finish {:.3} rank_filter {:.3} tapers {:.3} lookup(+alloc) {:.3} s; {} vis, grid {}x{}, nonzero {}", t1, t2-t1, t3-t2, t4-t3, t5-t4, weights.len(), grid.width(), grid.height(), grid.cells().iter().filter(|&&c| c != 0.0).count());
+     Ok((out, grid))
+ }
+ 
++/// PROF: process CPU seconds (Linux).
++pub fn prof_cpu() -> f64 {
++    std::fs::read_to_string("/proc/self/stat")
++        .ok()
++        .and_then(|s| {
++            let rest = &s[s.rfind(')')? + 2..];
++            let f: Vec<&str> = rest.split(' ').collect();
++            Some((f[11].parse::<f64>().ok()? + f[12].parse::<f64>().ok()?) / 100.0)
++        })
++        .unwrap_or(f64::NAN)
++}
++
+ fn finite(re: f32, im: f32) -> bool {
+     re.is_finite() && im.is_finite()
+ }

@@ -1,0 +1,14 @@
+PROF cpu s: grid_rows 6.91 rank_filter 0.32 lookup 6.66
+PROF weights.rs: grid_rows 6.905 finish 0.032 rank_filter 0.327 tapers 0.000 lookup(+alloc) 6.661 s; 449971200 vis, grid 3688x3688, nonzero 636050
+PROF split: gridding_weights_tapered (mf) 19.505 s, cpu 19.50 s
+PROF split: group 0 3.433 s
+PROF split: group 1 1.855 s
+PROF split: group 2 1.890 s
+PROF split: group 3 2.029 s
+PROF split: group 4 2.625 s
+PROF split: group 5 1.970 s
+PROF split: group 6 1.699 s
+PROF split: group 7 1.683 s
+/home/gijs/rang-data/dev-fixtures/dev-img-3k/dev-img-3k.ms: 439425 rows (CORRECTED_DATA, field 3), 1024 channels into 8 output channels, MF weighting, joined, 156.75 s read, 37.44 s weights
+joined: 0 components, 0 major cycles, 0 resyncs, stop Components; Q/Q0 1.0000e0
+wall 466.80 s

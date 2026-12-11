@@ -1,0 +1,110 @@
+SRC main 517f115129069ff93b0dd27103831790a16af1dc
+SRC branch f4b8d5de8a97b619aab215bbbbe36c59d60a2076
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Build/cache/uv/archive-v0/TeoMukqEdRLKOzAK/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.10 support
+   Compiling autocfg v1.5.1
+   Compiling target-lexicon v0.13.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling crossbeam-utils v0.8.23
+   Compiling unicode-ident v1.0.27
+   Compiling crossbeam-epoch v0.9.21
+   Compiling libc v0.2.191
+   Compiling crossbeam-deque v0.8.8
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling heck v0.5.0
+   Compiling rayon-core v1.13.0
+   Compiling rawpointer v0.2.1
+   Compiling strength_reduce v0.2.4
+   Compiling once_cell v1.21.4
+   Compiling either v1.19.0
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-main)
+   Compiling rustc-hash v2.1.3
+   Compiling num-traits v0.2.19
+   Compiling matrixmultiply v0.3.11
+   Compiling pyo3-build-config v0.30.1
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling numpy v0.30.0
+   Compiling primal-check v0.3.4
+   Compiling transpose v0.2.3
+   Compiling syn v3.0.9
+   Compiling rayon v1.12.0
+   Compiling ndarray v0.17.2
+   Compiling rustfft v6.4.1
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-main/core)
+   Compiling pyo3-macros v0.30.1
+   Compiling rang-core-py v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-main/core/py)
+    Finished `release` profile [optimized] target(s) in 6m 52s
+📦 Built wheel for abi3 Python ≥ 3.10 to /home/gijs/rang-data/outputs/20261210-weights-par/wheel-main/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl
+BUILD main 422.0 s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Build/cache/uv/archive-v0/TeoMukqEdRLKOzAK/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.10 support
+   Compiling autocfg v1.5.1
+   Compiling target-lexicon v0.13.5
+   Compiling proc-macro2 v1.0.107
+   Compiling crossbeam-utils v0.8.23
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling heck v0.5.0
+   Compiling rayon-core v1.13.0
+   Compiling strength_reduce v0.2.4
+   Compiling rawpointer v0.2.1
+   Compiling either v1.19.0
+   Compiling once_cell v1.21.4
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-branch)
+   Compiling rustc-hash v2.1.3
+   Compiling num-traits v0.2.19
+   Compiling matrixmultiply v0.3.11
+   Compiling pyo3-build-config v0.30.1
+   Compiling syn v3.0.9
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling numpy v0.30.0
+   Compiling transpose v0.2.3
+   Compiling primal-check v0.3.4
+   Compiling rayon v1.12.0
+   Compiling rustfft v6.4.1
+   Compiling ndarray v0.17.2
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-branch/core)
+   Compiling pyo3-macros v0.30.1
+   Compiling rang-core-py v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-branch/core/py)
+    Finished `release` profile [optimized] target(s) in 6m 39s
+📦 Built wheel for abi3 Python ≥ 3.10 to /home/gijs/rang-data/outputs/20261210-weights-par/wheel-branch/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl
+BUILD branch 403.0 s
+unit rc 0
+test weights::tests::parallel_passes_equal_serial_bit_for_bit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 0.07s
+
+UNIT 357.7 s
+UNIFORM main rc 0 31.0 s
+UNIFORM branch rc 0 28.5 s
+uniform cmp done: 15 files
+2026-12-11T10:20:43+02:00 start dev-smoke main-1
+2026-12-11T10:29:35+02:00 end dev-smoke main-1 dev-smoke selfcal: rc 0, 70.0 s
+2026-12-11T10:29:35+02:00 start dev-smoke branch-1
+2026-12-11T10:37:33+02:00 end dev-smoke branch-1 2 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-smoke/main-1/bench.json
+2026-12-11T10:37:33+02:00 start dev-img-3k main-1
+2026-12-11T10:59:30+02:00 end dev-img-3k main-1 dev-img-3k image: rc 0, 1009.5 s
+2026-12-11T10:59:30+02:00 start dev-img-3k branch-1
+2026-12-11T11:18:46+02:00 end dev-img-3k branch-1 1 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-img-3k/main-1/bench.json
+2026-12-11T11:18:46+02:00 start dev-img-3k branch-2
+2026-12-11T11:37:55+02:00 end dev-img-3k branch-2 1 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-img-3k/main-1/bench.json
+2026-12-11T11:37:55+02:00 start dev-img-3k main-2
+2026-12-11T11:57:04+02:00 end dev-img-3k main-2 0 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-img-3k/main-1/bench.json
+2026-12-11T11:57:04+02:00 start dev-img-3k main-3
+2026-12-11T12:16:11+02:00 end dev-img-3k main-3 0 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-img-3k/main-1/bench.json
+2026-12-11T12:16:11+02:00 start dev-img-3k branch-3
+2026-12-11T12:35:12+02:00 end dev-img-3k branch-3 1 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-img-3k/main-1/bench.json
+rc 0
