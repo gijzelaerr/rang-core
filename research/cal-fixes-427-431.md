@@ -53,6 +53,14 @@ leave the gains at 1, and a scale of 1 or more keeps QuartiCal's comparison
 unchanged. A power-of-two weight scale now gives the unit-weight solution bit
 for bit (every sum scales exactly), for `diag_complex` and `phase`.
 
+**A test that relied on the bug.** `tests/test_cal_bandpass.py::test_minsnr_is_per_channel`
+made one channel "without signal-to-noise" by setting its weights to 1e-8; it
+passed only because the absolute limit left that channel's gains at 1 (bad fit,
+low SNR). With the fix the channel solves as the others (SNR is scale-free in
+CASA and rang), so the test now adds noise 1e3 times the signal to that channel
+and uses `minsnr=10` (its fitted gains reach SNR 3.5 by fitting the noise,
+channel 8's are above 48).
+
 **The issue's "flag rather than return unit gains": tried and withdrawn.** A
 first version also flagged every live `diag_complex` gain whose `J^H J` never
 passed the limit. The quick check failed

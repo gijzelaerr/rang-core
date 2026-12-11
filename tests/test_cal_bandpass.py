@@ -102,8 +102,16 @@ def test_fill_gaps_on_arrays_matches_flags_rule():
 
 def test_minsnr_is_per_channel():
     s = simulate(noise=0.2)
-    s["weights"][..., 9, :] = 1e-8  # one channel without signal-to-noise
-    sol = run(s, refant=0)
+    # One channel without signal-to-noise: noise 1e3 times the signal (SNR
+    # of its fitted gains below 4, of channel 8's above 48). Its weights set
+    # to 1e-8 used to do it only through issue #427's absolute determinant
+    # limit, which left that channel's gains at 1; SNR does not depend on
+    # the weights' scale, in CASA or rang.
+    rng = np.random.default_rng(9)
+    noise = rng.normal(size=s["data"][:, 9].shape)
+    noise = noise + 1j * rng.normal(size=noise.shape)
+    s["data"][:, 9] += (1e3 * noise).astype(np.complex64)
+    sol = run(s, refant=0, minsnr=10.0)
     assert sol.flags[:, 9].all()
     assert not sol.flags[:, 8].any()
 
