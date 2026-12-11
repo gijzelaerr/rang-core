@@ -1,0 +1,17 @@
+   Compiling rang-core v0.6.0 (C:\Users\gijsm\Worktrees\rang\gemclean-floor-489\core)
+    Finished `release` profile [optimized] target(s) in 1m 00s
+     Running tests\gemclean_memory.rs (target\release\deps\gemclean_memory-572da830f976ba5a.exe)
+
+running 5 tests
+test joined_clean_images_stay_under_the_frozen_bound ... clean peak heap 80251142 bytes, 38.27 images of 512²
+ok
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... peak heap 74430201 bytes, peak resident Some(82436096) bytes
+ok
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... peak heap 270400942 bytes without -reorder, 58139311 with;          in the clean 95802150 and 24176463
+ok
+test reorder_with_a_grid_of_every_polarisation_keeps_the_bytes ... ok
+test single_image_keeps_only_the_active_visibilities ... visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.50s
+

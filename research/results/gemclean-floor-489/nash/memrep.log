@@ -1,0 +1,5 @@
+memrep main-1 rc=0 [read] peak=1530243373 | run peak [channel 1: psf and beam]=1792746406 | read s=0.73071199
+memrep branch-1 rc=0 [read] peak=728231190 | run peak [channel 1: psf and beam]=1795022502 | read s=0.708270505
+memrep main-2 rc=0 [read] peak=1530243373 | run peak [channel 1: psf and beam]=1795067662 | read s=0.703681781
+memrep branch-2 rc=0 [read] peak=728231190 | run peak [channel 1: psf and beam]=1795443366 | read s=0.712196208
+DONE

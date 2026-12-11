@@ -214,10 +214,17 @@ const REORDER_SIDE: usize = 128;
 /// chunks overlap differently) -> 353,966,788 / 99,083,931; Windows
 /// (`CountingAlloc`) 410,723,750 / 121,022,513 -> 356,063,002 / 110,940,801.
 /// Bounds unchanged; the run without `-reorder` still exceeds them.
+///
+/// Post hoc, 2026-12-11 (#489, research/results/gemclean-floor-489/): the
+/// floor's workers read ranges of one chunk instead of a chunk each, so the
+/// run without `-reorder` fell to 270,400,942 on Windows (3 of 3 runs),
+/// under the old 279,000,000. The Windows bound is now 1.2 × the Windows
+/// peak with `-reorder` (58,139,311, #465's one-pass read), as #439 did for
+/// Linux; the Linux bound is unchanged (nash peaks in the results note).
 const REORDER_BOUND_BYTES: u64 = if cfg!(target_os = "linux") {
     227_000_000
 } else {
-    279_000_000
+    70_000_000
 };
 
 /// The peak heap of the clean (the phases from the first minor cycle on),

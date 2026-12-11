@@ -52,6 +52,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean read memory (issue #489): when #453's floor, not the output's size, sets the in-memory read's workers,
+  they read ranges of the chunks the output allows (one on small reads) instead of a whole chunk each. FITS
+  byte-identical (dev-smoke field 3, Stokes I `-no-reorder` and IQUV `-reorder`, 2 runs each). `gemclean_memory`
+  without `-reorder` 354.0 -> 266.2 MB (nash, 3 of 3; the floor-1 target), Windows 270.4 MB; dev-smoke's read phase
+  1.53 -> 0.73 GB of heap at the same read time (0.67-0.73 s); run peak RSS unchanged (the PSF phase sets it). The
+  test's Windows `-reorder` bound is now 70 MB (post hoc, 1.2 x its peak). `research/results/gemclean-floor-489/`.
 - GeMClean imaging weights (issue #470): `grid_rows`, `rank_filter` and `lookup_rows` in `core/src/weights.rs` run
   on the thread pool; every grid cell, the total and every looked-up weight equal the serial loops bit for bit at 1, 2
   and 8 threads, and every FITS of dev-smoke (Briggs and uniform) and dev-img-3k is unchanged. dev-img-3k weights phase
