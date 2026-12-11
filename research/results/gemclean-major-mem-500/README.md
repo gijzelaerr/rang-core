@@ -89,7 +89,13 @@ Peak heap by `-memory-report`, one run per arm (`glacier/memrep.jsonl`):
 
 ## 4. Checks
 
-See section 5 (added after the quick check).
+- `python tools/check_all.py --quick` on glacier (14a8871f, under
+  `heavy_lock.py run --slots 6 --mem 16`): **PASS** in 1,322 s (lock wait
+  excluded, Linux leg 73 s): core tests 435 passed, pytest 2,646 passed /
+  174 skipped, gain-hash gate PASS, output-hash gate PASS (win32-amd64,
+  reference `079b840a`), Linux leg clippy and 167 tests pass.
+- Oracle and archive gates: not run (no result change; left to the
+  coordinator's merge check).
 
 ## 5. For the coordinator
 
