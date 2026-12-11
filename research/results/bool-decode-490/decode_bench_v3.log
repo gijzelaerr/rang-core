@@ -1,0 +1,30 @@
+cache: 4096 bytes of bits, offset 3
+ table: best 0.000005 s for 32760 output bytes (7.23 GB/s out)
+   mul: best 0.000002 s for 32760 output bytes (14.63 GB/s out)
+  fill: best 0.000001 s for 32760 output bytes (39.90 GB/s out)
+cache: table/fill 5.52, mul/fill 2.73, table/mul 2.02
+large: 37748736 bytes of bits, offset 3
+ table: best 0.068305 s for 301989880 output bytes (4.42 GB/s out)
+   mul: best 0.056351 s for 301989880 output bytes (5.36 GB/s out)
+  fill: best 0.057706 s for 301989880 output bytes (5.23 GB/s out)
+large: table/fill 1.18, mul/fill 0.98, table/mul 1.21
+cache: 4096 bytes of bits, offset 3
+ table: best 0.000005 s for 32760 output bytes (7.17 GB/s out)
+   mul: best 0.000002 s for 32760 output bytes (14.64 GB/s out)
+  fill: best 0.000001 s for 32760 output bytes (39.90 GB/s out)
+cache: table/fill 5.57, mul/fill 2.72, table/mul 2.04
+large: 37748736 bytes of bits, offset 3
+ table: best 0.083432 s for 301989880 output bytes (3.62 GB/s out)
+   mul: best 0.056744 s for 301989880 output bytes (5.32 GB/s out)
+  fill: best 0.057473 s for 301989880 output bytes (5.25 GB/s out)
+large: table/fill 1.45, mul/fill 0.99, table/mul 1.47
+cache: 4096 bytes of bits, offset 3
+ table: best 0.000005 s for 32760 output bytes (7.16 GB/s out)
+   mul: best 0.000002 s for 32760 output bytes (14.53 GB/s out)
+  fill: best 0.000001 s for 32760 output bytes (36.81 GB/s out)
+cache: table/fill 5.14, mul/fill 2.53, table/mul 2.03
+large: 37748736 bytes of bits, offset 3
+ table: best 0.083899 s for 301989880 output bytes (3.60 GB/s out)
+   mul: best 0.056950 s for 301989880 output bytes (5.30 GB/s out)
+  fill: best 0.057589 s for 301989880 output bytes (5.24 GB/s out)
+large: table/fill 1.46, mul/fill 0.99, table/mul 1.47
