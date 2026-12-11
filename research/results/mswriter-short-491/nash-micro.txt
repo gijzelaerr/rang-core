@@ -1,0 +1,38 @@
+{"label": "synth-main-1", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.1044, "cycle": 0.4216, "cycle_nosync": 0.3019, "put_flush": 0.1377, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-main-1", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 1.6647, "cycle": 2.1155, "cycle_nosync": 1.8726, "put_flush": 0.3893, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-branch-1", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.0164, "cycle": 0.156, "cycle_nosync": 0.0725, "put_flush": 0.135, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-branch-1", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 0.0276, "cycle": 2.4168, "cycle_nosync": 0.0798, "put_flush": 0.4065, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-main-2", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.105, "cycle": 0.417, "cycle_nosync": 0.2932, "put_flush": 0.1306, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-main-2", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 1.6777, "cycle": 2.1793, "cycle_nosync": 1.9278, "put_flush": 0.3921, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-branch-2", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.0149, "cycle": 0.2186, "cycle_nosync": 0.068, "put_flush": 0.1741, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-branch-2", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 0.0264, "cycle": 2.3362, "cycle_nosync": 0.0808, "put_flush": 0.5348, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-main-3", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.1066, "cycle": 0.4697, "cycle_nosync": 0.312, "put_flush": 0.2434, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-main-3", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 1.7125, "cycle": 9.8688, "cycle_nosync": 1.9179, "put_flush": 0.4037, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-branch-3", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.0159, "cycle": 0.1462, "cycle_nosync": 0.0678, "put_flush": 0.1456, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-branch-3", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 0.0269, "cycle": 2.8483, "cycle_nosync": 0.0822, "put_flush": 0.4293, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+{"label": "synth-main-4", "N": 300, "src": "/home/gijs/rang-data/outputs/20261211-mswriter-short-491/synth/micro.ms", "read_clean": 0.1019, "cycle": 0.4586, "cycle_nosync": 0.3283, "put_flush": 0.1583, "ms_sha256": "8b2abf4dd294f17035433d439c9aabe1223c0325c3e412e41581eda3206b1b17", "lock_sha256": "529e3575cf67e33ae36c9ecc09470a6d5f9034ee799783d3b033e5108abf7bd9", "reads_sha256": "c93fe710e90271c8387f9c42db1f20b27bc39ff79e05b43a9a0ff4a44e465bab"}
+{"label": "smoke-main-4", "N": 300, "src": "/home/gijs/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms", "read_clean": 1.6657, "cycle": 5.1107, "cycle_nosync": 2.0507, "put_flush": 0.4794, "ms_sha256": "9af31f4ed533021c7c348f8298d6428cfa43f7e00863d46ff29767eacc2194f4", "lock_sha256": "57363d4184efd7b90662f1772074daf83e1c6b56c0c504138091d24acbc2c317", "reads_sha256": "f57694a4c5e9da5d40decb91579a5cc57f8003b4bf5e64655b34a7355243391d"}
+===
+prof-main-1
+start 2026-12-11T10:49:06Z load 5.85 5.56 6.36
+end 2026-12-11T10:49:11Z load 5.94 5.58 6.37
+start 2026-12-11T10:54:10Z load 8.41 7.07 6.77
+end 2026-12-11T10:54:33Z load 7.64 7.00 6.76
+prof-branch-1
+start 2026-12-11T11:11:42Z load 9.73 10.68 8.82
+end 2026-12-11T11:12:04Z load 10.38 10.76 8.89
+prof-main-2
+start 2026-12-11T11:11:18Z load 11.27 11.01 8.88
+end 2026-12-11T11:11:41Z load 9.73 10.68 8.82
+prof-branch-2
+start 2026-12-11T11:12:30Z load 11.34 10.94 9.00
+end 2026-12-11T11:12:52Z load 13.80 11.53 9.24
+prof-main-3
+start 2026-12-11T11:12:04Z load 10.38 10.76 8.89
+end 2026-12-11T11:12:30Z load 11.34 10.94 9.00
+prof-branch-3
+start 2026-12-11T11:13:16Z load 19.26 13.01 9.79
+end 2026-12-11T11:13:39Z load 20.21 13.75 10.12
+prof-main-4
+start 2026-12-11T11:12:52Z load 13.80 11.53 9.24
+end 2026-12-11T11:13:16Z load 19.26 13.01 9.79

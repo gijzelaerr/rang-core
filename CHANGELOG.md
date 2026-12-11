@@ -52,6 +52,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Table writer (issue #491): `MsWriter` keeps its parsed reader between reads (dropped when a flush writes
+  `table.dat`, a StandardStMan or IncrementalStMan change or a tiled header) and reads data files through handles it
+  keeps open, so a read no longer re-parses the table (1.7 ms on dev-smoke's MS, nash) nor reopens files it has just
+  written (2.7-3.3 ms each on Windows, the on-open scan); a flush no longer rewrites a tiled header whose bytes are
+  unchanged. 300 short FLAG read-put-flush cycles: Windows 6.0 -> 1.5 ms per cycle, nash dev-smoke read 1.67 -> 0.027
+  ms; without the `table.lock` fsync (kept, as casacore) the cycle is 3.9 -> 0.02 ms (Windows) and 1.9 -> 0.08 ms
+  (nash). MS files, `table.lock` and every value read byte-identical; dev-cal `differences: []`, dev-smoke `[]` apart
+  from the arms' own gemclean path and build hash in two summaries, stage times within noise (cut timings;
+  `research/results/mswriter-short-491/README.md`).
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old
