@@ -163,8 +163,9 @@ no per-phase times).
 - Quick check (`check.sh`, nash worktree at d18f29d7, under the heavy lock):
   PASS in 1869 s; 2574 passed, 81 skipped; gain-hash and output-hash gates
   PASS (`receipts/check-d18f29d7.tail`).
-- Quick check of the merge with main (MERGE_SHA): pending.
-- CI `tests` and `docs` green on d18f29d7 (Linux and Windows).
+- Quick check of 73858d60 (main merged in, these results): PASS in 1899 s,
+  gain-hash and output-hash gates PASS (`receipts/check-73858d60.tail`).
+- CI `tests` and `docs` green on d18f29d7 and 73858d60 (Linux and Windows).
 - Not run: the full check (CASA, QuartiCal and WSClean oracles). The change
   writes no result, and the flag-version bytes are covered by the identity
   above.
