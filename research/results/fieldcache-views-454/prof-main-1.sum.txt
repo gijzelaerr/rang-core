@@ -1,0 +1,35 @@
+# gathersum.py prof/main-1/log (nash, main 700540b3, dev-cal calibrate, 2026-12-11 16:03-16:12;
+# instrumented run, counts only; the caller column was broken: core_profile.inner, fixed since)
+                                              reads        GB        s
+all                                            1524    124.49    106.2
+  view possible (1 run, all channels)          1449    122.34    104.4
+  channel cut                                     0      0.00      0.0
+  out of order                                    0      0.00      0.0
+  several runs                                   75      2.15      1.9
+
+per step (all | view possible)
+K K                                             187     20.55     16.5 |    177     20.19     16.2
+G G                                             247     20.55     17.4 |    236     20.19     17.1
+B B                                             247     20.55     17.4 |    236     20.19     17.1
+extend extendflags                              212     11.65     10.1 |    212     11.65     10.1
+Gpol Gpol                                       130     10.21      8.8 |    120     10.20      8.8
+KCROSS Kcross                                   127     10.21      8.8 |    116      9.86      8.5
+Xf Xf                                           127     10.21      9.1 |    116      9.86      8.7
+Df Df                                           247     20.55     18.2 |    236     20.19     17.9
+
+per column
+DATA                                            331     53.05     45.6
+MODEL_DATA                                      330     53.05     45.3
+FLAG                                            426     18.27     15.1
+UVW                                               7      0.04      0.0
+SIGMA                                           270      0.02      0.1
+TIME/ANTENNA1/ANTENNA2/SCAN_NUMBER/FIELD_ID/DATA_DESC_ID/FLAG_ROW  <0.03 GB, 0.0 s
+
+writes of cached columns
+  deferred  FLAG  n=40;  written FLAG n=30 (calls; FLAG is deferred, so never viewed)
+
+calibrate step seconds of the same run (calibrate.log):
+K 71.1 (read 49.2, prepare 19.7); G 80.7 (read 19.3, prepare 33.3, write 28.1); B 55.4 (read 17.9, prepare 33.0);
+extendflags 41.2 (read 13.0, prepare 26.3); Gsec 37.2 (read 11.5, prepare 24.9); Gpol 109.2 (read 25.8, prepare 83.2);
+Kcross 30.9 (read 9.1, prepare 21.8); Xf 32.2 (read 9.3, prepare 22.8); Asec 171.6 (read 19.4, solve 100.1, write 35.1);
+F 29.4 (read 4.1, prepare 25.2); Df 67.6 (read 18.7, prepare 46.1)
