@@ -100,7 +100,9 @@ sets its peak (the two-value spread is #495's scheduling effect).
 
 ## 6. Checks
 
-- `python tools/check_all.py --quick` on glacier: see the line below.
+- `python tools/check_all.py --quick` on glacier (d1028629, the Rust of this branch): **PASS** in 1,806 s (lock
+  wait excluded, Linux leg 144 s): core tests 428 passed, pytest 2,537 passed / 152 skipped, gain-hash gate PASS,
+  output-hash gate PASS (win32-amd64, reference `079b840a`), Linux leg clippy and 167 tests pass.
 - Oracle and archive gates: not run (no result change; left to the
   coordinator's merge check).
 
