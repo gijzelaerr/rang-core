@@ -70,9 +70,13 @@ on fresh copies and compares them with each other and with the first iteration. 
 | --- | --- | ---: | ---: | ---: |
 | before, main's extension (logs a, b; the script stopped at the first error) | 2 × 500 | 453 | 2 | 0 |
 | before, worktree build with path in errors (logs c, d, e) | 3 × 400 | 1,200 | 4 (both arms: True ×2, False ×2) | 0 |
-| after (logs f, g, h) | 3 × 600 | see below | see below | see below |
+| after, commit 495e7a3b (logs f, g, h) | 3 × 600 | 1,800 | 0 | 0 |
 
 Before the fix the base rate is 6 errors in 1,653 iterations: about 1 in 275. Each iteration opens the MS in 105 tasks (35 chunks one-pass, 2 × 35 per group), so that is about 1 in 29,000 task opens.
+
+After the fix: 0 errors in 1,800 iterations (189,000 task opens). At the base rate 6.5 were expected; the chance of
+seeing none is exp(-6.5) = 0.15 %. Wall: before 1,382-1,388 s for 3 × 400 at 6 slots, after 1,901-1,904 s for
+3 × 600 at 4 slots (about 3.2 s an iteration both times; other checks shared the host).
 
 The earlier probe `race497.py` (pollers opening the MS while one process writes it inline) did not separate the
 cases: it gave 0, 68, 0 and 0 errors over four runs. It is not used as evidence.
