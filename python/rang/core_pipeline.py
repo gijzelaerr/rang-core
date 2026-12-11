@@ -4201,11 +4201,61 @@ def stage_selfcal(ctx):
     return summary
 
 
-def _or_flags(w, pending):
+# `_or_flags` (issue #466): FLAG cells one block of the merged write may span,
+# and the gap (in cells) between two pending rows that a block reads across.
+OR_FLAGS_BLOCK_CELLS = 2**26
+OR_FLAGS_GAP_CELLS = 2**22
+
+
+def _or_flags(w, pending, block_cells=None, gap_cells=None):
     """OR `pending` (`[(MS rows, (row, chan) bool)]`) into FLAG (every
-    correlation) through the open session `w`, contiguous row runs at a
-    time; returns the flagged (row, chan) cells of the rows it touched,
-    before and after."""
+    correlation) through the open session `w`; returns the flagged (row,
+    chan) cells of the rows it touched, before and after.
+
+    Issue #466: the pass keeps only rows with a new flag, so they fall into
+    many short runs (1,625 on A1 small), and one read and one flushed write
+    per run took 15 s. Here the rows are merged and written in blocks of at
+    most `block_cells` FLAG cells, read across gaps of up to `gap_cells`;
+    the gap rows are written back as read. The counts cover the pending
+    rows only, as before. Repeated rows take `_or_flags_runs`."""
+    parts = [(np.asarray(r, np.int64), n) for r, n in pending if len(r)]
+    if not parts:
+        return {"cells_flagged_before": 0, "cells_flagged_after": 0}
+    rows = np.concatenate([r for r, _ in parts])
+    if len(np.unique(rows)) != len(rows):
+        return _or_flags_runs(w, pending)
+    new = np.concatenate([np.asarray(n, bool) for _, n in parts])
+    order = np.argsort(rows, kind="stable")
+    rows, new = rows[order], new[order]
+    per_row = max(1, int(np.prod(w.layout["cell"])))
+    span_rows = max(1, (block_cells or OR_FLAGS_BLOCK_CELLS) // per_row)
+    gap_rows = (OR_FLAGS_GAP_CELLS if gap_cells is None else gap_cells) // per_row
+    before = after = 0
+    i, n = 0, len(rows)
+    while i < n:
+        start = int(rows[i])
+        j = i + 1
+        while (
+            j < n
+            and rows[j] - start < span_rows
+            and rows[j] - rows[j - 1] - 1 <= gap_rows
+        ):
+            j += 1
+        at = rows[i:j] - start
+        flag = np.asarray(w.read("FLAG", start, int(at[-1]) + 1), bool)
+        sub = flag[at]
+        before += int(sub.any(-1).sum())
+        sub |= new[i:j, :, None]
+        after += int(sub.any(-1).sum())
+        flag[at] = sub
+        w.write_flags(start, flag)
+        i = j
+    return {"cells_flagged_before": before, "cells_flagged_after": after}
+
+
+def _or_flags_runs(w, pending):
+    """`_or_flags` one contiguous row run at a time, the form before issue
+    #466: its reference in the tests, and the path for repeated rows."""
     before = after = 0
     for rows, new in pending:
         if not len(rows):

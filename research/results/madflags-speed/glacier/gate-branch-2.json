@@ -1,0 +1,75 @@
+{
+ "platform": "win32-amd64",
+ "reference": {
+  "commit": "079b840a84599b66b265950281c239253d6a6f62",
+  "dirty": false,
+  "recorded_utc": "2026-12-09T10:39:52Z",
+  "host": "glacier",
+  "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+  "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "astropy": "8.0.3",
+  "threads": 4,
+  "simd": {
+   "RANG_GEMCLEAN_SIMD": "avx2",
+   "RANG_WGRIDDER_SIMD": "avx2"
+  },
+  "generate_workers": 2,
+  "selfcal": {
+   "rounds": 1,
+   "terms": [
+    {
+     "type": "Sp"
+    }
+   ]
+  },
+  "seconds": {
+   "generate": 9.27,
+   "flag": 5.9,
+   "calibrate": 5.48,
+   "apply": 4.71,
+   "image": 7.02,
+   "selfcal": 13.93
+  },
+  "command": "python tools/output_hash_gate.py --update",
+  "added": {
+   "selfcal-sd": {
+    "commit": "f8dd25e6918c7367e25f820bb520d09433acd287",
+    "dirty": false,
+    "recorded_utc": "2026-12-10T15:49:01Z",
+    "host": "glacier",
+    "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+    "python": "3.13.16",
+    "numpy": "2.5.5",
+    "astropy": "8.0.3",
+    "selfcal_sd": {
+     "rounds": 1,
+     "terms": [
+      {
+       "type": "Sd"
+      }
+     ]
+    },
+    "seconds": {
+     "selfcal-sd": 18.8
+    },
+    "command": "python tools/output_hash_gate.py --add",
+    "total_seconds": 42.5
+   }
+  }
+ },
+ "seconds": {
+  "generate": 3.42,
+  "flag": 2.29,
+  "calibrate": 2.43,
+  "apply": 1.8,
+  "image": 2.72,
+  "selfcal": 5.4,
+  "selfcal-sd": 5.67
+ },
+ "total_seconds": 25.5,
+ "differences": [],
+ "pass": true
+}

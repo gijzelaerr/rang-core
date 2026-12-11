@@ -2,10 +2,16 @@
 """Issue #82 (research/results/cal-concurrent/README.md): the calibrate
 chain's secondary block runs in a child process beside the polarisation
 solves when they are independent, with the same tables, steps and MS bytes
-as serially; `core_ms.known_rows` opens a table without its `table.lock`."""
+as serially; `core_ms.known_rows` opens a table without its `table.lock`.
+Issue #455 (research/results/cal-concurrent-win/README.md): the same on
+Windows, and the spawned child never runs the caller's script again."""
 
 import os
+import pickle
 import shutil
+import subprocess
+import sys
+import types
 
 import numpy as np
 import pytest
@@ -17,7 +23,6 @@ from test_field_cache import COLUMNS, _sha
 pytestmark = pytest.mark.skipif(
     not core_ms_write.has_creator(), reason="extension built without the table writer"
 )
-posix = pytest.mark.skipif(os.name == "nt", reason="serial on Windows (cal_chain)")
 
 
 def _terms(pol_fields=(0,), gsec_fields=(1,), pol_preapply=("K", "G", "B")):
@@ -49,7 +54,6 @@ class _Cache:  # stands for an open field cache
     pass
 
 
-@posix
 def test_the_plan_finds_the_secondary_block():
     terms = _terms()
     plan = cal_chain.concurrent_plan(terms, cache=_Cache())
@@ -147,7 +151,6 @@ def _chain(ms, out, terms, lines):
     )
 
 
-@posix
 def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypatch):
     arms = {}
     for arm in ("serial", "concurrent"):
@@ -182,7 +185,6 @@ def test_the_chain_is_bit_for_bit_serial_and_concurrent(src, tmp_path, monkeypat
     assert s_flags == c_flags > 0  # the child's FLAG writes are counted here
 
 
-@posix
 def test_an_error_in_the_child_fails_the_run(src, tmp_path, monkeypatch):
     monkeypatch.setenv("RANG_CAL_CONCURRENT", "1")
     ms = shutil.copytree(src, tmp_path / "x.ms")
@@ -193,7 +195,6 @@ def test_an_error_in_the_child_fails_the_run(src, tmp_path, monkeypatch):
     assert not core_ms._KNOWN_ROWS
 
 
-@posix
 def test_skip_filled_b_is_the_same_serial_and_concurrent(src, tmp_path, monkeypatch):
     """Issue #92 under #82: B (before the block) writes `<B>.filled.json` in
     this process before the child spawns, and KCROSS and Df with
@@ -233,3 +234,95 @@ def test_skip_filled_b_is_the_same_serial_and_concurrent(src, tmp_path, monkeypa
         c = next(x for x in c_res["steps"] if x["name"] == key)
         assert s["skip_filled_b"] == c["skip_filled_b"]
         assert s["table_sha256"] == c["table_sha256"]
+
+
+# -- issue #455: Windows, and the spawned child's `__main__` --------------------------
+
+
+class _Local:  # pickles by reference (this module is importable)
+    pass
+
+
+def test_unshippable_refuses_what_the_child_cannot_import(monkeypatch):
+    assert cal_chain._unshippable(("x.ms", _terms(), {"tables": {}}, {})) is None
+    assert cal_chain._unshippable({"a": _Local()}) is None
+
+    class Inner:  # a local class: no importable name
+        pass
+
+    assert "Inner" in cal_chain._unshippable({"a": Inner()})
+    assert cal_chain._unshippable({"log": lambda text: None}) is not None
+    # An object of a class defined in the caller's script (its `__main__`).
+    main = types.ModuleType("__main__")
+    main.Mine = type("Mine", (), {"__module__": "__main__"})
+    monkeypatch.setitem(sys.modules, "__main__", main)
+    assert "Mine" in cal_chain._unshippable({"a": main.Mine()})
+    assert sys.modules["__main__"] is main  # restored
+
+
+def test_unshippable_arguments_run_the_block_here(src, tmp_path, monkeypatch):
+    """When the child's arguments cannot be sent, the block runs in this
+    process, in term order, with a log line that says why."""
+    monkeypatch.setattr(cal_chain, "_unshippable", lambda payload: "test reason")
+    arms = {}
+    for arm in ("serial", "fallback"):
+        monkeypatch.setenv("RANG_CAL_CONCURRENT", "0" if arm == "serial" else "1")
+        ms = shutil.copytree(src, tmp_path / arm / "x.ms")
+        lines = []
+        arms[arm] = (ms, _chain(ms, tmp_path / arm / "tables", _terms(), lines), lines)
+    (s_ms, s_res, _), (f_ms, f_res, f_log) = arms.values()
+    assert any(
+        "Gsec, Asec, F: run here, not in a child process" in line
+        and "test reason" in line
+        for line in f_log
+    )
+    assert not any("in a child process beside" in line for line in f_log)
+    assert [s["name"] for s in f_res["steps"]] == [t["name"] for t in _terms()]
+    for name in s_res["tables"]:
+        same_table(
+            tmp_path / "serial/tables" / name, tmp_path / "fallback/tables" / name
+        )
+    for name in COLUMNS:
+        assert _sha(s_ms, name) == _sha(f_ms, name), name
+
+
+UNGUARDED = """# Calls cal_chain.run at module level, with no `if __name__ == "__main__":`.
+import os, pathlib, pickle, sys
+
+ms, out, terms, marks = sys.argv[1:5]
+with open(marks, "a") as f:
+    f.write(f"{os.getpid()}\\n")
+from rang import cal_chain
+
+terms = pickle.loads(pathlib.Path(terms).read_bytes())
+cal_chain.run(ms, terms, out_dir=out, weight_column="WEIGHT", log=print)
+print("unguarded: done")
+"""
+
+
+@pytest.mark.parametrize("launch", ["script", "module"])
+def test_an_unguarded_script_runs_once(src, tmp_path, launch):
+    """Issue #455: spawn would run an unguarded caller's script (or its `-m`
+    module) again in the child, repeating its work beside this process;
+    `_bare_main` keeps it from doing so. The module body runs once, and the
+    child path ran."""
+    ms = shutil.copytree(src, tmp_path / "x.ms")
+    (tmp_path / "terms.pkl").write_bytes(pickle.dumps(_terms()))
+    (tmp_path / "unguarded_cal.py").write_text(UNGUARDED, encoding="utf-8")
+    marks = tmp_path / "marks.txt"
+    head = (
+        [sys.executable, str(tmp_path / "unguarded_cal.py")]
+        if launch == "script"
+        else [sys.executable, "-m", "unguarded_cal"]
+    )
+    env = {**os.environ, "RANG_CAL_CONCURRENT": "1"}
+    env.pop("RANG_SOLVE_TRACE", None)
+    run = subprocess.run(
+        [*head, str(ms), str(tmp_path / "tables"), str(tmp_path / "terms.pkl"),
+         str(marks)],
+        check=False, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=600,
+    )  # fmt: skip
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "in a child process beside" in run.stdout
+    assert "unguarded: done" in run.stdout
+    assert len(marks.read_text().split()) == 1, run.stdout + run.stderr

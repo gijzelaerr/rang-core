@@ -1,0 +1,40 @@
+Thu Dec 10 22:33:46 2026    prof-base.pstats
+
+         1035132 function calls (989673 primitive calls) in 23.185 seconds
+
+   Ordered by: cumulative time
+   List reduced from 2527 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    245/1    0.011    0.000   23.187   23.187 {built-in method builtins.exec}
+        1    0.000    0.000   23.187   23.187 <frozen runpy>:206(run_module)
+        1    0.000    0.000   23.048   23.048 <frozen runpy>:65(_run_code)
+        1    0.000    0.000   23.038   23.038 python\rang\core_cli.py:1305(main)
+        1    0.000    0.000   23.038   23.038 python\rang\core_cli.py:1865(dispatch)
+        1    0.000    0.000   23.038   23.038 python\rang\core_cli.py:1352(_pipeline)
+        1    0.000    0.000   22.055   22.055 python\rang\core_pipeline.py:4266(execute)
+        1    0.003    0.003   21.848   21.848 python\rang\core_pipeline.py:3986(stage_selfcal)
+4937/3306    0.018    0.000   16.376    0.005 python\rang\core_profile.py:91(inner)
+        1    0.053    0.053   15.414   15.414 python\rang\core_pipeline.py:4204(_or_flags)
+     1625    0.008    0.000    8.754    0.005 python\rang\core_writeback.py:438(read)
+     1626    0.018    0.000    8.739    0.005 python\rang\core_ms_write.py:449(getcol)
+     1626    8.693    0.005    8.693    0.005 {method 'read' of 'builtins.MsWriter' objects}
+     1624    0.011    0.000    6.573    0.004 python\rang\core_writeback.py:453(_put)
+     1622    0.013    0.000    6.547    0.004 python\rang\core_writeback.py:507(write_flags)
+     1626    0.004    0.000    6.452    0.004 python\rang\core_ms_write.py:670(flush)
+     1626    6.448    0.004    6.448    0.004 {method 'flush' of 'builtins.MsWriter' objects}
+        2    0.000    0.000    4.937    2.468 python\rang\core_pipeline.py:3850(_selfcal_image)
+        5    0.000    0.000    4.933    0.987 Lib\subprocess.py:513(run)
+        5    0.000    0.000    4.905    0.981 Lib\subprocess.py:1179(communicate)
+        2    0.000    0.000    4.824    2.412 python\rang\core_pipeline.py:3711(run_gemclean)
+       10    0.000    0.000    4.813    0.481 Lib\subprocess.py:1276(wait)
+       10    0.000    0.000    4.813    0.481 Lib\subprocess.py:1597(_wait)
+        5    4.813    0.963    4.813    0.963 {built-in method _winapi.WaitForSingleObject}
+      227    0.000    0.000    0.935    0.004 {built-in method builtins.next}
+        2    0.000    0.000    0.922    0.461 python\rang\core_pipeline.py:1149(writeback_session)
+        7    0.000    0.000    0.916    0.131 Lib\contextlib.py:136(__enter__)
+        1    0.000    0.000    0.903    0.903 python\rang\core_writeback.py:389(__enter__)
+        1    0.000    0.000    0.903    0.903 python\rang\core_writeback.py:285(begin)
+        1    0.000    0.000    0.892    0.892 python\rang\formats\flagversions.py:118(save)
+
+
