@@ -1,0 +1,16 @@
+diff --git a/core/src/ms.rs b/core/src/ms.rs
+index 431bb0f4..a1446199 100644
+--- a/core/src/ms.rs
++++ b/core/src/ms.rs
+@@ -2192,6 +2192,11 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
+     if bit0 + count > src.len() * 8 {
+         return err("truncated boolean bits");
+     }
++    if std::hint::black_box(true) {
++        // #490 probe: every output byte written, nothing decoded.
++        out.fill(0);
++        return Ok(());
++    }
+     let mut k = 0;
+     let mut bit = bit0;
+     while k < count && !bit.is_multiple_of(8) {
