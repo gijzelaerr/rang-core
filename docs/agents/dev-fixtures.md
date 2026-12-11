@@ -65,6 +65,17 @@ commit. `--expect` lists the files whose hashes
 differ from the other arm; `--stages` runs a subset; `--keep` keeps the MS
 copy. The copy is deleted at the end otherwise.
 
+Each stage's record (Linux) also holds its `cpu_seconds` and an `io` record:
+the seconds its cgroup and the host stalled on I/O (PSI `io.pressure`), the
+sampled D-state seconds, GB read and written, and the host's dirty memory at
+its start and end. A stage that waited more than 2 s and 10 % of its wall
+gets a `note`, and `--expect` prints wall, CPU and I/O wait of both arms per
+stage. On nash, stages have run 11-20 s slow at equal CPU with a matching
+I/O wait (other jobs' I/O on the shared disk; issue #494,
+`research/results/dev-bench-iowait-494/`): treat a noted stage as noise and
+rerun it, not as a regression. `--sync` flushes the file system before each
+stage (timed apart); it did not remove those waits, so it is off by default.
+
 ## 2. What counts
 
 - **A pure speed-up** (AGENTS.md, Claims) must leave every hash unchanged

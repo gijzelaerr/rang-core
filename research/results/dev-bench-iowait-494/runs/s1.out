@@ -1,0 +1,12 @@
+dev-smoke flag: rc 0, 79.6 s, CPU 568.4 s, I/O wait 0.0 s
+dev-smoke calibrate: rc 0, 112.0 s, CPU 565.4 s, I/O wait 1.0 s
+dev-smoke apply: rc 0, 20.1 s, CPU 41.3 s, I/O wait 2.1 s
+note: apply waited 2.1 s of its 20.1 s on I/O (CPU 41.3 s, host I/O pressure 1.4 s, dirty at start 0.0 GB): not a CPU-bound timing
+dev-smoke image: rc 0, 60.8 s, CPU 362.2 s, I/O wait 0.2 s
+dev-smoke selfcal: rc 0, 62.8 s, CPU 257.4 s, I/O wait 1.6 s
+0 differences from /home/gijs/rang-data/outputs/20261211-dev-bench-iowait-494/m0/bench.json
+flag: wall 80.7 -> 79.6 s, CPU None -> 568.4 s, I/O wait None -> 0.0 s
+calibrate: wall 111.9 -> 112.0 s, CPU None -> 565.4 s, I/O wait None -> 1.0 s
+apply: wall 18.9 -> 20.1 s, CPU None -> 41.3 s, I/O wait None -> 2.1 s
+image: wall 61.4 -> 60.8 s, CPU None -> 362.2 s, I/O wait None -> 0.2 s
+selfcal: wall 64.5 -> 62.8 s, CPU None -> 257.4 s, I/O wait None -> 1.6 s

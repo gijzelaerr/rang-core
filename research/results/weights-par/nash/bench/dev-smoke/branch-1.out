@@ -1,0 +1,6 @@
+dev-smoke flag: rc 0, 75.9 s
+dev-smoke calibrate: rc 0, 115.3 s
+dev-smoke apply: rc 0, 20.0 s
+dev-smoke image: rc 0, 58.0 s
+dev-smoke selfcal: rc 0, 67.5 s
+2 differences from /home/gijs/rang-data/outputs/20261210-weights-par/bench/dev-smoke/main-1/bench.json

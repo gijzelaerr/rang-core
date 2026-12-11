@@ -3185,6 +3185,11 @@ struct TsmW {
     /// Tiles written since the last flush, by (tile file, offset): the
     /// cubes' caches, written at the manager's flush.
     pending: BTreeMap<(usize, u64), Vec<u8>>,
+    /// The header file's bytes as read at open or last written (#491): a
+    /// flush whose header serialises to them does not write it again.
+    header_on_disk: Option<Vec<u8>>,
+    /// Whether the last flush wrote the header file.
+    header_written: bool,
     /// Buffers of pending tiles already written, read into again (#439):
     /// at most `SPARE_TILES`, so no tile read is zero-filled once one exists.
     spare: Vec<Vec<u8>>,
@@ -3201,9 +3206,6 @@ struct TsmW {
     /// Each tile file's length on disk as `extend_file` last made sure of
     /// (#457): a later extension within it opens nothing.
     sized: BTreeMap<usize, u64>,
-    /// The header file's bytes as last read or written (#497): a flush
-    /// whose header is the same does not replace the file.
-    header_on_disk: Option<Vec<u8>>,
 }
 
 /// A run of a cell's elements contiguous in a tile and in the cell: its
@@ -3296,6 +3298,8 @@ impl TsmW {
             write_header: false,
             fixed_cell: None,
             pending: BTreeMap::new(),
+            header_on_disk: None,
+            header_written: false,
             spare: Vec::new(),
             mf: crate::multifile::current(),
             flushed: BTreeMap::new(),
@@ -3303,7 +3307,6 @@ impl TsmW {
             phys: BTreeMap::new(),
             spans: CellSpans::default(),
             sized: BTreeMap::new(),
-            header_on_disk: None,
         }
     }
 
@@ -3315,12 +3318,12 @@ impl TsmW {
         let fixed = self.fixed_cell.take();
         let flushed = std::mem::take(&mut self.flushed);
         let phys = std::mem::take(&mut self.phys);
-        let header_on_disk = self.header_on_disk.take();
+        let on_disk = self.header_on_disk.take();
         *self = Self::with_header(&self.dir.clone(), h, roles, names);
         self.fixed_cell = fixed;
         self.flushed = flushed;
         self.phys = phys;
-        self.header_on_disk = header_on_disk;
+        self.header_on_disk = on_disk;
         if let Some(n) = ncell {
             self.ncell = n;
         }
@@ -4472,13 +4475,13 @@ impl TsmW {
     /// a rename (casacore truncates and rewrites it), so a process killed
     /// during a flush leaves the old header or the new one, never a
     /// truncated one (research/w1-writeback.md); the bytes are unchanged.
-    /// A header equal to the file's bytes is not written again (#497):
-    /// every put marks the manager changed, but the header changes only
-    /// when tiles, cubes or files are added, and on Windows a reader in
-    /// another process (a worker of `core_tasks.Executor`) that opens the
-    /// file while a rename replaces it can find no file. The MultiFile
-    /// events are those of casacore's rewrite either way, and the return
-    /// value (the sync record's change count) is unchanged.
+    /// A header whose bytes are those already in the file (a put into
+    /// existing tiles) is not written again (#491), except in a MultiFile
+    /// table, whose log records every header write. The manager still
+    /// reports the change (the sync record counts it). This also closes a
+    /// Windows race (#497): a reader in another process (a worker of
+    /// `core_tasks.Executor`) that opens the header while a rename replaces
+    /// it can find no file, and every chunk write used to replace it.
     fn flush(&mut self) -> Result<bool> {
         // The cubes' caches in order (`flushCaches`), then what is left.
         for c in 0..self.h.cubes.len() {
@@ -4489,20 +4492,21 @@ impl TsmW {
             self.recycle(bytes);
         }
         let changed = self.changed || self.write_header;
+        self.header_written = false;
         if changed {
             self.h.writable()?;
             let bytes = self.h.serialise();
-            let len = bytes.len() as u64;
-            if self.header_on_disk.as_deref() != Some(&bytes[..]) {
+            if self.mf.is_some() || self.header_on_disk.as_deref() != Some(&bytes[..]) {
                 let header = self.dir.join(format!("table.f{}", self.h.seq));
                 let tmp = self.dir.join(format!("table.f{}_tmp", self.h.seq));
                 std::fs::write(&tmp, &bytes)?;
                 std::fs::rename(&tmp, &header)?;
+                let name = format!("table.f{}", self.h.seq);
+                self.event(crate::multifile::Event::Create(name.clone()));
+                self.event(crate::multifile::Event::Write(name, 0, bytes.len() as u64));
                 self.header_on_disk = Some(bytes);
+                self.header_written = true;
             }
-            let name = format!("table.f{}", self.h.seq);
-            self.event(crate::multifile::Event::Create(name.clone()));
-            self.event(crate::multifile::Event::Write(name, 0, len));
             self.write_header = false;
         }
         self.changed = false;
@@ -5046,6 +5050,13 @@ pub struct TableWriter {
     files: PathBuf,
     /// The MultiFile container of a MultiFile table.
     mf: Option<crate::multifile::Container>,
+    /// Read handles of the data files, kept between this writer's reads
+    /// (#491, `crate::ms::OpenFiles`); forgotten when the table changes.
+    read_files: crate::ms::OpenFiles,
+    /// The task E reader of the table as flushed, with the row count it
+    /// was opened with, kept between reads (#491) until a flush writes
+    /// anything it parsed at open (see `put_file`).
+    reader: Option<(crate::ms::Table, u64)>,
 }
 
 /// The text of `table.info` (`TableInfo::flush`): type, subtype, an empty
@@ -5093,6 +5104,8 @@ impl TableWriter {
             fresh: Vec::new(),
             files: dir,
             mf,
+            read_files: crate::ms::OpenFiles::default(),
+            reader: None,
         })
     }
 
@@ -5170,6 +5183,8 @@ impl TableWriter {
             fresh,
             files,
             mf,
+            read_files: crate::ms::OpenFiles::default(),
+            reader: None,
         }
     }
 
@@ -5409,6 +5424,30 @@ impl TableWriter {
         }
     }
 
+    /// Read with the task E reader (after a flush), without touching
+    /// `table.lock` (which would drop this process's lock). Issue #491:
+    /// the reader opened at the last read is used again unless a flush
+    /// since wrote what it parsed at open, and its data files are read
+    /// through the handles kept from the last read. A MultiFile table is
+    /// opened anew for each read, as before.
+    fn read_direct<T>(&mut self, read: impl FnOnce(&crate::ms::Table) -> Result<T>) -> Result<T> {
+        if self.mf.is_some() {
+            return crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
+                .and_then(|t| read(&t));
+        }
+        let (dir, nrows) = (self.dir.clone(), self.nrows);
+        if self.reader.as_ref().is_some_and(|(_, n)| *n != nrows) {
+            self.reader = None;
+        }
+        let reader = &mut self.reader;
+        crate::ms::with_open_files(&mut self.read_files, || {
+            if reader.is_none() {
+                *reader = Some((crate::ms::Table::open_with_rows(&dir, Some(nrows))?, nrows));
+            }
+            read(&reader.as_ref().unwrap().0)
+        })
+    }
+
     /// Flush, then read rows of a column with the task E reader, without
     /// touching `table.lock` (which would drop this process's lock).
     pub fn read_column(&mut self, name: &str, start: u64, count: u64) -> Result<ColumnData> {
@@ -5425,8 +5464,7 @@ impl TableWriter {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         self.flush()?;
-        let direct = crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
-            .and_then(|t| t.read_column_slice(name, start, count, slice));
+        let direct = self.read_direct(|t| t.read_column_slice(name, start, count, slice));
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
@@ -5458,8 +5496,7 @@ impl TableWriter {
         slice: Option<&[(i64, i64)]>,
     ) -> Result<ColumnData> {
         self.flush()?;
-        let direct = crate::ms::Table::open_with_rows(&self.dir, Some(self.nrows))
-            .and_then(|t| t.read_rows(name, rows, slice));
+        let direct = self.read_direct(|t| t.read_rows(name, rows, slice));
         match direct {
             Ok(d) => Ok(d),
             Err(e) => {
@@ -5889,6 +5926,11 @@ impl TableWriter {
     /// `always`; then the sync record when anything was written.
     fn put_file(&mut self, always: bool) -> Result<()> {
         self.guard()?;
+        // The kept reader (#491) is put back only when this flush wrote
+        // nothing it parsed at open: no `table.dat`, no StandardStMan or
+        // IncrementalStMan change (headers and indexes), no tiled header.
+        // Tile data it reads from the files at each read.
+        let mut reader = self.reader.take();
         let mut dm_changed = Vec::with_capacity(self.mgrs.len());
         for (i, m) in self.mgrs.iter_mut().enumerate() {
             let changed = match m {
@@ -5898,10 +5940,26 @@ impl TableWriter {
                 Mgr::Msm | Mgr::Other(_) => false,
             };
             let fresh = self.fresh.get_mut(i).is_some_and(std::mem::take);
+            let parsed = match m {
+                Mgr::Tsm(t) => t.header_written,
+                _ => changed,
+            };
+            if parsed || fresh {
+                reader = None;
+            }
             dm_changed.push(changed || fresh);
         }
         self.mf_flush()?;
         let write_table = always || self.table_changed;
+        if self.table_changed {
+            // A column added or removed rows: forget the read handles
+            // (their files are written in place, but stay on the safe side).
+            self.read_files.clear();
+        }
+        if write_table {
+            reader = None;
+        }
+        self.reader = reader;
         if write_table {
             self.dat.nrows = self.nrows;
             // `SSMBase::flush` puts its current blob (a recreated manager

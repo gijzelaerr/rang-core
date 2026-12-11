@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized] target(s) in 0.04s
+     Running tests/gemclean_memory.rs (/home/gijs/rang-data/outputs/20261211-gemclean-floor-489/target-branch/release/build/rang-core/787bbf84e0ed8464/out/gemclean_memory-787bbf84e0ed8464)
+
+running 5 tests
+test joined_clean_images_stay_under_the_frozen_bound ... clean peak heap 80250992 bytes, 38.27 images of 512²
+ok
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... peak heap 73382667 bytes, peak resident Some(88809472) bytes
+ok
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... peak heap 266207712 bytes without -reorder, 53883801 with;          in the clean 95802942 and 24175899
+kept /home/gijs/rang-data/outputs/20261211-gemclean-floor-489/tmp-branch-3/gemclean-reorder-2186950/case.ms
+ok
+test reorder_with_a_grid_of_every_polarisation_keeps_the_bytes ... ok
+test single_image_keeps_only_the_active_visibilities ... visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.93s
+

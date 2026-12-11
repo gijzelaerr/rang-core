@@ -1,0 +1,41 @@
+   Compiling strength_reduce v0.2.4
+   Compiling either v1.19.0
+   Compiling rang-sim v0.6.0 (C:\Users\gijsm\Worktrees\rang\gemclean-floor-489)
+   Compiling num-traits v0.2.19
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling rayon-core v1.13.0
+   Compiling transpose v0.2.3
+   Compiling primal-check v0.3.4
+   Compiling rustfft v6.4.1
+   Compiling rayon v1.12.0
+   Compiling rang-core v0.6.0 (C:\Users\gijsm\Worktrees\rang\gemclean-floor-489\core)
+    Finished `release` profile [optimized] target(s) in 5m 12s
+     Running tests\gemclean_memory.rs (target\release\deps\gemclean_memory-572da830f976ba5a.exe)
+
+running 5 tests
+test joined_clean_images_stay_under_the_frozen_bound ... clean peak heap 80251142 bytes, 38.27 images of 512²
+ok
+test joined_iquv_peak_heap_stays_under_the_frozen_bound ... peak heap 74430201 bytes, peak resident Some(82522112) bytes
+ok
+test reorder_keeps_the_bytes_and_lowers_the_peak_heap ... peak heap 270400942 bytes without -reorder, 58139311 with;          in the clean 95802150 and 24176463
+
+thread 'reorder_keeps_the_bytes_and_lowers_the_peak_heap' (20980) panicked at tests\gemclean_memory.rs:360:5:
+the case no longer separates: 270400942 bytes without -reorder
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test reorder_with_a_grid_of_every_polarisation_keeps_the_bytes ... ok
+test single_image_keeps_only_the_active_visibilities ... visibilities 10170872 of 33914880 bytes, weights 5085436 of 33914880
+ok
+
+failures:
+
+failures:
+    reorder_keeps_the_bytes_and_lowers_the_peak_heap
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.31s
+
+error: test failed, to rerun pass `--test gemclean_memory`

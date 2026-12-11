@@ -1,0 +1,75 @@
+## drive.log
+branch 40f4be88 mswriter-short-491 (#491): MsWriter keeps its parse
+build rc 0 11:11:18
+micro done 11:13:39
+dev-cal main-1 start 11:13:39 load 20.21 13.75 10.12
+dev-smoke main-1 start 11:13:39 load 20.21 13.75 10.12
+dev-smoke main-1 rc 0 end 11:21:40 load 15.66 13.92 11.75
+dev-smoke branch-1 start 11:21:40 load 15.66 13.92 11.75
+dev-cal main-1 rc 0 end 11:28:23 load 9.22 13.08 12.45
+dev-cal branch-1 start 11:28:23 load 9.22 13.08 12.45
+dev-smoke branch-1 rc 0 end 11:29:46 load 13.69 13.53 12.66
+dev-smoke main-2 start 11:29:46 load 13.69 13.53 12.66
+dev-smoke main-2 rc 0 end 11:37:50 load 18.80 17.39 14.77
+dev-smoke branch-2 start 11:37:50 load 18.80 17.39 14.77
+dev-cal branch-1 rc 0 end 11:41:27 load 13.35 15.25 14.43
+dev-cal main-2 start 11:41:27 load 13.35 15.25 14.43
+dev-smoke branch-2 rc 0 end 11:46:03 load 10.51 11.81 13.10
+dev-smoke main-3 start 11:46:03 load 10.51 11.81 13.10
+dev-smoke main-3 rc 0 end 11:54:01 load 8.34 11.20 12.62
+dev-smoke branch-3 start 11:54:01 load 8.34 11.20 12.62
+dev-cal main-2 rc 0 end 11:54:34 load 8.76 10.97 12.50
+dev-cal branch-2 start 11:54:34 load 8.76 10.97 12.50
+dev-smoke branch-3 rc 0 end 12:02:31 load 16.28 12.69 12.54
+dev-cal branch-2 rc 0 end 12:07:39 load 11.32 11.89 12.20
+DRIVE_DONE
+
+## times.py
+dev-smoke-main-1 total 479.0 | flag 77.6, calibrate 115.4, apply 18.3, image 60.2, selfcal 62.5 | commit v0.6.0-368-g43d140a9 | diffs 0
+dev-smoke-branch-1 total 482.2 | flag 78.7, calibrate 112.4, apply 18.1, image 60.0, selfcal 72.5 | commit v0.6.0-373-g40f4be88 | diffs 2
+dev-smoke-main-2 total 481.8 | flag 82.1, calibrate 114.3, apply 18.4, image 58.3, selfcal 65.3 | commit v0.6.0-368-g43d140a9 | diffs 0
+dev-smoke-branch-2 total 490.8 | flag 79.9, calibrate 111.5, apply 34.4, image 60.4, selfcal 63.6 | commit v0.6.0-373-g40f4be88 | diffs 2
+dev-smoke-main-3 total 475.3 | flag 79.8, calibrate 112.7, apply 18.8, image 59.9, selfcal 63.8 | commit v0.6.0-368-g43d140a9 | diffs 0
+dev-smoke-branch-3 total 507.5 | flag 81.6, calibrate 123.8, apply 32.3, image 60.5, selfcal 68.3 | commit v0.6.0-373-g40f4be88 | diffs 2
+dev-cal-main-1 total 870.9 | calibrate 504.8 | commit v0.6.0-368-g43d140a9 | diffs 0
+dev-cal-branch-1 total 772.4 | calibrate 514.9 | commit v0.6.0-373-g40f4be88 | diffs 0
+dev-cal-main-2 total 772.8 | calibrate 512.6 | commit v0.6.0-368-g43d140a9 | diffs 0
+dev-cal-branch-2 total 772.7 | calibrate 516.2 | commit v0.6.0-373-g40f4be88 | diffs 0
+
+## compare.py dev-smoke (reference main-1)
+dev-smoke-branch-1: dev_bench differences 2 ['image/summary.json: 779dcd525b6d -> 4574f071cdbd', 'selfcal/summary.json: 1fae91e78a56 -> 00731c20d744'] | other than summary.json [] | stage files normalised [] (310 files)
+dev-smoke-main-2: dev_bench differences 0 [] | other than summary.json [] | stage files normalised [] (310 files)
+dev-smoke-branch-2: dev_bench differences 2 ['image/summary.json: 779dcd525b6d -> 4574f071cdbd', 'selfcal/summary.json: 1fae91e78a56 -> 00731c20d744'] | other than summary.json [] | stage files normalised [] (310 files)
+dev-smoke-main-3: dev_bench differences 0 [] | other than summary.json [] | stage files normalised [] (310 files)
+dev-smoke-branch-3: dev_bench differences 2 ['image/summary.json: 779dcd525b6d -> 4574f071cdbd', 'selfcal/summary.json: 1fae91e78a56 -> 00731c20d744'] | other than summary.json [] | stage files normalised [] (310 files)
+
+## compare.py dev-cal (reference main-1)
+dev-cal-branch-1: dev_bench differences 0 [] | other than summary.json [] | stage files normalised [] (213 files)
+dev-cal-main-2: dev_bench differences 0 [] | other than summary.json [] | stage files normalised [] (213 files)
+dev-cal-branch-2: dev_bench differences 0 [] | other than summary.json [] | stage files normalised [] (213 files)
+
+## apply alone (alane.sh, aprobe.sh)
+prep rc 0
+done 2026-12-11T12:13:00Z
+rc 0 wall 20.9 load 9.65 10.61 11.54
+rc 0 wall 17.7 load 7.93 9.98 11.27
+done 2026-12-11T12:14:50Z
+rc 0 wall 18.3 load 6.30 9.12 10.90
+rc 0 wall 17.9 load 4.25 8.06 10.43
+done 2026-12-11T12:16:39Z
+rc 0 wall 17.6 load 4.14 7.33 10.04
+rc 0 wall 18.9 load 3.19 6.52 9.61
+done 2026-12-11T12:18:30Z
+rc 0 wall 19.5 load 3.31 5.95 9.23
+rc 0 wall 17.4 load 3.89 5.62 8.93
+ALANE_DONE
+m1 hashes.json sha256 48aaa940c5e3b2c2 11.64 commit 43d140a9 rc 0 wall 20.9 load 9.65 10.61 11.54 	Maximum resident set size (kbytes): 5430396
+b1 hashes.json sha256 48aaa940c5e3b2c2 11.42 commit 40f4be88 rc 0 wall 17.7 load 7.93 9.98 11.27 	Maximum resident set size (kbytes): 5432492
+m2 hashes.json sha256 48aaa940c5e3b2c2 11.00 commit 43d140a9 rc 0 wall 18.3 load 6.30 9.12 10.90 	Maximum resident set size (kbytes): 5409812
+b2 hashes.json sha256 48aaa940c5e3b2c2 10.59 commit 40f4be88 rc 0 wall 17.9 load 4.25 8.06 10.43 	Maximum resident set size (kbytes): 5431832
+m3 hashes.json sha256 48aaa940c5e3b2c2 10.13 commit 43d140a9 rc 0 wall 17.6 load 4.14 7.33 10.04 	Maximum resident set size (kbytes): 5431060
+b3 hashes.json sha256 48aaa940c5e3b2c2 9.77 commit 40f4be88 rc 0 wall 18.9 load 3.19 6.52 9.61 	Maximum resident set size (kbytes): 5410784
+m4 hashes.json sha256 48aaa940c5e3b2c2 9.34 commit 43d140a9 rc 0 wall 19.5 load 3.31 5.95 9.23 	Maximum resident set size (kbytes): 5431036
+b4 hashes.json sha256 48aaa940c5e3b2c2 9.01 commit 40f4be88 rc 0 wall 17.4 load 3.89 5.62 8.93 	Maximum resident set size (kbytes): 5432352
+mp hashes.json sha256 48aaa940c5e3b2c2 8.67 commit 43d140a9 rc 0 wall 20.3 load 3.75 5.22 8.59 	Maximum resident set size (kbytes): 5381616
+bp hashes.json sha256 48aaa940c5e3b2c2 8.36 commit 40f4be88 rc 0 wall 20.5 load 2.86 4.72 8.23 	Maximum resident set size (kbytes): 5404112

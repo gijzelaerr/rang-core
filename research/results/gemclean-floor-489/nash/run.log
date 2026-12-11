@@ -1,0 +1,18 @@
+mem main-1 rc=0 wall=446s peak heap 353966866 bytes without -reorder, 53888087 with
+mem floor1-1 rc=0 wall=451s peak heap 266177756 bytes without -reorder, 53861477 with
+mem branch-1 rc=0 wall=447s peak heap 266207712 bytes without -reorder, 53861477 with
+mem main-2 rc=0 wall=57s peak heap 353966866 bytes without -reorder, 53888087 with
+mem floor1-2 rc=0 wall=57s peak heap 266177756 bytes without -reorder, 53861477 with
+mem branch-2 rc=0 wall=57s peak heap 266207712 bytes without -reorder, 53884409 with
+mem main-3 rc=0 wall=57s peak heap 353966866 bytes without -reorder, 53887831 with
+mem floor1-3 rc=0 wall=57s peak heap 266177756 bytes without -reorder, 53888121 with
+mem branch-3 rc=0 wall=72s peak heap 266207712 bytes without -reorder, 53883801 with
+img i-main-1 rc=0 read=0.701238549 wall=28.695080631 rss_kB=1777228 files=15 vs main-1 equal
+img iquv-main-1 rc=0 read=4.993122071 wall=95.892523545 rss_kB=1430920 files=51 vs main-1 equal
+img i-branch-1 rc=0 read=0.7080811 wall=28.985515751 rss_kB=1778304 files=15 vs main-1 equal
+img iquv-branch-1 rc=0 read=4.390375646000001 wall=94.457567112 rss_kB=1420616 files=51 vs main-1 equal
+img i-main-2 rc=0 read=0.673741877 wall=29.202480288 rss_kB=1774124 files=15 vs main-1 equal
+img iquv-main-2 rc=0 read=4.554232215 wall=95.078117982 rss_kB=1423152 files=51 vs main-1 equal
+img i-branch-2 rc=0 read=0.725155614 wall=28.962569055 rss_kB=1779628 files=15 vs main-1 equal
+img iquv-branch-2 rc=0 read=4.4509111180000005 wall=95.119086789 rss_kB=1420016 files=51 vs main-1 equal
+DONE

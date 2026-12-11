@@ -13,7 +13,20 @@ flag, apply and selfcal stages write there) and of its flag versions
 its wall times, dates, hosts and time-stamped names (`VOLATILE`). `bench.json` also records the
 `RANG_*` environment and the extension's git commit, so two arms of one
 build (say `RANG_PREDICT_METHOD=direct`) are told apart. `--expect OLD.json` compares those hashes with an earlier
-run (the other arm: main or a branch) and lists the differences.
+run (the other arm: main or a branch) and lists the differences, then each
+stage's wall, CPU and I/O wait in both runs.
+
+Per stage (issue #494, Linux) `bench.json` also holds the CPU seconds of
+the stage's processes and an `io` record: the seconds its cgroup and the
+host stalled on I/O (PSI `io.pressure`, `some` and `full`), the sampled
+seconds with one of its threads in D state (`d_state_seconds`) and with no
+thread running as well (`io_stall_seconds`), the GB it read and wrote, and
+the host's dirty plus writeback memory at its start and end. A stage that
+waited more than 2 s and 10 % of its wall gets a `note`: its wall is not a
+CPU-bound timing. `--sync` flushes the file system (`sync -f`) after the
+copy and before each stage, timed as `sync_before_seconds` outside the
+stage, so that no stage pays for an earlier one's writeback. None of this
+changes a hash.
 
     python tools/dev_bench.py dev-cal --out ~/Build/tmp/<date>-<what>/main
     python tools/dev_bench.py dev-cal --out ... --expect .../main/bench.json
@@ -154,7 +167,8 @@ def _stable(value, out=None, in_estimate=False):
         return {
             k: _stable(v, out, in_estimate or k == "memory_estimate")
             for k, v in value.items()
-            if not VOLATILE.search(k) and not (in_estimate and k in MEMORY_ESTIMATE_VOLATILE)
+            if not VOLATILE.search(k)
+            and not (in_estimate and k in MEMORY_ESTIMATE_VOLATILE)
         }
     if isinstance(value, list):
         return [_stable(v, out, in_estimate) for v in value]
@@ -287,24 +301,201 @@ def writable(path):
     os.chmod(path, os.stat(path).st_mode | stat.S_IWUSR)
 
 
+# Per-stage I/O figures (issue #494): a stage's wall time can grow by tens
+# of seconds at equal CPU when it waits on the disk (another job's I/O, or
+# writeback of pages dirtied before it; nash's /home is one rotational disk
+# under mq-deadline, where `ionice -c3` requests wait behind other classes).
+# Linux only; None elsewhere or when the kernel does not expose a figure.
+def _read(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _pressure(path):
+    """`some` and `full` totals (seconds) of a PSI file, or None."""
+    text = _read(path) if path else None
+    if not text:
+        return None
+    out = {}
+    for line in text.splitlines():
+        kind, *fields = line.split()
+        for f in fields:
+            if f.startswith("total="):
+                out[kind] = int(f[6:]) / 1e6
+    return out or None
+
+
+def _cgroup_io_pressure():
+    """This process's cgroup (v2) `io.pressure`, which the stage runs in."""
+    text = _read("/proc/self/cgroup")
+    for line in (text or "").splitlines():
+        if line.startswith("0::"):
+            path = Path("/sys/fs/cgroup") / line[3:].lstrip("/") / "io.pressure"
+            return str(path) if path.exists() else None
+    return None
+
+
+def _meminfo_gb(*keys):
+    text = _read("/proc/meminfo")
+    if not text:
+        return None
+    vals = {}
+    for line in text.splitlines():
+        k, _, v = line.partition(":")
+        if k in keys:
+            vals[k] = int(v.split()[0]) / 1048576  # kB -> GB
+    return round(sum(vals.values()), 2) if vals else None
+
+
+def _proc_io():
+    """read_bytes and write_bytes of this process and its reaped children
+    (the kernel adds a reaped child's I/O to its parent's)."""
+    text = _read("/proc/self/io")
+    if not text:
+        return None
+    vals = dict(line.split(": ") for line in text.splitlines() if ": " in line)
+    return {k: int(vals[k]) for k in ("read_bytes", "write_bytes") if k in vals}
+
+
+def _children_cpu():
+    try:
+        import resource
+    except ImportError:  # Windows
+        return None
+    r = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return r.ru_utime + r.ru_stime
+
+
+def _descendants(pid):
+    """`pid` and its descendants (Linux `children` files)."""
+    pids, todo = [], [pid]
+    while todo:
+        p = todo.pop()
+        pids.append(p)
+        for tid in (
+            os.listdir(f"/proc/{p}/task") if os.path.isdir(f"/proc/{p}/task") else ()
+        ):
+            kids = _read(f"/proc/{p}/task/{tid}/children")
+            todo.extend(int(k) for k in (kids or "").split())
+    return pids
+
+
+class _StateSampler:
+    """Samples the states of every thread of a process tree every `dt`
+    seconds: the time with a thread in D (uninterruptible, mostly disk
+    waits and dirty-page throttling) and with no thread running at all."""
+
+    def __init__(self, pid, dt=0.2):
+        import threading
+
+        self.pid, self.dt = pid, dt
+        self.samples = self.d_any = self.d_stall = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        while not self._stop.wait(self.dt):
+            states = []
+            try:
+                for p in _descendants(self.pid):
+                    for tid in os.listdir(f"/proc/{p}/task"):
+                        stat = _read(f"/proc/{p}/task/{tid}/stat")
+                        if stat:
+                            states.append(stat.rpartition(")")[2].split()[0])
+            except OSError:
+                continue  # a process exited between the reads
+            if not states:
+                continue
+            self.samples += 1
+            if "D" in states:
+                self.d_any += 1
+                if "R" not in states:
+                    self.d_stall += 1
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join()
+        if not self.samples:
+            return {}
+        return {
+            "d_state_seconds": round(self.d_any * self.dt, 1),
+            "io_stall_seconds": round(self.d_stall * self.dt, 1),
+        }
+
+
+def sync_fs(path):
+    """Flush the dirty pages of `path`'s file system (`sync -f`, syncfs),
+    else of every file system; seconds taken, or None (Windows)."""
+    t0 = time.time()
+    if shutil.which("sync"):
+        rc = subprocess.run(["sync", "-f", str(path)], check=False).returncode
+        if rc:
+            subprocess.run(["sync"], check=False)
+    elif hasattr(os, "sync"):
+        os.sync()
+    else:
+        return None
+    return round(time.time() - t0, 1)
+
+
 def run_stage(rang_core, stage, config, ms, run_dir, log, env):
     cmd = [rang_core, stage, str(config), str(ms), "--run-dir", str(run_dir)]
     timev = Path("/usr/bin/time")
     tfile = log.with_suffix(".time")
     if timev.exists():
         cmd = [str(timev), "-v", "-o", str(tfile), *cmd]
+    cg = _cgroup_io_pressure()
+    dirty0 = _meminfo_gb("Dirty", "Writeback")
+    io0, cpu0 = _proc_io(), _children_cpu()
+    host0, cg0 = _pressure("/proc/pressure/io"), _pressure(cg)
     t0 = time.time()
     with open(log, "w") as f:
-        rc = subprocess.run(
-            cmd, stdout=f, stderr=subprocess.STDOUT, env=env, check=False
-        ).returncode
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, env=env)
+        sampler = _StateSampler(proc.pid) if os.path.isdir("/proc/self/task") else None
+        rc = proc.wait()
     wall = time.time() - t0
+    host1, cg1 = _pressure("/proc/pressure/io"), _pressure(cg)
+    io1, cpu1 = _proc_io(), _children_cpu()
     rss = None
     if tfile.exists():
         for line in tfile.read_text().splitlines():
             if "Maximum resident set size" in line:
                 rss = int(line.split(":")[1]) / 1048576  # kB -> GB
-    return {"rc": rc, "seconds": round(wall, 1), "max_rss_gb": rss and round(rss, 2)}
+    rec = {"rc": rc, "seconds": round(wall, 1), "max_rss_gb": rss and round(rss, 2)}
+    rec["cpu_seconds"] = round(cpu1 - cpu0, 1) if cpu0 is not None else None
+    rec["io"] = io = {}
+    if sampler:
+        io.update(sampler.stop())
+    for name, a, b in (("cgroup", cg0, cg1), ("host", host0, host1)):
+        for kind in ("some", "full"):
+            if a and b and kind in a and kind in b:
+                io[f"{name}_io_{kind}_seconds"] = round(b[kind] - a[kind], 1)
+    if io0 and io1:
+        for k in ("read_bytes", "write_bytes"):
+            io[k.replace("_bytes", "_gb")] = round((io1[k] - io0[k]) / 1e9, 2)
+    io["dirty_gb_at_start"] = dirty0
+    io["dirty_gb_at_end"] = _meminfo_gb("Dirty", "Writeback")
+    return rec
+
+
+def io_note(stage, rec):
+    """A line naming a stage whose wall time holds a disk wait, or None:
+    the stage's own I/O stall (its cgroup's PSI `some`, else the sampled
+    D-state time) over 2 s and 10 % of its wall."""
+    io = rec.get("io") or {}
+    stall = io.get("cgroup_io_some_seconds", io.get("d_state_seconds"))
+    if stall is None or stall <= max(2.0, 0.1 * rec["seconds"]):
+        return None
+    return (
+        f"note: {stage} waited {stall} s of its {rec['seconds']} s on I/O "
+        f"(CPU {rec.get('cpu_seconds')} s, host I/O pressure "
+        f"{io.get('host_io_some_seconds')} s, dirty at start "
+        f"{io.get('dirty_gb_at_start')} GB): not a CPU-bound timing"
+    )
 
 
 def _python_of(rang_core):
@@ -340,6 +531,26 @@ def compare(new, old):
     return diffs
 
 
+def _wait(rec):
+    io = rec.get("io") or {}
+    return io.get("cgroup_io_some_seconds", io.get("d_state_seconds"))
+
+
+def compare_times(new, old):
+    """Per stage, wall, CPU and I/O wait of the expected run and this one,
+    so that a wall difference at equal CPU shows as an I/O wait."""
+    lines = []
+    for stage, rec in new["stages"].items():
+        was = old.get("stages", {}).get(stage)
+        if was is not None:
+            lines.append(
+                f"{stage}: wall {was['seconds']} -> {rec['seconds']} s, CPU "
+                f"{was.get('cpu_seconds')} -> {rec.get('cpu_seconds')} s, I/O wait "
+                f"{_wait(was)} -> {_wait(rec)} s"
+            )
+    return lines
+
+
 def _commit(rang_core):
     """The git commit of the checkout `rang-core` was built in, if any."""
     for parent in Path(rang_core).resolve().parents:
@@ -369,6 +580,13 @@ def main(argv=None):
     p.add_argument("--stages", nargs="+", help="a subset of the fixture's stages")
     p.add_argument("--expect", help="an earlier bench.json to compare hashes with")
     p.add_argument("--keep", action="store_true", help="keep the MS copy")
+    p.add_argument(
+        "--sync",
+        action="store_true",
+        help="flush the file system's dirty pages (sync -f) after the copy and "
+        "before each stage, timed apart, so that no stage pays for an earlier "
+        "one's writeback",
+    )
     p.add_argument(
         "--set",
         action="append",
@@ -420,20 +638,34 @@ def main(argv=None):
         "config": str(config),
         "set": extra,
         "copy_seconds": round(copy_s, 1),
+        "sync": a.sync,
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "stages": {},
     }
     for stage in stages:
+        synced = sync_fs(out) if a.sync else None
         rec = run_stage(
             a.rang_core, stage, config, ms, run_dir, out / f"{stage}.log", env
         )
+        if a.sync:
+            rec["sync_before_seconds"] = synced
         rec["sha256"] = tree_hashes(run_dir / stage, str(out))
         t1 = time.time()
         rec["ms_sha256"] = tree_hashes(ms)
         rec["flagversions_sha256"] = flagversion_hashes(ms, str(out))
         rec["hash_seconds"] = round(time.time() - t1, 1)
         result["stages"][stage] = rec
-        print(f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s", flush=True)
+        io = rec["io"]
+        print(
+            f"{a.fixture} {stage}: rc {rec['rc']}, {rec['seconds']} s, CPU "
+            f"{rec['cpu_seconds']} s, I/O wait "
+            f"{io.get('cgroup_io_some_seconds', io.get('d_state_seconds'))} s",
+            flush=True,
+        )
+        note = io_note(stage, rec)
+        if note:
+            print(note, flush=True)
+            rec["note"] = note
         if not rec["sha256"]:
             print(f"warning: {stage} wrote no file in {run_dir / stage}", flush=True)
         (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
@@ -442,8 +674,11 @@ def main(argv=None):
     result["total_seconds"] = round(time.time() - t0, 1)
     if a.expect:
         result["expect"] = a.expect
-        result["differences"] = compare(result, json.loads(Path(a.expect).read_text()))
+        old = json.loads(Path(a.expect).read_text())
+        result["differences"] = compare(result, old)
         print(f"{len(result['differences'])} differences from {a.expect}")
+        for line in compare_times(result, old):
+            print(line)
     (out / "bench.json").write_text(json.dumps(result, indent=1) + "\n")
     if not a.keep:
         for path in (ms, ms.with_name(ms.name + ".flagversions")):

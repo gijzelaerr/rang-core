@@ -44,6 +44,21 @@ Each flush that wrote a tiled column replaced its header.
 
 ## Fix
 
+Merged with main bbd65672 (2026-12-11): #491 (mswriter-short-491) had made the same skip of unchanged tiled headers
+independently. The merge keeps #491's `TsmW::flush`, which also rewrites every header of a MultiFile table, whose
+staging directory no other process opens. It keeps this branch's file-naming read errors (now over #491's
+`open_data`) and its test. The description below is of the branch's first version (495e7a3b), equivalent for
+non-MultiFile tables.
+
+#491's kept read handles do not bring the race back:
+
+- they live in the writer process only (`with_open_files` on its own thread); a pool worker opens with plain
+  `File::open`;
+- they are data files written in place (SSM/ISM files, tile files), never `table.lock` or a tiled header, which the
+  reader still reads with `std::fs::read`;
+- Rust opens them with read, write and delete sharing, so they block neither the parent's renames nor another
+  process's opens.
+
 - `TsmW` keeps the header bytes it last read or wrote (`header_on_disk`). A flush whose serialised header equals
   them no longer replaces the file.
   - The bytes on disk are unchanged.

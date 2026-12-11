@@ -52,12 +52,37 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
-- Table writer (issue #497): a flush no longer replaces a tiled manager's header file (`table.f<N>`, written by a
-  temporary file and a rename) when its bytes are unchanged, which was every flush after a chunk write. On Windows a
-  process opening the MS during that rename could find no file, so a process-pool worker of apply or flag
-  (`data.processes > 1`) failed now and then with `os error 2` (the flaky
-  `test_one_pass_equals_one_call_per_group[2-False-True]`: 6 errors in 1,653 stress iterations before, see
-  `research/results/flaky-applycal-497/`). No bytes change. The reader's errors now name the file it could not open.
+- Table writer (issue #497): the flaky `test_one_pass_equals_one_call_per_group[2-False-True]` was a Windows race:
+  each flush replaced a written tiled manager's header file (`table.f<N>`) by a rename, and a process-pool worker of
+  apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
+  stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
+  tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- Table writer (issue #491): `MsWriter` keeps its parsed reader between reads (dropped when a flush writes
+  `table.dat`, a StandardStMan or IncrementalStMan change or a tiled header) and reads data files through handles it
+  keeps open, so a read no longer re-parses the table (1.7 ms on dev-smoke's MS, nash) nor reopens files it has just
+  written (2.7-3.3 ms each on Windows, the on-open scan); a flush no longer rewrites a tiled header whose bytes are
+  unchanged. 300 short FLAG read-put-flush cycles: Windows 6.0 -> 1.5 ms per cycle, nash dev-smoke read 1.67 -> 0.027
+  ms; without the `table.lock` fsync (kept, as casacore) the cycle is 3.9 -> 0.02 ms (Windows) and 1.9 -> 0.08 ms
+  (nash). MS files, `table.lock` and every value read byte-identical; dev-cal `differences: []`, dev-smoke `[]` apart
+  from the arms' own gemclean path and build hash in two summaries, stage times within noise (cut timings;
+  `research/results/mswriter-short-491/README.md`).
+- `tools/dev_bench.py` (issue #494): each stage's record holds its CPU seconds and I/O wait (cgroup and host PSI
+  `io.pressure`, sampled D-state time), GB read and written and the host's dirty memory; a stage that waited over 2 s
+  and 10 % of its wall gets a `note`, and `--expect` prints wall, CPU and wait of both arms. `--sync` (off by default)
+  flushes the file system before each stage. On nash three of 18 dev-smoke stage runs were 11-20 s slow at equal CPU,
+  each with a matching I/O wait, two of them with `--sync`; hashes unchanged (0 differences in 8 arms).
+  `research/results/dev-bench-iowait-494/`.
+- GeMClean read memory (issue #489): when #453's floor, not the output's size, sets the in-memory read's workers,
+  they read ranges of the chunks the output allows (one on small reads) instead of a whole chunk each. FITS
+  byte-identical (dev-smoke field 3, Stokes I `-no-reorder` and IQUV `-reorder`, 2 runs each). `gemclean_memory`
+  without `-reorder` 354.0 -> 266.2 MB (nash, 3 of 3; the floor-1 target), Windows 270.4 MB; dev-smoke's read phase
+  1.53 -> 0.73 GB of heap at the same read time (0.67-0.73 s); run peak RSS unchanged (the PSF phase sets it). The
+  test's Windows `-reorder` bound is now 70 MB (post hoc, 1.2 x its peak). `research/results/gemclean-floor-489/`.
+- GeMClean imaging weights (issue #470): `grid_rows`, `rank_filter` and `lookup_rows` in `core/src/weights.rs` run
+  on the thread pool; every grid cell, the total and every looked-up weight equal the serial loops bit for bit at 1, 2
+  and 8 threads, and every FITS of dev-smoke (Briggs and uniform) and dev-img-3k is unchanged. dev-img-3k weights phase
+  median 30.5 -> 29.3 s (3 % of GeMClean's wall; the wall is within noise; cut timings on nash,
+  `research/results/weights-par/README.md`).
 - GeMClean read (issue #465): `-reorder` reads the MS once for every polarisation instead of once per polarisation
   (four passes for IQUV): each range is read and decoded once and every polarisation formed from it by the unchanged
   cell code; a weight grid of several polarisations (MF weighting without `-join-polarizations`) is filled in its old

@@ -1,0 +1,33 @@
+   Compiling autocfg v1.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+   Compiling strength_reduce v0.2.4
+   Compiling either v1.19.0
+   Compiling rang-sim v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-branch)
+   Compiling num-traits v0.2.19
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling primal-check v0.3.4
+   Compiling transpose v0.2.3
+   Compiling rayon v1.12.0
+   Compiling rustfft v6.4.1
+   Compiling rang-core v0.6.0 (/home/gijs/rang-data/outputs/20261210-weights-par/src-branch/core)
+    Finished `release` profile [optimized] target(s) in 5m 57s
+     Running unittests src/lib.rs (/home/gijs/rang-data/outputs/20261210-weights-par/target-test/release/build/rang-core/98278099f629205b/out/rang_core-98278099f629205b)
+
+running 9 tests
+test weights::tests::padded_size_follows_settings_cpp ... ok
+test weights::tests::shape_rounds_super_weight_and_makes_even ... ok
+test weights::tests::stokes_i_rules ... ok
+test weights::tests::tapers_act_on_the_cells ... ok
+test weights::tests::weight_sums_follow_apply_weights ... ok
+test weights::tests::rank_filter_clips_to_window_mean ... ok
+test weights::tests::briggs_uniform_natural_match_the_formulas ... ok
+test weights::tests::imaging_weights_zero_unselected_rows ... ok
+test weights::tests::parallel_passes_equal_serial_bit_for_bit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 417 filtered out; finished in 0.07s
+
+UNIT 357.7 s
