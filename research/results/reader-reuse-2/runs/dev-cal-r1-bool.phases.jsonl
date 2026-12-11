@@ -1,0 +1,2 @@
+{"argv": ["calibrate", "/home/gijs/rang-data/outputs/20261210-reader-reuse-2/runs/dev-cal-r1-bool/dev-cal.yaml"], "wall": 274.36, "seconds": {"apply_read": 20.14, "kernel": 106.59, "read": 18.3, "write": 0.21}, "calls": {"apply_read": 19, "kernel": 4, "read": 166, "write": 4}}
+{"argv": ["calibrate", "/home/gijs/rang-data/outputs/20261210-reader-reuse-2/runs/dev-cal-r1-bool/dev-cal.yaml"], "wall": 652.86, "seconds": {"read": 150.15, "version_save": 75.6}, "calls": {"read": 1312, "version_save": 2}}

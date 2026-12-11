@@ -1,0 +1,5 @@
+main rc 0
+bool rc 0
+reuse rc 0
+rebuild reuse rc 2
+rebuild reuse rc 0

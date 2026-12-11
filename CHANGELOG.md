@@ -36,6 +36,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- MS reader (#461): boolean tiled columns (FLAG) read with rows in ascending order no longer go through the tile
+  cache: the bytes holding each piece's bits are read once and unpacked straight into the output, eight values at a
+  time. FLAG reads -57 to -61 % on dev-smoke (read calls, warm cache, nash); flag stage `read` 2.53 -> 2.13 s, apply
+  `apply_read` 2.63 -> 2.28 s (cut medians); outputs byte-identical on dev-smoke and dev-cal. Reads into reused buffers
+  (#460) were measured and dropped: peak RSS +0.3 to +1.0 GB per stage (`research/results/reader-reuse-2/`).
 - Selfcal (issue #466): the Sd solver-flag pass's new flags go into FLAG in merged blocks, not one read and one flushed
   write per run of rows. The rule took 0.02 s on A1 small. The write took 15.4 s, over 1,625 short runs, and now
   takes 0.03 s. The output-hash gate's `selfcal-sd` case went from 17.1-18.2 s to 5.7-6.4 s, and the whole gate from

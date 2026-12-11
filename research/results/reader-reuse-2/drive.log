@@ -1,0 +1,26 @@
+2026-12-10T16:14:34Z start
+2026-12-10T16:21:45Z start
+2026-12-10T16:23:48Z micro main rc 0
+2026-12-10T16:25:46Z micro bool rc 0
+2026-12-10T16:29:19Z micro reuse rc 0
+2026-12-10T16:38:59Z dev-smoke r1 main rc 0
+2026-12-10T16:48:19Z dev-smoke r1 bool rc 0
+2026-12-10T16:57:07Z dev-smoke r1 reuse rc 0
+2026-12-10T17:06:49Z dev-smoke r2 main finished outside the loop (drive restarted after #460 pool fix; r1 reuse rerun)
+2026-12-10T17:06:49Z start
+2026-12-10T17:18:12Z dev-smoke r1 reuse rc 0
+2026-12-10T17:27:05Z dev-smoke r2 bool rc 0
+2026-12-10T17:35:47Z dev-smoke r2 reuse rc 0
+2026-12-10T17:44:36Z dev-smoke r3 main rc 0
+2026-12-10T17:53:21Z dev-smoke r3 bool rc 0
+2026-12-10T18:02:06Z dev-smoke r3 reuse rc 0
+2026-12-10T18:18:58Z dev-cal r1 main rc 0
+2026-12-10T18:34:23Z dev-cal r1 bool rc 0
+2026-12-10T18:52:48Z dev-cal r1 reuse rc 0
+2026-12-10T19:08:47Z dev-cal r2 main rc 0
+2026-12-10T19:24:35Z dev-cal r2 bool rc 0
+2026-12-10T19:40:01Z dev-cal r2 reuse rc 0
+2026-12-10T19:55:57Z dev-cal r3 main rc 0
+2026-12-10T20:12:49Z dev-cal r3 bool rc 0
+2026-12-10T20:28:35Z dev-cal r3 reuse rc 0
+2026-12-10T20:28:35Z done compare rc 0
