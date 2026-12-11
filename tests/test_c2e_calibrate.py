@@ -5,6 +5,7 @@ and their CASA tables in `rang-core apply`. The command must equal
 bit; the library's default paths must not move; refusals name their real
 owners."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -172,6 +173,14 @@ def test_the_command_equals_the_library_chain_bit_for_bit(tmp_path):
     # F's flux density: TGT's visibilities are 0.6 of CAL's.
     fd = result["steps"][4]["fluxscale"]["TGT"]["fitted_flux_jy"]
     assert abs(fd - 0.6) < 2e-3
+    # Issue #473: the command's summary.json carries the F term's fluxscale
+    # at its top level (the gate reports read it there), equal to the step's.
+    cal_summary = json.loads((run / "calibrate" / "summary.json").read_text("utf-8"))
+    step = next(s for s in cal_summary["steps"] if s["name"] == "F")
+    assert cal_summary["fluxscale"] == {"F": step["fluxscale"]}
+    tgt = cal_summary["fluxscale"]["F"]["TGT"]
+    assert tgt["spectral_index"] is None and tgt["fitted_flux_err_jy"] > 0
+    assert tgt["fitted_flux_err_jy"] == tgt["per_window_flux_err_jy"][0]
 
 
 def test_a_forced_calibrate_restores_its_input_flags_first(tmp_path):

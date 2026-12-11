@@ -216,6 +216,29 @@ def pol_ms(cal_ms, tmp_path_factory):
     return _with_feed(ms)
 
 
+def test_kcross_table_snr_is_zero_as_casa_writes_it(pol_ms):
+    """Issue #474: CASA's KcrossJones never forms an SNR (KJones's
+    self-solve skips formSolveSNR), so its table's SNR is 0; rang wrote
+    |delay| / err, near 0 for a small, well-determined delay. The delay
+    error stays in PARAMERR and the delays are unchanged."""
+    k = cal_delay.gaincal(
+        pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0), weight_column="WEIGHT"
+    )
+    table, sol, _ = cal_pol.kcross(
+        pol_ms, field_id=1, gaintable=[k[0]], solint="int", weight_column="WEIGHT",
+        model=unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0)),
+    )  # fmt: skip
+    assert sol.ok.any() and np.any(sol.delay_ns[sol.ok] != 0)
+    assert np.all(sol.err_ns[sol.ok] > 0)
+    assert np.all(table.snr == 0)
+    nant = len(table.main["ANTENNA1"]) // len(sol.delay_ns)
+    err = np.stack([np.asarray(c) for c in table.main["PARAMERR"]])
+    want = np.repeat(sol.err_ns, nant).astype(np.float32)
+    assert np.array_equal(err[:, 0, 0], want)
+    fp = np.stack([np.asarray(c) for c in table.main["FPARAM"]])
+    assert np.array_equal(fp[:, 0, 0], np.repeat(sol.delay_ns, nant).astype(np.float32))
+
+
 def test_polarisation_terms_chunked_equal_one_call(pol_ms):
     k = cal_delay.gaincal(
         pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0), weight_column="WEIGHT"

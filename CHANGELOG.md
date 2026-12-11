@@ -11,6 +11,22 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Calibrate, KCROSS table (issue #474): the `SNR` column is 0, as CASA writes it, instead of `|delay| / err` (near
+  0 for a small, well-determined cross-hand delay, which misled QA plots and any `minsnr`-style reading).
+  `KcrossJones` inherits `KJones::useGenericSolveOne() == false`, so CASA's self-solve branch never calls
+  `formSolveSNR` and the zeroed SNR array is written, as O-CASA measured for K (`research/c2b-delay.md`) and
+  `rang.cal_delay` already writes. **The Kcross table's SNR bytes change**; delays (`FPARAM`), `PARAMERR` (rang's
+  delay error), flags and every applied output are unchanged, since nothing reads a Kcross SNR. The issue's
+  alternative, a coherent cross-hand detection SNR, was not taken: it would differ from CASA. No gate reference
+  moved (the output-hash gate's A1 small configuration has no polcal terms; the gain-hash gate solves no KCROSS); dev
+  fixtures with polcal will differ in the Kcross SNR column only.
+- Calibrate summary (issue #473): `calibrate/summary.json` gains a top-level `fluxscale` (one key per F term, the
+  step's record), so the gate reports' `rang_fluxscale`, which read top-level keys only, is no longer empty. Each
+  field's record now has `spectral_index` null unless the fit had order 1 or more (one valid window, or two with
+  `fitorder` 2, used to report CASA's pre-filled 0.0 as an index), the fitted values null when no window gave a flux
+  density, `fitted_flux_err_jy` the window's `fluxdErr` with one valid window (was 0.0), and new `fit_order`,
+  `valid_windows`, `per_window_flux_err_jy` and `per_window_num_sol`. The fluxscale record (CASA's return dictionary)
+  and the F table are unchanged.
 - Calibrate and selfcal time averaging (issue #468): the weighted sums of `calibrate.average_time` and
   `selfcal.average_time` add each source row to its averaged row's running sum in turn, instead of reducing each read
   block's rows pairwise first. Results no longer depend on `data.memory_limit_gb` (which sets the read block): dev-cal

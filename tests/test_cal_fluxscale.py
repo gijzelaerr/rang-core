@@ -216,3 +216,43 @@ def test_smodel_array():
     assert m.shape == (3, 2, 4) and m.dtype == np.complex64
     assert np.allclose(m[1, 1], [2.5, 0.25 + 0.1j, 0.25 - 0.1j, 1.5])
     assert np.array_equal(cal_fluxscale.smodel_array(1, 1)[0, 0], [1, 0, 0, 1])
+
+
+def test_summary_reports_no_spectral_index_without_a_fit():
+    """Issue #473: with one valid window CASA's record pre-fills spidx with
+    zeros and fitFluxdErr 0; the summary must not report them as a
+    measured spectral index and flux error."""
+    rng = np.random.default_rng(3)
+    nant = 5
+    base = {0: amplitudes(rng, 3, nant)}
+    amps = {0: base, 1: {0: base[0] * 2.0}}
+    _, rec = cal_fluxscale.fluxscale(make_table(amps, freqs=(1.0e9,)), reference=0)
+    assert list(rec["1"]["spidx"]) == [0.0, 0.0]  # CASA's record, unchanged
+    got = cal_fluxscale.summary(rec)["SECONDARY"]
+    assert got["spectral_index"] is None
+    assert got["fit_order"] == 0 and got["valid_windows"] == 1
+    assert got["fitted_flux_jy"] == pytest.approx(4.0, rel=1e-6)
+    err = float(rec["1"]["0"]["fluxdErr"][0])
+    assert err > 0 and got["fitted_flux_err_jy"] == err
+    assert got["per_window_flux_err_jy"] == [err]
+    assert got["per_window_num_sol"] == [2 * nant]
+
+
+def test_summary_spectral_index_needs_a_first_order_fit():
+    """Two windows: fitorder 1 gives the index; fitorder 2 drops to order 0
+    (CASA's rule), whose spidx[1] is a pre-filled 0, not an index."""
+    rng = np.random.default_rng(4)
+    nant = 5
+    base = {w: amplitudes(rng, 3, nant) for w in (0, 1)}
+    amps = {0: base, 1: {w: base[w] * np.sqrt([4.0, 3.0][w]) for w in (0, 1)}}
+    table = make_table(amps)
+    _, rec = cal_fluxscale.fluxscale(table, reference=0)
+    got = cal_fluxscale.summary(rec)["SECONDARY"]
+    alpha = np.log10(3.0 / 4.0) / np.log10(1.4)
+    assert got["spectral_index"] == pytest.approx(alpha, rel=1e-6)
+    assert got["fit_order"] == 1 and got["valid_windows"] == 2
+    assert got["per_window_num_sol"] == [2 * nant, 2 * nant]
+    _, rec2 = cal_fluxscale.fluxscale(table, reference=0, fitorder=2)
+    assert rec2["1"]["spidx"][1] == 0.0
+    got2 = cal_fluxscale.summary(rec2)["SECONDARY"]
+    assert got2["fit_order"] == 0 and got2["spectral_index"] is None
