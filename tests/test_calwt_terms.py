@@ -254,3 +254,36 @@ def test_the_keys_are_out_of_the_stage_hash_at_their_default():
         assert config["calibrate"][key] is False
         on = dict(config, calibrate=dict(config["calibrate"], **{key: True}))
         assert core_config.stage_hash(on, "calibrate") != before
+
+
+def test_a_polarisation_solve_with_tables_reads_no_weight_column(solved, monkeypatch):
+    """Issue #477: the chain gives a polarisation solve with pre-applied
+    tables no weight column (its weights are SIGMA's), so the field reads
+    none; the table is the one solved with the column among the cells."""
+    ms, (k, g, b) = solved
+    tabs = {n: {"table": t} for n, t in zip(("K", "G", "B"), (k, g, b))}
+    common = {"model_column": "MODEL_DATA", "weight_column": "WEIGHT"}
+    pterm = {"type": "KCROSS", "name": "Kc", "solint": "inf", "combine": "",
+             "uvrange": "", "preapply": ["K", "G", "B"], "interp": [], "model": "unit",
+             "parang": True, "refant": 0, "estimator": "casa"}  # fmt: skip
+    real = cal_pol._PolField.__init__
+    cells = []
+
+    def spy(self, *args, **kw):
+        if force:
+            kw["weight_column"] = "WEIGHT"  # the cells before #477
+        real(self, *args, **kw)
+        cells.append(list(self.cells))
+
+    monkeypatch.setattr(cal_pol._PolField, "__init__", spy)
+    force = False
+    new = cal_chain._solve_pol(ms, pterm, 1, tabs, dict(common))
+    force = True
+    old = cal_chain._solve_pol(ms, pterm, 1, tabs, dict(common))
+    assert cells and "WEIGHT" not in cells[0] and "WEIGHT" in cells[-1]
+    assert _same(new, old)
+    # without a table the column is read as before
+    force = False
+    cells.clear()
+    cal_chain._solve_pol(ms, dict(pterm, preapply=[]), 1, tabs, dict(common))
+    assert cells and all("WEIGHT" in c for c in cells)

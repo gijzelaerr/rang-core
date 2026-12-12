@@ -837,7 +837,11 @@ class _Field:
             self.meta["UVW"], uvrange
         )
         self.auto = self.meta["ANTENNA1"] == self.meta["ANTENNA2"]
-        self.cells = ["FLAG", data_column, *_weight_columns(weight_column)]
+        # Issue #477: with pre-applied tables the weights are SIGMA's
+        # (`prepare`), so the weight column is not read at all.
+        self.cells = ["FLAG", data_column]
+        if not tables:
+            self.cells += _weight_columns(weight_column)
         if model is None:
             self.cells.append(model_column)
         if tables:
@@ -878,9 +882,7 @@ class _Field:
                 self.freq, self.tables, self.interp, self.nant, self.field_id,
                 solved=self.solved, channels=chans,
             )  # fmt: skip
-        weights = _weights(c, self.weight_column, data.shape)
-        if self.tables:
-            weights = sigma_weights(c[self.sigma_column], weights.shape)
+            weights = sigma_weights(c[self.sigma_column], data.shape)
             if self.solve_calwt:
                 # After the SIGMA reset, before the row weights (solution
                 # times), the model division and any average.
@@ -889,6 +891,8 @@ class _Field:
                     m["ANTENNA1"][pos], m["ANTENNA2"][pos], self.nant, self.field_id,
                 )  # fmt: skip
                 weights = weights * f[:, None, :].astype(np.float32)
+        else:
+            weights = _weights(c, self.weight_column, data.shape)
         used = flag | self.flag_row[pos][:, None, None] | self.auto[pos][:, None, None]
         row_w = row_weights(weights, used)
         if self.model_divided:
