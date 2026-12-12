@@ -133,9 +133,29 @@ overlap is a null for that mode, recorded. Resync time and wall time are
 reported, not judged (the resync change saves one n² memset per entry
 beside two FFTs).
 
-### Timed runs
+### Timed runs (exclusive, `-j 8`, 3 interleaved runs per arm)
 
-Pending (section 5).
+2026-12-12 21:00:57 to 21:11:30 (last run's start; script done 21:12:07), one
+exclusive `heavy_lock.py run` hold, no lock wait (`glacier/img.jsonl`,
+`glacier/runs.log`; `run.py ROOT 3 --threads 8 --sub img`). Every FITS of
+every run equals main-1's per mode (85 IQUV, 45 joined I; 12 runs); the work
+counts are identical across all runs of a mode. Cut timings on glacier.
+
+| Mode | Arm | minor (s, 3 runs) | resync (s) | major (s) | clean total (s) | wall (s) | peak RSS (MB) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| iquv | main | 5.07, 5.10, 4.63 | 22.46, 22.42, 22.02 | 30.00, 29.10, 28.91 | 62.34, 61.47, 60.32 | 75.94, 75.09, 73.60 | 2,813-2,815 |
+| iquv | **branch** | **2.86, 2.67, 2.72** | 21.40, 20.64, 21.75 | 28.86, 28.27, 29.12 | 58.04, 56.29, 58.45 | 71.81, 70.07, 72.01 | 2,814-2,816 |
+| ij8 | main | 2.44, 2.38, 2.41 | 12.44, 12.53, 12.67 | 10.57, 10.46, 10.62 | 27.45, 27.39, 27.66 | 37.93, 38.00, 37.61 | 3,442-3,443 |
+| ij8 | **branch** | **1.85, 1.85, 1.87** | 11.96, 11.89, 11.61 | 10.96, 10.47, 10.48 | 26.83, 26.18, 25.97 | 37.54, 36.18, 36.54 | 3,442-3,455 |
+
+- Minor loop: `iquv` 4.93 -> 2.75 s (means, -44 %), `ij8` 2.41 -> 1.86 s
+  (-23 %); ranges apart in both modes.
+- Resync: `iquv` 22.30 -> 21.26 s (-5 %), `ij8` 12.55 -> 11.82 s (-6 %),
+  ranges apart (reported, not judged).
+- Wall: `iquv` 74.88 -> 71.30 s (-4.8 %), `ij8` 37.85 -> 36.76 s (-2.9 %);
+  peak RSS unchanged.
+
+Decision rule met in both modes: adopt.
 
 ## 4. Checks
 
@@ -164,7 +184,9 @@ Pending (section 5).
 - All three audit claims hold in substance (line numbers moved; the patch is
   133 kB at the default patch, not 8.4 MB; finalize built one dense model at
   a time, not kc at once).
-- Probe at `-j 4` on a shared host: minor loop `iquv` 8.19 -> 3.82 s,
-  `ij8` 3.43 -> 2.49 s, FITS byte-identical; a few seconds of a 60-130 s run.
+- Timed (exclusive, `-j 8`, 3 runs per arm, cut timings): minor loop
+  `iquv` 4.93 -> 2.75 s (-44 %), `ij8` 2.41 -> 1.86 s (-23 %), resync -5 to
+  -6 %, wall -4.8 % and -2.9 %; every FITS byte-identical (12 timed runs, 4
+  probe runs, 20 variant runs). Decision rule met: adopt.
 - Next: the resyncs (`iquv` 33-37 s, 57 of them, 16 FFT convolutions each)
   are the larger minor-cycle cost.

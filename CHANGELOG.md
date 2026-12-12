@@ -123,8 +123,9 @@ the release notes are the section of this file for that version.
   from the integrated working map in one pass (rows in bands over the threads, the entries in order inside each row)
   and the entries' maps in parallel, instead of 2 kc single-threaded passes; a resync writes and clears only the
   cycle's touched pixels of its delta buffer instead of zeroing n² per entry; the integrated model is summed at the
-  touched pixels. FITS byte-identical; minor loop on stop28 h5.ms 2048², 20,000 components, `-j 4` probe: IQUV over 4
-  joined channels 8.19 -> 3.82 s, Stokes I over 8 channels 3.43 -> 2.49 s (cut timings, glacier;
+  touched pixels. FITS byte-identical; on stop28 h5.ms 2048², 20,000 components, `-j 8`, 3 runs per arm: minor loop IQUV
+  over 4 joined channels 4.93 -> 2.75 s, Stokes I over 8 channels 2.41 -> 1.86 s, wall 74.9 -> 71.3 s and
+  37.9 -> 36.8 s (cut timings, glacier;
   `research/results/gemclean-joined-487/README.md`).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
