@@ -1,7 +1,9 @@
 # Issue #477: no weight column for a solve with pre-applied tables
 
-Status: implemented 2026-12-12; identity and timing pending (sections below are filled in as measured). The
-Change, Audit check and Decision rule sections were committed before any timing.
+Status: measured 2026-12-12, outcome **Null** for wall time (dev-cal calibrate, nash, cut timings: `as_is`
+443.0 -> 447.5 s mean, +1.0 %, ranges overlapping; `uniform` 440.6 -> 435.0 s, -1.3 %, ranges overlapping);
+outputs identical; with `as_is` 4.32 GB less read from the MS and as much less written to scratch. The
+Change, Audit check and Decision rule sections were committed before any timing (d983dfa9).
 
 Credit: the finding is Antigravity's audit (`outputs/agent-mail/from-antigravity.md`, 2026-12-10T02:08,
 item 2), filed as issue #477 unverified. This note checks it in the code and measures it.
@@ -65,3 +67,106 @@ Per set:
 
 Also reported, not deciding: the bytes the cache filled and the MS bytes read per run (the steps' `io` in
 `calibrate/summary.json`), user + sys CPU, peak RSS.
+
+## Result (measured 2026-12-12, nash, cut timings)
+
+Arms: main c7ef0df6 (`venv-main`) and the branch at 53b7f33e (`venv-branch`: main's wheel with the branch's
+`python/rang/*.py` copied over it; the branch changes no Rust). The installed `cal_gain.py` and
+`cal_chain.py` of each venv equal their source's by SHA-256 (`overlay.sha`).
+
+### Identity: holds
+
+- `dev_bench dev-cal`, branch-1 against main-1: `differences: []` with `data.weights: as_is` and with the
+  fixture's `uniform` (`bench/<cfg>/branch-1/bench.json`).
+- The twelve timing runs: the calibrate table files (`tables.sha`) and the MS's FLAG column are equal in all
+  six runs of a configuration (`times-collected.tsv`, last two columns; the two configurations differ from
+  each other, as they should).
+- Quick check on glacier at the code of 53b7f33e: pytest 2,723 passed, gain-hash gate PASS, output-hash gate
+  PASS (references unchanged), Linux leg 136 passed; its only failure was `ruff format` on the new test,
+  fixed before the commit (the two touched test files re-run, 16 passed). CI `tests` and `docs` green on
+  53b7f33e.
+- Tests: `test_a_solve_with_tables_does_not_read_the_weight_column` (`tests/test_field_cache.py`; the chain
+  with the old cells restored gives the same tables and MS columns; the cache fills WEIGHT for field 0, K's,
+  only, against fields 0 and 1 before) and
+  `test_a_polarisation_solve_with_tables_reads_no_weight_column` (`tests/test_calwt_terms.py`).
+
+### Bytes (steps' `io` in `calibrate/summary.json`, equal in the three runs of an arm)
+
+| `data.weights` | arm | MS bytes read | cache fills | bytes served by the cache (copies and views) |
+| --- | --- | ---: | ---: | ---: |
+| as_is | main | 64.26 GB | 44 | 167.78 GB |
+| as_is | branch | 59.94 GB | 42 | 142.25 GB |
+| uniform | main | 55.10 GB | 41 | 137.41 GB |
+| uniform | branch | 55.10 GB | 41 | 137.41 GB |
+
+With `as_is` the branch no longer fills WEIGHT_SPECTRUM for field 2 (Gsec: 6.26 -> 4.34 GB read) and field 1
+(Gpol: 12.01 -> 9.61 GB): 4.32 GB less read from the MS and the same 4.32 GB not written to scratch. K
+(no table) still reads field 0's 4.83 GB of it. The 25.5 GB the cache no longer serves were almost all
+views since #454, which cost no copy. With `uniform` nothing changes, as the code says.
+
+### Timing (`nash.sh time`, `time/<cfg>/`)
+
+`rang-core calibrate` alone on a fresh dev-cal copy, heavy lock shared 10 slots / 24 GB, nice 19,
+ionice -c3, `RAYON_NUM_THREADS=8`, order main, branch, branch, main, main, branch per configuration. Wall is
+`/usr/bin/time`'s elapsed time. Beside every run but two (uniform main-2 and branch-2: nothing else) another
+task's shared 8-slot job used about 7 cores.
+
+| cfg | run | wall s | user s | sys s | peak RSS GB | read s | prepare s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| as_is | main-1 | 449.2 | 1404.4 | 422.7 | 4.613 | 125.7 | 348.3 |
+| as_is | main-2 | 442.0 | 1397.0 | 401.2 | 4.614 | 122.1 | 334.4 |
+| as_is | main-3 | 437.8 | 1385.7 | 386.1 | 4.613 | 119.9 | 322.2 |
+| as_is | branch-1 | 447.8 | 1403.3 | 410.3 | 4.614 | 120.1 | 351.4 |
+| as_is | branch-2 | 458.5 | 1401.3 | 431.1 | 4.612 | 128.3 | 358.4 |
+| as_is | branch-3 | 436.3 | 1394.5 | 388.9 | 4.614 | 113.7 | 328.5 |
+| as_is | mean main | 443.0 | 1395.7 | 403.3 | 4.613 | 122.6 | 335.0 |
+| as_is | mean branch | 447.5 | 1399.7 | 410.1 | 4.613 | 120.7 | 346.1 |
+| as_is | branch / main | +1.0 % | +0.3 % | +1.7 % | 0.0 % | -1.5 % | +3.3 % |
+| uniform | main-1 | 450.0 | 1403.7 | 407.9 | 4.612 | 110.5 | 359.8 |
+| uniform | main-2 | 439.2 | 1396.1 | 376.3 | 4.615 | 102.1 | 332.4 |
+| uniform | main-3 | 432.7 | 1402.8 | 387.1 | 4.612 | 106.5 | 339.1 |
+| uniform | branch-1 | 438.1 | 1394.8 | 392.4 | 4.614 | 109.5 | 336.8 |
+| uniform | branch-2 | 429.8 | 1389.3 | 380.9 | 4.613 | 105.7 | 330.5 |
+| uniform | branch-3 | 437.1 | 1400.0 | 391.0 | 4.614 | 110.9 | 335.6 |
+| uniform | mean main | 440.6 | 1400.9 | 390.4 | 4.613 | 106.4 | 343.8 |
+| uniform | mean branch | 435.0 | 1394.7 | 388.1 | 4.614 | 108.7 | 334.3 |
+| uniform | branch / main | -1.3 % | -0.4 % | -0.6 % | 0.0 % | +2.2 % | -2.8 % |
+
+`read` and `prepare` are the steps' seconds summed over the eleven terms. All twelve runs exit 0. The
+`dev_bench` pairs (identity evidence, one run per arm): as_is 437.2 -> 438.8 s, uniform 437.1 -> 429.3 s.
+
+### Verdict by the frozen rule: Null, both sets
+
+- `as_is`: branch mean 447.5 s against 443.0 s (+1.0 %, under the 2 % of the rule), ranges overlapping
+  (branch 436.3-458.5 s, main 437.8-449.2 s). The 4.32 GB of reads and of scratch writes it saves are about
+  7 % of the MS bytes read, and they do not show in the wall time: main's `as_is` runs are no slower than
+  its `uniform` runs (443.0 against 440.6 s), so reading and copying the whole column was already inside
+  the spread of this host.
+- `uniform` (the fixture's configuration): -1.3 %, ranges overlapping; the two arms run the same reads, so
+  this set measures the spread (17 s between main's own runs).
+- No gain claimed. The change merges on identity as the rule says: fewer reads, less scratch disk (the
+  column's size for every field that only table terms use), nothing added.
+- Not measured: full-size data, a slow or cold disk (where 4 GB of reads and writes per 43 GB MS could
+  show), a chain whose weight column is WEIGHT (small either way).
+
+### Receipts
+
+`times-collected.tsv` (`collect.py`), `times.tsv` (the driver's, with lock waits; not used for wall),
+`time/<cfg>/<arm>-<n>/` (`time.txt`, `tables.sha`, `flag.sha`, `lock-after.txt`, the calibrate
+`summary.json`), `bench/<cfg>/` (the four `bench.json`, the `dev_bench` lines, the two configurations),
+`overlay.sha`, `drive1.log`, `drive2.log`, `build-tail.log`, `nash.sh`, `drive2.sh`. The run root on nash
+(`~/rang-data/outputs/20261212-fieldcache-ws-477`) is removed.
+
+## For the coordinator
+
+- Outcome Null for wall time by the pre-committed rule; identity holds in both weight modes. Ready to merge
+  on ordinary checks (no result changes, references unchanged). No gain is claimed in the CHANGELOG.
+- The audit's claim held only for `data.weights: as_is`; its dev-cal figure (Gpol read 69.4 s) was not
+  WEIGHT_SPECTRUM, because dev-cal runs `uniform`. Issue #477's text could say so when it is closed.
+- `cal_pol.py` was off limits, so the polarisation terms are handled in `cal_chain._solve_pol`; a direct
+  caller of `cal_pol`'s solves with tables still lists the weight column among the cells (two lines in
+  `_PolField.__init__` would fix that, for whoever holds that file).
+- The issue's other proposal (one persistent memory map per column) is not done; after #454 it concerns
+  FLAG's copies and several-run reads only. Worth a new issue only if a profile shows the maps.
+- The quick check ran on the code before `ruff format` wrapped one line of a test; the full check is left
+  to the merge.
