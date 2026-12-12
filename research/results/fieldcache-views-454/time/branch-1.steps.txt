@@ -1,0 +1,12 @@
+rang-core: calibrate: K K: 57.5 s (read 36.2, prepare 19.1, solve 2.1, write 0.0)
+rang-core: calibrate: G G: 34.9 s (read 3.1, prepare 31.8, solve 0.0, write 0.0)
+rang-core: calibrate: B B: 35.5 s (read 1.7, prepare 31.6, solve 2.2, write 0.0)
+rang-core: calibrate: extend extendflags: 38.9 s (read 12.6, prepare 24.4, solve 0.0, write 1.9)
+rang-core: calibrate: G Gsec: 33.4 s (read 8.6, prepare 24.8, solve 0.0, write 0.0)
+rang-core: calibrate: Gpol Gpol: 105.8 s (read 22.5, prepare 83.1, solve 0.0, write 0.1)
+rang-core: calibrate: KCROSS Kcross: 21.2 s (read 1.0, prepare 20.1, solve 0.0, write 0.0)
+rang-core: calibrate: Xf Xf: 21.5 s (read 1.0, prepare 20.5, solve 0.0, write 0.0)
+rang-core: calibrate: Df Df: 47.5 s (read 1.7, prepare 43.2, solve 2.6, write 0.0)
+rang-core: calibrate: A Asec: 163.9 s (read 19.6, prepare 16.5, solve 100.3, write 27.4)
+rang-core: calibrate: F F: 25.4 s (read 0.7, prepare 24.6, solve 0.0, write 0.1)
+rang-core: calibrate: done in 430.3 s
