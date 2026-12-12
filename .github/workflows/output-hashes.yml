@@ -5,13 +5,12 @@
 # runner's hashes into its copy of tests/data/output-hashes/a1-small.json,
 # uploaded as the artifact `output-hashes-<os>-<rep>`. Nothing is committed:
 # refresh the CI references from the artifact (docs/agents/check-and-ci.md,
-# section 3).
+# section 3): `gh workflow run output-hashes.yml --ref <branch>`, then
+# `gh run download <run-id>`.
 name: output-hashes
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ci-hash-gate-433]
 
 permissions:
   contents: read
@@ -69,7 +68,7 @@ jobs:
         run: |
           mkdir -p out
           {
-            if [ "$RUNNER_OS" = Linux ]; then lscpu; else powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors"; fi
+            if [ "$RUNNER_OS" = Linux ]; then lscpu; ldd --version | sed -n 1p; else powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors"; fi
             "$PY" -c "import numpy; numpy.show_runtime()"
             "$PY" -m pip freeze
           } 2>&1 | tee out/runner.txt
