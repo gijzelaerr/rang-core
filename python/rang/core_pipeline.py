@@ -2957,6 +2957,10 @@ def _calibrate_chain_summary(
     }
     if fluxscale:  # issue #473: the F terms' fluxscale, one key per term
         summary["fluxscale"] = fluxscale
+    nonfinite = sum(step.get(cal_gain.NONFINITE, 0) for step in steps)
+    if nonfinite:  # issue #507: the cells the solves flagged as not finite
+        summary[cal_gain.NONFINITE] = nonfinite
+        summary["warnings"] = [w for step in steps for w in step.get("warnings", ())]
     if refant_auto is not None:
         summary["refant_auto"] = refant_auto
     if residual is not None:

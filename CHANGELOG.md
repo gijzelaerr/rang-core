@@ -94,6 +94,24 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Python gridders and `core_imaging`, non-finite uvw (issue #507, after #381): `core_grid.invert` (both gridders,
+  CPU and GPU) and `core_wgridder`'s `vis2dirty`, `dirty_psf`, `fits_image` and `dirty2vis` refuse with a
+  `ValueError` a row that carries weight (nonzero in some channel of every weight, imaging weight or mask given)
+  and has a NaN or infinite uvw; a row without weight is accepted, as before. Before, the w-stacking gridder put
+  such a row's weight in a wrong cell and returned a finite image, the exact gridder returned an image of NaN (or
+  "too many w planes" for an infinite w) and `dirty2vis` NaN visibilities. `core_imaging.read_ms_inputs` applies
+  gemclean's reader rule: such a row is left out of the imaged rows, its UVW and WEIGHT_SPECTRUM 0, counted in
+  `nonfinite_uvw_rows` with a warning. **Results change only for inputs with non-finite uvw.** Gain-hash and
+  output-hash references unchanged (`research/ingest-numerics-381-382.md`, addendum).
+- Calibrate, non-finite cells (issue #507, after #381): the K, G, B, F, Gpol, KCROSS, Xf and Df solves count the
+  unflagged data, model and weight cells (row, channel, correlation; FLAG_ROW rows and autocorrelations left out)
+  that `finite_cells` flags because they are not finite, in every path (whole, in chunks with the replayed stop,
+  chunk tasks in other processes, streamed). A term with any has `nonfinite_cells` on its step and each field's
+  solution record, a warning in the step's `warnings` and the log (`rang-core: calibrate: warning: G G: N unflagged
+  data, model or weight cells ...`), and the chain's `summary.json` gets the total in `nonfinite_cells` and the
+  warnings in `warnings`. Solutions are unchanged, and records and summaries of finite data carry no new key.
+  Negative weights: no rule added (WSClean uses them as given, CASA's G and B solver skips them, its K uses them;
+  `research/ingest-numerics-381-382.md`, addendum).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50

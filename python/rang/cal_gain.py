@@ -346,17 +346,48 @@ def finite_cells(data, model, weights, flag):
     inputs are returned unchanged (checked in parallel in the core first
     when the arrays are complex64, complex64 and float32;
     research/selfcal-fastest.md)."""
+    return finite_cells_counted(data, model, weights, flag)[:4]
+
+
+def finite_cells_counted(data, model, weights, flag, rows_off=None):
+    """`finite_cells` and the number of cells it flagged that the solve
+    would have used (issue #507): elements (row, channel, correlation) not
+    flagged before, outside the rows `rows_off` (bool per row: FLAG_ROW and
+    autocorrelations, which the kernels skip; None: none). 0 when every
+    value is finite, with the arrays returned unchanged."""
     if _all_finite(data, model, weights):
-        return data, model, weights, flag
+        return data, model, weights, flag, 0
     bad = ~(np.isfinite(data) & np.isfinite(model) & np.isfinite(weights))
     if not bad.any():
-        return data, model, weights, flag
+        return data, model, weights, flag, 0
+    new = bad & (np.broadcast_to(flag, bad.shape) == 0)
+    if rows_off is not None:
+        new &= ~np.asarray(rows_off, bool).reshape((-1,) + (1,) * (bad.ndim - 1))
     return (
         np.where(bad, np.complex64(0), data).astype(np.complex64),
         np.where(bad, np.complex64(0), model).astype(np.complex64),
         np.where(bad, np.float32(0), weights).astype(np.float32),
         np.ascontiguousarray(flag | bad.astype(np.uint8), np.uint8),
+        int(np.count_nonzero(new)),
     )
+
+
+NONFINITE = "nonfinite_cells"  # issue #507: the key in settings and records
+
+
+def nonfinite_message(n, what):
+    """The calibrate warning for `n` cells of `what` (issue #507)."""
+    return (
+        f"{what}: {n} unflagged data, model or weight cells (row, channel, "
+        "correlation) that are not finite were flagged for the solve (issue #507)"
+    )
+
+
+def _note_nonfinite(settings, n):
+    """`settings[NONFINITE] = n` when `n` is above 0: a solve of finite
+    inputs keeps its settings as they were."""
+    if n:
+        settings[NONFINITE] = int(n)
 
 
 def _check(calmode, refantmode, refant, nant):
@@ -402,10 +433,12 @@ def _kernel(
     model = np.ascontiguousarray(np.broadcast_to(model, data.shape), np.complex64)
     weights = np.ascontiguousarray(np.broadcast_to(weights, data.shape), np.float32)
     flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
-    data, model, weights, flag = finite_cells(data, model, weights, flag)
     a1 = np.ascontiguousarray(antenna1, np.uint32)
     a2 = np.ascontiguousarray(antenna2, np.uint32)
     flag_row = np.asarray(flag_row, bool) | (a1 == a2)
+    data, model, weights, flag, nonfinite = finite_cells_counted(
+        data, model, weights, flag, flag_row if flag_row.shape == (nrow,) else None
+    )
     time_bin = np.asarray(time_bin, np.int64)
     freq_bin = (
         np.zeros(nchan, np.int64)
@@ -503,6 +536,7 @@ def _kernel(
         "ok": ok,
         "iterations": int(iterations),
         "fraction": float(fraction),
+        NONFINITE: nonfinite,
     }
 
 
@@ -517,6 +551,7 @@ def _assemble(parts, ntime, nfreq):
         out[key] = np.empty(shape, first[key].dtype)
         for c, d in parts:
             out[key][c.t0 : c.t1, c.f0 : c.f1] = d[key]
+    out[NONFINITE] = sum(d.get(NONFINITE, 0) for _, d in parts)
     return out
 
 
@@ -592,6 +627,7 @@ def _finish(
             "max_iterations": int(max_iterations),
             "stop_criterion": float(stop_criterion),
             "stop_fraction": float(stop_fraction),
+            **({NONFINITE: int(raw[NONFINITE])} if raw.get(NONFINITE) else {}),
         },
     )
 

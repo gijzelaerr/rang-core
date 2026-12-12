@@ -290,7 +290,7 @@ def test_start_masks_of_another_grid_or_scale_list_are_refused(ms, masked):
     assert "-save-masks needs -auto-mask" in log, log
 
 
-def test_without_the_flags_nothing_is_added(ms, deep):
+def test_without_the_flags_nothing_is_added(ms, deep, masked):
     # No masks file and no start model in the report; an automatic mask
     # alone writes no masks file either.
     assert not Path(f"{deep}-masks.fits").exists()
@@ -301,7 +301,9 @@ def test_without_the_flags_nothing_is_added(ms, deep):
     assert not Path(f"{plain}-masks.fits").exists()
     assert "start_model" not in _report(plain)
     # Saving the masks does not change the images.
-    saved = ms.parent / "masked-first" / "img"
+    # `masked` is requested, not assumed: under pytest-xdist the test that
+    # first used it may run on another worker (CI on numerics-507).
+    saved = masked
     for kind in ("MFS-model", "MFS-residual", "0000-model", "0001-residual"):
         a = Path(f"{plain}-{kind}.fits").read_bytes()
         assert a == Path(f"{saved}-{kind}.fits").read_bytes(), kind
