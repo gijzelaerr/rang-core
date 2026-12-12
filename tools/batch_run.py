@@ -725,6 +725,9 @@ def cmd_drift(args):
     )
     if not differing:
         return 0
+    if old["commit"] == new["commit"]:
+        print("both runs are of one commit: the difference is not a change of main")
+        return 1
     clean = [str(c).replace("-dirty", "") for c in (old["commit"], new["commit"])]
     listed = subprocess.run(
         [

@@ -75,16 +75,13 @@ instruction; contributors can skip it. Task procedures for agents are in
   - **Merge on a cut.** Behind an option, off by default and byte-identical
     off, with the note's frozen rule read on a cut that runs in an hour or
     two. The merge makes no claim: the CHANGELOG says the option is unmeasured
-    at full size, and the option gets a row in `research/batch-list.yaml`.
-  - **Claim at the batch run** (`tools/batch_run.py`,
-    `research/batch-run.md`). A full-size run on `main`, weekly on nash,
+    at full size, and the option gets a row in `research/batch-list.md`.
+  - **Claim at the batch run.** A full-size run on `main`, weekly on nash,
     compares the defaults with every listed option switched on, on a fixed
-    set, and is read for harm only. Worse: the list is bisected by halves and
-    the culprit stays off. Not worse: each option gets its own arm and its
-    note's frozen rule is read there; better by that rule: the claim is
-    recorded and the default goes to the owner. A change in `main`'s own
-    results since the last batch run is bisected over the commits between
-    them.
+    set. Better under the options' frozen rules: the claim is recorded and the
+    default goes to the owner. Worse: the list is bisected by halves. A change
+    in `main`'s own results since the last batch run is bisected over the
+    merges between them.
   - No full-size arm per idea before the merge. Release gates are unchanged.
 - Everything else, including speed-ups, I/O, memory, refactors and new
   formats, merges on ordinary checks:

@@ -19,6 +19,13 @@ bisected by halves".
   on), by its note's frozen rule, by the session that owns the note. The runner makes that arm
   and keeps its products; it does not read the note's rule.
 
+`AGENTS.md`'s Claims text is the one the owner approved on 2026-12-12 and is not changed by this
+branch; the two points above are how the runner reads it. A clearer wording is proposed to the
+owner, not applied: "the run is read for harm only; worse: the list is bisected by halves and
+the culprit stays off; not worse: each option gets its own arm and its note's frozen rule is
+read there". `AGENTS.md` says a row goes in `research/batch-list.md`: that page now gives the
+fields, and the rows themselves are in `batch-list.yaml`.
+
 ## 2. Arms
 
 Per entry of the set, at one commit of `main`:
