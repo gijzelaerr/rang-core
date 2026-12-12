@@ -754,12 +754,70 @@ impl Convolver {
 
     /// The inverse half: the `n × n` image of the half spectrum `spec`
     /// ([`Convolver::spectrum_of`]) times the real `factor` (`keep × m` at
-    /// least), not times this convolver's own kernel.
+    /// least), not times this convolver's own kernel. The rows between the
+    /// two passes are this convolver's own work space, kept between calls,
+    /// and a task inverts [`COLUMN_BLOCK`] columns and writes each row's
+    /// values as one run, as the column pass of a convolution does
+    /// (issue #480; the values are those of one column per task).
     pub fn inverse_scaled(&self, spec: &[C64], factor: &[f64], out: &mut [f64]) {
         let (n, m, keep) = (self.n, self.m, self.keep);
         assert_eq!(spec.len(), keep * m, "spec must be keep × m");
         assert!(factor.len() >= keep * m, "factor must be keep × m");
         assert_eq!(out.len(), n * n, "output must be n × n");
+        let scale = (1.0 / (m * m) as f64) as R;
+        let mut guard = self.buffers.lock().expect("no panic while convolving");
+        let rows = &mut guard.rows;
+        // Grown, never shrunk, and not cleared: every one of the first
+        // `n × keep` values is written below before it is read.
+        if rows.len() < n * keep {
+            rows.resize(n * keep, ZERO);
+        }
+        let stride = m + COLUMN_PAD;
+        let shared = SyncPtr(rows.as_mut_ptr());
+        let inverse = &self.inverse;
+        (0..keep.div_ceil(COLUMN_BLOCK))
+            .into_par_iter()
+            .for_each_init(
+                || self.lease(),
+                |work, block| {
+                    let (columns, s, _) = &mut **work;
+                    let c0 = block * COLUMN_BLOCK;
+                    let h = COLUMN_BLOCK.min(keep - c0);
+                    for c in 0..h {
+                        let at = (c0 + c) * m;
+                        let col = &mut columns[c * stride..c * stride + m];
+                        for ((v, z), g) in col
+                            .iter_mut()
+                            .zip(&spec[at..at + m])
+                            .zip(&factor[at..at + m])
+                        {
+                            *v = z * (*g as R * scale);
+                        }
+                        inverse.process_with_scratch(col, s);
+                    }
+                    for r in 0..n {
+                        // SAFETY: inside `rows`; this task alone touches
+                        // these columns.
+                        let line = unsafe {
+                            std::slice::from_raw_parts_mut(
+                                shared.get().wrapping_add(r * keep + c0),
+                                h,
+                            )
+                        };
+                        for (c, v) in line.iter_mut().enumerate() {
+                            *v = columns[c * stride + r];
+                        }
+                    }
+                },
+            );
+        self.rows_to_image(&rows[..n * keep], out, Combine::Set, None);
+    }
+
+    /// [`Convolver::inverse_scaled`] as it was before issue #480: fresh rows
+    /// every call, one column per task. The reference of the identity test.
+    #[cfg(test)]
+    fn inverse_scaled_reference(&self, spec: &[C64], factor: &[f64], out: &mut [f64]) {
+        let (n, m, keep) = (self.n, self.m, self.keep);
         let scale = (1.0 / (m * m) as f64) as R;
         let mut rows = vec![ZERO; n * keep];
         let shared = SyncPtr(rows.as_mut_ptr());
@@ -799,4 +857,69 @@ fn dropped_rms(spectrum: &[C64], m: usize, keep: usize) -> f64 {
         })
         .sum();
     power.sqrt() / (m * m) as f64
+}
+
+#[cfg(test)]
+mod inverse_scaled_tests {
+    use super::*;
+
+    /// Issue #480: the blocked `inverse_scaled` on kept rows gives the bits
+    /// of the old one, at 1, 2 and 8 threads, on a first call, on a repeated
+    /// call and after a convolution left other values in the work space;
+    /// with a column count that is and is not a multiple of the block.
+    #[test]
+    fn inverse_scaled_keeps_its_bits() {
+        let mut state = 0x480_u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
+        // (n, columns): keep = 25 (one over three blocks), 18, 16, 5.
+        for (n, columns) in [(24usize, 25usize), (17, 18), (24, 16), (17, 5)] {
+            let m = 2 * n;
+            let kernel: Vec<f64> = (0..m * m).map(|_| next()).collect();
+            let input: Vec<f64> = (0..n * n).map(|_| next()).collect();
+            let conv = Convolver::with_band(n, &kernel, columns).unwrap();
+            assert_eq!(conv.keep, columns);
+            let spec = conv.spectrum_of(&input);
+            let factor: Vec<f64> = (0..columns * m).map(|_| next()).collect();
+            let single = rayon::ThreadPoolBuilder::new()
+                .num_threads(1)
+                .build()
+                .unwrap();
+            let mut want = vec![0.0; n * n];
+            single.install(|| conv.inverse_scaled_reference(&spec, &factor, &mut want));
+            assert!(want.iter().any(|v| *v != 0.0));
+            let same =
+                |a: &[f64], b: &[f64]| a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits());
+            for threads in [1usize, 2, 8] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                pool.install(|| {
+                    let mut old = vec![0.0; n * n];
+                    conv.inverse_scaled_reference(&spec, &factor, &mut old);
+                    assert!(
+                        same(&old, &want),
+                        "n {n}, {columns} columns, {threads} threads: old"
+                    );
+                    for call in 0..3 {
+                        if call == 2 {
+                            // Other values in the kept rows.
+                            let _ = conv.apply(&kernel[..n * n]);
+                        }
+                        let mut got = vec![f64::NAN; n * n];
+                        conv.inverse_scaled(&spec, &factor, &mut got);
+                        assert!(
+                            same(&got, &want),
+                            "n {n}, {columns} columns, {threads} threads, call {call}"
+                        );
+                    }
+                });
+            }
+        }
+    }
 }

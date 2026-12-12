@@ -350,6 +350,10 @@ fn main() -> Result<(), String> {
     let work = integrate(&residuals, &a);
     let mut fa = Vec::new();
     let mut fb = Vec::new();
+    // Each `inverse_scaled` call on its own, and the bits of what it gave
+    // (FNV-1a over all calls of the first repetition; issue #480).
+    let mut fi = Vec::new();
+    let mut bits = 0xcbf2_9ce4_8422_2325_u64;
     let mut worst = 0.0_f64;
     let mut out = vec![0.0; n * n];
     for r in 0..=reps {
@@ -364,8 +368,15 @@ fn main() -> Result<(), String> {
         let mut i = 0;
         for k in &kernels {
             if let Some(f) = &k.4 {
+                let ti = Instant::now();
                 plain.inverse_scaled(&sp, f, &mut out);
+                if r > 0 {
+                    fi.push(ti.elapsed().as_secs_f64());
+                }
                 if r == 0 {
+                    for v in &out {
+                        bits = (bits ^ v.to_bits()).wrapping_mul(0x0000_0100_0000_01b3);
+                    }
                     worst = worst.max(max_diff(&out, &conv_a[i]) / max_abs(&conv_a[i]));
                 }
                 i += 1;
@@ -380,6 +391,8 @@ fn main() -> Result<(), String> {
     println!("find_maxima (b) parity max |Δ| / peak {worst:.2e}");
     let ma = sum("find_maxima (a), 3 scales", &fa);
     let mb = sum("find_maxima (b), 3 scales", &fb);
+    sum("inverse_scaled, one scale", &fi);
+    println!("inverse_scaled output bits {bits:016x}");
     println!("find_maxima (b) / (a) {:.3}", mb / ma);
     Ok(())
 }
