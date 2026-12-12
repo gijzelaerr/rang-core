@@ -94,6 +94,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Model column write (issue #481, after Antigravity's audit): `core_model.write_model_data` (`selfcal.write_model` and
+  `image.write_model`) no longer reads MODEL_DATA before overwriting it. In a chunk whose selected rows are consecutive,
+  with a model image for every channel, only those rows are written and nothing is read; other chunks are read and
+  written as before. The MS is byte-identical, `table.lock` included (test against the read-first path; nash dev-smoke
+  with `selfcal.write_model=true`: `differences: []`); gain-hash and output-hash references unchanged. Cut timing on
+  nash (dev-smoke, shared beside one 8-slot job, 3 interleaved runs): model step 17.35 -> 14.80 s, selfcal stage
+  70.89 -> 69.93 s (medians; the stage figure is borderline), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
+  flush per chunk is kept; the `gemclean` binary's own `write_model_column` is not changed
+  (`research/results/model-write-481/`).
 - Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
   scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
   column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
