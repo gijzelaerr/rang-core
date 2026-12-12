@@ -124,6 +124,14 @@ the release notes are the section of this file for that version.
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50
   iterations, 4 threads) `ap` 1.84 -> 1.04 s, `p` 2.85 -> 2.22 s (cut timings, glacier;
   `research/results/cal-speed-483-486/README.md`).
+- Calibrate, Df (`polcal(poltype='Df')`, issue #485, from the Antigravity audit): the diagonal of `N^-1` (the
+  leakages' variances) is taken as `|L^-1 e_i|^2` by forward substitution on rows `i..n` only, instead of `n` full
+  Cholesky solves (about `n^3 / 6` instead of `n^3`; `n = 254` for 64 antennas). Leakages, flags and chi-squared
+  bit-identical; variances, errors and SNRs within 2.3e-15 relative (frozen tolerance 1e-12). On a synthetic 64-antenna
+  cut (4 threads) the Df solve takes 14.41 -> 3.03 s for 1 dump x 4,096 channels, 3.94 -> 1.19 s for 4 x 1,024 and
+  1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
+  dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
+  (`research/results/df-solve-485/README.md`).
 - Calibrate, P's angle table (issue #483, measured null): the geocentric terms were already computed once per field by
   #450; broadcasting the remaining per-antenna arithmetic gained nothing (about 10 % of the table, slower above 450
   times), so nothing shipped. A test checks the shared part keeps every MeerKAT antenna's angle bits.
