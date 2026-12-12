@@ -99,7 +99,9 @@ fn integrate(images: &[Vec<f64>], a: &[f64]) -> Vec<f64> {
     out
 }
 
-/// `r −= c b(· − x_p)` within the patch, on a plain map.
+/// `r −= c b(· − x_p)` within the patch, on a plain map: the per-entry
+/// subtraction [`subtract_step`] replaced (issue #487), kept as its reference.
+#[cfg(test)]
 fn subtract_patch(level: Level, r: &mut [f64], n: usize, beam: &Beam, p: usize, c: f64) {
     let h = beam.patch;
     let (px, py) = (p % n, p / n);
@@ -115,6 +117,54 @@ fn subtract_patch(level: Level, r: &mut [f64], n: usize, beam: &Beam, p: usize, 
             &beam.patch_values[b0..b0 + len],
             c,
         );
+    }
+}
+
+/// One joined step's subtraction (issue #487): `maps[k] −= values[k]
+/// b_k(· − x_p)` for every entry and the integrated working map `r̃ −= Σ_k
+/// coef[k] b_k(· − x_p)` in entry order. Bit for bit the `2 kc` patch
+/// passes it replaced (`subtract_patch` on each map, then
+/// [`Working::subtract_patch`] per entry): every array element takes the
+/// same operations in the same order, and the tile bounds are raised entry
+/// by entry. With at least `par_min` patch pixels in all, the entries' maps
+/// go over the threads beside the working map's row bands.
+#[allow(clippy::too_many_arguments)]
+fn subtract_step(
+    level: Level,
+    maps: &mut [Vec<f64>],
+    work: &mut Working,
+    beams: &[&Beam],
+    n: usize,
+    p: usize,
+    values: &[f64],
+    coef: &[f64],
+    par_min: usize,
+) {
+    let area = |b: &Beam| {
+        let h = b.patch;
+        let (px, py) = (p % n, p / n);
+        let rows = (py + h).min(n - 1) - py.saturating_sub(h) + 1;
+        let cols = (px + h).min(n - 1) - px.saturating_sub(h) + 1;
+        rows * cols
+    };
+    let total: usize = 2 * beams.iter().map(|b| area(b)).sum::<usize>();
+    let one_map = |(m, (b, c)): (&mut Vec<f64>, (&&Beam, &f64))| {
+        super::subtract_patch_rows(level, m, n, &[*b], p, &[*c], par_min);
+    };
+    if total >= par_min && rayon::current_num_threads() > 1 {
+        rayon::join(
+            || {
+                maps.par_iter_mut()
+                    .zip(beams.par_iter().zip(values.par_iter()))
+                    .for_each(one_map)
+            },
+            || work.subtract_patches(beams, p, coef, par_min),
+        );
+    } else {
+        maps.iter_mut()
+            .zip(beams.iter().zip(values.iter()))
+            .for_each(one_map);
+        work.subtract_patches(beams, p, coef, par_min);
     }
 }
 
@@ -193,6 +243,38 @@ impl Models {
         out
     }
 
+    /// `Σ_k a_k m_k` per pixel, summed in entry order from `0.0` at the
+    /// touched pixels only (issue #487). Elsewhere every entry's model is
+    /// `0.0` and the dense sum `0.0 + a_k · 0.0 + …` is `+0.0` for finite
+    /// `a_k`, which a fresh image holds; with a non-finite coefficient the
+    /// dense sum ([`Models::integrated_dense`]) is taken.
+    fn integrated(&self, a: &[f64]) -> Vec<f64> {
+        if !a.iter().all(|x| x.is_finite()) {
+            return self.integrated_dense(a);
+        }
+        let mut out = vec![0.0; self.slot.len()];
+        for (j, &p) in self.pixels.iter().enumerate() {
+            let mut s = 0.0;
+            for (v, &ak) in self.values.iter().zip(a) {
+                s += ak * v[j];
+            }
+            out[p] = s;
+        }
+        out
+    }
+
+    /// `Σ_k a_k m_k` per pixel in entry order, one dense model at a time.
+    fn integrated_dense(&self, a: &[f64]) -> Vec<f64> {
+        let mut out = vec![0.0; self.slot.len()];
+        for (k, &ak) in a.iter().enumerate() {
+            let m = self.dense(k);
+            out.par_iter_mut()
+                .zip(m.par_iter())
+                .for_each(|(s, &x)| *s += ak * x);
+        }
+        out
+    }
+
     /// [`super::mask::from_models`] of the dense images: the pixels where any
     /// entry's model is finite and nonzero (zero elsewhere).
     fn mask(&self) -> Vec<bool> {
@@ -237,8 +319,27 @@ impl Touched {
         }
     }
 
-    /// `m_k − m_k,major` into `delta`.
+    /// `m_k − m_k,major` into `delta`, which must hold `0.0` outside this
+    /// cycle's touched pixels (issue #487: only those are written, not the
+    /// whole image; [`Touched::clear`] restores it after use).
     fn delta_into(&self, k: usize, models: &Models, delta: &mut [f64]) {
+        for (&p, &w) in self.pixels.iter().zip(&self.was[k]) {
+            delta[p] = models.get(k, p) - w;
+        }
+    }
+
+    /// The touched pixels of `delta` back to `0.0`: with them zero, a
+    /// buffer [`Touched::delta_into`] wrote is all zero again, ready for any
+    /// cycle's.
+    fn clear(&self, delta: &mut [f64]) {
+        for &p in &self.pixels {
+            delta[p] = 0.0;
+        }
+    }
+
+    /// The dense `delta_into` that zeroed every pixel first: the reference.
+    #[cfg(test)]
+    fn delta_into_dense(&self, k: usize, models: &Models, delta: &mut [f64]) {
         delta.par_iter_mut().for_each(|d| *d = 0.0);
         for (&p, &w) in self.pixels.iter().zip(&self.was[k]) {
             delta[p] = models.get(k, p) - w;
@@ -315,6 +416,7 @@ impl State<'_> {
             self.beams[k]
                 .convolver
                 .apply_into_with(delta, conv, &mut self.conv_work);
+            touched.clear(delta);
             residuals[k].minus_into(conv, &mut maps[k])?;
             since[k].clear();
         }
@@ -582,6 +684,8 @@ fn joined<M: Measurement>(
     let mut work_all = Work::default();
     let mut values = vec![0.0; kc];
     let mut exact = vec![0.0; kc];
+    let mut coef = vec![0.0; kc];
+    let beams: Vec<&Beam> = channels.iter().map(|c| c.1).collect();
     let fits_mask = masking.and_then(|m| m.fits.clone());
     let mut auto = match masking.and_then(|m| m.auto) {
         Some(am) => Some(mask::AutoState::new(
@@ -761,10 +865,21 @@ fn joined<M: Measurement>(
                     // The misfit change of the step, −c r + c² b(0)/2, in general form:
                     // after a fit c is no longer γ r / b(0).
                     predicted -= a[k] * (c * exact[k] - 0.5 * c * c * beam.peak);
-                    subtract_patch(level, &mut maps[k], n, beam, p, c);
-                    work.subtract_patch(beam, p, a[k] * c);
+                    coef[k] = a[k] * c;
                     since[k].add(p, beam.key(p), c);
                 }
+                // Every entry's patch in one pass per map (issue #487).
+                subtract_step(
+                    level,
+                    &mut maps,
+                    &mut work,
+                    &beams,
+                    n,
+                    p,
+                    &values,
+                    &coef,
+                    super::PATCH_PAR_MIN,
+                );
                 steps.push(CleanStep { pixel: p, peak: r });
                 if let Some(am) = auto.as_mut() {
                     am.record_pick(work.mask.as_deref(), p);
@@ -898,15 +1013,8 @@ fn joined<M: Measurement>(
         Some(path) if read_back => spill_read(path, kc, n * n)?,
         _ => dirty,
     };
-    // `Σ_k a_k m_k` per pixel in entry order, one dense model at a time.
-    let mut model_int = vec![0.0; n * n];
-    for (k, &ak) in a.iter().enumerate() {
-        let m = models.dense(k);
-        model_int
-            .par_iter_mut()
-            .zip(m.par_iter())
-            .for_each(|(s, &x)| *s += ak * x);
-    }
+    // `Σ_k a_k m_k` per pixel in entry order, at the touched pixels.
+    let model_int = models.integrated(&a);
     let models: Vec<Image> = (0..kc).map(|k| models.sparse(k)).collect();
     let f = channels.iter().map(|c| c.1.f).fold(0.0, f64::max);
     Ok(JoinedCompact {
@@ -1192,6 +1300,246 @@ mod tests {
                     .iter()
                     .all(|st| j.auto_mask.as_ref().unwrap()[st.pixel])
             );
+        }
+    }
+
+    /// Pools of 1, 2 and 8 threads (issue #487's bit-for-bit tests).
+    fn pools() -> Vec<rayon::ThreadPool> {
+        [1, 2, 8]
+            .iter()
+            .map(|&t| {
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(t)
+                    .build()
+                    .unwrap()
+            })
+            .collect()
+    }
+
+    fn xorshift(seed: u64) -> impl FnMut() -> f64 {
+        let mut state = seed;
+        move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        }
+    }
+
+    fn bits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+
+    /// Issue #487: the fused step (every entry's map and the working map in
+    /// one pass each, row bands over the threads) is the `2 kc` per-entry
+    /// patch passes it replaced, bit for bit: maps, working map, tile
+    /// bounds, stale flags, tile pixels, work counts and the next argmax,
+    /// at 1, 2 and 8 threads, every SIMD level, lazy and eager tiles, with
+    /// and without a mask, serial and banded, for unequal patches and picks
+    /// at the corners, edges and inside.
+    #[test]
+    fn fused_step_is_the_per_entry_passes_bit_for_bit() {
+        let n = 48;
+        let m1 = measurement(5, 1.2e9, n, &[(10 * n + 12, 1.0)]);
+        let m2 = measurement(9, 1.6e9, n, &[(30 * n + 7, 0.5)]);
+        let (psf1, psf2) = (m1.psf_image(2 * n).unwrap(), m2.psf_image(2 * n).unwrap());
+        let owned = [
+            Beam::from_double(n, &psf1, 8).unwrap(),
+            Beam::from_double(n, &psf2, 5).unwrap(),
+            Beam::from_double(n, &psf1, 13).unwrap(),
+            Beam::from_double(n, &psf2, 8).unwrap(),
+            Beam::from_double(n, &psf2, 30).unwrap(),
+        ];
+        let beams: Vec<&Beam> = owned.iter().collect();
+        let kc = beams.len();
+        let a = [0.31, 0.07, 0.25, 0.19, 0.18];
+        let mut next = xorshift(487);
+        let r0: Vec<f64> = (0..n * n).map(|_| next()).collect();
+        let maps0: Vec<Vec<f64>> = (0..kc)
+            .map(|_| (0..n * n).map(|_| next()).collect())
+            .collect();
+        let mask: Vec<bool> = (0..n * n).map(|_| next() > -0.3).collect();
+        let mut picks = vec![
+            0,
+            n - 1,
+            n * n - 1,
+            (n - 1) * n,
+            (n / 2) * n + n / 2,
+            3 * n + 40,
+        ];
+        picks.extend((0..6).map(|_| ((next() + 0.5) * (n * n) as f64) as usize % (n * n)));
+        let steps: Vec<Vec<f64>> = picks
+            .iter()
+            .map(|_| (0..kc).map(|_| 0.2 * next()).collect())
+            .collect();
+        let mut cases = 0;
+        for pool in pools() {
+            for level in [Level::Scalar, Level::Avx2, Level::Avx512] {
+                for lazy in [true, false] {
+                    for masked in [false, true] {
+                        for par_min in [0, usize::MAX, super::super::PATCH_PAR_MIN] {
+                            pool.install(|| {
+                                let new_work = || {
+                                    let mut w = Working::new(r0.clone(), n, level, 8, lazy);
+                                    if masked {
+                                        w.set_mask(Some(&mask));
+                                    }
+                                    w
+                                };
+                                let (mut w_old, mut w_new) = (new_work(), new_work());
+                                let (mut m_old, mut m_new) = (maps0.clone(), maps0.clone());
+                                for (&p, values) in picks.iter().zip(&steps) {
+                                    let coef: Vec<f64> =
+                                        (0..kc).map(|k| a[k] * values[k]).collect();
+                                    for k in 0..kc {
+                                        subtract_patch(
+                                            level,
+                                            &mut m_old[k],
+                                            n,
+                                            beams[k],
+                                            p,
+                                            values[k],
+                                        );
+                                        w_old.subtract_patch(beams[k], p, coef[k]);
+                                    }
+                                    subtract_step(
+                                        level, &mut m_new, &mut w_new, &beams, n, p, values, &coef,
+                                        par_min,
+                                    );
+                                    assert_eq!(bits(&w_old.r), bits(&w_new.r));
+                                    assert_eq!(bits(&w_old.upper), bits(&w_new.upper));
+                                    assert_eq!(w_old.stale, w_new.stale);
+                                    assert_eq!(w_old.pixel, w_new.pixel);
+                                    assert_eq!(w_old.work, w_new.work);
+                                    let (po, vo) = w_old.argmax();
+                                    let (pn, vn) = w_new.argmax();
+                                    assert_eq!((po, vo.to_bits()), (pn, vn.to_bits()));
+                                    assert_eq!(w_old.work, w_new.work);
+                                }
+                                for (o, w) in m_old.iter().zip(&m_new) {
+                                    assert_eq!(bits(o), bits(w));
+                                }
+                            });
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(cases, 3 * 3 * 2 * 2 * 3);
+    }
+
+    /// Issue #487: the delta written at the touched pixels only, into one
+    /// buffer reused across resyncs and across cycles whose touched pixels
+    /// are not a superset of the last cycle's, is the dense delta bit for
+    /// bit, and the buffer is all zero again after each use.
+    #[test]
+    fn sparse_delta_is_the_dense_delta_across_cycles() {
+        let (n, kc) = (40, 3);
+        let mut next = xorshift(7);
+        for pool in pools() {
+            pool.install(|| {
+                let mut models = Models::new(n * n, kc);
+                let mut buffer: Vec<f64> = Vec::new();
+                let mut dense = vec![1.0; n * n];
+                for cycle in 0..3 {
+                    let mut touched = Touched::new(n * n, kc);
+                    // Each cycle a different stretch of pixels, some shared.
+                    let lo = cycle * 300;
+                    for step in 0..60 {
+                        let p = lo + (((next() + 0.5) * 500.0) as usize % 500);
+                        touched.note(p, &models);
+                        for k in 0..kc {
+                            // An exact cancellation now and then (-0.0 and 0.0 deltas).
+                            let c = if step % 17 == 5 { 0.0 } else { next() };
+                            models.add(k, p, c);
+                        }
+                        if step % 20 == 19 {
+                            for k in 0..kc {
+                                buffer.resize(n * n, 0.0);
+                                touched.delta_into(k, &models, &mut buffer);
+                                touched.delta_into_dense(k, &models, &mut dense);
+                                assert_eq!(bits(&buffer), bits(&dense));
+                                touched.clear(&mut buffer);
+                                assert!(buffer.iter().all(|x| x.to_bits() == 0));
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    /// Issue #487: the integrated model summed at the touched pixels is the
+    /// dense entry-by-entry sum, bit for bit, signed zeros and exact
+    /// cancellations included, at 1, 2 and 8 threads.
+    #[test]
+    fn sparse_integrated_model_is_the_dense_sum() {
+        let (n, kc) = (40, 4);
+        let a = [0.4, 0.1, 0.3, 0.2];
+        let mut next = xorshift(11);
+        let mut models = Models::new(n * n, kc);
+        for step in 0..200 {
+            let p = ((next() + 0.5) * (n * n) as f64) as usize % (n * n);
+            for k in 0..kc {
+                let c = match step % 13 {
+                    3 => -0.0,
+                    7 => 0.0,
+                    _ => next(),
+                };
+                models.add(k, p, c);
+                if step % 29 == 4 {
+                    models.add(k, p, -models.get(k, p));
+                }
+            }
+        }
+        for pool in pools() {
+            pool.install(|| {
+                assert_eq!(
+                    bits(&models.integrated(&a)),
+                    bits(&models.integrated_dense(&a))
+                );
+            });
+        }
+    }
+
+    /// Issue #487: a joined run large enough for the step's banded and
+    /// parallel subtraction (four entries, ±64 patches at 128²) gives the
+    /// same bits at 1, 2 and 8 threads, and the single-thread run takes the
+    /// serial path.
+    #[test]
+    fn joined_run_is_the_same_at_1_2_and_8_threads() {
+        let n = 128;
+        let (p1, p2) = (40 * n + 50, 90 * n + 70);
+        let i = measurement(11, 1.2e9, n, &[(p1, 1.0), (p2, 0.4)]);
+        let q = measurement(11, 1.2e9, n, &[(p1, -0.3), (p2, 0.2)]);
+        let u = measurement(12, 1.4e9, n, &[(p1, 0.1)]);
+        let v = measurement(13, 1.4e9, n, &[(p2, 0.05)]);
+        let b1 = Beam::from_double(n, &i.psf_image(2 * n).unwrap(), 64).unwrap();
+        let b2 = Beam::from_double(n, &u.psf_image(2 * n).unwrap(), 64).unwrap();
+        let pairs = [(&i, &b1), (&q, &b1), (&u, &b2), (&v, &b2)];
+        let s = Settings {
+            max_components: 300,
+            ..settings()
+        };
+        let runs: Vec<Joined> = pools()
+            .iter()
+            .map(|pool| {
+                pool.install(|| run_joined_pols(&pairs, 2, &[1.0, 2.0], 1.0, None, &s).unwrap())
+            })
+            .collect();
+        assert!(runs[0].integrated.steps.len() > 20);
+        for r in &runs[1..] {
+            assert_eq!(bits(&runs[0].integrated.model), bits(&r.integrated.model));
+            assert_eq!(
+                bits(&runs[0].integrated.residual),
+                bits(&r.integrated.residual)
+            );
+            for k in 0..pairs.len() {
+                assert_eq!(bits(&runs[0].model[k]), bits(&r.model[k]));
+                assert_eq!(bits(&runs[0].residual[k]), bits(&r.residual[k]));
+            }
+            assert_eq!(runs[0].integrated.work, r.integrated.work);
         }
     }
 
