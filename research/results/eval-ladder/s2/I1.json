@@ -1,0 +1,26 @@
+{
+ "arm": "I1",
+ "seed": 2,
+ "stage": "image",
+ "seconds": {
+  "image": 78.39937229998759
+ },
+ "image": {
+  "E": 4.7681769916318314e-05,
+  "B": 0.06060575209484953,
+  "sources": 36,
+  "median_peak_ratio": 0.9393942479051505,
+  "median_matched_ratio": 0.9703493762743486,
+  "residual_sigma": 3.9447489818485336e-05,
+  "sigma_ref": 3.9444261628233154e-05,
+  "deepest_negative_sigma": -15.700928694694527,
+  "largest_difference_sigma": 381.448757117649,
+  "peak": 0.4856024384498596,
+  "model_sum_jy": 3.128205798403398,
+  "true_sum_jy": 3.3270368480970487,
+  "beam_arcsec": [
+   6.743675868192601,
+   5.339015301141555
+  ]
+ }
+}

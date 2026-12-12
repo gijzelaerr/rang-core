@@ -225,6 +225,43 @@ fn cholesky_solve(l: &[f64], n: usize, b: &mut [f64]) {
     }
 }
 
+/// `diag((L L^T)^-1)` from the Cholesky factor `l` (row-major, lower):
+/// entry `i` is `|L^-1 e_i|^2`, and `L^-1 e_i` is zero above row `i`, so
+/// each column needs forward substitution on rows `i..n` only (about
+/// `n^3 / 6` multiply-adds in all, against `n^3` for `n` full
+/// `cholesky_solve`s; issue #485). The substitution runs column by column
+/// (an axpy over a transposed copy of `L`, which vectorises) with the same
+/// operations per entry, in the same order, as `cholesky_solve`'s forward
+/// pass on `e_i`; the squares are summed in row order.
+fn inverse_diagonal(l: &[f64], n: usize) -> Vec<f64> {
+    let mut lt = vec![0f64; n * n];
+    for k in 0..n {
+        for j in 0..=k {
+            lt[j * n + k] = l[k * n + j];
+        }
+    }
+    let mut diag = vec![0f64; n];
+    let mut acc = vec![0f64; n];
+    for (i, d) in diag.iter_mut().enumerate() {
+        acc[i..].iter_mut().for_each(|v| *v = 0.0);
+        acc[i] = 1.0;
+        let mut sum = 0f64;
+        for j in i..n {
+            let z = acc[j] / lt[j * n + j];
+            sum += z * z;
+            let col = &lt[j * n + j + 1..(j + 1) * n];
+            for (a, &c) in acc[j + 1..].iter_mut().zip(col) {
+                *a -= c * z;
+            }
+        }
+        *d = sum;
+    }
+    diag
+}
+
+/// The diagonal function `solve_channel` uses.
+type DiagFn = fn(&[f64], usize) -> Vec<f64>;
+
 struct ChanOut {
     d: Vec<[f64; 4]>,
     ok: Vec<bool>,
@@ -235,7 +272,13 @@ struct ChanOut {
     gauge: i64,
 }
 
-fn solve_channel(p: &Problem, s: &Settings, rows: &[usize], chan: usize) -> ChanOut {
+fn solve_channel(
+    p: &Problem,
+    s: &Settings,
+    rows: &[usize],
+    chan: usize,
+    inverse_diag: DiagFn,
+) -> ChanOut {
     let na = p.nant;
     let nchan = p.nchan;
     // Usable cross-hand cells per row (XY, YX).
@@ -351,14 +394,7 @@ fn solve_channel(p: &Problem, s: &Settings, rows: &[usize], chan: usize) -> Chan
     let xb: f64 = x.iter().zip(&rhs0).map(|(a, b)| a * b).sum();
     out.chi2 = (yy - xb).max(0.0);
     // Diagonal of N^-1.
-    let mut diag = vec![0f64; n];
-    let mut e = vec![0f64; n];
-    for (i, d) in diag.iter_mut().enumerate() {
-        e.iter_mut().for_each(|v| *v = 0.0);
-        e[i] = 1.0;
-        cholesky_solve(&nm, n, &mut e);
-        *d = e[i];
-    }
+    let diag = inverse_diag(&nm, n);
     for a in 0..na {
         if !used[a] {
             continue;
@@ -377,6 +413,10 @@ fn solve_channel(p: &Problem, s: &Settings, rows: &[usize], chan: usize) -> Chan
 
 /// Solve Df per interval and channel.
 pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
+    solve_with(p, s, inverse_diagonal)
+}
+
+fn solve_with(p: &Problem, s: &Settings, inverse_diag: DiagFn) -> Result<Solution, String> {
     check(p)?;
     let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
     let mut rows = vec![Vec::new(); nt];
@@ -388,7 +428,7 @@ pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
     let jobs: Vec<(usize, usize)> = (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
     let outs: Vec<ChanOut> = jobs
         .par_iter()
-        .map(|&(t, c)| solve_channel(p, s, &rows[t], c))
+        .map(|&(t, c)| solve_channel(p, s, &rows[t], c, inverse_diag))
         .collect();
     let mut sol = Solution {
         d: vec![0.0; nt * nc * na * 4],
@@ -603,6 +643,97 @@ mod tests {
         .unwrap();
         assert!(sol.flag[2 * 5] && sol.flag[2 * 5 + 1]);
         assert!(!sol.flag[0]);
+    }
+
+    /// The pre-#485 diagonal: component `i` of `n` full `cholesky_solve`s.
+    fn inverse_diagonal_full_solves(l: &[f64], n: usize) -> Vec<f64> {
+        let mut diag = vec![0f64; n];
+        let mut e = vec![0f64; n];
+        for (i, d) in diag.iter_mut().enumerate() {
+            e.iter_mut().for_each(|v| *v = 0.0);
+            e[i] = 1.0;
+            cholesky_solve(l, n, &mut e);
+            *d = e[i];
+        }
+        diag
+    }
+
+    /// Per element `|new - old| <= tol * |old|`, exact zeros kept
+    /// (`research/results/df-solve-485`, frozen before measuring).
+    fn within(new: &[f64], old: &[f64], tol: f64) -> f64 {
+        assert_eq!(new.len(), old.len());
+        let mut worst = 0f64;
+        for (&a, &b) in new.iter().zip(old) {
+            if b == 0.0 {
+                assert_eq!(a, 0.0);
+                continue;
+            }
+            let r = (a - b).abs() / b.abs();
+            assert!(r <= tol, "{a} {b} {r}");
+            worst = worst.max(r);
+        }
+        worst
+    }
+
+    #[test]
+    fn inverse_diagonal_is_the_full_solves_one_on_random_spd_matrices() {
+        let mut rng = Lcg(485);
+        for n in [8usize, 64, 254] {
+            let b: Vec<f64> = (0..n * n).map(|_| rng.next()).collect();
+            let mut a = vec![0f64; n * n];
+            for i in 0..n {
+                for j in 0..n {
+                    let mut s = 0.0;
+                    for k in 0..n {
+                        s += b[i * n + k] * b[j * n + k];
+                    }
+                    a[i * n + j] = s + if i == j { n as f64 } else { 0.0 };
+                }
+            }
+            assert!(cholesky(&mut a, n));
+            let new = inverse_diagonal(&a, n);
+            let old = inverse_diagonal_full_solves(&a, n);
+            let worst = within(&new, &old, 1e-12);
+            eprintln!("n = {n}: worst relative difference {worst:e}");
+            // And against the explicit inverse's diagonal, column by column.
+            for i in 0..n {
+                let mut e = vec![0f64; n];
+                e[i] = 1.0;
+                cholesky_solve(&a, n, &mut e);
+                assert!((new[i] - e[i]).abs() <= 1e-12 * e[i].abs());
+            }
+        }
+    }
+
+    #[test]
+    fn df_solve_keeps_solutions_and_errors_on_64_antennas() {
+        // 64 antennas, gauge fixed: n = 254 free parameters per channel.
+        let (na, nc) = (64, 3);
+        let mut s = sim(na, nc, 1, 0.0, 485);
+        let mut rng = Lcg(7);
+        for (w, f) in s.weight.iter_mut().zip(&mut s.flag) {
+            *w = (1.0 + rng.next()) as f32;
+            if rng.next() > 0.45 {
+                *f = 1;
+            }
+        }
+        let st = Settings {
+            minblperant: 4,
+            gauge: true,
+            refants: &[0],
+        };
+        let new = solve(&problem(&s, na, nc), &st).unwrap();
+        let old = solve_with(&problem(&s, na, nc), &st, inverse_diagonal_full_solves).unwrap();
+        assert!(new.npar.iter().all(|&n| n == 254));
+        assert_eq!(new.d, old.d);
+        assert_eq!(new.flag, old.flag);
+        assert_eq!(new.chi2, old.chi2);
+        assert_eq!(new.neq, old.neq);
+        assert_eq!(new.npar, old.npar);
+        assert_eq!(new.gauge_antenna, old.gauge_antenna);
+        let wr = within(&new.var_re, &old.var_re, 1e-12);
+        let wi = within(&new.var_im, &old.var_im, 1e-12);
+        eprintln!("Df 64 antennas: worst relative var difference {wr:e} {wi:e}");
     }
 
     #[test]

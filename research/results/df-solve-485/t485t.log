@@ -1,0 +1,66 @@
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=1 NCH=4096 npar=254 times=2.669 2.583 2.470 median=2.583 hash=0f866ee863241a59
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=1 NCH=4096 npar=254 times=3.154 3.225 3.293 median=3.225 hash=0f866ee863241a59
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=1 NCH=4096 npar=254 times=2.766 2.693 2.595 median=2.693 hash=0f866ee863241a59
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=1 NCH=4096 npar=254 times=3.302 2.928 3.108 median=3.108 hash=0f866ee863241a59
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=1 NCH=4096 npar=254 times=2.702 2.553 2.656 median=2.656 hash=0f866ee863241a59
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=1 NCH=4096 npar=254 times=3.274 3.036 2.833 median=3.036 hash=0f866ee863241a59
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+tile vs g1 all arrays bit-identical: True
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=4 NCH=1024 npar=254 times=0.793 0.752 0.735 median=0.752 hash=734516f3c3ea7c29
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=4 NCH=1024 npar=254 times=0.965 0.930 0.950 median=0.950 hash=734516f3c3ea7c29
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=4 NCH=1024 npar=254 times=0.958 0.895 0.859 median=0.895 hash=734516f3c3ea7c29
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=4 NCH=1024 npar=254 times=1.297 1.295 1.326 median=1.297 hash=734516f3c3ea7c29
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=4 NCH=1024 npar=254 times=0.917 0.766 0.943 median=0.917 hash=734516f3c3ea7c29
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=4 NCH=1024 npar=254 times=1.357 1.277 1.205 median=1.277 hash=734516f3c3ea7c29
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+tile vs g1 all arrays bit-identical: True
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=16 NCH=256 npar=254 times=0.504 0.564 0.585 median=0.564 hash=570d78c90f45787d
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=16 NCH=256 npar=254 times=0.818 0.805 0.964 median=0.818 hash=570d78c90f45787d
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=16 NCH=256 npar=254 times=0.551 0.517 0.521 median=0.521 hash=570d78c90f45787d
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=16 NCH=256 npar=254 times=1.040 1.032 1.013 median=1.032 hash=570d78c90f45787d
+g1     ext=C:\Users\gijsm\AppData\Local\Temp\claude\fd0bc3cbd40606f2\843cb6d8-ab82-49c9-8669-eca6a086172c\scratchpad\g1\rang\_core.pyd mtime=Sat Dec 12 12:16:59 2026
+NT=16 NCH=256 npar=254 times=0.544 0.520 0.530 median=0.530 hash=570d78c90f45787d
+tile   ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 12:22:58 2026
+NT=16 NCH=256 npar=254 times=1.256 1.143 1.157 median=1.157 hash=570d78c90f45787d
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS
+tile vs g1 all arrays bit-identical: True

@@ -118,9 +118,11 @@ computed from the shapes (40 B per Rec):
 
 - Ready to merge on the quick check and CI; the full local check (oracles)
   was not run by this session.
-- The branch is on origin/main 5ce1c21f; local main is ahead (the
-  df-solve-485 merge), so `CHANGELOG.md` and `research/tool-timings.md`
-  will conflict trivially (both sides append).
+- The branch was cut from origin/main 5ce1c21f; main moved during the work,
+  so origin/main c1587f85 is merged in (no force-push; `CHANGELOG.md` and
+  `research/tool-timings.md` kept both sides, nothing else conflicted and
+  main did not touch `apply.rs`). The quick check ran on 24058544, before
+  that merge; CI ran on the merged branch.
 - #476: items 1 to 3 done, item 4 open; the 31 GB figure is not a shape any
   caller passes. Exclusive timing after 21:00 is pending if wanted:
   `python tools/heavy_lock.py run -- bash run476.sh 64 64 2016 full` from

@@ -43,6 +43,10 @@ have seen.
 - Rust for kernels, Python for orchestration; keep the existing path and add
   the new one beside it until the measurement decides.
 - First reproduce the oracle (numerical correctness), then measure the change.
+- Measure on a cut that runs in an hour or two, and read the frozen rule
+  there (`AGENTS.md`, Claims: merge on a cut). No full-size arm before the
+  merge: the option waits in `research/batch-list.md` for the batch run on
+  `main`, where the claim is read.
 - Run timings and campaigns under `python tools/heavy_lock.py run -- ...`;
   write outputs to ignored `outputs/`, compact archives to `research/results/`,
   and timing rows to `research/tool-timings.md`.
@@ -57,4 +61,7 @@ have seen.
   frozen rule, the tolerance and oracle, cost against the baseline, and what is
   not checked. A null or failed result is still worth a pull request when it
   adds only the note and its archive.
+- Ship the change behind an option, off by default and byte-identical off;
+  say in the CHANGELOG that it is unmeasured at full size, and add its row to
+  `research/batch-list.md`.
 - Leave the decision to merge, and any change to defaults, to the owner.
