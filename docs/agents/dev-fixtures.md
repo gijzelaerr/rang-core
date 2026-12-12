@@ -137,8 +137,9 @@ of one major cycle (`-nmiter 1`) must give byte-identical models.
 ## 5. The ESO 137-006 image cut (`dev-img-eso`; not built yet)
 
 For clean and mask ideas, which a simulated sky does not read
-(`research/eval-ladder.md` section 10). The cut is scan 10 of the calibrated
-ESO 137-006 L band data of `research/wide-mask.md`; its protocol and
+(`research/eval-ladder.md` section 10). The cut is the first 1,200 s of scan 10 of the
+calibrated ESO 137-006 L band data of `research/wide-mask.md`, which has to
+be regenerated first (the note's amendment A1); its protocol and
 acceptance are in `research/dev-img-eso.md`. **It is a fixture only once that
 note records it as accepted:** the cut must give the full-size verdicts
 (M1 to M4 worse than the automatic mask) before anything is read on it.

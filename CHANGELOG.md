@@ -106,7 +106,7 @@ the release notes are the section of this file for that version.
   6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
   `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
   (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
-  built (nash unreachable since 2026-12-11).
+  built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50

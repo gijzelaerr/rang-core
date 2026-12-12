@@ -49,8 +49,10 @@ D_MS = D_ROOT / "1752418159.ms"
 D_RUN = D_ROOT / "1752418159.ms.rang-run"
 OUT = Path.home() / "rang-data/dev-fixtures"
 # The MS after the last selfcal round of arm B of research/selfcal-warm-start.md
-# (the data of research/wide-mask.md); source of the ESO 137-006 image cuts.
-ESO_MS = Path.home() / "rang-data/outputs/20261206-imager-next/eso137-lband-B.ms"
+# (the data of research/wide-mask.md), regenerated as research/dev-img-eso.md
+# amendment A1 says (the first copy was cleaned from nash); pass --source if
+# it is elsewhere. Source of the ESO 137-006 image cuts.
+ESO_MS = Path.home() / "rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms"
 ESO_RUN = (
     "ESO 137-006 L band, CORRECTED_DATA after the last selfcal round of arm B "
     "(research/selfcal-warm-start.md), read only"
@@ -128,11 +130,11 @@ FIXTURES = {
         "flags_note": "flags before D's selfcal stage (round 1's image input); "
         "CORRECTED_DATA is D's CORRECTED_1GC (the 1GC corrected data)",
     },
-    # research/dev-img-eso.md: scans 9, 10, 11 are the target (field 1).
+    # research/dev-img-eso.md (amendment A1): the target (field 1) is scan 10.
     "dev-img-eso": {
-        "use": "clean and mask ideas on real data: ESO 137-006, scan 10, "
-        "image 4,800^2 at 1.5 arcsec (tools/dev_img_cut.py)",
-        "scans": {10: None},
+        "use": "clean and mask ideas on real data: ESO 137-006, the first 1,200 s "
+        "of scan 10, image 4,800^2 at 1.5 arcsec (tools/dev_img_cut.py)",
+        "scans": {10: 1200},
         "average": 1,
         "data": {"DATA": "CORRECTED_DATA"},
         "model": None,
@@ -141,10 +143,10 @@ FIXTURES = {
         "source": str(ESO_MS),
         "source_run": ESO_RUN,
     },
-    "dev-img-eso-a4": {
-        "use": "the same with 4 channels averaged (candidate 2 of research/dev-img-eso.md)",
-        "scans": {10: None},
-        "average": 4,
+    "dev-img-eso-600": {
+        "use": "the same, the first 600 s (candidate 2 of research/dev-img-eso.md)",
+        "scans": {10: 600},
+        "average": 1,
         "data": {"DATA": "CORRECTED_DATA"},
         "model": None,
         "flags": None,

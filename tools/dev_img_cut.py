@@ -36,7 +36,7 @@ from pathlib import Path
 FIXTURES = Path.home() / "rang-data/dev-fixtures"
 # research/wide-mask.md section 2 (research/results/wide-mask/arms.sh); the
 # arm's own arguments go between the two halves, as there. The fixture's DATA
-# is the source's CORRECTED_DATA, and it holds scan 10 only.
+# is the source's CORRECTED_DATA, and it holds part of scan 10 only.
 BEFORE = [
     *("-size", "4800", "4800", "-scale", "1.5asec", "-weight", "briggs", "-0.5"),
     *("-niter", "3000000", "-mgain", "0.8", "-nmiter", "25"),

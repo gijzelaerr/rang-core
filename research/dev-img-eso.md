@@ -1,8 +1,10 @@
 # `dev-img-eso`: an ESO 137-006 image cut for clean and mask ideas
 
-2026-12-12. **Status: protocol frozen before any arm (sections 1 to 5); builder and driver
-written; not built: nash refused ssh from glacier on 2026-12-12, and the data is only there.**
-Later changes are dated and labelled post hoc.
+2026-12-12. **Status: protocol frozen before any arm (sections 1 to 5, amendment A1 of the same
+day, also before any arm); builder and driver written; not built. The calibrated source was
+cleaned from nash and has to be regenerated first (about 3 h); the whole build is a campaign of
+6 to 7 h on nash and is handed to its own session.** Later changes are dated and labelled post
+hoc.
 
 ## 1. Why
 
@@ -74,6 +76,34 @@ term. Reported beside the verdicts: every ratio next to its full-size value
 An accepted cut is a screen for deconvolution and mask ideas on calibrated data: one field,
 frozen calibration, so it says nothing about calibration or selfcal ideas, and a reading on it
 is a cut reading in the sense of `AGENTS.md`'s Claims, not a claim.
+
+## Amendment A1 (2026-12-12, before any arm; what nash showed when it answered again)
+
+Sections 2 to 4 were written while nash refused ssh. Three of their assumptions do not hold:
+
+- **The source is gone.** `eso137-lband-B.ms`, `eso137-lband.ms` and every FITS image of
+  `20261206-imager-next/` (arm B's and M0 to M4's) were cleaned from nash; reports, logs and
+  configurations remain. Still there: the raw data (`~/rang-data/e2-a/ESO137/`,
+  `ms1_primary.zarr` and `ms1_target.zarr`, 168 GB) and arm B's configuration (`config-B.yaml`,
+  `firstpass-avg8.yaml` in that run root). The source is regenerated in the campaign's own run
+  root: the 8x channel-averaged MS of scans 9, 10, 11 (`build-avg` of `eso137-showcase.md`,
+  about 20 min), then `rang-core run config-B.yaml` with the build of `main` at the run (arm B
+  took 2 h 47 min at 8 slots, 23 GB). It is not arm B's bytes: `main` has moved since 5684f5ad.
+- **The target is scan 10 only** (850,950 rows; scans 9 and 11 are J1939-6342). "Scan 10 whole"
+  is the full data, not a cut. The candidates become, in the same order and still two at most:
+  1. `dev-img-eso`: the first 1,200 s of scan 10;
+  2. `dev-img-eso-600`: the first 600 s, tried only if candidate 1 is accepted.
+  No further channel averaging: at 1.67 MHz the data is already 0.65 beam of bandwidth smearing
+  at 50', and the terms reach 55'.
+- **The scorer cannot be checked against the old images.** Instead, before the first arm on a
+  cut: M0 and M1 at full size on the regenerated data (about 35 min each), read with
+  `tools/image_terms.py`; M1 must read worse, with ratios 1, 2 and 4 on the same side of their
+  limits as in `results/wide-mask/score.json`. If M1 does not read worse at full size, the
+  full-size verdict no longer holds on today's `main`; that is recorded as the result and no
+  cut is tried.
+
+Unchanged: the arms on a cut, the masks from the cut's own M0, M4's stop at 4 times M0, the
+acceptance of section 5.
 
 ## 6. Result
 

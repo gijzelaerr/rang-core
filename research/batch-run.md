@@ -170,9 +170,11 @@ search is unit-tested, the builds are the session's); arms side by side beyond `
   `docs/agents/index.md`. `AGENTS.md` is not changed by this branch.
 - Owner decisions, proposed in section 5: the set of full-size entries on nash, the cadence,
   and whether to take the clearer Claims wording of section 1.
-- `dev-img-eso` is not built: nash refuses every key since 2026-12-11. When it answers:
-  `dev_fixtures.py build dev-img-eso`, then `dev_img_cut.py hindcast` (dev-fixtures.md section
-  5); the cut is a fixture only if `dev-img-eso.md` section 5 accepts it.
+- `dev-img-eso` is not built. nash answered again on 2026-12-12, and showed the calibrated
+  source and the full-size images are gone (`dev-img-eso.md`, amendment A1): regenerate arm B's
+  data (about 3 h), full-size M0 and M1, `dev_fixtures.py build dev-img-eso --source ...`, then
+  `dev_img_cut.py hindcast`; 6 to 7 h on nash, its own session. The cut is a fixture only if
+  the note's section 5 accepts it.
 - Issues to file: sharing stages between arms (an image option reruns the whole chain here);
   the nash set file once the set is fixed; a `rang-core` report of flagged fraction for the
   runner's table.
