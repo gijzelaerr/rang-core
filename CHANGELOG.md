@@ -104,10 +104,11 @@ the release notes are the section of this file for that version.
   built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
 - GeMClean `-multiscale`, sub-minor loop (issue #512): the loop's gather of the scale-convolved PSF asks the cache
   for the kernel value 64 positions ahead (`_mm_prefetch` on x86-64, nothing elsewhere). No arithmetic changes: every
-  FITS is byte-identical to before. stop28 `h5.ms` 2048² Stokes I cleaned to 1 sigma (1,000,000 components): the
-  loop's seconds 39.1 -> 26.7 at 8 threads and 58.0 -> 34.5 at 4, wall 55.6 -> 43.2 s and 85.5 -> 60.5 s (medians of
-  3, cut timings, host glacier, shared lock, the only CPU measured; exclusive pairs pending;
-  `research/results/ms-prefetch-512/README.md`).
+  FITS is byte-identical to before. stop28 `h5.ms` 2048² Stokes I cleaned to 1 sigma (1,000,000 components), exclusive
+  host: the loop's seconds 24.73 -> 20.13 at 8 threads (wall 39.25 -> 34.63 s) and 28.56 -> 22.39 at 4 (wall
+  52.13 -> 45.73 s); a clean to 3 sigma gains 0.1-0.3 s (medians of 3 interleaved pairs, cut timings, host glacier,
+  the only CPU measured). The rule written before the runs asked for a gain in every pair and one 4-thread pair of
+  the first set was slower; the 4-thread figures are a post hoc repeat (`research/results/ms-prefetch-512/README.md`).
 - GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
   data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
   per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's
