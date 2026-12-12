@@ -155,10 +155,10 @@ is outside this issue (no runs, no SIMD) and is not on this branch.
 
 ## 5. Exclusive timing: not run
 
-glacier's exclusive window opens at 21:00; this session ended at about
-16:10. For a change that is not adopted the shared probes are the record. To
-repeat them under an exclusive hold (PowerShell or Git Bash, from 21:00;
-`guard.py` refuses outside the window):
+glacier's exclusive window opens at 21:00; this session's runs ended at
+15:45, so the exclusive timing is pending. The shared probes above are the
+record until then. To repeat them under an exclusive hold (Git Bash, from
+21:00; `guard.py` refuses outside the window, checked at 15:49: exit 3):
 
 ```sh
 mkdir -p ~/Build/tmp/20261212-ms-spans-488/bin
@@ -183,7 +183,9 @@ each, the timed runs about 8 min).
 
 - Nothing to merge but this note, the CHANGELOG line and the tool-timings
   rows; `core/` at the branch tip equals `c1587f85`. `check_all.py --quick`
-  and CI: see the hand-back.
+  passed at `8cd3818a` (1,666 s); the unit tests of section 2 exist at
+  `c28b7725` only and left with the candidate. Local main `1a98c23d` also
+  appended to `research/tool-timings.md`: expect an append conflict there.
 - #488 can be closed as measured null on this cut, with the open point that
   no extended-emission MS was tried (run lengths at large scales on real
   data: count them with the `eprintln!` of section 1 before reopening).
@@ -192,5 +194,6 @@ each, the timed runs about 8 min).
   shared probe gave -24 % of `components` on a deep clean, FITS equal), or
   a kernel layout that keeps the reads in cache". Not filed here (no GitHub
   writes in this task).
-- The exclusive timing of section 5 is optional; nothing waits on it.
+- The exclusive timing of section 5 is pending; for a change that is not
+  adopted it would only size the loss, and nothing waits on it.
 - Scratch `~/Build/tmp/20261212-ms-spans-488` is removed.
