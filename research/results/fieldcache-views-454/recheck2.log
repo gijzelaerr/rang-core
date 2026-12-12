@@ -1,0 +1,16 @@
+image/summary.json: _stable, no rename: 2 leaves differ
+  gemclean: 54/venv-main/bin/python -m rang.gemclean | /venv-branch/bin/python -m rang.gemclean
+  images/0/argv/0: ieldcache-views-454/venv-main/bin/python | ldcache-views-454/venv-branch/bin/python
+selfcal/summary.json: _stable, no rename: 3 leaves differ
+  fields/0/final_image/argv/0: ieldcache-views-454/venv-main/bin/python | ldcache-views-454/venv-branch/bin/python
+  fields/0/rounds/0/image/argv/0: ieldcache-views-454/venv-main/bin/python | ldcache-views-454/venv-branch/bin/python
+  gemclean: 54/venv-main/bin/python -m rang.gemclean | /venv-branch/bin/python -m rang.gemclean
+UNHASHED: ['receipt.json', 'state.json', 'table.lock']
+image/ILTJ153010/image-report.json: _stable hash equal 5a2f3edbf44d 5a2f3edbf44d
+selfcal/ILTJ153010/final/image-report.json: _stable hash equal 647d6c2f46b0 647d6c2f46b0
+selfcal/ILTJ153010/round-1/image-report.json: _stable hash equal 5a2f3edbf44d 5a2f3edbf44d
+DATA / MODEL_DATA cache reads not served as views (branch profile):
+  DATA 1 run contiguous=True flag_extend.extend_ms:140: 1 reads, 0.00 GB
+  DATA several runs contiguous=True cal_chunks._read:175: 6 reads, 0.97 GB
+  MODEL_DATA 1 run contiguous=True cal_pol.model:1007: 30 reads, 4.80 GB
+  MODEL_DATA several runs contiguous=True cal_chunks._read:175: 6 reads, 0.97 GB

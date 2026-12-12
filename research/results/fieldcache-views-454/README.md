@@ -81,11 +81,12 @@ both files equal).
 
 - dev-cal calibrate (`dev_bench`, branch-1 against main-1): `differences: []`.
 - dev-smoke, all five stages: `differences` lists `image/summary.json` and `selfcal/summary.json`; `[]` after
-  `recheck.py` (`recheck.log`), the known cause of apply-calwt-fast and flagversion-save: the venv's interpreter
-  path (`venv-main` / `venv-branch`) and the raw SHA-256 a summary records for `image-report.json`, a file of
-  wall times and memory figures whose `_stable` hash is equal in both arms. Every MS file after every stage,
-  every flag version, table and FITS is equal. (The frozen rule says `differences: []`; reading these two
-  entries as equal after the recheck is the repository's standing practice, noted here on 2026-12-12.)
+  `recheck.py` (`recheck.log`). Under `dev_bench`'s `_stable` view the two summaries differ in five leaves, all
+  the venv's interpreter path (`gemclean` and the images' `argv[0]`: `venv-main` / `venv-branch`); the three
+  `image-report.json` files have equal `_stable` hashes (`recheck2.py`, `recheck2.log`). Every other hash of
+  the two `bench.json` files (`bench/`: every MS file after every stage, every flag version, table and FITS)
+  is equal. (The frozen rule says `differences: []`; reading these two entries as equal after the recheck is
+  the repository's standing practice, as in apply-calwt-fast and flagversion-save; noted here on 2026-12-12.)
 - The six timing runs: all 210 calibrate table files (`tables.sha`) and the MS's FLAG column equal in all six
   (`time/hashes.txt`).
 - Quick check on glacier (2026-12-11): pytest 2,538 passed, gain-hash gate PASS, output-hash gate PASS; the
@@ -94,8 +95,8 @@ both files equal).
 ### Profile, branch (`prof-branch-1.sum.txt`, instrumented, counts only)
 
 883 of the 1,524 cache reads, 99.4 of 124.5 GB, were served as views in 0.2 s; all cache reads took 21.2 s
-(main 106.2 s). DATA 45.6 -> 0.9 s, MODEL_DATA 45.3 -> 5.0 s (the 6.7 GB not viewed are reads outside
-`views()` and several-run reads), FLAG 15.1 -> 15.0 s (deferred, still a copy). No DATA or MODEL_DATA write,
+(main 106.2 s). DATA 45.6 -> 0.9 s, MODEL_DATA 45.3 -> 5.0 s (6.7 GB of the two columns not viewed: 30 reads, 4.80 GB, of
+MODEL_DATA in `cal_pol.model`, outside `views()`, and 12 several-run reads, 1.94 GB; `recheck2.log`), FLAG 15.1 -> 15.0 s (deferred, still a copy). No DATA or MODEL_DATA write,
 so no column moved to a new file.
 
 ### Timing (`nash.sh time`, `time/`)
@@ -137,7 +138,8 @@ the sums exceed the wall). All six exit 0, no major faults.
 ### Receipts
 
 `time/` (`times.tsv`, the six `time.txt`, per-term lines, `hashes.txt`, the driver's `time.log`),
-`prof-main-1.sum.txt`, `prof-branch-1.sum.txt`, `recheck.py`, `recheck.log`, `drive.log` (the profile and
+`prof-main-1.sum.txt`, `prof-branch-1.sum.txt`, `recheck.py`, `recheck.log`, `recheck2.py`, `recheck2.log`,
+`bench/` (the four `bench.json`), `drive.log` (the profile and
 `dev_bench` lines). The run root on nash (`~/rang-data/outputs/20261211-fieldcache-views-454`) is removed.
 
 ### History
@@ -151,4 +153,7 @@ recheck and the six timing runs made.
 - Outcome Faster by the pre-committed rule; identity holds. Ready to merge on ordinary checks (speed-up,
   cut timing). Branch is behind main (based on 700540b3): `CHANGELOG.md` and `research/tool-timings.md` will
   need the usual merge.
-- Open for #454: one cold-storage run; FLAG stays a copy in a one-process run (15 s of the 21 s left).
+- Open for #454: one cold-storage run; FLAG stays a copy in a one-process run (15 s of the 21 s left);
+  `cal_pol.model`'s MODEL_DATA reads (4.8 GB, about 4 s) are outside `views()`.
+- No local `check_all.py` ran on the two result commits (notes, receipts and research scripts only); the
+  quick check was on 969faffc (glacier). The full check is left to the merge.

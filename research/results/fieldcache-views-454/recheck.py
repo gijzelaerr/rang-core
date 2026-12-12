@@ -4,11 +4,12 @@
 Usage: python recheck.py <fixture> <branch run> <main run>   (in the run root)
 
 Both arms run one wheel from two venvs (`venv-main`, `venv-branch`), so a
-stage summary differs in (1) the interpreter path and (2) the raw SHA-256
-that a summary records for a JSON report that holds wall times and memory
-figures (`*-report.json`). For (2) the report files themselves are compared
-with dev_bench's own `_stable` hash. Prints every other key path that
-differs; [] means equal. After research/results/apply-calwt-fast/recheck.py.
+stage summary differs in the interpreter path. Each summary is compared
+under dev_bench's `_stable` view with main's venv path written as the
+branch's; a `*-report.json` hash leaf that still differed would be settled
+by the report files' own `_stable` hashes (none did: recheck2.py shows the
+leaves and the report hashes). Prints every other key path that differs;
+[] means equal. After research/results/apply-calwt-fast/recheck.py.
 """
 
 import json
