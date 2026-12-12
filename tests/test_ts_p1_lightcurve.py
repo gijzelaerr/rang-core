@@ -184,8 +184,142 @@ def test_samples_beyond_the_grid_are_counted():
     assert lc.outside_grid(uvw, freq, weight, 1.0) == 0
 
 
+def _outside_grid_full(uvw, freq, weight, scale_arcsec):
+    """`outside_grid` as it was before issue #482: the full (rows, 2,
+    channels) product."""
+    limit = 1.0 / (2.0 * scale_arcsec * lc.ARCSEC)
+    lam = np.abs(uvw[:, :2, None]) * (np.asarray(freq)[None, None, :] / 299_792_458.0)
+    beyond = (lam[:, 0] >= limit) | (lam[:, 1] >= limit)
+    return int(np.count_nonzero(beyond & (weight > 0)))
+
+
+def test_outside_grid_counts_as_the_full_product_did():
+    """Issue #482: only rows that can reach the edge are expanded; the count
+    is the old one, with samples exactly at the edge, zero weights, rows that
+    reach it in some channels only, no row at all and non-finite values."""
+    rng = np.random.default_rng(482)
+    scale = 4.0
+    limit = 1.0 / (2.0 * scale * lc.ARCSEC)
+    freq = np.linspace(0.58e9, 1.015e9, 96)
+    wave = freq / 299_792_458.0
+    nrow = 3 * lc.OUTSIDE_GRID_ROWS + 11
+    uvw = rng.uniform(-1.3, 1.3, (nrow, 3)) * limit / wave.max()
+    # Rows whose u or v sits exactly on the edge in one channel, and one ulp
+    # on either side of it at the highest frequency.
+    for r, c in ((0, 0), (1, 40), (2, 95)):
+        uvw[r] = (limit / wave[c], 0.0, 0.0)
+        uvw[r + 3] = (0.0, -limit / wave[c], 0.0)
+    top = limit / wave.max()
+    uvw[6] = (np.nextafter(top, 0.0), 0.0, 0.0)
+    uvw[7] = (np.nextafter(top, np.inf), 0.0, 0.0)
+    uvw[8] = (0.0, np.nextafter(top, 0.0), 0.0)
+    weight = rng.uniform(0.0, 2.0, (nrow, len(freq))).astype(np.float32)
+    weight[rng.uniform(size=weight.shape) < 0.3] = 0.0
+    weight[9] = 0.0
+    cases = [(uvw, freq, weight)]
+    cases.append((uvw, freq, np.ones_like(weight)))
+    cases.append((uvw, freq, np.zeros_like(weight)))
+    cases.append((uvw * 0.1, freq, weight))  # no row reaches the edge
+    cases.append((uvw * 10.0, freq, weight))  # every row does
+    cases.append((uvw[:0], freq, weight[:0]))
+    cases.append((uvw, freq[::-1].copy(), weight))
+    cases.append((uvw, freq[:1], weight[:, :1]))
+    odd = uvw.copy()
+    odd[10, 0], odd[11, 1], odd[12, 0] = np.nan, np.inf, -np.inf
+    cases.append((odd, freq, weight))
+    bad = freq.copy()
+    bad[3], bad[4] = np.nan, -bad[4]
+    with np.errstate(invalid="ignore"):
+        cases.append((odd, bad, weight))
+        for s in (scale, 1.0, 2.5, 8.0):
+            for u, f, w in cases:
+                expected = _outside_grid_full(u, f, w, s)
+                assert lc.outside_grid(u, f, w, s) == expected
+    assert _outside_grid_full(uvw, freq, weight, scale) > 0
+    assert lc.outside_grid(uvw * 0.1, freq, weight, scale) == 0
+
+
+def test_one_pass_dft_equals_the_two_kernels_bit_for_bit():
+    """Issue #482: `dft_with_groups` against `dft` and `dft_grouped` (the
+    two passes it replaces), bit for bit; the thread counts 1, 2 and 8 are
+    checked in a fresh interpreter each (the pool is sized once)."""
+    code = """
+import hashlib, sys
+import numpy as np
+from rang import lightcurve as lc
+rng = np.random.default_rng(482)
+nrow, nchan = 1000 + 37, 48
+uvw = rng.uniform(-4000.0, 4000.0, (nrow, 3))
+freq = np.linspace(0.58e9, 1.015e9, nchan)
+vis = (rng.standard_normal((nrow, nchan)) + 1j * rng.standard_normal((nrow, nchan))).astype(np.complex64)
+weight = rng.uniform(0.1, 3.0, (nrow, nchan)).astype(np.float32)
+weight[rng.uniform(size=weight.shape) < 0.2] = 0.0
+weight[5] = 0.0
+weight[:, 12:16] = 0.0  # a group without weight when groups = 12
+lm = np.array([[0.01, 0.002], [-0.003, 0.004], [0.0, 0.0]])
+h = hashlib.sha256()
+for groups in (1, 4, 12, 48):
+    flux, wsum, samples = lc.dft(uvw, freq, vis, weight, lm)
+    gflux, gw, gn = lc.dft_grouped(uvw, freq, vis, weight, lm, groups)
+    (f2, w2, n2), (gf2, gw2, gn2) = lc.dft_with_groups(uvw, freq, vis, weight, lm, groups)
+    assert f2.dtype == flux.dtype and f2.tobytes() == flux.tobytes()
+    assert type(w2) is type(wsum) and w2.hex() == wsum.hex()
+    assert type(n2) is type(samples) and n2 == samples
+    assert gf2.dtype == gflux.dtype and gf2.shape == gflux.shape
+    assert gf2.tobytes() == gflux.tobytes()
+    assert gw2.dtype == gw.dtype and gw2.tobytes() == gw.tobytes()
+    assert gn2.dtype == gn.dtype and gn2.tobytes() == gn.tobytes()
+    assert repr(gf2.tolist()) == repr(gflux.tolist())
+    for a in (f2, gf2, gw2, gn2):
+        h.update(a.tobytes())
+print(h.hexdigest())
+"""
+    import os
+    import subprocess
+    import sys
+
+    digests = set()
+    for threads in ("1", "2", "8"):
+        env = {**os.environ, "RAYON_NUM_THREADS": threads}
+        done = subprocess.run(
+            [sys.executable, "-c", code],
+            check=False,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert done.returncode == 0, done.stderr
+        digests.add(done.stdout.strip())
+    assert len(digests) == 1 and len(digests.pop()) == 64
+
+
+def test_dynamic_spectrum_run_equals_the_two_pass_run(small, monkeypatch):
+    """Issue #482: `light_curves` with `channels_out` gives the arrays of the
+    two-pass route (`dft`, then `dft_grouped`) bit for bit, and the same
+    light curve as a run without `channels_out`."""
+    ms, _, truth = small
+    kw = {"field": 3, "images": False}
+    new = lc.light_curves(ms, positions(truth), channels_out=4, **kw)
+
+    def two_passes(uvw, freq, vis, weight, lm, groups):
+        return (
+            lc.dft(uvw, freq, vis, weight, lm),
+            lc.dft_grouped(uvw, freq, vis, weight, lm, groups),
+        )
+
+    monkeypatch.setattr(lc, "dft_with_groups", two_passes)
+    old = lc.light_curves(ms, positions(truth), channels_out=4, **kw)
+    plain = lc.light_curves(ms, positions(truth), **kw)
+    keys = ("flux_jy", "weight_sum", "samples", "rows", "time_mjd_s")
+    for key in (*keys, "dynspec_flux_jy", "dynspec_weight_sum", "dynspec_samples"):
+        assert repr(new[key]) == repr(old[key]), key
+    for key in keys:
+        assert repr(new[key]) == repr(plain[key]), key
+
+
 def test_extension_has_the_kernel():
     assert hasattr(core.extension(), "lightcurve_dft")
+    assert hasattr(core.extension(), "lightcurve_dft_with_groups")
 
 
 def test_protocol2_small_simulation_matches_the_numpy_oracle(tmp_path):

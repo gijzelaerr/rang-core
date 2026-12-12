@@ -17,7 +17,8 @@ position:
 
 With `channels_out` M (task TS-P2, research/ts-p2.md), also a dynamic
 spectrum per position: the same DFT over each of M equal groups of
-contiguous channels (`rang._core.lightcurve_dft_grouped`; WSClean's
+contiguous channels (`rang._core.lightcurve_dft_with_groups`, one pass with
+the full-band DFT, bit-identical to `lightcurve_dft_grouped`; WSClean's
 `-channels-out M` grouping, M must divide the channels), written to
 `dynspec.csv`. A group with no weighted sample gives NaN (`null` in JSON).
 The light curve itself does not change with M. Weights: the default
@@ -62,6 +63,7 @@ __all__ = [
     "LightcurveError",
     "channel_groups",
     "dft_grouped",
+    "dft_with_groups",
     "light_curves",
     "lm_from_radec",
     "parse_position",
@@ -72,6 +74,9 @@ __all__ = [
 ARCSEC = math.pi / (180.0 * 3600.0)
 LINEAR = [9, 10, 11, 12]
 MAD_TO_SIGMA = 1.482602218505602
+# Rows expanded over the channels at a time by `outside_grid` (4 MB at 4,096
+# channels).
+OUTSIDE_GRID_ROWS = 64
 # --weights (research/ts-p3.md 1a): "unit", the default since TS-P4
 # (research/ts-p4.md), weighs every correlation 1, flags still applied
 # (gemclean's -unit-weights); "ms" reads WEIGHT_SPECTRUM (else WEIGHT), the
@@ -362,6 +367,33 @@ def dft_grouped(uvw, freq, vis, weight, lm, groups):
     return flux, wsum, np.asarray(samples, np.int64)
 
 
+def dft_with_groups(uvw, freq, vis, weight, lm, groups):
+    """`dft` and `dft_grouped` of one interval in one pass of the Rust kernel
+    (issue #482): `((flux, weight sum, samples), (flux (position, group),
+    weight sum per group, samples per group))`, each bit-identical to its own
+    function, with every phase factor evaluated once and not twice."""
+    (num, wsum, samples), (gnum, gwsum, gsamples) = (
+        core.extension().lightcurve_dft_with_groups(
+            np.ascontiguousarray(uvw, np.float64),
+            np.ascontiguousarray(freq, np.float64),
+            np.ascontiguousarray(vis, np.complex64),
+            np.ascontiguousarray(weight, np.float32),
+            np.ascontiguousarray(lm, np.float64).reshape(-1, 2),
+            int(groups),
+        )
+    )
+    flux = np.array(num) / wsum if wsum > 0 else np.full(len(num), np.nan)
+    gwsum = np.asarray(gwsum, np.float64)
+    gnum = np.asarray(gnum, np.float64).reshape(-1, int(groups))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        gflux = np.where(gwsum > 0, gnum / np.where(gwsum > 0, gwsum, 1.0), np.nan)
+    return (flux, float(wsum), int(samples)), (
+        gflux,
+        gwsum,
+        np.asarray(gsamples, np.int64),
+    )
+
+
 def snapshot(
     uvw,
     freq,
@@ -435,11 +467,32 @@ def pixel_of(east, north, size, scale_arcsec):
 def outside_grid(uvw, freq, weight, scale_arcsec):
     """Weighted samples with |u| or |v| at or beyond 1/(2 x scale)
     wavelengths: the edge of a snapshot grid of that pixel size (WSClean
-    with -no-min-grid-resolution drops them; research/ts-p1.md, 9.1)."""
+    with -no-min-grid-resolution drops them; research/ts-p1.md, 9.1).
+
+    Only the rows that can reach the edge are expanded over the channels
+    (issue #482): |u| x (freq / c) is largest at the highest frequency, since
+    a rounded product does not decrease when a non-negative factor grows, so
+    a row whose larger of |u| and |v| stays below the edge there has no
+    sample beyond it. The count is the one of the full (rows, 2, channels)
+    product, which took 132 MB per interval of 2,016 rows and 4,096
+    channels."""
     limit = 1.0 / (2.0 * scale_arcsec * ARCSEC)
-    lam = np.abs(uvw[:, :2, None]) * (np.asarray(freq)[None, None, :] / 299_792_458.0)
-    beyond = (lam[:, 0] >= limit) | (lam[:, 1] >= limit)
-    return int(np.count_nonzero(beyond & (weight > 0)))
+    wave = np.asarray(freq) / 299_792_458.0
+    if not wave.size or not len(uvw):
+        return 0
+    if not np.all(wave >= 0.0):  # no order to lean on: every row
+        reach = np.arange(len(uvw))
+    else:
+        # `not (x < limit)` keeps a NaN coordinate's row, as the full product.
+        longest = np.abs(uvw[:, :2]).max(axis=1) * wave.max()
+        reach = np.flatnonzero(~(longest < limit))
+    count = 0
+    for start in range(0, len(reach), OUTSIDE_GRID_ROWS):
+        rows = reach[start : start + OUTSIDE_GRID_ROWS]
+        lam = np.abs(uvw[rows, :2, None]) * wave[None, None, :]
+        beyond = (lam[:, 0] >= limit) | (lam[:, 1] >= limit)
+        count += int(np.count_nonzero(beyond & (np.asarray(weight)[rows] > 0)))
+    return count
 
 
 def radec_from_pixel(x, y, size, scale_arcsec, ra0, dec0):
@@ -647,9 +700,12 @@ def light_curves(
                 t, sel, column, model_column, weight_column, len(freq), polarization
             )
             t1 = time.perf_counter()
-            flux, wsum, samples = dft(uvw, freq, vis, weight, lm)
-            if groups is not None:
-                gflux, gw, gn = dft_grouped(uvw, freq, vis, weight, lm, len(groups))
+            if groups is None:
+                flux, wsum, samples = dft(uvw, freq, vis, weight, lm)
+            else:
+                (flux, wsum, samples), (gflux, gw, gn) = dft_with_groups(
+                    uvw, freq, vis, weight, lm, len(groups)
+                )
                 arrays["dynspec_flux_jy"].append(gflux.tolist())
                 arrays["dynspec_weight_sum"].append(gw.tolist())
                 arrays["dynspec_samples"].append(gn.tolist())
