@@ -382,11 +382,14 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
         Ok(())
     }
 
-    /// Free the uvw of a parked measurement: once compacted, only
-    /// [`GridMeasurement::same_rows_and_weights`] reads it, when a later
-    /// polarisation of its channel is built (research/iquv-mem.md).
+    /// Free the uvw of a compacted measurement (parked or not): its plan
+    /// holds the row coordinates the residuals read, and only
+    /// [`GridMeasurement::same_rows_and_weights`] reads this copy, when a
+    /// later polarisation of its channel is built (research/iquv-mem.md;
+    /// the joined channels, issue #504). Others keep it: their PSF, dense
+    /// residual and unplanned passes read it.
     pub fn drop_uvw(&mut self) {
-        if self.park_file.is_some() {
+        if self.vis.sorted() {
             self.uvw = Vec::new();
         }
     }
@@ -1096,8 +1099,17 @@ mod tests {
             assert!(!unprepared(vb.clone(), other.clone()).same_rows_and_weights(&a));
             other[i] = 0.0;
             assert!(!unprepared(vb, other).same_rows_and_weights(&a));
-            let b = twin.sharing_plan_of(&a).unwrap().releasing_grids();
+            let mut b = twin.sharing_plan_of(&a).unwrap().releasing_grids();
             assert_eq!(a.plan_key(), b.plan_key());
+            // Compacted, not parked (the joined channels, issue #504): the
+            // uvw goes, the residuals below keep their bits.
+            let mut a = a;
+            a.drop_uvw();
+            b.drop_uvw();
+            assert!(a.uvw.is_empty() && b.uvw.is_empty());
+            let mut kept = unprepared(vec![Complex::new(0.0, 0.0); wgt.len()], wgt.clone());
+            kept.drop_uvw();
+            assert!(!kept.uvw.is_empty());
             let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
             let mut model = vec![0.0; n * n];
             for round in 0..3 {

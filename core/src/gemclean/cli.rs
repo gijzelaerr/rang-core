@@ -2926,7 +2926,10 @@ fn deconvolve_channels<T: Real + Send + Sync>(
         psfs.push(psf);
         // Only the active visibilities, sorted, from here on, as on the
         // polarisation path (research/gemclean-mem-32b.md, arm V1).
-        let m = if args.plan_reuse { m.compacted()? } else { m };
+        let mut m = if args.plan_reuse { m.compacted()? } else { m };
+        // The plan holds the row coordinates; the measurement's own uvw is
+        // read no more once compacted (issue #504).
+        m.drop_uvw();
         if let Some(dir) = &args.replay_dump {
             let channel = replay::Channel {
                 dirty: m.residual(&vec![0.0; n * n])?.0,
