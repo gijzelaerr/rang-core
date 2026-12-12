@@ -94,6 +94,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean, joined minor loop (issue #487, from the Antigravity audit): a step subtracts every entry's beam patch
+  from the integrated working map in one pass (rows in bands over the threads, the entries in order inside each row)
+  and the entries' maps in parallel, instead of 2 kc single-threaded passes; a resync writes and clears only the
+  cycle's touched pixels of its delta buffer instead of zeroing n² per entry; the integrated model is summed at the
+  touched pixels. FITS byte-identical; minor loop on stop28 h5.ms 2048², 20,000 components, `-j 4` probe: IQUV over 4
+  joined channels 8.19 -> 3.82 s, Stokes I over 8 channels 3.43 -> 2.49 s (cut timings, glacier;
+  `research/results/gemclean-joined-487/README.md`).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50
