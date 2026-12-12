@@ -3,7 +3,9 @@
 Status: measured 2026-12-12, outcome **Null** for wall time (dev-cal calibrate, nash, cut timings: `as_is`
 443.0 -> 447.5 s mean, +1.0 %, ranges overlapping; `uniform` 440.6 -> 435.0 s, -1.3 %, ranges overlapping);
 outputs identical; with `as_is` 4.32 GB less read from the MS and as much less written to scratch. The
-Change, Audit check and Decision rule sections were committed before any timing (d983dfa9).
+Change, Audit check and Decision rule sections were committed (d983dfa9, 19:04:24) before any branch run
+and before the 3 + 3 timing runs; main's own first `dev_bench` run (as_is, 18:51 to 19:04:34) ran while they
+were written.
 
 Credit: the finding is Antigravity's audit (`outputs/agent-mail/from-antigravity.md`, 2026-12-10T02:08,
 item 2), filed as issue #477 unverified. This note checks it in the code and measures it.
@@ -40,7 +42,7 @@ item 2), filed as issue #477 unverified. This note checks it in the code and mea
 
 No option: results are the same bytes, so the change is on by default.
 
-## Decision rule (frozen before timing)
+## Decision rule (frozen before any branch run and the timing runs)
 
 Identity (required for any merge):
 - `tools/dev_bench.py dev-cal`, branch against main, in both configurations, `differences: []`:
@@ -101,15 +103,19 @@ Arms: main c7ef0df6 (`venv-main`) and the branch at 53b7f33e (`venv-branch`: mai
 
 With `as_is` the branch no longer fills WEIGHT_SPECTRUM for field 2 (Gsec: 6.26 -> 4.34 GB read) and field 1
 (Gpol: 12.01 -> 9.61 GB): 4.32 GB less read from the MS and the same 4.32 GB not written to scratch. K
-(no table) still reads field 0's 4.83 GB of it. The 25.5 GB the cache no longer serves were almost all
-views since #454, which cost no copy. With `uniform` nothing changes, as the code says.
+(no table) still reads field 0's 4.83 GB of it. The cache serves 25.5 GB less; how much of that was views
+(no copy since #454) and how much copies was not measured (`cache_views` counts reads, not bytes; by the
+code a whole-channel read of one run of rows inside `views()` is a view). With `uniform` nothing changes, as
+the code says.
 
 ### Timing (`nash.sh time`, `time/<cfg>/`)
 
 `rang-core calibrate` alone on a fresh dev-cal copy, heavy lock shared 10 slots / 24 GB, nice 19,
 ionice -c3, `RAYON_NUM_THREADS=8`, order main, branch, branch, main, main, branch per configuration. Wall is
-`/usr/bin/time`'s elapsed time. Beside every run but two (uniform main-2 and branch-2: nothing else) another
-task's shared 8-slot job used about 7 cores.
+`/usr/bin/time`'s elapsed time. The host was shared: the lock's state read just after each run
+(`lock-after.txt`, not during it) shows another task's shared 8-slot job at about 5 to 8 cores after nine of
+the twelve, a 2-slot job at about 1 core after uniform main-3, and nothing else after uniform main-2 and
+branch-2.
 
 | cfg | run | wall s | user s | sys s | peak RSS GB | read s | prepare s |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
