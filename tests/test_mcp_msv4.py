@@ -24,7 +24,9 @@ STRATEGY = (
     / "e2-acceptance-scripts"
     / "mk_rfi_flagging_calibrator_fields_firstpass.yaml"
 )
-needs_msv4 = pytest.mark.skipif(not msv4.has_msv4(), reason="the [msv4] extra is absent")
+needs_msv4 = pytest.mark.skipif(
+    not msv4.has_msv4(), reason="the [msv4] extra is absent"
+)
 
 
 def _files(path):
@@ -54,7 +56,9 @@ def test_ms_takes_a_store_and_still_refuses_other_directories(bare, tmp_path):
     assert tools._ms(bare) == bare.resolve()
     plain = tmp_path / "plain"
     plain.mkdir()
-    with pytest.raises(mcp_tools.ToolError, match="not a Measurement Set .* nor an MSv4"):
+    with pytest.raises(
+        mcp_tools.ToolError, match="not a Measurement Set .* nor an MSv4"
+    ):
         tools._ms(plain)
     with pytest.raises(mcp_tools.ToolError, match="does not exist"):
         tools._ms(tmp_path / "absent.ps.zarr")
@@ -221,7 +225,9 @@ def test_gemclean_reads_a_store(image_store, tmp_path):
     plan = first["plan"]
     assert plan["msv4_store"] and not plan["writes_ms"]
     assert plan["flag_versions_saved_first"] == [] and plan["ms_columns"] == []
-    out = tools.gemclean(store, prefix, options, confirm=first["confirm"], wait_seconds=300)
+    out = tools.gemclean(
+        store, prefix, options, confirm=first["confirm"], wait_seconds=300
+    )
     log = tools.job_log(out["job_file"])["log"]
     assert out["job"]["state"] == "done", log
     assert out["job"]["flag_versions_saved"] == []
