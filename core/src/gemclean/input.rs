@@ -34,6 +34,7 @@ use crate::weights::{
 use rayon::prelude::*;
 use rustfft::num_complex::Complex;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub const SPEED_OF_LIGHT: f64 = 299_792_458.0;
@@ -227,6 +228,41 @@ pub struct StokesI {
     pub correlations: Vec<i32>,
     /// `WEIGHT_SPECTRUM` (true) or `WEIGHT` broadcast over channels.
     pub weight_spectrum: bool,
+    /// The non-finite values the read met in the selected rows (issue #381).
+    pub nonfinite: NonFinite,
+}
+
+/// The non-finite values a read met in the selected rows (issue #381):
+/// rows whose UVW is not finite (flagged: FLAG_ROW set, weights 0, uvw 0),
+/// unflagged DATA cells that are not finite (weight 0, as WSClean's
+/// `ExtractWeights`) and unflagged weights that are not finite (weight 0;
+/// WSClean multiplies them unchecked). Cells of the flagged rows are not
+/// counted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NonFinite {
+    pub uvw_rows: u64,
+    pub data_cells: u64,
+    pub weight_cells: u64,
+}
+
+impl NonFinite {
+    pub fn any(&self) -> bool {
+        self.uvw_rows + self.data_cells + self.weight_cells > 0
+    }
+}
+
+/// The warning for a read of `path` that met non-finite values, if any.
+pub fn nonfinite_warning(path: &Path, n: &NonFinite) -> Option<String> {
+    n.any().then(|| {
+        format!(
+            "{}: {} rows with non-finite UVW flagged, {} unflagged DATA cells and {} \
+             unflagged weights that are not finite weighted 0 (issue #381)",
+            path.display(),
+            n.uvw_rows,
+            n.data_cells,
+            n.weight_cells
+        )
+    })
 }
 
 impl StokesI {
@@ -835,6 +871,7 @@ fn read_in_memory(
         rows_total: nrows,
         correlations,
         weight_spectrum,
+        nonfinite: NonFinite::default(),
     };
     let selected = |start: u64, count: u64| mask_rows(&main, sel, start, count);
     let step = chunk_step(sel, nchan, ncorr);
@@ -851,6 +888,7 @@ fn read_in_memory(
         b,
         direct,
         weight_spectrum,
+        nonfinite: Counts::default(),
     };
     let table = matches!(main, Main::Table(_));
     // Several chunks at once (issue #440): the read and decode of a chunk
@@ -996,6 +1034,7 @@ fn read_in_memory(
         }
     }
     drop(slots);
+    out.nonfinite = form.nonfinite.get();
     Ok(out)
 }
 
@@ -1063,7 +1102,7 @@ fn read_pols_sink(
     let nchan = freq.len();
     let ncorr = correlations.len();
     let weight_spectrum = weight_spectrum_of(&main, nrows, nchan, ncorr);
-    let head = StokesI {
+    let mut head = StokesI {
         uvw: Vec::new(),
         freq,
         vis: Vec::new(),
@@ -1073,6 +1112,7 @@ fn read_pols_sink(
         rows_total: nrows,
         correlations,
         weight_spectrum,
+        nonfinite: NonFinite::default(),
     };
     let step = chunk_step(sel, nchan, ncorr);
     let form = Former {
@@ -1084,6 +1124,7 @@ fn read_pols_sink(
         b: first.2,
         direct: first.3,
         weight_spectrum,
+        nonfinite: Counts::default(),
     };
     let table = matches!(main, Main::Table(_));
     // On several threads (issue #447): each chunk's rows are read and formed
@@ -1190,6 +1231,7 @@ fn read_pols_sink(
                 hand(r)?;
             }
         }
+        head.nonfinite = form.nonfinite.get();
         return Ok(head);
     }
     let form_wave = |wave: &[(u64, u64)]| -> Vec<Result<Option<Formed>, String>> {
@@ -1216,6 +1258,7 @@ fn read_pols_sink(
         sunk?;
         ready = next;
     }
+    head.nonfinite = form.nonfinite.get();
     Ok(head)
 }
 
@@ -1338,6 +1381,59 @@ struct Former<'a> {
     b: usize,
     direct: bool,
     weight_spectrum: bool,
+    /// What the chunks met (issue #381), summed over the workers.
+    nonfinite: Counts,
+}
+
+/// [`NonFinite`] summed by the chunks formed in parallel.
+#[derive(Default)]
+struct Counts {
+    uvw_rows: AtomicU64,
+    data_cells: AtomicU64,
+    weight_cells: AtomicU64,
+}
+
+impl Counts {
+    fn get(&self) -> NonFinite {
+        NonFinite {
+            uvw_rows: self.uvw_rows.load(Ordering::Relaxed),
+            data_cells: self.data_cells.load(Ordering::Relaxed),
+            weight_cells: self.weight_cells.load(Ordering::Relaxed),
+        }
+    }
+}
+
+/// Whether every value is finite: an exponent of all ones is NaN or
+/// infinite. Branch-free over the slice, so it vectorises; it runs on every
+/// row read (issue #381).
+fn all_finite(xs: &[f32]) -> bool {
+    !xs.iter().fold(false, |acc, x| {
+        acc | (x.to_bits() & 0x7f80_0000 == 0x7f80_0000)
+    })
+}
+
+/// The unflagged cells of a row (interleaved complex `d`, flags `f`) whose
+/// value is not finite.
+fn nonfinite_data_cells(d: &[f32], f: &[u8]) -> u64 {
+    f.iter()
+        .zip(d.chunks_exact(2))
+        .filter(|(f, c)| **f == 0 && !(c[0].is_finite() && c[1].is_finite()))
+        .count() as u64
+}
+
+/// A row's weights and flags with every non-finite weight set to 0 and
+/// its cell flagged, and the number of those cells that were unflagged.
+fn flag_nonfinite_weights(w: &[f32], f: &[u8]) -> (Vec<f32>, Vec<u8>, u64) {
+    let (mut w, mut f) = (w.to_vec(), f.to_vec());
+    let mut n = 0;
+    for (w, f) in w.iter_mut().zip(f.iter_mut()) {
+        if !w.is_finite() {
+            n += u64::from(*f == 0);
+            *w = 0.0;
+            *f = 1;
+        }
+    }
+    (w, f, n)
 }
 
 impl Former<'_> {
@@ -1414,24 +1510,66 @@ impl Former<'_> {
             ));
         }
         let kept: Vec<usize> = (0..keep.len()).filter(|&i| keep[i]).collect();
+        // Issue #381: a row whose UVW is not finite is flagged, its uvw set
+        // to 0 and its weights to 0, so no NaN reaches the gridders' w range
+        // or a uv cell.
+        let mut bad_uvw = vec![false; kept.len()];
+        let mut uvw_rows = 0u64;
         for (j, &i) in kept.iter().enumerate() {
-            out_uvw[3 * j..3 * j + 3].copy_from_slice(&uvw[3 * i..3 * i + 3]);
-            out_flag_row[j] = flag_row[i] != 0;
+            let u = &uvw[3 * i..3 * i + 3];
+            if u.iter().all(|x| x.is_finite()) {
+                out_uvw[3 * j..3 * j + 3].copy_from_slice(u);
+                out_flag_row[j] = flag_row[i] != 0;
+            } else {
+                out_uvw[3 * j..3 * j + 3].fill(0.0);
+                out_flag_row[j] = true;
+                bad_uvw[j] = true;
+                uvw_rows += 1;
+            }
         }
-        for (&(pol, a, b, direct), (out_vis, out_weight)) in forms.iter().zip(cells_out.iter_mut())
+        let mut counts = (0u64, 0u64);
+        for (p, (&(pol, a, b, direct), (out_vis, out_weight))) in
+            forms.iter().zip(cells_out.iter_mut()).enumerate()
         {
             // Stokes values per row in parallel: the rows are independent.
-            out_vis
+            let found = out_vis
                 .par_chunks_mut(nchan)
                 .zip(out_weight.par_chunks_mut(nchan))
-                .zip(kept.par_iter())
-                .for_each(|((vis, wgt), &i)| {
+                .zip(kept.par_iter().zip(bad_uvw.par_iter()))
+                .map(|((vis, wgt), (&i, &bad))| {
+                    if bad {
+                        vis.fill(Complex::new(0.0, 0.0));
+                        wgt.fill(0.0);
+                        return (0, 0);
+                    }
+                    let row = i * cells..(i + 1) * cells;
+                    let (drow, wrow, frow) = (
+                        &data[2 * row.start..2 * row.end],
+                        &weights[row.clone()],
+                        &flag[row],
+                    );
+                    // Counted once, on the first polarisation formed.
+                    let data_cells = if p == 0 && !all_finite(drow) {
+                        nonfinite_data_cells(drow, frow)
+                    } else {
+                        0
+                    };
+                    // A non-finite weight is flagged in a copy of the row's
+                    // weights and flags; finite rows are formed as before.
+                    let held;
+                    let (wrow, frow, weight_cells) = if all_finite(wrow) {
+                        (wrow, frow, 0)
+                    } else {
+                        let (w, f, n) = flag_nonfinite_weights(wrow, frow);
+                        held = (w, f);
+                        (&held.0[..], &held.1[..], if p == 0 { n } else { 0 })
+                    };
                     for ch in 0..nchan {
-                        let cell = i * cells + ch * ncorr;
+                        let cell = ch * ncorr;
                         let (d, w, f) = (
-                            &data[2 * cell..2 * (cell + ncorr)],
-                            &weights[cell..cell + ncorr],
-                            &flag[cell..cell + ncorr],
+                            &drow[2 * cell..2 * (cell + ncorr)],
+                            &wrow[cell..cell + ncorr],
+                            &frow[cell..cell + ncorr],
                         );
                         let (v, w) = if pol == Pol::I {
                             stokes_cell(d, w, f, a, b)
@@ -1441,8 +1579,15 @@ impl Former<'_> {
                         vis[ch] = Complex::new(v.0, v.1);
                         wgt[ch] = w;
                     }
-                });
+                    (data_cells, weight_cells)
+                })
+                .reduce(|| (0, 0), |x, y| (x.0 + y.0, x.1 + y.1));
+            counts = (counts.0 + found.0, counts.1 + found.1);
         }
+        let n = &self.nonfinite;
+        n.uvw_rows.fetch_add(uvw_rows, Ordering::Relaxed);
+        n.data_cells.fetch_add(counts.0, Ordering::Relaxed);
+        n.weight_cells.fetch_add(counts.1, Ordering::Relaxed);
         Ok(())
     }
 }
@@ -1976,6 +2121,7 @@ mod tests {
             rows_total: 0,
             correlations: Vec::new(),
             weight_spectrum: false,
+            nonfinite: NonFinite::default(),
         };
         let mut n = 0;
         let mut sink = |c: &StokesI| {
@@ -2431,6 +2577,116 @@ mod tests {
         assert_eq!(p12.unwrap().weights, c.weights);
     }
 
+    /// Issue #381: a row whose UVW is not finite is flagged (FLAG_ROW, zero
+    /// weights, uvw 0, so no NaN reaches the gridders), and a cell whose
+    /// weight is not finite weighs 0 (WSClean multiplies it unchecked; one
+    /// NaN XX weight gave a NaN Stokes I weight, and a NaN or infinite YY
+    /// weight was hidden by the min and the XX weight used). Non-finite
+    /// DATA was already weighted 0 (WSClean's `ExtractWeights`) and is now
+    /// counted. The other rows and cells keep their bits, on every read path.
+    #[test]
+    fn non_finite_uvw_and_weights_are_flagged_and_counted() {
+        let dir = std::env::temp_dir().join(format!("gemclean-nonfinite-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let clean = dir.join("clean.ms");
+        let dirty = dir.join("dirty.ms");
+        let (nrow, nchan) = (6usize, 3usize);
+        let uvw: Vec<f64> = (0..3 * nrow).map(|i| i as f64 * 11.0 - 40.0).collect();
+        let ant1 = vec![0, 0, 0, 1, 1, 2];
+        let ant2 = vec![1, 2, 3, 2, 3, 3];
+        let freq = vec![1.0e9, 1.1e9, 1.2e9];
+        let data: Vec<f32> = (0..2 * nrow * nchan * 4)
+            .map(|i| ((i * 37) % 101) as f32 * 0.1 - 3.0)
+            .collect();
+        let weight: Vec<f32> = (0..nrow * nchan * 4)
+            .map(|i| 0.5 + ((i * 13) % 7) as f32 * 0.25)
+            .collect();
+        let write = |path: &Path, uvw: &[f64], data: &[f32], weight: &[f32]| {
+            write_ms(
+                path,
+                &MsArrays {
+                    uvw,
+                    antenna1: &ant1,
+                    antenna2: &ant2,
+                    time: &[5.0e9; 6],
+                    interval: 8.0,
+                    freq: &freq,
+                    data,
+                    weight_spectrum: weight,
+                    antennas: &[[1.0, 2.0, 3.0]; 4],
+                    dish_diameter: 13.5,
+                    phase_dir: (1.0, -0.6),
+                },
+            )
+            .unwrap()
+        };
+        write(&clean, &uvw, &data, &weight);
+        let (mut u2, mut d2, mut w2) = (uvw.clone(), data.clone(), weight.clone());
+        u2[5] = f64::NAN; // row 1: w is NaN
+        u2[3 * 4] = f64::INFINITY; // row 4: u is infinite
+        let cell = |row: usize, ch: usize, corr: usize| (row * nchan + ch) * 4 + corr;
+        w2[cell(2, 0, 0)] = f32::NAN; // XX weight
+        w2[cell(3, 1, 3)] = f32::INFINITY; // YY weight
+        w2[cell(5, 2, 1)] = f32::NAN; // XY weight: not in Stokes I, still counted
+        d2[2 * cell(0, 2, 3)] = f32::NAN; // YY data
+        d2[2 * cell(5, 0, 0) + 1] = f32::NEG_INFINITY; // XX data
+        write(&dirty, &u2, &d2, &w2);
+        let want = read_ms(&clean, &Selection::default()).unwrap();
+        let got = read_ms(&dirty, &Selection::default()).unwrap();
+        assert_eq!(
+            got.nonfinite,
+            NonFinite {
+                uvw_rows: 2,
+                data_cells: 2,
+                weight_cells: 3
+            }
+        );
+        assert_eq!(want.nonfinite, NonFinite::default());
+        assert_eq!(got.flag_row, [false, true, false, false, true, false]);
+        let changed = |row: usize, ch: usize| {
+            [1, 4].contains(&row) || [(2, 0), (3, 1), (0, 2), (5, 0)].contains(&(row, ch))
+        };
+        for row in 0..nrow {
+            let u = &got.uvw[3 * row..3 * row + 3];
+            if [1, 4].contains(&row) {
+                assert_eq!(u, [0.0; 3]);
+            } else {
+                assert_eq!(u, &want.uvw[3 * row..3 * row + 3]);
+            }
+            for ch in 0..nchan {
+                let k = row * nchan + ch;
+                assert!(got.weight[k].is_finite() && got.vis[k].re.is_finite());
+                if changed(row, ch) {
+                    assert_eq!(got.weight[k], 0.0, "row {row} channel {ch}");
+                } else {
+                    assert_eq!(got.weight[k].to_bits(), want.weight[k].to_bits());
+                    assert_eq!(got.vis[k], want.vis[k]);
+                }
+            }
+        }
+        // The sink's path and a one-pass read of several polarisations
+        // count and flag the same.
+        let (sunk_rows, _) = sunk(&dirty, &Selection::default(), Some(2));
+        assert_eq!(bits(&sunk_rows), bits(&got));
+        let pols = [Pol::I, Pol::Q];
+        let mut parts: Vec<StokesI> = Vec::new();
+        let mut sink = |c: &[StokesI]| {
+            parts.extend(c.iter().cloned());
+            Ok(())
+        };
+        let head = read_ms_chunks_pols(&dirty, &Selection::default(), &pols, &mut sink).unwrap();
+        assert_eq!(head.nonfinite, got.nonfinite);
+        assert_eq!(parts.len(), 2, "one range");
+        let q = &parts[1];
+        assert_eq!(q.flag_row, got.flag_row);
+        assert_eq!(q.weight[nchan..2 * nchan], [0.0; 3]);
+        assert_eq!(q.weight[2 * nchan], 0.0, "the NaN XX weight");
+        let text = nonfinite_warning(&dirty, &got.nonfinite).unwrap();
+        assert!(text.contains("2 rows with non-finite UVW"), "{text}");
+        assert!(nonfinite_warning(&clean, &want.nonfinite).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn padding_sets_the_uv_cell_of_the_weight_grid() {
         // flux-gap-65 follow-up 2: WSClean's -padding sizes the weight grid.
@@ -2449,6 +2705,7 @@ mod tests {
             rows_total: 2,
             correlations: vec![9, 10, 11, 12],
             weight_spectrum: true,
+            nonfinite: Default::default(),
         };
         let none = UvTapers::default();
         let p12 = gridding_weights_tapered(

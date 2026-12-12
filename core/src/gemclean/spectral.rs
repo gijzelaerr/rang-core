@@ -418,6 +418,7 @@ mod tests {
             rows_total: rows as u64,
             correlations: vec![9, 12],
             weight_spectrum: true,
+            nonfinite: Default::default(),
         }
     }
 

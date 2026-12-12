@@ -11,6 +11,21 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- GeMClean, non-finite inputs (issue #381): a selected row whose UVW is NaN or infinite is flagged (FLAG_ROW, its
+  weights 0 and its uvw 0, so no NaN reaches the gridders' w range or lands in a uv cell), and an unflagged
+  WEIGHT_SPECTRUM or WEIGHT value that is NaN or infinite weighs 0 (its cell flagged). Before, a NaN XX weight gave a
+  NaN Stokes I weight, a NaN or infinite YY weight was hidden by the min of the two hands and the XX weight used, and
+  a NaN UVW went to the gridders. Non-finite DATA was already weighted 0, as WSClean's `ExtractWeights`; WSClean
+  checks neither weights nor UVW, so this is rang's own rule. Every read path (in memory, `-reorder`, several
+  polarisations) counts the rows and cells and prints `warning: <ms>: N rows with non-finite UVW flagged, ...`.
+  **Images change only for data with non-finite UVW or weights.** Negative weights are not touched. Gain-hash and
+  output-hash references unchanged (`research/ingest-numerics-381-382.md`).
+- `inspect_ms` and every command, WEIGHT_SPECTRUM (issue #382): the column was judged on row 0 alone, so one written on
+  every row but the first counted as absent (WEIGHT read, the spectrum dropped without a word) and one written on
+  row 0 only as present. Row 0, the first and last row of each data description and 16 rows spread over the MS are
+  read: all of the DATA shape, the column is used; none written, WEIGHT is read as before (WSClean's
+  `isDefined(0)` fallback, task W6); a mix, or a cell of another shape, is refused with the rows named. GeMClean
+  run alone keeps WSClean's row-0 rule. Gain-hash and output-hash references unchanged.
 - Selfcal, a round whose model is empty (issue #502, after #427): when every model image of round k's image is
   all zero (gemclean found no clean component), the round's solve is skipped instead of fitting the data to a zero
   model, a warning is logged (`rang-core: warning: selfcal: field F: round k: ...`) and listed in the selfcal
