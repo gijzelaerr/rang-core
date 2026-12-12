@@ -1,0 +1,86 @@
+{
+ "date": "2026-12-12",
+ "host": "glacier",
+ "commit": "v0.6.0-472-g43cbbe8e51a8",
+ "version": "0.6.0",
+ "tool": "v0.6.0-467-gdf2f2bb711e1-dirty",
+ "options": [],
+ "entries": {
+  "a1-mid-image": {
+   "culprits": [],
+   "interactions": [],
+   "arms": {
+    "defaults": {
+     "options": [],
+     "seconds": 91.01968121528625,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 86.04365959999268
+      }
+     },
+     "reading": "base"
+    }
+   },
+   "defaults": {
+    "hashes": {
+     "image/SIM-TARGET/controlT-0000-dirty.fits": "f3c72e3fa311ce829e2e06e7fed50d4ee61af8fbc845aa57ae2f6f03647a9729",
+     "image/SIM-TARGET/controlT-0000-image.fits": "5980bbe9f9f9d3602b96f87e4ca082cf795765bba0e1a99b78b688174f88e46a",
+     "image/SIM-TARGET/controlT-0000-model.fits": "cbe1b3853327c6e6ac2816745ea1307d89e836886c2340ff9fde167c51d6132f",
+     "image/SIM-TARGET/controlT-0000-psf.fits": "930dc9dd57c1aeccf7981e72b25b85781e4b643ba100a01cdb7efdbb2e00becd",
+     "image/SIM-TARGET/controlT-0000-residual.fits": "57108cf957f6528b8497bfbb1aa1a11fc714e52b8e280f38418b1f3ee9df72c0",
+     "image/SIM-TARGET/controlT-0001-dirty.fits": "6e069186c2416d408b52601dec4a177bdaa7e3532087bb188afdca9b9f5b91e4",
+     "image/SIM-TARGET/controlT-0001-image.fits": "fe6b523ff3b5b4ad5e8bf71a3fc7aa3956a0c397dd5127d169c6cb325019a7ef",
+     "image/SIM-TARGET/controlT-0001-model.fits": "c989369a116282dd22728e5f45b906818c2e890c152779d1995ca2074ba54e1a",
+     "image/SIM-TARGET/controlT-0001-psf.fits": "fb2266ba5eced0c35e1e30f9ccc9ce3387d0ab8616d2434261d49b18551f67fd",
+     "image/SIM-TARGET/controlT-0001-residual.fits": "2f811af7bd9687f2d215a6f833f0e8fa421e7b4a3936402bdb9240451572915d",
+     "image/SIM-TARGET/controlT-0002-dirty.fits": "00849ffcb0b4d5072d941dc1c09a24e75d0c9d235eea8f48c4c7ea5380c1b04d",
+     "image/SIM-TARGET/controlT-0002-image.fits": "35fc333bdff2c44bfbee552b0bf2b2f614c45652501a341c166c3a47510ad754",
+     "image/SIM-TARGET/controlT-0002-model.fits": "4c7fb2fb9738ffe8029bf7c7ede44c6f6ed65968878a4690a7a9be55b04738ad",
+     "image/SIM-TARGET/controlT-0002-psf.fits": "e1ba91ae030e4756db489218d43b2c011ae2072932dcaeda50dbe3567058d40c",
+     "image/SIM-TARGET/controlT-0002-residual.fits": "3300b5c61cb8a7ee49b1cd022e3216566ef446c9ecae5db2b81d5d8d72489142",
+     "image/SIM-TARGET/controlT-0003-dirty.fits": "387e9f029495f6f6b905866a670b39590009cc55dce0a1af647a381001d1543c",
+     "image/SIM-TARGET/controlT-0003-image.fits": "72ce79a7963028031d4dbaf2bce24e035b9d10f7c1c224a840305281ad24a52d",
+     "image/SIM-TARGET/controlT-0003-model.fits": "0091675dc3e66355578aebef720efd6213346c6a3573d9f97428da76fabd879c",
+     "image/SIM-TARGET/controlT-0003-psf.fits": "d3b39ad4db42bafa7bb21c7a51ea44efbce53d5f7b07e9bfde253b2f71c83409",
+     "image/SIM-TARGET/controlT-0003-residual.fits": "deba53e60642a80dac658e3b264c6fb42a8c6eb408eb10dfa36207d71d5aa181",
+     "image/SIM-TARGET/controlT-mask.json": "3cf8c8a5317b5f57e18c0e2ab4c534f8a72b738c4b20a80352ed772255eb3063",
+     "image/SIM-TARGET/controlT-MFS-dirty.fits": "dae8823b95c5c7a2c7274d51301210f1ea874519510e33acda43e2dbfa5d8d35",
+     "image/SIM-TARGET/controlT-MFS-image.fits": "c11c46a21d3163b29b34037a8dd187aabbba047d3f72d942b3a4a116c3f13d81",
+     "image/SIM-TARGET/controlT-MFS-model.fits": "fb50b72dc132403e60440590081cb68d30d77f93ccb9f36ae2a61a65b082926d",
+     "image/SIM-TARGET/controlT-MFS-psf.fits": "3b22d7e769290a1245a403507f8681bf2d330676564ca949de0194c20ab5bda2",
+     "image/SIM-TARGET/controlT-MFS-residual.fits": "8bae626b85a18ab648642a675998851286612d76ab36c558dc9b327dce7ad24c",
+     "image/SIM-TARGET/controlT-report.json": "0b486e97a17e87a6355ae9289a82ff6c763d4998b3c9106570887f9282c6bbd8",
+     "image/summary.json": "a92802d1a015317f656c7cb39e4ab8b8a6ece3a3fb9245f61fbf40a9004afd7a"
+    }
+   },
+   "drift": {
+    "since": "v0.6.0-472-g43cbbe8e51a8",
+    "files_differing": 28,
+    "files": [
+     "image/SIM-TARGET/controlT-0000-dirty.fits",
+     "image/SIM-TARGET/controlT-0000-image.fits",
+     "image/SIM-TARGET/controlT-0000-model.fits",
+     "image/SIM-TARGET/controlT-0000-psf.fits",
+     "image/SIM-TARGET/controlT-0000-residual.fits",
+     "image/SIM-TARGET/controlT-0001-dirty.fits",
+     "image/SIM-TARGET/controlT-0001-image.fits",
+     "image/SIM-TARGET/controlT-0001-model.fits",
+     "image/SIM-TARGET/controlT-0001-psf.fits",
+     "image/SIM-TARGET/controlT-0001-residual.fits",
+     "image/SIM-TARGET/controlT-0002-dirty.fits",
+     "image/SIM-TARGET/controlT-0002-image.fits",
+     "image/SIM-TARGET/controlT-0002-model.fits",
+     "image/SIM-TARGET/controlT-0002-psf.fits",
+     "image/SIM-TARGET/controlT-0002-residual.fits",
+     "image/SIM-TARGET/controlT-0003-dirty.fits",
+     "image/SIM-TARGET/controlT-0003-image.fits",
+     "image/SIM-TARGET/controlT-0003-model.fits",
+     "image/SIM-TARGET/controlT-0003-psf.fits",
+     "image/SIM-TARGET/controlT-0003-residual.fits"
+    ],
+    "reading": "changed"
+   }
+  }
+ }
+}

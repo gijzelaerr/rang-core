@@ -94,6 +94,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
+  options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
+  worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the
+  last run by output hashes. Validated on a simulated observation with stand-in options (culprits found as predicted,
+  6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
+  `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
+  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
+  built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
 - GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
   data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
   per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's

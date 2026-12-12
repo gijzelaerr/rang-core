@@ -1,0 +1,279 @@
+{
+ "date": "2026-12-12",
+ "host": "glacier",
+ "commit": "v0.6.0-472-g43cbbe8e51a8",
+ "version": "0.6.0",
+ "tool": "v0.6.0-465-gfaf8454e5530-dirty",
+ "options": [
+  {
+   "id": "K1",
+   "stage": "image",
+   "set": {
+    "image.nmiter": 1
+   }
+  },
+  {
+   "id": "I1",
+   "stage": "image",
+   "append": {
+    "image.extra_args": [
+     "-multiscale-double"
+    ]
+   }
+  },
+  {
+   "id": "I4",
+   "stage": "image",
+   "set": {
+    "image.auto_mask": 4.0
+   },
+   "append": {
+    "image.extra_args": [
+     "-no-negative"
+    ]
+   }
+  }
+ ],
+ "entries": {
+  "a1-mid-image": {
+   "culprits": [
+    [
+     "K1"
+    ],
+    [
+     "I4"
+    ]
+   ],
+   "interactions": [],
+   "rest": [
+    "I1"
+   ],
+   "arms": {
+    "defaults": {
+     "options": [],
+     "seconds": 81.40298318862915,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 76.26800330000697
+      }
+     },
+     "reading": "base"
+    },
+    "all": {
+     "options": [
+      "K1",
+      "I1",
+      "I4"
+     ],
+     "seconds": 27.42863655090332,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 22.035955699975602
+      }
+     },
+     "reading": "worse",
+     "differences": {
+      "E": 3.1588764911957377,
+      "B": -0.009207007122038036
+     },
+     "numbers": {
+      "E": 0.00019825689415347525,
+      "B": 0.051303117957454125,
+      "sources": 36,
+      "median_peak_ratio": 0.9486968820425459,
+      "median_matched_ratio": 1.037544035798612,
+      "residual_sigma": 0.00016436713211805907,
+      "sigma_ref": 3.947601422842126e-05,
+      "deepest_negative_sigma": -59.98925787462088,
+      "largest_difference_sigma": 81.18222397210067,
+      "peak": 0.4873369634151459,
+      "model_sum_jy": 0.9033084912225604,
+      "true_sum_jy": 3.3272436936253045,
+      "beam_arcsec": [
+       6.751112066188092,
+       5.342982873206943
+      ]
+     }
+    },
+    "on-5db75cad": {
+     "options": [
+      "K1",
+      "I1"
+     ],
+     "seconds": 38.06781315803528,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 32.607425900001545
+      }
+     },
+     "reading": "worse",
+     "differences": {
+      "E": 3.1588764911957377,
+      "B": -0.009207007122038036
+     },
+     "numbers": {
+      "E": 0.00019825689415347525,
+      "B": 0.051303117957454125,
+      "sources": 36,
+      "median_peak_ratio": 0.9486968820425459,
+      "median_matched_ratio": 1.037544035798612,
+      "residual_sigma": 0.00016436713211805907,
+      "sigma_ref": 3.947601422842126e-05,
+      "deepest_negative_sigma": -59.98925787462088,
+      "largest_difference_sigma": 81.18222397210067,
+      "peak": 0.4873369634151459,
+      "model_sum_jy": 0.9033084912225604,
+      "true_sum_jy": 3.3272436936253045,
+      "beam_arcsec": [
+       6.751112066188092,
+       5.342982873206943
+      ]
+     }
+    },
+    "on-I4": {
+     "options": [
+      "I4"
+     ],
+     "seconds": 76.69610095024109,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 72.17397420000634
+      }
+     },
+     "reading": "worse",
+     "differences": {
+      "E": 0.07357190598261831,
+      "B": -6.577736858393024e-05
+     },
+     "numbers": {
+      "E": 5.117801218216633e-05,
+      "B": 0.06044434771090823,
+      "sources": 36,
+      "median_peak_ratio": 0.9395556522890918,
+      "median_matched_ratio": 0.9744221941592762,
+      "residual_sigma": 4.3321298590126387e-05,
+      "sigma_ref": 3.947601422842126e-05,
+      "deepest_negative_sigma": -19.050641820108677,
+      "largest_difference_sigma": 360.2718396595864,
+      "peak": 0.4850732088088989,
+      "model_sum_jy": 3.318388077950826,
+      "true_sum_jy": 3.3272436936253045,
+      "beam_arcsec": [
+       6.751112066188092,
+       5.342982873206943
+      ]
+     }
+    },
+    "on-K1": {
+     "options": [
+      "K1"
+     ],
+     "seconds": 31.430516958236694,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 25.50398199999472
+      }
+     },
+     "reading": "worse",
+     "differences": {
+      "E": 3.158876465227533,
+      "B": -0.009207007122038036
+     },
+     "numbers": {
+      "E": 0.00019825689291555062,
+      "B": 0.051303117957454125,
+      "sources": 36,
+      "median_peak_ratio": 0.9486968820425459,
+      "median_matched_ratio": 1.0375440592232965,
+      "residual_sigma": 0.00016436714829906122,
+      "sigma_ref": 3.947601422842126e-05,
+      "deepest_negative_sigma": -59.989246302911425,
+      "largest_difference_sigma": 81.18221598017678,
+      "peak": 0.4873369634151459,
+      "model_sum_jy": 0.903308492153883,
+      "true_sum_jy": 3.3272436936253045,
+      "beam_arcsec": [
+       6.751112066188092,
+       5.342982873206943
+      ]
+     }
+    },
+    "on-I1": {
+     "options": [
+      "I1"
+     ],
+     "seconds": 86.0129337310791,
+     "stages": {
+      "image": {
+       "exit": 0,
+       "seconds": 80.87867020000704
+      }
+     },
+     "reading": "not worse",
+     "differences": {
+      "E": -1.8917076433089264e-06,
+      "B": -5.007566608039582e-07
+     },
+     "numbers": {
+      "E": 4.767069171904924e-05,
+      "B": 0.06050962432283136,
+      "sources": 36,
+      "median_peak_ratio": 0.9394903756771686,
+      "median_matched_ratio": 0.9691328557553611,
+      "residual_sigma": 3.94762978900723e-05,
+      "sigma_ref": 3.947601422842126e-05,
+      "deepest_negative_sigma": -16.400530536547492,
+      "largest_difference_sigma": 381.8572409269554,
+      "peak": 0.4856063425540924,
+      "model_sum_jy": 3.129511981409922,
+      "true_sum_jy": 3.3272436936253045,
+      "beam_arcsec": [
+       6.751112066188092,
+       5.342982873206943
+      ]
+     }
+    }
+   },
+   "defaults": {
+    "hashes": {
+     "config.resolved.json": "804c4b8415ee69b31f3a4facba60ff568a66aa6df2391c35413551a7efffda4d",
+     "image/SIM-TARGET/controlT-0000-dirty.fits": "2355b531c05e49672fdc78b5e553619031ed1fba9831bf94a7037ac29e800301",
+     "image/SIM-TARGET/controlT-0000-image.fits": "715cd8533672328b11bb617e40ca6044965378887da2d6e033f514b756e31d14",
+     "image/SIM-TARGET/controlT-0000-model.fits": "afcb9e25d815a3751e2b820c20528500514720e40825a0f6a36c1e357c50c4d8",
+     "image/SIM-TARGET/controlT-0000-psf.fits": "1fa610f34567d735445c046ad44867dee9a8422debb6d40e96d9652bc7bde28c",
+     "image/SIM-TARGET/controlT-0000-residual.fits": "91de1d6f349c461d68c60710b2c84865940f61f900373f415ff8d4d6d6a21ca4",
+     "image/SIM-TARGET/controlT-0001-dirty.fits": "e0ce524a1a7b2c40e0427f6f60cab64a09b1809292d844aa3b59b01f8a834a7d",
+     "image/SIM-TARGET/controlT-0001-image.fits": "d9d15af7e6f37d35aff3adf79da4c0ffce62d6b3064e83726b3c5fcafde18f08",
+     "image/SIM-TARGET/controlT-0001-model.fits": "c07ac72aed2b694e3daf6f597b5ab5270a442bbd5387e4bb369aae038af4a0c0",
+     "image/SIM-TARGET/controlT-0001-psf.fits": "991b75e24dad371f3dc291ee77a3a83fab0663a6f64089bc268b854867f87edf",
+     "image/SIM-TARGET/controlT-0001-residual.fits": "c16b0463b289a97817841f21cc28a36c0f364aa227eb61e3a8d1786af98baf0c",
+     "image/SIM-TARGET/controlT-0002-dirty.fits": "cbdae57bfbb2f4992d048729a5febbdb6655e87c4c9231ce3437e0b6dd08ede9",
+     "image/SIM-TARGET/controlT-0002-image.fits": "aa859bc6b710fbdf3b6eb03edcc0acdde6dbee90bd15054909352548f202a0b0",
+     "image/SIM-TARGET/controlT-0002-model.fits": "56f4013afbb7799605541243bd589de96f20a96abeaf7d74e11472028954f5bc",
+     "image/SIM-TARGET/controlT-0002-psf.fits": "0e8cd59016acfba0b09f529ba3bd5b8c7618cf368049cc8211322133e0712d7d",
+     "image/SIM-TARGET/controlT-0002-residual.fits": "5a117388c11a7d4e5a6c23cc981eb707ec7c28e5a8872ddc9291de4c86071bd8",
+     "image/SIM-TARGET/controlT-0003-dirty.fits": "b0d9e48850bbd5467935c0ac61b852ec6c0d98a60851ba431c2185e02e7274ce",
+     "image/SIM-TARGET/controlT-0003-image.fits": "034ad4351983943ebf8962937b2c4704eeeabf2eee5dac749f81d94e9623af71",
+     "image/SIM-TARGET/controlT-0003-model.fits": "232a3008793b030331d7dcaca1fb7042a22b5a7fddafda88befdfee64c6293a8",
+     "image/SIM-TARGET/controlT-0003-psf.fits": "719f1d20a7f75f7dc7af4071b8f8c1f36c1eda52246cddd36868015e6a172de1",
+     "image/SIM-TARGET/controlT-0003-residual.fits": "7e662367d4402a06257ca3afd9862839e7467740d2368575a211dcea99a973d9",
+     "image/SIM-TARGET/controlT-mask.json": "190d3ffe12116dc069086c5fc62f1a9075655fafcae74bbcddc7a86a62d6bbe9",
+     "image/SIM-TARGET/controlT-MFS-dirty.fits": "ddb2e0cedb6838f0cc675ce1229d8db1e778613840b2d37a49a29303db82e9b3",
+     "image/SIM-TARGET/controlT-MFS-image.fits": "598f5dd840dd2e98ada777d56b7b85c9e971f1f842d2a3792844cc68f702784c",
+     "image/SIM-TARGET/controlT-MFS-model.fits": "ea1c9a39b1fa6c02074ad2168086cf8acd008291f5bdfbd631c10aae0aafe078",
+     "image/SIM-TARGET/controlT-MFS-psf.fits": "edfd61a37c87213967de03544651ccb63986b77091df9ab7d00b55733f9c70e9",
+     "image/SIM-TARGET/controlT-MFS-residual.fits": "6039f362821445bf09a3d6e76b27d3d30db6d24da0fdae1005559fd2cd467acf",
+     "image/SIM-TARGET/controlT-report.json": "eb23c1c88b222224ae7f5cf553e98d9f4de61c03b280a21d8bc818b038d87d83",
+     "image/summary.json": "54191733edfd06b06cee94a926983582137319d3d97649eda611b4d300d8a310",
+     "lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "receipts/image-20261212T113920Z.rang-receipt.json": "d28cec617853fdb735afd2b1121567cd36da840ac83d6e6dbdba0412424af7d1"
+    }
+   }
+  }
+ }
+}

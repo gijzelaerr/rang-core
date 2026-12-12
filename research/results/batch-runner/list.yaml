@@ -1,0 +1,12 @@
+# Stand-in options: the development arms of research/eval-ladder.md section 8.
+options:
+  - id: K1
+    stage: image
+    set: {image.nmiter: 1}
+  - id: I1
+    stage: image
+    append: {image.extra_args: [-multiscale-double]}
+  - id: I4
+    stage: image
+    set: {image.auto_mask: 4.0}
+    append: {image.extra_args: [-no-negative]}
