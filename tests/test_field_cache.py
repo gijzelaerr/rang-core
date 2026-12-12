@@ -238,3 +238,46 @@ def test_views_are_read_only_and_keep_their_values_across_writes(src, tmp_path):
         directory = c.directory
         del data, whole, flag
     assert not directory.exists()
+
+
+def test_a_solve_with_tables_does_not_read_the_weight_column(
+    src, tmp_path, monkeypatch
+):
+    """Issue #477: a term with pre-applied tables takes its weights from
+    SIGMA, so its field asks for no weight column and the cache fills none
+    for it; the tables and the MS are those of the chain that read it."""
+    from rang import cal_gain
+
+    real_init = cal_gain._Field.__init__
+    real_fill = core_fieldcache.FieldCache._fill
+    fills = []
+
+    def fill(self, source, name, col, field):
+        fills.append((arm, name, int(field)))
+        return real_fill(self, source, name, col, field)
+
+    def old_init(self, *args, weight_column, tables, **kw):
+        # the cells before #477: the weight column whatever the tables
+        real_init(self, *args, weight_column=weight_column, tables=tables, **kw)
+        if tables and weight_column is not None:
+            self.cells.insert(2, weight_column)
+
+    monkeypatch.setattr(core_fieldcache.FieldCache, "_fill", fill)
+    for arm in ("new", "old"):
+        if arm == "old":
+            monkeypatch.setattr(cal_gain._Field, "__init__", old_init)
+        ms = shutil.copytree(src, tmp_path / arm / "x.ms")
+        _chain(ms, tmp_path / arm / "tables", reference_terms())
+    for name in ("K", "G", "B", "F", "F.append"):
+        same_table(tmp_path / "new/tables" / name, tmp_path / "old/tables" / name)
+    for name in COLUMNS:
+        assert _sha(tmp_path / "new/x.ms", name) == _sha(tmp_path / "old/x.ms", name)
+    weight = {
+        a: [f for b, n, f in fills if b == a and n == "WEIGHT"] for a in ("new", "old")
+    }
+    # K (no table) reads field 0's weights; G, B (field 0) and F (field 1)
+    # pre-apply tables and read SIGMA.
+    assert weight["new"] == [0]
+    assert sorted(weight["old"]) == [0, 1]
+    for a in ("new", "old"):
+        assert {f for b, n, f in fills if b == a and n == "SIGMA"} == {0, 1}

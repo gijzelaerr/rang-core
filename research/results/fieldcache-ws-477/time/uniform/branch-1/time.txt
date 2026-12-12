@@ -1,0 +1,23 @@
+	Command being timed: "/home/gijs/rang-data/outputs/20261212-fieldcache-ws-477/venv-branch/bin/rang-core calibrate /home/gijs/rang-data/outputs/20261212-fieldcache-ws-477/bench/uniform/main-1/dev-cal.yaml /home/gijs/rang-data/outputs/20261212-fieldcache-ws-477/time/uniform/branch-1/dev-cal.ms --run-dir /home/gijs/rang-data/outputs/20261212-fieldcache-ws-477/time/uniform/branch-1/run"
+	User time (seconds): 1394.81
+	System time (seconds): 392.37
+	Percent of CPU this job got: 407%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:18.08
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4613752
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 115267814
+	Voluntary context switches: 39779
+	Involuntary context switches: 5953
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 130266400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

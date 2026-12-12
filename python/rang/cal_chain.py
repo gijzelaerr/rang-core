@@ -242,7 +242,10 @@ def _solve_pol(ms, term, field_id, tables, common):
         "frame": term.get("frame", "casa"),
         "receptor_angle": term.get("receptor_angle"),
         "model_column": term.get("model_column", common["model_column"]),
-        "weight_column": common["weight_column"],
+        # Issue #477: a solve with pre-applied tables takes its weights from
+        # SIGMA (`cal_pol._PolField.prepare`); without a weight column the
+        # field does not read (and the field cache does not copy) one.
+        "weight_column": None if gaintable else common["weight_column"],
     }
     sel = _selection(ms, term, field_id, common)
     if sel is not None:

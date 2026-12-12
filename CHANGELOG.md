@@ -94,6 +94,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
+  so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
+  through `cal_chain._solve_pol`), and the field cache no longer reads WEIGHT_SPECTRUM from the MS and copies it to
+  scratch for the fields only such terms use. Only `data.weights: as_is` read the column at all (`uniform` reads
+  none). Outputs identical (dev-cal `differences: []` in both weight modes; tables and FLAG equal in twelve runs;
+  gain-hash and output-hash references unchanged). With `as_is` on dev-cal 4.32 GB less read from the MS (64.26 ->
+  59.94 GB) and as much less scratch written; no wall-time gain: 443.0 -> 447.5 s mean of 3 + 3 runs (+1.0 %,
+  ranges overlapping; host nash, cut timing), a null (`research/results/fieldcache-ws-477/`).
 - Model column write (issue #481, after Antigravity's audit): `core_model.write_model_data` (`selfcal.write_model` and
   `image.write_model`) no longer reads MODEL_DATA before overwriting it. In a chunk whose selected rows are consecutive,
   with a model image for every channel, only those rows are written and nothing is read; other chunks are read and
