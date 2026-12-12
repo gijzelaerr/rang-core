@@ -102,6 +102,12 @@ the release notes are the section of this file for that version.
   `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
   (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
   built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
+- GeMClean `-multiscale`, sub-minor loop (issue #512): the loop's gather of the scale-convolved PSF asks the cache
+  for the kernel value 64 positions ahead (`_mm_prefetch` on x86-64, nothing elsewhere). No arithmetic changes: every
+  FITS is byte-identical to before. stop28 `h5.ms` 2048² Stokes I cleaned to 1 sigma (1,000,000 components): the
+  loop's seconds 39.1 -> 26.7 at 8 threads and 58.0 -> 34.5 at 4, wall 55.6 -> 43.2 s and 85.5 -> 60.5 s (medians of
+  3, cut timings, host glacier, shared lock, the only CPU measured; exclusive pairs pending;
+  `research/results/ms-prefetch-512/README.md`).
 - GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
   data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
   per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's
