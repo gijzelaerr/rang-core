@@ -94,6 +94,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
+  per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
+  cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50
+  iterations, 4 threads) `ap` 1.84 -> 1.04 s, `p` 2.85 -> 2.22 s (cut timings, glacier;
+  `research/results/cal-speed-483-486/README.md`).
+- Calibrate, P's angle table (issue #483, measured null): the geocentric terms were already computed once per field by
+  #450; broadcasting the remaining per-antenna arithmetic gained nothing (about 10 % of the table, slower above 450
+  times), so nothing shipped. A test checks the shared part keeps every MeerKAT antenna's angle bits.
+
 - Calibrate, `calibrate.solver_flags` (issue #431): a G or B term whose first flag pass adds nothing (such as a second
   B after an A step) no longer fails with `TypeError` in `solution_times`; `solver_flags.rounds` returns the first
   solve's row weights when it does not re-solve (`research/cal-fixes-427-431.md`).
