@@ -37,6 +37,7 @@ MAX_CARDS = 2000
 MAX_LOG = 64 * 1024
 MAX_RECEIPTS = 200
 STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
+STORE_WRITES = frozenset({"flag", "apply"})
 
 # gemclean options the MCP tool passes on, with the number of values each
 # takes (-weight briggs takes two, handled below). Anything else is refused:
@@ -336,13 +337,17 @@ def _write_json(path, payload):
 
 def _fingerprint(path):
     """Size and modification time of every file at the top of a table (or of
-    one file): cheap, and it changes when the MS or configuration does."""
+    one file): cheap, and it changes when the MS or configuration does. An
+    MSv4 store keeps only metadata at its top, so for a store it is the
+    SHA-256 of every file's path, size and modification time (issue 472)."""
     path = Path(path)
     if not path.exists():
         return None
     if path.is_file():
         st = path.stat()
         return [path.name, st.st_size, st.st_mtime_ns]
+    if _is_store(path):
+        return ["msv4", _store_digest(path)]
     # A file replaced or removed by a running job between the listing and its
     # stat is left out (the receipt walk's race, issue 438); one stat a file.
     entries = []
@@ -355,6 +360,28 @@ def _fingerprint(path):
             continue
         entries.append([p.name, st.st_size, st.st_mtime_ns])
     return sorted(entries)
+
+
+def _is_store(path):
+    """`rang.msv4.is_store`: the predicate `rang-core run` and `gemclean` use."""
+    from . import msv4
+
+    return msv4.is_store(path)
+
+
+def _store_digest(store):
+    digest = hashlib.sha256()
+    for top, dirs, files in os.walk(store):
+        dirs.sort()
+        for name in sorted(files):
+            p = Path(top, name)
+            try:
+                st = p.stat()
+            except FileNotFoundError:
+                continue
+            rel = p.relative_to(store).as_posix()
+            digest.update(f"{rel}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
+    return digest.hexdigest()
 
 
 def _package_env():
@@ -419,11 +446,21 @@ class Tools:
             raise ToolError(f"{what} {path} does not exist")
         return path
 
-    def _ms(self, value):
+    def _ms(self, value, store=None):
+        """A Measurement Set (`table.dat`), or an MSv4 store
+        (`rang.msv4.is_store`, as `rang-core run` and `gemclean` take one)
+        when `store` is None; otherwise `store` is why this tool refuses one."""
         ms = self._path(value, "MS")
-        if not (ms / "table.dat").is_file():
-            raise ToolError(f"{ms} is not a Measurement Set (no table.dat)")
-        return ms
+        if (ms / "table.dat").is_file():
+            return ms
+        if _is_store(ms):
+            if store is None:
+                return ms
+            raise ToolError(f"{ms} is an MSv4 store: {store}")
+        raise ToolError(
+            f"{ms} is not a Measurement Set (no table.dat) nor an MSv4 store "
+            "(no zarr.json or .zgroup)"
+        )
 
     # -- read tools --------------------------------------------------------
 
@@ -431,7 +468,11 @@ class Tools:
         """CASA listobs's record of an MS (rang.listobs, V8a), and its text."""
         from . import listobs
 
-        ms = self._ms(ms)
+        ms = self._ms(
+            ms,
+            store="listobs reads Measurement Sets only (rang.listobs needs "
+            "table.dat; a store's listobs is not built)",
+        )
         try:
             record = listobs.summary(ms)
         except (listobs.ListobsError, OSError) as exc:
@@ -773,7 +814,14 @@ class Tools:
             if not check["valid"]:
                 return {"plan": None, "refused": check}
             stages = check["stages"]
-            writes = sorted(core_pipeline.WRITES_FLAGS.intersection(stages))
+            store = _is_store(ms)
+            # On a store calibrate and image write nothing into it, flag and
+            # apply write FLAG (research/msv4-cli.md, msv4-apply.md).
+            writes = sorted(
+                (STORE_WRITES if store else core_pipeline.WRITES_FLAGS).intersection(
+                    stages
+                )
+            )
             backups = []
             if not flagversions.exists(ms, core_pipeline.ORIGINAL):
                 backups.append(core_pipeline.ORIGINAL)
@@ -790,7 +838,8 @@ class Tools:
                 ]
                 + [a for s in force for a in ("--force", s)],
                 "stages": stages,
-                "writes_ms": True,
+                "msv4_store": store,
+                "writes_ms": bool(writes) if store else True,
                 "writes_flags_in": writes,
                 "flag_versions_saved_first": backups,
                 "run_dir": str(rdir),
@@ -828,9 +877,18 @@ class Tools:
                 f"image prefix {prefix} is inside the table {inside[0]}: "
                 "images are not written into a Measurement Set"
             )
+        inside = [p for p in prefix.parents if _is_store(p)]
+        if inside:
+            raise ToolError(
+                f"image prefix {prefix} is inside the MSv4 store {inside[0]}: "
+                "images are not written into a store"
+            )
         options = [str(o) for o in options or ()]
         checked = self._gemclean_options(options)
         writes = self._gemclean_writes(options)
+        store = _is_store(ms)
+        if store:
+            self._gemclean_store(ms, writes)
         payload = {
             "ms": str(ms),
             "ms_fingerprint": _fingerprint(ms),
@@ -856,6 +914,7 @@ class Tools:
                 backups.append("rang_mcp_gemclean_<UTC time>")
             plan = {
                 "command": ["gemclean", *checked, "-name", str(prefix), str(ms)],
+                "msv4_store": store,
                 "writes_ms": writes,
                 "ms_columns": [self._model_column(options)] if writes else [],
                 "flag_versions_saved_first": backups,
@@ -911,6 +970,24 @@ class Tools:
         return out
 
     @staticmethod
+    def _gemclean_store(store, writes):
+        """gemclean reads a store and writes nothing into it
+        (research/msv4-image.md): refused here as gemclean would refuse it."""
+        from . import msv4
+
+        if writes:
+            raise ToolError(
+                f"{store} is an MSv4 store: gemclean reads a store but does not "
+                "write one (-predict and the model column update are not built "
+                "for a store); pass -no-update-model-required"
+            )
+        if not msv4.has_msv4():
+            raise ToolError(
+                f"{store} is an MSv4 store: rang.msv4 needs the extra, "
+                "pip install 'rang-core[msv4]' (Python 3.11+)"
+            )
+
+    @staticmethod
     def _gemclean_writes(options):
         """True when gemclean will write the MS: -predict, or the model update
         after imaging, which is gemclean's default."""
@@ -931,15 +1008,15 @@ class Tools:
         return "MODEL_DATA"
 
     def _backup(self, ms, extra=None):
-        """Save `rang_original` (if missing) and `extra`: the W1 rule."""
-        from . import core_writeback
+        """Save `rang_original` (if missing) and `extra`: the W1 rule. A
+        store's flags are saved by `rang.msv4_flags`, as its stages save them."""
+        from . import core_writeback, msv4_flags
 
+        writeback = msv4_flags if _is_store(ms) else core_writeback
         saved = []
-        if core_writeback.backup_flags(ms, core_writeback.DEFAULT_BACKUP):
+        if writeback.backup_flags(ms, core_writeback.DEFAULT_BACKUP):
             saved.append(core_writeback.DEFAULT_BACKUP)
-        if extra and core_writeback.backup_flags(
-            ms, extra, comment="before MCP gemclean"
-        ):
+        if extra and writeback.backup_flags(ms, extra, comment="before MCP gemclean"):
             saved.append(extra)
         return saved
 

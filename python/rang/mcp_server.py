@@ -73,7 +73,7 @@ def build(roots=(), allow_write=False, tools=None):
         """Summarise a Measurement Set as CASA's listobs does (rang.listobs,
         checked against CASA 6.7.6 with 0 differences): observation, scans,
         fields, spectral windows, sources, antennas. text=True adds the
-        listobs-style report."""
+        listobs-style report. An MSv4 store is refused (not built)."""
         return tools.listobs(ms, text)
 
     def config_defaults() -> dict[str, Any]:
@@ -88,8 +88,9 @@ def build(roots=(), allow_write=False, tools=None):
     ) -> dict[str, Any]:
         """Validate a rang-core configuration (rang-core config check): every
         schema error and refusal at once. With ms, also resolve its fields
-        against that MS and run the preflight. stages: any of flag, calibrate,
-        apply, image, selfcal (default run.stages); all_stages: every stage."""
+        against that MS (or MSv4 store) and run the preflight. stages: any of
+        flag, calibrate, apply, image, selfcal (default run.stages; a store
+        takes flag, calibrate, apply, image); all_stages: every stage."""
         return tools.config_check(config, ms, stages, all_stages)
 
     def run_status(run_dir: str | None = None, ms: str | None = None) -> dict[str, Any]:
@@ -151,7 +152,8 @@ def build(roots=(), allow_write=False, tools=None):
         MS. Without confirm, writes nothing and returns the plan and a
         single-use token (15 min); show the plan to the user and, once they
         agree, call again with confirm=<token>. Saves the flag version
-        rang_original first. Returns a job (poll run_status, job_log)."""
+        rang_original first. MS may be an MSv4 store (flag, calibrate, apply,
+        image only). Returns a job (poll run_status, job_log)."""
         return tools.run(config, ms, run_dir, force, confirm, wait_seconds)
 
     def gemclean(
@@ -164,8 +166,10 @@ def build(roots=(), allow_write=False, tools=None):
         """gemclean [options] -name NAME MS (rang's imager, WSClean's options;
         an allowlist). Writes NAME-*.fits and, unless
         -no-update-model-required, MODEL_DATA into the MS (after saving a flag
-        version). Without confirm, writes nothing and returns the plan and a
-        token; call again with confirm=<token> once the user agrees."""
+        version). An MSv4 store is read only: it needs
+        -no-update-model-required, and -predict is refused. Without confirm,
+        writes nothing and returns the plan and a token; call again with
+        confirm=<token> once the user agrees."""
         return tools.gemclean(ms, name, options, confirm, wait_seconds)
 
     register(run, write)
