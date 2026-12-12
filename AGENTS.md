@@ -59,7 +59,8 @@ instruction; contributors can skip it. Task procedures for agents are in
 - Full verification is for two things only: **releases** (the release gates,
   e.g. the UHF gate for v0.5.0) and **scientific work** (a claim that results
   get better: image or calibration quality, flagging accuracy, or a published
-  comparison with a state-of-the-art tool). These bring, before they are merged:
+  comparison with a state-of-the-art tool). These bring, before the claim is
+  recorded:
   - a proposal note in `research/` (hypothesis, data, settings, decision rule),
     committed before the code that tests it;
   - a frozen tolerance;
@@ -69,6 +70,19 @@ instruction; contributors can skip it. Task procedures for agents are in
 
   Later changes to the protocol are dated and labelled post hoc.
   `research/f3-flagger.md` is a worked example.
+- Scientific work reaches `main` in two steps (owner, 2026-12-12;
+  `research/eval-ladder.md`):
+  - **Merge on a cut.** Behind an option, off by default and byte-identical
+    off, with the note's frozen rule read on a cut that runs in an hour or
+    two. The merge makes no claim: the CHANGELOG says the option is unmeasured
+    at full size, and the option gets a row in `research/batch-list.md`.
+  - **Claim at the batch run.** A full-size run on `main`, weekly on nash,
+    compares the defaults with every listed option switched on, on a fixed
+    set. Better under the options' frozen rules: the claim is recorded and the
+    default goes to the owner. Worse: the list is bisected by halves. A change
+    in `main`'s own results since the last batch run is bisected over the
+    merges between them.
+  - No full-size arm per idea before the merge. Release gates are unchanged.
 - Everything else, including speed-ups, I/O, memory, refactors and new
   formats, merges on ordinary checks:
   - the test suite and the gain-hash gate;
