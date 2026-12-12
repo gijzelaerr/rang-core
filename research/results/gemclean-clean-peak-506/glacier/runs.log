@@ -1,0 +1,28 @@
+06:13:40 start C:/Users/gijsm/Worktrees/rang/gemclean-clean-peak-506/research/results/gemclean-clean-peak-506/glacier/run.py C:/Users/gijsm/Build/tmp/20261212-gemclean-clean-506 3
+main iquv 1 0 23.92 1967164
+main iquvr 1 0 30.02 1021444
+main ij 1 0 7.35 1620416
+branch iquv 1 0 23.97 1966980
+branch iquvr 1 0 30.4 1022912
+branch ij 1 0 7.27 1621968
+main iquv 2 0 23.97 1966540
+main iquvr 2 0 30.43 1022872
+main ij 2 0 7.25 1621600
+branch iquv 2 0 23.98 1968128
+branch iquvr 2 0 30.45 1022912
+branch ij 2 0 7.39 1621796
+main iquv 3 0 24.3 1968000
+main iquvr 3 0 30.74 1022616
+main ij 3 0 7.42 1622096
+branch iquv 3 0 24.25 1966728
+branch iquvr 3 0 30.61 1021900
+branch ij 3 0 7.36 1620300
+06:19:58 end
+06:19:58 start C:/Users/gijsm/Worktrees/rang/gemclean-clean-peak-506/research/results/gemclean-clean-peak-506/glacier/run.py C:/Users/gijsm/Build/tmp/20261212-gemclean-clean-506 1 --memory-report
+main iquv 1 0 24.28 1966492
+main iquvr 1 0 30.54 1024896
+main ij 1 0 7.32 1621740
+branch iquv 1 0 24.21 1968004
+branch iquvr 1 0 30.97 1023120
+branch ij 1 0 7.45 1621724
+06:22:05 end
