@@ -67,7 +67,10 @@ read-only from `D:\rang\outputs\stop28-20261116\data` to
 -no-reorder`, 16 entries) and `ij8` (`-channels-out 8 -join-channels -pol I
 -no-reorder`, 8 entries). Both reach the 20,000-component limit.
 Binaries: `cargo build --profile gemclean --bin gemclean` of main
-`d9c99fe2` and of the branch (`glacier/binaries.sha256`).
+`d9c99fe2` and of the branch at `5168c35e` (`glacier/binaries.sha256`).
+origin/main `5ce1c21f`, merged into the branch in `d3659d2d`, changes no file
+under `core/`, `src/` or `Cargo.*` since `d9c99fe2`, so both binaries stand
+for the merged branch and for that main.
 
 ### Probe (shared lock, `-j 4`, one run per arm)
 
@@ -85,6 +88,39 @@ rescanned, tile rescans, full scans) are equal.
 
 The minor loop is a small share of the run: the resyncs (57 in `iquv`, each
 kc FFT convolutions) and the major cycles dominate.
+
+### Variants (shared lock, second session, 2026-12-12 ~13:30-14:05)
+
+The probe compares old against new in two configurations at `-j 4`, and the
+run-level unit test compares the new code with itself across thread counts.
+`glacier/variants.py` therefore runs main's binary against the branch's on a
+smaller cut of the same MS (1024², 3 asec, 3,000 components, else as above)
+over the other paths, inside `heavy_lock.py run --slots 8 --mem 12`
+(`glacier/variants.jsonl`; 2,310 s for the 20 runs, lock wait included).
+**Every FITS (85 per IQUV run, 45 per joined I run) and every work count is
+identical in all 10 variants.** One run per arm on a shared host: the times
+are not timings.
+
+| Variant | minor main (s) | minor branch (s) |
+| --- | ---: | ---: |
+| `iquv`, `-j 1` (serial path) | 1.63 | 0.93 |
+| `iquv`, `-j 8` | 0.86 | 0.49 |
+| `ij8`, `-j 1` (serial path) | 0.63 | 0.76 |
+| `ij8`, `-j 8` | 0.54 | 0.32 |
+| `iquv`, `-patch 256`, `-j 8` (bands inside every map) | 14.11 | 6.41 |
+| `ij8`, `-patch 256`, `-j 2` | 9.45 | 7.46 |
+| `iquv`, `-auto-mask 5`, `-j 8` | 1.86 | 0.68 |
+| `ij8`, `-auto-mask 5`, `-j 8` | 0.77 | 0.42 |
+| `iquv`, `-eager-tiles`, `-j 8` (per-entry calls kept on the working map) | 1.73 | 0.75 |
+| `ij8`, `-patch 16`, `-j 8` (below `PATCH_PAR_MIN`, serial) | 0.07 | 0.12 |
+
+The two serial rows where the branch is slower (`ij8` at `-j 1`, `-patch 16`)
+are single shared runs of under a second; not judged, recorded.
+
+The call site was also read against the old one: `coef[k]` is set for every
+entry in every step (no entry is skipped), `values[k]` is the `c` the old
+loop passed, `State::buffers` has no writer but `resync`, and
+`Models::dense` is built from `pixels` and `values` only.
 
 ### Decision rule (written after the probe, before the timed runs)
 
@@ -110,6 +146,15 @@ Pending (section 5).
   2,319 s (lock wait excluded, Linux leg 119 s; the probe ran beside it):
   core tests 443 passed, root 23 passed, pytest 2,665 passed / 174 skipped,
   gain-hash gate PASS, output-hash gate PASS (win32-amd64, reference
+  `079b840a`), Linux leg clippy and 167 tests pass.
+- After the merge of origin/main `5ce1c21f` (`d3659d2d`, conflicts in
+  `CHANGELOG.md` and `research/tool-timings.md` only, both sides kept):
+  `cargo test --release --locked --lib gemclean` 120 passed, 1 ignored
+  (416 s with the build, tests 134 s); `python tools/check_all.py --quick` on
+  `5fbaa4c3` through PowerShell inside `heavy_lock.py run --slots 4 --mem 12`:
+  **PASS** in 563 s (lock wait excluded, Linux leg 112 s): core tests 443
+  passed, root 23, pytest 2,674 passed / 174 skipped / 1 xfailed, gain-hash
+  gate PASS, output-hash gate PASS (27.2 s, win32-amd64, reference
   `079b840a`), Linux leg clippy and 167 tests pass.
 - Oracle and archive gates: not run (no result change; left to the
   coordinator's merge check).
