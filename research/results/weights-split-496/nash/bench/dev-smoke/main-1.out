@@ -1,0 +1,5 @@
+dev-smoke flag: rc 0, 77.9 s
+dev-smoke calibrate: rc 0, 109.9 s
+dev-smoke apply: rc 0, 18.0 s
+dev-smoke image: rc 0, 59.4 s
+dev-smoke selfcal: rc 0, 62.7 s

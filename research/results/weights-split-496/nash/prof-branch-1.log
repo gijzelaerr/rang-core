@@ -1,0 +1,8 @@
+   Compiling rang-core v0.6.0 (/home/gijs/Worktrees/rang/weights-split-496-branch/core)
+    Finished `release` profile [optimized] target(s) in 5m 50s
+rc 0 228.2 s
+PROF weights.rs: grid_rows 4.491 finish+rank+taper 0.169 lookup(+alloc) 0.800 s
+PROF split: imaging_weights_of 5.467 s
+PROF split: groups (pool) 2.604 s
+/home/gijs/rang-data/dev-fixtures/dev-img-3k/dev-img-3k.ms: 439425 rows (CORRECTED_DATA, field 3), 1024 channels into 8 output channels, MF weighting, joined, 6.26 s read, 8.86 s weights
+wall 227.81 s
