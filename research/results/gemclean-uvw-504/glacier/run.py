@@ -5,7 +5,7 @@ on stop28's h5.ms (copied off D:), to count the uvw-sized blocks at the peak.
 
     python run.py ROOT REPS [--memory-report]
 
-ROOT holds bin/gemclean-main.exe and h5.ms; outputs go in
+ROOT holds bin/gemclean-{main,branch}.exe and h5.ms; outputs go in
 ROOT/img (or ROOT/memrep). Run inside one exclusive heavy_lock hold. Peak RSS
 is the process's PeakWorkingSetSize, read from its handle after exit (and
 PeakPagefileUsage, its peak commit); there is no /usr/bin/time on Windows.
@@ -20,7 +20,7 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-ARMS = ("main",)
+ARMS = ("main", "branch")
 COMMON = [
     "-size", "2048", "2048", "-scale", "1.5asec", "-weight", "briggs", "0.5",
     "-niter", "2000", "-mgain", "0.9", "-auto-threshold", "3",

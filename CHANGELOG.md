@@ -118,6 +118,12 @@ the release notes are the section of this file for that version.
   apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
   stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
   tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- GeMClean joined channels (issue #504): a compacted measurement frees its own uvw (`GridMeasurement::drop_uvw`, now
+  for any compacted measurement, not only a parked one); its plan holds the row coordinates the residuals read. On
+  stop28's h5.ms at 2048² every FITS is unchanged; Stokes I peak RSS falls 1,628 -> 1,584 MB (the major cycle's heap
+  1.694 -> 1.607 GB; channel 1's PSF phase, 1.649 GB, now sets the peak), wall unchanged within spread. IQUV
+  `-reorder` unchanged: its polarisation build already dropped the uvw, so the issue's two copies were not both alive
+  at its peak (one, the plan's) (cut timings on glacier, `research/results/gemclean-uvw-504/README.md`).
 - GeMClean PSF under `-reorder` (issue #503): the polarisation build's 2n PSF pass holds one w-plane's grid at a
   time instead of two (`REORDER_PSF_GRIDS_HELD = 1`, `GridMeasurement::psf_image_held`), in the plane group's tasks
   (#498), so every bit is the same; without `-reorder` it keeps two. On stop28's h5.ms at 2048² every FITS is

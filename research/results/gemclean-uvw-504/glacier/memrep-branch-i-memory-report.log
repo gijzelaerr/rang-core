@@ -1,0 +1,38 @@
+warning: -temp-dir has no effect without -reorder or a joined deconvolution
+C:\Users\gijsm\Build\tmp\20261212-gemclean-uvw-504\h5.ms: 1814400 rows (DATA, field 0), 8 channels into 2 output channels, MF weighting, joined, 0.35 s read, 0.18 s weights
+gemclean cycle 1: peak 1.9436e0, threshold 2.1737e-2, 923 components so far, 2.3 s
+gemclean cycle 2: peak 1.9498e-1, threshold 4.8827e-3, 2000 components so far, 3.9 s
+joined: 2000 components, 2 major cycles, 4 resyncs, stop Components; Q/Q0 6.6014e-3
+memory by phase (heap GB: held at the end, most during; RSS GB: at the end, peak so far; swap GB):
+  read                       held   0.220  most   0.300  rss   0.227  peak rss   0.292  swap    NaN
+  weights                    held   0.319  most   0.655  rss   0.327  peak rss   0.663  swap    NaN
+  channel 0: psf and beam    held   0.740  most   1.363  rss   0.752  peak rss   1.374  swap    NaN
+  channel 1: psf and beam    held   1.026  most   1.649  rss   1.038  peak rss   1.662  swap    NaN
+  residual: grid             held   1.231  most   1.250  rss   1.245  peak rss   1.662  swap    NaN
+  residual: grid             held   1.279  most   1.297  rss   1.293  peak rss   1.662  swap    NaN
+  cycle 1: minor             held   1.272  most   1.377  rss   1.286  peak rss   1.662  swap    NaN
+  residual: predict          held   1.581  most   1.607  rss   1.596  peak rss   1.662  swap    NaN
+  residual: grid             held   1.564  most   1.599  rss   1.579  peak rss   1.662  swap    NaN
+  residual: predict          held   1.581  most   1.607  rss   1.596  peak rss   1.662  swap    NaN
+  residual: grid             held   1.564  most   1.599  rss   1.577  peak rss   1.662  swap    NaN
+  cycle 2: minor             held   1.272  most   1.598  rss   1.285  peak rss   1.662  swap    NaN
+  residual: predict          held   1.581  most   1.607  rss   1.595  peak rss   1.662  swap    NaN
+  residual: grid             held   1.564  most   1.599  rss   1.578  peak rss   1.662  swap    NaN
+  residual: predict          held   1.581  most   1.607  rss   1.596  peak rss   1.662  swap    NaN
+  residual: grid             held   1.564  most   1.599  rss   1.578  peak rss   1.662  swap    NaN
+  clean: end                 held   1.255  most   1.598  rss   1.202  peak rss   1.662  swap    NaN
+  write                      held   0.503  most   1.255  rss   0.518  peak rss   1.662  swap    NaN
+memory by buffer (GB):
+heap at its highest: 1.648 GB, during the phase ended by "channel 1: psf and beam"; blocks of 1 MiB or more then:
+      2 x     367313408 bytes     0.735 GB
+      5 x      58060800 bytes     0.290 GB
+      1 x     134283264 bytes     0.134 GB
+      3 x      43545600 bytes     0.131 GB
+      3 x      33587208 bytes     0.101 GB
+      1 x      67108864 bytes     0.067 GB
+      1 x      67076100 bytes     0.067 GB
+      2 x      29030400 bytes     0.058 GB
+      1 x      33554432 bytes     0.034 GB
+      2 x       8405000 bytes     0.017 GB
+  smaller blocks                             0.015 GB
+wall 7.32 s
