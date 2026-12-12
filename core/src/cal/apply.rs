@@ -569,9 +569,16 @@ fn interpolate_valid(
 /// `oflag` holds) from the time-interpolated `(chan_sol, par, nf)` values.
 /// GHz abscissae; `fout` is the window's whole band, so a channel's value
 /// does not depend on the slice (issue #476).
+///
+/// The solution channel below a data channel is found by a search for the
+/// first channel of the slice and by a walk from the last one found for the
+/// others (issue #511), when the unflagged solution frequencies do not
+/// decrease; else, and with `walk` false (the reference path of the tests),
+/// by a search per channel as before. Both give the same channel.
 #[allow(clippy::too_many_arguments)]
 fn resample_freq(
     t: &Term,
+    walk: bool,
     fin: &[f64],
     fout: &[f64],
     c0: usize,
@@ -609,6 +616,9 @@ fn resample_freq(
                 .all(|(&g, &f)| (f - fin[g]).abs() <= 1e-10);
         let m = good.len();
         let (lo, hi) = (fin[good[0]], fin[good[m - 1]]);
+        // The walk counts the same channels as the search only where the
+        // search's predicate is partitioned: frequencies that do not decrease.
+        let walk = walk && good.windows(2).all(|w| fin[w[0]] <= fin[w[1]]);
         for q in 0..nf {
             y.clear();
             y.extend(good.iter().map(|&g| vals[(g * npar + p) * nf + q]));
@@ -641,14 +651,29 @@ fn resample_freq(
             // of casacore 3.7.1): `frac = (x - x1) / (x2 - x1)` in double,
             // `y1 + frac * (y2 - y1)` with the difference in float.
             let (lo_v, hi_v) = (y[0], y[m - 1]);
+            // The number of unflagged solution channels at or below the last
+            // data channel that was inside the solutions' range.
+            let mut below: Option<usize> = None;
             for (c, &x) in fout[c0..c0 + nout].iter().enumerate() {
                 let r = if x >= hi {
                     hi_v
                 } else if x <= lo {
                     lo_v
                 } else {
-                    let i = good.partition_point(|&g| fin[g] <= x) - 1;
-                    let i = i.min(m - 2);
+                    let n = match below {
+                        Some(mut n) if walk => {
+                            while n < m && fin[good[n]] <= x {
+                                n += 1;
+                            }
+                            while n > 0 && fin[good[n - 1]] > x {
+                                n -= 1;
+                            }
+                            n
+                        }
+                        _ => good.partition_point(|&g| fin[g] <= x),
+                    };
+                    below = Some(n);
+                    let i = (n - 1).min(m - 2);
                     let (x0, x1) = (fin[good[i]], fin[good[i + 1]]);
                     if t.freq_interp == Interp::Nearest {
                         // Ties to the lower channel, as casacore.
@@ -674,6 +699,7 @@ fn resample_freq(
 #[allow(clippy::too_many_arguments)]
 fn fill(
     t: &Term,
+    walk: bool,
     ant: usize,
     series_vals: &[f32],
     at: f64,
@@ -711,7 +737,7 @@ fn fill(
     let mut ff = vec![false; nout * t.npar];
     let (mut good, mut y) = (Vec::new(), Vec::new());
     resample_freq(
-        t, fin_ghz, fout_ghz, c0, &tv, &tf, nf, &mut good, &mut y, &mut fv, &mut ff,
+        t, walk, fin_ghz, fout_ghz, c0, &tv, &tf, nf, &mut good, &mut y, &mut fv, &mut ff,
     );
     let npar = t.npar;
     for (c, r) in out.iter_mut().enumerate() {
@@ -840,7 +866,9 @@ impl Table {
         recs.par_chunks_mut(width)
             .zip(reps.par_iter())
             .for_each(|(out, &(a, at))| {
-                fill(t, a, &ser[a], at, &fin_ghz, fout_ghz, first, k_ref_ghz, out)
+                fill(
+                    t, true, a, &ser[a], at, &fin_ghz, fout_ghz, first, k_ref_ghz, out,
+                )
             });
         Table {
             recs,
@@ -903,103 +931,110 @@ fn run(
         .par_chunks_mut(8 * nchan.max(1))
         .zip(out_flags.par_chunks_mut(4 * nchan.max(1)))
         .enumerate()
-        .for_each(|(r, (od, of))| {
-            let p1 = pair[chunk.antenna1[r] as usize * ntime + tindex[r]];
-            let p2 = pair[chunk.antenna2[r] as usize * ntime + tindex[r]];
-            // Each term's first Rec of both antennas in this row, and the
-            // step per channel (0 for a channel-invariant term).
-            let at: Vec<(usize, usize, usize)> = tables
-                .iter()
-                .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step))
-                .collect();
-            for c in 0..nchan {
-                let cell = r * nchan + c;
-                let mut v: [C; 4] = std::array::from_fn(|k| {
-                    C::new(
-                        f64::from(chunk.data[8 * cell + 2 * k]),
-                        f64::from(chunk.data[8 * cell + 2 * k + 1]),
-                    )
-                });
-                let mut f: [bool; 4] = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
-                // Flags, in VisCal (correct) order for both directions, so
-                // that corrupt and correct flag the same cells.
-                let get = |k: usize| {
-                    let (bp, bq, step) = at[k];
-                    (tables[k].recs[bp + c * step], tables[k].recs[bq + c * step])
-                };
-                let mut flag_term = |k: usize, kind: Kind| {
-                    let (gp, gq) = get(k);
-                    if kind == Kind::Df {
-                        // `JonesGenLin::flagRight` then `flagLeft`
-                        // (`Jones.cc`): a cross hand is flagged by a bad
-                        // leakage it uses or by a flagged parallel hand,
-                        // input flags included; Df never flags XX or YY.
-                        f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
-                        f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
-                    } else {
-                        for (k, &(a, b)) in POLS.iter().enumerate() {
-                            f[k] |= gp.f[a] || gq.f[b];
-                        }
-                    }
-                };
-                if direction == Direction::Correct {
-                    for (k, &kind) in kinds.iter().enumerate() {
-                        flag_term(k, kind);
-                    }
-                } else {
-                    for (k, &kind) in kinds.iter().enumerate().rev() {
-                        flag_term(k, kind);
-                    }
-                }
-                for (k, &kind) in kinds.iter().enumerate() {
-                    let (gp, gq) = get(k);
-                    if kind == Kind::Df {
-                        // `JonesGenLin::setMatByOk` after `invert`: when either
-                        // leakage of an antenna is bad, both inverted elements
-                        // become 1, which is d = -1 in this formula.
-                        let leak = |r: &Rec| {
-                            if r.f[0] || r.f[1] {
-                                [C::new(-1.0, 0.0); 2]
-                            } else {
-                                r.v
-                            }
-                        };
-                        let (dp, dq) = (leak(&gp), leak(&gq));
-                        let (xx, yy) = (v[0], v[3]);
-                        let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
-                        let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
-                        if direction == Direction::Correct {
-                            v[1] = v[1].sub(dxy);
-                            v[2] = v[2].sub(dyx);
+        // One list per rayon job, refilled for every row (issue #511).
+        .for_each_init(
+            Vec::new,
+            |at: &mut Vec<(usize, usize, usize)>, (r, (od, of))| {
+                let p1 = pair[chunk.antenna1[r] as usize * ntime + tindex[r]];
+                let p2 = pair[chunk.antenna2[r] as usize * ntime + tindex[r]];
+                // Each term's first Rec of both antennas in this row, and the
+                // step per channel (0 for a channel-invariant term).
+                at.clear();
+                at.extend(
+                    tables
+                        .iter()
+                        .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step)),
+                );
+                let at = &*at;
+                for c in 0..nchan {
+                    let cell = r * nchan + c;
+                    let mut v: [C; 4] = std::array::from_fn(|k| {
+                        C::new(
+                            f64::from(chunk.data[8 * cell + 2 * k]),
+                            f64::from(chunk.data[8 * cell + 2 * k + 1]),
+                        )
+                    });
+                    let mut f: [bool; 4] = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
+                    // Flags, in VisCal (correct) order for both directions, so
+                    // that corrupt and correct flag the same cells.
+                    let get = |k: usize| {
+                        let (bp, bq, step) = at[k];
+                        (tables[k].recs[bp + c * step], tables[k].recs[bq + c * step])
+                    };
+                    let mut flag_term = |k: usize, kind: Kind| {
+                        let (gp, gq) = get(k);
+                        if kind == Kind::Df {
+                            // `JonesGenLin::flagRight` then `flagLeft`
+                            // (`Jones.cc`): a cross hand is flagged by a bad
+                            // leakage it uses or by a flagged parallel hand,
+                            // input flags included; Df never flags XX or YY.
+                            f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
+                            f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
                         } else {
-                            v[1] = v[1].add(dxy);
-                            v[2] = v[2].add(dyx);
+                            for (k, &(a, b)) in POLS.iter().enumerate() {
+                                f[k] |= gp.f[a] || gq.f[b];
+                            }
                         }
-                        continue;
+                    };
+                    if direction == Direction::Correct {
+                        for (k, &kind) in kinds.iter().enumerate() {
+                            flag_term(k, kind);
+                        }
+                    } else {
+                        for (k, &kind) in kinds.iter().enumerate().rev() {
+                            flag_term(k, kind);
+                        }
                     }
-                    for (k, &(a, b)) in POLS.iter().enumerate() {
-                        // `JonesDiag::setMatByOk`: a bad receptor is 1 on its
-                        // own side only; the other side is still applied, as
-                        // CASA writes it (task C4b, research/c4b-apply-ms.md).
-                        if gp.f[a] && gq.f[b] {
+                    for (k, &kind) in kinds.iter().enumerate() {
+                        let (gp, gq) = get(k);
+                        if kind == Kind::Df {
+                            // `JonesGenLin::setMatByOk` after `invert`: when either
+                            // leakage of an antenna is bad, both inverted elements
+                            // become 1, which is d = -1 in this formula.
+                            let leak = |r: &Rec| {
+                                if r.f[0] || r.f[1] {
+                                    [C::new(-1.0, 0.0); 2]
+                                } else {
+                                    r.v
+                                }
+                            };
+                            let (dp, dq) = (leak(&gp), leak(&gq));
+                            let (xx, yy) = (v[0], v[3]);
+                            let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
+                            let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
+                            if direction == Direction::Correct {
+                                v[1] = v[1].sub(dxy);
+                                v[2] = v[2].sub(dyx);
+                            } else {
+                                v[1] = v[1].add(dxy);
+                                v[2] = v[2].add(dyx);
+                            }
                             continue;
                         }
-                        let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
-                        let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
-                        let g = ga.mul(gb.conj());
-                        v[k] = match direction {
-                            Direction::Correct => v[k].div(g),
-                            Direction::Corrupt => v[k].mul(g),
-                        };
+                        for (k, &(a, b)) in POLS.iter().enumerate() {
+                            // `JonesDiag::setMatByOk`: a bad receptor is 1 on its
+                            // own side only; the other side is still applied, as
+                            // CASA writes it (task C4b, research/c4b-apply-ms.md).
+                            if gp.f[a] && gq.f[b] {
+                                continue;
+                            }
+                            let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
+                            let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
+                            let g = ga.mul(gb.conj());
+                            v[k] = match direction {
+                                Direction::Correct => v[k].div(g),
+                                Direction::Corrupt => v[k].mul(g),
+                            };
+                        }
+                    }
+                    for k in 0..4 {
+                        od[8 * c + 2 * k] = v[k].re as f32;
+                        od[8 * c + 2 * k + 1] = v[k].im as f32;
+                        of[4 * c + k] = u8::from(f[k]);
                     }
                 }
-                for k in 0..4 {
-                    od[8 * c + 2 * k] = v[k].re as f32;
-                    od[8 * c + 2 * k + 1] = v[k].im as f32;
-                    of[4 * c + k] = u8::from(f[k]);
-                }
-            }
-        });
+            },
+        );
 }
 
 /// One term's CASA `calcWtScale` at one (antenna, time), per receptor (task
@@ -2518,7 +2553,9 @@ mod tests {
                     .par_chunks_mut(nband.max(1))
                     .zip(pairs.par_iter())
                     .for_each(|(out, &(a, at))| {
-                        fill(t, a, &ser[a], at, &fin_ghz, &fout_ghz, 0, k_ref_ghz, out)
+                        fill(
+                            t, false, a, &ser[a], at, &fin_ghz, &fout_ghz, 0, k_ref_ghz, out,
+                        )
                     });
                 table
             })
@@ -2810,6 +2847,112 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Issue #511: the walk from the last solution channel found against the
+    /// search per channel, bit for bit, on the resampled values and flags:
+    /// both interpolations, phase and float parameters, one and two
+    /// parameters, 1 to 200 solution channels with none, some and most
+    /// flagged, solution frequencies between the data's, on them (ties),
+    /// repeated, descending and unordered (the last two fall back to the
+    /// search), data channels ascending, descending and unordered, the whole
+    /// band and windows of it.
+    #[test]
+    fn walk_equals_search_bit_for_bit() {
+        let mut rng = Rng(511);
+        let nband = 96;
+        let up: Vec<f64> = (0..nband).map(|c| 1.0 + c as f64 / nband as f64).collect();
+        let down: Vec<f64> = up.iter().rev().copied().collect();
+        let mut mixed = up.clone();
+        for i in (1..nband).rev() {
+            let j = ((rng.next().abs() * (i + 1) as f64) as usize).min(i);
+            mixed.swap(i, j);
+        }
+        let fouts = [up.clone(), down, mixed];
+        let windows = [(0, nband), (37, 23), (0, 5), (nband - 6, 6), (50, 1)];
+        let (mut compared, mut walked) = (0usize, 0usize);
+        for kind in [Kind::G, Kind::T, Kind::K] {
+            let npar = kind.npar();
+            let nf = if kind.float_param() { 1 } else { 2 };
+            for nsol in [1usize, 2, 3, 16, 96, 200] {
+                // Solution frequencies: between the data's and beyond both
+                // ends, on the data's (exact ties), with repeats, descending,
+                // unordered.
+                let spread: Vec<f64> = (0..nsol)
+                    .map(|c| 0.97 + 1.06 * (c as f64 + 0.37) / nsol as f64)
+                    .collect();
+                let ties: Vec<f64> = (0..nsol)
+                    .map(|c| up[(c * nband / nsol).min(nband - 1)])
+                    .collect();
+                let repeats: Vec<f64> = (0..nsol).map(|c| spread[c - c % 2]).collect();
+                let reversed: Vec<f64> = spread.iter().rev().copied().collect();
+                let mut unordered = spread.clone();
+                unordered.swap(0, nsol - 1);
+                for (which, fin) in [spread, ties, repeats, reversed, unordered]
+                    .into_iter()
+                    .enumerate()
+                {
+                    for flagged in [0.0, 0.25, 0.9] {
+                        let vals: Vec<f32> = (0..nsol * npar * nf)
+                            .map(|i| {
+                                if nf == 2 && i % 2 == 1 {
+                                    (3.1 * rng.next()) as f32
+                                } else {
+                                    (1.0 + 0.5 * rng.next()) as f32
+                                }
+                            })
+                            .collect();
+                        let flags: Vec<bool> = (0..nsol * npar)
+                            .map(|_| rng.next().abs() < flagged)
+                            .collect();
+                        for freq_interp in [Interp::Linear, Interp::Nearest] {
+                            let o = Owned {
+                                kind,
+                                time_interp: Interp::Linear,
+                                freq_interp,
+                                slot_start: vec![0],
+                                slot_time: Vec::new(),
+                                nchan_sol: nsol,
+                                params: Vec::new(),
+                                flags: Vec::new(),
+                                sol_freq: fin.iter().map(|f| f * 1e9).collect(),
+                            };
+                            let t = o.term();
+                            for (order, fout) in fouts.iter().enumerate() {
+                                for (c0, nout) in windows {
+                                    let both: Vec<(Vec<f32>, Vec<bool>)> = [false, true]
+                                        .into_iter()
+                                        .map(|walk| {
+                                            let mut out = vec![f32::NAN; nout * npar * nf];
+                                            let mut oflag = vec![false; nout * npar];
+                                            let (mut good, mut y) = (Vec::new(), Vec::new());
+                                            resample_freq(
+                                                &t, walk, &fin, fout, c0, &vals, &flags, nf,
+                                                &mut good, &mut y, &mut out, &mut oflag,
+                                            );
+                                            (out, oflag)
+                                        })
+                                        .collect();
+                                    assert!(
+                                        same_bits(&both[0].0, &both[1].0),
+                                        "{kind:?}, {nsol} solution channels (set {which}), \
+                                         {flagged} flagged, {freq_interp:?}, data order {order}, \
+                                         window {c0}+{nout}"
+                                    );
+                                    assert_eq!(both[0].1, both[1].1);
+                                    compared += 1;
+                                    // The walk is taken with ordered solution
+                                    // frequencies and two channels or more.
+                                    walked += usize::from(which < 3 && nsol > 2 && nout > 1);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(compared, 3 * 6 * 5 * 3 * 2 * 3 * 5);
+        assert!(walked > 1000);
     }
 
     /// Issue #476: what the compact tables hold. A channel-invariant term has
