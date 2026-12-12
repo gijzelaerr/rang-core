@@ -5,17 +5,22 @@ against its control, paired over noise seeds.
 
     python tools/scorecard.py generate ROOT --seed 1
     python tools/scorecard.py control  ROOT --seed 1
+    python tools/scorecard.py truthcal ROOT --seed 1
     python tools/scorecard.py arm      ROOT --seed 1 --arm I1
     python tools/scorecard.py read     ROOT [--arms I1 I4 ...]
 
 `generate` writes the fixture `a1-mid` (A1's full design, every scan cut to
 its first 8 integrations) for one noise seed into ROOT/s<seed>/gen. `control`
 copies it to ROOT/s<seed>/work and runs flag, calibrate, apply and image with
-the configuration of `base_config`, scoring flag and image. `arm` reruns one
-stage with the arm's settings from the control's state before that stage:
+the configuration of `base_config`, scoring flag and image. `truthcal`
+(amendment A1) copies the control's MS to ROOT/s<seed>/workT, replaces the
+target's CORRECTED_DATA by DATA corrected with the true Jones terms, and
+images it with the control's settings: `controlT`, the base of the image
+arms, so that an image arm is not scored through the chain's calibration
+error. `arm` reruns one stage with the arm's settings:
 
 - a flag arm on a fresh copy of the generated MS (removed afterwards);
-- an image arm in the control's run directory under its own file prefix;
+- an image arm in workT's run directory under its own file prefix;
 - a selfcal arm on a copy of the control's work directory at the same path
   (a run directory refuses another MS), put back afterwards.
 
@@ -77,6 +82,8 @@ MEASURES = {
 MEASURES["selfcal"] = MEASURES["image"]
 POINT_SIGMA = 50.0  # B: point components above this many control sigma
 POINT_CLEAR_ARCSEC = 60.0  # ... and this far from any Gaussian component
+# Amendment A1: image arms and their base run on truth-calibrated data.
+IMAGE_BASE = "controlT"
 SELFCAL_SP2 = {"rounds": 2, "terms": [{"type": "Sp"}, {"type": "Sp"}]}
 # name: stage, base (the arm it is paired with), settings (dotted keys; a
 # value starting with "@" is a file made by `prepare`), label (the recorded
@@ -84,28 +91,28 @@ SELFCAL_SP2 = {"rounds": 2, "terms": [{"type": "Sp"}, {"type": "Sp"}]}
 ARMS = {
     "K1": {
         "stage": "image",
-        "base": "control",
+        "base": IMAGE_BASE,
         "set": {"image.nmiter": 1},
         "label": "negative (first principles)",
         "group": "development",
     },
     "I1": {
         "stage": "image",
-        "base": "control",
+        "base": IMAGE_BASE,
         "set": {"image.extra_args": ["-multiscale-double"]},
         "label": "neutral",
         "group": "development",
     },
     "I4": {
         "stage": "image",
-        "base": "control",
+        "base": IMAGE_BASE,
         "set": {"image.auto_mask": 4.0, "image.extra_args": ["-no-negative"]},
         "label": "negative",
         "group": "development",
     },
     "I3": {
         "stage": "image",
-        "base": "control",
+        "base": IMAGE_BASE,
         "set": {"image.auto_mask": None, "image.fits_mask": "@mask4"},
         "label": "negative",
         "group": "held-out",
@@ -457,8 +464,11 @@ def call(cmd, log, env=None):
     return rc, time.perf_counter() - started
 
 
-def run_stage(stage, config, ms, threads, log):
+def run_stage(stage, config, ms, threads, log, force=False):
+    """`force`: rerun a stage that finished with another configuration (an
+    image arm in the control's run directory)."""
     cmd = [sys.executable, "-m", "rang.core_cli", stage, config, ms]
+    cmd += ["--force"] if force else []
     return call(cmd, log, stage_env(threads))
 
 
@@ -473,17 +483,26 @@ def run_dir(ms):
     return ms.with_name(ms.name + ".rang-run")
 
 
+def keep_products(root, seed, arm, folder, name):
+    """Copy an image's files (prefix `name`) to ROOT/s<seed>/products/<arm>:
+    the next forced image in the same run directory may remove them."""
+    keep = seed_dir(root, seed) / "products" / arm
+    if keep.exists():
+        shutil.rmtree(keep)
+    keep.mkdir(parents=True)
+    for path in folder.glob(f"{name}-*"):
+        if path.is_file():
+            shutil.copy2(path, keep / path.name)
+    return keep
+
+
 def truth_of(root, seed):
     """(truth, channel frequencies, the RFI mask's path) of a seed. The
     generator writes no truth files for a subset of integrations, so the sky
     comes from the design itself (rang.simtruth.target_sky)."""
-    import dataclasses
-
     from rang import simtruth
 
-    names = ("jones", "sky", "rfi", "noise")
-    seeds = dict(zip(names, (*FIXED_SEEDS, NOISE_SEEDS[seed]), strict=True))
-    design = dataclasses.replace(simtruth.design("full"), seeds=seeds)
+    design = design_of(seed)
     truth = {"target_components": simtruth.target_sky(design)}
     mask = min((seed_dir(root, seed) / "gen").glob("*.rfi_mask.npz"))
     return truth, np.array(design.freq), mask
@@ -539,19 +558,113 @@ def cmd_control(args):
         if stage == "flag":
             record["flag"] = flag_score(ms, mask)
     weights = channel_weights(ms)
-    folder = run_dir(ms) / "image" / TARGET
+    folder = keep_products(
+        args.root, args.seed, "control", run_dir(ms) / "image" / TARGET, "control"
+    )
     record["image"] = image_score(folder, "control", truth, freq, weights)
     print(json.dumps({k: record[k] for k in ("flag", "image")}, indent=1))
     save_score(args.root, args.seed, "control", record)
     return 0
 
 
+def design_of(seed):
+    import dataclasses
+
+    from rang import simtruth
+
+    names = ("jones", "sky", "rfi", "noise")
+    seeds = dict(zip(names, (*FIXED_SEEDS, NOISE_SEEDS[seed]), strict=True))
+    return dataclasses.replace(simtruth.design("full"), seeds=seeds)
+
+
+def truth_calibrate(ms, mask_path, seed):
+    """Overwrite the target's CORRECTED_DATA with DATA corrected by the true
+    Jones terms (rang.simtruth.correct, to the sky frame), one integration at
+    a time; flags and weights stay. Returns the number of rows written."""
+    from rang import core_ms, core_ms_write
+    from rang import simtruth as st
+
+    d = design_of(seed)
+    times, scans, fields, within = st.schedule(d)
+    _, q, _ = st.geometry(d, times, fields)
+    jones = st.jones(d, times, scans, fields, within)
+    with np.load(mask_path) as z:
+        tindex = np.array(z["row_tindex"], dtype=np.int64)
+    with core_ms.open_table(str(ms / "FIELD")) as t:
+        target = [str(n) for n in t.getcol("NAME")].index(TARGET)
+    with core_ms.open_table(str(ms)) as t:
+        a1 = np.array(t.getcol("ANTENNA1"), dtype=np.int64)
+        a2 = np.array(t.getcol("ANTENNA2"), dtype=np.int64)
+        on_target = t.getcol("FIELD_ID") == target
+        # Runs of rows of one integration on the target.
+        edges = np.flatnonzero(np.diff(tindex)) + 1
+        runs = [
+            (int(a), int(b))
+            for a, b in zip([0, *edges], [*edges, len(tindex)], strict=True)
+            if on_target[a]
+        ]
+        blocks = [(a, b, t.getcol("DATA", startrow=a, nrow=b - a)) for a, b in runs]
+    written = 0
+    out = core_ms_write.open_table(str(ms), readonly=False)
+    try:
+        for a, b, data in blocks:
+            rows = st.Rows(tindex[a:b], a1[a:b], a2[a:b])
+            fixed = st.correct(data, jones, d, rows, q, parang=True)
+            out.putcol("CORRECTED_DATA", fixed.astype(np.complex64), startrow=a)
+            written += b - a
+    finally:
+        out.close()
+    return written
+
+
+def cmd_truthcal(args):
+    """Amendment A1: ROOT/s<seed>/workT, a copy of the control's MS whose
+    target CORRECTED_DATA is truth-calibrated, and its image `controlT`."""
+    base = seed_dir(args.root, args.seed)
+    work_t = base / "workT"
+    if work_t.exists():
+        raise SystemExit(f"{work_t} exists: remove it to rerun")
+    truth, freq, mask = truth_of(args.root, args.seed)
+    source = the_ms(base / "work")
+    work_t.mkdir()
+    started = time.perf_counter()
+    shutil.copytree(source, work_t / source.name)
+    ms = work_t / source.name
+    seconds = {"copy": time.perf_counter() - started}
+    started = time.perf_counter()
+    rows = truth_calibrate(ms, mask, args.seed)
+    seconds["truth_calibrate"] = time.perf_counter() - started
+    record = {"arm": IMAGE_BASE, "seed": args.seed, "seconds": seconds, "rows": rows}
+    config = write_config(
+        work_t, arm_config(IMAGE_BASE, work_t, ms, args.threads), f"{IMAGE_BASE}.yaml"
+    )
+    rc, seconds["image"] = run_stage(
+        "image", config, ms, args.threads, work_t / f"{IMAGE_BASE}-image.log"
+    )
+    for key, value in seconds.items():
+        print(f"{IMAGE_BASE} s{args.seed} {key}: {value:.0f} s")
+    if rc:
+        record["failed"] = f"image exited {rc}"
+        print(record["failed"])
+    else:
+        folder = keep_products(
+            args.root, args.seed, IMAGE_BASE, run_dir(ms) / "image" / TARGET, IMAGE_BASE
+        )
+        record["image"] = image_score(
+            folder, IMAGE_BASE, truth, freq, channel_weights(ms)
+        )
+        print(json.dumps(record["image"], indent=1))
+    save_score(args.root, args.seed, IMAGE_BASE, record)
+    return 1 if rc else 0
+
+
 def prepare(value, work, ms):
-    """The file behind an "@" setting, made from the control's image."""
+    """The file behind an "@" setting, made from the image arms' base."""
     if value == "@mask4":
         mask = work / "mask4.fits"
         if not mask.is_file():
-            restored = image_products(run_dir(ms) / "image" / TARGET, "control")[0]
+            folder = work.parent / "products" / IMAGE_BASE
+            restored = image_products(folder, IMAGE_BASE)[0]
             cmd = [sys.executable, "-m", "rang.core_cli", "mask", restored]
             cmd += ["-t", "4", "-o", mask]
             rc, _ = call(cmd, work / "mask4.log")
@@ -563,24 +676,27 @@ def prepare(value, work, ms):
 
 def arm_config(arm, work, ms, threads):
     config = base_config(threads)
-    for key, value in ARMS[arm]["set"].items():
+    for key, value in ARMS.get(arm, {"set": {}})["set"].items():
         if isinstance(value, str) and value.startswith("@"):
             value = prepare(value, work, ms)
         set_dotted(config, key, copy.deepcopy(value))
     config["image"]["name"] = arm
+    if arm == IMAGE_BASE or ARMS[arm]["stage"] == "image":
+        config["image"]["column"] = "CORRECTED_DATA"
     return config
 
 
 def cmd_arm(args):
     arm, spec = args.arm, ARMS[args.arm]
     base = seed_dir(args.root, args.seed)
-    work = base / "work"
+    stage = spec["stage"]
+    work = base / ("workT" if stage == "image" else "work")
     ms = the_ms(work)
     truth, freq, mask = truth_of(args.root, args.seed)
-    control = load_score(args.root, args.seed, "control")
+    reference = IMAGE_BASE if stage == "image" else "control"
+    control = load_score(args.root, args.seed, reference)
     if control is None or "failed" in control:
-        raise SystemExit(f"no usable control score for seed {args.seed}")
-    stage = spec["stage"]
+        raise SystemExit(f"no usable {reference} score for seed {args.seed}")
     record = {"arm": arm, "seed": args.seed, "stage": stage, "seconds": {}}
     seconds = record["seconds"]
     if stage == "flag":
@@ -610,13 +726,16 @@ def cmd_arm(args):
             work, arm_config(arm, work, ms, args.threads), f"{arm}.yaml"
         )
         rc, seconds["image"] = run_stage(
-            "image", config, ms, args.threads, work / f"{arm}-image.log"
+            "image", config, ms, args.threads, work / f"{arm}-image.log", force=True
         )
         if rc:
             record["failed"] = f"image exited {rc}"
         else:
+            folder = keep_products(
+                args.root, args.seed, arm, run_dir(ms) / "image" / TARGET, arm
+            )
             record["image"] = image_score(
-                run_dir(ms) / "image" / TARGET,
+                folder,
                 arm,
                 truth,
                 freq,
@@ -717,7 +836,7 @@ def cmd_read(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("generate", "control", "arm", "read"):
+    for name in ("generate", "control", "truthcal", "arm", "read"):
         p = sub.add_parser(name)
         p.add_argument("root", type=Path)
         if name != "read":
@@ -735,6 +854,7 @@ def main(argv=None):
     command = {
         "generate": cmd_generate,
         "control": cmd_control,
+        "truthcal": cmd_truthcal,
         "arm": cmd_arm,
         "read": cmd_read,
     }[args.command]

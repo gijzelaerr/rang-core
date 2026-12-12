@@ -134,4 +134,5 @@ def test_relative_and_absolute_differences():
 def test_every_arm_names_a_known_base_and_stage():
     for name, arm in scorecard.ARMS.items():
         assert arm["stage"] in scorecard.MEASURES, name
-        assert arm["base"] in (None, "control", *scorecard.ARMS), name
+        bases = (None, "control", scorecard.IMAGE_BASE, *scorecard.ARMS)
+        assert arm["base"] in bases, name
