@@ -17,7 +17,8 @@ Both ideas are from Antigravity's audit (`outputs/agent-mail/from-antigravity.md
 3 interleaved runs per arm). The DFT stage halves (70.8 -> 36.4 s); the
 grid-edge count goes from about 9 s to 0.3 s per run. Peak RSS is unchanged
 in both configurations (null: the peak is not the removed array). Without
-`--channels-out` nothing changes (the code path is the old one).
+`--channels-out` the DFT path is the old one and unchanged; the grid-edge
+count is faster in every snapshot run, with or without it.
 
 ## 1. The audit's claims, checked before any code
 
@@ -79,7 +80,10 @@ positions.csv --field 3 --no-model --channels-out 16`, 32 positions within
 weights (the default). Arms: base `9d766f5e` (extension SHA-256
 `d82e10f3...`), branch `58a058e8` (`a2c56469...`), each built in its own
 worktree venv (`nash/build_arm.sh`). One untimed warm-up, then base, branch
-three times per configuration (`nash/time_arms.sh`). Wall and peak RSS by
+three times per configuration (`nash/time_arms.sh`; the copy committed in
+`58a058e8` still had `--field 0` and a third configuration, the one run is
+the copy of `d1e74b3e`). `nash/compare.py` was reformatted by `ruff format`
+after the run (run copy SHA-256 `9b9bbb75...`); its logic is unchanged. Wall and peak RSS by
 `/usr/bin/time -v`; stage seconds from `lightcurve.json`.
 
 | Configuration | Arm | Wall s (3 runs) | Median | `dft` s | `read` s | `image` s | Rest s | Peak RSS |
@@ -97,12 +101,14 @@ has no timer of its own and is the only step of the loop outside the three.
 - `dyn`: wall -35.7 %, `dft` -48.6 % (1.95x).
 - `img`: wall -24.7 %; of the 37.7 s, 28.9 s is the DFT and 8.7 s the
   grid-edge count (0.6 s per interval of 29,295 rows before, 0.02 s after).
-- **Peak RSS: no change** in either configuration. In `img` the peak is set
-  elsewhere in the interval (read and gridder arrays); the 480 MB array was
-  allocated after them and below the peak. The saving is time, and memory
-  only where `outside_grid` was the largest allocation.
-- Not measured: `--weights ms`, Stokes V, other thread counts, a run without
-  `--channels-out` (same code as before on that path).
+- **Peak RSS: no change** in either configuration (measured). Why is
+  reasoned from the code, not measured: in `img` the peak is presumably set
+  by the read (four correlations) or the gridder's arrays of the interval,
+  and the 480 MB array, allocated after them, stayed below it. The saving is time, and
+  memory only where `outside_grid` was the largest allocation.
+- Not measured: `--weights ms`, Stokes V, other thread counts, and a run
+  without `--channels-out` (its DFT is the old code; with snapshots it gains
+  the grid-edge count only).
 
 ## 5. For the coordinator
 
