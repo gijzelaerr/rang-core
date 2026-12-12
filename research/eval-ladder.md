@@ -156,6 +156,31 @@ I2's control is I3's arm (the fixed mask without `-fits-mask-scales`), as in `ma
 Under N nothing ships but this note, the tool as a research script, and the rule change of
 section 3, which does not depend on the scorecard.
 
+## Amendment A1 (2026-12-12, post hoc)
+
+Written after the control and the development arms K1, I1 and I4 on seed 1 were read, before the
+other seeds and before any held-out arm. It is the one amendment section 8 allows.
+
+Seen on seed 1 (glacier, 4 shared slots; cut timings: generate 62 s, control chain 220 s, an
+image arm 23-92 s):
+
+- control image: residual sigma 112 µJy, E 139 µJy, median point flux 0.904 of truth at the peak
+  pixel and 0.943 by a beam fit at the true position, deepest negative -66 sigma;
+- K1 killed (E +67 %), I1 no change (E +2e-6), **I4 no change (E +0.9 %), a misreading**: its
+  model holds 3.79 Jy against the control's 2.93 Jy and the truth's 3.33 Jy, and nothing diverges.
+
+Cause, as far as seen: the image stage was not isolated. Section 6 gave image arms the control's
+applied data, which carry the chain's calibration error (the truth's target-only term S is not
+solved by the tutorial's chain; 6 % of the point flux is missing), so E is mostly calibration
+artefacts common to arm and control.
+
+Change: image arms and their base run on the target's **truth-calibrated** data.
+`CORRECTED_DATA` of the target is `rang.simtruth.correct(DATA)` with the true Jones terms, on a
+copy of the control's MS that keeps the control's flags; the base of K1, I1, I4 and I3 is the
+image of that copy with the control's image settings (`controlT`), which also gives I3's mask
+and B's sigma. Flag and selfcal arms are unchanged: they start from the pipeline's own state.
+Measures, tolerances, arms and the decision rule are unchanged.
+
 ## 10. Measured result
 
 (none yet)
