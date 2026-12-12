@@ -350,7 +350,7 @@ def run_arm(folder):
             record["failed"] = f"{stage} exited {rc}"
             break
     if "failed" not in record:
-        record["hashes"] = tool("dev_bench").tree_hashes(run_dir)
+        record["hashes"] = stage_hashes(run_dir, entry["stages"], folder)
         if entry["score"] == "a1-truth":
             record["weights"] = [
                 float(w) for w in tool("scorecard").channel_weights(ms)
@@ -360,6 +360,34 @@ def run_arm(folder):
     record["seconds"] = time.time() - started
     write_json(folder / "arm.json", record)
     return 1 if "failed" in record else 0
+
+
+def stage_hashes(run_dir, stages, folder):
+    """SHA-256 of every file the stages wrote in the run directory, as
+    tools/dev_bench.py hashes them: logs left out, JSON without its times,
+    hosts and versions and with the arm's folder written as `<out>`. The
+    receipts (time-stamped names) and the resolved configuration (paths)
+    are outside the stage directories and are not hashed."""
+    bench, hashes = tool("dev_bench"), {}
+    outs = {str(folder), Path(folder).as_posix()}
+    for stage in stages:
+        for name, digest in bench.tree_hashes(Path(run_dir) / stage).items():
+            path = Path(run_dir) / stage / name
+            if path.suffix == ".json":
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for out in outs:
+                    text = text.replace(out, "<out>").replace(
+                        json.dumps(out)[1:-1], "<out>"
+                    )
+                try:
+                    stable = bench._stable(json.loads(text))
+                    digest = hashlib.sha256(
+                        json.dumps(stable, sort_keys=True).encode()
+                    ).hexdigest()
+                except ValueError:
+                    pass
+            hashes[f"{stage}/{name}"] = digest
+    return hashes
 
 
 def prefix_of(root, entry, arm):

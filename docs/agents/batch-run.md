@@ -14,6 +14,9 @@ note's frozen rule, by the session that owns the note.
 - The venv and extension of the commit under test, in its own worktree (on
   nash the main checkout moves with every push). The runner uses the Python
   it runs under for every stage.
+  Never the main checkout's venv: on nash it moves under the run, and on
+  Windows a running stage holds `_core.pyd` open, so the coordinator's check
+  cannot rebuild it.
 - The set file of the host: the entries the options are read on (fields in
   the docstring of `tools/batch_run.py`). The fixed set is an owner decision
   (`research/batch-run.md` section 5).

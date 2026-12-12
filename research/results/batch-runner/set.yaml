@@ -1,0 +1,13 @@
+# Validation of tools/batch_run.py (research/batch-run.md section 6):
+# a1-mid seed 1, truth-calibrated target, the image stage only.
+entries:
+  - name: a1-mid-image
+    ms: D:/rang/outputs/batch-runner-20261212/s1/workT/a1-full.ms
+    config: config.yaml
+    files: [strategy.yaml]
+    stages: [image]
+    image: image/SIM-TARGET/controlT
+    score: a1-truth
+    seed: 1
+    slots: 4
+    mem: 16

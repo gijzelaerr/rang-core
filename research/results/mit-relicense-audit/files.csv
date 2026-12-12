@@ -828,8 +828,8 @@ research/results/multiscale-mask-scale-skip/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-scale-skip/empty.py,49,a,-,-,-,0,-,-
 research/results/multiscale-mask-scale-skip/nash.sh,40,a,-,-,-,0,-,-
 research/results/multiscale-mask-scale-skip/s3.sh,66,a,-,-,-,0,-,-
-tools/batch_run.py,813,a,-,-,-,0,-,-
+tools/batch_run.py,844,a,-,-,-,0,-,-
 tools/image_terms.py,236,a,-,-,-,0,-,-
 tools/dev_img_cut.py,308,a,-,-,-,0,-,-
-tests/test_batch_run.py,292,a,-,-,-,0,-,-
+tests/test_batch_run.py,318,a,-,-,-,0,-,-
 tests/test_dev_img_cut.py,69,a,-,-,-,0,-,-

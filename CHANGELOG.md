@@ -99,6 +99,14 @@ the release notes are the section of this file for that version.
   (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
   truth, was measured as a screen for ideas and is not adopted (it missed three clean-mask options that failed on
   real data); it stays a research script.
+- Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
+  options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
+  worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the
+  last run by output hashes. Validated on a simulated observation with stand-in options (culprits found as predicted,
+  6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
+  `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
+  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
+  built (nash unreachable since 2026-12-11).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50

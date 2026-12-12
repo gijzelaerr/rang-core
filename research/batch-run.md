@@ -1,6 +1,6 @@
 # The batch run: `tools/batch_run.py`
 
-2026-12-12. **Status: rule written before the code (sections 1 to 6); nothing measured.** The
+2026-12-12. **Status: built; validated on a simulated observation with stand-in options (section 7). No full-size run, no run on nash, set and schedule not fixed.** The rule (sections 1 to 6) was written before the code. The
 tool that reads the second step of `AGENTS.md`'s Claims rule (owner, 2026-12-12;
 [eval-ladder.md](eval-ladder.md) section 3): options merged on a cut wait in
 [batch-list.yaml](batch-list.yaml); a full-size run on `main` compares the defaults with the
@@ -104,6 +104,67 @@ stand-in options:
 Not validated here: a full-size run, nash, the `image-terms` scorer on real data (it is read on
 the ESO 137-006 cut fixture first), a drift bisect over real commits.
 
-## 7. Result
+## 7. Result (2026-12-12)
 
-None yet.
+Host glacier (shared 4-slot holds beside other sessions' checks, `main` 43cbbe8e's extension),
+run root `D:/rang/outputs/batch-runner-20261212`, archive
+[results/batch-runner](results/batch-runner/README.md). Cut timings.
+
+**Arms and bisect: as predicted.** One `run`, 6 arms, 362 s of wall time with the lock waits:
+
+| Arm | Options on | Wall | E | B | Reading |
+| --- | --- | ---: | ---: | ---: | --- |
+| `defaults` | - | 81 s | | | base |
+| `all` | K1, I1, I4 | 27 s | +316 % | -0.0092 | worse |
+| half | K1, I1 | 38 s | +316 % | -0.0092 | worse |
+| `on-I4` | I4 | 77 s | +7.4 % | -0.0001 | worse |
+| `on-K1` | K1 | 31 s | +316 % | -0.0092 | worse |
+| `on-I1` (the rest) | I1 | 86 s | -1.9e-6 | -5e-7 | not worse |
+
+Culprits K1 and I4, each alone; I1 left and confirmed not worse. The numbers are the
+scorecard's for seed 1 (`eval-ladder.md` section 10). The `image-terms` scorer on the same
+images reads the same: K1 worse (ring rms 16.8x), I4 worse (1.40x, inner 1.51x), I1 not worse
+(every ratio 1.0); 20 compact sources found.
+
+**Drift: the first hashing failed the prediction, fixed, then as predicted.**
+
+- First try (runs 1 to 3): a second `defaults` differed from the first in 4 of 32 files: the
+  receipts (time in the name), the resolved configuration and two reports holding the arm's
+  path. The runner hashed the whole run directory.
+- Fix (dated 2026-12-12, after that reading): hash only what the stages wrote
+  (`<run>/<stage>/`), JSON without times, hosts and versions and with the arm's folder as
+  `<out>`, as `tools/dev_bench.py` does; a unit test holds it.
+- After the fix (runs 4 to 6): a second `defaults` 0 of 28 files, "no drift"; `defaults` with
+  `image.mgain: 0.7` 28 of 28, reported as drift; `drift` on two runs of one commit says the
+  difference is not a change of `main`.
+
+Unit tests (23): the list's checks, conflicts, set and append, the bisect (single culprits,
+two, an interaction inside a half and across halves, at most 2N arms), the plan of arms, the
+log rows, the drift search, the hashing, the terms on synthetic images.
+
+**Found on the way.** The validation ran from the main checkout's venv; on Windows a running
+stage holds `python/rang/_core.pyd` open, and the coordinator's merge check could not rebuild it
+(13:51-13:58). `docs/agents/batch-run.md` now says: the commit's own worktree venv, never the
+main checkout's.
+
+**Not validated:** a full-size run; nash (`nice`, `ionice`, the quota reading); the
+`image-terms` scorer on real data; a chain of more than one stage through the runner (the
+stages are the scorecard's, run there one by one); the drift bisect over real commits (the
+search is unit-tested, the builds are the session's); arms side by side beyond `--jobs 2`.
+
+## For the coordinator
+
+- Branch `batch-runner`, stacked on eval-ladder's de15d5ee. New: `tools/batch_run.py`,
+  `tools/image_terms.py`, `tools/dev_img_cut.py`, `research/batch-list.yaml`,
+  `docs/agents/batch-run.md`, this note, `research/dev-img-eso.md`, tests, the archive. Changed:
+  `tools/dev_fixtures.py` (two entries, a per-fixture source), `research/batch-list.md`,
+  `docs/agents/dev-fixtures.md` (section 5), `docs/agents/propose-and-measure.md`,
+  `docs/agents/index.md`. `AGENTS.md` is not changed by this branch.
+- Owner decisions, proposed in section 5: the set of full-size entries on nash, the cadence,
+  and whether to take the clearer Claims wording of section 1.
+- `dev-img-eso` is not built: nash refuses every key since 2026-12-11. When it answers:
+  `dev_fixtures.py build dev-img-eso`, then `dev_img_cut.py hindcast` (dev-fixtures.md section
+  5); the cut is a fixture only if `dev-img-eso.md` section 5 accepts it.
+- Issues to file: sharing stages between arms (an image option reruns the whole chain here);
+  the nash set file once the set is fixed; a `rang-core` report of flagged fraction for the
+  runner's table.

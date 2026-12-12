@@ -290,3 +290,29 @@ def test_image_terms_compare_needs_the_base_spots():
     record = {"spots": [[1, 1]], "spot_values_jy": [1.0]}
     with pytest.raises(ValueError):
         image_terms.compare({"spots": [[2, 2]], "spot_values_jy": [1.0]}, record)
+
+
+def test_stage_hashes_ignore_times_paths_and_receipts(tmp_path):
+    import json
+
+    def arm(name, seconds, pixel):
+        folder = tmp_path / name / "arm"
+        run = folder / "x.ms.rang-run"
+        (run / "image").mkdir(parents=True)
+        (run / "receipts").mkdir()
+        (run / "receipts" / f"image-{name}.rang-receipt.json").write_text("{}")
+        (run / "config.resolved.json").write_text(json.dumps({"ms": str(folder)}))
+        (run / "image" / "a.fits").write_bytes(bytes([pixel]) * 16)
+        (run / "image" / "run.log").write_text(name)
+        report = {
+            "seconds": seconds,
+            "name": str(folder / "a"),
+            "posix": folder.as_posix(),
+        }
+        (run / "image" / "report.json").write_text(json.dumps(report))
+        return batch_run.stage_hashes(run, ["image", "selfcal"], folder)
+
+    first, again, other = arm("one", 1.0, 1), arm("two", 2.0, 1), arm("three", 1.0, 2)
+    assert sorted(first) == ["image/a.fits", "image/report.json"]
+    assert batch_run.changed_files(again, first) == []
+    assert batch_run.changed_files(other, first) == ["image/a.fits"]
