@@ -474,12 +474,19 @@ def run_dir(ms):
 
 
 def truth_of(root, seed):
-    gen = seed_dir(root, seed) / "gen"
-    truth = json.loads((gen / "truth.json").read_text(encoding="utf-8"))
-    with np.load(gen / "truth.npz") as z:
-        freq = np.array(z["freq_hz"])
-    mask = min(gen.glob("*.rfi_mask.npz"))
-    return truth, freq, mask
+    """(truth, channel frequencies, the RFI mask's path) of a seed. The
+    generator writes no truth files for a subset of integrations, so the sky
+    comes from the design itself (rang.simtruth.target_sky)."""
+    import dataclasses
+
+    from rang import simtruth
+
+    names = ("jones", "sky", "rfi", "noise")
+    seeds = dict(zip(names, (*FIXED_SEEDS, NOISE_SEEDS[seed]), strict=True))
+    design = dataclasses.replace(simtruth.design("full"), seeds=seeds)
+    truth = {"target_components": simtruth.target_sky(design)}
+    mask = min((seed_dir(root, seed) / "gen").glob("*.rfi_mask.npz"))
+    return truth, np.array(design.freq), mask
 
 
 def save_score(root, seed, arm, record):
