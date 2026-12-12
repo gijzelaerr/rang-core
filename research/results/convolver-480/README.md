@@ -79,8 +79,10 @@ counts them. Today that is the bench's `plain` convolver only.
 - GeMClean on `h5.ms` (section 4): every FITS of the 28 runs equal between the
   arms and between repetitions (5 files in Stokes I, 51 in IQUV; sha256 in
   `glacier/gemclean.jsonl`).
-- The output-hash and gain-hash gates of `python tools/check_all.py --quick`,
-  references unchanged.
+- The output-hash and gain-hash gates of `python tools/check_all.py --quick`
+  pass with the references unchanged (at `b3246998`, which only moves the test
+  module to the end of the file after the Linux leg's clippy refused it in
+  the middle; the timed binaries are `07fe8924`, the same non-test code).
 
 ## 4. Timings (shared-lock probes, cut timings, glacier)
 
