@@ -51,7 +51,9 @@ unchanged references), timed on a cut.
   pass writes each chunk's arrays to a `cal_chunks.PassCache` (scratch
   files beside the MS, removed at the end, as G's replay uses since P8)
   and the other three passes read them back as loaded. The averaged
-  arrays are compact (one row per baseline and interval). Unaveraged Df
+  arrays are compact (one row per baseline and interval). The scratch is
+  152 B per averaged row and channel (the gauge model is complex128):
+  about 1.3 GB for a 63-antenna, 4,096-channel field of one interval. Unaveraged Df
   chunks are not kept (the unaveraged field is the size of the MS); they
   were already read sliced.
 - Prepares of the field per Df solve: 4 x M before; 2 now, whatever M.
@@ -76,6 +78,21 @@ unchanged references), timed on a cut.
     PARAMERR, SNR, TIME bytes) equal those of the old path (whole-band
     loads, Df's four loads per chunk); Df prepares twice the field, the
     old path eight times or more; no scratch directory is left.
+- `tests/test_chunk_tasks_1b.py::test_an_averaged_b_runs_its_channel_chunks_in_workers`:
+  an averaged B on channel chunks through the chunk-task executor (two
+  processes) gives the table of one process. In a task's counted pass the
+  sliced load returns no `row_w`, as `load` does; the replayed solves
+  (`cal_gain`, `cal_delay`) read it in the solve pass only, and the
+  polarisation solves (`_each_chunk`) never run inside a chunk task.
+- **What the gates cover.** The gain-hash and output-hash gates passed
+  with unchanged references, but their configurations were not checked
+  for `average_time` with several channel chunks; assume they do not
+  reach the new path. The identity evidence for it is these tests and the
+  table hashes of the cut below.
+- **Not covered:** every identity run gave the model as an array (the
+  unit model). A model read from the `MODEL_DATA` column goes through the
+  same sliced `read_rows` as DATA (as in `cal_chunks.load`), but no test
+  here compares it on averaged channel chunks.
 - The tests have teeth: preparing the wrong channel window in the sliced
   path (`chans=slice(0, width)`) fails all three.
 - The cut below: the Df and B table hashes are equal between main's tree
@@ -146,9 +163,10 @@ on glacier in the owner's daytime (16:50-17:32), another session's
   `B=~/Build/tmp/<date>-df-chunks-478` (`cp -r` of
   `D:\rang\outputs\w3\data\w3.ms`), main's tree in `$B/main`
   (`git archive 53b7c9fb python | tar -x -C $B/main`, plus the
-  extension copied into `$B/main/python/rang`), `W` the branch checkout
+  extension copied into `$B/main/python/rang`; put the same `_core.pyd`
+  in `$W/python/rang`, the change is Python only), `W` the branch checkout
   and `V` a Python with rang's dependencies:
   `PYTHONPATH=$W/python $V $W/research/results/df-chunks-478/b478.py setup $B/w3.ms $B/tables 8`,
   then
-  `python tools/heavy_lock.py run -- sh $W/research/results/df-chunks-478/run478.sh $B $W $V 8 3`
+  `python ~/Github/rang/tools/heavy_lock.py run -- sh $W/research/results/df-chunks-478/run478.sh $B $W $V 8 3`
   and the same with `2 3`.
