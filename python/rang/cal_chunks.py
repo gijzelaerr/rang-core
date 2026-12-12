@@ -349,14 +349,21 @@ def load_averaged(
 ):  # fmt: skip
     """The time-averaged arrays of `chunk` (a chunk of `average`'s rows):
     the source rows of its averaged rows are read in blocks of
-    `block_rows` whole rows, prepared by `prepare` (pre-applies and P, per
-    row), cut to the chunk's channels and accumulated per (averaged row,
-    channel, correlation): with `w` the weight of an unflagged cell of a
-    row not skipped, the data and model become `sum(w d) / sum(w)` and
-    `sum(w m) / sum(w)`, the weight `sum(w)`; a cell with `sum(w) = 0` (no
-    unflagged sample of positive weight) is flagged, with data and model 0.
-    Also returns `src` (the source positions read) and their `row_w`
-    (`prepare`'s per-row weight sums for the solution times).
+    `block_rows` rows, prepared by `prepare` (pre-applies and P, per
+    row) and accumulated per (averaged row, channel, correlation): with
+    `w` the weight of an unflagged cell of a row not skipped, the data and
+    model become `sum(w d) / sum(w)` and `sum(w m) / sum(w)`, the weight
+    `sum(w)`; a cell with `sum(w) = 0` (no unflagged sample of positive
+    weight) is flagged, with data and model 0. Also returns `src` (the
+    source positions read) and their `row_w` (`prepare`'s per-row weight
+    sums for the solution times).
+
+    A chunk with some channels only reads and prepares only its channels,
+    as `load` does (issue #478: `prepare(pos, columns, chans=chunk.chans)`
+    pre-applies on that window of the band; before, every channel chunk
+    read and pre-applied the whole band and cut it afterwards); `row_w`,
+    a sum over all channels, then comes from `whole_row_weights`, once per
+    set of source rows. A whole chunk prepares whole rows as before.
 
     `cache` (an `AverageCache`, issue #50, research/selfcal-io.md): the
     same arrays, read from the source rows fewer times.
@@ -501,17 +508,30 @@ def accumulate_gauge(sg, swg, model, weights, flag, skip, here):
 
 def _load_averaged(
     reader, rows, chunk, names, prepare, block_rows, average, *, data_column=None,
-    expect=None, digest=None, reads=None, gauge_model=False,
+    expect=None, digest=None, reads=None, gauge_model=False, sliced=None,
 ):  # fmt: skip
     """`load_averaged` without a cache. `data_column` (issue #50): that
     column is not read nor averaged (the returned `data` is None).
     `digest`: the result carries `digests`, `_block_digest` of the columns
     `digest` of each read block; `expect` the digests the blocks must have,
     else None is returned at the first that differs. `reads` counts the
-    rows read per column."""
+    rows read per column. `sliced` (issue #478; None: when the chunk holds
+    some channels only and neither `data_column`, `digest` nor `expect` is
+    given): read and prepare the chunk's channels only; False is the
+    whole-band path, kept as the reference of the tests."""
     src, loc = average.sources(chunk.pos)
     nloc = len(chunk.pos)
     chans = chunk.chans
+    plain = data_column is None and digest is None and expect is None
+    if sliced is None:
+        sliced = plain and not chunk.whole
+    elif sliced and not plain:
+        raise ValueError("a sliced averaged load takes no data_column or digest")
+    if sliced:
+        return _load_averaged_sliced(
+            reader, rows, chunk, names, prepare, block_rows, average, src, loc,
+            reads=reads, gauge_model=gauge_model,
+        )  # fmt: skip
     sw = swd = swm = None
     sg = swg = None
     row_w = np.zeros(len(src))
@@ -569,6 +589,81 @@ def _load_averaged(
         raise ValueError("an averaged chunk without source rows")
     if expect is not None and len(digests) != len(expect):
         return None
+    out = _averaged(sw, swd, swm, sg, swg, src, row_w)
+    if digest is not None:
+        out["digests"] = digests
+    return out
+
+
+def _load_averaged_sliced(
+    reader, rows, chunk, names, prepare, block_rows, average, src, loc, *,
+    reads=None, gauge_model=False,
+):  # fmt: skip
+    """`_load_averaged` of a chunk with some channels only (issue #478):
+    the same blocks of source rows, each read and prepared on the chunk's
+    channels (`load`'s sliced read), so the pre-apply runs on those
+    channels and not on the band; the sums take the same cells in the same
+    order as the whole-band path. `row_w` is `whole_row_weights` of the
+    source rows (the same blocks of whole rows, memoised per set of rows:
+    one whole-band prepare for all channel chunks of an interval); the
+    counted pass of a chunk task, which does not use it, goes without."""
+    nloc = len(chunk.pos)
+    chans = chunk.chans
+    with_chans = {n: _has_channels(reader, n) for n in names}
+    sw = swd = swm = None
+    sg = swg = None
+    step = max(1, int(block_rows))
+    for b in range(0, len(src), step):
+        part = src[b : b + step]
+        cols = {
+            n: core_chunks.read_rows(
+                reader, n, rows[part], chans if with_chans[n] else None
+            )
+            for n in names
+        }
+        if reads is not None:
+            for n in names:
+                reads[n] = reads.get(n, 0) + len(part)
+        got = prepare(part, cols, chans=chans)
+        del cols
+        data = np.asarray(got["data"])
+        model = np.broadcast_to(np.asarray(got["model"]), data.shape)
+        weights = np.broadcast_to(np.asarray(got["weights"]), data.shape)
+        flag = np.asarray(got["flag"], bool)
+        del got
+        if sw is None:
+            shape = (nloc, *data.shape[1:])
+            sw = np.zeros(shape)
+            swd = np.zeros(shape, np.complex128)
+            swm = np.zeros(shape, np.complex128)
+            if gauge_model:
+                sg = np.zeros(shape)
+                swg = np.zeros(shape, np.complex128)
+        here = loc[b : b + len(part)]
+        accumulate(sw, swd, swm, data, model, weights, flag, average.skip[part], here)
+        if gauge_model:
+            accumulate_gauge(sg, swg, model, weights, flag, average.skip[part], here)
+        del data, model, weights, flag
+    if sw is None:  # no source rows: cannot happen for a planned chunk
+        raise ValueError("an averaged chunk without source rows")
+    task = _TASK.get()
+    row_w = None
+    if task is None or not task[1]:
+        row_w = whole_row_weights(
+            reader, rows, src, names, prepare, block_rows,
+            task_key=None if task is None else task[0],
+        )  # fmt: skip
+    out = _averaged(sw, swd, swm, sg, swg, src, row_w)
+    if row_w is None:
+        del out["row_w"]
+    return out
+
+
+def _averaged(sw, swd, swm, sg, swg, src, row_w):
+    """`_load_averaged`'s arrays from its sums (`swd` None: no data; `sg`
+    None: no gauge model)."""
+    with_data = swd is not None
+    gauge_model = sg is not None
     good = sw > 0
     data = None
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -586,8 +681,6 @@ def _load_averaged(
         "src": src,
         "row_w": row_w,
     }
-    if digest is not None:
-        out["digests"] = digests
     if gauge_model:
         gk = sg > 0
         with np.errstate(invalid="ignore", divide="ignore"):
