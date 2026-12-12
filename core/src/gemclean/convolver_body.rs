@@ -843,6 +843,22 @@ impl Convolver {
     }
 }
 
+/// The rms over the `m × m` grid of the columns from `keep` of a half spectrum
+/// `[kx][ky]` (Parseval; each column but the self-conjugate last one stands for
+/// its mirror too).
+fn dropped_rms(spectrum: &[C64], m: usize, keep: usize) -> f64 {
+    let power: f64 = spectrum
+        .par_chunks(m)
+        .enumerate()
+        .skip(keep)
+        .map(|(k, column)| {
+            let weight = if k == m / 2 { 1.0 } else { 2.0 };
+            weight * column.iter().map(|v| v.norm_sqr() as f64).sum::<f64>()
+        })
+        .sum();
+    power.sqrt() / (m * m) as f64
+}
+
 #[cfg(test)]
 mod inverse_scaled_tests {
     use super::*;
@@ -906,20 +922,4 @@ mod inverse_scaled_tests {
             }
         }
     }
-}
-
-/// The rms over the `m × m` grid of the columns from `keep` of a half spectrum
-/// `[kx][ky]` (Parseval; each column but the self-conjugate last one stands for
-/// its mirror too).
-fn dropped_rms(spectrum: &[C64], m: usize, keep: usize) -> f64 {
-    let power: f64 = spectrum
-        .par_chunks(m)
-        .enumerate()
-        .skip(keep)
-        .map(|(k, column)| {
-            let weight = if k == m / 2 { 1.0 } else { 2.0 };
-            weight * column.iter().map(|v| v.norm_sqr() as f64).sum::<f64>()
-        })
-        .sum();
-    power.sqrt() / (m * m) as f64
 }
