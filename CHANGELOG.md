@@ -118,6 +118,14 @@ the release notes are the section of this file for that version.
   apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
   stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
   tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- GeMClean single-channel and polarisation builds (issue #505, after #504): a compacted measurement frees its own
+  uvw in the single-channel build too, and the polarisation build frees each channel's uvw once its last
+  polarisation is in also without `-reorder` (the drop was guarded by `-reorder`'s file); the plan holds the row
+  coordinates the residuals read. On stop28's h5.ms at 2048² every FITS is unchanged (30 runs); peak RSS single-channel
+  Stokes I 1,478 -> 1,436 MB, IQUV `-join-polarizations -no-reorder` over two joined channels 2,253 -> 1,922 MB
+  (eight 43.5 MB uvw copies), wall unchanged within spread; joined Stokes I unchanged. The PSF pass's second
+  `Baselines` copy is left (a gridder change worth at most about 42 MB on joined Stokes I) (cut timings on glacier,
+  `research/results/gemclean-uvw-505/README.md`).
 - GeMClean joined channels (issue #504): a compacted measurement frees its own uvw (`GridMeasurement::drop_uvw`, now
   for any compacted measurement, not only a parked one); its plan holds the row coordinates the residuals read. On
   stop28's h5.ms at 2048² every FITS is unchanged; Stokes I peak RSS falls 1,628 -> 1,584 MB (the major cycle's heap

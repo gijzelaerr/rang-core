@@ -1287,11 +1287,14 @@ fn deconvolve<T: Real + Send + Sync>(
     // exact pass too), so only the active visibilities, sorted, are kept, as
     // on the channel and polarisation paths (research/selfcal-mem-34.md):
     // residuals keep their bits.
-    let grid = if args.plan_reuse {
+    let mut grid = if args.plan_reuse {
         measurement.compacted()?
     } else {
         measurement
     };
+    // The plan holds the row coordinates; the measurement's own uvw is read
+    // no more once compacted (issue #505, as #504 in the joined build).
+    grid.drop_uvw();
     memory::mark("compacted");
     // -start-model: the residual is that of start + model from here on.
     let measurement = Started {
@@ -3956,8 +3959,11 @@ impl<T: Real + Send + Sync> PolBuild<T> {
             m.park(f)?;
         }
         self.measurements[e] = Some(m);
-        // The row coordinates are compared only within a channel.
-        if self.vis_file.is_some() && p + 1 == npol {
+        // The row coordinates are compared only within a channel; once its
+        // last polarisation is in, a compacted entry's uvw is read no more
+        // (its plan holds the row coordinates), with or without -reorder
+        // (issue #505).
+        if p + 1 == npol {
             for x in self.measurements[k * npol..(k + 1) * npol]
                 .iter_mut()
                 .flatten()
