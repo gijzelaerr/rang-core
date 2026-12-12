@@ -117,7 +117,17 @@ Decision rule met: adopt.
 
 ## 4. Checks
 
-(pending)
+- `python tools/check_all.py --quick` on glacier (b262cc3c, under
+  `heavy_lock.py run --slots 6 --mem 16`, through PowerShell): **PASS** in
+  1,327 s (lock wait excluded, Linux leg 82 s): core tests 435 passed, root
+  23 passed, pytest 2,646 passed / 174 skipped, gain-hash gate PASS,
+  output-hash gate PASS (win32-amd64, reference `079b840a`), Linux leg clippy
+  and 167 tests pass.
+- Branch CI on b262cc3c: `tests` and `docs` green.
+- `cargo test --release --lib gemclean::measure`: 5 passed, including the
+  extended `compacted_and_shared_measurements_keep_the_bits`.
+- Oracle and archive gates: not run (no result change; left to the
+  coordinator's merge check).
 
 ## 5. For the coordinator
 
