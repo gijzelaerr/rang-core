@@ -148,7 +148,8 @@ def test_runs_of_rows_are_written_unread_with_the_same_bytes(
     rng = np.random.default_rng(481)
     old = (rng.normal(size=(NROW, NCHAN, 4)) + 1j).astype(np.complex64)
     with core_writeback.WriteBack(ms, stage="test") as w:
-        w.ensure_column("MODEL_DATA")
+        # Tiles of 5 rows: the runs start and end inside tiles.
+        w.ensure_column("MODEL_DATA", tile=[4, NCHAN, 5])
         w.write("MODEL_DATA", 0, old)
     reads = []
     read = core_writeback.WriteBack.read

@@ -1,7 +1,9 @@
 #!/bin/bash
 # model-write-481 (#481), nash: the prepared state, the two tools/dev_bench.py
 # arms with selfcal.write_model=true (shared, 8 slots), then selfcal alone,
-# three interleaved runs per arm (exclusive). Every job nice 19, ionice -c3.
+# three interleaved runs per arm (exclusive: that hold was cancelled before it
+# started, and the runs were made shared by driver2.sh and by hand; README
+# section 4). Every job nice 19, ionice -c3.
 set -u
 RUN=$HOME/rang-data/outputs/20261212-model-write-481
 WT=$RUN/wt

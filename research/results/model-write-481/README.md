@@ -33,10 +33,12 @@ Not changed, and why:
 
 - **The flush per chunk.** One flush per written chunk is `WriteBack`'s
   contract (memory follows the chunk; a killed process loses at most the chunk
-  being written) and each one counts in `table.lock`'s sync record, so fewer
-  flushes would change that file. The header rewrite the audit names is gone
-  since #491. Cost on dev-smoke: put and flush together 0.9-1.3 s for two
-  chunks of 1.2 GB (section 4), nearly all of it the tile writes.
+  being written) and each one that wrote counts in `table.lock`'s sync record
+  (`SyncRecord::update`: the manager's change counter and the modify counter
+  go up by one), so fewer flushes would change that file. The header rewrite
+  the audit names is gone since #491. Cost on dev-smoke: put and flush
+  together 0.9-2.4 s for 1.2 GB in two chunks (section 4), the tile writes
+  included.
 - **`core/src/gemclean/predict.rs`.** The task kept `core/src/gemclean*` out of
   scope. `write_model_column` still reads each chunk (`write_span`, the
   `!added` arm), flushes per chunk and converts on one thread. The same
@@ -46,14 +48,16 @@ Not changed, and why:
 
 - `tests/test_g6_model.py`: `write_model_data` against its read-first path
   (`_read_first=True`, the code before #481) on copies of one MS, with chunks
-  of 8 rows covering a wholly selected chunk, runs at both edges, a chunk with
-  a gap, a partial channel map and an added column. The column read back is
+  of 8 rows and tiles of 5 rows (the runs start and end inside tiles)
+  covering a wholly selected chunk, runs at both edges, a chunk with a gap, a
+  partial channel map and an added column. The column read back is
   equal byte for byte and so is every file of the MS, `table.lock` included.
   The reads are counted: 6 before, 1 after (the chunk with the gap), 6 with a
   partial channel map.
 - `python tools/check_all.py --quick` on glacier: PASS on e841aa7f (2,141 s,
   cold) and on 5dff4efc (473 s); gain-hash and output-hash gates PASS with
-  unchanged references. CI `tests` and `docs` green on both.
+  unchanged references. CI `tests` and `docs` green on both. The full local
+  check (oracles, archives) was not run: left to the coordinator's merge check.
 - nash, `tools/dev_bench.py dev-smoke --set selfcal.write_model=true`, main
   53b7c9fb against e841aa7f and against 5dff4efc: `differences: []` both times
   (every stage output and every file of the MS after every stage;
@@ -81,10 +85,15 @@ image run once; `selfcal_alone.sh`), three runs per arm, in run order:
 | branch 5dff4efc | 15.47, 14.71, 14.80 (median 14.80) | 70.41, 69.93, 69.86 (median 69.93) | 3.35 |
 
 The model step is 2.5 s shorter at the median (15 %; 1.9, 1.4 and 2.6 s in
-the three pairs; the arms' ranges are 1.3 and 0.8 s and do not overlap). The stage
-is 1.0 s shorter (1.4 %): the same sign in all three pairs, but the arms'
-ranges are 1.4 and 0.6 s, so the stage figure is at the edge of the scatter.
-Peak RSS does not move (the solve sets it).
+the three pairs; the arms' ranges are 1.3 and 0.8 s and do not overlap). The
+stage, which is the net gain, is 1.0 s shorter (1.4 %): the same sign in all
+three pairs, but the arms' ranges are 1.4 and 0.6 s, so it is **borderline**,
+and no exclusive confirmation was run (below). The stage gains less than the
+step: stage minus step is 53.5, 54.4, 54.5 s on main and 54.9, 55.2, 55.1 s
+on the branch, about 1 s more, which the first form's runs do not show (53.4,
+53.9, 54.1 against 52.9, 53.8, 53.4 s). Not explained; one reading is that
+the solve, which reads MODEL_DATA next, found the column warmer after the
+read-first pass. Peak RSS does not move (the solve sets it).
 
 The first form, same protocol (`selfcal-alone-e841aa7f.jsonl`): model step
 18.39, 15.75, 17.44 against 17.07, 16.36, 17.30 s; stage 71.76, 69.67, 71.56
@@ -97,10 +106,22 @@ In the whole `dev_bench` runs (one each, shared): model step 15.85 (main),
 Where the step's time goes (`probe.py`, the function alone on the prepared
 MS, two passes each way, shared): 21.7 and 19.4 s read-first, of which the two
 MODEL_DATA reads 0.98 and 0.95 s and put with flush 2.4 and 1.3 s; 17.5 and
-17.4 s without the read, put with flush 1.0 and 0.9 s. The rest, about 15 s,
-is the predict. The MS was in the page cache in every run (`read_gb` 0.0 in
+17.4 s without the read, put with flush 1.0 and 0.9 s. The rest, 16.5-18.4 s,
+is the predict, the UVW reads and the fill of the cells. The MS was in the page cache in every run (`read_gb` 0.0 in
 `bench.json`); on a cold or larger MS the read avoided is disk I/O, which
 this cut does not measure.
+
+Runs that gave no number, in order:
+
+- The exclusive hold for the selfcal-alone runs (`driver.sh`) queued behind a
+  shared 8-slot job due to run about three more hours; cancelled on the
+  coordinator's word before it started (rc 143). All timings here are shared.
+- The first shared attempt ran selfcal on copies at a new path and was
+  refused (rc 2: a run directory belongs to its MS path). `selfcal_alone.sh`
+  as committed copies the pristine state to the prepared path for each run.
+- No exclusive confirmation afterwards: nash held two shared jobs (8 and 10
+  slots), and the run root would have to be rebuilt (about 12 min of build
+  and preparation) for it.
 
 ## 5. Files
 
@@ -114,7 +135,8 @@ is removed.
 - The Rust `write_model_column` (the `gemclean` binary's own write) keeps its
   pre-read: it lies in `core/src/gemclean`, outside this task. Issue #481 as
   written names that function, so it is not closed by this branch alone.
-- The gain is small on dev-smoke because the predict is 85 % of the step and
+- The gain is small on dev-smoke because the predict is most of the step and
   the cut is cached. No full-size figure; that comes at the next release gate.
 - No exclusive confirmation was run. The step's gain is clear of the scatter;
-  the stage's is borderline.
+  the stage's (1.0 s of 70.9 s) is borderline and needs one to be quoted as a
+  gain.

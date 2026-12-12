@@ -100,7 +100,7 @@ the release notes are the section of this file for that version.
   written as before. The MS is byte-identical, `table.lock` included (test against the read-first path; nash dev-smoke
   with `selfcal.write_model=true`: `differences: []`); gain-hash and output-hash references unchanged. Cut timing on
   nash (dev-smoke, shared beside one 8-slot job, 3 interleaved runs): model step 17.35 -> 14.80 s, selfcal stage
-  70.89 -> 69.93 s (medians), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
+  70.89 -> 69.93 s (medians; the stage figure is borderline), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
   flush per chunk is kept; the `gemclean` binary's own `write_model_column` is not changed
   (`research/results/model-write-481/`).
 - Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
