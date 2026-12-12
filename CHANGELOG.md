@@ -94,6 +94,20 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core lightcurve`, one DFT pass and no per-interval grid-edge array (issue #482; both ideas are from
+  Antigravity's audit): with `--channels-out M` the full-band DFT and the per-group DFT ran one after the other,
+  each evaluating every phase factor; one kernel (`rang._core.lightcurve_dft_with_groups`,
+  `rang.lightcurve.dft_with_groups`) now adds each sample's term to both sums in the order the two kernels did. With
+  snapshots, the count of weighted samples beyond the grid edge (`outside_grid`) expanded |u|, |v| over every
+  channel (132 MB per interval of 2,016 rows and 4,096 channels); it now expands only the rows that reach the edge
+  at the highest frequency, 64 at a time. **No output changes**: light curve, dynamic spectrum, `outside_grid`
+  counts and snapshot FITS are byte-identical. On the dev-img-3k cut (225 integrations, 1,024 channels, 32
+  positions, `--channels-out 16`, 12 threads; cut timings on nash, shared host, 3 interleaved runs per arm): wall
+  96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
+  (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` the DFT is the old path; the count is faster in every snapshot run. Tests: the one-pass kernel against the two
+  kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
+  gate does not run `lightcurve`; its references are unchanged. The phasor recurrence of the same issue (not
+  byte-identical) is not done. `research/results/lightcurve-482/README.md`.
 - Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
   so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
   through `cal_chain._solve_pol`), and the field cache no longer reads WEIGHT_SPECTRUM from the MS and copies it to

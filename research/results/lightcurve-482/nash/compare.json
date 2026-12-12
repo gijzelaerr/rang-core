@@ -1,0 +1,332 @@
+{
+ "dyn-base-1": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 23.891243623569608,
+   "dft": 70.65971118863672,
+   "image": 0.0016191271133720875,
+   "total": 94.84354599425569
+  },
+  "outside_grid_total": null
+ },
+ "dyn-base-2": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 24.077150816563517,
+   "dft": 70.76459594629705,
+   "image": 0.001406008843332529,
+   "total": 95.13616043282673
+  },
+  "outside_grid_total": null
+ },
+ "dyn-base-3": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 24.120547483675182,
+   "dft": 70.79679561313242,
+   "image": 0.0015336093492805958,
+   "total": 95.21028202306479
+  },
+  "outside_grid_total": null
+ },
+ "dyn-branch-1": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 23.988236241042614,
+   "dft": 36.359719020314515,
+   "image": 0.001660528127104044,
+   "total": 60.70109927281737
+  },
+  "outside_grid_total": null
+ },
+ "dyn-branch-2": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 24.3377354638651,
+   "dft": 36.36014156509191,
+   "image": 0.0013431711122393608,
+   "total": 60.98614279786125
+  },
+  "outside_grid_total": null
+ },
+ "dyn-branch-3": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 23.723215518519282,
+   "dft": 36.260474174283445,
+   "image": 0.0013734204694628716,
+   "total": 60.271416063886136
+  },
+  "outside_grid_total": null
+ },
+ "dyn-warm-0": {
+  "files": {
+   "dynspec.csv": "ac9e3467f1b509d7c9e23aa0bc60116c4161a4b17b6afa47b5ce241de974144f",
+   "lightcurve.csv": "3dfdb90455a0e6fcd0de82452d0d9074300bcc4afdf9f96ddbe322146ee23d77",
+   "lightcurve.json": "fdfd9502338a73c8c4e3ff3cbc772722f1960cf0120aa6aa6aa015da5109eb2e"
+  },
+  "seconds": {
+   "read": 24.36455609416589,
+   "dft": 70.64479823503643,
+   "image": 0.0014808783307671547,
+   "total": 95.32125487597659
+  },
+  "outside_grid_total": null
+ },
+ "img-base-1": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 32.209855487104505,
+   "dft": 59.357793998438865,
+   "image": 52.55704094050452,
+   "total": 153.26129233511165
+  },
+  "outside_grid_total": 0
+ },
+ "img-base-2": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 31.734267321415246,
+   "dft": 59.422110649291426,
+   "image": 51.981029643677175,
+   "total": 152.04123245505616
+  },
+  "outside_grid_total": 0
+ },
+ "img-base-3": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 31.605383036192507,
+   "dft": 58.896075618453324,
+   "image": 51.72881336370483,
+   "total": 151.1967545300722
+  },
+  "outside_grid_total": 0
+ },
+ "img-branch-1": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 31.766282719094306,
+   "dft": 30.3629946494475,
+   "image": 52.322156810201705,
+   "total": 114.73793777497485
+  },
+  "outside_grid_total": 0
+ },
+ "img-branch-2": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 31.76520736841485,
+   "dft": 30.514348504599184,
+   "image": 51.70382902212441,
+   "total": 114.26680235983804
+  },
+  "outside_grid_total": 0
+ },
+ "img-branch-3": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "414d3b25e02ad9a1fc6509ccc82a039145abd4e599f7d1765081a80d3cc47f74",
+   "lightcurve.json": "6660bac1966d3bb84b1805c84e0e61decca0050207c32cb21815169d722974a0",
+   "snapshots/snapshot-t0000-dirty.fits": "e771b64a28b41c8c7b2f5772793c7de5574e5adad9dca84a14b0739c6a36b13b",
+   "snapshots/snapshot-t0001-dirty.fits": "508b39ff46e28546b9e7b147b7fd4999506be9fb913cc781726d0de1bba2eb87",
+   "snapshots/snapshot-t0002-dirty.fits": "c47af2e81df33dda29ba1b79f5de9a82ea99cb38d24cd9c27d6050e6c6dbe327",
+   "snapshots/snapshot-t0003-dirty.fits": "b5e2fb31e91984b3fae3c94553bba173b7756e7fa9e0878cd213ff84a89681d5",
+   "snapshots/snapshot-t0004-dirty.fits": "c7066090bc51f981f6d32373ef21155ebbdbb1c4b3a8b78aedb64b552f1e0486",
+   "snapshots/snapshot-t0005-dirty.fits": "af4b0255c5762eef6b13e23e6c6024778ac12444c1b3b8c0641d215230900d6c",
+   "snapshots/snapshot-t0006-dirty.fits": "8f09e938b0116a12d4473885188613f634c01fc709f3b90dd8da17cc2f97dd2e",
+   "snapshots/snapshot-t0007-dirty.fits": "f70571aaf017816f7dc1b15ac00feae6f4e3a1bd7f7160cfdf2ddb916890e5bf",
+   "snapshots/snapshot-t0008-dirty.fits": "80a8e60e6aee277fc7844504964329097c864ba1420f40c0ee06d5cec61ff115",
+   "snapshots/snapshot-t0009-dirty.fits": "edb464aa1f8beede19890b652e0b0c40906bd889a6220e8eecc3c5be00169970",
+   "snapshots/snapshot-t0010-dirty.fits": "81b88ad52845118c047880d6a96bcebe0282072569b3019463a506795be8b23d",
+   "snapshots/snapshot-t0011-dirty.fits": "5d0c55772688d5aad2f12ea3b56196856c18c26f0a924379b76e3a2ab29e72aa",
+   "snapshots/snapshot-t0012-dirty.fits": "09ea7e91dff2c45ed7a2da5842610bf065fbdb13b86931c0522957f0194d26e6",
+   "snapshots/snapshot-t0013-dirty.fits": "c8745079b935fed83345e2cc74e528a8895eafc2fe796dc00882f29f49d4025c",
+   "snapshots/snapshot-t0014-dirty.fits": "726daa930cd5a16b16faa2dee53ebdce07c89b4146e63b9fcf4f19d9992c1fff"
+  },
+  "seconds": {
+   "read": 31.928714313544333,
+   "dft": 30.448309496510774,
+   "image": 51.703383659012616,
+   "total": 114.37897127401084
+  },
+  "outside_grid_total": 0
+ },
+ "img8-base-1": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "45fa3b1f05259d4c11f5413025dd0954451481c8fdeb5415602e59342f60d58c",
+   "lightcurve.json": "f4e949ceb9411aa7447b503e1a9b3927920b097570005fb03d236a8c22d4da16",
+   "snapshots/snapshot-t0000-dirty.fits": "3fac2b9da70aafb2677709ca20f943e3196244cdd052ff62c5bacfd1b524723d",
+   "snapshots/snapshot-t0001-dirty.fits": "f18022c98b56e60fbf174901dc7ffa7680bfd832383c1ff38d6334cebfb8ab5d",
+   "snapshots/snapshot-t0002-dirty.fits": "3569a136516a11199b7f2bd605f65ea1246359fe309c80f006da2213950645db",
+   "snapshots/snapshot-t0003-dirty.fits": "01833c16d281d8272a8de706ff1d8f35a2070ed2a60d83daaf3fe8daaf1b644d",
+   "snapshots/snapshot-t0004-dirty.fits": "bf241b937be5a3602c0a787859ea2229ee3bdee9c3fa054cf995363c405aeca7",
+   "snapshots/snapshot-t0005-dirty.fits": "f235870529db4643b369a02542219eb05bad108fc8df89d4104a58740048a73a",
+   "snapshots/snapshot-t0006-dirty.fits": "9d4b6d2b384c09380ecffd78fdb82d7a89299f67ee8cf25fed7faa36391e5cbe",
+   "snapshots/snapshot-t0007-dirty.fits": "dcd445d1856b7ddb87c726be0d6645b409dd7fdcd0266095b5a955db85ff5b30",
+   "snapshots/snapshot-t0008-dirty.fits": "b6918685f50800efb0e01b785f43884be427f238c3d607de0a22b5a658e1c380",
+   "snapshots/snapshot-t0009-dirty.fits": "ace0c303b7dece3963c138d102f055d4eb0e4b72b96327fe6ecc2f71675177e1",
+   "snapshots/snapshot-t0010-dirty.fits": "ddc7bec418255294e226e2542ec44142835361be1217cc4fa62398b171a1f7a0",
+   "snapshots/snapshot-t0011-dirty.fits": "37aa24cddd2deb2951886b2892933f24d349674c94471e5d722059512531df15",
+   "snapshots/snapshot-t0012-dirty.fits": "2d74773c826dbcf46dae1420b1fa5ed218a22667c35577e0a33d01abff48809f",
+   "snapshots/snapshot-t0013-dirty.fits": "1e708fb992f50dd02153a18668c7a33bdaa03c07e3879943c491f07432e9293e",
+   "snapshots/snapshot-t0014-dirty.fits": "a688d92eada525c162cc491eff7c20721d4ef2045852906bea3d1cbead9760fe"
+  },
+  "seconds": {
+   "read": 31.747851997148246,
+   "dft": 59.04621911607683,
+   "image": 49.05964166903868,
+   "total": 149.12791949976236
+  },
+  "outside_grid_total": 2305656
+ },
+ "img8-branch-1": {
+  "files": {
+   "dynspec.csv": "94b28889f105d53e5b19fee2d4d37f343c2dfe8a1f61f61aee3058bb6b0d494b",
+   "lightcurve.csv": "45fa3b1f05259d4c11f5413025dd0954451481c8fdeb5415602e59342f60d58c",
+   "lightcurve.json": "f4e949ceb9411aa7447b503e1a9b3927920b097570005fb03d236a8c22d4da16",
+   "snapshots/snapshot-t0000-dirty.fits": "3fac2b9da70aafb2677709ca20f943e3196244cdd052ff62c5bacfd1b524723d",
+   "snapshots/snapshot-t0001-dirty.fits": "f18022c98b56e60fbf174901dc7ffa7680bfd832383c1ff38d6334cebfb8ab5d",
+   "snapshots/snapshot-t0002-dirty.fits": "3569a136516a11199b7f2bd605f65ea1246359fe309c80f006da2213950645db",
+   "snapshots/snapshot-t0003-dirty.fits": "01833c16d281d8272a8de706ff1d8f35a2070ed2a60d83daaf3fe8daaf1b644d",
+   "snapshots/snapshot-t0004-dirty.fits": "bf241b937be5a3602c0a787859ea2229ee3bdee9c3fa054cf995363c405aeca7",
+   "snapshots/snapshot-t0005-dirty.fits": "f235870529db4643b369a02542219eb05bad108fc8df89d4104a58740048a73a",
+   "snapshots/snapshot-t0006-dirty.fits": "9d4b6d2b384c09380ecffd78fdb82d7a89299f67ee8cf25fed7faa36391e5cbe",
+   "snapshots/snapshot-t0007-dirty.fits": "dcd445d1856b7ddb87c726be0d6645b409dd7fdcd0266095b5a955db85ff5b30",
+   "snapshots/snapshot-t0008-dirty.fits": "b6918685f50800efb0e01b785f43884be427f238c3d607de0a22b5a658e1c380",
+   "snapshots/snapshot-t0009-dirty.fits": "ace0c303b7dece3963c138d102f055d4eb0e4b72b96327fe6ecc2f71675177e1",
+   "snapshots/snapshot-t0010-dirty.fits": "ddc7bec418255294e226e2542ec44142835361be1217cc4fa62398b171a1f7a0",
+   "snapshots/snapshot-t0011-dirty.fits": "37aa24cddd2deb2951886b2892933f24d349674c94471e5d722059512531df15",
+   "snapshots/snapshot-t0012-dirty.fits": "2d74773c826dbcf46dae1420b1fa5ed218a22667c35577e0a33d01abff48809f",
+   "snapshots/snapshot-t0013-dirty.fits": "1e708fb992f50dd02153a18668c7a33bdaa03c07e3879943c491f07432e9293e",
+   "snapshots/snapshot-t0014-dirty.fits": "a688d92eada525c162cc491eff7c20721d4ef2045852906bea3d1cbead9760fe"
+  },
+  "seconds": {
+   "read": 31.722916481550783,
+   "dft": 30.34570305328816,
+   "image": 48.360390939284116,
+   "total": 110.80206451611593
+  },
+  "outside_grid_total": 2305656
+ }
+}

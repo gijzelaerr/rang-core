@@ -266,9 +266,201 @@ pub fn dft_sums_grouped(
     Ok(total)
 }
 
+/// `dft_sums` and `dft_sums_grouped` of one interval in one pass (issue
+/// #482): each sample's phase factor is evaluated once and its term added to
+/// the full-band sum and to its group's sum, each in the order its own
+/// kernel adds it (rows in fixed blocks, channels ascending, blocks added in
+/// block order). Both results are therefore bit-identical to the two
+/// separate kernels at any thread count; the full-band sums are never formed
+/// from the group sums, which would round differently.
+pub fn dft_sums_with_groups(
+    uvw: &[f64],
+    freq: &[f64],
+    vis: &[f32],
+    weight: &[f32],
+    lm: &[f64],
+    groups: usize,
+) -> Result<(DftSums, GroupedSums), String> {
+    let nchan = freq.len();
+    if groups == 0 || nchan == 0 || !nchan.is_multiple_of(groups) {
+        return Err(format!(
+            "channel groups ({groups}) must divide the channels ({nchan})"
+        ));
+    }
+    if !uvw.len().is_multiple_of(3) {
+        return Err("uvw must hold nrow × 3 values".into());
+    }
+    let nrow = uvw.len() / 3;
+    if vis.len() != 2 * nrow * nchan || weight.len() != nrow * nchan {
+        return Err(format!(
+            "vis must hold 2 × {nrow} × {nchan} and weight {nrow} × {nchan} values"
+        ));
+    }
+    if !lm.len().is_multiple_of(2) {
+        return Err("lm must hold nsrc × 2 values".into());
+    }
+    let nsrc = lm.len() / 2;
+    let per = nchan / groups;
+    let mut nm1 = Vec::with_capacity(nsrc);
+    for s in 0..nsrc {
+        let (l, m) = (lm[2 * s], lm[2 * s + 1]);
+        let r2 = l * l + m * m;
+        if !(l.is_finite() && m.is_finite()) || r2 >= 1.0 {
+            return Err(format!("position {s}: l² + m² must be below one"));
+        }
+        nm1.push(-r2 / ((1.0 - r2).sqrt() + 1.0));
+    }
+    let scale: Vec<f64> = freq
+        .iter()
+        .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
+        .collect();
+    let empty = || {
+        (
+            DftSums {
+                numerator: vec![0.0; nsrc],
+                weight_sum: 0.0,
+                samples: 0,
+            },
+            GroupedSums {
+                groups,
+                numerator: vec![0.0; nsrc * groups],
+                weight_sum: vec![0.0; groups],
+                samples: vec![0; groups],
+            },
+        )
+    };
+    let blocks: Vec<Result<(DftSums, GroupedSums), String>> = (0..nrow.div_ceil(BLOCK_ROWS))
+        .into_par_iter()
+        .map(|b| {
+            let (mut full, mut grouped) = empty();
+            for r in b * BLOCK_ROWS..((b + 1) * BLOCK_ROWS).min(nrow) {
+                let (u, v, w) = (uvw[3 * r], uvw[3 * r + 1], uvw[3 * r + 2]);
+                let base: Vec<f64> = (0..nsrc)
+                    .map(|s| u * lm[2 * s] + v * lm[2 * s + 1] + w * nm1[s])
+                    .collect();
+                for (c, sc) in scale.iter().enumerate() {
+                    let k = r * nchan + c;
+                    let wt = weight[k] as f64;
+                    if wt == 0.0 {
+                        continue;
+                    }
+                    let (re, im) = (vis[2 * k] as f64, vis[2 * k + 1] as f64);
+                    if !(re.is_finite() && im.is_finite() && wt.is_finite()) {
+                        return Err(format!("row {r} channel {c}: non-finite sample"));
+                    }
+                    let g = c / per;
+                    full.weight_sum += wt;
+                    full.samples += 1;
+                    grouped.weight_sum[g] += wt;
+                    grouped.samples[g] += 1;
+                    for (s, b) in base.iter().enumerate() {
+                        let (sin, cos) = (sc * b).sin_cos();
+                        let term = wt * (re * cos - im * sin);
+                        full.numerator[s] += term;
+                        grouped.numerator[s * groups + g] += term;
+                    }
+                }
+            }
+            Ok((full, grouped))
+        })
+        .collect();
+    let (mut full, mut grouped) = empty();
+    for block in blocks {
+        let (f, g) = block?;
+        for (t, n) in full.numerator.iter_mut().zip(&f.numerator) {
+            *t += n;
+        }
+        full.weight_sum += f.weight_sum;
+        full.samples += f.samples;
+        for (t, n) in grouped.numerator.iter_mut().zip(&g.numerator) {
+            *t += n;
+        }
+        for (t, n) in grouped.weight_sum.iter_mut().zip(&g.weight_sum) {
+            *t += n;
+        }
+        for (t, n) in grouped.samples.iter_mut().zip(&g.samples) {
+            *t += n;
+        }
+    }
+    Ok((full, grouped))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #482: the one-pass kernel against the two separate kernels (the
+    /// old path), bit for bit, at 1, 2 and 8 threads.
+    #[test]
+    fn one_pass_sums_equal_the_two_kernels_bit_for_bit_at_1_2_and_8_threads() {
+        let nrow = 1000 + 37; // not a multiple of the 64-row block
+        let nchan = 24;
+        let freq: Vec<f64> = (0..nchan).map(|k| 0.58e9 + 0.53e6 * k as f64).collect();
+        let uvw = uvw(nrow);
+        let vis: Vec<f32> = (0..2 * nrow * nchan)
+            .map(|k| ((k * 7919) % 1009) as f32 * 1e-3 - 0.5)
+            .collect();
+        let mut weight: Vec<f32> = (0..nrow * nchan)
+            .map(|k| 0.25 + ((k * 31) % 17) as f32 * 0.37)
+            .collect();
+        for k in (0..weight.len()).step_by(7) {
+            weight[k] = 0.0;
+        }
+        for c in 0..nchan {
+            weight[5 * nchan + c] = 0.0; // a row without weight
+        }
+        let lm = [0.01, 0.002, -0.003, 0.004, 0.0, 0.0];
+        let pool = |n| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(n)
+                .build()
+                .unwrap()
+        };
+        for groups in [1, 3, 8, 24] {
+            let old = pool(1).install(|| {
+                (
+                    dft_sums(&uvw, &freq, &vis, &weight, &lm).unwrap(),
+                    dft_sums_grouped(&uvw, &freq, &vis, &weight, &lm, groups).unwrap(),
+                )
+            });
+            for threads in [1, 2, 8] {
+                let new = pool(threads).install(|| {
+                    dft_sums_with_groups(&uvw, &freq, &vis, &weight, &lm, groups).unwrap()
+                });
+                let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(&new.0.numerator), bits(&old.0.numerator));
+                assert_eq!(new.0.weight_sum.to_bits(), old.0.weight_sum.to_bits());
+                assert_eq!(new.0.samples, old.0.samples);
+                assert_eq!(bits(&new.1.numerator), bits(&old.1.numerator));
+                assert_eq!(bits(&new.1.weight_sum), bits(&old.1.weight_sum));
+                assert_eq!(new.1.samples, old.1.samples);
+                // The old kernels at this thread count, too.
+                let again = pool(threads).install(|| {
+                    (
+                        dft_sums(&uvw, &freq, &vis, &weight, &lm).unwrap(),
+                        dft_sums_grouped(&uvw, &freq, &vis, &weight, &lm, groups).unwrap(),
+                    )
+                });
+                assert_eq!(again, old);
+            }
+        }
+    }
+
+    #[test]
+    fn one_pass_sums_refuse_what_the_two_kernels_refuse() {
+        let freq = [1.0e9, 1.1e9, 1.2e9, 1.3e9];
+        let uvw = uvw(10);
+        let mut vis = predicted(&uvw, &freq, 0.0, 0.0, 1.0);
+        let weight = vec![1.0f32; 40];
+        let lm = [0.0, 0.0];
+        assert!(dft_sums_with_groups(&uvw, &freq, &vis, &weight, &lm, 3).is_err());
+        assert!(dft_sums_with_groups(&uvw, &freq, &vis, &weight, &lm, 0).is_err());
+        assert!(dft_sums_with_groups(&uvw, &freq, &vis, &weight, &[1.0, 0.5], 2).is_err());
+        assert!(dft_sums_with_groups(&uvw[..4], &freq, &vis, &weight, &lm, 2).is_err());
+        vis[6] = f32::NAN;
+        let one = dft_sums_with_groups(&uvw, &freq, &vis, &weight, &lm, 2).unwrap_err();
+        assert_eq!(one, dft_sums(&uvw, &freq, &vis, &weight, &lm).unwrap_err());
+    }
 
     #[test]
     fn grouped_sums_add_up_to_the_ungrouped_ones_and_follow_the_spectrum() {
