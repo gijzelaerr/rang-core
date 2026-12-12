@@ -166,7 +166,7 @@ the release notes are the section of this file for that version.
   tables with the pre-#476 path filled by the search, at 1, 2 and 8 threads; gain-hash and output-hash references
   unchanged. **Measured null for time** on #476's synthetic cut in an exclusive hold (4 threads; whole-band K, B, G,
   T, Df 0.705 -> 0.731 s, G, T 0.330 -> 0.349 s; 64 x 64 window 0.128 -> 0.130 s and 0.062 -> 0.065 s; ranges of the
-  two arms overlap on every row): the per-row `Vec` was not a cost (cut timings, glacier;
+  two arms overlap on every row, run-to-run scatter up to 30 %): no gain from either change (cut timings, glacier;
   `research/results/apply-rows-511/README.md`).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC

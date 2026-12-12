@@ -71,11 +71,20 @@ range:
 | 64 x 64 @ 2,016, full | 0.128 s (0.122-0.130) | 0.130 s (0.124-0.155) | +2 %, ranges overlap: null |
 | 64 x 64 @ 2,016, gt | 0.062 s (0.060-0.068) | 0.065 s (0.059-0.068) | +5 %, ranges overlap: null |
 
-- **Null on every shape.** No arm is faster outside the run-to-run scatter
-  (single runs of one arm differ by up to 30 % on the whole-band rows).
-- **#476's open question is settled:** the per-row `Vec` was not a cost.
-  Main (with the `Vec`) reads 0.330 s on whole-band G T in an exclusive
-  hold, and the branch without it 0.349 s. The whole-band row loop is the
+- **Null on every shape: no gain above the scatter.** Single runs of one
+  arm differ by up to 30 % on the whole-band rows (main G T 0.284-0.372 s)
+  and 25 % on the window rows, so an effect of a few per cent either way is
+  below what this bench resolves; a gain of the size #476 hoped for the
+  `Vec` (6 %) is not shown and not excluded, a large one is excluded.
+- The hold was the lock's exclusive one: it waited for a shared 4-slot job
+  of another task to end (first line of `t511.log`) and then held the host
+  against every job that goes through the lock. Load outside the lock was
+  not measured. The two arms loaded different extensions (checked:
+  `rang.core.extension().__file__` is the main checkout's `_core.pyd` of
+  23:08 and this worktree's of 23:11).
+- **#476's open question:** the per-row `Vec` is not a cost this bench can
+  see. Main (with the `Vec`) reads 0.330 s on whole-band G T in an
+  exclusive hold, and the branch without it 0.349 s. The whole-band row loop is the
   per-cell complex arithmetic, 33 M cells x terms.
 - **What the bench can show of the walk:** only B (4,096 solution channels,
   2 % flagged) reaches the search branch; K, G and T have one solution
