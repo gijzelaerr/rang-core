@@ -94,6 +94,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Evaluation (owner, 2026-12-12; `research/eval-ladder.md`): `AGENTS.md`'s Claims section lets scientific work merge
+  behind an option, off by default, on its frozen rule read on a cut; the claim is read at a batch run on `main`
+  (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
+  truth, was measured as a screen for ideas and is not adopted (it missed three clean-mask options that failed on
+  real data); it stays a research script.
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references

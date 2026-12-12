@@ -786,6 +786,7 @@ tools/lofar_l0/apply_check.py,41,a,-,-,-,0,-,-
 tests/test_skip_filled_b.py,67,a,-,-,-,0,-,-
 tools/gpu_parity.py,290,a,-,-,-,0,-,-
 tools/gpu_parity_weekly.py,400,a,-,-,-,0,-,-
+tools/scorecard.py,883,a,-,-,-,0,-,-
 tests/test_gpu_parity_weekly.py,206,a,-,-,-,0,-,-
 research/results/gpu-parity/pad_2048.py,146,a,-,-,-,0,-,-
 tests/test_gemclean_fits_header.py,92,a,-,-,-,0,-,-
@@ -793,6 +794,7 @@ research/results/multiscale-mask-rows/collect.py,73,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/nash.sh,35,a,-,-,-,0,-,-
 research/results/multiscale-mask-rows/s3.sh,65,a,-,-,-,0,-,-
 tests/test_metamorphic.py,812,a,-,-,-,0,-,-
+tests/test_scorecard.py,138,a,-,-,-,0,-,-
 research/results/reader-nozero/build.sh,18,a,-,-,-,0,-,-
 research/results/reader-nozero/bench.sh,14,a,-,-,-,0,-,-
 research/results/reader-nozero/phase_timer.py,67,a,-,-,-,0,-,-
