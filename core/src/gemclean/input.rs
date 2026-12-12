@@ -2622,7 +2622,7 @@ mod tests {
         };
         write(&clean, &uvw, &data, &weight);
         let (mut u2, mut d2, mut w2) = (uvw.clone(), data.clone(), weight.clone());
-        u2[3 * 1 + 2] = f64::NAN; // row 1: w is NaN
+        u2[5] = f64::NAN; // row 1: w is NaN
         u2[3 * 4] = f64::INFINITY; // row 4: u is infinite
         let cell = |row: usize, ch: usize, corr: usize| (row * nchan + ch) * 4 + corr;
         w2[cell(2, 0, 0)] = f32::NAN; // XX weight
