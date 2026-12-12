@@ -1,0 +1,102 @@
+--- a/core/src/gemclean/multiscale.rs
++++ b/core/src/gemclean/multiscale.rs
+@@ -1472,6 +1472,7 @@
+     starts: Vec<usize>,
+     /// Positions in all.
+     np: usize,
++    xy: Vec<(isize, isize)>,
+ }
+ 
+ impl Spans {
+@@ -1499,7 +1500,8 @@
+             }
+         }
+         starts.push(spans.len());
+-        Self { spans, starts, np }
++        let xy = positions.iter().map(|&p| ((p % n) as isize, (p / n) as isize)).collect();
++        Self { spans, starts, np, xy }
+     }
+ }
+ 
+@@ -1543,6 +1545,10 @@
+     let level = kernels::level();
+     let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+     let ptrs = &ptrs;
++    static PROBE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
++    let mode = *PROBE.get_or_init(|| {
++        std::env::var("RANG_PROBE488").ok().and_then(|v| v.parse().ok()).unwrap_or(3)
++    });
+     let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+         let lo = c * SUB_CHUNK;
+         let hi = lo + out.len();
+@@ -1552,12 +1558,33 @@
+             // and every channel holds at least np >= hi values (asserted).
+             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+             let t = t.as_ref();
++            if mode & 1 == 0 {
++                let xy = &spans.xy[lo..hi];
++                for (j, (val, &(x, y))) in v.iter_mut().zip(xy).enumerate() {
++                    if mode & 4 != 0 && j + 16 < xy.len() {
++                        let (fx, fy) = xy[j + 16];
++                        let idx = ((fy - my + half) * n as isize + (fx - mx + half)) as usize;
++                        #[cfg(target_arch = "x86_64")]
++                        // SAFETY: a prefetch reads nothing; any address is allowed.
++                        unsafe {
++                            std::arch::x86_64::_mm_prefetch(
++                                t.as_ptr().wrapping_add(idx) as *const i8,
++                                std::arch::x86_64::_MM_HINT_T0,
++                            )
++                        };
++                    }
++                    let (px, py) = (x - mx + half, y - my + half);
++                    if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
++                        *val -= t[py as usize * n + px as usize].into() * ck;
++                    }
++                }
++                continue;
++            }
+             for s in runs {
+                 let py = s.y as isize - my + half;
+                 if py < 0 || py >= n as isize {
+                     continue;
+                 }
+-                // Kernel column of the run's first pixel.
+                 let px = s.x0 as isize - mx + half;
+                 let at = s.first as usize - lo;
+                 if s.len == 1 {
+@@ -1566,7 +1593,6 @@
+                     }
+                     continue;
+                 }
+-                // The run's pixels b0..b1 fall inside the kernel's row.
+                 let b0 = (-px).max(0);
+                 let b1 = (n as isize - px).min(s.len as isize);
+                 if b0 >= b1 {
+@@ -1579,9 +1605,26 @@
+                 }
+             }
+         }
++        if mode & 2 == 0 {
++            let mut best = (f64::NEG_INFINITY, usize::MAX);
++            for (j, s) in out.iter_mut().enumerate() {
++                let i = lo + j;
++                let mut t = 0.0;
++                for (ptr, &ak) in ptrs.iter().zip(a) {
++                    // SAFETY: as above; position i is this task's.
++                    t += ak * unsafe { *ptr.0.add(i) };
++                }
++                *s = t;
++                let v = if negative { t.abs() } else { t };
++                if v > best.0 {
++                    best = (v, i);
++                }
++            }
++            return best;
++        }
+         out.fill(0.0);
+         for (ptr, &ak) in ptrs.iter().zip(a) {
+-            // SAFETY: as above, read only.
++            // SAFETY: as above.
+             let v = unsafe { std::slice::from_raw_parts(ptr.0.add(lo), hi - lo) };
+             for (s, &x) in out.iter_mut().zip(v) {
+                 *s += ak * x;

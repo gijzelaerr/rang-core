@@ -1,0 +1,8 @@
+ar/m0-t3-1 components s 1.16 wall 14.7 ad70042693f5
+ar/m1-t3-1 components s 1.60 wall 15.4 ad70042693f5
+ar/m2-t3-1 components s 2.48 wall 19.9 ad70042693f5
+ar/m3-t3-1 components s 1.48 wall 17.2 ad70042693f5
+ar/m0-t3-2 components s 1.38 wall 14.9 ad70042693f5
+ar/m1-t3-2 components s 1.57 wall 15.0 ad70042693f5
+ar/m2-t3-2 components s 1.77 wall 17.8 ad70042693f5
+ar/m3-t3-2 components s 2.98 wall 29.0 ad70042693f5

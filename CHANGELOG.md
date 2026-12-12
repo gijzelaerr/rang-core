@@ -170,6 +170,12 @@ the release notes are the section of this file for that version.
   1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
   dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
   (`research/results/df-solve-485/README.md`).
+- GeMClean, multiscale sub-minor loop (issue #488, measured null; the idea is from Antigravity's audit): the selected
+  positions as horizontal runs, so that a component is subtracted from contiguous pieces of the kernel. On stop28's
+  `h5.ms` (2048², Stokes I) the runs are 1.2 to 1.7 pixels long, so there is nothing to vectorise; a bit-identical
+  implementation (every FITS equal) took 34.4 -> 42.9 s in the loop on a clean of 1,000,000 components and
+  1.62 -> 1.65 s at 170,552 (medians of 3, shared-lock probes on glacier, cut timings), so nothing shipped. Extended
+  emission on real data was not tried (`research/results/ms-spans-488/README.md`).
 - Calibrate, P's angle table (issue #483, measured null): the geocentric terms were already computed once per field by
   #450; broadcasting the remaining per-antenna arithmetic gained nothing (about 10 % of the table, slower above 450
   times), so nothing shipped. A test checks the shared part keeps every MeerKAT antenna's angle bits.
