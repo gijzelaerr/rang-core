@@ -2,8 +2,11 @@
 # must pass before the owner merges it. It runs the parts of the full local
 # check (python -m rang.check) that need no archives or oracles outside the
 # repository: ruff and ruff format, cargo fmt, clippy and cargo test for the
-# root crate and core/, and pytest on Linux and Windows against the extension
-# built from the branch. The archive gates (RANG_ARCHIVE_OUTPUTS) and the
+# root crate and core/, pytest on Linux and Windows against the extension
+# built from the branch, and the output-hash gate (tools/output_hash_gate.py)
+# on both: GitHub's runners reproduce the references recorded on nash (Linux)
+# and glacier (Windows) bit for bit (issue #433, research/determinism-matrix.md
+# section 9). The archive gates (RANG_ARCHIVE_OUTPUTS) and the
 # oracle tests that need CASA, QuartiCal or WSClean stay in the local check;
 # tests that need them skip here. wheels.yml still builds and tests the five
 # wheels when packaging or Rust files change.
@@ -169,3 +172,11 @@ jobs:
         run: |
           # One worker per runner core (pytest-xdist), as in rang.check.
           "$PY" -m pytest -q -ra -n 4 --durations 15
+      # Issue #433: every stage's outputs on A1 small against this platform's
+      # reference (tests/data/output-hashes/a1-small.json), reusing the
+      # extension built above; about 25-40 s. An intended change of outputs
+      # records the new references in the same commit (docs/agents/check-and-ci.md).
+      - name: output-hash gate
+        if: ${{ !cancelled() && env.PY != '' }}
+        run: |
+          "$PY" tools/output_hash_gate.py

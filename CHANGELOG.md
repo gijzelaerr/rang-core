@@ -94,6 +94,31 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
+  `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
+  7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
+  recorded on nash and glacier bit for bit, so no per-runner reference is needed. `.github/workflows/output-hashes.yml`
+  (workflow_dispatch) records the references on the runners as an artifact. WSL with glibc 2.43 differs from nash
+  (glibc 2.39) from calibrate on, so a Linux reference holds for one glibc (`research/determinism-matrix.md`
+  section 9).
+- Python gridders and `core_imaging`, non-finite uvw (issue #507, after #381): `core_grid.invert` (both gridders,
+  CPU and GPU) and `core_wgridder`'s `vis2dirty`, `dirty_psf`, `fits_image` and `dirty2vis` refuse with a
+  `ValueError` a row that carries weight (nonzero in some channel of every weight, imaging weight or mask given)
+  and has a NaN or infinite uvw; a row without weight is accepted, as before. Before, the w-stacking gridder put
+  such a row's weight in a wrong cell and returned a finite image, the exact gridder returned an image of NaN (or
+  "too many w planes" for an infinite w) and `dirty2vis` NaN visibilities. `core_imaging.read_ms_inputs` applies
+  gemclean's reader rule: such a row is left out of the imaged rows, its UVW and WEIGHT_SPECTRUM 0, counted in
+  `nonfinite_uvw_rows` with a warning. **Results change only for inputs with non-finite uvw.** Gain-hash and
+  output-hash references unchanged (`research/ingest-numerics-381-382.md`, addendum).
+- Calibrate, non-finite cells (issue #507, after #381): the K, G, B, F, Gpol, KCROSS, Xf and Df solves count the
+  unflagged data, model and weight cells (row, channel, correlation; FLAG_ROW rows and autocorrelations left out)
+  that `finite_cells` flags because they are not finite, in every path (whole, in chunks with the replayed stop,
+  chunk tasks in other processes, streamed). A term with any has `nonfinite_cells` on its step and each field's
+  solution record, a warning in the step's `warnings` and the log (`rang-core: calibrate: warning: G G: N unflagged
+  data, model or weight cells ...`), and the chain's `summary.json` gets the total in `nonfinite_cells` and the
+  warnings in `warnings`. Solutions are unchanged, and records and summaries of finite data carry no new key.
+  Negative weights: no rule added (WSClean uses them as given, CASA's G and B solver skips them, its K uses them;
+  `research/ingest-numerics-381-382.md`, addendum).
 - GeMClean, joined minor loop (issue #487, from the Antigravity audit): a step subtracts every entry's beam patch
   from the integrated working map in one pass (rows in bands over the threads, the entries in order inside each row)
   and the entries' maps in parallel, instead of 2 kc single-threaded passes; a resync writes and clears only the

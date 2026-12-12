@@ -44,7 +44,8 @@
   `python tools/output_hash_gate.py --update` in the same commit.
 - Not in CI: the references are per platform and recorded on the owner's hosts, so GitHub's runners
   (other CPUs, other libm builds) are not held to them. A CI job would need its own reference per
-  runner image; filed as #433 (with the portability measurement it needs first).
+  runner image; filed as #433 (with the portability measurement it needs first). Superseded
+  2026-12-12: the references travel to GitHub's runners and the gate runs in CI (section 9).
 - **`tools/determinism_matrix.py`** (#390): `generate` (A1 small at several worker counts), `base`
   (the gate's chain at 1 thread, 1 process, with a snapshot of the working directory before each
   stage), `run LABEL...` (each stage alone from its snapshot, so a difference in one stage cannot hide
@@ -228,3 +229,65 @@ python tools/determinism_matrix.py base $O --average
 python tools/determinism_matrix.py run $O t4-p1-avg t4-p1-m0.72-avg t1-p1-m0.72-avg
 python tools/determinism_matrix.py report $O
 ```
+
+## 9. The gate in CI (issue #433, 2026-12-12)
+
+Engineering, measured; no scientific claim. Branch `ci-hash-gate-433`. Compact archive:
+`research/results/ci-hash-gate-433/portability.json`, with each runner's CPU, NumPy dispatch, versions,
+times and whether its recorded hashes equal the reference, plus the WSL recording and its differences.
+
+- **Question**: do the references recorded on nash (`linux-x86_64`) and glacier (`win32-amd64`) hold on
+  other hosts of the same OS (other CPUs, AVX-512 or not, NumPy's unpinned dispatch, CI's build with
+  LTO off and 16 codegen units, Python 3.14.10)?
+- **Runners**: `.github/workflows/output-hashes.yml` (temporarily also on push to the branch) ran the
+  gate against the committed references and then recorded the runner's own hashes (`--update` into the
+  runner's copy, uploaded as an artifact), three jobs per image. Run 48957491776, commit 4747f8e8:
+
+  | Job | CPU | NumPy SIMD found | Against reference | Recorded = reference | Gate |
+  | --- | --- | --- | --- | --- | ---: |
+  | ubuntu-24.04 1 | AMD EPYC 7763 | X86_V3 | PASS, 324 items | identical | 27.1 s |
+  | ubuntu-24.04 2 | Intel Xeon Platinum 8370C | X86_V3, X86_V4, AVX512_ICL | PASS | identical | 31.6 s |
+  | ubuntu-24.04 3 | Intel Xeon 6975P-C | X86_V3, X86_V4, AVX512_ICL, AVX512_SPR | PASS | identical | 22.2 s |
+  | windows-2025 1 | AMD EPYC 7763 | X86_V3 | PASS | identical | 37.3 s |
+  | windows-2025 2 | AMD EPYC 7763 | X86_V3 | PASS | identical | 35.3 s |
+  | windows-2025 3 | AMD EPYC 9V45 | X86_V3 | PASS | identical | 23.7 s |
+
+  Python 3.14.10, NumPy 2.5.5, astropy 8.0.3 on every runner. Four CPU models, AVX-512 dispatch on and
+  off: every one of the 324 hashes equals nash's on Linux and glacier's on Windows.
+- **WSL on glacier** (Ubuntu with glibc 2.43, Ryzen 7 7700X with AVX-512, a uv venv on WSL's own disk,
+  `~/Build/tmp/20261212-ci-hash-gate-433`, Python 3.14.8): two runs gave the same hashes and both
+  FAIL against nash in 81 of 324 items. generate and flag match; the first difference is calibrate's B,
+  F, F.append and Gsec tables (K and G match), then apply's CORRECTED_DATA, every image array and most
+  of selfcal and selfcal-sd. The same 81 differ with `NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL"`
+  (`numpy.show_runtime()` then finds X86_V3 only), so NumPy's dispatch is not the cause. nash and the
+  `ubuntu-24.04` image both carry Ubuntu 24.04's glibc 2.39; the most likely cause is the libm of the
+  newer glibc (not isolated). So a Linux reference holds for one glibc, not for one OS.
+- **Decision**: the references travel to both runner images, so `tests.yml` runs the gate as it is,
+  after pytest in the `pytest` job on `ubuntu-24.04` and `windows-2025`, with the extension that job
+  built: no per-runner references, no new key. Pinning NumPy's dispatch is not needed (it changed
+  nothing). The gate step runs when pytest fails too (`!cancelled()`), so a red pytest does not hide
+  it.
+- **Refresh path**: an intended change of outputs records both references in the same commit as
+  before (`--update` on glacier and nash, or `--add` for a new case). A contributor without those
+  hosts runs `gh workflow run output-hashes.yml --ref <branch>` (once the workflow is on main) and
+  copies the `linux-x86_64` and `win32-amd64` entries of the artifacts' `a1-small.json` into the
+  committed file; the provenance then names the runner. Should a runner image move to another glibc
+  or C runtime, the gate fails on every branch with the same items from calibrate on; the same
+  workflow records the new hashes, and the decision above (one key per platform) is revisited with a
+  key per runner image.
+- **Validation** (`tests` workflow, the gate step after pytest):
+
+  | Run | Commit | ubuntu-24.04 | windows-2025 |
+  | --- | --- | --- | --- |
+  | 48958202352 attempt 1 | b39d1908 | PASS, 16.4 s | PASS, 36.2 s |
+  | 48958202352 attempt 2 (rerun, new VMs) | b39d1908 | PASS, 20.7 s | PASS, 34.7 s |
+  | 48960501978 | 4256b0e4, deliberate: A1 small's first DATA value one ulp up (real part, `np.nextafter`) | FAIL, 16.7 s | FAIL, 36.9 s |
+
+  The red run's pytest passed on both (2,671 and 2,644 passed), so the gate alone made it red. It
+  named generate's `ms:DATA` and then apply (CORRECTED_DATA), selfcal and selfcal-sd; flag,
+  calibrate and image kept every hash (one ulp in one of 3.2 M visibilities did not move the
+  solutions or the images at all). 4256b0e4 was reverted by a new commit (ccb8e33d); no force-push.
+- **Known limitation**: a Linux host with another glibc (WSL on glacier, a newer distribution) fails
+  the gate in the quick check although nothing changed; the gate does not key Linux references by
+  glibc.
+
