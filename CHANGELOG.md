@@ -101,7 +101,10 @@ the release notes are the section of this file for that version.
   snapshots, the count of weighted samples beyond the grid edge (`outside_grid`) expanded |u|, |v| over every
   channel (132 MB per interval of 2,016 rows and 4,096 channels); it now expands only the rows that reach the edge
   at the highest frequency, 64 at a time. **No output changes**: light curve, dynamic spectrum, `outside_grid`
-  counts and snapshot FITS are byte-identical (TIMINGS_PLACEHOLDER). Tests: the one-pass kernel against the two
+  counts and snapshot FITS are byte-identical. On the dev-img-3k cut (225 integrations, 1,024 channels, 32
+  positions, `--channels-out 16`, 12 threads; cut timings on nash, shared host, 3 interleaved runs per arm): wall
+  96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
+  (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` and snapshots nothing changes. Tests: the one-pass kernel against the two
   kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
   gate does not run `lightcurve`; its references are unchanged. The phasor recurrence of the same issue (not
   byte-identical) is not done. `research/results/lightcurve-482/README.md`.

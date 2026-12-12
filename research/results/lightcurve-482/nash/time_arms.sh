@@ -7,7 +7,6 @@
 #   dyn : --no-images --channels-out 16, 32 positions (the DFT twice / once)
 #   img : snapshots 1024^2 at 4 arcsec with --fits, --interval-steps 15 (15 intervals),
 #         --channels-out 16, 32 positions (outside_grid runs)
-#   img1: as img at 1 arcsec (no sample beyond the edge)
 # One untimed warm-up of dyn (page cache), then base, branch x 3 per
 # configuration. Wall and peak RSS by /usr/bin/time -v.
 set -uo pipefail
@@ -23,14 +22,13 @@ run() { # arm worktree config rep
   case $cfg in
     dyn) args+=(--no-images) ;;
     img) args+=(--interval-steps 15 --size 1024 --scale 4asec --fits) ;;
-    img1) args+=(--interval-steps 15 --size 1024 --scale 1asec) ;;
   esac
   /usr/bin/time -v -o "$R/logs/$cfg-$arm-$rep.time" \
     "$wt/.venv/bin/rang-core" "${args[@]}" > "$R/logs/$cfg-$arm-$rep.log" 2>&1
   echo "$cfg $arm $rep rc=$? $(grep -E 'Elapsed|Maximum resident' "$R/logs/$cfg-$arm-$rep.time" | tr -s ' \t' ' ' | tr '\n' ';')" >> "$R/logs/readings.txt"
 }
 run warm "$BASE" dyn 0
-for cfg in dyn img img1; do
+for cfg in dyn img; do
   for rep in 1 2 3; do
     run base "$BASE" "$cfg" "$rep"
     run branch "$BRANCH" "$cfg" "$rep"
