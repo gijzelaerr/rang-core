@@ -11,6 +11,15 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- Python gridders and `core_imaging`, non-finite uvw (issue #507, after #381): `core_grid.invert` (both gridders,
+  CPU and GPU) and `core_wgridder`'s `vis2dirty`, `dirty_psf`, `fits_image` and `dirty2vis` refuse with a
+  `ValueError` a row that carries weight (nonzero in some channel of every weight, imaging weight or mask given)
+  and has a NaN or infinite uvw; a row without weight is accepted, as before. Before, the w-stacking gridder put
+  such a row's weight in a wrong cell and returned a finite image, the exact gridder returned an image of NaN (or
+  "too many w planes" for an infinite w) and `dirty2vis` NaN visibilities. `core_imaging.read_ms_inputs` applies
+  gemclean's reader rule: such a row is left out of the imaged rows, its UVW and WEIGHT_SPECTRUM 0, counted in
+  `nonfinite_uvw_rows` with a warning. **Results change only for inputs with non-finite uvw.** Gain-hash and
+  output-hash references unchanged (`research/ingest-numerics-381-382.md`, addendum).
 - GeMClean, non-finite inputs (issue #381): a selected row whose UVW is NaN or infinite is flagged (FLAG_ROW, its
   weights 0 and its uvw 0, so no NaN reaches the gridders' w range or lands in a uv cell), and an unflagged
   WEIGHT_SPECTRUM or WEIGHT value that is NaN or infinite weighs 0 (its cell flagged). Before, a NaN XX weight gave a
@@ -94,6 +103,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate, non-finite cells (issue #507, after #381): the K, G, B, F, Gpol, KCROSS, Xf and Df solves count the
+  unflagged data, model and weight cells (row, channel, correlation; FLAG_ROW rows and autocorrelations left out)
+  that `finite_cells` flags because they are not finite, in every path (whole, in chunks with the replayed stop,
+  chunk tasks in other processes, streamed). A term with any has `nonfinite_cells` on its step and each field's
+  solution record, a warning in the step's `warnings` and the log (`rang-core: calibrate: warning: G G: N unflagged
+  data, model or weight cells ...`), and the chain's `summary.json` gets the total in `nonfinite_cells` and the
+  warnings in `warnings`. Solutions are unchanged, and records and summaries of finite data carry no new key.
+  Negative weights: no rule added (WSClean uses them as given, CASA's G and B solver skips them, its K uses them;
+  `research/ingest-numerics-381-382.md`, addendum).
 - Calibrate, `calibrate.solver_flags` (issue #431): a G or B term whose first flag pass adds nothing (such as a second
   B after an A step) no longer fails with `TypeError` in `solution_times`; `solver_flags.rounds` returns the first
   solve's row weights when it does not re-solve (`research/cal-fixes-427-431.md`).
