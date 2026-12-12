@@ -52,6 +52,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
+  scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
+  column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
+  keeps its values. Outputs identical (dev-cal `differences: []`; dev-smoke `[]` after the summary recheck; 210 table
+  files and FLAG equal in six runs). dev-cal calibrate 495.3 -> 451.9 s mean wall (-8.8 %; 493.9 / 498.0 / 494.2 ->
+  437.6 / 438.9 / 479.1 s, 3 + 3 interleaved, the last beside 16 busy cores), user + sys CPU -4.6 %, peak RSS equal
+  (4.40 GB); 99.4 of 124.5 GB of cache reads served as views (cut timings, nash). FLAG stays a copy in a one-process
+  run. `research/results/fieldcache-views-454/`.
 - GeMClean read memory (issue #489): when #453's floor, not the output's size, sets the in-memory read's workers,
   they read ranges of the chunks the output allows (one on small reads) instead of a whole chunk each. FITS
   byte-identical (dev-smoke field 3, Stokes I `-no-reorder` and IQUV `-reorder`, 2 runs each). `gemclean_memory`

@@ -1,6 +1,8 @@
 # Issue #454: views instead of copies out of the field cache
 
-Status: proposed (this section is committed before any timing).
+Status: measured 2026-12-12, outcome **Faster** (dev-cal calibrate 495.3 -> 451.9 s mean wall, -8.8 %, cut
+timing, nash; outputs identical). The Change and Decision rule sections were committed before any timing
+(0776a4d1).
 
 ## Change
 
@@ -67,28 +69,86 @@ counts only; `prof-main-1.sum.txt`). Calibrate on main now takes 558.5 s
   30 `written` calls); no DATA or MODEL_DATA write, so no column move is
   expected on dev-cal.
 
-## Status (2026-12-11 17:30)
+## Result (measured 2026-12-12, nash, cut timings)
 
-- Implemented and pushed (`fieldcache-views-454`); CI tests and docs green.
-- Local `check_all.py --quick` on glacier: pytest 2,538 passed, gain-hash
-  gate PASS, output-hash gate PASS (every hash kept); the only failure was
-  `ruff format`, fixed in 507ce8ae.
-- **Not measured yet**: ssh to nash was refused (publickey) from about
-  16:40; the host watchdog saw the same. Started before that and still
-  running or finished on nash: the branch profile (`prof/branch-1`), dev_bench
-  dev-cal branch-1 against main-1, dev-smoke main-1 and branch-1
-  (`drive2.sh`, marker `DRIVE2.DONE`). The 3 x 3 interleaved timing has not
-  started.
+Arms: main 700540b3 (`venv-main`) and the branch at 969faffc (`venv-branch`: main's wheel with the branch's
+`python/rang/*.py` copied over it; the branch changes no Rust). The installed `core_fieldcache.py`,
+`cal_chunks.py` and `core_profile.py` of each venv equal their source's by SHA-256, link count 1. The pushed
+head differs from 969faffc in `python/` only by `ruff format` (one wrapped `np.memmap` call; `ast.dump` of
+both files equal).
 
-### To resume
+### Identity: holds
 
-In `~/rang-data/outputs/20261211-fieldcache-views-454` on nash:
+- dev-cal calibrate (`dev_bench`, branch-1 against main-1): `differences: []`.
+- dev-smoke, all five stages: `differences` lists `image/summary.json` and `selfcal/summary.json`; `[]` after
+  `recheck.py` (`recheck.log`), the known cause of apply-calwt-fast and flagversion-save: the venv's interpreter
+  path (`venv-main` / `venv-branch`) and the raw SHA-256 a summary records for `image-report.json`, a file of
+  wall times and memory figures whose `_stable` hash is equal in both arms. Every MS file after every stage,
+  every flag version, table and FITS is equal. (The frozen rule says `differences: []`; reading these two
+  entries as equal after the recheck is the repository's standing practice, noted here on 2026-12-12.)
+- The six timing runs: all 210 calibrate table files (`tables.sha`) and the MS's FLAG column equal in all six
+  (`time/hashes.txt`).
+- Quick check on glacier (2026-12-11): pytest 2,538 passed, gain-hash gate PASS, output-hash gate PASS; the
+  only failure was `ruff format`, fixed in 507ce8ae. CI green on fbeb92de.
 
-1. `cat DRIVE2.DONE bench-cal.log bench-smoke.log prof-branch.log`; the two
-   bench lines must end without differences (`grep -A3 differences
-   bench/*/branch-1.out`); `python3 gathersum.py prof/branch-1/log` gives the
-   bytes served as views.
-2. Timing, one at a time: `for r in main-1 branch-1 branch-2 main-2 main-3
-   branch-3; do ./nash.sh time ${r%-*} ${r#*-}; done` (nohup, then
-   `times.tsv`), and apply the decision rule above.
-3. Remove the run root by its exact path when done.
+### Profile, branch (`prof-branch-1.sum.txt`, instrumented, counts only)
+
+883 of the 1,524 cache reads, 99.4 of 124.5 GB, were served as views in 0.2 s; all cache reads took 21.2 s
+(main 106.2 s). DATA 45.6 -> 0.9 s, MODEL_DATA 45.3 -> 5.0 s (the 6.7 GB not viewed are reads outside
+`views()` and several-run reads), FLAG 15.1 -> 15.0 s (deferred, still a copy). No DATA or MODEL_DATA write,
+so no column moved to a new file.
+
+### Timing (`nash.sh time`, `time/`)
+
+`rang-core calibrate` alone on a fresh dev-cal copy, heavy lock shared 10 slots / 24 GB, nice 19, ionice -c3,
+`RAYON_NUM_THREADS=8`, order main, branch, branch, main, main, branch. Wall is `/usr/bin/time`'s elapsed time
+(`time/<arm>-<n>.time.txt`); the `wall_s` column of `times.tsv` includes the wait for the heavy lock (up to
+74 min behind another task's exclusive holds) and is not used.
+
+| run | wall s | user s | sys s | peak RSS GB | minor faults | read s | prepare s | others on the lock while it ran |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| main-1 | 493.9 | 1448.3 | 446.1 | 4.403 | 146.6 M | 196.7 | 342.8 | none |
+| main-2 | 498.0 | 1445.8 | 452.3 | 4.403 | 146.7 M | 200.0 | 343.8 | a 4-slot job (about 1 core) |
+| main-3 | 494.2 | 1455.0 | 446.9 | 4.403 | 147.8 M | 194.4 | 346.2 | a 4-slot job (about 1 core) |
+| branch-1 | 437.6 | 1405.0 | 393.5 | 4.401 | 120.4 M | 108.7 | 339.7 | a quick check (8 slots, about 4 cores) |
+| branch-2 | 438.9 | 1410.4 | 389.1 | 4.401 | 120.5 M | 107.9 | 340.3 | the same quick check |
+| branch-3 | 479.1 | 1419.1 | 415.0 | 4.400 | 120.1 M | 115.2 | 358.9 | two 8-slot jobs (about 16 cores) |
+| mean main | 495.3 | 1449.7 | 448.4 | 4.403 | | 197.0 | 344.3 | |
+| mean branch | 451.9 | 1411.5 | 399.2 | 4.401 | | 110.6 | 346.3 | |
+| branch / main | -8.8 % | -2.6 % | -11.0 % | 0.0 % | -18 % | -43.9 % | +0.6 % | |
+
+`read` and `prepare` are the calibrate log's per-term seconds summed over the eleven terms (terms overlap, so
+the sums exceed the wall). All six exit 0, no major faults.
+
+### Verdict by the frozen rule: Faster
+
+- Mean wall 451.9 s against 495.3 s, 8.8 % below main (rule: at least 2 %); the slowest branch run (479.1 s)
+  is faster than the fastest main run (493.9 s), so the ranges are apart.
+- User + sys CPU 1,810.7 s against 1,898.1 s (-4.6 %); peak RSS equal (4.40 GB: the views' mapped pages did
+  not raise it).
+- The copies' time left `read` (-86 s summed over terms) and did not come back as first-touch page faults in
+  `prepare` (+2 s, inside its spread).
+- branch-3 ran beside about 16 busy cores of other shared jobs and is 41 s slower than the other two branch
+  runs; the two branch runs under light load are 11.5 % below main's mean. The host was shared in every run,
+  so this is a cut timing, not a full-size one.
+- Not measured: cold storage (the issue asks for one run), dev-smoke timing (its `dev_bench` pair ran beside
+  other jobs of this task and is identity evidence only), full-size data.
+
+### Receipts
+
+`time/` (`times.tsv`, the six `time.txt`, per-term lines, `hashes.txt`, the driver's `time.log`),
+`prof-main-1.sum.txt`, `prof-branch-1.sum.txt`, `recheck.py`, `recheck.log`, `drive.log` (the profile and
+`dev_bench` lines). The run root on nash (`~/rang-data/outputs/20261211-fieldcache-views-454`) is removed.
+
+### History
+
+2026-12-11 17:30: implemented and pushed; ssh to nash was refused (publickey) from about 16:40 with the
+profile and the `dev_bench` pairs running there; they finished unattended. 2026-12-12: nash reachable again,
+recheck and the six timing runs made.
+
+## For the coordinator
+
+- Outcome Faster by the pre-committed rule; identity holds. Ready to merge on ordinary checks (speed-up,
+  cut timing). Branch is behind main (based on 700540b3): `CHANGELOG.md` and `research/tool-timings.md` will
+  need the usual merge.
+- Open for #454: one cold-storage run; FLAG stays a copy in a one-process run (15 s of the 21 s left).
