@@ -94,6 +94,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Evaluation (owner, 2026-12-12; `research/eval-ladder.md`): `AGENTS.md`'s Claims section lets scientific work merge
+  behind an option, off by default, on its frozen rule read on a cut; the claim is read at a batch run on `main`
+  (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
+  truth, was measured as a screen for ideas and is not adopted (it missed three clean-mask options that failed on
+  real data); it stays a research script.
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50

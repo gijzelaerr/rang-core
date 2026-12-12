@@ -6,9 +6,11 @@ compare the eventual changes. Can't we chop the process and testing in smaller p
 evaluate at a smaller scale and only every few larger steps do a full comparison run [...]?" He
 agreed the same day to the rule change of section 3 and to the test of sections 4 to 9.
 
-**Status: proposed.** Sections 1 to 9 are frozen in this commit, before any scorecard code. Nothing
-here is built or measured. Results go under section 10; later changes are dated amendments,
-labelled post hoc for results they could have seen.
+**Status: measured, outcome N: the scorecard is not useful as built** (section 10). It read one of
+the four held-out options that failed on real data as worse, against the two the rule asks; the
+three it missed are the clean-mask options. The rule change of section 3 stands; it does not
+depend on the scorecard. Sections 1 to 9 were frozen (`9d34dafb`) before any scorecard code;
+amendment A1 is dated and post hoc for the development arms on seed 1.
 
 ## 1. Where the hours go (survey of `research/tool-timings.md`, 2026-12-12)
 
@@ -196,10 +198,95 @@ output channel the beam-fit flux is 0.997-1.001 of truth): the channel mean weig
 unflagged visibilities is not the imager's mean. That floor is common to arm and base; E is
 kept as frozen.
 
-## 10. Measured result
+## 10. Measured result (2026-12-12)
 
-(none yet)
+Host glacier (Windows, 16 threads, the owner's daytime use), every run in a shared
+`heavy_lock.py` hold of 4 slots beside other sessions' checks; `main`'s extension of the day
+(the branch changes no package code); four noise seeds. Run root
+`D:/rang/outputs/eval-ladder-20261212`; scores in
+[results/eval-ladder](results/eval-ladder/README.md). Arms against their base, mean of the four
+paired differences (E relative, the rest absolute):
+
+| Arm | Stage | Label | E | B | R5 | FPR | Reading |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| K1 | image | negative (development) | +316 % | -0.011 | | | killed |
+| I1 | image | neutral (development) | +1.6e-5 | +3e-7 | | | no change |
+| I4 | image | negative (development) | +7.3 % | -0.0006 | | | killed |
+| I3 | image | negative | +0.22 % | +0.0036 | | | **no change (missed)** |
+| I2 | image | negative | +0.15 % | +0.00002 | | | **no change (missed)** |
+| S2 | selfcal | negative | -0.40 % | +0.0005 | | | **no change (missed)** |
+| C1 | flag | negative | | | +0.0093 | +0.0275 | killed (FPR) |
+| S1 | selfcal | positive | -19.0 % | +0.0001 | | | better, not killed |
+
+**Reading by section 9: N.** S1 is not killed, but one of I2, I3, S2, C1 is killed where the
+rule asks two.
+
+What the numbers say, beyond the rule (descriptive):
+
+- The two readings that agree with the real data are the flag arm and the solver-flag arm. C1
+  flags 43.8 % against the control's 41.1 %, with 0.395 of the RFI-free cells against 0.368: the
+  over-flagging recorded on E2-N. S1's residual sigma goes from 41.8 to 27.1 µJy and E from 53.1
+  to 43.0 µJy.
+- The three misses are the clean-mask arms. On this sky a breizorro mask changes little: I3's
+  model holds 3.16 Jy against the base's 3.13 Jy (truth 3.33 Jy), I2's 2.90 Jy, and E moves by
+  0.2 %. On ESO 137-006 the same options left 1.2-1.3x the residual rms, because 7 of the 8 Jy
+  of negative model and the 4-6.5 sigma sources lie outside the mask (`wide-mask.md`,
+  `eso137-masked-rerun.md`): this sky of 40 points, 5 Gaussians and one arc has neither. It is
+  the class already recorded as passing a simulated sky and failing on real data
+  (`mask-scales.md`).
+- Not noise-limited: the base image's E is 47.6-47.9 µJy over the four noise seeds, so the seeds
+  are nearly one draw and the sign rule adds little. A scorecard that wants a spread needs sky
+  and Jones seeds, not noise seeds.
+- The truth image carries a 3.3 % flux floor on points (the channel mean of section 7 is not the
+  imager's; per output channel the beam-fit flux is 0.997-1.001 of truth).
+- Without A1 the image arms would have been scored through the chain's own calibration error
+  (residual sigma 112 µJy against 39 µJy truth-calibrated; the tutorial's chain leaves 6 % of the
+  point flux out). One Sd round takes E from 139 to 53 µJy.
+
+Cost (cut timings, shared 4 slots, lock waits left out): generate 43-62 s a seed (4.4 GB);
+control chain 195-243 s (flag 25-29, calibrate 97-113, apply 7-12, image 62-91 s);
+truth-calibrate 19-23 s and its image 60-72 s; an image arm 52-92 s; a flag arm 21-32 s; a
+selfcal arm 122-152 s (one Sd round) or 225-355 s (two Sp rounds), plus a copy of 4-10 s. Every
+arm is under 10 min a seed at 4 slots. The whole test, 4 seeds and 12 arms, took about 1.5 h of
+wall time with the waits behind other sessions' checks.
+
+Conclusions for the ladder of section 3:
+
+- **T1s is not adopted.** `tools/scorecard.py` stays a research script; no `docs/agents` step.
+- For imaging and clean-mask ideas the quick tier has to be real data: a cut of the field where
+  the effect lives, with the note's own frozen rule read on it (T2). The proposal below is a
+  frozen real-data image cut (an ESO 137-006 core cut, minutes an arm) next to `dev-img-3k`.
+- For flag and solver changes the two readings here are right and cheap (21 s and about 2 min);
+  two arms are too few to adopt on. If a later flag or solver change is scored before its cut,
+  its row goes in the table below.
+
+| Change | Scorecard | Real outcome | Agree |
+| --- | --- | --- | --- |
+| C1 `flag.calibrator_model: smooth` | worse (FPR) | null, over-flags (`cal-avg-flag.md`) | yes |
+| S1 `solver_flags: quartical` | better | matched, better (`flux-gap-65-repeat.md`) | yes |
+| I3 fixed breizorro mask | no change | worse (`wide-mask.md`) | no |
+| I2 `-fits-mask-scales` | no change | worse (`mask-scales.md`) | no |
+| S2 breizorro masks in selfcal | no change | worse (`eso137-masked-rerun.md`) | no |
+
+Not checked: other skies or Jones seeds; a sky with faint sources below the mask threshold and
+extended negative-prone emission; the full check (`tools/check_all.py`) and the quick check on
+this branch (it changes no package code; ruff, the pre-push check and the 15 new tests pass,
+CI runs the suite).
 
 ## For the coordinator
 
-(written at hand-back)
+- Branch `eval-ladder`, worktree `~/Worktrees/rang/eval-ladder`. Changes: `AGENTS.md` Claims (the
+  owner's rule change of 2026-12-12), `docs/agents/propose-and-measure.md`, this note,
+  `research/batch-list.md` (empty), `tools/scorecard.py`, `tests/test_scorecard.py`, the archive,
+  index, STATE, CHANGELOG and timing rows. No `core/`, `src/` or `python/rang/` file.
+- Outcome N: the scorecard is not adopted. The rule change is in force once merged: scientific
+  work merges behind an option on its cut's reading and gets a row in the batch list.
+- To build, as issues (not filed by this session): (1) the batch runner and its fixed set of
+  full-size runs, weekly on nash, defaults against defaults plus the batch list; (2) a frozen
+  real-data image cut for clean and mask ideas (ESO 137-006 core, minutes an arm) as a dev
+  fixture; (3) the warm-worktree pool (15 cold quick checks of 21-30 min on 12-11 and 12-12).
+- No local quick check: a cold build for a branch without package code is the cost this task
+  is about. CI's `tests` run on the pushed branch and your merge check cover it.
+- Data: `D:/rang/outputs/eval-ladder-20261212` holds only `s<seed>/products` (FITS of every arm,
+  24 GB) and the logs; the MS copies are removed. Delete it after the merge unless E is to be
+  re-scored with a better truth image.

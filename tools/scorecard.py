@@ -452,7 +452,9 @@ def write_config(folder, config, name):
 
     shutil.copy(STRATEGY, folder / STRATEGY.name)
     path = folder / name
-    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    path.write_text(
+        yaml.safe_dump(config, sort_keys=False), encoding="utf-8", newline="\n"
+    )
     return path
 
 
@@ -526,7 +528,7 @@ def save_score(root, seed, arm, record):
     folder = seed_dir(root, seed) / "scores"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{arm}.json"
-    path.write_text(json.dumps(record, indent=1), encoding="utf-8")
+    path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
     return path
 
 
@@ -833,7 +835,7 @@ def cmd_read(args):
         reading.update(label=spec["label"], group=spec["group"], base=spec["base"])
         report[arm] = reading
     out = Path(args.root) / "scorecard.json"
-    out.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     for arm, r in report.items():
         parts = []
         for name, m in r["measures"].items():
