@@ -163,3 +163,22 @@ benchmark ([agent-benchmark.md](agent-benchmark.md)) was built on it.
   stages from the configuration only, so an agent without a way to edit a
   file cannot choose them.
 
+## MSv4 stores (2026-12-12, issue 472)
+
+`_ms()` required `table.dat`, so every tool refused an MSv4 store the
+command line takes. It now takes a store where `rang-core run` and
+`gemclean` take one, by the same predicate (`rang.msv4.is_store`), and
+refuses it, saying why, where they do not:
+
+| Tool | On a store |
+| --- | --- |
+| `listobs` | refused: `rang.listobs` reads `table.dat` only |
+| `config_check`, `run_status` | taken (`check_config` inspects the store; flag versions from `<store>.flagversions/`) |
+| `run` | taken for flag, calibrate, apply and image (the preflight refuses selfcal); `rang_original` saved by `rang.msv4_flags`; plan `writes_ms` true only for flag or apply |
+| `gemclean` | taken read-only: refused at the plan with `-predict` or without `-no-update-model-required` (gemclean exits 2 on either), or without the `[msv4]` extra |
+
+An image prefix inside a store is refused, as one inside a table. The
+token's MS fingerprint was the size and modification time of the files at
+the top of the table; a store keeps only metadata there, so for a store it
+is the SHA-256 of every file's path, size and modification time (one walk
+of the store per plan and per confirmation). Tests: `tests/test_mcp_msv4.py`.

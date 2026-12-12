@@ -101,6 +101,16 @@ the release notes are the section of this file for that version.
   the right number of values, or refused with a reason). `-mem`, `-abs-mem`, `-small-inversion`,
   `-no-small-inversion` and `-no-min-grid-resolution`, also named in the issue, are not gemclean options. MSv4 stores
   through `_ms()` (the issue's third item) are not changed here.
+- MCP server, MSv4 stores (issue #472, its third item): a tool's `ms` takes an MSv4 store where the command line
+  takes one (`rang.msv4.is_store`, the predicate `rang-core run` and `gemclean` use): `config_check`, `run_status`
+  and `run` (flag, calibrate, apply and image; other stages refused by the preflight, as `rang-core run` refuses
+  them), with `rang_original` saved through `rang.msv4_flags` and a plan saying `msv4_store` and `writes_ms` true
+  only for flag or apply; `gemclean` reads a store and is refused at the plan when it would write one (`-predict`,
+  or no `-no-update-model-required`) or without the `[msv4]` extra. `listobs` refuses a store, saying it reads
+  Measurement Sets only. An image prefix inside a store is refused, as one inside a table, and the token's
+  fingerprint of a store covers every file in it (a store keeps only metadata at its top). Any other directory is
+  still refused. `tests/test_mcp_msv4.py` (refusals on a bare zarr directory without the extra; plans, a flag run
+  and a read-only gemclean job on the m05 store and test_msv4_image's synthetic store with it).
 - Calibrate (issue #493): a `type: A` term without `interp` applies with the section's own mode: when every table
   the terms before it in the section pre-apply has one `interp` (an empty `interp` counts as `linear`), A uses that
   one, else `linear` as before. With Gsec and F pre-applying K and B with `linearvalid`, the A step between them

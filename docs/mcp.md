@@ -57,6 +57,18 @@ Write tools exist only with `--allow-write` and carry `destructiveHint`:
 | `run` | `config`, `ms`, `run_dir`, `force`, `confirm`, `wait_seconds` | `rang-core run CONFIG MS` |
 | `gemclean` | `ms`, `name`, `options`, `confirm`, `wait_seconds` | `gemclean OPTIONS -name NAME MS`; options from an allowlist of gemclean's own |
 
+## MSv4 stores
+
+Wherever a tool takes `ms`, an MSv4 store (a zarr directory, `rang.msv4.is_store`)
+is taken exactly where the command line takes one (issue 472):
+`config_check`, `run_status` and `run` (flag, calibrate, apply and image only,
+as `rang-core run` refuses the rest; flags saved by `rang.msv4_flags`, in
+`<store>.flagversions/`), and `gemclean`, which reads a store but writes
+nothing into it: it needs `-no-update-model-required`, and `-predict` is
+refused. `listobs` refuses a store (rang's listobs reads Measurement Sets
+only). An image prefix inside a store is refused, as one inside a table is.
+`run` and `gemclean` on a store need the extra `rang-core[msv4]`.
+
 ## Confirmation
 
 A write tool called without `confirm` writes nothing. It runs the preflight
