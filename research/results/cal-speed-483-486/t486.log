@@ -1,0 +1,12 @@
+main   cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.818 1.912 1.808 median=1.818
+branch cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.129 1.074 1.160 median=1.129
+main   cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.696 1.872 1.895 median=1.872
+branch cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.034 1.032 1.178 median=1.034
+main   cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.686 1.856 1.838 median=1.838
+branch cells/interval=2064384 intervals=2 kind=0 iters=50 hash=02203125a9602472 times=1.016 1.035 1.204 median=1.035
+main   cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=2.299 2.820 2.912 median=2.820
+branch cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=1.682 2.218 2.347 median=2.218
+main   cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=2.290 2.875 2.849 median=2.849
+branch cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=1.708 2.216 2.288 median=2.216
+main   cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=2.339 2.954 2.938 median=2.938
+branch cells/interval=2064384 intervals=2 kind=1 iters=50 hash=23c434e1f905e2dd times=1.685 2.181 2.282 median=2.181
