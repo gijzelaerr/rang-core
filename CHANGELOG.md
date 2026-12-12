@@ -94,6 +94,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate and apply, `cal::apply::run` (issue #476, from the Antigravity audit): the per-term tables are compact.
+  A channel-invariant term (one solution channel and not K or KCROSS: G, T) holds one value per (antenna, time)
+  instead of one per channel of the band; an antenna with at most one slot (B, K, Df, Xf with `solint='inf'`) one row
+  for all its times; and a channel-sliced chunk fills its own channels, not the whole band. Bit-identical: the old
+  path is kept as a test reference and compared at 1, 2 and 8 threads, and the gain-hash and output-hash references
+  are unchanged. On a synthetic 64-antenna cut (4 threads, shared host) a 64-channel window of 64 dumps of a
+  4,096-channel band takes 2.27 -> 0.21 s for K, B, G, T, Df (tables 3.4 GB -> 0.8 MB) and 0.54 -> 0.10 s for G, T;
+  a whole-band chunk (4 dumps x 4,096 channels) is unchanged in time within the scatter (0.93 -> 0.87 s; tables
+  210 -> 31.5 MB), measured null (cut timings, glacier; `research/results/cal-apply-476/README.md`).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
