@@ -115,6 +115,16 @@ the release notes are the section of this file for that version.
   (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
   truth, was measured as a screen for ideas and is not adopted (it missed three clean-mask options that failed on
   real data); it stays a research script.
+- Calibrate with `calibrate.average_time`, channel chunks of B, Xf and Df (issue #478, from the Antigravity audit):
+  a chunk that holds some channels reads and pre-applies those channels only; before, each of the M chunks read and
+  pre-applied the whole band and cut it afterwards. The rows' weight sums come from one whole-band pass per solve.
+  Df, which reads its chunks four times (the gauge test's three passes and the solve), keeps its averaged chunks in
+  scratch files beside the MS after the first: 2 prepares of the field instead of 4 x M. Bit-identical: the old path
+  is kept as a test reference (arrays and Df, Xf, B tables compared byte for byte), and the gain-hash and output-hash
+  references are unchanged. On a 63-antenna, 4,096-channel cut (`w3.ms` field 0, K G B pre-applied, 4 threads,
+  shared host) Df takes 113.8 -> 36.1 s at the default 8 GiB (2 chunks) and 487.8 -> 67.1 s at 2 GiB (9 chunks); B
+  60.4 -> 38.4 s at 2 GiB (5 chunks) and is unchanged at 8 GiB (one chunk, same path); tables equal in every run
+  (cut timings, glacier, medians of 3 interleaved runs; `research/results/df-chunks-478/README.md`).
 - Calibrate and apply, `cal::apply::run` (issue #476, from the Antigravity audit): the per-term tables are compact.
   A channel-invariant term (one solution channel and not K or KCROSS: G, T) holds one value per (antenna, time)
   instead of one per channel of the band; an antenna with at most one slot (B, K, Df, Xf with `solint='inf'`) one row
