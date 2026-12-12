@@ -1,0 +1,71 @@
+{
+ "schema": "rang.dev-fixture",
+ "name": "dev-img-eso",
+ "use": "clean and mask ideas on real data: ESO 137-006, the first 1,200 s of scan 10, image 4,800^2 at 1.5 arcsec (tools/dev_img_cut.py)",
+ "ms": "/home/gijs/rang-data/dev-fixtures/dev-img-eso/dev-img-eso.ms",
+ "bytes": 7145379841,
+ "rows": 285541,
+ "channels": 512,
+ "average": 1,
+ "correlations": 4,
+ "selection": {
+  "scans": {
+   "10": 1200
+  },
+  "note": "seconds from each scan's first integration; null: whole scan",
+  "source_rows_first_last": [
+   98332,
+   383872
+  ]
+ },
+ "columns": {
+  "DATA": "CORRECTED_DATA"
+ },
+ "flags": {
+  "version": null,
+  "note": "the source's FLAG as it is; DATA is its CORRECTED_DATA"
+ },
+ "averaging": "unit-weight mean of unflagged channels per group and correlation; group with none flagged with the plain mean; WEIGHT_SPECTRUM = unflagged count, WEIGHT its channel mean, SIGMA 1/sqrt(WEIGHT) (tools/dev_fixtures.py)",
+ "column_sha256": {
+  "ANTENNA1": "851da1487b4a1e1f73c600ac538e976cf04632345c5f29571df9ea731f2fa1a1",
+  "ANTENNA2": "74c4d42234ab6c8093905e3b245427592283cf0338db387c3cf4162e88baa418",
+  "ARRAY_ID": "782cc528493f3930571669be65fc64544370e2b45868f3a20f1304b7097ff3b8",
+  "DATA_DESC_ID": "782cc528493f3930571669be65fc64544370e2b45868f3a20f1304b7097ff3b8",
+  "EXPOSURE": "5fcb6331bca36a7639d4e1aae8ff813e7977ced8e90c3d731c889f4e4343ed8e",
+  "FEED1": "782cc528493f3930571669be65fc64544370e2b45868f3a20f1304b7097ff3b8",
+  "FEED2": "782cc528493f3930571669be65fc64544370e2b45868f3a20f1304b7097ff3b8",
+  "FIELD_ID": "82ded4ff89e3ae09629255f08127f59fdb18d79f41fcd72a36c8a8433498a1ae",
+  "FLAG_ROW": "38a019ea74b919f56f6a27e33b060a0921e1b413e5429faf6b0ba880c759d1d9",
+  "INTERVAL": "5fcb6331bca36a7639d4e1aae8ff813e7977ced8e90c3d731c889f4e4343ed8e",
+  "OBSERVATION_ID": "782cc528493f3930571669be65fc64544370e2b45868f3a20f1304b7097ff3b8",
+  "PROCESSOR_ID": "19dc1067ead2102ac620fd0e6e6e6dd47a3fc895c891f7689749932e6cb6c22f",
+  "SCAN_NUMBER": "09241f035ee8c9f6c44e6ae888d5d7955247c5e0aa8df49d8824526a7144dce0",
+  "STATE_ID": "5edf4d691864093a8697591a4ee71d7c3bc1e89c010b254a1214e467ed6f7197",
+  "TIME": "632625cb85daddde2db1405b7fa9d5c576ba768abb8e8d867282e50d961f9706",
+  "TIME_CENTROID": "632625cb85daddde2db1405b7fa9d5c576ba768abb8e8d867282e50d961f9706",
+  "UVW": "98f8f7c62cee0dacae755b96da90c75639ac370ecd7069c7eafb7218c9863d03",
+  "DATA": "d1bea7c5073cf95bd9fcd760fde6bef594202db33e8bc1f45e64cb65cac635b5",
+  "FLAG": "79209b4249eb37f20f025d432b05a44525bde93f3ca96d449ade5ab1a3cb3d3a",
+  "WEIGHT_SPECTRUM": "cbbd6ff818f550b620cd1bd134eb60f7e61bc95873a9dfbb526ff52370857df2",
+  "WEIGHT": "bc6b45c408e7e5d6c0f2e3474565381b1694c2e30500045241ab41639594377c",
+  "SIGMA": "a35d9f320301b43d8c36cd081d81614e2a8ef1038099173dcc8c44afed3a6239"
+ },
+ "source": {
+  "ms": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms",
+  "run": "ESO 137-006 L band, CORRECTED_DATA after the last selfcal round of arm B (research/selfcal-warm-start.md), read only",
+  "table_dat_sha256": "d63392a0be013024fbfa597515a757269b5dcd7298a2c999fe827f46f8b78b99"
+ },
+ "made": {
+  "by": "tools/dev_fixtures.py build dev-img-eso",
+  "commit": "45f4a14814d76d41389c7f452a86adaba0560c6d",
+  "host": "nash",
+  "python": "3.12.3",
+  "casacore": "3.8.1",
+  "numpy": "2.5.5",
+  "seconds": 108.5,
+  "read_seconds": 9.7,
+  "write_seconds": 36.2,
+  "date": "2026-12-12T21:02:05+0200"
+ },
+ "rebuild": "python3 tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso"
+}

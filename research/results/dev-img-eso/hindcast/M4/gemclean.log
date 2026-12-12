@@ -1,0 +1,32 @@
+/home/gijs/rang-data/dev-fixtures/dev-img-eso/dev-img-eso.ms: 276330 rows (DATA, field 1), 512 channels into 6 output channels, MF weighting, joined, 2.56 s read, 2.58 s weights
+memory estimate: 27.50 GiB (multiscale cycles, x1.03 margin) against -memory-limit 31 GiB; GiB by phase: read and weights 3.95, psfs and beams 9.28, multiscale cycles 26.70, images written 7.62; caches up to 9.88 GiB, 6 of 6 channels at once
+multiscale memory: 6 of 6 channels at once (lane 0.52 GiB each; caches up to 9.88 GiB; budget 16.37 GiB)
+gemclean cycle 1: peak 5.5951e-2, threshold 2.2187e-3, 871 components so far, 154.9 s
+gemclean cycle 2: peak 1.1693e-2, threshold 5.8014e-4, 4711 components so far, 284.9 s
+gemclean cycle 3: peak 2.2408e-3, threshold 3.0209e-4, 23876 components so far, 459.2 s
+gemclean cycle 4: peak 7.2972e-4, threshold 3.2063e-4, 97528 components so far, 859.1 s
+gemclean cycle 5: peak 3.2284e-4, threshold 1.8954e-4, 212852 components so far, 1299.8 s
+gemclean cycle 6: peak 2.0301e-4, threshold 3.8239e-5, 382101 components so far, 1842.7 s
+gemclean cycle 7: peak 2.8064e-4, threshold 3.3615e-5, 514021 components so far, 2993.0 s
+gemclean cycle 8: peak 1.8060e-4, threshold 3.1693e-5, 606104 components so far, 3944.5 s
+multiscale: theoretic beam 4.8464" (3.2310 pixels), 9 scales, 2252 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.200000, kernel peak 4.973707e-2, 401081 components, 13.918047 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.204407, gain 0.978439, kernel peak 1.836315e-2, 31404 components, 5.938031 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.066370, gain 3.013392, kernel peak 5.861829e-3, 60167 components, 18.082426 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.017082, gain 11.708028, kernel peak 1.567976e-3, 35312 components, 30.290314 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.004103, gain 48.748499, kernel peak 4.059158e-4, 30407 components, 43.469932 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000919, gain 217.703934, kernel peak 1.032943e-4, 25519 components, 67.863970 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000182, gain 1099.297132, kernel peak 2.629177e-5, 16565 components, 106.835193 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000027, gain 7526.413278, kernel peak 6.603984e-6, 5610 components, 140.460412 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 96084.925853, kernel peak 1.657467e-6, 39 components, 3.820072 Jy
+auto-mask: major iteration 1, sigma 5.546816e-4 Jy, threshold 2.218727e-3 Jy; continued in the mask at gain 0.8000, threshold 2.218727e-3 Jy
+auto-mask: major iteration 2, sigma 1.450338e-4 Jy, threshold 5.801354e-4 Jy; continued in the mask at gain 0.8000, threshold 5.801354e-4 Jy
+auto-mask: major iteration 3, sigma 7.552186e-5 Jy, threshold 3.020875e-4 Jy; continued in the mask at gain 0.8000, threshold 3.020875e-4 Jy
+auto-mask: major iteration 4, sigma 8.015682e-5 Jy, threshold 3.206273e-4 Jy; continued in the mask at gain 0.8000, threshold 3.206273e-4 Jy
+auto-mask: major iteration 5, sigma 4.738406e-5 Jy, threshold 1.895362e-4 Jy; continued in the mask at gain 0.8000, threshold 1.895362e-4 Jy
+auto-mask: major iteration 6, sigma 3.823906e-5 Jy, threshold 1.529563e-4 Jy; continued in the mask at gain 0.4342, threshold 3.823906e-5 Jy
+auto-mask: major iteration 7, sigma 3.361524e-5 Jy, threshold 3.361524e-5 Jy, in the mask
+auto-mask: major iteration 8, sigma 3.169278e-5 Jy, threshold 3.169278e-5 Jy, in the mask
+auto-mask: threshold reached in major iteration 6
+joined: 606104 components, 8 major cycles, 0 resyncs, stop Threshold; Q/Q0 9.6880e-3
+wall 4114.10 s

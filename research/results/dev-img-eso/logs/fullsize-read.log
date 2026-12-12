@@ -1,0 +1,9 @@
+M1: worse (2321 s; 1: 1.012, 2: 1.295, 3: 269, 4: 0.01688, 5: 0.4962, 6: 0.7426)
+ok  M0 ran
+NOT M0 within 15 min
+NOT M0b equals M0
+ok  M1 worse
+NOT M2 worse
+NOT M3 worse
+NOT M4 worse
+not accepted

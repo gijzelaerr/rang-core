@@ -1,0 +1,23 @@
+/home/gijs/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms: 823500 rows (CORRECTED_DATA, field 1), 512 channels into 6 output channels, MF weighting, joined, 5.53 s read, 7.78 s weights
+memory estimate: 30.38 GiB (multiscale cycles, x1.03 margin) against -memory-limit 31 GiB; GiB by phase: read and weights 11.68, psfs and beams 12.14, multiscale cycles 29.50, images written 7.64; caches up to 9.88 GiB, 6 of 6 channels at once
+multiscale memory: 6 of 6 channels at once (lane 0.52 GiB each; caches up to 9.88 GiB; budget 13.57 GiB)
+gemclean cycle 1: peak 2.6324e-1, threshold 3.0721e-4, 254 components so far, 129.1 s
+gemclean cycle 2: peak 5.2587e-2, threshold 1.3025e-4, 1792 components so far, 238.4 s
+gemclean cycle 3: peak 1.0570e-2, threshold 4.8909e-5, 10996 components so far, 357.1 s
+gemclean cycle 4: peak 2.1371e-3, threshold 2.8833e-5, 45578 components so far, 494.1 s
+gemclean cycle 5: peak 4.3896e-4, threshold 2.2405e-5, 150152 components so far, 753.8 s
+gemclean cycle 6: peak 1.0721e-4, threshold 1.9581e-5, 601885 components so far, 1743.6 s
+gemclean cycle 7: peak 5.2194e-5, threshold 1.7822e-5, 743013 components so far, 2108.5 s
+multiscale: theoretic beam 4.8464" (3.2310 pixels), 9 scales, 993 sub-minor loops, end Normal
+multiscale: scale 0 px, bias factor 1.0000, psf peak 1.000000, gain 0.100000, kernel peak 4.973707e-2, 624363 components, 4.266652 Jy
+multiscale: scale 13 px, bias factor 1.6667, psf peak 0.178389, gain 0.560573, kernel peak 1.836315e-2, 20645 components, 2.966039 Jy
+multiscale: scale 26 px, bias factor 2.7778, psf peak 0.057627, gain 1.735308, kernel peak 5.861829e-3, 19950 components, 10.061170 Jy
+multiscale: scale 52 px, bias factor 4.6296, psf peak 0.015283, gain 6.543149, kernel peak 1.567976e-3, 20771 components, 16.945613 Jy
+multiscale: scale 103 px, bias factor 7.7160, psf peak 0.003863, gain 25.885466, kernel peak 4.059158e-4, 27417 components, 22.847776 Jy
+multiscale: scale 207 px, bias factor 12.8601, psf peak 0.000917, gain 109.093529, kernel peak 1.032943e-4, 20462 components, 18.286488 Jy
+multiscale: scale 414 px, bias factor 21.4335, psf peak 0.000196, gain 510.342641, kernel peak 2.629177e-5, 9232 components, 2.290432 Jy
+multiscale: scale 827 px, bias factor 35.7225, psf peak 0.000030, gain 3358.257355, kernel peak 6.603984e-6, 173 components, -0.358413 Jy
+multiscale: scale 1654 px, bias factor 59.5374, psf peak 0.000002, gain 53469.315787, kernel peak 1.657467e-6, 0 components, 0.000000 Jy
+fits mask: 528098 pixels
+joined: 743013 components, 7 major cycles, 0 resyncs, stop Threshold; Q/Q0 8.1328e-3
+wall 2319.95 s

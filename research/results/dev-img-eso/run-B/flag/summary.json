@@ -1,0 +1,63 @@
+{
+ "chunking": {
+  "blocks": [
+   2
+  ],
+  "chunk_gb": 30.218893349170685,
+  "chunk_rows": null,
+  "executor": "local",
+  "fixed_gb": 0.7811066508293152,
+  "memory_limit_gb": 31.0,
+  "processes": 1,
+  "rows": {
+   "apply": 247553,
+   "calibrate": 247553,
+   "chain": 165035,
+   "flag": 495106,
+   "model": 247553,
+   "rows": 660141,
+   "selfcal": 352075
+  },
+  "tasks": {
+   "flag-block": 2
+  },
+  "threads_per_process": null
+ },
+ "column": "DATA",
+ "flag_sha256": "30d17be164648fa94866b30e6dfdaf839392a2fe13166ab21d19ba64e19436b4",
+ "flag_version": "rang_flag_20261212T153202Z",
+ "flagged_after": 0.6136746103824977,
+ "flagged_before": 0.5252988819265731,
+ "groups": [
+  {
+   "core_seconds": 200.1203692536801,
+   "ddid": 0,
+   "field": "ESO137-001",
+   "field_id": 1,
+   "flagged_after": 0.6432802263279276,
+   "flagged_before": 0.5344798850733005,
+   "rows": 850950,
+   "scan": 10
+  }
+ ],
+ "known_rfi": {
+  "added": 89251404,
+  "after_strategy": 0,
+  "cells": 1742745600,
+  "channels_all": 59,
+  "channels_short": 183,
+  "preset": "meerkat_l",
+  "short_m": 600.0
+ },
+ "rang_original_saved_now": true,
+ "restored_before": null,
+ "rows_flagged": 850950,
+ "static_masks": {
+  "4k_lband_meerkat.staticmask": "96969417441917454186ddcf5fe2fbc4e9cc0aa464f8d072c917749164108c33",
+  "4k_uhfband_meerkat.staticmask": "2d862fbe61e7cf4b7799fb9cf7ceaff81860a26d70eb770816dfb2a3e8ddc1bb"
+ },
+ "steps": 12,
+ "strategy": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/firstpass-avg8.yaml",
+ "strategy_sha256": "40e5b5f065c1bc95189c8300c074736fa056f832ce0873c0f01281552e41e97c",
+ "write": "replace"
+}

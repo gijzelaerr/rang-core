@@ -1,10 +1,10 @@
 # `dev-img-eso`: an ESO 137-006 image cut for clean and mask ideas
 
-2026-12-12. **Status: protocol frozen before any arm (sections 1 to 5, amendment A1 of the same
-day, also before any arm); builder and driver written; not built. The calibrated source was
-cleaned from nash and has to be regenerated first (about 3 h); the whole build is a campaign of
-6 to 7 h on nash and is handed to its own session.** Later changes are dated and labelled post
-hoc.
+2026-12-12. **Status: measured 2026-12-12/13, candidate 1 not accepted (null; section 6). The cut
+gives every full-size verdict (M1 to M4 worse, M0 again equal bytes), but its M0 takes 1,297 s
+at 8 slots on nash against the limit of 900 s. `dev-img-eso` is not a fixture; candidate 2 was
+not tried.** Protocol frozen before any arm (sections 1 to 5, amendment A1 of the same day, also
+before any arm). Later changes are dated and labelled post hoc.
 
 ## 1. Why
 
@@ -105,6 +105,105 @@ Sections 2 to 4 were written while nash refused ssh. Three of their assumptions 
 Unchanged: the arms on a cut, the masks from the cut's own M0, M4's stop at 4 times M0, the
 acceptance of section 5.
 
-## 6. Result
+## 6. Result (2026-12-13)
 
-None yet: not built.
+**Candidate 1 (`dev-img-eso`, the first 1,200 s of scan 10) is not accepted: M0 takes 1,297 s
+at 8 slots, over the 900 s of section 5. Every other check holds.** The outcome is null; by
+section 3 no further cut is tried and `dev-img-eso-600` was not built. The full-size rerun that
+section 3 asks for before a null is the scorer check of A1: the full-size verdict holds on
+today's code.
+
+Host nash, every job `nice -n 19 ionice -c3` under the heavy lock (shared holds, so wall times
+are cut timings on a shared host, not exclusive timings). Extension build 45f4a148
+(`batch-runner` cd5b21e0 merged with `main` 1a98c23d); tools and scripts at b63de83c (no
+change to `core/`, `src/` or `python/` since 45f4a148). Run root
+`nash:~/rang-data/outputs/20261212-dev-img-eso`; scripts, logs, `arm.json`, `terms.json`,
+GeMClean logs, the run's receipt and the cut's manifest are in
+[`results/dev-img-eso/`](results/dev-img-eso/).
+
+### 6.1 Source (A1)
+
+| Step | Wall | Peak RSS | Result |
+| --- | ---: | ---: | --- |
+| `build-avg` (4 slots) | 3,370 s | 1.8 GB | 1,047,614 rows, 512 channels, scan 10 850,950 rows: the counts of the 2026-12-05 build; 25 GB |
+| `rang-core run config-B.yaml` (8 slots) | 2 h 11 min 39 s | 22.6 GB | exit 0; flag 262 s, calibrate 321 s, apply 63 s, selfcal 7,202 s |
+
+The MS after the run is kept as `nash:~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms`
+(73 GB). It is not arm B's bytes (A1).
+
+### 6.2 Scorer check at full size (A1): holds
+
+M0 and M1 with the command of `results/wide-mask/arms.sh` (`fullsize.sh`), M1's mask from this
+M0, read with `tools/image_terms.py`. M1 reads **worse**; terms 1, 2 and 4 are on the same side
+of their limits as in `results/wide-mask/score.json` (build 5684f5ad).
+
+| Term (limit) | Today | `score.json` | Holds |
+| --- | ---: | ---: | --- |
+| 1 ring rms (1.02) | 1.0123 | 1.0160 | yes, both |
+| 2 residual rms inside 10' (1.05) | 1.2954 | 1.2641 | no, both |
+| 3 peaks minus M0 (20) | 269 | 259 | no, both |
+| 4 compact, largest relative difference (0.01) | 0.0169 | 0.0172 | no, both |
+| 5 negative model (0.5) | 0.4962 | 0.4760 | yes, both |
+| 6 deepest negative (0.75) | 0.7426 | 0.7014 | yes, both |
+
+M0: 1,906 s, 22.6 GB, 7 major cycles, 461,839 components, ring sigma 19.75 uJy (`score.json`:
+2,067 s, 469,638, 19.79 uJy). M1: 2,321 s, 23.0 GB.
+
+### 6.3 Candidate 1 on the cut
+
+`dev-img-eso`: 285,541 rows (276,330 imaged), 512 channels, 7.1 GB; built in 131 s, 1.0 GB.
+Hindcast under one hold of 8 slots and 48 GB: 2 h 53 min 6 s, peak RSS 22.7 GB (the largest
+arm; `/usr/bin/time` over the whole hindcast). Ring sigma of M0 31.7 uJy.
+
+| Check (section 5) | Result |
+| --- | --- |
+| M0 ran | yes |
+| M0 within 15 min | **no: 1,297 s** |
+| M0b equals M0 | yes: every ratio 1, the restored images equal bytes (SHA-256 30b29052...) |
+| M1 worse | yes |
+| M2 worse | yes |
+| M3 worse | yes |
+| M4 worse | yes, read on its terms: it ended at its threshold in 4,115 s (limit 4 x M0 = 5,188 s), 8 major cycles (full size: 10,926 s, 10 major cycles) |
+
+Every arm exited 0; no arm counts as worse for a crash or a stop. Ratios, the cut beside full
+size (`score.json`); bold: the other side of the limit than at full size.
+
+| Arm | | 1 (1.02) | 2 (1.05) | 3 (20) | 4 (0.01) | 5 (0.5) | 6 (0.75) | Verdict | Wall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| M1 | cut | **1.0224** | 1.3297 | 180 | 0.0218 | 0.4252 | 0.6692 | worse | 1,390 s |
+| | full | 1.0160 | 1.2641 | 259 | 0.0172 | 0.4760 | 0.7014 | worse | 2,422 s |
+| M2 | cut | 1.1643 | 1.3651 | 38 | 0.0222 | 0.1262 | **0.7639** | worse | 1,015 s |
+| | full | 1.2392 | 1.3822 | 23 | 0.0176 | 0.0960 | 0.5664 | worse | 1,671 s |
+| M3 | cut | 1.0067 | 1.2348 | 134 | 0.0201 | 0.4400 | 0.7159 | worse | 1,243 s |
+| | full | 0.9989 | 1.1710 | 221 | 0.0157 | 0.4993 | 0.5956 | worse | 2,135 s |
+| M4 | cut | 1.3396 | 3.8837 | 251 | 0.1918 | 9.6e-7 | 0.2559 | worse | 4,115 s |
+| | full | 1.3985 | 5.8739 | 340 | 0.6634 | 5.5e-7 | 0.1803 | worse | 10,926 s |
+
+M0 1,297 s, M0b 1,278 s. Two terms change side on the cut (M1's ring rms, 1.022 against the
+limit 1.02; M2's deepest negative); neither changes a verdict, which rests on terms 1, 2 and 4.
+
+### 6.4 Reading
+
+- The cut reads the four options as full size does, with ratios close to the full-size ones.
+  It fails on cost alone: a third of the rows takes 68 % of full-size M0's wall time (1,297 s
+  against 1,906 s; 6 major cycles against 7, 245,731 components against 461,839). The time is in
+  the 4,800^2 multiscale clean, which a cut in time does not shorten.
+- Not measured: whether the first 600 s would fit in 900 s, or an exclusive timing of M0. From
+  the scaling above a shorter cut is not expected to get there (an expectation, not a result).
+- A first build of the cut was refused by GeMClean ("StandardStMan column count mismatches the
+  table"): the builder removed the large columns after a deep copy, and an MS written by rang
+  keeps WEIGHT and SIGMA in a StandardStMan that kept the removed slots. No arm ran on it. The
+  builder now copies only the columns it keeps (b63de83c); every column hash of the second
+  build equals the first's. The reader fault is issue #514.
+- The unaccepted cut was removed from `~/rang-data/dev-fixtures/`; with the kept source it
+  rebuilds in about 2 min with the column hashes of `results/dev-img-eso/manifest.json`.
+
+### 6.5 For the coordinator
+
+- Owner decision: the 15 min limit is the only failed check. Options, each a dated post hoc
+  change to section 5 if taken: accept the cut as a 22 min tier (a full hindcast of an idea is
+  then one arm, 17 to 23 min, beside a reused M0); or keep the null. A smaller image is not an
+  option within this protocol (the terms reach 55').
+- `nash:~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms` (73 GB) is kept for a
+  rebuild; everything else in that run root was deleted.
+- Issue #514 (reader, removed StandardStMan columns) is filed on v0.7.0.

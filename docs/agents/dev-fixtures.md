@@ -134,26 +134,32 @@ dump against round 1's `image-NNNN-dirty.fits` (transposed, f32) before using
 it, and give it a `manifest.json` with the SHA-256 of every file; two replays
 of one major cycle (`-nmiter 1`) must give byte-identical models.
 
-## 5. The ESO 137-006 image cut (`dev-img-eso`; not built yet)
+## 5. The ESO 137-006 image cut (`dev-img-eso`; not accepted, not a fixture)
 
 For clean and mask ideas, which a simulated sky does not read
 (`research/eval-ladder.md` section 10). The cut is the first 1,200 s of scan 10 of the
 calibrated ESO 137-006 L band data of `research/wide-mask.md`, which has to
 be regenerated first (the note's amendment A1); its protocol and
 acceptance are in `research/dev-img-eso.md`. **It is a fixture only once that
-note records it as accepted:** the cut must give the full-size verdicts
-(M1 to M4 worse than the automatic mask) before anything is read on it.
+note records it as accepted, and it is not** (2026-12-13, the note's section 6):
+the cut gives the full-size verdicts (M1 to M4 worse than the automatic mask,
+M0 again equal bytes), but its M0 takes 1,297 s at 8 slots on nash against the
+limit of 900 s. It is not under `~/rang-data/dev-fixtures/`; the commands below
+are how it was built and read, and they need the source
+`~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms` (kept on nash).
+Whether it becomes a 22 min tier is the owner's decision.
 
 ```sh
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
-  ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso
+  ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso \
+  --source ~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 \
   ionice -c3 <venv>/bin/python tools/dev_img_cut.py hindcast \
   --out ~/Build/tmp/<date>-dev-img-eso/hindcast \
   --full-size research/results/wide-mask/score.json
 ```
 
-After acceptance, an idea is one arm beside the base arm, read on the terms
+After an acceptance, an idea would be one arm beside the base arm, read on the terms
 of `tools/image_terms.py` (ring rms, inner residual rms, compact peaks,
 negative model, deepest negative):
 

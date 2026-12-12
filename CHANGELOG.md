@@ -113,8 +113,12 @@ the release notes are the section of this file for that version.
   last run by output hashes. Validated on a simulated observation with stand-in options (culprits found as predicted,
   6 arms in 362 s, cut timing); no full-size run yet, and the set and schedule are owner decisions.
   `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
-  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
-  built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
+  (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) was measured on nash and is not accepted as a
+  fixture: the first 1,200 s of scan 10 give every full-size verdict (four mask options worse, the base arm again equal
+  bytes), but the base arm takes 1,297 s at 8 slots against the note's limit of 900 s (cut timing, shared host). The
+  full-size verdict of `research/wide-mask.md` holds on today's code (M1 against M0 on regenerated data).
+  `tools/dev_fixtures.py` copies only the columns a fixture keeps: removing the others after the copy left an MS
+  written by rang unreadable by rang's reader (issue #514).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references

@@ -1,0 +1,26 @@
+heavy_lock: waiting for head 01797085512664016588-linux-3436792.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for linux pid 3436792 since 2026-12-12T15:21:43+00:00: /home/gijs/rang-data/outputs/20261212-ionice-499/driver.sh X2
+heavy_lock: waiting for head 01797087613078828434-linux-3462746.json, past its 15 min drain limit, which fits
+rang-core: flag: running
+rang-core: flag: done in 262.2 s
+rang-core: calibrate: running
+rang-core: calibrate: K K0 on fields [0]
+rang-core: calibrate: K K0: 28.0 s (read 18.9, prepare 7.9, solve 1.2, write 0.0)
+rang-core: calibrate: G G0 on fields [0]
+rang-core: calibrate: G G0: 21.2 s (read 8.0, prepare 12.6, solve 0.6, write 0.0)
+rang-core: calibrate: B B0 on fields [0]
+rang-core: calibrate: B B0: 20.0 s (read 7.1, prepare 12.4, solve 0.5, write 0.0)
+rang-core: calibrate: A A0 on fields [0]
+rang-core: calibrate: A A0: 118.0 s (read 19.3, prepare 22.2, solve 51.9, write 24.7)
+rang-core: calibrate: K K1 on fields [0]
+rang-core: calibrate: K K1: 20.5 s (read 6.0, prepare 13.5, solve 1.0, write 0.0)
+rang-core: calibrate: G G1 on fields [0]
+rang-core: calibrate: G G1: 18.4 s (read 6.1, prepare 11.8, solve 0.5, write 0.0)
+rang-core: calibrate: B B1 on fields [0]
+rang-core: calibrate: B B1: 17.6 s (read 6.1, prepare 11.0, solve 0.4, write 0.0)
+rang-core: calibrate: done in 320.9 s
+rang-core: apply: running
+rang-core: apply: done in 62.5 s
+rang-core: selfcal: running
+rang-core: selfcal: done in 7201.9 s
+rang-core: receipt run-B/receipts/run-20261212T153149Z.rang-receipt.json
