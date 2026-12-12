@@ -128,8 +128,10 @@ GeMClean logs, the run's receipt and the cut's manifest are in
 | `build-avg` (4 slots) | 3,370 s | 1.8 GB | 1,047,614 rows, 512 channels, scan 10 850,950 rows: the counts of the 2026-12-05 build; 25 GB |
 | `rang-core run config-B.yaml` (8 slots) | 2 h 11 min 39 s | 22.6 GB | exit 0; flag 262 s, calibrate 321 s, apply 63 s, selfcal 7,202 s |
 
-The MS after the run is kept as `nash:~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms`
-(73 GB). It is not arm B's bytes (A1).
+The MS after the run is kept as `nash:~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms`
+(73 GB, with `config-B.yaml` and `firstpass-avg8.yaml`), the builder's default source; it was
+moved there from the run root after the measurement, so the archived manifest and logs name the
+run root. It is not arm B's bytes (A1).
 
 ### 6.2 Scorer check at full size (A1): holds
 
@@ -146,7 +148,8 @@ of their limits as in `results/wide-mask/score.json` (build 5684f5ad).
 | 5 negative model (0.5) | 0.4962 | 0.4760 | yes, both |
 | 6 deepest negative (0.75) | 0.7426 | 0.7014 | yes, both |
 
-M0: 1,906 s, 22.6 GB, 7 major cycles, 461,839 components, ring sigma 19.75 uJy (`score.json`:
+The `acceptance` block of the archived `fullsize/terms.json` is the driver's section 5 check
+and does not apply to this two-arm check. M0: 1,906 s, 22.6 GB, 7 major cycles, 461,839 components, ring sigma 19.75 uJy (`score.json`:
 2,067 s, 469,638, 19.79 uJy). M1: 2,321 s, 23.0 GB.
 
 ### 6.3 Candidate 1 on the cut
@@ -179,7 +182,8 @@ size (`score.json`); bold: the other side of the limit than at full size.
 | M4 | cut | 1.3396 | 3.8837 | 251 | 0.1918 | 9.6e-7 | 0.2559 | worse | 4,115 s |
 | | full | 1.3985 | 5.8739 | 340 | 0.6634 | 5.5e-7 | 0.1803 | worse | 10,926 s |
 
-M0 1,297 s, M0b 1,278 s. Two terms change side on the cut (M1's ring rms, 1.022 against the
+M0 1,297 s, M0b 1,278 s: the repeat is within 1.5 %, so the time over the limit is not a load
+spike. The hold was shared and without `--no-lend`. Two terms change side on the cut (M1's ring rms, 1.022 against the
 limit 1.02; M2's deepest negative); neither changes a verdict, which rests on terms 1, 2 and 4.
 
 ### 6.4 Reading
@@ -191,12 +195,14 @@ limit 1.02; M2's deepest negative); neither changes a verdict, which rests on te
 - Not measured: whether the first 600 s would fit in 900 s, or an exclusive timing of M0. From
   the scaling above a shorter cut is not expected to get there (an expectation, not a result).
 - A first build of the cut was refused by GeMClean ("StandardStMan column count mismatches the
-  table"): the builder removed the large columns after a deep copy, and an MS written by rang
-  keeps WEIGHT and SIGMA in a StandardStMan that kept the removed slots. No arm ran on it. The
-  builder now copies only the columns it keeps (b63de83c); every column hash of the second
-  build equals the first's. The reader fault is issue #514.
+  table"). The builder removed the large columns after a deep copy; the error is consistent with
+  removed columns' slots staying in a StandardStMan (an MS written by rang keeps WEIGHT and
+  SIGMA there), which was not isolated in a minimal case. No arm ran on it. The builder now
+  copies only the columns it keeps (b63de83c), which GeMClean reads; every column hash of the
+  second build equals the first's. Filed as issue #514. The fixtures built before
+  (`dev-smoke`, `dev-cal`, `dev-img-3k`) were not rebuilt with the changed builder.
 - The unaccepted cut was removed from `~/rang-data/dev-fixtures/`; with the kept source it
-  rebuilds in about 2 min with the column hashes of `results/dev-img-eso/manifest.json`.
+  rebuilds (the manifest's rebuild command, no `--source` needed) in about 2 min with the column hashes of `results/dev-img-eso/manifest.json`.
 
 ### 6.5 For the coordinator
 
@@ -204,6 +210,11 @@ limit 1.02; M2's deepest negative); neither changes a verdict, which rests on te
   change to section 5 if taken: accept the cut as a 22 min tier (a full hindcast of an idea is
   then one arm, 17 to 23 min, beside a reused M0); or keep the null. A smaller image is not an
   option within this protocol (the terms reach 55').
-- `nash:~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms` (73 GB) is kept for a
-  rebuild; everything else in that run root was deleted.
+- `nash:~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (73 GB) is kept for a rebuild;
+  the run root `20261212-dev-img-eso` was deleted. The nash worktree
+  `~/Worktrees/rang/dev-img-eso` and its venvs (`.venv`, `.venv-fx` with python-casacore) are
+  left in place.
+- The quick check passed on nash at 45f4a148; the later commits change one tool
+  (`tools/dev_fixtures.py`), scripts and notes, and are covered by CI only.
+- The builder change applies to every fixture build; the existing fixtures were not rebuilt.
 - Issue #514 (reader, removed StandardStMan columns) is filed on v0.7.0.

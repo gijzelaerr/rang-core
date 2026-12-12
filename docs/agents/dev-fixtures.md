@@ -146,13 +146,13 @@ the cut gives the full-size verdicts (M1 to M4 worse than the automatic mask,
 M0 again equal bytes), but its M0 takes 1,297 s at 8 slots on nash against the
 limit of 900 s. It is not under `~/rang-data/dev-fixtures/`; the commands below
 are how it was built and read, and they need the source
-`~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms` (kept on nash).
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (kept on nash, the
+builder's default).
 Whether it becomes a 22 min tier is the owner's decision.
 
 ```sh
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
-  ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso \
-  --source ~/rang-data/outputs/20261212-dev-img-eso/eso137-lband-B.ms
+  ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 \
   ionice -c3 <venv>/bin/python tools/dev_img_cut.py hindcast \
   --out ~/Build/tmp/<date>-dev-img-eso/hindcast \
