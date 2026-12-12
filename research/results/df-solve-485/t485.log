@@ -1,0 +1,64 @@
+heavy_lock: waiting for shared jobs to fit
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=1 NCH=4096 npar=254 times=14.411 14.270 14.707 median=14.411 hash=0f866ee863241a59
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=1 NCH=4096 npar=254 times=3.957 3.516 2.767 median=3.516 hash=0f866ee863241a59
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=1 NCH=4096 npar=254 times=14.012 16.602 15.737 median=15.737 hash=0f866ee863241a59
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=1 NCH=4096 npar=254 times=2.562 2.688 2.846 median=2.688 hash=0f866ee863241a59
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=1 NCH=4096 npar=254 times=13.806 14.262 14.998 median=14.262 hash=0f866ee863241a59
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=1 NCH=4096 npar=254 times=3.032 3.080 3.017 median=3.032 hash=0f866ee863241a59
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 2.228e-15, bit-equal 0.2637, within 1e-12: True
+var_im: 520192 nonzero, max rel 2.228e-15, bit-equal 0.2637, within 1e-12: True
+err: 520192 nonzero, max rel 1.304e-15, bit-equal 0.4505, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=4 NCH=1024 npar=254 times=4.001 3.859 4.577 median=4.001 hash=734516f3c3ea7c29
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=4 NCH=1024 npar=254 times=1.335 1.282 1.212 median=1.282 hash=734516f3c3ea7c29
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=4 NCH=1024 npar=254 times=3.920 3.935 4.243 median=3.935 hash=734516f3c3ea7c29
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=4 NCH=1024 npar=254 times=1.285 1.194 1.051 median=1.194 hash=734516f3c3ea7c29
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=4 NCH=1024 npar=254 times=3.851 3.736 3.687 median=3.736 hash=734516f3c3ea7c29
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=4 NCH=1024 npar=254 times=0.933 0.895 1.028 median=0.933 hash=734516f3c3ea7c29
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 2.065e-15, bit-equal 0.2675, within 1e-12: True
+var_im: 130048 nonzero, max rel 2.065e-15, bit-equal 0.2675, within 1e-12: True
+err: 130048 nonzero, max rel 1.138e-15, bit-equal 0.4510, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=16 NCH=256 npar=254 times=1.254 1.219 1.236 median=1.236 hash=570d78c90f45787d
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=16 NCH=256 npar=254 times=0.618 0.599 0.561 median=0.599 hash=570d78c90f45787d
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=16 NCH=256 npar=254 times=1.368 1.347 1.308 median=1.347 hash=570d78c90f45787d
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=16 NCH=256 npar=254 times=0.794 0.768 0.625 median=0.768 hash=570d78c90f45787d
+main   ext=C:\Users\gijsm\Github\rang\python\rang\_core.pyd mtime=Sat Dec 12 11:13:08 2026
+NT=16 NCH=256 npar=254 times=1.342 1.395 1.472 median=1.395 hash=570d78c90f45787d
+branch ext=C:\Users\gijsm\Worktrees\rang\df-solve-485\python\rang\_core.pyd mtime=Sat Dec 12 11:53:02 2026
+NT=16 NCH=256 npar=254 times=0.757 0.735 0.722 median=0.735 hash=570d78c90f45787d
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 1.903e-15, bit-equal 0.2704, within 1e-12: True
+var_im: 32512 nonzero, max rel 1.903e-15, bit-equal 0.2704, within 1e-12: True
+err: 32512 nonzero, max rel 9.576e-16, bit-equal 0.4528, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS

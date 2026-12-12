@@ -3,12 +3,13 @@ MeerKAT-shaped problem: 64 antennas (2016 baselines), NT dumps in one
 interval, NCH channels, unpolarised model with the gauge fixed (n = 254
 free parameters per channel). Prints the wall times, a hash of the outputs
 the change must keep (d, flags, chi2, neq, npar, gauge) and writes var_re,
-var_im to OUT (.npy pair) for the tolerance check.
+var_im, chi2, neq, npar and flags to OUT.npz for the tolerance check.
 
     python b485.py NT NCH REPS OUT
 """
 
 import hashlib
+import os
 import sys
 import time
 
@@ -33,9 +34,12 @@ m[..., 2] = 0.3
 d = m.copy()
 d[..., 1] += (dl[a1, 0] * 2.0 + np.conj(dl[a2, 1]) * 2.0)[:, None]
 d[..., 2] += (dl[a1, 1] * 2.0 + np.conj(dl[a2, 0]) * 2.0)[:, None]
-d += (0.05 * (rng.normal(size=d.shape) + 1j * rng.normal(size=d.shape))).astype(
-    np.complex64
-)
+for r0 in range(0, nrow, 256):  # float32 noise in row blocks (memory)
+    blk = d[r0 : r0 + 256]
+    blk += 0.05 * (
+        rng.standard_normal(blk.shape, np.float32)
+        + 1j * rng.standard_normal(blk.shape, np.float32)
+    )
 data = d.view(np.float32).reshape(-1)
 model = m.view(np.float32).reshape(-1)
 w = rng.uniform(0.5, 1.5, nrow * NCH * 4).astype(np.float32)
@@ -82,8 +86,9 @@ for r in range(REPS):
 h = hashlib.sha256()
 for a in (dd, ff, chi2, neq, npar, ga):
     h.update(np.ascontiguousarray(a).tobytes())
-np.save(OUT + "_vr.npy", vr)
-np.save(OUT + "_vi.npy", vi)
+np.savez(OUT + ".npz", vr=vr, vi=vi, chi2=chi2, neq=neq, npar=npar, flags=ff)
+so = core.extension().__file__
+print(f"ext={so} mtime={time.ctime(os.path.getmtime(so))}", flush=True)
 print(
     f"NT={NT} NCH={NCH} npar={int(npar.max())} times="
     + " ".join(f"{t:.3f}" for t in times)
