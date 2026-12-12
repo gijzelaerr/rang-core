@@ -1,0 +1,4 @@
+C:\Users\gijsm\Build\tmp\20261212-convolver-480\h5.ms: 1814400 rows (DATA, field 0), 8 channels into 2 output channels, polarisations I,Q,U,V joined, MF weighting, channels joined, 1.91 s read, 0.44 s weights
+gemclean cycle 1: peak 1.9435e0, threshold 2.1737e-2, 923 components so far, 16.5 s
+gemclean cycle 2: peak 1.9497e-1, threshold 4.8848e-3, 2000 components so far, 27.5 s
+1 groups deconvolved; wall 38.27 s

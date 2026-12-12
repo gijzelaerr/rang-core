@@ -1,0 +1,34 @@
+p10_bench n 4096 channels 2 reps 3 threads 4
+beams built 2.4 s
+scale 0: compact convolver build 0.000 s, 2n real spectrum build 0.000 s
+scale 21.6: side 23, border 11, half 11, 2n spectrum max |im| / max |re| 4.59e-16
+scale 21.6: compact convolver build 0.023 s, 2n real spectrum build 0.044 s
+scale 86.4: side 89, border 44, half 44, 2n spectrum max |im| / max |re| 3.56e-16
+scale 86.4: compact convolver build 0.024 s, 2n real spectrum build 0.066 s
+scale 691.3: side 693, border 346, half 346, 2n spectrum max |im| / max |re| 3.26e-16
+scale 691.3: compact convolver build 0.030 s, 2n real spectrum build 0.058 s
+scale 0 (side 1): resync parity max |Δ| / peak 0.00e0
+scale 0: resync today, per loop (2 ch): mean 0.4216 s, min 0.4175 s over 3
+scale 0: resync Fourier, per loop (2 ch): mean 0.2601 s, min 0.2571 s over 3
+scale 0: Fourier / today 0.617
+scale 21.6 (side 23): resync parity max |Δ| / peak 3.95e-14
+scale 21.6: resync today, per loop (2 ch): mean 0.5000 s, min 0.4962 s over 3
+scale 21.6: resync Fourier, per loop (2 ch): mean 0.2591 s, min 0.2469 s over 3
+scale 21.6: Fourier / today 0.518
+scale 21.6: one compact convolution (model build, find_maxima (a)): mean 0.0661 s, min 0.0655 s over 3
+scale 86.4 (side 89): resync parity max |Δ| / peak 4.75e-13
+scale 86.4: resync today, per loop (2 ch): mean 0.5018 s, min 0.4919 s over 3
+scale 86.4: resync Fourier, per loop (2 ch): mean 0.2621 s, min 0.2585 s over 3
+scale 86.4: Fourier / today 0.522
+scale 86.4: one compact convolution (model build, find_maxima (a)): mean 0.0659 s, min 0.0630 s over 3
+scale 691.3 (side 693): resync parity max |Δ| / peak 8.85e-12
+scale 691.3: resync today, per loop (2 ch): mean 0.4902 s, min 0.4830 s over 3
+scale 691.3: resync Fourier, per loop (2 ch): mean 0.2594 s, min 0.2540 s over 3
+scale 691.3: Fourier / today 0.529
+scale 691.3: one compact convolution (model build, find_maxima (a)): mean 0.0654 s, min 0.0628 s over 3
+find_maxima (b) parity max |Δ| / peak 1.47e-15
+find_maxima (a), 3 scales: mean 0.1860 s, min 0.1848 s over 3
+find_maxima (b), 3 scales: mean 0.3976 s, min 0.3908 s over 3
+inverse_scaled, one scale: mean 0.0768 s, min 0.0650 s over 9
+inverse_scaled output bits 9b1a0aab8bf269c0
+find_maxima (b) / (a) 2.138

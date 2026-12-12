@@ -180,6 +180,16 @@ the release notes are the section of this file for that version.
   1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
   dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
   (`research/results/df-solve-485/README.md`).
+- Convolver, `inverse_scaled` (issue #480; the idea is from Antigravity's audit): the rows between its two passes are
+  the convolver's own work space, kept between calls, instead of `n × keep` complex values allocated and zero-filled
+  per call (268 MB at 4096²), and a task inverts 8 columns and writes each row's values as one run, as the column pass
+  of a convolution does. Bit-identical to the old form at 1, 2 and 8 threads (unit test, f64 and f32 transforms).
+  **No image and no GeMClean timing changes**: the function is the inverse half of P10's find_maxima form (b), which
+  is not wired, and only `p10_bench` and a unit test call it (the issue's "gridding" was wrong). In `p10_bench` at
+  4096² a call takes 0.119 -> 0.077 s and form (b) over 3 scales 0.530 -> 0.398 s (medians of 3, 4 threads, shared-lock
+  probes on glacier, cut timings), still 2.2 times form (a). GeMClean on stop28's `h5.ms` (2048², Stokes I and IQUV):
+  every FITS equal, wall time and peak memory equal (null). A convolver it is called on keeps those rows until
+  dropped (`research/results/convolver-480/README.md`).
 - GeMClean, multiscale sub-minor loop (issue #488, measured null; the idea is from Antigravity's audit): the selected
   positions as horizontal runs, so that a component is subtracted from contiguous pieces of the kernel. On stop28's
   `h5.ms` (2048², Stokes I) the runs are 1.2 to 1.7 pixels long, so there is nothing to vectorise; a bit-identical
