@@ -275,8 +275,18 @@ times and whether its recorded hashes equal the reference, plus the WSL recordin
   or C runtime, the gate fails on every branch with the same items from calibrate on; the same
   workflow records the new hashes, and the decision above (one key per platform) is revisited with a
   key per runner image.
-- **Validation**: see the table below (passes on each runner, a deliberate one-ulp change red on
-  each, then reverted).
+- **Validation** (`tests` workflow, the gate step after pytest):
+
+  | Run | Commit | ubuntu-24.04 | windows-2025 |
+  | --- | --- | --- | --- |
+  | 48958202352 attempt 1 | b39d1908 | PASS, 16.4 s | PASS, 36.2 s |
+  | 48958202352 attempt 2 (rerun, new VMs) | b39d1908 | PASS, 20.7 s | PASS, 34.7 s |
+  | 48960501978 | 4256b0e4, deliberate: A1 small's first DATA value one ulp up (real part, `np.nextafter`) | FAIL, 16.7 s | FAIL, 36.9 s |
+
+  The red run's pytest passed on both (2,671 and 2,644 passed), so the gate alone made it red. It
+  named generate's `ms:DATA` and then apply (CORRECTED_DATA), selfcal and selfcal-sd; flag,
+  calibrate and image kept every hash (one ulp in one of 3.2 M visibilities did not move the
+  solutions or the images at all). 4256b0e4 was reverted by a new commit (ccb8e33d); no force-push.
 - **Known limitation**: a Linux host with another glibc (WSL on glacier, a newer distribution) fails
   the gate in the quick check although nothing changed; the gate does not key Linux references by
   glibc.
