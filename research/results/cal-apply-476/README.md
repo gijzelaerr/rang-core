@@ -29,11 +29,15 @@ chunk, `nband` the window's channels) and called `fill` for every pair.
 - **(4) `resample_freq` binary search per channel: true, not changed here**
   (the brief's goal is item 1; items 2 and 3 came with the same table).
   After item 3 it runs over the chunk's channels only.
-- **31.4 GB for one chunk: arithmetic right, shape not met in practice.**
-  64 antennas x 500 dumps x 4,096 channels is 5.24 GB per term, 31.4 GB for
-  six; but the visibilities of that chunk would be 132 GB, so no caller
-  passes it whole. The tables matter where the chunk is narrow in channel
-  and long in time (below).
+- **31.4 GB for one chunk: arithmetic right, and the shape is reachable.**
+  The old table was `pairs x nband` whatever `nchan`: 64 antennas x 500
+  dumps x 4,096 channels is 5.24 GB per term, 31.4 GB for six, also for a
+  chunk that holds a few channels. `rang.cal_chunks.plan` cuts the
+  per-channel solves (B, Xf, Df) into consecutive channels of one interval,
+  all its dumps, and pre-applies the earlier tables on each
+  (`apply(channels=)`), which is that shape; the 64 x 64 row below already
+  builds 3.4 GB of tables for 64 dumps. How many dumps the pipeline's
+  chunks carry was read from the code, not measured on a run.
 
 ## The change
 
@@ -123,7 +127,12 @@ computed from the shapes (40 B per Rec):
   `research/tool-timings.md` kept both sides, nothing else conflicted and
   main did not touch `apply.rs`). The quick check ran on 24058544, before
   that merge; CI ran on the merged branch.
-- #476: items 1 to 3 done, item 4 open; the 31 GB figure is not a shape any
-  caller passes. Exclusive timing after 21:00 is pending if wanted:
-  `python tools/heavy_lock.py run -- bash run476.sh 64 64 2016 full` from
-  this directory, with both extensions in place.
+- #476: items 1 to 3 done, item 4 open (no new issue filed, no comment
+  posted). The pipeline's own gain (calibrate prepare, `tools/dev_bench.py`)
+  is not measured.
+- Exclusive timing after 21:00 is pending, from this directory with both
+  extensions in place: `python tools/heavy_lock.py run -- bash run476.sh
+  4 4096 0 gt` first (the one to settle: the whole-band row loop now builds
+  a small `Vec` per row and indexes through it, and this shape read 0.379
+  against 0.403 s, within the shared host's scatter), then `4 4096 0 full`,
+  `64 64 2016 full` and `64 64 2016 gt`.
