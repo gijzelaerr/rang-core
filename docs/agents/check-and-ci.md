@@ -38,7 +38,8 @@ A change that should keep results must keep every hash; an intended change of
 outputs records the new reference with `python tools/output_hash_gate.py
 --update` in the same commit, so the change shows in the diff. A new case is
 recorded with `--add`, which keeps the recorded cases as they are and refuses
-when any of them differs.
+when any of them differs. CI's `tests` job runs the same gate on Linux and
+Windows (section 2), so a forgotten `--update` shows red there too.
 
 On Windows it then runs the **Linux leg**: the test files that skip on
 Windows and run on CI's Linux runner (a POSIX or `/proc` skip mark, or
@@ -100,8 +101,12 @@ This includes the first push of a frozen proposal: add the note's index line
 in the same commit.
 
 Never force-push. `tests.yml` runs on every push to a branch other than `main`
-(and on pull requests): lint, clippy, the Rust tests, and pytest on Linux and
-Windows against the branch's extension. A later push to the same branch
+(and on pull requests): lint, clippy, the Rust tests, and pytest and the
+output-hash gate on Linux and Windows against the branch's extension.
+GitHub's `ubuntu-24.04` and `windows-2025` runners reproduce the references
+recorded on nash and glacier bit for bit, whatever their CPU (issue #433,
+`research/determinism-matrix.md` section 9); the gate step adds about 25-40 s
+and runs even when pytest fails. A later push to the same branch
 cancels the run still in progress. On failure, read the failing job with
 `gh run view <run-id> --log-failed`, fix, run the quick check, and push again.
 
@@ -116,10 +121,20 @@ pinned).
 ## 3. The gates CI lacks
 
 CI has no archives and no oracles (CASA, QuartiCal, WSClean), so the gain-hash
-gate and the oracle tests skip there; the output-hash gate runs in the local
-checks only (its references are per platform and recorded on the owner's
-hosts, so CI's runners are not held to them). The quick check already runs the
-gain-hash gate. If the change touches an oracle-gated path (calibration
+gate and the oracle tests skip there; the output-hash gate does run on CI
+(since issue #433). The quick check already runs the gain-hash gate.
+
+When a change of outputs is intended, the output-hash references must be
+recorded in the same commit: `python tools/output_hash_gate.py --update` on
+glacier (`win32-amd64`) and nash (`linux-x86_64`). Without those hosts, record
+them on GitHub's runners: `gh workflow run output-hashes.yml --ref <branch>`
+(`.github/workflows/output-hashes.yml`, three jobs per image), then
+`gh run download <run-id>` and copy the `linux-x86_64` and `win32-amd64`
+entries of an artifact's `a1-small.json` into
+`tests/data/output-hashes/a1-small.json` (each artifact's `report.json` lists
+what differed, `runner.txt` the CPU). A Linux host with another glibc than
+Ubuntu 24.04's 2.39 (WSL on glacier has 2.43) fails the gate from calibrate on
+although nothing changed; do not record its hashes over nash's. If the change touches an oracle-gated path (calibration
 solvers, imaging kernels, MS writing), either run the full check:
 
 ```sh

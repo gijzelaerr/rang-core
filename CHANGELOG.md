@@ -94,6 +94,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
+  `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
+  7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
+  recorded on nash and glacier bit for bit, so no per-runner reference is needed. `.github/workflows/output-hashes.yml`
+  (workflow_dispatch) records the references on the runners as an artifact. WSL with glibc 2.43 differs from nash
+  (glibc 2.39) from calibrate on, so a Linux reference holds for one glibc (`research/determinism-matrix.md`
+  section 9).
 - Python gridders and `core_imaging`, non-finite uvw (issue #507, after #381): `core_grid.invert` (both gridders,
   CPU and GPU) and `core_wgridder`'s `vis2dirty`, `dirty_psf`, `fits_image` and `dirty2vis` refuse with a
   `ValueError` a row that carries weight (nonzero in some channel of every weight, imaging weight or mask given)
