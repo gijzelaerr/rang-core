@@ -17,8 +17,8 @@ Blocks of 1 MiB or more then:
 | Blocks | GB | What (code) |
 | --- | ---: | --- |
 | 2 x 367,313,408 B | 0.735 | **the two held w-plane grids of the 2n PSF pass**: complex f32, 6776² (`core/src/wgridder.rs:2656` `grids.push`, `held` = `PSF_GRIDS_HELD = 2`, `core/src/gemclean/measure.rs:62`, through `GridMeasurement::psf_image_with` and `PolBuild::add`, `core/src/gemclean/cli.rs:3877`) |
-| 3 x 58,060,800 B | 0.174 | 7.26 M x 8 B: entry 4's visibilities (complex f32), the pass's stored sorted values (`GridWork::stored`); the third not pinned down (likely the sorted visibility index) |
-| 3 x 43,545,600 B | 0.131 | 1.81 M rows x 3 x f64: entry 4's uvw, the gridder's `Baselines`, and entry 0's uvw, kept until channel 0's last polarisation is in (`drop_uvw`) |
+| 3 x 58,060,800 B | 0.174 | 7.26 M x 8 B, inferred from size: entry 4's visibilities (complex f32), the pass's stored sorted values (`GridWork::stored`); the third not pinned down (perhaps the sorted visibility index) |
+| 3 x 43,545,600 B | 0.131 | 1.81 M rows x 3 x f64, inferred from size: entry 4's uvw, the gridder's `Baselines` ("uvw per row" in the buffer table), and entry 0's uvw, kept until channel 0's last polarisation is in (`drop_uvw`) |
 | 3 x 33,587,208 B | 0.101 | 2049² x f64: not pinned down (the pass's per-pixel tables at side 4096 are of this size) |
 | 1 x 67,108,864 B | 0.067 | the PSF output, 4096² f32 (`psf_image_held`'s `out`) |
 | rest | 0.166 | weights (29 MB), smaller tables and blocks |
@@ -37,7 +37,9 @@ So the two grids are 53 % of the peak; nothing else is above 0.18 GB.
   `held_planes_keep_the_bits_of_the_group` checks held 1, 2, 3, 7 against
   held 0 for a PSF alone, a dirty image alone and both, groups 4 and 3, f32
   and f64, on a case where the plane group itself changes bits. No new test.
-- Only under `-reorder`: without it (Stokes I here) the PSF phase (1.692 GB)
+- Only under `-reorder`, which acts only in the polarisation build (it is
+  ignored with one polarisation, `cli.rs` option checks), so this is the
+  only `-reorder` PSF pass. Without it (Stokes I here) the PSF phase (1.692 GB)
   and the major cycle (1.694 GB) are level since #500, so one grid fewer would
   cost tap time and lower no peak. `-reorder` is the memory mode.
 
@@ -72,7 +74,7 @@ Peak heap by `-memory-report` (one run per arm, FITS equal too):
 | IQUV | branch | 1.006 GB | 1.021 GB | residual: predict | 1,008.5 |
 
 - Every FITS file of every run equals main-1's (15 Stokes I, 51 IQUV).
-- IQUV `-reorder`: peak RSS 1,311 -> 1,000 MB (-310 MB, -23.7 %); the PSF
+- IQUV `-reorder`: peak RSS 1,311 -> 1,000 MB (means of 3; -311 MB, -23.7 %); the PSF
   phase's heap peak 1.376 -> 1.006 GB, now below the major cycle, which sets
   the run's peak (the branch's highest-heap blocks: `glacier/probe-branch-iquv-memory-report.log`).
   PSF and beams +0.12 s (+4 %), wall +0.19 s (+0.6 %).
@@ -94,6 +96,11 @@ Peak heap by `-memory-report` (one run per arm, FITS equal too):
 
 - Ready to merge on byte-identity (15 + 51 FITS x 3 runs per arm and the
   memory-report runs, #498's held test, the output-hash gate in the quick check).
+- The uvw and 58 MB attributions in section 1 are inferred from block sizes,
+  not traced; confirm before cutting them. Follow-ups are not filed as issues
+  (this task was not to touch GitHub).
+- No new unit test: #498's `held_planes_keep_the_bits_of_the_group` covers
+  held 1 for a PSF alone in f32 and f64.
 - Next on this fixture: IQUV `-reorder` now has the PSF phase (1.006 GB) and
   the major cycle's residual predict (1.021 GB) level, as Stokes I has at
   1.69 GB. A further cut needs both: in the PSF phase entry 0's uvw kept
