@@ -109,8 +109,12 @@ cover), -189 MB; peak RSS is a null on this cut.
 
 ## 3. Checks
 
-- `python tools/check_all.py --quick` on glacier (under `heavy_lock.py run
-  --slots 6 --mem 16`, through PowerShell): see section 4.
+- `python tools/check_all.py --quick` on glacier (67cefd22, code and test
+  as pushed; under `heavy_lock.py run --slots 6 --mem 16`, through
+  PowerShell): **PASS** in 1,359 s (lock wait excluded, Linux leg 84 s):
+  core tests 436 passed (the new test included), root 23 passed, pytest
+  2,646 passed / 174 skipped, gain-hash gate PASS, output-hash gate PASS
+  (win32-amd64, reference `079b840a`), Linux leg clippy and 167 tests pass.
 - Oracle and archive gates: not run (no result change; left to the
   coordinator's merge check).
 
