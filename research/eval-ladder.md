@@ -181,6 +181,21 @@ image of that copy with the control's image settings (`controlT`), which also gi
 and B's sigma. Flag and selfcal arms are unchanged: they start from the pipeline's own state.
 Measures, tolerances, arms and the decision rule are unchanged.
 
+Settings completed on 2026-12-12 before any held-out arm ran (the configuration check asked for
+them): S2 and its base take `cleanmask_thr: 5` for the `wsclean` images (the control's
+`auto_mask`), and S2's breizorro masks take the recorded rerun's settings (6.5 sigma, dilate 2,
+holes filled; `eso137-masked-rerun.md`).
+
+Seen on the development arms after A1, four seeds (reading by section 7): K1 killed (E +316 %),
+I1 no change (E +1.6e-5), I4 killed (E +7.3 %). The development arms read as section 8 requires,
+so the held-out arms run. Also seen: `controlT`'s E is 47.6-47.9 µJy and its residual sigma
+39.4-39.6 µJy on the four noise seeds, so the image is not noise-limited and the four seeds
+are close to one draw: "every seed has the worsening sign" adds little to the tolerance. And
+the truth image of section 7 is 3.3 % brighter than the multi-frequency image on points (per
+output channel the beam-fit flux is 0.997-1.001 of truth): the channel mean weighted by
+unflagged visibilities is not the imager's mean. That floor is common to arm and base; E is
+kept as frozen.
+
 ## 10. Measured result
 
 (none yet)

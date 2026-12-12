@@ -131,15 +131,29 @@ ARMS = {
     "S2w": {
         "stage": "selfcal",
         "base": None,
-        "set": {"selfcal": {**SELFCAL_SP2, "cleanmask_method": ["wsclean"]}},
+        "set": {
+            "selfcal": {
+                **SELFCAL_SP2,
+                "cleanmask_method": ["wsclean"],
+                "cleanmask_thr": [5.0],
+            }
+        },
         "label": "base of S2",
         "group": "held-out",
     },
     "S2": {
         "stage": "selfcal",
         "base": "S2w",
+        # The recorded rerun's masks: 6.5 sigma on the image before, dilated
+        # by 2 pixels, holes filled (research/eso137-masked-rerun.md).
         "set": {
-            "selfcal": {**SELFCAL_SP2, "cleanmask_method": ["wsclean", "breizorro"]}
+            "selfcal": {
+                **SELFCAL_SP2,
+                "cleanmask_method": ["wsclean", "breizorro"],
+                "cleanmask_thr": [5.0, 6.5],
+                "cleanmask_dilate": 2,
+                "cleanmask_fill_holes": True,
+            }
         },
         "label": "negative",
         "group": "held-out",
@@ -683,6 +697,8 @@ def arm_config(arm, work, ms, threads):
     config["image"]["name"] = arm
     if arm == IMAGE_BASE or ARMS[arm]["stage"] == "image":
         config["image"]["column"] = "CORRECTED_DATA"
+    elif ARMS[arm]["stage"] == "selfcal":
+        config["run"]["stages"].append("selfcal")
     return config
 
 
