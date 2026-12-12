@@ -30,6 +30,9 @@ use rayon::prelude::*;
 /// Samples per block of [`WeightGrid::grid_rows`] (8 MB of cell indices).
 const GRID_BLOCK: usize = 1 << 20;
 
+/// Bands of grid rows per thread in the scatter of [`WeightGrid::grid_rows`].
+const BANDS_PER_THREAD: usize = 32;
+
 /// No cell: the sample is off the grid or its row is not selected.
 const NO_CELL: usize = usize::MAX;
 
@@ -174,12 +177,13 @@ impl WeightGrid {
     /// `uvw` is `nrow × 3` metres, `wavelength` has `nchan` values and
     /// `weights` is `nrow × nchan` Stokes I weights (zero where flagged).
     /// In blocks of rows (issue #470): the cell of every sample of a block
-    /// is found on the pool; then the grid is cut into one band of cells
-    /// per thread, and each band adds the block's samples that fall in it,
-    /// in row and channel order, while one task sums the total in the same
-    /// order. Every cell and the total see the serial loop's additions in
-    /// the serial loop's order, so they are its sums bit for bit, at any
-    /// number of threads.
+    /// is found on the pool; the block is cut into one run of samples per
+    /// thread, and each run sorts its samples into bands of grid rows,
+    /// keeping their order (issue #496); then each band adds, run by run,
+    /// the samples sorted into it, while one task sums the total in the
+    /// serial order. Every cell and the total see the serial loop's
+    /// additions in the serial loop's order, so they are its sums bit for
+    /// bit, at any number of threads.
     pub fn grid_rows(
         &mut self,
         uvw: &[f64],
@@ -212,6 +216,19 @@ impl WeightGrid {
             return Ok(());
         }
         let block_rows = (block_len / nchan).max(1);
+        let threads = rayon::current_num_threads().max(1);
+        // Bands of whole grid rows, about BANDS_PER_THREAD per thread over
+        // the half of the grid that samples reach (v >= 0): uv coverage is
+        // densest at small v, so narrow bands keep the pool balanced.
+        let band_rows = (self.height / 2)
+            .div_ceil(threads * BANDS_PER_THREAD)
+            .max(1);
+        let band = (band_rows * self.width).max(1);
+        let nbands = self.grid.len().div_ceil(band);
+        // sorted[run][band]: the run's samples in that band, in order.
+        let mut sorted: Vec<Vec<Vec<(usize, f32)>>> = (0..threads)
+            .map(|_| (0..nbands).map(|_| Vec::new()).collect())
+            .collect();
         let mut cells = Vec::new();
         let mut start = 0;
         while start < nrow {
@@ -236,31 +253,37 @@ impl WeightGrid {
                     }
                 });
             let block = &weights[start * nchan..end * nchan];
-            // Each cell's samples are added in row and channel order: the
-            // grid is cut into bands of cells, each band scans the block for
-            // its own cells; the total is one serial sum beside them.
-            let band = self
-                .grid
-                .len()
-                .div_ceil(rayon::current_num_threads())
-                .max(1);
+            let run = cells.len().div_ceil(threads).max(1);
             let idx = &cells;
-            let (_, total) = rayon::join(
+            let grid = &mut self.grid;
+            let total0 = self.total;
+            let sorted = &mut sorted;
+            let ((), total) = rayon::join(
                 || {
-                    self.grid
-                        .par_chunks_mut(band)
-                        .enumerate()
-                        .for_each(|(b, out)| {
-                            let lo = b * band;
-                            for (&c, &w) in idx.iter().zip(block) {
-                                if c.wrapping_sub(lo) < out.len() {
-                                    out[c - lo] += f64::from(w);
-                                }
+                    sorted.par_iter_mut().enumerate().for_each(|(r, lists)| {
+                        for l in lists.iter_mut() {
+                            l.clear();
+                        }
+                        let lo = (r * run).min(idx.len());
+                        let hi = (lo + run).min(idx.len());
+                        for (&c, &w) in idx[lo..hi].iter().zip(&block[lo..hi]) {
+                            if c != NO_CELL {
+                                lists[c / band].push((c, w));
                             }
-                        })
+                        }
+                    });
+                    let sorted = &*sorted;
+                    grid.par_chunks_mut(band).enumerate().for_each(|(b, out)| {
+                        let lo = b * band;
+                        for lists in sorted {
+                            for &(c, w) in &lists[b] {
+                                out[c - lo] += f64::from(w);
+                            }
+                        }
+                    });
                 },
                 || {
-                    let mut total = self.total;
+                    let mut total = total0;
                     for (&c, &w) in idx.iter().zip(block) {
                         if c != NO_CELL {
                             total += f64::from(w);

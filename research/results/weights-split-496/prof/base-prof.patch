@@ -1,0 +1,123 @@
+diff --git a/core/src/gemclean/cli.rs b/core/src/gemclean/cli.rs
+index 93d16b0d..b03bde38 100644
+--- a/core/src/gemclean/cli.rs
++++ b/core/src/gemclean/cli.rs
+@@ -2708,6 +2708,7 @@ fn split_channels(
+     let groups = spectral::channel_groups(&data.freq, None, args.channels_out)?;
+     let nchan = data.freq.len();
+     let rows = data.rows();
++    let tp = Instant::now();
+     let full = if mf {
+         Some(input::gridding_weights_tapered(
+             &data,
+@@ -2721,8 +2722,10 @@ fn split_channels(
+     } else {
+         None
+     };
++    eprintln!("PROF split: gwt(mf) {:.3} s", tp.elapsed().as_secs_f64());
+     let mut out = Vec::with_capacity(groups.len());
+     for (k, group) in groups.into_iter().enumerate() {
++        let tg = Instant::now();
+         let freq: Vec<f64> = group.iter().map(|&c| data.freq[c]).collect();
+         let low = group
+             .iter()
+@@ -2741,6 +2744,7 @@ fn split_channels(
+                 weight.push(data.weight[row * nchan + c]);
+             }
+         }
++        let t_a = tg.elapsed().as_secs_f64();
+         let mut wgt = match &full {
+             Some(w) => {
+                 let mut g = Vec::with_capacity(rows * m);
+@@ -2775,6 +2779,7 @@ fn split_channels(
+                 .weights
+             }
+         };
++        let t_b = tg.elapsed().as_secs_f64();
+         // WSClean's counters over this channel's visibilities (flagged rows
+         // carry zero gridding weight).
+         let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+@@ -2789,7 +2794,9 @@ fn split_channels(
+             return Err(format!("output channel {k} has no weighted visibilities"));
+         }
+         drop(weight);
++        let t_c = tg.elapsed().as_secs_f64();
+         let mut uvw = data.uvw.clone();
++        let t_d = tg.elapsed().as_secs_f64();
+         let mut kept_rows = 0;
+         for row in 0..rows {
+             let (a, b) = (row * m, (row + 1) * m);
+@@ -2808,6 +2815,8 @@ fn split_channels(
+         uvw.shrink_to_fit();
+         vis.shrink_to_fit();
+         wgt.shrink_to_fit();
++        let t_e = tg.elapsed().as_secs_f64();
++        eprintln!("PROF split group {k}: gather vis+weight {t_a:.3} wgt {:.3} counters {:.3} uvw clone {:.3} compact {:.3} total {t_e:.3} s; kept {kept_rows}/{rows}", t_b - t_a, t_c - t_b, t_d - t_c, t_e - t_d);
+         out.push(ChannelData {
+             channels: group,
+             freq,
+diff --git a/core/src/gemclean/input.rs b/core/src/gemclean/input.rs
+index d97eb3ac..21ad6968 100644
+--- a/core/src/gemclean/input.rs
++++ b/core/src/gemclean/input.rs
+@@ -1460,6 +1460,7 @@ pub fn gridding_weights_tapered(
+     padding: f64,
+     grid: GridOptions,
+ ) -> Result<GriddingWeights, String> {
++    let t0 = std::time::Instant::now();
+     let padded = padded_size(size, padding);
+     let settings = WeightSettings {
+         class,
+@@ -1483,6 +1484,7 @@ pub fn gridding_weights_tapered(
+         &selected,
+     )
+     .map_err(|e| e.to_string())?;
++    let t1 = t0.elapsed().as_secs_f64();
+     let nchan = data.freq.len();
+     let mut weights = vec![0.0; imaging.len()];
+     let (mut count, mut total, mut vsum) = (0u64, 0.0, 0.0);
+@@ -1501,6 +1503,7 @@ pub fn gridding_weights_tapered(
+             weights[k] = g;
+         }
+     }
++    eprintln!("PROF gwt: prep+imaging_weights {t1:.3} combine {:.3} s", t0.elapsed().as_secs_f64() - t1);
+     Ok(GriddingWeights {
+         weights,
+         count,
+diff --git a/core/src/weights.rs b/core/src/weights.rs
+index 9b896255..86b84c14 100644
+--- a/core/src/weights.rs
++++ b/core/src/weights.rs
+@@ -616,14 +616,32 @@ pub fn imaging_weights_tapered(
+         settings.scale_y,
+         settings.super_weight,
+     )?;
++    let t0 = std::time::Instant::now();
+     grid.grid_rows(uvw, wavelength, weights, selected)?;
++    let t1 = t0.elapsed().as_secs_f64();
+     grid.finish()?;
+     if settings.rank_filter_level >= 1.0 {
+         grid.rank_filter(settings.rank_filter_level, settings.rank_filter_size);
+     }
+     grid.apply_tapers(tapers);
++    let t2 = t0.elapsed().as_secs_f64();
+     let mut out = vec![0.0f32; weights.len()];
+     grid.lookup_rows(uvw, wavelength, selected, &mut out)?;
++    let t3 = t0.elapsed().as_secs_f64();
++    {
++        let nb = rayon::current_num_threads();
++        let band = grid.grid.len().div_ceil(nb).max(1);
++        let mut per = vec![0usize; nb];
++        let nchan = wavelength.len();
++        for row in 0..selected.len() {
++            if !selected[row] { continue; }
++            let (mut u, mut v) = (uvw[3 * row], uvw[3 * row + 1]);
++            if v < 0.0 { u = -u; v = -v; }
++            for &l in wavelength { let c = grid.cell_of(u / l, v / l); if c != NO_CELL { per[c / band] += 1; } }
++        }
++        let _ = nchan;
++        eprintln!("PROF weights.rs: grid_rows {t1:.3} finish+rank+taper {:.3} lookup(+alloc) {:.3} s; samples per band {per:?}", t2 - t1, t3 - t2);
++    }
+     Ok((out, grid))
+ }
+ 

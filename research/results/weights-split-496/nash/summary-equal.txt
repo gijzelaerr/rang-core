@@ -1,0 +1,6 @@
+dev-img-3k main-1 main-2: image equal;selfcal absent in both; rc 0
+dev-img-3k main-1 main-3: image equal;selfcal absent in both; rc 0
+dev-img-3k main-1 branch-1: image equal;selfcal absent in both; rc 0
+dev-img-3k main-1 branch-2: image equal;selfcal absent in both; rc 0
+dev-img-3k main-1 branch-3: image equal;selfcal absent in both; rc 0
+dev-smoke main-1 branch-1: image equal;selfcal equal; rc 0

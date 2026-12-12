@@ -1,0 +1,53 @@
+diff --git a/core/src/gemclean/cli.rs b/core/src/gemclean/cli.rs
+index b2ad19d0..b9b376e5 100644
+--- a/core/src/gemclean/cli.rs
++++ b/core/src/gemclean/cli.rs
+@@ -2715,6 +2715,7 @@ fn split_channels(
+ ) -> Result<Vec<ChannelData>, String> {
+     let groups = spectral::channel_groups(&data.freq, None, args.channels_out)?;
+     if mf {
++        let tp = Instant::now();
+         let (imaging, _) = input::imaging_weights_of(
+             &data,
+             args.weight,
+@@ -2724,6 +2725,8 @@ fn split_channels(
+             args.padding,
+             args.grid_options,
+         )?;
++        eprintln!("PROF split: imaging_weights_of {:.3} s", tp.elapsed().as_secs_f64());
++        let tg = Instant::now();
+         let nchan = data.freq.len();
+         let data = &data;
+         let imaging = &imaging;
+@@ -2740,6 +2743,7 @@ fn split_channels(
+             .enumerate()
+             .map(|(k, group)| gather_channel(data, widths, k, group, &gridding))
+             .collect();
++        eprintln!("PROF split: groups (pool) {:.3} s", tg.elapsed().as_secs_f64());
+         // The first error in channel order, as the serial loop stopped there.
+         built.into_iter().collect()
+     } else {
+diff --git a/core/src/weights.rs b/core/src/weights.rs
+index 16f459ca..975a4bee 100644
+--- a/core/src/weights.rs
++++ b/core/src/weights.rs
+@@ -639,14 +639,19 @@ pub fn imaging_weights_tapered(
+         settings.scale_y,
+         settings.super_weight,
+     )?;
++    let t0 = std::time::Instant::now();
+     grid.grid_rows(uvw, wavelength, weights, selected)?;
++    let t1 = t0.elapsed().as_secs_f64();
+     grid.finish()?;
+     if settings.rank_filter_level >= 1.0 {
+         grid.rank_filter(settings.rank_filter_level, settings.rank_filter_size);
+     }
+     grid.apply_tapers(tapers);
++    let t2 = t0.elapsed().as_secs_f64();
+     let mut out = vec![0.0f32; weights.len()];
+     grid.lookup_rows(uvw, wavelength, selected, &mut out)?;
++    let t3 = t0.elapsed().as_secs_f64();
++    eprintln!("PROF weights.rs: grid_rows {t1:.3} finish+rank+taper {:.3} lookup(+alloc) {:.3} s", t2 - t1, t3 - t2);
+     Ok((out, grid))
+ }
+ 

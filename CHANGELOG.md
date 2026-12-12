@@ -94,6 +94,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
+  data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
+  per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's
+  samples into bands of grid rows before the scatter. Every sum keeps the serial order: unit tests equal bit for bit
+  at 1, 2 and 8 threads, every FITS of dev-smoke (uniform MF and Briggs per-channel weights) and dev-img-3k is
+  unchanged. dev-img-3k weights phase 25.26 / 29.84 / 27.62 -> 9.22 / 9.13 / 7.55 s (median 27.6 -> 9.1 s), image
+  stage median 978.7 -> 955.7 s, weights-phase RSS peak 16.5 -> 14.5 GB, process peak unchanged; `grid_rows`' own
+  wall did not change (cut timings, host nash, shared 8 slots, `research/results/weights-split-496/README.md`).
 - Evaluation (owner, 2026-12-12; `research/eval-ladder.md`): `AGENTS.md`'s Claims section lets scientific work merge
   behind an option, off by default, on its frozen rule read on a cut; the claim is read at a batch run on `main`
   (`research/batch-list.md`; the runner is not built). `tools/scorecard.py`, a per-stage score against simulated
