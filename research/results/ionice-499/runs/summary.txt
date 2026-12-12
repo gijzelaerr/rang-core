@@ -1,0 +1,44 @@
+runs: wall / CPU / cgroup I/O wait (s) per stage; GB written; differences
+q-c2-1 flag 78.2/561/0.0 | calibrate 110.2/561/0.1 | apply 18.3/41/0.1 | total 279.5 | copy 3.5 | 11.0 GB | diff []
+q-c2-2 flag 77.6/557/0.0 | calibrate 110.2/562/0.1 | apply 18.0/41/0.0 | total 278.4 | copy 3.9 | 11.0 GB | diff []
+q-c2-3 flag 78.1/560/0.0 | calibrate 110.4/560/0.1 | apply 18.2/40/0.1 | total 278.8 | copy 3.6 | 11.2 GB | diff []
+q-c3-1 flag 79.7/567/0.0 | calibrate 112.4/563/1.1 | apply 18.7/41/0.3 | total 284.1 | copy 3.6 | 11.0 GB | diff None
+q-c3-2 flag 81.2/579/0.1 | calibrate 111.1/560/0.9 | apply 17.8/40/0.6 | total 282.5 | copy 3.9 | 11.1 GB | diff []
+q-c3-3 flag 79.4/568/0.0 | calibrate 111.8/561/1.5 | apply 18.8/40/1.2 | total 283.3 | copy 4.0 | 11.0 GB | diff []
+w-c2-1 flag 83.3/593/0.0 | calibrate 110.0/561/0.6 | apply 18.6/41/0.1 | total 284.7 | copy 3.5 | 11.0 GB | diff []
+w-c2-2 flag 81.4/577/0.0 | calibrate 109.4/560/0.4 | apply 18.5/41/0.0 | total 281.5 | copy 3.5 | 11.0 GB | diff []
+w-c2-3 flag 78.7/564/0.0 | calibrate 109.4/560/0.6 | apply 18.0/40/0.1 | total 278.0 | copy 3.4 | 11.0 GB | diff []
+w-c3-1 flag 77.2/554/0.2 | calibrate 110.4/560/1.3 | apply 17.6/40/0.1 | total 277.7 | copy 4.2 | 11.0 GB | diff []
+w-c3-2 flag 77.2/553/0.1 | calibrate 111.3/561/2.1 | apply 17.8/40/0.1 | total 278.3 | copy 3.4 | 11.2 GB | diff []
+w-c3-3 flag 78.5/564/0.0 | calibrate 111.3/559/2.0 | apply 18.9/40/1.3 | total 281.7 | copy 3.4 | 11.0 GB | diff []
+x-c2-1 flag 78.3/562/0.0 | calibrate 114.2/561/14.2* | apply 17.9/40/2.8* | total 281.9 | copy 3.1 | 11.2 GB | diff []
+x-c2-2 flag 76.8/555/0.0 | calibrate 115.4/561/14.4* | apply 18.1/40/2.9* | total 282.8 | copy 3.7 | 11.0 GB | diff []
+x-c3-1 flag 82.8/591/0.0 | calibrate 116.0/560/16.1* | apply 18.7/41/2.8* | total 289.2 | copy 3.3 | 11.0 GB | diff []
+x-c3-2 flag 79.2/569/0.0 | calibrate 121.2/559/19.2* | apply 19.1/41/3.7* | total 291.0 | copy 3.3 | 11.1 GB | diff []
+
+competitor, MB/s per 2 GB pass (2000 / s): passes, median, slowest
+alone 9 914 537
+beside-c31 43 735 649
+beside-c21 35 807 547
+beside-c32 119 955 702
+beside-c22 78 919 472
+beside-c33 81 880 728
+beside-c23 72 893 490
+x-c3-1 94 1023 578
+x-c2-1 92 1011 464
+x-c2-2 88 963 459
+x-c3-2 91 963 442
+
+probes beside the competitor: probe s, and the competitor's median MB/s in that phase
+quiet1 c3 write 1.8 s (1127 MB/s) read 1.9 s (1030 MB/s) load 5.50 foreign 10%
+quiet1 c2 write 2.7 s (755 MB/s) read 2.5 s (804 MB/s) load 4.89 foreign 12%
+quiet2 c3 write 2.3 s (851 MB/s) read 1.6 s (1221 MB/s) load 4.74 foreign 10%
+quiet2 c2 write 2.1 s (971 MB/s) read 1.8 s (1125 MB/s) load 4.44 foreign 57%
+quiet3 c3 write 52.3 s (38 MB/s) read 3.2 s (627 MB/s) load 3.97 foreign 19%
+quiet3 c2 write 3.3 s (603 MB/s) read 2.4 s (835 MB/s) load 3.81 foreign 8%
+comp1 c3 write 21.8 s (92 MB/s) read 88.9 s (23 MB/s) load 3.07 foreign 8% | competitor during write 709 (7 passes), during read 739 (33)
+comp1 c2 write 4.6 s (431 MB/s) read 77.8 s (26 MB/s) load 2.67 foreign 12% | competitor during write 547 (1 passes), during read 810 (31)
+comp2 c3 write 18.5 s (108 MB/s) read 228.2 s (9 MB/s) load 2.10 foreign 7% | competitor during write 869 (8 passes), during read 961 (107)
+comp2 c2 write 5.0 s (399 MB/s) read 160.2 s (12 MB/s) load 2.15 foreign 8% | competitor during write 472 (1 passes), during read 918 (73)
+comp3 c3 write 21.8 s (92 MB/s) read 159.0 s (13 MB/s) load 2.08 foreign 14% | competitor during write 816 (9 passes), during read 885 (69)
+comp3 c2 write 5.0 s (398 MB/s) read 151.6 s (13 MB/s) load 2.11 foreign 8% | competitor during write 490 (1 passes), during read 894 (67)
