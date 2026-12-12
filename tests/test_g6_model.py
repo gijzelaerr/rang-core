@@ -126,17 +126,20 @@ def _files(ms):
 
 
 @pytest.mark.parametrize("channel_range", [None, (2, 6)])
-def test_whole_chunks_are_written_unread_with_the_same_bytes(
+def test_runs_of_rows_are_written_unread_with_the_same_bytes(
     tmp_path, monkeypatch, channel_range
 ):
-    """Issue #481: a chunk whose every cell is overwritten is not read
-    first; the MS is, file by file, the one the read-first path leaves."""
+    """Issue #481: a chunk whose selected rows are consecutive is not read
+    first, and only those rows are written; the MS is, file by file, the
+    one the read-first path leaves."""
     ms = make_ms(tmp_path / "x.ms")
     with core_ms_write.open_table(ms, readonly=False) as t:
-        # Field 0 on rows 10 to 49: with chunks of 8 rows, [8, 16) and
-        # [48, 56) are partly selected, [16, 48) wholly, the rest not at all.
+        # Field 0 on rows 10 to 49 but row 30: with chunks of 8 rows, [8, 16)
+        # and [48, 56) hold a run that is part of the chunk, [16, 24) and
+        # [32, 48) are selected wholly, [24, 32) has a gap, the rest nothing.
         field = np.ones(NROW, np.int32)
         field[10:50] = 0
+        field[30] = 1
         t.putcol("FIELD_ID", field)
     n = 32
     image = np.zeros((n, n))
@@ -166,17 +169,18 @@ def test_whole_chunks_are_written_unread_with_the_same_bytes(
             copy, tmp_path / "m", 0, channel_range=channel_range, stage="test",
             chunk_rows=8, _read_first=read_first,
         )  # fmt: skip
-        assert s["rows_written"] == 40 and not s["added"]
+        assert s["rows_written"] == 39 and not s["added"]
         results[arm] = (list(reads), model_column(copy), _files(copy))
-    partial = [8, 48]
     every = [8, 16, 24, 32, 40, 48]
     assert results["before"][0] == every
-    # A channel without a model image keeps its old cells: every chunk read.
-    assert results["after"][0] == (partial if channel_range is None else every)
+    # A gap in the rows, or a channel without a model image (its old cells
+    # are kept): the chunk is read.
+    assert results["after"][0] == ([24] if channel_range is None else every)
     before, after = results["before"][1], results["after"][1]
     assert before.tobytes() == after.tobytes()
-    assert np.array_equal(after[:10], old[:10]) and np.array_equal(after[50:], old[50:])
-    assert not np.array_equal(after[10:50], old[10:50])
+    kept = field == 1
+    assert np.array_equal(after[kept], old[kept])
+    assert not np.array_equal(after[~kept], old[~kept])
     assert results["before"][2].keys() == results["after"][2].keys()
     for name, data in results["before"][2].items():
         assert data == results["after"][2][name], name
