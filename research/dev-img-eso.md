@@ -117,7 +117,7 @@ Host nash, every job `nice -n 19 ionice -c3` under the heavy lock (shared holds,
 are cut timings on a shared host, not exclusive timings). Extension build 45f4a148
 (`batch-runner` cd5b21e0 merged with `main` 1a98c23d); tools and scripts at b63de83c (no
 change to `core/`, `src/` or `python/` since 45f4a148). Run root
-`nash:~/rang-data/outputs/20261212-dev-img-eso`; scripts, logs, `arm.json`, `terms.json`,
+`nash:~/rang-data/outputs/20261212-dev-img-eso` (deleted after the measurement); scripts, logs, `arm.json`, `terms.json`,
 GeMClean logs, the run's receipt and the cut's manifest are in
 [`results/dev-img-eso/`](results/dev-img-eso/).
 
