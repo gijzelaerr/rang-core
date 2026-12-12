@@ -1,0 +1,67 @@
+# Make a batch run
+
+For: the coordinator, or a session it asks, when options wait in
+`research/batch-list.yaml` or `main` holds a behaviour change since the last
+batch run. Ends in a `batch.json`, the rows for the log of
+`research/batch-list.md`, and a timing row in `research/tool-timings.md`. The
+rule is `research/batch-run.md`; `AGENTS.md` (Claims) says what the run is for.
+
+The run reads harm only. A claim is read on the option's own arm, by its
+note's frozen rule, by the session that owns the note.
+
+## 1. Before
+
+- The venv and extension of the commit under test, in its own worktree (on
+  nash the main checkout moves with every push). The runner uses the Python
+  it runs under for every stage.
+- The set file of the host: the entries the options are read on (fields in
+  the docstring of `tools/batch_run.py`). The fixed set is an owner decision
+  (`research/batch-run.md` section 5).
+- `python tools/batch_run.py plan --set <set.yaml>` lists the options, names
+  two that cannot both be on, and checks that every MS is there.
+- A run root on the data disk (`~/rang-data/outputs/<date>-batch` on nash,
+  `D:\rang\outputs\<date>-batch` on glacier): each arm copies the MS. The
+  runner refuses a root without room for `--jobs` copies; on nash it reads
+  `quota`, since `df` misleads there.
+
+## 2. Run
+
+```sh
+<venv>/bin/python tools/batch_run.py run --set <set.yaml> --root <root> \
+  --jobs 2 --status outputs/status/batch-<date>.md \
+  [--previous <last run>/batch.json]
+```
+
+Do not wrap it in the heavy lock: each arm takes its own hold with the
+entry's slots and memory (and `nice -n 19 ionice -c3` on Linux). An arm that
+finished is not run again, so a stopped run is started with the same command.
+
+| `all` reads | The runner then | You then |
+| --- | --- | --- |
+| worse | bisects by halves, runs the rest without the culprits | move each culprit's row to the log as worse; its note records the reading; the option stays off |
+| changed or not worse | runs one arm per option (up to `--singletons`) | read each option's own arm (`<root>/<entry>/on-<id>/`) by its note's rule; record the claim or the null in the note; move the row to the log |
+
+A default never changes at a batch run: a better option goes to the owner.
+
+## 3. Drift of `main`
+
+With `--previous`, the run compares the hashes of the `defaults` run
+directory with the last run's. Equal: no drift. Worse on the terms: bisect
+over the commits between the runs,
+
+```sh
+python tools/batch_run.py drift <old>/batch.json <new>/batch.json --entry <name> \
+  [--mark <commit>=same|changed ...]
+```
+
+which names the next commit to build; run `--only-defaults` there in a new
+root, compare with `drift <old>/batch.json <that root>/batch.json`, and mark
+the commit `same` (no file differs) or `changed`, until it names the first
+changed commit. A change the CHANGELOG lists under behaviour changes is
+explained, not bisected.
+
+## 4. After
+
+Archive `batch.json` under `research/results/batch/<date>/`, add the log rows
+and the timing row, delete the run root (exact paths), and post the reading on
+each option's issue.

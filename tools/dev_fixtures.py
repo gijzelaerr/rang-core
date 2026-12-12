@@ -9,6 +9,7 @@ stages on a copy and times them.
     python tools/dev_fixtures.py build dev-smoke [--source MS] [--out DIR]
     python tools/dev_fixtures.py build dev-cal
     python tools/dev_fixtures.py build dev-img-3k
+    python tools/dev_fixtures.py build dev-img-eso     (source: ESO_MS below)
     python tools/dev_fixtures.py replay-images [--round-dir DIR]
     python tools/dev_fixtures.py list
 
@@ -47,6 +48,13 @@ D_ROOT = Path.home() / "rang-data/outputs/uhf-gate-20261126/D"
 D_MS = D_ROOT / "1752418159.ms"
 D_RUN = D_ROOT / "1752418159.ms.rang-run"
 OUT = Path.home() / "rang-data/dev-fixtures"
+# The MS after the last selfcal round of arm B of research/selfcal-warm-start.md
+# (the data of research/wide-mask.md); source of the ESO 137-006 image cuts.
+ESO_MS = Path.home() / "rang-data/outputs/20261206-imager-next/eso137-lband-B.ms"
+ESO_RUN = (
+    "ESO 137-006 L band, CORRECTED_DATA after the last selfcal round of arm B "
+    "(research/selfcal-warm-start.md), read only"
+)
 
 # Columns copied row by row (small); the big ones are rewritten averaged.
 SMALL = [
@@ -119,6 +127,30 @@ FIXTURES = {
         "flags": "rang_selfcal_20261128T123304Z",
         "flags_note": "flags before D's selfcal stage (round 1's image input); "
         "CORRECTED_DATA is D's CORRECTED_1GC (the 1GC corrected data)",
+    },
+    # research/dev-img-eso.md: scans 9, 10, 11 are the target (field 1).
+    "dev-img-eso": {
+        "use": "clean and mask ideas on real data: ESO 137-006, scan 10, "
+        "image 4,800^2 at 1.5 arcsec (tools/dev_img_cut.py)",
+        "scans": {10: None},
+        "average": 1,
+        "data": {"DATA": "CORRECTED_DATA"},
+        "model": None,
+        "flags": None,
+        "flags_note": "the source's FLAG as it is; DATA is its CORRECTED_DATA",
+        "source": str(ESO_MS),
+        "source_run": ESO_RUN,
+    },
+    "dev-img-eso-a4": {
+        "use": "the same with 4 channels averaged (candidate 2 of research/dev-img-eso.md)",
+        "scans": {10: None},
+        "average": 4,
+        "data": {"DATA": "CORRECTED_DATA"},
+        "model": None,
+        "flags": None,
+        "flags_note": "the source's FLAG as it is; DATA is its CORRECTED_DATA",
+        "source": str(ESO_MS),
+        "source_run": ESO_RUN,
     },
 }
 
@@ -355,7 +387,10 @@ def build(name, source, out, rows_per_chunk=ROWS_PER_CHUNK):
         "column_sha256": {c: h.hexdigest() for c, h in hashes.items()},
         "source": {
             "ms": str(source),
-            "run": "UHF gate run D (research/uhf-gate.md), 0.4.0 wheel, read only",
+            "run": spec.get(
+                "source_run",
+                "UHF gate run D (research/uhf-gate.md), 0.4.0 wheel, read only",
+            ),
             "table_dat_sha256": sha256_file(source / "table.dat"),
         },
         "made": {
@@ -429,7 +464,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="cut one fixture MS from D")
     b.add_argument("name", choices=sorted(FIXTURES))
-    b.add_argument("--source", default=str(D_MS))
+    b.add_argument("--source", help="default: the fixture's source (D's MS)")
     b.add_argument("--out", default=str(OUT))
     b.add_argument("--rows-per-chunk", type=int, default=ROWS_PER_CHUNK)
     r = sub.add_parser("replay-images", help="copy round 1's dirty and PSF images")
@@ -438,7 +473,8 @@ def main(argv=None):
     sub.add_parser("list", help="the fixtures and their selections")
     a = p.parse_args(argv)
     if a.cmd == "build":
-        build(a.name, a.source, a.out, a.rows_per_chunk)
+        source = a.source or FIXTURES[a.name].get("source", str(D_MS))
+        build(a.name, source, a.out, a.rows_per_chunk)
     elif a.cmd == "replay-images":
         replay_images(a.round_dir, a.out)
     else:

@@ -1,0 +1,13 @@
+# The options waiting for the next batch run (research/batch-list.md gives
+# the fields; tools/batch_run.py reads this file). A row is added by the
+# branch that merges the option and removed, with a line in the log of
+# batch-list.md, by the batch run that read it.
+#
+# - id: short-name            # letters, digits, - and _; names the arm on-<id>
+#   stage: image              # the first stage whose result it changes
+#   set: {image.auto_mask: 4.0}              # configuration keys, dotted
+#   append: {image.extra_args: [-no-negative]}   # list keys: appended, list order
+#   note: research/<note>.md  # holds the frozen rule its claim is read on
+#   cut: "<cut>: <reading>"   # the rule's reading at the merge
+#   merged: <commit>
+options: []

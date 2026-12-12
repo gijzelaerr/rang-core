@@ -134,3 +134,34 @@ dump against round 1's `image-NNNN-dirty.fits` (transposed, f32) before using
 it, and give it a `manifest.json` with the SHA-256 of every file; two replays
 of one major cycle (`-nmiter 1`) must give byte-identical models.
 
+## 5. The ESO 137-006 image cut (`dev-img-eso`; not built yet)
+
+For clean and mask ideas, which a simulated sky does not read
+(`research/eval-ladder.md` section 10). The cut is scan 10 of the calibrated
+ESO 137-006 L band data of `research/wide-mask.md`; its protocol and
+acceptance are in `research/dev-img-eso.md`. **It is a fixture only once that
+note records it as accepted:** the cut must give the full-size verdicts
+(M1 to M4 worse than the automatic mask) before anything is read on it.
+
+```sh
+python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
+  ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso
+python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 \
+  ionice -c3 <venv>/bin/python tools/dev_img_cut.py hindcast \
+  --out ~/Build/tmp/<date>-dev-img-eso/hindcast \
+  --full-size research/results/wide-mask/score.json
+```
+
+After acceptance, an idea is one arm beside the base arm, read on the terms
+of `tools/image_terms.py` (ring rms, inner residual rms, compact peaks,
+negative model, deepest negative):
+
+```sh
+<venv>/bin/python tools/dev_img_cut.py arm M0 --out $B -- -auto-mask 4.0
+<venv>/bin/python tools/dev_img_cut.py arm idea --out $B -- -auto-mask 4.0 <the option>
+<venv>/bin/python tools/dev_img_cut.py read --out $B
+```
+
+each under the heavy lock (8 slots, 48 GB). The MS is read in place and not
+written. A reading here is a cut reading (`AGENTS.md`, Claims): calibration is
+frozen in the data, so it says nothing about calibration or selfcal ideas.
