@@ -1,0 +1,90 @@
+# Record the output-hash gate's references on GitHub's runners (issue #433,
+# research/determinism-matrix.md section 9). Each job builds the extension as
+# tests.yml does, prints the runner's CPU and NumPy's SIMD dispatch, runs the
+# gate against the committed references (report.json) and then records this
+# runner's hashes into its copy of tests/data/output-hashes/a1-small.json,
+# uploaded as the artifact `output-hashes-<os>-<rep>`. Nothing is committed:
+# refresh the CI references from the artifact (docs/agents/check-and-ci.md,
+# section 3).
+name: output-hashes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-hash-gate-433]
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.93.1"
+  MATURIN_VERSION: "1.16.0"
+  PIP_INDEX_URL: https://pypi.org/simple
+  OPENBLAS_NUM_THREADS: "1"
+  RAYON_NUM_THREADS: "2"
+  PYTHONUTF8: "1"
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  record:
+    name: record ${{ matrix.os }} ${{ matrix.rep }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          echo "RUSTUP_TOOLCHAIN=$RUST_VERSION" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/py/target
+          key: tests-py-fast-${{ matrix.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'core/Cargo.lock', 'core/py/Cargo.lock') }}
+          restore-keys: tests-py-fast-${{ matrix.os }}-${{ env.RUST_VERSION }}-
+      - name: Build the extension into a venv
+        run: |
+          python -m venv .venv
+          if [ -x .venv/Scripts/python.exe ]; then py=.venv/Scripts/python.exe; else py=.venv/bin/python; fi
+          echo "PY=$PWD/$py" >> "$GITHUB_ENV"
+          "$py" -m pip install -q "maturin==$MATURIN_VERSION"
+          VIRTUAL_ENV=$PWD/.venv "$py" -m maturin develop --release --locked \
+            --extras test,imaging,formats,casacure,pointing,beam,mcp,msv4,stimela-ninja,dask-hpc
+      - name: Runner CPU and NumPy dispatch
+        run: |
+          mkdir -p out
+          {
+            if [ "$RUNNER_OS" = Linux ]; then lscpu; else powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors"; fi
+            "$PY" -c "import numpy; numpy.show_runtime()"
+            "$PY" -m pip freeze
+          } 2>&1 | tee out/runner.txt
+      - name: Gate against the committed references
+        run: |
+          "$PY" tools/output_hash_gate.py --json > out/report.json || true
+          "$PY" -c "import json; r = json.load(open('out/report.json')); print(r['platform'], 'pass' if r['pass'] else 'FAIL', r['total_seconds'], 's', len(r['differences']), 'differences'); print('\n'.join(r['differences'][:40]))" || cat out/report.json
+      - name: Record this runner's hashes (not committed)
+        run: |
+          start=$(date +%s)
+          "$PY" tools/output_hash_gate.py --update
+          echo "wall $(( $(date +%s) - start )) s"
+          cp tests/data/output-hashes/a1-small.json out/a1-small.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: output-hashes-${{ matrix.os }}-${{ matrix.rep }}
+          path: out/
