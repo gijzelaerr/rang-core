@@ -443,6 +443,11 @@ def generate(args):
             s = time.perf_counter()
             tix = np.repeat(times[job], nbl)
             tab.putcol("UVW", res["uvw"], r0, n)
+            if r0 == 0:  # DELIBERATE one-ulp change (issue #433 validation; reverted)
+                v = res["data"].flat[0]
+                res["data"].flat[0] = complex(
+                    np.nextafter(np.float32(v.real), np.float32(np.inf)), v.imag
+                )
             tab.putcol("DATA", res["data"], r0, n)
             tab.putcol("WEIGHT_SPECTRUM", np.full((n, d.nchan, 4), w), r0, n)
             tab.putcol("FLAG", np.zeros((n, d.nchan, 4), bool), r0, n)
