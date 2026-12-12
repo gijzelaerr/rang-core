@@ -979,6 +979,39 @@ impl Working {
             );
         }
         self.work.pixels_subtracted += ((y1 - y0 + 1) * len) as u64;
+        self.touch_tiles(beam, p, c);
+    }
+
+    /// [`Working::subtract_patch`] of every entry of one joined step, `r̃ −=
+    /// Σ_k c_k b_k(· − x_p)` (issue #487): each pixel takes the entries'
+    /// subtractions in entry order, as the `cs.len()` calls would, but the
+    /// map is streamed once, by row bands over the threads when the patches
+    /// hold at least `par_min` pixels. The tile bounds are then raised entry
+    /// by entry in the same order, so the map, the bounds and the work
+    /// counts are those of the calls, bit for bit. Eager tiles (a rescan
+    /// after every entry) keep the calls.
+    fn subtract_patches(&mut self, beams: &[&Beam], p: usize, cs: &[f64], par_min: usize) {
+        if !self.lazy {
+            for (beam, &c) in beams.iter().zip(cs) {
+                self.subtract_patch(beam, p, c);
+            }
+            return;
+        }
+        let pixels = subtract_patch_rows(self.level, &mut self.r, self.n, beams, p, cs, par_min);
+        self.work.pixels_subtracted += pixels;
+        for (beam, &c) in beams.iter().zip(cs) {
+            self.touch_tiles(beam, p, c);
+        }
+    }
+
+    /// The tiles a step's patch reached: their bounds raised (lazy) or
+    /// rescanned (eager).
+    fn touch_tiles(&mut self, beam: &Beam, p: usize, c: f64) {
+        let n = self.n;
+        let h = beam.patch;
+        let (px, py) = (p % n, p / n);
+        let (y0, y1) = (py.saturating_sub(h), (py + h).min(n - 1));
+        let (x0, x1) = (px.saturating_sub(h), (px + h).min(n - 1));
         let tile = self.tile;
         for ty in y0 / tile..=y1 / tile {
             for tx in x0 / tile..=x1 / tile {
@@ -1001,6 +1034,80 @@ impl Working {
             }
         }
     }
+}
+
+/// Below this many patch pixels per step, the joined subtraction stays on
+/// one thread (issue #487): the default ±64 patch is 16,641 pixels.
+const PATCH_PAR_MIN: usize = 1 << 15;
+
+/// `r −= Σ_k c_k b_k(· − x_p)` within each patch on an `n × n` map, every
+/// pixel taking the entries' subtractions in entry order with
+/// [`kernels::sub_scaled`]: the bits of one `sub_scaled` row pass per entry
+/// in turn. The rows the patches cover are split into one band per thread
+/// when they hold at least `par_min` pixels in all. Returns the pixels
+/// subtracted (summed over the entries).
+fn subtract_patch_rows(
+    level: Level,
+    r: &mut [f64],
+    n: usize,
+    beams: &[&Beam],
+    p: usize,
+    cs: &[f64],
+    par_min: usize,
+) -> u64 {
+    // Per entry: (h, y0, y1, x0, len).
+    let (px, py) = (p % n, p / n);
+    let rects: Vec<(usize, usize, usize, usize, usize)> = beams
+        .iter()
+        .map(|b| {
+            let h = b.patch;
+            let (y0, y1) = (py.saturating_sub(h), (py + h).min(n - 1));
+            let (x0, x1) = (px.saturating_sub(h), (px + h).min(n - 1));
+            (h, y0, y1, x0, x1 - x0 + 1)
+        })
+        .collect();
+    let Some(ylo) = rects.iter().map(|r| r.1).min() else {
+        return 0;
+    };
+    let yhi = rects.iter().map(|r| r.2).max().unwrap_or(ylo);
+    let pixels: usize = rects
+        .iter()
+        .map(|&(_, y0, y1, _, len)| (y1 - y0 + 1) * len)
+        .sum();
+    let rows = yhi - ylo + 1;
+    let threads = rayon::current_num_threads().max(1);
+    let band = if pixels >= par_min && threads > 1 {
+        rows.div_ceil(threads)
+    } else {
+        rows
+    };
+    let one_band = |b: usize, chunk: &mut [f64]| {
+        for (i, row) in chunk.chunks_mut(n).enumerate() {
+            let y = ylo + b * band + i;
+            for ((beam, &c), &(h, y0, y1, x0, len)) in beams.iter().zip(cs).zip(&rects) {
+                if y < y0 || y > y1 {
+                    continue;
+                }
+                let b0 = (y + h - py) * (2 * h + 1) + (x0 + h - px);
+                kernels::sub_scaled(
+                    level,
+                    &mut row[x0..x0 + len],
+                    &beam.patch_values[b0..b0 + len],
+                    c,
+                );
+            }
+        }
+    };
+    let region = &mut r[ylo * n..(yhi + 1) * n];
+    if band == rows {
+        one_band(0, region);
+    } else {
+        region
+            .par_chunks_mut(band * n)
+            .enumerate()
+            .for_each(|(b, chunk)| one_band(b, chunk));
+    }
+    pixels as u64
 }
 
 /// The components since the working map was last exact, aggregated per
