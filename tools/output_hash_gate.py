@@ -39,7 +39,11 @@ research/determinism-matrix.md says which outputs depend on them.
 References are per platform (`<sys.platform>-<machine>`, e.g. `linux-x86_64`,
 `win32-amd64`) in tests/data/output-hashes/a1-small.json, with provenance
 (commit, date, host, CPU, versions): images and solutions are not
-byte-identical across platforms (docs/limits.md). A platform without a
+byte-identical across platforms (docs/limits.md). A Linux reference holds
+for one glibc (Ubuntu 24.04's 2.39 on nash and CI's ubuntu-24.04 runners;
+2.43 differs from calibrate on). CI's `tests` job runs this gate on
+ubuntu-24.04 and windows-2025 (issue #433), whose runners reproduce the
+references; .github/workflows/output-hashes.yml records them there. A platform without a
 reference is reported as SKIPPED with exit 0, for contributors on other
 systems. An intended change of outputs records the new reference with
 `--update` in the same commit, so the change shows in the diff. `--add`
@@ -289,7 +293,9 @@ def write_config(
 
 
 # SIMD levels pinned so that one reference can serve every x86-64-v3 host of
-# a platform (measured on one host per platform only): gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
+# a platform (GitHub's runners, four CPU models with and without AVX-512,
+# reproduce nash's and glacier's references: research/determinism-matrix.md
+# section 9): gemclean's AVX-512 gather sum agrees with AVX2 to rounding only
 # (RANG_GEMCLEAN_SIMD in rang.core.ENVIRONMENT); the gridder's levels agree
 # bit for bit, pinned all the same.
 SIMD = {"RANG_GEMCLEAN_SIMD": "avx2", "RANG_WGRIDDER_SIMD": "avx2"}

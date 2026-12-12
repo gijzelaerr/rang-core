@@ -284,6 +284,7 @@ def _solve_pol(ms, term, field_id, tables, common):
             skip_channels=term.get("skip_channels"),
             **kwargs,
         )
+        _note_pol(record, sol)
         record.update(
             rows=len(ld.rows),
             intervals=len(ld.keys),
@@ -294,6 +295,7 @@ def _solve_pol(ms, term, field_id, tables, common):
         return table, record
     if kind == "Xf":
         table, sol, ld = cal_pol.xf(ms, **kwargs)
+        _note_pol(record, sol)
         record.update(
             rows=len(ld.rows),
             intervals=len(ld.keys),
@@ -309,6 +311,7 @@ def _solve_pol(ms, term, field_id, tables, common):
             min_data_fraction=term.get("min_data_fraction"),
             **kwargs,
         )
+        _note_pol(record, sol)
         record.update(
             rows=len(ld.rows),
             intervals=len(ld.keys),
@@ -320,6 +323,23 @@ def _solve_pol(ms, term, field_id, tables, common):
         )
         return table, record
     raise ValueError(f"not a polarisation term: {kind}")
+
+
+def _note_pol(record, sol):
+    """A polarisation solve's non-finite count in its record (issue #507)."""
+    cal_gain._note_nonfinite(record, sol.settings.get(cal_gain.NONFINITE, 0))
+
+
+def _note_step(step, counts, say):
+    """Issue #507: a solve step's non-finite cells (`counts`, one per field
+    or window) summed into `step`, with a warning, when there are any."""
+    n = sum(counts)
+    if not n:
+        return
+    text = cal_gain.nonfinite_message(n, f"{step['type']} {step['name']}")
+    step[cal_gain.NONFINITE] = int(n)
+    step.setdefault("warnings", []).append(text)
+    say(f"warning: {text}")
 
 
 # The columns the solves and A steps read per field (issue #78): the cells
@@ -394,6 +414,8 @@ def _solution_record(sol, info, field_id):
     if "solver_flags" in info:  # issue #58
         out["solver_flags"] = info["solver_flags"]
     settings = getattr(sol, "settings", None) or {}
+    if cal_gain.NONFINITE in settings:  # issue #507
+        out[cal_gain.NONFINITE] = int(settings[cal_gain.NONFINITE])
     if "zero_start_intervals" in settings:  # research/k-ambiguity.md
         out["zero_start_intervals"] = [int(i) for i in settings["zero_start_intervals"]]
     if settings.get("half_period_delays"):  # research/k-ambiguity.md
@@ -1139,6 +1161,9 @@ def run(
                         else made[0]
                     )
                     step["solutions"] = records
+                    _note_step(
+                        step, [r.get(cal_gain.NONFINITE, 0) for r in records], say
+                    )
                 elif kind == "F":
                     base = copy.deepcopy(tables[term["base"]]["table"])
                     kwargs = dict(common)
@@ -1175,6 +1200,7 @@ def run(
                     caltable.write(merged, out_dir / f"{name}.append")
                     step["base"] = term["base"]
                     step["fluxscale"] = cal_fluxscale.summary(record)
+                    _note_step(step, [record["rang"].get(cal_gain.NONFINITE, 0)], say)
                     step["append_table"] = str(out_dir / f"{name}.append")
                 elif kind == "A":
                     names = list(term["tables"])
@@ -1251,6 +1277,9 @@ def run(
                         else made[0]
                     )
                     step["solutions"] = records
+                    _note_step(
+                        step, [r.get(cal_gain.NONFINITE, 0) for r in records], say
+                    )
                     step["frame"] = term.get("frame", "casa")
                     if kind == "Df" and term.get("clip") is not None:
                         table, clipped = cal_pol.clip_df(table, term["clip"])

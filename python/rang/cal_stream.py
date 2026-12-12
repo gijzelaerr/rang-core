@@ -88,7 +88,8 @@ def blocks(budget, nrows, nchan, ncorr, ngain, what):
 def _cells(got, flag_row, a1, a2):
     """The one-call kernel's arrays of one block (`cal_gain._kernel`'s
     conversions and `finite_cells`) and its unflagged cells
-    (`solve::data_flags`): `(data, model, weights, good)`."""
+    (`solve::data_flags`): `(data, model, weights, good, n)`, `n` the
+    non-finite cells flagged (issue #507)."""
     from . import cal_gain
 
     data = np.ascontiguousarray(got["data"], np.complex64)
@@ -99,14 +100,16 @@ def _cells(got, flag_row, a1, a2):
         np.broadcast_to(got["weights"], data.shape), np.float32
     )
     flag = np.ascontiguousarray(np.broadcast_to(got["flag"], data.shape), np.uint8)
-    data, model, weights, flag = cal_gain.finite_cells(data, model, weights, flag)
     rowflag = np.asarray(flag_row, bool) | (a1 == a2)
+    data, model, weights, flag, n = cal_gain.finite_cells_counted(
+        data, model, weights, flag, rowflag
+    )
     bad = flag.any(-1)
     bad |= rowflag[:, None]
     for c in (0, 3):
         bad |= data[..., c] == 0
         bad |= weights[..., c] == 0
-    return data, model, weights, ~bad
+    return data, model, weights, ~bad, n
 
 
 def solve_field(
@@ -147,7 +150,7 @@ def solve_field(
     started = time.perf_counter()
     try:
         path = tmp / "cells.bin"
-        ncells = 0
+        ncells = nonfinite = 0
         with core_ms.open_table(fld.ms) as reader, open(path, "wb") as out:
             for b in range(0, n, step):
                 pos = np.arange(b, min(n, b + step))
@@ -159,7 +162,10 @@ def solve_field(
                 del cols
                 row_w[pos] = got.pop("row_w")
                 a1, a2 = a1_all[pos], a2_all[pos]
-                data, model, weights, good = _cells(got, fld.flag_row[pos], a1, a2)
+                data, model, weights, good, n_bad = _cells(
+                    got, fld.flag_row[pos], a1, a2
+                )
+                nonfinite += n_bad
                 del got
                 r, c = np.nonzero(good)
                 del good
@@ -204,6 +210,7 @@ def solve_field(
         "ok": np.ones(shape, bool),
         "iterations": int(iterations),
         "fraction": float(fraction),
+        cal_gain.NONFINITE: int(nonfinite),
     }
     record = {
         "cells": int(ncells),

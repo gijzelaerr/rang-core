@@ -261,10 +261,12 @@ def solve(
         flag = np.ascontiguousarray(flag, np.uint8)
     if nrow == 0 or nchan == 0:
         raise ValueError(f"no data to solve: {nrow} rows of {nchan} channels")
-    data, model, weights, flag = cal_gain.finite_cells(data, model, weights, flag)
     a1 = np.ascontiguousarray(antenna1, np.uint32)
     a2 = np.ascontiguousarray(antenna2, np.uint32)
     flag_row = np.asarray(flag_row, bool) | (a1 == a2)
+    data, model, weights, flag, nonfinite = cal_gain.finite_cells_counted(
+        data, model, weights, flag, flag_row if flag_row.shape == (nrow,) else None
+    )
     time_bin = np.asarray(time_bin, np.int64)
     freq_bin = (
         np.zeros(nchan, np.int64)
@@ -464,6 +466,7 @@ def solve(
             "stop_fraction": float(stop_fraction),
             "zero_start": zero_start,
             **extra,
+            **({cal_gain.NONFINITE: nonfinite} if nonfinite else {}),
         },
     )
 
@@ -685,6 +688,9 @@ def _solve_field(fld, tb, *, budget, what, average=False, on_solved=None, **opts
             results, replay = cal_chunks.replayed(chunks, run, **replay_kw)
     sol = results[0]
     if replay is not None:
+        nonfinite = sum(r.settings.get(cal_gain.NONFINITE, 0) for r in results)
+        sol.settings.pop(cal_gain.NONFINITE, None)
+        cal_gain._note_nonfinite(sol.settings, nonfinite)  # issue #507
         if "zero_start_intervals" in sol.settings:
             # before the merge below, which replaces results[0]'s arrays
             sol.settings["zero_start_intervals"] = zero_kept_of_chunks(results)

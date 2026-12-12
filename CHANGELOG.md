@@ -107,11 +107,44 @@ the release notes are the section of this file for that version.
   `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
   (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
   built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
+- CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
+  `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
+  7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
+  recorded on nash and glacier bit for bit, so no per-runner reference is needed. `.github/workflows/output-hashes.yml`
+  (workflow_dispatch) records the references on the runners as an artifact. WSL with glibc 2.43 differs from nash
+  (glibc 2.39) from calibrate on, so a Linux reference holds for one glibc (`research/determinism-matrix.md`
+  section 9).
+- Python gridders and `core_imaging`, non-finite uvw (issue #507, after #381): `core_grid.invert` (both gridders,
+  CPU and GPU) and `core_wgridder`'s `vis2dirty`, `dirty_psf`, `fits_image` and `dirty2vis` refuse with a
+  `ValueError` a row that carries weight (nonzero in some channel of every weight, imaging weight or mask given)
+  and has a NaN or infinite uvw; a row without weight is accepted, as before. Before, the w-stacking gridder put
+  such a row's weight in a wrong cell and returned a finite image, the exact gridder returned an image of NaN (or
+  "too many w planes" for an infinite w) and `dirty2vis` NaN visibilities. `core_imaging.read_ms_inputs` applies
+  gemclean's reader rule: such a row is left out of the imaged rows, its UVW and WEIGHT_SPECTRUM 0, counted in
+  `nonfinite_uvw_rows` with a warning. **Results change only for inputs with non-finite uvw.** Gain-hash and
+  output-hash references unchanged (`research/ingest-numerics-381-382.md`, addendum).
+- Calibrate, non-finite cells (issue #507, after #381): the K, G, B, F, Gpol, KCROSS, Xf and Df solves count the
+  unflagged data, model and weight cells (row, channel, correlation; FLAG_ROW rows and autocorrelations left out)
+  that `finite_cells` flags because they are not finite, in every path (whole, in chunks with the replayed stop,
+  chunk tasks in other processes, streamed). A term with any has `nonfinite_cells` on its step and each field's
+  solution record, a warning in the step's `warnings` and the log (`rang-core: calibrate: warning: G G: N unflagged
+  data, model or weight cells ...`), and the chain's `summary.json` gets the total in `nonfinite_cells` and the
+  warnings in `warnings`. Solutions are unchanged, and records and summaries of finite data carry no new key.
+  Negative weights: no rule added (WSClean uses them as given, CASA's G and B solver skips them, its K uses them;
+  `research/ingest-numerics-381-382.md`, addendum).
 - Calibrate, `diag` solves (issue #486, from the Antigravity audit): an interval of 65,536 cells or more builds its
   per-antenna cell index once per solve instead of on every Gauss-Newton iteration (roles packed in a `u32`, 8 B per
   cell, held for the solve). Gains byte-identical; on a synthetic 64-antenna cut (2 intervals of 2.06 M cells, 50
   iterations, 4 threads) `ap` 1.84 -> 1.04 s, `p` 2.85 -> 2.22 s (cut timings, glacier;
   `research/results/cal-speed-483-486/README.md`).
+- Calibrate, Df (`polcal(poltype='Df')`, issue #485, from the Antigravity audit): the diagonal of `N^-1` (the
+  leakages' variances) is taken as `|L^-1 e_i|^2` by forward substitution on rows `i..n` only, instead of `n` full
+  Cholesky solves (about `n^3 / 6` instead of `n^3`; `n = 254` for 64 antennas). Leakages, flags and chi-squared
+  bit-identical; variances, errors and SNRs within 2.3e-15 relative (frozen tolerance 1e-12). On a synthetic 64-antenna
+  cut (4 threads) the Df solve takes 14.41 -> 3.03 s for 1 dump x 4,096 channels, 3.94 -> 1.19 s for 4 x 1,024 and
+  1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
+  dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
+  (`research/results/df-solve-485/README.md`).
 - Calibrate, P's angle table (issue #483, measured null): the geocentric terms were already computed once per field by
   #450; broadcasting the remaining per-antenna arithmetic gained nothing (about 10 % of the table, slower above 450
   times), so nothing shipped. A test checks the shared part keeps every MeerKAT antenna's angle bits.

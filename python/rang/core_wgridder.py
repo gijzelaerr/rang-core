@@ -119,6 +119,31 @@ def _coords(uvw, freq):
     return uvw, freq, (uvw.shape[0], freq.shape[0])
 
 
+def check_uvw(uvw, *weights):
+    """Refuse a non-finite uvw on a row that carries weight (issue #507):
+    a row is gridded where every given array of `weights` (`(nrow, nchan)`
+    weights, imaging weights or masks; None is skipped) is nonzero in some
+    channel. Such a row made an image of NaN here and, in the w-stacking
+    gridder, put its weight in the wrong cell. A row without weight is never
+    gridded and is accepted, as before. Readers flag such rows first
+    (gemclean's reader since #381, `core_imaging.read_ms_inputs`)."""
+    uvw = np.asarray(uvw)
+    if np.isfinite(uvw).all():
+        return
+    bad = np.flatnonzero(~np.isfinite(uvw).all(axis=-1))
+    live = True
+    for w in weights:
+        if w is not None:
+            live = live & (np.asarray(w)[bad] != 0).reshape(len(bad), -1)
+    rows = bad if live is True else bad[np.asarray(live).any(axis=1)]
+    if len(rows):
+        raise ValueError(
+            f"{len(rows)} rows carry weight with a non-finite uvw (first: row "
+            f"{rows[0]}); flag them (weight 0) before gridding, as gemclean's "
+            "reader does (issue #507)"
+        )
+
+
 def _borrow_weights(wgt, mask, shape):
     """Weights as given when float32 or float64 (contiguous; the core reads
     them in place, any other dtype is cast to float64); the mask as uint8."""
@@ -171,6 +196,7 @@ def _gridding(
     vis = _borrow_vis(vis, shape)
     wgt, mask = _borrow_weights(wgt, mask, shape)
     wgt, wgt2 = _two_weights(wgt, wgt2, shape)
+    check_uvw(uvw, wgt, wgt2, mask)
     opts = _options(npix[0], npix[1], pix[0], pix[1], epsilon, dict(kw))
     real = np.float32 if single else np.float64
     images = {name: np.empty((int(npix[0]), int(npix[1])), real) for name in outputs}
@@ -296,6 +322,7 @@ def dirty2vis(
     dirty = np.ascontiguousarray(dirty, real)
     uvw, freq, shape = _coords(uvw, freq)
     wgt, mask = _borrow_weights(wgt, mask, shape)
+    check_uvw(uvw, wgt, mask)
     opts = _options(
         dirty.shape[0], dirty.shape[1], pixsize_x, pixsize_y, epsilon, dict(kw)
     )

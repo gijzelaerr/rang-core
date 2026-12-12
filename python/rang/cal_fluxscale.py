@@ -381,18 +381,20 @@ def bootstrap(
     )
     nspw = _windows(ms)
     new = []
+    nonfinite = 0  # issue #507: the G solves' non-finite cells, summed
     for f in np.atleast_1d(secondary):
         for w in range(nspw):
             nrow, nchan = _field_rows(ms, int(f), w, gaincal_kwargs.get("scan"))
             if not nrow:
                 continue
-            table, _, _ = cal_gain.gaincal(
+            table, sol, _ = cal_gain.gaincal(
                 ms,
                 field_id=int(f),
                 model=smodel_view(nrow, nchan, smodel),
                 spw=w if nspw > 1 else None,
                 **gaincal_kwargs,
             )
+            nonfinite += sol.settings.get(cal_gain.NONFINITE, 0)
             new.append(table)
     if not new:
         raise ValueError("no rows of the secondary fields")
@@ -406,6 +408,7 @@ def bootstrap(
         fitorder=fitorder,
         gainthreshold=gainthreshold,
     )
+    cal_gain._note_nonfinite(record["rang"], nonfinite)
     return ftable, record, merged
 
 

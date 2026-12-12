@@ -930,12 +930,17 @@ def _flat(ld, skip=None):
     and zeroed (`rang.cal_gain.finite_cells`: the Df kernel's leakages were
     all NaN with their flags clear from one NaN visibility). `skip` (bool
     per channel, or None): those channels' cells flagged too (issue #92,
-    KCROSS `skip_filled_b`)."""
-    data, model, weights, flag = cal_gain.finite_cells(
+    KCROSS `skip_filled_b`). Returns `(arrays, n)`, `n` the non-finite
+    cells flagged (issue #507)."""
+    flag_row = np.asarray(ld.flag_row, bool) | (
+        np.asarray(ld.cols["ANTENNA1"]) == np.asarray(ld.cols["ANTENNA2"])
+    )
+    data, model, weights, flag, n = cal_gain.finite_cells_counted(
         np.ascontiguousarray(ld.data, np.complex64),
         np.ascontiguousarray(ld.model, np.complex64),
         ld.weights,
         ld.flag,
+        flag_row,
     )
     if skip is not None:
         flag = np.asarray(flag, bool) | np.asarray(skip, bool)[None, :, None]
@@ -948,7 +953,16 @@ def _flat(ld, skip=None):
         np.ascontiguousarray(ld.cols["ANTENNA1"], np.uint32),
         np.ascontiguousarray(ld.cols["ANTENNA2"], np.uint32),
         np.ascontiguousarray(ld.time_bin, np.uint32),
-    )
+    ), n
+
+
+def _summed_settings(settings, parts):
+    """`settings` (a copy) with the chunks' summed non-finite count (issue
+    #507), `parts` their settings dicts."""
+    out = dict(settings)
+    out.pop(cal_gain.NONFINITE, None)
+    cal_gain._note_nonfinite(out, sum(p.get(cal_gain.NONFINITE, 0) for p in parts))
+    return out
 
 
 # -- Gpol -------------------------------------------------------------------
@@ -1081,11 +1095,12 @@ def kcross_solve(ld, skip=None):
     ok = np.zeros(ntime, np.uint8)
     err = np.zeros(ntime)
     spec = np.zeros(2 * ntime * nchan)
+    arrays, nonfinite = _flat(ld, skip)
     _ext().cal_kcross_solve(
         nrow,
         nchan,
         ntime,
-        *_flat(ld, skip),
+        *arrays,
         np.ascontiguousarray(ld.freq, np.float64),
         delay,
         ok,
@@ -1097,7 +1112,7 @@ def kcross_solve(ld, skip=None):
         ok=ok.astype(bool),
         err_ns=err,
         spectrum=spec.view(np.complex128).reshape(ntime, nchan),
-        settings=dict(ld.settings),
+        settings=_summed_settings(ld.settings, [{cal_gain.NONFINITE: nonfinite}]),
     )
 
 
@@ -1178,7 +1193,7 @@ def kcross(
             ok=np.concatenate([s.ok for s in got]),
             err_ns=np.concatenate([s.err_ns for s in got]),
             spectrum=np.concatenate([s.spectrum for s in got]),
-            settings=dict(fld.settings),
+            settings=_summed_settings(fld.settings, [s.settings for s in got]),
         )
         del got
         ld = fld.loaded({"row_w": row_w})
@@ -1234,11 +1249,12 @@ def xf_solve(ld):
     x = np.zeros(2 * ntime * nchan)
     ok = np.zeros(ntime * nchan, np.uint8)
     err = np.zeros(ntime * nchan)
+    arrays, nonfinite = _flat(ld)
     _ext().cal_xf_solve(
         nrow,
         nchan,
         ntime,
-        *_flat(ld),
+        *arrays,
         np.ascontiguousarray(ld.freq, np.float64),
         x,
         ok,
@@ -1248,7 +1264,7 @@ def xf_solve(ld):
         x=x.view(np.complex128).reshape(ntime, nchan),
         ok=ok.reshape(ntime, nchan).astype(bool),
         err=err.reshape(ntime, nchan),
-        settings=dict(ld.settings),
+        settings=_summed_settings(ld.settings, [{cal_gain.NONFINITE: nonfinite}]),
     )
 
 
@@ -1282,12 +1298,16 @@ def xf(
         ok = np.empty(shape, bool)
         err = np.empty(shape)
         row_w = np.zeros(len(fld.rows))
+        parts = []
         for c, c_ld in _each_chunk(fld, chunks, get, row_w):
             s = xf_solve(c_ld)
             _place(x, c, s.x)
             _place(ok, c, s.ok)
             _place(err, c, s.err)
-        sol = XfSolution(x=x, ok=ok, err=err, settings=dict(fld.settings))
+            parts.append(s.settings)
+        sol = XfSolution(
+            x=x, ok=ok, err=err, settings=_summed_settings(fld.settings, parts)
+        )
         ld = fld.loaded({"row_w": row_w})
     if not sol.ok.any():
         raise cal_gain.NoSolutions(f"Xf wrote no solutions for field {field_id}")
@@ -1384,12 +1404,13 @@ def _df_kernel(ld, order, minblperant, degenerate):
     neq = np.zeros(n)
     npar = np.zeros(n)
     gauge = np.zeros(n, np.int64)
+    arrays, nonfinite = _flat(ld)
     _ext().cal_df_solve(
         nrow,
         nchan,
         ntime,
         nant,
-        *_flat(ld),
+        *arrays,
         int(minblperant),
         bool(degenerate),
         order,
@@ -1411,6 +1432,7 @@ def _df_kernel(ld, order, minblperant, degenerate):
         "neq": neq.reshape(ntime, nchan),
         "npar": npar.reshape(ntime, nchan),
         "gauge": gauge.reshape(ntime, nchan),
+        cal_gain.NONFINITE: nonfinite,
     }
 
 
@@ -1457,7 +1479,7 @@ def _df_finish(raw, settings, refants, order, degenerate, minsnr, minblperant):
         refant_used=used,
         gauge_fixed=bool(degenerate),
         settings={
-            **settings,
+            **_summed_settings(settings, [raw]),
             "refant": refants,
             "minsnr": float(minsnr),
             "minblperant": int(minblperant),
@@ -1537,8 +1559,10 @@ def df(
         }
         frac = np.empty((ntime, nchan)) if min_data_fraction is not None else None
         row_w = np.zeros(len(fld.rows))
+        raw[cal_gain.NONFINITE] = 0
         for c, c_ld in _each_chunk(fld, chunks, get, row_w):
             part = _df_kernel(c_ld, order, minblperant, degenerate)
+            raw[cal_gain.NONFINITE] += part.pop(cal_gain.NONFINITE)
             for key, value in part.items():
                 _place(raw[key], c, value)
             if frac is not None:

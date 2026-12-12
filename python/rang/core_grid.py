@@ -263,7 +263,13 @@ def invert(
 
     `device` and `precision` default to the environment (module docstring);
     on the GPU the
-    result also carries `gpu`, the path's timing breakdown."""
+    result also carries `gpu`, the path's timing breakdown. A row that
+    carries weight (`weights` and `imaging_weights` nonzero in a channel)
+    with a non-finite uvw is refused (issue #507,
+    `core_wgridder.check_uvw`)."""
+    from . import core_wgridder
+
+    core_wgridder.check_uvw(uvw, weights, imaging_weights)
     if gridder == "wgrid":
         if resolve_device(device) != "cpu":
             # The exact gridder has no GPU path; never run a GPU request on

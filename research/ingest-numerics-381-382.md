@@ -121,3 +121,115 @@ daytime use, so **cut timings on a shared host**:
   used by campaigns and research tools, not by `rang-core run`) still take
   NaN uvw (audit row 17).
 - Negative weights: no rule in rang or WSClean.
+
+## Addendum 2026-12-12: issue #507 (branch `numerics-507`)
+
+Engineering and correctness again (ordinary checks). The three items left
+open in section 6. Every new test in `tests/test_numerics_507.py` was run
+first against main's code and extension (d9c99fe2) and failed for the
+reason it tests: `KeyError: 'nonfinite_cells'` (gain, delay, polarisation
+solves and the chain), `assert 0 == 132` (summary count), `DID NOT RAISE
+ValueError` (wstack, `vis2dirty`), `'too many w planes'` instead of the
+refusal (wgrid with an infinite w), and the reader test without the flag.
+
+### 1. Calibrate counts the cells it flags
+
+- `cal_gain.finite_cells_counted` is `finite_cells` plus the number of
+  elements (row, channel, correlation) it flagged that were not flagged
+  before, FLAG_ROW rows and autocorrelations left out (the kernels skip
+  them). `finite_cells` keeps its 4-tuple and its parallel all-finite fast
+  path.
+- The count travels with each solve's result, not in a global counter: a
+  chunked solve runs the kernel twice per chunk (the replay's trace pass and
+  pass 2) and chunk tasks run in other processes. Only non-trace calls
+  count: `_kernel`'s dict (summed by `_assemble`), the streamed solve
+  (`cal_stream._cells`, once per block), `cal_delay.solve` (summed over
+  chunks in `_solve_field`, `replayed_kept` included), and the KCROSS, Xf
+  and Df solves through `cal_pol._flat` (summed over their chunks). It lands
+  in the solution's `settings["nonfinite_cells"]` only when above 0.
+- `cal_chain.run`: each field's solution record, the step
+  (`nonfinite_cells`, `warnings`) and a log line
+  `warning: <type> <name>: N unflagged data, model or weight cells ...
+  (issue #507)`; F through `cal_fluxscale.bootstrap` (`record["rang"]`).
+  The calibrate stage's `summary.json` gets the total and the warnings.
+  Finite data: no new key anywhere.
+- Test on C2e's calibrator MS with NaN in 3 % of CAL's unflagged
+  cross-correlation cells (132 elements): K and G count 132, whole and in
+  chunks of 40 rows (K and G per integration, B in channel chunks); B
+  counts 84 both ways, because G's per-integration solutions on the
+  4-antenna array are partly flagged and the pre-apply flags those cells
+  first. Clean MS: no key.
+- Not counted: the non-chain `complex` terms (`solve_partitions`,
+  `solve.rs`, which skips non-finite cells itself without `finite_cells`),
+  and selfcal's summary (its solves carry the count in their settings but
+  the selfcal summary does not report it).
+
+### 2. NaN uvw in the Python gridders: refuse, and flag at the reader
+
+Measured on main first (`core_grid.invert`, 40 rows, 32 x 32): a NaN-uvw
+row with zero weight gives the same image, bit for bit, as the same row
+with uvw 0, in both gridders; with weight, wstack returns a finite image
+with the row's weight in a wrong cell, wgrid an image of NaN, and
+`dirty2vis` NaN visibilities for that row.
+
+Choice: the array entry points refuse, the MS reader flags. gemclean's rule
+(#381) is a reader rule: the reader flags the row before anything is
+gridded, and gemclean's gridders never see it. The Python gridders take
+arrays from a caller that did its own reading and have no flags to set
+(`dirty2vis` may have no weights at all), so silently zeroing there would
+hide a caller's reader bug; a clear error does not. A row without weight is
+never gridded, so it stays accepted (refusing it would break a valid call
+that works today). So:
+
+- `core_wgridder.check_uvw(uvw, *weights)`: `ValueError` naming the number
+  of rows and the first when a non-finite uvw row is nonzero in some channel
+  of every given weight, imaging weight or mask. Called by `core_grid.invert`
+  before the gridder and device branch (wstack and wgrid, CPU and GPU agree)
+  and by `core_wgridder`'s `_gridding` (`vis2dirty`, `dirty_psf`,
+  `fits_image`) and `dirty2vis`. Cost: one `isfinite` over uvw when all is
+  finite.
+- `core_imaging.read_ms_inputs` (the archived-replay reader) applies
+  gemclean's rule: the row is left out of `rows` (so out of the Briggs grid
+  too), its UVW and WEIGHT_SPECTRUM 0, counted in `nonfinite_uvw_rows` with
+  a `UserWarning`. Other callers of the gridders (campaigns, light curves,
+  the notebook helpers) read their own arrays and now get the refusal.
+- Still open from audit row 17: non-finite frequencies and pixel scale.
+
+### 3. Negative weights: recorded, no rule
+
+Read in the source copies of section 2 (WSL, read only):
+
+- WSClean 3.6: weights are used as given. `ExtractWeights`
+  (`reordering.cc` from line 324) multiplies them by 4 with no sign test;
+  `MsGridderData::ApplyWeights` (`gridding/msgridderdata.h` 755-790) tests
+  `cumWeight != 0.0` only; `ImageWeights::Grid` (`structures/imageweights.cpp`
+  75-112) grids them as read; `msprovidercollection.cpp` tests
+  `*weightPtr != 0.0`. The only `> 0` tests are on a primary-beam MS weight
+  (`structures/primarybeam.cpp` 555, 565).
+- CASA (C1 mirror, solver side only; the imager is not in the mirror):
+  `VisCalSolver2` (the G and B solver) skips cells with `wt <= 0` in
+  `chiSquare2` (612), `RMSThresh` (729) and `accGradHess2` (859), and
+  `SolveDataBuffer::Ok` needs a positive unflagged weight sum (139). `KJones`
+  scales the visibilities by the weights as given before its FFT (`vC*=wt`,
+  254-259), and `FringeJones` prints "Negative weight" and uses it (344).
+- rang: gemclean uses them as given, as WSClean. The diagonal solve
+  (`diag.rs`, QuartiCal's kernel) uses them as given in its iterations,
+  while its CASA statistics (chi^2, SNR, errors; `diag.rs` 1264) and the
+  delay kernels' statistics (`delay.rs` 1137, `delay_offset.rs` 1325) skip
+  `w <= 0`; `solve::data_flags` treats only `w == 0` as no weight.
+
+Decision: no rule. For imaging rang already matches WSClean. For
+calibration there is no single reference rule (CASA's G and B solver skips
+them, its K and fringe solves use them), and CASA's imager is not in the
+mirror. Making G and B skip them would need either `finite_cells` to flag
+`w < 0` for the CASA-rule solves only or a kernel change in `diag.rs`
+(another branch's file); left for a decision with a CASA run on data with
+negative weights. On valid data (no negative weight) nothing would change
+either way.
+
+### Checks
+
+Quick check, gain-hash and output-hash gates with unchanged references:
+`research/tool-timings.md`. Cut timing not needed: the solves' added work
+is the count inside the non-finite branch only (finite data take the same
+fast path), and the gridders' one `isfinite` over uvw.

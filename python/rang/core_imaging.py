@@ -19,6 +19,7 @@ import json
 import math
 import subprocess
 import time
+import warnings
 from hashlib import sha256
 from pathlib import Path
 
@@ -398,7 +399,12 @@ def read_ms_inputs(ms, channels=CHANNELS):
     """What the imager needs from one archived backup Measurement Set, read
     through the core: UVW in metres, the selected channels' WEIGHT_SPECTRUM
     and frequencies, the phase centre, and the rows WSClean images (field 0,
-    cross-correlations, data description 0)."""
+    cross-correlations, data description 0).
+
+    A row with a non-finite UVW is flagged as gemclean's reader flags it
+    (#381, issue #507): left out of `rows`, its UVW and weights 0, counted
+    in `nonfinite_uvw_rows` (present only when above 0) with a warning. The
+    gridders refuse such a row when it carries weight."""
     lo, hi = channels
     with core_ms.open_table(ms) as table:
         uvw = table.getcol("UVW")
@@ -414,7 +420,7 @@ def read_ms_inputs(ms, channels=CHANNELS):
         corr_type = polarization.getcol("CORR_TYPE")[0]
     if tuple(int(c) for c in corr_type) != LINEAR_CORRELATIONS:
         raise ValueError("XX, XY, YX, YY correlations required")
-    return {
+    out = {
         "UVW": np.ascontiguousarray(uvw, np.float64),
         "WEIGHT_SPECTRUM": np.ascontiguousarray(weight_spectrum, np.float32),
         "CHAN_FREQ": np.ascontiguousarray(frequencies, np.float64),
@@ -422,6 +428,19 @@ def read_ms_inputs(ms, channels=CHANNELS):
         "rows": (field == 0) & (antenna1 != antenna2) & (data_desc == 0),
         "nrow": len(uvw),
     }
+    bad = ~np.isfinite(out["UVW"]).all(axis=1)
+    if bad.any():  # issue #507: gemclean's reader rule (#381)
+        out["UVW"][bad] = 0.0
+        out["WEIGHT_SPECTRUM"][bad] = 0.0
+        out["rows"] &= ~bad
+        out["nonfinite_uvw_rows"] = int(bad.sum())
+        warnings.warn(
+            f"{ms}: {int(bad.sum())} rows with non-finite UVW flagged (UVW and "
+            "weights 0; issue #507, as gemclean's reader since #381)",
+            UserWarning,
+            stacklevel=2,
+        )
+    return out
 
 
 def check_export(inputs, export):
