@@ -936,8 +936,9 @@ class _Field:
 # The cells (row x chan x corr) `frequency_averaged` takes at a time (issue
 # #513): its double-precision temporaries (the masked weights and the
 # weighted data and model, 8 + 16 + 16 bytes a cell) then stay in the cache
-# instead of being three arrays of the chunk's size.
-FREQUENCY_AVERAGE_CELLS = 1 << 16
+# instead of being three arrays of the chunk's size. The fastest of 2^12 to
+# 2^22 on nash (research/results/df-rest-513/micro.log).
+FREQUENCY_AVERAGE_CELLS = 1 << 14
 
 
 def frequency_averaged(data, model, weights, flag):

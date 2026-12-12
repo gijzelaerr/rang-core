@@ -102,7 +102,7 @@ def test_frequency_averaged_in_row_blocks_is_the_whole_array_bit_for_bit(
         ]
     for case in cases:
         want = cal_gain._frequency_averaged(*case)
-        for cells in (1, 3 * shape[1] * shape[2], 1 << 12, 1 << 16, 1 << 40):
+        for cells in (1, 3 * shape[1] * shape[2], 1 << 14, 1 << 16, 1 << 40):
             monkeypatch.setattr(cal_gain, "FREQUENCY_AVERAGE_CELLS", cells)
             got = cal_gain.frequency_averaged(*case)
             for g, w in zip(got, want, strict=True):

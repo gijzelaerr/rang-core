@@ -12,6 +12,8 @@
 #   time <arm> <tag> [prof] calibrate alone on a fresh dev-cal copy under
 #                           /usr/bin/time -v; tables and FLAG hashed. `prof`:
 #                           through prof513.py (timers; not a timing run)
+#   bench <arm>-<rep>..     tools/dev_bench.py dev-cal, hashes against main-1
+#   micro [rows] [chan]     micro513.py: frequency_averaged, whole against blocks
 # Each build and run takes the heavy lock (main checkout's copy, shared) at
 # nice 19, ionice -c3. Fresh directories only: a phase fails if its output
 # exists. The script deletes nothing: the MS copies of `time` are removed by
@@ -42,9 +44,15 @@ build)
   uv pip install -q --python "$R/venv-$arm/bin/python" "$R"/wheel-$arm/*.whl pyyaml
   echo "BUILD $arm $(el "$s") s" ;;
 overlay)
-  [ ! -e "$R/venv-branch" ] || { echo "$R/venv-branch exists"; exit 1; }
-  uv venv -q --python 3.12 "$R/venv-branch"
-  uv pip install -q --python "$R/venv-branch/bin/python" "$R"/wheel-main/*.whl pyyaml
+  # `overlay <commit>`: an existing venv-branch moves to that commit.
+  if [ -n "${2:-}" ]; then
+    git -C "$R/src-branch" fetch -q origin df-rest-513
+    git -C "$R/src-branch" checkout -q "$2"
+  else
+    [ ! -e "$R/venv-branch" ] || { echo "$R/venv-branch exists"; exit 1; }
+    uv venv -q --python 3.12 "$R/venv-branch"
+    uv pip install -q --python "$R/venv-branch/bin/python" "$R"/wheel-main/*.whl pyyaml
+  fi
   site=$("$R/venv-branch/bin/python" -c "import rang, os; print(os.path.dirname(rang.__file__))")
   cp --remove-destination "$R"/src-branch/python/rang/*.py "$site/"
   for arm in main branch; do
@@ -88,5 +96,24 @@ with core_ms.open_table(sys.argv[1]) as t:
     print(hashlib.sha256(np.ascontiguousarray(t.getcol('FLAG')).tobytes()).hexdigest())
 " "$d/dev-cal.ms" > "$d/flag.sha" 2>&1
   echo "TIME $arm $tag wall(with lock wait) $wall rc $rc" ;;
+bench)
+  shift
+  mkdir -p "$R/bench"
+  for run in "$@"; do
+    arm=${run%-*}
+    out=$R/bench/$run
+    [ ! -e "$out" ] || { echo "$out exists"; exit 1; }
+    expect=()
+    [ "$run" != main-1 ] && expect=(--expect "$R/bench/main-1/bench.json")
+    echo "$(date -Is) start $run"
+    "${LOCK[@]}" --slots 10 --mem 24 -- "${NICE[@]}" \
+      "$R/venv-main/bin/python" "$R/src-main/tools/dev_bench.py" dev-cal \
+      --rang-core "$R/venv-$arm/bin/rang-core" --threads 8 --out "$out" \
+      "${expect[@]}" > "$R/bench/$run.out" 2>&1 || true
+    echo "$(date -Is) end $run $(tail -1 "$R/bench/$run.out")"
+  done ;;
+micro)
+  "${LOCK[@]}" --slots 1 --mem 8 -- "${NICE[@]}" \
+    "$R/venv-branch/bin/python" "$R/micro513.py" "${@:2}" ;;
 *) echo "unknown $1"; exit 2 ;;
 esac
