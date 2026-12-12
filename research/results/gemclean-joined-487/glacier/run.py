@@ -102,6 +102,7 @@ def run(root: Path, out: Path, arm: str, mode: str, extra: list[str]) -> dict:
         str(root / "h5.ms"),
     ]
     t0 = time.time()
+    started = time.strftime("%Y-%m-%dT%H:%M:%S")
     with open(out / "gemclean.log", "w") as f:
         p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT)
         p.wait()
@@ -114,6 +115,7 @@ def run(root: Path, out: Path, arm: str, mode: str, extra: list[str]) -> dict:
         "arm": arm,
         "mode": mode,
         "rc": p.returncode,
+        "started": started,
         "wall_s": round(wall, 2),
         "peak_ws_kB": ws // 1024,
         "peak_commit_kB": commit // 1024,
