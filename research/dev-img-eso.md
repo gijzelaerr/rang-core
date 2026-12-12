@@ -217,4 +217,12 @@ limit 1.02; M2's deepest negative); neither changes a verdict, which rests on te
 - The quick check passed on nash at 45f4a148; the later commits change one tool
   (`tools/dev_fixtures.py`), scripts and notes, and are covered by CI only.
 - The builder change applies to every fixture build; the existing fixtures were not rebuilt.
+- **Recommendation (the protocol's author and this session; not a result):** keep the null. The
+  cut saves a third of the time (1,297 s against 1,906 s for full-size M0) and would count only
+  after a post hoc change of the limit. What the campaign gives instead: the real-data tier for
+  clean and mask ideas is the full-size image stage itself on the kept source, M0 1,906 s and
+  M1 2,321 s at 8 slots (nash, shared hold), read with `tools/image_terms.py`, which reproduced
+  wide-mask's verdict. That is inside the "cut that runs in an hour or two" of `AGENTS.md`; the
+  hours of wide-mask's campaign were in the selfcal chain, not the imaging. A tier under 15 min
+  (a smaller image or more threads) would be a new protocol; none is started or filed.
 - Issue #514 (reader, removed StandardStMan columns) is filed on v0.7.0.

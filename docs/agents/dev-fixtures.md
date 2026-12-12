@@ -150,6 +150,20 @@ are how it was built and read, and they need the source
 builder's default).
 Whether it becomes a 22 min tier is the owner's decision.
 
+**Use the full-size image stage on the kept source instead.** One arm is the
+command of `research/results/wide-mask/arms.sh` on
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (`-data-column
+CORRECTED_DATA -field 1 -scans 9,10,11`; never write to that MS, so keep
+`-no-update-model-required`), under the heavy lock with 8 slots and 48 GB;
+`research/results/dev-img-eso/fullsize.sh` is a worked example (its paths are
+those of the deleted run root). Read the arm against the base arm with
+`tools/image_terms.py BASE_PREFIX NAME=PREFIX[=MASK]`. Measured on nash
+(2026-12-12, shared hold, 8 slots): the base arm (`-auto-mask 4.0`) 1,906 s
+and 22.6 GB, a fits-mask arm 2,321 s; the scorer reproduced wide-mask's verdict
+on them. A reading is a cut reading (`AGENTS.md`, Claims).
+
+The cut's own commands, for the record:
+
 ```sh
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
   ionice -c3 <venv>/bin/python tools/dev_fixtures.py build dev-img-eso
