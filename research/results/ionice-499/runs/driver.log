@@ -1,0 +1,50 @@
+2026-12-12T12:25:35Z load 5.90 4.61 2.42 foreign_cpu 9% psi_io_some_total 84108.7 s | driver start blocks: P Q W; cgroup 0::/user.slice/user-1069.slice/session-50175.scope; own class idle; nice 19
+2026-12-12T12:25:41Z load 5.50 4.55 2.41 foreign_cpu 10% psi_io_some_total 84110.1 s | probe quiet1 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 1.7752 s, 1.2 GB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 1.94219 s, 1.1 GB/s
+2026-12-12T12:25:48Z load 4.89 4.45 2.40 foreign_cpu 12% psi_io_some_total 84111.8 s | probe quiet1 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 2.65039 s, 791 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 2.48848 s, 843 MB/s
+2026-12-12T12:25:55Z load 4.74 4.42 2.40 foreign_cpu 10% psi_io_some_total 84112.9 s | probe quiet2 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 2.34909 s, 893 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 1.63818 s, 1.3 GB/s
+2026-12-12T12:26:01Z load 4.44 4.36 2.39 foreign_cpu 57% psi_io_some_total 84114.5 s | probe quiet2 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 2.05991 s, 1.0 GB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 1.77714 s, 1.2 GB/s
+2026-12-12T12:26:58Z load 3.97 4.24 2.47 foreign_cpu 19% psi_io_some_total 84138.6 s | probe quiet3 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 52.316 s, 40.1 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 3.18787 s, 658 MB/s
+2026-12-12T12:27:06Z load 3.81 4.20 2.48 foreign_cpu 8% psi_io_some_total 84141.0 s | probe quiet3 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 3.3191 s, 632 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 2.39436 s, 876 MB/s
+2026-12-12T12:29:25Z load 3.07 3.72 2.54 foreign_cpu 8% psi_io_some_total 84235.2 s | probe comp1 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 21.7874 s, 96.3 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 88.868 s, 23.6 MB/s
+2026-12-12T12:30:55Z load 2.67 3.43 2.55 foreign_cpu 12% psi_io_some_total 84299.7 s | probe comp1 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 4.64463 s, 452 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 77.8445 s, 26.9 MB/s
+2026-12-12T12:35:09Z load 2.10 2.66 2.43 foreign_cpu 7% psi_io_some_total 84476.1 s | probe comp2 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 18.4942 s, 113 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 228.165 s, 9.2 MB/s
+2026-12-12T12:38:01Z load 2.15 2.45 2.39 foreign_cpu 8% psi_io_some_total 84598.6 s | probe comp2 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 5.01617 s, 418 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 160.201 s, 13.1 MB/s
+2026-12-12T12:41:10Z load 2.08 2.26 2.32 foreign_cpu 14% psi_io_some_total 84730.0 s | probe comp3 c3 class idle write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 21.7921 s, 96.2 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 159.002 s, 13.2 MB/s
+2026-12-12T12:43:53Z load 2.11 2.20 2.28 foreign_cpu 8% psi_io_some_total 84842.7 s | probe comp3 c2 class best-effort: prio 7 write: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 5.02595 s, 417 MB/s | read: 2097152000 bytes (2.1 GB, 2.0 GiB) copied, 151.555 s, 13.8 MB/s
+2026-12-12T12:43:58Z load 2.02 2.18 2.27 foreign_cpu 8% psi_io_some_total 84844.0 s | start q-c3-1 (ionice -c3)
+2026-12-12T12:48:46Z load 2.39 3.33 2.84 foreign_cpu 8% psi_io_some_total 84846.3 s | end q-c3-1 rc 0 286 s
+2026-12-12T12:48:48Z load 2.19 3.28 2.82 foreign_cpu 8% psi_io_some_total 84846.3 s | start q-c2-1 (ionice -c2 -n7)
+2026-12-12T12:53:32Z load 2.35 3.87 3.30 foreign_cpu 10% psi_io_some_total 84847.9 s | end q-c2-1 rc 0 282 s
+2026-12-12T12:53:34Z load 2.35 3.87 3.30 foreign_cpu 8% psi_io_some_total 84847.9 s | start q-c3-2 (ionice -c3)
+2026-12-12T12:58:21Z load 2.27 3.99 3.60 foreign_cpu 8% psi_io_some_total 84850.4 s | end q-c3-2 rc 0 285 s
+2026-12-12T12:58:23Z load 2.09 3.92 3.58 foreign_cpu 9% psi_io_some_total 84850.4 s | start q-c2-2 (ionice -c2 -n7)
+2026-12-12T13:03:05Z load 2.19 3.90 3.75 foreign_cpu 8% psi_io_some_total 84852.4 s | end q-c2-2 rc 0 280 s
+2026-12-12T13:03:08Z load 2.02 3.83 3.73 foreign_cpu 7% psi_io_some_total 84852.4 s | start q-c3-3 (ionice -c3)
+2026-12-12T13:07:55Z load 2.25 3.83 3.85 foreign_cpu 7% psi_io_some_total 84855.7 s | end q-c3-3 rc 0 285 s
+2026-12-12T13:07:57Z load 2.07 3.77 3.83 foreign_cpu 10% psi_io_some_total 84855.7 s | start q-c2-3 (ionice -c2 -n7)
+2026-12-12T13:12:40Z load 2.75 4.08 4.03 foreign_cpu 9% psi_io_some_total 84858.0 s | end q-c2-3 rc 0 280 s
+2026-12-12T13:12:43Z load 2.61 4.03 4.01 foreign_cpu 9% psi_io_some_total 84858.0 s | start w-c3-1 (ionice -c3)
+2026-12-12T13:17:24Z load 3.00 4.20 4.17 foreign_cpu 10% psi_io_some_total 84860.6 s | end w-c3-1 rc 0 279 s
+2026-12-12T13:17:27Z load 3.00 4.20 4.17 foreign_cpu 8% psi_io_some_total 84860.6 s | start w-c2-1 (ionice -c2 -n7)
+2026-12-12T13:22:15Z load 2.52 4.18 4.25 foreign_cpu 9% psi_io_some_total 84862.5 s | end w-c2-1 rc 0 286 s
+2026-12-12T13:22:18Z load 2.32 4.11 4.23 foreign_cpu 9% psi_io_some_total 84862.5 s | start w-c3-2 (ionice -c3)
+2026-12-12T13:27:00Z load 2.39 4.09 4.28 foreign_cpu 8% psi_io_some_total 84865.6 s | end w-c3-2 rc 0 280 s
+2026-12-12T13:27:02Z load 2.20 4.02 4.25 foreign_cpu 9% psi_io_some_total 84865.6 s | start w-c2-2 (ionice -c2 -n7)
+2026-12-12T13:31:48Z load 2.08 3.83 4.20 foreign_cpu 9% psi_io_some_total 84867.7 s | end w-c2-2 rc 0 283 s
+2026-12-12T13:31:50Z load 2.08 3.83 4.20 foreign_cpu 9% psi_io_some_total 84867.7 s | start w-c3-3 (ionice -c3)
+2026-12-12T13:36:36Z load 2.52 3.90 4.22 foreign_cpu 8% psi_io_some_total 84871.9 s | end w-c3-3 rc 0 284 s
+2026-12-12T13:36:38Z load 2.32 3.84 4.19 foreign_cpu 8% psi_io_some_total 84871.9 s | start w-c2-3 (ionice -c2 -n7)
+2026-12-12T13:41:20Z load 2.97 4.23 4.35 foreign_cpu 9% psi_io_some_total 84874.3 s | end w-c2-3 rc 0 279 s
+2026-12-12T13:41:23Z load 2.81 4.17 4.33 foreign_cpu 9% psi_io_some_total 84874.3 s | driver end
+2026-12-12T14:15:20Z load 5.85 5.03 4.93 foreign_cpu 9% psi_io_some_total 84926.4 s | driver start blocks: X1; cgroup 0::/user.slice/user-1069.slice/session-50305.scope; own class idle; nice 19
+2026-12-12T14:15:23Z load 5.39 4.95 4.91 foreign_cpu 7% psi_io_some_total 84926.4 s | start x-c3-1 (ionice -c3)
+2026-12-12T14:20:16Z load 3.51 4.85 4.95 foreign_cpu 10% psi_io_some_total 84960.3 s | end x-c3-1 rc 0 291 s
+2026-12-12T14:20:20Z load 3.31 4.79 4.92 foreign_cpu 9% psi_io_some_total 84960.9 s | start x-c2-1 (ionice -c2 -n7)
+2026-12-12T14:25:05Z load 3.51 4.88 5.00 foreign_cpu 10% psi_io_some_total 84992.4 s | end x-c2-1 rc 0 283 s
+2026-12-12T14:25:10Z load 3.31 4.82 4.98 foreign_cpu 8% psi_io_some_total 84993.7 s | driver end
+2026-12-12T15:21:43Z load 1.22 1.34 1.66 foreign_cpu 9% psi_io_some_total 85523.1 s | driver start blocks: X2; cgroup 0::/user.slice/user-1069.slice/session-50305.scope; own class idle; nice 19
+2026-12-12T15:21:45Z load 1.13 1.31 1.65 foreign_cpu 28% psi_io_some_total 85523.1 s | start x-c2-2 (ionice -c2 -n7)
+2026-12-12T15:26:32Z load 3.13 3.40 2.54 foreign_cpu 8% psi_io_some_total 85557.9 s | end x-c2-2 rc 0 285 s
+2026-12-12T15:26:36Z load 2.96 3.36 2.53 foreign_cpu 18% psi_io_some_total 85558.8 s | start x-c3-2 (ionice -c3)
+2026-12-12T15:31:31Z load 3.75 4.41 3.28 foreign_cpu 9% psi_io_some_total 85599.1 s | end x-c3-2 rc 0 293 s
+2026-12-12T15:31:34Z load 3.53 4.35 3.27 foreign_cpu 11% psi_io_some_total 85599.4 s | driver end
