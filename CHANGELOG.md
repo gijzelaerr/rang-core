@@ -118,6 +118,13 @@ the release notes are the section of this file for that version.
   apply or flag (`data.processes > 1`) opening the MS meanwhile could find no file (`os error 2`; 6 errors in 1,653
   stress iterations). #491's skip of unchanged tiled headers removes the per-flush rename: 0 errors in the merged
   tree's stress run (`research/results/flaky-applycal-497/`). The reader's errors now name the file it could not open.
+- GeMClean polarisation build without `-reorder` (issue #506, after #505): the joined run's dirty, model and residual
+  images come back in their held form (`f32`, sparse) and are widened and compacted one at a time, instead of all
+  entries' images widened to `f64` at once (24 dense 2048² images for IQUV over two channels). On stop28's h5.ms at
+  2048², IQUV `-join-polarizations -no-reorder` over two joined channels: every FITS unchanged (30 runs), heap peak
+  2.191 -> 1.989 GB (the "group of 1: clean" phase now sits under the major cycle), peak commit 2,110 -> 1,920 MB
+  (-9.0 %); peak RSS unchanged (1,921 MB, set by the major cycle's predict), wall unchanged; `-reorder` and joined
+  Stokes I unchanged (cut timings on glacier, `research/results/gemclean-clean-peak-506/README.md`).
 - GeMClean single-channel and polarisation builds (issue #505, after #504): a compacted measurement frees its own
   uvw in the single-channel build too, and the polarisation build frees each channel's uvw once its last
   polarisation is in also without `-reorder` (the drop was guarded by `-reorder`'s file); the plan holds the row

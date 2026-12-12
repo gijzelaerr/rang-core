@@ -418,6 +418,27 @@ pub fn run_joined_spilling<M: Measurement>(
     .expand()
 }
 
+/// [`run_joined_spilling`] with the images in the form they are held in
+/// (research/iquv-mem2.md), for a caller that keeps them compact: expanding
+/// every entry's dirty, model and residual image to `f64` at once put them
+/// all beside the measurements at the end of the run (issue #506). The same
+/// values, bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn run_joined_spilling_compact<M: Measurement>(
+    entries: &[(&M, &Beam)],
+    npol: usize,
+    weights: &[f64],
+    norm: f64,
+    fit: Option<&PolynomialFit>,
+    settings: &Settings,
+    masking: Option<&super::mask::Masking>,
+    spill: Option<&std::path::Path>,
+) -> Result<JoinedCompact, String> {
+    joined(
+        entries, npol, weights, norm, fit, settings, masking, spill, true,
+    )
+}
+
 /// [`run_joined_spilling`] that leaves the dirty images in the file `spill`
 /// (the outcome's `dirty` is empty), for the caller to read with
 /// [`spill_read`] once it has dropped the measurements and beams
@@ -1042,6 +1063,46 @@ mod tests {
         let plain = run_joined(&[(&i, &b)], &[2.5], None, &settings()).unwrap();
         assert_eq!(one.model, plain.model);
         assert_eq!(one.residual, plain.residual);
+    }
+
+    /// The held form (issue #506) is the expanded run's values, bit for
+    /// bit, with the dirty images spilled and read back.
+    #[test]
+    fn compact_outcome_widens_to_the_spilling_run() {
+        let n = 32;
+        let (p1, p2) = (10 * n + 12, 21 * n + 20);
+        let i = measurement(11, 1.2e9, n, &[(p1, 1.0), (p2, 0.4)]);
+        let q = measurement(11, 1.2e9, n, &[(p1, -0.3), (p2, 0.2)]);
+        let b = Beam::from_double(n, &i.psf_image(2 * n).unwrap(), 8).unwrap();
+        let pairs = [(&i, &b), (&q, &b)];
+        let dir = std::env::temp_dir();
+        let pid = std::process::id();
+        let (sa, sb) = (
+            dir.join(format!("rang-506-a-{pid}.spill")),
+            dir.join(format!("rang-506-b-{pid}.spill")),
+        );
+        let s = settings();
+        let wide = run_joined_spilling(&pairs, 2, &[1.0], 1.0, None, &s, None, Some(&sa)).unwrap();
+        let held =
+            run_joined_spilling_compact(&pairs, 2, &[1.0], 1.0, None, &s, None, Some(&sb)).unwrap();
+        assert!(!sa.exists() && !sb.exists());
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for (w, h) in [
+            (&wide.dirty, &held.dirty),
+            (&wide.model, &held.model),
+            (&wide.residual, &held.residual),
+        ] {
+            assert_eq!(w.len(), 2);
+            assert_eq!(h.len(), 2);
+            for (w, h) in w.iter().zip(h) {
+                assert_eq!(bits(w), bits(&h.to_vec().unwrap()));
+            }
+        }
+        assert_eq!(bits(&wide.integrated.model), bits(&held.integrated.model));
+        assert_eq!(
+            bits(&wide.integrated.residual),
+            bits(&held.integrated.residual)
+        );
     }
 
     fn masked_settings() -> Settings {
