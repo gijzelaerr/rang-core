@@ -1445,6 +1445,15 @@ fn sub_max(values: &[Vec<f64>], a: &[f64], scratch: &mut [f64], negative: bool) 
 /// 8,192 split over three tasks (research/speed-research-2.md, 4c).
 const SUB_CHUNK: usize = 2048;
 
+/// How many positions ahead [`subtract_and_max`] asks the cache for the
+/// kernel value it will read (issue #512). The kernel of a large image is
+/// as large as the last-level cache and every component reads it at a new
+/// offset, one value per position, so the loop waits on memory. Chosen on
+/// glacier (Ryzen 7 7700X), the only CPU measured: 64 is the best of 4 to
+/// 256 at 4 and at 8 threads, 32 and 128 are close, 4 gains nothing
+/// (`research/results/ms-prefetch-512/README.md`).
+const PREFETCH_AHEAD: usize = 64;
+
 /// A pointer shared by the tasks of [`subtract_and_max`], each of which
 /// writes its own range of positions only.
 #[derive(Clone, Copy)]
@@ -1492,7 +1501,14 @@ where
             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
             let t = twice[k].as_ref();
             let ck = values[k];
-            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
+            let xy = &pos_xy[lo..hi];
+            for (j, (val, &(x, y))) in v.iter_mut().zip(xy).enumerate() {
+                if let Some(&(fx, fy)) = xy.get(j + PREFETCH_AHEAD) {
+                    // The address may lie outside the kernel (a position
+                    // the clip below skips): it is never dereferenced.
+                    let at = (fy - my + half) * n as isize + (fx - mx + half);
+                    prefetch(t.as_ptr().wrapping_offset(at));
+                }
                 let (px, py) = (x - mx + half, y - my + half);
                 if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
                     *val -= t[py as usize * n + px as usize].into() * ck;
@@ -1533,6 +1549,19 @@ where
         return (0, scratch[0]);
     }
     (found, scratch[found])
+}
+
+/// Asks the cache for the line at `p` ahead of its use. No memory is read
+/// and no result can change; `p` need not be a valid address.
+#[inline(always)]
+fn prefetch<E>(p: *const E) {
+    #[cfg(target_arch = "x86_64")]
+    // SAFETY: a prefetch is a hint that faults on no address.
+    unsafe {
+        std::arch::x86_64::_mm_prefetch(p as *const i8, std::arch::x86_64::_MM_HINT_T0)
+    };
+    #[cfg(not(target_arch = "x86_64"))]
+    let _ = p;
 }
 
 /// The larger of two (value, index) maxima, the lower index on ties.
