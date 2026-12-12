@@ -52,6 +52,12 @@ one arm at a time, the build of `main` at the run:
 Masks are made from the candidate's own M0, by wide-mask's recipes. M4 is stopped at 4 times
 M0's wall time; a stopped arm reads worse (at full size it did not converge in 3 h).
 
+Before the first arm (added 2026-12-12, before anything ran): `tools/image_terms.py` is a
+rewrite of `results/wide-mask/score.py` with its own maximum filter and has not been run on the
+images that gave `score.json`. It is first run on the full-size M0 to M4 of
+`nash:~/rang-data/outputs/20261206-imager-next/wide/` and must give `score.json`'s ratios (to
+1e-6) and verdicts; otherwise a failed hindcast cannot tell a bad cut from a changed scorer.
+
 ## 5. Acceptance
 
 Terms and thresholds of `wide-mask.md` section 2, unchanged (`tools/image_terms.py`), each arm

@@ -537,17 +537,23 @@ class Run:
         base_arm, base = self.records[()]
         report = {"culprits": [], "interactions": []}
         if len(first) == 2:
-            if self.readings[self.ids]["reading"] == "worse":
-                culprits = bisect(self.ids, self.worse_many)
-                report["culprits"] = [list(c) for c in culprits]
-                report["interactions"] = [list(c) for c in culprits if len(c) > 1]
-                bad = {i for c in culprits for i in c}
-                rest = tuple(i for i in self.ids if i not in bad)
-                if rest:
-                    self.read_many([rest])
-                    report["rest"] = list(rest)
-            elif 1 < len(self.ids) <= self.args.singletons:
-                self.read_many([(i,) for i in self.ids])
+            # Take culprits out until what is left does not read worse; the
+            # rest of one bisect can hold an interaction the halves hid.
+            left, culprits = self.ids, []
+            while left and self.readings[left]["reading"] == "worse":
+                found = bisect(left, self.worse_many)
+                culprits.extend(found)
+                bad = {i for c in found for i in c}
+                left = tuple(i for i in left if i not in bad)
+                if left:
+                    self.read_many([left])
+            report["culprits"] = [list(c) for c in culprits]
+            report["interactions"] = [list(c) for c in culprits if len(c) > 1]
+            if culprits:
+                report["rest"] = list(left)
+            # Each option that is left gets its own arm, for its note's rule.
+            if 1 < len(left) <= self.args.singletons:
+                self.read_many([(i,) for i in left])
         report["arms"] = {}
         for group, (arm, record) in self.records.items():
             report["arms"][arm] = {
@@ -607,31 +613,31 @@ def read_drift(args, entry, report, previous):
 
 
 def log_rows(batch):
-    """Markdown rows for the log of research/batch-list.md."""
+    """Markdown rows for the log of research/batch-list.md. An option that
+    is no culprit is read on its own arm, else on the arm of the options
+    left on with it; never on `all` once `all` read worse."""
     rows = []
     for name, report in batch["entries"].items():
         arms = report["arms"]
-        if "all" not in arms and len(arms) == 1:
+        if "all" not in arms:
             continue
         culprits = {i for c in report["culprits"] for i in c}
+        left = [o["id"] for o in batch["options"] if o["id"] not in culprits]
+        together = next((a for a in arms.values() if a["options"] == left), None)
         for option in batch["options"]:
             ident = option["id"]
-            own = arms.get(f"on-{ident}") or (
-                arms.get("all") if len(batch["options"]) == 1 else None
-            )
+            own = next((a for a in arms.values() if a["options"] == [ident]), None)
             if ident in culprits:
                 group = next(c for c in report["culprits"] if ident in c)
-                reading = "worse" + (
-                    f" (with {', '.join(i for i in group if i != ident)})"
-                    if len(group) > 1
-                    else ""
-                )
+                others = ", ".join(i for i in group if i != ident)
+                reading = "worse" + (f" (with {others})" if others else "")
                 decision = "stays off; to its note"
             elif own:
                 reading = f"{own['reading']} alone"
                 decision = "its note's rule is read on its own arm"
             else:
-                reading = f"{arms['all']['reading']} with the others on"
+                others = ", ".join(i for i in left if i != ident)
+                reading = f"{together['reading']} with {others} on"
                 decision = "needs its own arm for a claim"
             rows.append(
                 f"| {batch['date']} `{batch['commit']}` {name} | `{ident}` | {reading} | {decision} |"

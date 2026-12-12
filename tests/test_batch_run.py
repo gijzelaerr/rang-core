@@ -181,6 +181,56 @@ def test_run_gives_each_option_its_own_arm_when_all_is_not_worse():
     assert sorted(FakeRun((), []).run()["arms"]) == ["defaults"]
 
 
+def batch_of(run):
+    return {
+        "date": "2026-12-12",
+        "commit": "abc",
+        "options": run.options,
+        "entries": {"e": run.run()},
+    }
+
+
+def test_the_options_left_get_their_own_arms_after_a_bisect():
+    run = FakeRun(("a", "b", "c", "d", "e"), [("c",)])
+    batch = batch_of(run)
+    report = batch["entries"]["e"]
+    assert report["culprits"] == [["c"]] and report["rest"] == ["a", "b", "d", "e"]
+    for ident in "abde":
+        assert report["arms"][f"on-{ident}"]["reading"] == "not worse"
+    rows = batch_run.log_rows(batch)
+    assert [("worse |" in r) for r in rows] == [False, False, True, False, False]
+    assert all("not worse alone" in r for i, r in enumerate(rows) if i != 2)
+    assert len(run.executed) == len(set(run.executed))
+
+
+def test_the_rest_is_read_on_its_arm_when_it_is_too_long_for_own_arms():
+    batch = batch_of(FakeRun(("a", "b", "c", "d", "e"), [("c",)], singletons=2))
+    report = batch["entries"]["e"]
+    assert not any(f"on-{i}" in report["arms"] for i in "abde")
+    rows = batch_run.log_rows(batch)
+    assert "`a` | not worse with b, d, e on | needs its own arm" in rows[0]
+    assert "`c` | worse |" in rows[2]
+
+
+def test_a_rest_that_reads_worse_is_bisected_again():
+    # c is worse alone; b and d only together, and never in one half
+    run = FakeRun(("a", "b", "c", "d", "e"), [("c",), ("b", "d")])
+    batch = batch_of(run)
+    report = batch["entries"]["e"]
+    assert report["culprits"] == [["c"], ["a", "b", "d", "e"]]
+    assert report["interactions"] == [["a", "b", "d", "e"]] and report["rest"] == []
+    rows = batch_run.log_rows(batch)
+    assert "`b` | worse (with a, d, e) |" in rows[1]
+
+
+def test_a_rest_with_a_pair_inside_one_half_leaves_the_others():
+    run = FakeRun(("a", "b", "c", "d", "e", "f"), [("f",), ("a", "b")])
+    report = batch_of(run)["entries"]["e"]
+    assert sorted(report["culprits"]) == [["a", "b"], ["f"]]
+    assert report["rest"] == ["c", "d", "e"]
+    assert all(report["arms"][f"on-{i}"]["reading"] == "not worse" for i in "cde")
+
+
 def test_log_rows():
     batch = {
         "date": "2026-12-12",

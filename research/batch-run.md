@@ -35,8 +35,8 @@ Per entry of the set, at one commit of `main`:
 | `defaults` | none | always |
 | `all` | every waiting option | the list is not empty |
 | halves | half of a group that read worse | `all` reads worse and holds more than one option |
-| `rest` | all but the culprits | after a bisect that left options over |
-| one per option | that option | `all` does not read worse, more than one option, at most `--singletons` (6) |
+| `rest` | all but the culprits | after a bisect that left options over; a rest that reads worse is bisected again |
+| one per option | that option | for the options left on (all of them when `all` does not read worse), more than one, at most `--singletons` (6) |
 
 - Bisect by halves: a group that reads worse is split in two (list order); each half that reads
   worse is split again; a group whose halves both read not worse is an **interaction** and is a
@@ -138,9 +138,17 @@ images reads the same: K1 worse (ring rms 16.8x), I4 worse (1.40x, inner 1.51x),
   `image.mgain: 0.7` 28 of 28, reported as drift; `drift` on two runs of one commit says the
   difference is not a change of `main`.
 
-Unit tests (23): the list's checks, conflicts, set and append, the bisect (single culprits,
+Unit tests (27): the list's checks, conflicts, set and append, the bisect (single culprits,
 two, an interaction inside a half and across halves, at most 2N arms), the plan of arms, the
 log rows, the drift search, the hashing, the terms on synthetic images.
+
+**Fixed after a review of the finished tool (2026-12-12, after the runs above; unit tests
+only).** With more than three options and a culprit, the options left had no arm of their own
+and the log read them on `all` ("worse with the others on"); a rest that read worse was
+recorded and not bisected. Now the rest is bisected until it does not read worse, the options
+left get their own arms, and a row is never read on `all` once `all` read worse (four tests:
+five options with one culprit, with a short `--singletons`, a pair across halves, a pair inside
+one half). The live run above (three options) did not reach these paths.
 
 **Found on the way.** The validation ran from the main checkout's venv; on Windows a running
 stage holds `python/rang/_core.pyd` open, and the coordinator's merge check could not rebuild it
