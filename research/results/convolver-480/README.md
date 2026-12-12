@@ -37,7 +37,7 @@ Nothing in `core/py`, `python/` or `tools/` names it, and no option reaches it.
 | "gridding" | No. It is the 2n FFT convolver of the minor cycle, and of that only the unwired form (b). No gridder and no imaging run executes it. |
 | allocates `n × keep` complex values per call, 268 MB at 4096² | Holds: `vec![ZERO; n * keep]`, 4,096 × 4,097 × 16 B = 268.5 MB, zero-filled and freed every call. |
 | one column per task, scattered to `r * keep + c` | Holds. |
-| "neighbouring threads share every 64-byte line" | Overstated. Rayon hands a thread a contiguous range of columns, so two threads meet only on the lines at the ends of their ranges. The cost of the scatter is its stride: each column writes `n` values `keep × 16` B apart, one cache line (and at 4096² one page) per value. |
+| "neighbouring threads share every 64-byte line" | Probably overstated; reasoned from the code, not measured. Rayon hands a thread a contiguous range of columns, so two threads should meet only on the lines at the ends of their ranges, and the scatter's stride (each column writes `n` values `keep × 16` B apart, one cache line and at 4096² one page per value) is the likelier cost. The 1.5 times of section 4 is not split between the allocation, the stride and the blocking. |
 | `spectral_pass` reuses `ConvolverBuffers` and blocks `COLUMN_BLOCK = 8` columns | Holds. |
 | proposal: take `&mut ConvolverBuffers` | Not taken: it changes the signature in `gemclean.rs` and `multiscale.rs`, which other branches hold. The convolver's own work space (`self.buffers`, as `apply_into` uses it) does the same with no caller changed. |
 
@@ -135,15 +135,19 @@ nothing written under D:, the copy removed afterwards): `-size 2048 2048
 (repetitions 5-7) the medians are 8.56 / 8.55 s (I) and 38.33 / 38.16 s
 (IQUV), and the peak working set differs by under 1 MB. In repetitions 1-4 an
 8-slot check of another session ran beside the probes (7.7 cores in use by
-`heavy_lock.py status`); the branch's IQUV runs were 3-8 s slower there. That
-is the other job's load on the run that happened to overlap it, not the
-change: the code changed is not executed, and the difference is gone in the
-three quiet pairs. All seven repetitions are kept in `glacier/gemclean.jsonl`.
+`heavy_lock.py status`); the branch's IQUV runs were 3-8 s slower in all four
+of those pairs, with the first arm alternating, and equal in the three quiet
+pairs. **That difference under load is not explained**: the code changed is
+not executed by gemclean, the binaries differ only in the dead function, and
+the other job's load was not recorded per run, so load on the overlapping run
+is a guess, not a measurement. The exclusive run of section 5 would settle
+it. All seven repetitions are kept in `glacier/gemclean.jsonl`.
 
 ## 5. Not done
 
 - The exclusive timing on glacier (from 21:00) is not run. For GeMClean it
-  would time code that is not executed. For the bench, the commands, with the
+  times code that is not executed, and is the run that would settle the
+  loaded IQUV pairs of section 4. The commands, with the
   binaries rebuilt from `a3637727` and `07fe8924` into `ROOT/bin` as
   `{gemclean,p10_bench}-{main,branch}.exe` and `h5.ms` copied to `ROOT`:
 
