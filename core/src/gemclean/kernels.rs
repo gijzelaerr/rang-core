@@ -232,6 +232,82 @@ fn max_abs_value_avx512(x: &[f64]) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
+// largest x or |x|, NaN skipped
+
+/// The largest `x[i]` (`abs`: the largest `|x[i]|`), a NaN never taken:
+/// what `if v > best { best = v }` leaves from `best = −∞`, so `−∞` for an
+/// empty slice or one of NaN only. The maximum of a set is exact and
+/// independent of the order, so every level gives the same value up to the
+/// sign of a zero (`−0.0 == 0.0`; the multiscale sub-minor loop, issue
+/// #488, compares with `==` and never keeps this zero).
+pub fn max_skip_nan(level: Level, x: &[f64], abs: bool) -> f64 {
+    match effective(level) {
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: the CPU has AVX-512F/VL (see `effective`).
+        Level::Avx512 => unsafe { max_skip_nan_avx512(x, abs) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: the CPU has AVX2 (see `effective`).
+        Level::Avx2 => unsafe { max_skip_nan_avx2(x, abs) },
+        _ => max_skip_nan_scalar(x, abs, f64::NEG_INFINITY),
+    }
+}
+
+fn max_skip_nan_scalar(x: &[f64], abs: bool, start: f64) -> f64 {
+    let mut best = start;
+    for &v in x {
+        let v = if abs { v.abs() } else { v };
+        if v > best {
+            best = v;
+        }
+    }
+    best
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+fn max_skip_nan_avx2(x: &[f64], abs: bool) -> f64 {
+    let n = x.len();
+    // `abs`: the sign bit cleared; otherwise nothing cleared.
+    let clear = _mm256_set1_pd(if abs { -0.0 } else { 0.0 });
+    let mut m = _mm256_set1_pd(f64::NEG_INFINITY);
+    let mut i = 0;
+    while i + 4 <= n {
+        // SAFETY: `i + 4 <= n`.
+        let v = unsafe { _mm256_loadu_pd(x.as_ptr().add(i)) };
+        // MAXPD gives its second operand when either is NaN: a NaN of `x`
+        // leaves `m`, which is never NaN.
+        m = _mm256_max_pd(_mm256_andnot_pd(clear, v), m);
+        i += 4;
+    }
+    let mut lanes = [0.0; 4];
+    // SAFETY: `lanes` holds four values.
+    unsafe { _mm256_storeu_pd(lanes.as_mut_ptr(), m) };
+    let best = max_skip_nan_scalar(&lanes, false, f64::NEG_INFINITY);
+    max_skip_nan_scalar(&x[i..], abs, best)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx512f,avx512vl,avx2,fma")]
+fn max_skip_nan_avx512(x: &[f64], abs: bool) -> f64 {
+    let n = x.len();
+    let mut m = _mm512_set1_pd(f64::NEG_INFINITY);
+    let mut i = 0;
+    while i + 8 <= n {
+        // SAFETY: `i + 8 <= n`.
+        let v = unsafe { _mm512_loadu_pd(x.as_ptr().add(i)) };
+        let v = if abs { _mm512_abs_pd(v) } else { v };
+        // As the AVX2 body: a NaN of `x` leaves `m`.
+        m = _mm512_max_pd(v, m);
+        i += 8;
+    }
+    let mut lanes = [0.0; 8];
+    // SAFETY: `lanes` holds eight values.
+    unsafe { _mm512_storeu_pd(lanes.as_mut_ptr(), m) };
+    let best = max_skip_nan_scalar(&lanes, false, f64::NEG_INFINITY);
+    max_skip_nan_scalar(&x[i..], abs, best)
+}
+
+// ---------------------------------------------------------------------------
 // Σ_j flux_j · table[base − key_j]
 
 /// `Σ_j flux[j] · table[base − keys[j]]`.
@@ -476,6 +552,51 @@ mod tests {
                 let got = max_abs(level, &x);
                 assert_eq!(got.0, want.0, "{level:?}, length {len}");
                 assert_eq!(got.1.to_bits(), want.1.to_bits());
+            }
+        }
+    }
+
+    /// Issue #488: the largest value (or absolute value) with NaN skipped is
+    /// the scalar scan's at every level, as a value (`==`; the sign of a
+    /// zero may differ).
+    #[test]
+    fn max_skip_nan_is_the_scalar_scan() {
+        let mut rng = Rng(17);
+        for len in [0usize, 1, 2, 3, 4, 5, 8, 9, 13, 64, 257, 2048] {
+            let base: Vec<f64> = (0..len).map(|_| rng.next() - 0.5).collect();
+            let mut cases = vec![base.clone()];
+            // NaN at the start, in the middle and at the end; all NaN;
+            // infinities; zeros of both signs only.
+            let mut x = base.clone();
+            for i in [0, len / 2, len.saturating_sub(1)] {
+                if i < len {
+                    x[i] = f64::NAN;
+                }
+            }
+            cases.push(x);
+            cases.push(vec![f64::NAN; len]);
+            let mut x = base.clone();
+            if len > 2 {
+                x[1] = f64::NEG_INFINITY;
+                x[len - 1] = f64::INFINITY;
+            }
+            cases.push(x);
+            cases.push(
+                (0..len)
+                    .map(|i| if i % 2 == 0 { -0.0 } else { 0.0 })
+                    .collect(),
+            );
+            cases.push(vec![f64::NEG_INFINITY; len]);
+            cases.push(base.iter().map(|v| -v.abs() - 1.0).collect());
+            for x in &cases {
+                for abs in [false, true] {
+                    let want = max_skip_nan_scalar(x, abs, f64::NEG_INFINITY);
+                    assert!(!want.is_nan());
+                    for level in levels() {
+                        let got = max_skip_nan(level, x, abs);
+                        assert!(got == want, "{level:?}, length {len}, abs {abs}");
+                    }
+                }
             }
         }
     }

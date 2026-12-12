@@ -1453,6 +1453,56 @@ struct Shared(*mut f64);
 unsafe impl Send for Shared {}
 unsafe impl Sync for Shared {}
 
+/// A horizontal run of selected positions (issue #488): positions
+/// `first..first + len` of the raster-ordered list are the pixels
+/// `(x0..x0 + len, y)`. No run crosses a multiple of [`SUB_CHUNK`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Span {
+    first: u32,
+    y: u32,
+    x0: u32,
+    len: u32,
+}
+
+/// The selected positions of a sub-minor loop as horizontal runs.
+struct Spans {
+    spans: Vec<Span>,
+    /// `spans[starts[c]..starts[c + 1]]` are the runs of task `c`
+    /// (positions `c * SUB_CHUNK..`).
+    starts: Vec<usize>,
+    /// Positions in all.
+    np: usize,
+}
+
+impl Spans {
+    /// The runs of `positions` (pixel indices `y * n + x`, in raster order,
+    /// each once), cut at every multiple of [`SUB_CHUNK`] positions.
+    fn new(positions: &[usize], n: usize) -> Self {
+        let np = positions.len();
+        assert!(np <= u32::MAX as usize && n <= u32::MAX as usize);
+        let mut spans: Vec<Span> = Vec::new();
+        let mut starts = Vec::with_capacity(np.div_ceil(SUB_CHUNK) + 1);
+        for (i, &p) in positions.iter().enumerate() {
+            let (x, y) = ((p % n) as u32, (p / n) as u32);
+            let cut = i % SUB_CHUNK == 0;
+            if cut {
+                starts.push(spans.len());
+            }
+            match spans.last_mut() {
+                Some(s) if !cut && s.y == y && s.x0 + s.len == x => s.len += 1,
+                _ => spans.push(Span {
+                    first: i as u32,
+                    y,
+                    x0: x,
+                    len: 1,
+                }),
+            }
+        }
+        starts.push(spans.len());
+        Self { spans, starts, np }
+    }
+}
+
 /// One component's subtraction from every channel's selected values
 /// (`v_k[i] -= twice_k[p_i - c + half] * values_k`, as the per-channel loop
 /// did) fused with [`sub_max`] on the result: positions in tasks of
@@ -1461,11 +1511,19 @@ unsafe impl Sync for Shared {}
 /// `sub_max` starts from position 0's signed value, which is at most its
 /// compared value, so its scan ends on the first of the largest unless
 /// position 0 is NaN.
+///
+/// Since issue #488 the positions come as horizontal runs ([`Spans`]): the
+/// kernel window is clipped once per run and the run subtracted from a
+/// contiguous piece of the kernel's row; the weighted sum over channels is
+/// taken channel by channel over the task's positions, and the maximum by
+/// [`kernels::max_skip_nan`] and a search for its first occurrence. Every
+/// value sees the same operations in the same order as before
+/// (`subtract_and_max_gather` in the tests is the earlier body).
 #[allow(clippy::too_many_arguments)]
 fn subtract_and_max<S, E>(
     vals: &mut [Vec<f64>],
     twice: &[S],
-    pos_xy: &[(isize, isize)],
+    spans: &Spans,
     centre: (isize, isize),
     n: usize,
     values: &[f64],
@@ -1477,43 +1535,68 @@ where
     S: AsRef<[E]> + Sync,
     E: Copy + Into<f64> + Sync,
 {
-    let np = pos_xy.len();
+    let np = spans.np;
     assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
+    assert!(twice.iter().all(|t| t.as_ref().len() >= n * n));
     let half = (n / 2) as isize;
     let (mx, my) = centre;
+    let level = kernels::level();
     let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
     let ptrs = &ptrs;
     let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
         let lo = c * SUB_CHUNK;
         let hi = lo + out.len();
-        for (k, ptr) in ptrs.iter().enumerate() {
+        let runs = &spans.spans[spans.starts[c]..spans.starts[c + 1]];
+        for ((ptr, t), &ck) in ptrs.iter().zip(twice).zip(values) {
             // SAFETY: this task alone touches positions lo..hi of channel k,
             // and every channel holds at least np >= hi values (asserted).
             let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
-            let t = twice[k].as_ref();
-            let ck = values[k];
-            for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
-                let (px, py) = (x - mx + half, y - my + half);
-                if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
-                    *val -= t[py as usize * n + px as usize].into() * ck;
+            let t = t.as_ref();
+            for s in runs {
+                let py = s.y as isize - my + half;
+                if py < 0 || py >= n as isize {
+                    continue;
+                }
+                // Kernel column of the run's first pixel.
+                let px = s.x0 as isize - mx + half;
+                let at = s.first as usize - lo;
+                if s.len == 1 {
+                    if px >= 0 && px < n as isize {
+                        v[at] -= t[(py * n as isize + px) as usize].into() * ck;
+                    }
+                    continue;
+                }
+                // The run's pixels b0..b1 fall inside the kernel's row.
+                let b0 = (-px).max(0);
+                let b1 = (n as isize - px).min(s.len as isize);
+                if b0 >= b1 {
+                    continue;
+                }
+                let row = (py * n as isize + px + b0) as usize;
+                let (b0, b1) = (b0 as usize, b1 as usize);
+                for (val, &tv) in v[at + b0..at + b1].iter_mut().zip(&t[row..row + b1 - b0]) {
+                    *val -= tv.into() * ck;
                 }
             }
         }
-        let mut best = (f64::NEG_INFINITY, usize::MAX);
-        for (j, s) in out.iter_mut().enumerate() {
-            let i = lo + j;
-            let mut t = 0.0;
-            for (ptr, &ak) in ptrs.iter().zip(a) {
-                // SAFETY: as above; position i is this task's.
-                t += ak * unsafe { *ptr.0.add(i) };
-            }
-            *s = t;
-            let v = if negative { t.abs() } else { t };
-            if v > best.0 {
-                best = (v, i);
+        out.fill(0.0);
+        for (ptr, &ak) in ptrs.iter().zip(a) {
+            // SAFETY: as above, read only.
+            let v = unsafe { std::slice::from_raw_parts(ptr.0.add(lo), hi - lo) };
+            for (s, &x) in out.iter_mut().zip(v) {
+                *s += ak * x;
             }
         }
-        best
+        let max = kernels::max_skip_nan(level, out, negative);
+        if max == f64::NEG_INFINITY {
+            return (f64::NEG_INFINITY, usize::MAX);
+        }
+        let j = if negative {
+            out.iter().position(|t| t.abs() == max)
+        } else {
+            out.iter().position(|&t| t == max)
+        };
+        (max, lo + j.expect("the maximum is one of the values"))
     };
     let scratch = &mut scratch[..np];
     let (_, found) = if np <= 2 * SUB_CHUNK {
@@ -2008,10 +2091,8 @@ pub fn run_multiscale_masked<M: Measurement>(
                 } else {
                     Some(run.take_twice(sel)?)
                 };
-                let pos_xy: Vec<(isize, isize)> = positions
-                    .iter()
-                    .map(|&p| ((p % n) as isize, (p / n) as isize))
-                    .collect();
+                // The positions as horizontal runs (issue #488).
+                let spans = Spans::new(&positions, n);
                 while maxv.abs() > thr && steps.len() < s.max_components && !diverging {
                     for k in 0..kc {
                         values_ch[k] = vals[k][mc] * gain_s;
@@ -2019,7 +2100,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                     if let Some(f) = fit {
                         f.fit_and_evaluate(&mut values_ch);
                     }
-                    let (mx, my) = pos_xy[mc];
+                    let (mx, my) = ((positions[mc] % n) as isize, (positions[mc] / n) as isize);
                     for k in 0..kc {
                         let c = values_ch[k];
                         sub_model[k][mc] += c;
@@ -2043,7 +2124,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         Some(TwiceSet::Double(t)) => subtract_and_max(
                             &mut vals,
                             t,
-                            &pos_xy,
+                            &spans,
                             (mx, my),
                             n,
                             &values_ch,
@@ -2054,7 +2135,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         Some(TwiceSet::Single(t)) => subtract_and_max(
                             &mut vals,
                             t,
-                            &pos_xy,
+                            &spans,
                             (mx, my),
                             n,
                             &values_ch,
@@ -2065,7 +2146,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         None => subtract_and_max(
                             &mut vals,
                             &psfs,
-                            &pos_xy,
+                            &spans,
                             (mx, my),
                             n,
                             &values_ch,
@@ -2715,17 +2796,105 @@ mod tests {
     use super::*;
     use crate::clean_certified::{Complex, WgridMeasurement};
 
-    /// research/run-speed.md: the fused subtraction and maximum is bit for
-    /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
-    #[test]
-    fn subtract_and_max_is_the_loop_and_sub_max() {
-        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
-        let mut next = move || {
+    /// The body of `subtract_and_max` before issue #488 (a bounds check and
+    /// a gather per position, the channel sum and the comparison position by
+    /// position): the reference the runs are compared with.
+    #[allow(clippy::too_many_arguments)]
+    fn subtract_and_max_gather<S, E>(
+        vals: &mut [Vec<f64>],
+        twice: &[S],
+        pos_xy: &[(isize, isize)],
+        centre: (isize, isize),
+        n: usize,
+        values: &[f64],
+        a: &[f64],
+        scratch: &mut [f64],
+        negative: bool,
+    ) -> (usize, f64)
+    where
+        S: AsRef<[E]> + Sync,
+        E: Copy + Into<f64> + Sync,
+    {
+        let np = pos_xy.len();
+        assert!(vals.iter().all(|v| v.len() >= np) && scratch.len() >= np);
+        let half = (n / 2) as isize;
+        let (mx, my) = centre;
+        let ptrs: Vec<Shared> = vals.iter_mut().map(|v| Shared(v.as_mut_ptr())).collect();
+        let ptrs = &ptrs;
+        let task = |c: usize, out: &mut [f64]| -> (f64, usize) {
+            let lo = c * SUB_CHUNK;
+            let hi = lo + out.len();
+            for (k, ptr) in ptrs.iter().enumerate() {
+                // SAFETY: this task alone touches positions lo..hi of channel k,
+                // and every channel holds at least np >= hi values (asserted).
+                let v = unsafe { std::slice::from_raw_parts_mut(ptr.0.add(lo), hi - lo) };
+                let t = twice[k].as_ref();
+                let ck = values[k];
+                for (val, &(x, y)) in v.iter_mut().zip(&pos_xy[lo..hi]) {
+                    let (px, py) = (x - mx + half, y - my + half);
+                    if px >= 0 && px < n as isize && py >= 0 && py < n as isize {
+                        *val -= t[py as usize * n + px as usize].into() * ck;
+                    }
+                }
+            }
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for (j, s) in out.iter_mut().enumerate() {
+                let i = lo + j;
+                let mut t = 0.0;
+                for (ptr, &ak) in ptrs.iter().zip(a) {
+                    // SAFETY: as above; position i is this task's.
+                    t += ak * unsafe { *ptr.0.add(i) };
+                }
+                *s = t;
+                let v = if negative { t.abs() } else { t };
+                if v > best.0 {
+                    best = (v, i);
+                }
+            }
+            best
+        };
+        let scratch = &mut scratch[..np];
+        let (_, found) = if np <= 2 * SUB_CHUNK {
+            scratch
+                .chunks_mut(SUB_CHUNK)
+                .enumerate()
+                .map(|(c, out)| task(c, out))
+                .fold((f64::NEG_INFINITY, usize::MAX), first_largest)
+        } else {
+            scratch
+                .par_chunks_mut(SUB_CHUNK)
+                .enumerate()
+                .map(|(c, out)| task(c, out))
+                .reduce(|| (f64::NEG_INFINITY, usize::MAX), first_largest)
+        };
+        if scratch[0].is_nan() || found == usize::MAX {
+            return (0, scratch[0]);
+        }
+        (found, scratch[found])
+    }
+
+    fn xorshift(seed: u64) -> impl FnMut() -> f64 {
+        let mut state = seed;
+        move || {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
             (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
-        };
+        }
+    }
+
+    fn xy_of(positions: &[usize], n: usize) -> Vec<(isize, isize)> {
+        positions
+            .iter()
+            .map(|&p| ((p % n) as isize, (p / n) as isize))
+            .collect()
+    }
+
+    /// research/run-speed.md: the fused subtraction and maximum is bit for
+    /// bit the per-channel loop and `sub_max`, serial and in tasks, with ties.
+    #[test]
+    fn subtract_and_max_is_the_loop_and_sub_max() {
+        let mut next = xorshift(0x9e37_79b9_7f4a_7c15);
         let n = 256;
         let kc = 3;
         let a = [0.2, 0.5, 0.3];
@@ -2735,9 +2904,9 @@ mod tests {
         let half = (n / 2) as isize;
         for &np in &[1usize, 7, 2 * SUB_CHUNK, 2 * SUB_CHUNK + 1, 50_000] {
             for &negative in &[true, false] {
-                let pos_xy: Vec<(isize, isize)> = (0..np)
-                    .map(|i| ((i % n) as isize, ((i / n) % n) as isize))
-                    .collect();
+                let positions: Vec<usize> = (0..np).collect();
+                let pos_xy = xy_of(&positions, n);
+                let spans = Spans::new(&positions, n);
                 // Rounded values make ties likely.
                 let vals0: Vec<Vec<f64>> = (0..kc)
                     .map(|_| (0..np).map(|_| (next() * 8.0).round() / 8.0).collect())
@@ -2760,7 +2929,7 @@ mod tests {
                     let mut got = vals0.clone();
                     let mut s2 = vec![0.0; np];
                     let found = subtract_and_max(
-                        &mut got, &twice, &pos_xy, centre, n, &values, &a, &mut s2, negative,
+                        &mut got, &twice, &spans, centre, n, &values, &a, &mut s2, negative,
                     );
                     assert_eq!(found.0, expect.0, "np {np} negative {negative}");
                     assert_eq!(found.1.to_bits(), expect.1.to_bits());
@@ -2775,6 +2944,183 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Issue #488: the runs describe the positions exactly, none crosses a
+    /// row or a multiple of `SUB_CHUNK`, and each task's runs are its
+    /// positions.
+    #[test]
+    fn spans_are_the_positions() {
+        let mut next = xorshift(0x1234_5678_9abc_def1);
+        for &n in &[1usize, 7, 64, 300] {
+            for &density in &[0.02, 0.3, 0.7, 0.97, 1.0] {
+                let positions: Vec<usize> = (0..n * n).filter(|_| next() + 0.5 < density).collect();
+                let spans = Spans::new(&positions, n);
+                assert_eq!(spans.np, positions.len());
+                assert_eq!(spans.starts.len(), positions.len().div_ceil(SUB_CHUNK) + 1);
+                let mut back = Vec::new();
+                for (c, w) in spans.starts.windows(2).enumerate() {
+                    assert_eq!(back.len(), c * SUB_CHUNK);
+                    for s in &spans.spans[w[0]..w[1]] {
+                        assert_eq!(s.first as usize, back.len());
+                        assert!(s.len >= 1 && (s.x0 + s.len) as usize <= n);
+                        assert!((s.first + s.len) as usize <= (c + 1) * SUB_CHUNK);
+                        back.extend((0..s.len).map(|j| (s.y * n as u32 + s.x0 + j) as usize));
+                    }
+                }
+                assert_eq!(back, positions);
+                // Maximal runs: two neighbours join unless a row or a task ends.
+                for w in spans.spans.windows(2) {
+                    let joined = w[0].y == w[1].y && w[0].x0 + w[0].len == w[1].x0;
+                    assert!(!joined || w[1].first as usize % SUB_CHUNK == 0);
+                }
+            }
+        }
+    }
+
+    /// Issue #488: over runs, `subtract_and_max` is bit for bit its earlier
+    /// body (`subtract_and_max_gather`): the same pick, the same values and
+    /// the same sums, on random masks of several densities, with scales of
+    /// either precision, kernel windows that leave the image on every side,
+    /// one and three channels, serial and in tasks, with ties, a NaN at
+    /// position 0 and elsewhere, and over a sequence of components.
+    #[test]
+    fn subtract_and_max_over_runs_is_the_gather() {
+        fn bits(v: &[f64]) -> Vec<u64> {
+            v.iter().map(|x| x.to_bits()).collect()
+        }
+        #[allow(clippy::too_many_arguments)]
+        fn compare<E: Copy + Into<f64> + Sync>(
+            what: &str,
+            twice: &[Vec<E>],
+            positions: &[usize],
+            n: usize,
+            vals0: &[Vec<f64>],
+            a: &[f64],
+            negative: bool,
+            next: &mut dyn FnMut() -> f64,
+        ) {
+            let np = positions.len();
+            let kc = twice.len();
+            let pos_xy = xy_of(positions, n);
+            let spans = Spans::new(positions, n);
+            let mut want = vals0.to_vec();
+            let mut got = vals0.to_vec();
+            // Scratch of different contents: every value is written.
+            let mut s1 = vec![1.0; np];
+            let mut s2 = vec![-2.0; np];
+            let edge = n as isize - 1;
+            let mut centres = vec![(0, 0), (edge, edge), (0, edge), (edge, 0)];
+            // Then the picked position, as the sub-minor loop does.
+            let mut pick = pos_xy[np / 2];
+            for step in 0..10 {
+                let centre = centres.pop().unwrap_or(pick);
+                let values: Vec<f64> = (0..kc)
+                    .map(|_| {
+                        if step == 5 {
+                            0.0
+                        } else {
+                            (next() * 16.0).round() / 16.0
+                        }
+                    })
+                    .collect();
+                let e = subtract_and_max_gather(
+                    &mut want, twice, &pos_xy, centre, n, &values, a, &mut s1, negative,
+                );
+                let f = subtract_and_max(
+                    &mut got, twice, &spans, centre, n, &values, a, &mut s2, negative,
+                );
+                assert_eq!(f.0, e.0, "{what}: pick, step {step}");
+                assert_eq!(f.1.to_bits(), e.1.to_bits(), "{what}: value, step {step}");
+                assert_eq!(bits(&s2), bits(&s1), "{what}: sums, step {step}");
+                for k in 0..kc {
+                    assert_eq!(
+                        bits(&got[k]),
+                        bits(&want[k]),
+                        "{what}: channel {k}, step {step}"
+                    );
+                }
+                pick = pos_xy[e.0];
+            }
+        }
+        let mut next = xorshift(0x2545_f491_4f6c_dd1d);
+        for &n in &[1usize, 9, 96, 257] {
+            let wide: Vec<Vec<f64>> = (0..3)
+                .map(|_| (0..n * n).map(|_| (next() * 64.0).round() / 64.0).collect())
+                .collect();
+            let narrow: Vec<Vec<f32>> = wide
+                .iter()
+                .map(|t| t.iter().map(|&v| (v * 1.37) as f32).collect())
+                .collect();
+            for &density in &[0.003, 0.05, 0.4, 0.8, 1.0] {
+                let mut positions: Vec<usize> =
+                    (0..n * n).filter(|_| next() + 0.5 < density).collect();
+                if positions.is_empty() {
+                    positions.push(n * n / 2);
+                }
+                let np = positions.len();
+                for &kc in &[1usize, 3] {
+                    let a = &[0.2, 0.5, 0.3][..kc];
+                    for &negative in &[true, false] {
+                        for nan in [None, Some(0), Some(np / 3), Some(np - 1)] {
+                            // Rounded values make ties likely.
+                            let mut vals0: Vec<Vec<f64>> = (0..kc)
+                                .map(|_| (0..np).map(|_| (next() * 8.0).round() / 8.0).collect())
+                                .collect();
+                            if let Some(i) = nan {
+                                vals0[kc - 1][i] = f64::NAN;
+                            }
+                            let what = format!(
+                                "n {n} density {density} np {np} kc {kc} negative {negative} nan {nan:?}"
+                            );
+                            compare(
+                                &format!("{what} f64"),
+                                &wide[..kc],
+                                &positions,
+                                n,
+                                &vals0,
+                                a,
+                                negative,
+                                &mut next,
+                            );
+                            compare(
+                                &format!("{what} f32"),
+                                &narrow[..kc],
+                                &positions,
+                                n,
+                                &vals0,
+                                a,
+                                negative,
+                                &mut next,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        // All values NaN, and all at minus infinity without `negative`: no
+        // maximum, position 0 comes back.
+        let n = 80;
+        let positions: Vec<usize> = (0..n * n).step_by(3).collect();
+        for fill in [f64::NAN, f64::NEG_INFINITY] {
+            let vals0 = vec![vec![fill; positions.len()]];
+            for negative in [true, false] {
+                compare(
+                    "no maximum",
+                    &wide_of(n),
+                    &positions,
+                    n,
+                    &vals0,
+                    &[1.0],
+                    negative,
+                    &mut next,
+                );
+            }
+        }
+    }
+
+    fn wide_of(n: usize) -> Vec<Vec<f64>> {
+        vec![(0..n * n).map(|i| (i % 7) as f64 / 8.0).collect()]
     }
 
     /// research/run-speed.md P2: a shape convolved on its compact grid is
