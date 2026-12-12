@@ -61,6 +61,16 @@ fn widen_vis<T: Real>(v: Complex<f32>) -> Complex<T> {
 /// half the extra PSF time (research/results/gemclean-psf-mem-498).
 pub const PSF_GRIDS_HELD: usize = 2;
 
+/// The w-planes whose grids the 2n PSF pass holds at a time under `-reorder`
+/// (issue #503): with every entry's visibilities, plan and beam spectrum in
+/// the temporary file, the two held grids of the 2n PSF (735 MB of the
+/// 1.37 GB peak heap of IQUV `-reorder` on stop28 h5.ms at 2048²) set the
+/// run's peak. One at a time, in the group's tasks, gives the same bits
+/// ([`wgridder::vis2dirty_multi_held`]); a run without `-reorder` keeps
+/// [`PSF_GRIDS_HELD`], where the major cycle is level with the PSF phase and
+/// one grid fewer would buy no peak (research/results/gemclean-psf-peak-503).
+pub const REORDER_PSF_GRIDS_HELD: usize = 1;
+
 /// The w-planes whose grids the prepared passes of the major cycle hold at a
 /// time (issue #500): with the 2n PSF's grids held two at a time, the residual
 /// grid and predict passes' four grids set gemclean's peak heap. The prepared
@@ -554,6 +564,17 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
     /// [`GridMeasurement::psf_image`] with or without the w-term, holding
     /// [`PSF_GRIDS_HELD`] w-planes' grids at a time (the same bits).
     pub fn psf_image_with(&self, side: usize, wgridding: bool) -> Result<Vec<f64>, String> {
+        self.psf_image_held(side, wgridding, PSF_GRIDS_HELD)
+    }
+
+    /// [`GridMeasurement::psf_image_with`] holding `held` w-planes' grids at
+    /// a time (0: the plane group's); every `held` gives the same bits.
+    pub fn psf_image_held(
+        &self,
+        side: usize,
+        wgridding: bool,
+        held: usize,
+    ) -> Result<Vec<f64>, String> {
         self.dense()?;
         let mut out = vec![T::of(0.0); side * side];
         wgridder::vis2dirty_multi_held(
@@ -570,7 +591,7 @@ impl<T: Real + Send + Sync> GridMeasurement<T> {
             None,
             None::<&mut [T]>,
             Some(&mut out),
-            PSF_GRIDS_HELD,
+            held,
         )?;
         Ok(widen(&out))
     }
