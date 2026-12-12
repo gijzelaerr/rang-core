@@ -1,0 +1,4 @@
+/home/gijs/rang-data/outputs/20261211-weights-split-496/gem/dev-smoke.ms: 148428 rows (DATA, field 3), 256 channels into 2 output channels, MF weighting, joined, 0.72 s read, 0.89 s weights
+gemclean cycle 1: peak 4.5883e-2, threshold 2.9000e-2, 2000 components so far, 11.1 s
+joined: 2000 components, 1 major cycles, 4 resyncs, stop Components; Q/Q0 9.9945e-1
+wall 27.13 s

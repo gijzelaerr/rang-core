@@ -70,46 +70,75 @@ timing run of the branch.
 - Peak RSS must not rise above main's.
 - Otherwise it is pushed as a null result.
 
-## Results so far (2026-12-11, incomplete)
+## Results (run 2026-12-11, read 2026-12-12)
 
-Run root on nash `~/rang-data/outputs/20261211-weights-split-496`, `drive.sh`
-and `nash.sh` here. Arms: main 37cc0ca6, branch acd061f9 (release wheels,
-`maturin 1.16.0`, `--locked`; builds 384 / 382 s). Every run under
-`heavy_lock.py run --slots 8 --mem 16` (dev-img-3k: `--mem 24`), nice 19,
-ionice -c3, `--threads 8`.
+Run root on nash `~/rang-data/outputs/20261211-weights-split-496` (removed
+after the read; receipts in `nash/`), `drive.sh` and `nash.sh` here. Arms:
+main 37cc0ca6, branch acd061f9 (release wheels, `maturin 1.16.0`,
+`--locked`; builds 384 / 382 s). The later branch commits change notes and
+scripts only (`git diff acd061f9 HEAD -- core src python` is empty). Every
+run under `heavy_lock.py run --slots 8 --mem 16` (dev-img-3k: `--mem 24`),
+nice 19, ionice -c3, `--threads 8`; host nash, shared.
 
-Identity, all equal so far:
+Identity, all equal:
 
 - `cargo test --release --locked --lib -- weights:: split_channels` on nash:
   10 of 10 passed, including `split_channels_equals_reference_bit_for_bit`
-  and `parallel_passes_equal_serial_bit_for_bit` (306.7 s with build).
+  and `parallel_passes_equal_serial_bit_for_bit` (306.7 s with build,
+  `nash/unit.log`).
 - GeMClean on a copy of dev-smoke (field 3, 1,536² at 6″, 2 channels joined,
   `-niter 2000 -auto-threshold 3`): `-weight uniform` (MF) 15 of 15 FITS
   equal (`cmp`), weights 1.98 -> 0.89 s; `-weight briggs 0
   -no-mf-weighting` (per-channel weights) 15 of 15 FITS equal, weights
-  1.86 -> 1.49 s.
-- `tools/dev_bench.py dev-smoke`: `differences` only `image/summary.json`
-  and `selfcal/summary.json`, equal after `summary_equal.py` (copied from
-  weights-par). GeMClean weights 1.92 -> 0.84 s (image stage), wall 57.9 ->
+  1.86 -> 1.49 s (`nash/gem`, `nash/drive.log`).
+- `tools/dev_bench.py dev-smoke`: 307 hashed items in five stages (45 FITS);
+  `differences` only `image/summary.json` and `selfcal/summary.json`, equal
+  under `summary_equal.py` (weights-par's, with a guard for a stage neither
+  run has). GeMClean weights 1.92 -> 0.84 s (image stage), wall 57.9 ->
   56.7 s.
-- `tools/dev_bench.py dev-img-3k`: branch-1 and branch-2 against main-1 only
-  `image/summary.json` (normalised comparison pending); main-2, main-3: none.
+- `tools/dev_bench.py dev-img-3k`, six runs: 48 hashed items each (45 FITS).
+  main-2 and main-3 against main-1: 0 differences. branch-1, branch-2 and
+  branch-3 against main-1: `image/summary.json` only, the same hash in all
+  three, equal under `summary_equal.py` (`nash/summary-equal.txt`).
+- The three profile runs (`-niter 0`, timers-only builds of both arms):
+  45 of 45 FITS with equal SHA-256 between base-1, base-2 and branch-1
+  (`nash/prof/fits-sha256.txt`).
 - Output-hash gate: PASS in the quick check (glacier, below).
 
-Timing, dev-img-3k, interleaved M1 B1 B2 M2 M3 B3, GeMClean report `seconds`:
+Timing, dev-img-3k, interleaved M1 B1 B2 M2 M3 B3, GeMClean report `seconds`
+(`table.py`; cut timings, host nash, shared 8 slots):
 
 | run | weights s | GeMClean wall s | image stage s | peak RSS GB | weights-phase RSS peak GB |
 | --- | --- | --- | --- | --- | --- |
 | main-1 | 25.26 | 963.4 | 976.4 | 19.43 | 16.51 |
-| branch-1 | 9.22 | 943.5 | - | 19.41 | 14.50 |
-| branch-2, main-2, main-3, branch-3 | not read | | | | |
+| branch-1 | 9.22 | 943.5 | 955.7 | 19.41 | 14.50 |
+| branch-2 | 9.13 | 943.1 | 955.4 | 19.41 | 14.50 |
+| main-2 | 29.84 | 965.5 | 978.7 | 19.42 | 16.50 |
+| main-3 | 27.62 | 965.7 | 981.5 | 19.42 | 16.51 |
+| branch-3 | 7.55 | 951.1 | 964.1 | 19.43 | 14.49 |
 
-The block ran to at least branch-3's start (16:22); from about 16:35 ssh to
-nash refused the session's key, so the last four reports, the decision
-rule's verdict and the post-block profiles (`prof/branch-prof.patch`,
-queued after `DONE`, marker `PROF-DONE`) are not read yet. Fill the table
-with `python table.py <run root>/bench/dev-img-3k` after copying each run's
-`run/image/ILTJ153010/image-report.json` to `<run>/image-report.json`.
+| | main (3 runs) | branch (3 runs) |
+| --- | --- | --- |
+| weights s, median (range) | 27.62 (25.26-29.84) | 9.13 (7.55-9.22) |
+| GeMClean wall s, median | 965.5 | 943.5 |
+| image stage s, median | 978.7 | 955.7 |
+| peak RSS bytes | 19,427,536,896 / 19,422,605,312 / 19,424,133,120 | 19,413,860,352 / 19,413,999,616 / 19,425,234,944 |
+| weights-phase RSS peak GB | 16.50-16.51 | 14.49-14.50 |
+
+Profiles after the block (`prof/branch-prof.patch`, timers only, `-niter 0`,
+`nash/prof`), weights phase by part:
+
+| part | base-2 s | branch-1 s |
+| --- | --- | --- |
+| `grid_rows` / finish + rank filter + taper / lookup | 4.45 / 0.16 / 0.80 | 4.49 / 0.17 / 0.80 |
+| gridding-weight products and counters | 5.19 | in the split |
+| split into 8 output channels | 19.48 (one after the other) | 2.60 (pool; imaging weights before it 5.47) |
+| weights phase as printed | 37.30 (with the profile's own counting pass, about 6 s) | 8.86 |
+
+Null within the change: `grid_rows`' wall did not move with the band sort
+(4.45 -> 4.49 s at 8 threads; base-1 4.24 s). Its CPU time, the cost #470
+named (18.7 CPU s), was not measured here. The gain is the split and the
+gridding-weight products.
 
 ## Quick check
 
@@ -119,3 +148,37 @@ clippy, pytest 2,537 passed / 152 skipped, gain-hash gate PASS, output-hash
 gate PASS (33.7 s, win32-amd64, reference 079b840a), Linux leg 167 passed.
 CI on 7dc53826: `tests` and `docs` green. The full check with the oracle and
 archive gates is left to the coordinator's merge check.
+
+## Verdict
+
+Kept by the rule written beforehand (cut timings, host nash, shared 8 slots).
+
+- Identity: every check equal (10 unit tests, 30 dev-smoke GeMClean FITS,
+  dev-smoke bench, six dev-img-3k runs, 45 profile FITS).
+- Pays: the branch's median weights phase, 9.13 s (9.22 / 9.13 / 7.55), is
+  below the lowest of main's three, 25.26 s (25.26 / 29.84 / 27.62).
+  Median against median 27.62 -> 9.13 s, 3.0 times faster, 18.5 s saved.
+  The image stage's median falls 978.7 -> 955.7 s (23.0 s, 2.4 %), every
+  branch run below every main run; reported, not decisive.
+- Peak RSS: the branch's highest (19,425,234,944 bytes, branch-3) is below
+  main's highest (19,427,536,896, main-1) and its median is 10 MB lower, so
+  "not above main's" holds as highest against highest; branch-3 is 1.1 to
+  2.6 MB above main-3 and main-2, inside the 5 MB spread of main's own
+  runs. The process peak is set later, in imaging. The weights phase's RSS
+  peak falls 16.51 -> 14.50 GB.
+
+## For the coordinator
+
+- The measured code is acd061f9; the quick check ran on 7dc53826 (glacier),
+  and the commits since are notes, scripts and receipts. The full check
+  with the oracle and archive gates is left to the merge check.
+- The branch is 89 commits behind main (2026-12-12) and was not merged or
+  rebased: expect CHANGELOG.md and research/tool-timings.md to conflict in
+  the Unreleased list and the table's last rows.
+- Open from #496: `grid_rows`' band sort gave no wall gain at 8 threads
+  (4.45 -> 4.49 s) and its CPU time was not measured; `apply_tapers` and
+  `stokes_i_from_linear` are still serial. What is left of the phase on
+  dev-img-3k (about 9 s): imaging weights about 5.5 s (`grid_rows` 4.5 s),
+  the split 2.6 s.
+- nash: the run root and the two worktrees (`weights-split-496-base`,
+  `weights-split-496-branch`) are removed.
