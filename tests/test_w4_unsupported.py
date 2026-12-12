@@ -305,6 +305,106 @@ def test_missing_weights(tmp_path, capsys):
     works(capsys, "image", uniform, none)  # -unit-weights reads no weights (W6)
 
 
+def _weight_spectrum_rows(ms, rows, shape=None):
+    """Declare WEIGHT_SPECTRUM with no fixed shape (StandardStMan) and write
+    cells of the DATA shape (or `shape`) on `rows` only; the others stay
+    undefined."""
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        cell = tuple(t.getcol("DATA", 0, 1).shape[1:])
+        t.addcols(
+            core_ms_write.makearrcoldesc(
+                "WEIGHT_SPECTRUM", 0.0, ndim=2, valuetype="float"
+            )
+        )
+        for r in rows:
+            t.putcell(
+                "WEIGHT_SPECTRUM", int(r), np.full(shape or cell, 2.0, np.float32)
+            )
+
+
+def test_weight_spectrum_defined_on_some_rows_is_refused(tmp_path):
+    """Issue #382: WEIGHT_SPECTRUM was judged on row 0 alone, so a column
+    written on every row but the first counted as absent (WEIGHT used, the
+    spectrum silently dropped), and one written on row 0 only counted as
+    present. Rows are sampled across the MS: all defined is present, none
+    defined is absent (WSClean's fallback to WEIGHT, task W6), any mix or a
+    cell of another shape is refused."""
+    rows = np.arange(240)
+    every = twin(tmp_path, "every", lambda ms: _weight_spectrum_rows(ms, rows))
+    assert pipe.inspect_ms(every)["weight_spectrum"]
+    none = twin(tmp_path, "none", lambda ms: _weight_spectrum_rows(ms, []))
+    assert not pipe.inspect_ms(none)["weight_spectrum"]
+    cases = {
+        "not-first": rows[1:],
+        "first-only": rows[:1],
+        "not-last": rows[:-1],
+        "middle-gap": np.r_[rows[:100], rows[140:]],
+    }
+    for name, defined in cases.items():
+        ms = twin(tmp_path, name, lambda ms, d=defined: _weight_spectrum_rows(ms, d))
+        with pytest.raises(pipe.Refused, match="WEIGHT_SPECTRUM"):
+            pipe.inspect_ms(ms)
+    wrong = twin(
+        tmp_path, "wrong", lambda ms: _weight_spectrum_rows(ms, rows, shape=(16, 2))
+    )
+    with pytest.raises(pipe.Refused, match="WEIGHT_SPECTRUM"):
+        pipe.inspect_ms(wrong)
+
+
+def test_non_finite_uvw_and_weights_reach_gemclean_flagged(tmp_path):
+    """Issue #381 through gemclean's reader (the image stage's): a row with
+    a NaN UVW is flagged with uvw 0 and weights 0, a row whose WEIGHT is
+    NaN in XX (or infinite in YY) weighs 0 instead of NaN (or the XX weight),
+    and the counts come back; the other rows are as on the clean MS."""
+    from rang import core
+
+    ext = core.extension()
+    rows = [3, 5, 8]
+
+    def unflag(ms):
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            flag = t.getcol("FLAG")
+            flag[rows] = False
+            t.putcol("FLAG", flag)
+            flag_row = t.getcol("FLAG_ROW")
+            flag_row[rows] = False
+            t.putcol("FLAG_ROW", flag_row)
+
+    clean = twin(tmp_path, "clean", unflag)
+
+    def dirty(ms):
+        unflag(ms)
+        with core_ms_write.open_table(ms, readonly=False) as t:
+            uvw = t.getcol("UVW")
+            uvw[3, 1] = np.nan
+            t.putcol("UVW", uvw)
+            weight = t.getcol("WEIGHT")
+            weight[5, 0] = np.nan
+            weight[8, 3] = np.inf
+            t.putcol("WEIGHT", weight)
+
+    bad = twin(tmp_path, "bad", dirty)
+    want = ext.gemclean_inputs(str(clean), "DATA", 0)
+    got = ext.gemclean_inputs(str(bad), "DATA", 0)
+    nchan = 16
+    w_want = np.frombuffer(want["weight"], np.float32).reshape(-1, nchan)
+    w_got = np.frombuffer(got["weight"], np.float32).reshape(-1, nchan)
+    flag_row = np.frombuffer(got["flag_row"], bool)
+    uvw = np.frombuffer(got["uvw"], np.float64).reshape(-1, 3)
+    assert got["nonfinite"] == (1, 0, 2 * nchan)
+    assert want["nonfinite"] == (0, 0, 0)
+    assert flag_row[3] and not flag_row[[5, 8]].any()
+    assert np.array_equal(uvw[3], [0.0, 0.0, 0.0])
+    assert np.isfinite(w_got).all()
+    assert (w_got[rows] == 0).all() and (w_want[rows] > 0).all()
+    others = np.setdiff1d(np.arange(len(w_got)), rows)
+    assert np.array_equal(w_got[others], w_want[others])
+    assert np.array_equal(
+        np.frombuffer(got["flag_row"], bool)[others],
+        np.frombuffer(want["flag_row"], bool)[others],
+    )
+
+
 def test_uniform_imaging_weights_reach_gemclean_without_a_write(tmp_path, capsys):
     # Task W6: data.weights: uniform images with gemclean's -unit-weights, and
     # the MS is not written (research/w6-imaging-inputs.md).

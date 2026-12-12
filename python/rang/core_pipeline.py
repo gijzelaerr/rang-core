@@ -200,15 +200,54 @@ ROW_COLUMNS = (
 )
 
 
-def _cell_defined(table, name, cell):
-    """Whether row 0 of column `name` holds a `cell`-shaped array. A declared
-    column whose cells were never written reads as no array or a
-    one-element one, and is taken as absent."""
+# Rows of WEIGHT_SPECTRUM read by `_weight_spectrum_state` besides row 0, the
+# first and last row of each data description (issue #382).
+WEIGHT_SPECTRUM_SAMPLES = 16
+
+
+def _cell_state(table, name, row, cell):
+    """'defined' when row `row` of column `name` holds a `cell`-shaped
+    array, 'absent' when it holds none (a declared column whose cells were
+    never written reads as no array or a one-element one), else 'shape'."""
     try:
-        value = np.asarray(table.getcol(name, 0, 1))
+        value = np.asarray(table.getcol(name, int(row), 1))
     except (OSError, ValueError):  # undefined cells
+        return "absent"
+    if tuple(value.shape[1:]) == tuple(cell):
+        return "defined"
+    return "absent" if value.size <= 1 else "shape"
+
+
+def _weight_spectrum_state(ms, table, ddid, cell):
+    """Whether WEIGHT_SPECTRUM is used (issue #382): its cells are read on
+    row 0, the first and last row of each data description (`ddid`, per
+    row) and `WEIGHT_SPECTRUM_SAMPLES` rows spread over the MS. Every one
+    of the DATA shape: used. None written: not used, and the stages read
+    WEIGHT, as WSClean does when row 0 is undefined (`isDefined(0)`, task
+    W6). A mix, or a cell of another shape, is refused: judged on row 0
+    alone, a column written on every row but the first was dropped
+    silently, and one written on row 0 only was taken as present."""
+    n = len(ddid)
+    if n == 0:
         return False
-    return tuple(value.shape[1:]) == tuple(cell)
+    _, first = np.unique(ddid, return_index=True)
+    _, last = np.unique(ddid[::-1], return_index=True)
+    spread = np.linspace(0, n - 1, min(n, WEIGHT_SPECTRUM_SAMPLES)).astype(np.int64)
+    rows = np.unique(np.concatenate([[0], first, n - 1 - last, spread]))
+    states = {int(r): _cell_state(table, "WEIGHT_SPECTRUM", r, cell) for r in rows}
+    found = set(states.values())
+    if found == {"defined"}:
+        return True
+    if found == {"absent"}:
+        return False
+    by = {k: [r for r, v in states.items() if v == k] for k in sorted(found)}
+    text = "; ".join(f"{k} on rows {v[:5]}" for k, v in by.items())
+    raise Refused(
+        f"{ms}: WEIGHT_SPECTRUM cells are not all of the DATA shape {tuple(cell)} "
+        f"or all unwritten in the rows read ({text}; 'shape' is a cell of "
+        "another shape); rewrite the column on every row, or remove it so "
+        f"WEIGHT is read (issue #382) {UNSUPPORTED}"
+    )
 
 
 def corr_names(corr):
@@ -229,8 +268,8 @@ def inspect_ms(ms):
     present = set(layout["columns"])
     with core_ms.open_table(ms) as t:
         rows = {name: np.asarray(t.getcol(name)) for name in ROW_COLUMNS}
-        weight_spectrum = "WEIGHT_SPECTRUM" in present and _cell_defined(
-            t, "WEIGHT_SPECTRUM", layout["cell"]
+        weight_spectrum = "WEIGHT_SPECTRUM" in present and _weight_spectrum_state(
+            ms, t, rows["DATA_DESC_ID"], layout["cell"]
         )
     ddids = np.unique(rows["DATA_DESC_ID"])
     with core_ms.open_table(ms / "DATA_DESCRIPTION") as dd:
@@ -2015,8 +2054,8 @@ def partition_grid(info, idx, term):
 
 def weight_column(info, weights_mode):
     """The weight column `calibrate` reads, or None for `uniform`:
-    WEIGHT_SPECTRUM when row 0 has a cell of the DATA shape, else WEIGHT
-    (gemclean tests only that row 0 reads; check_data refuses image then)."""
+    WEIGHT_SPECTRUM when its cells are of the DATA shape, else WEIGHT
+    (`inspect_ms` refuses a column written on some rows only, issue #382)."""
     if weights_mode == "uniform":
         return None
     return "WEIGHT_SPECTRUM" if info["weight_spectrum"] else "WEIGHT"

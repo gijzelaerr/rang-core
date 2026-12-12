@@ -1782,6 +1782,9 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
         return run_polarizations(&args, raw, &selection, &column, wall);
     }
     let mut data = input::read_ms(&args.ms, &selection)?;
+    if let Some(w) = input::nonfinite_warning(&args.ms, &data.nonfinite) {
+        println!("warning: {w}");
+    }
     args.phase_dir = data.phase_dir;
     if let Some(prefix) = args.start_model.clone() {
         (args.start_images, args.start_frequencies) =
@@ -2765,6 +2768,7 @@ fn split_channels(
                     rows_total: data.rows_total,
                     correlations: data.correlations.clone(),
                     weight_spectrum: data.weight_spectrum,
+                    nonfinite: data.nonfinite,
                 };
                 input::gridding_weights_tapered(
                     &sub,
@@ -4314,6 +4318,9 @@ impl Reordered {
             Ok(())
         };
         let h = input::read_ms_chunks_pols(&args.ms, selection, &args.pols, &mut sink)?;
+        if let Some(w) = input::nonfinite_warning(&args.ms, &h.nonfinite) {
+            println!("warning: {w}");
+        }
         if h.freq.len() != b.freq.len() {
             return Err("the polarisations differ in rows or channels".into());
         }
@@ -4354,6 +4361,7 @@ impl Reordered {
                         rows_total: b.rows_total,
                         correlations: b.correlations.clone(),
                         weight_spectrum: h.weight_spectrum,
+                        nonfinite: h.nonfinite,
                     };
                     g.add(&c)?;
                     row0 += r;
@@ -4422,6 +4430,11 @@ fn run_polarizations(
             ..selection.clone()
         };
         let mut d = input::read_ms(&args.ms, &sel)?;
+        if p == 0
+            && let Some(w) = input::nonfinite_warning(&args.ms, &d.nonfinite)
+        {
+            println!("warning: {w}");
+        }
         let mut w = input::channel_widths(&args.ms, &sel)?;
         if w.len() != d.freq.len() {
             return Err("CHAN_WIDTH and CHAN_FREQ differ in length".into());

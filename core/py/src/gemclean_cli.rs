@@ -129,7 +129,8 @@ pub fn gemclean_main_source(py: Python<'_>, args: Vec<String>, source: Py<PyAny>
 /// for one column, field and polarisation (research/msv4-image.md I0): a
 /// dict of `uvw`, `freq`, `widths` (float64 bytes), `vis` (complex64 bytes),
 /// `weight` (float32 bytes), `flag_row` (bool bytes), `phase_dir`,
-/// `rows_total`, `correlations` and `weight_spectrum`.
+/// `rows_total`, `correlations`, `weight_spectrum` and `nonfinite` (rows with
+/// non-finite UVW, unflagged non-finite DATA cells and weights; issue #381).
 #[pyfunction]
 #[pyo3(signature = (path, column, field, pol="I", unit_weights=false, scans=Vec::new(), source=None))]
 #[allow(clippy::too_many_arguments)]
@@ -173,6 +174,8 @@ pub fn gemclean_inputs<'py>(
         .flat_map(|c| c.re.to_ne_bytes().into_iter().chain(c.im.to_ne_bytes()))
         .collect();
     d.set_item("vis", PyBytes::new(py, &vis))?;
+    let n = data.nonfinite;
+    d.set_item("nonfinite", (n.uvw_rows, n.data_cells, n.weight_cells))?;
     let w: Vec<u8> = data.weight.iter().flat_map(|x| x.to_ne_bytes()).collect();
     d.set_item("weight", PyBytes::new(py, &w))?;
     let fr: Vec<u8> = data.flag_row.iter().map(|&f| f as u8).collect();
