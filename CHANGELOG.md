@@ -159,6 +159,15 @@ the release notes are the section of this file for that version.
   4,096-channel band takes 2.27 -> 0.21 s for K, B, G, T, Df (tables 3.4 GB -> 0.8 MB) and 0.54 -> 0.10 s for G, T;
   a whole-band chunk (4 dumps x 4,096 channels) is unchanged in time within the scatter (0.93 -> 0.87 s; tables
   210 -> 31.5 MB), measured null (cut timings, glacier; `research/results/cal-apply-476/README.md`).
+- Calibrate and apply, `cal::apply` (issue #511, after #476): the row loop reuses one list of table positions per
+  rayon job instead of building a `Vec` per row, and the frequency resampling walks from the last solution channel
+  found instead of searching per data channel (one search for the first channel of a slice; the search is kept for
+  solution frequencies that are not in order). Bit-identical: the walk is compared with the search, and the compact
+  tables with the pre-#476 path filled by the search, at 1, 2 and 8 threads; gain-hash and output-hash references
+  unchanged. **Measured null for time** on #476's synthetic cut in an exclusive hold (4 threads; whole-band K, B, G,
+  T, Df 0.705 -> 0.731 s, G, T 0.330 -> 0.349 s; 64 x 64 window 0.128 -> 0.130 s and 0.062 -> 0.065 s; ranges of the
+  two arms overlap on every row): the per-row `Vec` was not a cost (cut timings, glacier;
+  `research/results/apply-rows-511/README.md`).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
