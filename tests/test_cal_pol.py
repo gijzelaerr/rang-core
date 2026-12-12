@@ -59,6 +59,25 @@ def test_casa_frame_angle_matches_casacore():
     assert worst <= 2e-7
 
 
+def test_shared_sky_part_keeps_every_antennas_bits():
+    """Issue #483 (#450): `angle_table_at` computes the geocentric part
+    (`_casa_sky`) once for all antennas; on MeerKAT's 64 antennas
+    (data/meerkat.itrf.txt) at several times and directions every angle
+    has the bits of a separate `parallactic_angle_casa` per antenna."""
+    pytest.importorskip("astropy")
+    path = Path(__file__).parents[1] / "data" / "meerkat.itrf.txt"
+    xyz = np.loadtxt(path, usecols=(0, 1, 2))
+    assert xyz.shape == (64, 3)
+    # 2019 to 2023: one dump, a track of 8 s dumps, an hourly day.
+    for start, n, step in ((5.0581e9, 1, 8.0), (5.1e9, 40, 8.0), (5.2e9, 24, 3600.0)):
+        times = start + np.arange(n) * step
+        for ra, dec in ((0.0873, -1.4835), (5.9, 0.3)):
+            sky = cal_pol._casa_sky(times, ra, dec)
+            for a in range(len(xyz)):
+                want = cal_pol.parallactic_angle_casa(times, ra, dec, xyz[a])
+                assert cal_pol._casa_at(sky, xyz[a]).tobytes() == want.tobytes()
+
+
 def _loaded(data, model, a1, a2, tb, freq, nant, weights=None, flag=None):
     nrow, _nchan = data.shape[:2]
     weights = np.ones(data.shape, np.float32) if weights is None else weights

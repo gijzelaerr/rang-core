@@ -562,24 +562,25 @@ fn elem_phase(
 
 /// `compute_jhj_jhr` for one interval's gains (indexed by antenna).
 /// `bounded` is [`inputs_bounded`] of the problem: with it and every gain
-/// [`gain_bounded`], the parallel-hand kernels (#414).
+/// [`gain_bounded`], the parallel-hand kernels (#414). `index` is the
+/// interval's [`AntennaIndex`] when [`by_antenna`] holds for it: the sums
+/// then run with the antennas in parallel.
 fn accumulate(
     problem: &Problem,
     kind: Kind,
     cells: &[CellRef],
+    index: Option<&AntennaIndex>,
     states: &mut [GainState],
     bounded: bool,
 ) {
     reset_sums(states);
     let par = bounded && states.iter().all(|s| gain_bounded(&s.gain));
-    if cells.len() < PARALLEL_CELLS || rayon::current_num_threads() < 2 {
-        if par {
-            accumulate_cells_par(problem, kind, cells, states);
-        } else {
-            accumulate_cells(problem, kind, cells, states);
+    match index {
+        Some(index) if rayon::current_num_threads() >= 2 => {
+            accumulate_by_antenna(problem, kind, cells, index, states, par)
         }
-    } else {
-        accumulate_by_antenna(problem, kind, cells, states, par);
+        _ if par => accumulate_cells_par(problem, kind, cells, states),
+        _ => accumulate_cells(problem, kind, cells, states),
     }
 }
 
@@ -603,48 +604,83 @@ fn accumulate_cells_par(
 /// parallel (research/run-speed.md): below it the serial sweep is cheaper.
 const PARALLEL_CELLS: usize = 1 << 16;
 
+/// Whether an interval of `ncells` cells sums its antennas in parallel
+/// (with an [`AntennaIndex`]).
+fn by_antenna(ncells: usize) -> bool {
+    ncells >= PARALLEL_CELLS && rayon::current_num_threads() >= 2
+}
+
+/// Each antenna's cells of one interval (a CSR over the antennas), built
+/// once per interval since its cells do not change between iterations
+/// (issue #486; it was rebuilt on every iteration): antenna `a`'s roles are
+/// `roles[start[a]..start[a + 1]]`, each `(i << 1) | as_p` with `i` the
+/// cell's index in the interval's cells, in cell order and, for a cell with
+/// `p == q`, as `p` before as `q`.
+pub(crate) struct AntennaIndex {
+    start: Vec<usize>,
+    roles: Vec<u32>,
+}
+
+impl AntennaIndex {
+    fn new(cells: &[CellRef], nant: usize) -> Self {
+        assert!(
+            cells.len() <= (u32::MAX >> 1) as usize,
+            "an interval holds more than 2^31 - 1 cells"
+        );
+        let mut start = vec![0usize; nant + 1];
+        for c in cells {
+            start[c.p as usize + 1] += 1;
+            start[c.q as usize + 1] += 1;
+        }
+        for a in 0..nant {
+            start[a + 1] += start[a];
+        }
+        let mut roles = vec![0u32; start[nant]];
+        let mut fill = start.clone();
+        for (i, c) in cells.iter().enumerate() {
+            for (ant, as_p) in [(c.p as usize, 1u32), (c.q as usize, 0)] {
+                roles[fill[ant]] = ((i as u32) << 1) | as_p;
+                fill[ant] += 1;
+            }
+        }
+        AntennaIndex { start, roles }
+    }
+
+    /// Antenna `a`'s cells as `(index in cells, as p)`.
+    fn of(&self, a: usize) -> impl Iterator<Item = (usize, bool)> + '_ {
+        self.roles[self.start[a]..self.start[a + 1]]
+            .iter()
+            .map(|&r| ((r >> 1) as usize, r & 1 == 1))
+    }
+}
+
 /// [`accumulate_cells`] with the antennas in parallel: each gain's sums
 /// take its cells (as `p`, then as `q` when both are it) in the sweep's
 /// order, so every sum is added in the serial order and is bit for bit the
 /// serial one; each cell's residual is computed once per antenna it holds.
+/// `index` is the [`AntennaIndex`] of `cells` over `states.len()` antennas.
 fn accumulate_by_antenna(
     problem: &Problem,
     kind: Kind,
     cells: &[CellRef],
+    index: &AntennaIndex,
     states: &mut [GainState],
     par: bool,
 ) {
-    let nant = states.len();
-    let mut start = vec![0usize; nant + 1];
-    for c in cells {
-        start[c.p as usize + 1] += 1;
-        start[c.q as usize + 1] += 1;
-    }
-    for a in 0..nant {
-        start[a + 1] += start[a];
-    }
-    // (cell index, as p) per antenna, in cell order.
-    let mut roles = vec![(0u32, false); start[nant]];
-    let mut fill = start.clone();
-    for (i, c) in cells.iter().enumerate() {
-        for (ant, as_p) in [(c.p as usize, true), (c.q as usize, false)] {
-            roles[fill[ant]] = (i as u32, as_p);
-            fill[ant] += 1;
-        }
-    }
+    debug_assert_eq!(index.start.len(), states.len() + 1);
     let gains: Vec<[C64; 2]> = states.iter().map(|s| s.gain).collect();
     states.par_iter_mut().enumerate().for_each(|(a, state)| {
         if par {
-            for &(i, as_p) in &roles[start[a]..start[a + 1]] {
-                let c = &cells[i as usize];
+            for (i, as_p) in index.of(a) {
+                let c = &cells[i];
                 let (gp, gq) = (gains[c.p as usize], gains[c.q as usize]);
                 let pc = par_cell(problem, kind, c.cell, &gp, &gq);
                 par_side(kind, &pc, as_p, &gp, &gq, state);
             }
             return;
         }
-        for &(i, as_p) in &roles[start[a]..start[a + 1]] {
-            let c = &cells[i as usize];
+        for (i, as_p) in index.of(a) {
+            let c = &cells[i];
             let (p, q, cell) = (c.p as usize, c.q as usize, c.cell);
             let w: [f64; 4] = std::array::from_fn(|k| f64::from(problem.weights[4 * cell + k]));
             let data = jones::from_f32(&problem.data[8 * cell..8 * cell + 8]);
@@ -942,6 +978,7 @@ fn run_interval(
     problem: &Problem,
     kind: Kind,
     cells: &[CellRef],
+    index: Option<&AntennaIndex>,
     stop2: f64,
     states: &mut [GainState],
     snapshots: &mut [Snapshot],
@@ -955,7 +992,7 @@ fn run_interval(
     };
     for j in 0..n {
         let loop_idx = k0 + j;
-        accumulate(problem, kind, cells, states, bounded);
+        accumulate(problem, kind, cells, index, states, bounded);
         match step_states(states, kind, loop_idx, stop2) {
             Ok(counts) => record.counts.push(counts),
             Err(error) => {
@@ -1043,6 +1080,11 @@ fn solve_traced(
         &mut states,
         width,
     );
+    // Each large interval's antenna index, once for all its iterations (#486).
+    let index: Vec<Option<AntennaIndex>> = cells
+        .par_iter()
+        .map(|c| by_antenna(c.len()).then(|| AntennaIndex::new(c, width)))
+        .collect();
     // init_flags leaves gains without data hard-flagged; the phase kernel's
     // parameter flags start from them too (update_param_flags runs on every
     // iteration before they are read).
@@ -1063,6 +1105,7 @@ fn solve_traced(
                     problem,
                     kind,
                     &cells[interval],
+                    index[interval].as_ref(),
                     stop2,
                     chunk,
                     snaps,
@@ -1542,6 +1585,76 @@ mod tests {
         }
     }
 
+    /// Issue #486: the antenna index built once per interval lists each
+    /// antenna's cells once per role, in cell order, as `p` before as `q`
+    /// for a cell with `p == q`; antennas without cells have none.
+    #[test]
+    fn antenna_index_lists_each_role_in_cell_order() {
+        let pairs = [(0u32, 1u32), (2, 2), (1, 3), (0, 2), (3, 3), (1, 1), (0, 3)];
+        let cells: Vec<CellRef> = pairs
+            .iter()
+            .enumerate()
+            .map(|(i, &(p, q))| CellRef { cell: 10 * i, p, q })
+            .collect();
+        let nant = 6;
+        let index = AntennaIndex::new(&cells, nant);
+        for a in 0..nant {
+            let mut want = Vec::new();
+            for (i, c) in cells.iter().enumerate() {
+                if c.p as usize == a {
+                    want.push((i, true));
+                }
+                if c.q as usize == a {
+                    want.push((i, false));
+                }
+            }
+            assert_eq!(index.of(a).collect::<Vec<_>>(), want, "antenna {a}");
+        }
+        assert_eq!(index.of(4).count() + index.of(5).count(), 0);
+        assert_eq!(index.roles.len(), 2 * cells.len());
+    }
+
+    /// Issue #486: solve builds the index for exactly the intervals that
+    /// sum their antennas in parallel, and the solution with it (several
+    /// threads) is the serial sweep's bit for bit on an interval with
+    /// autocorrelation cells (`p == q`, as `p` then as `q`).
+    #[test]
+    fn prebuilt_index_solve_is_the_serial_one_with_autocorrelations() {
+        let mut s = sim(9, 2, 2048, 0.5, true);
+        // Every first baseline of a time becomes antenna 4's autocorrelation.
+        let per_time = s.nrow / s.ntime;
+        for t in 0..s.ntime {
+            s.a1[t * per_time] = 4;
+            s.a2[t * per_time] = 4;
+        }
+        assert!(per_time * s.nchan >= PARALLEL_CELLS);
+        for kind in [Kind::DiagComplex, Kind::Phase] {
+            let mut runs = Vec::new();
+            for threads in [1, 3] {
+                let pool = rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap();
+                let built = pool.install(|| {
+                    let p = problem(&s);
+                    let mut states = vec![FRESH; p.ntime_bins * p.nfreq_bins * p.nant];
+                    let flags = crate::solve::data_flags(&p);
+                    let cells = interval_cells(&p, &flags, &mut states, p.nant);
+                    cells.iter().filter(|c| by_antenna(c.len())).count()
+                });
+                assert_eq!(built, if threads > 1 { s.ntime } else { 0 });
+                let sol = pool.install(|| solve(&problem(&s), &Settings::new(kind)).unwrap());
+                let bits: Vec<u64> = sol
+                    .gains
+                    .iter()
+                    .flat_map(|g| [g[0].re, g[0].im, g[1].re, g[1].im].map(f64::to_bits))
+                    .collect();
+                runs.push((bits, sol.iterations, sol.flags.clone()));
+            }
+            assert_eq!(runs[0], runs[1], "{kind:?}");
+        }
+    }
+
     fn sum_bits(states: &[GainState]) -> Vec<u64> {
         states
             .iter()
@@ -1630,7 +1743,10 @@ mod tests {
                                 .num_threads(4)
                                 .build()
                                 .unwrap()
-                                .install(|| accumulate_by_antenna(p, kind, &cells[t], chunk, par));
+                                .install(|| {
+                                    let index = AntennaIndex::new(&cells[t], p.nant);
+                                    accumulate_by_antenna(p, kind, &cells[t], &index, chunk, par)
+                                });
                             assert_eq!(sum_bits(chunk), want, "{kind:?} antennas, {par}");
                         }
                     }
