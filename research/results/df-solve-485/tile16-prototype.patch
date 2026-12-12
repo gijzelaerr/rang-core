@@ -1,0 +1,351 @@
+diff --git a/core/src/cal/leakage.rs b/core/src/cal/leakage.rs
+index 59fd8e4c..c6b06c75 100644
+--- a/core/src/cal/leakage.rs
++++ b/core/src/cal/leakage.rs
+@@ -272,6 +272,8 @@ struct ChanOut {
+     gauge: i64,
+ }
+ 
++/// The pre-tiling per-channel solve, kept as the tests' reference.
++#[cfg(test)]
+ fn solve_channel(
+     p: &Problem,
+     s: &Settings,
+@@ -411,6 +413,206 @@ fn solve_channel(
+     out
+ }
+ 
++/// Channels per task in `solve_tile` (issue #485).
++const TILE: usize = 16;
++
++/// One channel's state in a tile: the antennas kept by `minblperant`, the
++/// gauge antenna, the free-parameter index and the normal equations.
++struct TileChan {
++    used: Vec<bool>,
++    gauge: i64,
++    index: Vec<usize>,
++    n: usize,
++    nm: Vec<f64>,
++    rhs: Vec<f64>,
++    yy: f64,
++    neq: u64,
++}
++
++/// `solve_channel` for the channels `c0..c0 + width` at once: every pass
++/// over the rows reads a row's cells of all the tile's channels together
++/// (adjacent in memory) instead of one cell per row per channel. Each
++/// channel keeps its own normal equations, filled in row order with the
++/// same expressions as `solve_channel`, so every channel's sums, and so its
++/// solution, have the same bits.
++fn solve_tile(
++    p: &Problem,
++    s: &Settings,
++    rows: &[usize],
++    c0: usize,
++    width: usize,
++    inverse_diag: DiagFn,
++) -> Vec<ChanOut> {
++    let na = p.nant;
++    let nchan = p.nchan;
++    let usable = |r: usize, chan: usize, h: usize| -> bool {
++        let cell = r * nchan + chan;
++        let k = 1 + h;
++        p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0
++    };
++    // minblperant, iterated for all channels together; a channel whose set
++    // no longer changes stays as it is (a further pass changes nothing).
++    let mut used = vec![vec![true; na]; width];
++    let mut open = vec![true; width];
++    while open.iter().any(|&o| o) {
++        let mut count = vec![vec![0usize; na]; width];
++        for &r in rows {
++            let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
++            for ci in 0..width {
++                let u = &used[ci];
++                if open[ci] && u[a] && u[b] && (usable(r, c0 + ci, 0) || usable(r, c0 + ci, 1)) {
++                    count[ci][a] += 1;
++                    count[ci][b] += 1;
++                }
++            }
++        }
++        for ci in 0..width {
++            if !open[ci] {
++                continue;
++            }
++            let mut changed = false;
++            for a in 0..na {
++                if used[ci][a] && count[ci][a] < s.minblperant.max(1) {
++                    used[ci][a] = false;
++                    changed = true;
++                }
++            }
++            open[ci] = changed;
++        }
++    }
++    let mut chans: Vec<TileChan> = used
++        .into_iter()
++        .map(|used| {
++            let gauge: i64 = if s.gauge {
++                s.refants
++                    .iter()
++                    .copied()
++                    .find(|&r| r < na && used[r])
++                    .map_or(-1, |r| r as i64)
++            } else {
++                -1
++            };
++            let mut index = vec![usize::MAX; 4 * na];
++            let mut n = 0;
++            for a in 0..na {
++                if !used[a] {
++                    continue;
++                }
++                for k in 0..4 {
++                    if gauge == a as i64 && k < 2 {
++                        continue;
++                    }
++                    index[4 * a + k] = n;
++                    n += 1;
++                }
++            }
++            let live = n > 0 && !(s.gauge && gauge < 0);
++            let m = if live { n } else { 0 };
++            TileChan {
++                used,
++                gauge,
++                index,
++                n,
++                nm: vec![0f64; m * m],
++                rhs: vec![0f64; m],
++                yy: 0.0,
++                neq: 0,
++            }
++        })
++        .collect();
++    for &r in rows {
++        let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
++        for (off, ch) in chans.iter_mut().enumerate() {
++            if ch.rhs.is_empty() || !(ch.used[a] && ch.used[b]) {
++                continue;
++            }
++            let chan = c0 + off;
++            let cell = r * nchan + chan;
++            let mxx = c(p.model, 4 * cell);
++            let myy = c(p.model, 4 * cell + 3);
++            let n = ch.n;
++            for h in 0..2 {
++                if !usable(r, chan, h) {
++                    continue;
++                }
++                let k = 1 + h;
++                let v = c(p.data, 4 * cell + k);
++                let m = c(p.model, 4 * cell + k);
++                let y = (v.0 - m.0, v.1 - m.1);
++                let w = f64::from(p.weight[4 * cell + k]);
++                for (coef, rhs_v) in equations(h, a, b, mxx, myy, y) {
++                    ch.neq += 1;
++                    ch.yy += w * rhs_v * rhs_v;
++                    for &(i, ci) in &coef {
++                        let ii = ch.index[i];
++                        if ii == usize::MAX {
++                            continue;
++                        }
++                        ch.rhs[ii] += w * ci * rhs_v;
++                        for &(j, cj) in &coef {
++                            let jj = ch.index[j];
++                            if jj != usize::MAX {
++                                ch.nm[ii * n + jj] += w * ci * cj;
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++    chans
++        .into_iter()
++        .map(|ch| {
++            let TileChan {
++                used,
++                gauge,
++                index,
++                n,
++                mut nm,
++                rhs,
++                yy,
++                neq,
++            } = ch;
++            let mut out = ChanOut {
++                d: vec![[0.0; 4]; na],
++                ok: vec![false; na],
++                var: vec![[0.0; 4]; na],
++                chi2: 0.0,
++                neq: 0,
++                npar: n as u64,
++                gauge,
++            };
++            if rhs.is_empty() {
++                return out;
++            }
++            out.neq = neq;
++            let rhs0 = rhs.clone();
++            if !cholesky(&mut nm, n) {
++                return out;
++            }
++            let mut x = rhs;
++            cholesky_solve(&nm, n, &mut x);
++            let xb: f64 = x.iter().zip(&rhs0).map(|(a, b)| a * b).sum();
++            out.chi2 = (yy - xb).max(0.0);
++            let diag = inverse_diag(&nm, n);
++            for a in 0..na {
++                if !used[a] {
++                    continue;
++                }
++                out.ok[a] = true;
++                for k in 0..4 {
++                    let i = index[4 * a + k];
++                    if i != usize::MAX {
++                        out.d[a][k] = x[i];
++                        out.var[a][k] = diag[i];
++                    }
++                }
++            }
++            out
++        })
++        .collect()
++}
++
+ /// Solve Df per interval and channel.
+ pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
+     solve_with(p, s, inverse_diagonal)
+@@ -425,10 +627,19 @@ fn solve_with(p: &Problem, s: &Settings, inverse_diag: DiagFn) -> Result<Solutio
+             rows[p.time_bin[r] as usize].push(r);
+         }
+     }
+-    let jobs: Vec<(usize, usize)> = (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
++    let tiles = nc.div_ceil(TILE);
++    let jobs: Vec<(usize, usize)> = (0..nt)
++        .flat_map(|t| (0..tiles).map(move |k| (t, k)))
++        .collect();
+     let outs: Vec<ChanOut> = jobs
+         .par_iter()
+-        .map(|&(t, c)| solve_channel(p, s, &rows[t], c, inverse_diag))
++        .map(|&(t, k)| {
++            let c0 = k * TILE;
++            solve_tile(p, s, &rows[t], c0, TILE.min(nc - c0), inverse_diag)
++        })
++        .collect::<Vec<_>>()
++        .into_iter()
++        .flatten()
+         .collect();
+     let mut sol = Solution {
+         d: vec![0.0; nt * nc * na * 4],
+@@ -675,6 +886,99 @@ mod tests {
+         worst
+     }
+ 
++    /// The pre-#485 solve: one `solve_channel` per (interval, channel).
++    fn solve_reference(p: &Problem, s: &Settings, inverse_diag: DiagFn) -> Solution {
++        check(p).unwrap();
++        let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
++        let mut rows = vec![Vec::new(); nt];
++        for r in 0..p.nrow {
++            if p.flag_row[r] == 0 && p.antenna1[r] != p.antenna2[r] {
++                rows[p.time_bin[r] as usize].push(r);
++            }
++        }
++        let mut sol = Solution {
++            d: vec![0.0; nt * nc * na * 4],
++            flag: vec![true; nt * nc * na * 2],
++            var_re: vec![0.0; nt * nc * na * 2],
++            var_im: vec![0.0; nt * nc * na * 2],
++            chi2: vec![0.0; nt * nc],
++            neq: vec![0; nt * nc],
++            npar: vec![0; nt * nc],
++            gauge_antenna: vec![-1; nt * nc],
++        };
++        for t in 0..nt {
++            for c in 0..nc {
++                let o = solve_channel(p, s, &rows[t], c, inverse_diag);
++                let j = t * nc + c;
++                sol.chi2[j] = o.chi2;
++                sol.neq[j] = o.neq;
++                sol.npar[j] = o.npar;
++                sol.gauge_antenna[j] = o.gauge;
++                for a in 0..na {
++                    let base = j * na + a;
++                    for h in 0..2 {
++                        sol.d[4 * base + 2 * h] = o.d[a][2 * h];
++                        sol.d[4 * base + 2 * h + 1] = o.d[a][2 * h + 1];
++                        sol.flag[2 * base + h] = !o.ok[a];
++                        sol.var_re[2 * base + h] = o.var[a][2 * h];
++                        sol.var_im[2 * base + h] = o.var[a][2 * h + 1];
++                    }
++                }
++            }
++        }
++        sol
++    }
++
++    #[test]
++    fn tiled_solve_has_the_per_channel_bits() {
++        // 37 channels (two full tiles and a partial one), two intervals,
++        // random weights, 30 % of cells flagged and one antenna starved per
++        // channel parity, so minblperant drops antennas in some channels.
++        let (na, nc) = (12, 37);
++        let mut s = sim(na, nc, 2, 0.3, 4851);
++        let nrow = s.a1.len();
++        s.tb = (0..nrow).map(|r| (2 * r / nrow) as u32).collect();
++        let mut rng = Lcg(17);
++        for (w, f) in s.weight.iter_mut().zip(&mut s.flag) {
++            *w = (1.0 + rng.next()) as f32;
++            if rng.next() > 0.2 {
++                *f = 1;
++            }
++        }
++        for r in 0..nrow {
++            let (p, q) = (s.a1[r] as usize, s.a2[r] as usize);
++            if p == 3 || q == 3 {
++                for c in (0..nc).step_by(2) {
++                    for k in 0..4 {
++                        s.flag[4 * (r * nc + c) + k] = 1;
++                    }
++                }
++            }
++        }
++        let mut pr = problem(&s, na, nc);
++        pr.ntime = 2;
++        for gauge in [true, false] {
++            let st = Settings {
++                minblperant: 5,
++                gauge,
++                refants: &[3, 0],
++            };
++            for diag in [inverse_diagonal as DiagFn, inverse_diagonal_full_solves] {
++                let a = solve_with(&pr, &st, diag).unwrap();
++                let b = solve_reference(&pr, &st, diag);
++                assert_eq!(a.d, b.d);
++                assert_eq!(a.flag, b.flag);
++                assert_eq!(a.var_re, b.var_re);
++                assert_eq!(a.var_im, b.var_im);
++                assert_eq!(a.chi2, b.chi2);
++                assert_eq!(a.neq, b.neq);
++                assert_eq!(a.npar, b.npar);
++                assert_eq!(a.gauge_antenna, b.gauge_antenna);
++                assert!(a.flag.iter().any(|&f| f) && a.flag.iter().any(|&f| !f));
++            }
++        }
++    }
++
+     #[test]
+     fn inverse_diagonal_is_the_full_solves_one_on_random_spd_matrices() {
+         let mut rng = Lcg(485);
+@@ -723,7 +1027,7 @@ mod tests {
+             refants: &[0],
+         };
+         let new = solve(&problem(&s, na, nc), &st).unwrap();
+-        let old = solve_with(&problem(&s, na, nc), &st, inverse_diagonal_full_solves).unwrap();
++        let old = solve_reference(&problem(&s, na, nc), &st, inverse_diagonal_full_solves);
+         assert!(new.npar.iter().all(|&n| n == 254));
+         assert_eq!(new.d, old.d);
+         assert_eq!(new.flag, old.flag);
