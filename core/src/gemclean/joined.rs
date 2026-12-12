@@ -418,6 +418,27 @@ pub fn run_joined_spilling<M: Measurement>(
     .expand()
 }
 
+/// [`run_joined_spilling`] with the images in the form they are held in
+/// (research/iquv-mem2.md), for a caller that keeps them compact: expanding
+/// every entry's dirty, model and residual image to `f64` at once put them
+/// all beside the measurements at the end of the run (issue #506). The same
+/// values, bit for bit.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn run_joined_spilling_compact<M: Measurement>(
+    entries: &[(&M, &Beam)],
+    npol: usize,
+    weights: &[f64],
+    norm: f64,
+    fit: Option<&PolynomialFit>,
+    settings: &Settings,
+    masking: Option<&super::mask::Masking>,
+    spill: Option<&std::path::Path>,
+) -> Result<JoinedCompact, String> {
+    joined(
+        entries, npol, weights, norm, fit, settings, masking, spill, true,
+    )
+}
+
 /// [`run_joined_spilling`] that leaves the dirty images in the file `spill`
 /// (the outcome's `dirty` is empty), for the caller to read with
 /// [`spill_read`] once it has dropped the measurements and beams

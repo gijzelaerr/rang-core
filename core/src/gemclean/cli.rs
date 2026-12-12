@@ -23,7 +23,7 @@ use crate::clean_certified::{Complex, Measurement, misfit_floor};
 use crate::gemclean::fits::{self, Card, Value, card};
 use crate::gemclean::input::{self, Selection};
 use crate::gemclean::joined::{
-    run_joined, run_joined_masked, run_joined_spill_kept, run_joined_spilling, spill_read,
+    run_joined, run_joined_masked, run_joined_spill_kept, run_joined_spilling_compact, spill_read,
 };
 use crate::gemclean::json::{arr, num, obj, opt, text};
 use crate::gemclean::kernels::{self, Level};
@@ -4146,7 +4146,7 @@ fn deconvolve_pols<T: Real + Send + Sync>(
                 let j = j?;
                 (j.integrated, j.auto, (j.dirty, j.model, j.residual))
             } else {
-                let j = run_joined_spilling(
+                let j = run_joined_spilling_compact(
                     &pairs,
                     gpol,
                     &w,
@@ -4156,13 +4156,18 @@ fn deconvolve_pols<T: Real + Send + Sync>(
                     masking,
                     Some(&spill),
                 )?;
-                let compact = |v: Vec<Vec<f64>>| -> Vec<Image> {
-                    v.into_iter().map(Image::compact).collect()
+                // One image widened at a time, then compacted as before
+                // (the same forms and values): widening them all at once
+                // set the run's peak (issue #506).
+                let compact = |v: Vec<Image>| -> Result<Vec<Image>, String> {
+                    v.into_iter()
+                        .map(|i| Ok(Image::compact(i.into_vec()?)))
+                        .collect()
                 };
                 (
                     j.integrated,
                     j.auto,
-                    (compact(j.dirty), compact(j.model), compact(j.residual)),
+                    (compact(j.dirty)?, compact(j.model)?, compact(j.residual)?),
                 )
             };
             if let Some(f) = &fit {
