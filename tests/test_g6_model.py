@@ -4,6 +4,7 @@ write-back, with the predictor the gemclean binary uses. The MS and the
 model image are written inside the test."""
 
 import importlib.util
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -114,3 +115,85 @@ def test_channel_range_and_centre_refusal(tmp_path):
     write_fits(tmp_path / "far-model.fits", image, 2.0 / 3600, (0.5, -0.5))
     with pytest.raises(ValueError, match="phase centre"):
         core_model.write_model_data(ms, tmp_path / "far", 0, stage="test")
+
+
+def _files(ms):
+    return {
+        p.relative_to(ms).as_posix(): p.read_bytes()
+        for p in sorted(ms.rglob("*"))
+        if p.is_file()
+    }
+
+
+@pytest.mark.parametrize("channel_range", [None, (2, 6)])
+def test_whole_chunks_are_written_unread_with_the_same_bytes(
+    tmp_path, monkeypatch, channel_range
+):
+    """Issue #481: a chunk whose every cell is overwritten is not read
+    first; the MS is, file by file, the one the read-first path leaves."""
+    ms = make_ms(tmp_path / "x.ms")
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        # Field 0 on rows 10 to 49: with chunks of 8 rows, [8, 16) and
+        # [48, 56) are partly selected, [16, 48) wholly, the rest not at all.
+        field = np.ones(NROW, np.int32)
+        field[10:50] = 0
+        t.putcol("FIELD_ID", field)
+    n = 32
+    image = np.zeros((n, n))
+    image[n // 2, n // 2], image[n // 2 + 3, n // 2 - 5] = 1.5, 0.25
+    write_fits(tmp_path / "m-model.fits", image, 2.0 / 3600, CENTRE)
+    rng = np.random.default_rng(481)
+    old = (rng.normal(size=(NROW, NCHAN, 4)) + 1j).astype(np.complex64)
+    with core_writeback.WriteBack(ms, stage="test") as w:
+        w.ensure_column("MODEL_DATA")
+        w.write("MODEL_DATA", 0, old)
+    reads = []
+    read = core_writeback.WriteBack.read
+
+    def counted(self, name, start, n, chans=None):
+        if name == "MODEL_DATA":
+            reads.append(int(start))
+        return read(self, name, start, n, chans=chans)
+
+    monkeypatch.setattr(core_writeback.WriteBack, "read", counted)
+    results = {}
+    for arm, read_first in (("before", True), ("after", False)):
+        copy = tmp_path / arm / "x.ms"
+        shutil.copytree(ms, copy)
+        shutil.copytree(f"{ms}.flagversions", f"{copy}.flagversions")
+        reads.clear()
+        s = core_model.write_model_data(
+            copy, tmp_path / "m", 0, channel_range=channel_range, stage="test",
+            chunk_rows=8, _read_first=read_first,
+        )  # fmt: skip
+        assert s["rows_written"] == 40 and not s["added"]
+        results[arm] = (list(reads), model_column(copy), _files(copy))
+    partial = [8, 48]
+    every = [8, 16, 24, 32, 40, 48]
+    assert results["before"][0] == every
+    # A channel without a model image keeps its old cells: every chunk read.
+    assert results["after"][0] == (partial if channel_range is None else every)
+    before, after = results["before"][1], results["after"][1]
+    assert before.tobytes() == after.tobytes()
+    assert np.array_equal(after[:10], old[:10]) and np.array_equal(after[50:], old[50:])
+    assert not np.array_equal(after[10:50], old[10:50])
+    assert results["before"][2].keys() == results["after"][2].keys()
+    for name, data in results["before"][2].items():
+        assert data == results["after"][2][name], name
+
+
+def test_an_added_column_is_unchanged_by_481(tmp_path):
+    """A column added by the call is initialised in one pass either way."""
+    n = 32
+    image = np.zeros((n, n))
+    image[n // 2, n // 2] = 1.0
+    write_fits(tmp_path / "m-model.fits", image, 2.0 / 3600, CENTRE)
+    files = []
+    for arm, read_first in (("before", True), ("after", False)):
+        ms = make_ms(tmp_path / arm / "x.ms")
+        s = core_model.write_model_data(
+            ms, tmp_path / "m", 0, stage="test", chunk_rows=8, _read_first=read_first
+        )
+        assert s["added"]
+        files.append(_files(ms))
+    assert files[0] == files[1]

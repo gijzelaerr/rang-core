@@ -226,10 +226,17 @@ def write_model_data(
     single=False,
     stage="image",
     chunk_rows=None,
+    _read_first=False,
 ):
     """Predict `name`'s model images (`<name>-model.fits`, or
     `<name>-000k-model.fits` with `channels_out` > 1) into `column` of `ms`
-    for gemclean's selection, through `WriteBack`. Returns a summary."""
+    for gemclean's selection, through `WriteBack`. Returns a summary.
+
+    A chunk of an existing column whose every row is selected and whose
+    every channel has a model image is written without being read first
+    (issue #481: each of its cells is overwritten); any other chunk is read,
+    changed and written. `_read_first` reads every chunk, as before #481
+    (the identity test's reference)."""
     ms = Path(ms)
     p = _predictor(
         ms, name, field, data_desc=data_desc, scans=scans, channels_out=channels_out,
@@ -269,11 +276,16 @@ def write_model_data(
             w.ensure_column(column, init=init)
         else:
             w.ensure_column(column, init=None)  # checks type and cell shape
+            whole = len(mapped) == nchan and not _read_first
             for start, n in w.chunks():
                 lo = np.searchsorted(rows, start)
                 if lo == len(rows) or rows[lo] >= start + n:
                     continue
-                values = np.array(w.read(column, start, n), np.complex64)
+                if whole and np.searchsorted(rows, start + n) - lo == n:
+                    # Every cell of the chunk is written: nothing to keep.
+                    values = np.zeros((n, nchan, ncorr), np.complex64)
+                else:
+                    values = np.array(w.read(column, start, n), np.complex64)
                 values, k = fill(values, start, n, blocks)
                 written += k
                 w.write(column, start, values)
