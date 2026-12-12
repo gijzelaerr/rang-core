@@ -565,13 +565,16 @@ fn interpolate_valid(
 
 /// `caltable._resample_freq` (`linear`) or the nearest unflagged channel
 /// (`nearest`): per parameter, the values `(nchan, par, nf)` and flags
-/// `(nchan, par)` at the data channels from the time-interpolated
-/// `(chan_sol, par, nf)` values. GHz abscissae.
+/// `(nchan, par)` at the data channels `fout[c0..c0 + nchan]` (`nchan` as
+/// `oflag` holds) from the time-interpolated `(chan_sol, par, nf)` values.
+/// GHz abscissae; `fout` is the window's whole band, so a channel's value
+/// does not depend on the slice (issue #476).
 #[allow(clippy::too_many_arguments)]
 fn resample_freq(
     t: &Term,
     fin: &[f64],
     fout: &[f64],
+    c0: usize,
     vals: &[f32],
     flags: &[bool],
     nf: usize,
@@ -581,7 +584,7 @@ fn resample_freq(
     oflag: &mut [bool],
 ) {
     let npar = t.npar;
-    let nout = fout.len();
+    let nout = oflag.len() / npar;
     for p in 0..npar {
         good.clear();
         good.extend((0..t.nchan_sol).filter(|&c| !flags[c * npar + p]));
@@ -597,7 +600,9 @@ fn resample_freq(
         for c in 0..nout {
             oflag[c * npar + p] = false;
         }
-        let same = good.len() == nout
+        // Over the whole band, whatever slice is filled, so that a channel
+        // gets the same value in every slice.
+        let same = good.len() == fout.len()
             && good
                 .iter()
                 .zip(fout)
@@ -609,7 +614,7 @@ fn resample_freq(
             y.extend(good.iter().map(|&g| vals[(g * npar + p) * nf + q]));
             if same {
                 for c in 0..nout {
-                    out[(c * npar + p) * nf + q] = y[c];
+                    out[(c * npar + p) * nf + q] = y[c0 + c];
                 }
                 continue;
             }
@@ -636,7 +641,7 @@ fn resample_freq(
             // of casacore 3.7.1): `frac = (x - x1) / (x2 - x1)` in double,
             // `y1 + frac * (y2 - y1)` with the difference in float.
             let (lo_v, hi_v) = (y[0], y[m - 1]);
-            for (c, &x) in fout.iter().enumerate() {
+            for (c, &x) in fout[c0..c0 + nout].iter().enumerate() {
                 let r = if x >= hi {
                     hi_v
                 } else if x <= lo {
@@ -663,9 +668,9 @@ fn resample_freq(
     }
 }
 
-/// The per-receptor values of one term at one (antenna, time) for every
-/// data channel. An antenna without solutions is flagged (values 1), as
-/// `caltable.jones_terms`.
+/// The per-receptor values of one term at one (antenna, time) for the data
+/// channels `fout_ghz[c0..c0 + out.len()]` of the window's band. An antenna
+/// without solutions is flagged (values 1), as `caltable.jones_terms`.
 #[allow(clippy::too_many_arguments)]
 fn fill(
     t: &Term,
@@ -674,6 +679,7 @@ fn fill(
     at: f64,
     fin_ghz: &[f64],
     fout_ghz: &[f64],
+    c0: usize,
     k_ref_ghz: f64,
     out: &mut [Rec],
 ) {
@@ -700,12 +706,12 @@ fn fill(
         &mut tv,
         &mut tf,
     );
-    let nout = fout_ghz.len();
+    let nout = out.len();
     let mut fv = vec![0f32; nout * t.npar * nf];
     let mut ff = vec![false; nout * t.npar];
     let (mut good, mut y) = (Vec::new(), Vec::new());
     resample_freq(
-        t, fin_ghz, fout_ghz, &tv, &tf, nf, &mut good, &mut y, &mut fv, &mut ff,
+        t, fin_ghz, fout_ghz, c0, &tv, &tf, nf, &mut good, &mut y, &mut fv, &mut ff,
     );
     let npar = t.npar;
     for (c, r) in out.iter_mut().enumerate() {
@@ -721,7 +727,7 @@ fn fill(
         let flag = |p: usize| ff[c * npar + p];
         *r = match t.kind {
             Kind::K | Kind::KCross => {
-                let dnu = fout_ghz[c] - k_ref_ghz;
+                let dnu = fout_ghz[c0 + c] - k_ref_ghz;
                 let v: [C; 2] = std::array::from_fn(|p| {
                     let phase = std::f64::consts::TAU * par(p).re * dnu;
                     C::new(phase.cos(), phase.sin())
@@ -774,6 +780,77 @@ pub fn apply(
     Ok(())
 }
 
+/// One term's values for a chunk (issue #476): one row of Recs per
+/// (antenna, time) pair in use, except that an antenna with at most one slot
+/// has a single row for all its times (time interpolation of one slot, or of
+/// none, does not depend on the time), and only the chunk's `nchan` channels
+/// of the window are filled, or one channel for a channel-invariant term (one
+/// solution channel and not K or KCROSS, whose phase is per channel: the
+/// frequency resampling of one channel is that channel's value, or flagged,
+/// on every channel). The Recs are those of the full-band table built per
+/// pair, value for value.
+struct Table {
+    recs: Vec<Rec>,
+    /// The row of each (antenna, time) pair.
+    row: Vec<usize>,
+    /// Recs per row: `nchan`, or 1 for a channel-invariant term.
+    width: usize,
+    /// Rec step per data channel: 1, or 0 for a channel-invariant term.
+    step: usize,
+}
+
+impl Table {
+    fn new(
+        t: &Term,
+        nant: usize,
+        pairs: &[(usize, f64)],
+        fout_ghz: &[f64],
+        first: usize,
+        nchan: usize,
+    ) -> Table {
+        let invariant = t.nchan_sol == 1 && !t.kind.float_param();
+        let (width, step) = if invariant { (1, 0) } else { (nchan, 1) };
+        let one_row = |a: usize| t.slot_start[a + 1] - t.slot_start[a] <= 1;
+        let mut ant_row = vec![usize::MAX; nant];
+        let mut reps: Vec<(usize, f64)> = Vec::new();
+        let row: Vec<usize> = pairs
+            .iter()
+            .map(|&(a, at)| {
+                if one_row(a) && ant_row[a] != usize::MAX {
+                    return ant_row[a];
+                }
+                reps.push((a, at));
+                if one_row(a) {
+                    ant_row[a] = reps.len() - 1;
+                }
+                reps.len() - 1
+            })
+            .collect();
+        let fin_ghz: Vec<f64> = t.sol_freq.iter().map(|f| f / 1e9).collect();
+        let k_ref_ghz = t.k_ref_freq / 1e9;
+        let mut needed = vec![false; nant];
+        for &(a, _) in &reps {
+            needed[a] = true;
+        }
+        let ser: Vec<Vec<f32>> = (0..nant)
+            .into_par_iter()
+            .map(|a| if needed[a] { series(t, a) } else { Vec::new() })
+            .collect();
+        let mut recs = vec![Rec::default(); reps.len() * width];
+        recs.par_chunks_mut(width)
+            .zip(reps.par_iter())
+            .for_each(|(out, &(a, at))| {
+                fill(t, a, &ser[a], at, &fin_ghz, fout_ghz, first, k_ref_ghz, out)
+            });
+        Table {
+            recs,
+            row,
+            width,
+            step,
+        }
+    }
+}
+
 fn run(
     chunk: &Chunk,
     terms: &[Term],
@@ -811,24 +888,14 @@ fn run(
     if direction == Direction::Corrupt {
         order.reverse();
     }
+    if nchan == 0 {
+        return;
+    }
     let fout_ghz: Vec<f64> = chunk.freq.iter().map(|f| f / 1e9).collect();
-    let (nband, first) = (chunk.freq.len(), chunk.first_chan);
-    let tables: Vec<Vec<Rec>> = order
+    let first = chunk.first_chan;
+    let tables: Vec<Table> = order
         .iter()
-        .map(|&i| {
-            let t = &terms[i];
-            let fin_ghz: Vec<f64> = t.sol_freq.iter().map(|f| f / 1e9).collect();
-            let k_ref_ghz = t.k_ref_freq / 1e9;
-            let ser: Vec<Vec<f32>> = (0..nant).into_par_iter().map(|a| series(t, a)).collect();
-            let mut table = vec![Rec::default(); pairs.len() * nband];
-            table
-                .par_chunks_mut(nband.max(1))
-                .zip(pairs.par_iter())
-                .for_each(|(out, &(a, at))| {
-                    fill(t, a, &ser[a], at, &fin_ghz, &fout_ghz, k_ref_ghz, out)
-                });
-            table
-        })
+        .map(|&i| Table::new(&terms[i], nant, &pairs, &fout_ghz, first, nchan))
         .collect();
     let kinds: Vec<Kind> = order.iter().map(|&i| terms[i].kind).collect();
     const POLS: [(usize, usize); 4] = [(0, 0), (0, 1), (1, 0), (1, 1)];
@@ -839,6 +906,12 @@ fn run(
         .for_each(|(r, (od, of))| {
             let p1 = pair[chunk.antenna1[r] as usize * ntime + tindex[r]];
             let p2 = pair[chunk.antenna2[r] as usize * ntime + tindex[r]];
+            // Each term's first Rec of both antennas in this row, and the
+            // step per channel (0 for a channel-invariant term).
+            let at: Vec<(usize, usize, usize)> = tables
+                .iter()
+                .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step))
+                .collect();
             for c in 0..nchan {
                 let cell = r * nchan + c;
                 let mut v: [C; 4] = std::array::from_fn(|k| {
@@ -850,9 +923,12 @@ fn run(
                 let mut f: [bool; 4] = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
                 // Flags, in VisCal (correct) order for both directions, so
                 // that corrupt and correct flag the same cells.
-                let mut flag_term = |table: &[Rec], kind: Kind| {
-                    let gp = table[p1 * nband + first + c];
-                    let gq = table[p2 * nband + first + c];
+                let get = |k: usize| {
+                    let (bp, bq, step) = at[k];
+                    (tables[k].recs[bp + c * step], tables[k].recs[bq + c * step])
+                };
+                let mut flag_term = |k: usize, kind: Kind| {
+                    let (gp, gq) = get(k);
                     if kind == Kind::Df {
                         // `JonesGenLin::flagRight` then `flagLeft`
                         // (`Jones.cc`): a cross hand is flagged by a bad
@@ -867,17 +943,16 @@ fn run(
                     }
                 };
                 if direction == Direction::Correct {
-                    for (table, &kind) in tables.iter().zip(&kinds) {
-                        flag_term(table, kind);
+                    for (k, &kind) in kinds.iter().enumerate() {
+                        flag_term(k, kind);
                     }
                 } else {
-                    for (table, &kind) in tables.iter().zip(&kinds).rev() {
-                        flag_term(table, kind);
+                    for (k, &kind) in kinds.iter().enumerate().rev() {
+                        flag_term(k, kind);
                     }
                 }
-                for (table, &kind) in tables.iter().zip(&kinds) {
-                    let gp = table[p1 * nband + first + c];
-                    let gq = table[p2 * nband + first + c];
+                for (k, &kind) in kinds.iter().enumerate() {
+                    let (gp, gq) = get(k);
                     if kind == Kind::Df {
                         // `JonesGenLin::setMatByOk` after `invert`: when either
                         // leakage of an antenna is bad, both inverted elements
@@ -2388,5 +2463,383 @@ mod tests {
         assert_eq!(out[..2], ser[4..6]);
         assert_eq!(out[2..], ser[2..4]);
         assert_eq!(fl, [false, false]);
+    }
+    /// `run` as it was before issue #476, kept as the reference: one full-band
+    /// table of `pairs x nband` Recs per term, filled for every (antenna,
+    /// time) pair, of which the rows read channels `first..first + nchan`.
+    fn run_full_band(
+        chunk: &Chunk,
+        terms: &[Term],
+        direction: Direction,
+        out_data: &mut [f32],
+        out_flags: &mut [u8],
+    ) {
+        let (nrow, nchan, nant) = (chunk.nrow, chunk.nchan, chunk.nant);
+        // Unique row times (exact), and the (antenna, time) pairs in use.
+        let mut times: Vec<f64> = chunk.time.to_vec();
+        times.sort_by(|a, b| a.total_cmp(b));
+        times.dedup();
+        let ntime = times.len();
+        let tindex: Vec<usize> = chunk
+            .time
+            .iter()
+            .map(|t| times.partition_point(|x| x < t))
+            .collect();
+        let mut used = vec![false; nant * ntime];
+        for r in 0..nrow {
+            used[chunk.antenna1[r] as usize * ntime + tindex[r]] = true;
+            used[chunk.antenna2[r] as usize * ntime + tindex[r]] = true;
+        }
+        let mut pair = vec![usize::MAX; nant * ntime];
+        let mut pairs = Vec::new();
+        for (k, &u) in used.iter().enumerate() {
+            if u {
+                pair[k] = pairs.len();
+                pairs.push((k / ntime, times[k % ntime]));
+            }
+        }
+        // Terms in VisCal order (stable for equal keys).
+        let mut order: Vec<usize> = (0..terms.len()).collect();
+        order.sort_by_key(|&i| terms[i].kind.type_key());
+        if direction == Direction::Corrupt {
+            order.reverse();
+        }
+        let fout_ghz: Vec<f64> = chunk.freq.iter().map(|f| f / 1e9).collect();
+        let (nband, first) = (chunk.freq.len(), chunk.first_chan);
+        let tables: Vec<Vec<Rec>> = order
+            .iter()
+            .map(|&i| {
+                let t = &terms[i];
+                let fin_ghz: Vec<f64> = t.sol_freq.iter().map(|f| f / 1e9).collect();
+                let k_ref_ghz = t.k_ref_freq / 1e9;
+                let ser: Vec<Vec<f32>> = (0..nant).into_par_iter().map(|a| series(t, a)).collect();
+                let mut table = vec![Rec::default(); pairs.len() * nband];
+                table
+                    .par_chunks_mut(nband.max(1))
+                    .zip(pairs.par_iter())
+                    .for_each(|(out, &(a, at))| {
+                        fill(t, a, &ser[a], at, &fin_ghz, &fout_ghz, 0, k_ref_ghz, out)
+                    });
+                table
+            })
+            .collect();
+        let kinds: Vec<Kind> = order.iter().map(|&i| terms[i].kind).collect();
+        const POLS: [(usize, usize); 4] = [(0, 0), (0, 1), (1, 0), (1, 1)];
+        out_data
+            .par_chunks_mut(8 * nchan.max(1))
+            .zip(out_flags.par_chunks_mut(4 * nchan.max(1)))
+            .enumerate()
+            .for_each(|(r, (od, of))| {
+                let p1 = pair[chunk.antenna1[r] as usize * ntime + tindex[r]];
+                let p2 = pair[chunk.antenna2[r] as usize * ntime + tindex[r]];
+                for c in 0..nchan {
+                    let cell = r * nchan + c;
+                    let mut v: [C; 4] = std::array::from_fn(|k| {
+                        C::new(
+                            f64::from(chunk.data[8 * cell + 2 * k]),
+                            f64::from(chunk.data[8 * cell + 2 * k + 1]),
+                        )
+                    });
+                    let mut f: [bool; 4] = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
+                    // Flags, in VisCal (correct) order for both directions, so
+                    // that corrupt and correct flag the same cells.
+                    let mut flag_term = |table: &[Rec], kind: Kind| {
+                        let gp = table[p1 * nband + first + c];
+                        let gq = table[p2 * nband + first + c];
+                        if kind == Kind::Df {
+                            // `JonesGenLin::flagRight` then `flagLeft`
+                            // (`Jones.cc`): a cross hand is flagged by a bad
+                            // leakage it uses or by a flagged parallel hand,
+                            // input flags included; Df never flags XX or YY.
+                            f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
+                            f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
+                        } else {
+                            for (k, &(a, b)) in POLS.iter().enumerate() {
+                                f[k] |= gp.f[a] || gq.f[b];
+                            }
+                        }
+                    };
+                    if direction == Direction::Correct {
+                        for (table, &kind) in tables.iter().zip(&kinds) {
+                            flag_term(table, kind);
+                        }
+                    } else {
+                        for (table, &kind) in tables.iter().zip(&kinds).rev() {
+                            flag_term(table, kind);
+                        }
+                    }
+                    for (table, &kind) in tables.iter().zip(&kinds) {
+                        let gp = table[p1 * nband + first + c];
+                        let gq = table[p2 * nband + first + c];
+                        if kind == Kind::Df {
+                            // `JonesGenLin::setMatByOk` after `invert`: when either
+                            // leakage of an antenna is bad, both inverted elements
+                            // become 1, which is d = -1 in this formula.
+                            let leak = |r: &Rec| {
+                                if r.f[0] || r.f[1] {
+                                    [C::new(-1.0, 0.0); 2]
+                                } else {
+                                    r.v
+                                }
+                            };
+                            let (dp, dq) = (leak(&gp), leak(&gq));
+                            let (xx, yy) = (v[0], v[3]);
+                            let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
+                            let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
+                            if direction == Direction::Correct {
+                                v[1] = v[1].sub(dxy);
+                                v[2] = v[2].sub(dyx);
+                            } else {
+                                v[1] = v[1].add(dxy);
+                                v[2] = v[2].add(dyx);
+                            }
+                            continue;
+                        }
+                        for (k, &(a, b)) in POLS.iter().enumerate() {
+                            // `JonesDiag::setMatByOk`: a bad receptor is 1 on its
+                            // own side only; the other side is still applied, as
+                            // CASA writes it (task C4b, research/c4b-apply-ms.md).
+                            if gp.f[a] && gq.f[b] {
+                                continue;
+                            }
+                            let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
+                            let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
+                            let g = ga.mul(gb.conj());
+                            v[k] = match direction {
+                                Direction::Correct => v[k].div(g),
+                                Direction::Corrupt => v[k].mul(g),
+                            };
+                        }
+                    }
+                    for k in 0..4 {
+                        od[8 * c + 2 * k] = v[k].re as f32;
+                        od[8 * c + 2 * k + 1] = v[k].im as f32;
+                        of[4 * c + k] = u8::from(f[k]);
+                    }
+                }
+            });
+    }
+
+    fn reference(c: &Chunk, terms: &[Term], dir: Direction, threads: usize) -> (Vec<f32>, Vec<u8>) {
+        let mut od = vec![0f32; c.data.len()];
+        let mut of = vec![0u8; c.flags.len()];
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        pool.install(|| run_full_band(c, terms, dir, &mut od, &mut of));
+        (od, of)
+    }
+
+    /// A term with `slots[a]` slots for antenna `a` at irregular times inside
+    /// and around the data's, about one element in eight flagged, and all of
+    /// antenna 1's when `flag_ant_1`.
+    fn uneven_term(
+        rng: &mut Rng,
+        kind: Kind,
+        slots: &[usize; NANT],
+        nchan_sol: usize,
+        flagged: bool,
+        flag_ant_1: bool,
+    ) -> Owned {
+        let npar = kind.npar();
+        let nf = if kind.float_param() { 1 } else { 2 };
+        let (mut params, mut flags, mut slot_time) = (Vec::new(), Vec::new(), Vec::new());
+        let mut slot_start = vec![0];
+        for (a, &n) in slots.iter().enumerate() {
+            let mut t = 90.0 + 10.0 * rng.next();
+            for _ in 0..n {
+                slot_time.push(t);
+                t += 200.0 / n as f64 * (0.6 + 0.3 * rng.next().abs());
+                for _ in 0..nchan_sol * npar {
+                    if nf == 1 {
+                        params.push((5.0 * rng.next()) as f32);
+                    } else {
+                        let amp = 1.0 + 0.3 * rng.next();
+                        let ph = 3.1 * rng.next();
+                        params.push((amp * ph.cos()) as f32);
+                        params.push((amp * ph.sin()) as f32);
+                    }
+                    let f = flagged && (rng.next() > 0.75 || (flag_ant_1 && a == 1));
+                    flags.push(u8::from(f));
+                }
+            }
+            slot_start.push(slot_start[a] + n);
+        }
+        Owned {
+            kind,
+            time_interp: Interp::Linear,
+            freq_interp: Interp::Linear,
+            slot_start,
+            slot_time,
+            nchan_sol,
+            params,
+            flags,
+            sol_freq: freqs(nchan_sol),
+        }
+    }
+
+    /// Rows of every baseline of the antennas in `ants` at `NTIME` times, the
+    /// data and flags of `nchan` channels.
+    fn rows(rng: &mut Rng, ants: &[u32], nchan: usize) -> Vis {
+        let (mut time, mut a1, mut a2) = (Vec::new(), Vec::new(), Vec::new());
+        for t in 0..NTIME {
+            for (i, &p) in ants.iter().enumerate() {
+                for &q in &ants[i + 1..] {
+                    // Two baselines miss a time each, so that some (antenna,
+                    // time) pairs come from one row only.
+                    if (t == 3 && p == 0 && q == 2) || (t == 7 && q == 5) {
+                        continue;
+                    }
+                    time.push(100.0 + 8.0 * t as f64 + 4.0);
+                    a1.push(p);
+                    a2.push(q);
+                }
+            }
+        }
+        let n = time.len() * nchan;
+        Vis {
+            data: (0..8 * n).map(|_| (10.0 * rng.next()) as f32).collect(),
+            flags: (0..4 * n).map(|_| u8::from(rng.next() > 0.9)).collect(),
+            time,
+            a1,
+            a2,
+            freq: freqs(NCHAN),
+        }
+    }
+
+    /// Issue #476: the tables of one row per (antenna, time) or per
+    /// single-slot antenna, one Rec for a channel-invariant term and the
+    /// chunk's channels only, against the full-band tables, bit for bit, at
+    /// 1, 2 and 8 threads, both directions, every interpolation, the whole
+    /// band and channel windows of it.
+    #[test]
+    fn compact_tables_equal_full_band_tables_bit_for_bit() {
+        let mut rng = Rng(20261212);
+        const MIXED: [usize; NANT] = [0, 1, 5, 1, 3, 2];
+        const ONE: [usize; NANT] = [1; NANT];
+        const MANY: [usize; NANT] = [4, 4, 4, 4, 4, 4];
+        // Each set is applied as one chain.
+        let sets: Vec<Vec<Owned>> = vec![
+            // Channel-invariant G and T (one solution channel), slot counts 0,
+            // 1 and many per antenna; K on one channel is not invariant.
+            vec![
+                uneven_term(&mut rng, Kind::G, &MIXED, 1, true, false),
+                uneven_term(&mut rng, Kind::T, &MIXED, 1, true, false),
+                uneven_term(&mut rng, Kind::K, &MIXED, 1, false, false),
+            ],
+            // Every antenna one slot: invariant in time and in channel.
+            vec![
+                uneven_term(&mut rng, Kind::G, &ONE, 1, true, true),
+                uneven_term(&mut rng, Kind::T, &ONE, 1, false, false),
+                uneven_term(&mut rng, Kind::K, &ONE, 1, true, false),
+                uneven_term(&mut rng, Kind::KCross, &ONE, 1, false, false),
+            ],
+            // Per-channel terms on the data's channels without flags (the
+            // copy branch of the frequency resampling) and with them.
+            vec![
+                uneven_term(&mut rng, Kind::B, &ONE, NCHAN, false, false),
+                uneven_term(&mut rng, Kind::Df, &ONE, NCHAN, true, false),
+                uneven_term(&mut rng, Kind::Xf, &ONE, NCHAN, true, false),
+                uneven_term(&mut rng, Kind::G, &MANY, 1, false, false),
+            ],
+            // Per-channel terms on other channels than the data's, and a G
+            // and a T of a few channels (not invariant).
+            vec![
+                uneven_term(&mut rng, Kind::B, &MIXED, 16, true, true),
+                uneven_term(&mut rng, Kind::G, &MANY, 4, true, false),
+                uneven_term(&mut rng, Kind::T, &MIXED, 3, true, false),
+                uneven_term(&mut rng, Kind::Xf, &MIXED, 24, true, false),
+                uneven_term(&mut rng, Kind::Df, &MIXED, NCHAN, false, false),
+                uneven_term(&mut rng, Kind::KCross, &MIXED, 1, true, false),
+            ],
+        ];
+        // (first channel, channels): the whole band, windows inside it and
+        // at both ends, one channel.
+        let windows = [(0, NCHAN), (5, 11), (0, 7), (NCHAN - 9, 9), (40, 1)];
+        // Every antenna, and antenna 3 in no row.
+        let arrays: [&[u32]; 2] = [&[0, 1, 2, 3, 4, 5], &[0, 1, 2, 4, 5]];
+        let interps = [
+            (Interp::Linear, Interp::Linear),
+            (Interp::Nearest, Interp::Nearest),
+            (Interp::LinearValid, Interp::Nearest),
+            (Interp::NearestValid, Interp::Linear),
+        ];
+        let mut sets = sets;
+        for (first, nchan) in windows {
+            for ants in arrays {
+                let v = rows(&mut rng, ants, nchan);
+                let chunk = Chunk {
+                    nrow: v.time.len(),
+                    nchan,
+                    nant: NANT,
+                    data: &v.data,
+                    flags: &v.flags,
+                    time: &v.time,
+                    antenna1: &v.a1,
+                    antenna2: &v.a2,
+                    freq: &v.freq,
+                    first_chan: first,
+                };
+                for set in sets.iter_mut() {
+                    for (time_interp, freq_interp) in interps {
+                        for o in set.iter_mut() {
+                            o.time_interp = time_interp;
+                            o.freq_interp = freq_interp;
+                        }
+                        let terms: Vec<Term> = set.iter().map(Owned::term).collect();
+                        for dir in [Direction::Correct, Direction::Corrupt] {
+                            let (rd, rf) = reference(&chunk, &terms, dir, 1);
+                            for threads in [1, 2, 8] {
+                                let mut od = vec![0f32; v.data.len()];
+                                let mut of = vec![0u8; v.flags.len()];
+                                apply(&chunk, &terms, dir, threads, &mut od, &mut of).unwrap();
+                                assert!(
+                                    same_bits(&od, &rd),
+                                    "data: window {first}+{nchan}, {} antennas, \
+                                     {time_interp:?}/{freq_interp:?}, {dir:?}, {threads} threads",
+                                    ants.len()
+                                );
+                                assert_eq!(of, rf);
+                                let (d, f) = reference(&chunk, &terms, dir, threads);
+                                assert!(same_bits(&d, &rd));
+                                assert_eq!(f, rf);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Issue #476: what the compact tables hold. A channel-invariant term has
+    /// one Rec per row, an antenna with one slot or none one row for all its
+    /// times, and a per-channel term the chunk's channels only.
+    #[test]
+    fn compact_table_sizes() {
+        let mut rng = Rng(476);
+        const SLOTS: [usize; NANT] = [0, 1, 5, 1, 3, 2];
+        let pairs: Vec<(usize, f64)> = (0..NANT)
+            .flat_map(|a| (0..NTIME).map(move |t| (a, 104.0 + 8.0 * t as f64)))
+            .collect();
+        let fout: Vec<f64> = freqs(NCHAN).iter().map(|f| f / 1e9).collect();
+        // Antennas 0, 1 and 3: one row each; 2, 4 and 5: one per time.
+        let nrows = 3 + 3 * NTIME;
+        let g = uneven_term(&mut rng, Kind::G, &SLOTS, 1, true, false);
+        let table = Table::new(&g.term(), NANT, &pairs, &fout, 5, 11);
+        assert_eq!((table.width, table.step), (1, 0));
+        assert_eq!(table.recs.len(), nrows);
+        assert_eq!(table.row.len(), pairs.len());
+        assert_eq!(table.row[NTIME], table.row[2 * NTIME - 1]);
+        assert_ne!(table.row[2 * NTIME], table.row[2 * NTIME + 1]);
+        for kind in [Kind::K, Kind::KCross] {
+            let k = uneven_term(&mut rng, kind, &SLOTS, 1, false, false);
+            let table = Table::new(&k.term(), NANT, &pairs, &fout, 5, 11);
+            assert_eq!((table.width, table.step), (11, 1));
+            assert_eq!(table.recs.len(), nrows * 11);
+        }
+        let b = uneven_term(&mut rng, Kind::B, &[1; NANT], 16, true, false);
+        let table = Table::new(&b.term(), NANT, &pairs, &fout, 5, 11);
+        assert_eq!(table.recs.len(), NANT * 11);
     }
 }
