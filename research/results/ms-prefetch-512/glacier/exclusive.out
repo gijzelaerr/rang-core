@@ -1,0 +1,35 @@
+heavy_lock: waiting for windows pid 35640 since 2026-12-12T19:00:56+00:00: python C:/Users/gijsm/Build/tmp/20261212-gemclean-joined-487/run.py C:/Users/gijsm/Build/tmp/20261212-gemclean-joined-487 3 --threads 8 --sub img
+main t1 1 0 44.69 28.037
+d32 t1 1 0 38.07 22.473
+d64 t1 1 0 36.2 21.702
+d128 t1 1 0 36.33 21.704
+main t1 2 0 39.35 24.697
+d32 t1 2 0 36.48 21.934
+d64 t1 2 0 38.18 23.435
+d128 t1 2 0 36.94 22.288
+main t3 1 0 11.41 0.971
+branch t3 1 0 11.33 0.887
+main t1 1 0 39.27 24.735
+branch t1 1 0 34.33 19.881
+main t3 2 0 11.4 1.042
+branch t3 2 0 11.3 0.878
+main t1 2 0 39.46 24.832
+branch t1 2 0 34.65 20.135
+main t3 3 0 11.41 1.045
+branch t3 3 0 11.3 0.891
+main t1 3 0 39.14 24.625
+branch t1 3 0 34.81 20.272
+main t3 1 0 18.14 1.11
+branch t3 1 0 18.0 0.903
+main t1 1 0 55.03 31.348
+branch t1 1 0 59.76 33.079
+main t3 2 0 18.66 1.605
+branch t3 2 0 18.18 1.002
+main t1 2 0 53.79 31.205
+branch t1 2 0 46.55 22.967
+main t3 3 0 18.32 1.156
+branch t3 3 0 17.8 0.889
+main t1 3 0 54.29 30.744
+branch t1 3 0 46.78 23.308
+
+rc=0

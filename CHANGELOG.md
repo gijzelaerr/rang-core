@@ -94,6 +94,20 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core lightcurve`, one DFT pass and no per-interval grid-edge array (issue #482; both ideas are from
+  Antigravity's audit): with `--channels-out M` the full-band DFT and the per-group DFT ran one after the other,
+  each evaluating every phase factor; one kernel (`rang._core.lightcurve_dft_with_groups`,
+  `rang.lightcurve.dft_with_groups`) now adds each sample's term to both sums in the order the two kernels did. With
+  snapshots, the count of weighted samples beyond the grid edge (`outside_grid`) expanded |u|, |v| over every
+  channel (132 MB per interval of 2,016 rows and 4,096 channels); it now expands only the rows that reach the edge
+  at the highest frequency, 64 at a time. **No output changes**: light curve, dynamic spectrum, `outside_grid`
+  counts and snapshot FITS are byte-identical. On the dev-img-3k cut (225 integrations, 1,024 channels, 32
+  positions, `--channels-out 16`, 12 threads; cut timings on nash, shared host, 3 interleaved runs per arm): wall
+  96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
+  (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` the DFT is the old path; the count is faster in every snapshot run. Tests: the one-pass kernel against the two
+  kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
+  gate does not run `lightcurve`; its references are unchanged. The phasor recurrence of the same issue (not
+  byte-identical) is not done. `research/results/lightcurve-482/README.md`.
 - Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
   so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
   through `cal_chain._solve_pol`), and the field cache no longer reads WEIGHT_SPECTRUM from the MS and copies it to
@@ -127,6 +141,13 @@ the release notes are the section of this file for that version.
   `tools/image_terms.py` holds the real-data image terms of `research/wide-mask.md`. An ESO 137-006 image cut
   (`dev-img-eso`, `tools/dev_img_cut.py`, `research/dev-img-eso.md`) has its protocol, builder and driver; it is not
   built: its calibrated source was cleaned from nash and is regenerated first (the note's amendment A1).
+- GeMClean `-multiscale`, sub-minor loop (issue #512): the loop's gather of the scale-convolved PSF asks the cache
+  for the kernel value 64 positions ahead (`_mm_prefetch` on x86-64, nothing elsewhere). No arithmetic changes: every
+  FITS is byte-identical to before. stop28 `h5.ms` 2048² Stokes I cleaned to 1 sigma (1,000,000 components), exclusive
+  host: the loop's seconds 24.73 -> 20.13 at 8 threads (wall 39.25 -> 34.63 s) and 28.56 -> 22.39 at 4 (wall
+  52.13 -> 45.73 s); a clean to 3 sigma gains 0.1-0.3 s (medians of 3 interleaved pairs, cut timings, host glacier,
+  the only CPU measured). The rule written before the runs asked for a gain in every pair and one 4-thread pair of
+  the first set was slower; the 4-thread figures are a post hoc repeat (`research/results/ms-prefetch-512/README.md`).
 - GeMClean weights phase (issue #496): `split_channels` gathers each output channel's kept rows straight from the
   data, with MF weighting on the thread pool and without the full `rows x nchan` gridding-weight array or the
   per-channel copies; `gridding_weights_tapered` forms its products on the pool; `grid_rows` sorts each block's
