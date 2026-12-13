@@ -933,13 +933,49 @@ class _Field:
         )
 
 
+# The cells (row x chan x corr) `frequency_averaged` takes at a time (issue
+# #513): its double-precision temporaries (the masked weights and the
+# weighted data and model, 8 + 16 + 16 bytes a cell) then stay in the cache
+# instead of being three arrays of the chunk's size. The fastest of 2^12 to
+# 2^22 on nash (research/results/df-rest-513/micro.log).
+FREQUENCY_AVERAGE_CELLS = 1 << 14
+
+
 def frequency_averaged(data, model, weights, flag):
     """CASA's frequency pre-averaging of a G-type solve (task E2,
     `calibrate.average_freq`): `(row, chan, corr)` data and model become one
     channel, the weighted means over each row's and correlation's unflagged
     channels (weights the solve's), the weight their sum; a cell with no
     unflagged weight is flagged, data and model 0. Returns `(data, model,
-    weights, flag)` of shape `(row, 1, corr)`."""
+    weights, flag)` of shape `(row, 1, corr)`.
+
+    Issue #513: computed in blocks of rows of `FREQUENCY_AVERAGE_CELLS`
+    cells. A row's sums do not depend on the other rows, so the result is
+    that of the whole array at once (`_frequency_averaged`), bit for bit."""
+    shape = np.shape(data)
+    step = max(1, FREQUENCY_AVERAGE_CELLS // max(1, int(np.prod(shape[1:]))))
+    if len(shape) != 3 or shape[0] <= step:
+        return _frequency_averaged(data, model, weights, flag)
+    data = np.asarray(data)
+    model = np.broadcast_to(np.asarray(model), shape)
+    weights = np.broadcast_to(np.asarray(weights), shape)
+    flag = np.broadcast_to(np.asarray(flag, bool), shape)
+    out = (shape[0], 1, shape[2])
+    d = np.empty(out, np.complex64)
+    mdl = np.empty(out, np.complex64)
+    sw = np.empty(out, np.float32)
+    fl = np.empty(out, bool)
+    for b in range(0, shape[0], step):
+        s = slice(b, b + step)
+        d[s], mdl[s], sw[s], fl[s] = _frequency_averaged(
+            data[s], model[s], weights[s], flag[s]
+        )
+    return d, mdl, sw, fl
+
+
+def _frequency_averaged(data, model, weights, flag):
+    """`frequency_averaged` of the whole arrays at once (the reference of
+    the tests)."""
     w = np.where(np.asarray(flag, bool), 0.0, np.asarray(weights, np.float64))
     w = np.broadcast_to(w, np.shape(data))
     sw = w.sum(axis=1, keepdims=True)
@@ -1118,9 +1154,10 @@ def _solve_gain_field(
             stack.callback(passes.close)
 
         def load(chunk, trace):
+            """`(arrays, kept)`; `kept`: pass 1's arrays as `run` put them."""
             got = None if passes is None or trace else passes.get(id(chunk))
             if got is not None:
-                return got
+                return got, True
             if avg is None:
                 got = cal_chunks.load(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block
@@ -1130,20 +1167,18 @@ def _solve_gain_field(
                     reader, fld.rows, chunk, fld.cells, fld.prepare, block, avg,
                     cache=average_cache,
                 )  # fmt: skip
-            if passes is not None and trace and "row_w" in got:
-                passes.put(id(chunk), got)
-            return got
+            return got, False
 
         def run(chunk, max_iterations, stop_fraction, trace):
             pos = chunk.pos
-            arr = load(chunk, trace)
+            arr, kept = load(chunk, trace)
             if avg is None:
                 if not trace:
                     row_w[pos] = arr.pop("row_w")
             elif not trace:
                 row_w[arr["src"]] = arr["row_w"]
             fb = None if freq_bin is None else freq_bin[chunk.chans] - chunk.f0
-            if average_freq:
+            if average_freq and not kept:
                 if not chunk.whole:
                     raise RuntimeError("average_freq: a chunk without every channel")
                 arr["data"], arr["model"], arr["weights"], arr["flag"] = (
@@ -1151,6 +1186,11 @@ def _solve_gain_field(
                         arr["data"], arr["model"], arr["weights"], arr["flag"]
                     )
                 )
+            if passes is not None and trace and "row_w" in arr:
+                # P8: pass 2 takes these arrays back. Issue #513: with
+                # `average_freq` the ones averaged in frequency, one channel
+                # in the scratch files and one averaging per chunk, not two.
+                passes.put(id(chunk), arr)
             if casa_phase_weights:
                 arr["data"], arr["model"], arr["weights"] = phase_only(
                     arr["data"], arr["model"], arr["weights"], arr["flag"]

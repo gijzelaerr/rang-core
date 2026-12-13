@@ -54,6 +54,148 @@ def test_frequency_averaged_is_the_weighted_mean():
     assert got[3][2, 0, 1] and got[1][2, 0, 1] == 0
 
 
+def _freq_case(rng, shape):
+    data = (rng.normal(size=shape) + 1j * rng.normal(size=shape)).astype(np.complex64)
+    model = (rng.normal(size=shape) + 1j * rng.normal(size=shape)).astype(np.complex64)
+    weights = rng.uniform(0.0, 2.0, shape).astype(np.float32)
+    flag = rng.random(shape) < 0.3
+    nrow = shape[0]
+    if not nrow:
+        return data, model, weights, flag
+    flag[nrow // 2] = True  # a row with no unflagged cell
+    weights[nrow // 3] = 0  # a row without weight
+    weights[rng.random(shape) < 0.05] = 0
+    # Non-finite values, under a flag and not: a flagged cell's weight is 0,
+    # but 0 x NaN is NaN in the weighted sum, as in the whole-array path.
+    bad = rng.random(shape) < 0.02
+    data[bad] = np.nan
+    data[rng.random(shape) < 0.01] = np.inf
+    model[rng.random(shape) < 0.01] = np.nan
+    flag[bad & (rng.random(shape) < 0.7)] = True
+    weights[0, 0, 0] = np.nan
+    weights[-1, -1, -1] = np.inf
+    return data, model, weights, flag
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [(37, 1024, 4), (5, 4096, 4), (23, 1023, 4), (64, 17, 4), (9, 129, 2),
+     (11, 257, 1), (1, 1024, 4), (40, 1, 4), (0, 16, 4)],
+)  # fmt: skip
+def test_frequency_averaged_in_row_blocks_is_the_whole_array_bit_for_bit(
+    shape, monkeypatch
+):
+    """Issue #513: `frequency_averaged` takes its rows in blocks; the bytes
+    are those of the whole array at once (`_frequency_averaged`, main's
+    function), at band widths where NumPy's summation order could differ
+    from the 16-channel test MS, with flagged rows, zero weights and
+    non-finite cells, broadcast inputs, and any block size."""
+    rng = np.random.default_rng(513 + shape[1])
+    data, model, weights, flag = _freq_case(rng, shape)
+    cases = [(data, model, weights, flag)]
+    if shape[0]:
+        cases += [
+            (data, model[:1, :1], weights[:, :1], flag[:, :, :1]),  # broadcast views
+            (data, model, np.float32(1.0), flag[:1]),
+            (data[:, ::-1], model[::-1], weights, flag),  # not contiguous
+            (data.astype(np.complex128), model, weights.astype(np.float64), flag),
+        ]
+    for case in cases:
+        want = cal_gain._frequency_averaged(*case)
+        for cells in (1, 3 * shape[1] * shape[2], 1 << 14, 1 << 16, 1 << 40):
+            monkeypatch.setattr(cal_gain, "FREQUENCY_AVERAGE_CELLS", cells)
+            got = cal_gain.frequency_averaged(*case)
+            for g, w in zip(got, want, strict=True):
+                assert g.dtype == w.dtype and g.shape == w.shape, cells
+                assert g.tobytes() == w.tobytes(), cells
+
+
+def test_chunked_average_freq_averages_each_chunk_once(cal_ms, pol_ms, monkeypatch):  # noqa: F811
+    """Issue #513: on two chunks or more (a replayed solve), pass 2 takes
+    back pass 1's frequency-averaged arrays instead of the loaded ones and
+    averaging them again, and the averaging runs in row blocks: the G and
+    Gpol tables (with CASA's phase weights too) equal main's path, byte for
+    byte, with one averaging per chunk instead of two and one channel in
+    the scratch files."""
+    from rang import cal_chunks
+
+    k = cal_delay.gaincal(pol_ms, field_id=0, refant=0, model=unit(pol_ms, 0),
+                          weight_column="WEIGHT")  # fmt: skip
+    calls, kept, planned = [], [], []
+    block = cal_gain.frequency_averaged
+    plan = cal_chunks.plan
+
+    def counted(*args):
+        calls.append(np.shape(args[0]))
+        return block(*args)
+
+    def counted_plan(*args, **kw):
+        out = plan(*args, **kw)
+        planned.append(len(out[0]))
+        return out
+
+    class Watched(cal_chunks.PassCache):
+        def put(self, key, arrays):
+            kept.append(np.shape(arrays["data"]))
+            super().put(key, arrays)
+
+    class Reloading(cal_chunks.PassCache):
+        """Main's path: pass 2 gets the arrays as loaded (here by loading
+        them again) and averages them once more."""
+
+        def put(self, key, arrays):
+            pass
+
+    monkeypatch.setattr(cal_chunks, "plan", counted_plan)
+
+    def solves():
+        calls.clear()
+        planned.clear()
+        out = {}
+        g = {"field_id": 0, "solint": "int", "refant": 0, "minblperant": 2,
+             "gaintable": [k[0]], "model": unit(cal_ms, 0), "weight_column": "WEIGHT",
+             "average_freq": True, "budget": budget(1600)}  # fmt: skip
+        out["G"] = cal_gain.gaincal(cal_ms, **g)[0]
+        out["Gp"] = cal_gain.gaincal(cal_ms, **dict(g, calmode="p"))[0]
+        gk = {"field_id": 1, "gaintable": [k[0]], "weight_column": "WEIGHT",
+              "refant": 0, "minblperant": 2, "solint": "int", "minsnr": 0.0,
+              "model": unit(pol_ms, 1, (1.0, 0.05, 0.08, 0.0)),
+              "average_freq": True, "budget": budget(1600)}  # fmt: skip
+        out["Gpol"] = cal_pol.gpol(pol_ms, **gk)[0]
+        out["Gpol-casa"] = cal_pol.gpol(pol_ms, casa_phase_weights=True, **gk)[0]
+        tables = {
+            name: {
+                key: np.asarray(t.main[key]).tobytes()
+                for key in ("CPARAM", "FLAG", "PARAMERR", "SNR", "TIME")
+            }
+            for name, t in out.items()
+        }
+        return tables, list(calls), list(planned)
+
+    # Small blocks, so that every chunk is averaged in several of them.
+    monkeypatch.setattr(cal_gain, "FREQUENCY_AVERAGE_CELLS", 16 * 4 * 7)
+    monkeypatch.setattr(cal_gain, "frequency_averaged", counted)
+    monkeypatch.setattr(cal_chunks, "PassCache", Watched)
+    new, new_calls, chunks = solves()
+    assert len(chunks) == 4 and min(chunks) >= 2
+    assert len(new_calls) == sum(chunks)
+    assert max(n for n, _, _ in new_calls) > 7  # more rows than one block
+    assert kept and all(shape[1] == 1 for shape in kept)
+    with monkeypatch.context() as m:
+
+        def whole(*args):
+            calls.append(np.shape(args[0]))
+            return cal_gain._frequency_averaged(*args)
+
+        m.setattr(cal_gain, "frequency_averaged", whole)
+        m.setattr(cal_chunks, "PassCache", Reloading)
+        old, old_calls, old_chunks = solves()
+    assert old_chunks == chunks and len(old_calls) == 2 * sum(chunks)
+    assert new == old
+    assert not list(Path(cal_ms).parent.glob(".rang-pass-*"))
+    assert not list(Path(pol_ms).parent.glob(".rang-pass-*"))
+
+
 def test_off_is_the_plain_solve_and_the_hash_stays(cal_ms):  # noqa: F811
     kw = {"field_id": 0, "solint": "int", "refant": 0, "minblperant": 2,
           "model": unit(cal_ms, 0), "weight_column": "WEIGHT"}  # fmt: skip

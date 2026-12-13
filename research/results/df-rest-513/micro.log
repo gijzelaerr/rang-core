@@ -1,0 +1,8 @@
+shape (6000, 1024, 4): whole array 1.681 s
+  blocks of 2^12 cells: 1.273 s, bytes equal True
+  blocks of 2^14 cells: 0.938 s, bytes equal True
+  blocks of 2^16 cells: 1.234 s, bytes equal True
+  blocks of 2^17 cells: 1.248 s, bytes equal True
+  blocks of 2^18 cells: 1.237 s, bytes equal True
+  blocks of 2^20 cells: 1.343 s, bytes equal True
+  blocks of 2^22 cells: 1.681 s, bytes equal True

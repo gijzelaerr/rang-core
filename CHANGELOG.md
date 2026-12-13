@@ -94,6 +94,16 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Calibrate with `calibrate.average_freq` (issue #513, the rest of #478): `cal_gain.frequency_averaged` computes in
+  blocks of rows (its double-precision temporaries stay in the cache), and a solve on two chunks or more keeps the
+  frequency-averaged arrays for its second pass instead of the loaded ones (one averaging per chunk, scratch files
+  of one channel). Outputs identical (dev-cal `differences: []`; 210 table files and FLAG equal in eight runs; new
+  tests at 1,024 and 4,096 channels with non-finite cells; gain-hash and output-hash references unchanged). On
+  dev-cal the function and its scratch take 14.1 -> 3.8 s; calibrate 438.5 -> 428.0 s mean of 3 + 3 runs (-2.4 %,
+  ranges 1.7 s apart, nash shared, cut timings; "Faster" by the note's frozen rule, about -1 % on an idle host and
+  -3 % beside another job): the margin is inside what two profiled runs allow, so no gain is claimed (post hoc). The issue's other pieces (a `calwt_factor` memo, unaveraged Df's gauge loads, the whole-band
+  row-weight pass) do not run on dev-cal (0 calls) and are not implemented; Df there is one load of the field,
+  45 s, not the audit's 70 s of repeated prepares (`research/results/df-rest-513/`).
 - `rang-core lightcurve`, one DFT pass and no per-interval grid-edge array (issue #482; both ideas are from
   Antigravity's audit): with `--channels-out M` the full-band DFT and the per-group DFT ran one after the other,
   each evaluating every phase factor; one kernel (`rang._core.lightcurve_dft_with_groups`,

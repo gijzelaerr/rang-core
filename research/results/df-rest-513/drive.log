@@ -1,0 +1,14 @@
+TIME branch prof wall(with lock wait) 440.0 rc 0
+TIME main 1 wall(with lock wait) 443.6 rc 0
+TIME branch 1 wall(with lock wait) 429.2 rc 0
+TIME branch 2 wall(with lock wait) 429.8 rc 0
+TIME main 2 wall(with lock wait) 441.6 rc 0
+TIME main 3 wall(with lock wait) 431.5 rc 0
+TIME branch 3 wall(with lock wait) 426.1 rc 0
+2026-12-13T00:22:47+02:00 start main-1
+2026-12-13T00:34:26+02:00 end main-1 dev-cal calibrate: rc 0, 427.3 s, CPU 1762.6 s, I/O wait 7.5 s
+2026-12-13T00:34:26+02:00 start main-2
+2026-12-13T00:46:08+02:00 end main-2 calibrate: wall 427.3 -> 427.8 s, CPU 1762.6 -> 1768.5 s, I/O wait 7.5 -> 6.7 s
+2026-12-13T00:46:08+02:00 start branch-1
+2026-12-13T00:57:43+02:00 end branch-1 calibrate: wall 427.3 -> 423.9 s, CPU 1762.6 -> 1754.4 s, I/O wait 7.5 -> 7.1 s
+DRIVE DONE 2026-12-13T00:57:43+02:00
