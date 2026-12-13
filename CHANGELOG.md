@@ -100,8 +100,8 @@ the release notes are the section of this file for that version.
   of one channel). Outputs identical (dev-cal `differences: []`; 210 table files and FLAG equal in eight runs; new
   tests at 1,024 and 4,096 channels with non-finite cells; gain-hash and output-hash references unchanged). On
   dev-cal the function and its scratch take 14.1 -> 3.8 s; calibrate 438.5 -> 428.0 s mean of 3 + 3 runs (-2.4 %,
-  ranges 1.7 s apart, nash shared, cut timings): inside what two profiled runs and the host's spread allow, so no
-  gain is claimed. The issue's other pieces (a `calwt_factor` memo, unaveraged Df's gauge loads, the whole-band
+  ranges 1.7 s apart, nash shared, cut timings; "Faster" by the note's frozen rule, about -1 % on an idle host and
+  -3 % beside another job): the margin is inside what two profiled runs allow, so no gain is claimed (post hoc). The issue's other pieces (a `calwt_factor` memo, unaveraged Df's gauge loads, the whole-band
   row-weight pass) do not run on dev-cal (0 calls) and are not implemented; Df there is one load of the field,
   45 s, not the audit's 70 s of repeated prepares (`research/results/df-rest-513/`).
 - Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,

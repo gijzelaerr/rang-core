@@ -10,8 +10,8 @@ timing, no claim.
 Status: measured. **Three of the four pieces do not run on dev-cal and are
 not implemented. The fourth (`frequency_averaged`) is implemented,
 bit-identical; dev-cal calibrate 438.5 -> 428.0 s mean of 3 + 3 runs
-(-2.4 %, ranges 1.7 s apart: "Faster" by the rule, by a thin margin, and
-not claimed as a gain: section 3).** The decision rule
+(-2.4 %, ranges 1.7 s apart: "Faster" by the rule, by a thin margin; not
+claimed as a gain, a caution added post hoc: section 3).** The decision rule
 below was committed (03882615) before any timing run finished.
 
 ## 1. Where calibrate's time goes on dev-cal (main ecf22ab2)
@@ -209,7 +209,8 @@ idle): 427.3 and 427.8 s (main twice) -> 423.9 s, CPU 1,762.6 / 1,768.5 ->
 
 - **By the frozen rule: Faster** (-2.4 %, slowest branch run 429.4 s,
   fastest main run 431.1 s). The expectation written beforehand was null.
-- **Not claimed as a gain.** The margin between the ranges is 1.7 s; the two
+- **Not claimed as a gain (a caution added post hoc, 2026-12-14: the rule
+  did not make the profiled runs or the host's load deciding).** The margin between the ranges is 1.7 s; the two
   profiled runs go the other way (main 432.0 s, branch 439.6 s) and with
   them the ranges overlap; on the idle host the `dev_bench` runs differ by
   0.8 %. The function's own saving is 10.3 s, nearly all in Gpol, which is not on the
@@ -218,8 +219,15 @@ idle): 427.3 and 427.8 s (main twice) -> 423.9 s, CPU 1,762.6 / 1,768.5 ->
   less memory traffic beside the child lane, but Gpol's step varies by
   14 s between main's own four runs (`model_divided` 39.6 s against 48.6 s
   in the two profiled runs), so this is not shown.
+- By host load (post hoc): with the other task's 8-slot job beside, main
+  443.2 / 441.3 s against branch 428.9 / 429.4 s (about -3 %); host
+  otherwise idle, timed runs 431.1 against 425.8 s and `dev_bench` 427.3 /
+  427.8 against 423.9 s (about -1 %). The 1.7 s between the ranges is set by
+  main-3, the one timed main run on the idle host. Every matched pair has
+  the same sign.
 - Read it as: identical outputs, 10.3 s less work in `frequency_averaged`
-  and its scratch, a wall change on dev-cal between 0 and -2.4 %.
+  and its scratch, about -1 % of dev-cal calibrate's wall on an idle host
+  and about -3 % beside another job, on 3 + 3 runs of a cut.
 
 ### Receipts
 
