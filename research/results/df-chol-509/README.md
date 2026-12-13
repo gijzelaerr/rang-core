@@ -136,6 +136,13 @@ arm, interleaved; the invocation medians and their median (`sum509.py`):
 
 Three cases faster, none slower: **the change ships** under the rule.
 
+*Post hoc, 2026-12-13:* the rule's last clause asks that a piece be kept
+only if it passes the bench rule against the branch without it. Only the
+prefetch (item 6) was split out that way, below. Items 1-5 and 7 were
+kept on the whole-branch result above and on the one-thread timings of
+the last two sections, which are indicative and not the rule's protocol;
+none of them was measured alone on the bench.
+
 Per channel (wall at 4 threads) that is 0.62, 0.70 and 1.49 ms on main
 and 0.152, 0.206 and 0.527 ms on the branch. The points are not on a line:
 between the first two a row adds 13 ns on main and 9 ns on the branch,
@@ -192,9 +199,11 @@ Tried and not shipped (same bits, asserted in `kernel-variants.rs`):
 | pairs of rows sharing the column loads (`chol_pair`), pairs of right-hand sides (`invdiag_pair`) | 289-291 us | 178-249 us | Cholesky slower; the diagonal between -20 % and +11 % in two runs, not separable from the noise here |
 | fixed-width chunks on local copies, zipped iterators, stack copies (`chol_v`, `invdiag_v`) | 308-662 us | 218-761 us | attempts to make the compiler vectorise the four-step pass; all slower |
 
-The shipped four-step pass is scalar (the generated code has no vector
-instruction in it; the compiler vectorises only the one-step tail), at
-about two cycles per entry. Explicit SIMD for that pass (AVX2 with a
+The shipped four-step pass is scalar, at about two cycles per entry: in
+the assembly of the standalone program (`kernel-variants.rs`, `chol_k4`,
+x86-64-v3) only the one-step tail has vector instructions. The core's own
+build was not disassembled; its timings of the same kernels (the ignored
+test) agree with the standalone ones. Explicit SIMD for that pass (AVX2 with a
 run-time check, as `gemclean/kernels.rs`; no fused multiply-add, so the
 bits stay) is the next step for the factorisation and the diagonal: see
 the coordinator's section.
@@ -287,7 +296,8 @@ a written tolerance: ordinary checks, no full-size run).
   passed): pytest 2,726 passed / 174 skipped / 1 xfailed, clippy clean on
   Windows and Linux, gain-hash gate PASS, output-hash gate PASS, no
   reference changed (neither gate holds a Df solve).
-- CI on the pushed branch: see the hand-back.
+- CI on 7fa29efb (the code of c36f3468 plus the note, CHANGELOG and
+  timings): `tests` (Linux and Windows) and `docs` green.
 - Full local check (oracles: CASA, QuartiCal, WSClean): not run by this
   session; left to the coordinator's merge check. C6's CASA comparison of
   Df is in that check's archives; with every output bit-identical it
