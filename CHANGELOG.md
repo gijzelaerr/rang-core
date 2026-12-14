@@ -136,6 +136,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `flag.known_rfi: meerkat_uhf` (issue #182): the site lines of the shipped static masks (GSM-900,
+  aviation transponders, DME) on every baseline of MeerKAT UHF data, the `staticall` arm of
+  `research/gsec-scan3.md` as a preset. Off by default; the flag stage hash changes only when it is
+  chosen. The stage refuses non-MeerKAT and non-UHF data.
+
 - Output-hash gate (issue #508): references are keyed by platform and C runtime (`linux-x86_64-glibc2.39`,
   `win32-amd64-ucrt<major.minor.build>`), so a Linux host with another glibc (WSL's 2.43) skips, or records its
   own reference with `--update`, instead of failing with no change; `--update` on a runtime whose hashes equal

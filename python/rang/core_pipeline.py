@@ -2195,7 +2195,9 @@ def stage_flag(ctx):
         if known is not None:
             # Before the strategy (its SumThreshold then sees the bands as
             # flagged), and again after it (write: replace).
-            known_record = known_rfi_pass(w, rows, known, plan.rows("rows"))
+            known_record = known_rfi_pass(
+                w, rows, known, plan.rows("rows"), cfg["known_rfi"]
+            )
         if safe is not None and safe["hi_rows"] is not None:
             from . import line_flag
 
@@ -2222,7 +2224,7 @@ def stage_flag(ctx):
             del part
         if known is not None:
             known_record["after_strategy"] = known_rfi_pass(
-                w, rows, known, plan.rows("rows")
+                w, rows, known, plan.rows("rows"), cfg["known_rfi"]
             )["added"]
         executor_record = ex.describe()
     for ((field, ddid, scan), idx), (before, after, seconds) in zip(
@@ -2382,14 +2384,19 @@ def known_rfi_masks(ms, preset):
         names = {str(n) for n in t.getcol("TELESCOPE_NAME")}
     if len(names) != 1:
         raise StageFailed(f"flag.known_rfi: several telescopes {sorted(names)}")
+    presets = {
+        "meerkat_l": meerkat.known_rfi_l,
+        "meerkat_uhf": meerkat.known_rfi_uhf,  # issue #182
+    }
     try:
-        everywhere, short = meerkat.known_rfi_l(names.pop(), freq, width)
+        everywhere, short = presets[preset](names.pop(), freq, width)
     except ValueError as exc:
         raise StageFailed(str(exc)) from exc
-    return everywhere, short, meerkat.KNOWN_RFI_L_SHORT_M
+    metres = 0.0 if preset == "meerkat_uhf" else meerkat.KNOWN_RFI_L_SHORT_M
+    return everywhere, short, metres
 
 
-def known_rfi_pass(w, rows, masks, chunk_rows):
+def known_rfi_pass(w, rows, masks, chunk_rows, preset="meerkat_l"):
     """OR the preset's flags into FLAG on `rows` (ascending MS rows) through
     session `w`: the `all` channels on every row, the `short` channels on
     cross-correlation rows with uv distance below `metres`. Returns counts."""
@@ -2412,7 +2419,7 @@ def known_rfi_pass(w, rows, masks, chunk_rows):
             cells += flag.size
             w.write_flags(s0, flag)
     return {
-        "preset": "meerkat_l",
+        "preset": preset,
         "channels_all": int(everywhere.sum()),
         "channels_short": int(short.sum()),
         "short_m": float(metres),

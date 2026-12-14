@@ -110,6 +110,25 @@ cut's first three steps alone flagged 53 % of cells, against 29 % for the full s
 ({gh}`research/solver-flags.md`).
 :::
 
+## Known RFI: MeerKAT UHF band
+
+```yaml
+flag:
+  known_rfi: meerkat_uhf   # default none
+```
+
+- **Where it runs:** as `meerkat_l`, before the strategy and again after it.
+- **All baselines:** the site lines of the two shipped Tricolour static masks: GSM-900 (915.8-960 MHz),
+  the aviation transponder bands (1029.7-1030.5 and 1085.7-1088.4 MHz) and the DME lines near 1040.5 and
+  1051.6 MHz. There is no short-baseline list.
+- **Channel selection:** a channel is flagged when a masked frequency falls inside it, as the strategy's
+  `apply_static_mask` selects channels.
+- **Why:** CARACal's strategy masks these lines below 700 m only. On channel-averaged UHF data the long
+  baselines keep GSM-900, and the secondary's gain solve fails. With the mask on every baseline,
+  dev-smoke's target went from 98.5 % to 22.1 % flagged ({gh}`research/gsec-scan3.md`). Full-resolution
+  UHF data does not need it.
+- **Refusals:** the stage refuses data that is not MeerKAT or not UHF band (issue #182).
+
 ## Line-safe flagging (spectral line)
 
 ```yaml

@@ -334,8 +334,10 @@ SCHEMA = {
             "a known-RFI preset OR-ed into FLAG before the strategy (issue #59, "
             "research/solver-flags.md 3.3): none; meerkat_l: MeerKAT L band, three "
             "ranges on all baselines and 15 satellite and transmitter bands below "
-            "600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L)",
-            ("none", "meerkat_l"),
+            "600 m (oxkat's lists, rang.meerkat.KNOWN_RFI_L); meerkat_uhf: MeerKAT "
+            "UHF band, the static masks' site lines (GSM-900, aviation, DME) on "
+            "every baseline (issue #182)",
+            ("none", "meerkat_l", "meerkat_uhf"),
         ),
         "calibrator_model": {
             "mode": _k(
