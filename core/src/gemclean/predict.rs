@@ -814,17 +814,13 @@ mod tests {
         // [18, 26) are selected wholly, [26, 34) holds nothing, [42, 50) has
         // a gap. Blocks of 20 selected rows: the chunks start again at rows
         // 24 and 57, and [40, 48) has the gap.
-        let every = vec![2, 10, 18, 34, 42, 50];
-        let cases: [(&str, &Vec<Option<usize>>, Option<usize>, Vec<u64>, Vec<u64>); 3] = [
-            ("all", &all, None, every.clone(), vec![42]),
-            ("partial", &partial, None, every.clone(), every.clone()),
-            (
-                "blocks",
-                &all,
-                Some(20),
-                vec![2, 10, 18, 24, 32, 40, 48, 56, 57],
-                vec![40],
-            ),
+        let every: Vec<u64> = vec![2, 10, 18, 34, 42, 50];
+        let blocked: Vec<u64> = vec![2, 10, 18, 24, 32, 40, 48, 56, 57];
+        // Name, channel map, block rows, and the chunks read before and after.
+        let cases = [
+            ("all", &all, None, &every, vec![42u64]),
+            ("partial", &partial, None, &every, every.clone()),
+            ("blocks", &all, Some(20), &blocked, vec![40]),
         ];
         for (name, map, block_rows, before, after) in cases {
             let pred = run_case_predictor(map.clone());
@@ -843,7 +839,7 @@ mod tests {
                 assert_eq!(w.rows_selected, selected.len() as u64);
                 results.push((reads, files(&copy)));
             }
-            assert_eq!(results[0].0, before, "{name}: chunks read before");
+            assert_eq!(&results[0].0, before, "{name}: chunks read before");
             assert_eq!(results[1].0, after, "{name}: chunks read after");
             assert_eq!(
                 results[0].1.keys().collect::<Vec<_>>(),
