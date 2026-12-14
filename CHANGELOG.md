@@ -110,6 +110,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line imcontsub CUBE` (issue #214, spectral-line step L12): image-plane continuum subtraction as CARACal
+  1.2.2's `imcontsub` runs contsub 1.0.5: per pixel a cubic B-spline (`--order`) with knots every `--segments` km/s
+  (1000), jittered as contsub does but from a seeded generator (`--seed`, 0; contsub's is unseeded), fitted by least
+  squares with the mask cube's line channels (`--mask`) and NaNs left out; `--fit-tol` as contsub's. Writes
+  `<prefix>-cont.fits` and `<prefix>-line.fits`. NumPy only: the fit equals SciPy's `splrep` on the same knots to
+  1e-8 (tests). contsub's knot rule is reused under its MIT licence (THIRD-PARTY-NOTICES.txt). Not ported: the
+  sigma-clip automask and chained iterations. Parity with contsub itself (gate L-1, 1e-3 × rms) is local. A new
+  command; nothing else changes.
+
 - `rang-core line cube NAME` (issue #171, spectral-line step L10): gemclean's per-channel files
   (`<name>-NNNN-<kind>.fits`, every kind found or `--kind`) stacked into one `<name>-<kind>-cube.fits` with NAXIS3 =
   n, each plane's values unchanged; per-plane restoring beams in CASA's BEAMS table (CASAMBM = T) when they differ, else

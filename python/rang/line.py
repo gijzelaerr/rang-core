@@ -474,6 +474,28 @@ def _configure_cube(p):
     p.add_argument("--overwrite", action="store_true", help="replace existing cubes")
 
 
+def _configure_imcontsub(p):
+    p.add_argument("cube", help="the line cube (FITS, FREQ axis)")
+    p.add_argument(
+        "--prefix", help="writes PREFIX-cont.fits and PREFIX-line.fits "
+        "(default <cube>-contsub)"
+    )  # fmt: skip
+    p.add_argument("--mask", help="mask cube, non-zero on the line (e.g. SoFiA-2's)")
+    p.add_argument("--order", type=int, default=3, help="spline order (3)")
+    p.add_argument(
+        "--segments", type=float, default=1000.0, help="knot spacing in km/s (1000)"
+    )
+    p.add_argument("--seed", type=int, default=0, help="knot jitter seed (0)")
+    p.add_argument("--no-jitter", action="store_true", help="knots on the grid")
+    p.add_argument(
+        "--fit-tol",
+        type=float,
+        default=0.0,
+        help="percent masked above which a spectrum is not fitted (0: fit all)",
+    )
+    p.add_argument("--overwrite", action="store_true")
+
+
 VERBS = {
     "subtract": (
         (
@@ -504,6 +526,13 @@ VERBS = {
             "table (L10)"
         ),
         _configure_cube,
+    ),
+    "imcontsub": (
+        (
+            "CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, "
+            "contsub's per-pixel B-spline (L12, CARACal imcontsub)"
+        ),
+        _configure_imcontsub,
     ),
 }
 
@@ -608,6 +637,25 @@ def main(argv):
                 raise LineError(str(exc)) from None
         if verb == "cube":
             return _cube_command(args, log)
+        if verb == "imcontsub":
+            from . import line_imcontsub
+
+            try:
+                out = line_imcontsub.subtract(
+                    args.cube,
+                    prefix=args.prefix,
+                    mask=args.mask,
+                    order=args.order,
+                    segments_kms=args.segments,
+                    seed=args.seed,
+                    jitter=not args.no_jitter,
+                    fit_tol=args.fit_tol,
+                    overwrite=args.overwrite,
+                )
+            except line_imcontsub.ImContSubError as exc:
+                raise LineError(str(exc)) from None
+            log(f"line imcontsub: {out['line']}")
+            return out
     except LineError as exc:
         print(f"rang-core line {verb}: refused\n{exc}", file=sys.stderr)
         raise SystemExit(2) from None
