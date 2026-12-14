@@ -1,0 +1,26 @@
+SRC2 42439a863d72f9d6053b8f453b0ac88b6ab3c7d2
+rang 0.6.0
+Using Python 3.12.3 environment at: venv-rang2
+PHASE l6 start 2026-12-14T20:49:44+02:00
+l6n-rang-r2 rc=0 wall=1:18.53 maxrss_kB=512788
+l6n-casa-r2 rc=0 wall=1:20.38 maxrss_kB=353444
+l6n-score-r2 rc=0 wall=11:29.84 maxrss_kB=23798896
+l6l-rang-r2 rc=0 wall=1:40.25 maxrss_kB=589120
+l6l-casa-r2 rc=0 wall=1:19.75 maxrss_kB=354016
+l6l-score-r2 rc=0 wall=1:29.29 maxrss_kB=19078224
+PHASE l6 rc=0 2026-12-14T21:08:22+02:00
+PHASE l8 start 2026-12-14T21:08:22+02:00
+l8-rang-r2 rc=0 wall=7:59.55 maxrss_kB=7175768
+l8-wsclean-r2 rc=0 wall=4:20.39 maxrss_kB=352436
+l8-score-r2 rc=0 wall=0:27.99 maxrss_kB=221708
+PHASE l8 rc=0 2026-12-14T21:21:11+02:00
+PHASE l4 start 2026-12-14T21:21:11+02:00
+l4-rang-r2 rc=0 wall=0:46.34 maxrss_kB=1856368
+l4-wsclean-r2 rc=0 wall=0:35.91 maxrss_kB=627324
+l4-score-r2 rc=0 wall=0:37.48 maxrss_kB=12827344
+PHASE l4 rc=0 2026-12-14T21:23:51+02:00
+PHASE l1 start 2026-12-14T21:23:51+02:00
+l1-rang-r2 rc=0 wall=0:06.37 maxrss_kB=851016
+l1-casa-r2 rc=0 wall=0:02.99 maxrss_kB=292072
+l1-score-r2 rc=0 wall=0:11.47 maxrss_kB=1735964
+PHASE l1 rc=0 2026-12-14T21:24:47+02:00
