@@ -2126,8 +2126,10 @@ impl Tsm {
 /// the span from the first piece's first byte to the last piece's last
 /// byte. On Unix it is vectored, scattering straight into `out` with the
 /// gaps between pieces read into `scratch`; elsewhere the span is read into
-/// `scratch` and the pieces copied out. A short read is an error with the
-/// message of `read_at`.
+/// `scratch` and the pieces copied out, or, with `RANG_READ_SCATTER=1`
+/// (#462, off by default), each piece is read straight into its place
+/// (`read_pieces_direct`). A short read is an error with the message of
+/// `read_at`.
 fn read_pieces(
     file: &mut File,
     at: u64,
@@ -2196,7 +2198,9 @@ fn read_pieces(
         }
     }
     #[cfg(not(unix))]
-    {
+    if read_direct() {
+        read_pieces_direct(file, at, pieces, out, span)?;
+    } else {
         read_at_into(file, offset, span, scratch)?;
         let mut rest_at = 0usize;
         let mut src_at = first;
@@ -2211,6 +2215,96 @@ fn read_pieces(
             rest_at = dst + n;
             src_at = src + n;
         }
+    }
+    Ok(())
+}
+
+/// Whether `read_pieces` reads each piece straight into the output off Unix
+/// (`RANG_READ_SCATTER=1`, #462; read once per process). Off by default:
+/// the span is read whole and the pieces copied out. Either way the output
+/// bytes are equal; only the number of reads and copies differs.
+#[cfg_attr(unix, allow(dead_code))]
+fn read_direct() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RANG_READ_SCATTER").as_deref() == Ok("1"))
+}
+
+/// Fill `buf` from `offset` of `file` with positioned reads (`pread` on
+/// Unix, `ReadFile` with an offset on Windows; the Windows call also moves
+/// the file position, which every reader here sets before it reads). The
+/// error carries the span message of `read_pieces`.
+#[cfg_attr(unix, allow(dead_code))]
+fn read_exact_at(
+    file: &File,
+    mut offset: u64,
+    mut buf: &mut [u8],
+    span: usize,
+    span_at: u64,
+) -> Result<()> {
+    while !buf.is_empty() {
+        #[cfg(unix)]
+        let got = std::os::unix::fs::FileExt::read_at(file, buf, offset);
+        #[cfg(windows)]
+        let got = std::os::windows::fs::FileExt::seek_read(file, buf, offset);
+        #[cfg(not(any(unix, windows)))]
+        let got: std::io::Result<usize> = {
+            let mut f = file;
+            f.seek(SeekFrom::Start(offset)).and_then(|_| f.read(buf))
+        };
+        match got {
+            Ok(0) => {
+                return err(format!(
+                    "read of {span} bytes at {span_at} failed: failed to fill whole buffer"
+                ));
+            }
+            Ok(n) => {
+                buf = &mut buf[n..];
+                offset += n as u64;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return err(format!("read of {span} bytes at {span_at} failed: {e}")),
+        }
+    }
+    Ok(())
+}
+
+/// The `RANG_READ_SCATTER=1` path of `read_pieces` (#462): no scratch span
+/// and no copy, one positioned read per run of pieces that are adjacent
+/// both in the file and in `out`, straight into `out`. The gaps are not
+/// read. A piece past the end of the file is the short read of the whole
+/// span, with the same message as the span read; the pieces are checked
+/// for order before anything is read, as the span path checks them.
+#[cfg_attr(unix, allow(dead_code))]
+fn read_pieces_direct(
+    file: &File,
+    at: u64,
+    pieces: &[(usize, usize, usize)],
+    out: &mut [u8],
+    span: usize,
+) -> Result<()> {
+    let Some(&(first, _, _)) = pieces.first() else {
+        return Ok(());
+    };
+    // Runs of pieces contiguous in the file and in `out`: (src, dst, n).
+    let mut runs: Vec<(usize, usize, usize)> = Vec::with_capacity(pieces.len());
+    let (mut src_at, mut rest_at) = (first, 0usize);
+    for &(src, dst, n) in pieces {
+        if src < src_at || dst < rest_at {
+            return err("tile pieces out of order");
+        }
+        if dst + n > out.len() {
+            return err("tiled cell overrun");
+        }
+        match runs.last_mut() {
+            Some(run) if run.0 + run.2 == src && run.1 + run.2 == dst => run.2 += n,
+            _ => runs.push((src, dst, n)),
+        }
+        src_at = src + n;
+        rest_at = dst + n;
+    }
+    let span_at = at + first as u64;
+    for (src, dst, n) in runs {
+        read_exact_at(file, at + src as u64, &mut out[dst..dst + n], span, span_at)?;
     }
     Ok(())
 }
@@ -3057,6 +3151,62 @@ mod tests {
             &mut scratch,
         );
         assert!(e.is_err());
+        drop(file);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn direct_pieces_equal_the_span_read() {
+        // #462: the `RANG_READ_SCATTER=1` path gives the same bytes and the
+        // same errors as the default span read, on every platform.
+        let path =
+            std::env::temp_dir().join(format!("rang-read-direct-{}.tmp", std::process::id()));
+        let bytes: Vec<u8> = (0..7000u32).map(|i| (i * 7 % 251) as u8).collect();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let mut scratch = Vec::new();
+        let many: Vec<(usize, usize, usize)> = (0..3000).map(|i| (2 * i + 1, i, 1)).collect();
+        // Adjacent in the file and in the output (one run), adjacent in
+        // one only (two reads), gaps, and many one-byte pieces.
+        let joined: Vec<(usize, usize, usize)> = (0..500).map(|i| (3 * i, 3 * i, 3)).collect();
+        let cases: [&[(usize, usize, usize)]; 7] = [
+            &[(0, 0, 10)],
+            &[(5, 3, 7), (20, 10, 4), (24, 14, 6), (300, 40, 100)],
+            &[(1, 0, 1), (3, 1, 1), (900, 2, 50)],
+            &[(10, 0, 5), (15, 5, 5), (20, 20, 5), (26, 25, 5)],
+            &[],
+            &many,
+            &joined,
+        ];
+        for at in [0u64, 17] {
+            for pieces in cases {
+                let mut want = vec![0xaau8; 3000];
+                read_pieces(&mut file, at, pieces, &mut want, &mut scratch).unwrap();
+                let mut out = vec![0xaau8; 3000];
+                let span =
+                    pieces.last().map_or(0, |l| l.0 + l.2) - pieces.first().map_or(0, |f| f.0);
+                read_pieces_direct(&file, at, pieces, &mut out, span).unwrap();
+                assert_eq!(out, want, "at {at}, {} pieces", pieces.len());
+            }
+        }
+        // Past the end of the file: the span read's message.
+        let mut out = vec![0u8; 160];
+        let pieces = [(0, 0, 10), (90, 10, 20)];
+        let want = read_pieces(&mut file, 6900, &pieces, &mut out, &mut scratch).unwrap_err();
+        let got = read_pieces_direct(&file, 6900, &pieces, &mut out, 110).unwrap_err();
+        assert_eq!(got.0, want.0);
+        assert_eq!(
+            got.0,
+            "read of 110 bytes at 6900 failed: failed to fill whole buffer"
+        );
+        // Out of order and overrunning pieces are refused.
+        for pieces in [
+            &[(10, 20, 5), (0, 30, 5)][..],
+            &[(0, 20, 5), (10, 0, 5)],
+            &[(0, 158, 5)],
+        ] {
+            assert!(read_pieces_direct(&file, 0, pieces, &mut out, 20).is_err());
+        }
         drop(file);
         std::fs::remove_file(&path).unwrap();
     }
