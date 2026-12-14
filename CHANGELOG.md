@@ -261,6 +261,17 @@ the release notes are the section of this file for that version.
   `tests/test_example_316.py`; the command refuses (exit 2, nothing written) when a file it would write exists.
   The wheels workflow's e2e job now writes its MS and configuration this way from the installed wheel and checks
   the configuration equals the checkout's. No result changes.
+- `rang-core ingest SOURCE OUT.ms` (issue #262): a MeerKAT MVFv4 archive (RDB URL or local `.rdb`) into a
+  Measurement Set with rang's table writer, without python-casacore, so also on native Windows and macOS (needs the
+  `meerkat` extra). katdal's selection (`--scans`, `--targets`, `--antennas`, `--channels`, `--no-auto`, `--quack`,
+  `--flags`, `--native-flags`), `--no-sigma-spectrum`, and `--chanbin`/`--timebin` with `rang-core split`'s rule
+  in the same pass. Unaveraged, on the synthetic MVF archive under five selections, every MAIN column and the
+  ANTENNA, FEED, SPECTRAL_WINDOW, POLARIZATION, FIELD, SOURCE, STATE and OBSERVATION columns equal katdal 0.24's
+  `mvftoms.py -f` bitwise, rows matched by (TIME, ANTENNA1, ANTENNA2); the differences are row order (baselines in
+  antenna order) and no FLAG_CATEGORY. Averaged, it equals an unaveraged ingest followed by `rang-core split`. Not yet
+  run on a real block. `MvfLoader.select` takes `dumps` (mvftoms' `--quack`) in the same call as the other
+  selections. `rang-core split` counts a time-bin edge within a thousandth of an integration as reached
+  (MeerKAT's dump times jitter by microseconds).
 - `rang-core split MS OUT [--field F] [--scan S] [--datacolumn data|corrected|model] [--chanbin N] [--timebin S]`
   (issue #363): selects and averages a Measurement Set into a new one on rang's table writer, no CASA. Subtables are
   copied and ids kept (CASA's `reindex=False`); SPECTRAL_WINDOW gets the averaged channels. One averaging rule for
