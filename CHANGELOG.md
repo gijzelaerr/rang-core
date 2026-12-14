@@ -146,6 +146,11 @@ the release notes are the section of this file for that version.
   with two joined channels), and the chain ends with `lightcurve`. All four are bit-identical at 1/4/8/16 threads,
   2 processes with chunking and run to run on Linux (research/determinism-matrix.md section 11). No change to
   rang's outputs.
+- `apply.target_flag` (issue #184; off by default): a Tricolour strategy run on the corrected data
+  (`apply.column`, or its residual against MODEL_DATA with `subtract_model`) of the target fields after the
+  tables and before `apply.reweight`, its flags OR'd into FLAG in apply's write-back session, as CARACal's flag
+  worker on the corrected target. Recorded in the apply summary; with no strategy apply and its hash are as
+  before. Its gain on real data is not measured yet (docs/howto/flag.md).
 
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line

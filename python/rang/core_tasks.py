@@ -163,10 +163,11 @@ def _read_flag(spec, source):
     from . import core_chunks
 
     block, column = spec.arrays["rows"], spec.params["column"]
-    return [
-        core_chunks.read_rows(source, column, block),
-        core_chunks.read_rows(source, "FLAG", block),
-    ]
+    data = core_chunks.read_rows(source, column, block)
+    if "subtract" in spec.params:
+        # apply.target_flag.subtract_model (issue #184): the residual
+        data = data - core_chunks.read_rows(source, spec.params["subtract"], block)
+    return [data, core_chunks.read_rows(source, "FLAG", block)]
 
 
 def _flag_kernel(spec, inputs):
@@ -510,7 +511,7 @@ def chain_field_spec(recipe, index):
 
 
 def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
-              model_fields=(), model_mhz=None):  # fmt: skip
+              model_fields=(), model_mhz=None, subtract=None):  # fmt: skip
     """The flag stage's specs: per (field, ddid, scan) group (`groups`, an
     ordered {key: row indices}) one block, or blocks of consecutive
     baselines in Tricolour's order when the group has more than `max_rows`
@@ -518,7 +519,9 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
     flagged with the smooth calibrator model of `model_mhz` removed first
     (`flag.calibrator_model`, research/cal-avg-flag.md). `strategy_text` is
     one strategy, or {FIELD id: strategy} (`flag.strategy` as a map, issue
-    #199). Returns (specs, blocks per group)."""
+    #199). `subtract`: a column subtracted from `column` before flagging
+    (`apply.target_flag.subtract_model`, issue #184). Returns (specs, blocks
+    per group)."""
     from . import core_chunks, core_flag
 
     rows_meta = info["rows"]
@@ -566,6 +569,8 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
         }
         if int(field_id) in model_fields:
             params["model_mhz"] = float(model_mhz)
+        if subtract is not None:
+            params["subtract"] = subtract
         for b, block in enumerate(parts):
             specs.append(
                 ChunkSpec(

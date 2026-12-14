@@ -3475,6 +3475,10 @@ def stage_apply_store(ctx):
     from . import msv4, msv4_flags
 
     config, info, store, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
+    if config["apply"]["target_flag"]["strategy"] is not None:
+        raise StageFailed(
+            "apply.target_flag: Measurement Sets only, not an MSv4 store"
+        )  # issue #184
     cal = run.state["stages"].get("calibrate", {})
     summary_path = run.path / "calibrate" / "summary.json"
     if cal.get("status") != "done" or not summary_path.is_file():
@@ -3678,6 +3682,7 @@ def stage_apply(ctx):
         for name in names:
             if name not in made:
                 raise StageFailed(f"apply: calibrate wrote no table {name!r}")
+    flag_plan = target_flag_plan(ctx, cfg["target_flag"])  # issue #184
     restored = restore_before(ms, ctx["entry"])
     applied, warnings = [], []
     scans = config["data"]["scans"] or None
@@ -3764,6 +3769,13 @@ def stage_apply(ctx):
                     executor=ex,
                 )
                 applied.append(result)
+        target_flagged = None
+        if flag_plan is not None:
+            # Issue #184: the corrected target flagged before any re-weighting,
+            # so that the weights are estimated without the RFI it finds.
+            target_flagged = target_flag_pass(
+                ms, info, config, flag_plan, cfg["column"], w, ex, plan
+            )
         reweighted = None
         rw = cfg["reweight"]
         if rw["mode"] != "off":
@@ -3809,12 +3821,84 @@ def stage_apply(ctx):
         "restored_before": restored,
         "applied": applied,
         "warnings": warnings,
+        **({"target_flag": target_flagged} if target_flagged is not None else {}),
         **({"reweight": reweighted} if reweighted is not None else {}),
         **({"weights_initialised": initialised} if initialised is not None else {}),
         **written,
     }
     _write_json(run.stage_dir("apply", fresh=True) / "summary.json", summary)
     return summary
+
+
+def target_flag_plan(ctx, cfg):
+    """Issue #184: what `apply.target_flag` flags, checked before anything
+    is written: {strategy path, text, field ids, rows, subtract}, or None
+    when no strategy is set."""
+    if cfg["strategy"] is None:
+        return None
+    config, info = ctx["config"], ctx["info"]
+    path = strategy_file(cfg["strategy"], ctx["config_path"])
+    if not path.is_file():
+        raise StageFailed(f"apply.target_flag.strategy: {path} not found")
+    text = path.read_text(encoding="utf-8-sig")  # a BOM is read past (#387)
+    try:
+        steps = len(core_flag.parse_strategy(text))
+    except ValueError as exc:
+        raise StageFailed(f"apply.target_flag.strategy: {exc}") from exc
+    fields = resolve_fields(cfg["fields"], config, info, "apply.target_flag.fields")
+    rows = _selected_rows(info["rows"], fields, config["data"]["scans"])
+    if not len(rows):
+        raise StageFailed("apply.target_flag: no rows of its fields")
+    subtract = None
+    if cfg["subtract_model"]:
+        if "MODEL_DATA" not in info["columns"]:
+            raise StageFailed(
+                "apply.target_flag.subtract_model: the MS has no MODEL_DATA"
+            )
+        subtract = "MODEL_DATA"
+    return {
+        "path": path,
+        "text": text,
+        "steps": steps,
+        "fields": sorted(int(f) for f in fields),
+        "rows": rows,
+        "subtract": subtract,
+    }
+
+
+def target_flag_pass(ms, info, config, flag_plan, column, w, ex, plan):
+    """Issue #184: the Tricolour port on `column` (minus MODEL_DATA with
+    `subtract_model`) of the target rows, after apply's tables, its flags
+    OR'd into FLAG through apply's session `w`, in the flag stage's blocks
+    and executor (`core_tasks.plan_flag`). Returns the summary record."""
+    by_group = _groups(info["rows"], flag_plan["rows"])
+    specs, blocks = core_tasks.plan_flag(
+        ms, info, by_group, plan.rows("flag"), column, "or", flag_plan["text"],
+        [], subtract=flag_plan["subtract"],
+    )  # fmt: skip
+    cells = int(np.prod(info["cell"]))
+    before = after = 0
+    for part in ex.map(specs, w):
+        core_chunks.write_rows(w, "FLAG", part["rows"], part["flag"])
+        before += part["before"]
+        after += part["after"]
+        del part
+    total = len(flag_plan["rows"]) * cells
+    return {
+        "strategy": str(flag_plan["path"]),
+        "strategy_sha256": hashlib.sha256(
+            flag_plan["text"].encode("utf-8")
+        ).hexdigest(),
+        "steps": flag_plan["steps"],
+        "column": column,
+        "subtract": flag_plan["subtract"],
+        "field_ids": flag_plan["fields"],
+        "rows": len(flag_plan["rows"]),
+        "blocks": blocks,
+        "flagged_before": before / total,
+        "flagged_after": after / total,
+        "added": after - before,
+    }
 
 
 class Gemclean:

@@ -168,6 +168,30 @@ flags the bandpass and the secondary's G, and leaves the primary G alone.
 
 What was measured, and against what, is in {gh}`research/solver-flags.md`.
 
+## The corrected target, after apply
+
+CARACal flags the target again once it is calibrated, on the corrected
+data, where the strong calibration errors no longer hide RFI (issue #184).
+`apply.target_flag` runs a Tricolour strategy on `apply.column` of
+`apply.target_flag.fields` (default `[target]`) after the tables are
+applied, and before `apply.reweight`, so the weights are estimated without
+what it flags:
+
+```yaml
+apply:
+  target_flag:
+    strategy: tricolour:default   # a name or a path, as flag.strategy
+    fields: [target]
+    subtract_model: false         # true: flag CORRECTED_DATA - MODEL_DATA
+```
+
+The flags are OR'd into FLAG in apply's own write-back session, so apply's
+flag version restores them with the rest of the stage. The pass is part of
+apply's stage hash; with no `strategy` (the default) apply is unchanged. The
+apply summary records the strategy, fields and the cells added under
+`target_flag`. Its gain on real data is not yet measured, so it stays off by
+default; Measurement Sets only (an MSv4 store refuses it).
+
 ## Flag versions and restore
 
 Before the first write ever made to an MS, rang-core saves FLAG as the CASA

@@ -721,6 +721,28 @@ SCHEMA = {
             "what is applied to which fields (empty: every complex term to the "
             "fields it was solved on)",
         ),
+        "target_flag": {
+            "strategy": _k(
+                None,
+                "str?",
+                "issue #184: a Tricolour strategy (a name such as tricolour:default "
+                "or caracal:<name>, or a path relative to this file) run on the "
+                "corrected data of target_flag.fields after the tables, its flags "
+                "OR'd into FLAG in apply's write-back session (CARACal's flag worker "
+                "on the corrected target); null: no pass",
+            ),
+            "fields": _k(
+                ["target"],
+                "fields",
+                f"target_flag: fields to flag: roles or {FIELD_DOC}",
+            ),
+            "subtract_model": _k(
+                False,
+                "bool",
+                "target_flag: flag apply.column - MODEL_DATA (the residual) rather "
+                "than apply.column",
+            ),
+        },
         "reweight": {
             "mode": _k(
                 "off",
@@ -3132,6 +3154,12 @@ HASH_DEFAULTS = {
     },
     # Issue #55: the re-weighting stage at its default (off) leaves apply's hash.
     "apply": {
+        # Issue #184: no target flag pass leaves apply's hash.
+        "target_flag": {
+            "strategy": None,
+            "fields": ["target"],
+            "subtract_model": False,
+        },
         "reweight": {
             "mode": "off",
             "chanbin": 16,
@@ -3140,7 +3168,7 @@ HASH_DEFAULTS = {
             "minsamp": 200,
             "smooth": 5,
             "fill": True,
-        }
+        },
     },
 }
 

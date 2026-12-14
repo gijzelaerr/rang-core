@@ -474,6 +474,10 @@ apply:
   parang: false  # correct by the parallactic angle after the tables, in calibrate.polcal.frame (needed when Gpol, KCROSS, Xf or Df are applied)
   parang_flags: spread  # P's flags: spread, CASA's (a cell with any correlation flagged after the tables is flagged in all four); none, the tables' flags only
   targets: []  # what is applied to which fields (empty: every complex term to the fields it was solved on)
+  target_flag:
+    strategy: null  # issue #184: a Tricolour strategy (a name such as tricolour:default or caracal:<name>, or a path relative to this file) run on the corrected data of target_flag.fields after the tables, its flags OR'd into FLAG in apply's write-back session (CARACal's flag worker on the corrected target); null: no pass
+    fields: ["target"]  # target_flag: fields to flag: roles or FIELD names or ids
+    subtract_model: false  # target_flag: flag apply.column - MODEL_DATA (the residual) rather than apply.column
   reweight:
     mode: "off"  # empirical weights after apply (issue #55, research/apply-reweight.md): off; stokes_v, from V = (XY - YX)/2i of the corrected data (linear feeds, empty V sky); residual, from CORRECTED_DATA - MODEL_DATA, as CASA statwt(datacolumn='residual')
     chanbin: 16  # reweight: channels per block
