@@ -53,6 +53,7 @@ On synthetic MSs written by the tests (W1's writer) with known lines and continu
 | L2 protect (added 2026-12-14, before the code) | the strategy's FLAG from the same kernel call (`core_flag.flag_rows`, as `tests/test_w2_commands.expected_flags`) with the protected channels set back to the FLAG before the strategy, then CASA's `extend` rule restricted to them: per row and correlation, more than `growfreq` % of the unprotected channels flagged flags every protected channel | FLAG exact; `flag.line_safe` at its default leaves FLAG and every stage hash unchanged |
 | L1 Galactic HI (added 2026-12-14, before the code) | every channel overlapping 1419.8-1421.3 MHz flagged on the calibrator rows before the strategy, none on the target | FLAG exact |
 | L9 masks (added 2026-12-14, before the measurement) | a NumPy reference of the same smooth+clip (SoFiA-2's boxcar Gaussian, replacement, noise about 0) on a synthetic cube with noise and Gaussian sources | masks identical except voxels whose smoothed value is within 1e-4 relative of the threshold; every voxel of a 10σ source above 3σ of its own peak detected |
+| L4 model transfer (added 2026-12-14, before the measurement) | `groups`: `rang.core_model.write_model_data` on the same MS and images; `polynomial`: a point source with S(ν) a parabola in ν, three model images | `groups` bit-identical; `polynomial` \|V\| within 1e-5 × max S of S(ν) at every native channel, phase linear in ν (phase/ν equal across channels within 1e-4 rad), and within 1e-5 × max \|V\| of a one-image predict of the polynomial evaluated at the channel |
 
 ## 4. Gate L-1 (local, oracle): frozen rules
 
@@ -65,6 +66,7 @@ Copied from scope section 6 without change.
 | L6 nearest | regridded DATA, FLAG, WEIGHT_SPECTRUM, CHAN_FREQ against CASA | CHAN_FREQ within 1 Hz (explicit grid); values exact where both pick the same input channel; differing picks counted and ≤ 5 % |
 | L6 linear | same | DATA within 0.05 × channel rms; FLAG exact |
 | L7 | residual after the fit against `uvcontsub` fitorder 1 | max \|Δ\| ≤ 1e-4 × per-channel rms |
+| L4 (added 2026-12-14, before any run) | MODEL_DATA of `line transfer-model` (`groups`) against WSClean 3.7 `-predict` with the same model images on the line MS | G6's bounds (`research/g6-predict.md`): ‖ΔV‖/‖V‖ ≤ 1e-5, max \|ΔV\| ≤ 1e-4 · max \|V\| |
 | L8 dirty, PSF | per-channel dirty cube and PSF against WSClean 3.7 | within 3e-7 (G3 class B) |
 | L8 clean | per-channel residual and restored cube | G3 class D |
 | L12 | line cube against contsub (seed fixed) | max \|Δ\| ≤ 1e-3 × rms |
