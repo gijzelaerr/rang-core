@@ -365,7 +365,8 @@ whole restored cube.
   the build and the Linux tests but has not yet run in a two-process test on
   macOS (issue #370). `rang-core` refuses a second command on the same run
   directory on every platform ({doc}`concepts/ingest`).
-- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
+- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
+  reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
   whose peak estimate is above it, naming the figure, with one
   polarisation on the single-image path and for `multiscale` with several

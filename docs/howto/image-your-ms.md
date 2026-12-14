@@ -104,7 +104,10 @@ keeps it instead. The single stages (`rang-core flag`, `calibrate`, `apply`,
 `image`, `selfcal`) take the same arguments.
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what
-flag, calibrate and apply hold; they read in chunks within it.
+flag, calibrate and apply hold; they read in chunks within it. `auto` takes
+the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's
+memory and 80 % of the memory available, and the run logs which; results do
+not depend on it.
 `RAYON_NUM_THREADS` sets the core's threads, `image.threads` GeMClean's;
 `image.threads` and `data.threads` left null follow `RAYON_NUM_THREADS`, and
 with it unset every core is used. On a host shared with other heavy jobs, run

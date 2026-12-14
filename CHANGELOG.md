@@ -320,6 +320,11 @@ the release notes are the section of this file for that version.
 - `selfcal.terms`: a term takes its own `minuvw_m` and `gain_clip`, used in its rounds in place of the stage's
   (issue #126; CARACal's per-round cal_gain_cliplow/cliphigh and uv cuts). Not given, the term, its stage hash and
   the solve are as before.
+- `data.memory_limit_gb: auto` (issue #251): the smallest of the heavy-lock booking (`RANG_HEAVY_LOCK_HELD`), the
+  cgroup memory limit, the Slurm job's memory (`SLURM_MEM_PER_NODE`, or per CPU times CPUs) and 80 % of the memory
+  available, rounded down to 0.1 GiB; the run logs the value and its source. A resource key: results and stage
+  hashes do not depend on it. Numbers, and the 8 GiB default, are unchanged.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
