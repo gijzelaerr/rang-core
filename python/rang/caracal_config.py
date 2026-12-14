@@ -989,7 +989,7 @@ def main(argv=None):
         raise SystemExit(2) from None
     text = converted.yaml(source=args.caracal)
     if args.output:
-        Path(args.output).write_text(text, encoding="utf-8")
+        Path(args.output).write_text(text, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(text)
     for path, reason in converted.unmapped:
