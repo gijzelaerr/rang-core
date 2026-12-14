@@ -34,7 +34,7 @@ limit, not solved (below).
   +2.28 % in 2250-2550 MHz against 2 %); S2-S4 are not covered and the
   CARACal S arm was not run (issue #18). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
-  page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
+  page, the band it detected and that band's gate note. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
   `calibrate.model.source: manual` with `flux_jy`, `spix` and `reffreq_hz` from
   `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate

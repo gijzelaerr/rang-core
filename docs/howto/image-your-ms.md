@@ -9,10 +9,13 @@ Every key is listed by `rang-core config defaults` and on {doc}`../cli`.
   first write rang-core saves FLAG as the CASA flag version `rang_original`,
   but no visibility column is backed up. CORRECTED_DATA and MODEL_DATA are
   overwritten.
-- **Supported data:** MeerKAT L band, linear feeds (XX, XY, YX, YY). Circular
-  feeds are refused with exit 2 before anything is written; UHF and S band
-  are not supported; other telescopes run with a warning, untested
-  ({gh}`research/meerkat-scope.md`, {gh}`research/w4-unsupported.md`).
+- **Supported data:** MeerKAT linear feeds (XX, XY, YX, YY); L band is
+  validated. UHF and S band run with one warning that names the band and its
+  gate note, and are not validated: the gate rows they miss are on
+  {doc}`../limits` ({gh}`research/uhf-gate.md`, {gh}`research/sband-gate.md`).
+  Circular feeds are refused with exit 2 before anything is written; other
+  telescopes run with a warning, untested ({gh}`research/meerkat-scope.md`,
+  {gh}`research/w4-unsupported.md`).
 - **MVFv4 archives** are read by `rang.meerkat` (the `meerkat` extra) into
   arrays, not into an MS; the chain itself takes a Measurement Set
   ({gh}`research/mk1-katdal.md`).

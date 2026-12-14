@@ -110,6 +110,10 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- The band warning and the imaging how-to (issue #341): `howto/image-your-ms.md` said UHF and S band "are not
+  supported" while `docs/limits.md` says they run, not validated; the how-to now says so, and a stage given UHF or S
+  band channels warns "UHF band runs but is not validated; the gate rows it misses are in research/uhf-gate.md and
+  docs/limits.md" (`research/sband-gate.md` for S). Warning text only; no output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
