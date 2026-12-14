@@ -1,0 +1,12 @@
+09:47:20 running dev-smoke-sky/defaults
+09:53:50 running dev-smoke-sky/all
+10:00:22 running dev-smoke-sky/on-mask4
+10:06:52 running dev-smoke-sky/on-sp60
+dev-smoke-sky defaults [-] 390 s: base; flagged 40.416 %
+dev-smoke-sky all [mask4, sp60] 391 s: not read; flagged 40.416 % (+0.000 pt)
+dev-smoke-sky on-mask4 [mask4] 390 s: not read; flagged 40.416 % (+0.000 pt)
+dev-smoke-sky on-sp60 [sp60] 388 s: not read; flagged 40.416 % (+0.000 pt)
+| 2026-12-14 `v0.6.0-612-g3bc301728661` dev-smoke-sky | `mask4` | not read alone | its note's rule is read on its own arm |
+| 2026-12-14 `v0.6.0-612-g3bc301728661` dev-smoke-sky | `sp60` | not read alone | its note's rule is read on its own arm |
+10:13:20 done: /home/gijs/rang-data/outputs/20261214-batch-510/alone/batch.json
+alone wall 1559.94 s

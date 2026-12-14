@@ -1,0 +1,566 @@
+{
+ "date": "2026-12-14",
+ "host": "nash",
+ "commit": "v0.6.0-612-g3bc301728661",
+ "version": "0.6.0",
+ "tool": "v0.6.0-612-g3bc301728661",
+ "options": [
+  {
+   "id": "mask4",
+   "stage": "image",
+   "set": {
+    "image.auto_mask": 4.0
+   }
+  },
+  {
+   "id": "sp60",
+   "stage": "selfcal",
+   "set": {
+    "selfcal.terms": [
+     {
+      "type": "Sp",
+      "solint": 60
+     }
+    ]
+   }
+  }
+ ],
+ "entries": {
+  "dev-smoke-sky": {
+   "culprits": [],
+   "interactions": [],
+   "arms": {
+    "defaults": {
+     "options": [],
+     "seconds": 222.63447308540344,
+     "copy_seconds": 8.3491675327532,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 59.287537212949246,
+       "shared": "apply-6755abf806a7"
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 90.70588815119117,
+       "shared": "apply-6755abf806a7"
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 17.35632914211601,
+       "shared": "apply-6755abf806a7"
+      },
+      "image": {
+       "exit": 0,
+       "seconds": 74.55804979801178,
+       "shared": "image-74c4efd7d016"
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 173.40080224210396
+      }
+     },
+     "flagged": {
+      "all": 0.40416080746814853,
+      "fields": {
+       "J1939-6342": 0.3567129586616124,
+       "J1331+3030": 0.8850242665530594,
+       "J1609+2641": 0.6608409604881379,
+       "ILTJ153010": 0.22095900979767968
+      },
+      "seconds": 0.943112526088953
+     },
+     "reading": "base"
+    },
+    "all": {
+     "options": [
+      "mask4",
+      "sp60"
+     ],
+     "seconds": 222.83797907829285,
+     "copy_seconds": 7.880018429365009,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 59.287537212949246,
+       "shared": "apply-6755abf806a7"
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 90.70588815119117,
+       "shared": "apply-6755abf806a7"
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 17.35632914211601,
+       "shared": "apply-6755abf806a7"
+      },
+      "image": {
+       "exit": 0,
+       "seconds": 76.471293610055,
+       "shared": "image-649cd5c32f51"
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 174.50834726914763
+      }
+     },
+     "flagged": {
+      "all": 0.40416080746814853,
+      "fields": {
+       "J1939-6342": 0.3567129586616124,
+       "J1331+3030": 0.8850242665530594,
+       "J1609+2641": 0.6608409604881379,
+       "ILTJ153010": 0.22095900979767968
+      },
+      "seconds": 0.9281261241994798
+     },
+     "reading": "not read"
+    },
+    "on-mask4": {
+     "options": [
+      "mask4"
+     ],
+     "seconds": 224.42781233787537,
+     "copy_seconds": 7.7907795906066895,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 59.287537212949246,
+       "shared": "apply-6755abf806a7"
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 90.70588815119117,
+       "shared": "apply-6755abf806a7"
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 17.35632914211601,
+       "shared": "apply-6755abf806a7"
+      },
+      "image": {
+       "exit": 0,
+       "seconds": 76.471293610055,
+       "shared": "image-649cd5c32f51"
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 176.14453475829214
+      }
+     },
+     "flagged": {
+      "all": 0.40416080746814853,
+      "fields": {
+       "J1939-6342": 0.3567129586616124,
+       "J1331+3030": 0.8850242665530594,
+       "J1609+2641": 0.6608409604881379,
+       "ILTJ153010": 0.22095900979767968
+      },
+      "seconds": 0.9387905201874673
+     },
+     "reading": "not read"
+    },
+    "on-sp60": {
+     "options": [
+      "sp60"
+     ],
+     "seconds": 218.8303759098053,
+     "copy_seconds": 8.420458960812539,
+     "stages": {
+      "flag": {
+       "exit": 0,
+       "seconds": 59.287537212949246,
+       "shared": "apply-6755abf806a7"
+      },
+      "calibrate": {
+       "exit": 0,
+       "seconds": 90.70588815119117,
+       "shared": "apply-6755abf806a7"
+      },
+      "apply": {
+       "exit": 0,
+       "seconds": 17.35632914211601,
+       "shared": "apply-6755abf806a7"
+      },
+      "image": {
+       "exit": 0,
+       "seconds": 74.55804979801178,
+       "shared": "image-74c4efd7d016"
+      },
+      "selfcal": {
+       "exit": 0,
+       "seconds": 169.60460289008915
+      }
+     },
+     "flagged": {
+      "all": 0.40416080746814853,
+      "fields": {
+       "J1939-6342": 0.3567129586616124,
+       "J1331+3030": 0.8850242665530594,
+       "J1609+2641": 0.6608409604881379,
+       "ILTJ153010": 0.22095900979767968
+      },
+      "seconds": 0.9324238230474293
+     },
+     "reading": "not read"
+    }
+   },
+   "sharing": {
+    "cuts": [
+     "image",
+     "selfcal"
+    ],
+    "checkpoints": {
+     "apply-6755abf806a7": {
+      "stages": {
+       "flag": 59.287537212949246,
+       "calibrate": 90.70588815119117,
+       "apply": 17.35632914211601
+      },
+      "copy_seconds": 3.382010441273451,
+      "arms": [
+       "all",
+       "defaults",
+       "on-mask4",
+       "on-sp60"
+      ]
+     },
+     "image-74c4efd7d016": {
+      "stages": {
+       "image": 74.55804979801178
+      },
+      "copy_seconds": 8.340565425809473,
+      "arms": [
+       "defaults",
+       "on-sp60"
+      ]
+     },
+     "image-649cd5c32f51": {
+      "stages": {
+       "image": 76.471293610055
+      },
+      "copy_seconds": 8.328529991675168,
+      "arms": [
+       "all",
+       "on-mask4"
+      ]
+     }
+    },
+    "stage_seconds_not_rerun": 653.0786069268361,
+    "checkpoint_copy_seconds": 20.051105858758092
+   },
+   "defaults": {
+    "hashes": {
+     "flag/summary.json": "27ef15d35eb474ba0f7e77cfb54b3e74621f9706ad96e9383d9c44e04fb76168",
+     "calibrate/B/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/B/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/B/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/B/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/B/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/B/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/B/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/B/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/B/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/B/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/B/SPECTRAL_WINDOW/table.f0": "26ade58af587b2665e4d9864a8ec79faade9618ff617ffdc3c6936ed78ed2213",
+     "calibrate/B/SPECTRAL_WINDOW/table.f0i": "98e75ced278a0173ced7d2a7efd84e8552156af189990b259c54d8fdb40b5d72",
+     "calibrate/B/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/B/table.dat": "7c25661b256d34e92560f89e30939bc6d3b9f7e17fee331436c255edf29ef670",
+     "calibrate/B/table.f0": "4dd49eb791e11bc776ebdd0468f85530b90e626a7bd626fa6e36fe2e239c42b1",
+     "calibrate/B/table.f0i": "338c74f05a7a779af48e9fc71ed8da257cd6ea58f6f6dd976a14f2791c83b6ad",
+     "calibrate/B/table.info": "9554c63f9e027a5015e199e61f5ee4c184c5ba5c25b8f1634ce91f676476608b",
+     "calibrate/Df/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/Df/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/Df/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Df/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/Df/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/Df/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/Df/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Df/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/Df/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/Df/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Df/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/Df/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/Df/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Df/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/Df/SPECTRAL_WINDOW/table.f0": "26ade58af587b2665e4d9864a8ec79faade9618ff617ffdc3c6936ed78ed2213",
+     "calibrate/Df/SPECTRAL_WINDOW/table.f0i": "98e75ced278a0173ced7d2a7efd84e8552156af189990b259c54d8fdb40b5d72",
+     "calibrate/Df/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Df/table.dat": "ae637e2a86f45491aaa4e8531723e19064483431cec83cb9b2d05928de656daa",
+     "calibrate/Df/table.f0": "874b364880fbbfdb6b1f5e6a8eb93a18c84efa357744cbd5450908f27440ed69",
+     "calibrate/Df/table.f0i": "e3967625b0efa16a84fcd17c4969b3bb2263e8881a25eed9cc081c775333300c",
+     "calibrate/Df/table.info": "0e84731db580dadc31e5bb204ba4930466cbf5cf889863f8f47437e800037dc3",
+     "calibrate/F/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/F/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/F/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/F/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/F/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/F/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/F/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/F/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/F/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/F/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/F/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/F/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/F/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F/table.dat": "595ea02698e6f5f8abf70fb352ebfd1d7405dcd1ad1f913b7bf5f8f113dc0d53",
+     "calibrate/F/table.f0": "b0be71982689b61ddae15dc3dec660e8667ad493a22a5673d9cf3a1f223cd6bb",
+     "calibrate/F/table.f0i": "4f0e3514eca894a2dfe70d01168a07441ad48e5225e7960b50d4e84df600ca20",
+     "calibrate/F/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/F.append/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/F.append/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/F.append/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F.append/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/F.append/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/F.append/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/F.append/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F.append/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/F.append/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/F.append/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F.append/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/F.append/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/F.append/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F.append/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/F.append/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/F.append/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/F.append/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/F.append/table.dat": "595ea02698e6f5f8abf70fb352ebfd1d7405dcd1ad1f913b7bf5f8f113dc0d53",
+     "calibrate/F.append/table.f0": "b0be71982689b61ddae15dc3dec660e8667ad493a22a5673d9cf3a1f223cd6bb",
+     "calibrate/F.append/table.f0i": "730ef6cc38e6853347ba6f26e4f43b1256af1f8f9977d643efb63f527bad77a0",
+     "calibrate/F.append/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/G/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/G/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/G/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/G/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/G/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/G/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/G/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/G/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/G/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/G/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/G/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/G/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/G/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/G/table.dat": "e7426bed97f631a860d2a70be09c7406666903b033c67a8bd14e00af74b57889",
+     "calibrate/G/table.f0": "1d8eaf532e6a2a0cc85bd233dfe0049da42c8aabef633487d458c1d1dab39645",
+     "calibrate/G/table.f0i": "33fcabcd1261f158c17d40695104caf057788888f87ad215c45017bd2a5e4bb7",
+     "calibrate/G/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/Gpol/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/Gpol/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/Gpol/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gpol/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/Gpol/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/Gpol/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/Gpol/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gpol/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/Gpol/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/Gpol/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gpol/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/Gpol/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/Gpol/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gpol/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/Gpol/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/Gpol/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/Gpol/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gpol/table.dat": "9d37abaa9e1fee546be9389054091fef183c87376cd51b4691bccaa705a6abc9",
+     "calibrate/Gpol/table.f0": "2b92906b26f6a69846a161ed60f7e08089445f8e8e33ccc9ea7eddf735f49fdc",
+     "calibrate/Gpol/table.f0i": "e12f3f818376b331c5d43b518dc901b67b7663d7957a0b5636be857f1be403c4",
+     "calibrate/Gpol/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/Gsec/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/Gsec/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/Gsec/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gsec/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/Gsec/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/Gsec/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/Gsec/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gsec/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/Gsec/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/Gsec/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gsec/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/Gsec/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/Gsec/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gsec/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/Gsec/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/Gsec/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/Gsec/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Gsec/table.dat": "9d37abaa9e1fee546be9389054091fef183c87376cd51b4691bccaa705a6abc9",
+     "calibrate/Gsec/table.f0": "3e142d10e8e9d6f8cb52a13894072253e580783780424d6f4358d75bfb84e9c3",
+     "calibrate/Gsec/table.f0i": "10b81d421740b6149faad36710d6301253b5e2d61081ec50cac0264b84d0e78c",
+     "calibrate/Gsec/table.info": "d6e07d70ab1bfb1c7c9bc143f9ebfcc6f297fdec57885239b2dce172757a6591",
+     "calibrate/K/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/K/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/K/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/K/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/K/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/K/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/K/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/K/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/K/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/K/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/K/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/K/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/K/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/K/table.dat": "9572613d1c427a9f87cff7348c4d61f58bf8a88d18d9068910255e2b2075e85e",
+     "calibrate/K/table.f0": "282d6ac87e8e07370ec1eb10b23e337afcd74bc62ed34b0f7baca2579c99cc65",
+     "calibrate/K/table.f0i": "10a3a631249cfcc2a155f93cd27e046436efda644e592633059adaded481789a",
+     "calibrate/K/table.info": "dc4396dfbaf0a3bb58370cec4792cce044da8616e7ff6551f32cc335d1d0c57a",
+     "calibrate/Kcross/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/Kcross/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/Kcross/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Kcross/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/Kcross/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/Kcross/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/Kcross/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Kcross/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/Kcross/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/Kcross/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Kcross/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/Kcross/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/Kcross/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Kcross/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/Kcross/SPECTRAL_WINDOW/table.f0": "75ec3581d0519fbf71a2f9b650bf7ccee40e84b8aeec062bcc270b219ac97a7d",
+     "calibrate/Kcross/SPECTRAL_WINDOW/table.f0i": "fa99a5543d22afb82e8662d53c7b1b1b4fd0b413d35366325319c76e726bac8a",
+     "calibrate/Kcross/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Kcross/table.dat": "ec6cdd5a9a12abdeb8207ad52b304b1512901d843b9330d0311c9c5ee4898585",
+     "calibrate/Kcross/table.f0": "1f28fe409f8d27c1abfd8dcf5540456f22c87855b6bcee0bd46d903e74a51721",
+     "calibrate/Kcross/table.f0i": "0dcc26eb0a4a5ad1a3f8301488a5e6f88b6c069fa77f86d617cc261b28f29e2f",
+     "calibrate/Kcross/table.info": "81288a91937ebec9e40d213fc7390595a0e7a29532eff4534eb501a045b9a73b",
+     "calibrate/Xf/ANTENNA/table.dat": "c62030dddab41b7944040092a2784666fd238464da942cba55343752a683574b",
+     "calibrate/Xf/ANTENNA/table.f0": "5e2412946d73249dba0774753f09e0dff9bc8402c40c3f4ab0f2083ff5a8da15",
+     "calibrate/Xf/ANTENNA/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Xf/FIELD/table.dat": "bc37783f5b498d4083ff5ae0a0fcb78d618338433c54b75f1f1304df17955566",
+     "calibrate/Xf/FIELD/table.f0": "a8ebc88141bd6b81cd6b6087491e5777f1e0d38b267e4931b5582d5b8b3c0276",
+     "calibrate/Xf/FIELD/table.f0i": "a4bb01085bc2a5d7c76d02b925d4aa60a32deb35bf8f45296e39eac4ded6e407",
+     "calibrate/Xf/FIELD/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Xf/HISTORY/table.dat": "6e6bc988cbd90ad39771815626174b8dda30da2857a7fd5f763b38f9f5cb5b50",
+     "calibrate/Xf/HISTORY/table.f0": "2a2d01bfec5de3623c0eaf57635c219fe4fa93423eec2d2ec9d0ecd80856fd6a",
+     "calibrate/Xf/HISTORY/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Xf/OBSERVATION/table.dat": "3491bf2b752808dd6a80727d6bfada52590e9a1914659ad3ef31e4fd18b6c33b",
+     "calibrate/Xf/OBSERVATION/table.f0": "179ff0650b6f219fdcac281312354c18cd8cc8fb483b42c78be7dcb63b7055bd",
+     "calibrate/Xf/OBSERVATION/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Xf/SPECTRAL_WINDOW/table.dat": "f446fb2410df5b280e6a1557067aff37acafa64086f84ed4a46eeb4f20206682",
+     "calibrate/Xf/SPECTRAL_WINDOW/table.f0": "26ade58af587b2665e4d9864a8ec79faade9618ff617ffdc3c6936ed78ed2213",
+     "calibrate/Xf/SPECTRAL_WINDOW/table.f0i": "98e75ced278a0173ced7d2a7efd84e8552156af189990b259c54d8fdb40b5d72",
+     "calibrate/Xf/SPECTRAL_WINDOW/table.info": "2e6837789cd3ba36bb60a9871db174b4d14842bd7953249d117ccc2cc6f0a271",
+     "calibrate/Xf/table.dat": "2d5d86daafacb638727f9cdb3b3fb05bce1c390885eaaf92a2c800eca1c2e0c3",
+     "calibrate/Xf/table.f0": "df83ae83fbdf42fb6031792fd73cbd679dd0a6ba59c326076114116b07b11ec0",
+     "calibrate/Xf/table.f0i": "dfb7a7f0d43977d7edc21fe5dc8204bf03d436dcb8a47c272a84aece72071bc7",
+     "calibrate/Xf/table.info": "1a025a9fa9859ddfd2c2b2341a21c861a884115ee6c067689b4f90fc4556316e",
+     "calibrate/summary.json": "84ee372820fdf8066eb1bc80db2347d5e0f4ed8f674746db9649ad98a99611af",
+     "apply/summary.json": "ddc3c1871960d08fcf8c019418756ab763924ca4059bb8e1192a3a4e454bc97f",
+     "image/ILTJ153010/image-0000-dirty.fits": "79818c0b816b721a55333f5af2ab161096848094ea1b98326c76ce0deecd1d16",
+     "image/ILTJ153010/image-0000-image.fits": "7805e21a895b79f803381ad6800b27ecf50084531d490476bb35f528695f0de1",
+     "image/ILTJ153010/image-0000-model.fits": "4c50ebb1d5cf6e903c1bd8244407dff6d6dab7176e0353ec9b2248bda27179c9",
+     "image/ILTJ153010/image-0000-psf.fits": "39399c28dc37c0b5d7490bc8cd0bca510fd69c1015a653ec558732c9e8e8af92",
+     "image/ILTJ153010/image-0000-residual.fits": "3a1cdbd5468508bfbf43c3a91a3c4a38dc5faa10ddb06c817aec28d25b425bc8",
+     "image/ILTJ153010/image-0001-dirty.fits": "43341f0ccc807d983cc8b3da964cf43ecffee1a77bdb1be70833d47c9f1d76f3",
+     "image/ILTJ153010/image-0001-image.fits": "3605e83706a654e5263c9e23f81deebe64f4c622ef28ebc4abe0b511cddd1dec",
+     "image/ILTJ153010/image-0001-model.fits": "22c8361ac50a90fd58e0efe8d759aa900fd7b4ab8ef19a938cde2ef1f8b89326",
+     "image/ILTJ153010/image-0001-psf.fits": "9f02236a143dd036f5b86fa4ec6ee6d6c7c956e3820903735e551f0e97aa764e",
+     "image/ILTJ153010/image-0001-residual.fits": "6127c7c965aad4a7e535db14e5a7a33867fff1da9efb6118165ad138c8dbfe31",
+     "image/ILTJ153010/image-MFS-dirty.fits": "91157a75fcc9c180b4b74dbd480fd80b18bcbdf1d9ebb081cac143bd6c0c2232",
+     "image/ILTJ153010/image-MFS-image.fits": "298c4c79df4490dac2aaa4f38fca51d6c3efae3a74c23a4f6a5d900f085f4f6b",
+     "image/ILTJ153010/image-MFS-model.fits": "9aa9d099d8a1365994a72d11cca714aa4acd9612bc2f21dc410b7fb60d52d3f9",
+     "image/ILTJ153010/image-MFS-psf.fits": "aa150f92342109025ce1d4a4e759875008918e0ca74fc12ff98d879b1177033f",
+     "image/ILTJ153010/image-MFS-residual.fits": "4233dcd4bdc7b9bfe7d07b3c93127605088885b881d64aa54ac3af3466082273",
+     "image/ILTJ153010/image-mask.json": "3805e75bfbfcb970e83aeaf9432942a1c30e593763df152d3e6eb9a5d2b5ecee",
+     "image/ILTJ153010/image-report.json": "c635680ca52affcfd606493dd46b2657c9a5b33655861c5fc79bc3864914faf9",
+     "image/summary.json": "28746d4b63668d8394747d3b955b987b2bd4743728000576f6b15b31254a8146",
+     "selfcal/ILTJ153010/final/image-0000-dirty.fits": "995c8c41faafe1989a5b667122a08722c49438200d4119c10bf6b769eaa1e0bd",
+     "selfcal/ILTJ153010/final/image-0000-image.fits": "88a0c30fedb141be92c55af27e7e69c5c5fdef513f1e63f92cce012075a8d646",
+     "selfcal/ILTJ153010/final/image-0000-model.fits": "7c9573c7481f420284d493affa6e0b186394c5475309b9e29ddb76d65a893298",
+     "selfcal/ILTJ153010/final/image-0000-psf.fits": "694e2694df0374ea23e203eb389ea092af2d2b434fed2279e8f33e0fe8cfbf5a",
+     "selfcal/ILTJ153010/final/image-0000-residual.fits": "577d00cfa0bb3f25691cdcc28769f1d5fe541d04eedbba7031436d064faa8949",
+     "selfcal/ILTJ153010/final/image-0001-dirty.fits": "d4c933c6dcf78b9ed1d8bea16cd8c24a97c27ff6b9eec3e6372143d0afe813d2",
+     "selfcal/ILTJ153010/final/image-0001-image.fits": "5042151ae6509e7450609bf91d4f09d135ec7454377987b950e40dc074e4dcbc",
+     "selfcal/ILTJ153010/final/image-0001-model.fits": "2bd435956fcb3c3e54e8fa31e3644ffccdc9a94ea17cf137d0fb8f0c7e3c99ef",
+     "selfcal/ILTJ153010/final/image-0001-psf.fits": "defd697d12d883c6ff230cb604f4d7e497e1a0a6b40c5b3cbbd49f001744706f",
+     "selfcal/ILTJ153010/final/image-0001-residual.fits": "c3af9b77e0d8b9b3b3cd7ece13f3a34878dadf5a8b5eb4feaa7cc382b875574f",
+     "selfcal/ILTJ153010/final/image-MFS-dirty.fits": "72df8854deab7611af06f0b0dbd274229fdfe3cd2e658d8fb8e4758b68966c45",
+     "selfcal/ILTJ153010/final/image-MFS-image.fits": "7f6babb3d55bc07b3922079702449dbd8a1a3f0b1048b558923675f115a810f5",
+     "selfcal/ILTJ153010/final/image-MFS-model.fits": "979ea561144f14c3d0d530f0b7cf1058cc4d7bd51fc5a7baeea1bb1b3745bc6b",
+     "selfcal/ILTJ153010/final/image-MFS-psf.fits": "650da0fae3cdcb6fd8a4ab5b2cca70f1e9a522d03b7581c25673dff34d8b487c",
+     "selfcal/ILTJ153010/final/image-MFS-residual.fits": "b6db64d3ca903f64e41f890cea068fa94b959126411639830a3905feec3d342b",
+     "selfcal/ILTJ153010/final/image-mask.json": "03da6c6fdfef80f461fb93341bbe584ea1064ae260c950f9c80fff35351bd0c2",
+     "selfcal/ILTJ153010/final/image-report.json": "fc3dd18e3232f304a4f8987c5ebf8428d7f59914e7148f245ad7a6cb923394fe",
+     "selfcal/ILTJ153010/round-1/gains.qc/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/.zattrs": "5b735c777bbc3bf313279319513bebc5111354583fcd883a95cf48aaa3da04df",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/.zgroup": "2383746e67b4bcc2762b3f100f06c3fa2d5f149ab5a8e5da5d33521464a01959",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/.zmetadata": "2c5454ee41863025b9e7ebca46682d81f4b3bbc85795d6ad85978b3970ff9610",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/antenna/.zarray": "23260e5bed5b264e1b77e132c8fc69ca76ff10fe7246f0150198068fa601d5ae",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/antenna/.zattrs": "90750ed0816ee907c2c634e20b77b7c3cc4860cf5a6d8f3ab42de819fbe47f3a",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/antenna/0": "e99e1f6bebf54354193e8e795d15be725eca049fa03542c12fcf3dda7cabdbd7",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_iter/.zarray": "8c4a1b723a83e5f8df7e7a02baa2b66adef9c80053cd36562abace977db20d42",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_iter/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_iter/0.0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_perc/.zarray": "b74d417e292575593f158b62aa23ba3295d917d7016f2001015286b231afd701",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_perc/.zattrs": "3f0cfa1a062ffe1ec1d4174e7c9d949a038b64aadfcfd397ffbe76c1e1ef7de6",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/conv_perc/0.0": "4c2bf2f3dbeababc77cce9caece39410ade668c6e05607f2617d399a5c4107a3",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/correlation/.zarray": "a609f446a85610a72270cc3459c86d201162f169ac34cea98346e3c1c57c9ae5",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/correlation/.zattrs": "7800f51f05d97b9bdfa4717dbd3c73c3ca53bf7a61e29eeb7735ab598b42f342",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/correlation/0": "44cf1d546f77341f59f59a436761d1eb453961ba43bd209d4253c57df0120f31",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/direction/.zarray": "5fdadb9f0dc109f067aaa5e1ce07e3735c7c9d0fc47ee0220437cf915871e39c",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/direction/.zattrs": "401bd21774e6e6002250344e1a47012a1b14e274893feca24827c36d51306055",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/direction/0": "bad0808abcb5a443a9ff28b9a851d171d6e4652316434a3de378ea57f66c80eb",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/freq_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/freq_chunk/.zattrs": "a2308412ce187845081cb396660e4c2b8a04878c05cf0c0ed8c39ea8aded8ee4",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/freq_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_flags/.zarray": "d26afb30f113309c6fc3e35cfa38d1db417e9424880eefbe63b31f79164da429",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_flags/.zattrs": "a9f1ec76d62cdb6e7ebe0755790672e8c3ec4251695d1fc6ea01c56210b3556b",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_flags/0.0.0.0": "fdfe913bb55cf5fad4eb7625de4a2bb9a9341971d019860f3fc1a70527bbfd65",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_freq/.zarray": "6267141184fdce322b153654aff0e758ffc5945fa6b5f4ea4be98adb671144d0",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_freq/.zattrs": "280ef0b16908ac7f615aaca47d101b42a3b7239cc9a24c79f6020e52568b4c64",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_freq/0": "b7bb6ea896ac1303c9ce7883b91952cb6157cc3ce6dce106aaae594fe81094e6",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_time/.zarray": "6267141184fdce322b153654aff0e758ffc5945fa6b5f4ea4be98adb671144d0",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_time/.zattrs": "c8ed2b70deff7b4e240085c0283e253977e8626240dc1e9511c939b13ca14e5f",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gain_time/0": "d85448d3ee5dfe9563ee5388084cb4183eb70235054e9729f013829a0726009a",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gains/.zarray": "514870a58a7182b5735387fe0394c80a0d0905237678355da011aeb3c686ebaf",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gains/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/gains/0.0.0.0.0": "48f8efb3ceac93adad167d602313e5cc7b9e09ed3af0a6fb742b6db408929417",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/jhj/.zarray": "514870a58a7182b5735387fe0394c80a0d0905237678355da011aeb3c686ebaf",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/jhj/.zattrs": "4c49fa3ff8b08e575f7bdb1dae35d5695c77ffcf721eee71e3b4699ede15a636",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/jhj/0.0.0.0.0": "7a3797ee49afca5ad663c4f873128d6c289741b08f8ee8df69c26a3c2135aac3",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/time_chunk/.zarray": "ddc1034400fb9dcc729e088f48c9ce1dba69e5869c4d46bf57bc21939f932f09",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/time_chunk/.zattrs": "1bcbbe4fc11fcac91a67f778e150f6e020dedd05631c95d6ee4a26a55ab4e0ee",
+     "selfcal/ILTJ153010/round-1/gains.qc/Sp/Sp_0/time_chunk/0": "2f2d1a13fad03a7b4c27edc1a5d33875cf406480ff5e6f994d4115ceabe38e42",
+     "selfcal/ILTJ153010/round-1/image-0000-dirty.fits": "79818c0b816b721a55333f5af2ab161096848094ea1b98326c76ce0deecd1d16",
+     "selfcal/ILTJ153010/round-1/image-0000-image.fits": "7805e21a895b79f803381ad6800b27ecf50084531d490476bb35f528695f0de1",
+     "selfcal/ILTJ153010/round-1/image-0000-model.fits": "4c50ebb1d5cf6e903c1bd8244407dff6d6dab7176e0353ec9b2248bda27179c9",
+     "selfcal/ILTJ153010/round-1/image-0000-psf.fits": "39399c28dc37c0b5d7490bc8cd0bca510fd69c1015a653ec558732c9e8e8af92",
+     "selfcal/ILTJ153010/round-1/image-0000-residual.fits": "3a1cdbd5468508bfbf43c3a91a3c4a38dc5faa10ddb06c817aec28d25b425bc8",
+     "selfcal/ILTJ153010/round-1/image-0001-dirty.fits": "43341f0ccc807d983cc8b3da964cf43ecffee1a77bdb1be70833d47c9f1d76f3",
+     "selfcal/ILTJ153010/round-1/image-0001-image.fits": "3605e83706a654e5263c9e23f81deebe64f4c622ef28ebc4abe0b511cddd1dec",
+     "selfcal/ILTJ153010/round-1/image-0001-model.fits": "22c8361ac50a90fd58e0efe8d759aa900fd7b4ab8ef19a938cde2ef1f8b89326",
+     "selfcal/ILTJ153010/round-1/image-0001-psf.fits": "9f02236a143dd036f5b86fa4ec6ee6d6c7c956e3820903735e551f0e97aa764e",
+     "selfcal/ILTJ153010/round-1/image-0001-residual.fits": "6127c7c965aad4a7e535db14e5a7a33867fff1da9efb6118165ad138c8dbfe31",
+     "selfcal/ILTJ153010/round-1/image-MFS-dirty.fits": "91157a75fcc9c180b4b74dbd480fd80b18bcbdf1d9ebb081cac143bd6c0c2232",
+     "selfcal/ILTJ153010/round-1/image-MFS-image.fits": "298c4c79df4490dac2aaa4f38fca51d6c3efae3a74c23a4f6a5d900f085f4f6b",
+     "selfcal/ILTJ153010/round-1/image-MFS-model.fits": "9aa9d099d8a1365994a72d11cca714aa4acd9612bc2f21dc410b7fb60d52d3f9",
+     "selfcal/ILTJ153010/round-1/image-MFS-psf.fits": "aa150f92342109025ce1d4a4e759875008918e0ca74fc12ff98d879b1177033f",
+     "selfcal/ILTJ153010/round-1/image-MFS-residual.fits": "4233dcd4bdc7b9bfe7d07b3c93127605088885b881d64aa54ac3af3466082273",
+     "selfcal/ILTJ153010/round-1/image-mask.json": "3805e75bfbfcb970e83aeaf9432942a1c30e593763df152d3e6eb9a5d2b5ecee",
+     "selfcal/ILTJ153010/round-1/image-report.json": "d9f3ba565a9f049693c531054667f6d99f5c68964c5dfe97293eacf271373625",
+     "selfcal/summary.json": "88992ceb14a292631d90b5846b690bc05b11afb48812cdd11df4e05bca7e1ecb"
+    }
+   }
+  }
+ }
+}

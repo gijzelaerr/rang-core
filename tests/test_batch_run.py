@@ -4,6 +4,7 @@ list, the plan of arms, the bisect, the terms and the drift bookkeeping. No
 pipeline stage runs here."""
 
 import importlib.util
+import json
 import sys
 import types
 from pathlib import Path
@@ -125,6 +126,14 @@ def test_load_options_refuses_bad_rows(tmp_path):
 
 def test_the_committed_list_loads():
     assert isinstance(batch_run.load_options(batch_run.LIST), list)
+
+
+def test_the_proposed_nash_set_loads_and_says_it_is_proposed():
+    path = batch_run.REPO / "research" / "batch-set-nash.yaml"
+    entries = batch_run.load_set(path)
+    assert [e["name"] for e in entries] == ["eso137-l", "uhf-1752418159"]
+    assert all(set(e["stages"]) <= set(batch_run.STAGES) for e in entries)
+    assert "PROPOSED, OWNER TO CONFIRM" in path.read_text(encoding="utf-8")
 
 
 class FakeRun(batch_run.Run):
@@ -343,8 +352,6 @@ def test_image_terms_compare_needs_the_base_spots():
 
 
 def test_stage_hashes_ignore_times_paths_and_receipts(tmp_path):
-    import json
-
     def arm(name, seconds, pixel):
         folder = tmp_path / name / "arm"
         run = folder / "x.ms.rang-run"
@@ -366,3 +373,266 @@ def test_stage_hashes_ignore_times_paths_and_receipts(tmp_path):
     assert sorted(first) == ["image/a.fits", "image/report.json"]
     assert batch_run.changed_files(again, first) == []
     assert batch_run.changed_files(other, first) == ["image/a.fits"]
+
+
+# ---- shared stages (issue #510; research/batch-run.md section 8) -------------
+
+SECTIONS = {
+    "flag": ("flag",),
+    "calibrate": ("calibrate",),
+    "apply": ("calibrate", "apply"),
+    "image": ("image",),
+    "selfcal": ("image", "selfcal"),
+}
+
+# A stand-in for `rang-core <stage> <config> <ms>`: the stage's output is a
+# digest of the MS as it finds it and of the sections it depends on, and it
+# changes the MS; like rang, it refuses a run directory bound to another MS.
+FAKE_STAGE = """
+import hashlib, json, sys
+from pathlib import Path
+import yaml
+stage, config, ms = sys.argv[1], yaml.safe_load(Path(sys.argv[2]).read_text()), Path(sys.argv[3])
+sections = SECTIONS[stage]
+run = ms.with_name(ms.name + ".rang-run")
+(run / stage).mkdir(parents=True, exist_ok=True)
+state = run / "state.json"
+if state.exists() and json.loads(state.read_text())["ms"] != str(ms):
+    sys.exit(3)
+state.write_text(json.dumps({"ms": str(ms), "config_path": sys.argv[2]}))
+part = json.dumps({k: config.get(k) for k in sections}, sort_keys=True)
+data = ms / "data.bin"
+digest = hashlib.sha256(data.read_bytes() + part.encode()).hexdigest()
+data.write_bytes(data.read_bytes() + bytes.fromhex(digest))
+(run / stage / "out.bin").write_bytes(bytes.fromhex(digest))
+(run / stage / "summary.json").write_text(json.dumps({"ms": str(ms), "seconds": 1}))
+versions = ms.with_name(ms.name + ".flagversions")
+versions.mkdir(exist_ok=True)
+(versions / f"flags.{stage}").write_bytes(bytes.fromhex(digest))
+with open(CALLS, "a") as log:
+    log.write(f"{ms.parent.parent.name}/{ms.parent.name} {stage}\\n")
+"""
+
+
+class LocalRun(batch_run.Run):
+    """Arms and checkpoints run in this process, on the stand-in stage."""
+
+    def launch(self, folder, label):
+        batch_run.run_arm(folder)
+
+    def read_many(self, groups):
+        groups = [tuple(g) for g in groups]
+        for group in groups:
+            if group not in self.records:
+                self.records[group] = self.execute(group)
+            if group:
+                self.readings[group] = {"reading": "not worse"}
+        return [self.readings.get(g, {"reading": "base"}) for g in groups]
+
+
+def shared_setup(tmp_path, monkeypatch):
+    script, calls = tmp_path / "stage.py", tmp_path / "calls.log"
+    script.write_text(f"SECTIONS = {SECTIONS!r}\nCALLS = {str(calls)!r}\n" + FAKE_STAGE)
+    monkeypatch.setattr(batch_run, "STAGE_COMMAND", [sys.executable, str(script)])
+
+    def stage_keys(config, stages):
+        return [
+            json.dumps({k: config.get(k) for k in SECTIONS[s]}, sort_keys=True)
+            for s in stages
+        ]
+
+    monkeypatch.setattr(batch_run, "stage_keys", stage_keys)
+    monkeypatch.setattr(batch_run, "free_bytes", lambda root: 1 << 40)
+    ms = tmp_path / "in" / "x.ms"
+    ms.mkdir(parents=True)
+    (ms / "data.bin").write_bytes(b"visibilities")
+    config = tmp_path / "in" / "config.yaml"
+    config.write_text("flag: {}\ncalibrate: {}\napply: {}\nimage: {}\nselfcal: {}\n")
+    entry = {
+        "name": "e",
+        "ms": str(ms),
+        "config": str(config),
+        "files": [],
+        "stages": list(SECTIONS),
+        "image": "image/x",
+        "score": "none",
+        "slots": 1,
+        "mem": 1,
+    }
+    options = [
+        {"id": "img", "stage": "image", "set": {"image.nmiter": 1}},
+        {"id": "sc", "stage": "selfcal", "set": {"selfcal.rounds": 2}},
+    ]
+
+    def run(root, **flags):
+        args = types.SimpleNamespace(
+            jobs=2,
+            singletons=6,
+            only_defaults=False,
+            root=str(tmp_path / root),
+            keep_ms=False,
+            hash_ms=False,
+            no_lock=True,
+            no_share=False,
+            status=None,
+        )
+        vars(args).update(flags)
+        return LocalRun(args, entry, options, {"commit": "abc"}).run()
+
+    return run, calls
+
+
+def test_shared_stages_give_each_arm_the_bytes_it_makes_alone(tmp_path, monkeypatch):
+    run, calls = shared_setup(tmp_path, monkeypatch)
+    alone = run("alone", no_share=True)
+    ran_alone = calls.read_text().splitlines()
+    calls.unlink()
+    shared = run("shared")
+    ran_shared = calls.read_text().splitlines()
+
+    # four arms: defaults, all, and one per option
+    assert sorted(shared["arms"]) == ["all", "defaults", "on-img", "on-sc"]
+    assert len(ran_alone) == 4 * 5
+    assert alone["sharing"]["checkpoints"] == {}
+    # flag, calibrate and apply once; image once per image setting; selfcal per arm
+    assert len(ran_shared) == 3 + 2 + 4
+    assert [line.split()[1] for line in ran_shared].count("flag") == 1
+    assert shared["sharing"]["cuts"] == ["image", "selfcal"]
+    assert len(shared["sharing"]["checkpoints"]) == 3
+    for arm in shared["arms"]:
+        assert shared["hashes"][arm], arm
+        assert (
+            batch_run.changed_files(shared["hashes"][arm], alone["hashes"][arm]) == []
+        )
+    # the arms differ from one another, so equal hashes are not empty agreement
+    assert shared["hashes"]["all"] != shared["hashes"]["defaults"]
+    assert shared["hashes"]["on-img"] != shared["hashes"]["on-sc"]
+    stages = shared["arms"]["on-sc"]["stages"]
+    assert [s for s in stages if stages[s].get("shared")] == [
+        "flag",
+        "calibrate",
+        "apply",
+        "image",
+    ]
+    assert "shared" not in stages["selfcal"]
+    # the checkpoints' MS copies are gone, the arms' too
+    left = [p for p in (tmp_path / "shared").rglob("data.bin")]
+    assert left == []
+
+
+def test_a_copied_state_names_its_own_folder(tmp_path, monkeypatch):
+    run, _ = shared_setup(tmp_path, monkeypatch)
+    run("shared", keep_ms=True)
+    arm = tmp_path / "shared" / "e" / "on-sc"
+    state = json.loads((arm / "x.ms.rang-run" / "state.json").read_text())
+    assert state["ms"] == str(arm / "x.ms")
+    for report in (arm / "x.ms.rang-run").rglob("summary.json"):
+        assert json.loads(report.read_text())["ms"] == str(arm / "x.ms")
+
+
+def test_a_finished_checkpoint_is_not_run_again(tmp_path, monkeypatch):
+    run, calls = shared_setup(tmp_path, monkeypatch)
+    run("root", keep_ms=True)
+    first = len(calls.read_text().splitlines())
+    for arm in ("on-img", "on-sc"):
+        (tmp_path / "root" / "e" / arm / "arm.json").unlink()
+    run("root", keep_ms=True)
+    again = calls.read_text().splitlines()[first:]
+    assert sorted(line.split()[1] for line in again) == ["selfcal", "selfcal"]
+
+
+def test_no_room_for_a_checkpoint_runs_the_arm_alone(tmp_path, monkeypatch):
+    run, calls = shared_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(batch_run, "free_bytes", lambda root: 0)
+    report = run("root")
+    assert report["sharing"]["checkpoints"] == {}
+    assert len(calls.read_text().splitlines()) == 4 * 5
+
+
+def test_chain_keys_hold_every_earlier_stage():
+    a = batch_run.chain_keys("base", ["f", "c", "i"])
+    b = batch_run.chain_keys("base", ["f", "C", "i"])
+    assert a[0] == b[0] and a[1] != b[1] and a[2] != b[2]
+    assert batch_run.chain_keys("other", ["f"])[0] != a[0]
+    assert batch_run.first_difference(["f", "c", "i"], ["f", "C", "i"]) == 1
+    assert batch_run.first_difference(["f"], ["f"]) is None
+
+
+def test_relocate_rewrites_text_and_leaves_tables(tmp_path):
+    old, new = tmp_path / "shared" / "apply-abc", tmp_path / "all"
+    run = new / "x.ms.rang-run"
+    (run / "flag").mkdir(parents=True)
+    (run / "state.json").write_text(json.dumps({"ms": (old / "x.ms").as_posix()}))
+    (run / "flag" / "table.dat").write_bytes(str(old).encode())
+    # a report with the folder in it, a summary that records the report's
+    # digest, and a receipt that records the summary's
+    import hashlib
+
+    def sha(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    report, summary = run / "flag" / "report.json", run / "flag" / "summary.json"
+    receipt, other = run / "receipt.json", run / "flag" / "other.json"
+    report.write_text(json.dumps({"argv": [str(old / "x.ms")]}))
+    summary.write_text(json.dumps({"files": {"report.json": sha(report)}}))
+    receipt.write_text(json.dumps({"summary": sha(summary), "n": 1}))
+    other.write_text(json.dumps({"n": 1}))
+    untouched = sha(other)
+    changed = batch_run.relocate([run, new / "absent"], old, new)
+    assert sorted(changed) == sorted(
+        str(p) for p in (run / "state.json", report, summary, receipt)
+    )
+    assert json.loads(report.read_text())["argv"] == [str(new / "x.ms")]
+    assert json.loads(summary.read_text())["files"]["report.json"] == sha(report)
+    assert json.loads(receipt.read_text()) == {"summary": sha(summary), "n": 1}
+    assert sha(other) == untouched
+    assert (new / "x.ms").as_posix() in (run / "state.json").read_text()
+    assert (run / "flag" / "table.dat").read_bytes() == str(old).encode()
+
+
+def test_the_table_reports_the_flagged_fraction_and_the_shared_stages():
+    report = {
+        "arms": {
+            "defaults": {
+                "options": [],
+                "seconds": 10.0,
+                "reading": "base",
+                "flagged": {"all": 0.25},
+                "stages": {"flag": {"seconds": 1.0, "shared": "flag-abc"}},
+            },
+            "all": {
+                "options": ["a"],
+                "seconds": 5.0,
+                "reading": "not worse",
+                "ratios": {"ring": 1.0},
+                "flagged": {"all": 0.2625},
+                "stages": {
+                    "flag": {"seconds": 1.0, "shared": "flag-abc"},
+                    "image": {"seconds": 4.0},
+                },
+            },
+            "on-b": {"options": ["b"], "seconds": None, "reading": "worse"},
+        },
+        "sharing": {
+            "cuts": ["image"],
+            "checkpoints": {"flag-abc": {}},
+            "stage_seconds_not_rerun": 1.0,
+            "checkpoint_copy_seconds": 0.2,
+        },
+    }
+    lines = batch_run.table("e", report)
+    assert lines[0] == "e defaults [-] 10 s: base; flagged 25.000 %; shared flag"
+    assert lines[1] == (
+        "e all [a] 5 s: not worse ring +1; flagged 26.250 % (+1.250 pt); shared flag"
+    )
+    assert lines[2] == "e on-b [b] -: worse"
+    assert lines[3].startswith("e shared: 1 checkpoint(s) before image; 1 s of stages")
+
+
+def test_same_compares_two_roots(tmp_path, capsys):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps({"e": {"defaults": {"x": "1"}, "all": {"x": "2"}}}))
+    b.write_text(json.dumps({"e": {"defaults": {"x": "1"}, "all": {"x": "3"}}}))
+    assert batch_run.main(["same", str(a), str(a)]) == 0
+    assert batch_run.main(["same", str(a), str(b)]) == 1
+    assert "e all: 1 of 1 files differ" in capsys.readouterr().out

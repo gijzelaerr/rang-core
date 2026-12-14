@@ -1,0 +1,16 @@
+10:13:20 running dev-smoke-sky/shared/apply-6755abf806a7
+10:16:11 running dev-smoke-sky/shared/image-74c4efd7d016
+10:17:35 running dev-smoke-sky/defaults
+10:21:18 running dev-smoke-sky/shared/image-649cd5c32f51
+10:22:43 running dev-smoke-sky/all
+10:26:26 running dev-smoke-sky/on-mask4
+10:30:10 running dev-smoke-sky/on-sp60
+dev-smoke-sky defaults [-] 223 s: base; flagged 40.416 %; shared flag, calibrate, apply, image
+dev-smoke-sky all [mask4, sp60] 223 s: not read; flagged 40.416 % (+0.000 pt); shared flag, calibrate, apply, image
+dev-smoke-sky on-mask4 [mask4] 224 s: not read; flagged 40.416 % (+0.000 pt); shared flag, calibrate, apply, image
+dev-smoke-sky on-sp60 [sp60] 219 s: not read; flagged 40.416 % (+0.000 pt); shared flag, calibrate, apply, image
+dev-smoke-sky shared: 3 checkpoint(s) before image, selfcal; 653 s of stages not run again, 20 s of checkpoint copies
+| 2026-12-14 `v0.6.0-612-g3bc301728661` dev-smoke-sky | `mask4` | not read alone | its note's rule is read on its own arm |
+| 2026-12-14 `v0.6.0-612-g3bc301728661` dev-smoke-sky | `sp60` | not read alone | its note's rule is read on its own arm |
+10:33:55 done: /home/gijs/rang-data/outputs/20261214-batch-510/shared/batch.json
+shared wall 1235.10 s

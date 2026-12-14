@@ -1,0 +1,13 @@
+dev-smoke-sky all: 2 of 402 files differ
+  selfcal/ILTJ153010/round-1/image-report.json
+  selfcal/summary.json
+dev-smoke-sky defaults: 2 of 402 files differ
+  selfcal/ILTJ153010/round-1/image-report.json
+  selfcal/summary.json
+dev-smoke-sky on-mask4: 2 of 402 files differ
+  selfcal/ILTJ153010/round-1/image-report.json
+  selfcal/summary.json
+dev-smoke-sky on-sp60: 2 of 402 files differ
+  selfcal/ILTJ153010/round-1/image-report.json
+  selfcal/summary.json
+different

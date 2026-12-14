@@ -1,0 +1,56 @@
+# The set of the weekly batch run on nash (tools/batch_run.py --set).
+#
+# STATUS: PROPOSED, OWNER TO CONFIRM (issue #510, 2026-12-14). Written to the
+# proposal of research/batch-run.md section 5: the ESO 137-006 L band chain
+# through selfcal and one UHF block. Nothing here is decided: the entries,
+# their inputs, their resources and the cadence are the owner's to fix, and
+# no batch run has been made with this file. `plan --set` on nash, 2026-12-14:
+# both MS present (77.7 GB and 288.8 GB); see research/batch-run.md section 9.
+#
+# Open, for the owner (section 9 gives the detail):
+# 1. Both MS are the working copies another task left behind, not inputs of
+#    their own: flags, CORRECTED_DATA and MODEL_DATA are as that task's last
+#    stage wrote them, and the directories can be cleaned by their owners. A
+#    fixed set needs its own copies in a directory of its own (proposed:
+#    ~/rang-data/batch-set/), with the flags restored to `rang_original`
+#    where that version exists (the UHF block has it; the ESO copy has no
+#    flag versions, so its received flags are gone until the MS is rebuilt
+#    from the archive, about 1 h on nash).
+# 2. The UHF entry is about 50 h per chain at full size
+#    (docs/agents/dev-fixtures.md): `defaults` and `all` are four days, a
+#    bisect more, so it does not fit a weekly run as it stands. Either the
+#    entry runs on fewer arms (`--singletons 0`), on a cut of the block, or
+#    less often than the ESO entry.
+# 3. Slots and memory are the bookings of the runs these configurations come
+#    from (ESO: 8 slots, peak 23 GB; UHF: the gate's booking of 16 slots and
+#    128 GB, research/uhf-gate.md), not measured through the runner.
+entries:
+  # ESO 137-006, L band, scans 9 to 11, 512 channels (8x averaged): the
+  # showcase configuration (arm B of research/selfcal-warm-start.md), as
+  # regenerated for research/dev-img-eso.md (A1): 2 h 12 min to 2 h 47 min
+  # per chain at 8 slots, 23 GB. The configuration has no image stage:
+  # selfcal makes the images. The image prefix follows the pattern checked
+  # on the UHF fixture (selfcal/<field name>/final/image); not run here.
+  - name: eso137-l
+    ms: ~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms
+    config: ~/rang-data/outputs/dev-img-eso-src/config-B.yaml
+    files: [~/rang-data/outputs/dev-img-eso-src/firstpass-avg8.yaml]
+    stages: [flag, calibrate, apply, selfcal]
+    image: selfcal/ESO137-001/final/image
+    score: image-terms
+    slots: 8
+    mem: 40
+
+  # MeerKAT UHF, capture block 1752418159 (the block of UHF gate run D,
+  # research/uhf-gate.md): 4,096 channels, 63 antennas, target ILTJ153010.
+  # The lsm catalogue is read from ~/rang-data/uhf/reference/ by its
+  # absolute path in the configuration.
+  - name: uhf-1752418159
+    ms: ~/rang-data/outputs/uhf-gate-20261126/D/1752418159.ms
+    config: ~/rang-data/outputs/uhf-gate-20261126/D/cfg/uhf-dev.yaml
+    files: [~/rang-data/outputs/uhf-gate-20261126/D/cfg/firstpass_UHF.yaml]
+    stages: [flag, calibrate, apply, image, selfcal]
+    image: selfcal/ILTJ153010/final/image
+    score: image-terms
+    slots: 16
+    mem: 128

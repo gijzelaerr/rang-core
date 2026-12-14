@@ -1,0 +1,9 @@
+# Stand-in options for the shared-stage check of issue #510: not options
+# waiting for a batch run (research/batch-list.yaml is empty).
+options:
+  - id: mask4
+    stage: image
+    set: {image.auto_mask: 4.0}
+  - id: sp60
+    stage: selfcal
+    set: {selfcal.terms: [{type: Sp, solint: 60}]}
