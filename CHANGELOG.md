@@ -125,6 +125,16 @@ the release notes are the section of this file for that version.
   70.89 -> 69.93 s (medians; the stage figure is borderline), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
   flush per chunk is kept; the `gemclean` binary's own `write_model_column` is not changed
   (`research/results/model-write-481/`).
+- GeMClean, model column write (issue #481, the Rust half): `gemclean`'s own write (`-predict`, and the model update
+  after imaging unless `-no-update-model-required`) no longer reads the model column before overwriting it, by the rule
+  of the entry above: a chunk whose selected rows are consecutive, with a model image for every channel, is written
+  as that run of rows and not read; other chunks are read and written as before, and the flush per chunk is kept. The
+  MS is byte-identical, `table.lock` included (Rust test against the read-first path with runs inside tiles, gaps, a
+  partial channel map and an added column; stop28 `h5.ms`: one hash per file in 16 runs of both binaries); gain-hash
+  and output-hash references unchanged. Cut timing on glacier (stop28 `h5.ms` 2048², `-j 8`, exclusive, 3 interleaved
+  runs, MS in the page cache): `-predict` 2.12 -> 2.01 s (medians, 3 of 3 pairs); the imaging run with the model
+  update 9.93 -> 9.97 s, a null (the write is 2.5 of 10 s and the gain is below the scatter); peak working set
+  unchanged (`research/results/gemclean-model-481/`).
 - Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
   scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
   column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
