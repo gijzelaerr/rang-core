@@ -281,6 +281,76 @@ def mosaic(
     return out, den, wcs
 
 
+# --- the image stage's primary-beam products (issue #166) ----------------------
+
+
+def pb_images(prefix, beam_name="katbeam", limit=0.005, band=None):
+    """`<base>-pb.fits` (the power beam) and `<base>-image-pb.fits` (the
+    restored image divided by it, NaN where the beam is below `limit`, as
+    WSClean's -primary-beam-limit) for each restored image GeMClean wrote at
+    `prefix`: `<prefix>-image.fits`, `<prefix>-NNNN-image.fits` and
+    `<prefix>-MFS-image.fits`. A channel's beam is at its CRVAL3; the MFS
+    beam is the channels' beams averaged with their imaging weights
+    (WSCIMGWG), else the beam at the MFS frequency. The beam is
+    azimuthally averaged (`beam_function`), which stands for the
+    parallactic-angle average of a long track; the files keep the image's
+    header. Returns {file name: beam source} of what it wrote."""
+    prefix = Path(prefix)
+    beam = beam_function(beam_name, band)
+    restored = sorted(prefix.parent.glob(prefix.name + "-*image.fits"))
+    restored = [
+        p
+        for p in restored
+        if p.name == f"{prefix.name}-image.fits"
+        or p.name[len(prefix.name) + 1 :] in ("MFS-image.fits",)
+        or (
+            p.name[len(prefix.name) + 1 : len(prefix.name) + 5].isdigit()
+            and p.name.endswith("-image.fits")
+            and len(p.name) == len(prefix.name) + len("-0000-image.fits")
+        )
+    ]
+    beams, weights, out = {}, {}, {}
+
+    def plane_beam(path):
+        plane, wcs, header, freq = read_image(path)
+        if freq is None:
+            raise MosaicError(f"{path}: no FREQ axis for the primary beam")
+        rows, cols = np.indices(plane.shape)
+        b = beam(separation_deg(wcs, pointing_centre(wcs), rows, cols), freq)
+        return plane, header, b
+
+    mfs = [p for p in restored if p.name.endswith("-MFS-image.fits")]
+    for path in [p for p in restored if p not in mfs] + mfs:
+        base = path.name[: -len("-image.fits")]
+        plane, header, b = plane_beam(path)
+        source = f"{beam_name} at {header.get('CRVAL3', 0.0) / 1e6:.3f} MHz"
+        if path in mfs and beams:
+            total = sum(weights.values())
+            if total > 0:
+                b = sum(weights[k] * beams[k] for k in beams) / total
+                source = f"{beam_name}, {len(beams)} channel beams weighted by WSCIMGWG"
+        elif path not in mfs:
+            beams[base] = b
+            weights[base] = float(header.get("WSCIMGWG", 1.0))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            corrected = np.where(b >= limit, plane / b, np.nan)
+        with fits.open(path) as hdul:
+            shape, cards = hdul[0].data.shape, hdul[0].header.copy()
+        pb_header = cards.copy()
+        pb_header["BUNIT"] = ""
+        pb_header["HISTORY"] = f"rang primary beam (issue #166): {source}"
+        cards["HISTORY"] = (
+            f"rang primary-beam corrected (issue #166): {source}, limit {limit}"
+        )
+        pb_path = path.with_name(base + "-pb.fits")
+        fits.writeto(pb_path, b.reshape(shape).astype(np.float32), pb_header)
+        corrected_path = path.with_name(base + "-image-pb.fits")
+        fits.writeto(corrected_path, corrected.reshape(shape).astype(np.float32), cards)
+        out[pb_path.name] = source
+        out[corrected_path.name] = source
+    return out
+
+
 # --- command line ---------------------------------------------------------
 
 BAND_HELP = (
