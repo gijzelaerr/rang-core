@@ -223,7 +223,7 @@ configuration (`nash/time_arms.sh`, `nash/readings.txt`). Wall by
 - Peak RSS unchanged.
 - Single thread, synthetic (512 rows, 1,024 channels, 32 positions, 16
   groups; `nash/bench.rs.txt`, a test appended for the run and not
-  committed): 26.6 ns per sample `direct`, 3.5 ns recurrence (7.5x).
+  part of the code): 26.6 ns per sample `direct`, 3.5 ns recurrence (7.5x).
 - Not measured: a run without `--channels-out` (the same function, no
   group sums; 3.3 ns per sample in the microbenchmark), `--weights ms`,
   Stokes V, other thread counts, an exclusive hold, Windows timings.
@@ -295,6 +295,16 @@ is set to `direct`.
   order of main). A sum in several accumulators would be faster again but
   changes the order of additions; not done, not filed (no GitHub writes in
   this task).
+- Where the gain stops: `PHASE_SLACK` is tested against the departure of
+  the rounded scale values from an even grid, which is 1 to 3 ulp (1.8e-15
+  to 3.6e-15 rad/m for 1,024 UHF channels, up to 1.1e-14 for 4,096 L-band
+  channels; arithmetic on nominal grids, not a run). A row and position
+  with |u l + v m + w (n - 1)| above about 2.8 km (UHF) or 0.9 km (L,
+  worst segment) therefore goes the direct way: correct, without the gain.
+  The cut reaches 64 m (1,456 rad); MeerKAT's 8 km baselines reach 0.9 km
+  only beyond 6.7 degrees from the phase centre. For LOFAR-scale baselines
+  the slack would have to be argued anew (it is `predict.rs`'s value); not
+  changed here.
 - nash's `stable` (1.100.0) clippy finding in `core/src/cal/diag.rs:1494`
   is on main too and in another agent's area; CI's toolchain decides
   whether it matters.

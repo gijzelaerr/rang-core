@@ -22,7 +22,8 @@
         let mut x = 0.0;
         for r in 0..nrow * 32 {
             for seg in &segs {
-                segment_phasors(&scale, seg, 0.001 * r as f64, &mut cos, &mut sin);
+                let mut step = Step::NONE;
+                segment_phasors(&scale, seg, 0.001 * r as f64, &mut step, &mut cos, &mut sin);
                 x += cos[63] + sin[1];
             }
         }
