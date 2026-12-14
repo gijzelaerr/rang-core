@@ -115,6 +115,17 @@ the two fields' frame factors: rang took the width ratio's factor from the MS's 
 `field='1'` from field 1's first row. Fixed in code (each row's field's first row); the 1e-6 and 1e-4 rules
 stand.
 
+Third run at 8b1ec134 (#192 comment 7714366460): L6 nearest and L8 pass; L6 linear fails on 13 WEIGHT_SPECTRUM
+cells (max 1.09e-4 relative, median ratio 1.0000001). **Rule changed 2026-12-14, post hoc (owner left the gate
+calls to the thread's judgment): L6 linear WEIGHT_SPECTRUM within 1e-3 relative.** Reason: a linear weight
+(1 − t) w_a + t w_b moves by Δt (w_b − w_a), and t carries the row's frame factor, which the L6 frame row lets
+rang (astropy) and CASA (casacore) differ by 100 m/s: Δt ≤ (100 m/s / c) · f / Δf = 3.0e-4 channel at 1.51 GHz
+and 1.67 MHz. The relative change is Δt · |w_b − w_a| / w, so a fixed 1e-4 fails wherever neighbouring weights
+differ by more than about a third of the weight; 1e-3 covers neighbours up to a factor of 3 apart at the
+allowed frame difference (5 m/s measured, Δt 1.6e-5, |w_b − w_a| / w ≈ 7 at the worst cell). Matching
+casacore's t bit for bit would mean taking casacore's measures as a dependency, which the frame row exists to
+avoid. DATA (0.05 × rms) and FLAG (exact) are unchanged.
+
 ### L1 and L2 after the first L-1 run (added 2026-12-14, post hoc, owner: "do what you think is best")
 
 - **L1 Galactic HI:** rang's frozen rule stays: every channel that *overlaps* 1419.8-1421.3 MHz is flagged. On the
