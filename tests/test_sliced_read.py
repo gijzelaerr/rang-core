@@ -11,7 +11,10 @@ pre-apply on a channel window equals the whole-band pre-apply cut, and the
 chunked solves that now read only their channels equal the one-call solves.
 """
 
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -448,3 +451,34 @@ def test_a_short_tile_read_is_an_error(tmp_path):
                 assert "failed" in str(e)
                 failed += 1
         assert failed >= 1
+
+
+def test_read_scatter_gives_the_same_reads(tmp_path):
+    """`RANG_READ_SCATTER=1` (issue #462; the core reads it once per process,
+    so in a child): the tiled reads above, both byte orders and every
+    manager, ranges and row lists, whole and sliced, equal the values
+    written. Off Unix this is the direct-read path; Unix ignores it."""
+    env = dict(os.environ, RANG_READ_SCATTER="1")
+    got = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "--basetemp",
+            str(tmp_path / "t"),
+            str(Path(__file__)),
+            "-k",
+            "whole_reads_round_trip or sliced_reads_equal_whole_reads_cut",
+        ],
+        check=False,
+        env=env,
+        cwd=Path(__file__).parent,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert got.returncode == 0, got.stdout[-4000:] + got.stderr[-2000:]
+    assert " passed" in got.stdout and "failed" not in got.stdout

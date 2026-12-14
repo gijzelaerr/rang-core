@@ -42,7 +42,9 @@ platform): the direct path gives the bytes and the error message of
 `read_pieces` for gaps before, between and after pieces, runs adjacent in
 one sense only, 500 merged pieces, 3,000 one-byte pieces, two base offsets,
 a read past the end of the file, and refuses out-of-order and overrunning
-pieces. Default path unchanged, so outputs are byte-identical with the
+pieces. `test_read_scatter_gives_the_same_reads` (tests/test_sliced_read.py)
+reruns the tiled sliced-read tests in a child with the variable set, so
+Windows CI reads through the real `seek_read` path. Default path unchanged, so outputs are byte-identical with the
 variable unset.
 
 ## Timing (glacier, to do)
