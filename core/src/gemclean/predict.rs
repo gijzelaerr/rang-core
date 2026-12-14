@@ -448,12 +448,43 @@ fn ensure_column(
 
 /// Predict `pred`'s model into column `column` of `ms` for the rows `sel`
 /// takes, through the core writer (`TableWriter`), flushing every chunk.
+///
+/// In a chunk of an existing column whose selected rows are consecutive,
+/// when every channel has a model image, only those rows are written and
+/// nothing is read first (issue #481, as `core_model.write_model_data`:
+/// each of their cells is overwritten, the chunk's other rows are not
+/// touched); any other chunk is read, changed and written whole.
 pub fn write_model_column(
     ms: &Path,
     sel: &Selection,
     column: &str,
     pred: &Predictor,
 ) -> Result<Written, String> {
+    write_model_column_with(ms, sel, column, pred, &Layout::default()).map(|(w, _)| w)
+}
+
+/// The chunks and blocks of [`write_model_column`]; the defaults are the
+/// binary's, the rest is for the identity test.
+#[derive(Clone, Copy, Debug, Default)]
+struct Layout {
+    /// Rows per written chunk (None: [`chunk_rows`]).
+    chunk_rows: Option<u64>,
+    /// Selected rows per gridder call (None: [`block_rows`]).
+    block_rows: Option<usize>,
+    /// Read every chunk of an existing column before writing it whole, as
+    /// before issue #481 (the identity test's reference).
+    read_first: bool,
+}
+
+/// [`write_model_column`] with its layout given; also returns the first row
+/// of every chunk of the model column that was read.
+fn write_model_column_with(
+    ms: &Path,
+    sel: &Selection,
+    column: &str,
+    pred: &Predictor,
+    layout: &Layout,
+) -> Result<(Written, Vec<u64>), String> {
     if input::is_source(ms) {
         return Err(format!(
             "{}: the model column is written into an MS only; a store is read, \
@@ -476,32 +507,49 @@ pub fn write_model_column(
     let mut w = TableWriter::open(ms, 10, std::time::Duration::from_secs(1)).map_err(ms_err)?;
     let added = ensure_column(&mut w, column, ncorr, nchan)?;
     let nrows = w.nrows;
-    let per_chunk = chunk_rows(nchan * ncorr) as u64;
+    let per_chunk = layout
+        .chunk_rows
+        .unwrap_or(chunk_rows(nchan * ncorr) as u64)
+        .max(1);
     let shape = [ncorr as i64, nchan as i64];
     let mapped: Vec<usize> = (0..nchan).filter(|&c| pred.map[c].is_some()).collect();
+    // A run of rows is written unread only when all of each cell is written.
+    let unread = mapped.len() == nchan && !layout.read_first;
+    let mut reads = Vec::new();
     // Write rows `from..to`, the selected ones from `vis` (rows `first..` of
     // the block's selection), the others zero (added) or as they are.
-    let write_span = |w: &mut TableWriter,
-                      from: u64,
-                      to: u64,
-                      block: &[u64],
-                      vis: &[Complex<f32>]|
+    let mut write_span = |w: &mut TableWriter,
+                          from: u64,
+                          to: u64,
+                          block: &[u64],
+                          vis: &[Complex<f32>]|
      -> Result<(), String> {
         let mut start = from;
         let mut next = block.partition_point(|&r| r < from);
         while start < to {
             let n = per_chunk.min(to - start);
-            if !added && block[next..].first().is_none_or(|&r| r >= start + n) {
+            // The chunk's selected rows are `block[next..end]`.
+            let end = next + block[next..].partition_point(|&r| r < start + n);
+            if !added && end == next {
                 start += n; // nothing to change in this chunk
                 continue;
             }
-            let mut cells = if added {
-                vec![Complex::new(0.0f32, 0.0); n as usize * nchan * ncorr]
+            // One run of rows, every cell of it written: nothing to keep,
+            // and the chunk's other rows stay as they are (issue #481).
+            let run = !added && unread && block[end - 1] - block[next] == (end - next - 1) as u64;
+            let (at, count) = if run {
+                (block[next], (end - next) as u64)
             } else {
+                (start, n)
+            };
+            let mut cells = if added || run {
+                vec![Complex::new(0.0f32, 0.0); count as usize * nchan * ncorr]
+            } else {
+                reads.push(start);
                 complex_of(&w.read_column(column, start, n).map_err(ms_err)?.bytes)
             };
-            while next < block.len() && block[next] < start + n {
-                let r = (block[next] - start) as usize;
+            while next < end {
+                let r = (block[next] - at) as usize;
                 let row = &mut cells[r * nchan * ncorr..(r + 1) * nchan * ncorr];
                 for &c in &mapped {
                     let v = vis[next * nchan + c];
@@ -512,14 +560,14 @@ pub fn write_model_column(
                 }
                 next += 1;
             }
-            w.put_column(column, start, n, &shape, &complex_bytes(&cells))
+            w.put_column(column, at, count, &shape, &complex_bytes(&cells))
                 .map_err(ms_err)?;
             w.flush().map_err(ms_err)?;
             start += n;
         }
         Ok(())
     };
-    let per_block = block_rows(nchan);
+    let per_block = layout.block_rows.unwrap_or(block_rows(nchan)).max(1);
     let mut cursor = 0u64;
     let mut blocks = 0;
     for block in rows.chunks(per_block) {
@@ -558,14 +606,15 @@ pub fn write_model_column(
         write_span(&mut w, cursor, nrows, &[], &[])?;
     }
     w.close().map_err(ms_err)?;
-    Ok(Written {
+    let written = Written {
         column: column.to_string(),
         added,
         rows_selected: rows.len() as u64,
         rows_total: nrows,
         channels_predicted: mapped.len(),
         blocks,
-    })
+    };
+    Ok((written, reads))
 }
 
 #[cfg(test)]
@@ -626,5 +675,233 @@ mod tests {
         }
         assert!(pred.check_centre((std::f64::consts::TAU, -0.5)).is_ok());
         assert!(pred.check_centre((0.0, -0.4)).is_err());
+    }
+
+    /// Every file under `dir`, by its path relative to it.
+    fn files(dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
+        fn walk(at: &Path, root: &Path, out: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+            for e in std::fs::read_dir(at).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    walk(&p, root, out);
+                } else {
+                    let name = p.strip_prefix(root).unwrap().to_string_lossy();
+                    out.insert(name.replace('\\', "/"), std::fs::read(&p).unwrap());
+                }
+            }
+        }
+        let mut out = std::collections::BTreeMap::new();
+        walk(dir, dir, &mut out);
+        out
+    }
+
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap() {
+            let p = e.unwrap().path();
+            let q = to.join(p.file_name().unwrap());
+            if p.is_dir() {
+                copy_dir(&p, &q);
+            } else {
+                std::fs::copy(&p, &q).unwrap();
+            }
+        }
+    }
+
+    /// 60 rows of 5 channels; the selection (cross-correlations) is rows
+    /// 2-7, 10-25, 38-44 and 46-57. With `model`, MODEL_DATA exists in
+    /// tiles of 5 rows (the runs start and end inside tiles), every cell
+    /// written.
+    fn write_run_case(path: &Path, model: bool) -> Vec<u64> {
+        let (nrow, nchan) = (60usize, 5usize);
+        let auto =
+            |r: usize| r < 2 || r == 8 || r == 9 || (26..38).contains(&r) || r == 45 || r >= 58;
+        let ant1: Vec<i32> = (0..nrow as i32).map(|r| r % 7).collect();
+        let ant2: Vec<i32> = (0..nrow)
+            .map(|r| (r % 7) as i32 + i32::from(!auto(r)))
+            .collect();
+        let uvw: Vec<f64> = (0..3 * nrow)
+            .map(|i| (i as f64 * 0.37).sin() * 900.0)
+            .collect();
+        input::write_ms(
+            path,
+            &input::MsArrays {
+                uvw: &uvw,
+                antenna1: &ant1,
+                antenna2: &ant2,
+                time: &vec![5.0e9; nrow],
+                interval: 8.0,
+                freq: &[1.0e9, 1.05e9, 1.1e9, 1.15e9, 1.2e9],
+                data: &vec![0.5; 2 * nrow * nchan * 4],
+                weight_spectrum: &vec![1.0; nrow * nchan * 4],
+                antennas: &[[1.0, 2.0, 3.0]; 8],
+                dish_diameter: 13.5,
+                phase_dir: (1.0, -0.6),
+            },
+        )
+        .unwrap();
+        if model {
+            let mut w = TableWriter::open(path, 10, std::time::Duration::from_secs(1)).unwrap();
+            w.add_column(&NewColumn {
+                name: "MODEL_DATA".into(),
+                dtype: DataType::Complex.code(),
+                array: true,
+                ndim: 2,
+                shape: vec![4, nchan as i64],
+                option: 4,
+                max_length: 0,
+                comment: String::new(),
+                dm_type: "TiledShapeStMan".into(),
+                dm_group: "TiledModel".into(),
+                default: Vec::new(),
+                manager: NewManager::TiledShape {
+                    name: "TiledModel".into(),
+                    tile: vec![4, nchan as i64, 5],
+                },
+            })
+            .unwrap();
+            w.flush().unwrap();
+            let old: Vec<Complex<f32>> = (0..nrow * nchan * 4)
+                .map(|i| Complex::new(((i * 7919) % 1013) as f32 * 0.01 - 5.0, 1.0 + i as f32))
+                .collect();
+            w.put_column(
+                "MODEL_DATA",
+                0,
+                nrow as u64,
+                &[4, nchan as i64],
+                &complex_bytes(&old),
+            )
+            .unwrap();
+            w.flush().unwrap();
+            w.close().unwrap();
+        }
+        (0..nrow as u64).filter(|&r| !auto(r as usize)).collect()
+    }
+
+    fn run_case_predictor(map: Vec<Option<usize>>) -> Predictor {
+        let n = 32;
+        let mut pixels = vec![0.0; n * n];
+        pixels[(n / 2) * n + n / 2] = 1.5;
+        pixels[(n / 2 + 3) * n + n / 2 - 5] = 0.25;
+        let model = ModelImage {
+            path: PathBuf::from("m"),
+            n,
+            scale: (2.0f64 / 3600.0).to_radians(),
+            centre: (1.0, -0.6),
+            frequency: None,
+            pixels,
+        };
+        Predictor::new(vec![model], map, 1e-6, true, false).unwrap()
+    }
+
+    /// Issue #481: a chunk whose selected rows are consecutive is not read
+    /// first, and only those rows are written; the MS is, file by file
+    /// (`table.lock` included), the one the read-first path leaves.
+    #[test]
+    fn runs_of_rows_are_written_unread_with_the_same_bytes() {
+        let dir = std::env::temp_dir().join(format!("gemclean-model-481-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ms = dir.join("x.ms");
+        let selected = write_run_case(&ms, true);
+        let old = files(&ms);
+        let sel = Selection::default();
+        assert_eq!(input::selected_rows(&ms, &sel).unwrap(), selected);
+        let all = vec![Some(0); 5];
+        let partial = vec![None, Some(0), Some(0), Some(0), None];
+        // One block: the chunks of 8 rows start at row 2. [2, 10) and
+        // [34, 42) hold a run that is part of the chunk, [10, 18) and
+        // [18, 26) are selected wholly, [26, 34) holds nothing, [42, 50) has
+        // a gap. Blocks of 20 selected rows: the chunks start again at rows
+        // 24 and 57, and [40, 48) has the gap.
+        let every = vec![2, 10, 18, 34, 42, 50];
+        let cases: [(&str, &Vec<Option<usize>>, Option<usize>, Vec<u64>, Vec<u64>); 3] = [
+            ("all", &all, None, every.clone(), vec![42]),
+            ("partial", &partial, None, every.clone(), every.clone()),
+            (
+                "blocks",
+                &all,
+                Some(20),
+                vec![2, 10, 18, 24, 32, 40, 48, 56, 57],
+                vec![40],
+            ),
+        ];
+        for (name, map, block_rows, before, after) in cases {
+            let pred = run_case_predictor(map.clone());
+            let mut results = Vec::new();
+            for read_first in [true, false] {
+                let copy = dir.join(format!("{name}-{read_first}")).join("x.ms");
+                copy_dir(&ms, &copy);
+                let layout = Layout {
+                    chunk_rows: Some(8),
+                    block_rows,
+                    read_first,
+                };
+                let (w, reads) =
+                    write_model_column_with(&copy, &sel, "MODEL_DATA", &pred, &layout).unwrap();
+                assert!(!w.added);
+                assert_eq!(w.rows_selected, selected.len() as u64);
+                results.push((reads, files(&copy)));
+            }
+            assert_eq!(results[0].0, before, "{name}: chunks read before");
+            assert_eq!(results[1].0, after, "{name}: chunks read after");
+            assert_eq!(
+                results[0].1.keys().collect::<Vec<_>>(),
+                results[1].1.keys().collect::<Vec<_>>()
+            );
+            for (file, bytes) in &results[0].1 {
+                assert!(bytes == &results[1].1[file], "{name}: {file} differs");
+            }
+            // The write did change the column (and the lock file's record).
+            assert!(results[1].1["table.lock"] != old["table.lock"], "{name}");
+            assert!(
+                results[1]
+                    .1
+                    .iter()
+                    .any(|(f, b)| f.contains("_TSM") && b != &old[f])
+            );
+        }
+        // The cells: selected rows hold the prediction in both hands and 0
+        // in the others, the rest their old values.
+        let copy = dir.join("all-false").join("x.ms");
+        let mut r = TableWriter::open(&copy, 10, std::time::Duration::from_secs(1)).unwrap();
+        let now = complex_of(&r.read_column("MODEL_DATA", 0, 60).unwrap().bytes);
+        let mut o = TableWriter::open(&ms, 10, std::time::Duration::from_secs(1)).unwrap();
+        let was = complex_of(&o.read_column("MODEL_DATA", 0, 60).unwrap().bytes);
+        for row in 0..60usize {
+            let (x, y) = (
+                &now[row * 20..(row + 1) * 20],
+                &was[row * 20..(row + 1) * 20],
+            );
+            if selected.contains(&(row as u64)) {
+                for cell in x.chunks(4) {
+                    assert!(cell[0] == cell[3] && cell[0].re > 1.0, "row {row}");
+                    assert!(cell[1].norm() == 0.0 && cell[2].norm() == 0.0, "row {row}");
+                }
+            } else {
+                assert!(x == y, "row {row} is outside the selection");
+            }
+        }
+        drop((r, o));
+        // A column added by the call is initialised in one pass either way.
+        let bare = dir.join("bare.ms");
+        write_run_case(&bare, false);
+        let mut added = Vec::new();
+        for read_first in [true, false] {
+            let fresh = dir.join(format!("added-{read_first}")).join("x.ms");
+            copy_dir(&bare, &fresh);
+            let layout = Layout {
+                chunk_rows: Some(8),
+                block_rows: None,
+                read_first,
+            };
+            let pred = run_case_predictor(all.clone());
+            let (w, reads) =
+                write_model_column_with(&fresh, &sel, "MODEL_DATA", &pred, &layout).unwrap();
+            assert!(w.added && reads.is_empty());
+            added.push(files(&fresh));
+        }
+        assert!(added[0] == added[1]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
