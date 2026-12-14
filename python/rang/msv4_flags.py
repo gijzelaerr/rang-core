@@ -287,6 +287,12 @@ def restore_flags(store, name=DEFAULT_BACKUP):
     return n
 
 
+def delete(store, name):
+    """Remove flag version `name` of `store` (as `flagversions.delete`: the
+    layout is the same)."""
+    return flagversions.delete(store, name)
+
+
 def check_writable(store):
     """Refuse a store whose flag variables this process cannot write."""
     for part, var in flag_variables(store):
@@ -393,6 +399,7 @@ __all__ = [
     "InterruptedWriteBack",
     "WriteSession",
     "backup_flags",
+    "delete",
     "exists",
     "flag_variables",
     "manifest",

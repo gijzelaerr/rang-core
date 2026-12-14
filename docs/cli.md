@@ -45,7 +45,8 @@ they replay frozen campaigns and are not recipes for your own MS.
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
 `--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's.
+tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+is CASA's `flagmanager` on an MS or an MSv4 store.
 
 **Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
@@ -119,6 +120,7 @@ other commands:
   config          defaults | check CONFIG [MS]: the configuration schema
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
+  flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
@@ -747,6 +749,31 @@ positional arguments:
 
 options:
   -h, --help  show this help message and exit
+```
+
+## `flagversions`
+
+```text
+$ rang-core flagversions -h
+usage: rang-core flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
+                              ms {list,save,restore,delete} [name]
+
+List, save, restore or delete the flag versions of a Measurement Set
+(<ms>.flagversions, as CASA's flagmanager writes them) or of an MSv4 store
+(<store>.flagversions, a copy of each partition's flag variable). restore
+saves the flags it replaces first, as rang_restore_<UTC time>, unless --no-
+backup.
+
+positional arguments:
+  ms                    the Measurement Set or MSv4 store
+  {list,save,restore,delete}
+  name                  the version (save, restore, delete)
+
+options:
+  -h, --help            show this help message and exit
+  --comment COMMENT     save: the version's comment
+  --json                list: as JSON
+  --no-backup           restore: do not save the current flags first
 ```
 
 ## `lightcurve`

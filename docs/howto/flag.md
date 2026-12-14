@@ -113,17 +113,21 @@ Before the first write ever made to an MS, rang-core saves FLAG as the CASA
 flag version `rang_original`, then `rang_<stage>_<UTC time>` before each
 writing stage, in `<ms>.flagversions/`, as CASA's `flagmanager` writes them.
 `rang-core run --force flag` restores the flags saved before the earlier
-attempt first. To restore by hand:
+attempt first. To list, save, restore or delete versions by hand:
 
-```python
-from rang.formats import flagversions
-
-print(flagversions.versions("my.ms"))           # [(name, comment), ...]
-flagversions.restore("my.ms", "rang_original")
+```sh
+rang-core flagversions my.ms list
+rang-core flagversions my.ms save before-manual --comment "before my edits"
+rang-core flagversions my.ms restore rang_original
+rang-core flagversions my.ms delete before-manual
 ```
 
-or in CASA, `flagmanager(vis="my.ms", mode="restore", versionname="rang_original")`.
-There is no `rang-core` command for it yet.
+`restore` first saves the flags it replaces as `rang_restore_<UTC time>`, so it
+can be undone (`--no-backup`: not). It does not change the run directory:
+rerun a stage with `--force` to redo it from the restored flags. The same in
+Python is `rang.formats.flagversions` (`versions`, `save`, `restore`,
+`delete`), and in CASA
+`flagmanager(vis="my.ms", mode="restore", versionname="rang_original")`.
 
 ## An MSv4 store
 
@@ -144,7 +148,9 @@ xarray-ms 0.5.14. Its differences from an MS:
 - the run directory is `<store>.rang-run`, as for an MS;
 - flag versions go to `<store>.flagversions/`, named as for an MS
   (`rang_original`, `rang_flag_<UTC time>`), each a byte copy of every
-  partition's flag variable. CASA's `flagmanager` cannot read them:
+  partition's flag variable. CASA's `flagmanager` cannot read them;
+  `rang-core flagversions my.ps.zarr list | save | restore | delete` can,
+  as can Python:
 
 ```python
 from rang import msv4_flags

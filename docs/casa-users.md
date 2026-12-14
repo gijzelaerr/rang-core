@@ -23,7 +23,7 @@ There are two ways in:
 | `flagdata` `manual`, `clip`, `quack`, `shadow`, `elevation`, `extend`, `unflag`, `summary` | `rang-core flagdata MS key=value ...`; `rang.tasks.flagdata` | ported: FLAG and counts equal CASA on 84 + 54 cases, FLAG_ROW after one post-hoc fix ({gh}`research/v8b-flagdata.md`) |
 | `flagdata` `tfcrop` | – | not at parity yet, so `rang.tasks.flagdata` refuses it ({gh}`research/v8b-flagdata.md` section 9.3); `rang-core flag` (the Tricolour port) is the flagger |
 | `flagdata` `extend` inside calibration | `calibrate.polcal.extendflags` in the configuration | exists |
-| `flagmanager` (save, restore) | `rang.formats.flagversions`; every write saves a flag version first | exists |
+| `flagmanager` (list, save, restore, delete) | `rang-core flagversions MS list` (and `save`, `restore`, `delete`); `rang.formats.flagversions`; every write saves a flag version first | exists |
 | `setjy` | `calibrate.model.source: setjy` (also `manual`, `lsm`) | exists |
 | `gaincal` (G, K, KCROSS), `bandpass`, `fluxscale`, `polcal` (Xf, Df) | `rang-core calibrate`, terms `G, K, B, F, Gpol, KCROSS, Xf, Df` | exists |
 | `applycal` | `rang-core apply` | exists |
