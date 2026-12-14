@@ -448,4 +448,25 @@ def restore(ms, name, chunk_rows=1024, table=None, on_chunk=None):
     return nrow
 
 
-__all__ = ["exists", "load", "restore", "root", "save", "spans", "versions"]
+def delete(ms, name):
+    """Remove flag version `name` of `ms` (`flagmanager(mode='delete')`):
+    its line from the list first (rewritten to a temporary file, fsynced,
+    then renamed over it), then its directory, so a killed delete leaves at
+    worst an unlisted directory, which `save` reports. Returns its path."""
+    if not exists(ms, name):
+        raise ValueError(f"flag version {name!r} of {ms} does not exist")
+    top = root(ms)
+    keep = [(n, c) for n, c in versions(ms) if n != name]
+    tmp = top / f"{LIST}{PARTIAL}"
+    with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.writelines(f"{n} : {c}\n" for n, c in keep)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, top / LIST)
+    _fsync_dir(top)
+    path = top / f"flags.{name}"
+    shutil.rmtree(path, ignore_errors=True)
+    return path
+
+
+__all__ = ["delete", "exists", "load", "restore", "root", "save", "spans", "versions"]

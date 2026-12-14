@@ -110,6 +110,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core flagversions MS|STORE list | save NAME | restore NAME | delete NAME` (issue #205): CASA's flagmanager as
+  a command, on an MS's `<ms>.flagversions` and on an MSv4 store's, so undoing a flag stage needs no Python. `restore`
+  first saves the flags it replaces as `rang_restore_<UTC time>` (`--no-backup`: not); `save` and `restore` are
+  refused while a stage of the MS's run is running. `rang.formats.flagversions.delete` (and `msv4_flags.delete`)
+  removes the list line first, then the directory. The MCP write tool is not added yet.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
