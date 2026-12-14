@@ -333,5 +333,106 @@
     "as cal_timeslots_chunk"
    ]
   }
+ },
+ "X0": {
+  "kind": "full",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-X0/d-cut.ms",
+  "source_check": "crosscal smoke only (engineering, scores not read): cut.py of UHF D 1752418159.ms, scans 1 (first 20 dumps), 2 (first 10), 3, 4 (first 40), 5",
+  "fields": {
+   "fcal": [
+    "J1939-6342"
+   ],
+   "bpcal": [
+    "J1939-6342"
+   ],
+   "gcal": [
+    "J1609+2641"
+   ],
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "img_npix": 1024,
+  "deviations": {
+   "obsconf.fcal": [
+    [
+     "J1939-6342"
+    ],
+    "roles named, as the UHF gate (amendment 1)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "J1939-6342"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "J1609+2641"
+    ],
+    "as fcal; 3C 286 is also tagged gaincal on this block"
+   ],
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "flag.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "flag.flag_mask.enable": [
+    false,
+    "meerkat.rfimask.npy is CARACal's L-band mask"
+   ],
+   "crosscal.set_model.meerkat_skymodel": [
+    false,
+    "the L-band 1934-638 model on UHF data (uhf-gate.md 6)"
+   ],
+   "crosscal.set_model.meerkat_crystalball_skymodel": [
+    true,
+    "CARACal's UHF 1934-638 model, as the UHF gate's CARACal arm"
+   ],
+   "crosscal.set_model.meerkat_crystalball_memory_fraction": [
+    0.3,
+    "nash's lock cap (UHF gate H edit)"
+   ],
+   "transform__2.split_field.chan_avg": [
+    4,
+    "CubiCal memory: 4,096 channels need about 530 GB (caracal-compare-430.md 3.3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4"
+   ],
+   "selfcal.img_cell": [
+    6.0,
+    "crosscal smoke: as S0"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    40,
+    "crosscal smoke: a multiple of 8, the cut's target length"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ],
+   "selfcal.img_npix": [
+    1024,
+    "crosscal smoke: small selfcal"
+   ],
+   "selfcal.calibrate.gsols_timeslots": [
+    [
+     8
+    ],
+    "crosscal smoke: 40 target integrations"
+   ]
+  }
  }
 }
