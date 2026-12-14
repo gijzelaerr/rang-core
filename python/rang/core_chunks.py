@@ -323,6 +323,66 @@ def limit_gb(data):
     return float(limit)
 
 
+# `data.processes: auto` (issue #289): rayon threads each chunk-task process
+# gets (the complex solve and apply scale to about this many), and the
+# memory each needs at least.
+AUTO_THREADS_PER_PROCESS = 4
+AUTO_MIN_GB_PER_PROCESS = 2.0
+
+
+def booked_cores(environ=None):
+    """(cores, source) this process may use: the heavy-lock hold's slots
+    (`RANG_HEAVY_LOCK_HELD`), the Slurm task's CPUs (`SLURM_CPUS_PER_TASK`),
+    PBS's `NCPUS`, `RAYON_NUM_THREADS`, else the CPUs this process may run
+    on."""
+    environ = os.environ if environ is None else environ
+    for name, text, why in (
+        ("RANG_HEAVY_LOCK_HELD", environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0],
+         "the heavy-lock hold"),
+        ("SLURM_CPUS_PER_TASK", environ.get("SLURM_CPUS_PER_TASK", ""), "the Slurm task"),
+        ("NCPUS", environ.get("NCPUS", ""), "the PBS job"),
+        ("RAYON_NUM_THREADS", environ.get("RAYON_NUM_THREADS", ""), "RAYON_NUM_THREADS"),
+    ):  # fmt: skip
+        if text.strip().isdigit() and int(text) > 0:
+            return int(text), f"{why} ({name})"
+    try:
+        return len(os.sched_getaffinity(0)), "the CPUs of this process"
+    except (AttributeError, OSError):
+        return os.cpu_count() or 1, "the CPU count"
+
+
+def auto_processes(config, environ=None):
+    """(processes, why) for `data.processes: auto` (issue #289): the cores
+    (`data.threads`, else `booked_cores`) over AUTO_THREADS_PER_PROCESS,
+    at most one process per AUTO_MIN_GB_PER_PROCESS of the memory limit, at
+    least 1; 1 with `flag.residual` on (its pass writes FLAG from the
+    calibrate process)."""
+    data = config.get("data") or {}
+    residual = ((config.get("flag") or {}).get("residual") or {}).get("mode", "off")
+    if residual not in (None, "off"):
+        return 1, "flag.residual is on (data.processes 1 only)"
+    if data.get("threads"):
+        cores, source = int(data["threads"]), "data.threads"
+    else:
+        cores, source = booked_cores(environ)
+    by_cores = cores // AUTO_THREADS_PER_PROCESS
+    by_memory = int(limit_gb(data) // AUTO_MIN_GB_PER_PROCESS)
+    n = max(1, min(by_cores, by_memory))
+    return n, (
+        f"{cores} cores from {source} / {AUTO_THREADS_PER_PROCESS} threads per "
+        f"process, at most {by_memory} for {limit_gb(data):g} GiB"
+    )
+
+
+def processes_of(config):
+    """`data.processes` as a number, `auto` resolved (`auto_processes`)."""
+    data = (config or {}).get("data") or {}
+    value = data.get("processes")
+    if value == "auto":
+        return auto_processes(config)[0]
+    return int(value or 1)
+
+
 def budget(config, info):
     """The `Budget` of `config['data']` for the MS described by `info`
     (`core_pipeline.inspect_ms`)."""
@@ -332,7 +392,7 @@ def budget(config, info):
         int(info["nrows"]),
         tuple(info["cell"]),
         data.get("chunk_rows"),
-        int(data.get("processes") or 1),
+        processes_of(config),
     )
 
 

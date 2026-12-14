@@ -110,6 +110,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `data.processes: auto` (issue #289, executor local): the booked or job cores (heavy-lock hold, `SLURM_CPUS_PER_TASK`,
+  PBS `NCPUS`, `RAYON_NUM_THREADS`, else this process's CPUs; `data.threads` when set) over 4 threads per process, at
+  most one process per 2 GiB of the memory limit, 1 with `flag.residual` on; the run logs the value and why. Results
+  do not depend on it. The default stays 1.
+
 - `data.memory_limit_gb: auto` (issue #251): the smallest of the heavy-lock booking (`RANG_HEAVY_LOCK_HELD`), the
   cgroup memory limit, the Slurm job's memory (`SLURM_MEM_PER_NODE`, or per CPU times CPUs) and 80 % of the memory
   available, rounded down to 0.1 GiB; the run logs the value and its source. A resource key: results and stage

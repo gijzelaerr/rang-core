@@ -1249,6 +1249,9 @@ def booking_warnings(config, environ=None):
         auto = [f"data.memory_limit_gb auto: {gb:g} GiB, from {why}"]
     else:
         auto = []
+    if config.get("data", {}).get("processes") == "auto":  # issue #289
+        n, why = core_chunks.auto_processes(config)
+        auto.append(f"data.processes auto: {n} ({why})")
     return auto + _thread_warnings(config, environ)
 
 

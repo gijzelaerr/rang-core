@@ -267,13 +267,14 @@ SCHEMA = {
         ),
         "processes": _k(
             1,
-            "int",
+            "processes",
             "processes for the chunk tasks of flag, the complex solve and complex "
             "apply (1: in this process; executor spool: the workers planned for; "
             "executor dask: the workers planned for, and started by a local, slurm "
             "or pbs cluster); "
             "each plans its chunks under memory_limit_gb / processes; results do "
-            "not depend on it",
+            "not depend on it; auto (executor local): the booked or job cores / 4, "
+            "at most one per 2 GiB of memory_limit_gb (issue #289)",
         ),
         "threads": _k(
             None,
@@ -1327,6 +1328,10 @@ def _check_value(path, key, value, errors):
                 "floats": "a list of numbers",
             }[base]
         )
+    if base == "processes":
+        if value == "auto":
+            return value
+        return value if _is_int(value) else bad("an integer, or auto")
     if base == "memory":
         if value == "auto":
             return value
@@ -1675,6 +1680,9 @@ def resolve(raw):
         errors.append(("data.memory_limit_gb", "must be above 0"))
     if _is_int(data["chunk_rows"]) and data["chunk_rows"] < 1:
         errors.append(("data.chunk_rows", "must be at least 1"))
+    if data["processes"] == "auto" and data["executor"] != "local":
+        text = "auto is for executor local; give spool and dask the number of workers"
+        errors.append(("data.processes", text))
     if _is_int(data["processes"]) and data["processes"] < 1:
         errors.append(("data.processes", "must be at least 1"))
     if _is_int(data["threads"]) and data["threads"] < 1:
@@ -2170,7 +2178,10 @@ def _solver_flag_refusals(config, no):
         no(f"{where}.sigma", "#58", "thresholds must be positive")
     if sf["min_cells"] < 0:
         no(f"{where}.min_cells", "#58", "not negative")
-    if (config["data"].get("processes") or 1) > 1:
+    if (
+        config["data"].get("processes") != "auto"
+        and (config["data"].get("processes") or 1) > 1
+    ):  # auto takes 1 with flag.residual on
         no(
             f"{where}.mode",
             "#58",
