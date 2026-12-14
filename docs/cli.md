@@ -346,7 +346,7 @@ data:
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
-  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a map from roles, calibrators or FIELD names to one each, such as {calibrators: cal.yaml, target: tgt.yaml} (issue #199)
+  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a name: tricolour:default (shipped), caracal:calibrator_firstpass, caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD names to one of those each, such as {calibrators: cal.yaml, target: tricolour:default} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
   pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on their own selection (not flag.fields)
   column: DATA  # the visibilities flagged
@@ -1599,6 +1599,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
+| `RANG_STRATEGY_CACHE` | unset (~/.cache/rang/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/rang/strategies.py` |
 | `RANG_NOTEBOOK_CACHE` | unset (~/.cache/rang-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/rang/notebook/science.py` |
 | `RANG_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |

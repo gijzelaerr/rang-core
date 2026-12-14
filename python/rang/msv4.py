@@ -872,9 +872,14 @@ def _strategy(config, config_path):
             "flag.strategy as a map (issue #199): Measurement Sets only, not an "
             "MSv4 store; flag each field set with its own run"
         )
-    path = Path(value).expanduser()
-    if not path.is_absolute() and config_path is not None:
-        path = Path(config_path).resolve().parent / path
+    from . import strategies
+
+    if strategies.is_name(value):  # issue #197
+        path = strategies.path(value)
+    else:
+        path = Path(value).expanduser()
+        if not path.is_absolute() and config_path is not None:
+            path = Path(config_path).resolve().parent / path
     if not path.is_file():
         raise ValueError(f"flag.strategy: {path} not found")
     text = path.read_text(encoding="utf-8")

@@ -118,6 +118,11 @@ the release notes are the section of this file for that version.
   8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
   session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
   so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
+- Strategy names (issue #197): `flag.strategy` and an `A` term's `strategy` take `tricolour:default` (Tricolour
+  0.2.1's BSD-3-Clause `conf/default.yaml`, now shipped in `rang/data/`) or `caracal:calibrator_firstpass`,
+  `caracal:calibrator_secondpass`, `caracal:target_firstpass` (CARACal's GPL-2.0 files, not shipped: fetched once
+  at commit 8f7bb363 into `RANG_STRATEGY_CACHE`, default `~/.cache/rang/strategies`, and refused unless their
+  SHA-256 matches). Flags are byte-identical to the same file given by path. A path works as before.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a

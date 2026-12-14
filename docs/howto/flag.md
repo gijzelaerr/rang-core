@@ -9,7 +9,7 @@ it differs from Tricolour on 530 cells, accepted ({doc}`../limits`).
 
 ```yaml
 flag:
-  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # required, relative to config.yaml
+  strategy: caracal:calibrator_firstpass   # required: a name, or a path relative to config.yaml
   fields: [all]          # or roles (fcal, gcal, ...) or FIELD names or ids
   column: DATA
   static_masks: tricolour  # the two masks shipped with Tricolour 0.2.1; or none
@@ -19,8 +19,24 @@ flag:
 The strategy is a Tricolour YAML: a list of tasks (`flag_nans_zeros`,
 `apply_static_mask`, `sum_threshold`, `flag_autos`, `combine_with_input_flags`,
 and the rest of Tricolour's set) with their `kwargs`. For MeerKAT calibrators
-use CARACal's shipped first pass,
-`mk_rfi_flagging_calibrator_fields_firstpass.yaml`.
+use CARACal's first pass, `mk_rfi_flagging_calibrator_fields_firstpass.yaml`.
+
+Instead of a path, `flag.strategy` (and an `A` term's `strategy`) takes a name
+(issue #197):
+
+| Name | File |
+| --- | --- |
+| `tricolour:default` | Tricolour 0.2.1's `conf/default.yaml`, shipped with rang (BSD-3-Clause) |
+| `caracal:calibrator_firstpass` | CARACal's `mk_rfi_flagging_calibrator_fields_firstpass.yaml` |
+| `caracal:calibrator_secondpass` | CARACal's `mk_rfi_flagging_calibrator_fields_secondpass.yaml` |
+| `caracal:target_firstpass` | CARACal's `mk_rfi_flagging_target_fields_firstpass.yaml` |
+
+CARACal's files are GPL-2.0, so rang does not ship them: the first run (or
+`config check`) downloads the file from CARACal at commit `8f7bb363` into
+`~/.cache/rang/strategies` (`RANG_STRATEGY_CACHE`) and refuses it unless its
+SHA-256 is the recorded one. Without network, download the file yourself and
+give its path; the flags are byte-identical either way. Neither name is
+tuned for UHF or S band.
 {gh}`examples/ms-to-image/strategy.yaml` is written for A1 small's 64 wide
 channels and is not a recommendation for real data.
 

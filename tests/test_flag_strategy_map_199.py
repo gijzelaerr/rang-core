@@ -106,3 +106,32 @@ def test_the_config_takes_a_map_and_an_a_term_needs_its_own_strategy():
     raw["flag"]["strategy"] = {"calibrators": 3}
     _, errors = core_config.resolve(raw)
     assert any(p == "flag.strategy" for p, _ in errors)
+
+
+def test_a_map_value_takes_a_strategy_name(tmp_path):
+    """Map values go through `strategy_file`, so they take issue #197's
+    names as a single strategy does."""
+    from rang import strategies
+
+    one = make_ms(tmp_path / "one.ms")
+    two = tmp_path / "two.ms"
+    shutil.copytree(one, two)
+    plain = _config(tmp_path, "plain.cfg", "{strategy: tricolour:default}")
+    cli("--no-receipt", "flag", plain, one, "--run-dir", tmp_path / "r1")
+    tgt = _config(tmp_path, "tgt.cfg", "{strategy: tgt.yaml, fields: [TGT]}")
+    cli("--no-receipt", "flag", tgt, one, "--run-dir", tmp_path / "r2")
+    both = _config(
+        tmp_path,
+        "map.cfg",
+        "{strategy: {calibrators: tricolour:default, TGT: tgt.yaml}}",
+    )
+    cli("--no-receipt", "flag", both, two)
+    assert np.array_equal(column(one, "FLAG"), column(two, "FLAG"))
+    summary = json.loads(
+        (two.with_name("two.ms.rang-run") / "flag" / "summary.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    used = {g["field"]: g["strategy"] for g in summary["groups"]}
+    assert used["CAL"] == str(strategies.path("tricolour:default"))
+    assert used["TGT"] == str(tmp_path / "tgt.yaml")
