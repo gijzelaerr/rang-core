@@ -11,3 +11,8 @@ on a run root made with
 
 on a 4-core cloud container (Linux, glibc 2.39), main 79332e5c, 2026-12-14.
 Every cell is identical.
+
+Windows (glacier, AMD Ryzen 7 7700X, Windows 11, ucrt 10.0.26100), main 8b1ec134, 2026-12-14,
+the same commands in one shared 16-slot heavy-lock hold: every cell identical in all four
+overlays (`windows-<overlay>.md`; 157-188 s per overlay). nash dev-smoke at 1, 8 and 16 threads:
+[nash-dev-smoke.md](nash-dev-smoke.md).
