@@ -110,6 +110,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Docs, checking results (issue #344): `howto/check-results.md` said the CARACal comparison "has not reported"; it
+  now gives E3 on E2-B (CARACal 6,926 s against rang 6,195 s) and #65's selfcal comparison (Q3 1.0375 on its first
+  settings, 1.0001 with madmax flags and `-padding 1.3`). Its flag snippet read the whole FLAG column (tens of GB on a
+  4k-channel MeerKAT MS); it now shows `rang-core flagdata MS mode=summary` and a chunked loop, and
+  `tests/test_d1_docs.py` refuses a whole-column read of a cell column in the pages.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
