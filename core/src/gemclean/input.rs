@@ -576,11 +576,33 @@ pub struct ObservationInfo {
     pub start_time: Option<f64>,
     /// `RADESYS`: `ICRS` for an ICRS `PHASE_DIR`, `FK5` for J2000.
     pub radesys: Option<&'static str>,
+    /// `SPECSYS` of the spectral window's `MEAS_FREQ_REF` (issue #525), or
+    /// None when it is missing or has no FITS name.
+    pub specsys: Option<&'static str>,
+}
+
+/// The FITS `SPECSYS` (WCS paper III) of a casacore `MFrequency` code, the
+/// value of `SPECTRAL_WINDOW::MEAS_FREQ_REF` (issue #525): REST, LSRK,
+/// LSRD, BARY, GEO, TOPO, GALACTO, LGROUP, CMB. REST (0) and codes past
+/// CMB have no FITS frame.
+pub fn specsys_of(code: i32) -> Option<&'static str> {
+    match code {
+        1 => Some("LSRK"),
+        2 => Some("LSRD"),
+        3 => Some("BARYCENT"),
+        4 => Some("GEOCENTR"),
+        5 => Some("TOPOCENT"),
+        6 => Some("GALACTOC"),
+        7 => Some("LOCALGRP"),
+        8 => Some("CMBDIPOL"),
+        _ => None,
+    }
 }
 
 /// The [`ObservationInfo`] of field `field` of the input at `path`. Never
 /// fails: a missing table, column or row leaves its entry `None`.
-pub fn observation_info(path: &Path, field: i32) -> ObservationInfo {
+/// `data_desc`: the data description whose spectral window gives `specsys`.
+pub fn observation_info(path: &Path, field: i32, data_desc: i32) -> ObservationInfo {
     let first_time = |data: Result<ColumnData, String>| {
         data.ok()
             .and_then(|d| doubles(&d, "TIME").ok())
@@ -617,6 +639,18 @@ pub fn observation_info(path: &Path, field: i32) -> ObservationInfo {
                 None
             }
         });
+    let int = |table: &str, column: &str, row: i64| -> Option<i32> {
+        let t = Table::open(path.join(table)).ok()?;
+        if row < 0 || row as u64 >= t.nrows {
+            return None;
+        }
+        ints(&t.read_column(column, row as u64, 1).ok()?, column)
+            .ok()?
+            .first()
+            .copied()
+    };
+    let spw = int("DATA_DESCRIPTION", "SPECTRAL_WINDOW_ID", data_desc as i64).unwrap_or(data_desc);
+    let specsys = int("SPECTRAL_WINDOW", "MEAS_FREQ_REF", spw as i64).and_then(specsys_of);
     ObservationInfo {
         telescope: string("OBSERVATION", "TELESCOPE_NAME", 0),
         observer: string("OBSERVATION", "OBSERVER", 0),
@@ -627,6 +661,7 @@ pub fn observation_info(path: &Path, field: i32) -> ObservationInfo {
                 .and_then(|t| read(&t, "TIME", 0, 1)),
         ),
         radesys,
+        specsys,
     }
 }
 
@@ -2045,6 +2080,27 @@ pub fn write_ms(path: &Path, a: &MsArrays) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn specsys_names_the_casacore_frequency_frames() {
+        // Issue #525: MFrequency codes REST..CMB.
+        let names: Vec<_> = (0..10).map(specsys_of).collect();
+        assert_eq!(
+            names,
+            [
+                None,
+                Some("LSRK"),
+                Some("LSRD"),
+                Some("BARYCENT"),
+                Some("GEOCENTR"),
+                Some("TOPOCENT"),
+                Some("GALACTOC"),
+                Some("LOCALGRP"),
+                Some("CMBDIPOL"),
+                None
+            ]
+        );
+    }
 
     #[test]
     fn simulated_ms_round_trips_through_the_reader() {

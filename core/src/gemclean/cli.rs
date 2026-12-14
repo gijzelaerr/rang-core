@@ -1122,7 +1122,7 @@ fn observation_cards(args: &Args) -> Vec<Card> {
             .collect();
         Value::Str(s)
     };
-    let info = input::observation_info(&args.ms, args.field);
+    let info = input::observation_info(&args.ms, args.field, 0);
     let mut c = Vec::new();
     if let Some(t) = &info.telescope {
         c.push(card("TELESCOP", text(t), ""));
@@ -1135,6 +1135,12 @@ fn observation_cards(args: &Args) -> Vec<Card> {
     }
     if let Some(r) = info.radesys {
         c.push(card("RADESYS", text(r), "frame of the MS PHASE_DIR"));
+    }
+    // Issue #525: the frequency axis's frame, from MEAS_FREQ_REF; it
+    // replaces the WCS cards' TOPOCENT (`fits::write` keeps one card per
+    // key), so a topocentric MS gives the same bytes as before.
+    if let Some(f) = info.specsys.filter(|f| *f != "TOPOCENT") {
+        c.push(card("SPECSYS", text(f), ""));
     }
     if let Some(t) = info.start_time {
         c.push(card(

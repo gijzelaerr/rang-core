@@ -889,6 +889,21 @@ SCHEMA = {
             "predict the model images into MODEL_DATA after imaging, as WSClean does "
             "(through write-back; task G6)",
         ),
+        "primary_beam": _k(
+            "none",
+            "choice",
+            "none, katbeam or mauch: also write <name>-pb.fits (the Stokes I power "
+            "beam, azimuthally averaged) and <name>-image-pb.fits (the restored image "
+            "divided by it) per channel and MFS, as WSClean's -apply-primary-beam "
+            "(issue #166; Stokes I only; S band has no katbeam model)",
+            ("none", "katbeam", "mauch"),
+        ),
+        "primary_beam_limit": _k(
+            0.005,
+            "float",
+            "image-pb pixels where the beam is below this are blank (WSClean's "
+            "-primary-beam-limit)",
+        ),
     },
     "selfcal": {
         "rounds": _k(
@@ -2123,6 +2138,12 @@ def refusals(config, stages):
                 "the written ones instead of the weights the first run used)",
             )
         )
+    img = config["image"]
+    if "image" in stages and img["primary_beam"] != "none":  # issue #166
+        if str(img["pol"]).upper() != "I":
+            no("image.primary_beam", "", "Stokes I only (image.pol: I)")
+        if not 0.0 < float(img["primary_beam_limit"]) < 1.0:
+            no("image.primary_beam_limit", "", "between 0 and 1")
     if "flag" in stages and config["flag"]["strategy"] is None:
         out.append(Refusal("flag.strategy", "", "required"))
     if "calibrate" in stages:
@@ -3049,6 +3070,9 @@ RESOURCE_KEYS = {
 # Keys left out of the stage hash at their default, so that adding them did
 # not change the hash of an existing configuration (task E2).
 HASH_DEFAULTS = {
+    # Issue #166: no primary-beam products at the default leaves image's
+    # (and selfcal's) hash.
+    "image": {"primary_beam": "none", "primary_beam_limit": 0.005},
     # Issue #48 (research/calwt-48.md): unit weights written at apply, off by default.
     "data": {"write_weights": False},
     # Issue #59: the known-RFI preset at its default leaves flag's hash.

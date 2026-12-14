@@ -11,9 +11,13 @@
 # tests that need them skip here. wheels.yml still builds and tests the five
 # wheels when packaging or Rust files change.
 #
-# Pushes to any branch but main run it too (owner, 2026-11-13,
+# Pushes to any branch run it too (owner, 2026-11-13,
 # research/speedup-tools.md): an agent pushes its branch and reads the result
-# instead of running the full check locally on the shared host. The
+# instead of running the full check locally on the shared host. Pushes to
+# main run it as well (issue #526, 2026-12-14): two branches green on their
+# own can clash once both are merged (#362 and #218's test, b96e5d62), and
+# main's own run shows that at once instead of on the next branch run; runs on
+# main are not cancelled by a later merge, so each merged state is tested. The
 # concurrency group is the branch name, so a push to a branch with an open
 # pull request and the pull request's own run share one group: the later run
 # cancels the earlier, and one run tests each state. Free on this public
@@ -23,7 +27,6 @@ name: tests
 on:
   pull_request:
   push:
-    branches-ignore: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +34,7 @@ permissions:
 
 concurrency:
   group: tests-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   RUST_VERSION: "1.100.1"

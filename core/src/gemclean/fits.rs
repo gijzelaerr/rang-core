@@ -100,7 +100,17 @@ pub fn write(
     put("NAXIS3", Value::Int(1), "")?;
     put("NAXIS4", Value::Int(1), "")?;
     put("EXTEND", Value::Logical(true), "")?;
-    for (k, v, c) in cards {
+    // One card per key (issue #525): a later card of a key replaces the
+    // earlier one in its place; HISTORY and COMMENT cards all stay.
+    let mut kept: Vec<&Card> = Vec::with_capacity(cards.len());
+    for card in cards {
+        let repeatable = matches!(card.0.as_str(), "HISTORY" | "COMMENT" | "");
+        match kept.iter().position(|k| !repeatable && k.0 == card.0) {
+            Some(i) => kept[i] = card,
+            None => kept.push(card),
+        }
+    }
+    for (k, v, c) in kept {
         put(k, v.clone(), c)?;
     }
     header.push_str(&format!("{:<80}", "END"));
@@ -390,6 +400,54 @@ pub fn wcs_cards_band(ra: f64, dec: f64, n: usize, scale: f64, low: f64, high: f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_later_card_of_a_key_replaces_the_earlier_in_place() {
+        // Issue #525: SPECSYS from the MS replaces the WCS cards' TOPOCENT.
+        let dir = std::env::temp_dir().join(format!("gemclean-dedup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let n = 2;
+        let mut cards = wcs_cards_band(1.0, -0.5, n, 1e-5, 1e9, 1e9);
+        let at = cards.iter().position(|c| c.0 == "SPECSYS").unwrap();
+        let plain = dir.join("plain.fits");
+        write(&plain, n, n, &[0.0; 4], -32, &cards).unwrap();
+        cards.push(card("SPECSYS", Value::Str("TOPOCENT".into()), ""));
+        cards.push(card("HISTORY", Value::Str("a".into()), ""));
+        cards.push(card("HISTORY", Value::Str("b".into()), ""));
+        let same = dir.join("same.fits");
+        write(&same, n, n, &[0.0; 4], -32, &cards).unwrap();
+        // The header's cards, up to END.
+        let header = |bytes: &[u8]| -> Vec<String> {
+            bytes
+                .chunks(80)
+                .map(|c| String::from_utf8_lossy(c).into_owned())
+                .take_while(|c| !c.starts_with("END "))
+                .collect()
+        };
+        let a = header(&std::fs::read(&plain).unwrap());
+        let b = header(&std::fs::read(&same).unwrap());
+        assert_eq!(b.iter().filter(|c| c.starts_with("HISTORY")).count(), 2);
+        let b: Vec<String> = b
+            .into_iter()
+            .filter(|c| !c.starts_with("HISTORY"))
+            .collect();
+        assert!(a == b, "a repeated SPECSYS TOPOCENT changed the header");
+        cards.push(card("SPECSYS", Value::Str("BARYCENT".into()), ""));
+        let bary = dir.join("bary.fits");
+        write(&bary, n, n, &[0.0; 4], -32, &cards).unwrap();
+        let c = std::fs::read(&bary).unwrap();
+        let found: Vec<usize> = c
+            .chunks(80)
+            .enumerate()
+            .filter(|(_, k)| k.starts_with(b"SPECSYS"))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(found, vec![at + 8]); // after the 8 fixed cards
+        assert!(
+            String::from_utf8_lossy(&c[found[0] * 80..found[0] * 80 + 80]).contains("BARYCENT")
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn round_trip_header_blocks_and_orientation() {

@@ -123,6 +123,28 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
+  GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
+  regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same
+  bytes as before; REST or a missing column keeps TOPOCENT. `fits::write` keeps one card per keyword (a later one
+  replaces the earlier in place).
+- `rang-core config check CONFIG MS` warns for a B or K term at `solint: inf` without `combine: scan` (and
+  without its own `scan` or `timerange`) on a field with several scans (issue #109): it is solved per scan and
+  interpolated in time into the target, where CASA's bandpass oracle combines the scans (the UHF D composite
+  miss, research/uhf-3b-diag.md). A message only; the calibrate how-to says when each choice fits.
+- `image.primary_beam: katbeam | mauch` (issue #166; default `none`): the image stage also writes `<name>-pb.fits`
+  (the Stokes I power beam) and `<name>-image-pb.fits` (the restored image divided by it, blank below
+  `image.primary_beam_limit`, 0.005 as WSClean's) for each channel image and the MFS image, whose beam is the
+  channels' beams weighted by their imaging weights. The beam is azimuthally averaged (`rang.mosaic`), standing for
+  the parallactic-angle average of a long track; the files are recorded apart from gemclean's in the stage
+  summary. Stokes I only; S band has no katbeam model (use `mauch`). At the default the stage and its hash are as
+  before. gemclean's own `-apply-primary-beam` and the off-axis flux check on simulated data are not done.
+- `rang-core pbcor IMAGE OUT` and `rang-core mosaic OUT IMAGE...` (issue #168): primary-beam correction (katbeam,
+  azimuthally averaged, or Mauch et al. 2020's analytic beam; blanked below `--cutoff`, 0.5) and the
+  beam-squared-weighted linear mosaic, sum(B I) / sum(B^2), moved from `examples/gc-mosaic/gc_mosaic.py` into
+  `rang.mosaic` (the same functions and pixels; the example keeps its rendering and runs these). `mosaic`
+  defaults to `--frame icrs`. Not yet: noise weighting, a common restoring beam (#140), cubes, and the comparison
+  with MosaicQueen and linmos.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
