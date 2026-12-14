@@ -129,3 +129,42 @@ per-cell division), 10 to 30 %. Stage: probably Null; the apply kernel is
 a part of calibrate's pre-applies and Asec, and the rest of the stage is
 NumPy, the solvers and I/O.
 
+## Results
+
+### Kernel (`b476.py`): Faster on every shape, both hosts; hashes equal
+
+Arms: nash, main e6ee1ab9 (`venv-main`) against the branch at 6fd94464
+(`venv-branch`; the kernel code is unchanged since, 4cac2636 added a test
+only), release wheels built on nash by `nash.sh build` (411.9 s and 570.6
+s, shared 8 slots); `micro.sh`, each invocation its own shared 4-slot hold,
+nice 19 / ionice -c3, 2026-12-14 15:58-16:14 (`nash-micro.log`). Glacier,
+the main checkout's extension (main, built 11:56 by its check, `apply.rs`
+there is main's) against this worktree's (built by its quick check at
+4cac2636), `run516.ps1` inside one shared 4-slot hold, ending 2026-12-14 16:20
+(`glacier-micro.log`). Median of the three invocation medians (range):
+
+| host | chunk, chain | main | branch | change |
+| --- | --- | --- | --- | --- |
+| nash | 4 x 4,096 @ 0, gt | 0.724 s (0.649-0.739) | 0.313 s (0.291-0.329) | -57 %, Faster |
+| nash | 4 x 4,096 @ 0, full | 1.484 s (1.462-1.550) | 1.007 s (0.972-1.093) | -32 %, Faster |
+| nash | 64 x 64 @ 2,016, full | 0.378 s (0.356-0.390) | 0.250 s (0.247-0.252) | -34 %, Faster |
+| nash | 64 x 64 @ 2,016, gt | 0.177 s (0.176-0.182) | 0.092 s (0.091-0.095) | -48 %, Faster |
+| glacier | 4 x 4,096 @ 0, gt | 0.340 s (0.327-0.373) | 0.129 s (0.129-0.141) | -62 %, Faster |
+| glacier | 4 x 4,096 @ 0, full | 0.679 s (0.677-0.743) | 0.456 s (0.450-0.478) | -33 %, Faster |
+| glacier | 64 x 64 @ 2,016, full | 0.176 s (0.171-0.179) | 0.115 s (0.111-0.115) | -35 %, Faster |
+| glacier | 64 x 64 @ 2,016, gt | 0.088 s (0.087-0.089) | 0.039 s (0.038-0.044) | -56 %, Faster |
+
+- The hash of corrected data and flags is equal between the arms on every
+  shape and invocation, on each host (the hosts' hashes differ from each
+  other, as the bench's random data do between NumPy builds; within a host
+  both arms read the same input).
+- Within the expectation written above for `gt` (20-50 %: measured 48-62 %,
+  above it on the whole band) and above it for `full` (10-30 %: measured
+  32-35 %). The whole band is no longer slower per cell than the 64-channel
+  window: `full` 1.007 s for 33 M cells against 0.250 s for 8.3 M.
+- First glacier attempt lost: `run516.ps1` named the interpreters `$M`,
+  `$B` and the outputs `$m`, `$b`, one variable each in PowerShell, so
+  every invocation after the first failed (its one good pair, gt whole
+  band, read 0.351 against 0.159 s). Fixed and rerun in full; the table is
+  the rerun.
+

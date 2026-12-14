@@ -94,7 +94,7 @@ bench)
   done ;;
 micro)
   arm=$2
-  "${LOCK[@]}" --slots 4 --mem 16 -- "${NICE[@]}" env RAYON_NUM_THREADS=4 \
+  "${LOCK[@]}" --slots 4 --mem 6 -- "${NICE[@]}" env RAYON_NUM_THREADS=4 \
     "$R/venv-$arm/bin/python" "$R/b476.py" "${@:3}" ;;
 *) echo "unknown $1"; exit 2 ;;
 esac
