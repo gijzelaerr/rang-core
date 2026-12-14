@@ -110,6 +110,15 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line uvcontsub MS` (issue #206, spectral-line step L7): a polynomial continuum (`--fitorder`, default 1)
+  fitted per row (integration and baseline) and correlation by weighted least squares to the real and imaginary parts
+  over the unflagged line-free channels (`--fitspw`, `--exclude`: CASA-style channel or frequency ranges; default every
+  channel, as CARACal) and subtracted in place from CORRECTED_DATA; weights from WEIGHT_SPECTRUM, else WEIGHT. A row
+  and correlation with too few usable channels is flagged and left as it was. Guarded like `line subtract` (keyword
+  `RANG_UV_CONTSUB`): a second fit is refused, an interrupted one resumes. Pre-gate L-0: polynomials of order 0-2
+  removed to 1e-6 of their amplitude, the line kept. CASA 6.7.6 `uvcontsub` parity (gate L-1, 1e-4 × channel rms) is
+  for the local oracle check. A new command; nothing else changes.
+
 - `rang-core line subtract MS` (issue #202, spectral-line step L5; gate note `research/l1-line-gate.md`): CORRECTED_DATA
   -= MODEL_DATA in NumPy's complex64 arithmetic, bit-identical to NumPy on the same columns, as CARACal 1.2.2's line
   worker runs `subtractmodelcol`. A column keyword (`RANG_MODEL_SUBTRACTED`) refuses a second subtraction, `--add`

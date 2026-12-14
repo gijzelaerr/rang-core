@@ -75,7 +75,10 @@ snapshot dirty image and its robust rms. It reads the MS only.
 **Spectral line** ({gh}`research/spectral-line-scope.md`,
 {gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
 MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
-subtraction; `--add` puts the model back).
+subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
+--exclude SEL` subtracts a polynomial continuum fitted per row and
+correlation over the line-free channels, before the regrid as CARACal runs
+it.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
