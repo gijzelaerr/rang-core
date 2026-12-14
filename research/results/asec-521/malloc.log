@@ -1,0 +1,3 @@
+TIME main malloc wall(with lock wait) 306.9 rc 0
+TIME branch malloc wall(with lock wait) 308.0 rc 0
+MALLOC DONE 2026-12-14T09:31:40+02:00

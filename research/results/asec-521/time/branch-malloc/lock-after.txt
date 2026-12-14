@@ -1,0 +1,5 @@
+exclusive: free
+shared: 10/44 slots, 24/320 GB
+  10 slots 24 GB pid 962830 (using ~2.0 cores, 0.5/24 GB resident, sustained ~6.4 cores (5-min ~5.9), lends 2): nice -n 19 ionice -c3 bash scripts/time_arms.sh 10
+lending: 2 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 15 slots (cores 36, host 15, cap 45)
+booked 10 slots, using ~2.0 cores, 0.5 GB resident

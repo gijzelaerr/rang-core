@@ -1,0 +1,5 @@
+exclusive: free
+shared: 4/44 slots, 8/320 GB
+  4 slots 8 GB pid 873358 (using ~1.0 cores, 1.7/8 GB resident, sustained ~1.2 cores over 2 of 10 min): nice -n 19 ionice -c3 cargo test --release --locked --lib cal::leakage -- --nocapture
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 4 slots, using ~1.0 cores, 1.7 GB resident

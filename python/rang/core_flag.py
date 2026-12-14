@@ -397,3 +397,9 @@ def flag_rows(
         "time_inv": time_inv,
         "seconds": seconds,
     }
+
+
+# Issue #521: the same call without `core_profile`'s timer, for a caller that
+# runs it on a worker thread (the timers are for one thread) and counts the
+# time it waits for the result itself (`rang.cal_chain.FlagAhead`).
+flag_rows_untimed = flag_rows.__wrapped__

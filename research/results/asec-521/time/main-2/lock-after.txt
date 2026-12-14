@@ -1,0 +1,7 @@
+exclusive: free
+shared: 24/44 slots, 56/320 GB
+  4 slots 8 GB pid 896381 (using ~1.0 cores, 1.7/8 GB resident, sustained ~1.7 cores over 4 of 10 min): nice -n 19 ionice -c3 /home/gijs/rang-data/outputs/20261214-df-simd-518/venv/bin/python -m maturin develop --release --locked --uv -q
+  10 slots 24 GB pid 893322 (using ~1.0 cores, 1.0/24 GB resident, sustained ~1.5 cores over 6 of 10 min): nice -n 19 ionice -c3 bash /home/gijs/rang-data/outputs/20261214-lc-phasor-482/scripts/build_arm.sh /home/gijs/rang-data/outputs/20261214-lc
+  10 slots 24 GB pid 897934 (using ~5.5 cores, 1.4/24 GB resident, sustained ~1.1 cores over 3 of 10 min): nice -n 19 ionice -c3 bash scripts/cargo_test.sh
+lending: 0 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX)
+booked 24 slots, using ~7.6 cores, 4.1 GB resident

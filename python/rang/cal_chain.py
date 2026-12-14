@@ -426,6 +426,360 @@ def _solution_record(sol, info, field_id):
     return out
 
 
+# -- the A step's flagger (C1's O1) ------------------------------------------------
+
+FLAG_META = ("FIELD_ID", "DATA_DESC_ID", "SCAN_NUMBER", "ANTENNA1", "ANTENNA2", "TIME")
+
+
+def flag_ahead(env=None):
+    """False when `RANG_FLAG_AHEAD` is `0` (or `off`, `false`, `no`)."""
+    value = (os.environ if env is None else env).get("RANG_FLAG_AHEAD", "1")
+    return value.strip().lower() not in ("0", "off", "false", "no")
+
+
+def _flag_setup(ms):
+    """What every `core_flag.flag_rows` call of `flag_corrected` on `ms`
+    gets besides its rows: the MS layout, the antenna positions, the
+    channels and the correlation types."""
+    lay = core_writeback.layout(ms)
+    with core_ms.open_table(ms / "ANTENNA") as t:
+        positions = np.asarray(t.getcol("POSITION"), np.float64)
+    with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
+        chan_freq = np.asarray(t.getcol("CHAN_FREQ", 0, 1)[0], np.float64)
+        chan_width = np.asarray(t.getcol("CHAN_WIDTH", 0, 1)[0], np.float64)
+    return {
+        "lay": lay,
+        "positions": positions,
+        "chan_freq": chan_freq,
+        "chan_width": chan_width,
+        "corr": np.asarray(lay["corr_type"], np.int32),
+    }
+
+
+def _flag_groups(meta, fields, scan):
+    """`flag_corrected`'s groups: the MS rows of `fields` (and `scan`), the
+    (field, data description, scan) of each group in order, and each row's
+    group."""
+    keep = np.isin(meta["FIELD_ID"], list(fields))
+    if scan is not None:
+        keep &= np.isin(meta["SCAN_NUMBER"], [int(s) for s in np.atleast_1d(scan)])
+    rows = np.flatnonzero(keep)
+    key = np.stack(
+        [
+            meta["FIELD_ID"][rows],
+            meta["DATA_DESC_ID"][rows],
+            meta["SCAN_NUMBER"][rows],
+        ],
+        axis=1,
+    )
+    uniq, inverse = (
+        np.unique(key, axis=0, return_inverse=True)
+        if len(rows)
+        else (np.zeros((0, 3), int), np.zeros(0, int))
+    )
+    return rows, uniq, np.asarray(inverse).reshape(-1)
+
+
+def _flag_call(kernel, data, flag, meta, block, setup, strategies, masks, time_grid):
+    """`flag_corrected`'s call of the flagger (`kernel`: `core_flag.flag_rows`
+    or its untimed form) on the rows `block`."""
+    return kernel(
+        data,
+        flag,
+        meta["ANTENNA1"][block],
+        meta["ANTENNA2"][block],
+        meta["TIME"][block],
+        setup["positions"],
+        setup["chan_freq"],
+        setup["chan_width"],
+        setup["corr"],
+        strategies,
+        masks=masks,
+        want_intensity=False,
+        want_stages=False,
+        time_grid=time_grid,
+    )
+
+
+@core_profile.timed("solve")
+def _flag_wait(future):
+    """A flag job's result, the wait counted as the step's solve time (the
+    job itself runs untimed on a worker thread)."""
+    return future.result()
+
+
+def _flag_job(data, flag, meta, block, setup, strategies, masks):
+    """One group's flag call for `FlagAhead`, on a worker thread: the
+    sha256 of the FLAG it was given, the flags it found and whether they
+    are packed (the Tricolour port gives every correlation of a channel the
+    same flag: one bit per row and channel then)."""
+    kernel = core_flag.flag_rows_untimed
+    found = _flag_call(kernel, data, flag, meta, block, setup, strategies, masks, None)[
+        "flags"
+    ]
+    digest = hashlib.sha256(np.ascontiguousarray(flag)).digest()
+    if found.shape[2] and np.array_equal(
+        found, np.broadcast_to(found[:, :, :1], found.shape)
+    ):
+        return digest, np.packbits(found[:, :, 0], axis=1), True
+    return digest, found, False
+
+
+# Flag calls of `FlagAhead` running at once. One: the call already uses the
+# core's threads (research/results/asec-521/README.md, section 1).
+FLAG_AHEAD_WORKERS = 1
+# `FlagAhead` is not used when the memory limit leaves `applycal` chunks of
+# less than this share of the rows it was given.
+FLAG_AHEAD_MIN_CHUNK = 0.25
+
+
+class FlagAhead:
+    """Issue #521: an A step's flagger fed from `applycal`'s chunks.
+
+    `flag_corrected` read back the column `applycal` had just written and
+    flagged its groups one after the other, after the whole apply. With a
+    `FlagAhead` given to both (`applycal(..., pass_rows=ahead.chunk_rows,
+    tap=ahead.tap)`, then `flag_corrected(..., ahead=ahead)`), the output
+    column's and FLAG's values of each group's rows are copied from the
+    chunks as `applycal` is about to write them (the bytes `flag_corrected`
+    would read back), and the group's `core_flag.flag_rows` call starts on
+    a worker thread as soon as its last row has come, while `applycal`
+    reads, corrects and writes the next chunks. `flag_corrected` reads FLAG
+    of each group as before and, when it is the FLAG the call was given
+    (by its sha256), takes the call's flags from here instead of reading
+    the column and flagging; it writes FLAG as before. Every call gets the
+    arguments of `flag_corrected`'s own, so the flags, the order of the
+    writes and the summary are the same. `applycal` still writes its column.
+
+    Memory: a group being collected, waiting or in the flagger counts as
+    the flag stage's bytes per cell (`core_chunks.CELL_BYTES["flag"]`), a
+    finished one as the flags held for it (a bit per row and channel),
+    until `flag_corrected` takes it. With `max_rows` (the rows the flag
+    stage holds under the memory limit) the largest group, the finished
+    flags of the others and one `applycal` chunk share that memory:
+    `chunk_rows` is cut to what is left for the apply (`self.chunk_rows`),
+    and nothing is collected (`self.enabled` False) when that is less than
+    `FLAG_AHEAD_MIN_CHUNK` of the rows given or a group has more than
+    `max_rows` rows (it is flagged in baseline blocks). Without `max_rows`
+    three groups of the largest size are held at most. `tap` waits for the
+    running call when a new group does not fit (the wait is the step's
+    solve time). A group that still does not fit, whose rows did not all
+    come through `tap` once, or whose FLAG in the MS is not the one the
+    call was given is left to `flag_corrected`, which reads and flags it as
+    before."""
+
+    def __init__(
+        self,
+        ms,
+        fields,
+        strategies,
+        *,
+        masks=None,
+        scan=None,
+        chunk_rows=None,
+        max_rows=None,
+        workers=None,
+    ):
+        from concurrent.futures import ThreadPoolExecutor
+
+        from . import core_chunks
+
+        ms = Path(ms)
+        self._setup = _flag_setup(ms)
+        self._strategies = strategies
+        if masks is None:  # as `core_flag.flag_rows` loads them
+            masks = [
+                core_flag.load_static_mask(p) for p in core_flag.static_mask_files()
+            ]
+        self._masks = masks
+        with core_ms.open_table(ms) as t:
+            self._meta = {k: t.getcol(k) for k in FLAG_META}
+        rows, uniq, inverse = _flag_groups(self._meta, fields, scan)
+        nrows = len(self._meta["FIELD_ID"])
+        cell = tuple(int(c) for c in self._setup["lay"]["cell"])
+        cells = int(np.prod(cell))
+        self._cell = cell
+        self._group = np.full(nrows, -1, np.int64)
+        self._slot = np.zeros(nrows, np.int64)
+        self._jobs = []
+        for i in range(len(uniq)):
+            idx = rows[inverse == i]
+            self._group[idx] = i
+            self._slot[idx] = np.arange(len(idx))
+            self._jobs.append(
+                {
+                    "rows": idx,
+                    "state": "waiting",
+                    "got": None,
+                    "data": None,
+                    "flag": None,
+                    "future": None,
+                    "held": 0,
+                }
+            )
+        self._flight = core_chunks.CELL_BYTES["flag"] * cells
+        sizes = [len(j["rows"]) for j in self._jobs]
+        largest = max(sizes, default=0)
+        given = int(chunk_rows or core_writeback.chunk_rows_for(cell))
+        self.chunk_rows = chunk_rows  # for `applycal`
+        self.enabled = bool(sizes)
+        if max_rows is None:
+            self._limit = 3 * largest * self._flight
+        elif largest > max_rows:
+            self.enabled = False
+        else:
+            # the largest group in the flagger, the finished flags of all
+            # (a bit per row and channel) and the apply's chunk
+            packed = sum(sizes) * -(-cell[0] // 8)
+            self._limit = largest * self._flight + packed
+            left = int(max_rows) * self._flight - self._limit
+            fit = left // (core_chunks.CELL_BYTES["apply"] * cells)
+            if fit < max(1, FLAG_AHEAD_MIN_CHUNK * given):
+                self.enabled = False
+            elif fit < given:
+                self.chunk_rows = int(fit)
+        if not self.enabled:
+            self._group[:] = -1
+            self._limit = 0
+        self._held = 0
+        self.taken = 0  # groups `flag_corrected` took from here
+        self.peak_bytes = 0  # the largest count of held bytes
+        self._pool = ThreadPoolExecutor(
+            max_workers=max(1, int(workers or FLAG_AHEAD_WORKERS)),
+            thread_name_prefix="rang-flag",
+        )
+
+    # -- accounting ------------------------------------------------------------
+    def _settle(self):
+        """Finished calls count as the flags held for them."""
+        for job in self._jobs:
+            if job["state"] != "running" or not job["future"].done():
+                continue
+            job["state"] = "done"
+            done = 0
+            if job["future"].exception() is None:
+                done = int(job["future"].result()[1].nbytes)
+            self._held += done - job["held"]
+            job["held"] = done
+
+    def _admit(self, job):
+        """Whether `job`'s rows may be collected: its bytes fit under the
+        limit, if need be after the running calls have finished."""
+        cost = len(job["rows"]) * self._flight
+        while True:
+            self._settle()
+            if self._held + cost <= self._limit:
+                break
+            running = [j for j in self._jobs if j["state"] == "running"]
+            if not running:
+                return False
+            # a failed call's error is raised when the group is taken
+            with contextlib.suppress(Exception):
+                _flag_wait(running[0]["future"])
+        job["held"] = cost
+        self._held += cost
+        self.peak_bytes = max(self.peak_bytes, self._held)
+        return True
+
+    def _drop(self, job):
+        """`job` is left to `flag_corrected`; a call already running ends
+        unused."""
+        job["state"] = "dropped"
+        job["data"] = job["flag"] = job["got"] = None
+        if job["future"] is not None:
+            job["future"].cancel()
+            return  # its bytes are counted until the pool closes
+        self._held -= job["held"]
+        job["held"] = 0
+
+    # -- the two ends ----------------------------------------------------------
+    def tap(self, start, out, flag):
+        """`applycal`'s `tap`: copy the rows of collected groups out of one
+        chunk's output column and FLAG, and start the flagger on every group
+        that is complete."""
+        if flag is None:  # a fresh column's chunk without a selected row
+            return
+        start, n = int(start), len(out)
+        group = self._group[start : start + n]
+        if not len(group) or group.max() < 0:
+            return
+        for i in np.unique(group[group >= 0]):
+            job = self._jobs[int(i)]
+            if job["state"] == "dropped":
+                continue
+            if job["state"] not in ("waiting", "collecting"):
+                # rows of a group already handed to the flagger are written
+                # again: what it was given is not what the MS will hold
+                self._drop(job)
+                continue
+            at = np.flatnonzero(group == i)
+            if job["state"] == "waiting":
+                if tuple(out.shape[1:]) != self._cell or not self._admit(job):
+                    self._drop(job)
+                    continue
+                job["state"] = "collecting"
+                size = (len(job["rows"]), *self._cell)
+                job["data"] = np.empty(size, np.complex64)
+                job["flag"] = np.empty(size, bool)
+                job["got"] = np.zeros(size[0], bool)
+            slots = self._slot[start + at]
+            if job["got"][slots].any():  # a row came twice
+                self._drop(job)
+                continue
+            whole = len(at) == n
+            job["data"][slots] = out if whole else out[at]
+            job["flag"][slots] = flag if whole else flag[at]
+            job["got"][slots] = True
+            if job["got"].all():
+                job["future"] = self._pool.submit(
+                    _flag_job,
+                    job["data"],
+                    job["flag"],
+                    self._meta,
+                    job["rows"],
+                    self._setup,
+                    self._strategies,
+                    self._masks,
+                )
+                # the call holds the arrays, until it returns
+                job["data"] = job["flag"] = job["got"] = None
+                job["state"] = "running"
+
+    def take(self, index, block, flag):
+        """The flagger's flags (rows, channels, 1 or the correlations) of
+        group `index` with the rows `block`, whose FLAG now reads `flag`,
+        waiting for its call; None when the group was not collected or its
+        call was given another FLAG (`flag_corrected` then reads the column
+        and flags). A failed call's error is raised here."""
+        job = self._jobs[index] if index < len(self._jobs) else None
+        if job is None or job["state"] not in ("running", "done"):
+            return None
+        if not np.array_equal(job["rows"], block):
+            self._drop(job)
+            return None
+        try:
+            digest, found, packed = _flag_wait(job["future"])
+        finally:
+            self._settle()
+            job["state"] = "taken"
+            self._held -= job["held"]
+            job["held"] = 0
+            job["future"] = None
+        if hashlib.sha256(np.ascontiguousarray(flag)).digest() != digest:
+            return None
+        self.taken += 1
+        if packed:
+            found = np.unpackbits(found, axis=1, count=self._cell[0])
+            return found.view(bool)[:, :, None]
+        return found
+
+    def close(self):
+        """End the worker thread; calls not yet started are dropped."""
+        self._pool.shutdown(wait=True, cancel_futures=True)
+        for job in self._jobs:
+            job["data"] = job["flag"] = job["got"] = job["future"] = None
+
+
 def flag_corrected(
     ms,
     fields,
@@ -438,25 +792,24 @@ def flag_corrected(
     flag_backup=core_writeback.DEFAULT_BACKUP,
     stage="calibrate",
     max_rows=None,
+    ahead=None,
 ):
     """C1's O1: the Tricolour port (`core_flag.flag_rows`) on `column` of the
     rows of `fields` (and `scan`), per field, data description and scan as
     Tricolour groups them; the result OR'd into FLAG. Returns a summary.
     `max_rows` (task W3b, research/w3b-chainchunks.md): a group with more
     rows is flagged in blocks of consecutive baselines on the group's time
-    grid, as `rang-core flag` (task W3), with the same flags."""
+    grid, as `rang-core flag` (task W3), with the same flags. `ahead`
+    (issue #521): the `FlagAhead` (made with these `fields`, `scan` and
+    `max_rows`) that was `applycal`'s `tap` while it wrote `column`; a group
+    it holds is not read and flagged here."""
     from . import core_chunks
 
     ms = Path(ms)
-    lay = core_writeback.layout(ms)
-    with core_ms.open_table(ms / "ANTENNA") as t:
-        positions = np.asarray(t.getcol("POSITION"), np.float64)
-    with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
-        chan_freq = np.asarray(t.getcol("CHAN_FREQ", 0, 1)[0], np.float64)
-        chan_width = np.asarray(t.getcol("CHAN_WIDTH", 0, 1)[0], np.float64)
-    corr = np.asarray(lay["corr_type"], np.int32)
+    setup = _flag_setup(ms)
+    lay = setup["lay"]
     cells = int(np.prod(lay["cell"]))
-    names = ("FIELD_ID", "DATA_DESC_ID", "SCAN_NUMBER", "ANTENNA1", "ANTENNA2", "TIME")
+    names = FLAG_META
     groups, blocks = [], []
     total_before = total_after = 0
     with core_writeback.WriteBack(
@@ -464,24 +817,7 @@ def flag_corrected(
     ) as w:
         spans = list(w.chunks(chunk_rows))
         meta = {k: np.concatenate([w.read(k, s, n) for s, n in spans]) for k in names}
-        keep = np.isin(meta["FIELD_ID"], list(fields))
-        if scan is not None:
-            keep &= np.isin(meta["SCAN_NUMBER"], [int(s) for s in np.atleast_1d(scan)])
-        rows = np.flatnonzero(keep)
-        key = np.stack(
-            [
-                meta["FIELD_ID"][rows],
-                meta["DATA_DESC_ID"][rows],
-                meta["SCAN_NUMBER"][rows],
-            ],
-            axis=1,
-        )
-        uniq, inverse = (
-            np.unique(key, axis=0, return_inverse=True)
-            if len(rows)
-            else (np.zeros((0, 3), int), np.zeros(0, int))
-        )
-        inverse = np.asarray(inverse).reshape(-1)
+        rows, uniq, inverse = _flag_groups(meta, fields, scan)
         for i, (fid, ddid, sc) in enumerate(uniq):
             idx = rows[inverse == i]
             time_grid = None
@@ -506,26 +842,25 @@ def flag_corrected(
                 ]
             before = after = 0
             for block in parts:
-                data = core_chunks.read_rows(w, column, block)
                 flag = np.asarray(core_chunks.read_rows(w, "FLAG", block), bool)
-                result = core_flag.flag_rows(
-                    data,
-                    flag,
-                    meta["ANTENNA1"][block],
-                    meta["ANTENNA2"][block],
-                    meta["TIME"][block],
-                    positions,
-                    chan_freq,
-                    chan_width,
-                    corr,
-                    strategies,
-                    masks=masks,
-                    want_intensity=False,
-                    want_stages=False,
-                    time_grid=time_grid,
-                )
-                del data
-                new = flag | result["flags"]
+                result = None
+                if ahead is not None and time_grid is None:
+                    result = ahead.take(i, block, flag)
+                if result is None:
+                    data = core_chunks.read_rows(w, column, block)
+                    result = _flag_call(
+                        core_flag.flag_rows,
+                        data,
+                        flag,
+                        meta,
+                        block,
+                        setup,
+                        strategies,
+                        masks,
+                        time_grid,
+                    )["flags"]
+                    del data
+                new = flag | result
                 before += int(flag.sum())
                 after += int(new.sum())
                 core_chunks.write_rows(w, "FLAG", block, new)
@@ -1210,31 +1545,57 @@ def run(
                     applied = [tables[n]["table"] for n in names]
                     kinds = [tables[n]["type"] for n in names]
                     mode = term.get("interp") or "linear"  # issue #446
-                    summary = applycal.applycal(
-                        ms,
-                        applied,
-                        interp=[mode] * len(applied),
-                        gainfield=list(term["gainfield"]),
-                        calwt=[False],
-                        field=list(term["fields"]),
-                        applymode="calflag",
-                        column="CORRECTED_DATA",
-                        chunk_rows=chunk_rows,
-                        flag_backup=flag_backup,
-                        stage=stage,
-                        scan=common.get("scan"),
-                    )
-                    flagged = flag_corrected(
-                        ms,
-                        term["fields"],
-                        term["strategies"],
-                        masks=masks,
-                        scan=common.get("scan"),
-                        chunk_rows=chunk_rows,
-                        flag_backup=flag_backup,
-                        stage=stage,
-                        max_rows=None if budget is None else budget.rows("flag"),
-                    )
+                    max_rows = None if budget is None else budget.rows("flag")
+                    # Issue #521: the flagger runs on the corrected rows as
+                    # applycal's chunks come, beside its reads and writes.
+                    ahead = None
+                    if flag_ahead():
+                        ahead = FlagAhead(
+                            ms,
+                            term["fields"],
+                            term["strategies"],
+                            masks=masks,
+                            scan=common.get("scan"),
+                            chunk_rows=chunk_rows,
+                            max_rows=max_rows,
+                        )
+                        if not ahead.enabled:
+                            ahead.close()
+                            ahead = None
+                    try:
+                        summary = applycal.applycal(
+                            ms,
+                            applied,
+                            interp=[mode] * len(applied),
+                            gainfield=list(term["gainfield"]),
+                            calwt=[False],
+                            field=list(term["fields"]),
+                            applymode="calflag",
+                            column="CORRECTED_DATA",
+                            chunk_rows=chunk_rows,
+                            # with `ahead`, the chunk that fits beside a
+                            # group in the flagger
+                            pass_rows=None if ahead is None else ahead.chunk_rows,
+                            flag_backup=flag_backup,
+                            stage=stage,
+                            scan=common.get("scan"),
+                            tap=None if ahead is None else ahead.tap,
+                        )
+                        flagged = flag_corrected(
+                            ms,
+                            term["fields"],
+                            term["strategies"],
+                            masks=masks,
+                            scan=common.get("scan"),
+                            chunk_rows=chunk_rows,
+                            flag_backup=flag_backup,
+                            stage=stage,
+                            max_rows=max_rows,
+                            ahead=ahead,
+                        )
+                    finally:
+                        if ahead is not None:
+                            ahead.close()
                     step.update(
                         tables=names,
                         gainfield=list(term["gainfield"]),
@@ -1360,7 +1721,9 @@ __all__ = [
     "K_ALONE",
     "POLARISATION",
     "SOLVED",
+    "FlagAhead",
     "a_tables",
+    "flag_ahead",
     "flag_corrected",
     "k_alone",
     "primary",

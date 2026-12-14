@@ -92,6 +92,16 @@ ENVIRONMENT = (
         "python/rang/cal_chain.py",
     ),
     _v(
+        "RANG_FLAG_AHEAD",
+        "1 (on)",
+        "speed",
+        "`0` makes the calibrate chain's A steps read the corrected column back "
+        "and flag their scans after the apply, not from the apply's chunks as "
+        "they are written (issue #521); results are equal either way",
+        "results/asec-521/README",
+        "python/rang/cal_chain.py",
+    ),
+    _v(
         "RANG_SOLVE_OPTIONS",
         "unset (the archived solver)",
         "result",
