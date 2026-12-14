@@ -1871,6 +1871,12 @@ def _lightcurve_command(argv, options, pinned):
         "--no-model", action="store_true", help="use the data column as it is"
     )
     parser.add_argument(
+        "--allow-stale-model",
+        action="store_true",
+        help="subtract MODEL_DATA although the run directory shows it was not "
+        "written by the last image (recorded in lightcurve.json)",
+    )
+    parser.add_argument(
         "--interval-steps",
         type=int,
         default=1,
@@ -2020,6 +2026,7 @@ def _lightcurve_command(argv, options, pinned):
             channels_out=args.channels_out,
             weights=args.weights,
             polarization=args.stokes,
+            allow_stale_model=args.allow_stale_model,
         )
         lc.write_outputs(result, out)
     except (lc.LightcurveError, OSError, KeyError) as exc:
