@@ -5,6 +5,7 @@ model column written (gemclean-joined-487's run.py with the model write on).
 
     python run.py ROOT prepare
     python run.py ROOT time REPS [--sub NAME] [--threads J]
+    python run.py ROOT other
 
 ROOT holds bin/gemclean-{main,branch}.exe and pristine/h5.ms (no MODEL_DATA).
 `prepare` copies it to ROOT/prepared/h5.ms and images it once with main's
@@ -19,6 +20,12 @@ column exists):
 and records wall time, the binary's own model-write seconds (its stderr
 line), peak working set and a SHA-256 of every file of the MS afterwards.
 Run `time` inside one exclusive heavy_lock hold.
+
+`other` is the identity check on new values: the timed runs write the model
+the preparation run had already put in the column, so their MS hashes cannot
+show a cell left unwritten. It makes a second model (2,000 components, the MS
+not written) as ROOT/other/img-model.fits and predicts it with each binary
+into a fresh copy of the prepared MS (ROOT/other.jsonl).
 """
 
 import ctypes
@@ -79,14 +86,16 @@ def ms_hashes(ms: Path) -> dict:
     }
 
 
-def gemclean(root: Path, arm: str, mode: str, ms: Path, out: Path) -> dict:
+def gemclean(root: Path, arm: str, mode: str, ms: Path, out: Path, extra=()) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     (out / "tmp").mkdir(exist_ok=True)
     exe = root / "bin" / f"gemclean-{arm}.exe"
     if mode == "image":
-        name, options = out / "img", [*IMAGE, "-temp-dir", str(out / "tmp")]
+        name = out / "img"
+        options = [*IMAGE, "-temp-dir", str(out / "tmp"), *extra]
     else:
-        name, options = root / "prep" / "img", ["-predict", "-pol", "I"]
+        prefix = "other" if mode == "predict-other" else "prep"
+        name, options = root / prefix / "img", ["-predict", "-pol", "I"]
     cmd = [str(exe), "-name", str(name), *options, "-j", THREADS, str(ms)]
     log = out / "gemclean.log"
     t0 = time.time()
@@ -133,6 +142,23 @@ def main():
         rec["ms"] = ms_hashes(ms)
         (root / "prepare.json").write_text(json.dumps(rec, indent=1))
         print(rec["rc"], rec["wall_s"], rec["model_line"], flush=True)
+        return
+    if what == "other":
+        made = gemclean(
+            root, "main", "image", fresh(root), root / "other",
+            ["-niter", "2000", "-no-update-model-required"],
+        )  # fmt: skip
+        prepared = json.loads((root / "prepare.json").read_text())["ms"]
+        for arm in ARMS:
+            ms = fresh(root)
+            rec = gemclean(root, arm, "predict-other", ms, root / "other" / arm)
+            files = ms_hashes(ms)
+            rec["model_fits"] = made["fits"]["img-model.fits"]
+            rec["ms"] = files
+            rec["changed"] = sorted(k for k in files if files[k] != prepared.get(k))
+            with open(root / "other.jsonl", "a") as f:
+                f.write(json.dumps(rec) + "\n")
+            print(arm, rec["rc"], rec["wall_s"], rec["changed"], flush=True)
         return
     reps = int(sys.argv[3])
     sub = "time"

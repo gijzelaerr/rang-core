@@ -130,7 +130,7 @@ the release notes are the section of this file for that version.
   of the entry above: a chunk whose selected rows are consecutive, with a model image for every channel, is written
   as that run of rows and not read; other chunks are read and written as before, and the flush per chunk is kept. The
   MS is byte-identical, `table.lock` included (Rust test against the read-first path with runs inside tiles, gaps, a
-  partial channel map and an added column; stop28 `h5.ms`: one hash per file in 16 runs of both binaries); gain-hash
+  partial channel map and an added column; stop28 `h5.ms`: one hash per file in 16 runs of both binaries, and in a pair that predicts a second model); gain-hash
   and output-hash references unchanged. Cut timing on glacier (stop28 `h5.ms` 2048², `-j 8`, exclusive, 3 interleaved
   runs, MS in the page cache): `-predict` 2.12 -> 2.01 s (medians, 3 of 3 pairs); the imaging run with the model
   update 9.93 -> 9.97 s, a null (the write is 2.5 of 10 s and the gain is below the scatter); peak working set

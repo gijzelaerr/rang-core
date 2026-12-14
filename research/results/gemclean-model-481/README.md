@@ -48,8 +48,16 @@ chunk and block sizes for the test.
   branch 26a844be, each run on a fresh copy of one prepared MS. All 16 runs
   (4 shared, 12 exclusive; imaging with the model update, and `-predict`)
   leave one MS: 67 files, one SHA-256 per file (`ms_sha256` bb89dd805435...),
-  `table.lock` included and different from the prepared MS's, so the write
-  did happen. The 5 FITS of the imaging runs are equal in all 8.
+  `table.lock` included and different from the prepared MS's (the flushes
+  were counted alike). The 5 FITS of the imaging runs are equal in all 8.
+  These runs write the model the preparation run had already put in the
+  column, so MODEL_DATA's file is the prepared one in both arms and they
+  cannot show a cell left unwritten.
+- The same with new values (`glacier/run.py other`, `other.jsonl`, shared):
+  a second model (2,000 components) predicted with each binary into a fresh
+  copy of the prepared MS. MODEL_DATA's file (`table.f4_TSM1`) and
+  `table.lock` change, no other file does, and all 67 files are equal
+  between the two binaries.
   **This MS has no autocorrelations: all 7 chunks are wholly selected.**
   Runs that start or end inside a tile are covered by the Rust test only.
 - `python tools/check_all.py --quick` on glacier: PASS, references unchanged
@@ -60,7 +68,8 @@ chunk and block sizes for the test.
 Cut timings on glacier, stop28 `h5.ms` copied off D:, 2048² at 1.5″, Briggs
 0.5, Stokes I, 20,000 components, `-mgain 0.9`, `-j 8`, **one exclusive
 `heavy_lock.py run` hold** (night window), 3 interleaved repetitions
-(`glacier/run.py`, `glacier/time.jsonl`). The model column is written by
+(`glacier/run.py`, `glacier/time.jsonl`; within a repetition main ran before
+the branch, each mode in turn). The model column is written by
 default (`-update-model-required`; `-no-update-model-required` turns it off),
 and `-predict` writes it without imaging. The column exists before every
 timed run (one preparation run with main's binary added it), and every run
@@ -101,7 +110,7 @@ column); this cut does not measure that, and no full-size run was made.
   tests) passed. 924b3860 differs from the timed binary's commit 26a844be in
   test code only.
 - `glacier/run.py` (what ran), `time.jsonl` and `time.log` (the exclusive
-  runs), `smoke.jsonl` (the shared pair), `prepare.json` (the preparation run
+  runs), `smoke.jsonl` (the shared pair), `other.jsonl` (the second model), `prepare.json` (the preparation run
   and the prepared MS's file hashes), `binaries.sha256`.
 - The run root (`~/Build/tmp/20261214-gemclean-model-481`: the MS copies,
   both binaries, the images) is removed.
@@ -114,6 +123,8 @@ column); this cut does not measure that, and no full-size run was made.
   scatter hides 0.1 s. No full-size or cold-cache figure; a run by hand with
   the default model update on a large MS not in the cache is where the read
   avoided would count.
+- `complex_bytes` still converts on one thread (the audit's fourth claim);
+  not measured here.
 - A chunk with autocorrelations between the selected rows still reads (the
   rule is one run per chunk, as in Python). Writing several runs per chunk
   would cover an MS with autocorrelations, but each run is a put on its own
