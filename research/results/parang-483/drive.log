@@ -1,0 +1,25 @@
+43G	/home/gijs/rang-data/outputs/20261214-parang-483/in/dev-cal
+20K	/home/gijs/rang-data/outputs/20261214-parang-483/in/cfg
+SRC main db4e9c360cbd86c9759009e89b596786d79988e4
+SRC branch b207b368c71631681ce4f23697635db10967df28
+BUILD main 390.3 s
+BUILD branch 382.8 s
+/home/gijs/rang-data/outputs/20261214-parang-483/cfg/dev-cal.yaml
+PREP DONE 2026-12-14T04:58:53+02:00
+rotate 19530x1024: median 0.1582 s min 0.1033 s hash f0821471a34b37c9
+rotate 19530x1024: median 0.1498 s min 0.1010 s hash f0821471a34b37c9
+rotate 19530x1024: median 0.1474 s min 0.1060 s hash f0821471a34b37c9
+rotate 19530x1024: median 0.1458 s min 0.1062 s hash f0821471a34b37c9
+TIME main 1 wall(with lock wait) 423.3 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:03.02
+TIME branch 1 wall(with lock wait) 422.2 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:01.84
+TIME branch 2 wall(with lock wait) 429.1 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:08.81
+TIME main 2 wall(with lock wait) 429.6 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:09.25
+TIME main 3 wall(with lock wait) 430.1 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:09.79
+TIME branch 3 wall(with lock wait) 432.3 rc 0 	Elapsed (wall clock) time (h:mm:ss or m:ss): 7:12.01
+2026-12-14T05:49:26+02:00 start main-1
+2026-12-14T06:01:14+02:00 end main-1 dev-cal calibrate: rc 0, 428.2 s, CPU 1757.8 s, I/O wait 7.1 s
+2026-12-14T06:01:14+02:00 start main-2
+2026-12-14T06:12:59+02:00 end main-2 calibrate: wall 428.2 -> 428.9 s, CPU 1757.8 -> 1751.3 s, I/O wait 7.1 -> 7.4 s
+2026-12-14T06:12:59+02:00 start branch-1
+2026-12-14T06:24:58+02:00 end branch-1 calibrate: wall 428.2 -> 428.0 s, CPU 1757.8 -> 1750.9 s, I/O wait 7.1 -> 9.5 s
+DRIVE DONE 2026-12-14T06:24:58+02:00
