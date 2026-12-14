@@ -753,7 +753,11 @@ SCHEMA = {
         ),
         "name": _k("image", "str", "the file prefix in <run>/image/<field>/"),
         "size": _k(None, "size", "required: width and height in pixels, even"),
-        "scale": _k(None, "str", "required: pixel size, such as 2asec"),
+        "scale": _k(
+            None,
+            "angle",
+            "required: pixel size with a unit (mas, asec, amin, deg), such as 2asec",
+        ),
         "weight": _k(
             "briggs",
             "choice",
@@ -816,7 +820,9 @@ SCHEMA = {
             "with multiscale it confines the component centres, not the scale shapes",
         ),
         "taper_gaussian": _k(
-            None, "str?", "a Gaussian taper, such as 10asec (a plain number is asec)"
+            None,
+            "angle_asec?",
+            "a Gaussian taper, such as 10asec (a plain number is asec)",
         ),
         "taper_tukey": _k(
             None, "float?", "Tukey transition below maxuv_l, wavelengths"
@@ -1381,6 +1387,46 @@ def loads(text, source=None):
 _SECONDS = re.compile(r"^\d+(\.\d*)?s$")
 
 
+# gemclean's angle units (core/src/gemclean/cli.rs, parse_angle), in degrees
+ANGLE_UNITS = {
+    "mas": 1 / 3_600_000,
+    "masec": 1 / 3_600_000,
+    "asec": 1 / 3600,
+    "arcsec": 1 / 3600,
+    "amin": 1 / 60,
+    "arcmin": 1 / 60,
+    "deg": 1.0,
+}
+
+
+def _bare_number(text):
+    try:
+        value = float(text.strip())
+    except ValueError:
+        return False
+    return math.isfinite(value) and "_" not in text
+
+
+def parse_angle(text, plain="deg"):
+    """An angle as gemclean reads it, in radians: a number with the longest
+    matching unit suffix; a plain number is in `plain` (deg for -scale, asec
+    for -taper-gaussian). Raises ValueError, as gemclean refuses."""
+    text = str(text)
+    if _bare_number(text):
+        return math.radians(float(text.strip()) * ANGLE_UNITS[plain])
+    suffix = max((u for u in ANGLE_UNITS if text.endswith(u)), key=len, default=None)
+    number = text[: len(text) - len(suffix)] if suffix else text
+    if "_" in number:  # Python's float reads 1_000; Rust's f64 does not
+        raise ValueError(f"cannot read the angle {text!r}")
+    try:
+        value = float(number.strip())
+    except ValueError:
+        raise ValueError(f"cannot read the angle {text!r}") from None
+    if not math.isfinite(value):
+        raise ValueError(f"cannot read the angle {text!r}")
+    return math.radians(value * ANGLE_UNITS[suffix or "deg"])
+
+
 def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
@@ -1481,6 +1527,30 @@ def _check_value(path, key, value, errors):
                 "floats": "a list of numbers",
             }[base]
         )
+    if base in ("angle", "angle_asec"):
+        # Read as gemclean reads -scale and -taper-gaussian (issue #328).
+        plain = "asec" if base == "angle_asec" else None
+
+        def unitless(number):
+            text = f"must have a unit, such as {number}asec, not {value!r}"
+            errors.append((path, text + " (gemclean reads a plain number as degrees)"))
+            return value
+
+        if isinstance(value, bool):
+            return bad("an angle with a unit, such as 1.5asec")
+        if _is_num(value):
+            if not plain:
+                return unitless(value)
+            value = str(value)
+        if not isinstance(value, str):
+            return bad("an angle with a unit, such as 1.5asec")
+        try:
+            parse_angle(value, plain=plain or "deg")
+        except ValueError:
+            return bad("an angle with a unit (mas, asec, amin or deg), such as 1.5asec")
+        if not plain and _bare_number(value):
+            return unitless(value.strip())
+        return value
     if base == "fields":
         if isinstance(value, (str, int)) and not isinstance(value, bool):
             value = [value]
