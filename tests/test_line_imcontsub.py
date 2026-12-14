@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+"""Step L12 (#214): `rang-core line imcontsub`, contsub 1.0.5's per-pixel
+B-spline continuum: the fit equals SciPy's `splrep` (FITPACK, what contsub
+calls) on the same knots, the knot rule is contsub's, the seed fixes the
+jitter, a masked line is kept and a smooth continuum removed."""
+
+import numpy as np
+import pytest
+from rang import core_cli, line_imcontsub
+
+fits = pytest.importorskip("astropy.io.fits")
+NCHAN, NY, NX = 400, 3, 4
+F0, DF = 1.40e9, 26123.046875  # 5.5 km/s channels
+
+
+def freqs():
+    return F0 + DF * np.arange(NCHAN)
+
+
+def test_knot_layout_is_contsubs():
+    x = freqs()
+    imax, interior, half = line_imcontsub.knot_layout(x, 400.0)
+    dv = DF / x[-2:].mean() * 3e5 / 2 + DF / x[:2].mean() * 3e5 / 2
+    assert imax == int(NCHAN / (400.0 // dv)) + 1
+    assert np.array_equal(interior, np.linspace(0, NCHAN, imax, dtype=int)[1:-1])
+    assert half == (NCHAN // imax) // 8
+
+
+def test_basis_sums_to_one_and_fit_equals_splrep():
+    interpolate = pytest.importorskip("scipy.interpolate")
+    x = freqs()
+    _, interior, _ = line_imcontsub.knot_layout(x, 300.0)
+    t = line_imcontsub._full_knots(x, x[interior][None], 3)
+    b = line_imcontsub.bspline_basis(x, t, 3)[0]
+    assert np.allclose(b.sum(axis=1), 1, atol=1e-12)
+    rng = np.random.default_rng(4)
+    y = np.sin((x - F0) / (40 * DF)) + 0.1 * rng.standard_normal(NCHAN)
+    w = (rng.random(NCHAN) > 0.2).astype(float)
+    got = line_imcontsub.fit_spectra(x, y[None], w[None], 3, 300.0, jitter=False)[0]
+    tck = interpolate.splrep(x, y, w=w, t=x[interior], k=3, task=-1)
+    want = interpolate.splev(x, tck)
+    assert np.abs(got - want).max() <= 1e-8 * np.abs(want).max()
+
+
+def test_seeded_jitter_matches_splrep_per_pixel():
+    interpolate = pytest.importorskip("scipy.interpolate")
+    x = freqs()
+    rng = np.random.default_rng(9)
+    y = rng.standard_normal((5, NCHAN)).cumsum(axis=1) * 0.05
+    w = np.ones((5, NCHAN))
+    got = line_imcontsub.fit_spectra(x, y, w, 3, 200.0, seed=17)
+    again = line_imcontsub.fit_spectra(x, y, w, 3, 200.0, seed=17)
+    assert np.array_equal(got, again)
+    # The jitter drawn as contsub draws it: one generator, pixel by pixel.
+    _, interior, half = line_imcontsub.knot_layout(x, 200.0)
+    assert half > 0
+    draw = np.random.default_rng(17)
+    shift = draw.integers(-half, half, size=(5, interior.size))
+    for p in range(5):
+        tck = interpolate.splrep(
+            x, y[p], w=w[p], t=x[interior + shift[p]], k=3, task=-1
+        )
+        want = interpolate.splev(x, tck)
+        assert np.abs(got[p] - want).max() <= 1e-8 * np.abs(want).max()
+
+
+def write_cube(path, data, stokes=True):
+    h = fits.Header()
+    for i, (ctype, crval, cdelt) in enumerate(
+        (("RA---SIN", 150.0, -1e-3), ("DEC--SIN", 2.0, 1e-3), ("FREQ", F0, DF)), start=1
+    ):
+        h[f"CTYPE{i}"], h[f"CRVAL{i}"], h[f"CDELT{i}"], h[f"CRPIX{i}"] = (
+            ctype, crval, cdelt, 1.0)  # fmt: skip
+    if stokes:
+        h["CTYPE4"], h["CRVAL4"], h["CDELT4"], h["CRPIX4"] = "STOKES", 1.0, 1.0, 1.0
+        data = data[None]
+    fits.PrimaryHDU(data.astype(np.float32), h).writeto(path)
+
+
+def test_cube_masked_line_kept_and_continuum_removed(tmp_path):
+    x = freqs()
+    u = (x - x.mean()) / (x.max() - x.min())
+    cont = (1 + 0.5 * u - 0.8 * u**2)[:, None, None] * np.arange(
+        1, NY * NX + 1
+    ).reshape(NY, NX)
+    profile = np.zeros(NCHAN)
+    profile[190:210] = np.hanning(20)
+    cube = cont + 0.3 * profile[:, None, None]
+    cube[:, 0, 0] = np.nan  # a blanked pixel stays NaN
+    write_cube(tmp_path / "c.fits", cube)
+    mask = np.zeros_like(cube)
+    mask[185:215] = 1
+    write_cube(tmp_path / "m.fits", mask)
+    out = line_imcontsub.subtract(tmp_path / "c.fits", mask=tmp_path / "m.fits")
+    assert out["pixels"] == NX * NY and out["unfitted"] == 1
+    line = fits.getdata(out["line"], memmap=False)[0]
+    assert np.isnan(line[:, 0, 0]).all()
+    scale = np.abs(cont).max()
+    good = np.ones((NY, NX), bool)
+    good[0, 0] = False
+    assert np.abs(line[:, good][:185]).max() <= 1e-5 * scale
+    assert (
+        np.abs(line[190:210, good] - 0.3 * profile[190:210, None]).max() <= 1e-5 * scale
+    )
+    c = fits.getdata(out["cont"], memmap=False)
+    assert c.shape == (1, NCHAN, NY, NX)
+    with pytest.raises(line_imcontsub.ImContSubError, match="exists"):
+        line_imcontsub.subtract(tmp_path / "c.fits")
+    # fit_tol: a spectrum with more than 5 % masked is not fitted.
+    out = line_imcontsub.subtract(
+        tmp_path / "c.fits", mask=tmp_path / "m.fits", fit_tol=5, overwrite=True
+    )
+    assert out["skipped"] == NX * NY
+
+
+def test_command_line_and_velocity_axis_refused(tmp_path):
+    x = freqs()
+    cube = np.ones((NCHAN, NY, NX)) * (1 + (x - F0) / 1e8)[:, None, None]
+    write_cube(tmp_path / "c.fits", cube, stokes=False)
+    core_cli.dispatch(
+        ["line", "imcontsub", str(tmp_path / "c.fits"), "--segments", "300"]
+    )
+    line = fits.getdata(tmp_path / "c-contsub-line.fits", memmap=False)
+    assert line.shape == (NCHAN, NY, NX) and np.abs(line).max() < 1e-5
+    with fits.open(tmp_path / "c.fits", mode="update") as h:
+        h[0].header["CTYPE3"] = "VRAD"
+    with pytest.raises(SystemExit):
+        core_cli.dispatch(
+            ["line", "imcontsub", str(tmp_path / "c.fits"), "--overwrite"]
+        )

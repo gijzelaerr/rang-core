@@ -62,7 +62,9 @@ correlation over the line-free channels, before the regrid as CARACal runs
 it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
 W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
 linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
-gemclean's per-channel files into one FITS cube with per-plane beams.
+gemclean's per-channel files into one FITS cube with per-plane beams, and
+`rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
+B-spline continuum.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -753,6 +755,7 @@ spectral-line steps:
   uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
   regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
   cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
+  imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
 ```
 
 ```text
@@ -858,6 +861,34 @@ options:
   --keep-empty          keep all-zero channels as zeros (default: blanked to
                         NaN)
   --overwrite           replace existing cubes
+```
+
+```text
+$ rang-core line imcontsub -h
+usage: rang-core line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
+                                [--order ORDER] [--segments SEGMENTS]
+                                [--seed SEED] [--no-jitter]
+                                [--fit-tol FIT_TOL] [--overwrite]
+                                cube
+
+image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
+imcontsub)
+
+positional arguments:
+  cube                 the line cube (FITS, FREQ axis)
+
+options:
+  -h, --help           show this help message and exit
+  --prefix PREFIX      writes PREFIX-cont.fits and PREFIX-line.fits (default
+                       <cube>-contsub)
+  --mask MASK          mask cube, non-zero on the line (e.g. SoFiA-2's)
+  --order ORDER        spline order (3)
+  --segments SEGMENTS  knot spacing in km/s (1000)
+  --seed SEED          knot jitter seed (0)
+  --no-jitter          knots on the grid
+  --fit-tol FIT_TOL    percent masked above which a spectrum is not fitted (0:
+                       fit all)
+  --overwrite
 ```
 
 ## `mcp`
