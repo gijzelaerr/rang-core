@@ -126,3 +126,22 @@ diagnoses: rang's L6 weights are CASA's times a near-constant 1.0000285 (p1-p99
 date (v/c 2.85e-5, 8.6 km/s), so one arm scales WEIGHT_SPECTRUM by the frame change and the other
 does not; L8's differences sit 5-15 × above 3e-7 in every channel, a float32 accumulation or
 gridder-setting difference rather than a missing plane.
+
+## 5. Second rerun of L6 and L8 (2026-12-14, nash, main 8b1ec134)
+
+After #204b (004a5ec8: the weight's frame factor from each field's own first row) and with rang's
+L8 arm at `-wgridder-accuracy 1e-6`, as WSClean's (#192 comment 7711797163; G3's class B rule was
+measured with both at 1e-6). `TAG=r3 bash rerun.sh src 8b1ec134; build; l6; l8` (work in `work3/`),
+receipts `results/*-r3.json`, log [rerun3-drive.log](rerun3-drive.log). Rules unchanged.
+
+| Row | Rule | Measured | Verdict |
+| --- | --- | --- | --- |
+| L6 nearest (field 1) | same picks DATA, FLAG exact, WEIGHT_SPECTRUM 1e-6 rel | 74.1 M same picks, 0 differing; DATA, FLAG exact; WEIGHT_SPECTRUM max rel 1.28e-7 | **pass** |
+| L6 linear (field 1) | DATA ≤ 0.05 × rms; FLAG exact; WEIGHT_SPECTRUM 1e-4 rel | DATA worst 1.75e-4 × rms; FLAG exact; WEIGHT_SPECTRUM rang/CASA median 1.0000001, p1-p99 0.9999999-1.0000004, max rel 1.09e-4 in 13 cells | **fail** (13 cells over 1e-4) |
+| L8 dirty, PSF | per channel ≤ 3e-7 × max | dirty worst 2.4e-7, PSF worst 1.2e-7 (1 empty channel skipped) | **pass** |
+
+With section 4: L1, L4, L5, L6 frame, L6 nearest, L7, L8 and L12 at 4,000 km/s pass. L6 linear
+fails its frozen weight rule in 13 cells, at most 1.09e-4 against 1e-4. Lead, not a diagnosis:
+the linear weight interpolates between two input channels at a position t that astropy (rang)
+and casacore (CASA) compute differently in the last digits (the cloud's synthetic check saw up to
+4.1e-5), so a cell where t sits near a channel edge moves most. L12 at 1,000 km/s stays unread.

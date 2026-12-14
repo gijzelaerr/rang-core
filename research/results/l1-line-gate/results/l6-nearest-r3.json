@@ -1,0 +1,42 @@
+{
+ "row": "L6 nearest",
+ "chan_freq": {
+  "rang_nchan": 94,
+  "casa_nchan": 94,
+  "rang_ref": 3,
+  "casa_ref": 3,
+  "max_abs_diff_hz": 0.0,
+  "pass": true,
+  "first_hz": [
+   1353278320.3125,
+   1353278320.3125
+  ],
+  "last_hz": [
+   1508762695.3125,
+   1508762695.3125
+  ]
+ },
+ "field": 1,
+ "rows": 850950,
+ "weight_rel_tol": 1e-06,
+ "same_pick_weight_max_rel": 1.2832179410293345e-07,
+ "rule": "CHAN_FREQ within 1 Hz; DATA, FLAG exact, WEIGHT_SPECTRUM within 1e-06 relative where both pick the same input channel; differing picks (incl. one arm without a pick) <= 5 % of cells where either picks",
+ "cells": 79989300,
+ "same_pick": 74087684,
+ "differing_pick": 0,
+ "one_arm_no_pick": 0,
+ "neither_pick": 5901616,
+ "rang_ambiguous": 5901616,
+ "casa_ambiguous": 5901616,
+ "rang_none": 0,
+ "casa_none": 0,
+ "differing_fraction": 0.0,
+ "same_pick_data_bad_values": 0,
+ "same_pick_flag_bad": 0,
+ "same_pick_weight_bad": 0,
+ "pick_offset_histogram": {
+  "0": 74087684
+ },
+ "pass": true,
+ "seconds": 682.7
+}
