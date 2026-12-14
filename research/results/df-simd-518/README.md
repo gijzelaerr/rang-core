@@ -250,7 +250,14 @@ use 2.
 - `cargo fmt --check`; clippy `--all-targets -D warnings` for `core/` on
   stable (1.99.1) and on 1.93: clean. `as_chunks`, no `chunks_exact`.
 - `python tools/check_all.py --quick` on glacier under
-  `heavy_lock.py run --slots 6 --mem 16`: QUICKRESULT.
+  `heavy_lock.py run --slots 6 --mem 16` (PowerShell), 1,809 s: FAIL on
+  two tests only, both `tests/test_licence_register.py` (the new
+  `leakage_simd.rs` had no row in
+  `research/results/mit-relicense-audit/files.csv`); 2,777 passed, 174
+  skipped, 1 xfailed; every other stage passed, the Linux leg included
+  (167 passed); gain-hash gate PASS, output-hash gate PASS, no reference
+  changed. The row was added and that test file rerun: 4 passed. The
+  whole quick check was not run again after the row.
 - CI on the pushed branch: CIRESULT.
 - Not run: the full `check_all.py` (CASA, QuartiCal and WSClean gates).
   Neither gate holds a Df solve; left to the coordinator's merge check.

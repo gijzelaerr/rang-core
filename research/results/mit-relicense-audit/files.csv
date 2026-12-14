@@ -37,6 +37,7 @@ core/src/cal/diag_stream.rs,576,a,-,-,-,0,-,-
 core/src/cal/ffi_apply.rs,332,a,-,-,-,0,-,-
 core/src/cal/fluxscale.rs,623,b-copyleft,CASA,LGPL-2.0-or-later,"casa6 9269a52 and 6.7.6.14 SolvableVisCal.cc fluxscale; casacore 3.7.1 LSQFit.cc, median",350,"fluxscale bootstrap and spectral fit (SolvableVisCal::fluxscale, LSQFit)",-
 core/src/cal/leakage.rs,626,c-src,CASA,LGPL-2.0-or-later,"DJones.cc guessPar, Jones GenLinear",0,Df guessPar and GenLinear rules,-
+core/src/cal/leakage_simd.rs,354,a,-,-,-,0,-,-
 core/src/cal/mod.rs,31,a,-,-,-,0,-,-
 core/src/cal/parang.rs,114,a,-,-,-,0,-,-
 core/src/cal/reference.rs,368,b-copyleft,CASA,LGPL-2.0-or-later,"casa6 9269a52 SolvableVisCal.cc applyRefAnt, verifyConstraints",185,"applyRefAnt flex and strict, verifyConstraints (minblperant, minsnr)",-
