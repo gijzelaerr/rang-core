@@ -562,6 +562,52 @@ pub struct Beam {
     /// `max |b(Δ)| / b(0)` outside the patch (Theorem 6's `f`).
     pub f: f64,
     convolver: Convolver,
+    /// `-beam-grid` (#130): the resyncs' convolver on the smaller cyclic grid,
+    /// taken only while its error bound fits the cycle's budget.
+    fold: Option<Fold>,
+}
+
+/// The share of the cycle's stale rule `(1 − g)/2` of its first peak that
+/// folded resyncs may take (#130, per-cycle bound); the rest is left to the
+/// minor loop's other approximations.
+pub const FOLD_SHARE: f64 = 0.5;
+
+/// A beam's folded convolver and its budget (#130).
+struct Fold {
+    conv: Convolver,
+    /// `max |b(Δ)| + max |b(Δ′)|` over the offsets the fold changes: a folded
+    /// convolution of `x` is off by at most `cost Σ|x|` at any pixel.
+    cost: f64,
+    /// (budget, spent) of the current cycle.
+    budget: std::sync::Mutex<(f64, f64)>,
+    folded: std::sync::atomic::AtomicUsize,
+    exact: std::sync::atomic::AtomicUsize,
+}
+
+/// The folded resyncs' budget for a cycle that starts at `first_peak` under
+/// `rule`: [`FOLD_SHARE`] of `(1 − g)/2 · first_peak` for the `-mgain` rules,
+/// zero (every resync exact) for the others.
+pub fn fold_budget(rule: CycleStop, first_peak: f64) -> f64 {
+    match rule {
+        CycleStop::PeakFraction(g) | CycleStop::MeasuredStale { g, .. } => {
+            FOLD_SHARE * (1.0 - g).max(0.0) / 2.0 * first_peak.abs()
+        }
+        _ => 0.0,
+    }
+}
+
+/// `columns` of the `2n` grid's half spectrum as columns of a `grid` grid of
+/// the same cell (the same band; rounded up).
+pub fn fold_columns(n: usize, grid: usize, columns: usize) -> usize {
+    if columns > n {
+        grid / 2 + 1
+    } else {
+        (columns * grid).div_ceil(2 * n).min(grid / 2 + 1)
+    }
+}
+
+fn l1(x: &[f64]) -> f64 {
+    x.par_iter().map(|v| v.abs()).sum()
 }
 
 impl Beam {
@@ -689,10 +735,19 @@ impl Beam {
             })
             .reduce(|| 0.0, f64::max);
         let f = outside / peak;
-        let convolver = if grid == m {
-            Convolver::with_band_in(n, psf2n, columns, single)?
+        let convolver = Convolver::with_band_in(n, psf2n, columns, single)?;
+        let fold = if grid == m {
+            None
         } else {
-            Convolver::wrapped_in(n, psf2n, grid, columns, single)?
+            let conv =
+                Convolver::wrapped_in(n, psf2n, grid, fold_columns(n, grid, columns), single)?;
+            Some(Fold {
+                conv,
+                cost: 2.0 * Beam::wrap_fraction(n, psf2n, grid) * peak,
+                budget: std::sync::Mutex::new((0.0, 0.0)),
+                folded: Default::default(),
+                exact: Default::default(),
+            })
         };
         Ok(Beam {
             n,
@@ -703,23 +758,102 @@ impl Beam {
             exterior,
             f,
             convolver,
+            fold,
         })
     }
 
-    /// The side of the grid the convolutions run on: `2n`, or `-beam-grid`'s.
+    /// The side of the exact grid, `2n`.
     pub fn grid(&self) -> usize {
         self.convolver.grid()
     }
 
-    /// `max |b(Δ)| / b(0)` over the offsets a convolution on a `grid` grid
-    /// leaves out (some `|Δ|` component past `grid / 2`): with `Σ |x|`, a
-    /// bound on half the error of [`Beam::convolve`] there. Zero at `2n`.
+    /// The folded grid's side (`-beam-grid`), if the beam has one.
+    pub fn fold_grid(&self) -> Option<usize> {
+        self.fold.as_ref().map(|f| f.conv.grid())
+    }
+
+    /// Start a cycle whose folded resyncs may be off by `budget` in all
+    /// ([`fold_budget`]); zero keeps every resync exact. No-op without a fold.
+    pub fn start_cycle(&self, budget: f64) {
+        if let Some(f) = &self.fold {
+            *f.budget.lock().expect("no panic under the lock") = (budget, 0.0);
+        }
+    }
+
+    /// Resync convolutions run folded and exact so far.
+    pub fn fold_counts(&self) -> (usize, usize) {
+        use std::sync::atomic::Ordering::Relaxed;
+        self.fold
+            .as_ref()
+            .map_or((0, 0), |f| (f.folded.load(Relaxed), f.exact.load(Relaxed)))
+    }
+
+    /// The convolver for a resync of input with `Σ|x| = mass`: the folded
+    /// one when its bound fits. A resync that `replaces` the map (the whole
+    /// cycle's change) needs `cost · mass ≤ budget`; one that adds to it
+    /// spends from the cycle's budget, as its errors add up.
+    fn pick(&self, mass: f64, replaces: bool) -> &Convolver {
+        use std::sync::atomic::Ordering::Relaxed;
+        let Some(f) = &self.fold else {
+            return &self.convolver;
+        };
+        let err = f.cost * mass;
+        let mut b = f.budget.lock().expect("no panic under the lock");
+        let fits = if replaces {
+            err <= b.0
+        } else {
+            b.1 + err <= b.0
+        };
+        if fits {
+            if !replaces {
+                b.1 += err;
+            }
+            f.folded.fetch_add(1, Relaxed);
+            &f.conv
+        } else {
+            f.exact.fetch_add(1, Relaxed);
+            &self.convolver
+        }
+    }
+
+    /// A resync `out = B delta` of the cycle's whole model change (the
+    /// Högbom and joined loops): folded when the bound allows (#130).
+    pub(crate) fn resync_into_with(
+        &self,
+        delta: &[f64],
+        out: &mut [f64],
+        buffers: &mut ConvolverBuffers,
+    ) {
+        let c = if self.fold.is_some() {
+            self.pick(l1(delta), true)
+        } else {
+            &self.convolver
+        };
+        c.apply_into_with(delta, out, buffers)
+    }
+
+    /// [`Beam::resync_into_with`] in the convolver's own work space.
+    pub(crate) fn resync_into(&self, delta: &[f64], out: &mut [f64]) {
+        let c = if self.fold.is_some() {
+            self.pick(l1(delta), true)
+        } else {
+            &self.convolver
+        };
+        c.apply_into(delta, out)
+    }
+
+    /// `max |b(Δ)| / b(0)` over the offsets with some component past
+    /// `grid − n`: a true offset that folds (past `grid / 2`) and the offset
+    /// it folds onto are both that far out, so with `Σ |x|`, twice it times
+    /// `b(0)` bounds a folded convolution's error at any pixel. Zero at `2n`.
     pub fn wrap_fraction(n: usize, psf2n: &[f64], grid: usize) -> f64 {
         let m = 2 * n;
         if grid >= m || psf2n.len() != m * m {
             return 0.0;
         }
-        let reach = (grid / 2) as isize;
+        // A true offset past grid/2 folds onto one of at least grid − n + 1
+        // in one axis; both are at least that far out.
+        let reach = (grid - n) as isize;
         let peak = psf2n[n * m + n];
         let worst = (0..m)
             .into_par_iter()
@@ -826,19 +960,44 @@ impl Beam {
         shape: Option<&[f64]>,
         buffers: &mut ConvolverBuffers,
     ) {
-        self.convolver.apply_in_place_with(buf, buffers, shape)
+        // Without a shape this is the multiscale loop's resync of the whole
+        // cycle's change: folded when the bound allows (#130).
+        let c = if self.fold.is_some() && shape.is_none() {
+            self.pick(l1(buf), true)
+        } else {
+            &self.convolver
+        };
+        c.apply_in_place_with(buf, buffers, shape)
     }
 
     /// `B x` (with `shape`, `B (S x)`) combined into `out` by `mode`, in the
-    /// caller's work space ([`Convolver::apply_combine_with`]).
+    /// caller's work space ([`Convolver::apply_combine_with`]). With a fold
+    /// (#130) the step adds to the map, so a folded one spends from the
+    /// cycle's budget; with a shape it needs `folded_shape`, the shape's
+    /// spectrum on the folded grid, and counts `Σ|x| · Σ S` (the spectrum's
+    /// zero frequency; radler's shapes are not negative).
     pub(crate) fn convolve_combine_with(
         &self,
         x: &[f64],
         shape: Option<&[f64]>,
+        folded_shape: Option<&[f64]>,
         out: &mut [f64],
         mode: Combine,
         buffers: &mut ConvolverBuffers,
     ) {
+        if self.fold.is_some() {
+            let pair = match (shape, folded_shape) {
+                (None, _) => Some((l1(x), None)),
+                (Some(s), Some(fs)) => Some((l1(x) * s[0].abs(), Some(fs))),
+                (Some(_), None) => None,
+            };
+            if let Some((mass, fs)) = pair {
+                let c = self.pick(mass, false);
+                if !std::ptr::eq(c, &self.convolver) {
+                    return c.apply_combine_with(x, out, buffers, fs, mode);
+                }
+            }
+        }
         self.convolver
             .apply_combine_with(x, out, buffers, shape, mode)
     }
@@ -1680,7 +1839,7 @@ fn resync(
         .zip(model)
         .zip(model_major)
         .for_each(|((d, a), b)| *d = a - b);
-    beam.convolver.apply_into(delta, conv);
+    beam.resync_into(delta, conv);
     work.r
         .par_iter_mut()
         .zip(r_major)
@@ -1841,6 +2000,7 @@ pub fn run_masked<M: Measurement>(
             break StopReason::MajorCycles;
         }
         let mut ct = Timings::default();
+        beam.start_cycle(fold_budget(s.cycle_stop, peak)); // -beam-grid (#130)
         let model_major = model.clone();
         let mut work = Working::new(residual.clone(), n, level, s.tile, s.lazy_bounds);
         if stage_mask.is_some() {
@@ -2680,6 +2840,49 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// `-beam-grid` (#130): a folded beam resyncs exactly until a cycle's
+    /// budget admits the fold's bound, and `convolve` stays exact.
+    #[test]
+    fn folded_beam_follows_its_budget() {
+        let n = 16;
+        let m = 2 * n;
+        let mut rng = Rng(443);
+        let mut psf: Vec<f64> = (0..m * m).map(|_| 0.02 * (rng.next() - 0.5)).collect();
+        psf[n * m + n] = 1.0;
+        let exact = Beam::on_grid(n, &psf, 3, n + 1, false, false, m).unwrap();
+        let fold = Beam::on_grid(n, &psf, 3, n + 1, false, false, 24).unwrap();
+        assert_eq!(exact.fold_grid(), None);
+        assert_eq!(fold.fold_grid(), Some(24));
+        let mut x = vec![0.0; n * n];
+        x[5 * n + 7] = 0.3;
+        x[12 * n + 2] = -0.2;
+        let want = exact.convolve(&x);
+        assert_eq!(fold.convolve(&x), want);
+        let mut out = vec![0.0; n * n];
+        // No budget (the default): exact, bit for bit.
+        fold.resync_into(&x, &mut out);
+        assert_eq!(out, want);
+        assert_eq!(fold.fold_counts(), (0, 1));
+        // A budget above the bound: folded, within it.
+        let bound = 2.0 * Beam::wrap_fraction(n, &psf, 24) * 0.5;
+        fold.start_cycle(bound * 1.01);
+        fold.resync_into(&x, &mut out);
+        assert_eq!(fold.fold_counts(), (1, 1));
+        let worst = out
+            .iter()
+            .zip(&want)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f64::max);
+        assert!(worst > 0.0 && worst <= bound, "{worst} vs {bound}");
+        // Adding steps spend the budget: the second one is exact.
+        let mut map = vec![0.0; n * n];
+        let mut buffers = ConvolverBuffers::default();
+        for _ in 0..2 {
+            fold.convolve_combine_with(&x, None, None, &mut map, Combine::Add, &mut buffers);
+        }
+        assert_eq!(fold.fold_counts(), (2, 2));
     }
 
     fn data(s: &Sampling, seed: u64) -> Vec<Vis> {

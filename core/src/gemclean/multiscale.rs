@@ -966,7 +966,7 @@ struct Run<'a> {
     work: Vec<ScaleWork>,
     /// The shapes' real half spectra on the `2n` grid
     /// (`-multiscale-fourier-resync`, research/p10-fourier-minor.md).
-    shape2n: Cache<Vec<f64>>,
+    shape2n: Cache<(Vec<f64>, Option<Vec<f64>>)>,
     /// One per channel: the work space of its shape and beam convolutions,
     /// which run for all channels at once (research/conv-channel-parallel.md).
     lanes: Vec<Lane>,
@@ -1405,11 +1405,18 @@ impl Run<'_> {
         if self.shape2n.reserve(s) {
             let t = Instant::now();
             let sc = &self.scales[s];
-            // On the beams' grid: 2n, or -beam-grid's (#130).
-            let grid = self.beams.first().map_or(2 * self.n, |b| b.grid());
-            let (spectrum, _) =
-                Convolver::real_spectrum_on(self.n, grid, sc.kernel_side, &sc.kernel)?;
-            self.shape2n.items[s] = Some(spectrum);
+            let (spectrum, _) = Convolver::real_spectrum(self.n, sc.kernel_side, &sc.kernel)?;
+            // -beam-grid (#130): also on the folded grid, where the shape fits.
+            let folded = self
+                .beams
+                .first()
+                .and_then(|b| b.fold_grid())
+                .and_then(|g| {
+                    Convolver::real_spectrum_on(self.n, g, sc.kernel_side, &sc.kernel)
+                        .ok()
+                        .map(|(f, _)| f)
+                });
+            self.shape2n.items[s] = Some((spectrum, folded));
             self.shape2n.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();
         }
@@ -1910,6 +1917,11 @@ pub fn run_multiscale_masked<M: Measurement>(
             break StopReason::MajorCycles;
         }
         let mut ct = Timings::default();
+        // -beam-grid (#130): this cycle's budget for folded resyncs.
+        let budget = super::fold_budget(s.cycle_stop, first_peak);
+        for b in &run.beams {
+            b.start_cycle(budget);
+        }
         // The Fourier resync leaves the models alone until the cycle's end and
         // reads their start only after it, so it copies them there.
         let mut models_major = if fourier { Vec::new() } else { models.clone() };
@@ -2152,10 +2164,11 @@ pub fn run_multiscale_masked<M: Measurement>(
                     // image is zero outside the scatter
                     // (research/conv-channel-parallel.md).
                     let t_beam = Instant::now();
-                    let spectrum = if shaped {
-                        Some(run.shape2n.items[sel].as_deref().expect("made above"))
+                    let (spectrum, folded_spectrum) = if shaped {
+                        let (s, f) = run.shape2n.items[sel].as_ref().expect("made above");
+                        (Some(&s[..]), f.as_deref())
                     } else {
-                        None
+                        (None, None)
                     };
                     let (beams, positions, sub_model) = (&run.beams, &positions, &sub_model);
                     by_lanes(&mut maps, &mut run.lanes, |k, map, lane| {
@@ -2168,6 +2181,7 @@ pub fn run_multiscale_masked<M: Measurement>(
                         beams[k].convolve_combine_with(
                             &lane.buf,
                             spectrum,
+                            folded_spectrum,
                             map,
                             Combine::Sub,
                             &mut lane.work,

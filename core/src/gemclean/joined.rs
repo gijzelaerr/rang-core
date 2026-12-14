@@ -415,9 +415,7 @@ impl State<'_> {
             delta.resize(models.slot.len(), 0.0);
             conv.resize(models.slot.len(), 0.0);
             touched.delta_into(k, models, delta);
-            self.beams[k]
-                .convolver
-                .apply_into_with(delta, conv, &mut self.conv_work);
+            self.beams[k].resync_into_with(delta, conv, &mut self.conv_work);
             touched.clear(delta);
             residuals[k].minus_into(conv, &mut maps[k])?;
             since[k].clear();
@@ -741,6 +739,10 @@ fn joined<M: Measurement>(
             break StopReason::MajorCycles;
         }
         let mut ct = Timings::default();
+        // -beam-grid (#130): this cycle's budget for folded resyncs.
+        for b in &beams {
+            b.start_cycle(super::fold_budget(s.cycle_stop, peak));
+        }
         let mut touched = Touched::new(n * n, kc);
         let mut work = Working::new(residual_int.clone(), n, level, s.tile, s.lazy_bounds);
         if stage_mask.is_some() {

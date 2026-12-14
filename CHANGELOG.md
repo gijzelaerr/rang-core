@@ -114,8 +114,11 @@ the release notes are the section of this file for that version.
   on a cyclic grid of `f` times the image side, 1 < f <= 2, instead of 2n; offsets past `f/2` of the side fold. Major
   cycles stay exact. The default is the old path, byte-identical (38 of 38 FITS against main on a simulated MS).
   Stage 0 on two simulated 1024^2 multiscale replays: resync -15 % at 1.5 and -36 % at 1.25 (container timings),
-  but the last major cycle's `stale_linf` exceeds `(1 - mgain)/2` of its peak on both skies, so the option is not on
-  the batch list; an early-cycles-only variant is the proposed next step. Unmeasured at full size.
+  but the last major cycle's `stale_linf` exceeds `(1 - mgain)/2` of its peak on both skies, and on a real dump
+  (dev-img-3k) cycles 1 and 2 do. So each resync now folds only while its error bound fits half of the cycle's
+  `(1 - mgain)/2` rule, and uses the exact 2n beam otherwise (both are held, so the option takes more memory). On the
+  simulated replays the rule then holds in every cycle (worst 7.8e-3 against 0.10), but only 9-16 % of the resyncs
+  fold, so there is no measurable gain there. Unmeasured at full size; not on the batch list.
   `research/beam-grid-130.md`.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the

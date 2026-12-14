@@ -126,3 +126,41 @@ failures here are in the middle cycles, where the model's flux grows fastest (cy
 bound of the next step (fold while `2 × wrap fraction × b(0) × cycle |flux|` stays under
 `(1 − mgain)/2` of the cycle's peak) is the variant this reading supports, since it decides cycle
 by cycle. Cut timings on a shared host. The run root, except `dump/`, is removed.
+
+## Per-cycle bound (2026-12-14, owner's choice on #130)
+
+Built on the owner's choice after the real dump. The beam now holds both convolvers: the exact
+2n one and the folded one. `Beam::convolve`, and so the replay's major cycle, is always exact. A
+resync takes the folded convolver only when its bound fits the cycle's budget:
+
+- bound: `cost × Σ|x|`, `cost = 2 × max |b(Δ)|` over offsets with a component past `grid − n` (a
+  folded offset and the one it lands on are both that far out). With a Fourier-resync shape,
+  `Σ|x| × Σ S`.
+- budget: `FOLD_SHARE = 0.5` of `(1 − g)/2 × first peak`, set at each cycle start in the Högbom,
+  joined and multiscale loops (`fold_budget`). It is zero for the rules without `g` (certified,
+  misfit fraction, threshold), so every resync is exact there.
+- A resync that replaces the map (the whole cycle's change) needs bound ≤ budget. One that adds to
+  the map (the multiscale Fourier resync) spends from the budget, as its errors add up.
+
+The run logs `beam grid: N resync convolutions folded, M exact` in `-replay`. With `-beam-grid`
+the beam holds both spectra, so it takes more memory than the default.
+
+Simulated replays (section 2's dumps, mgain 0.8, rule 0.10):
+
+| sky | f | folded / exact | worst stale/peak | resync s | clean s |
+| --- | --- | --- | --- | --- | --- |
+| disc | 2 | - | 2.6e-5 | 4.31 | 16.7 |
+| disc | 1.5 | 79 / 517 | 7.8e-3 | 4.20 | 16.4 |
+| disc | 1.25 | 52 / 520 | 6.4e-3 | 3.77 | 14.2 |
+| point | 2 | - | 9.7e-6 | 0.92 | 3.0 |
+| point | 1.5 | 25 / 131 | 2.7e-3 | 0.94 | 2.9 |
+| point | 1.25 | 26 / 134 | 3.1e-3 | 0.95 | 2.9 |
+
+The rule now holds in every cycle, with a margin of 13 or more. Only 9-16 % of the resyncs fold,
+so the speed-up is within the container's noise. The bound is a worst case: the measured stale is
+far below it. Default (f = 2) is still byte-identical to main (38 of 38 FITS).
+
+Reading: safe, but as built it buys little. The nash dump
+(`nash:~/rang-data/outputs/20261214-beam-grid-130/dump/`) gives the real fold share. If that is
+also low, the next lever is a tighter bound (for example the beam's largest value at each folded
+offset distance, not one maximum over all), not a looser budget.

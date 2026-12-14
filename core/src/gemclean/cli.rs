@@ -135,11 +135,11 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
-  -beam-grid <f>            the minor cycle's beam convolutions (resyncs) on a cyclic grid of f
-                            times the image side, 1 < f <= 2 (default 2, exact): offsets up to f/2
-                            of the side stay exact, longer ones wrap; the beam's largest value past
-                            them is logged. Major cycles stay exact; not with -stop-rule certified
-                            or -audit (#130)
+  -beam-grid <f>            resyncs on a cyclic grid of f times the image side, 1 < f <= 2
+                            (default 2, exact), whenever their error bound fits half the cycle's
+                            (1 - mgain)/2 rule, else on 2n: offsets up to f/2 of the side stay
+                            exact, longer ones fold. Major cycles stay exact; holds both
+                            spectra; not with -stop-rule certified or -audit (#130)
   -floor-iterations <n>     estimate Q_inf by n conjugate-gradient iterations (default 0: off)
   -audit                    recompute every exact peak by brute force and report the largest error
   -simd <level>             cap the kernels at scalar | avx2 | avx512
@@ -1171,17 +1171,19 @@ fn make_beam(
             n,
             psf2n,
             patch,
-            grid_columns(n, grid, columns),
+            columns,
             args.multiscale.is_none(),
             args.multiscale.as_ref().is_some_and(|ms| ms.single),
             grid,
         )?;
         println!(
-            "beam grid: resyncs on {grid}² (-beam-grid {}, {:.3} of the side), exact to ±{} pixels; \
-             largest |b|/b(0) past that {:.3e}",
+            "beam grid: resyncs on {grid}² (-beam-grid {}, {:.3} of the side) while their error \
+             bound fits half the cycle's (1 - mgain)/2 rule, else on 2n; exact to ±{} pixels, \
+             largest |b|/b(0) beyond ±{} {:.3e}",
             args.beam_grid,
             grid as f64 / n as f64,
             grid / 2,
+            grid - n,
             Beam::wrap_fraction(n, psf2n, grid)
         );
         return Ok(beam);
@@ -1201,16 +1203,6 @@ fn beam_grid_side(f: f64, n: usize) -> usize {
         return 2 * n;
     }
     gemclean::smooth_at_least(((f * n as f64).ceil() as usize).max(n + 1)).min(2 * n)
-}
-
-/// `columns` of the `2n` grid's half spectrum as columns of a `grid` grid of
-/// the same cell (the same band; rounded up).
-fn grid_columns(n: usize, grid: usize, columns: usize) -> usize {
-    if columns > n {
-        grid / 2 + 1
-    } else {
-        (columns * grid).div_ceil(2 * n).min(grid / 2 + 1)
-    }
 }
 
 /// The gridder-precision-dependent part of the run.
@@ -3276,16 +3268,6 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         .iter()
         .map(|c| make_beam(args, n, &c.psf2n, c.patch, c.columns))
         .collect::<Result<Vec<_>, _>>()?;
-    // The replay's major cycle convolves with the beam: with -beam-grid it
-    // keeps an exact 2n beam of its own, so only the resyncs wrap (#130).
-    let exact: Vec<Beam> = if beam_grid_side(args.beam_grid, n) != 2 * n {
-        chans
-            .iter()
-            .map(|c| Beam::convolving(n, &c.psf2n, c.patch, c.columns))
-            .collect::<Result<Vec<_>, _>>()?
-    } else {
-        Vec::new()
-    };
     let psfs: Vec<Vec<f64>> = chans
         .iter()
         .map(|c| {
@@ -3301,10 +3283,11 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
     let weights: Vec<f64> = chans.iter().map(|c| c.weight).collect();
     let central: Vec<f64> = chans.iter().map(|c| c.central).collect();
     let beam_pixels = chans[0].beam_pixels;
-    let major = if exact.is_empty() { &beams } else { &exact };
+    // The replay's major cycle convolves with the beam: `Beam::convolve` is
+    // always the exact 2n one, also with -beam-grid (#130).
     let measurements: Vec<replay::ImageMeasurement> = chans
         .into_iter()
-        .zip(major)
+        .zip(&beams)
         .map(|(c, beam)| replay::ImageMeasurement {
             dirty: c.dirty,
             beam,
@@ -3369,6 +3352,13 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         (j, "null".into())
     };
     let t_clean = t.elapsed().as_secs_f64();
+    if beams.iter().any(|b| b.fold_grid().is_some()) {
+        let (folded, exact) = beams.iter().fold((0, 0), |(a, b), beam| {
+            let (f, e) = beam.fold_counts();
+            (a + f, b + e)
+        });
+        println!("beam grid: {folded} resync convolutions folded, {exact} exact (#130)");
+    }
     for (k, (model, residual)) in joined.model.iter().zip(&joined.residual).enumerate() {
         let path = |kind: &str| PathBuf::from(format!("{}-{k:04}-{kind}.fits", args.name));
         write_image(&path("model"), n, model, -64, &[], &[])?;
@@ -6111,8 +6101,8 @@ mod tests {
         // 1.5 × 6144 = 9216 = 2^10 · 3^2.
         assert_eq!(beam_grid_side(1.5, 6144), 9216);
         assert_eq!(beam_grid_side(1.01, 10), 12);
-        assert_eq!(grid_columns(1024, 1536, 1025), 769);
-        assert_eq!(grid_columns(1024, 1536, 100), 75);
+        assert_eq!(gemclean::fold_columns(1024, 1536, 1025), 769);
+        assert_eq!(gemclean::fold_columns(1024, 1536, 100), 75);
     }
 
     #[test]
