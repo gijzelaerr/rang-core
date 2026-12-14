@@ -1,0 +1,8 @@
+line image: channels 0~15
+wall 87.60 s
+line image: channels 16~31
+wall 86.72 s
+line image: channels 32~47
+rang-core line image: refused
+gemclean exited 2:
+gemclean: output channel 8 has no weighted visibilities

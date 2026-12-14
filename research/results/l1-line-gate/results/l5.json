@@ -1,0 +1,11 @@
+{
+ "row": "L5",
+ "rule": "bit-identical to NumPy CORRECTED - MODEL (complex64)",
+ "cells": 402283776,
+ "differing_cells": 0,
+ "pass": true,
+ "column_keywords": {
+  "RANG_MODEL_SUBTRACTED": "{'model': 'MODEL_DATA', 'state': 'subtracted', 'rows_done': 1047614}"
+ },
+ "seconds": 55.0
+}

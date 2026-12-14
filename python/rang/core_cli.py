@@ -1077,6 +1077,7 @@ TOP_LEVEL = {
     "formats": "check PATH | convert IN OUT: read and write the tools' formats",
     "mcp": "[--allow-write] [--root DIR]: serve these tools to an agent (MCP, stdio)",
     "watch": "PATH... [--once] [--json]: follow run or output directories, read-only",
+    "report": "RUN [--out DIR] [--no-ms]: report.json and a static report.html of a run",
     "spool": "submit | status | stop SPOOL: spool workers, local or by Slurm or PBS",
     "dask": "script CONFIG: the Dask executor's Slurm or PBS worker job script",
 }
@@ -2126,6 +2127,10 @@ def dispatch(argv=None):
         from . import watch
 
         return watch.main(argv[1:])
+    if argv[0] == "report":
+        from . import report
+
+        return report.main(argv[1:])
     if argv[0] == "spool":
         from . import core_launch
 

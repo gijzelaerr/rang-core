@@ -388,8 +388,12 @@ Engineering (gate coverage); no scientific claim. Branch `lightcurve-gate-515`.
   Tables: `research/results/determinism-434/<overlay>.md`.
 - **Result**: every cell identical, 4 configurations x 7 runs x 6 stages (flag, calibrate, apply,
   image, selfcal, lightcurve). No issue filed.
-- **Not done here**: the dev-smoke run at 1/8/16 threads on nash (issue #434's last item; local
-  host), and Windows. Base seconds at one thread: the polarisation calibrate stage 2.0 s (1.0 s
+- **Windows and nash (2026-12-14, glacier and nash, main 8b1ec134)**: the four overlays on glacier,
+  same labels: every cell identical (`research/results/determinism-434/windows-*.md`). dev-smoke at
+  1, 8 and 16 threads on nash, two runs each: every MS, caltable, image and flag-version hash
+  identical; only the run records (image-report.json, summary.json) differ, by the thread count and
+  the gridder's `cache_bytes` (`research/results/determinism-434/nash-dev-smoke.md`).
+- **Not done before that**: the dev-smoke run at 1/8/16 threads on nash and Windows. Base seconds at one thread: the polarisation calibrate stage 2.0 s (1.0 s
   without), selfcal 17.6-26.5 s; a polarisation case in the output-hash gate (calibrate and apply,
   about 3.5 s) fits the quick check's 60 s, but needs a Windows reference recorded with it
   (glacier or output-hashes.yml), so it is proposed, not added.
