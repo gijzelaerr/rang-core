@@ -45,13 +45,14 @@ the cast to f32.
 - **Kernel alone, release builds:** one output hash (`f0821471a34b37c9`,
   forward and inverse) from main's and the branch's extension on nash
   (`micro483.py`), and equal bits on 20.0 M cells on glacier.
-- **Quick check** on b207b368 (glacier): PASS. Rust 457 passed (core) and 23
+- **Quick check** on b207b368 (glacier; the code's last commit): PASS. Rust 457 passed (core) and 23
   (root), pytest 2,740 passed / 174 skipped / 1 xfailed, gain-hash and
   output-hash gates PASS with unchanged references, Linux leg 155 passed.
   CI `tests` and `docs` green on b207b368.
 - **nash dev-cal, `tools/dev_bench.py`** (main db4e9c36 against the branch
   b207b368, 8 threads): `differences: []` for main-2 and for branch-1 against
-  main-1 (`bench/*.json`). The six timing runs' 210 table files have one hash
+  main-1 (`bench/*.json`, 312 hashes each; the wheels carry no commit, so
+  `rang_commit` is null there and the commits are `drive.log`'s `SRC` lines). The six timing runs' 210 table files have one hash
   list (`tables.sha`, SHA-256 of the list `c74cb5350216ccd5`).
 
 ## 4. Timing (cut timings; null)
@@ -80,15 +81,16 @@ ionice -c3, each run on a fresh copy of the run root's own dev-cal copy;
 
 | arm | run 1 | run 2 | run 3 | median | peak RSS |
 | --- | --- | --- | --- | --- | --- |
-| main db4e9c36 | 423.0 s | 429.3 s | 429.8 s | 429.3 s | 4.61 GB |
-| branch b207b368 | 421.8 s | 428.8 s | 432.0 s | 428.8 s | 4.61 GB |
+| main db4e9c36 | 423.0 s | 429.3 s | 429.8 s | 429.3 s | 4.40 GiB |
+| branch b207b368 | 421.8 s | 428.8 s | 432.0 s | 428.8 s | 4.40 GiB |
 
--0.5 s of 429 s, inside a 9 s spread per arm: **null**. `dev_bench`'s own
+-0.5 s of 429 s, inside the arms' own spreads (6.8 s main, 10.2 s branch): **null**. `dev_bench`'s own
 runs agree: 428.2 and 428.9 s (main), 428.0 s (branch), CPU 1,757.8 /
-1,751.3 / 1,750.9 s. At 0.15 s per 20 M cells, rotating every cell of the
-fixture once would take about 4 s at 8 threads, 1 % of the stage, and the
-polarisation terms rotate the polarised calibrator's rows only; the kernel
-was never a measurable share of calibrate.
+1,751.3 / 1,750.9 s. The six runs wrote Gpol, Kcross, Xf and Df
+(`tables.sha`), so the terms that rotate ran in both arms. An estimate, not a
+profile (calibrate was not timed per call): at 0.15 s per 20 M cells, rotating
+every cell of the fixture once would take about 4 s at 8 threads, 1 % of the
+stage.
 
 Files: `nash.sh`, `drive.sh`, `micro483.py` (as run), `drive.log`,
 `times.tsv`, `time-elapsed.txt`, `tables.sha`, `bench/`. Run root
