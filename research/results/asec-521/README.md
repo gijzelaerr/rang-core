@@ -366,8 +366,10 @@ a first start on field 1 and the 1-thread run were stopped), `drive.log`,
 - Ready to merge on ordinary checks (no result changes, references
   unchanged; Python only). The full local check was not run by this
   session. Timed code: 9a3198ce's `python/rang`; later commits change
-  tests, scripts and notes only, and origin/main 1f95292b is merged in
-  (it changes no file under `python/rang`, `core/` or `src/`).
+  tests, scripts and notes only. origin/main 0be3a328 is merged in: of
+  `python/rang`, `core/` and `src/` it changes `core/src/cal/parang.rs`
+  only (parang-483, the angle tables of the polarisation solves), which is
+  not in either timed arm (both are main a2abba07's wheel).
 - The gain is 20.8 s (-5.4 %), a third of what the issue hoped for: the
   flag scans do not parallelise (null) and the column's write stays.
 - **The malloc lead is the larger one: -76 s (-20 %) on main in one run,
