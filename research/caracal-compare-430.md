@@ -322,3 +322,53 @@ are R2's, frozen before R3 is fetched (section 5).
 
 **Rejected:** 1735872385 (amendment 3), which meets D1 but shares R2's field, set-up and
 calibrators. Its scan table stays in the results as the record of that choice.
+
+## Amendment 5 (2026-12-14): R3 is 1752217944 (ACJ0343M3917), online now; two dated deviations from D1
+
+Replaces amendment 4's choice before any fetch. SARAO answered the 1743335366 restage
+request on 2026-12-14: "The turnaround time for restaging is currently around 1 month"
+(that request stays open; nothing more is done with it). The owner then chose, on a decision
+card (2026-12-14 15:20 SAST), "1752217944, ACJ0343 field" from the online candidates, the
+card adding: "New sky, 64 antennas, 5 h. Needs a 4:1 channel average and about 550 GB on
+nash (4 s dumps). Pre-registered, then fetched after R0."
+
+**R3 = capture block 1752217944** (`1752217944_sdp_l0`; proposal SCI-20241103-KK-02,
+"ACJ0343M3917_setting", observer K. Knowles, 2025-07-11 07:13-12:15 UTC, 5 h 01 min; public,
+QA good, AVAILABLE on 2026-12-14). 64 antennas, c856M4k, 4,096 channels of 209 kHz, 4 s
+dumps, 4,524 dumps, 1,233 GB in the archive. Primary J0408-6545 (start, middle, end), 3C 138
+(J0521+1638) twice, gain calibrator J0440-4333 before and after every target scan, target
+ACJ0343M3917 (03:43:25.0 -39:17:10), a field rang has never read. Its katdal listing (from
+the archive's GraphQL `details` field, the text its Details panel shows) is
+[r3-1752217944-scans.txt](results/caracal-compare-430/r3-1752217944-scans.txt), SHA-256
+`ad1f5d8e5d849643bddeb2f1bdd91ff175668dd93757b7d724b95c9924fefed7`.
+
+**Deviations from D1** (owner's choice, dated here, before the fetch):
+1. **Channels:** no online 1K imaging block exists (the 92 online 1K L-band blocks on
+   2026-12-14 are all MeerTIME pulsar-timing tracks without calibrators). The 4,096 channels
+   are averaged 4:1 to 1,024 channels of 836 kHz **at conversion**, by katdal's
+   `mvftoms.py --chanbin 4` (no `--flagav`: a bin is flagged only when all its channels
+   are). One MS is written and every arm (K, Q, R) reads that same MS, so the average is
+   the same for all arms; the 1,024 channels span 856.0-1711.8 MHz, not the 1K product's
+   channel centres.
+2. **Dumps:** the 4 s dumps are kept (no `--dumptime`). Disk allows it: about 560 GB of
+   chunks and an MS of about 230 GB against 2.26 TB free of the nash quota on 2026-12-14.
+   The rows' time solution intervals in seconds are unchanged; any interval given in dumps
+   or timeslots is doubled in the R3 row so that it spans the same time as at 8 s.
+
+**Conversion selection** (katdal scan indices, `mvftoms.py --scans`):
+- calibrators: 1, 27, 50 (J0408-6545), 3, 29 (3C 138), 5, 9, 13, 17, 21, 25, 31, 35, 39, 43,
+  48 (J0440-4333): 932 dumps;
+- the middle three of the nine full target scans, 19, 23, 33 (1,125 dumps, 1.25 h), each
+  bracketed by gain calibrator scans and by unused target scans; 2,057 dumps in all;
+- reserve, fetched only for one second attempt after a fix: target scans 15 and 37;
+- untouched: target scans 7, 11, 41, 46, and the two-dump fragments 0 (J0408-6545) and 44
+  (target).
+
+R3's roles in rows.json: fcal/bpcal J0408-6545, gcal J0440-4333, target ACJ0343M3917. Its
+bounds are R2's, frozen before R3 is fetched (section 5).
+
+**Rejected, and why:** 1743335366 (WD40, amendment 4): about a month to restage, request
+kept open. 1735872385 (amendment 3): R2's field. 1739503578: its target A3528S is the
+S-band gate's field (results/sband-gate/s0-dev.yaml), not a new sky. 1681581675: target
+NGC 3557 is extended. 1752992002 (same programme as R3, ACJ0358M2415, 63 antennas): a
+fine reserve choice, not needed.
