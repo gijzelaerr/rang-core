@@ -53,6 +53,15 @@ too: the X–Y delay is instrumental and constant over a track, and solved per
 scan on one UHF block it came out 0.11 ns and 1.37 ns (issue #75;
 {gh}`research/cal-select.md`).
 
+B and K at `solint: inf` without `combine` are solved per scan: a bandpass
+calibrator observed in two scans gives two bandpass tables, and the target
+takes them interpolated in time. CASA's bandpass oracle combines the scans
+(`combine='scan'`), and on UHF block D the bandpass moved between the two
+1934-638 scans, so the two choices differ ({gh}`research/uhf-3b-diag.md`).
+`rang-core config check CONFIG MS` names each such term and its field's scans
+(issue #109); give `combine: scan` for one solution, or keep per-scan tables
+when the bandpass is meant to follow time.
+
 ## Solving a term on some scans or times
 
 A K, G, B, F, Gpol, KCROSS, Xf or Df term takes `scan` and `timerange`, CASA

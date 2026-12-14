@@ -128,6 +128,10 @@ the release notes are the section of this file for that version.
   regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same
   bytes as before; REST or a missing column keeps TOPOCENT. `fits::write` keeps one card per keyword (a later one
   replaces the earlier in place).
+- `rang-core config check CONFIG MS` warns for a B or K term at `solint: inf` without `combine: scan` (and
+  without its own `scan` or `timerange`) on a field with several scans (issue #109): it is solved per scan and
+  interpolated in time into the target, where CASA's bandpass oracle combines the scans (the UHF D composite
+  miss, research/uhf-3b-diag.md). A message only; the calibrate how-to says when each choice fits.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
