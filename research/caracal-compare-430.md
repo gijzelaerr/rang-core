@@ -221,3 +221,17 @@ Three details of sections 3-5 are fixed by it, before any data is read:
   flags arrive with K's calibrator flags (D2).
 
 Open, for step 3's smoke: the items listed in the harness README.
+
+## D6 check (2026-12-14, nash and glacier; nothing copied or deleted)
+
+- **E2-N's converted MS exists on nash only:** `~/rang-data/outputs/e2n-20261116/e2n.ms`
+  (`du` 105 G; `e2n.ms.flagversions` 5.4 G), built 2026-11-16 by `mvftoms.py` (e2n-native.md).
+  It is not as converted: rang's flag, calibrate, apply and selfcal wrote FLAG on 2026-11-17
+  (flag versions `rang_flag`, `rang_calibrate`, `rang_apply`, `rang_selfcal`); the native flags
+  are kept as `flags.rang_original`. Before R2: restore `rang_original` on a copy and check DATA
+  against e2n-native.md's hashes, recorded by a dated amendment with the path.
+- **MVF chunks:** removed on nash 2026-12-01 (`MVF-REMOVED.txt`; `fetch.sh` and the chunk
+  manifest `mvf-sha256-nash.txt` kept); glacier's `D:\rang\outputs\e2n-20261116\` no longer
+  exists. A 15 G five-scan cut (`20261205-cal-avg-flag/e2n-native.ms`) is not R2's input.
+- **R3:** the SARAO link on glacier and nash is scoped to 1735268787 alone (read scope,
+  expires 2027-01-15); searching and fetching a new block needs the owner's archive login.

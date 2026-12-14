@@ -23,7 +23,7 @@ cell=$(row "$r" dev.selfcal.img_cell); cell=${cell:-1.3}asec
 kdir=$(ls -d "$root"/K/output/continuum/image_* | sort -V | tail -1)
 pre_K=$(ls "$kdir"/*-MFS-image.fits | head -1); pre_K=${pre_K%-MFS-image.fits}
 pre_Q=$root/Q/out/img-3
-pre_R=$(echo "$root"/R/selfcal/selfcal/*/final)/image
+pre_R=$(echo "$root"/R/selfcal/selfcal/*/final/*-MFS-image.fits); pre_R=${pre_R%-MFS-image.fits}  # as #65 score_all.sh final_of
 kbase=$root/K/target-flagged.ms
 rbase=$([ "$kind" = full ] && echo "$root/R/target.ms" || echo "$kbase")
 gains() {  # arm -> $P/<arm>.npz (score.py gains file)
@@ -32,8 +32,8 @@ gains() {  # arm -> $P/<arm>.npz (score.py gains file)
        apptainer exec "$CARACAL_IMAGES/stimela_cubical_1.7.8-dev.sif" /opt/venv/bin/python \
          "$CO/cubical_export.py" "$g" "$P/K-export.npz"
        "$PY" "$CO/cubical_npz.py" "$P/K-export.npz" "$solint" "$kbase" "$P/K.npz" ;;
-    Q) "$PY" "$S65/score.py" gains Q "$root/Q/out/gains-2.qc/G" "$solint" "$kbase" "$P/Q.npz" ;;
-    R) st=$(echo "$root"/R/selfcal/selfcal/*/round-2/gains* | head -1)
+    Q) "$PY" "$S65/score.py" gains Q "$root/Q/out/gains-2.qc" "$solint" "$kbase" "$P/Q.npz" ;;
+    R) st=$(echo "$root"/R/selfcal/selfcal/*/round-2/gains.qc)
        "$PY" "$S65/score.py" gains R "$st" "$solint" "$rbase" "$P/R.npz" ;;
   esac
 }
