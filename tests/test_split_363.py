@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Issue #363: `rang-core split`, against a reference written loop by loop."""
 
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 from rang import core_ms, core_ms_write, split
@@ -9,10 +12,24 @@ from rang.core_cli import main
 
 @pytest.fixture(scope="module")
 def a1(tmp_path_factory):
-    from rang import simtruth_ms
-
+    # A fresh process, as tests/test_a1_simtruth.py: the generator forks a
+    # pool, and a fork from a threaded pytest-xdist worker can hang on Linux.
     out = tmp_path_factory.mktemp("a1")
-    simtruth_ms.main(["generate", "small", str(out), "--workers", "1"])
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "rang.simtruth_ms",
+            "generate",
+            "small",
+            str(out),
+            "--workers",
+            "1",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=600,
+    )
     ms = out / "a1-small.ms"
     # flags and uneven weights, so the averaging rule is exercised
     with core_ms_write.open_table(str(ms), readonly=False) as t:
