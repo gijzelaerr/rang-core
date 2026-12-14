@@ -1,0 +1,67 @@
+heavy_lock: waiting for shared jobs to fit
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.146 2.554 2.566 median=2.554 hash=0f866ee863241a59 var=560924d774760b9d
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=1 NCH=4096 npar=254 times=0.608 0.695 0.775 median=0.695 hash=0f866ee863241a59 var=560924d774760b9d
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.191 2.566 2.540 median=2.540 hash=0f866ee863241a59 var=560924d774760b9d
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=1 NCH=4096 npar=254 times=0.622 0.609 0.632 median=0.622 hash=0f866ee863241a59 var=560924d774760b9d
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.133 2.580 2.577 median=2.577 hash=0f866ee863241a59 var=560924d774760b9d
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=1 NCH=4096 npar=254 times=0.600 0.593 0.592 median=0.593 hash=0f866ee863241a59 var=560924d774760b9d
+== branch against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.721 0.704 0.768 median=0.721 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=4 NCH=1024 npar=254 times=0.227 0.218 0.221 median=0.221 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.715 0.689 0.763 median=0.715 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=4 NCH=1024 npar=254 times=0.224 0.205 0.206 median=0.206 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.726 0.695 0.758 median=0.726 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=4 NCH=1024 npar=254 times=0.211 0.207 0.214 median=0.211 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+== branch against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.389 0.367 0.381 median=0.381 hash=570d78c90f45787d var=bc9e2a31611dc23e
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=16 NCH=256 npar=254 times=0.142 0.137 0.140 median=0.140 hash=570d78c90f45787d var=bc9e2a31611dc23e
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.431 0.377 0.386 median=0.386 hash=570d78c90f45787d var=bc9e2a31611dc23e
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=16 NCH=256 npar=254 times=0.133 0.140 0.135 median=0.135 hash=570d78c90f45787d var=bc9e2a31611dc23e
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.379 0.378 0.397 median=0.379 hash=570d78c90f45787d var=bc9e2a31611dc23e
+branch  ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/branch/_core.pyd mtime=Sat Dec 12 23:25:41 2026
+NT=16 NCH=256 npar=254 times=0.133 0.137 0.133 median=0.133 hash=570d78c90f45787d var=bc9e2a31611dc23e
+== branch against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS

@@ -48,8 +48,24 @@
 //!
 //! Channels are solved in parallel, each accumulating its rows in a fixed
 //! order, so the result does not depend on the thread count.
+//!
+//! The order of the floating-point operations is part of the result:
+//! every entry of the normal equations receives its addends in row order
+//! (per row XY then YX, real then imaginary equation), and the
+//! factorisation and substitutions subtract their products per entry in
+//! ascending order, with no fused multiply-add. Issue #509 changed the
+//! loops around those operations, not the operations
+//! (`research/results/df-chol-509/README.md`); the tests keep the earlier
+//! solve as `reference` and compare bit for bit.
 
 use rayon::prelude::*;
+
+use crate::wgridder::prefetch;
+
+/// How many rows ahead the passes over an interval's rows prefetch the
+/// cells of a channel: they stride by a whole row of channels, which the
+/// hardware prefetchers do not follow.
+const PREFETCH_AHEAD: usize = 8;
 
 /// One Df solve's inputs (see `crosshand::Problem` for the layouts).
 pub struct Problem<'a> {
@@ -121,146 +137,201 @@ fn c(v: &[f32], i: usize) -> (f64, f64) {
     (f64::from(v[2 * i]), f64::from(v[2 * i + 1]))
 }
 
-/// The real equation rows of one cross-hand cell: up to four
-/// `(parameter index, coefficient)` pairs and the right-hand side, for the
-/// real and the imaginary part. Parameters of antenna `a`: `4a` Re d_x,
-/// `4a + 1` Im d_x, `4a + 2` Re d_y, `4a + 3` Im d_y.
-type Row = ([(usize, f64); 4], f64);
-
+/// The two real equations of one cross-hand cell, from the real and the
+/// imaginary part: the four parameters both contain, and their
+/// coefficients in each. Parameters of antenna `a`: `4a` Re d_x, `4a + 1`
+/// Im d_x, `4a + 2` Re d_y, `4a + 3` Im d_y.
 fn equations(
     hand: usize,
     p: usize,
     q: usize,
     mxx: (f64, f64),
     myy: (f64, f64),
-    y: (f64, f64),
-) -> [Row; 2] {
+) -> ([usize; 4], [f64; 4], [f64; 4]) {
     let (b_r, b_i) = mxx;
     let (a_r, a_i) = myy;
     if hand == 0 {
         // XY: d_x,p M_YY + conj(d_y,q) M_XX.
-        [
-            (
-                [
-                    (4 * p, a_r),
-                    (4 * p + 1, -a_i),
-                    (4 * q + 2, b_r),
-                    (4 * q + 3, b_i),
-                ],
-                y.0,
-            ),
-            (
-                [
-                    (4 * p, a_i),
-                    (4 * p + 1, a_r),
-                    (4 * q + 2, b_i),
-                    (4 * q + 3, -b_r),
-                ],
-                y.1,
-            ),
-        ]
+        (
+            [4 * p, 4 * p + 1, 4 * q + 2, 4 * q + 3],
+            [a_r, -a_i, b_r, b_i],
+            [a_i, a_r, b_i, -b_r],
+        )
     } else {
         // YX: d_y,p M_XX + conj(d_x,q) M_YY.
-        [
-            (
-                [
-                    (4 * p + 2, b_r),
-                    (4 * p + 3, -b_i),
-                    (4 * q, a_r),
-                    (4 * q + 1, a_i),
-                ],
-                y.0,
-            ),
-            (
-                [
-                    (4 * p + 2, b_i),
-                    (4 * p + 3, b_r),
-                    (4 * q, a_i),
-                    (4 * q + 1, -a_r),
-                ],
-                y.1,
-            ),
-        ]
+        (
+            [4 * p + 2, 4 * p + 3, 4 * q, 4 * q + 1],
+            [b_r, -b_i, a_r, a_i],
+            [b_i, b_r, a_i, -a_r],
+        )
     }
 }
 
-/// In-place Cholesky of the `n x n` row-major SPD matrix; false if not
-/// positive definite.
+/// In-place Cholesky of the `n x n` row-major SPD matrix, read from its
+/// lower triangle only; false if not positive definite. On success the
+/// lower triangle holds `L` and the strict upper triangle `L^T` (row `k`
+/// of the upper triangle is column `k` of `L`, contiguous), which the
+/// substitutions below read.
+///
+/// Row by row, in axpy form (issue #509): once `l_ik` is known, row `i`
+/// has `l_ik * l_jk` subtracted for every `j` in `k + 1..=i` in a pass
+/// over row `k` of the upper triangle, four steps `k` to a pass. Each
+/// entry `(i, j)` so receives the subtractions `l_ik * l_jk` for
+/// `k = 0..j` in ascending `k`, one rounded multiply and one rounded
+/// subtract each, and is then divided by `l_jj`: the operations, in the
+/// order, of the dot-product form (`s -= l_ik * l_jk` over `k`, then
+/// `s / l_jj`), so every bit of `L` is the same; but a pass is
+/// independent per entry and vectorises, where the dot product was one
+/// chain of dependent subtractions. Rust never fuses the multiply and the
+/// subtract.
 fn cholesky(a: &mut [f64], n: usize) -> bool {
-    for j in 0..n {
-        let mut d = a[j * n + j];
-        for k in 0..j {
-            d -= a[j * n + k] * a[j * n + k];
+    for i in 0..n {
+        let (head, tail) = a.split_at_mut(i * n);
+        let row = &mut tail[..=i];
+        let mut k = 0;
+        while k + 4 <= i {
+            let l0 = row[k] / head[k * n + k];
+            let u0 = &head[k * n..];
+            let l1 = (row[k + 1] - l0 * u0[k + 1]) / head[(k + 1) * n + k + 1];
+            let u1 = &head[(k + 1) * n..];
+            let l2 = ((row[k + 2] - l0 * u0[k + 2]) - l1 * u1[k + 2]) / head[(k + 2) * n + k + 2];
+            let u2 = &head[(k + 2) * n..];
+            let l3 = (((row[k + 3] - l0 * u0[k + 3]) - l1 * u1[k + 3]) - l2 * u2[k + 3])
+                / head[(k + 3) * n + k + 3];
+            row[k] = l0;
+            row[k + 1] = l1;
+            row[k + 2] = l2;
+            row[k + 3] = l3;
+            head[k * n + i] = l0;
+            head[(k + 1) * n + i] = l1;
+            head[(k + 2) * n + i] = l2;
+            head[(k + 3) * n + i] = l3;
+            let (h0, rest) = head[k * n..].split_at(n);
+            let (h1, rest) = rest.split_at(n);
+            let (h2, rest) = rest.split_at(n);
+            let r = &mut row[k + 4..];
+            let m = r.len();
+            let u0 = &h0[k + 4..][..m];
+            let u1 = &h1[k + 4..][..m];
+            let u2 = &h2[k + 4..][..m];
+            let u3 = &rest[k + 4..][..m];
+            for j in 0..m {
+                r[j] = (((r[j] - l0 * u0[j]) - l1 * u1[j]) - l2 * u2[j]) - l3 * u3[j];
+            }
+            k += 4;
         }
+        while k < i {
+            let l = row[k] / head[k * n + k];
+            row[k] = l;
+            head[k * n + i] = l;
+            let upper = &head[k * n + k + 1..=k * n + i];
+            for (r, &u) in row[k + 1..].iter_mut().zip(upper) {
+                *r -= l * u;
+            }
+            k += 1;
+        }
+        let d = row[i];
         if d <= 0.0 || !d.is_finite() {
             return false;
         }
-        let d = d.sqrt();
-        a[j * n + j] = d;
-        for i in j + 1..n {
-            let mut s = a[i * n + j];
-            for k in 0..j {
-                s -= a[i * n + k] * a[j * n + k];
-            }
-            a[i * n + j] = s / d;
-        }
+        row[i] = d.sqrt();
     }
     true
 }
 
+/// Solve `L L^T x = b` in place, `l` as `cholesky` leaves it. Forward:
+/// `b_i` loses `l_ik * b_k` in ascending `k` (an axpy per finished `b_k`
+/// over row `k` of the upper triangle: the same operations per entry as
+/// the dot product over row `i`). Backward: the dot product over row `i`
+/// of the upper triangle, in ascending `k`.
 fn cholesky_solve(l: &[f64], n: usize, b: &mut [f64]) {
-    for i in 0..n {
-        let mut s = b[i];
-        for k in 0..i {
-            s -= l[i * n + k] * b[k];
+    for k in 0..n {
+        let z = b[k] / l[k * n + k];
+        b[k] = z;
+        let upper = &l[k * n + k + 1..(k + 1) * n];
+        for (v, &u) in b[k + 1..].iter_mut().zip(upper) {
+            *v -= u * z;
         }
-        b[i] = s / l[i * n + i];
     }
     for i in (0..n).rev() {
         let mut s = b[i];
-        for k in i + 1..n {
-            s -= l[k * n + i] * b[k];
+        let upper = &l[i * n + i + 1..(i + 1) * n];
+        for (&u, &v) in upper.iter().zip(&b[i + 1..]) {
+            s -= u * v;
         }
         b[i] = s / l[i * n + i];
     }
 }
 
-/// `diag((L L^T)^-1)` from the Cholesky factor `l` (row-major, lower):
-/// entry `i` is `|L^-1 e_i|^2`, and `L^-1 e_i` is zero above row `i`, so
-/// each column needs forward substitution on rows `i..n` only (about
-/// `n^3 / 6` multiply-adds in all, against `n^3` for `n` full
-/// `cholesky_solve`s; issue #485). The substitution runs column by column
-/// (an axpy over a transposed copy of `L`, which vectorises) with the same
-/// operations per entry, in the same order, as `cholesky_solve`'s forward
-/// pass on `e_i`; the squares are summed in row order.
-fn inverse_diagonal(l: &[f64], n: usize) -> Vec<f64> {
-    let mut lt = vec![0f64; n * n];
-    for k in 0..n {
-        for j in 0..=k {
-            lt[j * n + k] = l[k * n + j];
-        }
-    }
-    let mut diag = vec![0f64; n];
-    let mut acc = vec![0f64; n];
+/// `diag((L L^T)^-1)` into `diag`, `l` as `cholesky` leaves it: entry `i`
+/// is `|L^-1 e_i|^2`, and `L^-1 e_i` is zero above row `i`, so each column
+/// needs forward substitution on rows `i..n` only (about `n^3 / 6`
+/// multiply-adds in all; issue #485). The substitution runs column by
+/// column, axpys over rows of the upper triangle (four columns to a pass
+/// since issue #509), with the same operations per entry, in the same
+/// order, as a forward substitution on `e_i`; the squares are summed in
+/// row order. `acc` is scratch.
+fn inverse_diagonal(l: &[f64], n: usize, acc: &mut Vec<f64>, diag: &mut Vec<f64>) {
+    acc.clear();
+    acc.resize(n, 0.0);
+    diag.clear();
+    diag.resize(n, 0.0);
     for (i, d) in diag.iter_mut().enumerate() {
         acc[i..].iter_mut().for_each(|v| *v = 0.0);
         acc[i] = 1.0;
         let mut sum = 0f64;
-        for j in i..n {
-            let z = acc[j] / lt[j * n + j];
-            sum += z * z;
-            let col = &lt[j * n + j + 1..(j + 1) * n];
-            for (a, &c) in acc[j + 1..].iter_mut().zip(col) {
-                *a -= c * z;
+        let mut j = i;
+        while j + 4 <= n {
+            let (u0, rest) = l[j * n..].split_at(n);
+            let (u1, rest) = rest.split_at(n);
+            let (u2, rest) = rest.split_at(n);
+            let u3 = &rest[..n];
+            let z0 = acc[j] / u0[j];
+            sum += z0 * z0;
+            let z1 = (acc[j + 1] - u0[j + 1] * z0) / u1[j + 1];
+            sum += z1 * z1;
+            let z2 = ((acc[j + 2] - u0[j + 2] * z0) - u1[j + 2] * z1) / u2[j + 2];
+            sum += z2 * z2;
+            let z3 =
+                (((acc[j + 3] - u0[j + 3] * z0) - u1[j + 3] * z1) - u2[j + 3] * z2) / u3[j + 3];
+            sum += z3 * z3;
+            let a = &mut acc[j + 4..];
+            let m = a.len();
+            let u0 = &u0[j + 4..][..m];
+            let u1 = &u1[j + 4..][..m];
+            let u2 = &u2[j + 4..][..m];
+            let u3 = &u3[j + 4..][..m];
+            for t in 0..m {
+                a[t] = (((a[t] - u0[t] * z0) - u1[t] * z1) - u2[t] * z2) - u3[t] * z3;
             }
+            j += 4;
+        }
+        while j < n {
+            let z = acc[j] / l[j * n + j];
+            sum += z * z;
+            let upper = &l[j * n + j + 1..(j + 1) * n];
+            for (a, &u) in acc[j + 1..].iter_mut().zip(upper) {
+                *a -= u * z;
+            }
+            j += 1;
         }
         *d = sum;
     }
-    diag
 }
 
-/// The diagonal function `solve_channel` uses.
-type DiagFn = fn(&[f64], usize) -> Vec<f64>;
+/// One worker thread's buffers, kept between channels (the normal matrix
+/// of 64 antennas is 516 KB, above the size at which an allocator maps
+/// and unmaps fresh pages per allocation).
+#[derive(Default)]
+struct Scratch {
+    /// Per row of the interval: bit 0 the XY cell is usable, bit 1 the YX.
+    mask: Vec<u8>,
+    nm: Vec<f64>,
+    rhs: Vec<f64>,
+    x: Vec<f64>,
+    acc: Vec<f64>,
+    diag: Vec<f64>,
+}
 
 struct ChanOut {
     d: Vec<[f64; 4]>,
@@ -277,23 +348,30 @@ fn solve_channel(
     s: &Settings,
     rows: &[usize],
     chan: usize,
-    inverse_diag: DiagFn,
+    sc: &mut Scratch,
 ) -> ChanOut {
     let na = p.nant;
     let nchan = p.nchan;
-    // Usable cross-hand cells per row (XY, YX).
-    let usable = |r: usize, h: usize| -> bool {
+    // Usable cross-hand cells per row (XY, YX), read once.
+    sc.mask.clear();
+    sc.mask.extend(rows.iter().enumerate().map(|(i, &r)| {
+        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+            let cell = ahead * nchan + chan;
+            prefetch(p.flag.as_ptr().wrapping_add(4 * cell + 1));
+            prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
+        }
         let cell = r * nchan + chan;
-        let k = 1 + h;
-        p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0
-    };
+        let usable = |k: usize| p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0;
+        u8::from(usable(1)) | u8::from(usable(2)) << 1
+    }));
+    let mask = &sc.mask;
     // minblperant, iterated.
     let mut used = vec![true; na];
     loop {
         let mut count = vec![0usize; na];
-        for &r in rows {
+        for (&r, &m) in rows.iter().zip(mask) {
             let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
-            if used[a] && used[b] && (usable(r, 0) || usable(r, 1)) {
+            if used[a] && used[b] && m != 0 {
                 count[a] += 1;
                 count[b] += 1;
             }
@@ -345,10 +423,29 @@ fn solve_channel(
     if n == 0 || (s.gauge && gauge < 0) {
         return out;
     }
-    let mut nm = vec![0f64; n * n];
-    let mut rhs = vec![0f64; n];
+    // The normal matrix's lower triangle only: `cholesky` reads no other
+    // entry, and an entry `(i, j)` of it receives the addends it always
+    // did, `(w c_i) c_j` with `i` the row, in the same order.
+    sc.nm.resize(n * n, 0.0);
+    let nm = &mut sc.nm[..n * n];
+    for i in 0..n {
+        nm[i * n..=i * n + i].fill(0.0);
+    }
+    sc.rhs.clear();
+    sc.rhs.resize(n, 0.0);
+    let rhs = &mut sc.rhs;
     let mut yy = 0f64;
-    for &r in rows {
+    for (i, (&r, &usable)) in rows.iter().zip(mask).enumerate() {
+        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+            let cell = ahead * nchan + chan;
+            prefetch(p.data.as_ptr().wrapping_add(8 * cell + 2));
+            prefetch(p.model.as_ptr().wrapping_add(8 * cell));
+            prefetch(p.model.as_ptr().wrapping_add(8 * cell + 7));
+            prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
+        }
+        if usable == 0 {
+            continue;
+        }
         let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
         if !(used[a] && used[b]) {
             continue;
@@ -357,7 +454,7 @@ fn solve_channel(
         let mxx = c(p.model, 4 * cell);
         let myy = c(p.model, 4 * cell + 3);
         for h in 0..2 {
-            if !usable(r, h) {
+            if usable & (1 << h) == 0 {
                 continue;
             }
             let k = 1 + h;
@@ -365,36 +462,43 @@ fn solve_channel(
             let m = c(p.model, 4 * cell + k);
             let y = (v.0 - m.0, v.1 - m.1);
             let w = f64::from(p.weight[4 * cell + k]);
-            for (coef, rhs_v) in equations(h, a, b, mxx, myy, y) {
-                out.neq += 1;
-                yy += w * rhs_v * rhs_v;
-                for &(i, ci) in &coef {
-                    let ii = index[i];
-                    if ii == usize::MAX {
-                        continue;
-                    }
-                    rhs[ii] += w * ci * rhs_v;
-                    for &(j, cj) in &coef {
-                        let jj = index[j];
-                        if jj != usize::MAX {
-                            nm[ii * n + jj] += w * ci * cj;
-                        }
+            // Both equations in one visit of each entry: it receives the
+            // real equation's addend, then the imaginary one's, as when
+            // the equations were accumulated one after the other.
+            let (params, re, im) = equations(h, a, b, mxx, myy);
+            out.neq += 2;
+            yy += w * y.0 * y.0;
+            yy += w * y.1 * y.1;
+            let free = params.map(|i| index[i]);
+            for (t, &ii) in free.iter().enumerate() {
+                // A fixed parameter's index is usize::MAX.
+                if ii == usize::MAX {
+                    continue;
+                }
+                let (w_re, w_im) = (w * re[t], w * im[t]);
+                rhs[ii] = (rhs[ii] + w_re * y.0) + w_im * y.1;
+                let row = &mut nm[ii * n..=ii * n + ii];
+                for (u, &jj) in free.iter().enumerate() {
+                    if jj <= ii {
+                        row[jj] = (row[jj] + w_re * re[u]) + w_im * im[u];
                     }
                 }
             }
         }
     }
-    let rhs0 = rhs.clone();
-    if !cholesky(&mut nm, n) {
+    if !cholesky(nm, n) {
         return out;
     }
-    let mut x = rhs;
-    cholesky_solve(&nm, n, &mut x);
+    sc.x.clear();
+    sc.x.extend_from_slice(rhs);
+    let x = &mut sc.x;
+    cholesky_solve(nm, n, x);
     // chi2 = y'Wy - x'b at the least-squares solution.
-    let xb: f64 = x.iter().zip(&rhs0).map(|(a, b)| a * b).sum();
+    let xb: f64 = x.iter().zip(rhs.iter()).map(|(a, b)| a * b).sum();
     out.chi2 = (yy - xb).max(0.0);
     // Diagonal of N^-1.
-    let diag = inverse_diag(&nm, n);
+    inverse_diagonal(nm, n, &mut sc.acc, &mut sc.diag);
+    let diag = &sc.diag;
     for a in 0..na {
         if !used[a] {
             continue;
@@ -413,10 +517,6 @@ fn solve_channel(
 
 /// Solve Df per interval and channel.
 pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
-    solve_with(p, s, inverse_diagonal)
-}
-
-fn solve_with(p: &Problem, s: &Settings, inverse_diag: DiagFn) -> Result<Solution, String> {
     check(p)?;
     let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
     let mut rows = vec![Vec::new(); nt];
@@ -428,7 +528,9 @@ fn solve_with(p: &Problem, s: &Settings, inverse_diag: DiagFn) -> Result<Solutio
     let jobs: Vec<(usize, usize)> = (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
     let outs: Vec<ChanOut> = jobs
         .par_iter()
-        .map(|&(t, c)| solve_channel(p, s, &rows[t], c, inverse_diag))
+        .map_init(Scratch::default, |sc, &(t, c)| {
+            solve_channel(p, s, &rows[t], c, sc)
+        })
         .collect();
     let mut sol = Solution {
         d: vec![0.0; nt * nc * na * 4],
@@ -645,19 +747,6 @@ mod tests {
         assert!(!sol.flag[0]);
     }
 
-    /// The pre-#485 diagonal: component `i` of `n` full `cholesky_solve`s.
-    fn inverse_diagonal_full_solves(l: &[f64], n: usize) -> Vec<f64> {
-        let mut diag = vec![0f64; n];
-        let mut e = vec![0f64; n];
-        for (i, d) in diag.iter_mut().enumerate() {
-            e.iter_mut().for_each(|v| *v = 0.0);
-            e[i] = 1.0;
-            cholesky_solve(l, n, &mut e);
-            *d = e[i];
-        }
-        diag
-    }
-
     /// Per element `|new - old| <= tol * |old|`, exact zeros kept
     /// (`research/results/df-solve-485`, frozen before measuring).
     fn within(new: &[f64], old: &[f64], tol: f64) -> f64 {
@@ -673,36 +762,6 @@ mod tests {
             worst = worst.max(r);
         }
         worst
-    }
-
-    #[test]
-    fn inverse_diagonal_is_the_full_solves_one_on_random_spd_matrices() {
-        let mut rng = Lcg(485);
-        for n in [8usize, 64, 254] {
-            let b: Vec<f64> = (0..n * n).map(|_| rng.next()).collect();
-            let mut a = vec![0f64; n * n];
-            for i in 0..n {
-                for j in 0..n {
-                    let mut s = 0.0;
-                    for k in 0..n {
-                        s += b[i * n + k] * b[j * n + k];
-                    }
-                    a[i * n + j] = s + if i == j { n as f64 } else { 0.0 };
-                }
-            }
-            assert!(cholesky(&mut a, n));
-            let new = inverse_diagonal(&a, n);
-            let old = inverse_diagonal_full_solves(&a, n);
-            let worst = within(&new, &old, 1e-12);
-            eprintln!("n = {n}: worst relative difference {worst:e}");
-            // And against the explicit inverse's diagonal, column by column.
-            for i in 0..n {
-                let mut e = vec![0f64; n];
-                e[i] = 1.0;
-                cholesky_solve(&a, n, &mut e);
-                assert!((new[i] - e[i]).abs() <= 1e-12 * e[i].abs());
-            }
-        }
     }
 
     #[test]
@@ -723,7 +782,12 @@ mod tests {
             refants: &[0],
         };
         let new = solve(&problem(&s, na, nc), &st).unwrap();
-        let old = solve_with(&problem(&s, na, nc), &st, inverse_diagonal_full_solves).unwrap();
+        let old = reference::solve_with(
+            &problem(&s, na, nc),
+            &st,
+            reference::inverse_diagonal_full_solves,
+        )
+        .unwrap();
         assert!(new.npar.iter().all(|&n| n == 254));
         assert_eq!(new.d, old.d);
         assert_eq!(new.flag, old.flag);
@@ -753,5 +817,635 @@ mod tests {
         let b = solve(&problem(&s, na, nc), &st).unwrap();
         assert_eq!(a.d, b.d);
         assert_eq!(a.var_re, b.var_re);
+    }
+
+    /// SPD `B B^T + n I` with `B` from the module's LCG, full and symmetric.
+    fn spd(n: usize, rng: &mut Lcg) -> Vec<f64> {
+        let b: Vec<f64> = (0..n * n).map(|_| rng.next()).collect();
+        let mut a = vec![0f64; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                let mut s = 0.0;
+                for k in 0..n {
+                    s += b[i * n + k] * b[j * n + k];
+                }
+                a[i * n + j] = s + if i == j { n as f64 } else { 0.0 };
+            }
+        }
+        a
+    }
+
+    fn bits(v: &[f64]) -> Vec<u64> {
+        v.iter().map(|x| x.to_bits()).collect()
+    }
+
+    #[test]
+    fn inverse_diagonal_is_the_full_solves_one_on_random_spd_matrices() {
+        let mut rng = Lcg(485);
+        for n in [8usize, 64, 254] {
+            let mut a = spd(n, &mut rng);
+            assert!(cholesky(&mut a, n));
+            let (mut acc, mut new) = (Vec::new(), Vec::new());
+            inverse_diagonal(&a, n, &mut acc, &mut new);
+            let old = reference::inverse_diagonal_full_solves(&a, n);
+            let worst = within(&new, &old, 1e-12);
+            eprintln!("n = {n}: worst relative difference {worst:e}");
+            // And against the explicit inverse's diagonal, column by column.
+            for i in 0..n {
+                let mut e = vec![0f64; n];
+                e[i] = 1.0;
+                reference::cholesky_solve(&a, n, &mut e);
+                assert!((new[i] - e[i]).abs() <= 1e-12 * e[i].abs());
+            }
+        }
+    }
+
+    /// Issue #509: the axpy-form factorisation and substitutions against
+    /// the dot-product forms they replace, bit for bit, on matrices of the
+    /// sizes in use (254: 64 antennas with the gauge fixed).
+    #[test]
+    fn cholesky_and_substitutions_keep_every_bit() {
+        let mut rng = Lcg(509);
+        for n in (1usize..=13).chain([64, 254]) {
+            let a = spd(n, &mut rng);
+            let mut old = a.clone();
+            assert!(reference::cholesky(&mut old, n));
+            // The new form must not read the upper triangle: poison it.
+            let mut new = a.clone();
+            for i in 0..n {
+                for j in i + 1..n {
+                    new[i * n + j] = f64::NAN;
+                }
+            }
+            assert!(cholesky(&mut new, n));
+            for i in 0..n {
+                for j in 0..=i {
+                    assert_eq!(new[i * n + j].to_bits(), old[i * n + j].to_bits());
+                    // The upper triangle is L^T.
+                    assert_eq!(new[j * n + i].to_bits(), old[i * n + j].to_bits());
+                }
+            }
+            let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
+            let (mut x_old, mut x_new) = (b.clone(), b);
+            reference::cholesky_solve(&old, n, &mut x_old);
+            cholesky_solve(&new, n, &mut x_new);
+            assert_eq!(bits(&x_new), bits(&x_old), "solve, n = {n}");
+            let (mut acc, mut diag) = (vec![7.0; 3], vec![7.0; 300]);
+            inverse_diagonal(&new, n, &mut acc, &mut diag);
+            let diag_old = reference::inverse_diagonal(&old, n);
+            assert_eq!(bits(&diag), bits(&diag_old), "diagonal, n = {n}");
+        }
+    }
+
+    #[test]
+    fn cholesky_fails_where_the_dot_product_form_fails() {
+        let mut rng = Lcg(5090);
+        let n = 64;
+        let a = spd(n, &mut rng);
+        let run = |a: &[f64]| {
+            let (mut old, mut new) = (a.to_vec(), a.to_vec());
+            (reference::cholesky(&mut old, n), cholesky(&mut new, n))
+        };
+        assert_eq!(run(&a), (true, true));
+        // A negative, a zero, a NaN and an infinite pivot; an off-diagonal
+        // entry that makes a later pivot negative; one that is NaN.
+        for (i, j, v) in [
+            (0, 0, -1.0),
+            (17, 17, -1.0),
+            (63, 63, 0.0),
+            (30, 30, f64::NAN),
+            (31, 31, f64::INFINITY),
+            (40, 3, 1e3),
+            (40, 3, f64::NAN),
+        ] {
+            let mut bad = a.clone();
+            bad[i * n + j] = v;
+            bad[j * n + i] = v;
+            assert_eq!(run(&bad), (false, false), "{i} {j} {v}");
+        }
+    }
+
+    fn assert_same(new: &Solution, old: &Solution, what: &str) {
+        assert_eq!(bits(&new.d), bits(&old.d), "d: {what}");
+        assert_eq!(new.flag, old.flag, "flag: {what}");
+        assert_eq!(bits(&new.var_re), bits(&old.var_re), "var_re: {what}");
+        assert_eq!(bits(&new.var_im), bits(&old.var_im), "var_im: {what}");
+        assert_eq!(bits(&new.chi2), bits(&old.chi2), "chi2: {what}");
+        assert_eq!(new.neq, old.neq, "neq: {what}");
+        assert_eq!(new.npar, old.npar, "npar: {what}");
+        assert_eq!(new.gauge_antenna, old.gauge_antenna, "gauge: {what}");
+    }
+
+    /// Issue #509: the whole solve against the pre-#509 one (kept below as
+    /// `reference`), every output bit for bit, the variances included:
+    /// random weights (some zero or negative), flagged cells and rows,
+    /// antennas that `minblperant` eliminates, baselines in either antenna
+    /// order, several intervals, the gauge on and off, an unpolarised and
+    /// a rotating model, and a matrix that is not positive definite.
+    #[test]
+    fn solve_keeps_every_bit_of_the_reference_solve() {
+        let mut flagged_some = false;
+        let mut failed_some = false;
+        for (case, &(na, nc, nt, q, gauge, cut)) in [
+            (12usize, 5usize, 4usize, 0.0, true, 0.3),
+            (12, 5, 4, 0.0, false, 0.3),
+            (12, 5, 4, 0.4, false, 0.3),
+            (12, 3, 2, 0.4, true, 0.45),
+            (9, 37, 3, 0.0, true, 0.1),
+            (64, 2, 2, 0.0, true, 0.45),
+            (64, 2, 1, 0.3, false, 0.48),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut s = sim(na, nc, nt, q, 509 + case as u64);
+            let mut rng = Lcg(77 + case as u64);
+            for (w, f) in s.weight.iter_mut().zip(&mut s.flag) {
+                *w = (1.0 + rng.next()) as f32;
+                let u = rng.next();
+                if u > cut {
+                    *f = 1;
+                } else if u < -0.48 {
+                    *w = 0.0;
+                } else if u < -0.47 {
+                    *w = -1.0;
+                }
+            }
+            let nbl = na * (na - 1) / 2;
+            let nrow = s.a1.len();
+            for r in 0..nrow {
+                // Two intervals: the first and the later dumps.
+                s.tb[r] = u32::from(r / nbl > 0);
+                if rng.next() > 0.47 {
+                    s.flag_row[r] = 1;
+                }
+                if rng.next() > 0.3 {
+                    std::mem::swap(&mut s.a1[r], &mut s.a2[r]);
+                }
+                // Antenna 1 keeps three baselines in the first dump and
+                // antenna 2 none in the later ones: minblperant drops them.
+                let (a, b) = (s.a1[r].min(s.a2[r]), s.a1[r].max(s.a2[r]));
+                if (r < nbl && (a == 1 || b == 1) && a + b > 4) || (r >= nbl && (a == 2 || b == 2))
+                {
+                    s.flag_row[r] = 1;
+                }
+            }
+            let mut p = problem(&s, na, nc);
+            p.ntime = 2;
+            let st = Settings {
+                minblperant: 4,
+                gauge,
+                refants: &[2, 1, 0],
+            };
+            let new = solve(&p, &st).unwrap();
+            let old = reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap();
+            assert_same(&new, &old, &format!("case {case}"));
+            flagged_some |= new.flag.iter().any(|&f| f) && new.flag.iter().any(|&f| !f);
+            failed_some |= new
+                .npar
+                .iter()
+                .zip(new.flag.chunks(2 * na))
+                .any(|(&n, f)| n > 0 && f.iter().all(|&f| f));
+            if gauge {
+                // The first reference antenna is eliminated in the later
+                // interval, so the gauge moves to the next.
+                assert!(new.gauge_antenna.contains(&2) && new.gauge_antenna.contains(&1));
+            }
+        }
+        assert!(flagged_some);
+        // The unpolarised model without a gauge is singular: whichever way
+        // the factorisation goes, both paths go the same way (asserted
+        // above); here only that a failure is among the cases, if any.
+        eprintln!("a factorisation failed in some case: {failed_some}");
+    }
+
+    /// Timings of the kernels at n = 254 and of the solve on 64 antennas
+    /// (`cargo test --release --lib cal::leakage -- --ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn timings_of_the_kernels() {
+        use std::time::Instant;
+        let n = 254;
+        let mut rng = Lcg(1);
+        let a = spd(n, &mut rng);
+        let reps = 200;
+        let time = |f: &mut dyn FnMut()| {
+            let t = Instant::now();
+            for _ in 0..reps {
+                f();
+            }
+            t.elapsed().as_secs_f64() * 1e6 / f64::from(reps)
+        };
+        let mut w = a.clone();
+        let t_old = time(&mut || {
+            w.copy_from_slice(&a);
+            assert!(reference::cholesky(&mut w, n));
+        });
+        let l_old = w.clone();
+        let t_new = time(&mut || {
+            w.copy_from_slice(&a);
+            assert!(cholesky(&mut w, n));
+        });
+        let l_new = w.clone();
+        let t_copy = time(&mut || w.copy_from_slice(&a));
+        eprintln!("cholesky: {t_old:.0} -> {t_new:.0} us (copy {t_copy:.0})");
+        let t_old = time(&mut || {
+            std::hint::black_box(reference::inverse_diagonal(&l_old, n));
+        });
+        let (mut acc, mut diag) = (Vec::new(), Vec::new());
+        let t_new = time(&mut || inverse_diagonal(&l_new, n, &mut acc, &mut diag));
+        eprintln!("inverse diagonal: {t_old:.0} -> {t_new:.0} us");
+        let b: Vec<f64> = (0..n).map(|_| rng.next()).collect();
+        let mut x = b.clone();
+        let t_old = time(&mut || {
+            x.copy_from_slice(&b);
+            reference::cholesky_solve(&l_old, n, &mut x);
+        });
+        let t_new = time(&mut || {
+            x.copy_from_slice(&b);
+            cholesky_solve(&l_new, n, &mut x);
+        });
+        eprintln!("solve: {t_old:.1} -> {t_new:.1} us");
+        let one = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build()
+            .unwrap();
+        for (nt, nc) in [(1usize, 64usize), (4, 16), (16, 4), (16, 64)] {
+            let s = sim(64, nc, nt, 0.0, 3);
+            let p = problem(&s, 64, nc);
+            let st = Settings {
+                minblperant: 4,
+                gauge: true,
+                refants: &[0],
+            };
+            let best = |f: &(dyn Fn() -> Solution + Sync)| {
+                let mut t_best = f64::MAX;
+                let mut sol = None;
+                for _ in 0..3 {
+                    let t = Instant::now();
+                    sol = Some(one.install(f));
+                    t_best = t_best.min(t.elapsed().as_secs_f64() * 1e3 / nc as f64);
+                }
+                (sol.unwrap(), t_best)
+            };
+            let (old, t_old) =
+                best(&|| reference::solve_with(&p, &st, reference::inverse_diagonal).unwrap());
+            let (new, t_new) = best(&|| solve(&p, &st).unwrap());
+            assert_same(&new, &old, "timing");
+            eprintln!(
+                "solve, {nt} dumps x {nc} channels, 1 thread: {t_old:.3} -> {t_new:.3} ms per channel"
+            );
+        }
+    }
+
+    /// The solve as it was before issue #509, kept to compare against:
+    /// dot-product Cholesky and substitutions, the whole normal matrix
+    /// accumulated, the cells' flags and weights read in every pass, fresh
+    /// buffers per channel. `inverse_diagonal_full_solves` is the diagonal
+    /// before issue #485.
+    mod reference {
+        use super::super::{ChanOut, Problem, Settings, Solution, c, check};
+        use rayon::prelude::*;
+
+        /// The real equation rows of one cross-hand cell: up to four
+        /// `(parameter index, coefficient)` pairs and the right-hand side, for the
+        /// real and the imaginary part. Parameters of antenna `a`: `4a` Re d_x,
+        /// `4a + 1` Im d_x, `4a + 2` Re d_y, `4a + 3` Im d_y.
+        type Row = ([(usize, f64); 4], f64);
+
+        fn equations(
+            hand: usize,
+            p: usize,
+            q: usize,
+            mxx: (f64, f64),
+            myy: (f64, f64),
+            y: (f64, f64),
+        ) -> [Row; 2] {
+            let (b_r, b_i) = mxx;
+            let (a_r, a_i) = myy;
+            if hand == 0 {
+                // XY: d_x,p M_YY + conj(d_y,q) M_XX.
+                [
+                    (
+                        [
+                            (4 * p, a_r),
+                            (4 * p + 1, -a_i),
+                            (4 * q + 2, b_r),
+                            (4 * q + 3, b_i),
+                        ],
+                        y.0,
+                    ),
+                    (
+                        [
+                            (4 * p, a_i),
+                            (4 * p + 1, a_r),
+                            (4 * q + 2, b_i),
+                            (4 * q + 3, -b_r),
+                        ],
+                        y.1,
+                    ),
+                ]
+            } else {
+                // YX: d_y,p M_XX + conj(d_x,q) M_YY.
+                [
+                    (
+                        [
+                            (4 * p + 2, b_r),
+                            (4 * p + 3, -b_i),
+                            (4 * q, a_r),
+                            (4 * q + 1, a_i),
+                        ],
+                        y.0,
+                    ),
+                    (
+                        [
+                            (4 * p + 2, b_i),
+                            (4 * p + 3, b_r),
+                            (4 * q, a_i),
+                            (4 * q + 1, -a_r),
+                        ],
+                        y.1,
+                    ),
+                ]
+            }
+        }
+
+        /// In-place Cholesky of the `n x n` row-major SPD matrix; false if not
+        /// positive definite.
+        pub fn cholesky(a: &mut [f64], n: usize) -> bool {
+            for j in 0..n {
+                let mut d = a[j * n + j];
+                for k in 0..j {
+                    d -= a[j * n + k] * a[j * n + k];
+                }
+                if d <= 0.0 || !d.is_finite() {
+                    return false;
+                }
+                let d = d.sqrt();
+                a[j * n + j] = d;
+                for i in j + 1..n {
+                    let mut s = a[i * n + j];
+                    for k in 0..j {
+                        s -= a[i * n + k] * a[j * n + k];
+                    }
+                    a[i * n + j] = s / d;
+                }
+            }
+            true
+        }
+
+        pub fn cholesky_solve(l: &[f64], n: usize, b: &mut [f64]) {
+            for i in 0..n {
+                let mut s = b[i];
+                for k in 0..i {
+                    s -= l[i * n + k] * b[k];
+                }
+                b[i] = s / l[i * n + i];
+            }
+            for i in (0..n).rev() {
+                let mut s = b[i];
+                for k in i + 1..n {
+                    s -= l[k * n + i] * b[k];
+                }
+                b[i] = s / l[i * n + i];
+            }
+        }
+
+        /// `diag((L L^T)^-1)` from the Cholesky factor `l` (row-major, lower):
+        /// entry `i` is `|L^-1 e_i|^2`, and `L^-1 e_i` is zero above row `i`, so
+        /// each column needs forward substitution on rows `i..n` only (about
+        /// `n^3 / 6` multiply-adds in all, against `n^3` for `n` full
+        /// `cholesky_solve`s; issue #485). The substitution runs column by column
+        /// (an axpy over a transposed copy of `L`, which vectorises) with the same
+        /// operations per entry, in the same order, as `cholesky_solve`'s forward
+        /// pass on `e_i`; the squares are summed in row order.
+        pub fn inverse_diagonal(l: &[f64], n: usize) -> Vec<f64> {
+            let mut lt = vec![0f64; n * n];
+            for k in 0..n {
+                for j in 0..=k {
+                    lt[j * n + k] = l[k * n + j];
+                }
+            }
+            let mut diag = vec![0f64; n];
+            let mut acc = vec![0f64; n];
+            for (i, d) in diag.iter_mut().enumerate() {
+                acc[i..].iter_mut().for_each(|v| *v = 0.0);
+                acc[i] = 1.0;
+                let mut sum = 0f64;
+                for j in i..n {
+                    let z = acc[j] / lt[j * n + j];
+                    sum += z * z;
+                    let col = &lt[j * n + j + 1..(j + 1) * n];
+                    for (a, &c) in acc[j + 1..].iter_mut().zip(col) {
+                        *a -= c * z;
+                    }
+                }
+                *d = sum;
+            }
+            diag
+        }
+
+        /// The diagonal function `solve_channel` uses.
+        pub type DiagFn = fn(&[f64], usize) -> Vec<f64>;
+
+        fn solve_channel(
+            p: &Problem,
+            s: &Settings,
+            rows: &[usize],
+            chan: usize,
+            inverse_diag: DiagFn,
+        ) -> ChanOut {
+            let na = p.nant;
+            let nchan = p.nchan;
+            // Usable cross-hand cells per row (XY, YX).
+            let usable = |r: usize, h: usize| -> bool {
+                let cell = r * nchan + chan;
+                let k = 1 + h;
+                p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0
+            };
+            // minblperant, iterated.
+            let mut used = vec![true; na];
+            loop {
+                let mut count = vec![0usize; na];
+                for &r in rows {
+                    let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
+                    if used[a] && used[b] && (usable(r, 0) || usable(r, 1)) {
+                        count[a] += 1;
+                        count[b] += 1;
+                    }
+                }
+                let mut changed = false;
+                for a in 0..na {
+                    if used[a] && count[a] < s.minblperant.max(1) {
+                        used[a] = false;
+                        changed = true;
+                    }
+                }
+                if !changed {
+                    break;
+                }
+            }
+            let gauge: i64 = if s.gauge {
+                s.refants
+                    .iter()
+                    .copied()
+                    .find(|&r| r < na && used[r])
+                    .map_or(-1, |r| r as i64)
+            } else {
+                -1
+            };
+            // Free parameters: those of used antennas, minus the gauge antenna's d_x.
+            let mut index = vec![usize::MAX; 4 * na];
+            let mut n = 0;
+            for a in 0..na {
+                if !used[a] {
+                    continue;
+                }
+                for k in 0..4 {
+                    if gauge == a as i64 && k < 2 {
+                        continue;
+                    }
+                    index[4 * a + k] = n;
+                    n += 1;
+                }
+            }
+            let mut out = ChanOut {
+                d: vec![[0.0; 4]; na],
+                ok: vec![false; na],
+                var: vec![[0.0; 4]; na],
+                chi2: 0.0,
+                neq: 0,
+                npar: n as u64,
+                gauge,
+            };
+            if n == 0 || (s.gauge && gauge < 0) {
+                return out;
+            }
+            let mut nm = vec![0f64; n * n];
+            let mut rhs = vec![0f64; n];
+            let mut yy = 0f64;
+            for &r in rows {
+                let (a, b) = (p.antenna1[r] as usize, p.antenna2[r] as usize);
+                if !(used[a] && used[b]) {
+                    continue;
+                }
+                let cell = r * nchan + chan;
+                let mxx = c(p.model, 4 * cell);
+                let myy = c(p.model, 4 * cell + 3);
+                for h in 0..2 {
+                    if !usable(r, h) {
+                        continue;
+                    }
+                    let k = 1 + h;
+                    let v = c(p.data, 4 * cell + k);
+                    let m = c(p.model, 4 * cell + k);
+                    let y = (v.0 - m.0, v.1 - m.1);
+                    let w = f64::from(p.weight[4 * cell + k]);
+                    for (coef, rhs_v) in equations(h, a, b, mxx, myy, y) {
+                        out.neq += 1;
+                        yy += w * rhs_v * rhs_v;
+                        for &(i, ci) in &coef {
+                            let ii = index[i];
+                            if ii == usize::MAX {
+                                continue;
+                            }
+                            rhs[ii] += w * ci * rhs_v;
+                            for &(j, cj) in &coef {
+                                let jj = index[j];
+                                if jj != usize::MAX {
+                                    nm[ii * n + jj] += w * ci * cj;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let rhs0 = rhs.clone();
+            if !cholesky(&mut nm, n) {
+                return out;
+            }
+            let mut x = rhs;
+            cholesky_solve(&nm, n, &mut x);
+            // chi2 = y'Wy - x'b at the least-squares solution.
+            let xb: f64 = x.iter().zip(&rhs0).map(|(a, b)| a * b).sum();
+            out.chi2 = (yy - xb).max(0.0);
+            // Diagonal of N^-1.
+            let diag = inverse_diag(&nm, n);
+            for a in 0..na {
+                if !used[a] {
+                    continue;
+                }
+                out.ok[a] = true;
+                for k in 0..4 {
+                    let i = index[4 * a + k];
+                    if i != usize::MAX {
+                        out.d[a][k] = x[i];
+                        out.var[a][k] = diag[i];
+                    }
+                }
+            }
+            out
+        }
+
+        pub fn solve_with(
+            p: &Problem,
+            s: &Settings,
+            inverse_diag: DiagFn,
+        ) -> Result<Solution, String> {
+            check(p)?;
+            let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
+            let mut rows = vec![Vec::new(); nt];
+            for r in 0..p.nrow {
+                if p.flag_row[r] == 0 && p.antenna1[r] != p.antenna2[r] {
+                    rows[p.time_bin[r] as usize].push(r);
+                }
+            }
+            let jobs: Vec<(usize, usize)> =
+                (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
+            let outs: Vec<ChanOut> = jobs
+                .par_iter()
+                .map(|&(t, c)| solve_channel(p, s, &rows[t], c, inverse_diag))
+                .collect();
+            let mut sol = Solution {
+                d: vec![0.0; nt * nc * na * 4],
+                flag: vec![true; nt * nc * na * 2],
+                var_re: vec![0.0; nt * nc * na * 2],
+                var_im: vec![0.0; nt * nc * na * 2],
+                chi2: vec![0.0; nt * nc],
+                neq: vec![0; nt * nc],
+                npar: vec![0; nt * nc],
+                gauge_antenna: vec![-1; nt * nc],
+            };
+            for (j, o) in outs.iter().enumerate() {
+                sol.chi2[j] = o.chi2;
+                sol.neq[j] = o.neq;
+                sol.npar[j] = o.npar;
+                sol.gauge_antenna[j] = o.gauge;
+                for a in 0..na {
+                    let base = j * na + a;
+                    for h in 0..2 {
+                        sol.d[4 * base + 2 * h] = o.d[a][2 * h];
+                        sol.d[4 * base + 2 * h + 1] = o.d[a][2 * h + 1];
+                        sol.flag[2 * base + h] = !o.ok[a];
+                        sol.var_re[2 * base + h] = o.var[a][2 * h];
+                        sol.var_im[2 * base + h] = o.var[a][2 * h + 1];
+                    }
+                }
+            }
+            Ok(sol)
+        }
+
+        /// The pre-#485 diagonal: component `i` of `n` full `cholesky_solve`s.
+        pub fn inverse_diagonal_full_solves(l: &[f64], n: usize) -> Vec<f64> {
+            let mut diag = vec![0f64; n];
+            let mut e = vec![0f64; n];
+            for (i, d) in diag.iter_mut().enumerate() {
+                e.iter_mut().for_each(|v| *v = 0.0);
+                e[i] = 1.0;
+                cholesky_solve(l, n, &mut e);
+                *d = e[i];
+            }
+            diag
+        }
     }
 }
