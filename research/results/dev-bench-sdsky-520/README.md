@@ -59,7 +59,7 @@ each stage (62-68 files) and its flag versions (12-27).
   channels, one solution interval, **27 iterations, `converged_fraction`
   0.99396** (the stop is 0.99), `flagged_fraction` 0.1992, no gain clipped,
   solve 31.4 / 31.2 s. The 27 iterations are those of
-  `research/sd-parallel.md` (2026-12-07, before the flag pass existed).
+  `research/sd-parallel.md` (2026-12-07, build 10e19ba3).
   `dev-smoke-sd` on the same MS: 50 iterations, 0.0, 44-45 s.
 - `solver_flags`: configured `auto`, ran `quartical`, sigma 10 / 10. The
   flag pass added 242,723 cells (of 37,997,568; 8,395,905 flagged on
