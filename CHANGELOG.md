@@ -116,7 +116,7 @@ the release notes are the section of this file for that version.
   96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
   (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` the DFT is the old path; the count is faster in every snapshot run. Tests: the one-pass kernel against the two
   kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
-  gate does not run `lightcurve`; its references are unchanged. The phasor recurrence of the same issue (not
+  gate did not run `lightcurve` then (a case since issue #515); its references are unchanged. The phasor recurrence of the same issue (not
   byte-identical) is not done. `research/results/lightcurve-482/README.md`.
 - Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
   so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
@@ -190,6 +190,13 @@ the release notes are the section of this file for that version.
   4,096-channel band takes 2.27 -> 0.21 s for K, B, G, T, Df (tables 3.4 GB -> 0.8 MB) and 0.54 -> 0.10 s for G, T;
   a whole-band chunk (4 dumps x 4,096 channels) is unchanged in time within the scatter (0.93 -> 0.87 s; tables
   210 -> 31.5 MB), measured null (cut timings, glacier; `research/results/cal-apply-476/README.md`).
+- Checks (issue #515): the output-hash gate runs an eighth case, `lightcurve`: `rang-core lightcurve` on image's
+  outputs of A1 small (4 positions, one outside the snapshots; 4 intervals of 14 integrations; `--channels-out 4`;
+  4 dirty snapshots as FITS). It hashes `lightcurve.csv`, `dynspec.csv`, the snapshot FITS and `lightcurve.json`
+  without its `seconds` block and its `ms` path: 11 items, about 1 s. References added with `--add` on glacier and
+  nash; GitHub's `ubuntu-24.04` and `windows-2025` runners reproduce them (six jobs); the recorded cases are
+  unchanged. A four-ulp change in one target visibility fails this case alone on both hosts and both CI images
+  (`research/determinism-matrix.md` section 10).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
