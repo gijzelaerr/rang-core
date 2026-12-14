@@ -179,7 +179,9 @@ jobs:
       # reference (tests/data/output-hashes/a1-small.json), reusing the
       # extension built above; about 25-40 s. An intended change of outputs
       # records the new references in the same commit (docs/agents/check-and-ci.md).
+      # --require (issue #508): a runner image on another C runtime (glibc,
+      # UCRT) has no reference and fails rather than skips.
       - name: output-hash gate
         if: ${{ !cancelled() && env.PY != '' }}
         run: |
-          "$PY" tools/output_hash_gate.py
+          "$PY" tools/output_hash_gate.py --require

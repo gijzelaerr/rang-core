@@ -149,15 +149,21 @@ gate and the oracle tests skip there; the output-hash gate does run on CI
 
 When a change of outputs is intended, the output-hash references must be
 recorded in the same commit: `python tools/output_hash_gate.py --update` on
-glacier (`win32-amd64`) and nash (`linux-x86_64`). Without those hosts, record
-them on GitHub's runners: `gh workflow run output-hashes.yml --ref <branch>`
+glacier (`win32-amd64-ucrt<build>`) and nash (`linux-x86_64-glibc2.39`).
+References are keyed by platform and C runtime (issue #508): glibc's version
+on Linux, ucrtbase.dll's major.minor.build on Windows. Without those hosts,
+record them on GitHub's runners: `gh workflow run output-hashes.yml --ref <branch>`
 (`.github/workflows/output-hashes.yml`, three jobs per image), then
-`gh run download <run-id>` and copy the `linux-x86_64` and `win32-amd64`
-entries of an artifact's `a1-small.json` into
+`gh run download <run-id>` and copy the `linux-x86_64-glibc2.39` and
+`win32-amd64-ucrt*` entries of an artifact's `a1-small.json` into
 `tests/data/output-hashes/a1-small.json` (each artifact's `report.json` lists
-what differed, `runner.txt` the CPU). A Linux host with another glibc than
-Ubuntu 24.04's 2.39 (WSL on glacier has 2.43) fails the gate from calibrate on
-although nothing changed; do not record its hashes over nash's. If the change touches an oracle-gated path (calibration
+what differed, `runner.txt` the CPU and runtime). A host with another runtime
+(WSL on glacier has glibc 2.43, which differs from calibrate on) gets its own
+entry with `--update`, or, where its hashes equal another runtime's entry of
+the platform, is added to that entry's `also`; re-recording an entry drops its
+`also`, so re-run `--update` on those hosts after an intended change. Without
+a reference for its platform and runtime the gate skips (exit 0); CI passes
+`--require`, so a runner image on another glibc fails instead. If the change touches an oracle-gated path (calibration
 solvers, imaging kernels, MS writing), either run the full check:
 
 ```sh
