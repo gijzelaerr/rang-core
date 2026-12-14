@@ -44,8 +44,16 @@ pub(crate) fn write_at(file: &mut File, offset: u64, bytes: &[u8]) -> Result<()>
     Ok(())
 }
 
-fn be_i32(bytes: &[u8], at: usize) -> i32 {
-    i32::from_be_bytes(bytes[at..at + 4].try_into().unwrap())
+/// The big-endian i32 at `at`; an error, not a panic, when a damaged file
+/// gives a buffer too short (issue #379).
+fn be_i32(bytes: &[u8], at: usize) -> Result<i32> {
+    match bytes.get(at..at + 4) {
+        Some(b) => Ok(i32::from_be_bytes([b[0], b[1], b[2], b[3]])),
+        None => err(format!(
+            "a block of {} bytes has no 4-byte integer at {at} (damaged or truncated table)",
+            bytes.len()
+        )),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -239,7 +247,7 @@ impl SyncRecord {
         if lock.len() < LOCK_REQUESTS + 4 {
             return Ok(None);
         }
-        let length = be_i32(lock, LOCK_REQUESTS) as u32 as usize;
+        let length = be_i32(lock, LOCK_REQUESTS)? as u32 as usize;
         if length == 0 {
             return Ok(None);
         }
@@ -608,7 +616,7 @@ pub fn read_ssm_index(file: &mut File, h: &SsmHeader) -> Result<Vec<u8>> {
             return err("StandardStMan index bucket chain ends early");
         }
         let bytes = read_at(file, BUCKET_START + bucket as u64 * size as u64, size)?;
-        let next = be_i32(&bytes, 4);
+        let next = be_i32(&bytes, 4)?;
         let at = if h.idx_bucket_offset > 0 {
             h.idx_bucket_offset as usize
         } else {
@@ -1946,7 +1954,7 @@ impl SsmW {
                     break;
                 }
                 self.access(b as u32)?;
-                b = be_i32(self.content(b as u32)?, 4);
+                b = be_i32(self.content(b as u32)?, 4)?;
             }
         }
         Ok(())
@@ -2024,9 +2032,10 @@ impl SsmW {
         self.cache_ready()?;
         let n = if self.h.first_free >= 0 {
             let n = self.h.first_free as u32;
-            let head = self.content(n)?[..4].to_vec();
+            let head = self.content(n)?.get(..4).unwrap_or_default().to_vec();
+            let next = be_i32(&head, 0)?;
             self.scratch[..4].copy_from_slice(&head);
-            self.h.first_free = be_i32(&head, 0);
+            self.h.first_free = next;
             self.h.nr_free -= 1;
             n
         } else {
@@ -2300,10 +2309,13 @@ impl SsmW {
         self.strings.current = n;
         if !is_new {
             let bucket = self.bucket(n as u32)?.clone();
-            self.strings.data = bucket[16..].to_vec();
-            self.strings.used = be_i32(&bucket, 4);
-            self.strings.deleted = be_i32(&bucket, 8);
-            self.strings.next = be_i32(&bucket, 12);
+            self.strings.data = match bucket.get(16..) {
+                Some(data) => data.to_vec(),
+                None => return err("a string bucket shorter than its header (damaged table)"),
+            };
+            self.strings.used = be_i32(&bucket, 4)?;
+            self.strings.deleted = be_i32(&bucket, 8)?;
+            self.strings.next = be_i32(&bucket, 12)?;
         }
         Ok(())
     }
@@ -2472,7 +2484,7 @@ impl SsmW {
             }
             let mut b = self.h.first_idx_bucket;
             while b != -1 {
-                let next = be_i32(self.bucket(b as u32)?, 4);
+                let next = be_i32(self.bucket(b as u32)?, 4)?;
                 self.remove_bucket(b as u32)?;
                 b = next;
             }
@@ -6028,6 +6040,15 @@ impl TableWriter {
         }
         self.lock = None;
         result
+    }
+}
+
+impl TableWriter {
+    /// Release the lock and close the files without writing anything more:
+    /// the Python binding after a panic (issue #379), when the writer's
+    /// state may be inconsistent and `Drop`'s flush could write it.
+    pub fn abandon(mut self) {
+        self.lock = None;
     }
 }
 

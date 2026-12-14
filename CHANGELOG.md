@@ -274,6 +274,15 @@ the release notes are the section of this file for that version.
   settings, 1.0001 with madmax flags and `-padding 1.3`). Its flag snippet read the whole FLAG column (tens of GB on a
   4k-channel MeerKAT MS); it now shows `rang-core flagdata MS mode=summary` and a chunked loop, and
   `tests/test_d1_docs.py` refuses a whole-column read of a cell column in the pages.
+- MS reader and table writer from Python, a damaged table (issue #379, audit row 20): a panic in the core while
+  reading or writing a table (a corrupt or truncated file the reader's checks do not catch; flipping bytes of a small
+  MS found one, "capacity overflow" on WEIGHT) reached Python as pyo3's `PanicException`, a `BaseException` that the
+  pipeline's `except OSError` does not catch, so the command died with a traceback. Every `MsTable` and `MsWriter`
+  call and the table check functions now catch it and raise `OSError` naming the table ("internal error ... the table
+  may be damaged or truncated"). After a panic in a writer the table is closed without writing more (its state may be
+  inconsistent): the lock is released and later calls raise "table is closed". The writer's big-endian integer reads
+  of file blocks (`be_i32`, a string bucket's header) return an error instead of indexing past a short block. No
+  output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

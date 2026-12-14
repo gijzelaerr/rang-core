@@ -112,6 +112,60 @@ fn detach<R, F: FnOnce() -> R>(py: Python<'_>, f: F) -> R {
     py.detach(move || Detached(job.run())).0
 }
 
+/// Run `f` without the GIL as `detach`, catching a panic (issue #379): the
+/// table reader and writer return an error for the faults they know, but a
+/// corrupt or truncated table could still panic on an unchecked index, and
+/// pyo3 would raise `PanicException`, a `BaseException` that the pipeline's
+/// `except OSError` does not catch. `IoFail` becomes an `OSError`.
+fn detach_io<T, F: FnOnce() -> rang_core::ms::Result<T>>(
+    py: Python<'_>,
+    f: F,
+) -> std::result::Result<T, IoFail> {
+    match detach(py, || {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(f))
+    }) {
+        Ok(Ok(value)) => Ok(value),
+        Ok(Err(e)) => Err(IoFail::Error(e.0)),
+        Err(payload) => Err(IoFail::Panic(panic_text(payload.as_ref()))),
+    }
+}
+
+/// Why a table call failed: the reader's or writer's own error, or a panic
+/// (its message).
+enum IoFail {
+    Error(String),
+    Panic(String),
+}
+
+impl IoFail {
+    fn text(&self) -> String {
+        match self {
+            IoFail::Error(text) => text.clone(),
+            IoFail::Panic(text) => format!(
+                "internal error reading or writing the table (the table may be \
+                 damaged or truncated): {text}"
+            ),
+        }
+    }
+}
+
+impl From<IoFail> for PyErr {
+    fn from(fail: IoFail) -> PyErr {
+        PyOSError::new_err(fail.text())
+    }
+}
+
+/// The message of a panic payload (`panic!` gives a `&str` or a `String`).
+fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        (*text).to_string()
+    } else if let Some(text) = payload.downcast_ref::<String>() {
+        text.clone()
+    } else {
+        "panic".to_string()
+    }
+}
+
 /// The slice of a C-contiguous input array (task W4-2, W4R-04): rust-numpy's
 /// `as_slice` also accepts a Fortran-ordered array, which a kernel would read
 /// transposed, so that is a ValueError naming the argument.
@@ -1773,6 +1827,17 @@ fn sim_cli(py: Python<'_>, args: Vec<String>) -> (bool, String) {
 #[pyclass(unsendable)]
 struct MsTable {
     table: Table,
+    path: String,
+}
+
+impl MsTable {
+    /// A failed read as an OSError, a panic's prefixed with the table.
+    fn fail(&self, fail: IoFail) -> PyErr {
+        match fail {
+            IoFail::Panic(_) => PyOSError::new_err(format!("{}: {}", self.path, fail.text())),
+            IoFail::Error(_) => fail.into(),
+        }
+    }
 }
 
 #[pymethods]
@@ -1783,15 +1848,19 @@ impl MsTable {
     #[new]
     #[pyo3(signature = (path, rows=None))]
     fn new(py: Python<'_>, path: &str, rows: Option<u64>) -> PyResult<Self> {
-        match detach(py, || Table::open_with_rows(path, rows)) {
-            Ok(table) => Ok(MsTable { table }),
-            Err(e) => Err(PyOSError::new_err(format!("{path}: {e}"))),
+        match detach_io(py, || Table::open_with_rows(path, rows)) {
+            Ok(table) => Ok(MsTable {
+                table,
+                path: path.to_string(),
+            }),
+            Err(fail) => Err(PyOSError::new_err(format!("{path}: {}", fail.text()))),
         }
     }
 
     /// The JSON description of the table.
-    fn describe(&self) -> String {
-        self.table.describe_json()
+    fn describe(&self, py: Python<'_>) -> PyResult<String> {
+        let table = &self.table;
+        detach_io(py, || Ok(table.describe_json())).map_err(|f| self.fail(f))
     }
 
     /// Read `count` rows (0: to the end) of a column from `start`. Returns
@@ -1810,10 +1879,10 @@ impl MsTable {
         slice: Option<Vec<(i64, i64)>>,
     ) -> PyResult<Column<'py>> {
         let table = &self.table;
-        let data = detach(py, || {
+        let data = detach_io(py, || {
             table.read_column_slice(name, start, count, slice.as_deref())
         })
-        .map_err(|e| PyOSError::new_err(e.0))?;
+        .map_err(|f| self.fail(f))?;
         pack_column(py, data)
     }
 
@@ -1830,8 +1899,8 @@ impl MsTable {
     ) -> PyResult<Column<'py>> {
         let rows = rows.as_slice()?;
         let table = &self.table;
-        let data = detach(py, || table.read_rows(name, rows, slice.as_deref()))
-            .map_err(|e| PyOSError::new_err(e.0))?;
+        let data = detach_io(py, || table.read_rows(name, rows, slice.as_deref()))
+            .map_err(|f| self.fail(f))?;
         pack_column(py, data)
     }
 }
@@ -1868,8 +1937,7 @@ fn ms_serialisation_check(
     py: Python<'_>,
     path: &str,
 ) -> PyResult<(usize, usize, usize, Vec<String>)> {
-    let c = detach(py, || rang_core::ms_write::check_serialisation(path))
-        .map_err(|e| PyOSError::new_err(e.0))?;
+    let c = detach_io(py, || rang_core::ms_write::check_serialisation(path))?;
     Ok((c.tables, c.ssm_files, c.tiled_headers, c.failures))
 }
 
@@ -1889,7 +1957,7 @@ fn ms_multifile_check(py: Python<'_>, path: &str) -> Vec<String> {
 /// without writing (research/e5-table-writer-rest.md).
 #[pyfunction]
 fn ms_describe(py: Python<'_>, path: &str) -> PyResult<(u64, rang_core::ms_write::ColumnList)> {
-    detach(py, || rang_core::ms_write::describe(path)).map_err(|e| PyOSError::new_err(e.0))
+    Ok(detach_io(py, || rang_core::ms_write::describe(path))?)
 }
 
 /// `serialise(parse(x)) == x` as `ms_serialisation_check`, with the
@@ -1900,8 +1968,7 @@ fn ms_serialisation_check_e5(
     py: Python<'_>,
     path: &str,
 ) -> PyResult<(usize, usize, usize, usize, Vec<String>)> {
-    let c = detach(py, || rang_core::ms_write::check_serialisation(path))
-        .map_err(|e| PyOSError::new_err(e.0))?;
+    let c = detach_io(py, || rang_core::ms_write::check_serialisation(path))?;
     Ok((
         c.tables,
         c.ssm_files,
@@ -1924,6 +1991,34 @@ impl MsWriter {
             .as_mut()
             .ok_or_else(|| PyValueError::new_err("table is closed"))
     }
+
+    /// Run `f` on the open writer without the GIL (`detach_io`). After a
+    /// panic the writer's state may be inconsistent (issue #379), so the
+    /// table is closed without writing more: its lock is released and every
+    /// later call raises "table is closed".
+    fn run<T, F: FnOnce(&mut TableWriter) -> rang_core::ms::Result<T>>(
+        &mut self,
+        py: Python<'_>,
+        f: F,
+    ) -> PyResult<T> {
+        let w = self.get()?;
+        match detach_io(py, || f(w)) {
+            Ok(value) => Ok(value),
+            Err(fail @ IoFail::Panic(_)) => {
+                let dir = self.writer.take().map(|w| {
+                    let dir = w.dir.display().to_string();
+                    w.abandon();
+                    dir
+                });
+                Err(PyOSError::new_err(format!(
+                    "{}: {}; the table was closed without writing more",
+                    dir.unwrap_or_default(),
+                    fail.text()
+                )))
+            }
+            Err(fail) => Err(fail.into()),
+        }
+    }
 }
 
 #[pymethods]
@@ -1931,11 +2026,11 @@ impl MsWriter {
     #[new]
     fn new(py: Python<'_>, path: &str, attempts: u32, wait_ms: u64) -> PyResult<Self> {
         let wait = std::time::Duration::from_millis(wait_ms);
-        match detach(py, || TableWriter::open(path, attempts, wait)) {
+        match detach_io(py, || TableWriter::open(path, attempts, wait)) {
             Ok(writer) => Ok(MsWriter {
                 writer: Some(writer),
             }),
-            Err(e) => Err(PyOSError::new_err(format!("{path}: {e}"))),
+            Err(fail) => Err(PyOSError::new_err(format!("{path}: {}", fail.text()))),
         }
     }
 
@@ -1956,9 +2051,7 @@ impl MsWriter {
         data: PyReadonlyArray1<'_, u8>,
     ) -> PyResult<()> {
         let bytes = data.as_slice()?;
-        let w = self.get()?;
-        detach(py, || w.put_column(name, start, count, &shape, bytes))
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.put_column(name, start, count, &shape, bytes))
     }
 
     /// Flush, then read `count` rows (0: to the end) from `start`, packed as
@@ -1972,11 +2065,9 @@ impl MsWriter {
         count: u64,
         slice: Option<Vec<(i64, i64)>>,
     ) -> PyResult<Column<'py>> {
-        let w = self.get()?;
-        let data = detach(py, || {
+        let data = self.run(py, |w| {
             w.read_column_slice(name, start, count, slice.as_deref())
-        })
-        .map_err(|e| PyOSError::new_err(e.0))?;
+        })?;
         pack_column(py, data)
     }
 
@@ -1991,9 +2082,7 @@ impl MsWriter {
         slice: Option<Vec<(i64, i64)>>,
     ) -> PyResult<Column<'py>> {
         let rows = rows.as_slice()?;
-        let w = self.get()?;
-        let data = detach(py, || w.read_rows(name, rows, slice.as_deref()))
-            .map_err(|e| PyOSError::new_err(e.0))?;
+        let data = self.run(py, |w| w.read_rows(name, rows, slice.as_deref()))?;
         pack_column(py, data)
     }
 
@@ -2008,14 +2097,17 @@ impl MsWriter {
         data: PyReadonlyArray1<'_, u8>,
     ) -> PyResult<()> {
         let bytes = data.as_slice()?;
-        let w = self.get()?;
-        detach(py, || w.put_cell(name, row, &shape, bytes)).map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.put_cell(name, row, &shape, bytes))
     }
 
-    fn put_strings(&mut self, name: &str, start: u64, values: Vec<String>) -> PyResult<()> {
-        self.get()?
-            .put_strings(name, start, &values)
-            .map_err(|e| PyOSError::new_err(e.0))
+    fn put_strings(
+        &mut self,
+        py: Python<'_>,
+        name: &str,
+        start: u64,
+        values: Vec<String>,
+    ) -> PyResult<()> {
+        self.run(py, |w| w.put_strings(name, start, &values))
     }
 
     /// Define a keyword: kind 0 scalar, 1 string, 2 array, 3 string array,
@@ -2024,6 +2116,7 @@ impl MsWriter {
     #[allow(clippy::too_many_arguments)]
     fn put_keyword(
         &mut self,
+        py: Python<'_>,
         column: Option<String>,
         path: Vec<String>,
         kind: i32,
@@ -2039,16 +2132,17 @@ impl MsWriter {
         }
         .map_err(PyValueError::new_err)?;
         let parts: Vec<&str> = path.iter().map(String::as_str).collect();
-        self.get()?
-            .put_keyword(column.as_deref(), &parts, value)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.put_keyword(column.as_deref(), &parts, value))
     }
 
-    fn remove_keyword(&mut self, column: Option<String>, path: Vec<String>) -> PyResult<()> {
+    fn remove_keyword(
+        &mut self,
+        py: Python<'_>,
+        column: Option<String>,
+        path: Vec<String>,
+    ) -> PyResult<()> {
         let parts: Vec<&str> = path.iter().map(String::as_str).collect();
-        self.get()?
-            .remove_keyword(column.as_deref(), &parts)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.remove_keyword(column.as_deref(), &parts))
     }
 
     /// `addcols` of one column; `manager` 0 default binding, 1 a new
@@ -2087,13 +2181,11 @@ impl MsWriter {
             tile,
         )
         .map_err(PyValueError::new_err)?;
-        let w = self.get()?;
-        detach(py, || w.add_column(&spec)).map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.add_column(&spec))
     }
 
     fn flush(&mut self, py: Python<'_>) -> PyResult<()> {
-        let w = self.get()?;
-        detach(py, || w.flush()).map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.flush())
     }
 
     /// Whether flushes and the close fsync `table.lock` (default on; #467).
@@ -2105,7 +2197,7 @@ impl MsWriter {
     /// Flush and release the lock; the table is closed even on an error.
     fn close(&mut self, py: Python<'_>) -> PyResult<()> {
         match self.writer.take() {
-            Some(w) => detach(py, || w.close()).map_err(|e| PyOSError::new_err(e.0)),
+            Some(w) => Ok(detach_io(py, || w.close())?),
             None => Ok(()),
         }
     }
@@ -2114,15 +2206,16 @@ impl MsWriter {
     /// cell of `shape` (casacore order), strings in Fortran order.
     fn put_string_cells(
         &mut self,
+        py: Python<'_>,
         name: &str,
         start: u64,
         count: u64,
         shape: Vec<i64>,
         strings: Vec<String>,
     ) -> PyResult<()> {
-        self.get()?
-            .put_string_cells(name, start, count, &shape, &strings)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| {
+            w.put_string_cells(name, start, count, &shape, &strings)
+        })
     }
 
     /// `TiledDataStManAccessor::addHypercube` of the TiledDataStMan `name`:
@@ -2131,38 +2224,40 @@ impl MsWriter {
     /// (research/e6-table-writer-final.md).
     fn add_hypercube(
         &mut self,
+        py: Python<'_>,
         name: &str,
         shape: Vec<i64>,
         tile: Vec<i64>,
         values: Vec<RecordItem>,
     ) -> PyResult<()> {
         let rec = record_of(values)?;
-        self.get()?
-            .add_hypercube(name, &shape, &tile, rec)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.add_hypercube(name, &shape, &tile, rec))
     }
 
     /// `TiledDataStManAccessor::extendHypercube` of the TiledDataStMan
     /// `name` by `incr` on the last axis (`values` as in `add_hypercube`).
-    fn extend_hypercube(&mut self, name: &str, incr: u64, values: Vec<RecordItem>) -> PyResult<()> {
+    fn extend_hypercube(
+        &mut self,
+        py: Python<'_>,
+        name: &str,
+        incr: u64,
+        values: Vec<RecordItem>,
+    ) -> PyResult<()> {
         let rec = record_of(values)?;
-        self.get()?
-            .extend_hypercube(name, incr, rec)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.extend_hypercube(name, incr, rec))
     }
 
     /// Write one cell of a string-array column as `ArrayColumn::put` does
     /// (`putcell`; research/e6-table-writer-final.md).
     fn put_string_cell(
         &mut self,
+        py: Python<'_>,
         name: &str,
         row: u64,
         shape: Vec<i64>,
         strings: Vec<String>,
     ) -> PyResult<()> {
-        self.get()?
-            .put_string_cell(name, row, &shape, &strings)
-            .map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.put_string_cell(name, row, &shape, &strings))
     }
 
     /// The columns as (name, type code, is array), in table order.
@@ -2177,32 +2272,30 @@ impl MsWriter {
     }
 
     fn add_rows(&mut self, py: Python<'_>, n: u64) -> PyResult<()> {
-        let w = self.get()?;
-        detach(py, || w.add_rows(n)).map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.add_rows(n))
     }
 
     fn remove_rows(&mut self, py: Python<'_>, rows: Vec<u64>) -> PyResult<()> {
-        let w = self.get()?;
-        detach(py, || w.remove_rows(&rows)).map_err(|e| PyOSError::new_err(e.0))
+        self.run(py, |w| w.remove_rows(&rows))
     }
 
-    fn is_defined(&mut self, name: &str, row: u64) -> PyResult<bool> {
-        self.get()?
-            .is_defined(name, row)
-            .map_err(|e| PyOSError::new_err(e.0))
+    fn is_defined(&mut self, py: Python<'_>, name: &str, row: u64) -> PyResult<bool> {
+        self.run(py, |w| w.is_defined(name, row))
     }
 
     /// Mark the table changed (casacore's `rwKeywordSet`).
-    fn mark_changed(&mut self) -> PyResult<()> {
-        self.get()?
-            .mark_changed()
-            .map_err(|e| PyOSError::new_err(e.0))
+    fn mark_changed(&mut self, py: Python<'_>) -> PyResult<()> {
+        self.run(py, |w| w.mark_changed())
     }
 
-    fn put_info(&mut self, kind: &str, sub_kind: &str, readme: &str) -> PyResult<()> {
-        self.get()?
-            .put_info(kind, sub_kind, readme)
-            .map_err(|e| PyOSError::new_err(e.0))
+    fn put_info(
+        &mut self,
+        py: Python<'_>,
+        kind: &str,
+        sub_kind: &str,
+        readme: &str,
+    ) -> PyResult<()> {
+        self.run(py, |w| w.put_info(kind, sub_kind, readme))
     }
 
     /// Flush, then read cells: (0 undefined / 1 values / 2 strings, shape
@@ -2214,9 +2307,7 @@ impl MsWriter {
         start: u64,
         count: u64,
     ) -> PyResult<Vec<CellTuple<'py>>> {
-        let w = self.get()?;
-        let cells =
-            detach(py, || w.read_cells(name, start, count)).map_err(|e| PyOSError::new_err(e.0))?;
+        let cells = self.run(py, |w| w.read_cells(name, start, count))?;
         Ok(cells.into_iter().map(|c| cell_tuple(py, c)).collect())
     }
 }

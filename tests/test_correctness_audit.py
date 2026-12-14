@@ -8,7 +8,7 @@ import pytest
 import test_cal_delay
 import test_cal_gain
 import test_cal_pol
-from rang import cal_pol, core_grid, core_ms_write, core_writeback, fluxstd
+from rang import cal_pol, core_grid, core_ms, core_ms_write, core_writeback, fluxstd
 from rang.formats import flagversions
 from test_cal_gain import run, simulate
 from test_w2_commands import make_ms
@@ -190,6 +190,40 @@ def test_layout_refuses_data_description_ids_out_of_range(
         t.putcol(column, np.array([value], np.int32))
     with pytest.raises(core_writeback.UnsupportedLayout, match=words):
         core_writeback.layout(ms)
+
+
+# -- damaged tables (issue #379, audit row 20) -----------------------------------
+
+
+def _damaged_ms(tmp_path):
+    """A table whose WEIGHT storage manager header is damaged: the first
+    byte of table.f2i set to 0xF5 made the reader panic ("capacity
+    overflow"), found by flipping bytes of make_ms's files."""
+    ms = make_ms(tmp_path / "x.ms")
+    path = ms / "table.f2i"
+    data = bytearray(path.read_bytes())
+    data[0] = 0xF5
+    path.write_bytes(bytes(data))
+    return ms
+
+
+def test_a_panic_reading_a_damaged_table_is_an_os_error(tmp_path):
+    ms = _damaged_ms(tmp_path)
+    with core_ms.open_table(ms) as t:
+        with pytest.raises(OSError, match="damaged or truncated"):
+            t.getcol("WEIGHT", 0, 5)
+        assert t.getcol("TIME", 0, 5).shape == (5,)  # the reader stays usable
+
+
+def test_a_panic_in_the_writer_closes_the_table_and_releases_it(tmp_path):
+    ms = _damaged_ms(tmp_path)
+    t = core_ms_write.open_table(ms, readonly=False)
+    with pytest.raises(OSError, match="closed without writing more"):
+        t.getcol("WEIGHT", 0, 5)
+    with pytest.raises(ValueError, match="closed"):
+        t.getcol("TIME", 0, 5)
+    # The lock was released: the table opens for writing again at once.
+    core_ms_write.open_table(ms, readonly=False, lock_attempts=1, lock_wait=0).close()
 
 
 # -- flag versions --------------------------------------------------------------
