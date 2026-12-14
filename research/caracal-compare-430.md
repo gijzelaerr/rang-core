@@ -1,10 +1,12 @@
 # rang against CARACal as shipped, continuum: plan for the v0.7.0 comparison (#430)
 
-Issue #430, branch `claude/project-thread-ie2y4l`, 2026-12-12. **Status: plan, not frozen.
-Nothing here is measured, and no code was changed or job run to write it.** It turns
+Issue #430, branch `claude/project-thread-ie2y4l`, 2026-12-12. **Status: protocol with the owner decisions of 2026-12-14 (section 9); frozen except
+for the items section 9 leaves open (R3's block id, E2-N's location), which are filled in by
+dated amendments before any data they touch is staged. Nothing here is measured, and no
+code was changed or job run to write it.** It turns
 [cubical-oracle.md](cubical-oracle.md) section 9 and the owner decisions of 2026-12-09
-([roadmap.md](roadmap.md)) into rows, arms, measures, compute and steps. Once the owner
-decisions in section 8 are taken, sections 1-6 become the frozen proposal note that
+([roadmap.md](roadmap.md)) into rows, arms, measures, compute and steps. With the owner
+decisions of section 9, sections 1-6 are the frozen proposal note that
 `AGENTS.md` (Claims) asks for, committed before any comparison code or run.
 
 Sources read: issue #430; roadmap.md (v0.7.0, owner decisions 2026-12-09);
@@ -127,7 +129,7 @@ to miss**, and should be checked on R0 before the full-chain rows are spent.
 
 | # | Step | Host, cost (estimates unless marked) | Depends on |
 | --- | --- | --- | --- |
-| 1 | Owner decisions D1-D6 (section 8); this note frozen with them, committed before any code | none | – |
+| 1 | Owner decisions D1-D6 (section 8): **taken 2026-12-14** (section 9) | none | – |
 | 2 | Prerequisites on branches, cuts only: the flag copy tool (K FLAG → rang MS, by TIME, ANTENNA1/2, channel; hash check); the CARACal → rang translation for the defaults file (#353, or a hand translation committed as `caracal-defaults.rang.yaml` with a line-by-line map); one driver per arm (`k.sh` CARACal, `q.sh` the #65 sequence, `r.sh`), each writing receipts and `time.txt`; scorer wiring for the measures of section 4 | agent time; minutes of nash | 1 |
 | 3 | **Smoke** of all three arms on #65's smoke cut (300 s) through the full drivers, scores not read; settle the `run.yml.diff` | nash shared, about 2 h (CARACal smoke took 38 min at 42 GB) | 2 |
 | 4 | **R0**: K flag__2 on the base, then K, Q, R selfcal; K-Q floor; freeze R0 bounds; read R; tier-1 timing (three runs per arm) | nash; quality pass about 5 h (K 3.5 h at 132-155 GB, Q 45 min at 90 GB, R 35 min at 31 GB); tier 1 about 15 h exclusive | 3 |
@@ -176,3 +178,28 @@ v0.8.0 speed claim beyond tier 1 at R0 (it shares R0's runs).
   tier 1 on R0 and R1 only.
 - **D6. E2-N.** Confirm whether its MS still exists (glacier `D:\rang` or nash); if not,
   whether to refetch it or use another L-band development block.
+
+## 9. Owner decisions (2026-12-14)
+
+Verbatim: "Do what you think is best". Every recommendation of section 8 is adopted:
+
+- **D1.** R3 is a new public L-band block, never fetched or read, chosen from archive
+  metadata only (1934-638 or J0408-6545 as primary, 3C 286 or 3C 138, a gain calibrator
+  bracketing every target scan, 4-6 h, 60 or more antennas, 1,024 channels) and pre-registered
+  by a dated amendment (capture block id, scan list, SHA-256 of the scan table) before it is
+  staged. The fetch needs the owner's archive token; the coordinator asks for it.
+- **D2.** The gated rows adopt K's calibrator flags as well as K's target flags. rang's own
+  end-to-end run from raw (its own flags) is reported beside each full-chain row, and R-F
+  carries the flagging comparison.
+- **D3.** Each bound equals the K-Q difference measured on that row, with R0's re-measured
+  floor as the minimum. Read this way, the issue's "at least as tight as the K-Q agreement"
+  and cubical-oracle.md 9.4's "no bound tighter than" it are both met.
+- **D4.** `flag_spw` is emptied for UHF (R0, R1) in every arm, recorded as a deviation.
+- **D5.** Held-out channels (Q1) on every row; tier-1 timing on R0 and R1, tier 2 on R2
+  and R3 (reported as indicative). The cost claim rests on R0 and R1.
+- **D6.** Before R2, whoever is on nash or glacier checks whether E2-N's converted MS
+  (1735268787) still exists and records its path and hash. If it is gone, it is refetched
+  with the same scan selection (owner's token) before any other L-band block is considered.
+
+Next: step 2 of section 6 (the flag copy tool, the CARACal translation, the three arm drivers
+and the scorer wiring) on cuts, then step 3's smoke.
