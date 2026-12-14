@@ -129,6 +129,25 @@ CONFIGS = {
         },
         "static_mask_all_baselines": True,
     },
+    # dev-smoke-sky with its one selfcal round an Sd solve (issue #520):
+    # dev-smoke-sd's selfcal settings on the configuration whose target
+    # images hold the field, so the delay_and_offset solve has a model to
+    # converge on and reports a converged_fraction that a change to the
+    # solver's convergence moves. `average_time` off as in dev-smoke-sd.
+    "dev-smoke-sky-sd": {
+        "fixture": "dev-smoke",
+        "stages": ["flag", "calibrate", "apply", "image", "selfcal"],
+        "set": {
+            "image.size": [1536, 1536],
+            "image.scale": "6asec",
+            "image.average_channels": 1,
+            "image.channels_out": 2,
+            "selfcal.rounds": 1,
+            "selfcal.terms": [{"type": "Sd", "solint": 120}],
+            "selfcal.average_time": False,
+        },
+        "static_mask_all_baselines": True,
+    },
     "dev-cal": {
         "stages": ["calibrate"],
         "set": {"calibrate.model": {"source": "column", "column": "MODEL_DATA"}},
