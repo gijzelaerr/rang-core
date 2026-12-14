@@ -164,3 +164,24 @@ Reading: safe, but as built it buys little. The nash dump
 (`nash:~/rang-data/outputs/20261214-beam-grid-130/dump/`) gives the real fold share. If that is
 also low, the next lever is a tighter bound (for example the beam's largest value at each folded
 offset distance, not one maximum over all), not a looser budget.
+
+## Reading and decision: null, parked until after v0.7.0 (2026-12-14)
+
+The per-cycle bound on the real dump (nash, #130 comment 7708193004): the rule holds in every
+cycle at 1.5 and 1.25 (worst 8.6e-3 against 0.05), but only 3.6 % and 2.8 % of resyncs fold,
+and clean is 254.3 s with and without the flag. **Null on speed.**
+
+Why a tighter per-offset bound is not tried now. A pointwise bound must hold at the worst pixel,
+so it is still `Σ|x|` times the largest beam change among the folded offsets that pixel sees, and
+the folded offsets are by construction the far ones; sorting them by distance moves the constant
+little. Even an exact error oracle could not fold much: with the whole run folded, cycles 1 and 2
+measured 0.063 and 0.103, above the rule, so at most cycles 0 and 3 could fold whole. In the
+first real reading cycle 0 was about 18 s of 122 s resync, so the ceiling is roughly 10-15 % of
+resync, a few percent of clean, before the cost of holding both spectra. That does not justify
+more machinery before the release.
+
+What would change the picture: a resync scheme that is exact on the smaller grid (radler MR 224's
+1.5n residual update with an image-size PSF, which needs the model's support bounded), or the
+2n PSF pass at 1.5n for the PSF build (the issue's other half, 804 s of D's image stage), which
+this branch did not touch. Both are for after v0.7.0. The branch stays unmerged as the record;
+the option is off by default and byte-identical off.
