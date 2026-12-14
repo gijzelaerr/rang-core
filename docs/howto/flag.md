@@ -49,6 +49,29 @@ cut's first three steps alone flagged 53 % of cells, against 29 % for the full s
 ({gh}`research/solver-flags.md`).
 :::
 
+## Line-safe flagging (spectral line)
+
+```yaml
+flag:
+  line_safe:
+    protect: ['1419.8~1421.3MHz']   # default []: CASA-style channel ranges
+    growfreq: 50                    # default 50 (per cent)
+    galactic_hi: calibrators        # default none
+```
+
+- **`protect`:** the strategy may not add or remove a flag in these channels. After it, a row and
+  correlation with more than `growfreq` per cent of the other channels flagged is flagged across them,
+  as CASA `flagdata(mode='extend', growfreq=...)` does. Line surveys flag on the line-free channels and
+  extend; they never let SumThreshold judge channels with line emission.
+- **`galactic_hi: calibrators`:** before the strategy, every channel overlapping 1419.8-1421.3 MHz is
+  flagged on the calibrator fields (`fcal`, `bpcal`, `gcal`, `xcal`), so that the bandpass does not
+  absorb Galactic HI. The target keeps its channels.
+- **Record:** the stage's `summary.json` has `line_safe` with the cells restored and extended and the
+  Galactic HI cells added.
+- **Status:** off by default and unmeasured at full size (issue #196,
+  {gh}`research/l1-line-gate.md`). `known_rfi: meerkat_l` flags the HI band on every field, so do not
+  combine it with line work.
+
 ## Flags at the gain solve
 
 ```yaml
