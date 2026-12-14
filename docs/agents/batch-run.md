@@ -53,7 +53,10 @@ to there copies it and runs the rest. An image option then reruns image and
 selfcal only. The checkpoints are deleted when the entry is done
 (`--keep-ms` keeps them). `--no-share` runs every arm alone: use it when the
 root has no room for the extra copies, and with `--hash-ms` in a second root
-to check that sharing changes no byte:
+to check that sharing changes no byte. Do that on a dev fixture before the
+first shared run of a list with an option at flag, calibrate or apply (only
+cuts before image and selfcal were checked on real stages), and after rang
+changes what its reports record about their own paths or files:
 
 ```sh
 python tools/batch_run.py same <root A>/hashes.json <root B>/hashes.json

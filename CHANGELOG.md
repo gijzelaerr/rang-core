@@ -202,7 +202,8 @@ the release notes are the section of this file for that version.
   of a read-only MS is made writable, and its flag versions are deleted with it. `research/batch-set-nash.yaml`
   writes out the set proposed for the weekly run on nash (ESO 137-006 L band and UHF block 1752418159): **proposed,
   owner to confirm**, with three open points (the inputs are other tasks' working copies; the UHF chain does not fit a
-  week; bookings not measured). Not validated at full size; no batch run has been made.
+  week; bookings not measured). Not validated: full size, and a checkpoint before calibrate or apply on real stages (the
+  first list with an option there runs `--no-share` and `same` on a dev fixture first). No batch run has been made.
 - Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
   options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
   worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the

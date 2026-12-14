@@ -75,4 +75,10 @@ the copied `image-report.json` no longer had the digest image's summary recorded
   branch: see the hand-back. No oracle or archive gate was run (tools, tests and notes only).
 - Owner: confirm or change `research/batch-set-nash.yaml` (its three open points), and the
   cadence.
-- Not validated: full size, `--jobs 2` on real stages, Windows from a checkpoint.
+- Not validated: a checkpoint before calibrate or apply on real stages (the run cut before
+  image and selfcal only): the first list with an option at flag, calibrate or apply runs
+  `--no-share` and `same` on a dev fixture first. Also full size, `--jobs 2` on real stages,
+  Windows from a checkpoint.
+- The set file's image prefix is checked for the UHF entry only (this run's products are
+  `selfcal/ILTJ153010/final/image-MFS-image.fits`); the ESO entry's field directory follows
+  the same pattern and was not run.

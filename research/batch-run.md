@@ -164,8 +164,9 @@ search is unit-tested, the builds are the session's); arms side by side beyond `
 
 ## 8. Shared stages (2026-12-14, issue #510)
 
-The rule, written with the code and before the run on nash. Engineering: it merges on tests
-and on byte-identity on a cut.
+The rule, written with the code while the unshared root ran on nash and before any shared
+result was read; committed with the result (786a8e7f), so git does not show the order.
+Engineering: it merges on tests and on byte-identity on a cut.
 
 - **When two arms agree.** For each arm the runner takes `rang.core_config.stage_hash` of every
   stage of the arm's configuration: the hash rang itself uses to decide that a finished stage
@@ -229,8 +230,13 @@ every arm and checkpoint in its own shared hold of 10 slots and 32 GB, nice 19, 
   options act at image or later. An option at flag or calibrate shares nothing after its
   stage, and a list with only such options makes no checkpoint.
 
-**Not validated:** a full-size MS (the copies are then the cost: 289 GB per checkpoint for the
-UHF block); arms side by side (`--jobs 2`) waiting on one checkpoint outside the unit test; a
+**Not validated:** a checkpoint before calibrate or before apply on real stages: the run had
+cuts before image and before selfcal only, and the first try shows rang has reuse that
+depends on paths and digests, which the unit test's stand-in stage cannot predict. **The first
+list that holds an option at flag, calibrate or apply runs the `--no-share` root and `same` on
+a dev fixture before its shared run is trusted** (a changed byte in `defaults` would read as
+drift of `main`). Also not validated: a full-size MS (the copies are then the cost: 289 GB per
+checkpoint for the UHF block); arms side by side (`--jobs 2`) waiting on one checkpoint outside the unit test; a
 checkpoint refused for room, outside the unit test; Windows (the rewrite of paths is
 unit-tested there, the stages were not run from a checkpoint). The check is on one build:
 when rang changes what its reports record about their own paths or files, run the two roots

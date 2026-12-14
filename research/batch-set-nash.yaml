@@ -29,7 +29,8 @@ entries:
   # showcase configuration (arm B of research/selfcal-warm-start.md), as
   # regenerated for research/dev-img-eso.md (A1): 2 h 12 min to 2 h 47 min
   # per chain at 8 slots, 23 GB. The configuration has no image stage:
-  # selfcal makes the images.
+  # selfcal makes the images. The image prefix follows the pattern checked
+  # on the UHF fixture (selfcal/<field name>/final/image); not run here.
   - name: eso137-l
     ms: ~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms
     config: ~/rang-data/outputs/dev-img-eso-src/config-B.yaml
