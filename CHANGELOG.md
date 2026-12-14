@@ -24,9 +24,9 @@ the release notes are the section of this file for that version.
   interleaved runs): wall 66.6 -> 34.4 s without snapshots (DFT 41.9 -> 10.0 s) and 124.6 -> 92.9 s with 15
   snapshots (DFT 36.3 -> 4.8 s); peak RSS unchanged. The error does not grow with the chain length (16 to 1,024
   channels per seed: the same 5e-13 in the phase factor, set by the phase argument), so the 64 channels stand.
-  **The output-hash gate's lightcurve case changes on both platforms (3 of 11 items); its references are not
-  updated in this branch** and are for the coordinator to record or refuse
-  (`research/results/lc-phasor-482/README.md`, section 5).
+  **The output-hash gate's lightcurve case changes on both platforms (3 of 11 items: the two CSVs and
+  `lightcurve.json`); its references are recorded again** (owner, 2026-12-14; `--add` on glacier and nash after
+  the seven other cases matched, which are unchanged). `research/results/lc-phasor-482/README.md`, section 5.
 - GeMClean, non-finite inputs (issue #381): a selected row whose UVW is NaN or infinite is flagged (FLAG_ROW, its
   weights 0 and its uvw 0, so no NaN reaches the gridders' w range or lands in a uv cell), and an unflagged
   WEIGHT_SPECTRUM or WEIGHT value that is NaN or infinite weighs 0 (its cell flagged). Before, a NaN XX weight gave a

@@ -275,6 +275,23 @@ red on this case on both platforms until they are recorded
 (`python tools/output_hash_gate.py --update` per platform) or the default
 is set to `direct`.
 
+### 5.1 References recorded (2026-12-14, after the hand-back)
+
+The owner approved the recurrence as the default ("yes merge it", through
+the coordinator), so the references are recorded in this branch after all;
+the paragraphs above describe the state before. As issue #515 did, with
+`--add`: the lightcurve case of both platforms was taken out of
+`tests/data/output-hashes/a1-small.json` (`c7d3c690`), then
+`python tools/output_hash_gate.py --add` on glacier (`39e32860`) and on
+nash (the commit after it; a fresh build of the branch from a git bundle,
+`nash/record_reference.sh`). `--add` refuses unless every recorded case
+matches, so the seven other cases matched on both hosts and their hashes
+and provenance are untouched (`git diff c547a067 --
+tests/data/output-hashes/a1-small.json` shows the lightcurve entries only).
+The recorded hashes are those of the table above. The gate in compare mode
+then passes on glacier and on nash. GitHub's six runners
+(`output-hashes.yml`) and CI's `tests`: in the hand-back.
+
 ## 6. For the coordinator
 
 - Branch `lc-phasor-482`, pushed, not merged; CI status in the hand-back.
