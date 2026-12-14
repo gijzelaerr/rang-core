@@ -67,7 +67,7 @@ def test_pytest_paths_limit_pytest():
     assert not any(a.startswith("tests/") for a in full)
 
 
-VV = "rustc 1.93.1 (01f6ddf75 2026-02-11)\ncommit-hash: aaaa\nrelease: 1.93.1\n"
+VV = "rustc 1.100.1 (20ddd0171 2026-11-25)\ncommit-hash: aaaa\nrelease: 1.100.1\n"
 OTHER = "rustc 1.99.1 (x 2026-08-27)\ncommit-hash: bbbb\nrelease: 1.99.1\n"
 
 

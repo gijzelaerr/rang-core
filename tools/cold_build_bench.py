@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLCHAIN = "1.93"
+TOOLCHAIN = "1.100.1"
 PORT = "4232"  # not sccache's default 4226, so the user's own server is untouched
 
 

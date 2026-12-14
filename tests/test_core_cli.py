@@ -517,7 +517,9 @@ def test_check_has_the_nineteen_steps_of_check_all_in_order():
     table = check.steps()
     assert [s[0] for s in table] == EXPECTED_STEPS
     labels = {s[0]: s[5] for s in table}
-    assert labels["root-build"] == "cargo +1.93 build --offline --locked --release -q"
+    assert labels["root-build"] == (
+        f"cargo +{check.TOOLCHAIN} build --offline --locked --release -q"
+    )
     assert labels["core-test"] == "rust_test --manifest-path core/Cargo.toml"
     assert labels["core-test-gpu"] == (
         "rust_test --manifest-path core/Cargo.toml --features gpu"
@@ -655,7 +657,7 @@ def test_check_ext_stamp_follows_inputs_and_the_installed_extension(tmp_path):
     argv = ["py", "-m", "maturin", "develop"]
     inputs = check.ext_inputs(root, argv, env)
     if inputs is None:
-        pytest.skip("no rustc +1.93 on this host")
+        pytest.skip(f"no rustc +{check.TOOLCHAIN} on this host")
     assert inputs == check.ext_inputs(root, argv, env)
     # Files outside EXT_INPUTS do not count; sources, untracked files under
     # an input, the argument list and the build environment do.

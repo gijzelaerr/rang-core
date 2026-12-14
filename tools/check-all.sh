@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Usage: bash tools/check-all.sh [--rust | --python | --all]  (from any directory; uses Rust 1.93 and .venv)
+# Usage: bash tools/check-all.sh [--rust | --python | --all]  (from any directory; uses Rust 1.100.1 and .venv)
 # Full local checks from CONTRIBUTING.md, including the core crate. The steps
 # live in python/rang/check.py (`rang-core check`, research/p9-cli.md), which
 # runs them portably; on Windows run `.venv\Scripts\python -m rang.check`.

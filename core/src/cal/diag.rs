@@ -1491,8 +1491,8 @@ mod tests {
             assert!(err < 1e-5, "{kind:?}: {err}");
             // QuartiCal's referencing: antenna 0 has zero phase.
             for t in 0..s.ntime {
-                for h in 0..2 {
-                    assert!(sol.gains[t * s.nant][h].im.abs() < 1e-12);
+                for g in &sol.gains[t * s.nant] {
+                    assert!(g.im.abs() < 1e-12);
                 }
             }
         }

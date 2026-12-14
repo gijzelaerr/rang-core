@@ -514,12 +514,17 @@ def provenance(seconds: dict) -> dict:
 
 
 def _rustc() -> str:
-    """The toolchain the checks build with (rang.check's `+1.93`)."""
+    """The toolchain the checks build with (rang.check's TOOLCHAIN)."""
     try:
+        from rang.check import TOOLCHAIN
+
         return subprocess.run(
-            ["rustc", "+1.93", "--version"], capture_output=True, text=True, check=True
+            ["rustc", f"+{TOOLCHAIN}", "--version"],
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
+    except (ImportError, OSError, subprocess.CalledProcessError):
         return ""
 
 

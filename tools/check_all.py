@@ -27,7 +27,7 @@ itself with the worktree's own venv. In order (research/speedup-tools.md):
    hours while its own wrapper held 4 slots idle).
 3. **toolchain**: each target directory (`target`, `core/target`,
    `core/target/feature-gpu`, `core/py/target`) carries a stamp of
-   `rustc +1.93 -vV`; a directory whose stamp differs, or that has no stamp
+   `rustc +1.100.1 -vV`; a directory whose stamp differs, or that has no stamp
    and whose `.rustc_info.json` names only other compilers, is removed
    before the check. If the check still fails with E0514 (a crate compiled
    by an incompatible rustc), every target directory is removed and the
@@ -69,7 +69,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLCHAIN = "1.93"
+TOOLCHAIN = "1.100.1"
 TARGETS = ("target", "core/target", "core/target/feature-gpu", "core/py/target")
 STAMP = ".rang-rustc-vV"
 EXTRAS = (
