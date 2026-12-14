@@ -440,7 +440,9 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
             # Issue #515: the light curves of image's outputs, run here (the
             # command only reads the MS) and reported last, as CASES has it.
             started = time.perf_counter()
+            undo = _deliberate_four_ulps(ms)  # DELIBERATE (#515 validation; reverted)
             run_lightcurve(ms, threads)
+            undo()
             lightcurve_seconds = time.perf_counter() - started
         yield stage, seconds, stage_items(stage, ms, run_dir)
     # Issue #459: one Sd round on image's outputs at the same path (its
@@ -456,6 +458,35 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
     seconds = time.perf_counter() - started
     yield SD_CASE, seconds, stage_items(SD_CASE, ms, run_dir)
     yield LC_CASE, lightcurve_seconds, stage_items(LC_CASE, ms, run_dir)
+
+
+def _deliberate_four_ulps(ms: Path):
+    """DELIBERATE (issue #515 validation; reverted in the next commit): the
+    real part of the target's first unflagged XX CORRECTED_DATA value four
+    ulps up (one ulp is rounded away by CORRECTED_DATA - MODEL_DATA in single
+    precision: a tie to even, the residual is the same number) while the lightcurve case reads the MS; the returned call puts the row
+    back, so selfcal reads what image left."""
+    from rang import core_ms, core_ms_write
+
+    with core_ms.open_table(str(ms)) as t:
+        field, a1, a2 = (t.getcol(c) for c in ("FIELD_ID", "ANTENNA1", "ANTENNA2"))
+        row = int(np.flatnonzero((field == 3) & (a1 != a2))[0])
+        data = t.getcol("CORRECTED_DATA", row, 1)
+        flag = t.getcol("FLAG", row, 1)
+    chan = int(np.flatnonzero(~flag[0].any(axis=1))[0])
+    changed = data.copy()
+    v = changed[0, chan, 0]
+    up = np.float32(v.real)
+    for _ in range(4):
+        up = np.nextafter(up, np.float32(np.inf))
+    changed[0, chan, 0] = complex(up, v.imag)
+
+    def put(values):
+        with core_ms_write.open_table(str(ms), readonly=False) as t:
+            t.putcol("CORRECTED_DATA", values, row, 1)
+
+    put(changed)
+    return lambda: put(data)
 
 
 def hashes(work: Path, threads: int = THREADS, processes: int = 1):
