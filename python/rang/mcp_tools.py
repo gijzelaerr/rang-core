@@ -305,12 +305,39 @@ def _kernel32():
 _REPLACE_RETRY_S = 2.0
 
 
+def _is_file(path):
+    """Whether `path` is a file, for one that a writer replaces from
+    `<name>.tmp` (`core_pipeline._write_json`): state.json, a job file.
+
+    A plain `is_file()` says no during the replace on Windows, and before a
+    new run's first state.json lands on any system; `rang-core watch` then
+    called a live run a plain directory (issue #522). While the .tmp exists
+    the look is repeated for up to `_REPLACE_RETRY_S`; without one the answer
+    is immediate, after one more look in case the replace finished between
+    the two. A .tmp left by a writer that died before its first replace costs
+    the full wait on every call and then reads as no file."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    deadline = time.monotonic() + _REPLACE_RETRY_S
+    delay = 0.001
+    while True:
+        if path.is_file():
+            return True
+        if not tmp.exists():
+            return path.is_file()
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(delay)
+        delay = min(2 * delay, 0.05)
+
+
 def _read_json(path):
     path = Path(path)
     tmp = path.with_name(path.name + ".tmp")
     now = time.monotonic()
     sharing_deadline, replace_deadline = now + _SHARING_RETRY_S, now + _REPLACE_RETRY_S
     delay = 0.001
+    looked_again = False
     while True:
         try:
             return json.loads(_read_text(path))
@@ -318,12 +345,16 @@ def _read_json(path):
             if os.name != "nt" or time.monotonic() >= sharing_deadline:
                 raise
         except FileNotFoundError:
-            if (
-                os.name != "nt"
-                or time.monotonic() >= replace_deadline
-                or not tmp.exists()
-            ):
+            if os.name != "nt" or time.monotonic() >= replace_deadline:
                 raise
+            if not tmp.exists():
+                # No .tmp: the file is missing, or the replace finished
+                # between the read and this look. One more read tells.
+                if looked_again:
+                    raise
+                looked_again = True
+                continue
+        looked_again = False
         time.sleep(delay)
         delay = min(2 * delay, 0.05)
 
@@ -549,7 +580,7 @@ class Tools:
         path = self._run_dir(run_dir, ms)
         out = {"run_dir": str(path), "exists": path.is_dir(), "stages": {}}
         state_path = path / "state.json"
-        if state_path.is_file():
+        if _is_file(state_path):
             state = _read_json(state_path)
             out["ms"] = state.get("ms")
             out["created"] = state.get("created")

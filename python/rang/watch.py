@@ -220,7 +220,7 @@ def resolve(path):
     exists (`<ms>.rang-run`, the default of `rang-core run`), else `path`."""
     path = Path(path)
     beside = path.with_name(path.name + ".rang-run")
-    if (path / _TABLE_MARK).is_file() and (beside / "state.json").is_file():
+    if (path / _TABLE_MARK).is_file() and mcp_tools._is_file(beside / "state.json"):
         return beside
     return path
 
@@ -258,7 +258,8 @@ def snapshot(path, now=None):
             "gemclean_cycle": last_cycle_line(name),
         }
     state_path = path / "state.json"
-    if not state_path.is_file():
+    # Not a plain is_file(): the run replaces state.json while it is watched.
+    if not mcp_tools._is_file(state_path):
         return out
     receipts = path / "receipts"
     out.update(

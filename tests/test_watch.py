@@ -11,6 +11,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from rang import watch
 
 
@@ -199,6 +200,123 @@ def test_run_directory_name_is_the_pipeline_s(tmp_path):
     run.mkdir()
     _state(run)
     assert watch.resolve(ms).resolve() == run
+
+
+def _mid_replace(tmp_path):
+    """A run directory as a watcher can find it during `_write_json`'s
+    replace on Windows, and before a new run's first state.json on any
+    system: state.json.tmp written, state.json not there (issue #522)."""
+    _state(tmp_path)
+    state, tmp = tmp_path / "state.json", tmp_path / "state.json.tmp"
+    os.replace(state, tmp)
+    return state, tmp
+
+
+def _sleeps(monkeypatch, then=None):
+    """Record `mcp_tools`' retry sleeps instead of sleeping; `then` runs in
+    each, as the writer's next step."""
+    from rang import mcp_tools
+
+    calls = []
+
+    def sleep(seconds):
+        calls.append(seconds)
+        if then:
+            then()
+
+    monkeypatch.setattr(mcp_tools.time, "sleep", sleep)
+    return calls
+
+
+def test_writer_paused_in_its_replace_is_still_a_run(tmp_path, monkeypatch):
+    """Issue #522: the writer stands between writing state.json.tmp and the
+    replace's end. The reader waits for it instead of reporting a plain
+    directory, and the writer's next step gives the run."""
+    state, tmp = _mid_replace(tmp_path)
+
+    def finish():
+        if tmp.exists():
+            os.replace(tmp, state)
+
+    sleeps = _sleeps(monkeypatch, then=finish)
+    snap = watch.snapshot(tmp_path)
+    assert snap["kind"] == "run" and "error" not in snap
+    assert [s["stage"] for s in snap["stages"]] == ["flag"]
+    assert len(sleeps) == 1
+
+
+def test_replace_that_ends_between_the_reader_s_two_looks(tmp_path, monkeypatch):
+    """state.json missing, then the replace ends before the reader looks for
+    state.json.tmp: neither name was seen, and it is a run all the same."""
+    from pathlib import Path
+
+    state, tmp = _mid_replace(tmp_path)
+    exists = Path.exists
+
+    def patched(self, **kwargs):
+        if self == tmp and exists(self):
+            os.replace(tmp, state)
+        return exists(self, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", patched)
+    sleeps = _sleeps(monkeypatch)
+    assert watch.snapshot(tmp_path)["kind"] == "run"
+    assert sleeps == []
+
+
+def test_ms_whose_run_is_mid_replace_resolves_to_the_run(tmp_path, monkeypatch):
+    ms, run = tmp_path / "x.ms", tmp_path / "x.ms.rang-run"
+    ms.mkdir()
+    (ms / "table.dat").write_bytes(b"")
+    run.mkdir()
+    state, tmp = _mid_replace(run)
+    _sleeps(monkeypatch, then=lambda: tmp.exists() and os.replace(tmp, state))
+    assert watch.resolve(ms) == run
+
+
+def test_plain_directory_is_not_waited_for(tmp_path, monkeypatch):
+    """No state.json.tmp: a directory at once. A .tmp nobody finishes (its
+    writer died before the first replace): a directory after the short
+    wait, and the reader has touched nothing."""
+    from rang import mcp_tools
+
+    (tmp_path / "a.log").write_text("x\n", encoding="utf-8")
+    sleeps = _sleeps(monkeypatch)
+    assert watch.snapshot(tmp_path)["kind"] == "directory"
+    assert sleeps == []
+    (tmp_path / "state.json.tmp").write_text("{}", encoding="utf-8")
+    before = _listing(tmp_path)
+    monkeypatch.undo()
+    monkeypatch.setattr(mcp_tools, "_REPLACE_RETRY_S", 0.2)
+    t0 = time.monotonic()
+    assert watch.snapshot(tmp_path)["kind"] == "directory"
+    assert 0.2 <= time.monotonic() - t0 < 5.0
+    assert _listing(tmp_path) == before
+
+
+def test_read_json_when_the_replace_ends_before_the_look_for_tmp(tmp_path, monkeypatch):
+    """`_read_json` on Windows: the read finds no file, the replace ends, the
+    look for the .tmp finds none either. One more read, without a wait."""
+    from rang import mcp_tools
+
+    path = tmp_path / "state.json"
+    path.write_text('{"i": 1}', encoding="utf-8")
+    read, calls = mcp_tools._read_text, []
+
+    def read_text(p):
+        calls.append(p)
+        if len(calls) == 1:
+            raise FileNotFoundError(str(p))
+        return read(p)
+
+    monkeypatch.setattr(mcp_tools, "_read_text", read_text)
+    sleeps = _sleeps(monkeypatch)
+    if os.name == "nt":
+        assert mcp_tools._read_json(path) == {"i": 1}
+        assert len(calls) == 2 and sleeps == []
+    else:  # replace is atomic there: a missing file is missing
+        with pytest.raises(FileNotFoundError):
+            mcp_tools._read_json(path)
 
 
 def test_reader_against_the_run_s_writer(tmp_path):
