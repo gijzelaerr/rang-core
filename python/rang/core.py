@@ -544,7 +544,10 @@ ENVIRONMENT = (
     ),
 )
 # `RANG_` names in the sources that are not environment variables.
-NOT_ENVIRONMENT = {"RANG_E3": "a Measurement Set keyword written by a Rust test"}
+NOT_ENVIRONMENT = {
+    "RANG_E3": "a Measurement Set keyword written by a Rust test",
+    "RANG_MODEL_SUBTRACTED": "a column keyword of `rang-core line subtract`",
+}
 
 
 def environment_variables(kinds=RECORDED_KINDS):

@@ -1063,6 +1063,7 @@ TOP_LEVEL = {
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
     "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
+    "line": "VERB MS ...: spectral-line steps (rang-core line -h)",
     "lightcurve": "MS --position RA,DEC --out DIR: residual snapshot light curves",
     "research": "STAGE VERB ARGS...: the research chains (rang-core research -h)",
     "check": "[--rust | --python | --all]: the full local checks, portable",
@@ -1893,6 +1894,10 @@ def dispatch(argv=None):
         return _flagdata_command(argv[1:])
     if argv[0] == "mask":
         return _mask_command(argv[1:])
+    if argv[0] == "line":
+        from . import line
+
+        return line.main(argv[1:])
     if argv[0] == "lightcurve":
         return _lightcurve_command(argv[1:], options, pinned)
     if argv[0] == "mcp":
