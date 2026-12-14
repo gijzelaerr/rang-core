@@ -116,7 +116,8 @@ the release notes are the section of this file for that version.
   from `/proc` with the main thread apart from the rayon workers; peak and start/end resident set, page faults; bytes
   read and written (`/proc/self/io`). `spy` also records the stage with py-spy (`--native --threads`) when it is
   installed. Unset, nothing is written and every output is as before. The stages' own phase timers stay in their
-  summaries. Rust-side spans (read, decode, kernel, write) are not part of this change.
+  summaries. On Windows the profile holds wall, CPU and peak working set (no thread split, faults or I/O bytes); the
+  module imports nothing POSIX-only. Rust-side spans (read, decode, kernel, write) are not part of this change.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a

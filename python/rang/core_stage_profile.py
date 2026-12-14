@@ -35,18 +35,25 @@ and the JSON says so. py-spy sees the Python threads and the native frames
 under them, not the rayon workers (their time is in `threads`). It needs
 permission to read this process (`ptrace_scope` 0, or root).
 
+On Windows (no `resource` module, no `/proc`): CPU of the process from
+`os.times`, its peak working set, no thread split, faults, children's peak or
+I/O bytes (those fields are null), and children's CPU only as far as
+`os.times` reports it. The module imports nothing POSIX-only at load, so
+every command runs on Windows with `RANG_PROFILE` unset.
+
 Profiling changes no result: the files are written after the stage returns.
 """
 
 import json
 import os
-import resource
 import shutil
 import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+from . import rusage
 
 VARIABLE = "RANG_PROFILE"
 MODES = ("1", "spy")
@@ -112,6 +119,41 @@ def _rss_bytes():
     return pages * os.sysconf("SC_PAGE_SIZE")
 
 
+class _Usage:
+    """The `getrusage` fields a profile reads; on Windows, where there is
+    no `resource` module (X1), CPU from `os.times` and the peak working set
+    from `rusage.peak_rss_bytes`, children's CPU from `os.times` (zero there
+    unless a child was waited for by `os.wait`), faults and the children's
+    peak unknown (None)."""
+
+    def __init__(self, utime, stime, maxrss_bytes, minflt, majflt):
+        self.ru_utime = utime
+        self.ru_stime = stime
+        self.maxrss_bytes = maxrss_bytes
+        self.ru_minflt = minflt
+        self.ru_majflt = majflt
+
+
+def _usage(children=False):
+    if sys.platform == "win32":
+        times = os.times()
+        if children:
+            return _Usage(times.children_user, times.children_system, None, None, None)
+        return _Usage(times.user, times.system, rusage.peak_rss_bytes(), None, None)
+    import resource  # POSIX only (X1, python/rang/rusage.py)
+
+    u = resource.getrusage(
+        resource.RUSAGE_CHILDREN if children else resource.RUSAGE_SELF
+    )
+    return _Usage(
+        u.ru_utime, u.ru_stime, _maxrss_bytes(u.ru_maxrss), u.ru_minflt, u.ru_majflt
+    )
+
+
+def _minus(a, b):
+    return None if a is None or b is None else a - b
+
+
 def _maxrss_bytes(kb):
     # ru_maxrss is in kilobytes on Linux, bytes on macOS.
     return int(kb) if sys.platform == "darwin" else int(kb) * 1024
@@ -133,8 +175,8 @@ class StageProfile:
     def __enter__(self):
         self.dir.mkdir(parents=True, exist_ok=True)
         self._t0 = time.perf_counter()
-        self._self0 = resource.getrusage(resource.RUSAGE_SELF)
-        self._child0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        self._self0 = _usage()
+        self._child0 = _usage(children=True)
         self._threads0 = _threads()
         self._io0 = _io()
         self._rss0 = _rss_bytes()
@@ -173,12 +215,19 @@ class StageProfile:
         if self._spy is None:
             return
         try:
-            self._spy.send_signal(signal.SIGINT)
+            if sys.platform == "win32":
+                self._spy.terminate()  # no SIGINT to a child on Windows
+            else:
+                self._spy.send_signal(signal.SIGINT)
             _, err = self._spy.communicate(timeout=120)
         except subprocess.TimeoutExpired:
             self._spy.kill()
             _, err = self._spy.communicate()
-        if self._spy.returncode not in (0, -signal.SIGINT):
+        if self._spy.returncode not in (
+            0,
+            1 if sys.platform == "win32" else 0,
+            -signal.SIGINT,
+        ):
             text = (err or b"").decode(errors="replace").strip().splitlines()
             self._spy_note = f"py-spy exited {self._spy.returncode}: " + (
                 text[-1] if text else "no message"
@@ -187,8 +236,8 @@ class StageProfile:
     def __exit__(self, exc_type, exc, tb):
         wall = time.perf_counter() - self._t0
         self._stop_spy()
-        self_1 = resource.getrusage(resource.RUSAGE_SELF)
-        child1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        self_1 = _usage()
+        child1 = _usage(children=True)
         threads1 = _threads()
         io1 = _io()
 
@@ -233,13 +282,15 @@ class StageProfile:
                 )[:16],
             },
             "memory": {
-                "peak_rss_bytes": _maxrss_bytes(self_1.ru_maxrss),
-                "children_peak_rss_bytes": _maxrss_bytes(child1.ru_maxrss),
+                "peak_rss_bytes": self_1.maxrss_bytes,
+                "children_peak_rss_bytes": child1.maxrss_bytes,
                 "rss_start_bytes": self._rss0,
                 "rss_end_bytes": _rss_bytes(),
-                "minor_faults": self_1.ru_minflt - self._self0.ru_minflt,
-                "major_faults": self_1.ru_majflt - self._self0.ru_majflt,
-                "children_major_faults": child1.ru_majflt - self._child0.ru_majflt,
+                "minor_faults": _minus(self_1.ru_minflt, self._self0.ru_minflt),
+                "major_faults": _minus(self_1.ru_majflt, self._self0.ru_majflt),
+                "children_major_faults": _minus(
+                    child1.ru_majflt, self._child0.ru_majflt
+                ),
             },
             "io": {k: io1[k] - self._io0.get(k, 0) for k in sorted(io1)} or None,
         }
