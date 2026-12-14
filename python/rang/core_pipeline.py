@@ -68,6 +68,7 @@ call), `apply` and the models row chunks. A limit below the smallest chunk is
 refused by `preflight` (`memory_problems`) before anything is written.
 """
 
+import contextlib
 import datetime as _dt
 import hashlib
 import json
@@ -94,6 +95,7 @@ from . import (
     core_flag,
     core_model,
     core_ms,
+    core_stage_profile,
     core_tasks,
     core_writeback,
     learned,
@@ -4461,6 +4463,10 @@ def execute(
     it, unless `keep_stale_code` (issue #272)."""
     ms = Path(ms).resolve()
     stages = [s for s in core_config.STAGES if s in stages]
+    try:
+        profiling = core_stage_profile.mode()  # issue #443
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
     force = set(core_config.STAGES if "all" in force else force)
     store = is_store(ms)
     if store:
@@ -4596,10 +4602,18 @@ def execute(
                 "log": log,
             }
             flag_writes = core_writeback.flag_writes()
+            profiler = (
+                core_stage_profile.StageProfile(run.path, stage, profiling)
+                if profiling
+                else contextlib.nullcontext()
+            )
             try:
-                _learned_hook(ctx, stage)
-                summary = functions[stage](ctx)
+                with profiler:
+                    _learned_hook(ctx, stage)
+                    summary = functions[stage](ctx)
             except Exception as exc:
+                if profiling:
+                    attempt["profile"] = f"profile/{stage}.json"
                 attempt.update(
                     status="failed",
                     finished=_iso(),
@@ -4624,6 +4638,8 @@ def execute(
                     # Issue #58: the re-solve lost solutions.
                     raise StageFailed(f"{stage}: {exc}") from exc
                 raise
+            if profiling:
+                attempt["profile"] = f"profile/{stage}.json"
             attempt.update(
                 status="done",
                 finished=_iso(),

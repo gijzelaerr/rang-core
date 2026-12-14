@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `RANG_PROFILE` (issue #443): `1` makes `rang-core run` and the stage commands write `profile/<stage>.json` in the
+  run directory for each stage they execute, named in the stage's entry of `state.json`: wall; user and system CPU
+  of the process and of the children it waited for (gemclean, the concurrent calibrate section); CPU per thread
+  from `/proc` with the main thread apart from the rayon workers; peak and start/end resident set, page faults; bytes
+  read and written (`/proc/self/io`). `spy` also records the stage with py-spy (`--native --threads`) when it is
+  installed. Unset, nothing is written and every output is as before. The stages' own phase timers stay in their
+  summaries. Rust-side spans (read, decode, kernel, write) are not part of this change.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
