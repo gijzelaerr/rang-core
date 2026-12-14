@@ -160,5 +160,9 @@ def write(cube, out, ms=None):
         "summary": summary,
         "channels": qa,
     }
-    Path(out).write_text(json.dumps(record, indent=1, allow_nan=True) + "\n")
+    Path(out).write_text(
+        json.dumps(record, indent=1, allow_nan=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     return record
