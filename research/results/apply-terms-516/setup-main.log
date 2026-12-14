@@ -1,0 +1,10 @@
+43G	/home/gijs/rang-data/outputs/20261214-apply-terms-516/in/dev-cal
+20K	/home/gijs/rang-data/outputs/20261214-apply-terms-516/in/cfg
+SRC main e6ee1ab9c297301434ddd79d2ae7c9f0a7cc3fae
+heavy_lock: head of the queue, on lent CPU
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Build/cache/uv/archive-v0/TeoMukqEdRLKOzAK/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.10 support
+    Finished `release` profile [optimized] target(s) in 6m 49s
+📦 Built wheel for abi3 Python ≥ 3.10 to /home/gijs/rang-data/outputs/20261214-apply-terms-516/wheel-main/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl
+BUILD main 411.9 s

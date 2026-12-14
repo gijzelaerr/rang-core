@@ -7,8 +7,13 @@ there): with compact tables (#476) the whole-band chunk time goes to the
 channel loop, which matched each term's kind per channel. An engineering
 change that must not alter results: bit-identity, cut timings, no claim.
 
-Status: implemented; decision rule written before any timing run of the
-branch (this section and the next). Results below.
+Status: measured. **Kernel 32-62 % faster on all four shapes of #476's
+bench, nash and glacier (Faster by the frozen rule; whole band K B G T Df
+1.484 -> 1.007 s, G T 0.724 -> 0.313 s on nash); dev-cal calibrate outputs
+identical (`0 differences`; tables, FLAG, every column equal in six runs),
+its CPU 1,670 -> 1,617 s (-3.2 %), its wall Null by the rule on a loaded
+host. Cut timings, shared.** The decision rule was committed (6fd94464)
+before any timing run.
 
 ## The change
 
@@ -168,3 +173,72 @@ there is main's) against this worktree's (built by its quick check at
   band, read 0.351 against 0.159 s). Fixed and rerun in full; the table is
   the rerun.
 
+### dev-cal calibrate: identity holds; wall Null by the rule, CPU -3.2 %
+
+Arms as for the kernel on nash (`venv-main` e6ee1ab9, `venv-branch`
+6fd94464). `drive.sh`, 2026-12-14 16:16 to 19:28 (nash's clock): 3 + 3
+`rang-core calibrate` runs interleaved main, branch, branch, main, main,
+branch, shared 10 slots / 24 GB, nice 19, ionice -c3,
+`RAYON_NUM_THREADS=8`, then `dev_bench dev-cal` main, main, branch. The
+host was busy: other sessions' jobs booked 37 to 43 of 44 slots and up to
+316 of 320 GB, and the 1-minute load before the runs was 3.3 to 15.7
+(`times.tsv`; its wall column includes the lock wait, up to 840 s). Every
+exit code 0.
+
+**Identity: holds.**
+
+- `dev_bench dev-cal`: main-2 against main-1 `0 differences`, branch-1
+  against main-1 `0 differences` (`bench/*.out`).
+- In all six timing runs: the calibrate tables (`tables.sha`), FLAG
+  (`flag.sha`), the MS's file list (`ms.files`) and every column of the
+  main table (`ms.sha`, 24 columns; CORRECTED_DATA 0939e8b0..., as
+  asec-521's) equal. The `ms.sha` files differ as files only by the
+  `heavy_lock: waiting ...` lines the hashing job's lock wrote into them
+  (stderr went to the same file); without those lines all six are equal.
+
+**Timing** (`/usr/bin/time -v`, `time/*/time.txt`):
+
+| run | elapsed | user + sys | peak RSS |
+| --- | ---: | ---: | ---: |
+| main-1 | 401.5 s | 1,671.8 s | 3.54 GB |
+| branch-1 | 423.1 s | 1,608.0 s | 3.53 GB |
+| branch-2 | 410.4 s | 1,613.6 s | 3.49 GB |
+| main-2 | 648.0 s | 1,665.8 s | 3.49 GB |
+| main-3 | 536.0 s | 1,673.7 s | 3.49 GB |
+| branch-3 | 416.2 s | 1,627.9 s | 3.49 GB |
+
+- **Wall: Null by the frozen rule.** Mean main 528.5 s (401.5-648.0),
+  branch 416.6 s (410.4-423.1): 21 % lower, but the ranges overlap (main-1
+  is below every branch run). main-2 and main-3 ran at loads of 15.7 and
+  7.6 beside other sessions' jobs; the elapsed time here measures the
+  host more than the code. Not claimed.
+- **CPU, reported, not deciding: -3.2 %.** user + sys mean 1,670.4 s
+  (1,665.8-1,673.7) against 1,616.5 s (1,608.0-1,627.9), ranges 38 s
+  apart; `dev_bench`'s CPU agrees (1,665.5 and 1,652.2 s main, 1,623.8 s
+  branch). About 54 CPU-seconds of the stage's pre-applies and Asec apply
+  went; on 8 threads that is at most about 7 s of wall, below what this
+  host resolved today (asec-521's quiet-host runs scattered 6 s).
+- `dev_bench`'s walls (430.3, 393.5 s main; 455.7 s branch) carry I/O
+  waits of 53.6, 22.4 and 74.9 s and its own I/O notes: not a timing.
+
+## Conclusion
+
+- The kernel is 32 to 62 % faster on #476's shapes, on both hosts, with
+  equal outputs; the per-row whole-band chunk of K B G T Df now costs
+  about two thirds of main's and G T under half.
+- On dev-cal's calibrate stage the apply kernel is a small part: CPU -3.2 %
+  (ranges apart), wall not resolved on a loaded host (Null by the rule).
+- Outputs byte-identical on dev-cal; in the unit tests every value bit
+  for bit except the sign and payload of NaN results under non-finite
+  inputs (tolerance above).
+
+## For the coordinator
+
+- Branch `apply-terms-516`, quick check PASS at 4cac2636 (gates PASS,
+  references unchanged); the full local check (oracles) was not run by
+  this session. CI as in the hand-back.
+- A quieter dev-cal wall timing (or the next batch run) could resolve the
+  stage's few seconds; not needed for an engineering merge.
+- Nash run root removed (`~/rang-data/outputs/20261214-apply-terms-516`);
+  compact results here. The first micro invocation booked 16 GB, the rest
+  6 GB (`nash.sh` edited during the run; the kernel bench needs about 3).

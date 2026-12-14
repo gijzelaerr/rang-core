@@ -1,0 +1,9 @@
+SRC branch 6fd944641b6edb02f8a79b1d424f58437796a14f
+heavy_lock: waiting for shared jobs to fit
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /home/gijs/Build/cache/uv/archive-v0/TeoMukqEdRLKOzAK/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.10 support
+    Finished `release` profile [optimized] target(s) in 6m 47s
+📦 Built wheel for abi3 Python ≥ 3.10 to /home/gijs/rang-data/outputs/20261214-apply-terms-516/wheel-branch/rang_core-0.6.0-cp310-abi3-manylinux_2_35_x86_64.whl
+BUILD branch 570.6 s
+/home/gijs/rang-data/outputs/20261214-apply-terms-516/cfg/dev-cal.yaml

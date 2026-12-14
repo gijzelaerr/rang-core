@@ -1,0 +1,10 @@
+exclusive: free
+shared: 31/44 slots, 116/320 GB
+  1 slots 4 GB pid 1228366 (using ~0.3 cores, 1.1/4 GB resident, sustained ~0.6 cores (5-min ~0.5), lends 0): nice -n 19 ionice -c3 /usr/bin/time -v -o logs/fetch.time python3 /home/gijs/Github/rang/research/results/e2-acceptance-scripts/e2_diskguard
+  4 slots 24 GB pid 1329323 (using ~0.1 cores IDLE, 0.4/24 GB resident, backfilled, sustained ~1.0 cores over 1 of 10 min): nice -n 19 ionice -c3 /usr/bin/time -v -o /home/gijs/rang-data/outputs/20261214-l1-oracle/logs/l7-casa.time /home/gijs/rang-data/outputs/202
+  10 slots 24 GB pid 1324259 (using ~0.3 cores IDLE, 1.5/24 GB resident, sustained ~0.6 cores over 5 of 10 min): nice -n 19 ionice -c3 env TREERSS_DIR=/home/gijs/rang-data/outputs/20261214-malloc-523/bench/dev-cal/branch-1.rss /home/gijs/rang-data/outpu
+  16 slots 64 GB pid 1320255 (using ~1.1 cores, 3.7/64 GB resident, sustained ~16.0 cores (5-min ~11.3), lends 1): /home/gijs/Worktrees/rang/caracal-compare-430/research/results/caracal-compare-430/timed.sh X0 R /home/gijs/rang-data/outputs/20261214-carac
+queue 1: 01797262339693728966-linux-1326710 (16 slots 64 GB, waited 7 min; later tickets may backfill until 15 min; waits for shared jobs to fit)
+queue 2: 01797262415676463558-linux-1327420 (10 slots 24 GB, waited 6 min; may start: backfilling past head 01797262339693728966-linux-1326710.json (waited 7 of 15 min))
+lending: 1 booked slots lendable by measurement; overbooked 0 of cap 11 (RANG_HEAVY_LEND_MAX); a borrower fits up to 0 slots (cores 14, host -15, cap 24)
+booked 31 slots, using ~1.8 cores, 6.7 GB resident
