@@ -3,8 +3,8 @@
  "R0": {
   "kind": "selfcal",
   "band": "UHF",
-  "source_ms": "/home/gijs/rang-data/outputs/20261209-cubical/base.ms",
-  "source_check": "base.verified.json of cubical-oracle (SHA-256 of DATA, FLAG, WEIGHT_SPECTRUM against #65's base-manifest.json)",
+  "source_ms": "/home/gijs/rang-data/outputs/20261205-selfcal-caracal-65/base.ms",
+  "source_check": "#65's base.ms (cubical-oracle's copy in 20261209-cubical/ was removed); verify_base.py against its base.ms.manifest.json, as the smoke's base.verified.json (2026-12-14)",
   "fields": {
    "target": [
     "ILTJ153010"
@@ -84,6 +84,103 @@
    "selfcal.cal_cubical.dist_max_chunks": [
     1,
     "as cal_timeslots_chunk"
+   ]
+  }
+ },
+ "S0": {
+  "kind": "selfcal",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/outputs/20261214-caracal-compare-S0/smoke-base.ms",
+  "source_check": "step 3 smoke only, scores not read: prep.py smoke of #65's base.ms (base.verified.json against base.ms.manifest.json), first 300 s",
+  "fields": {
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "rang_field_id": 3,
+  "img_npix": 1024,
+  "deviations": {
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "the split-shaped cut has only the target (native-oracles.md 8)"
+   ],
+   "obsconf.fcal": [
+    [
+     "ILTJ153010"
+    ],
+    "obsconf refuses an MS without calibrator roles; only target workers run (native-oracles.md 8)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "transform.enable": [
+    false,
+    "R0 starts from the 1GC-corrected cut"
+   ],
+   "prep.enable": [
+    false,
+    "as transform"
+   ],
+   "flag.enable": [
+    false,
+    "as transform"
+   ],
+   "crosscal.enable": [
+    false,
+    "as transform"
+   ],
+   "inspect.enable": [
+    false,
+    "as transform"
+   ],
+   "transform__2.enable": [
+    false,
+    "the cut is already the split target (label corr)"
+   ],
+   "prep__2.enable": [
+    false,
+    "#65's cut keeps its WEIGHT_SPECTRUM (#65 deviation 3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "selfcal.img_cell": [
+    6.0,
+    "smoke: as native-oracles.md 8"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    48,
+    "smoke: a multiple of 16 (native-oracles.md 8)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ],
+   "selfcal.img_npix": [
+    1024,
+    "smoke: #65's smoke size (native-oracles.md 8)"
+   ],
+   "selfcal.calibrate.gsols_timeslots": [
+    [
+     16
+    ],
+    "smoke: 37 integrations (native-oracles.md 8)"
    ]
   }
  },

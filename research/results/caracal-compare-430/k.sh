@@ -10,8 +10,8 @@
 #   C  transform__2 .. flag__2    then target-flagged.ms := the flagged target (Q and R
 #                                  start from it) and B channels flagged in K's own copy
 #   D  selfcal
-# R0 runs C's flag__2 and D on the split-shaped #65 cut (FIXMS: the shaping script of
-# native-oracles.md 8, kept on nash, run on the copy before phase C).
+# R0 and S0 run C's flag__2 and D on the split-shaped #65 cut (fixms.sh: the shaping
+# of native-oracles.md 8, run on the copy before phase C).
 set -euo pipefail
 source "$(dirname "$(realpath "$0")")/common.sh"
 r=$1; root=$(realpath -m "$2"); run=$root/K; out=$run/out; steps=$out/steps.tsv
@@ -34,7 +34,7 @@ if [ "$kind" = full ]; then
   step phase-C cc -sw transform__2 -ew flag__2
 else
   [ -d "$corr" ] || step stage cp -a "$src" "$corr"
-  step shape "${FIXMS:?FIXMS: native-oracles.md 8 shaping script}" "$corr" "$target"
+  step shape "$H/fixms.sh" "$corr" "$target" "$id"
   step phase-C cc -sw flag__2 -ew flag__2
 fi
 [ -d "$run/target-flagged.ms" ] || step snapshot cp -a "$corr" "$run/target-flagged.ms"

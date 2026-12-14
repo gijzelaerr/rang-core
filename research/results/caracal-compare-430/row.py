@@ -3,6 +3,7 @@
 
     python row.py ROW KEY            # e.g. R1 kind, R1 fields.target, R1 dev.selfcal.img_cell
     python row.py ROW chan_avg       # transform__2.split_field.chan_avg, else 1
+    python row.py ROW solint         # selfcal.calibrate.gsols_timeslots[0], else 120 (shipped)
 
 Lists print comma-joined. `dev.KEY` reads a deviation's value; a missing one prints
 the empty string.
@@ -19,6 +20,8 @@ def get(row, key):
     r = rows[row]
     if key == "chan_avg":
         return r["deviations"].get("transform__2.split_field.chan_avg", [1])[0]
+    if key == "solint":
+        return r["deviations"].get("selfcal.calibrate.gsols_timeslots", [[120]])[0][0]
     if key.startswith("dev."):
         return r["deviations"].get(key[4:], [""])[0]
     node = r

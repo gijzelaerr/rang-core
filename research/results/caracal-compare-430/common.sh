@@ -13,6 +13,7 @@ CASA=${CASA:-$OI/rang-o-casa_6.7.6.14.sif}
 FMT=${FMT:-$OI/rang-formats-oracle_20261030.sif}
 TIME_BIN=${TIME_BIN:-/usr/bin/time}
 PY=${PY:-$HOME/rang-data/oracles/rang-nash/venv-baseline/bin/python}
+BPY=${BPY:-$PY}   # post.sh: PyBDSF 1.14.1 fails under numpy 2.5; a venv as flux-gap-65/build.sh makes
 RANG_VENV=${RANG_VENV:-}   # r.sh: the venv with the rang wheel under test (BUILD_COMMIT inside)
 export OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 MKL_NUM_THREADS=16 NUMBA_NUM_THREADS=16 RAYON_NUM_THREADS=16
 row() { "$PY" "$H/row.py" "$@"; }
@@ -32,4 +33,4 @@ casa() {
     /opt/casa/bin/python -I -c "$2"
 }
 export -f row casa
-export H PY CASA
+export H PY BPY CASA

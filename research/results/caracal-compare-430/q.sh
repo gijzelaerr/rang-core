@@ -9,7 +9,7 @@ source "$(dirname "$(realpath "$0")")/common.sh"
 r=$1; root=$(realpath "$2"); run=$root/Q; out=$run/out; steps=$out/steps.tsv
 mkdir -p "$out"
 size=$(row "$r" img_npix); cell=$(row "$r" dev.selfcal.img_cell); cell=${cell:-1.3}asec
-solint=120
+solint=$(row "$r" solint)
 ms=$run/run.ms
 [ -d "$ms" ] || "$PY" "$S65/prep.py" arm "$root/K/target-flagged.ms" "$ms" > "$out/prep.json"
 export NUMBA_CACHE_DIR=$run/numba-cache; mkdir -p "$NUMBA_CACHE_DIR"

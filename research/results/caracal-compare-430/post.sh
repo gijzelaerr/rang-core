@@ -17,7 +17,7 @@ P=$root/post; mkdir -p "$P"; out=$P; steps=$P/steps.tsv
 exec > >(tee -a "$P/post.log") 2>&1
 echo "$(date --iso-8601=seconds) post $stage harness $(git -C "$H" rev-parse HEAD)"
 wsc() { apptainer exec "$CASA" wsclean "$@"; }
-kind=$(row "$r" kind); size=$(row "$r" img_npix)
+kind=$(row "$r" kind); size=$(row "$r" img_npix); solint=$(row "$r" solint)
 cell=$(row "$r" dev.selfcal.img_cell); cell=${cell:-1.3}asec
 # Final image prefixes (CARACal's selfcal: the last continuum/image_N, found on the smoke).
 kdir=$(ls -d "$root"/K/output/continuum/image_* | sort -V | tail -1)
@@ -31,10 +31,10 @@ gains() {  # arm -> $P/<arm>.npz (score.py gains file)
     K) g=$(find "$root/K/output" -name 'g-delay-gains-2-*.parmdb' | head -1)
        apptainer exec "$CARACAL_IMAGES/stimela_cubical_1.7.8-dev.sif" /opt/venv/bin/python \
          "$CO/cubical_export.py" "$g" "$P/K-export.npz"
-       "$PY" "$CO/cubical_npz.py" "$P/K-export.npz" 120 "$kbase" "$P/K.npz" ;;
-    Q) "$PY" "$S65/score.py" gains Q "$root/Q/out/gains-2.qc/G" 120 "$kbase" "$P/Q.npz" ;;
+       "$PY" "$CO/cubical_npz.py" "$P/K-export.npz" "$solint" "$kbase" "$P/K.npz" ;;
+    Q) "$PY" "$S65/score.py" gains Q "$root/Q/out/gains-2.qc/G" "$solint" "$kbase" "$P/Q.npz" ;;
     R) st=$(echo "$root"/R/selfcal/selfcal/*/round-2/gains* | head -1)
-       "$PY" "$S65/score.py" gains R "$st" 120 "$rbase" "$P/R.npz" ;;
+       "$PY" "$S65/score.py" gains R "$st" "$solint" "$rbase" "$P/R.npz" ;;
   esac
 }
 q1() {  # arm base -> F-<arm>.json, N-<arm>.json
@@ -62,11 +62,11 @@ pair() {  # a b: final, flux (M1), PyBDSF, image difference
   "$PY" "$CO/imgdiff.py" "${!pa}" "${!pb}" "$P/diff-$a-$b.json"
 }
 export -f gains q1 pair wsc
-export P root kbase rbase pre_K pre_Q pre_R size cell CO S65 F65 CARACAL_IMAGES
+export P root kbase rbase pre_K pre_Q pre_R size cell solint CO S65 F65 CARACAL_IMAGES
 case $stage in
   kq)
-    step cat-K "$PY" "$F65/flux.py" bdsf "$pre_K" "$P/cat-K.json"
-    step cat-Q "$PY" "$F65/flux.py" bdsf "$pre_Q" "$P/cat-Q.json"
+    step cat-K "$BPY" "$F65/flux.py" bdsf "$pre_K" "$P/cat-K.json"
+    step cat-Q "$BPY" "$F65/flux.py" bdsf "$pre_Q" "$P/cat-Q.json"
     step sources "$PY" "$H/sources.py" "$P/cat-K.json" "$pre_K" "$P/sources.json"
     step gains-K gains K
     step gains-Q gains Q
@@ -76,7 +76,7 @@ case $stage in
     step freeze "$PY" "$H/bounds.py" freeze "$P" "$P/bounds.json" ${FLOOR:+--floor "$FLOOR"}
     ;;
   r)
-    step cat-R "$PY" "$F65/flux.py" bdsf "$pre_R" "$P/cat-R.json"
+    step cat-R "$BPY" "$F65/flux.py" bdsf "$pre_R" "$P/cat-R.json"
     step gains-R gains R
     step q1-R q1 R "$rbase"
     step pair-R-K pair R K
