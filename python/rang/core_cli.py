@@ -752,7 +752,7 @@ class Receipt:
         self.rang_environment = _rang_environment()
         self.clock = time.perf_counter()
 
-    def record(self, exit_code, verdict=None):
+    def record(self, exit_code, verdict=None, extra=None):
         from . import rusage
 
         wall = time.perf_counter() - self.clock
@@ -785,10 +785,11 @@ class Receipt:
             },
             "exit": exit_code,
             "verdict": verdict,
+            **(extra or {}),
         }
 
-    def write(self, path, exit_code, verdict=None):
-        receipt = self.record(exit_code, verdict)
+    def write(self, path, exit_code, verdict=None, extra=None):
+        receipt = self.record(exit_code, verdict, extra)
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         _write_json(path, receipt)
@@ -1376,15 +1377,22 @@ def _pipeline(argv, options, pinned):
     receipt = Receipt(["rang-core", *argv], name, None, paths, pinned)
     when = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
+    attempts_before = _stage_attempts(run_dir)
+
     def finish(code):
         if options["no_receipt"]:
             return
         if options["receipt"]:
             receipt.write(options["receipt"], code)
         elif run_dir.is_dir():
-            receipt.write(
-                run_dir / "receipts" / f"{name}-{when}.rang-receipt.json", code
-            )
+            path = run_dir / "receipts" / f"{name}-{when}.rang-receipt.json"
+            n = 1
+            while path.exists():  # two commands in one second
+                n += 1
+                path = path.with_name(f"{name}-{when}-{n}.rang-receipt.json")
+            extra = _receipt_attempts(run_dir, attempts_before, path.name)
+            receipt.write(path, code, extra=extra)
+            _update_receipt_index(run_dir, path.name, code, extra)
 
     def log(text):
         print(text, file=sys.stderr, flush=True)
@@ -1430,6 +1438,78 @@ def _pipeline(argv, options, pinned):
         raise
     finish(0)
     return state
+
+
+RECEIPT_INDEX = "index.json"
+
+
+def _stage_attempts(run_dir):
+    """{stage: (attempts, status)} of a run directory's state, or {}."""
+    try:
+        state = json.loads((Path(run_dir) / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {
+        stage: (int(entry.get("attempts") or 0), entry.get("status"))
+        for stage, entry in (state.get("stages") or {}).items()
+    }
+
+
+def read_receipt_index(run_dir):
+    """A run directory's receipt index (issue #280), or None."""
+    try:
+        return json.loads(
+            (Path(run_dir) / "receipts" / RECEIPT_INDEX).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+
+
+def _receipt_attempts(run_dir, before, name):
+    """The receipt keys of a pipeline command (issue #280): `attempts`, the
+    attempt number of each stage this command ran (one whose attempts in
+    state.json went up), and `supersedes`, the receipt that held each of
+    those stages before, from the index."""
+    after = _stage_attempts(run_dir)
+    ran = {
+        stage: attempts
+        for stage, (attempts, _) in after.items()
+        if attempts > before.get(stage, (0, None))[0]
+    }
+    index = read_receipt_index(run_dir) or {}
+    held = index.get("stages") or {}
+    supersedes = {
+        stage: held[stage]["receipt"]
+        for stage in ran
+        if stage in held and held[stage].get("receipt") != name
+    }
+    return {"attempts": ran, "supersedes": supersedes}
+
+
+def _update_receipt_index(run_dir, name, code, extra):
+    """`<run>/receipts/index.json` (issue #280): every pipeline receipt in
+    order with the stage attempts it ran, and per stage the one receipt that
+    counts, the last one that ran it, with that attempt and the stage's
+    status now. A resumed run then has one current receipt per stage, as an
+    uninterrupted one."""
+    index = read_receipt_index(run_dir) or {
+        "schema": "rang.receipt-index",
+        "version": 1,
+        "receipts": [],
+        "stages": {},
+    }
+    index["receipts"].append(
+        {"receipt": name, "exit": code, "attempts": extra["attempts"]}
+    )
+    for stage, attempt in extra["attempts"].items():
+        index["stages"][stage] = {"receipt": name, "attempt": attempt}
+    for stage, (_, status) in _stage_attempts(run_dir).items():
+        if stage in index["stages"]:
+            index["stages"][stage]["status"] = status
+    path = Path(run_dir) / "receipts" / RECEIPT_INDEX
+    tmp = path.with_name(path.name + ".tmp")
+    _write_json(tmp, index)
+    os.replace(tmp, path)
 
 
 def _configure_config(p):

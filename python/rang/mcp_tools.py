@@ -605,6 +605,13 @@ class Tools:
         out["receipts"] = (
             len(list(receipts.glob("*.rang-receipt.json"))) if receipts.is_dir() else 0
         )
+        from .core_cli import read_receipt_index
+
+        index = read_receipt_index(path) or {}
+        out["current_receipts"] = {  # issue #280: the one receipt per stage
+            stage: entry.get("receipt")
+            for stage, entry in (index.get("stages") or {}).items()
+        }
         jobs = path / "mcp" / "jobs"
         out["jobs"] = (
             [job_status(_read_json(p)) for p in sorted(jobs.glob("*.json"))]

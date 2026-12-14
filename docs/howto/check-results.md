@@ -14,7 +14,11 @@ already trust.
 - `<run>/receipts/*.rang-receipt.json` (schema `rang.receipt`, version 5): the
   command, inputs, environment with every `RANG_*` variable, the commit
   (null outside a source checkout), and the MS identified by its file sizes
-  and mtimes.
+  and mtimes. A pipeline command's receipt also names the stage `attempts`
+  it ran and the receipt each one `supersedes`; `<run>/receipts/index.json`
+  names the one receipt that counts for each stage, so a resumed run reads
+  as an uninterrupted one (issue #280). `rang-core watch` and the MCP
+  `run_status` show it.
 - `<run>/image/<field>/image-report.json` and `gemclean.log`: GeMClean's own
   record: its argv, the column and field imaged, and per channel and
   polarisation the weight sum, visibilities and rows gridded, components and

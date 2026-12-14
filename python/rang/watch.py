@@ -269,6 +269,7 @@ def snapshot(path, now=None):
         receipts=len(list(receipts.glob("*.rang-receipt.json")))
         if receipts.is_dir()
         else 0,
+        current_receipts=_current_receipts(path),
     )
     try:
         state = mcp_tools._read_json(state_path)
@@ -316,7 +317,9 @@ def render(snap):
             lines.append(f"  {s['stage']:10s} {text}")
         if not snap["stages"] and not snap.get("error"):
             lines.append("  no stage has started")
-        lines.append(f"  receipts: {snap['receipts']}")
+        current = snap.get("current_receipts") or {}
+        tail = f" (current per stage: {len(set(current.values()))})" if current else ""
+        lines.append(f"  receipts: {snap['receipts']}{tail}")
     else:
         lines.append(f"{path}: {snap['files']} files, {snap['bytes'] / 1e6:.1f} MB")
     for sp in snap["spools"]:
@@ -439,3 +442,15 @@ def main(argv=None, out=None, sleep=time.sleep, ticks=None):
             sleep(args.interval)
     except KeyboardInterrupt:
         return 0
+
+
+def _current_receipts(run_dir):
+    """{stage: the receipt that counts for it} from the run's receipt index
+    (issue #280), {} without one."""
+    from .core_cli import read_receipt_index
+
+    index = read_receipt_index(run_dir) or {}
+    return {
+        stage: entry.get("receipt")
+        for stage, entry in (index.get("stages") or {}).items()
+    }

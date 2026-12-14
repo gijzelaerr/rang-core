@@ -255,6 +255,10 @@ the release notes are the section of this file for that version.
   gemclean would read it as degrees; a taper's plain number stays arcseconds. With an MS, `config check` and `run`
   warn when the pixel scale is coarser than a third of the synthesised beam (lambda/B, longest baseline, top
   frequency) or the image is wider than twice the primary beam FWHM. Valid configurations are unchanged.
+- One current receipt per stage across a resumed run (issue #280): a pipeline command's receipt gains `attempts`
+  (the stage attempts it ran) and `supersedes` (the receipt each one replaces), and `<run>/receipts/index.json` lists
+  the receipts in order and names, per stage, the receipt that counts. `rang-core watch` and the MCP `run_status`
+  show it (`current_receipts`). Two commands in one second no longer write the same receipt name. Outputs unchanged.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
