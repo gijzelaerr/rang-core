@@ -1,0 +1,13 @@
+{
+ "row": "L4",
+ "rule": "rel L2 <= 1e-5 and max |dV| <= 1e-4 max |V| (G6)",
+ "rows": 850950,
+ "cells": 326764800,
+ "rel_l2": 3.790655987918156e-07,
+ "max_rel": 8.365058075782694e-07,
+ "max_abs_wsclean": 35.194725036621094,
+ "rows_nonzero_rang": 823500,
+ "rows_nonzero_wsclean": 823500,
+ "pass": true,
+ "seconds": 36.7
+}

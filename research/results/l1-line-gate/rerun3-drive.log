@@ -1,0 +1,16 @@
+SRC3 8b1ec134c2e916a164b4aec3bbfe74ac566f06f6
+rang 0.6.0
+Using Python 3.12.3 environment at: venv-rang3
+PHASE l6 start 2026-12-14T22:30:48+02:00
+l6n-rang-r3 rc=0 wall=1:56.18 maxrss_kB=518380
+l6n-casa-r3 rc=0 wall=1:13.86 maxrss_kB=353972
+l6n-score-r3 rc=0 wall=11:23.98 maxrss_kB=23798420
+l6l-rang-r3 rc=0 wall=1:45.00 maxrss_kB=595492
+l6l-casa-r3 rc=0 wall=1:14.68 maxrss_kB=354964
+l6l-score-r3 rc=0 wall=1:28.09 maxrss_kB=19078224
+PHASE l6 rc=0 2026-12-14T22:49:51+02:00
+PHASE l8 start 2026-12-14T22:49:51+02:00
+l8-rang-r3 rc=0 wall=10:34.34 maxrss_kB=8294360
+l8-wsclean-r3 rc=0 wall=4:11.99 maxrss_kB=352532
+l8-score-r3 rc=0 wall=0:28.20 maxrss_kB=221640
+PHASE l8 rc=0 2026-12-14T23:05:06+02:00

@@ -149,6 +149,10 @@ the release notes are the section of this file for that version.
   SNR of 3 or more sit on the other 180° branch from their neighbours, which flips U and V on a target (reported on
   UHF 3C 286 between 680 and 750 MHz). The Xf term key `branch: continuous` (default `casa`, absent from the hash
   when not given) moves them to the branch that continues their neighbours. The table is unchanged by default.
+- `rang-core report RUN` (issue #342): `report.json` and a static `report.html` of a run: stage times and peak
+  memory, flag fractions per stage and (from the MS, in row chunks) per field, antenna, channel and baseline length,
+  per-antenna calibration amplitudes, phases and delays with amplitude-against-time and bandpass plots, image rms,
+  peak, dynamic range, beam and model flux, and the selfcal rounds. Reads only; `run` does not call it yet.
 
 - Output-hash gate (issue #508): references are keyed by platform and C runtime (`linux-x86_64-glibc2.39`,
   `win32-amd64-ucrt<major.minor.build>`), so a Linux host with another glibc (WSL's 2.43) skips, or records its

@@ -27,6 +27,29 @@ already trust.
 Keep the configuration, `state.json` and the receipts with the images; they
 are what makes the run reproducible.
 
+## One page for a run
+
+```sh
+rang-core report my.ms            # or the run directory
+```
+
+writes `<run>/report/report.json` and `report.html` (issue #342). The page is static and has no
+scripts, so it opens from disk or as a mail attachment. It holds:
+
+- each stage's status, attempts and time, and the wall time and peak memory of the command that
+  last ran it;
+- the flag fractions before and after each flag-writing stage and per field and scan;
+- from the MS now: the cross-correlation flag fraction per field, antenna, channel and baseline
+  length, read in row chunks (`--no-ms` skips the read);
+- per calibration table, the flagged fraction and, per antenna, the median amplitude and phase (K:
+  the delays in ns), with amplitude against time and a bandpass's amplitude against frequency; per
+  gain store, the same from the gains' diagonal;
+- per image (`*-image.fits` under the run), the rms (1.4826 x MAD of the residual, or of the
+  image), peak, dynamic range, deepest negative, beam and the model's total flux;
+- each selfcal round's term and the numbers of its solve record.
+
+`--out DIR` writes elsewhere. `run` does not write it yet.
+
 ## Flags
 
 ```sh

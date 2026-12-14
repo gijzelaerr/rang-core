@@ -865,3 +865,4 @@ tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-
 python/rang/cal_refant_quality.py,190,a,-,-,-,0,-,-
 python/rang/cal_kfft.py,102,a,-,-,-,0,-,-
 tools/release_timing.py,425,a,-,-,-,0,-,-
+python/rang/report.py,1008,a,-,-,-,0,-,-
