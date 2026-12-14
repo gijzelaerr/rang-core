@@ -556,6 +556,35 @@ def _configure_sofia(p):
     p.add_argument("--sofia", help="the SoFiA-2 executable (default sofia on PATH)")
 
 
+def _configure_transfer(p):
+    p.add_argument("ms", help="the line Measurement Set (native channels)")
+    p.add_argument(
+        "--name", required=True,
+        help="the model images: NAME-model.fits or NAME-000k-model.fits",
+    )  # fmt: skip
+    p.add_argument("--field", default="0", help="FIELD name or id (0)")
+    p.add_argument("--channels-out", type=int, default=1, help="model images (1)")
+    p.add_argument(
+        "--spectral-pol", type=int,
+        help="fit a per-pixel polynomial of this degree in frequency and evaluate "
+        "it at every channel (default: each channel takes its group's image, as "
+        "WSClean -predict)",
+    )  # fmt: skip
+    p.add_argument("--column", default="MODEL_DATA")
+
+
+def _field_id(ms, token):
+    from . import core_ms
+
+    with core_ms.open_table(Path(ms) / "FIELD") as t:
+        names = [str(n) for n in t.getcol("NAME")]
+    if token in names:
+        return names.index(token)
+    if token.isdigit() and int(token) < len(names):
+        return int(token)
+    raise LineError(f"--field {token}: the MS has {names}")
+
+
 def _configure_image(p):
     p.add_argument("ms", help="the Measurement Set (line MS, one spectral window)")
     p.add_argument("--name", required=True, help="writes NAME-NNNN-<kind>.fits")
@@ -627,6 +656,13 @@ VERBS = {
             "source catalogue (L14; GPL-3.0+, a separate program)"
         ),
         _configure_sofia,
+    ),
+    "transfer-model": (
+        (
+            "MS --name NAME [--channels-out N] [--spectral-pol K]: predict the "
+            "continuum model images into MODEL_DATA at the native channels (L4)"
+        ),
+        _configure_transfer,
     ),
     "image": (
         (
@@ -776,6 +812,17 @@ def main(argv):
                 + (f", median rms/predicted {s['median_ratio']:.3f}"
                    if "median_ratio" in s else ""))  # fmt: skip
             return record
+        if verb == "transfer-model":
+            from . import line_transfer
+
+            try:
+                return line_transfer.transfer(
+                    args.ms, args.name, _field_id(args.ms, args.field),
+                    channels_out=args.channels_out, spectral_pol=args.spectral_pol,
+                    column=args.column, log=log,
+                )  # fmt: skip
+            except line_transfer.TransferError as exc:
+                raise LineError(str(exc)) from None
         if verb == "mask":
             from . import line_mask
 

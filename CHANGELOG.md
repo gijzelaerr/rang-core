@@ -110,6 +110,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` (issue #200, spectral-line step
+  L4): the model images of the averaged selfcal copy predicted into MODEL_DATA at the line MS's native channels. By
+  default each channel takes its group's image, as WSClean 3.7 `-predict` (gemclean's predictor and rows, the bits
+  of `rang-core image`'s write); with `--spectral-pol K` a per-pixel polynomial of degree K in ν/ν0 − 1 is fitted to
+  the images at their CRVAL3 and evaluated at every channel, as K + 1 predicts (the predictor is linear in the
+  image), so the model has no steps at group edges. WSClean parity on the line MS is a local run
+  (`research/l1-line-gate.md`).
 - `rang-core line mask CUBE` (issue #212, spectral-line step L9): a 3-D clean mask by smooth+clip, a clean-room Rust
   implementation of the algorithm of Serra et al. (2012) as SoFiA-2 documents `scfind` and `linker` (owner decision
   D2): Gaussian kernels of 0, 3 and 6 pixels FWHM (as boxcar passes), boxcars of 0, 3, 7 and 15 channels, 4σ by the

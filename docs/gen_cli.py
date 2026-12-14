@@ -89,7 +89,10 @@ residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
 the cube with gemclean in channel batches (each channel as a one-channel
 run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
 smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
-line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue.
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
+line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
+the continuum model of the averaged selfcal copy into MODEL_DATA at the line
+MS's native channels.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context

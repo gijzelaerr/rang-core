@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+"""Step L4 (#200): `rang-core line transfer-model`, the continuum model at
+the line MS's native channels, against the L-0 rules of
+research/l1-line-gate.md: `groups` equals `rang-core image`'s write bit for
+bit; `polynomial` gives a point source's spectrum S(ν) at every channel
+(|V| within 1e-5 of S, phase linear in ν) and equals a one-image predict of
+the polynomial evaluated at the channel."""
+
+import importlib.util
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pytest
+from rang import core_cli, core_model, core_ms, core_ms_write, line_transfer
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "test_g6_model", ROOT / "tests" / "test_g6_model.py"
+)
+g6 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(g6)
+
+pytestmark = pytest.mark.skipif(
+    not core_ms_write.has_creator(), reason="extension built without the table writer"
+)
+
+N = 64
+SCALE = 2.0 / 3600
+
+
+def write_model(path, image, freq_hz=None):
+    """g6's model image, with a FREQ third axis at `freq_hz` when given."""
+    from astropy.io import fits
+
+    g6.write_fits(path, image, SCALE, g6.CENTRE)
+    if freq_hz is not None:
+        with fits.open(path, mode="update") as h:
+            h[0].header["CTYPE3"] = "FREQ"
+            h[0].header["CRVAL3"] = float(freq_hz)
+            h[0].header["CDELT3"] = 1e5
+            h[0].header["CRPIX3"] = 1.0
+
+
+def target(ms):
+    rows = core_model.selected_rows(ms, 0)
+    with core_ms.open_table(ms) as t:
+        return t.getcol("MODEL_DATA")[rows]
+
+
+def spectrum(freq, ref):
+    return 1.0 + 300.0 * (freq / ref - 1.0) - 2e4 * (freq / ref - 1.0) ** 2
+
+
+def three_images(tmp_path, ms, offset=(0, 0)):
+    freq, _, _ = core_model.band(ms, 0)
+    picks = freq[[0, 3, 7]]
+    ref = float(np.mean(picks))
+    for k, f in enumerate(picks):
+        image = np.zeros((N, N))
+        image[N // 2 + offset[0], N // 2 + offset[1]] = spectrum(f, ref)
+        write_model(tmp_path / f"m-{k:04d}-model.fits", image, f)
+    return freq, ref
+
+
+def test_groups_equal_the_image_write(tmp_path):
+    ms = g6.make_ms(tmp_path / "x.ms")
+    three_images(tmp_path, ms, offset=(1, -1))
+    other = tmp_path / "y.ms"
+    shutil.copytree(ms, other)
+    s = line_transfer.transfer(ms, tmp_path / "m", 0, channels_out=3)
+    core_model.write_model_data(other, tmp_path / "m", 0, channels_out=3, stage="t")
+    assert s["mode"] == "groups"
+    with core_ms.open_table(ms) as a, core_ms.open_table(other) as b:
+        assert a.getcol("MODEL_DATA").tobytes() == b.getcol("MODEL_DATA").tobytes()
+
+
+def test_polynomial_gives_the_spectrum_at_every_channel(tmp_path):
+    ms = g6.make_ms(tmp_path / "x.ms")
+    freq, ref = three_images(tmp_path, ms)
+    s = line_transfer.transfer(ms, tmp_path / "m", 0, channels_out=3, spectral_pol=2)
+    assert s["mode"] == "polynomial" and s["rows_written"] == s["rows_selected"] == 40
+    m = target(ms)
+    want = spectrum(freq, ref)
+    assert np.abs(m[..., 0] - want[None, :]).max() <= 1e-5 * want.max()
+    assert np.array_equal(m[..., 0], m[..., 3]) and not m[..., 1:3].any()
+    # Degree 1 through three points of a parabola: the least-squares line.
+    other = tmp_path / "y.ms"
+    shutil.copytree(ms, other)
+    line_transfer.transfer(other, tmp_path / "m", 0, channels_out=3, spectral_pol=1)
+    assert np.abs(target(other)[..., 0] - want[None, :]).max() > 1e-3
+
+
+def test_off_centre_amplitude_and_phase(tmp_path):
+    ms = g6.make_ms(tmp_path / "x.ms")
+    freq, ref = three_images(tmp_path, ms, offset=(1, 1))
+    line_transfer.transfer(ms, tmp_path / "m", 0, channels_out=3, spectral_pol=2)
+    m = target(ms)[..., 0].astype(np.complex128)
+    want = spectrum(freq, ref)
+    assert np.abs(np.abs(m) - want[None, :]).max() <= 1e-5 * want.max()
+    # phase(ν) = 2π ν τ per row: phase / ν the same at every channel.
+    per_hz = np.angle(m) / freq[None, :]
+    assert np.abs(np.angle(m)).max() < 3.0
+    spread = np.abs(per_hz - per_hz[:, :1]) * freq[None, :]
+    assert spread.max() <= 1e-4
+
+
+def test_polynomial_equals_a_predict_of_the_evaluated_image(tmp_path):
+    ms = g6.make_ms(tmp_path / "x.ms")
+    rng = np.random.default_rng(4)
+    freq, _ = core_model.band(ms, 0)[0], None
+    picks = freq[[0, 3, 7]]
+    images = []
+    for k, f in enumerate(picks):
+        image = np.zeros((N, N))
+        image[rng.integers(20, 44, 6), rng.integers(20, 44, 6)] = rng.uniform(0.5, 2, 6)
+        images.append(image)
+        write_model(tmp_path / f"m-{k:04d}-model.fits", image, f)
+    line_transfer.transfer(ms, tmp_path / "m", 0, channels_out=3, spectral_pol=2)
+    got = target(ms)[..., 0]
+    terms, ref = line_transfer.fit_terms(np.stack(images), picks, 2)
+    for c in (1, 5):
+        x = freq[c] / ref - 1
+        evaluated = sum(t * x**k for k, t in enumerate(terms))
+        one = tmp_path / f"c{c}.ms"
+        shutil.copytree(ms, one)
+        g6.write_fits(tmp_path / f"e{c}-model.fits", evaluated, SCALE, g6.CENTRE)
+        core_model.write_model_data(one, tmp_path / f"e{c}", 0, stage="t")
+        ref_vis = target(one)[:, c, 0]
+        scale = np.abs(ref_vis).max()
+        assert np.abs(got[:, c] - ref_vis).max() <= 1e-5 * scale
+
+
+def test_refusals_and_command_line(tmp_path):
+    ms = g6.make_ms(tmp_path / "x.ms")
+    image = np.zeros((N, N))
+    image[N // 2, N // 2] = 1.0
+    g6.write_fits(tmp_path / "n-0000-model.fits", image, SCALE, g6.CENTRE)
+    g6.write_fits(tmp_path / "n-0001-model.fits", image, SCALE, g6.CENTRE)
+    with pytest.raises(line_transfer.TransferError, match="FREQ"):
+        line_transfer.transfer(ms, tmp_path / "n", 0, channels_out=2, spectral_pol=1)
+    three_images(tmp_path, ms)
+    with pytest.raises(line_transfer.TransferError, match="order"):
+        line_transfer.transfer(ms, tmp_path / "m", 0, channels_out=3, spectral_pol=3)
+    s = core_cli.dispatch(
+        ["line", "transfer-model", str(ms), "--name", str(tmp_path / "m"),
+         "--field", "TGT", "--channels-out", "3", "--spectral-pol", "2"]
+    )  # fmt: skip
+    assert s["mode"] == "polynomial" and s["rows_written"] == 40
