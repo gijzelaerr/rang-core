@@ -151,6 +151,11 @@ the release notes are the section of this file for that version.
   tables and before `apply.reweight`, its flags OR'd into FLAG in apply's write-back session, as CARACal's flag
   worker on the corrected target. Recorded in the apply summary; with no strategy apply and its hash are as
   before. Its gain on real data is not measured yet (docs/howto/flag.md).
+- `calibrate.refant: auto-quality` (issue #96; opt-in): the reference antennas chosen from the calibrators' data,
+  by the share of baselines with unflagged data, the unflagged fraction and the steadiness of the amplitudes
+  within a scan, CARACal's choice breaking ties (`rang.cal_refant_quality`); the ranking is recorded in the
+  calibrate summary under `refant_auto`. Configurations without it are unchanged. Its effect on the X-Y phase
+  drift is not measured.
 
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line

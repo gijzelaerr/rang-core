@@ -157,6 +157,35 @@ def is_auto(refant):
     return refant is not None and any(str(r).lower() == "auto" for r in refant)
 
 
+def is_quality(refant):
+    """True when a parsed refant asks for the data-quality choice (issue
+    #96, `rang.cal_refant_quality`)."""
+    from .cal_refant_quality import MODE
+
+    return refant is not None and any(str(r).lower() == MODE for r in refant)
+
+
+def is_chosen(refant):
+    """`auto` or `auto-quality`: a refant rang chooses."""
+    return is_auto(refant) or is_quality(refant)
+
+
+def uses_quality(config):
+    return any(is_quality(holder.get(key)) for holder, key in _refant_slots(config))
+
+
+def quality_choice(config, ms):
+    """(names, record) of `refant: auto-quality` on `ms` (issue #96), with
+    CARACal's qualifying antennas, in its order, breaking ties."""
+    from . import cal_refant_quality
+
+    try:
+        caracal = _choose(config, ms).names
+    except ValueError:
+        caracal = []
+    return cal_refant_quality.choose(config, ms, caracal)
+
+
 def _refant_slots(config):
     """(holder, key) of every refant in a validated configuration."""
     from .core_config import CALIBRATE_SECTIONS
@@ -215,13 +244,21 @@ def _choose(config, ms):
 def problems(config, ms):
     """Preflight: why `refant: auto` cannot be resolved on `ms` ([] if it can
     or is not used)."""
+    out = []
+    if uses_quality(config):  # issue #96: the fields only; the data are read later
+        from . import cal_refant_quality
+
+        try:
+            cal_refant_quality.calibrator_fields(config, ms)
+        except ValueError as exc:
+            out.append(f"calibrate.refant: {exc}")
     if not uses_auto(config):
-        return []
+        return out
     try:
         _choose(config, ms)
     except ValueError as exc:
-        return [f"calibrate.refant: {exc}"]
-    return []
+        return out + [f"calibrate.refant: {exc}"]
+    return out
 
 
 def resolve_config(config, ms):
@@ -233,16 +270,22 @@ def resolve_config(config, ms):
     import copy
 
     explicit, default = uses_auto(config), bool(_default_slots(config))
-    if not explicit and not default:
+    quality = uses_quality(config)
+    if not explicit and not default and not quality:
         return config, None
     out = copy.deepcopy(config)
     record = None
+    if quality:  # issue #96
+        names, record = quality_choice(config, ms)
+        for holder, key in _refant_slots(out):
+            if is_quality(holder[key]):
+                holder[key] = list(names)
     if explicit:
         choice = _choose(config, ms)
         for holder, key in _refant_slots(out):
             if is_auto(holder[key]):
                 holder[key] = list(choice.names)
-        record = choice.record()
+        record = {**choice.record(), **({"quality": record} if record else {})}
     if default:
         names, rec = default_choice(config, ms)
         for holder, key in _default_slots(out):

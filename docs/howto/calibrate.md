@@ -97,7 +97,7 @@ The quickstart's configuration ({gh}`examples/ms-to-image/config.yaml`):
 ```yaml
 calibrate:
   model: {source: setjy, standard: Stevens-Reynolds 2016}   # MODEL_DATA on fcal
-  refant: m000            # null or auto: CARACal's choice
+  refant: m000            # null or auto: CARACal's choice; auto-quality: by the data
   uvrange: ">150"
   primary:
     field: [fcal]
@@ -124,6 +124,17 @@ apply:
       gainfield: [J1939-6342, nearest, J1939-6342]
       interp: [linear, linear, linear]
 ```
+
+`refant: auto-quality` (issue #96, opt-in) chooses the reference antennas from
+the calibrators' data before anything is written: per antenna, the share of
+(scan, other antenna) baselines with unflagged data, the unflagged fraction
+of its calibrator cells, and how steady its amplitudes are within a scan
+(the robust scatter of each row's amplitude about its baseline's median);
+ordered by the first two in bands of 5 % below the best antenna, then by the
+scatter, with CARACal's choice breaking ties. The first three become the
+refant list, and the calibrate summary records the whole ranking under
+`refant_auto`. Its effect on the X-Y phase drift is not measured
+({doc}`../limits`).
 
 `interp` is CASA's time interpolation per table: `linear` (the default) or
 `nearest`, optionally `<time>,<freq>`. As in CASA's `applycal`, `linear` flags

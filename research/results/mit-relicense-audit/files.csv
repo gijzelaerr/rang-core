@@ -861,3 +861,4 @@ tools/determinism/multiscale-joined.yaml,7,a,-,-,-,0,-,-
 tools/determinism/pol.yaml,34,a,-,-,-,0,-,-
 tools/determinism/selfcal-sd.yaml,7,a,-,-,-,0,-,-
 tools/determinism/selfcal-sp-sa.yaml,6,a,-,-,-,0,-,-
+python/rang/cal_refant_quality.py,190,a,-,-,-,0,-,-
