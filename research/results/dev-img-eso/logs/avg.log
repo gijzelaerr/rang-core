@@ -1,0 +1,8 @@
+heavy_lock: waiting for head 01797082930549334047-linux-3373449.json, past its 15 min drain limit, which fits
+heavy_lock: waiting for linux pid 3373449 since 2026-12-12T14:15:20+00:00: /home/gijs/rang-data/outputs/20261212-ionice-499/driver.sh X1
+heavy_lock: waiting for head 01797083924553094360-linux-3386658.json, past its 15 min drain limit, which fits
+MAIN_4: 98332 rows, 342 s
+MAIN_4: 850950 rows, 3078 s
+MAIN_5: 98332 rows, 3369 s
+{"nrow": 1047614, "chan": [0, 4096], "fields": ["J1939-6342", "ESO137-001"], "antennas": 61, "seconds": 3369.573982000351}
+{"out": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/eso137-lband.ms", "factor": 8, "groups": ["/home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_4", "/home/gijs/rang-data/e2-a/ESO137/ms1_target.zarr:MAIN_4", "/home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_5"], "seconds": 3369.5848571453243}

@@ -1,0 +1,12 @@
+{
+ "arm": "M4",
+ "args": [
+  "-auto-mask",
+  "4.0",
+  "-no-negative"
+ ],
+ "threads": 8,
+ "ms": "/home/gijs/rang-data/dev-fixtures/dev-img-eso/dev-img-eso.ms",
+ "exit": 0,
+ "seconds": 4114.8693031459115
+}

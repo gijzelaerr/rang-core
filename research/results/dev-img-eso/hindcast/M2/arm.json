@@ -1,0 +1,12 @@
+{
+ "arm": "M2",
+ "args": [
+  "-fits-mask",
+  "/home/gijs/rang-data/outputs/20261212-dev-img-eso/hindcast/m2.fits",
+  "-fits-mask-scales"
+ ],
+ "threads": 8,
+ "ms": "/home/gijs/rang-data/dev-fixtures/dev-img-eso/dev-img-eso.ms",
+ "exit": 0,
+ "seconds": 1015.3964754142798
+}

@@ -1,0 +1,10 @@
+{
+ "out": "/home/gijs/rang-data/outputs/20261212-dev-img-eso/eso137-lband.ms",
+ "factor": 8,
+ "groups": [
+  "/home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_4",
+  "/home/gijs/rang-data/e2-a/ESO137/ms1_target.zarr:MAIN_4",
+  "/home/gijs/rang-data/e2-a/ESO137/ms1_primary.zarr:MAIN_5"
+ ],
+ "seconds": 3369.5848571453243
+}

@@ -136,15 +136,35 @@ dump against round 1's `image-NNNN-dirty.fits` (transposed, f32) before using
 it, and give it a `manifest.json` with the SHA-256 of every file; two replays
 of one major cycle (`-nmiter 1`) must give byte-identical models.
 
-## 5. The ESO 137-006 image cut (`dev-img-eso`; not built yet)
+## 5. The ESO 137-006 image cut (`dev-img-eso`; not accepted, not a fixture)
 
 For clean and mask ideas, which a simulated sky does not read
 (`research/eval-ladder.md` section 10). The cut is the first 1,200 s of scan 10 of the
 calibrated ESO 137-006 L band data of `research/wide-mask.md`, which has to
 be regenerated first (the note's amendment A1); its protocol and
 acceptance are in `research/dev-img-eso.md`. **It is a fixture only once that
-note records it as accepted:** the cut must give the full-size verdicts
-(M1 to M4 worse than the automatic mask) before anything is read on it.
+note records it as accepted, and it is not** (2026-12-13, the note's section 6):
+the cut gives the full-size verdicts (M1 to M4 worse than the automatic mask,
+M0 again equal bytes), but its M0 takes 1,297 s at 8 slots on nash against the
+limit of 900 s. It is not under `~/rang-data/dev-fixtures/`; the commands below
+are how it was built and read, and they need the source
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (kept on nash, the
+builder's default).
+Whether it becomes a 22 min tier is the owner's decision.
+
+**Use the full-size image stage on the kept source instead.** One arm is the
+command of `research/results/wide-mask/arms.sh` on
+`~/rang-data/outputs/dev-img-eso-src/eso137-lband-B.ms` (`-data-column
+CORRECTED_DATA -field 1 -scans 9,10,11`; never write to that MS, so keep
+`-no-update-model-required`), under the heavy lock with 8 slots and 48 GB;
+`research/results/dev-img-eso/fullsize.sh` is a worked example (its paths are
+those of the deleted run root). Read the arm against the base arm with
+`tools/image_terms.py BASE_PREFIX NAME=PREFIX[=MASK]`. Measured on nash
+(2026-12-12, shared hold, 8 slots): the base arm (`-auto-mask 4.0`) 1,906 s
+and 22.6 GB, a fits-mask arm 2,321 s; the scorer reproduced wide-mask's verdict
+on them. A reading is a cut reading (`AGENTS.md`, Claims).
+
+The cut's own commands, for the record:
 
 ```sh
 python3 ~/Github/rang/tools/heavy_lock.py run --slots 2 --mem 16 -- nice -n 19 \
@@ -155,7 +175,7 @@ python3 ~/Github/rang/tools/heavy_lock.py run --slots 8 --mem 48 -- nice -n 19 \
   --full-size research/results/wide-mask/score.json
 ```
 
-After acceptance, an idea is one arm beside the base arm, read on the terms
+After an acceptance, an idea would be one arm beside the base arm, read on the terms
 of `tools/image_terms.py` (ring rms, inner residual rms, compact peaks,
 negative model, deepest negative):
 
