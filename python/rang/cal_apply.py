@@ -200,9 +200,13 @@ def apply(
     data = np.ascontiguousarray(data, np.complex64)
     if data.ndim != 3 or data.shape[2] != 4:
         raise ValueError("data must be (row, chan, 4)")
-    flag = np.ascontiguousarray(
-        np.broadcast_to(np.asarray(flag, bool), data.shape), np.uint8
-    )
+    flag = np.asarray(flag, bool)
+    if flag.shape == data.shape and flag.flags.c_contiguous:
+        # Issue #517: a bool's byte is 0 or 1, the uint8 the kernel reads;
+        # no copy.
+        flag = flag.view(np.uint8)
+    else:
+        flag = np.ascontiguousarray(np.broadcast_to(flag, data.shape), np.uint8)
     a1 = np.ascontiguousarray(antenna1, np.uint32)
     a2 = np.ascontiguousarray(antenna2, np.uint32)
     if nant is None:
@@ -223,7 +227,10 @@ def apply(
                 "channels must be a unit-step slice of the data's channels"
             )
     out = np.empty_like(data)
-    out_flag = np.empty(data.shape, np.uint8)
+    # Issue #517: the kernel writes 0 or 1 into every flag byte
+    # (`u8::from(bool)`, core/src/cal/apply.rs), so it fills the bool array
+    # itself; before, a uint8 array and a copy of it as bool.
+    out_flag = np.empty(data.shape, bool)
     extension().cal_apply(
         data,
         flag,
@@ -249,10 +256,10 @@ def apply(
         DIRECTIONS[direction],
         int(threads),
         out,
-        out_flag,
+        out_flag.view(np.uint8),
         int(first),
     )
-    return out, out_flag.astype(bool)
+    return out, out_flag
 
 
 # The kinds whose amplitudes scale weights under CASA's `calwt` (scalar
