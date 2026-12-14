@@ -60,7 +60,9 @@
 //! bodies of the factorisation and of the diagonal of the inverse for
 //! x86-64 (`leakage_simd.rs`: AVX2 or AVX-512F, chosen at run time), which
 //! keep those operations too; other CPUs, aarch64 among them, run the
-//! scalar bodies below (`research/results/df-simd-518/README.md`).
+//! scalar bodies below (`research/results/df-simd-518/README.md`). It also
+//! reads the cells of a few adjacent channels in one pass over the rows
+//! (`gather`) before accumulating each channel from the copy.
 
 use rayon::prelude::*;
 
@@ -100,6 +102,10 @@ fn detected() -> Level {
 /// cells of a channel: they stride by a whole row of channels, which the
 /// hardware prefetchers do not follow.
 const PREFETCH_AHEAD: usize = 8;
+
+/// The same for the pass that gathers a tile of channels (a row's cells of
+/// a tile are several cache lines; not tuned).
+const GATHER_AHEAD: usize = 2;
 
 /// One Df solve's inputs (see `crosshand::Problem` for the layouts).
 pub struct Problem<'a> {
@@ -382,6 +388,19 @@ fn inverse_diagonal_at(level: Level, l: &[f64], n: usize, acc: &mut Vec<f64>, di
     }
 }
 
+/// The bytes of gathered cells and masks a tile may hold, and the most
+/// channels it may have (issue #518: on #485's bench wider tiles and
+/// larger buffers were slower with many dumps to an interval).
+const TILE_BYTES: usize = 4 << 20;
+const TILE_CHANNELS: usize = 4;
+
+/// The channels to a tile for an interval of `nr` rows; 1 leaves the cells
+/// where they are.
+fn tile_width(nr: usize) -> usize {
+    let per_channel = nr.max(1) * (std::mem::size_of::<Cell>() + 1);
+    (TILE_BYTES / per_channel).clamp(1, TILE_CHANNELS)
+}
+
 /// One worker thread's buffers, kept between channels (the normal matrix
 /// of 64 antennas is 516 KB, above the size at which an allocator maps
 /// and unmaps fresh pages per allocation).
@@ -394,6 +413,65 @@ struct Scratch {
     x: Vec<f64>,
     acc: Vec<f64>,
     diag: Vec<f64>,
+}
+
+/// The cross-hand cells of one row and channel, copied out of the row
+/// order of the inputs (issue #518): the model's four correlations, the
+/// data's XY and YX, their weights.
+#[derive(Clone, Copy, Default)]
+#[repr(C)]
+struct Cell {
+    model: [f32; 8],
+    data: [f32; 4],
+    weight: [f32; 2],
+}
+
+/// A tile of consecutive channels of one interval, gathered: per channel
+/// of the tile, the rows' masks and cells.
+#[derive(Default)]
+struct Tile {
+    mask: Vec<u8>,
+    cells: Vec<Cell>,
+}
+
+/// Copy the cross-hand cells of the channels `c0..c1` of `rows` into `tile`,
+/// one pass over the rows: a row's channels are adjacent in the inputs,
+/// where one channel's cells are a whole row of channels apart. The
+/// accumulation then reads a channel's cells in row order from the tile;
+/// the numbers and their order are the ones it reads in place.
+fn gather(p: &Problem, rows: &[usize], c0: usize, c1: usize, tile: &mut Tile) {
+    let (nr, width, nchan) = (rows.len(), c1 - c0, p.nchan);
+    tile.mask.clear();
+    tile.mask.resize(width * nr, 0);
+    tile.cells.clear();
+    tile.cells.resize(width * nr, Cell::default());
+    for (i, &r) in rows.iter().enumerate() {
+        if let Some(&ahead) = rows.get(i + GATHER_AHEAD) {
+            let cell = ahead * nchan + c0;
+            for k in (0..width).step_by(2) {
+                prefetch(p.data.as_ptr().wrapping_add(8 * (cell + k)));
+                prefetch(p.model.as_ptr().wrapping_add(8 * (cell + k)));
+            }
+            for k in (0..width).step_by(4) {
+                prefetch(p.weight.as_ptr().wrapping_add(4 * (cell + k)));
+            }
+            prefetch(p.flag.as_ptr().wrapping_add(4 * cell));
+        }
+        for k in 0..width {
+            let cell = r * nchan + c0 + k;
+            let usable = |h: usize| p.flag[4 * cell + h] == 0 && p.weight[4 * cell + h] > 0.0;
+            tile.mask[k * nr + i] = u8::from(usable(1)) | u8::from(usable(2)) << 1;
+            let (m, d) = (
+                &p.model[8 * cell..8 * cell + 8],
+                &p.data[8 * cell + 2..8 * cell + 6],
+            );
+            tile.cells[k * nr + i] = Cell {
+                model: [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]],
+                data: [d[0], d[1], d[2], d[3]],
+                weight: [p.weight[4 * cell + 1], p.weight[4 * cell + 2]],
+            };
+        }
+    }
 }
 
 struct ChanOut {
@@ -413,22 +491,26 @@ fn solve_channel(
     chan: usize,
     sc: &mut Scratch,
     level: Level,
+    gathered: Option<(&[u8], &[Cell])>,
 ) -> ChanOut {
     let na = p.nant;
     let nchan = p.nchan;
     // Usable cross-hand cells per row (XY, YX), read once.
     sc.mask.clear();
-    sc.mask.extend(rows.iter().enumerate().map(|(i, &r)| {
-        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
-            let cell = ahead * nchan + chan;
-            prefetch(p.flag.as_ptr().wrapping_add(4 * cell + 1));
-            prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
-        }
-        let cell = r * nchan + chan;
-        let usable = |k: usize| p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0;
-        u8::from(usable(1)) | u8::from(usable(2)) << 1
-    }));
-    let mask = &sc.mask;
+    if gathered.is_none() {
+        sc.mask.extend(rows.iter().enumerate().map(|(i, &r)| {
+            if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+                let cell = ahead * nchan + chan;
+                prefetch(p.flag.as_ptr().wrapping_add(4 * cell + 1));
+                prefetch(p.weight.as_ptr().wrapping_add(4 * cell + 1));
+            }
+            let cell = r * nchan + chan;
+            let usable = |k: usize| p.flag[4 * cell + k] == 0 && p.weight[4 * cell + k] > 0.0;
+            u8::from(usable(1)) | u8::from(usable(2)) << 1
+        }));
+    }
+    let mask = gathered.map_or(&sc.mask[..], |g| g.0);
+    let cells = gathered.map(|g| g.1);
     // minblperant, iterated.
     let mut used = vec![true; na];
     loop {
@@ -500,7 +582,9 @@ fn solve_channel(
     let rhs = &mut sc.rhs;
     let mut yy = 0f64;
     for (i, (&r, &usable)) in rows.iter().zip(mask).enumerate() {
-        if let Some(&ahead) = rows.get(i + PREFETCH_AHEAD) {
+        if cells.is_none()
+            && let Some(&ahead) = rows.get(i + PREFETCH_AHEAD)
+        {
             let cell = ahead * nchan + chan;
             prefetch(p.data.as_ptr().wrapping_add(8 * cell + 2));
             prefetch(p.model.as_ptr().wrapping_add(8 * cell));
@@ -515,17 +599,25 @@ fn solve_channel(
             continue;
         }
         let cell = r * nchan + chan;
-        let mxx = c(p.model, 4 * cell);
-        let myy = c(p.model, 4 * cell + 3);
+        let (mxx, myy) = match cells {
+            Some(cs) => (c(&cs[i].model, 0), c(&cs[i].model, 3)),
+            None => (c(p.model, 4 * cell), c(p.model, 4 * cell + 3)),
+        };
         for h in 0..2 {
             if usable & (1 << h) == 0 {
                 continue;
             }
             let k = 1 + h;
-            let v = c(p.data, 4 * cell + k);
-            let m = c(p.model, 4 * cell + k);
+            let (v, m, w) = match cells {
+                Some(cs) => (c(&cs[i].data, h), c(&cs[i].model, k), cs[i].weight[h]),
+                None => (
+                    c(p.data, 4 * cell + k),
+                    c(p.model, 4 * cell + k),
+                    p.weight[4 * cell + k],
+                ),
+            };
             let y = (v.0 - m.0, v.1 - m.1);
-            let w = f64::from(p.weight[4 * cell + k]);
+            let w = f64::from(w);
             // Both equations in one visit of each entry: it receives the
             // real equation's addend, then the imaginary one's, as when
             // the equations were accumulated one after the other.
@@ -587,6 +679,18 @@ pub fn solve(p: &Problem, s: &Settings) -> Result<Solution, String> {
 /// `solve` with the factorisation and the diagonal of the inverse at
 /// `level`.
 fn solve_at(p: &Problem, s: &Settings, level: Level) -> Result<Solution, String> {
+    solve_with(p, s, level, None)
+}
+
+/// `solve_at` with `tile` channels gathered at a time (1: none; `None`:
+/// `tile_width` of each interval). The result is the same bits for every
+/// width.
+fn solve_with(
+    p: &Problem,
+    s: &Settings,
+    level: Level,
+    tile: Option<usize>,
+) -> Result<Solution, String> {
     check(p)?;
     let (nt, nc, na) = (p.ntime, p.nchan, p.nant);
     let mut rows = vec![Vec::new(); nt];
@@ -595,12 +699,39 @@ fn solve_at(p: &Problem, s: &Settings, level: Level) -> Result<Solution, String>
             rows[p.time_bin[r] as usize].push(r);
         }
     }
-    let jobs: Vec<(usize, usize)> = (0..nt).flat_map(|t| (0..nc).map(move |c| (t, c))).collect();
+    // Channels in tiles, per interval; a tile is one job.
+    let jobs: Vec<(usize, usize, usize, bool)> = (0..nt)
+        .flat_map(|t| {
+            let width = tile.unwrap_or_else(|| tile_width(rows[t].len())).max(1);
+            (0..nc)
+                .step_by(width)
+                .map(move |c| (t, c, (c + width).min(nc), width > 1))
+        })
+        .collect();
     let outs: Vec<ChanOut> = jobs
         .par_iter()
-        .map_init(Scratch::default, |sc, &(t, c)| {
-            solve_channel(p, s, &rows[t], c, sc, level)
-        })
+        .map_init(
+            || (Scratch::default(), Tile::default()),
+            |(sc, tile), &(t, c0, c1, gathered)| {
+                let rows = &rows[t];
+                if !gathered {
+                    return vec![solve_channel(p, s, rows, c0, sc, level, None)];
+                }
+                gather(p, rows, c0, c1, tile);
+                let nr = rows.len();
+                (c0..c1)
+                    .map(|c| {
+                        let k = c - c0;
+                        let g = (
+                            &tile.mask[k * nr..(k + 1) * nr],
+                            &tile.cells[k * nr..(k + 1) * nr],
+                        );
+                        solve_channel(p, s, rows, c, sc, level, Some(g))
+                    })
+                    .collect()
+            },
+        )
+        .flatten_iter()
         .collect();
     let mut sol = Solution {
         d: vec![0.0; nt * nc * na * 4],
@@ -1157,6 +1288,12 @@ mod tests {
                 let at = solve_at(&p, &st, level).unwrap();
                 assert_same(&at, &old, &format!("case {case}, {level:?}"));
             }
+            // Issue #518: the cells read in place (1) and gathered in
+            // tiles of 2 to 5 channels and of all of them.
+            for tile in [1usize, 2, 3, 4, 5, nc] {
+                let at = solve_with(&p, &st, Level::Scalar, Some(tile)).unwrap();
+                assert_same(&at, &old, &format!("case {case}, tile {tile}"));
+            }
             flagged_some |= new.flag.iter().any(|&f| f) && new.flag.iter().any(|&f| !f);
             failed_some |= new
                 .npar
@@ -1269,6 +1406,11 @@ mod tests {
                 let (at, t_at) = best(&|| solve_at(&p, &st, level).unwrap());
                 assert_same(&at, &old, "timing");
                 eprintln!("  {level:?}: {t_at:.3} ms per channel");
+            }
+            for tile in [1usize, 2, 4, 8] {
+                let (at, t_at) = best(&|| solve_with(&p, &st, detected(), Some(tile)).unwrap());
+                assert_same(&at, &old, "timing");
+                eprintln!("  tiles of {tile}: {t_at:.3} ms per channel");
             }
             eprintln!(
                 "solve, {nt} dumps x {nc} channels, 1 thread: {t_old:.3} -> {t_new:.3} ms per channel"
