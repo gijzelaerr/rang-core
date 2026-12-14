@@ -1060,6 +1060,7 @@ USER_COMMANDS = {
 # Other top-level commands.
 TOP_LEVEL = {
     "config": "defaults | check CONFIG [MS]: the configuration schema",
+    "ingest": "SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
     "split": "MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
@@ -1894,6 +1895,10 @@ def dispatch(argv=None):
         from . import split
 
         return split.main(argv[1:])
+    if argv[0] == "ingest":
+        from . import ingest
+
+        return ingest.main(argv[1:])
     if argv[0] == "flagdata":
         return _flagdata_command(argv[1:])
     if argv[0] == "mask":

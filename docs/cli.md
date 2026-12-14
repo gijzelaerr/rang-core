@@ -94,6 +94,7 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
 
 other commands:
   config          defaults | check CONFIG [MS]: the configuration schema
+  ingest          SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
