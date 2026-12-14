@@ -11,6 +11,14 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- MSv4 stores, FLAG_ROW (issue #193): the stages' readers of a store (`Partition.rows`, `RowSource`, `StoreSource`
+  and GeMClean's `ImageSource`) gave FLAG_ROW false always, so on a store written by rang's converter, which keeps the
+  MSv2 FLAG_ROW as `MSV2_FLAG_ROW`, a row flagged only by FLAG_ROW was calibrated and imaged as unflagged. They now
+  return `MSV2_FLAG_ROW` (bool, `(time, baseline_id)`) as FLAG_ROW, as the MSv2 path reads FLAG_ROW; a store without
+  it (xradio's, xarray-ms's) reads false as before. **Results change only on rang-converted stores with row flags.**
+  The flag stage's own kernel reads FLAG alone on both paths, so its flags are unchanged. Tests: the converted m05 set
+  with every fifth row flagged gives the MSv2 rows' FLAG_ROW through every reader; a store with the variable on one
+  partition only. Gain-hash and output-hash references unchanged (they run on MSv2).
 - `rang-core lightcurve`, phase factor by recurrence (issue #482, item 3; Antigravity's audit): the DFT took a sin
   and a cos for every row, channel and position. It now takes them at the first channel of every 64 (the old
   expression, bit for bit) and steps across the segment with one complex product per channel, as the component

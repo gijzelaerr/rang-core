@@ -9,9 +9,12 @@ Opens an xradio processing set (an xarray DataTree, a Zarr store by default,
 - `TIME`: MJD seconds, the MSv4 `time` (Unix seconds) plus 3506716800 s;
 - `ANTENNA1`, `ANTENNA2`: int32 indices into the partition's
   `antenna_xds.antenna_name` (`Partition.antenna_names`);
-- `FLAG_ROW`: false (MSv4 has no row flag). Neither xradio 1.3.1 nor
+- `FLAG_ROW`: the partition's `MSV2_FLAG_ROW` `(time, baseline_id)`, which
+  rang's own converter (`rang.msv4_convert`) keeps, so a row flagged only
+  by FLAG_ROW stays flagged as on the MSv2 path (issue #193); false on a
+  store without it (MSv4 has no row flag). Neither xradio 1.3.1 nor
   xarray-ms 0.5.14 carries an MSv2 `FLAG_ROW` into the store (the note's
-  M3, case c10), so OR `FLAG_ROW` into `FLAG` before converting;
+  M3, case c10), so OR `FLAG_ROW` into `FLAG` before converting with them;
 - `DATA` complex64, `FLAG` bool, `WEIGHT_SPECTRUM` float32, each
   `(row, channel, corr)`, from the data group's correlated data and flag,
   and the partition's W (below); `UVW` float64 `(row, 3)`. A uint8 `FLAG` (xarray-ms writes one) is
@@ -63,6 +66,8 @@ DTYPES = {
 CORR_CODES = {"RR": 5, "RL": 6, "LR": 7, "LL": 8, "XX": 9, "XY": 10, "YX": 11, "YY": 12}
 # `flag.column` to the data group it reads (research/msv4-flag-write.md 3).
 COLUMN_GROUPS = {"DATA": "base", "CORRECTED_DATA": "corrected", "MODEL_DATA": "model"}
+# rang's converter keeps the MSv2 FLAG_ROW under this name (issue #193).
+FLAG_ROW_VARIABLE = "MSV2_FLAG_ROW"
 
 
 def is_store(path):
@@ -238,6 +243,29 @@ class Partition:
             return np.full(len(self.time), "", dtype=object)
         return np.asarray([str(v) for v in self.ds[coord].values], dtype=object)
 
+    @property
+    def flag_row_variable(self):
+        """`MSV2_FLAG_ROW` when the store has it as a bool `(time,
+        baseline_id)` variable (rang's converter writes one), else None
+        (issue #193)."""
+        array = self.ds.get(FLAG_ROW_VARIABLE)
+        if (
+            array is None
+            or tuple(array.dims) != ("time", "baseline_id")
+            or array.dtype != np.bool_
+        ):
+            return None
+        return FLAG_ROW_VARIABLE
+
+    def flag_row(self, start=0, stop=None):
+        """The row flags of times `start` to `stop` as `(time, baseline)`:
+        `MSV2_FLAG_ROW`, or all false without it."""
+        stop = len(self.time) if stop is None else stop
+        var = self.flag_row_variable
+        if var is None:
+            return np.zeros((stop - start, len(self.antenna1)), bool)
+        return np.asarray(self.ds[var].isel(time=slice(start, stop)).values, bool)
+
     def _flag_as_bool(self, flag):
         """A uint8 `FLAG` as bool, refused unless every value is 0 or 1."""
         if flag.dtype == np.bool_:
@@ -332,7 +360,7 @@ class Partition:
             "ANTENNA1": np.tile(self.antenna1, ntime)[keep],
             "ANTENNA2": np.tile(self.antenna2, ntime)[keep],
             "TIME": time[keep],
-            "FLAG_ROW": np.zeros(int(keep.sum()), bool),
+            "FLAG_ROW": self.flag_row(start, stop).reshape(ntime * nbl)[keep],
             "DATA": vis[keep],
             "FLAG": values["flag"].reshape(ntime * nbl, nchan, ncorr)[keep],
             "WEIGHT_SPECTRUM": values["weight"].reshape(ntime * nbl, nchan, ncorr)[
@@ -355,7 +383,8 @@ class RowSource:
     `DATA`, `CORRECTED_DATA` and `MODEL_DATA` read the data group's
     correlated data, `FLAG` its flag (bool; uint8 under the M1 rule),
     `WEIGHT_SPECTRUM` the partition's W, `SIGMA_SPECTRUM` its sigma and
-    `FLAG_ROW` false (research/msv4-weights.md); `WEIGHT` and `SIGMA` are
+    `FLAG_ROW` its `MSV2_FLAG_ROW` or false (issue #193;
+    research/msv4-weights.md); `WEIGHT` and `SIGMA` are
     refused (the spectral variables stand for them on a store). `cells`
     gives the rows of another group's partition (`StoreSource`: every group
     takes the base group's rows)."""
@@ -367,9 +396,11 @@ class RowSource:
     def getcol_rows(self, name, rows, chans=None):
         part = self.partition
         rows = np.asarray(rows, np.int64)
-        if name == "FLAG_ROW":
+        if name == "FLAG_ROW" and part.flag_row_variable is None:
             return np.zeros(len(rows), bool)
-        if name in COLUMN_GROUPS:
+        if name == "FLAG_ROW":
+            var = part.flag_row_variable
+        elif name in COLUMN_GROUPS:
             var = part.variables["correlated_data"]
         elif name == "FLAG":
             var = part.variables["flag"]
@@ -390,7 +421,7 @@ class RowSource:
         if name == "FLAG":
             block = part._flag_as_bool(block)
         out = block[ti - t0, bi]
-        if chans is not None:
+        if chans is not None and out.ndim > 1:
             out = out[:, chans]
         return np.ascontiguousarray(out)
 
@@ -416,7 +447,8 @@ class StoreSource:
     the base data group, `MODEL_DATA` and `CORRECTED_DATA` from the `model`
     and `corrected` groups (per column, research/msv4-calibrate.md section
     3), `FLAG`, `WEIGHT_SPECTRUM` (W) and `SIGMA_SPECTRUM` from the base
-    group, `FLAG_ROW` false."""
+    group, `FLAG_ROW` the base group's `MSV2_FLAG_ROW` or false (issue
+    #193)."""
 
     def __init__(self, store):
         if isinstance(store, ProcessingSet):
@@ -704,7 +736,7 @@ class ImageSource:
     `phase_dir(field)`). FIELD_ID and SCAN_NUMBER are calibrate_info's;
     DATA, CORRECTED_DATA and MODEL_DATA read the base, corrected and model
     groups' correlated data; FLAG, WEIGHT_SPECTRUM (W) and UVW the base
-    group's; FLAG_ROW is false. The heavy variables are decoded per zarr
+    group's; FLAG_ROW its `MSV2_FLAG_ROW` or false (issue #193). The heavy variables are decoded per zarr
     time chunk, each chunk once while the reads move forward; `seconds`,
     `calls` and `decoded` count the reads.
 
@@ -790,7 +822,9 @@ class ImageSource:
             raise IndexError(f"rows {start}..{start + n} outside 0..{self.nrows()}")
         if name in self.rows:
             return self.rows[name][start : start + n]
-        if name == "FLAG_ROW":
+        if name == "FLAG_ROW" and all(
+            p.flag_row_variable is None for p in self.source.base
+        ):
             return np.zeros(n, bool)
         rows = np.arange(start, start + n, dtype=np.int64)
         offsets = self.source.offsets
@@ -817,6 +851,8 @@ class ImageSource:
             return part, part.variables["correlated_data"]
         if name == "FLAG":
             return base, base.variables["flag"]
+        if name == "FLAG_ROW":
+            return base, base.flag_row_variable
         if name == "UVW":
             return base, base.variables["uvw"]
         if name == "WEIGHT_SPECTRUM":
@@ -832,6 +868,8 @@ class ImageSource:
 
     def _partition(self, k, name, local):
         part, var = self._variable(k, name)
+        if var is None:  # FLAG_ROW of a partition without MSV2_FLAG_ROW
+            return np.zeros(len(local), bool)
         ti, bi = self.source.cells[k]
         ti, bi = ti[local], bi[local]
         array = part.ds[var]
