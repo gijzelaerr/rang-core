@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
+  reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
+  moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
+  first `state.json`), so a live run could be reported as a plain directory without stages, and a Measurement Set
+  resolved to itself instead of its `<ms>.rang-run`; seen once on Windows CI. The readers now repeat the look while
+  the .tmp exists (up to 2 s) and look once more when neither name was seen; a directory without a .tmp is answered
+  at once, as before. `_read_json` takes the same second look. Readers only: no output changes, gain-hash and
+  output-hash references unchanged.
 - MS reader and table writer (issue #514): a table whose StandardStMan had columns removed by casacore
   (`removecols`) is read. Before, every command stopped with "StandardStMan column count mismatches the table":
   casacore (3.8.1, read from the bytes of its tables) moves the remaining columns' entries forward in the manager's two
