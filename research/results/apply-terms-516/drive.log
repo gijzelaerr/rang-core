@@ -1,0 +1,13 @@
+TIME main 1 wall(with lock wait) 1242.1 rc 0
+TIME branch 1 wall(with lock wait) 793.5 rc 0
+TIME branch 2 wall(with lock wait) 810.8 rc 0
+TIME main 2 wall(with lock wait) 778.4 rc 0
+TIME main 3 wall(with lock wait) 536.3 rc 0
+TIME branch 3 wall(with lock wait) 416.6 rc 0
+2026-12-14T18:44:57+02:00 start main-1
+2026-12-14T19:01:31+02:00 end main-1 note: calibrate waited 53.6 s of its 430.3 s on I/O (CPU 1665.5 s, host I/O pressure 36.8 s, dirty at start 1.0 GB): not a CPU-bound timing
+2026-12-14T19:01:31+02:00 start main-2
+2026-12-14T19:14:09+02:00 end main-2 calibrate: wall 430.3 -> 393.5 s, CPU 1665.5 -> 1652.2 s, I/O wait 53.6 -> 22.4 s
+2026-12-14T19:14:09+02:00 start branch-1
+2026-12-14T19:28:29+02:00 end branch-1 calibrate: wall 430.3 -> 455.7 s, CPU 1665.5 -> 1623.8 s, I/O wait 53.6 -> 74.9 s
+DRIVE DONE 2026-12-14T19:28:29+02:00

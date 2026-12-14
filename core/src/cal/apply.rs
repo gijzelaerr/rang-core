@@ -898,7 +898,16 @@ fn run(
         .map(|&i| Table::new(&terms[i], nant, &pairs, &fout_ghz, first, nchan))
         .collect();
     let kinds: Vec<Kind> = order.iter().map(|&i| terms[i].kind).collect();
-    const POLS: [(usize, usize); 4] = [(0, 0), (0, 1), (1, 0), (1, 1)];
+    // Issue #516: per row, per tile of channels, one pass per term over the
+    // tile with the term's kind, its step and the direction matched outside
+    // the channel loop; values stay in f64 between terms, as in the loop per
+    // channel. Every cell sees the same operations on the same values in the
+    // same order as there (`row_per_channel`, kept for the tests), so the
+    // output is the same bit for bit.
+    let flag_order: Vec<usize> = match direction {
+        Direction::Correct => (0..kinds.len()).collect(),
+        Direction::Corrupt => (0..kinds.len()).rev().collect(),
+    };
     out_data
         .par_chunks_mut(8 * nchan.max(1))
         .zip(out_flags.par_chunks_mut(4 * nchan.max(1)))
@@ -912,94 +921,232 @@ fn run(
                 .iter()
                 .map(|t| (t.row[p1] * t.width, t.row[p2] * t.width, t.step))
                 .collect();
-            for c in 0..nchan {
-                let cell = r * nchan + c;
-                let mut v: [C; 4] = std::array::from_fn(|k| {
-                    C::new(
-                        f64::from(chunk.data[8 * cell + 2 * k]),
-                        f64::from(chunk.data[8 * cell + 2 * k + 1]),
-                    )
-                });
-                let mut f: [bool; 4] = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
-                // Flags, in VisCal (correct) order for both directions, so
-                // that corrupt and correct flag the same cells.
-                let get = |k: usize| {
+            let base = r * nchan;
+            let mut v = [[C::default(); 4]; TILE];
+            let mut f = [[false; 4]; TILE];
+            let mut c0 = 0;
+            while c0 < nchan {
+                let n = TILE.min(nchan - c0);
+                let (v, f) = (&mut v[..n], &mut f[..n]);
+                for (j, (vj, fj)) in v.iter_mut().zip(f.iter_mut()).enumerate() {
+                    let cell = base + c0 + j;
+                    *vj = std::array::from_fn(|k| {
+                        C::new(
+                            f64::from(chunk.data[8 * cell + 2 * k]),
+                            f64::from(chunk.data[8 * cell + 2 * k + 1]),
+                        )
+                    });
+                    *fj = std::array::from_fn(|k| chunk.flags[4 * cell + k] != 0);
+                }
+                // Flags, in VisCal (correct) order for both directions.
+                for &k in &flag_order {
                     let (bp, bq, step) = at[k];
-                    (tables[k].recs[bp + c * step], tables[k].recs[bq + c * step])
-                };
-                let mut flag_term = |k: usize, kind: Kind| {
-                    let (gp, gq) = get(k);
-                    if kind == Kind::Df {
-                        // `JonesGenLin::flagRight` then `flagLeft`
-                        // (`Jones.cc`): a cross hand is flagged by a bad
-                        // leakage it uses or by a flagged parallel hand,
-                        // input flags included; Df never flags XX or YY.
-                        f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
-                        f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
+                    let recs = &tables[k].recs[..];
+                    if kinds[k] == Kind::Df {
+                        flag_df(f, recs, bp + c0 * step, bq + c0 * step, step);
                     } else {
-                        for (k, &(a, b)) in POLS.iter().enumerate() {
-                            f[k] |= gp.f[a] || gq.f[b];
-                        }
-                    }
-                };
-                if direction == Direction::Correct {
-                    for (k, &kind) in kinds.iter().enumerate() {
-                        flag_term(k, kind);
-                    }
-                } else {
-                    for (k, &kind) in kinds.iter().enumerate().rev() {
-                        flag_term(k, kind);
+                        flag_diag(f, recs, bp + c0 * step, bq + c0 * step, step);
                     }
                 }
                 for (k, &kind) in kinds.iter().enumerate() {
-                    let (gp, gq) = get(k);
-                    if kind == Kind::Df {
-                        // `JonesGenLin::setMatByOk` after `invert`: when either
-                        // leakage of an antenna is bad, both inverted elements
-                        // become 1, which is d = -1 in this formula.
-                        let leak = |r: &Rec| {
-                            if r.f[0] || r.f[1] {
-                                [C::new(-1.0, 0.0); 2]
-                            } else {
-                                r.v
-                            }
-                        };
-                        let (dp, dq) = (leak(&gp), leak(&gq));
-                        let (xx, yy) = (v[0], v[3]);
-                        let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
-                        let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
-                        if direction == Direction::Correct {
-                            v[1] = v[1].sub(dxy);
-                            v[2] = v[2].sub(dyx);
-                        } else {
-                            v[1] = v[1].add(dxy);
-                            v[2] = v[2].add(dyx);
-                        }
-                        continue;
-                    }
-                    for (k, &(a, b)) in POLS.iter().enumerate() {
-                        // `JonesDiag::setMatByOk`: a bad receptor is 1 on its
-                        // own side only; the other side is still applied, as
-                        // CASA writes it (task C4b, research/c4b-apply-ms.md).
-                        if gp.f[a] && gq.f[b] {
-                            continue;
-                        }
-                        let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
-                        let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
-                        let g = ga.mul(gb.conj());
-                        v[k] = match direction {
-                            Direction::Correct => v[k].div(g),
-                            Direction::Corrupt => v[k].mul(g),
-                        };
+                    let (bp, bq, step) = at[k];
+                    let recs = &tables[k].recs[..];
+                    let (bp, bq) = (bp + c0 * step, bq + c0 * step);
+                    match (kind == Kind::Df, direction) {
+                        (true, Direction::Correct) => apply_df::<true>(v, recs, bp, bq, step),
+                        (true, Direction::Corrupt) => apply_df::<false>(v, recs, bp, bq, step),
+                        (false, Direction::Correct) => apply_diag::<true>(v, recs, bp, bq, step),
+                        (false, Direction::Corrupt) => apply_diag::<false>(v, recs, bp, bq, step),
                     }
                 }
-                for k in 0..4 {
-                    od[8 * c + 2 * k] = v[k].re as f32;
-                    od[8 * c + 2 * k + 1] = v[k].im as f32;
-                    of[4 * c + k] = u8::from(f[k]);
+                for (j, (vj, fj)) in v.iter().zip(f.iter()).enumerate() {
+                    let c = c0 + j;
+                    for k in 0..4 {
+                        od[8 * c + 2 * k] = vj[k].re as f32;
+                        od[8 * c + 2 * k + 1] = vj[k].im as f32;
+                        of[4 * c + k] = u8::from(fj[k]);
+                    }
                 }
+                c0 += n;
             }
         });
+}
+
+/// Channels per tile of `run`'s per-term passes (issue #516): 64 cells of
+/// four f64 complex values (4 KiB) and their flags stay in L1.
+const TILE: usize = 64;
+
+/// The correlations and the receptors (antenna 1's, antenna 2's) they take.
+const POLS: [(usize, usize); 4] = [(0, 0), (0, 1), (1, 0), (1, 1)];
+
+/// A diagonal term's flags over a tile: `f[k] |= gp.f[a] || gq.f[b]`.
+/// `bp`, `bq` are the tile's first Recs, `step` 0 or 1.
+fn flag_diag(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
+    if step == 0 {
+        let (gp, gq) = (recs[bp], recs[bq]);
+        let bad: [bool; 4] = std::array::from_fn(|k| gp.f[POLS[k].0] || gq.f[POLS[k].1]);
+        if bad == [false; 4] {
+            return;
+        }
+        for fj in f.iter_mut() {
+            for k in 0..4 {
+                fj[k] |= bad[k];
+            }
+        }
+        return;
+    }
+    let (rp, rq) = (&recs[bp..bp + f.len()], &recs[bq..bq + f.len()]);
+    for ((fj, gp), gq) in f.iter_mut().zip(rp).zip(rq) {
+        for (k, &(a, b)) in POLS.iter().enumerate() {
+            fj[k] |= gp.f[a] || gq.f[b];
+        }
+    }
+}
+
+/// Df's flags over a tile: `JonesGenLin::flagRight` then `flagLeft`
+/// (`Jones.cc`): a cross hand is flagged by a bad leakage it uses or by a
+/// flagged parallel hand, input flags included; Df never flags XX or YY.
+fn flag_df(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
+    for (j, fj) in f.iter_mut().enumerate() {
+        let (gp, gq) = (&recs[bp + j * step], &recs[bq + j * step]);
+        fj[1] |= gp.f[0] || fj[3] || gq.f[1] || fj[0];
+        fj[2] |= gp.f[1] || fj[0] || gq.f[0] || fj[3];
+    }
+}
+
+/// Smith's complex division by one divisor (`C::div`, NumPy's complex128
+/// division) with its branch, ratio and scale worked out once (issue #516):
+/// `Divisor::new(o).div(a)` is `a.div(o)` bit for bit, NaN and zero
+/// divisors included.
+#[derive(Clone, Copy, Debug)]
+enum Divisor {
+    /// `o == 0`: divide both parts by `|o.re|` (0).
+    Zero(f64),
+    /// `|o.re| >= |o.im|`.
+    Re { rat: f64, scl: f64 },
+    /// `|o.re| < |o.im|`, or NaN.
+    Im { rat: f64, scl: f64 },
+}
+
+impl Divisor {
+    fn new(o: C) -> Divisor {
+        let (br, bi) = (o.re, o.im);
+        if br.abs() >= bi.abs() {
+            if br == 0.0 && bi == 0.0 {
+                return Divisor::Zero(br.abs());
+            }
+            let rat = bi / br;
+            let scl = 1.0 / (br + bi * rat);
+            Divisor::Re { rat, scl }
+        } else {
+            let rat = br / bi;
+            let scl = 1.0 / (bi + br * rat);
+            Divisor::Im { rat, scl }
+        }
+    }
+
+    #[inline(always)]
+    fn div(self, a: C) -> C {
+        let (ar, ai) = (a.re, a.im);
+        match self {
+            Divisor::Zero(d) => C::new(ar / d, ai / d),
+            Divisor::Re { rat, scl } => C::new((ar + ai * rat) * scl, (ai - ar * rat) * scl),
+            Divisor::Im { rat, scl } => C::new((ar * rat + ai) * scl, (ai * rat - ar) * scl),
+        }
+    }
+}
+
+/// A diagonal term's element product `g_a conj(g_b)` for one correlation,
+/// `None` when both receptors are flagged. `JonesDiag::setMatByOk`: a bad
+/// receptor is 1 on its own side only; the other side is still applied, as
+/// CASA writes it (task C4b, research/c4b-apply-ms.md).
+#[inline(always)]
+fn diag_gain(gp: &Rec, gq: &Rec, a: usize, b: usize) -> Option<C> {
+    if gp.f[a] && gq.f[b] {
+        return None;
+    }
+    let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
+    let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
+    Some(ga.mul(gb.conj()))
+}
+
+/// A diagonal term over a tile: `V / g` (correct) or `V g` (corrupt) per
+/// correlation. A channel-invariant term (`step` 0) forms its four products,
+/// and for correct their divisors, once for the tile.
+fn apply_diag<const CORRECT: bool>(
+    v: &mut [[C; 4]],
+    recs: &[Rec],
+    bp: usize,
+    bq: usize,
+    step: usize,
+) {
+    if step == 0 {
+        let (gp, gq) = (recs[bp], recs[bq]);
+        let g: [Option<C>; 4] = std::array::from_fn(|k| diag_gain(&gp, &gq, POLS[k].0, POLS[k].1));
+        if CORRECT {
+            let d: [Option<Divisor>; 4] = std::array::from_fn(|k| g[k].map(Divisor::new));
+            for vj in v.iter_mut() {
+                for k in 0..4 {
+                    if let Some(d) = d[k] {
+                        vj[k] = d.div(vj[k]);
+                    }
+                }
+            }
+        } else {
+            for vj in v.iter_mut() {
+                for k in 0..4 {
+                    if let Some(g) = g[k] {
+                        vj[k] = vj[k].mul(g);
+                    }
+                }
+            }
+        }
+        return;
+    }
+    let (rp, rq) = (&recs[bp..bp + v.len()], &recs[bq..bq + v.len()]);
+    for ((vj, gp), gq) in v.iter_mut().zip(rp).zip(rq) {
+        for (k, &(a, b)) in POLS.iter().enumerate() {
+            if let Some(g) = diag_gain(gp, gq, a, b) {
+                vj[k] = if CORRECT { vj[k].div(g) } else { vj[k].mul(g) };
+            }
+        }
+    }
+}
+
+/// Df's leakages as applied: `JonesGenLin::setMatByOk` after `invert`: when
+/// either leakage of an antenna is bad, both inverted elements become 1,
+/// which is d = -1 in the formula of `apply_df`.
+#[inline(always)]
+fn leak(r: &Rec) -> [C; 2] {
+    if r.f[0] || r.f[1] {
+        [C::new(-1.0, 0.0); 2]
+    } else {
+        r.v
+    }
+}
+
+/// Df over a tile: `XY -/+= d_x,p YY + conj(d_y,q) XX`,
+/// `YX -/+= d_y,p XX + conj(d_x,q) YY` (minus to correct).
+fn apply_df<const CORRECT: bool>(
+    v: &mut [[C; 4]],
+    recs: &[Rec],
+    bp: usize,
+    bq: usize,
+    step: usize,
+) {
+    for (j, vj) in v.iter_mut().enumerate() {
+        let (dp, dq) = (leak(&recs[bp + j * step]), leak(&recs[bq + j * step]));
+        let (xx, yy) = (vj[0], vj[3]);
+        let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
+        let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
+        if CORRECT {
+            vj[1] = vj[1].sub(dxy);
+            vj[2] = vj[2].sub(dyx);
+        } else {
+            vj[1] = vj[1].add(dxy);
+            vj[2] = vj[2].add(dyx);
+        }
+    }
 }
 
 /// One term's CASA `calcWtScale` at one (antenna, time), per receptor (task
@@ -2841,5 +2988,343 @@ mod tests {
         let b = uneven_term(&mut rng, Kind::B, &[1; NANT], 16, true, false);
         let table = Table::new(&b.term(), NANT, &pairs, &fout, 5, 11);
         assert_eq!(table.recs.len(), NANT * 11);
+    }
+
+    /// The same bits, or both NaN: Rust leaves the sign and payload of a NaN
+    /// that arithmetic returns unspecified (the compiler may swap the
+    /// operands of `+` and `*`, and x86 returns the first operand's NaN), so
+    /// two compilations of one expression may differ there.
+    fn same_or_nan(a: f32, b: f32) -> bool {
+        a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
+    }
+
+    /// Issue #516: `Divisor` is `C::div` bit for bit, on zeros of both signs,
+    /// subnormal, huge, infinite and NaN parts and random values.
+    #[test]
+    fn divisor_equals_complex_div_bit_for_bit() {
+        let mut rng = Rng(516);
+        let mut parts = vec![
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            1e-310,
+            -3e-320,
+            1e300,
+            -1e300,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            f64::MIN_POSITIVE,
+        ];
+        parts.extend((0..12).map(|_| 10.0 * rng.next()));
+        let (mut n, mut nan_bits) = (0, 0);
+        for &br in &parts {
+            for &bi in &parts {
+                let o = C::new(br, bi);
+                let d = Divisor::new(o);
+                for &ar in &parts {
+                    for &ai in &parts {
+                        let a = C::new(ar, ai);
+                        let (want, got) = (a.div(o), d.div(a));
+                        let same = |x: f64, y: f64| {
+                            x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan())
+                        };
+                        assert!(
+                            same(want.re, got.re) && same(want.im, got.im),
+                            "({ar}, {ai}) / ({br}, {bi})"
+                        );
+                        nan_bits += usize::from(want.re.to_bits() != got.re.to_bits())
+                            + usize::from(want.im.to_bits() != got.im.to_bits());
+                        n += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(n, 24usize.pow(4));
+        eprintln!("divisor: {n} quotients, {nan_bits} NaN parts with other bits");
+    }
+
+    /// Issue #516: the per-term passes over tiles of channels against the
+    /// loop per channel (`run_full_band`), bit for bit: chunks of 1 to 200
+    /// channels (one tile, a tile and one, several with a remainder) at
+    /// several first channels, both directions, 1, 2 and 8 threads, zero,
+    /// infinite and NaN gains among the solutions, NaN and infinite data,
+    /// Df with flagged parallel hands, two terms of one kind, invariant and
+    /// per-channel terms of every kind.
+    #[test]
+    fn per_term_passes_equal_per_channel_loop_bit_for_bit() {
+        const NB: usize = 200;
+        let mut rng = Rng(20261214);
+        const MIXED: [usize; NANT] = [0, 1, 5, 1, 3, 2];
+        const ONE: [usize; NANT] = [1; NANT];
+        const MANY: [usize; NANT] = [4, 4, 4, 4, 4, 4];
+        // Zero, infinite and NaN values in about one solution element in
+        // twelve (both parts of a complex one).
+        let poison = |o: &mut Owned, rng: &mut Rng| {
+            let nf = if o.kind.float_param() { 1 } else { 2 };
+            for e in 0..o.params.len() / nf {
+                let x = rng.next();
+                let value = if x > 0.94 {
+                    0.0
+                } else if x > 0.93 {
+                    f32::INFINITY
+                } else if x > 0.92 {
+                    f32::NAN
+                } else {
+                    continue;
+                };
+                for p in 0..nf {
+                    o.params[nf * e + p] = value;
+                }
+            }
+        };
+        let mut sets: Vec<Vec<Owned>> = vec![
+            // The whole-band chain of #476's bench: K B G T Df.
+            vec![
+                uneven_term(&mut rng, Kind::K, &ONE, 1, false, false),
+                uneven_term(&mut rng, Kind::B, &ONE, NB, true, false),
+                uneven_term(&mut rng, Kind::G, &MANY, 1, true, false),
+                uneven_term(&mut rng, Kind::T, &MIXED, 1, true, true),
+                uneven_term(&mut rng, Kind::Df, &ONE, NB, true, false),
+            ],
+            // Two G (one invariant, one per channel), Xf, KCROSS, Df on one
+            // channel (invariant), T.
+            vec![
+                uneven_term(&mut rng, Kind::G, &MIXED, 1, true, false),
+                uneven_term(&mut rng, Kind::G, &ONE, 7, true, true),
+                uneven_term(&mut rng, Kind::Xf, &MIXED, 24, true, false),
+                uneven_term(&mut rng, Kind::KCross, &MIXED, 1, true, false),
+                uneven_term(&mut rng, Kind::Df, &MANY, 1, true, false),
+                uneven_term(&mut rng, Kind::T, &ONE, 1, false, false),
+            ],
+            // Unflagged invariant G and T only (the fast paths without flags).
+            vec![
+                uneven_term(&mut rng, Kind::G, &MANY, 1, false, false),
+                uneven_term(&mut rng, Kind::T, &MANY, 1, false, false),
+            ],
+        ];
+        // The same chains with zero, infinite and NaN gains.
+        let mut poisoned: Vec<Vec<Owned>> = vec![
+            vec![
+                uneven_term(&mut rng, Kind::K, &ONE, 1, false, false),
+                uneven_term(&mut rng, Kind::B, &ONE, NB, true, false),
+                uneven_term(&mut rng, Kind::G, &MANY, 1, true, false),
+                uneven_term(&mut rng, Kind::T, &MIXED, 1, false, false),
+                uneven_term(&mut rng, Kind::Df, &ONE, NB, true, false),
+            ],
+            vec![
+                uneven_term(&mut rng, Kind::G, &ONE, 1, false, false),
+                uneven_term(&mut rng, Kind::T, &ONE, 1, false, false),
+            ],
+        ];
+        for set in poisoned.iter_mut() {
+            for o in set.iter_mut() {
+                poison(o, &mut rng);
+            }
+        }
+        sets.extend(poisoned);
+        let windows = [
+            (0, 1),
+            (17, 1),
+            (3, 63),
+            (0, 64),
+            (7, 65),
+            (0, 130),
+            (0, NB),
+            (130, 70),
+        ];
+        // NaN outputs whose bits differ, per chain, for finite and for
+        // non-finite data.
+        let (mut cases, mut values, mut nan_bits) = (0, 0, [[0usize; 2]; 5]);
+        for (w, (first, nchan)) in windows.into_iter().enumerate() {
+            let mut v = rows(&mut rng, &[0, 1, 2, 3, 4, 5], nchan);
+            v.freq = freqs(NB);
+            if w % 2 == 1 {
+                // NaN and infinite data in a few cells.
+                for (i, x) in v.data.iter_mut().enumerate() {
+                    if i % 97 == 5 {
+                        *x = f32::NAN;
+                    } else if i % 89 == 7 {
+                        *x = f32::NEG_INFINITY;
+                    }
+                }
+            }
+            let chunk = Chunk {
+                nrow: v.time.len(),
+                nchan,
+                nant: NANT,
+                data: &v.data,
+                flags: &v.flags,
+                time: &v.time,
+                antenna1: &v.a1,
+                antenna2: &v.a2,
+                freq: &v.freq,
+                first_chan: first,
+            };
+            for (s, set) in sets.iter().enumerate() {
+                let terms: Vec<Term> = set.iter().map(Owned::term).collect();
+                for dir in [Direction::Correct, Direction::Corrupt] {
+                    let (rd, rf) = reference(&chunk, &terms, dir, 1);
+                    for threads in [1, 2, 8] {
+                        let mut od = vec![0f32; v.data.len()];
+                        let mut of = vec![0u8; v.flags.len()];
+                        apply(&chunk, &terms, dir, threads, &mut od, &mut of).unwrap();
+                        if let Some(i) = (0..od.len()).find(|&i| !same_or_nan(od[i], rd[i])) {
+                            panic!(
+                                "data: window {first}+{nchan}, {dir:?}, {threads} threads, set {s}, \
+                                 value {i}: {} ({:#x}) against {} ({:#x}), input {}",
+                                od[i],
+                                od[i].to_bits(),
+                                rd[i],
+                                rd[i].to_bits(),
+                                v.data[i]
+                            );
+                        }
+                        assert_eq!(of, rf, "flags: window {first}+{nchan}, {dir:?}");
+                        nan_bits[s][w % 2] += od
+                            .iter()
+                            .zip(&rd)
+                            .filter(|(a, b)| a.to_bits() != b.to_bits())
+                            .count();
+                        values += od.len();
+                        cases += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(cases, windows.len() * 5 * 2 * 3);
+        eprintln!(
+            "per-term passes: {cases} cases, {values} values, NaN with other bits per chain {nan_bits:?}"
+        );
+        // Finite solutions and finite data give the same bits everywhere.
+        for chain in &nan_bits[..3] {
+            assert_eq!(chain[0], 0);
+        }
+    }
+
+    /// The loop per channel's work on one cell for one term, as `run` did it
+    /// before issue #516 (and `run_full_band` still does): flags, then values.
+    fn cell_flags_old(f: &mut [bool; 4], kind: Kind, gp: Rec, gq: Rec) {
+        if kind == Kind::Df {
+            f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
+            f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
+        } else {
+            for (k, &(a, b)) in POLS.iter().enumerate() {
+                f[k] |= gp.f[a] || gq.f[b];
+            }
+        }
+    }
+
+    fn cell_values_old(v: &mut [C; 4], kind: Kind, gp: Rec, gq: Rec, direction: Direction) {
+        if kind == Kind::Df {
+            let leak = |r: &Rec| {
+                if r.f[0] || r.f[1] {
+                    [C::new(-1.0, 0.0); 2]
+                } else {
+                    r.v
+                }
+            };
+            let (dp, dq) = (leak(&gp), leak(&gq));
+            let (xx, yy) = (v[0], v[3]);
+            let dxy = dp[0].mul(yy).add(dq[1].conj().mul(xx));
+            let dyx = dp[1].mul(xx).add(dq[0].conj().mul(yy));
+            if direction == Direction::Correct {
+                v[1] = v[1].sub(dxy);
+                v[2] = v[2].sub(dyx);
+            } else {
+                v[1] = v[1].add(dxy);
+                v[2] = v[2].add(dyx);
+            }
+            return;
+        }
+        for (k, &(a, b)) in POLS.iter().enumerate() {
+            if gp.f[a] && gq.f[b] {
+                continue;
+            }
+            let ga = if gp.f[a] { C::ONE } else { gp.v[a] };
+            let gb = if gq.f[b] { C::ONE } else { gq.v[b] };
+            let g = ga.mul(gb.conj());
+            v[k] = match direction {
+                Direction::Correct => v[k].div(g),
+                Direction::Corrupt => v[k].mul(g),
+            };
+        }
+    }
+
+    /// Issue #516: the passes over a tile against the per-cell code, in f64
+    /// (before the f32 store, which hides most rounding differences), every
+    /// bit: diagonal and Df, step 0 and 1, both directions, receptor flags
+    /// on one side, both sides and none, accumulated input flags, tiles of
+    /// 1 to TILE cells, finite values only.
+    #[test]
+    fn tile_passes_equal_per_cell_code_in_f64() {
+        let mut rng = Rng(51614);
+        let rec = |rng: &mut Rng| Rec {
+            v: std::array::from_fn(|_| C::new(2.0 * rng.next(), 2.0 * rng.next())),
+            f: std::array::from_fn(|_| rng.next() > 0.6),
+        };
+        let mut n = 0;
+        for len in [1, 2, 17, TILE] {
+            for step in [0, 1] {
+                for kind in [Kind::G, Kind::Df] {
+                    for direction in [Direction::Correct, Direction::Corrupt] {
+                        for _ in 0..20 {
+                            let nrec = if step == 0 { 1 } else { len };
+                            let recs: Vec<Rec> = (0..2 * nrec).map(|_| rec(&mut rng)).collect();
+                            let (bp, bq) = (0, nrec);
+                            let v0: Vec<[C; 4]> = (0..len)
+                                .map(|_| {
+                                    std::array::from_fn(|_| {
+                                        C::new(9.0 * rng.next(), 9.0 * rng.next())
+                                    })
+                                })
+                                .collect();
+                            let f0: Vec<[bool; 4]> = (0..len)
+                                .map(|_| std::array::from_fn(|_| rng.next() > 0.7))
+                                .collect();
+                            let (mut v, mut f) = (v0.clone(), f0.clone());
+                            if kind == Kind::Df {
+                                flag_df(&mut f, &recs, bp, bq, step);
+                                match direction {
+                                    Direction::Correct => {
+                                        apply_df::<true>(&mut v, &recs, bp, bq, step)
+                                    }
+                                    Direction::Corrupt => {
+                                        apply_df::<false>(&mut v, &recs, bp, bq, step)
+                                    }
+                                }
+                            } else {
+                                flag_diag(&mut f, &recs, bp, bq, step);
+                                match direction {
+                                    Direction::Correct => {
+                                        apply_diag::<true>(&mut v, &recs, bp, bq, step)
+                                    }
+                                    Direction::Corrupt => {
+                                        apply_diag::<false>(&mut v, &recs, bp, bq, step)
+                                    }
+                                }
+                            }
+                            for j in 0..len {
+                                let (gp, gq) = (recs[bp + j * step], recs[bq + j * step]);
+                                let (mut vo, mut fo) = (v0[j], f0[j]);
+                                cell_flags_old(&mut fo, kind, gp, gq);
+                                cell_values_old(&mut vo, kind, gp, gq, direction);
+                                assert_eq!(f[j], fo);
+                                for k in 0..4 {
+                                    assert_eq!(
+                                        (v[j][k].re.to_bits(), v[j][k].im.to_bits()),
+                                        (vo[k].re.to_bits(), vo[k].im.to_bits()),
+                                        "{kind:?} step {step} {direction:?} len {len} cell {j} corr {k}"
+                                    );
+                                }
+                                n += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(n, 20 * 2 * 2 * 2 * (1 + 2 + 17 + TILE));
     }
 }

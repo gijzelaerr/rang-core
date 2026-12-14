@@ -1,0 +1,25 @@
+heavy_lock: waiting for shared jobs to fit
+main 1 4x4096@0 gt 0.373 0.342 0.395 s median 0.373 hash 79a7617570c93d4d
+branch 1 4x4096@0 gt 0.180 0.126 0.129 s median 0.129 hash 79a7617570c93d4d
+main 1 4x4096@0 full 0.727 0.648 0.677 s median 0.677 hash 4b88453a6b157a01
+branch 1 4x4096@0 full 0.478 0.445 0.480 s median 0.478 hash 4b88453a6b157a01
+main 1 64x64@2016 full 0.178 0.176 0.171 s median 0.176 hash 9e7dd987bb48f934
+branch 1 64x64@2016 full 0.131 0.115 0.114 s median 0.115 hash 9e7dd987bb48f934
+main 1 64x64@2016 gt 0.096 0.076 0.088 s median 0.088 hash 6e966a69b1690ade
+branch 1 64x64@2016 gt 0.047 0.038 0.037 s median 0.038 hash 6e966a69b1690ade
+main 2 4x4096@0 gt 0.340 0.376 0.339 s median 0.340 hash 79a7617570c93d4d
+branch 2 4x4096@0 gt 0.172 0.137 0.141 s median 0.141 hash 79a7617570c93d4d
+main 2 4x4096@0 full 0.726 0.653 0.679 s median 0.679 hash 4b88453a6b157a01
+branch 2 4x4096@0 full 0.480 0.456 0.448 s median 0.456 hash 4b88453a6b157a01
+main 2 64x64@2016 full 0.179 0.175 0.180 s median 0.179 hash 9e7dd987bb48f934
+branch 2 64x64@2016 full 0.122 0.115 0.114 s median 0.115 hash 9e7dd987bb48f934
+main 2 64x64@2016 gt 0.093 0.087 0.089 s median 0.089 hash 6e966a69b1690ade
+branch 2 64x64@2016 gt 0.047 0.039 0.039 s median 0.039 hash 6e966a69b1690ade
+main 3 4x4096@0 gt 0.358 0.325 0.327 s median 0.327 hash 79a7617570c93d4d
+branch 3 4x4096@0 gt 0.174 0.127 0.129 s median 0.129 hash 79a7617570c93d4d
+main 3 4x4096@0 full 0.794 0.743 0.740 s median 0.743 hash 4b88453a6b157a01
+branch 3 4x4096@0 full 0.484 0.450 0.386 s median 0.450 hash 4b88453a6b157a01
+main 3 64x64@2016 full 0.171 0.157 0.172 s median 0.171 hash 9e7dd987bb48f934
+branch 3 64x64@2016 full 0.125 0.111 0.110 s median 0.111 hash 9e7dd987bb48f934
+main 3 64x64@2016 gt 0.094 0.087 0.086 s median 0.087 hash 6e966a69b1690ade
+branch 3 64x64@2016 gt 0.053 0.044 0.043 s median 0.044 hash 6e966a69b1690ade

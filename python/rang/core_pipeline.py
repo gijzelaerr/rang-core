@@ -68,6 +68,7 @@ call), `apply` and the models row chunks. A limit below the smallest chunk is
 refused by `preflight` (`memory_problems`) before anything is written.
 """
 
+import contextlib
 import datetime as _dt
 import hashlib
 import json
@@ -94,6 +95,7 @@ from . import (
     core_flag,
     core_model,
     core_ms,
+    core_stage_profile,
     core_tasks,
     core_writeback,
     learned,
@@ -1320,6 +1322,55 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def per_scan_warnings(config, info, stages):
+    """[message] per B or K term solved per scan on a field with several
+    scans (issue #109): `solint: inf` with no `combine` scan and no
+    `scan` or `timerange` of its own gives one table per scan, interpolated
+    in time into the target, where CASA's bandpass oracle (and most
+    scripts) combine the scans into one solution (research/uhf-3b-diag.md:
+    the source of a composite miss on UHF D). A warning: per-scan tables
+    may be what was meant."""
+    if "calibrate" not in stages or "rows" not in info:
+        return []
+    cal = config["calibrate"]
+    rows = info["rows"]
+    scans_wanted = config["data"]["scans"]
+    out = []
+    for section in core_config.CALIBRATE_SECTIONS:
+        block = cal[section]
+        for i, term in enumerate(block["terms"]):
+            if term["type"] not in ("B", "K") or term["solint"] != "inf":
+                continue
+            combine = {c.strip() for c in str(term.get("combine") or "").split(",")}
+            if "scan" in combine or term.get("scan") or term.get("timerange"):
+                continue
+            try:
+                fields = resolve_fields(
+                    term["field"] or block["field"], config, info, ""
+                )
+            except Refused:
+                continue  # preflight reports it
+            for field in fields:
+                keep = rows["FIELD_ID"] == field
+                if scans_wanted:
+                    keep &= np.isin(rows["SCAN_NUMBER"], scans_wanted)
+                scans = sorted({int(s) for s in rows["SCAN_NUMBER"][keep]})
+                if len(scans) < 2:
+                    continue
+                shown = ", ".join(map(str, scans[:6])) + (
+                    ", ..." if len(scans) > 6 else ""
+                )
+                out.append(
+                    f"calibrate.{section}.terms[{i}] ({term['name'] or term['type']}, "
+                    f"solint inf, no combine): field {info['fields'][field]} has "
+                    f"{len(scans)} scans ({shown}), so it is solved per scan, one "
+                    "solution each, interpolated in time into the target; "
+                    "combine: scan gives one solution over them, as CASA's "
+                    "bandpass oracle does (docs/howto/calibrate.md)"
+                )
+    return out
+
+
 def reweight_warnings(config, info, stages):
     """[message] per apply target field whose `apply.reweight` blocks cannot
     reach `minsamp` even unflagged (issue #475): the stage would give its
@@ -1425,6 +1476,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                 warnings += image_warnings(config, info, stages)
                 preflight(config, info, stages)
                 warnings += reweight_warnings(config, info, stages)
+                warnings += per_scan_warnings(config, info, stages)  # issue #109
         except Refused as exc:
             problems.append(str(exc))
         except (KeyError, TypeError, ValueError, IndexError):
@@ -3973,6 +4025,38 @@ def _reweighted_to_zero(run, column):
     return set((summary.get("reweight") or {}).get("fields_all_weight_0") or ())
 
 
+def _primary_beam_images(img, prefix, info):
+    """Issue #166: `rang.mosaic.pb_images` for the images at `prefix`, the
+    katbeam model from the MS's band: {beam, limit, files: {name: sha256},
+    wall_seconds}."""
+    from . import mosaic
+
+    started = time.perf_counter()
+    band = None
+    if img["primary_beam"] == "katbeam":
+        from .meerkat import katbeam_model
+
+        try:
+            katbeam_model(None, chan_freq=info.get("chan_freq"))
+        except ValueError as exc:
+            raise StageFailed(f"image.primary_beam: {exc}; use mauch") from None
+    try:
+        written = mosaic.pb_images(
+            prefix, img["primary_beam"], img["primary_beam_limit"], band=band
+        )
+    except (mosaic.MosaicError, ImportError) as exc:
+        raise StageFailed(f"image.primary_beam: {exc}") from None
+    return {
+        "beam": img["primary_beam"],
+        "limit": img["primary_beam_limit"],
+        "files": {
+            name: _sha256_file(prefix.with_name(name)) for name in sorted(written)
+        },
+        "sources": written,
+        "wall_seconds": time.perf_counter() - started,
+    }
+
+
 def stage_image(ctx):
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     img = _with_mask(config["image"], ctx.get("config_path"), ctx.get("log"))
@@ -4034,16 +4118,19 @@ def stage_image(ctx):
             started = time.perf_counter()
             model = write_model(img, ms, field, prefix, scans)
             model["wall_seconds"] = time.perf_counter() - started
-        images.append(
-            {
-                "field_id": field,
-                "field": name,
-                "argv": argv,
-                "wall_seconds": seconds,
-                "files": {p.name: _sha256_file(p) for p in files},
-                "model": model,
-            }
-        )
+        record = {
+            "field_id": field,
+            "field": name,
+            "argv": argv,
+            "wall_seconds": seconds,
+            "files": {p.name: _sha256_file(p) for p in files},
+            "model": model,
+        }
+        if img["primary_beam"] != "none":
+            # Issue #166: kept apart from gemclean's files, which selfcal
+            # round 1 may reuse.
+            record["primary_beam"] = _primary_beam_images(img, prefix, info)
+        images.append(record)
     summary = {
         "gemclean": str(binary),
         "gemclean_sha256": _sha256_file(binary.path),
@@ -4886,6 +4973,10 @@ def execute(
     it, unless `keep_stale_code` (issue #272)."""
     ms = Path(ms).resolve()
     stages = [s for s in core_config.STAGES if s in stages]
+    try:
+        profiling = core_stage_profile.mode()  # issue #443
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
     force = set(core_config.STAGES if "all" in force else force)
     store = is_store(ms)
     if store:
@@ -5028,10 +5119,18 @@ def execute(
                 "log": log,
             }
             flag_writes = core_writeback.flag_writes()
+            profiler = (
+                core_stage_profile.StageProfile(run.path, stage, profiling)
+                if profiling
+                else contextlib.nullcontext()
+            )
             try:
-                _learned_hook(ctx, stage)
-                summary = functions[stage](ctx)
+                with profiler:
+                    _learned_hook(ctx, stage)
+                    summary = functions[stage](ctx)
             except Exception as exc:
+                if profiling:
+                    attempt["profile"] = f"profile/{stage}.json"
                 attempt.update(
                     status="failed",
                     finished=_iso(),
@@ -5064,6 +5163,8 @@ def execute(
                     # Issue #58: the re-solve lost solutions.
                     raise StageFailed(f"{stage}: {exc}") from exc
                 raise
+            if profiling:
+                attempt["profile"] = f"profile/{stage}.json"
             attempt.update(
                 status="done",
                 finished=_iso(),

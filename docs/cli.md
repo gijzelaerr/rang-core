@@ -125,6 +125,8 @@ other commands:
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
+  pbcor           IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam
+  mosaic          OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic
   line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
   research        STAGE VERB ARGS...: the research chains (rang-core research -h)
@@ -529,6 +531,8 @@ image:
   pol: I  # polarisations, such as I or IQUV
   join_polarizations: false  # join the polarisations
   write_model: false  # predict the model images into MODEL_DATA after imaging, as WSClean does (through write-back; task G6)
+  primary_beam: none  # none, katbeam or mauch: also write <name>-pb.fits (the Stokes I power beam, azimuthally averaged) and <name>-image-pb.fits (the restored image divided by it) per channel and MFS, as WSClean's -apply-primary-beam (issue #166; Stokes I only; S band has no katbeam model)
+  primary_beam_limit: 0.005  # image-pb pixels where the beam is below this are blank (WSClean's -primary-beam-limit)
   learned:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
@@ -923,7 +927,8 @@ usage: rang-core line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
                              [--nchan NCHAN] [--start START] [--width WIDTH]
                              [--restfreq RESTFREQ]
                              [--interpolation {nearest,linear}]
-                             [--datacolumn {corrected,data,all}] [--overwrite]
+                             [--datacolumn {corrected,data,all}]
+                             [--weights {casa,propagated}] [--overwrite]
                              ms out
 
 Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
@@ -946,6 +951,11 @@ options:
   --datacolumn {corrected,data,all}
                         corrected: CORRECTED_DATA into DATA (CARACal); all:
                         every data column
+  --weights {casa,propagated}
+                        casa: CASA mstransform's WEIGHT_SPECTRUM rule (picked
+                        or interpolated, times output over input channel
+                        width); propagated: the inverse of the propagated
+                        variance (casa)
   --overwrite           replace OUT if it exists
 ```
 
@@ -2033,6 +2043,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
 | `RANG_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
+| `RANG_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/rang/core_stage_profile.py` |
 | `RANG_WGRIDDER_TIMING` | unset | output | phase timings of the w-gridder on stderr | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_C1_LIB` | no longer read | retired | was a prebuilt closure-score library loaded through ctypes (C1); W4-3 moved the kernel into the extension | `research/w4-3-kernels.md` | `-` |
 | `RANG_P6` | unset (the frozen calls) | result | `1` runs the signal track's ported guard and influence functions | `research/p6-python-hotspots.md` | `python/rang/core_signal.py` |

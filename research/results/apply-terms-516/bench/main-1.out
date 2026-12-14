@@ -1,0 +1,2 @@
+dev-cal calibrate: rc 0, 430.3 s, CPU 1665.5 s, I/O wait 53.6 s
+note: calibrate waited 53.6 s of its 430.3 s on I/O (CPU 1665.5 s, host I/O pressure 36.8 s, dirty at start 1.0 GB): not a CPU-bound timing

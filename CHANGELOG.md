@@ -11,6 +11,18 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core line transfer-model` (issue #200, gate L-1 row L4): the field's autocorrelation rows of the model
+  column are now set to zero, as WSClean 3.7 `-predict` leaves them. Before, an existing MODEL_DATA kept whatever it
+  held there (on the ESO137 cut, 1.0 on 27,450 rows, the whole L4 failure; the cross-correlation rows matched
+  WSClean to 3.8e-7). Cross-correlation rows and other fields' rows are unchanged; the summary gives
+  `autocorrelations_zeroed`.
+- `rang-core line regrid` weights (issue #204, gate L-1 row L6): WEIGHT_SPECTRUM now follows CASA 6.7
+  mstransform's rule, read with CASA 6.7.6.14 on synthetic MSs: the picked (nearest) or linearly interpolated
+  (linear) weight times the output channel width over the input width in the frame at the first row;
+  SIGMA_SPECTRUM 1/sqrt(weight) (-1 at weight 0); WEIGHT and SIGMA the means over unflagged channels. Nearest weights
+  were copied and linear weights were the inverse of the propagated variance (about 1.06x CASA on the ESO137 cut);
+  `--weights propagated` keeps that rule. DATA and FLAG unchanged. Only `line regrid` and the opt-in `line` stage
+  are affected.
 - MSv4 stores, FLAG_ROW (issue #193): the stages' readers of a store (`Partition.rows`, `RowSource`, `StoreSource`
   and GeMClean's `ImageSource`) gave FLAG_ROW false always, so on a store written by rang's converter, which keeps the
   MSv2 FLAG_ROW as `MSV2_FLAG_ROW`, a row flagged only by FLAG_ROW was calibrated and imaged as unflagged. They now
@@ -123,6 +135,34 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
+  GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line
+  regrid`) is labelled in its own frame. A topocentric MS (every MeerKAT MS from mvftoms or ingest) gives the same
+  bytes as before; REST or a missing column keeps TOPOCENT. `fits::write` keeps one card per keyword (a later one
+  replaces the earlier in place).
+- `rang-core config check CONFIG MS` warns for a B or K term at `solint: inf` without `combine: scan` (and
+  without its own `scan` or `timerange`) on a field with several scans (issue #109): it is solved per scan and
+  interpolated in time into the target, where CASA's bandpass oracle combines the scans (the UHF D composite
+  miss, research/uhf-3b-diag.md). A message only; the calibrate how-to says when each choice fits.
+- `image.primary_beam: katbeam | mauch` (issue #166; default `none`): the image stage also writes `<name>-pb.fits`
+  (the Stokes I power beam) and `<name>-image-pb.fits` (the restored image divided by it, blank below
+  `image.primary_beam_limit`, 0.005 as WSClean's) for each channel image and the MFS image, whose beam is the
+  channels' beams weighted by their imaging weights. The beam is azimuthally averaged (`rang.mosaic`), standing for
+  the parallactic-angle average of a long track; the files are recorded apart from gemclean's in the stage
+  summary. Stokes I only; S band has no katbeam model (use `mauch`). At the default the stage and its hash are as
+  before. gemclean's own `-apply-primary-beam` and the off-axis flux check on simulated data are not done.
+- `rang-core pbcor IMAGE OUT` and `rang-core mosaic OUT IMAGE...` (issue #168): primary-beam correction (katbeam,
+  azimuthally averaged, or Mauch et al. 2020's analytic beam; blanked below `--cutoff`, 0.5) and the
+  beam-squared-weighted linear mosaic, sum(B I) / sum(B^2), moved from `examples/gc-mosaic/gc_mosaic.py` into
+  `rang.mosaic` (the same functions and pixels; the example keeps its rendering and runs these). `mosaic`
+  defaults to `--frame icrs`. Not yet: noise weighting, a common restoring beam (#140), cubes, and the comparison
+  with MosaicQueen and linmos.
+- `rang-core line image`, channels without weighted visibilities (issue #208, gate L-1 row L8): gemclean refuses a
+  batch whose output channel has no weighted visibilities, so a line cube with one fully flagged channel failed.
+  `line image` now images the batch again around that channel and writes its planes empty (zero pixels, the
+  header of the nearest imaged channel at its own frequency, no restoring beam, visibility counts 0), as WSClean
+  writes them; the result lists them under `empty`. `line cube` takes an empty plane without a beam beside
+  planes with one (zeros in the BEAMS table). Every other channel's planes are unchanged.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
@@ -222,6 +262,14 @@ the release notes are the section of this file for that version.
   worker runs `subtractmodelcol`. A column keyword (`RANG_MODEL_SUBTRACTED`) refuses a second subtraction, `--add`
   puts the model back, and an interrupted run resumes without doing a chunk twice (the chunk's original rows are
   kept beside the MS until the row count moves on). A new command; nothing else changes.
+- `RANG_PROFILE` (issue #443): `1` makes `rang-core run` and the stage commands write `profile/<stage>.json` in the
+  run directory for each stage they execute, named in the stage's entry of `state.json`: wall; user and system CPU
+  of the process and of the children it waited for (gemclean, the concurrent calibrate section); CPU per thread
+  from `/proc` with the main thread apart from the rayon workers; peak and start/end resident set, page faults; bytes
+  read and written (`/proc/self/io`). `spy` also records the stage with py-spy (`--native --threads`) when it is
+  installed. Unset, nothing is written and every output is as before. The stages' own phase timers stay in their
+  summaries. On Windows the profile holds wall, CPU and peak working set (no thread split, faults or I/O bytes); the
+  module imports nothing POSIX-only. Rust-side spans (read, decode, kernel, write) are not part of this change.
 
 - Bandpass and selfcal, odd shapes (issue #105, audit row 19): the bandpass gap filler's `assert_eq!`s
   (`core/src/cal/bandpass.rs`) are errors naming the sizes, raised as `ValueError`; `cal_bandpass.fill_gaps` names a
@@ -364,6 +412,17 @@ the release notes are the section of this file for that version.
   stage warns per field left with weight 0 on every unflagged cell and records them (`fields_all_weight_0`); the
   image stage refuses such a field instead of imaging zero weights. Weights are unchanged where minsamp is met.
 
+- Calibration apply kernel, per-term passes (issue #516): `cal::apply` corrected one channel at a time, matching
+  each term's kind and the direction per channel. It now works per row in tiles of 64 channels, one pass per term
+  with kind, step and direction matched once per tile; a channel-invariant term (one solution channel: G, T) forms
+  its four gain products, and to correct the branch, ratio and scale of Smith's division, once per tile. Values
+  stay float64 between terms and every cell gets the same operations in the same order, so outputs are unchanged:
+  dev-cal `0 differences`, tables, FLAG and all 24 MS columns equal in six runs, gain-hash and output-hash
+  references unchanged; unit tests against the per-channel loop bit for bit, in float64 too (only the sign and
+  payload of a NaN result under non-finite gains or data are left free, as Rust leaves them). #476's kernel bench:
+  whole band K B G T Df 1.484 -> 1.007 s, G T 0.724 -> 0.313 s, 64 x 64 window 0.378 -> 0.250 s and 0.177 ->
+  0.092 s (nash; glacier 33-62 % alike); dev-cal calibrate CPU 1,670 -> 1,617 s (-3.2 %), wall not resolved on a
+  loaded host (cut timings, shared; `research/results/apply-terms-516/`).
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
