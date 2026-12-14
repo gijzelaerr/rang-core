@@ -1,0 +1,105 @@
+{
+ "reference": "runs/dyn-base-1",
+ "files": 3,
+ "others": {
+  "runs/dyn-base-2": {
+   "identical": 3,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/dyn-base-3": {
+   "identical": 3,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/dyn-direct-1": {
+   "identical": 3,
+   "differ": [],
+   "csv": {}
+  },
+  "runs/dyn-branch-1": {
+   "identical": 0,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 115200,
+     "columns": {
+      "flux_jy": {
+       "differing": 112569,
+       "max_abs": 1.609823385706477e-15
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 7200,
+     "columns": {
+      "flux_jy": {
+       "differing": 7001,
+       "max_abs": 2.220446049250313e-16
+      }
+     }
+    }
+   }
+  },
+  "runs/dyn-branch-2": {
+   "identical": 0,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 115200,
+     "columns": {
+      "flux_jy": {
+       "differing": 112569,
+       "max_abs": 1.609823385706477e-15
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 7200,
+     "columns": {
+      "flux_jy": {
+       "differing": 7001,
+       "max_abs": 2.220446049250313e-16
+      }
+     }
+    }
+   }
+  },
+  "runs/dyn-branch-3": {
+   "identical": 0,
+   "differ": [
+    "dynspec.csv",
+    "lightcurve.csv",
+    "lightcurve.json"
+   ],
+   "csv": {
+    "dynspec.csv": {
+     "rows": 115200,
+     "columns": {
+      "flux_jy": {
+       "differing": 112569,
+       "max_abs": 1.609823385706477e-15
+      }
+     }
+    },
+    "lightcurve.csv": {
+     "rows": 7200,
+     "columns": {
+      "flux_jy": {
+       "differing": 7001,
+       "max_abs": 2.220446049250313e-16
+      }
+     }
+    }
+   }
+  }
+ }
+}

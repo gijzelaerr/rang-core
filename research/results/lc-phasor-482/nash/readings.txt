@@ -1,0 +1,18 @@
+2026-12-14T09:10:45+02:00
+dyn warm 0 rc=0 load=5.79  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:06.89; Maximum resident set size (kbytes): 244856;
+dyn base 1 rc=0 load=11.32  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:06.93; Maximum resident set size (kbytes): 245140;
+dyn branch 1 rc=0 load=13.34  Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.40; Maximum resident set size (kbytes): 246012;
+dyn base 2 rc=0 load=12.69  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:06.20; Maximum resident set size (kbytes): 244532;
+dyn branch 2 rc=0 load=9.61  Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.56; Maximum resident set size (kbytes): 244824;
+dyn base 3 rc=0 load=8.60  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:06.64; Maximum resident set size (kbytes): 245140;
+dyn branch 3 rc=0 load=6.62  Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.26; Maximum resident set size (kbytes): 245160;
+img base 1 rc=0 load=9.00  Elapsed (wall clock) time (h:mm:ss or m:ss): 2:05.49; Maximum resident set size (kbytes): 2867052;
+img branch 1 rc=0 load=8.02  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:33.66; Maximum resident set size (kbytes): 2866704;
+img base 2 rc=0 load=9.19  Elapsed (wall clock) time (h:mm:ss or m:ss): 2:04.61; Maximum resident set size (kbytes): 2856320;
+img branch 2 rc=0 load=10.81  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:32.89; Maximum resident set size (kbytes): 2856688;
+img base 3 rc=0 load=12.36  Elapsed (wall clock) time (h:mm:ss or m:ss): 2:03.92; Maximum resident set size (kbytes): 2856028;
+img branch 3 rc=0 load=7.23  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:32.38; Maximum resident set size (kbytes): 2856888;
+dyn direct 1 rc=0 load=6.70  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:06.47; Maximum resident set size (kbytes): 245108;
+img direct 1 rc=0 load=8.62  Elapsed (wall clock) time (h:mm:ss or m:ss): 2:04.44; Maximum resident set size (kbytes): 2858156;
+2026-12-14T09:30:59+02:00
+done

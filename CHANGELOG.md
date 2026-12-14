@@ -11,6 +11,22 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- `rang-core lightcurve`, phase factor by recurrence (issue #482, item 3; Antigravity's audit): the DFT took a sin
+  and a cos for every row, channel and position. It now takes them at the first channel of every 64 (the old
+  expression, bit for bit) and steps across the segment with one complex product per channel, as the component
+  predictor does; a segment whose channels are not evenly spaced is evaluated as before. Terms are added in the old
+  order, so results stay independent of the thread count. **`flux_jy` in `lightcurve.csv`, `dynspec.csv` and
+  `lightcurve.json` changes in the last digits**: within 1e-9 of the weighted mean visibility amplitude by the
+  tolerance written before the code, measured at most 6.3e-15 of it (1.6e-15 Jy at a mean amplitude of 0.50 Jy; 225
+  intervals, 32 positions, 16 channel groups of real UHF data). Weight sums, sample counts, `outside_grid` and
+  snapshot FITS are byte-identical. `RANG_LIGHTCURVE_METHOD=direct` gives the old kernel and the old bytes. On the
+  dev-img-3k cut (`--channels-out 16`, 32 positions, 10 threads; cut timings on nash, shared host, medians of 3 + 3
+  interleaved runs): wall 66.6 -> 34.4 s without snapshots (DFT 41.9 -> 10.0 s) and 124.6 -> 92.9 s with 15
+  snapshots (DFT 36.3 -> 4.8 s); peak RSS unchanged. The error does not grow with the chain length (16 to 1,024
+  channels per seed: the same 5e-13 in the phase factor, set by the phase argument), so the 64 channels stand.
+  **The output-hash gate's lightcurve case changes on both platforms (3 of 11 items); its references are not
+  updated in this branch** and are for the coordinator to record or refuse
+  (`research/results/lc-phasor-482/README.md`, section 5).
 - GeMClean, non-finite inputs (issue #381): a selected row whose UVW is NaN or infinite is flagged (FLAG_ROW, its
   weights 0 and its uvw 0, so no NaN reaches the gridders' w range or lands in a uv cell), and an unflagged
   WEIGHT_SPECTRUM or WEIGHT value that is NaN or infinite weighs 0 (its cell flagged). Before, a NaN XX weight gave a

@@ -1,0 +1,31 @@
+
+    #[test]
+    #[ignore]
+    fn bench_recurrence() {
+        let (nrow, nchan, groups) = (512, 1024, 16);
+        let (uvw, freq, vis, weight) = recurrence_case(nrow, nchan);
+        let lm: Vec<f64> = (0..32).flat_map(|k| [0.0002 * k as f64, -0.0001 * k as f64]).collect();
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        let samples = (nrow * nchan * 32) as f64;
+        for (name, m, g) in [("direct", Method::Direct, groups), ("rec", Method::Recurrence, groups), ("rec", Method::Recurrence, 1)] {
+            let t = std::time::Instant::now();
+            let s = pool.install(|| dft_sums_with_groups_method(&uvw, &freq, &vis, &weight, &lm, g, m).unwrap());
+            println!("{name} groups {g}: {:.2} ns/sample ({})", t.elapsed().as_secs_f64() * 1e9 / samples, s.0.numerator[1]);
+        }
+        let t = std::time::Instant::now();
+        let s = pool.install(|| dft_sums_method(&uvw, &freq, &vis, &weight, &lm, Method::Recurrence).unwrap());
+        println!("rec no groups: {:.2} ns/sample ({})", t.elapsed().as_secs_f64() * 1e9 / samples, s.numerator[1]);
+        let scale: Vec<f64> = freq.iter().map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT).collect();
+        let segs = segments(&scale, SEGMENT);
+        let (mut cos, mut sin) = (vec![0.0; SEGMENT], vec![0.0; SEGMENT]);
+        let t = std::time::Instant::now();
+        let mut x = 0.0;
+        for r in 0..nrow * 32 {
+            for seg in &segs {
+                segment_phasors(&scale, seg, 0.001 * r as f64, &mut cos, &mut sin);
+                x += cos[63] + sin[1];
+            }
+        }
+        println!("phasors only: {:.2} ns/sample ({x})", t.elapsed().as_secs_f64() * 1e9 / samples);
+    }
+}

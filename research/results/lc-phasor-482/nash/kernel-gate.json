@@ -1,0 +1,51 @@
+{
+ "intervals": 4,
+ "max_ratio_full": 7.493449884080566e-17,
+ "max_ratio_group": 5.878268537857845e-16,
+ "max_abs_full_jy": 7.589415207398531e-18,
+ "max_abs_group_jy": 4.683753385137379e-17,
+ "max_abs_phase_rad": 1381.2365240505173,
+ "fallback_triples": 0,
+ "triples": 26880,
+ "amplitude_full_jy": [
+  0.10128065610369714,
+  0.09749048484315771,
+  0.09711922265272817,
+  0.10035232314965356
+ ],
+ "per_interval_ratio_full": [
+  7.493449884080566e-17,
+  2.4466436732830715e-17,
+  4.018903482067948e-17,
+  5.401978441837633e-17
+ ],
+ "identical_sums": 21,
+ "sums": 80,
+ "rc": 0,
+ "args": [
+  "--no-receipt",
+  "lightcurve",
+  "gate-branch/a1-small.ms",
+  "--field",
+  "SIM-TARGET",
+  "--position",
+  "centre=300.0,-36.0",
+  "--position",
+  "east=300.05,-36.0",
+  "--position",
+  "south=300.0,-36.04",
+  "--position",
+  "far=300.0,-35.6",
+  "--interval-steps",
+  "14",
+  "--size",
+  "256",
+  "--scale",
+  "3asec",
+  "--channels-out",
+  "4",
+  "--fits",
+  "--out",
+  "diff/kernel-gate-out"
+ ]
+}

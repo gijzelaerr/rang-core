@@ -77,8 +77,9 @@ const LANES: usize = 8;
 /// `|S_rec - S_dir| <= RECURRENCE_TOLERANCE * Σ w |V| / Σ w`, the weighted
 /// mean amplitude of the sum's samples (frozen in
 /// `research/results/lc-phasor-482/README.md` before the code; 30 to 60
-/// times below the rounding of one float32 visibility). Measured
-/// differences are near 1e-13.
+/// times below the rounding of one float32 visibility). Measured: the
+/// phase factor itself within 5e-13 at phases to 1,400 rad, the sums within
+/// 7e-15 of that amplitude on real data.
 pub const RECURRENCE_TOLERANCE: f64 = 1e-9;
 
 /// The phase error, in radians, a segment may take from channels that are

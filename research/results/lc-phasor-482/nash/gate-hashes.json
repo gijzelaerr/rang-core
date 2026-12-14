@@ -1,0 +1,48 @@
+{
+ "base": {
+  "dir": "gate-base/lightcurve",
+  "hashes": {
+   "csv:lightcurve/lightcurve.csv": "e785d6fa8e6aadaf2ac076663979b0219be3d0dbe9a349e677c7ac97e11136d7",
+   "csv:lightcurve/dynspec.csv": "ffd211439f19595b9b9a53479605dcaab784f839e5cd76b13aaa81926c34f2b4",
+   "json:lightcurve/lightcurve.json": "ebc07d3c626e11d7d036fa9c2687ed22387a6126673f2672aed3c6603672572d",
+   "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "8cb5cdaa1906a9cf42a965badb87b6103137ca105de20201ba125e56149a8d96",
+   "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+   "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "b4ba419a8abaf0e04cf57800234dbdcd2164d652cdf173f3623cad1d4943ad1b",
+   "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+   "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "dd36ef6ae09535d5c36d89dfce15bf128f552ee12e21a27a9c075c4a3443f224",
+   "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+   "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "9c1d24bf318c66b69c4d9d1882a72ca40e89ea0d7fade850ade89b2baa08523c",
+   "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+  }
+ },
+ "branch": {
+  "dir": "gate-branch/lightcurve",
+  "hashes": {
+   "csv:lightcurve/lightcurve.csv": "bc9e1bfea380c9bfe83245a104f36fc749ff5c3ccc99c78c823fed1e78c7455b",
+   "csv:lightcurve/dynspec.csv": "a2aa57c669d1eed2c3a6a7d6ca16c680e30d45d3a9ab0c8334029341c21a409a",
+   "json:lightcurve/lightcurve.json": "567fd31fea7fd3a778ee40d58dac6602df7b978b04aa5861a6994872c13cafcd",
+   "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "8cb5cdaa1906a9cf42a965badb87b6103137ca105de20201ba125e56149a8d96",
+   "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+   "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "b4ba419a8abaf0e04cf57800234dbdcd2164d652cdf173f3623cad1d4943ad1b",
+   "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+   "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "dd36ef6ae09535d5c36d89dfce15bf128f552ee12e21a27a9c075c4a3443f224",
+   "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+   "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "9c1d24bf318c66b69c4d9d1882a72ca40e89ea0d7fade850ade89b2baa08523c",
+   "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+  }
+ },
+ "reference": {
+  "csv:lightcurve/lightcurve.csv": "e785d6fa8e6aadaf2ac076663979b0219be3d0dbe9a349e677c7ac97e11136d7",
+  "csv:lightcurve/dynspec.csv": "ffd211439f19595b9b9a53479605dcaab784f839e5cd76b13aaa81926c34f2b4",
+  "json:lightcurve/lightcurve.json": "ebc07d3c626e11d7d036fa9c2687ed22387a6126673f2672aed3c6603672572d",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits": "8cb5cdaa1906a9cf42a965badb87b6103137ca105de20201ba125e56149a8d96",
+  "fits:lightcurve/snapshots/snapshot-t0000-dirty.fits#header": "5df3c1e02c5475227836e55886f27b89e4e7ad4a5d692b6f48bbf906a4c162da",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits": "b4ba419a8abaf0e04cf57800234dbdcd2164d652cdf173f3623cad1d4943ad1b",
+  "fits:lightcurve/snapshots/snapshot-t0001-dirty.fits#header": "020cafd52cf3a6e9df1552f614c9049080a02aa3da7143b37c83a02fe33645d7",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits": "dd36ef6ae09535d5c36d89dfce15bf128f552ee12e21a27a9c075c4a3443f224",
+  "fits:lightcurve/snapshots/snapshot-t0002-dirty.fits#header": "9a81b5a476f83d56d2f51df8bb63dea7a2d4e6d0bcca5f573e7867b36232383f",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits": "9c1d24bf318c66b69c4d9d1882a72ca40e89ea0d7fade850ade89b2baa08523c",
+  "fits:lightcurve/snapshots/snapshot-t0003-dirty.fits#header": "87590c75fbb4353e2a6c3892608a3ecd7059b2fcf17874c36176d8426f4364ee"
+ },
+ "platform": "linux-x86_64"
+}

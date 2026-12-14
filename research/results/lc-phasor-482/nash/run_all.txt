@@ -1,0 +1,7 @@
+cargo_test: 3 of 4 steps rc=0
+build rc=0
+time_arms rc=0
+measure rc=0
+pytest rc=1
+gen_cli rc=0
+done

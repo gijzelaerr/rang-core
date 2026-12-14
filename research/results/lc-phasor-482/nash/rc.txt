@@ -1,0 +1,9 @@
+gate base rc=0
+gate branch rc=1
+compare gate rc=0
+gate ms: gate-branch/a1-small.ms
+kernel gate rc=0
+kernel cut rc=0
+compare dyn rc=0
+compare img rc=0
+done
