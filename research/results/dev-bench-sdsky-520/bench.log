@@ -1,0 +1,21 @@
+SRC 39d009bf1ec613c8c5d4889cc8186ad9b4b2bd44
+BUILD 39d009bf1ec613c8c5d4889cc8186ad9b4b2bd44 395.7 s
+TOOL 55a8a1369ff89e1f7e5dafe2c084e0e27d3841f90783dcd7a9c970bc74975234  /home/gijs/rang-data/outputs/20261214-devbench-sdsky-520/src/tools/dev_bench.py
+dev-smoke-sky-sd flag: rc 0, 74.5 s, CPU 524.3 s, I/O wait 0.8 s
+dev-smoke-sky-sd calibrate: rc 0, 115.8 s, CPU 544.1 s, I/O wait 10.1 s
+dev-smoke-sky-sd apply: rc 0, 16.9 s, CPU 38.2 s, I/O wait 0.3 s
+dev-smoke-sky-sd image: rc 0, 84.1 s, CPU 515.4 s, I/O wait 0.0 s
+dev-smoke-sky-sd selfcal: rc 0, 141.7 s, CPU 701.2 s, I/O wait 10.8 s
+BENCH 1 done
+dev-smoke-sky-sd flag: rc 0, 81.0 s, CPU 565.1 s, I/O wait 1.0 s
+dev-smoke-sky-sd calibrate: rc 0, 105.8 s, CPU 544.4 s, I/O wait 1.1 s
+dev-smoke-sky-sd apply: rc 0, 18.6 s, CPU 39.1 s, I/O wait 1.6 s
+dev-smoke-sky-sd image: rc 0, 84.5 s, CPU 517.3 s, I/O wait 0.0 s
+dev-smoke-sky-sd selfcal: rc 0, 136.0 s, CPU 699.6 s, I/O wait 7.2 s
+0 differences from /home/gijs/rang-data/outputs/20261214-devbench-sdsky-520/run-1/bench.json
+flag: wall 74.5 -> 81.0 s, CPU 524.3 -> 565.1 s, I/O wait 0.8 -> 1.0 s
+calibrate: wall 115.8 -> 105.8 s, CPU 544.1 -> 544.4 s, I/O wait 10.1 -> 1.1 s
+apply: wall 16.9 -> 18.6 s, CPU 38.2 -> 39.1 s, I/O wait 0.3 -> 1.6 s
+image: wall 84.1 -> 84.5 s, CPU 515.4 -> 517.3 s, I/O wait 0.0 -> 0.0 s
+selfcal: wall 141.7 -> 136.0 s, CPU 701.2 -> 699.6 s, I/O wait 10.8 -> 7.2 s
+BENCH 2 done

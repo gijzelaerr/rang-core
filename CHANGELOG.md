@@ -110,6 +110,12 @@ the release notes are the section of this file for that version.
   (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
   passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged
   (`research/results/clippy-519/README.md`, which lists what a pin bump needs).
+- `tools/dev_bench.py` gains `dev-smoke-sky-sd` (issue #520): `dev-smoke-sky` with `dev-smoke-sd`'s selfcal round (Sd,
+  `solint` 120, `selfcal.average_time: false`), so the Sd solve runs on a target that holds its field and converges,
+  where `dev-smoke-sd`'s stops unconverged at 50 iterations. Tool only; no result of rang changes. First bench on nash
+  (shared 8 slots, cut timings): two runs, `differences: []`, 27 iterations and `converged_fraction` 0.99396 in both,
+  Sd solve 31 s, whole bench 571.6 and 565.0 s, selfcal 141.7 and 136.0 s
+  (`research/results/dev-bench-sdsky-520/`, `docs/agents/dev-fixtures.md`).
 - `tools/dev_bench.py` gains `dev-smoke-sd` (issue #492): dev-smoke with its one selfcal round an Sd solve
   (`solint` 120, `selfcal.average_time: false`) instead of Sp, so the stock bench runs the `delay_and_offset` kernel
   and, at the `selfcal.solver_flags` default, the mad_flags pass and its FLAG write without `--set` overrides. Tool
