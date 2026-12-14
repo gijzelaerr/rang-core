@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Named Tricolour strategies for `flag.strategy` and an A term's `strategy`
 (issue #197): `tricolour:default`, shipped, and `caracal:<name>`, fetched
 once from CARACal and checked by SHA-256.
