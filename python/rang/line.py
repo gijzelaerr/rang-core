@@ -86,9 +86,10 @@ def _rewrite(w, ms, column, keyword, state, start_row, resuming, step, say, on_c
     them back when it resumes, so no chunk is ever done twice."""
     pending = _pending_path(ms, column)
     if resuming and pending.is_file():
-        saved = np.load(pending)
-        lo = int(saved["start"])
-        back = {k: saved[k] for k in saved.files if k != "start"}
+        # Read whole and closed: Windows cannot unlink an open file.
+        with np.load(pending) as saved:
+            lo = int(saved["start"])
+            back = {k: saved[k] for k in saved.files if k != "start"}
         rows = len(next(iter(back.values())))
         if lo == start_row:
             _write_columns(w, lo, back)
