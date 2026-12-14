@@ -1,0 +1,27 @@
+{
+ "row": "L1 (CASA flagdata)",
+ "rule": "FLAG exact (section 3's L-0 tolerance, applied to the CASA oracle; no section-4 row)",
+ "cells": 402283776,
+ "flag_differences": 290564,
+ "rang_added_cells": 547548,
+ "casa_added_cells": 256984,
+ "rang_channels": [
+  41,
+  42
+ ],
+ "casa_channels": [
+  41
+ ],
+ "channel_edges_mhz": {
+  "41": [
+   1419.3173828125,
+   1420.9892578125
+  ],
+  "42": [
+   1420.9892578125,
+   1422.6611328125
+  ]
+ },
+ "pass": false,
+ "seconds": 12.2
+}

@@ -72,4 +72,30 @@ injected sources, arm T); cost (R and O whole chains). The MIGHTEE COSMOS cut: e
 
 ## 3. Results
 
-Filled in after the runs (receipts in this directory).
+All on nash, 2026-12-14 16:45-18:26 (nash's clock), run root
+`~/rang-data/outputs/20261214-l1-oracle/`, main 3e1a7a43, input `in/cut.ms` (ESO 137 showcase MS,
+96 channels of 1.67 MHz around HI, both fields). Each row by its frozen rule; receipts in
+[results/](results/), per-step wall and RSS in [runs.tsv](runs.tsv).
+
+| Row | Rule | Measured | Verdict |
+| --- | --- | --- | --- |
+| L5 uv subtraction | bit-identical to NumPy | 0 of 402,283,776 cells differ | **pass** |
+| L6 frame | TOPO→BARY within 100 m/s | max 5.25 m/s (554 time/field pairs) | **pass** |
+| L7 uvcontsub | ≤ 1e-4 × channel rms | worst 1.78e-5 × rms | **pass**; FLAG not gated: rang flags 181.0 M cells, CASA 159.0 M (22.0 M differ) |
+| L12 contsub (4,000 km/s) | ≤ 1e-3 × rms | 6.4e-6 × rms, no NaN mismatch | **pass** |
+| L12 contsub (1,000 km/s) | same | contsub 1.0.5 exits 1 (knot jitter width 0 on this grid, foreseen in section 2); rang ran | **not read** |
+| L1 Galactic HI flagdata | FLAG exact (section 3's L-0 rule on the CASA oracle) | rang flags channels 41 and 42 (both overlap 1419.8-1421.3 MHz: 42 spans 1420.99-1422.66), CASA's frequency selection only 41; 290,564 cells differ | **fail**: a semantic difference (overlap vs CASA's selection), recorded, not rerun |
+| L4 model at native channels | rel L2 ≤ 1e-5, max ≤ 1e-4 max\|V\| | rel L2 3.7e-2, max 2.8e-2 × max\|V\|; rang writes 850,950 non-zero rows, WSClean 823,500 | **fail** |
+| L6 nearest | CHAN_FREQ 1 Hz; same picks exact; differing ≤ 5 % | CHAN_FREQ equal, picks all equal (0 differ), DATA and FLAG exact; WEIGHT_SPECTRUM differs in 273.8 M values (counted per correlation, over 98.5 M row-channel cells) | **fail** on WEIGHT_SPECTRUM |
+| L6 linear | DATA ≤ 0.05 × rms; FLAG exact | FLAG exact, CHAN_FREQ equal; DATA worst 0.35 × rms; WEIGHT_SPECTRUM (not gated) rang/CASA median 1.058 | **fail** |
+| L8 dirty, PSF | within 3e-7 | `line image` refused: gemclean exits 2 on a batch whose output channel 8 has no weighted visibilities (channels 32-47 of the cut) | **not read** |
+| L2, L8 clean, L9 (SoFiA-2), T, cost; all rows on MIGHTEE COSMOS | – | not run (section 2: no CASA analogue for L2; SoFiA-2 on neither host; COSMOS needs #194 and a restage) | **not run** |
+
+Gate L-1 does not pass on this MS. Four rows pass (L5, L6 frame, L7, L12 at 4,000 km/s); four
+fail (L1, L4, L6 nearest, L6 linear); L8 and L12 at 1,000 km/s were not read. Leads, not
+diagnoses: L4's non-zero row counts differ, so rang predicts into rows WSClean leaves at zero
+(flagged rows, or rows outside WSClean's selection) and that alone moves the relative L2; the L6
+weight difference is the same in nearest and linear (rang ≈ 1.06 × CASA), so the regrid's
+WEIGHT_SPECTRUM rule differs from mstransform's, and the linear DATA difference may follow from
+the interpolation weights; L8 needs `line image` to write an empty plane (as WSClean does) instead
+of refusing. Each goes to an issue for the code threads.
