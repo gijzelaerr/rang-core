@@ -18,7 +18,8 @@ the release notes are the section of this file for that version.
   `autocorrelations_zeroed`.
 - `rang-core line regrid` weights (issue #204, gate L-1 row L6): WEIGHT_SPECTRUM now follows CASA 6.7
   mstransform's rule, read with CASA 6.7.6.14 on synthetic MSs: the picked (nearest) or linearly interpolated
-  (linear) weight times the output channel width over the input width in the frame at the first row;
+  (linear) weight times the output channel width over the input width in the frame at the first row of the row's
+  field (the whole MS's first row before the L-1 re-run fix; it differed on multi-field MSs by the fields' factor ratio);
   SIGMA_SPECTRUM 1/sqrt(weight) (-1 at weight 0); WEIGHT and SIGMA the means over unflagged channels. Nearest weights
   were copied and linear weights were the inverse of the propagated variance (about 1.06x CASA on the ESO137 cut);
   `--weights propagated` keeps that rule. DATA and FLAG unchanged. Only `line regrid` and the opt-in `line` stage

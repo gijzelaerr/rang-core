@@ -221,6 +221,20 @@ def row_factors(ms, frame):
     return out
 
 
+def first_row_factors(ms, factors):
+    """Per row, the factor of the first row of that row's field: the frame
+    factor CASA 6.7 mstransform puts in the weight's width ratio (gate L-1
+    re-run, #204: with `field` selecting one field, CASA's ratio is that
+    field's first row; it is the same row for a one-field MS)."""
+    with core_ms.open_table(ms) as t:
+        field = np.asarray(t.getcol("FIELD_ID"), int)
+    out = np.empty(len(factors))
+    for fid in np.unique(field):
+        rows = np.flatnonzero(field == fid)
+        out[rows] = factors[rows[0]]
+    return out
+
+
 def common_grid(ms, frame, fields=None):
     """CARACal's `changrid: auto` (mstransform doppler): the grid in `frame`
     that every row of `fields` (FIELD ids, default all) covers, one input
@@ -338,7 +352,8 @@ def regrid(
     or interpolated as the data (linear), times the output channel width
     over the input width in the frame; SIGMA_SPECTRUM 1 / sqrt(weight), -1
     where the weight is 0; WEIGHT and SIGMA the means over unflagged
-    channels) or "propagated" (the picked weight, or the inverse of the
+    channels; the frame factor of the ratio is that of the first row of
+    the row's field) or "propagated" (the picked weight, or the inverse of the
     propagated variance of the two-channel combination; WEIGHT and SIGMA
     copied). Returns a summary dict."""
 
@@ -384,6 +399,7 @@ def regrid(
         raise RegridError(f"datacolumn {datacolumn!r}: corrected, data or all")
     spectra = [c for c in SPECTRA if c in incols]
     factors = row_factors(ms, frame if ref == FRAME_CODES["TOPO"] else "TOPO")
+    ref_factors = first_row_factors(ms, factors)
     if nchan is None and start is None and width is None:
         centres = freq_in * factors[0]
         widths = width_in.copy()
@@ -415,7 +431,7 @@ def regrid(
         with core_ms.open_table(ms) as src:
             for lo, n in flagversions.spans(nrows, rows_per):
                 k = factors[lo : lo + n]
-                k_ref = np.full(n, factors[0])
+                k_ref = ref_factors[lo : lo + n]
                 if interpolation == "nearest":
                     picks, inside = line_fit.nearest_picks(
                         freq_in, width_in, k, centres

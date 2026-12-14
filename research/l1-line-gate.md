@@ -110,6 +110,11 @@ within 1e-6 relative instead of exactly (DATA and FLAG stay exact); (2) both L6 
 a time, as CARACal regrids the split target MS: CASA with `field='1'`, rang's rows of field 1 (rang's rows
 do not depend on the other field); (3) L6 linear gates WEIGHT_SPECTRUM within 1e-4 relative.
 
+Re-run at 42439a86 (#192 comment 7711181287): rang's weights were CASA's × 1.0000285 on field 1, the ratio of
+the two fields' frame factors: rang took the width ratio's factor from the MS's first row (field 0), CASA with
+`field='1'` from field 1's first row. Fixed in code (each row's field's first row); the 1e-6 and 1e-4 rules
+stand.
+
 ### L1 and L2 after the first L-1 run (added 2026-12-14, post hoc, owner: "do what you think is best")
 
 - **L1 Galactic HI:** rang's frozen rule stays: every channel that *overlaps* 1419.8-1421.3 MHz is flagged. On the
