@@ -2979,6 +2979,8 @@ def chain_terms(config, info, config_path):
                 spec["calmode"] = term["calmode"] or "ap"
             if kind == "B":
                 spec["fillgaps"] = int(term["fillgaps"] or 0)
+            if kind == "K" and term.get("estimator") == "casa":
+                spec["kind"] = "casa"  # issue #100: CASA's FFT estimator
             if kind == "F":
                 spec["base"] = primary_g[-1]
                 spec["smodel"] = list(term["smodel"] or [1.0, 0.0, 0.0, 0.0])

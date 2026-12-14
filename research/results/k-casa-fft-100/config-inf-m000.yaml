@@ -1,0 +1,10 @@
+version: 1
+fields: {fcal: [J1939-6342], target: [SIM-TARGET]}
+flag: {strategy: tricolour:default}
+calibrate:
+  refant: m000
+  primary:
+    field: [fcal]
+    terms:
+      - {type: K, name: K, solint: inf, estimator: casa}
+run: {stages: [calibrate]}

@@ -28,7 +28,7 @@ keys ({gh}`tests/test_caracal_config_353.py`).
 
 | Type | Solves | Where | Notes |
 | --- | --- | --- | --- |
-| `K` | antenna delay | primary | K offsets are not written to the table; G absorbs them ({doc}`../limits`) |
+| `K` | antenna delay | primary | K offsets are not written to the table; G absorbs them ({doc}`../limits`). `estimator: casa` writes CASA's K table instead (FFT peak on the refant's baselines; issue #100, {gh}`research/k-casa-fft-100.md`) |
 | `G` | complex gain (`calmode: ap` or `p`) | primary, secondary | |
 | `B` | bandpass | primary | `fillgaps` (CARACal: 70), `combine: scan` |
 | `A` | flags the corrected calibrator with a Tricolour `strategy` | secondary | CARACal's autoflag step |

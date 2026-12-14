@@ -1287,7 +1287,9 @@ TERM_KEYS = {
         None,
         "choice?",
         "KCROSS: casa (CASA's FFT and parabola, the default) or refined (then "
-        "Newton steps, which remove the parabola's bias)",
+        "Newton steps, which remove the parabola's bias); K: casa, CASA's FFT "
+        "and parabola on the refant's baselines for CASA's K table (issue "
+        "#100; unset: rang's delay and offset fit)",
         ("casa", "refined"),
     ),
     "min_data_fraction": _k(
@@ -1348,7 +1350,7 @@ COMBINE_SCAN_DEFAULT = ("Xf",)
 _SOLVER = {"freqint", "max_iterations", "stop_criterion", "stop_fraction"}
 ALLOWED_TERM_KEYS = {
     "complex": _CASA | _SOLVER,
-    "K": _CASA,
+    "K": _CASA | {"estimator"},
     "G": _CASA | {"calmode"},
     "B": _CASA | {"fillgaps", "solnorm"},
     "A": {"type", "name", "field", "strategy", "interp"},
@@ -1805,6 +1807,13 @@ def _terms(path, value, errors):
                 term[name] = copy.deepcopy(key.default)
             if name in ABSENT_TERM_KEYS and term[name] is None:
                 del term[name]
+        if kind == "K":
+            # Issue #100: left out when not given (the hash as before), and
+            # K has no refined estimator.
+            if term.get("estimator") is None:
+                term.pop("estimator", None)
+            elif term["estimator"] != "casa":
+                errors.append((f"{where}.estimator", "K takes casa only"))
         if (
             kind in COMBINE_SCAN_DEFAULT
             and "combine" not in raw

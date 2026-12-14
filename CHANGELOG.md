@@ -158,6 +158,11 @@ the release notes are the section of this file for that version.
   drift is not measured.
 - CI's `rust` job also runs clippy on the extension crate (`core/py`) with warnings as errors, as the local check's
   `ext-clippy` does, at the pinned Rust 1.100.1.
+- K terms take `estimator: casa` (issue #100; default unset, rang's delay and offset fit, stage hash unchanged):
+  CASA's K estimator, the peak of the 8x zero-padded FFT on each antenna's baseline to the first refant refined
+  by a parabola, no Gauss-Newton step, CASA's refant rule (`rang.cal_kfft`). On A1 small it gives CASA 6.7.6.14's
+  K table to float32 rounding (2.9e-6 ns) with equal flags, also with the refant flagged in some intervals
+  (research/k-casa-fft-100.md). For users who need CASA's K; E2-A puts it further from truth than rang's.
 
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line

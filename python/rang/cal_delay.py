@@ -46,7 +46,7 @@ import numpy as np
 from . import cal_gain, core_ms, core_profile
 from .formats import caltable
 
-KINDS = ("delay_and_offset", "delay")
+KINDS = ("delay_and_offset", "delay", "casa")  # casa: issue #100, rang.cal_kfft
 K_ERRORS = ("diagonal", "sandwich")  # issue #101
 
 
@@ -200,7 +200,10 @@ def solve(
     `chan_freq` holds the channel frequencies (Hz), `time_bin` maps rows to
     intervals (`cal_gain.solint_bins`), `freq_bin` channels to delay bins
     (default one per window). `refant` is an index or a list; K uses the
-    first. `kind` is `delay_and_offset` (default) or `delay`.
+    first. `kind` is `delay_and_offset` (default), `delay`, or `casa`
+    (issue #100, `rang.cal_kfft`: CASA's FFT estimator on the first refant's
+    baselines, no Gauss-Newton step, no offsets, `refantmode` and
+    `zero_start` not used, as CASA's K).
     `offset_start` (`delay_and_offset` with the initial estimate only;
     post hoc, research/c2c-bandpass.md section 6): start the offsets at the
     phase of the FFT peak derotated by the estimated delay, not at 0
@@ -306,6 +309,12 @@ def solve(
     fb = np.ascontiguousarray(freq_bin, np.uint32)
     nparam = ntime * nfreq * nant
     ngain = ntime * nchan * nant
+    if kind == "casa":
+        return _solve_casa(
+            data, model, weights, flag, flag_row, a1, a2, tb, fb, freq, nant, r0,
+            refants, ntime, nfreq, nchan, trace=trace, max_iterations=max_iterations,
+            nonfinite=nonfinite, return_gains=return_gains,
+        )  # fmt: skip
     zero_start = bool(zero_start) and bool(initial_estimate)
     iters = [int(i) for i in np.atleast_1d(max_iterations)]
     if len(iters) not in (1, 2) or len(iters) == 2 and not zero_start:
@@ -499,6 +508,55 @@ def solve(
     )
 
 
+def _solve_casa(data, model, weights, flag, flag_row, a1, a2, tb, fb, freq, nant, r0,
+                refants, ntime, nfreq, nchan, *, trace, max_iterations, nonfinite,
+                return_gains):  # fmt: skip
+    """`solve` with `kind="casa"` (issue #100, `rang.cal_kfft`): CASA's FFT
+    estimator on the first refant's baselines, no iterations. With `trace`
+    (a chunked solve's pass 1) every gain counts as converged at every
+    iteration, so the replayed stop is the first and nothing changes."""
+    from . import cal_kfft
+
+    if return_gains:
+        raise ValueError("kind casa returns no per-channel gains")
+    ngain = ntime * nchan * nant
+    if trace:
+        counts = np.zeros((max(int(np.atleast_1d(max_iterations)[0]), 1), 2), np.uint64)
+        counts[:, 0] = ngain
+        return counts, None, ngain
+    cells = _cell_flags(data, weights, flag.astype(bool), flag_row)
+    delays, flags, err = cal_kfft.solve(
+        data, model, weights, cells, a1, a2, tb, fb, freq, nant, r0, ntime, nfreq
+    )
+    shape = (ntime, nfreq, nant)
+    tau, err = delays * 1e9, err * 1e9
+    tau[flags] = 0.0
+    err[flags] = 0.0
+    gain_flags = np.ones((ntime, nchan, nant), bool)
+    for f in range(nfreq):
+        gain_flags[:, np.asarray(fb) == f, :] = flags[:, f, None, :, :].all(-1)
+    return DelaySolution(
+        delays=tau,
+        flags=flags,
+        err=err,
+        iterations=0,
+        converged_fraction=1.0,
+        refant_used=np.full(ntime, r0, np.int32),
+        kernel_flags=flags.all(-1).reshape(shape),
+        gain_flags=gain_flags,
+        gains=None,
+        offsets=np.zeros((*shape, 2)),
+        settings={
+            "kind": "casa",
+            "estimator": "casa",
+            "refant": refants,
+            "casa_rules": True,
+            "fft_padding": cal_kfft.PAD,
+            **({cal_gain.NONFINITE: nonfinite} if nonfinite else {}),
+        },
+    )
+
+
 def gaincal(
     ms,
     *,
@@ -582,6 +640,8 @@ def gaincal(
     tb, keys = cal_gain.solint_bins(
         m["TIME"], m["SCAN_NUMBER"], m["FIELD_ID"], solint, combine
     )
+    if kind == "casa":
+        zero_start = False  # one FFT, no start to choose (issue #100)
     sol, row_w = _solve_field(
         fld, tb, budget=budget, what=f"gaincal K field {field_id}", nant=nant,
         chan_freq=freq, refant=refants, casa_rules=casa_rules, refantmode=refantmode,
