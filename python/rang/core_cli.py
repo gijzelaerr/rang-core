@@ -1347,7 +1347,7 @@ def _configure_pipeline(name):
     return configure
 
 
-CONFIG_STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
+CONFIG_STAGES = ("flag", "calibrate", "apply", "image", "selfcal", "line")
 
 
 def _pipeline(argv, options, pinned):

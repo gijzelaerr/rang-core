@@ -34,7 +34,7 @@ def on(mode="propose", force=False, weights=FIXTURE):
 
 def test_every_stage_has_learned_off():
     config = resolved()
-    for stage in core_config.STAGES:
+    for stage in core_config.CHAIN_STAGES:
         assert config[stage]["learned"] == {
             "mode": "off",
             "weights": None,
@@ -48,7 +48,7 @@ def test_off_leaves_stage_hash_unchanged():
     for stage in core_config.STAGES:
         before = core_config.stage_hash(config, stage)
         stripped = copy.deepcopy(config)
-        for s in core_config.STAGES:
+        for s in core_config.CHAIN_STAGES:
             del stripped[s]["learned"]
         # The hash of the configuration without the key, computed the old way.
         old = core_config.stage_hash(stripped, stage)

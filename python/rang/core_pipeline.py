@@ -4500,8 +4500,16 @@ STAGE_FUNCTIONS = {
     "apply": stage_apply,
     "image": stage_image,
     "selfcal": stage_selfcal,
+    "line": lambda ctx: _stage_line(ctx),
 }
-WRITES_FLAGS = frozenset({"flag", "calibrate", "apply", "selfcal"})
+WRITES_FLAGS = frozenset({"flag", "calibrate", "apply", "selfcal", "line"})
+
+
+def _stage_line(ctx):
+    """Issue #218: the line stage (rang.line_stage)."""
+    from . import line_stage
+
+    return line_stage.stage_line(ctx)
 
 
 # -- running ---------------------------------------------------------------------

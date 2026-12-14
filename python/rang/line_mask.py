@@ -62,12 +62,16 @@ def make(
     min_z=5,
     keep_negative=False,
     sample=1_000_000,
+    scale_noise="none",
     overwrite=False,
 ):
     """Write the smooth+clip mask of `cube` to `out` (uint8 0/1, the cube's
     header and shape) and return the record: kernels (noise and voxels
     added), voxels in the mask, sources kept by the linker. `radius` is
-    (z, y, x) in pixels and channels."""
+    (z, y, x) in pixels and channels. `scale_noise="spectral"` divides each
+    channel by its own noise (`statistic` over `flux_range`) first, as
+    SoFiA-2's scaleNoise in spectral mode, so that the threshold holds in
+    every channel; the linker's flux is the unscaled cube's."""
     from astropy.io import fits
 
     from . import _core
@@ -78,9 +82,17 @@ def make(
     header, data = _read(cube)
     nz, ny, nx = data.shape
     mask = np.zeros(data.shape, np.uint8)
+    if scale_noise not in ("none", "spectral"):
+        raise MaskError(f"scale_noise {scale_noise!r}: none or spectral")
+    scaled = data
+    if scale_noise == "spectral":
+        noise = channel_noise(data, statistic, flux_range)
+        scaled = np.ascontiguousarray(
+            data / np.where(noise > 0, noise, np.nan)[:, None, None], np.float32
+        )
     try:
         kernels = _core.smooth_clip(
-            data, mask, nz, ny, nx,
+            scaled, mask, nz, ny, nx,
             [float(k) for k in kernels_xy], [int(k) for k in kernels_z],
             float(threshold), float(replacement), statistic, flux_range, int(sample),
         )  # fmt: skip
@@ -94,6 +106,7 @@ def make(
         "statistic": statistic,
         "flux_range": flux_range,
         "detected": int(mask.sum()),
+        "scale_noise": scale_noise,
     }
     if link:
         labels, n = _core.smooth_clip_link(
@@ -117,6 +130,23 @@ def make(
     hdu.writeto(out, overwrite=overwrite)
     record["out"] = str(out.resolve())
     return record
+
+
+def channel_noise(data, statistic="mad", flux_range="negative"):
+    """The noise of every channel of `data` (z, y, x) about 0: `std` the rms,
+    `mad` 1.4826 × the median |x|, over the finite voxels of `flux_range`;
+    0 where none qualifies."""
+    out = np.zeros(data.shape[0])
+    for z, plane in enumerate(data):
+        v = plane[np.isfinite(plane)]
+        v = {"negative": v[v < 0], "positive": v[v > 0], "full": v}[flux_range]
+        if v.size == 0:
+            continue
+        if statistic == "std":
+            out[z] = float(np.sqrt(np.mean(v.astype(float) ** 2)))
+        else:
+            out[z] = 1.482602218505602 * float(np.median(np.abs(v)))
+    return out
 
 
 def sofia_binary(path=None):

@@ -192,6 +192,38 @@ def row_factors(ms, frame):
     return out
 
 
+def common_grid(ms, frame, fields=None):
+    """CARACal's `changrid: auto` (mstransform doppler): the grid in `frame`
+    that every row of `fields` (FIELD ids, default all) covers, one input
+    channel narrower at each end for the Doppler shift's change during the
+    observation, at the widest frame channel width. Returns (nchan, start,
+    width) as strings with Hz, for `regrid`."""
+    _, freq, width, ref = _spw(ms)
+    if ref != FRAME_CODES["TOPO"]:
+        raise RegridError(f"{ms}: changrid auto needs TOPO input (frame code {ref})")
+    factors = row_factors(ms, frame)
+    if fields is not None:
+        with core_ms.open_table(ms) as t:
+            keep = np.isin(np.asarray(t.getcol("FIELD_ID"), int), list(fields))
+        if not keep.any():
+            raise RegridError(f"{ms}: no rows of fields {sorted(fields)}")
+        factors = factors[keep]
+    lo_k, hi_k = float(factors.min()), float(factors.max())
+    step = float(np.abs(width).max()) * hi_k
+    if freq[-1] >= freq[0]:
+        first = freq[0] * hi_k + step
+        last = freq[-1] * lo_k - step
+        sign = 1.0
+    else:
+        first = freq[0] * lo_k - step
+        last = freq[-1] * hi_k + step
+        sign = -1.0
+    nchan = int(np.floor((last - first) * sign / step)) + 1
+    if nchan < 1:
+        raise RegridError(f"{ms}: the Doppler shift leaves no common channel")
+    return str(nchan), f"{first:.3f}Hz", f"{sign * step:.3f}Hz"
+
+
 def _main_layout(ms, nout, ncorr, data_columns, spectra):
     desc, dminfo = [], {}
     tile_rows = max(1, 32768 // max(1, nout * ncorr))

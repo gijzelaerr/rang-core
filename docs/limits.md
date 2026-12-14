@@ -231,6 +231,35 @@ learned stage that you can turn on:
 - Model writing, multiscale and self-calibration with Stokes Q, U or V are
   refused ({gh}`research/g9-stokes.md`).
 
+## Spectral line (`line` stage, issue #218)
+
+The `line` stage runs CARACal 1.2.2's line worker in rang's steps when
+`run.stages` lists it ({gh}`research/l1-line-gate.md`). `rang-core line caracal
+FILE` maps a CARACal line section onto the `line` keys and names every key it
+refuses. Refused, by CARACal key:
+
+- **Steps not ported:** `sunblocker`, `sharpener`, `flag_u_zeros` (issue #198),
+  `flag_mst_errors` (use `flag.line_safe`, issue #196), `pb_cube` (L11),
+  `addmodelcol` (use `rang-core line subtract --add`), `do_sourcefinding` (use
+  `rang-core line sofia`).
+- **Imaging:** `make_cube.image_with: casa`, `binchans` other than 1,
+  `wscl_onlypsf`, `wscl_user_clean_mask`, `wscl_nrdeconvsubimg` other than 1,
+  `wscl_beam` (per-plane beams go to the BEAMS table), `wscl_noupdatemod: false`,
+  `stokes` other than I, `spwid` other than 0.
+- **Regridding:** `mstransform.doppler.mode` other than `frequency`, `veltype`
+  other than `radio`, `mstransform.col` other than `corrected`,
+  `uvlin.exclude_known_sources` (give `line.uvlin.fitspw`).
+- **Masks:** SoFiA-2's `scaleNoise.mode` other than `spectral`, its
+  reliability, dilation and maximum sizes; the smooth+clip mask is rang's own
+  Rust implementation, checked against a NumPy reference in CI and against
+  SoFiA-2 2.7.1 only at gate L-1.
+- **imcontsub:** more than one order or segment length (one iteration).
+
+Differences from CARACal's defaults: `line.qa` is on (CARACal's
+`predict_noise` is off), and the stage images the run's MS (one field,
+`line.field`), not a split target MS. The convergence rms is the rms of the
+whole restored cube.
+
 ## Imaging (GeMClean)
 
 - **The imaging floor, in part unexplained.** On the real pilot the residual

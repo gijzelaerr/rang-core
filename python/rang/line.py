@@ -539,6 +539,11 @@ def _configure_mask(p):
         help="linker: merge radius z,y,x (1,1,1)",
     )  # fmt: skip
     p.add_argument("--keep-negative", action="store_true")
+    p.add_argument(
+        "--scale-noise", choices=("none", "spectral"), default="none",
+        help="spectral: divide each channel by its own noise first (SoFiA-2 "
+        "scaleNoise, CARACal's default)",
+    )  # fmt: skip
     p.add_argument("--overwrite", action="store_true")
 
 
@@ -583,6 +588,10 @@ def _field_id(ms, token):
     if token.isdigit() and int(token) < len(names):
         return int(token)
     raise LineError(f"--field {token}: the MS has {names}")
+
+
+def _configure_caracal(p):
+    p.add_argument("config", help="a CARACal 1.2.2 configuration (or its line section)")
 
 
 def _configure_image(p):
@@ -663,6 +672,13 @@ VERBS = {
             "continuum model images into MODEL_DATA at the native channels (L4)"
         ),
         _configure_transfer,
+    ),
+    "caracal": (
+        (
+            "CONFIG: map a CARACal 1.2.2 line section onto rang's `line` keys, "
+            "and name every key rang refuses"
+        ),
+        _configure_caracal,
     ),
     "image": (
         (
@@ -823,6 +839,19 @@ def main(argv):
                 )  # fmt: skip
             except line_transfer.TransferError as exc:
                 raise LineError(str(exc)) from None
+        if verb == "caracal":
+            import yaml
+
+            from . import line_stage
+
+            try:
+                result = line_stage.caracal_command(args.config)
+            except line_stage.LineStageError as exc:
+                raise LineError(str(exc)) from None
+            print(yaml.safe_dump({"line": result["line"]}, sort_keys=False), end="")
+            for text in result["refused"]:
+                log(f"refused: {text}")
+            return result
         if verb == "mask":
             from . import line_mask
 
@@ -838,7 +867,8 @@ def main(argv):
                     statistic=args.statistic, flux_range=args.flux_range,
                     link=not args.no_link, radius=args.radius,
                     min_xy=args.min_xy, min_z=args.min_z,
-                    keep_negative=args.keep_negative, overwrite=args.overwrite,
+                    keep_negative=args.keep_negative, scale_noise=args.scale_noise,
+                    overwrite=args.overwrite,
                 )  # fmt: skip
             except line_mask.MaskError as exc:
                 raise LineError(str(exc)) from None
