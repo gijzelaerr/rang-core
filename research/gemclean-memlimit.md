@@ -363,3 +363,34 @@ refusals are unchanged. Not done: a fixed term for small images. Adding one to
 `with_margin` would move F1 at 16 threads (8.5) over the 8 GiB refusal, so that
 is left to the coordinator. Tables and scripts:
 [results/flaky-tests/](results/flaky-tests/).
+
+## 10. Fixed overhead per thread count and side (2026-12-15, issue #463, post hoc)
+
+Engineering measurement on glacier (shared heavy-lock holds), main `3e168ad7`,
+the bound test's MS and argv (single precision) at 256², 512², 1024² and
+`-j` 1, 2, 4, 8, 16: release 5 repeats per cell, debug 3 (256², 512²). The
+tool is section 3's (`peak_memory_bytes`, `memory_estimate`) with the
+binary's per-phase heap and working set for the PSF pass. Table, driver and
+every run: [results/gemclean-mem-463/](results/gemclean-mem-463/).
+
+- **E >= peak in all 105 runs.** At 256² the read's measured peak sets both
+  (+1.5 MB); at 512² and 1024² E is 50-300 MB above the peak.
+- **The 2n PSF pass sits 9-170 MB under its modelled bytes** in release and
+  debug; section 9's debug excess (+3-4 MB at 256², measured on `9d2cbef3`)
+  no longer exists. #498 (merged 2026-12-11) grids the pass's plane group two
+  planes at a time; `grid_2n` still counts the whole group.
+- **The fixed overhead** (working set less live heap at the PSF pass): release
+  5.8 / 6.0 / 6.3 / 7.0 / 8.2-11.0 MB at 1 / 2 / 4 / 8 / 16 threads, at every
+  side; debug 9.2-16.0 MB. It is already in E, through the resident memory at
+  the check. The pass itself grows 6-9 MB from 1 to 16 threads, against E's
+  thread term of 128 MiB at 16.
+- **Verdict: the model is unchanged.** There is no shortfall for a fixed term
+  to cover, and any term added in `with_margin` would move F1 at 16 threads
+  (0.37 MiB under 8 GiB, 8.2) and the multiscale budget. With no code changed,
+  F1's refusal and every image are as before; the FITS of the 105 runs are
+  byte-identical across thread counts, repeats and builds at each side.
+- **For the coordinator.** The model's PSF phase now overcounts by the plane
+  group's undrawn grids (170 MB of 383 MB at 1024²). Counting the two planes
+  held would lower E where the PSF pass binds and is expected (not measured) to give F1 at 16 threads
+  room under 8 GiB. That is a refit against the F cases of section 3, which
+  need the pilot copies on glacier; it is not done here.
