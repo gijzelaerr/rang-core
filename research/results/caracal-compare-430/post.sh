@@ -28,7 +28,7 @@ kbase=$root/K/target-flagged.ms
 rbase=$([ "$kind" = full ] && echo "$root/R/target.ms" || echo "$kbase")
 gains() {  # arm -> $P/<arm>.npz (score.py gains file)
   case $1 in
-    K) g=$(find "$root/K/output" -name 'g-delay-gains-2-*.parmdb' | head -1)
+    K) g=$(find "$root/K/output" -name '*g-delay-gains-2-*.parmdb' | head -1)
        apptainer exec "$CARACAL_IMAGES/stimela_cubical_1.7.8-dev.sif" /opt/venv/bin/python \
          "$CO/cubical_export.py" "$g" "$P/K-export.npz"
        "$PY" "$CO/cubical_npz.py" "$P/K-export.npz" "$solint" "$kbase" "$P/K.npz" ;;
