@@ -212,7 +212,7 @@ python/rang/core_wgridder.py,382,a,-,-,-,0,-,-
 python/rang/core_workflow.py,157,a,-,-,-,0,-,-
 python/rang/core_writeback.py,680,a,-,-,-,0,-,-
 python/rang/core_zarr.py,192,a,-,-,-,0,-,-
-python/rang/example.py,105,a,-,-,-,0,-,-
+python/rang/example.py,124,a,-,-,-,0,-,-
 python/rang/f2flag.py,504,a,-,-,-,0,-,-
 python/rang/f2flag_sim.py,548,a,-,-,-,0,-,-
 python/rang/f3flag.py,882,a,-,-,-,0,-,-

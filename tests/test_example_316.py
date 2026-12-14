@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Issue #316: the quickstart from the package alone (`rang-core example`)."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -23,12 +25,30 @@ def test_every_example_lists_files_that_exist():
         assert all(p.is_file() for p in example.files(name))
 
 
-def test_ms_to_image_writes_the_ms_and_its_configuration(tmp_path, capsys):
+def test_ms_to_image_writes_the_ms_and_its_configuration(tmp_path):
+    # A fresh process, as tests/test_a1_simtruth.py: the generator forks a
+    # pool, and a fork from a threaded pytest-xdist worker can hang on Linux.
     out = tmp_path / "work"
-    main(["example", "ms-to-image", str(out), "--workers", "1"])
+    cmd = "from rang.core_cli import main; main(sys.argv[1:])"
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"import sys; {cmd}",
+            "example",
+            "ms-to-image",
+            str(out),
+            "--workers",
+            "1",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=600,
+    )
     for name in ("a1-small.ms", "config.yaml", "strategy.yaml", "truth.json"):
         assert (out / name).exists(), name
-    assert "rang-core run" in capsys.readouterr().out
+    assert "rang-core run" in done.stdout
     from rang import core_config
 
     config = core_config.validate(core_config.load(out / "config.yaml"), ["flag"])
