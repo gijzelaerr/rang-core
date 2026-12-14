@@ -299,6 +299,8 @@ def _solve_pol(ms, term, field_id, tables, common):
         )
         return table, record
     if kind == "Xf":
+        if term.get("branch") is not None:
+            kwargs["branch"] = term["branch"]  # issue #527
         table, sol, ld = cal_pol.xf(ms, **kwargs)
         _note_pol(record, sol)
         record.update(
@@ -306,6 +308,9 @@ def _solve_pol(ms, term, field_id, tables, common):
             intervals=len(ld.keys),
             flagged_fraction=float((~sol.ok).mean()),
         )
+        for key in ("branch_jumps", "branch_moved"):
+            if key in sol.settings:
+                record[key] = sol.settings[key]
         return table, record
     if kind == "Df":
         table, sol, ld = cal_pol.df(

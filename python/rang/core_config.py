@@ -1290,6 +1290,15 @@ TERM_KEYS = {
         "Newton steps, which remove the parabola's bias)",
         ("casa", "refined"),
     ),
+    "branch": _k(
+        None,
+        "choice?",
+        "Xf: casa (each channel's closed-form 180-degree branch, the default; "
+        "channels on the other branch from their neighbours are warned) or "
+        "continuous (those channels moved to the branch that continues their "
+        "neighbours, for a smooth instrumental cross-hand phase; issue #527)",
+        ("casa", "continuous"),
+    ),
     "min_data_fraction": _k(
         None,
         "float?",
@@ -1339,7 +1348,7 @@ _CASA = {
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
 ABSENT_TERM_KEYS = frozenset(
-    {"scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip"}
+    {"scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch"}
 )
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
 # `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
@@ -1355,7 +1364,7 @@ ALLOWED_TERM_KEYS = {
     "F": _CASA | {"calmode", "smodel"},
     "Gpol": _CASA | {"calmode", "parang"},
     "KCROSS": _CASA | {"parang", "estimator", "skip_filled_b"},
-    "Xf": _CASA | {"parang", "preavg", "skip_filled_b"},
+    "Xf": _CASA | {"parang", "preavg", "skip_filled_b", "branch"},
     "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction", "skip_filled_b"},
     "Sd": {
         "type",
