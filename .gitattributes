@@ -24,3 +24,5 @@ tests/data/strarray/table/** binary
 # MSv2 edge cases written by python-casacore (tools/oracles/msv2-edge/fixture.py):
 tests/data/msv2-edge/t0*/** binary
 *.onnx binary
+# StandardStMan tables after removecols, written by python-casacore (tools/oracles/msv2-removed-cols/fixture.py):
+tests/data/msv2-removed-cols/r*/** binary

@@ -1,0 +1,94 @@
+{
+ "removed": [
+  "FLAG_CATEGORY",
+  "DATA",
+  "WEIGHT_SPECTRUM",
+  "FLAG",
+  "WEIGHT",
+  "SIGMA"
+ ],
+ "dminfo": {
+  "StandardStMan": [
+   "StandardStMan",
+   3,
+   [
+    "ANTENNA1",
+    "ANTENNA2",
+    "ARRAY_ID",
+    "DATA_DESC_ID",
+    "EXPOSURE",
+    "FEED1",
+    "FEED2",
+    "FIELD_ID",
+    "FLAG_ROW",
+    "INTERVAL",
+    "OBSERVATION_ID",
+    "PROCESSOR_ID",
+    "SCAN_NUMBER",
+    "STATE_ID",
+    "TIME",
+    "TIME_CENTROID",
+    "UVW"
+   ]
+  ],
+  "Tiled_DATA": [
+   "TiledColumnStMan",
+   4,
+   [
+    "DATA"
+   ]
+  ],
+  "Tiled_FLAG": [
+   "TiledColumnStMan",
+   5,
+   [
+    "FLAG"
+   ]
+  ],
+  "Tiled_WEIGHT_SPECTRUM": [
+   "TiledColumnStMan",
+   6,
+   [
+    "WEIGHT_SPECTRUM"
+   ]
+  ],
+  "SSM_WEIGHT": [
+   "StandardStMan",
+   7,
+   [
+    "WEIGHT"
+   ]
+  ],
+  "SSM_SIGMA": [
+   "StandardStMan",
+   8,
+   [
+    "SIGMA"
+   ]
+  ]
+ },
+ "sha256": {
+  "ANTENNA1": "07dc41246a003a12073db29634c80074b37b4a969eff07dad7421d5cf7fd1801",
+  "ANTENNA2": "7a7c33c76570cbe77c871b5c88bb5e5de729a5ea5287a2680d7c5b778a6c254d",
+  "ARRAY_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+  "DATA": "ec767eec76bb1625ee58875a3c58029d91ad439b45dd22f5f49b9df0d92a5b0a",
+  "DATA_DESC_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+  "EXPOSURE": "2faf0120fdf992155f9fada6d3878bca02a987c5b596abd3362ad503735b8ba0",
+  "FEED1": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+  "FEED2": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+  "FIELD_ID": "c6cef82fee1e3564148b06c77147df15adefa7af3979da33a1fe692e528d165d",
+  "FLAG": "1350167bee99b37716af6e9419b70c8c8e6bdc541a5659b3da6240013a159ccd",
+  "FLAG_ROW": "3cca6d8861b43dbda84f426888fd613f763b91bcab37399b96f7bf53a4f61422",
+  "INTERVAL": "2faf0120fdf992155f9fada6d3878bca02a987c5b596abd3362ad503735b8ba0",
+  "OBSERVATION_ID": "cb4b474957ec7b6bc98feb14d982493d673775b750a01701a076cf35eab62954",
+  "PROCESSOR_ID": "5d2bef0110c6d3edd19764cbe397f65d845da7ef0eca646a212c46913ae48b00",
+  "SCAN_NUMBER": "a40fd9760619f7dad2f2c0756a4a81bda2f1e8d0546603082ad4169d2eee2024",
+  "SIGMA": "b7487e48afc54a978fc3613e374c78c8cfeadc09d5ab0d4bac2013593a6804f8",
+  "STATE_ID": "c6cef82fee1e3564148b06c77147df15adefa7af3979da33a1fe692e528d165d",
+  "TIME": "2587e031a4a9f22f1fdeb9b6baaa37e91deefca924d9186cad301d5cbe657455",
+  "TIME_CENTROID": "2587e031a4a9f22f1fdeb9b6baaa37e91deefca924d9186cad301d5cbe657455",
+  "UVW": "8265f50f5caf523fdb40f89cc032e6ecafdfb1c4100369b212cde17651be7761",
+  "WEIGHT": "30e7be1a4fc6d561dd5f0eb1fdb72811795378b3fcae209aeeae5daf1561b380",
+  "WEIGHT_SPECTRUM": "d98d8046dabb5f405d02ff13da302a53c6e2809cb76a331d1c35f74f5eca508a"
+ }
+}
