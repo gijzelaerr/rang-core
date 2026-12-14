@@ -308,8 +308,8 @@ Engineering (gate coverage); no scientific claim. Branch `lightcurve-gate-515`.
   3asec --channels-out 4 --fits` with the gate's thread and SIMD pins: the residual CORRECTED_DATA
   minus MODEL_DATA, unit weights (the default), 4 intervals of 14 of the target's 56 integrations
   (1,680 rows each), 4 groups of 16 channels, 4 dirty snapshots. `far` lies outside the snapshots
-  (no pixel); 277 weighted samples lie beyond the grid's edge at 3 arcsec, so `outside_grid` is not
-  zero (156, 104, 17, 0). It is reported last. 11 items, 335 in all:
+  (no pixel); 296 weighted samples lie beyond the grid's edge at 3 arcsec, so `outside_grid` is not
+  zero (162, 114, 20, 0 per interval; glacier). It is reported last. 11 items, 335 in all:
   - `lightcurve.csv` and `dynspec.csv` as text;
   - `lightcurve.json` as sorted JSON without `seconds` (wall times) and `ms` (the scratch path);
   - each snapshot FITS as every other FITS (pixels; header without the volatile cards).
