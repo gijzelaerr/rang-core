@@ -83,7 +83,9 @@ W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
 linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
 gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
-B-spline continuum.
+B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
+rms against the predicted natural noise, flag fraction and continuum
+residual.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
