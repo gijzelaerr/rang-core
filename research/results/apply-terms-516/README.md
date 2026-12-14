@@ -83,13 +83,20 @@ no runtime switch.
   threads: 240 cases, 41.9 M values. NaN bits as in the tolerance above.
 - `divisor_equals_complex_div_bit_for_bit`: 331,776 quotients of 24
   special and random parts each (zeros of both signs, subnormal, huge,
-  infinite, NaN): all bits equal, NaN included.
+  infinite, NaN): equal with NaNs as equal; all bits equal, NaN included,
+  observed (printed, not asserted).
 - `compact_tables_equal_full_band_tables_bit_for_bit` (#476's) passes
   unchanged, strict bits.
 - **Teeth.** With Smith's `Re` branch changed to `ar scl + ai rat scl` (a
   rounding change) the Divisor test and the f64 tile test fail at their
   first case; the two tests through `apply` pass: the f32 store hides
   most f64 rounding differences, which is why the f64 test was added.
+  With the tile offset dropped from `run`'s value passes (`bp + c0 * step`
+  -> `bp`), `per_term_passes_equal_per_channel_loop_bit_for_bit` fails at
+  its first chunk of more than 64 channels (window 7+65, chain K B G T Df,
+  correct: value 512, the remainder tile's first channel, 3.348 against
+  8.471); #476's test, whose chunks are at most 64 channels, passes.
+  Reverted; `git diff -- core` empty after each mutation.
 
 ## Decision rule (written before any timing run of the branch)
 
@@ -139,10 +146,10 @@ NumPy, the solvers and I/O.
 ### Kernel (`b476.py`): Faster on every shape, both hosts; hashes equal
 
 Arms: nash, main e6ee1ab9 (`venv-main`) against the branch at 6fd94464
-(`venv-branch`; the kernel code is unchanged since, 4cac2636 added a test
-only), release wheels built on nash by `nash.sh build` (411.9 s and 570.6
+(`venv-branch`; `git diff 6fd94464 HEAD -- core/src/cal/apply.rs` touches
+`mod tests` only), release wheels built on nash by `nash.sh build` (411.9 s and 570.6
 s, shared 8 slots); `micro.sh`, each invocation its own shared 4-slot hold,
-nice 19 / ionice -c3, 2026-12-14 15:58-16:14 (`nash-micro.log`). Glacier,
+nice 19 / ionice -c3, ending 2026-12-14 16:14 (nash's clock; `nash-micro.log`). Glacier,
 the main checkout's extension (main, built 11:56 by its check, `apply.rs`
 there is main's) against this worktree's (built by its quick check at
 4cac2636), `run516.ps1` inside one shared 4-slot hold, ending 2026-12-14 16:20
@@ -165,8 +172,7 @@ there is main's) against this worktree's (built by its quick check at
   both arms read the same input).
 - Within the expectation written above for `gt` (20-50 %: measured 48-62 %,
   above it on the whole band) and above it for `full` (10-30 %: measured
-  32-35 %). The whole band is no longer slower per cell than the 64-channel
-  window: `full` 1.007 s for 33 M cells against 0.250 s for 8.3 M.
+  32-35 %).
 - First glacier attempt lost: `run516.ps1` named the interpreters `$M`,
   `$B` and the outputs `$m`, `$b`, one variable each in PowerShell, so
   every invocation after the first failed (its one good pair, gt whole
@@ -216,8 +222,10 @@ exit code 0.
   (1,665.8-1,673.7) against 1,616.5 s (1,608.0-1,627.9), ranges 38 s
   apart; `dev_bench`'s CPU agrees (1,665.5 and 1,652.2 s main, 1,623.8 s
   branch). About 54 CPU-seconds of the stage's pre-applies and Asec apply
-  went; on 8 threads that is at most about 7 s of wall, below what this
-  host resolved today (asec-521's quiet-host runs scattered 6 s).
+  went (where in the stage, pre-applies or Asec's apply, was not
+  measured); spread over 8 busy threads that would be about 7 s of wall,
+  an estimate, below what this host resolved today (asec-521's quiet-host
+  runs scattered 6 s).
 - `dev_bench`'s walls (430.3, 393.5 s main; 455.7 s branch) carry I/O
   waits of 53.6, 22.4 and 74.9 s and its own I/O notes: not a timing.
 
@@ -237,6 +245,14 @@ exit code 0.
 - Branch `apply-terms-516`, quick check PASS at 4cac2636 (gates PASS,
   references unchanged); the full local check (oracles) was not run by
   this session. CI as in the hand-back.
+- **NaN caveat.** Byte-identity is shown on dev-cal and the gate fixtures.
+  With NaN or infinite visibilities, or non-finite gains, through chains
+  with K, B, Df, Xf or KCROSS, an output NaN can carry another sign and
+  payload than main's (unit tests: 1,752 and 2,769 of 41.9 M values with
+  NaN/inf data and finite gains), so a hash comparison of such data (the
+  batch-run bisect, for one) can report a difference where the values
+  agree as NaN. The cause, operand order in the compiled code, is inferred
+  from the expressions being the same, not shown by an experiment.
 - A quieter dev-cal wall timing (or the next batch run) could resolve the
   stage's few seconds; not needed for an engineering merge.
 - Nash run root removed (`~/rang-data/outputs/20261214-apply-terms-516`);
