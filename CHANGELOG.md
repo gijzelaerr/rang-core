@@ -94,6 +94,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `tools/dev_bench.py` gains `dev-smoke-sd` (issue #492): dev-smoke with its one selfcal round an Sd solve
+  (`solint` 120, `selfcal.average_time: false`) instead of Sp, so the stock bench runs the `delay_and_offset` kernel
+  and, at the `selfcal.solver_flags` default, the mad_flags pass and its FLAG write without `--set` overrides. Tool
+  only; no result of rang changes. First bench on nash (shared 8 slots, cut timings): two runs, `differences: []`,
+  whole bench 536.2 and 504.9 s, selfcal 113.0 and 108.3 s, 5,538,250 cells flagged by the pass in both
+  (`research/results/dev-bench-sd-492/`, `docs/agents/dev-fixtures.md`).
 - Calibrate with `calibrate.average_freq` (issue #513, the rest of #478): `cal_gain.frequency_averaged` computes in
   blocks of rows (its double-precision temporaries stay in the cache), and a solve on two chunks or more keeps the
   frequency-averaged arrays for its second pass instead of the loaded ones (one averaging per chunk, scratch files

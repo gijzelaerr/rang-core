@@ -92,6 +92,41 @@ def test_dev_smoke_sky_differs_in_the_mask_and_f_only(d_cfg, tmp_path):
     assert dev_bench.CONFIGS["dev-smoke-sky"]["fixture"] == "dev-smoke"
 
 
+def test_dev_smoke_sd_differs_in_the_selfcal_term_only(d_cfg, tmp_path):
+    """Issue #492: dev-smoke with one Sd round. `average_time` must be false
+    (the config check refuses it with an Sd term) and `solver_flags` stays
+    at its default, where `auto` runs the mad_flags pass for Sd terms."""
+    smoke = configured("dev-smoke", d_cfg, tmp_path / "a")
+    sd = configured("dev-smoke-sd", d_cfg, tmp_path / "b")
+    selfcal = sd.pop("selfcal")
+    assert selfcal == {
+        "rounds": 1,
+        "terms": [{"type": "Sd", "solint": 120}],
+        "average_time": False,
+    }
+    assert smoke.pop("selfcal")["terms"] == [{"type": "Sp", "solint": 120}]
+    assert sd == smoke
+    assert dev_bench.CONFIGS["dev-smoke-sd"]["fixture"] == "dev-smoke"
+    assert [p.name for p in (tmp_path / "b").iterdir()] == ["dev-smoke-sd.yaml"]
+
+
+def test_dev_smoke_sd_passes_the_config_check_where_average_time_refuses(
+    d_cfg, tmp_path
+):
+    """The override the configuration exists for: D's `average_time: true`
+    with an Sd term is a refusal, the configuration's `false` is not."""
+    core_config = pytest.importorskip("rang.core_config")
+    sd = configured("dev-smoke-sd", d_cfg, tmp_path / "o")["selfcal"]
+    for average_time, refused in ((False, False), (True, True)):
+        cfg, errors = core_config.resolve(
+            {"version": 1, "selfcal": {**sd, "average_time": average_time}}
+        )
+        assert not errors
+        paths = [r.path for r in core_config.refusals(cfg, ["selfcal"])]
+        assert ("selfcal.average_time" in paths) is refused
+        assert core_config.selfcal_solver_flags(cfg["selfcal"])["mode"] == "quartical"
+
+
 def test_mask_all_baselines_refuses_another_strategy(tmp_path):
     for text in ("strategies:\n", STRATEGY + STRATEGY):
         (tmp_path / "s.yaml").write_text(text)
