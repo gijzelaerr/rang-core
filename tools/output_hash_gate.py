@@ -163,8 +163,9 @@ LIGHTCURVE_ARGS = (
     "4",
     "--fits",
 )
-# `lightcurve.json` keys left out of the hash: wall times, the scratch path.
-LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms")
+# `lightcurve.json` keys left out of the hash: wall times, the scratch path,
+# and the model's provenance (issue #213), which names the scratch run state.
+LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms", "model_provenance")
 
 
 def platform_key() -> str:
