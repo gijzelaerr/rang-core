@@ -4084,6 +4084,33 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
     return where, record, imaged
 
 
+def _image_stage_prefix(ctx, field):
+    """Issue #127: the prefix of the `image` stage's image of `field` in this
+    run directory, for selfcal image 1's breizorro mask, else None. The
+    image stage is done, finished after every other stage that writes the
+    MS except selfcal (so it images the data selfcal starts from), and
+    its record for the field has the name it imaged to."""
+    run = ctx["run"]
+    stages = run.state["stages"]
+    entry = stages.get("image", {})
+    if entry.get("status") != "done":
+        return None
+    started = entry.get("started") or ""
+    for stage, other in stages.items():
+        if stage in ("image", "selfcal"):
+            continue
+        if not other.get("finished") or other["finished"] > started:
+            return None
+    path = run.path / "image" / "summary.json"
+    if not path.is_file():
+        return None
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    record = next((r for r in summary["images"] if r["field_id"] == field), None)
+    if record is None or "-name" not in record["argv"]:
+        return None
+    return Path(record["argv"][record["argv"].index("-name") + 1])
+
+
 def _selfcal_breizorro(config, k, previous, where):
     """The breizorro mask of selfcal image `k` (`cleanmask_method: breizorro`,
     research/breizorro-mask.md): `rang.mask` on the restored image at prefix
@@ -4095,6 +4122,12 @@ def _selfcal_breizorro(config, k, previous, where):
     if previous is None:
         raise StageFailed(
             f"selfcal: image {k}: no image before it for a breizorro mask"
+            + (
+                " (image 1 takes the image stage's image, which this run "
+                "directory lacks or made before another stage wrote the MS)"
+                if k == 1
+                else ""
+            )
         )
     names = [previous.name + "-MFS-image.fits", previous.name + "-image.fits"]
     restored = next(
@@ -4333,6 +4366,9 @@ def stage_selfcal(ctx):
         # the round before, applied by GeMClean as it reads the input column.
         row_gains = None
         before = None
+        if core_config.selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+            # Issue #127: image 1's mask from the image stage's image.
+            before = _image_stage_prefix(ctx, field)
         # Issue #502: the last solved round's solution and number, applied
         # again by a round whose model is empty.
         last, last_round = None, None

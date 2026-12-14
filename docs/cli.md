@@ -542,7 +542,7 @@ selfcal:
   gain_clip: [0.5, 2.0]  # gain amplitudes kept, [low, high] (CARACal's cal_gain_cliplow and cliphigh); [] for none
   minuvw_m: 0.0  # baselines shorter than this (metres) are not solved
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
-  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (from image 2: rang.mask on the image before, above cleanmask_thr times its noise map), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
+  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels

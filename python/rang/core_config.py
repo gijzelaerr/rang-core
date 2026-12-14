@@ -954,8 +954,9 @@ SCHEMA = {
             [],
             "strs",
             "per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), "
-            "breizorro (from image 2: rang.mask on the image before, above "
-            "cleanmask_thr times its noise map), "
+            "breizorro (rang.mask on the image before, above "
+            "cleanmask_thr times its noise map; for image 1 the image stage's "
+            "image of the same run), "
             "none, or a FITS mask path (relative to this file; {field} is the "
             "field name); the last "
             "repeating (CARACal's cleanmask_method); []: image's mask settings",
@@ -2390,7 +2391,7 @@ def refusals(config, stages):
                     "sample: set false or use Sp and Sa",
                 )
             )
-        out += _selfcal_image_refusals(config)
+        out += _selfcal_image_refusals(config, stages)
         out += _selfcal_flag_refusals(sc)
     out += _learned_refusals(config, stages)
     return out
@@ -2479,11 +2480,12 @@ def _learned_refusals(config, stages):
     return out
 
 
-def _selfcal_image_refusals(config):
+def _selfcal_image_refusals(config, stages=()):
     """What selfcal's per-image lists cannot do (task C5b): each image's
     merged settings (`selfcal_image_settings`) meet the image section's mask
     rules (G4); sofia masks are not ported, and a breizorro mask needs an
-    image before it. Nothing is checked
+    image before it: for image 1, the `image` stage's image of the same run
+    (issue #127), so `image` is among `stages`. Nothing is checked
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
@@ -2501,13 +2503,18 @@ def _selfcal_image_refusals(config):
                     "previous image); use wsclean, breizorro, none or a FITS mask",
                 )
             )
-    if selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+    if (
+        selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro"
+        and "image" not in stages
+    ):
         out.append(
             Refusal(
                 "selfcal.cleanmask_method[0]",
                 "",
-                "image 1 has no image before it to make a breizorro mask from; "
-                "give it wsclean, none or a FITS mask (rang-core mask makes one)",
+                "image 1 has no image before it to make a breizorro mask from "
+                "unless the image stage runs before selfcal in the same run (add "
+                "image to run.stages); else give it wsclean, none or a FITS mask "
+                "(rang-core mask makes one)",
             )
         )
     if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
