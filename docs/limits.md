@@ -34,7 +34,7 @@ limit, not solved (below).
   +2.28 % in 2250-2550 MHz against 2 %); S2-S4 are not covered and the
   CARACal S arm was not run (issue #18). A stage
   given channels outside 856-1712 MHz runs with one warning that names this
-  page and the band it detected. PKS 0408−65 has a flux model (setjy standard `caracal`,
+  page, the band it detected and that band's gate note. PKS 0408−65 has a flux model (setjy standard `caracal`,
   CARACal's 2016 cubic, valid from 843 MHz, so it refuses most of UHF; there
   `calibrate.model.source: manual` with `flux_jy`, `spix` and `reffreq_hz` from
   `rang.fluxstd.CARACAL_0408` is what CARACal gives CASA), and the UHF gate
@@ -174,7 +174,9 @@ learned stage that you can turn on:
   down-weights them: on the target it costs 5 % in rms at Briggs -0.5 and about
   5 % of source flux. Use it with natural weighting and check the quintile test
   first. A block with fewer than `minsamp` samples in a field with a single
-  short scan can get weight 0; the stage then warns.
+  short scan can get weight 0. `config check CONFIG MS` and `run` warn about a
+  field that cannot reach `minsamp`, apply warns about one left at weight 0,
+  and image refuses to image it (issue #475).
 - **Unit weights written into the MS (`data.write_weights`, off by default; issue #48,
   {gh}`research/calwt-48.md`).** With `data.weights: uniform` it writes CASA
   `initweights(wtmode='ones', dowtsp=True)` at apply, as CARACal's `prep.specweights:
@@ -230,6 +232,35 @@ learned stage that you can turn on:
   meet the truth gate either ({gh}`research/selfcal-arms.md`).
 - Model writing, multiscale and self-calibration with Stokes Q, U or V are
   refused ({gh}`research/g9-stokes.md`).
+
+## Spectral line (`line` stage, issue #218)
+
+The `line` stage runs CARACal 1.2.2's line worker in rang's steps when
+`run.stages` lists it ({gh}`research/l1-line-gate.md`). `rang-core line caracal
+FILE` maps a CARACal line section onto the `line` keys and names every key it
+refuses. Refused, by CARACal key:
+
+- **Steps not ported:** `sunblocker`, `sharpener`, `flag_u_zeros` (issue #198),
+  `flag_mst_errors` (use `flag.line_safe`, issue #196), `pb_cube` (L11),
+  `addmodelcol` (use `rang-core line subtract --add`), `do_sourcefinding` (use
+  `rang-core line sofia`).
+- **Imaging:** `make_cube.image_with: casa`, `binchans` other than 1,
+  `wscl_onlypsf`, `wscl_user_clean_mask`, `wscl_nrdeconvsubimg` other than 1,
+  `wscl_beam` (per-plane beams go to the BEAMS table), `wscl_noupdatemod: false`,
+  `stokes` other than I, `spwid` other than 0.
+- **Regridding:** `mstransform.doppler.mode` other than `frequency`, `veltype`
+  other than `radio`, `mstransform.col` other than `corrected`,
+  `uvlin.exclude_known_sources` (give `line.uvlin.fitspw`).
+- **Masks:** SoFiA-2's `scaleNoise.mode` other than `spectral`, its
+  reliability, dilation and maximum sizes; the smooth+clip mask is rang's own
+  Rust implementation, checked against a NumPy reference in CI and against
+  SoFiA-2 2.7.1 only at gate L-1.
+- **imcontsub:** more than one order or segment length (one iteration).
+
+Differences from CARACal's defaults: `line.qa` is on (CARACal's
+`predict_noise` is off), and the stage images the run's MS (one field,
+`line.field`), not a split target MS. The convergence rms is the rms of the
+whole restored cube.
 
 ## Imaging (GeMClean)
 
@@ -330,12 +361,14 @@ learned stage that you can turn on:
 
 ## Data safety and platforms
 
-- **Table lock on Linux and Windows only.** Linux takes casacore's `fcntl`
-  lock, Windows a `LockFileEx` lock; on macOS nothing stops a second writer to
-  the same MS, and on Windows a casacore process inside WSL does not see rang's
-  lock ({gh}`research/ms-lock-windows.md`). `rang-core` refuses a second command
-  on the same run directory on every platform ({doc}`concepts/ingest`).
-- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
+- **Table lock.** Linux and macOS take casacore's `fcntl` lock, Windows a
+  `LockFileEx` lock; on Windows a casacore process inside WSL does not see
+  rang's lock ({gh}`research/ms-lock-windows.md`). The macOS lock has passed
+  the build and the Linux tests but has not yet run in a two-process test on
+  macOS (issue #370). `rang-core` refuses a second command on the same run
+  directory on every platform ({doc}`concepts/ingest`).
+- **Memory limit.** `data.memory_limit_gb` is 8 GiB by default (`auto`
+  reads the booking, cgroup, Slurm job or host; PBS resources are not read); flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
   whose peak estimate is above it, naming the figure, with one
   polarisation on the single-image path and for `multiscale` with several

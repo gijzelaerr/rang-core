@@ -20,13 +20,19 @@ Chunking changes no arithmetic: every stage gives the bit-identical result at
 any chunk size (research/w3-chunking.md, section 3).
 """
 
+import functools
+import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
 GIB = 1 << 30
 DEFAULT_LIMIT_GB = 8.0
+# `data.memory_limit_gb: auto` (issue #251): the share of the memory the host
+# has available that a stage may take when nothing books less.
+AUTO_AVAILABLE_FRACTION = 0.8
 # Fitted from probe runs (research/w3-chunking.md, section 5.1), with margins:
 # the resident size of a stage's process before it reads any visibilities
 # (Python, NumPy, the extension, the reader, the subtables) ...
@@ -218,17 +224,175 @@ class ChainBudget:
         return _gib(self.fixed_bytes + CHAIN_ROW_BYTES * int(nrows) + cell)
 
 
+def _cgroup_limit_bytes(root=Path("/sys/fs/cgroup")):
+    """The cgroup memory limit of this process (v2 `memory.max`, else v1
+    `memory.limit_in_bytes`), or None when there is none."""
+    for name in ("memory.max", "memory/memory.limit_in_bytes"):
+        try:
+            text = (root / name).read_text(encoding="ascii").strip()
+        except OSError:
+            continue
+        if text.isdigit() and int(text) < 1 << 60:  # v1's "none" is ~2**63
+            return int(text)
+    return None
+
+
+def _available_bytes():
+    """Memory available to new processes: MemAvailable of /proc/meminfo
+    (Linux), else the physical memory (sysconf; GlobalMemoryStatusEx on
+    Windows), or None."""
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    if os.name == "nt":
+        import ctypes
+
+        class Status(ctypes.Structure):
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (n, ctypes.c_ulonglong)
+                for n in ("total", "avail", "ptotal", "pavail", "vtotal", "vavail", "x")
+            ]
+
+        status = Status()
+        status.length = ctypes.sizeof(Status)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return int(status.avail)
+        return None
+    try:
+        return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    except (ValueError, OSError, AttributeError):
+        return None
+
+
+def auto_limit(environ=None, cgroup=None, available=None):
+    """(GiB, source) for `data.memory_limit_gb: auto` (issue #251): the
+    smallest of the heavy lock's booking (`RANG_HEAVY_LOCK_HELD`,
+    `<slots>:<GB>`), the cgroup limit, the Slurm job's memory
+    (`SLURM_MEM_PER_NODE`, or `SLURM_MEM_PER_CPU` x `SLURM_CPUS_ON_NODE`, in
+    MB) and 80 % of the memory available now; DEFAULT_LIMIT_GB when none is
+    known. `cgroup` and `available` (bytes) are for tests."""
+    environ = os.environ if environ is None else environ
+    found = []
+    try:
+        booked = float(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[1])
+        if booked > 0:
+            found.append((booked, "the heavy-lock booking (RANG_HEAVY_LOCK_HELD)"))
+    except (IndexError, ValueError):
+        pass
+    limit = _cgroup_limit_bytes() if cgroup is None else cgroup
+    if limit:
+        found.append((limit / GIB, "the cgroup memory limit"))
+    try:
+        if environ.get("SLURM_MEM_PER_NODE"):
+            mb = float(environ["SLURM_MEM_PER_NODE"])
+            found.append((mb / 1024, "the Slurm job (SLURM_MEM_PER_NODE)"))
+        elif environ.get("SLURM_MEM_PER_CPU"):
+            mb = float(environ["SLURM_MEM_PER_CPU"])
+            mb *= float(environ.get("SLURM_CPUS_ON_NODE") or 1)
+            found.append((mb / 1024, "the Slurm job (SLURM_MEM_PER_CPU)"))
+    except ValueError:
+        pass
+    free = _available_bytes() if available is None else available
+    if free:
+        found.append(
+            (AUTO_AVAILABLE_FRACTION * free / GIB, "80 % of the memory available")
+        )
+    found = [(gb, why) for gb, why in found if gb > 0]
+    if not found:
+        return DEFAULT_LIMIT_GB, "the default (no booking, job or host memory found)"
+    gb, why = min(found)
+    return max(0.5, float(np.floor(gb * 10) / 10)), why
+
+
+@functools.cache
+def _auto_limit_once():
+    return auto_limit()
+
+
+def limit_gb(data):
+    """`data.memory_limit_gb` as GiB: the number, DEFAULT_LIMIT_GB for null,
+    or `auto_limit()` (read once per process) for `auto`."""
+    limit = (data or {}).get("memory_limit_gb")
+    if limit is None:
+        return DEFAULT_LIMIT_GB
+    if limit == "auto":
+        return _auto_limit_once()[0]
+    return float(limit)
+
+
+# `data.processes: auto` (issue #289): rayon threads each chunk-task process
+# gets (the complex solve and apply scale to about this many), and the
+# memory each needs at least.
+AUTO_THREADS_PER_PROCESS = 4
+AUTO_MIN_GB_PER_PROCESS = 2.0
+
+
+def booked_cores(environ=None):
+    """(cores, source) this process may use: the heavy-lock hold's slots
+    (`RANG_HEAVY_LOCK_HELD`), the Slurm task's CPUs (`SLURM_CPUS_PER_TASK`),
+    PBS's `NCPUS`, `RAYON_NUM_THREADS`, else the CPUs this process may run
+    on."""
+    environ = os.environ if environ is None else environ
+    for name, text, why in (
+        ("RANG_HEAVY_LOCK_HELD", environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0],
+         "the heavy-lock hold"),
+        ("SLURM_CPUS_PER_TASK", environ.get("SLURM_CPUS_PER_TASK", ""), "the Slurm task"),
+        ("NCPUS", environ.get("NCPUS", ""), "the PBS job"),
+        ("RAYON_NUM_THREADS", environ.get("RAYON_NUM_THREADS", ""), "RAYON_NUM_THREADS"),
+    ):  # fmt: skip
+        if text.strip().isdigit() and int(text) > 0:
+            return int(text), f"{why} ({name})"
+    try:
+        return len(os.sched_getaffinity(0)), "the CPUs of this process"
+    except (AttributeError, OSError):
+        return os.cpu_count() or 1, "the CPU count"
+
+
+def auto_processes(config, environ=None):
+    """(processes, why) for `data.processes: auto` (issue #289): the cores
+    (`data.threads`, else `booked_cores`) over AUTO_THREADS_PER_PROCESS,
+    at most one process per AUTO_MIN_GB_PER_PROCESS of the memory limit, at
+    least 1; 1 with `flag.residual` on (its pass writes FLAG from the
+    calibrate process)."""
+    data = config.get("data") or {}
+    residual = ((config.get("flag") or {}).get("residual") or {}).get("mode", "off")
+    if residual not in (None, "off"):
+        return 1, "flag.residual is on (data.processes 1 only)"
+    if data.get("threads"):
+        cores, source = int(data["threads"]), "data.threads"
+    else:
+        cores, source = booked_cores(environ)
+    by_cores = cores // AUTO_THREADS_PER_PROCESS
+    by_memory = int(limit_gb(data) // AUTO_MIN_GB_PER_PROCESS)
+    n = max(1, min(by_cores, by_memory))
+    return n, (
+        f"{cores} cores from {source} / {AUTO_THREADS_PER_PROCESS} threads per "
+        f"process, at most {by_memory} for {limit_gb(data):g} GiB"
+    )
+
+
+def processes_of(config):
+    """`data.processes` as a number, `auto` resolved (`auto_processes`)."""
+    data = (config or {}).get("data") or {}
+    value = data.get("processes")
+    if value == "auto":
+        return auto_processes(config)[0]
+    return int(value or 1)
+
+
 def budget(config, info):
     """The `Budget` of `config['data']` for the MS described by `info`
     (`core_pipeline.inspect_ms`)."""
     data = config["data"]
-    limit = data.get("memory_limit_gb")
     return Budget(
-        float(DEFAULT_LIMIT_GB if limit is None else limit),
+        limit_gb(data),
         int(info["nrows"]),
         tuple(info["cell"]),
         data.get("chunk_rows"),
-        int(data.get("processes") or 1),
+        processes_of(config),
     )
 
 

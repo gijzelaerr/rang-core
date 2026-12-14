@@ -155,6 +155,7 @@ python/rang/cal_refant.py,268,b-copyleft,CARACal,GPL-2.0 (CARACal; only or or-la
 python/rang/cal_selfcal.py,458,c-src,CARACal,GPL-2.0,CARACal selfcal worker; CubiCal semantics,0,CARACal selfcal worker,-
 python/rang/cal_stream.py,216,a,-,-,-,0,-,-
 python/rang/calmodels.py,788,c-src,CASA,LGPL-2.0-or-later,"CASA Imager.cc sjy_setmanualflux; casacore SpectralIndex, SkyCompRep, Flux, Polynomial; CARACal nrao_xcal.yml values",0,setjy manual flux and spectral models,-
+python/rang/caracal_config.py,997,c,-,-,CARACal configuration key names and 1.1.4 schema defaults (facts; no code),0,-,-
 python/rang/check.py,671,a,-,-,-,0,-,-
 python/rang/core.py,975,a,-,-,-,0,-,-
 python/rang/core_actions.py,189,a,-,-,-,0,-,-
@@ -200,6 +201,7 @@ python/rang/core_sensitivity.py,377,a,-,-,-,0,-,-
 python/rang/core_signal.py,652,a,-,-,-,0,-,-
 python/rang/core_solver_study.py,388,a,-,-,-,0,-,-
 python/rang/core_spool.py,411,a,-,-,-,0,-,-
+python/rang/core_stage_profile.py,311,a,-,-,-,0,-,-
 python/rang/core_state.py,41,a,-,-,-,0,-,-
 python/rang/core_structured.py,43,a,-,-,-,0,-,-
 python/rang/core_tasks.py,849,a,-,-,-,0,-,-
@@ -211,6 +213,7 @@ python/rang/core_wgridder.py,382,a,-,-,-,0,-,-
 python/rang/core_workflow.py,157,a,-,-,-,0,-,-
 python/rang/core_writeback.py,680,a,-,-,-,0,-,-
 python/rang/core_zarr.py,192,a,-,-,-,0,-,-
+python/rang/example.py,124,a,-,-,-,0,-,-
 python/rang/f2flag.py,504,a,-,-,-,0,-,-
 python/rang/f2flag_sim.py,548,a,-,-,-,0,-,-
 python/rang/f3flag.py,882,a,-,-,-,0,-,-
@@ -234,6 +237,7 @@ python/rang/formats/quartical_store.py,387,c,-,-,QuartiCal and dask-ms layout,0,
 python/rang/formats/sky.py,1160,b-copyleft,Tigger,GPL-2.0-or-later,"Tigger ModelClasses.renderAttrMarkup, ModelHTML.save (writer); readers c-src from Tigger, Crystalball 0.4.3, DDFacet 1.0, killMS 3.3.0 (GPL-2.0); two regexes from codex-africanus 0.4.4 (BSD-3-Clause)",170,"Tigger HTML writer (renderAttrMarkup, ModelHTML.save, b); Tigger, Crystalball, DDFacet, killMS readers (c-src); two africanus regexes",-
 python/rang/gauge.py,98,a,-,-,-,0,-,-
 python/rang/gemclean.py,33,a,-,-,-,0,-,-
+python/rang/ingest.py,535,c,-,-,"katdal 0.24 mvftoms.py and ms_extra.py MS values (BSD-3-Clause; read as a specification, no code)",0,-,-
 python/rang/learned.py,537,a,-,-,-,0,-,-
 python/rang/learned_torch.py,130,a,-,-,-,0,-,-
 python/rang/lightcurve.py,701,a,-,-,-,0,-,-
@@ -270,6 +274,7 @@ python/rang/simtruth.py,1175,a,-,-,-,0,-,-
 python/rang/simtruth_ms.py,600,a,-,-,-,0,-,-
 python/rang/solver_flags.py,241,a,-,-,-,0,-,-
 python/rang/tasks/__init__.py,313,a,-,-,-,0,-,-
+python/rang/split.py,496,c,-,-,CASA split and mstransform documented behaviour (no code),0,-,-
 python/rang/tfcrop.py,225,c,-,-,CASA tfcrop documentation and probes,0,-,-
 python/rang/tvflag_adjoint.py,585,a,-,-,-,0,-,-
 python/rang/uncertainty.py,26,a,-,-,-,0,-,-
@@ -836,3 +841,17 @@ tests/test_batch_run.py,368,a,-,-,-,0,-,-
 tests/test_dev_img_cut.py,69,a,-,-,-,0,-,-
 tests/test_core_ms_removed_cols.py,171,a,-,-,-,0,-,-
 tools/oracles/msv2-removed-cols/fixture.py,224,a,-,-,-,0,-,-
+python/rang/line.py,294,a,-,-,-,0,-,-
+python/rang/line_fit.py,111,c,-,-,casadocs uvcontsub and mstransform (regridms) behaviour,0,-,-
+python/rang/line_regrid.py,413,c,-,-,casadocs mstransform (regridms) and CARACal 1.2.2 line keys,0,-,-
+python/rang/line_cube.py,192,c,-,-,FITS spectral-axis standard and CASA's BEAMS table convention; CARACal 1.2.2 line keys,0,-,-
+python/rang/line_imcontsub.py,218,b-permissive,contsub,MIT,contsub 1.0.5 fitfuncs.py and image_plane.py (knot rule and jitter),15,contsub knot spacing and jitter,-
+python/rang/line_qa.py,164,a,-,-,-,0,-,-
+python/rang/line_image.py,158,a,-,-,-,0,-,-
+python/rang/line_flag.py,88,c,-,-,casadocs flagdata extend (growfreq) behaviour,0,-,-
+python/rang/line_mask.py,194,c,-,-,SoFiA-2 user documentation (scfind and linker parameters); Serra et al. 2012,0,-,-
+core/src/smooth_clip.rs,539,c,-,-,Serra et al. 2012 (PASA 29 296); SoFiA-2 user documentation,0,-,-
+core/py/src/smooth_clip.rs,110,a,-,-,-,0,-,-
+python/rang/line_transfer.py,228,a,-,-,-,0,-,-
+python/rang/line_stage.py,520,c,-,-,CARACal 1.2.2 line_schema.yml key names and defaults; line_worker.py behaviour (changrid auto and the wscl_sofia rms loop),0,-,-
+python/rang/strategies.py,109,a,-,-,-,0,-,-

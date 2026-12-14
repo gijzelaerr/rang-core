@@ -12,6 +12,17 @@ of `chans`, as `tricolour/mask.py` reads them. `TRICOLOUR-LICENSE` is the
 licence file distributed with that wheel (BSD-3-Clause); see
 `research/core-d-tricolour.md` section 1 for the licence decision.
 
+# Tricolour's default strategy
+
+`tricolour-default.yaml` (SHA256
+`d02b6ca53a3121e013db67a2258c3a52225936505c5878f991d4147a75c426dd`) is a
+byte-for-byte copy of `tricolour/conf/default.yaml` in the same Tricolour
+0.2.1 wheel, under the same `TRICOLOUR-LICENSE` (BSD-3-Clause). It is the
+strategy `flag.strategy: tricolour:default` names (issue #197,
+`rang/strategies.py`). CARACal's strategies are GPL-2.0 and are not copied
+here: `caracal:<name>` fetches them at a pinned commit and checks their
+SHA-256.
+
 # Observatory positions from casacore-data
 
 `casacore_observatories.json` (SHA256
@@ -36,3 +47,11 @@ package data since task V3b (V3's owner decision 4,
 `research/v3-intro-track.md`), so `rang.simtruth` and the A1 generator
 `python -m rang.simtruth_ms` run from a wheel. GeMClean's simulator compiles
 in the copy under `data/`; `tests/test_v3_intro.py` keeps the two identical.
+
+# Worked examples
+
+`examples/ms-to-image/config.yaml` and `strategy.yaml` are byte copies of the
+repository's `examples/ms-to-image/`, the MS-to-image tutorial's configuration
+(task E4, `research/e4-tutorial.md`). They are package data since issue #316,
+so `rang-core example ms-to-image DIR` writes A1 small and its configuration
+from a wheel; `tests/test_example_316.py` keeps the two copies identical.

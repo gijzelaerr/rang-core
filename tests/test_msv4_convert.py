@@ -8,6 +8,7 @@ against xradio's (both read by `rang.msv4`), and xradio's store written back
 as an MSv2. Everything skips without the `[msv4]` extra or the extension.
 """
 
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -161,3 +162,51 @@ def test_existing_outputs_are_refused(m05, tmp_path):
     store.mkdir()
     with pytest.raises(FileExistsError):
         msv4_convert.ms_to_store(ms, store)
+
+
+def test_flag_row_of_a_converted_store_reaches_the_readers(m05, tmp_path):
+    # Issue #193: rang's converter keeps FLAG_ROW as MSV2_FLAG_ROW; the
+    # stages' readers of a store return it as FLAG_ROW, as the MSv2 path
+    # reads FLAG_ROW, instead of false.
+    src, _ = m05
+    ms = tmp_path / "flagged.ms"
+    shutil.copytree(src, ms)
+    with core_ms_write.open_table(ms, readonly=False) as t:
+        nrow = t.nrows()
+        flag_row = np.zeros(nrow, bool)
+        flag_row[::5] = True
+        t.putcol("FLAG_ROW", flag_row)
+    with core_ms.open_table(ms) as t:
+        want = sorted(
+            zip(
+                t.getcol("TIME").tolist(),
+                t.getcol("ANTENNA1").tolist(),
+                t.getcol("ANTENNA2").tolist(),
+                t.getcol("FLAG_ROW").tolist(),
+            )
+        )
+    assert sum(f for *_, f in want) == len(flag_row[::5])
+    store = tmp_path / "flagged.ps.zarr"
+    msv4_convert.ms_to_store(ms, store, time_rows=2)
+
+    ps = msv4.open_processing_set(store)
+    got, rows_of = [], []
+    for name in ps.names:
+        part = ps.partition(name)
+        assert part.flag_row_variable == "MSV2_FLAG_ROW"
+        rows = part.rows()
+        got += zip(
+            rows["TIME"].tolist(),
+            rows["ANTENNA1"].tolist(),
+            rows["ANTENNA2"].tolist(),
+            rows["FLAG_ROW"].tolist(),
+        )
+        n = len(rows["TIME"])
+        from_source = msv4.RowSource(part).getcol_rows("FLAG_ROW", np.arange(n))
+        assert from_source.tobytes() == rows["FLAG_ROW"].tobytes()
+        rows_of.append(rows["FLAG_ROW"])
+    assert sorted(got) == want
+
+    source = msv4.StoreSource(store)
+    every = source.getcol_rows("FLAG_ROW", np.arange(source.nrows))
+    assert every.tobytes() == np.concatenate(rows_of).tobytes()

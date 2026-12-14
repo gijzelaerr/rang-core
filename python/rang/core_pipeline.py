@@ -68,6 +68,7 @@ call), `apply` and the models row chunks. A limit below the smallest chunk is
 refused by `preflight` (`memory_problems`) before anything is written.
 """
 
+import contextlib
 import datetime as _dt
 import hashlib
 import json
@@ -94,6 +95,7 @@ from . import (
     core_flag,
     core_model,
     core_ms,
+    core_stage_profile,
     core_tasks,
     core_writeback,
     learned,
@@ -337,12 +339,75 @@ def scope_warnings(info):
     return out
 
 
+def image_warnings(config, info, stages):
+    """[message] for an image whose pixels undersample the synthesised beam
+    (pixel scale coarser than a third of lambda/B at the top frequency, B the
+    longest baseline between the antennas in use) or whose field of view is
+    wider than twice the primary beam FWHM (1.13 lambda/D at the bottom
+    frequency) (issue #328). Warnings, not refusals; both use the antenna
+    positions, so the beam is the finest any projection gives."""
+    if not ({"image", "selfcal"} & set(stages)):
+        return []
+    img = config["image"]
+    if img["scale"] is None or img["size"] is None:
+        return []
+    try:
+        scale = core_config.parse_angle(img["scale"])
+    except ValueError:
+        return []
+    if info.get("antenna_position") is None or info.get("chan_freq") is None:
+        return []
+    pos = np.asarray(info["antenna_position"], np.float64)
+    rows = info.get("rows") or {}
+    used = np.arange(len(pos))
+    if "ANTENNA1" in rows:
+        used = np.unique(np.concatenate([rows["ANTENNA1"], rows["ANTENNA2"]]))
+    pos = pos[used]
+    freq = np.asarray(info["chan_freq"], np.float64)
+    if len(pos) < 2 or not len(freq) or freq.min() <= 0:
+        return []
+    out = []
+    diff = pos[:, None, :] - pos[None, :, :]
+    longest = float(np.sqrt((diff**2).sum(axis=-1)).max())
+    asec = np.degrees(1.0) * 3600.0
+    if longest > 0:
+        beam = 299_792_458.0 / freq.max() / longest
+        if scale > beam / 3:
+            out.append(
+                f"image.scale {img['scale']} is coarser than a third of the "
+                f"synthesised beam ({beam * asec:.3g} asec at {freq.max() / 1e6:.0f} MHz "
+                f"on the {longest / 1000:.3g} km longest baseline): the image "
+                f"undersamples the beam; use {beam * asec / 4:.2g}asec or finer"
+            )
+    try:
+        with core_ms.open_table(Path(info["ms"]) / "ANTENNA") as t:
+            dish = float(np.median(np.asarray(t.getcol("DISH_DIAMETER"))[used]))
+    except (OSError, KeyError, IndexError, ValueError):
+        dish = 0.0
+    if dish > 0:
+        fwhm = 1.13 * 299_792_458.0 / freq.min() / dish
+        size = img["size"]
+        width = max(size) * scale if isinstance(size, list) else size * scale
+        if width > 2 * fwhm:
+            out.append(
+                f"image.size x image.scale is {np.degrees(width):.3g} deg, more than "
+                f"twice the primary beam FWHM ({np.degrees(fwhm):.3g} deg at "
+                f"{freq.min() / 1e6:.0f} MHz for {dish:g} m dishes)"
+            )
+    return out
+
+
 # MeerKAT L band, the only band rang is validated on (research/uhf-scope.md,
 # decision D6; research/meerkat-scope.md). Channel centres outside it (UHF
 # 544-1088 MHz, S band) are warned about, not refused; the band is named
 # (`meerkat.band`, issue #11).
 L_BAND_HZ = meerkat.BANDS_HZ["L"]
 _BAND_SLACK_HZ = meerkat.BAND_SLACK_HZ
+# The note of each band's gate, which lists the rows it misses (issue #341).
+BAND_GATE_NOTES = {
+    "UHF": "research/uhf-gate.md",
+    "S": "research/sband-gate.md",
+}
 
 
 def band_warning(chan_freq):
@@ -358,10 +423,17 @@ def band_warning(chan_freq):
         return None
     name = meerkat.band(freq)
     which = f"MeerKAT {name} band" if name else "no single MeerKAT band"
+    gate = BAND_GATE_NOTES.get(name)
+    runs = (
+        f"{name} band runs but is not validated; the gate rows it misses are in "
+        f"{gate} and docs/limits.md"
+        if gate
+        else "see docs/limits.md"
+    )
     return (
         f"channels at {lo / 1e6:.1f}-{hi / 1e6:.1f} MHz ({which}) reach outside MeerKAT "
         f"L band ({L_BAND_HZ[0] / 1e6:.0f}-{L_BAND_HZ[1] / 1e6:.0f} MHz): only L band "
-        "is validated; see docs/limits.md"
+        f"is validated; {runs}"
     )
 
 
@@ -599,6 +671,20 @@ def preflight(config, info, stages):
             problems.append(str(exc))
         else:
             resolved.append(item)
+    strategy = config["flag"]["strategy"]
+    if any(item[0] == "flag.fields" for item in resolved) and isinstance(
+        strategy, dict
+    ):  # issue #199: every flagged field has one strategy
+        try:
+            fields = resolve_fields(config["flag"]["fields"], config, info, "")
+            strategy_by_field(strategy, config, info, fields)
+        except Refused as exc:
+            problems.append(str(exc))
+    if "flag" in stages and config["flag"]["pre"]:  # issue #201
+        if info.get("kind") == "msv4":
+            problems.append("flag.pre: Measurement Sets only, not an MSv4 store")
+        else:
+            problems += flag_pre_plans(config, info["ms"])[1]
     problems += _selection_problems(config, info, resolved)
     # Every check that needs only the configuration and the MS's tables runs
     # whatever else failed; the ones below `ready` need supported data and
@@ -1236,12 +1322,53 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def reweight_warnings(config, info, stages):
+    """[message] per apply target field whose `apply.reweight` blocks cannot
+    reach `minsamp` even unflagged (issue #475): the stage would give its
+    rows weight 0. `config check CONFIG MS` and `run` say so before it runs."""
+    rw = config["apply"]["reweight"]
+    if "apply" not in stages or rw["mode"] == "off" or "rows" not in info:
+        return []
+    from . import reweight
+
+    try:
+        settings = reweight.Settings.of(rw)
+        targets = apply_targets(config, info, complex_fields(config, info))
+    except (ValueError, KeyError, Refused, StageFailed):
+        return []  # refused elsewhere
+    fields = {int(f) for fs, _, _ in targets for f in fs}  # as stage_apply
+    short = reweight.unreachable(
+        info["rows"], sorted(fields), settings, len(info["chan_freq"])
+    )
+    return [
+        f"apply.reweight: field {info['fields'][f]!r} reaches at most {n} samples per "
+        f"block, below minsamp {rw['minsamp']} (timebin {rw['timebin']}, chanbin "
+        f"{rw['chanbin']}): its weights would all be 0; use a longer timebin, a wider "
+        "chanbin or a lower minsamp"
+        for f, n in short.items()
+    ]
+
+
 def booking_warnings(config, environ=None):
     """Explicit thread settings above the heavy-lock hold this process runs
     in (`RANG_HEAVY_LOCK_HELD`, issue #67). They run as asked; the lock's
     `status` shows such a hold CPU OVER. Left null, the thread settings follow
-    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots."""
+    `RAYON_NUM_THREADS`, which the lock sets to the hold's slots. Also names
+    what `data.memory_limit_gb: auto` came to, and from where (issue #251)."""
     environ = os.environ if environ is None else environ
+    if config.get("data", {}).get("memory_limit_gb") == "auto":
+        gb = core_chunks.limit_gb(config["data"])
+        why = core_chunks._auto_limit_once()[1]
+        auto = [f"data.memory_limit_gb auto: {gb:g} GiB, from {why}"]
+    else:
+        auto = []
+    if config.get("data", {}).get("processes") == "auto":  # issue #289
+        n, why = core_chunks.auto_processes(config)
+        auto.append(f"data.processes auto: {n} ({why})")
+    return auto + _thread_warnings(config, environ)
+
+
+def _thread_warnings(config, environ):
     try:
         slots = int(environ.get("RANG_HEAVY_LOCK_HELD", "").split(":")[0])
     except ValueError:
@@ -1297,7 +1424,9 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
             else:
                 info = inspect_ms(ms)
                 warnings = list(scope_warnings(info))
+                warnings += image_warnings(config, info, stages)
                 preflight(config, info, stages)
+                warnings += reweight_warnings(config, info, stages)
         except Refused as exc:
             problems.append(str(exc))
         except (KeyError, TypeError, ValueError, IndexError):
@@ -1319,6 +1448,20 @@ def _resolve_path(value, config_path):
     if not path.is_absolute():
         path = Path(config_path).resolve().parent / path
     return path
+
+
+def strategy_file(value, config_path):
+    """A Tricolour strategy's file: a name (`tricolour:default`,
+    `caracal:<name>`, issue #197; `rang.strategies`, fetched once) or a path
+    relative to the configuration file."""
+    from . import strategies
+
+    if strategies.is_name(value):
+        try:
+            return strategies.path(value)
+        except ValueError as exc:
+            raise StageFailed(str(exc)) from exc
+    return _resolve_path(value, config_path)
 
 
 def _resolve_mask(value, config_path, log=None):
@@ -1394,7 +1537,7 @@ def stage_inputs(config, config_path, stage):
     masks. The state records it per stage; `execute` refuses a finished
     stage whose files changed, as it refuses a changed configuration.
     Learned weights are in the stage hash already (`learned.hash_part`)."""
-    keys = [(k, v, _resolve_path) for k, v in _strategy_keys(config, [stage])]
+    keys = [(k, v, strategy_file) for k, v in _strategy_keys(config, [stage])]
     model = config["calibrate"]["model"]
     if stage == "calibrate" and model["source"] == "lsm" and model["lsm"]:
         keys.append(("calibrate.model.lsm", model["lsm"], _resolve_path))
@@ -1424,7 +1567,9 @@ def _inputs_changed(entry, inputs, config_path):
         old = (entry.get("summary") or {}).get("strategy_sha256")
         if old and "flag.strategy" in inputs:
             try:
-                text = Path(inputs["flag.strategy"]["path"]).read_text(encoding="utf-8")
+                text = Path(inputs["flag.strategy"]["path"]).read_text(
+                    encoding="utf-8-sig"
+                )
             except OSError:
                 return []
             if hashlib.sha256(text.encode("utf-8")).hexdigest() != old:
@@ -1466,15 +1611,18 @@ def _strategy_keys(config, stages):
     `flag.strategy` for flag, and for calibrate each A term's `strategy`
     (else `flag.strategy`, as `_calibrate_plan` falls back)."""
     out = []
-    if "flag" in stages and config["flag"]["strategy"]:
-        out.append(("flag.strategy", config["flag"]["strategy"]))
+    value = config["flag"]["strategy"]
+    if "flag" in stages and isinstance(value, dict):  # issue #199
+        out += [(f"flag.strategy.{k}", v) for k, v in value.items()]
+    elif "flag" in stages and value:
+        out.append(("flag.strategy", value))
     if "calibrate" in stages:
         for section in ("primary", "secondary"):
             for i, term in enumerate(config["calibrate"][section]["terms"]):
                 if term["type"] != "A":
                     continue
                 value = term["strategy"] or config["flag"]["strategy"]
-                if value:
+                if value and not isinstance(value, dict):
                     out.append((f"calibrate.{section}.terms[{i}].strategy", value))
     return out
 
@@ -1510,8 +1658,10 @@ def _missing_model_files(config, config_path, stages):
     """Input files a run of `stages` reads that are missing or unusable, as
     refusal messages: the `calibrate.model.lsm` sky model, `flag.strategy`
     and the A terms' strategies (which must also parse and encode,
-    `strategy_problems`), and the FITS masks (`_missing_masks`). Relative
-    paths are relative to the configuration file, as the run resolves them.
+    `strategy_problems`), the FITS masks (`_missing_masks`) and a gemclean
+    binary that is not there (issue #388). Relative paths are relative to
+    the configuration file, as the run resolves them (`image.gemclean`, as
+    `find_gemclean`, to the working directory).
     Needs no MS, so `config check` refuses them with or without `--ms`
     (issue #323)."""
     why = "paths are relative to the configuration file"
@@ -1523,16 +1673,26 @@ def _missing_model_files(config, config_path, stages):
             out.append(f"calibrate.model.lsm: no file {path} ({why})")
     parsed = set()
     for key, value in _strategy_keys(config, stages):
-        path = _resolve_path(value, config_path)
+        try:
+            path = strategy_file(value, config_path)
+        except StageFailed as exc:
+            out.append(f"{key}: {exc}")
+            continue
         if not path.is_file():
             out.append(f"{key}: no file {path} ({why})")
             continue
         if path in parsed:
             continue
         parsed.add(path)
-        for text in strategy_problems(path.read_text(encoding="utf-8")):
+        for text in strategy_problems(path.read_text(encoding="utf-8-sig")):
             out.append(f"{key}: {path}: {text}")
     out += _missing_masks(config, config_path, stages)
+    gemclean = config["image"]["gemclean"]
+    if ({"image", "selfcal"} & set(stages)) and gemclean != "auto":
+        # find_gemclean's check, before anything is written (issue #388)
+        path = Path(gemclean).expanduser()
+        if not path.is_file():
+            out.append(f"image.gemclean: no file {path} (or auto, the extension's)")
     return out
 
 
@@ -1766,6 +1926,9 @@ def stage_flag_store(ctx):
         raise StageFailed(
             "flag.calibrator_model: Measurement Sets only, not an MSv4 store"
         )
+    safe = cfg.get("line_safe") or {}
+    if safe.get("protect") or safe.get("galactic_hi", "none") != "none":
+        raise StageFailed("flag.line_safe: Measurement Sets only, not an MSv4 store")
     restored = restore_before_store(store, ctx["entry"])
     try:
         plan = msv4.prepare_flag(store, config, ctx["config_path"])
@@ -1800,7 +1963,7 @@ def stage_flag_store(ctx):
         after_selected += part["selected_flagged_after"]
         groups.extend({"partition": part["name"], **g} for g in part["groups"])
     total_before = total_after - after_selected + before_selected
-    strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
+    strategy_path = strategy_file(cfg["strategy"], ctx["config_path"])
     summary = {
         "strategy": str(strategy_path),
         "strategy_sha256": hashlib.sha256(plan["text"].encode("utf-8")).hexdigest(),
@@ -1825,26 +1988,113 @@ def stage_flag_store(ctx):
     return summary
 
 
+def flag_pre_plans(config, ms):
+    """([rang.flagdata.Prepared], [problem]) of `flag.pre` on `ms` (issue
+    #201): each call checked as `rang-core flagdata` checks it, its selection
+    made, before anything is written."""
+    from . import flagdata, tasks
+
+    steps = config["flag"]["pre"]
+    if not steps:
+        return [], []
+    meta = flagdata.read_meta(ms)
+    meta.nchan, meta.ncorr = core_writeback.layout(ms)["cell"]
+    plans, problems = [], []
+    for i, step in enumerate(steps):
+        try:
+            mode, sel_kw, params = tasks.flagdata_step(ms, **step)
+            plans.append(flagdata.prepare(ms, mode, sel_kw, params, meta=meta))
+        except (TypeError, ValueError, tasks.Unsupported) as exc:
+            problems.append(f"flag.pre[{i}] (mode {step.get('mode')}): {exc}")
+    return plans, problems
+
+
 # The roles `flag.calibrator_model` acts on (research/cal-avg-flag.md).
 CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
+
+
+def strategy_by_field(value, config, info, fields, where="flag.strategy"):
+    """{FIELD id: strategy path as written} for each of `fields` from a
+    `flag.strategy` map (issue #199). A FIELD name or id key wins over a role
+    key, a role over `calibrators` (the calibrator roles), and that over
+    `all`; two keys of the same rank that give one field different
+    strategies, and a field no key covers, are refused."""
+    ranks = []  # (rank, key, field ids)
+    for key, path in value.items():
+        if key == "all":
+            rank, ids = 3, list(range(len(info["fields"])))
+        elif key == "calibrators":
+            roles = [r for r in CALIBRATOR_ROLES if config["fields"].get(r)]
+            if not roles:
+                raise Refused(f"{where}.calibrators: no calibrator role has fields")
+            rank, ids = 2, resolve_fields(roles, config, info, f"{where}.{key}")
+        elif key in core_config.ROLES:
+            rank, ids = 1, resolve_fields([key], config, info, f"{where}.{key}")
+        else:
+            # A key `0` reads as an integer, as a field list's would; a
+            # stored configuration (JSON) has it as "0".
+            token = key
+            if isinstance(key, str) and key.isdigit() and key not in info["fields"]:
+                token = int(key)
+            rank, ids = 0, resolve_fields([token], config, info, f"{where}.{key}")
+        ranks.append((rank, key, path, ids))
+    out, problems = {}, []
+    for field in fields:
+        hits = [(r, k, p) for r, k, p, ids in ranks if field in ids]
+        if not hits:
+            problems.append(f"no strategy for field {info['fields'][field]!r}")
+            continue
+        best = min(r for r, _, _ in hits)
+        paths = {p for r, _, p in hits if r == best}
+        if len(paths) > 1:
+            keys = ", ".join(str(k) for r, k, _ in hits if r == best)
+            problems.append(
+                f"field {info['fields'][field]!r} has different strategies under {keys}"
+            )
+            continue
+        out[field] = paths.pop()
+    if problems:
+        raise Refused(f"{where}: " + "; ".join(problems))
+    return out
 
 
 def stage_flag(ctx):
     config, info, ms = ctx["config"], ctx["info"], ctx["ms"]
     cfg = config["flag"]
-    strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
-    if not strategy_path.is_file():
-        raise StageFailed(f"flag.strategy: {strategy_path} not found")
-    text = strategy_path.read_text(encoding="utf-8")
-    strategies = core_flag.parse_strategy(text)
+    by_map = isinstance(cfg["strategy"], dict)  # issue #199
+    if not by_map:
+        strategy_path = strategy_file(cfg["strategy"], ctx["config_path"])
+        if not strategy_path.is_file():
+            raise StageFailed(f"flag.strategy: {strategy_path} not found")
+        text = strategy_path.read_text(encoding="utf-8-sig")
+        strategies = core_flag.parse_strategy(text)
     if cfg["static_masks"] == "tricolour":
         mask_files = core_flag.static_mask_files()
         masks = [core_flag.load_static_mask(p) for p in mask_files]
     else:
         mask_files, masks = [], []
+    pre, problems = flag_pre_plans(config, ms)
+    if problems:
+        raise Refused("; ".join(problems))
     restored = restore_before(ms, ctx["entry"])
     fields = resolve_fields(cfg["fields"], config, info, "flag.fields")
     columns = info["rows"]
+    if by_map:
+        # Each field's own strategy, read once per file (issue #199).
+        chosen = strategy_by_field(cfg["strategy"], config, info, fields)
+        texts, used = {}, {}
+        for value in sorted(set(chosen.values())):
+            # a name or a path (issue #197); a BOM is read past (issue #387)
+            path = strategy_file(value, ctx["config_path"])
+            if not path.is_file():
+                raise StageFailed(f"flag.strategy: {path} not found")
+            texts[value] = path.read_text(encoding="utf-8-sig")
+            used[value] = {
+                "path": str(path),
+                "sha256": hashlib.sha256(texts[value].encode("utf-8")).hexdigest(),
+                "steps": len(core_flag.parse_strategy(texts[value])),
+            }
+        text = {field: texts[value] for field, value in chosen.items()}
     rows = _selected_rows(columns, fields, config["data"]["scans"])
     plan = core_chunks.budget(config, info)
     max_rows = plan.rows("flag")
@@ -1882,15 +2132,38 @@ def stage_flag(ctx):
     totals = [[0, 0, 0.0] for _ in by_group]
     known = known_rfi_masks(ms, cfg["known_rfi"])  # issue #59
     known_record = None
+    safe = line_safe_plan(ms, cfg, config, info, rows)  # issue #196
     with (
         core_tasks.executor(config) as ex,
         writeback_session(ctx, "flag") as (w, written),
     ):
+        # flag.pre first, in order, as the same flagdata calls would write
+        # (issue #201); then the known-RFI preset and the strategy.
+        from . import flagdata
+
+        pre_records = [flagdata.apply(w, p).as_dict() for p in pre]
         if known is not None:
             # Before the strategy (its SumThreshold then sees the bands as
             # flagged), and again after it (write: replace).
             known_record = known_rfi_pass(w, rows, known, plan.rows("rows"))
+        if safe is not None and safe["hi_rows"] is not None:
+            from . import line_flag
+
+            safe["record"]["galactic_hi"]["added"] = line_flag.flag_channels_pass(
+                w, safe["hi_rows"], safe["hi_channels"], plan.rows("rows")
+            )
         for spec, part in zip(specs, ex.map(specs, w)):
+            if safe is not None and safe["protect"].any():
+                from . import line_flag
+
+                before = core_chunks.read_rows(w, "FLAG", part["rows"])
+                part["flag"], counts = line_flag.protect_and_extend(
+                    part["flag"], before, safe["protect"], safe["growfreq"]
+                )
+                part["after"] = int(part["flag"].sum())
+                for k, v in counts.items():
+                    safe["record"][k] += v
+                del before
             core_chunks.write_rows(w, "FLAG", part["rows"], part["flag"])
             total = totals[spec.key["group"]]
             total[0] += part["before"]
@@ -1918,6 +2191,8 @@ def stage_flag(ctx):
                 "core_seconds": seconds,
             }
         )
+        if by_map:
+            groups[-1]["strategy"] = used[chosen[field]]["path"]
     # The whole FLAG in row order, read back: its hash and the fractions.
     selected = np.zeros(info["nrows"], bool)
     selected[rows] = True
@@ -1932,10 +2207,22 @@ def stage_flag(ctx):
             del part
     total_before = unselected + flagged_before
     total_cells = info["nrows"] * cells
+    if by_map:
+        record = {
+            "strategy": {
+                str(k): used[v]["path"] for k, v in cfg["strategy"].items() if v in used
+            },
+            "strategy_sha256": {u["path"]: u["sha256"] for u in used.values()},
+            "steps": {u["path"]: u["steps"] for u in used.values()},
+        }
+    else:
+        record = {
+            "strategy": str(strategy_path),
+            "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "steps": len(strategies),
+        }
     summary = {
-        "strategy": str(strategy_path),
-        "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        "steps": len(strategies),
+        **record,
         "static_masks": {p.name: _sha256_file(p) for p in mask_files},
         "write": cfg["write"],
         "column": cfg["column"],
@@ -1948,8 +2235,12 @@ def stage_flag(ctx):
         **written,
         "chunking": {**plan.describe(), "blocks": blocks, **executor_record},
     }
+    if pre_records:
+        summary["pre"] = pre_records
     if known_record is not None:
         summary["known_rfi"] = known_record
+    if safe is not None:
+        summary["line_safe"] = safe["record"]
     if model_fields:
         summary["calibrator_model"] = {
             **model,
@@ -1957,6 +2248,70 @@ def stage_flag(ctx):
         }
     _write_json(ctx["run"].stage_dir("flag") / "summary.json", summary)
     return summary
+
+
+def line_safe_plan(ms, cfg, config, info, rows):
+    """Issue #196 (rang.line_flag): the protected channel mask and the
+    Galactic HI rows and channels of `flag.line_safe`, with the summary
+    record to fill, or None at the default (nothing changes)."""
+    safe = cfg.get("line_safe") or {}
+    protect_ranges = list(safe.get("protect") or [])
+    hi = safe.get("galactic_hi", "none")
+    if not protect_ranges and hi == "none":
+        return None
+    from . import line_flag
+
+    with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
+        freqs = np.asarray(t.getcol("CHAN_FREQ"), np.float64)
+        widths = np.asarray(t.getcol("CHAN_WIDTH"), np.float64)
+    if len(freqs) != 1:
+        raise StageFailed("flag.line_safe: one spectral window only")
+    freq, width = freqs[0], widths[0]
+    try:
+        protect = line_flag.protected_channels(protect_ranges, freq)
+    except ValueError as exc:
+        raise StageFailed(f"flag.line_safe.protect: {exc}") from exc
+    if protect_ranges and not protect.any():
+        raise StageFailed(
+            "flag.line_safe.protect: the ranges select no channel of this MS"
+        )
+    growfreq = float(safe.get("growfreq", 50.0))
+    if not 0.0 <= growfreq <= 100.0:
+        raise StageFailed("flag.line_safe.growfreq: a per cent from 0 to 100")
+    record = {
+        "protect": protect_ranges,
+        "protected_channels": int(protect.sum()),
+        "growfreq": growfreq,
+        "restored": 0,
+        "extended": 0,
+    }
+    hi_rows = hi_channels = None
+    if hi == "calibrators":
+        roles = [r for r in CALIBRATOR_ROLES if config["fields"].get(r)]
+        if not roles:
+            raise StageFailed(
+                "flag.line_safe.galactic_hi: calibrators, but no calibrator "
+                "field (fcal, bpcal, gcal, xcal) is set"
+            )
+        ids = resolve_fields(roles, config, info, "flag.line_safe.galactic_hi")
+        hi_rows = np.asarray(rows)[
+            np.isin(np.asarray(info["rows"]["FIELD_ID"])[rows], ids)
+        ]
+        hi_channels = line_flag.overlap_channels(freq, width, *line_flag.GALACTIC_HI_HZ)
+        record["galactic_hi"] = {
+            "band_mhz": [f / 1e6 for f in line_flag.GALACTIC_HI_HZ],
+            "channels": int(hi_channels.sum()),
+            "rows": len(hi_rows),
+            "field_ids": sorted(int(f) for f in ids),
+            "added": 0,
+        }
+    return {
+        "protect": protect,
+        "growfreq": growfreq,
+        "hi_rows": hi_rows,
+        "hi_channels": hi_channels,
+        "record": record,
+    }
 
 
 def known_rfi_masks(ms, preset):
@@ -2512,14 +2867,14 @@ def chain_terms(config, info, config_path):
             kind, name = term["type"], term["name"]
             if kind == "A":
                 names = cal_chain.a_tables(history)
-                strategy = _resolve_path(
+                strategy = strategy_file(
                     term["strategy"] or config["flag"]["strategy"], config_path
                 )
                 if not strategy.is_file():
                     raise StageFailed(
                         f"calibrate {name}: strategy {strategy} not found"
                     )
-                text = strategy.read_text(encoding="utf-8")
+                text = strategy.read_text(encoding="utf-8-sig")
                 a_term = {
                     "type": "A",
                     "name": name,
@@ -3372,9 +3727,16 @@ def stage_apply(ctx):
                 reweight.Settings.of(rw),
                 plan.rows("apply"),
                 # Half the limit for the estimate's slices (the rest: the session).
-                budget_bytes=float(config["data"]["memory_limit_gb"]) * 2**30 / 2,
+                budget_bytes=core_chunks.limit_gb(config["data"]) * 2**30 / 2,
             )
             reweighted["fields"] = fields
+            for f in reweighted["fields_all_weight_0"]:  # issue #475
+                warnings.append(
+                    f"apply.reweight: every unflagged cell of field {info['fields'][f]!r} "
+                    f"got weight 0: its blocks stay below minsamp {rw['minsamp']} at "
+                    f"timebin {rw['timebin']} and chanbin {rw['chanbin']}; use a longer "
+                    "timebin, a wider chanbin or a lower minsamp"
+                )
             if reweighted["unflagged_cells_at_weight_0"]:
                 # Issue #48 (research/weights-48.md A2): a field whose every block is short of
                 # minsamp (one short scan) has nothing to fill from.
@@ -3541,8 +3903,7 @@ def gemclean_arguments(
 def _memory_limit(config):
     """The GiB gemclean may use: `data.memory_limit_gb` whole (gemclean runs
     alone; the chunk tasks of `data.processes` do not run beside it)."""
-    limit = config["data"].get("memory_limit_gb")
-    return core_chunks.DEFAULT_LIMIT_GB if limit is None else float(limit)
+    return core_chunks.limit_gb(config["data"])
 
 
 def _extra_flag(extra, flag, count=0):
@@ -3601,6 +3962,19 @@ def write_model(img, ms, field_id, prefix, scans=()):
     )
 
 
+def _reweighted_to_zero(run, column):
+    """FIELD ids the finished apply stage's re-weighting left with weight 0
+    on every unflagged cell, when `column` is what it wrote (issue #475)."""
+    entry = run.state["stages"].get("apply", {})
+    path = run.path / "apply" / "summary.json"
+    if entry.get("status") != "done" or not path.is_file():
+        return set()
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("column") != column:
+        return set()
+    return set((summary.get("reweight") or {}).get("fields_all_weight_0") or ())
+
+
 def stage_image(ctx):
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     img = _with_mask(config["image"], ctx.get("config_path"), ctx.get("log"))
@@ -3618,6 +3992,14 @@ def stage_image(ctx):
         columns = core_writeback.layout(ms)["columns"]
     if column not in columns:  # apply may add it
         raise StageFailed(f"image.column: {ms} has no {column}")
+    zero = _reweighted_to_zero(run, column)
+    for field in resolve_fields(img["fields"], config, info, "image.fields"):
+        if field in zero:
+            raise StageFailed(
+                f"image: field {info['fields'][field]!r} has weight 0 on every "
+                f"unflagged cell of {column} after apply.reweight (issue #475); fix "
+                "apply.reweight (timebin, chanbin, minsamp) and run apply again"
+            )
     out_dir = run.stage_dir("image", fresh=True)
     images = []
     for field in resolve_fields(img["fields"], config, info, "image.fields"):
@@ -3896,6 +4278,33 @@ def _image_stage_reuse(ctx, field, argv, column, same_column):
     return where, record, imaged
 
 
+def _image_stage_prefix(ctx, field):
+    """Issue #127: the prefix of the `image` stage's image of `field` in this
+    run directory, for selfcal image 1's breizorro mask, else None. The
+    image stage is done, finished after every other stage that writes the
+    MS except selfcal (so it images the data selfcal starts from), and
+    its record for the field has the name it imaged to."""
+    run = ctx["run"]
+    stages = run.state["stages"]
+    entry = stages.get("image", {})
+    if entry.get("status") != "done":
+        return None
+    started = entry.get("started") or ""
+    for stage, other in stages.items():
+        if stage in ("image", "selfcal"):
+            continue
+        if not other.get("finished") or other["finished"] > started:
+            return None
+    path = run.path / "image" / "summary.json"
+    if not path.is_file():
+        return None
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    record = next((r for r in summary["images"] if r["field_id"] == field), None)
+    if record is None or "-name" not in record["argv"]:
+        return None
+    return Path(record["argv"][record["argv"].index("-name") + 1])
+
+
 def _selfcal_breizorro(config, k, previous, where):
     """The breizorro mask of selfcal image `k` (`cleanmask_method: breizorro`,
     research/breizorro-mask.md): `rang.mask` on the restored image at prefix
@@ -3907,6 +4316,12 @@ def _selfcal_breizorro(config, k, previous, where):
     if previous is None:
         raise StageFailed(
             f"selfcal: image {k}: no image before it for a breizorro mask"
+            + (
+                " (image 1 takes the image stage's image, which this run "
+                "directory lacks or made before another stage wrote the MS)"
+                if k == 1
+                else ""
+            )
         )
     names = [previous.name + "-MFS-image.fits", previous.name + "-image.fits"]
     restored = next(
@@ -4145,6 +4560,9 @@ def stage_selfcal(ctx):
         # the round before, applied by GeMClean as it reads the input column.
         row_gains = None
         before = None
+        if core_config.selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+            # Issue #127: image 1's mask from the image stage's image.
+            before = _image_stage_prefix(ctx, field)
         # Issue #502: the last solved round's solution and number, applied
         # again by a round whose model is empty.
         last, last_round = None, None
@@ -4212,8 +4630,9 @@ def stage_selfcal(ctx):
                     model_column=sc["model_column"],
                     weight_column=weights,
                     refant=refant,
-                    minuvw_m=sc["minuvw_m"],
-                    gain_clip=sc["gain_clip"],
+                    # issue #126: a term's own keys, else the stage's
+                    minuvw_m=term.get("minuvw_m", sc["minuvw_m"]),
+                    gain_clip=term.get("gain_clip", sc["gain_clip"]),
                     budget=plan.selfcal(),
                     **(
                         {"average_time": True, "average_cache": cache}
@@ -4413,8 +4832,16 @@ STAGE_FUNCTIONS = {
     "apply": stage_apply,
     "image": stage_image,
     "selfcal": stage_selfcal,
+    "line": lambda ctx: _stage_line(ctx),
 }
-WRITES_FLAGS = frozenset({"flag", "calibrate", "apply", "selfcal"})
+WRITES_FLAGS = frozenset({"flag", "calibrate", "apply", "selfcal", "line"})
+
+
+def _stage_line(ctx):
+    """Issue #218: the line stage (rang.line_stage)."""
+    from . import line_stage
+
+    return line_stage.stage_line(ctx)
 
 
 # -- running ---------------------------------------------------------------------
@@ -4461,12 +4888,21 @@ def execute(
     it, unless `keep_stale_code` (issue #272)."""
     ms = Path(ms).resolve()
     stages = [s for s in core_config.STAGES if s in stages]
+    try:
+        profiling = core_stage_profile.mode()  # issue #443
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
     force = set(core_config.STAGES if "all" in force else force)
     store = is_store(ms)
     if store:
         info = inspect_store(config, config_path, ms, stages)
     else:
-        info = inspect_ms(ms)
+        try:
+            info = inspect_ms(ms)
+        except OSError as exc:
+            # Issue #340: a missing subtable or column, or a damaged table, is
+            # a refusal before anything is written, not a traceback.
+            raise Refused(f"{ms} cannot be read as a Measurement Set: {exc}") from exc
         preflight(config, info, stages)
     missing = _missing_model_files(config, config_path, stages)
     if missing:
@@ -4488,6 +4924,8 @@ def execute(
         state["telescope"] = info["telescope"]
         for text in [
             *([] if store else scope_warnings(info)),
+            *([] if store else image_warnings(config, info, stages)),
+            *([] if store else reweight_warnings(config, info, stages)),
             *booking_warnings(config),
         ]:
             log(f"rang-core: warning: {text}")
@@ -4596,10 +5034,18 @@ def execute(
                 "log": log,
             }
             flag_writes = core_writeback.flag_writes()
+            profiler = (
+                core_stage_profile.StageProfile(run.path, stage, profiling)
+                if profiling
+                else contextlib.nullcontext()
+            )
             try:
-                _learned_hook(ctx, stage)
-                summary = functions[stage](ctx)
+                with profiler:
+                    _learned_hook(ctx, stage)
+                    summary = functions[stage](ctx)
             except Exception as exc:
+                if profiling:
+                    attempt["profile"] = f"profile/{stage}.json"
                 attempt.update(
                     status="failed",
                     finished=_iso(),
@@ -4609,6 +5055,14 @@ def execute(
                 run.save()
                 if isinstance(exc, (StageFailed, Refused)):
                     raise StageFailed(f"{stage}: {exc}") from exc
+                if isinstance(exc, OSError):
+                    # Issue #340: a read or write that fails during the stage
+                    # (a missing or damaged file, a full disk) names the path,
+                    # exit 1, no traceback; the state records it as failed.
+                    where = exc.filename or ms
+                    raise StageFailed(
+                        f"{stage}: reading or writing {where} failed: {exc}"
+                    ) from exc
                 if isinstance(exc, cal_gain.NoSolutions):
                     # R-02 (research/v030-review.md): a solve whose every
                     # solution is flagged is the stage's failure, with a hint.
@@ -4624,6 +5078,8 @@ def execute(
                     # Issue #58: the re-solve lost solutions.
                     raise StageFailed(f"{stage}: {exc}") from exc
                 raise
+            if profiling:
+                attempt["profile"] = f"profile/{stage}.json"
             attempt.update(
                 status="done",
                 finished=_iso(),

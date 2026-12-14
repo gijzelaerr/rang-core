@@ -83,7 +83,8 @@ inputs and the installed extension are those of its last successful run
 (`--rebuild` forces it). In a venv without `rang-core` installed yet, run
 `.venv/bin/python tools/check.py` (Windows: `.venv\Scripts\python tools\check.py`)
 instead of a separate `maturin develop` first (research/check-speed.md).
-`bash tools/check-all.sh` runs all of the above with Rust 1.93 and reports
+`bash tools/check-all.sh` runs all of the above with the pinned Rust
+(`TOOLCHAIN` in `python/rang/check.py`, 1.100.1; CI's `RUST_VERSION` matches) and reports
 PASS or FAIL per step. Optional packaging check: `bash tools/wheel/build.sh
 outputs/wheel-<date>-NN` builds the manylinux wheel in docker and
 `bash tools/wheel/test.sh outputs/wheel-<date>-NN outputs/wheel-<date>-MM`
@@ -118,10 +119,12 @@ Linux-only oracles (CASA, WSClean, QuartiCal, CARACal, Tricolour,
 python-casacore) stay in WSL.
 For campaign work on Windows, use a WSL2 Linux checkout on
 the Linux filesystem (not `/mnt/c`), with Docker inside WSL only to re-run the
-frozen campaigns in `history/` (`history/README.md`). Use Rust 1.93, which
-matches the container kernel stage, so the Rust sources recorded in the result
-receipts remain unchanged: `cargo +1.93 ...` with the commands above. Newer
-Clippy releases add lints that would otherwise require kernel edits.
+frozen campaigns in `history/` (`history/README.md`). The frozen campaigns
+keep Rust 1.93, which matches the container kernel stage, so the Rust sources
+recorded in their result receipts remain unchanged: `cargo +1.93 ...` with the
+commands above. The rest of the repository builds and is checked with the pin
+above (1.100.1 since issue #519); building it needs Rust 1.89 or newer, 1.90
+with the core crate's `gpu` feature.
 
 ## Licence headers
 

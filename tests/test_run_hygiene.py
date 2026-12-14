@@ -316,3 +316,75 @@ def test_stage_inputs_name_the_masks_and_the_sky_model(tmp_path):
     assert set(pipe.stage_inputs(config, path, "selfcal")) == {"image.fits_mask"}
     assert set(pipe.stage_inputs(config, path, "calibrate")) == {"calibrate.model.lsm"}
     assert pipe.stage_inputs(config, path, "apply") == {}
+
+
+def test_rang_profile_off_writes_nothing(harness, monkeypatch):
+    # Issue #443: unset, the run directory and state.json are as before.
+    monkeypatch.delenv("RANG_PROFILE", raising=False)
+    harness()
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    assert not (harness.tmp / "run" / "profile").exists()
+    assert all("profile" not in e for e in state["stages"].values())
+
+
+def test_rang_profile_writes_a_file_per_stage(harness, monkeypatch):
+    monkeypatch.setenv("RANG_PROFILE", "1")
+    assert harness()[0] == ["flag", "image"]
+    state = json.loads(harness.state.read_text(encoding="utf-8"))
+    for stage in ("flag", "image"):
+        assert state["stages"][stage]["profile"] == f"profile/{stage}.json"
+        record = json.loads(
+            (harness.tmp / "run" / "profile" / f"{stage}.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert record["stage"] == stage and record["outcome"] == "done"
+        assert record["wall_seconds"] >= 0
+        assert set(record["cpu"]) == {"self", "children"}
+        assert record["memory"]["peak_rss_bytes"] > 0
+
+
+def test_rang_profile_spy_without_py_spy_says_so(harness, monkeypatch):
+    monkeypatch.setenv("RANG_PROFILE", "spy")
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    harness(stages=("flag",))
+    record = json.loads(
+        (harness.tmp / "run" / "profile" / "flag.json").read_text(encoding="utf-8")
+    )
+    assert record["spy"]["speedscope"] is None
+    assert "not on the PATH" in record["spy"]["note"]
+
+
+def test_rang_profile_refuses_an_unknown_value(harness, monkeypatch):
+    monkeypatch.setenv("RANG_PROFILE", "yes")
+    with pytest.raises(pipe.Refused, match="RANG_PROFILE"):
+        harness()
+
+
+def test_the_pipeline_imports_without_resource():
+    # X1 (python/rang/rusage.py): Windows has no `resource` module; nothing
+    # the commands import may need it at load (issue #443's first hand-back).
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; sys.modules['resource'] = None; "
+        "import rang.core_pipeline, rang.core_stage_profile"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_rang_profile_on_windows_has_no_posix_fields(harness, monkeypatch):
+    from rang import core_stage_profile, rusage
+
+    monkeypatch.setenv("RANG_PROFILE", "1")
+    monkeypatch.setitem(__import__("sys").modules, "resource", None)
+    monkeypatch.setattr(core_stage_profile.sys, "platform", "win32")
+    monkeypatch.setattr(rusage, "peak_rss_bytes", lambda: 123)
+    harness(stages=("flag",))
+    record = json.loads(
+        (harness.tmp / "run" / "profile" / "flag.json").read_text(encoding="utf-8")
+    )
+    assert record["memory"]["peak_rss_bytes"] == 123
+    assert record["memory"]["major_faults"] is None
+    assert record["cpu"]["self"]["user_seconds"] >= 0

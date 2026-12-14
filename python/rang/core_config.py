@@ -36,7 +36,10 @@ from pathlib import Path
 
 SCHEMA_NAME = "rang-config"
 VERSION = 1
-STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
+STAGES = ("flag", "calibrate", "apply", "image", "selfcal", "line")
+# The stages `run.stages` runs by default and that carry `learned`; `line`
+# (issue #218) runs only when listed.
+CHAIN_STAGES = STAGES[:5]
 ROLES = ("fcal", "bpcal", "gcal", "xcal", "target")
 
 # The finish-plan task that adds each not-yet-implemented feature
@@ -173,11 +176,13 @@ SCHEMA = {
         "scans": _k([], "ints", "SCAN_NUMBERs to use (empty: every scan)"),
         "memory_limit_gb": _k(
             8.0,
-            "float",
+            "memory",
             "peak resident memory a stage may use, GiB; flag, calibrate and apply "
             "chunk by time and row to stay within it (research/w3-chunking.md); "
             "gemclean (image, selfcal) refuses when its estimate is above it "
-            "(research/gemclean-memlimit.md)",
+            "(research/gemclean-memlimit.md); auto: the smallest of the heavy-lock "
+            "booking, the cgroup limit, the Slurm job's memory and 80 % of the "
+            "memory available (issue #251)",
         ),
         "chunk_rows": _k(
             None,
@@ -265,13 +270,14 @@ SCHEMA = {
         ),
         "processes": _k(
             1,
-            "int",
+            "processes",
             "processes for the chunk tasks of flag, the complex solve and complex "
             "apply (1: in this process; executor spool: the workers planned for; "
             "executor dask: the workers planned for, and started by a local, slurm "
             "or pbs cluster); "
             "each plans its chunks under memory_limit_gb / processes; results do "
-            "not depend on it",
+            "not depend on it; auto (executor local): the booked or job cores / 4, "
+            "at most one per 2 GiB of memory_limit_gb (issue #289)",
         ),
         "threads": _k(
             None,
@@ -290,11 +296,24 @@ SCHEMA = {
         ),
         "strategy": _k(
             None,
-            "path",
+            "strategy",
             "required: a Tricolour strategy YAML, such as CARACal's "
-            "mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)",
+            "mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), "
+            "or a name: tricolour:default (shipped), caracal:calibrator_firstpass, "
+            "caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, "
+            "SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD "
+            "names to one of those each, such as {calibrators: cal.yaml, target: "
+            "tricolour:default} (issue #199)",
         ),
         "fields": _k(["all"], "fields", f"fields to flag: all, roles or {FIELD_DOC}"),
+        "pre": _k(
+            [],
+            "flagdata_steps",
+            "flagdata calls run in order before the strategy, in the stage's write-back "
+            "session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, "
+            "quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on "
+            "their own selection (not flag.fields)",
+        ),
         "column": _k("DATA", "column", "the visibilities flagged"),
         "static_masks": _k(
             "tricolour",
@@ -336,6 +355,32 @@ SCHEMA = {
                 "float",
                 "smooth: the running-median width of S(f) in MHz; features "
                 "narrower than half of it stay out of the model",
+            ),
+        },
+        "line_safe": {
+            "protect": _k(
+                [],
+                "strs",
+                "spectral line (#196, research/l1-line-gate.md): channel ranges, "
+                "CASA-style (`1419.8~1421.3MHz`, `100~200`), where the strategy may "
+                "not change a flag; after it, a row and correlation with more than "
+                "growfreq % of the other channels flagged is flagged across them",
+            ),
+            "growfreq": _k(
+                50.0,
+                "float",
+                "protect: the per cent of unprotected channels flagged above which "
+                "the protected channels of that row and correlation are flagged "
+                "(CASA flagdata extend's growfreq)",
+            ),
+            "galactic_hi": _k(
+                "none",
+                "choice",
+                "none; calibrators: flag the channels overlapping 1419.8-1421.3 MHz "
+                "on the calibrator fields (fcal, bpcal, gcal, xcal) before the "
+                "strategy, so that the bandpass does not see Galactic HI "
+                "(unmeasured at full size)",
+                ("none", "calibrators"),
             ),
         },
         "residual": {
@@ -724,7 +769,11 @@ SCHEMA = {
         ),
         "name": _k("image", "str", "the file prefix in <run>/image/<field>/"),
         "size": _k(None, "size", "required: width and height in pixels, even"),
-        "scale": _k(None, "str", "required: pixel size, such as 2asec"),
+        "scale": _k(
+            None,
+            "angle",
+            "required: pixel size with a unit (mas, asec, amin, deg), such as 2asec",
+        ),
         "weight": _k(
             "briggs",
             "choice",
@@ -787,7 +836,9 @@ SCHEMA = {
             "with multiscale it confines the component centres, not the scale shapes",
         ),
         "taper_gaussian": _k(
-            None, "str?", "a Gaussian taper, such as 10asec (a plain number is asec)"
+            None,
+            "angle_asec?",
+            "a Gaussian taper, such as 10asec (a plain number is asec)",
         ),
         "taper_tukey": _k(
             None, "float?", "Tukey transition below maxuv_l, wavelengths"
@@ -850,7 +901,8 @@ SCHEMA = {
             [{"type": "Sp"}, {"type": "Sa"}],
             "terms",
             "one term per round, the last repeating (CARACal's gain_matrix_type): "
-            "phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope",
+            "phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope; "
+            "a term's own minuvw_m and gain_clip replace the stage's for its rounds",
         ),
         "input_column": _k(
             "CORRECTED_1GC",
@@ -915,8 +967,9 @@ SCHEMA = {
             [],
             "strs",
             "per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), "
-            "breizorro (from image 2: rang.mask on the image before, above "
-            "cleanmask_thr times its noise map), "
+            "breizorro (rang.mask on the image before, above "
+            "cleanmask_thr times its noise map; for image 1 the image stage's "
+            "image of the same run), "
             "none, or a FITS mask path (relative to this file; {field} is the "
             "field name); the last "
             "repeating (CARACal's cleanmask_method); []: image's mask settings",
@@ -961,14 +1014,143 @@ SCHEMA = {
             ),
         },
     },
+    # Issue #218 (research/spectral-line-scope.md section 2a): the line stage,
+    # CARACal 1.2.2's line worker in rang's steps; `rang-core line caracal`
+    # maps a CARACal line section onto these keys or refuses by key name.
+    "line": {
+        "field": _k(["target"], "fields", f"the line field: target or {FIELD_DOC}"),
+        "line_name": _k("HI", "str", "a name for the cubes (CARACal line_name)"),
+        "restfreq": _k(
+            "1.420405752GHz", "str", "the rest frequency (velocity axis, BEAMS)"
+        ),
+        "transfer_model": {
+            "name": _k(
+                None,
+                "path?",
+                "model images NAME-model.fits or NAME-000k-model.fits of the "
+                "continuum (selfcal on an averaged copy), predicted into MODEL_DATA "
+                "at the native channels first (L4); null: MODEL_DATA as it is",
+            ),
+            "channels_out": _k(1, "int", "the model images' channel count"),
+            "spectral_pol": _k(
+                None,
+                "int?",
+                "a per-pixel polynomial of this degree in frequency (null: each "
+                "channel takes its group's image, as WSClean -predict)",
+            ),
+        },
+        "subtract_model": _k(
+            True,
+            "bool",
+            "CORRECTED_DATA -= MODEL_DATA first (L5, CARACal subtractmodelcol); a "
+            "second subtraction is skipped",
+        ),
+        "uvlin": {
+            "enable": _k(True, "bool", "subtract a uv polynomial continuum (L7)"),
+            "fitorder": _k(1, "int", "its order"),
+            "fitspw": _k(
+                "",
+                "str",
+                "the line-free channels it is fitted on, CASA-style; empty: all",
+            ),
+        },
+        "doppler": {
+            "enable": _k(True, "bool", "regrid to a new MS in `frame` (L6)"),
+            "frame": _k("bary", "choice", "the output frame", ("bary", "lsrk", "topo")),
+            "changrid": _k(
+                "auto",
+                "str",
+                "auto: the grid every row covers (CARACal's rule); or "
+                "'nchan,start,width' with units (Hz or km/s)",
+            ),
+            "interpolation": _k(
+                "nearest",
+                "choice",
+                "nearest (CARACal's) or linear in frequency",
+                ("nearest", "linear"),
+            ),
+        },
+        "cube": {
+            "enable": _k(True, "bool", "image a cube channel by channel (L8, L10)"),
+            "firstchan": _k(0, "int", "the first channel imaged"),
+            "nchans": _k(0, "int", "channels imaged; 0: all from firstchan"),
+            "npix": _k([900, 900], "size", "image size in pixels"),
+            "cell": _k(2.0, "float", "pixel size in arcsec"),
+            "padding": _k(1.2, "float", "gemclean -padding"),
+            "weight": _k(
+                "briggs",
+                "choice",
+                "visibility weighting",
+                ("briggs", "natural", "uniform"),
+            ),
+            "robust": _k(0.0, "float", "briggs robustness"),
+            "taper": _k(0.0, "float", "Gaussian taper FWHM in arcsec; 0: none"),
+            "niter": _k(1000000, "int", "clean iterations per channel"),
+            "gain": _k(0.1, "float", "minor-cycle gain"),
+            "mgain": _k(1.0, "float", "major-cycle gain"),
+            "auto_mask": _k(10.0, "float", "gemclean -auto-mask (sigma)"),
+            "auto_threshold": _k(0.5, "float", "gemclean -auto-threshold (sigma)"),
+            "multiscale": _k(False, "bool", "multiscale clean"),
+            "multiscale_scales": _k([], "ints", "scales in pixels; empty: automatic"),
+            "multiscale_bias": _k(0.6, "float", "gemclean -multiscale-scale-bias"),
+            "batch": _k(16, "int", "channels per gemclean process (memory)"),
+            "mask_iterations": _k(
+                2,
+                "int",
+                "imaging runs: the first with the auto-mask, each later one with a "
+                "smooth+clip mask of the previous cube (L9; CARACal wscl_sofia_niter)",
+            ),
+            "mask_converge": _k(
+                1.1,
+                "float",
+                "stop when the cube's rms fell by this factor or less since the "
+                "previous run (CARACal wscl_sofia_converge)",
+            ),
+            "velocity": _k(False, "bool", "a radio-velocity axis (freq_to_vel)"),
+            "drop_stokes": _k(False, "bool", "no Stokes axis (remove_stokes_axis)"),
+            "extra_args": _k([], "strs", "more gemclean options"),
+        },
+        "mask": {
+            "kernels_xy": _k([0.0, 3.0, 6.0], "floats", "Gaussian FWHM in pixels"),
+            "kernels_z": _k([0, 3, 7, 15], "ints", "boxcar widths in channels"),
+            "threshold": _k(4.0, "float", "in sigma"),
+            "statistic": _k("mad", "choice", "the noise estimator", ("mad", "std")),
+            "flux_range": _k(
+                "negative",
+                "choice",
+                "the voxels the noise is measured on",
+                ("negative", "positive", "full"),
+            ),
+            "scale_noise": _k(
+                "spectral",
+                "choice",
+                "each channel by its own noise",
+                ("spectral", "none"),
+            ),
+            "radius_xy": _k(3, "int", "linker merge radius, pixels"),
+            "radius_z": _k(3, "int", "linker merge radius, channels"),
+            "min_xy": _k(2, "int", "linker minimum size, pixels"),
+            "min_z": _k(2, "int", "linker minimum size, channels"),
+        },
+        "imcontsub": {
+            "enable": _k(False, "bool", "image-plane continuum subtraction (L12)"),
+            "order": _k(3, "int", "B-spline order"),
+            "segments": _k(1000.0, "float", "knot spacing in km/s"),
+            "fit_tol": _k(0.0, "float", "per cent of masked channels allowed"),
+        },
+        "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
+    },
     "run": {
-        # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
-        # that `rang-core run` never images uncalibrated DATA by default.
+        # Owner decision E5-28 (research/e5-prereview.md): the chain, so that
+        # `rang-core run` never images uncalibrated DATA by default; without
+        # selfcal since issue #362 (owner decision 2026-12-14): the first run
+        # gives the 1GC image in minutes, and selfcal is named when wanted.
         "stages": _k(
-            list(STAGES),
+            [s for s in CHAIN_STAGES if s != "selfcal"],
             "stages",
             "stages of rang-core run, executed in the order flag, calibrate, apply, "
-            "image, selfcal",
+            "image, selfcal, line (default without selfcal: add it to self-calibrate; "
+            "line only when listed)",
         ),
     },
 }
@@ -992,7 +1174,7 @@ LEARNED_KEYS = {
         "envelope (experiments only; recorded in the receipt)",
     ),
 }
-for _stage in STAGES:
+for _stage in CHAIN_STAGES:
     SCHEMA[_stage]["learned"] = LEARNED_KEYS
 del _stage
 
@@ -1072,6 +1254,17 @@ TERM_KEYS = {
         "out of the delay fit (issue #92; default off)",
     ),
     "strategy": _k(None, "path?", "A: a Tricolour strategy for the corrected data"),
+    "minuvw_m": _k(
+        None,
+        "float?",
+        "Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)",
+    ),
+    "gain_clip": _k(
+        None,
+        "floats?",
+        "Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] "
+        "(issue #126)",
+    ),
     "max_iterations": _k(50, "int", "complex, Sp, Sa: solver iterations"),
     "stop_criterion": _k(1e-7, "float", "complex, Sp, Sa: convergence criterion"),
     "stop_fraction": _k(0.99, "float", "complex, Sp, Sa: fraction converged to stop"),
@@ -1095,7 +1288,9 @@ _CASA = {
 }
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
-ABSENT_TERM_KEYS = frozenset({"scan", "timerange", "skip_filled_b"})
+ABSENT_TERM_KEYS = frozenset(
+    {"scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip"}
+)
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
 # `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
 # gaincal, CARACal; c6w-polwire decision 4).
@@ -1119,9 +1314,11 @@ ALLOWED_TERM_KEYS = {
         "max_iterations",
         "stop_criterion",
         "stop_fraction",
+        "minuvw_m",
+        "gain_clip",
     },
-    "Sp": {"type", "name", "solint"} | _SOLVER,
-    "Sa": {"type", "name", "solint"} | _SOLVER,
+    "Sp": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
+    "Sa": {"type", "name", "solint", "minuvw_m", "gain_clip"} | _SOLVER,
 }
 TARGET_KEYS = {
     "field": _k(None, "fields", "fields corrected", required=True),
@@ -1143,6 +1340,7 @@ STAGE_SECTIONS = {
     "apply": ("fields", "data", "calibrate", "apply"),
     "image": ("fields", "data", "image"),
     "selfcal": ("fields", "data", "image", "selfcal"),
+    "line": ("fields", "data", "line"),
 }
 
 
@@ -1161,7 +1359,7 @@ def load(path):
     """The YAML of `path` as a mapping (schema errors raise ConfigError)."""
     path = Path(path)
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise ConfigError([("", f"cannot read {path}: {exc}")], source=path) from exc
     return loads(text, source=path)
@@ -1223,6 +1421,46 @@ def loads(text, source=None):
 # -- schema --------------------------------------------------------------------
 
 _SECONDS = re.compile(r"^\d+(\.\d*)?s$")
+
+
+# gemclean's angle units (core/src/gemclean/cli.rs, parse_angle), in degrees
+ANGLE_UNITS = {
+    "mas": 1 / 3_600_000,
+    "masec": 1 / 3_600_000,
+    "asec": 1 / 3600,
+    "arcsec": 1 / 3600,
+    "amin": 1 / 60,
+    "arcmin": 1 / 60,
+    "deg": 1.0,
+}
+
+
+def _bare_number(text):
+    try:
+        value = float(text.strip())
+    except ValueError:
+        return False
+    return math.isfinite(value) and "_" not in text
+
+
+def parse_angle(text, plain="deg"):
+    """An angle as gemclean reads it, in radians: a number with the longest
+    matching unit suffix; a plain number is in `plain` (deg for -scale, asec
+    for -taper-gaussian). Raises ValueError, as gemclean refuses."""
+    text = str(text)
+    if _bare_number(text):
+        return math.radians(float(text.strip()) * ANGLE_UNITS[plain])
+    suffix = max((u for u in ANGLE_UNITS if text.endswith(u)), key=len, default=None)
+    number = text[: len(text) - len(suffix)] if suffix else text
+    if "_" in number:  # Python's float reads 1_000; Rust's f64 does not
+        raise ValueError(f"cannot read the angle {text!r}")
+    try:
+        value = float(number.strip())
+    except ValueError:
+        raise ValueError(f"cannot read the angle {text!r}") from None
+    if not math.isfinite(value):
+        raise ValueError(f"cannot read the angle {text!r}")
+    return math.radians(value * ANGLE_UNITS[suffix or "deg"])
 
 
 def _is_int(v):
@@ -1325,6 +1563,62 @@ def _check_value(path, key, value, errors):
                 "floats": "a list of numbers",
             }[base]
         )
+    if base in ("angle", "angle_asec"):
+        # Read as gemclean reads -scale and -taper-gaussian (issue #328).
+        plain = "asec" if base == "angle_asec" else None
+
+        def unitless(number):
+            text = f"must have a unit, such as {number}asec, not {value!r}"
+            errors.append((path, text + " (gemclean reads a plain number as degrees)"))
+            return value
+
+        if isinstance(value, bool):
+            return bad("an angle with a unit, such as 1.5asec")
+        if _is_num(value):
+            if not plain:
+                return unitless(value)
+            value = str(value)
+        if not isinstance(value, str):
+            return bad("an angle with a unit, such as 1.5asec")
+        try:
+            parse_angle(value, plain=plain or "deg")
+        except ValueError:
+            return bad("an angle with a unit (mas, asec, amin or deg), such as 1.5asec")
+        if not plain and _bare_number(value):
+            return unitless(value.strip())
+        return value
+    if base == "processes":
+        if value == "auto":
+            return value
+        return value if _is_int(value) else bad("an integer, or auto")
+    if base == "memory":
+        if value == "auto":
+            return value
+        return float(value) if _is_num(value) else bad("a number of GiB, or auto")
+    if base == "strategy":
+        if isinstance(value, str):
+            return value
+        if (
+            isinstance(value, dict)
+            and value
+            and all(isinstance(k, str) or _is_int(k) for k in value)
+            and all(isinstance(v, str) for v in value.values())
+        ):
+            # Keys as strings: a FIELD id key `0` is "0", as JSON stores it.
+            return {str(k): v for k, v in value.items()}
+        return bad(
+            "a strategy file, or a map from roles, calibrators or FIELD names "
+            "to strategy files"
+        )
+    if base == "flagdata_steps":
+        if isinstance(value, list) and all(
+            isinstance(v, dict)
+            and isinstance(v.get("mode"), str)
+            and all(isinstance(k, str) for k in v)
+            for v in value
+        ):
+            return [dict(v) for v in value]
+        return bad("a list of flagdata calls, each a map with a mode")
     if base == "fields":
         if isinstance(value, (str, int)) and not isinstance(value, bool):
             value = [value]
@@ -1575,6 +1869,21 @@ def _selfcal_errors(sc):
         and (len(clip) != 2 or not 0 <= clip[0] < clip[1])
     ):
         errors.append(("selfcal.gain_clip", "[low, high] with 0 <= low < high, or []"))
+    for i, term in enumerate(sc.get("terms") or []):  # issue #126: per term
+        clip = term.get("gain_clip")
+        if (
+            isinstance(clip, list)
+            and clip
+            and (len(clip) != 2 or not 0 <= clip[0] < clip[1])
+        ):
+            errors.append(
+                (
+                    f"selfcal.terms[{i}].gain_clip",
+                    "[low, high] with 0 <= low < high, or []",
+                )
+            )
+        if (term.get("minuvw_m") or 0) < 0:
+            errors.append((f"selfcal.terms[{i}].minuvw_m", "not negative"))
     # Task C5b: the per-image lists (rounds + 1 images).
     for key in ("clean_cutoff", "cleanmask_method", "cleanmask_thr"):
         values = sc[key]
@@ -1669,6 +1978,9 @@ def resolve(raw):
         errors.append(("data.memory_limit_gb", "must be above 0"))
     if _is_int(data["chunk_rows"]) and data["chunk_rows"] < 1:
         errors.append(("data.chunk_rows", "must be at least 1"))
+    if data["processes"] == "auto" and data["executor"] != "local":
+        text = "auto is for executor local; give spool and dask the number of workers"
+        errors.append(("data.processes", text))
     if _is_int(data["processes"]) and data["processes"] < 1:
         errors.append(("data.processes", "must be at least 1"))
     if _is_int(data["threads"]) and data["threads"] < 1:
@@ -2130,7 +2442,7 @@ def refusals(config, stages):
                     "sample: set false or use Sp and Sa",
                 )
             )
-        out += _selfcal_image_refusals(config)
+        out += _selfcal_image_refusals(config, stages)
         out += _selfcal_flag_refusals(sc)
     out += _learned_refusals(config, stages)
     return out
@@ -2164,7 +2476,10 @@ def _solver_flag_refusals(config, no):
         no(f"{where}.sigma", "#58", "thresholds must be positive")
     if sf["min_cells"] < 0:
         no(f"{where}.min_cells", "#58", "not negative")
-    if (config["data"].get("processes") or 1) > 1:
+    if (
+        config["data"].get("processes") != "auto"
+        and (config["data"].get("processes") or 1) > 1
+    ):  # auto takes 1 with flag.residual on
         no(
             f"{where}.mode",
             "#58",
@@ -2219,11 +2534,12 @@ def _learned_refusals(config, stages):
     return out
 
 
-def _selfcal_image_refusals(config):
+def _selfcal_image_refusals(config, stages=()):
     """What selfcal's per-image lists cannot do (task C5b): each image's
     merged settings (`selfcal_image_settings`) meet the image section's mask
     rules (G4); sofia masks are not ported, and a breizorro mask needs an
-    image before it. Nothing is checked
+    image before it: for image 1, the `image` stage's image of the same run
+    (issue #127), so `image` is among `stages`. Nothing is checked
     when the lists are empty, so C5's configurations refuse as before."""
     sc = config["selfcal"]
     out = []
@@ -2241,13 +2557,18 @@ def _selfcal_image_refusals(config):
                     "previous image); use wsclean, breizorro, none or a FITS mask",
                 )
             )
-    if selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro":
+    if (
+        selfcal_image_index(sc["cleanmask_method"], 1) == "breizorro"
+        and "image" not in stages
+    ):
         out.append(
             Refusal(
                 "selfcal.cleanmask_method[0]",
                 "",
-                "image 1 has no image before it to make a breizorro mask from; "
-                "give it wsclean, none or a FITS mask (rang-core mask makes one)",
+                "image 1 has no image before it to make a breizorro mask from "
+                "unless the image stage runs before selfcal in the same run (add "
+                "image to run.stages); else give it wsclean, none or a FITS mask "
+                "(rang-core mask makes one)",
             )
         )
     if sc["cleanmask_thr"] and not {"wsclean", "breizorro"} & set(
@@ -2579,6 +2900,14 @@ def _chain_refusals(config, out):
                         "required (a Tricolour strategy; flag.strategy is used "
                         "when set)",
                     )
+                elif term["strategy"] is None and isinstance(
+                    config["flag"]["strategy"], dict
+                ):
+                    bad(
+                        f"{where}.strategy",
+                        "required when flag.strategy is a map (issue #199): "
+                        "the A term takes one strategy",
+                    )
                 seen[term["name"]] = (section, kind)
                 continue
             solved_here = True
@@ -2727,6 +3056,8 @@ HASH_DEFAULTS = {
     "flag": {
         "known_rfi": "none",
         "calibrator_model": {"mode": "none", "width_mhz": 16.0},
+        # Issue #196: line-safe flagging at its default leaves flag's hash.
+        "line_safe": {"protect": [], "growfreq": 50.0, "galactic_hi": "none"},
     },
     "calibrate": {
         # Issue #58: flags at the solve, at their default (off), leave calibrate's hash.
@@ -2919,6 +3250,7 @@ def defaults_yaml():
 __all__ = [
     "BEHAVIOUR_CHANGES",
     "CASA_TERMS",
+    "CHAIN_STAGES",
     "CHAIN_TERMS",
     "POL_TERMS",
     "SCHEMA",

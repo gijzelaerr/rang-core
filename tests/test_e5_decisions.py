@@ -26,8 +26,8 @@ def test_the_observatory_table_has_its_source_and_hash():
 
 def test_a_run_without_run_stages_runs_the_whole_chain(tmp_path, monkeypatch):
     """E5-28 (owner: "All six stages"): with no `run.stages`, `rang-core run`
-    runs flag, calibrate, apply, image and selfcal, so it never images
-    uncalibrated DATA."""
+    runs flag, calibrate, apply and image, so it never images uncalibrated
+    DATA; selfcal only when named (issue #362, owner decision 2026-12-14)."""
     from rang import core_ms_write
 
     if not core_ms_write.has_creator():
@@ -39,7 +39,13 @@ def test_a_run_without_run_stages_runs_the_whole_chain(tmp_path, monkeypatch):
     config = w2.write_config(tmp_path)
     assert "run:" not in config.read_text(encoding="utf-8")
     state = w2.cli("run", config, ms)
-    assert list(state["stages"]) == ["flag", "calibrate", "apply", "image", "selfcal"]
+    assert list(state["stages"]) == ["flag", "calibrate", "apply", "image"]
+    assert {e["status"] for e in state["stages"].values()} == {"done"}
+    named = w2.write_config(
+        tmp_path, "run: {stages: [flag, calibrate, apply, image, selfcal]}\n", "s.yaml"
+    )
+    state = w2.cli("run", named, ms)
+    assert set(state["stages"]) == {"flag", "calibrate", "apply", "image", "selfcal"}
     assert {e["status"] for e in state["stages"].values()} == {"done"}
     # Issue #502: the selfcal images of this noise-only MS have no clean
     # component, so every round skips its solve with a warning (unit gains

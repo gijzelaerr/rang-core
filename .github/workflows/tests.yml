@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  RUST_VERSION: "1.93.1"
+  RUST_VERSION: "1.100.1"
   MATURIN_VERSION: "1.16.0"
   RUFF_VERSION: "0.17.3"
   PIP_INDEX_URL: https://pypi.org/simple

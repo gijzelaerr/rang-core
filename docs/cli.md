@@ -45,13 +45,37 @@ they replay frozen campaigns and are not recipes for your own MS.
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
 `--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's.
+tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+is CASA's `flagmanager` on an MS or an MSv4 store.
 
 **Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
 the residual (data column minus MODEL_DATA) after `rang-core run`, one point
 per integration by default: the exact DFT flux, the nearest pixel of the
 snapshot dirty image and its robust rms. It reads the MS only.
+
+**Spectral line** ({gh}`research/spectral-line-scope.md`,
+{gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
+MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
+subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
+--exclude SEL` subtracts a polynomial continuum fitted per row and
+correlation over the line-free channels, before the regrid as CARACal runs
+it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
+W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
+linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
+gemclean's per-channel files into one FITS cube with per-plane beams, and
+`rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
+B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
+rms against the predicted natural noise, flag fraction and continuum
+residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
+the cube with gemclean in channel batches (each channel as a one-channel
+run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
+smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
+line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
+the continuum model of the averaged selfcal copy into MODEL_DATA at the line
+MS's native channels; `rang-core line caracal FILE` maps a CARACal line
+section onto the `line` stage of `rang-core run`.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -93,10 +117,15 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
   run             CONFIG MS: the stages of run.stages in order, resuming
 
 other commands:
-  config          defaults | check CONFIG [MS]: the configuration schema
+  config          defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema
+  example         ms-to-image DIR: write a worked example (data and configuration)
+  ingest          SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
+  split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
+  flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
+  line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
   research        STAGE VERB ARGS...: the research chains (rang-core research -h)
   check           [--rust | --python | --all]: the full local checks, portable
@@ -297,15 +326,17 @@ options:
 
 ```text
 $ rang-core config -h
-usage: rang-core config [-h] {defaults,check} ...
+usage: rang-core config [-h] {defaults,from-caracal,check} ...
 
 positional arguments:
-  {defaults,check}
-    defaults        print every key with its default and comment
-    check           validate a configuration
+  {defaults,from-caracal,check}
+    defaults            print every key with its default and comment
+    from-caracal        a configuration from a CARACal one (rang-core config
+                        from-caracal -h)
+    check               validate a configuration
 
 options:
-  -h, --help        show this help message and exit
+  -h, --help            show this help message and exit
 ```
 
 The configuration, every key at its default:
@@ -326,7 +357,7 @@ data:
   weights: as_is  # as_is: WEIGHT_SPECTRUM, else WEIGHT per channel; uniform: 1 (CARACal's prep.specweights), used in memory by calibrate
   write_weights: false  # true (needs weights: uniform): the apply stage first writes WEIGHT, SIGMA and WEIGHT_SPECTRUM = 1 (and SIGMA_SPECTRUM if present) on every row, as CASA initweights(wtmode='ones', dowtsp=True) and CARACal's prep.specweights: uniform, so tools reading the MS later see the weights rang used; the original weights are not kept (issue #48, research/calwt-48.md)
   scans: []  # SCAN_NUMBERs to use (empty: every scan)
-  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md)
+  memory_limit_gb: 8.0  # peak resident memory a stage may use, GiB; flag, calibrate and apply chunk by time and row to stay within it (research/w3-chunking.md); gemclean (image, selfcal) refuses when its estimate is above it (research/gemclean-memlimit.md); auto: the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's memory and 80 % of the memory available (issue #251)
   chunk_rows: null  # a cap on the rows of every chunk (null: what memory_limit_gb allows); a solve chunk still holds one solution interval
   executor: local  # where chunk tasks run: local, this machine (research/chunk-task-api.md); spool, workers on any nodes serving data.spool (research/multinode-executor.md); dask, Dask workers through distributed, an optional dependency (research/multinode-4.md)
   spool: null  # executor spool: an absolute directory on a filesystem every worker mounts; start workers with python -m rang.core_spool worker DIR
@@ -342,12 +373,13 @@ data:
   dask_prologue: []  # dask_cluster slurm or pbs: shell lines run before the worker starts (module load, source of a venv)
   dask_interface: null  # dask_cluster slurm or pbs: the network interface workers and the scheduler use (such as ib0)
   dask_wait_s: 600.0  # executor dask: seconds to wait for a first worker before failing
-  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it
+  processes: 1  # processes for the chunk tasks of flag, the complex solve and complex apply (1: in this process; executor spool: the workers planned for; executor dask: the workers planned for, and started by a local, slurm or pbs cluster); each plans its chunks under memory_limit_gb / processes; results do not depend on it; auto (executor local): the booked or job cores / 4, at most one per 2 GiB of memory_limit_gb (issue #289)
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
-  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)
+  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a name: tricolour:default (shipped), caracal:calibrator_firstpass, caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD names to one of those each, such as {calibrators: cal.yaml, target: tricolour:default} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
+  pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on their own selection (not flag.fields)
   column: DATA  # the visibilities flagged
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there
@@ -355,6 +387,10 @@ flag:
   calibrator_model:
     mode: none  # none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), the strategy flags the visibilities minus a per-baseline smooth model a(t) S(f) (research/cal-avg-flag.md), so that the uncalibrated band shape does not exceed noise-relative thresholds; experimental: measured no pass (loses antenna-local RFI; with a strategy whose windows are not scaled for averaging it flags more than native)
     width_mhz: 16.0  # smooth: the running-median width of S(f) in MHz; features narrower than half of it stay out of the model
+  line_safe:
+    protect: []  # spectral line (#196, research/l1-line-gate.md): channel ranges, CASA-style (`1419.8~1421.3MHz`, `100~200`), where the strategy may not change a flag; after it, a row and correlation with more than growfreq % of the other channels flagged is flagged across them
+    growfreq: 50.0  # protect: the per cent of unprotected channels flagged above which the protected channels of that row and correlation are flagged (CASA flagdata extend's growfreq)
+    galactic_hi: none  # none; calibrators: flag the channels overlapping 1419.8-1421.3 MHz on the calibrator fields (fcal, bpcal, gcal, xcal) before the strategy, so that the bandpass does not see Galactic HI (unmeasured at full size)
   residual:
     mode: "off"  # residual flagging inside calibrate, then a re-solve (issue #51, research/flag-residual.md): off; calibrators: the calibrator fields against their per-scan median
     method: rang  # rang: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual
@@ -454,7 +490,7 @@ image:
   column: auto  # auto: CORRECTED_DATA once this run's apply has finished, else DATA
   name: image  # the file prefix in <run>/image/<field>/
   size: null  # required: width and height in pixels, even
-  scale: null  # required: pixel size, such as 2asec
+  scale: null  # required: pixel size with a unit (mas, asec, amin, deg), such as 2asec
   weight: briggs  # natural, uniform or briggs
   robust: 0.0  # Briggs robustness
   niter: 1000000  # maximum number of components
@@ -499,7 +535,7 @@ image:
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
 selfcal:
   rounds: 2  # calibration rounds (CARACal's cal_niter): each images, predicts the model, solves and applies; a final image follows
-  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope
+  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope; a term's own minuvw_m and gain_clip replace the stage's for its rounds
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
@@ -510,7 +546,7 @@ selfcal:
   gain_clip: [0.5, 2.0]  # gain amplitudes kept, [low, high] (CARACal's cal_gain_cliplow and cliphigh); [] for none
   minuvw_m: 0.0  # baselines shorter than this (metres) are not solved
   clean_cutoff: []  # per image, the auto_threshold (sigma) of image 1, 2, ..., the final image, the last repeating (CARACal's clean_cutoff); []: image.auto_threshold
-  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (from image 2: rang.mask on the image before, above cleanmask_thr times its noise map), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
+  cleanmask_method: []  # per image, the mask: wsclean (gemclean's -auto-mask at cleanmask_thr), breizorro (rang.mask on the image before, above cleanmask_thr times its noise map; for image 1 the image stage's image of the same run), none, or a FITS mask path (relative to this file; {field} is the field name); the last repeating (CARACal's cleanmask_method); []: image's mask settings
   cleanmask_thr: []  # per image, the automatic mask's sigma where cleanmask_method is wsclean and the mask threshold where it is breizorro (there 6.5 when not given), the last repeating (CARACal's cleanmask_thr)
   cleanmask_boxsize: 50  # breizorro masks: the side of the noise map's box in pixels
   cleanmask_dilate: 0  # breizorro masks: grow the mask by a disc of this radius in pixels
@@ -523,8 +559,67 @@ selfcal:
     mode: "off"  # off, or a learned mode (propose is the documented default when learning is on; replace only for products labelled approximate)
     weights: null  # the ONNX weights file of the learned mode
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
+line:
+  field: ["target"]  # the line field: target or FIELD names or ids
+  line_name: HI  # a name for the cubes (CARACal line_name)
+  restfreq: "1.420405752GHz"  # the rest frequency (velocity axis, BEAMS)
+  transfer_model:
+    name: null  # model images NAME-model.fits or NAME-000k-model.fits of the continuum (selfcal on an averaged copy), predicted into MODEL_DATA at the native channels first (L4); null: MODEL_DATA as it is
+    channels_out: 1  # the model images' channel count
+    spectral_pol: null  # a per-pixel polynomial of this degree in frequency (null: each channel takes its group's image, as WSClean -predict)
+  subtract_model: true  # CORRECTED_DATA -= MODEL_DATA first (L5, CARACal subtractmodelcol); a second subtraction is skipped
+  uvlin:
+    enable: true  # subtract a uv polynomial continuum (L7)
+    fitorder: 1  # its order
+    fitspw: ""  # the line-free channels it is fitted on, CASA-style; empty: all
+  doppler:
+    enable: true  # regrid to a new MS in `frame` (L6)
+    frame: bary  # the output frame
+    changrid: auto  # auto: the grid every row covers (CARACal's rule); or 'nchan,start,width' with units (Hz or km/s)
+    interpolation: nearest  # nearest (CARACal's) or linear in frequency
+  cube:
+    enable: true  # image a cube channel by channel (L8, L10)
+    firstchan: 0  # the first channel imaged
+    nchans: 0  # channels imaged; 0: all from firstchan
+    npix: [900, 900]  # image size in pixels
+    cell: 2.0  # pixel size in arcsec
+    padding: 1.2  # gemclean -padding
+    weight: briggs  # visibility weighting
+    robust: 0.0  # briggs robustness
+    taper: 0.0  # Gaussian taper FWHM in arcsec; 0: none
+    niter: 1000000  # clean iterations per channel
+    gain: 0.1  # minor-cycle gain
+    mgain: 1.0  # major-cycle gain
+    auto_mask: 10.0  # gemclean -auto-mask (sigma)
+    auto_threshold: 0.5  # gemclean -auto-threshold (sigma)
+    multiscale: false  # multiscale clean
+    multiscale_scales: []  # scales in pixels; empty: automatic
+    multiscale_bias: 0.6  # gemclean -multiscale-scale-bias
+    batch: 16  # channels per gemclean process (memory)
+    mask_iterations: 2  # imaging runs: the first with the auto-mask, each later one with a smooth+clip mask of the previous cube (L9; CARACal wscl_sofia_niter)
+    mask_converge: 1.1  # stop when the cube's rms fell by this factor or less since the previous run (CARACal wscl_sofia_converge)
+    velocity: false  # a radio-velocity axis (freq_to_vel)
+    drop_stokes: false  # no Stokes axis (remove_stokes_axis)
+    extra_args: []  # more gemclean options
+  mask:
+    kernels_xy: [0.0, 3.0, 6.0]  # Gaussian FWHM in pixels
+    kernels_z: [0, 3, 7, 15]  # boxcar widths in channels
+    threshold: 4.0  # in sigma
+    statistic: mad  # the noise estimator
+    flux_range: negative  # the voxels the noise is measured on
+    scale_noise: spectral  # each channel by its own noise
+    radius_xy: 3  # linker merge radius, pixels
+    radius_z: 3  # linker merge radius, channels
+    min_xy: 2  # linker minimum size, pixels
+    min_z: 2  # linker minimum size, channels
+  imcontsub:
+    enable: false  # image-plane continuum subtraction (L12)
+    order: 3  # B-spline order
+    segments: 1000.0  # knot spacing in km/s
+    fit_tol: 0.0  # per cent of masked channels allowed
+  qa: true  # per-channel noise and flags as JSON (L13)
 run:
-  stages: ["flag", "calibrate", "apply", "image", "selfcal"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal
+  stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
 #   type: null  # the term
 #   name: null  # the table name (default: the type)
@@ -553,6 +648,8 @@ run:
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
+#   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
+#   gain_clip: null  # Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] (issue #126)
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
 #   stop_fraction: 0.99  # complex, Sp, Sa: fraction converged to stop
@@ -563,7 +660,7 @@ run:
 ```text
 $ rang-core config check -h
 usage: rang-core config check [-h]
-                              [--stage {flag,calibrate,apply,image,selfcal}]
+                              [--stage {flag,calibrate,apply,image,selfcal,line}]
                               [--all]
                               config [ms]
 
@@ -573,7 +670,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --stage {flag,calibrate,apply,image,selfcal}
+  --stage {flag,calibrate,apply,image,selfcal,line}
                         check for these stages (default: run.stages;
                         repeatable)
   --all                 check for every stage, not only run.stages: refuses
@@ -662,6 +759,31 @@ options:
   -h, --help  show this help message and exit
 ```
 
+## `flagversions`
+
+```text
+$ rang-core flagversions -h
+usage: rang-core flagversions [-h] [--comment COMMENT] [--json] [--no-backup]
+                              ms {list,save,restore,delete} [name]
+
+List, save, restore or delete the flag versions of a Measurement Set
+(<ms>.flagversions, as CASA's flagmanager writes them) or of an MSv4 store
+(<store>.flagversions, a copy of each partition's flag variable). restore
+saves the flags it replaces first, as rang_restore_<UTC time>, unless --no-
+backup.
+
+positional arguments:
+  ms                    the Measurement Set or MSv4 store
+  {list,save,restore,delete}
+  name                  the version (save, restore, delete)
+
+options:
+  -h, --help            show this help message and exit
+  --comment COMMENT     save: the version's comment
+  --json                list: as JSON
+  --no-backup           restore: do not save the current flags first
+```
+
 ## `lightcurve`
 
 ```text
@@ -669,6 +791,7 @@ $ rang-core lightcurve -h
 usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             --out OUT [--field FIELD] [--column COLUMN]
                             [--model-column MODEL_COLUMN] [--no-model]
+                            [--allow-stale-model]
                             [--interval-steps INTERVAL_STEPS] [--size SIZE]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
@@ -702,6 +825,9 @@ options:
   --model-column MODEL_COLUMN
                         subtracted (default MODEL_DATA)
   --no-model            use the data column as it is
+  --allow-stale-model   subtract MODEL_DATA although the run directory shows
+                        it was not written by the last image (recorded in
+                        lightcurve.json)
   --interval-steps INTERVAL_STEPS
                         integrations per interval (default 1)
   --size SIZE           snapshot width and height (1024)
@@ -728,6 +854,307 @@ options:
                         or V, WSClean's -pol V for linear feeds, -i (XY -
                         YX)/2 with weight min(4 w_XY, 4 w_YX)
                         (research/ts-v-62.md)
+```
+
+## `line`
+
+```text
+$ rang-core line -h
+usage: rang-core line VERB ...
+
+spectral-line steps:
+  subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
+  uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
+  regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
+  cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
+  imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
+  qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
+  mask       CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm, CARACal's kernels)
+  sofia      CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate program)
+  transfer-model MS --name NAME [--channels-out N] [--spectral-pol K]: predict the continuum model images into MODEL_DATA at the native channels (L4)
+  caracal    CONFIG: map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key rang refuses
+  image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
+```
+
+```text
+$ rang-core line subtract -h
+usage: rang-core line subtract [-h] [--add] [--column COLUMN] [--model MODEL]
+                               ms
+
+CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5,
+CARACal subtractmodelcol)
+
+positional arguments:
+  ms               the Measurement Set, written in place
+
+options:
+  -h, --help       show this help message and exit
+  --add            add the model back (undo a recorded subtraction)
+  --column COLUMN  the data column (CORRECTED_DATA)
+  --model MODEL    the model column (MODEL_DATA)
+```
+
+```text
+$ rang-core line uvcontsub -h
+usage: rang-core line uvcontsub [-h] [--fitspw FITSPW] [--exclude EXCLUDE]
+                                [--fitorder FITORDER] [--column COLUMN]
+                                ms
+
+subtract a polynomial continuum per row and correlation fitted over line-free
+channels (L7, CASA uvcontsub)
+
+positional arguments:
+  ms                   the Measurement Set, written in place
+
+options:
+  -h, --help           show this help message and exit
+  --fitspw FITSPW      the line-free channels to fit, CASA style:
+                       '0:100~400;600~900', '1400~1410MHz' (default: every
+                       channel, as CARACal)
+  --exclude EXCLUDE    channels to leave out of the fit (the line), same
+                       syntax
+  --fitorder FITORDER  polynomial order (1)
+  --column COLUMN      the data column (CORRECTED_DATA)
+```
+
+```text
+$ rang-core line regrid -h
+usage: rang-core line regrid [-h] [--outframe {BARY,LSRK,TOPO}]
+                             [--nchan NCHAN] [--start START] [--width WIDTH]
+                             [--restfreq RESTFREQ]
+                             [--interpolation {nearest,linear}]
+                             [--datacolumn {corrected,data,all}] [--overwrite]
+                             ms out
+
+Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA
+mstransform regridms)
+
+positional arguments:
+  ms                    the Measurement Set (read only)
+  out                   the new Measurement Set to write
+
+options:
+  -h, --help            show this help message and exit
+  --outframe {BARY,LSRK,TOPO}
+                        (BARY)
+  --nchan NCHAN         output channels
+  --start START         first output channel: 1.41GHz or -50km/s
+  --width WIDTH         channel width: 26.123kHz or 5.5km/s
+  --restfreq RESTFREQ   rest frequency for velocities (HI: 1.420405752GHz)
+  --interpolation {nearest,linear}
+                        (nearest)
+  --datacolumn {corrected,data,all}
+                        corrected: CORRECTED_DATA into DATA (CARACal); all:
+                        every data column
+  --overwrite           replace OUT if it exists
+```
+
+```text
+$ rang-core line cube -h
+usage: rang-core line cube [-h] [-o OUT]
+                           [--kind {image,residual,model,psf,dirty}] [--ms MS]
+                           [--specsys {BARYCENT,LSRK,TOPOCENT}]
+                           [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
+                           [--keep-empty] [--overwrite]
+                           name
+
+one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS
+table (L10)
+
+positional arguments:
+  name                  gemclean's -name: reads <name>-NNNN-<kind>.fits
+
+options:
+  -h, --help            show this help message and exit
+  -o, --out OUT         the cube (default <name>-<kind>-cube.fits)
+  --kind {image,residual,model,psf,dirty}
+                        which products to stack (repeatable; default every one
+                        found)
+  --ms MS               take SPECSYS from this MS's MEAS_FREQ_REF
+  --specsys {BARYCENT,LSRK,TOPOCENT}
+                        SPECSYS to write
+  --restfreq RESTFREQ   RESTFRQ (HI: 1.420405752GHz)
+  --velocity            a radio velocity axis (VRAD)
+  --drop-stokes         write NAXIS = 3
+  --keep-empty          keep all-zero channels as zeros (default: blanked to
+                        NaN)
+  --overwrite           replace existing cubes
+```
+
+```text
+$ rang-core line imcontsub -h
+usage: rang-core line imcontsub [-h] [--prefix PREFIX] [--mask MASK]
+                                [--order ORDER] [--segments SEGMENTS]
+                                [--seed SEED] [--no-jitter]
+                                [--fit-tol FIT_TOL] [--overwrite]
+                                cube
+
+image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal
+imcontsub)
+
+positional arguments:
+  cube                 the line cube (FITS, FREQ axis)
+
+options:
+  -h, --help           show this help message and exit
+  --prefix PREFIX      writes PREFIX-cont.fits and PREFIX-line.fits (default
+                       <cube>-contsub)
+  --mask MASK          mask cube, non-zero on the line (e.g. SoFiA-2's)
+  --order ORDER        spline order (3)
+  --segments SEGMENTS  knot spacing in km/s (1000)
+  --seed SEED          knot jitter seed (0)
+  --no-jitter          knots on the grid
+  --fit-tol FIT_TOL    percent masked above which a spectrum is not fitted (0:
+                       fit all)
+  --overwrite
+```
+
+```text
+$ rang-core line qa -h
+usage: rang-core line qa [-h] [--ms MS] [-o OUT] cube
+
+per-channel rms against the predicted natural noise, flag fraction and
+continuum residual, as JSON (L13)
+
+positional arguments:
+  cube           the line cube (FITS, FREQ axis)
+
+options:
+  -h, --help     show this help message and exit
+  --ms MS        the MS it was made from: predicted noise, flags
+  -o, --out OUT  the JSON record (default <cube>-qa.json)
+```
+
+```text
+$ rang-core line mask -h
+usage: rang-core line mask [-h] [-o OUT] [--kernels-xy KERNELS_XY]
+                           [--kernels-z KERNELS_Z] [--threshold THRESHOLD]
+                           [--replacement REPLACEMENT] [--statistic {mad,std}]
+                           [--flux-range {negative,positive,full}] [--no-link]
+                           [--min-xy MIN_XY] [--min-z MIN_Z] [--radius RADIUS]
+                           [--keep-negative] [--scale-noise {none,spectral}]
+                           [--overwrite]
+                           cube
+
+a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm,
+CARACal's kernels)
+
+positional arguments:
+  cube                  the line cube (FITS, 3-D or one Stokes plane)
+
+options:
+  -h, --help            show this help message and exit
+  -o, --out OUT         the mask cube (default <cube>-mask.fits)
+  --kernels-xy KERNELS_XY
+                        Gaussian FWHM in pixels, comma-separated, 0 = none
+                        (0,3,6)
+  --kernels-z KERNELS_Z
+                        boxcar widths in channels, odd, comma-separated, 0 =
+                        none (0,3,7,15)
+  --threshold THRESHOLD
+                        in sigma (4)
+  --replacement REPLACEMENT
+                        masked voxels become ±this × rms before smoothing;
+                        negative: off (2)
+  --statistic {mad,std}
+  --flux-range {negative,positive,full}
+  --no-link             keep every detected voxel
+  --min-xy MIN_XY       linker: pixels (5)
+  --min-z MIN_Z         linker: channels (5)
+  --radius RADIUS       linker: merge radius z,y,x (1,1,1)
+  --keep-negative
+  --scale-noise {none,spectral}
+                        spectral: divide each channel by its own noise first
+                        (SoFiA-2 scaleNoise, CARACal's default)
+  --overwrite
+```
+
+```text
+$ rang-core line sofia -h
+usage: rang-core line sofia [-h] --outdir OUTDIR [--name NAME]
+                            [--kernels-xy KERNELS_XY] [--kernels-z KERNELS_Z]
+                            [--threshold THRESHOLD] [--set KEY=VALUE]
+                            [--sofia SOFIA]
+                            cube
+
+run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate
+program)
+
+positional arguments:
+  cube                  the line cube (FITS)
+
+options:
+  -h, --help            show this help message and exit
+  --outdir OUTDIR       SoFiA-2's output directory
+  --name NAME           output file name stem (default the cube's)
+  --kernels-xy KERNELS_XY
+  --kernels-z KERNELS_Z
+  --threshold THRESHOLD
+  --set KEY=VALUE       any other SoFiA-2 parameter, repeated
+  --sofia SOFIA         the SoFiA-2 executable (default sofia on PATH)
+```
+
+```text
+$ rang-core line transfer-model -h
+usage: rang-core line transfer-model [-h] --name NAME [--field FIELD]
+                                     [--channels-out CHANNELS_OUT]
+                                     [--spectral-pol SPECTRAL_POL]
+                                     [--column COLUMN]
+                                     ms
+
+predict the continuum model images into MODEL_DATA at the native channels (L4)
+
+positional arguments:
+  ms                    the line Measurement Set (native channels)
+
+options:
+  -h, --help            show this help message and exit
+  --name NAME           the model images: NAME-model.fits or
+                        NAME-000k-model.fits
+  --field FIELD         FIELD name or id (0)
+  --channels-out CHANNELS_OUT
+                        model images (1)
+  --spectral-pol SPECTRAL_POL
+                        fit a per-pixel polynomial of this degree in frequency
+                        and evaluate it at every channel (default: each
+                        channel takes its group's image, as WSClean -predict)
+  --column COLUMN
+```
+
+```text
+$ rang-core line caracal -h
+usage: rang-core line caracal [-h] config
+
+map a CARACal 1.2.2 line section onto rang's `line` keys, and name every key
+rang refuses
+
+positional arguments:
+  config      a CARACal 1.2.2 configuration (or its line section)
+
+options:
+  -h, --help  show this help message and exit
+```
+
+```text
+$ rang-core line image -h
+usage: rang-core line image [-h] --name NAME [--channels CHANNELS]
+                            [--batch BATCH] [--mask MASK]
+                            ms
+
+a cube by gemclean in channel batches, each channel as a one-channel run (L8)
+
+positional arguments:
+  ms                   the Measurement Set (line MS, one spectral window)
+
+options:
+  -h, --help           show this help message and exit
+  --name NAME          writes NAME-NNNN-<kind>.fits
+  --channels CHANNELS  first~last channel (default every channel)
+  --batch BATCH        channels per gemclean process (16)
+  --mask MASK          mask cube, one plane per channel (each channel then
+                       alone)
+
+gemclean's own options (-size, -scale, -weight, -niter, ...) follow --
 ```
 
 ## `mcp`
@@ -1557,6 +1984,24 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)
+
+WSClean options not implemented (refused, with this reason;
+-major-iteration-mode takes only dual):
+  -link-polarizations
+                            not implemented (research/g9-stokes.md)
+  -fit-spectral-log-pol
+                            not implemented (WSClean's non-linear power-law fitter is not
+                            ported; research/g3-spectral.md): use -fit-spectral-pol
+  -local-rms, -local-rms-strength, -local-rms-window, -local-rms-image, -local-rms-method,
+  -casa-mask, -horizon-mask, -clean-border
+                            not implemented (research/g4-masks.md; CARACal's selfcal leaves
+                            -local-rms off by default)
+  -multiscale-convolution-padding, -no-multiscale-fast-subminor
+                            not implemented: gemclean's shape convolutions are linear and its
+                            multiscale loop is the sub-minor one (research/g5-multiscale.md)
+  -deconvolution-channels, -squared-channel-joining, -channel-division-frequencies,
+  -divide-channels-by-gaps
+                            not implemented (research/g3-spectral.md, owner decision 4)
 ```
 
 ## Environment variables
@@ -1593,6 +2038,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_WGRIDDER_SIMD` | unset (AVX-512 where available) | speed | `avx2` or `baseline` caps the w-gridder's instruction set | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_WGRIDDER_PLANE_GROUP` | 1; 4 within 2 GiB of grids in gemclean | speed | w-planes gridded together; 1 takes the least memory | `research/gemclean.md` | `core/src/wgridder.rs` |
 | `RANG_GEMCLEAN_TRACE` | unset | output | one line on stderr as each gemclean and w-gridder stage starts (seconds, stage, threads, resident set), to locate a crash | `research/gemclean-57.md` | `core/src/gemclean/memory.rs` |
+| `RANG_PROFILE` | unset (off) | output | `1` writes `profile/<stage>.json` in the run directory for every stage a run executes (wall, CPU of the process, its threads and its children, peak memory, bytes read and written, page faults; issue #443); `spy` also records the stage with py-spy when it is installed; results are equal either way | `research/profile-flag-image.md` | `python/rang/core_stage_profile.py` |
 | `RANG_WGRIDDER_TIMING` | unset | output | phase timings of the w-gridder on stderr | `research/df2-wgridder-speed.md` | `core/src/wgridder.rs` |
 | `RANG_C1_LIB` | no longer read | retired | was a prebuilt closure-score library loaded through ctypes (C1); W4-3 moved the kernel into the extension | `research/w4-3-kernels.md` | `-` |
 | `RANG_P6` | unset (the frozen calls) | result | `1` runs the signal track's ported guard and influence functions | `research/p6-python-hotspots.md` | `python/rang/core_signal.py` |
@@ -1603,6 +2049,7 @@ Every `RANG_*` variable that the package or the Rust core reads. Each receipt re
 | `RANG_LUNO_SLICE` | unset (task G's fetch) | input | the notebook's LUNO slice directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_LUNO_EXTRA` | unset (the solve inputs) | input | the notebook's LUNO extra-columns directory | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_HOLOGRAPHY_PRODUCT` | unset (outputs/b1-20261030-05-holography) | input | the notebook's holography product | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |
+| `RANG_STRATEGY_CACHE` | unset (~/.cache/rang/strategies) | input | where a `caracal:<name>` strategy is fetched to once, checked by SHA-256 (issue #197) | `research/core-d-tricolour.md` | `python/rang/strategies.py` |
 | `RANG_NOTEBOOK_CACHE` | unset (~/.cache/rang-notebook) | process | the notebook's download cache | `research/d2-notebook.md` | `python/rang/notebook/data.py` |
 | `RANG_NOTEBOOK_LUNO` | unset (off) | process | `1` runs the notebook's LUNO section | `research/d2-notebook.md` | `python/rang/notebook/science.py` |
 | `RANG_NOTEBOOK_SLOW` | unset (off) | process | `1` runs the notebook's slow JAX audits | `research/d3-science-notebooks.md` | `python/rang/notebook/science.py` |

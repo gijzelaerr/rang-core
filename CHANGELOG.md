@@ -11,6 +11,19 @@ the release notes are the section of this file for that version.
 
 ### Behaviour changes (changes results)
 
+- MSv4 stores, FLAG_ROW (issue #193): the stages' readers of a store (`Partition.rows`, `RowSource`, `StoreSource`
+  and GeMClean's `ImageSource`) gave FLAG_ROW false always, so on a store written by rang's converter, which keeps the
+  MSv2 FLAG_ROW as `MSV2_FLAG_ROW`, a row flagged only by FLAG_ROW was calibrated and imaged as unflagged. They now
+  return `MSV2_FLAG_ROW` (bool, `(time, baseline_id)`) as FLAG_ROW, as the MSv2 path reads FLAG_ROW; a store without
+  it (xradio's, xarray-ms's) reads false as before. **Results change only on rang-converted stores with row flags.**
+  The flag stage's own kernel reads FLAG alone on both paths, so its flags are unchanged. Tests: the converted m05 set
+  with every fifth row flagged gives the MSv2 rows' FLAG_ROW through every reader; a store with the variable on one
+  partition only. Gain-hash and output-hash references unchanged (they run on MSv2).
+- `run.stages` defaults to `[flag, calibrate, apply, image]` (issue #362, owner decision 2026-12-14): a
+  configuration without `run.stages` no longer self-calibrates; add `selfcal` to `run.stages` for it. The first run
+  gives the 1GC image in minutes (selfcal was 1 h 43 min of the showcase's 2 h). Configurations that name
+  `run.stages` and their stage hashes are unchanged.
+
 - `rang-core lightcurve`, phase factor by recurrence (issue #482, item 3; Antigravity's audit): the DFT took a sin
   and a cos for every row, channel and position. It now takes them at the first channel of every 64 (the old
   expression, bit for bit) and steps across the segment with one complex product per channel, as the component
@@ -121,6 +134,255 @@ the release notes are the section of this file for that version.
   fold, so there is no measurable gain there. Unmeasured at full size; not on the batch list.
   `research/beam-grid-130.md`.
 
+- `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
+  the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
+  `run.stages`). Configurations that do not ask for it are unchanged.
+- `rang-core lightcurve` checks the model it subtracts (issue #213): with a `rang-core run` directory next to the
+  MS it refuses (exit 2) a MODEL_DATA that the last image did not write: after the selfcal stage (its final image
+  writes no model), after an image stage with `image.write_model: false`, or when calibrate, apply or selfcal
+  changed the data after it. `--allow-stale-model` subtracts it anyway (for a model written outside the run,
+  such as gemclean or WSClean `-predict`), `--no-model` subtracts none; `lightcurve.json` records the model's
+  provenance (`model_provenance`: run state, status, image prefix, model file digests). Without a run directory
+  nothing changes but the new record. The in-memory predict from the final model images (the issue's item 2) is
+  not done.
+- `run.stages: [..., line]` (issue #218): a `line` stage after selfcal, off unless listed (`run.stages` keeps its
+  default and every other stage hash is unchanged). In order: the model transfer (#200), model subtraction (#202),
+  the uv continuum (#206), the Doppler regrid to a new MS on CARACal's common grid (#204), the cube in channel
+  batches with CARACal's imaging and smooth+clip mask loop (#208, #212, #171), image-plane continuum subtraction
+  (#214, off) and the per-channel QA (#216). The `line` section mirrors CARACal 1.2.2's line keys;
+  `rang-core line caracal FILE` maps a CARACal line section onto it and names every key refused (`docs/limits.md`).
+  `rang-core line mask --scale-noise spectral` divides each channel by its own noise first (SoFiA-2's scaleNoise,
+  CARACal's default, and the stage's). Not yet run on the gate MS (a local run).
+- `rang-core line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` (issue #200, spectral-line step
+  L4): the model images of the averaged selfcal copy predicted into MODEL_DATA at the line MS's native channels. By
+  default each channel takes its group's image, as WSClean 3.7 `-predict` (gemclean's predictor and rows, the bits
+  of `rang-core image`'s write); with `--spectral-pol K` a per-pixel polynomial of degree K in ν/ν0 − 1 is fitted to
+  the images at their CRVAL3 and evaluated at every channel, as K + 1 predicts (the predictor is linear in the
+  image), so the model has no steps at group edges. WSClean parity on the line MS is a local run
+  (`research/l1-line-gate.md`).
+- `rang-core line mask CUBE` (issue #212, spectral-line step L9): a 3-D clean mask by smooth+clip, a clean-room Rust
+  implementation of the algorithm of Serra et al. (2012) as SoFiA-2 documents `scfind` and `linker` (owner decision
+  D2): Gaussian kernels of 0, 3 and 6 pixels FWHM (as boxcar passes), boxcars of 0, 3, 7 and 15 channels, 4σ by the
+  MAD of the negative voxels, masked voxels replaced by ±2σ before smoothing, then sources linked at radius 1 and kept
+  from 5 pixels and 5 channels with positive flux. The mask has the cube's header, for `line image --mask`.
+  `rang-core line sofia CUBE --outdir DIR` runs an installed SoFiA-2 (GPL-3.0+, never imported) with a parameter file
+  for the catalogue. Equal to a NumPy reference of the same algorithm in CI; parity with SoFiA-2 2.7.1 on the L-1
+  cube is a local run (`research/l1-line-gate.md`).
+- `flag.line_safe` (issue #196, spectral-line steps L1 and L2; off by default, every stage hash unchanged at the
+  default; unmeasured at full size): `protect` takes CASA-style channel ranges (`1419.8~1421.3MHz`, `100~200`) where
+  the strategy may not change a flag; after it, a row and correlation with more than `growfreq` per cent (default 50,
+  CASA `extend`) of the other channels flagged is flagged across them. `galactic_hi: calibrators` flags the channels
+  overlapping 1419.8-1421.3 MHz on the calibrator fields before the strategy. The stage summary records the counts
+  under `line_safe`. MSv4 stores refuse it. CASA `flagdata` parity on a cut is left to a local session
+  (`research/l1-line-gate.md`).
+- `rang-core line image MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS` (issues #208, #210, spectral-line step
+  L8): a line cube by gemclean in channel batches, each batch in its own process so memory follows the batch; planes
+  named `NAME-NNNN-<kind>.fits` for `line cube`. gemclean's `-channel-range s e -channels-out (e - s)` gives every
+  channel byte-identical to a one-channel run (measured, and tested), so batching changes nothing. With a mask cube
+  each channel runs alone with its own plane as `-fits-mask` (a 3-D mask, as CARACal passes SoFiA-2's to WSClean).
+  Memory on 500 and 5,000 channels and the WSClean comparison are for the local check. A new command; nothing else
+  changes.
+
+- `rang-core line qa CUBE --ms MS` (issue #216, spectral-line step L13): per cube plane the robust rms, the predicted
+  natural-weighting Stokes I noise from the MS (1/sqrt(sum w_I) over the plane's unflagged visibilities, CASA's WEIGHT
+  convention; equal to the noise of a naturally weighted sum of simulated visibilities, tested), their ratio, the flag
+  fraction and the plane mean (the continuum residual), as `<cube>-qa.json` (schema `rang.line-qa` 1). MS channels
+  are matched to planes by frequency, so `-channels-out` groups work. The receipt and watch-page entries come with
+  the line stage (#218). A new command; nothing else changes.
+
+- `rang-core line imcontsub CUBE` (issue #214, spectral-line step L12): image-plane continuum subtraction as CARACal
+  1.2.2's `imcontsub` runs contsub 1.0.5: per pixel a cubic B-spline (`--order`) with knots every `--segments` km/s
+  (1000), jittered as contsub does but from a seeded generator (`--seed`, 0; contsub's is unseeded), fitted by least
+  squares with the mask cube's line channels (`--mask`) and NaNs left out; `--fit-tol` as contsub's. Writes
+  `<prefix>-cont.fits` and `<prefix>-line.fits`. NumPy only: the fit equals SciPy's `splrep` on the same knots to
+  1e-8 (tests). contsub's knot rule is reused under its MIT licence (THIRD-PARTY-NOTICES.txt). Not ported: the
+  sigma-clip automask and chained iterations. Parity with contsub itself (gate L-1, 1e-3 × rms) is local. A new
+  command; nothing else changes.
+
+- `rang-core line cube NAME` (issue #171, spectral-line step L10): gemclean's per-channel files
+  (`<name>-NNNN-<kind>.fits`, every kind found or `--kind`) stacked into one `<name>-<kind>-cube.fits` with NAXIS3 =
+  n, each plane's values unchanged; per-plane restoring beams in CASA's BEAMS table (CASAMBM = T) when they differ, else
+  BMAJ/BMIN/BPA; SPECSYS from `--specsys` or `--ms` (gemclean itself always writes TOPOCENT, issue #525), RESTFRQ;
+  `--velocity` (VRAD axis), `--drop-stokes` and all-zero channels blanked to NaN (`--keep-empty` keeps them), as
+  CARACal 1.2.2's line worker does after stacking. Unevenly spaced channels are refused. A new command; nothing else
+  changes.
+
+- `rang-core line regrid MS OUT` (issue #204, spectral-line step L6): a new MS Doppler-regridded to BARY or LSRK on an
+  explicit grid (`--nchan`, `--start`, `--width` in frequency or radio velocity, `--restfreq` for other lines; no grid:
+  the input grid moved to the frame at the first row, CASA's default), per row by astropy's correction at the row's
+  TIME for its field (the convention of `calmodels.lsrk_over_topo`), `--interpolation nearest` (CARACal's default) or
+  `linear`. DATA (from CORRECTED_DATA by default, as CARACal's `datacolumn: corrected`; `--datacolumn all` keeps
+  every data column), FLAG, WEIGHT_SPECTRUM and SIGMA_SPECTRUM are regridded; channels outside a row's band are
+  flagged with zero data and weight; the other main columns and the subtables are copied and the spectral window
+  rewritten (MEAS_FREQ_REF, CHAN_FREQ, widths). Output channels wider than 1.5 input channels are refused (no
+  averaging). Pre-gate L-0: the frame factor within 10 m/s of astropy's `SpectralCoord`, nearest picks exact, linear
+  exact on a signal linear in frequency, and the chain L5, L7, L6 leaves a BARY line in one channel. CASA 6.7.6
+  `mstransform` parity (gate L-1) is for the local oracle check. A new command; nothing else changes.
+
+- `rang-core line uvcontsub MS` (issue #206, spectral-line step L7): a polynomial continuum (`--fitorder`, default 1)
+  fitted per row (integration and baseline) and correlation by weighted least squares to the real and imaginary parts
+  over the unflagged line-free channels (`--fitspw`, `--exclude`: CASA-style channel or frequency ranges; default every
+  channel, as CARACal) and subtracted in place from CORRECTED_DATA; weights from WEIGHT_SPECTRUM, else WEIGHT. A row
+  and correlation with too few usable channels is flagged and left as it was. Guarded like `line subtract` (keyword
+  `RANG_UV_CONTSUB`): a second fit is refused, an interrupted one resumes. Pre-gate L-0: polynomials of order 0-2
+  removed to 1e-6 of their amplitude, the line kept. CASA 6.7.6 `uvcontsub` parity (gate L-1, 1e-4 × channel rms) is
+  for the local oracle check. A new command; nothing else changes.
+
+- `rang-core line subtract MS` (issue #202, spectral-line step L5; gate note `research/l1-line-gate.md`): CORRECTED_DATA
+  -= MODEL_DATA in NumPy's complex64 arithmetic, bit-identical to NumPy on the same columns, as CARACal 1.2.2's line
+  worker runs `subtractmodelcol`. A column keyword (`RANG_MODEL_SUBTRACTED`) refuses a second subtraction, `--add`
+  puts the model back, and an interrupted run resumes without doing a chunk twice (the chunk's original rows are
+  kept beside the MS until the row count moves on). A new command; nothing else changes.
+- `RANG_PROFILE` (issue #443): `1` makes `rang-core run` and the stage commands write `profile/<stage>.json` in the
+  run directory for each stage they execute, named in the stage's entry of `state.json`: wall; user and system CPU
+  of the process and of the children it waited for (gemclean, the concurrent calibrate section); CPU per thread
+  from `/proc` with the main thread apart from the rayon workers; peak and start/end resident set, page faults; bytes
+  read and written (`/proc/self/io`). `spy` also records the stage with py-spy (`--native --threads`) when it is
+  installed. Unset, nothing is written and every output is as before. The stages' own phase timers stay in their
+  summaries. On Windows the profile holds wall, CPU and peak working set (no thread split, faults or I/O bytes); the
+  module imports nothing POSIX-only. Rust-side spans (read, decode, kernel, write) are not part of this change.
+
+- Bandpass and selfcal, odd shapes (issue #105, audit row 19): the bandpass gap filler's `assert_eq!`s
+  (`core/src/cal/bandpass.rs`) are errors naming the sizes, raised as `ValueError`; `cal_bandpass.fill_gaps` names a
+  gains array that is not (time, channel, antenna, hand), flags of another shape and a `fillgaps` that is not a whole
+  number of channels >= 0; `cal_selfcal.freq_bins` names an empty channel selection (was numpy's "zero-size array to
+  reduction operation") and a `freqint` that is not `inf`, `int` or channels, and selfcal prefixes the term and field.
+  Error paths only: no output changes.
+- `gemclean -help`, the WSClean options it refuses (issue #164): the help now ends with the WSClean options gemclean
+  does not implement and why (-link-polarizations, -fit-spectral-log-pol, the -local-rms family and the other masks,
+  two multiscale options, four channel-joining options), so users and agents (the MCP server reads the help) see them
+  before a run is refused. The refusals and the list come from one table, so they cannot drift; a test checks that no
+  option appears twice in the help and that each listed option is refused with its listed reason. The garbled
+  `-reorder`/`-temp-dir` block and the broken `-fit-spectral-log-pol` message the issue names were already fixed.
+  `docs/cli.md` regenerated. No output changes.
+- Stage commands, unreadable data (issue #340, audit row 12): `rang-core flag | calibrate | apply | image | selfcal |
+  run` on an MS with a missing subtable (or any table that cannot be opened) printed a Python traceback; the read
+  before anything runs now refuses with exit 2 ("... cannot be read as a Measurement Set: <table>: <reason>") and
+  writes nothing. An OSError during a stage (a column's data file missing, a damaged table, a full disk) fails the
+  stage with exit 1, naming the path, and the state records it as failed. Tests on an MS without ANTENNA and on one
+  whose FLAG data file is gone. No output changes.
+- `rang-core flagversions MS|STORE list | save NAME | restore NAME | delete NAME` (issue #205): CASA's flagmanager as
+  a command, on an MS's `<ms>.flagversions` and on an MSv4 store's, so undoing a flag stage needs no Python. `restore`
+  first saves the flags it replaces as `rang_restore_<UTC time>` (`--no-backup`: not); `save` and `restore` are
+  refused while a stage of the MS's run is running. `rang.formats.flagversions.delete` (and `msv4_flags.delete`)
+  removes the list line first, then the directory. The MCP write tool is not added yet.
+- `rang-core example ms-to-image DIR` (issue #316; docs audit L3, L4): writes A1 small and the MS-to-image
+  tutorial's `config.yaml` and `strategy.yaml` from the package alone, so the quickstart now starts from
+  `pip install rang-core` with no checkout and no Rust. The two files are package data
+  (`rang/data/examples/ms-to-image/`), byte copies of `examples/ms-to-image/` kept equal by
+  `tests/test_example_316.py`; the command refuses (exit 2, nothing written) when a file it would write exists.
+  The wheels workflow's e2e job now writes its MS and configuration this way from the installed wheel and checks
+  the configuration equals the checkout's. No result changes.
+- `rang-core ingest SOURCE OUT.ms` (issue #262): a MeerKAT MVFv4 archive (RDB URL or local `.rdb`) into a
+  Measurement Set with rang's table writer, without python-casacore, so also on native Windows and macOS (needs the
+  `meerkat` extra). katdal's selection (`--scans`, `--targets`, `--antennas`, `--channels`, `--no-auto`, `--quack`,
+  `--flags`, `--native-flags`), `--no-sigma-spectrum`, and `--chanbin`/`--timebin` with `rang-core split`'s rule
+  in the same pass. Unaveraged, on the synthetic MVF archive under five selections, every MAIN column and the
+  ANTENNA, FEED, SPECTRAL_WINDOW, POLARIZATION, FIELD, SOURCE, STATE and OBSERVATION columns equal katdal 0.24's
+  `mvftoms.py -f` bitwise, rows matched by (TIME, ANTENNA1, ANTENNA2); the differences are row order (baselines in
+  antenna order) and no FLAG_CATEGORY. Averaged, it equals an unaveraged ingest followed by `rang-core split`. Not yet
+  run on a real block. `MvfLoader.select` takes `dumps` (mvftoms' `--quack`) in the same call as the other
+  selections. `rang-core split` counts a time-bin edge within a thousandth of an integration as reached
+  (MeerKAT's dump times jitter by microseconds).
+- `rang-core split MS OUT [--field F] [--scan S] [--datacolumn data|corrected|model] [--chanbin N] [--timebin S]`
+  (issue #363): selects and averages a Measurement Set into a new one on rang's table writer, no CASA. Subtables are
+  copied and ids kept (CASA's `reindex=False`); SPECTRAL_WINDOW gets the averaged channels. One averaging rule for
+  channels and time (within scans, fields and baselines): the weighted mean of the unflagged samples, their weight
+  sum as WEIGHT_SPECTRUM, flagged with the weighted mean of all samples where none is unflagged; WEIGHT is the mean
+  of WEIGHT_SPECTRUM over unflagged channels. Without averaging the selected rows keep their bytes. Checked against
+  a loop-by-loop reference of the rule and by `rang-core run` on a split A1 small; **not yet read against CASA
+  mstransform** (the oracle row of #363, local). A1 small, 64 to 16 channels and 8 to 16 s: 1.8 s (cloud container,
+  4 cores; cut timing).
+- Refused before writing (issue #388): a missing `image.gemclean` binary is now refused by `config check` and
+  before the first stage (exit 2), instead of failing the image stage after flag, calibrate and apply had written.
+  `tests/test_refused_before_writing_388.py` runs 13 refusal classes through `rang-core run` and checks exit 2,
+  the MS's files byte-identical, no flag versions and no new columns.
+- `image.scale` and `image.taper_gaussian` are read as gemclean reads them (issue #328): `3furlongs` is refused by
+  `config check`, and a bare scale (`1.5` or `"1.5"`) is refused with "must have a unit, such as 1.5asec" since
+  gemclean would read it as degrees; a taper's plain number stays arcseconds. With an MS, `config check` and `run`
+  warn when the pixel scale is coarser than a third of the synthesised beam (lambda/B, longest baseline, top
+  frequency) or the image is wider than twice the primary beam FWHM. Valid configurations are unchanged.
+- One current receipt per stage across a resumed run (issue #280): a pipeline command's receipt gains `attempts`
+  (the stage attempts it ran) and `supersedes` (the receipt each one replaces), and `<run>/receipts/index.json` lists
+  the receipts in order and names, per stage, the receipt that counts. `rang-core watch` and the MCP `run_status`
+  show it (`current_receipts`). Two commands in one second no longer write the same receipt name. Outputs unchanged.
+- `flag.strategy` takes a map by role, `calibrators`, `all` or FIELD (issue #199), such as
+  `{calibrators: cal.yaml, target: tgt.yaml}`: each field is flagged with its own strategy in one run,
+  byte-identical to one run per strategy; the summary records each group's strategy. A path, as before,
+  is unchanged. Measurement Sets only; an `A` term then needs its own `strategy`.
+- `flag.pre` (issue #201): a list of `rang-core flagdata` calls (`{mode: shadow}`, `{mode: quack, quackinterval:
+  8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
+  session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
+  so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
+- Strategy names (issue #197): `flag.strategy` and an `A` term's `strategy` take `tricolour:default` (Tricolour
+  0.2.1's BSD-3-Clause `conf/default.yaml`, now shipped in `rang/data/`) or `caracal:calibrator_firstpass`,
+  `caracal:calibrator_secondpass`, `caracal:target_firstpass` (CARACal's GPL-2.0 files, not shipped: fetched once
+  at commit 8f7bb363 into `RANG_STRATEGY_CACHE`, default `~/.cache/rang/strategies`, and refused unless their
+  SHA-256 matches). Flags are byte-identical to the same file given by path. A path works as before.
+
+- The band warning and the imaging how-to (issue #341): `howto/image-your-ms.md` said UHF and S band "are not
+  supported" while `docs/limits.md` says they run, not validated; the how-to now says so, and a stage given UHF or S
+  band channels warns "UHF band runs but is not validated; the gate rows it misses are in research/uhf-gate.md and
+  docs/limits.md" (`research/sband-gate.md` for S). Warning text only; no output changes.
+- Docs, checking results (issue #344): `howto/check-results.md` said the CARACal comparison "has not reported"; it
+  now gives E3 on E2-B (CARACal 6,926 s against rang 6,195 s) and #65's selfcal comparison (Q3 1.0375 on its first
+  settings, 1.0001 with madmax flags and `-padding 1.3`). Its flag snippet read the whole FLAG column (tens of GB on a
+  4k-channel MeerKAT MS); it now shows `rang-core flagdata MS mode=summary` and a chunked loop, and
+  `tests/test_d1_docs.py` refuses a whole-column read of a cell column in the pages.
+- MS reader and table writer from Python, a damaged table (issue #379, audit row 20): a panic in the core while
+  reading or writing a table (a corrupt or truncated file the reader's checks do not catch; flipping bytes of a small
+  MS found one, "capacity overflow" on WEIGHT) reached Python as pyo3's `PanicException`, a `BaseException` that the
+  pipeline's `except OSError` does not catch, so the command died with a traceback. Every `MsTable` and `MsWriter`
+  call and the table check functions now catch it and raise `OSError` naming the table ("internal error ... the table
+  may be damaged or truncated"). After a panic in a writer the table is closed without writing more (its state may be
+  inconsistent): the lock is released and later calls raise "table is closed". The writer's big-endian integer reads
+  of file blocks (`be_i32`, a string bucket's header) return an error instead of indexing past a short block. No
+  output changes.
+- User-supplied text files with a byte-order mark (issue #387, audit row 22): Windows Notepad saves UTF-8 with a BOM,
+  which broke `#format:` detection in Tigger ASCII and WSClean sky models, the first line of a flag strategy ("unexpected
+  line outside a strategy") and the first name of a flag-version list. Configurations (PyYAML already skipped a BOM),
+  flag strategies, sky models in every text format and `FLAG_VERSION_LIST` are now read as `utf-8-sig`, so a file with a
+  BOM reads as the same file without it. No output changes for files without a BOM.
+- MS table writer, the lock on macOS (issue #402): macOS took no inter-process lock, so nothing stopped a second
+  writer to the same Measurement Set. It now takes casacore's `fcntl` byte-range lock as Linux does (casacore's
+  `LockFile` uses fcntl on every POSIX system), with macOS's own `struct flock` layout and constants (they differ
+  from Linux's: `F_SETLK` 8, `F_WRLCK` 3; the struct sizes are asserted at build time). Other systems besides Linux,
+  macOS and Windows keep the stub. Checked: `cargo clippy` for both macOS targets; the two-process lock test has not
+  yet run on macOS (macOS is not in the tests matrix, issue #370). No output changes.
+- Flag versions, names that differ only in case (issue #386, audit row 21): `flags.<name>` and `flags.<NAME>` are
+  one directory on Windows and macOS, so saving `before` next to `Before` overwrote that backup there. A save whose
+  name equals a listed version's when case is ignored is now refused on every platform, so a version list also works
+  on the others. rang's own names (`rang_<stage>_<UTC time>`) never collide. No output changes.
+- `selfcal.terms`: a term takes its own `minuvw_m` and `gain_clip`, used in its rounds in place of the stage's
+  (issue #126; CARACal's per-round cal_gain_cliplow/cliphigh and uv cuts). Not given, the term, its stage hash and
+  the solve are as before.
+- `data.processes: auto` (issue #289, executor local): the booked or job cores (heavy-lock hold, `SLURM_CPUS_PER_TASK`,
+  PBS `NCPUS`, `RAYON_NUM_THREADS`, else this process's CPUs; `data.threads` when set) over 4 threads per process, at
+  most one process per 2 GiB of the memory limit, 1 with `flag.residual` on; the run logs the value and why. Results
+  do not depend on it. The default stays 1.
+
+- `data.memory_limit_gb: auto` (issue #251): the smallest of the heavy-lock booking (`RANG_HEAVY_LOCK_HELD`), the
+  cgroup memory limit, the Slurm job's memory (`SLURM_MEM_PER_NODE`, or per CPU times CPUs) and 80 % of the memory
+  available, rounded down to 0.1 GiB; the run logs the value and its source. A resource key: results and stage
+  hashes do not depend on it. Numbers, and the 8 GiB default, are unchanged.
+
+- `rang-core config from-caracal CARACAL.yml [-o CONFIG] [--ms MS]` (issue #353): a rang configuration from a
+  CARACal one, clean-room from CARACal's key names and schema defaults. `obsconf` roles (by name, or `all`,
+  `longest`, `nearest` from the MS's scan intents with `--ms`), `prep.specweights`, Tricolour's strategy,
+  `crosscal` (model, primary and secondary order, solint, calmode, combine, fillgaps), `polcal` (xcal angle, fcal
+  leakage) and `selfcal` (`img_*`, rounds, gain types, solution intervals, masks) are mapped; every other key is
+  listed with its reason, as comments in the file and on stderr. On the UHF and S-band gates' three paired
+  configurations the converted calibration equals the hand-written one apart from keys the test lists. Not yet
+  checked against CARACal 1.2.2's own shipped configurations or field roles on E2-N (local, with the oracle).
+- `flag.pre` (issue #201): a list of `rang-core flagdata` calls (`{mode: shadow}`, `{mode: quack, quackinterval:
+  8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
+  session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
+  so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
+- `apply.reweight` on scans too short for `minsamp` (issue #475): `config check CONFIG MS` and `run` warn per apply
+  field whose blocks cannot reach `minsamp` even unflagged (rows x chanbin, pooled over scans with `fill`); the apply
+  stage warns per field left with weight 0 on every unflagged cell and records them (`fields_all_weight_0`); the
+  image stage refuses such a field instead of imaging zero weights. Weights are unchanged where minsamp is met.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
@@ -165,6 +427,13 @@ the release notes are the section of this file for that version.
   43.7 s, `model_divided` 38.6 -> 19.2 s, `sigma_weights` 28.1 -> 17.5 s, all `prepare` 207.4 -> 112.7 s. Not changed: the apply kernel's
   arithmetic (a faster form changes the rounding) and Asec, 163 s (flagger core 100 s in four scans, CORRECTED_DATA
   write 26 s), which now sets the stage's wall time by 79 s (`research/results/cal-hot-517/`).
+- Rust pin 1.93 -> 1.100.1 (issue #519, the bump): `TOOLCHAIN` in `rang.check`, `tools/check_all.py`,
+  `tools/cold_build_bench.py` and `tools/gpu_parity.py`, `RUST_VERSION` in the four workflows and the wheel builders
+  (`tools/wheel/build.py`, `build.sh`); the output-hash gate reads `rang.check.TOOLCHAIN`. Clippy 1.100.1 adds one
+  lint, `needless_range_loop`, at two sites (`src/lib.rs`, a test in `core/src/cal/diag.rs`), now slice iterators.
+  Gain-hash and output-hash gates byte-identical on 1.100.1 (glacier, Windows); references unchanged. Building needs
+  Rust 1.89 or newer (AVX-512 intrinsics), 1.90 with the `gpu` feature (`ordered-float`); `history/` keeps 1.93.
+  CI caches and every local target directory rebuild once (`research/results/clippy-519/README.md`).
 - Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
   (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
   passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged

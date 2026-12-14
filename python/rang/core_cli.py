@@ -752,7 +752,7 @@ class Receipt:
         self.rang_environment = _rang_environment()
         self.clock = time.perf_counter()
 
-    def record(self, exit_code, verdict=None):
+    def record(self, exit_code, verdict=None, extra=None):
         from . import rusage
 
         wall = time.perf_counter() - self.clock
@@ -785,10 +785,11 @@ class Receipt:
             },
             "exit": exit_code,
             "verdict": verdict,
+            **(extra or {}),
         }
 
-    def write(self, path, exit_code, verdict=None):
-        receipt = self.record(exit_code, verdict)
+    def write(self, path, exit_code, verdict=None, extra=None):
+        receipt = self.record(exit_code, verdict, extra)
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         _write_json(path, receipt)
@@ -1059,10 +1060,15 @@ USER_COMMANDS = {
 }
 # Other top-level commands.
 TOP_LEVEL = {
-    "config": "defaults | check CONFIG [MS]: the configuration schema",
+    "config": "defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema",
+    "example": "ms-to-image DIR: write a worked example (data and configuration)",
+    "ingest": "SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])",
     "listobs": "MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs",
+    "split": "MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS",
     "flagdata": "MS [key=value ...]: CASA's flagdata modes, CASA's keywords",
+    "flagversions": "MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager",
     "mask": "IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)",
+    "line": "VERB MS ...: spectral-line steps (rang-core line -h)",
     "lightcurve": "MS --position RA,DEC --out DIR: residual snapshot light curves",
     "research": "STAGE VERB ARGS...: the research chains (rang-core research -h)",
     "check": "[--rust | --python | --all]: the full local checks, portable",
@@ -1346,7 +1352,7 @@ def _configure_pipeline(name):
     return configure
 
 
-CONFIG_STAGES = ("flag", "calibrate", "apply", "image", "selfcal")
+CONFIG_STAGES = ("flag", "calibrate", "apply", "image", "selfcal", "line")
 
 
 def _pipeline(argv, options, pinned):
@@ -1372,15 +1378,22 @@ def _pipeline(argv, options, pinned):
     receipt = Receipt(["rang-core", *argv], name, None, paths, pinned)
     when = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
+    attempts_before = _stage_attempts(run_dir)
+
     def finish(code):
         if options["no_receipt"]:
             return
         if options["receipt"]:
             receipt.write(options["receipt"], code)
         elif run_dir.is_dir():
-            receipt.write(
-                run_dir / "receipts" / f"{name}-{when}.rang-receipt.json", code
-            )
+            path = run_dir / "receipts" / f"{name}-{when}.rang-receipt.json"
+            n = 1
+            while path.exists():  # two commands in one second
+                n += 1
+                path = path.with_name(f"{name}-{when}-{n}.rang-receipt.json")
+            extra = _receipt_attempts(run_dir, attempts_before, path.name)
+            receipt.write(path, code, extra=extra)
+            _update_receipt_index(run_dir, path.name, code, extra)
 
     def log(text):
         print(text, file=sys.stderr, flush=True)
@@ -1428,9 +1441,85 @@ def _pipeline(argv, options, pinned):
     return state
 
 
+RECEIPT_INDEX = "index.json"
+
+
+def _stage_attempts(run_dir):
+    """{stage: (attempts, status)} of a run directory's state, or {}."""
+    try:
+        state = json.loads((Path(run_dir) / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {
+        stage: (int(entry.get("attempts") or 0), entry.get("status"))
+        for stage, entry in (state.get("stages") or {}).items()
+    }
+
+
+def read_receipt_index(run_dir):
+    """A run directory's receipt index (issue #280), or None."""
+    try:
+        return json.loads(
+            (Path(run_dir) / "receipts" / RECEIPT_INDEX).read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        return None
+
+
+def _receipt_attempts(run_dir, before, name):
+    """The receipt keys of a pipeline command (issue #280): `attempts`, the
+    attempt number of each stage this command ran (one whose attempts in
+    state.json went up), and `supersedes`, the receipt that held each of
+    those stages before, from the index."""
+    after = _stage_attempts(run_dir)
+    ran = {
+        stage: attempts
+        for stage, (attempts, _) in after.items()
+        if attempts > before.get(stage, (0, None))[0]
+    }
+    index = read_receipt_index(run_dir) or {}
+    held = index.get("stages") or {}
+    supersedes = {
+        stage: held[stage]["receipt"]
+        for stage in ran
+        if stage in held and held[stage].get("receipt") != name
+    }
+    return {"attempts": ran, "supersedes": supersedes}
+
+
+def _update_receipt_index(run_dir, name, code, extra):
+    """`<run>/receipts/index.json` (issue #280): every pipeline receipt in
+    order with the stage attempts it ran, and per stage the one receipt that
+    counts, the last one that ran it, with that attempt and the stage's
+    status now. A resumed run then has one current receipt per stage, as an
+    uninterrupted one."""
+    index = read_receipt_index(run_dir) or {
+        "schema": "rang.receipt-index",
+        "version": 1,
+        "receipts": [],
+        "stages": {},
+    }
+    index["receipts"].append(
+        {"receipt": name, "exit": code, "attempts": extra["attempts"]}
+    )
+    for stage, attempt in extra["attempts"].items():
+        index["stages"][stage] = {"receipt": name, "attempt": attempt}
+    for stage, (_, status) in _stage_attempts(run_dir).items():
+        if stage in index["stages"]:
+            index["stages"][stage]["status"] = status
+    path = Path(run_dir) / "receipts" / RECEIPT_INDEX
+    tmp = path.with_name(path.name + ".tmp")
+    _write_json(tmp, index)
+    os.replace(tmp, path)
+
+
 def _configure_config(p):
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("defaults", help="print every key with its default and comment")
+    sub.add_parser(
+        "from-caracal",
+        help="a configuration from a CARACal one (rang-core config from-caracal -h)",
+    )
     check = sub.add_parser("check", help="validate a configuration")
     check.add_argument("config")
     check.add_argument("ms", nargs="?", help="also resolve its fields against this MS")
@@ -1451,6 +1540,10 @@ def _configure_config(p):
 
 def _config_command(argv):
     """`rang-core config defaults | check`: no receipt (nothing is written)."""
+    if argv[:1] == ["from-caracal"]:
+        from . import caracal_config
+
+        return caracal_config.main(argv[1:])
     args = argparse.ArgumentParser(prog="rang-core config")
     _configure_config(args)
     args = args.parse_args(argv)
@@ -1629,6 +1722,103 @@ def _flagdata_command(argv):
     return record
 
 
+def _flagversions_command(argv):
+    """`rang-core flagversions MS|STORE list | save NAME | restore NAME |
+    delete NAME` (issue #205): CASA's flagmanager on an MS's
+    `<ms>.flagversions`, and on an MSv4 store's. `restore` first saves the
+    flags it replaces as `rang_restore_<UTC time>` (`--no-backup`: not), so
+    a restore can be undone. Refused (exit 2) while a stage of the MS's run
+    is running."""
+    import datetime
+
+    from . import core_pipeline, core_writeback, msv4_flags
+    from .formats import flagversions
+
+    parser = argparse.ArgumentParser(
+        prog="rang-core flagversions",
+        description="List, save, restore or delete the flag versions of a "
+        "Measurement Set (<ms>.flagversions, as CASA's flagmanager writes them) or "
+        "of an MSv4 store (<store>.flagversions, a copy of each partition's flag "
+        "variable). restore saves the flags it replaces first, as "
+        "rang_restore_<UTC time>, unless --no-backup.",
+    )
+    parser.add_argument("ms", help="the Measurement Set or MSv4 store")
+    parser.add_argument("mode", choices=("list", "save", "restore", "delete"))
+    parser.add_argument("name", nargs="?", help="the version (save, restore, delete)")
+    parser.add_argument("--comment", default="", help="save: the version's comment")
+    parser.add_argument("--json", action="store_true", help="list: as JSON")
+    parser.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="restore: do not save the current flags first",
+    )
+    args = parser.parse_args(argv)
+    if args.mode != "list" and not args.name:
+        parser.error(f"{args.mode} needs a version NAME")
+    ms = Path(args.ms)
+
+    def refuse(text, code=2):
+        print(f"rang-core flagversions: {text}", file=sys.stderr)
+        raise SystemExit(code)
+
+    if not ms.exists():
+        refuse(f"{ms} does not exist")
+    store = core_pipeline.is_store(ms)
+    tool = msv4_flags if store else flagversions
+    if args.mode == "list":
+        rows = [{"name": n, "comment": c} for n, c in tool.versions(ms)]
+        if args.json:
+            sys.stdout.write(json.dumps(rows, indent=1) + "\n")
+        elif not rows:
+            print(f"{ms}: no flag versions")
+        else:
+            width = max(len(r["name"]) for r in rows)
+            for r in rows:
+                print(f"{r['name']:{width}s}  {r['comment']}".rstrip())
+        return rows
+    state = core_pipeline.default_run_dir(ms) / "state.json"
+    if state.exists() and args.mode in ("save", "restore"):
+        try:
+            entries = json.loads(state.read_text(encoding="utf-8"))["stages"]
+        except (OSError, ValueError, KeyError):
+            entries = {}
+        for stage, entry in entries.items():
+            if entry.get("status") == "running" and core_pipeline._alive(entry):
+                refuse(f"{stage} is running on {ms} in process {entry['pid']}")
+    try:
+        if args.mode == "save":
+            tool.save(ms, args.name, comment=args.comment)
+            print(f"saved {args.name}")
+        elif args.mode == "delete":
+            tool.delete(ms, args.name)
+            print(f"deleted {args.name}")
+        else:
+            if not tool.exists(ms, args.name):
+                refuse(f"flag version {args.name!r} of {ms} does not exist")
+            if not args.no_backup:
+                when = datetime.datetime.now(datetime.timezone.utc)
+                backup = f"rang_restore_{when:%Y%m%dT%H%M%SZ}"
+                tool.save(ms, backup, comment=f"before restoring {args.name}")
+                print(f"saved the current flags as {backup}")
+            if store:
+                msv4_flags.restore_flags(ms, args.name)
+            else:
+                core_writeback.restore_flags(ms, args.name)
+            print(f"restored {args.name}")
+            if state.exists():
+                print(
+                    "rang-core flagversions: note: the run directory "
+                    f"{state.parent} still records its stages as they were; "
+                    "rerun a stage with --force to redo it from these flags",
+                    file=sys.stderr,
+                )
+    except ValueError as exc:
+        refuse(str(exc))
+    except OSError as exc:
+        refuse(str(exc), code=1)
+    return None
+
+
 def _scale_arcsec(text):
     """`4`, `4asec`, `0.1amin` or `0.001deg` as arcseconds."""
     from . import lightcurve as lc
@@ -1688,6 +1878,12 @@ def _lightcurve_command(argv, options, pinned):
     )
     parser.add_argument(
         "--no-model", action="store_true", help="use the data column as it is"
+    )
+    parser.add_argument(
+        "--allow-stale-model",
+        action="store_true",
+        help="subtract MODEL_DATA although the run directory shows it was not "
+        "written by the last image (recorded in lightcurve.json)",
     )
     parser.add_argument(
         "--interval-steps",
@@ -1839,6 +2035,7 @@ def _lightcurve_command(argv, options, pinned):
             channels_out=args.channels_out,
             weights=args.weights,
             polarization=args.stokes,
+            allow_stale_model=args.allow_stale_model,
         )
         lc.write_outputs(result, out)
     except (lc.LightcurveError, OSError, KeyError) as exc:
@@ -1887,12 +2084,30 @@ def dispatch(argv=None):
         return _pipeline(argv, options, pinned)
     if argv[0] == "config":
         return _config_command(argv[1:])
+    if argv[0] == "example":
+        from . import example
+
+        return example.main(argv[1:])
     if argv[0] == "listobs":
         return _listobs_command(argv[1:])
+    if argv[0] == "split":
+        from . import split
+
+        return split.main(argv[1:])
+    if argv[0] == "ingest":
+        from . import ingest
+
+        return ingest.main(argv[1:])
     if argv[0] == "flagdata":
         return _flagdata_command(argv[1:])
+    if argv[0] == "flagversions":
+        return _flagversions_command(argv[1:])
     if argv[0] == "mask":
         return _mask_command(argv[1:])
+    if argv[0] == "line":
+        from . import line
+
+        return line.main(argv[1:])
     if argv[0] == "lightcurve":
         return _lightcurve_command(argv[1:], options, pinned)
     if argv[0] == "mcp":
