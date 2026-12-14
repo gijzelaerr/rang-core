@@ -358,6 +358,10 @@ the release notes are the section of this file for that version.
   8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
   session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
   so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
+- `apply.reweight` on scans too short for `minsamp` (issue #475): `config check CONFIG MS` and `run` warn per apply
+  field whose blocks cannot reach `minsamp` even unflagged (rows x chanbin, pooled over scans with `fill`); the apply
+  stage warns per field left with weight 0 on every unflagged cell and records them (`fields_all_weight_0`); the
+  image stage refuses such a field instead of imaging zero weights. Weights are unchanged where minsamp is met.
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a

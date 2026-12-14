@@ -1313,6 +1313,33 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def reweight_warnings(config, info, stages):
+    """[message] per apply target field whose `apply.reweight` blocks cannot
+    reach `minsamp` even unflagged (issue #475): the stage would give its
+    rows weight 0. `config check CONFIG MS` and `run` say so before it runs."""
+    rw = config["apply"]["reweight"]
+    if "apply" not in stages or rw["mode"] == "off" or "rows" not in info:
+        return []
+    from . import reweight
+
+    try:
+        settings = reweight.Settings.of(rw)
+        targets = apply_targets(config, info, complex_fields(config, info))
+    except (ValueError, KeyError, Refused, StageFailed):
+        return []  # refused elsewhere
+    fields = {int(f) for fs, _, _ in targets for f in fs}  # as stage_apply
+    short = reweight.unreachable(
+        info["rows"], sorted(fields), settings, len(info["chan_freq"])
+    )
+    return [
+        f"apply.reweight: field {info['fields'][f]!r} reaches at most {n} samples per "
+        f"block, below minsamp {rw['minsamp']} (timebin {rw['timebin']}, chanbin "
+        f"{rw['chanbin']}): its weights would all be 0; use a longer timebin, a wider "
+        "chanbin or a lower minsamp"
+        for f, n in short.items()
+    ]
+
+
 def booking_warnings(config, environ=None):
     """Explicit thread settings above the heavy-lock hold this process runs
     in (`RANG_HEAVY_LOCK_HELD`, issue #67). They run as asked; the lock's
@@ -1390,6 +1417,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                 warnings = list(scope_warnings(info))
                 warnings += image_warnings(config, info, stages)
                 preflight(config, info, stages)
+                warnings += reweight_warnings(config, info, stages)
         except Refused as exc:
             problems.append(str(exc))
         except (KeyError, TypeError, ValueError, IndexError):
@@ -3613,6 +3641,13 @@ def stage_apply(ctx):
                 budget_bytes=core_chunks.limit_gb(config["data"]) * 2**30 / 2,
             )
             reweighted["fields"] = fields
+            for f in reweighted["fields_all_weight_0"]:  # issue #475
+                warnings.append(
+                    f"apply.reweight: every unflagged cell of field {info['fields'][f]!r} "
+                    f"got weight 0: its blocks stay below minsamp {rw['minsamp']} at "
+                    f"timebin {rw['timebin']} and chanbin {rw['chanbin']}; use a longer "
+                    "timebin, a wider chanbin or a lower minsamp"
+                )
             if reweighted["unflagged_cells_at_weight_0"]:
                 # Issue #48 (research/weights-48.md A2): a field whose every block is short of
                 # minsamp (one short scan) has nothing to fill from.
@@ -3838,6 +3873,19 @@ def write_model(img, ms, field_id, prefix, scans=()):
     )
 
 
+def _reweighted_to_zero(run, column):
+    """FIELD ids the finished apply stage's re-weighting left with weight 0
+    on every unflagged cell, when `column` is what it wrote (issue #475)."""
+    entry = run.state["stages"].get("apply", {})
+    path = run.path / "apply" / "summary.json"
+    if entry.get("status") != "done" or not path.is_file():
+        return set()
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    if summary.get("column") != column:
+        return set()
+    return set((summary.get("reweight") or {}).get("fields_all_weight_0") or ())
+
+
 def stage_image(ctx):
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     img = _with_mask(config["image"], ctx.get("config_path"), ctx.get("log"))
@@ -3855,6 +3903,14 @@ def stage_image(ctx):
         columns = core_writeback.layout(ms)["columns"]
     if column not in columns:  # apply may add it
         raise StageFailed(f"image.column: {ms} has no {column}")
+    zero = _reweighted_to_zero(run, column)
+    for field in resolve_fields(img["fields"], config, info, "image.fields"):
+        if field in zero:
+            raise StageFailed(
+                f"image: field {info['fields'][field]!r} has weight 0 on every "
+                f"unflagged cell of {column} after apply.reweight (issue #475); fix "
+                "apply.reweight (timebin, chanbin, minsamp) and run apply again"
+            )
     out_dir = run.stage_dir("image", fresh=True)
     images = []
     for field in resolve_fields(img["fields"], config, info, "image.fields"):
@@ -4780,6 +4836,7 @@ def execute(
         for text in [
             *([] if store else scope_warnings(info)),
             *([] if store else image_warnings(config, info, stages)),
+            *([] if store else reweight_warnings(config, info, stages)),
             *booking_warnings(config),
         ]:
             log(f"rang-core: warning: {text}")
