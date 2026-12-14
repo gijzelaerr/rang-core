@@ -1777,8 +1777,12 @@ options:
 
 ```text
 $ gemclean -h
-gemclean: usage: gemclean [options] <ms>
+gemclean: usage: gemclean [options] <ms> [<ms> ...]
        gemclean -version
+
+  Several Measurement Sets are imaged as one, their rows concatenated in the
+  order given; they must share the band and the imaged field's phase centre,
+  and the model column is written to each (issue #135).
 
   -name <prefix>            output prefix (default gemclean)
   -size <width> <height>    image size in pixels (square, even)

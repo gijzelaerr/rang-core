@@ -136,6 +136,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- gemclean takes several Measurement Sets (issue #135): `gemclean [options] a.ms b.ms ...` images their rows
+  concatenated in the order given, byte-identical to the same rows in one MS, with no `concat` step. They must share
+  the band (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE) and the imaged field's PHASE_DIR; the model column is written to each MS.
+  `-apply-diagonal-gains` and `-replay` take one input. `rang-core image` still takes one MS.
+
 - `flag.known_rfi: meerkat_uhf` (issue #182): the site lines of the shipped static masks (GSM-900,
   aviation transponders, DME) on every baseline of MeerKAT UHF data, the `staticall` arm of
   `research/gsec-scan3.md` as a preset. Off by default; the flag stage hash changes only when it is

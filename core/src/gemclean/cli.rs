@@ -53,8 +53,12 @@ use std::time::Instant;
 /// applies to (research/stop28-default.md, outcome 1).
 const DEFAULT_STOP_TOLERANCE: f64 = 0.02;
 
-const USAGE: &str = "usage: gemclean [options] <ms>
+const USAGE: &str = "usage: gemclean [options] <ms> [<ms> ...]
        gemclean -version
+
+  Several Measurement Sets are imaged as one, their rows concatenated in the
+  order given; they must share the band and the imaged field's phase centre,
+  and the model column is written to each (issue #135).
 
   -name <prefix>            output prefix (default gemclean)
   -size <width> <height>    image size in pixels (square, even)
@@ -357,6 +361,9 @@ fn usage() -> String {
 
 struct Args {
     ms: PathBuf,
+    /// Issue #135: every positional Measurement Set, in order; with more
+    /// than one, `ms` names their concatenation (`input::ConcatSource`).
+    ms_list: Vec<PathBuf>,
     replay: bool,
     replay_dump: Option<PathBuf>,
     name: String,
@@ -492,6 +499,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
     let mut reorder: Option<bool> = None;
     let mut a = Args {
         ms: PathBuf::new(),
+        ms_list: Vec::new(),
         replay: false,
         replay_dump: None,
         name: "gemclean".into(),
@@ -892,14 +900,20 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         }
     };
     match positional.as_slice() {
+        [] => {
+            return Err(format!("a Measurement Set is needed\n\n{}", usage()));
+        }
         [ms] => a.ms = PathBuf::from(ms),
-        _ => {
-            return Err(format!(
-                "exactly one Measurement Set is needed\n\n{}",
-                usage()
-            ));
+        several => {
+            // Issue #135: read as one (input::ConcatSource), under a name
+            // that is no path on disk, so nothing reads one MS by mistake.
+            if a.replay {
+                return Err("-replay takes one dump, not several inputs".into());
+            }
+            a.ms = PathBuf::from(format!("concat:{}", several.join(",")));
         }
     }
+    a.ms_list = positional.iter().map(PathBuf::from).collect();
     // -predict takes the size and scale from the model images (and checks
     // them against -size and -scale when given).
     if !(a.predict && a.size == 0) && (a.size < 2 || !a.size.is_multiple_of(2)) {
@@ -1774,13 +1788,31 @@ fn run_parsed(mut args: Args, raw: &[String], wall: Instant) -> Result<(), Strin
     }
     // A store read through the extension (research/msv4-image.md) is not
     // written: the model column needs an MS.
-    if input::is_source(&args.ms) && args.apply_gains.is_some() {
+    // Issue #135: several Measurement Sets are read as one source for the
+    // length of the run; the model column is written to each.
+    let _concat = if args.ms_list.len() > 1 {
+        if args.apply_gains.is_some() {
+            return Err(
+                "-apply-diagonal-gains takes one Measurement Set: its row gains are per MS row"
+                    .into(),
+            );
+        }
+        let source = input::ConcatSource::open(&args.ms_list)?;
+        Some(input::register_source(
+            &args.ms,
+            std::sync::Arc::new(source),
+        ))
+    } else {
+        None
+    };
+    let several = args.ms_list.len() > 1;
+    if !several && input::is_source(&args.ms) && args.apply_gains.is_some() {
         return Err(format!(
             "{}: -apply-diagonal-gains reads an MS, not a store",
             args.ms.display()
         ));
     }
-    if input::is_source(&args.ms) && (args.predict || args.update_model) {
+    if !several && input::is_source(&args.ms) && (args.predict || args.update_model) {
         return Err(format!(
             "{}: -predict and the model column update write an MS; on a store \
              pass -no-update-model-required (research/msv4-image.md)",
@@ -5293,7 +5325,26 @@ fn start_json(args: &Args, prefix: &str, weights: Option<&[f64]>) -> String {
 }
 
 /// Predict `-name`'s model images into the model column (research/g6-predict.md).
-fn write_model(args: &Args) -> Result<(predict::Written, f64), String> {
+fn write_model(args: &Args) -> Result<String, String> {
+    if args.ms_list.len() <= 1 {
+        let (w, seconds) = write_model_to(args, &args.ms)?;
+        return Ok(written_json(&w, seconds));
+    }
+    // Issue #135: the model column of each MS, from the same model images.
+    let mut out = Vec::new();
+    for ms in &args.ms_list {
+        let (w, seconds) = write_model_to(args, ms)?;
+        let one = written_json(&w, seconds);
+        out.push(format!(
+            "{{\"ms\": {}, {}",
+            text(&ms.display().to_string()),
+            &one[1..]
+        ));
+    }
+    Ok(arr(&out))
+}
+
+fn write_model_to(args: &Args, ms: &Path) -> Result<(predict::Written, f64), String> {
     let t = Instant::now();
     let sel = Selection {
         field: args.field,
@@ -5302,7 +5353,7 @@ fn write_model(args: &Args) -> Result<(predict::Written, f64), String> {
         max_uvw_m: args.max_uvw_m,
         ..Selection::default()
     };
-    let band = input::band(&args.ms, &sel)?;
+    let band = input::band(ms, &sel)?;
     let pred = predict::Predictor::from_files(
         &args.name,
         &band.freq,
@@ -5330,11 +5381,11 @@ fn write_model(args: &Args) -> Result<(predict::Written, f64), String> {
             args.scale.to_degrees() * 3600.0
         ));
     }
-    let w = predict::write_model_column(&args.ms, &sel, &args.model_column, &pred)?;
+    let w = predict::write_model_column(ms, &sel, &args.model_column, &pred)?;
     let seconds = t.elapsed().as_secs_f64();
     println!(
         "{}: {} of {} rows predicted into {} ({}{} channels from {} model image(s), {} blocks, {:.2} s)",
-        args.ms.display(),
+        ms.display(),
         w.rows_selected,
         w.rows_total,
         w.column,
@@ -5387,13 +5438,12 @@ fn update_model(args: &Args) -> Result<String, String> {
     if !args.update_model {
         return Ok("null".into());
     }
-    let (w, seconds) = write_model(args)?;
-    Ok(written_json(&w, seconds))
+    write_model(args)
 }
 
 /// `-predict`: the model column from existing model images, no imaging.
 fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String> {
-    let (w, seconds) = write_model(args)?;
+    let written = write_model(args)?;
     let argv: Vec<String> = raw.iter().map(|s| text(s)).collect();
     let report = obj(&[
         ("tool", text("gemclean")),
@@ -5410,7 +5460,7 @@ fn predict_only(args: &Args, raw: &[String], wall: Instant) -> Result<(), String
             },
         ),
         ("unit_weights", args.unit_weights.to_string()),
-        ("predict", written_json(&w, seconds)),
+        ("predict", written),
         ("wgridder_accuracy", num(args.epsilon)),
         ("gridder_single", args.single.to_string()),
         ("threads", rayon::current_num_threads().to_string()),
