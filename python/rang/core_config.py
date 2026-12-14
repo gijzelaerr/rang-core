@@ -1131,13 +1131,16 @@ SCHEMA = {
         "qa": _k(True, "bool", "per-channel noise and flags as JSON (L13)"),
     },
     "run": {
-        # Owner decision E5-28 (research/e5-prereview.md): the whole chain, so
-        # that `rang-core run` never images uncalibrated DATA by default.
+        # Owner decision E5-28 (research/e5-prereview.md): the chain, so that
+        # `rang-core run` never images uncalibrated DATA by default; without
+        # selfcal since issue #362 (owner decision 2026-12-14): the first run
+        # gives the 1GC image in minutes, and selfcal is named when wanted.
         "stages": _k(
-            list(CHAIN_STAGES),
+            [s for s in CHAIN_STAGES if s != "selfcal"],
             "stages",
             "stages of rang-core run, executed in the order flag, calibrate, apply, "
-            "image, selfcal, line (line only when listed)",
+            "image, selfcal, line (default without selfcal: add it to self-calibrate; "
+            "line only when listed)",
         ),
     },
 }

@@ -19,6 +19,11 @@ the release notes are the section of this file for that version.
   The flag stage's own kernel reads FLAG alone on both paths, so its flags are unchanged. Tests: the converted m05 set
   with every fifth row flagged gives the MSv2 rows' FLAG_ROW through every reader; a store with the variable on one
   partition only. Gain-hash and output-hash references unchanged (they run on MSv2).
+- `run.stages` defaults to `[flag, calibrate, apply, image]` (issue #362, owner decision 2026-12-14): a
+  configuration without `run.stages` no longer self-calibrates; add `selfcal` to `run.stages` for it. The first run
+  gives the 1GC image in minutes (selfcal was 1 h 43 min of the showcase's 2 h). Configurations that name
+  `run.stages` and their stage hashes are unchanged.
+
 - `rang-core lightcurve`, phase factor by recurrence (issue #482, item 3; Antigravity's audit): the DFT took a sin
   and a cos for every row, channel and position. It now takes them at the first channel of every 64 (the old
   expression, bit for bit) and steps across the segment with one complex product per channel, as the component

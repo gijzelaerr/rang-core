@@ -41,8 +41,8 @@ image:
   scale: 1.5asec              # required, with a unit (a third of the beam or finer)
 ```
 
-The default `run.stages` is the whole chain, `[flag, calibrate, apply, image,
-selfcal]`. Drop `selfcal` for a 1GC image; use `[image]` for data that are
+The default `run.stages` is `[flag, calibrate, apply, image]`, a 1GC image
+(issue #362). Add `selfcal` to self-calibrate; use `[image]` for data that are
 already calibrated (then `image.column: auto` takes CORRECTED_DATA only after
 this run's `apply`, otherwise DATA, so set `image.column: CORRECTED_DATA`).
 
