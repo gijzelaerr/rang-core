@@ -1415,6 +1415,11 @@ gemclean: usage: gemclean [options] <ms>
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
+  -beam-grid <f>            the minor cycle's beam convolutions (resyncs) on a cyclic grid of f
+                            times the image side, 1 < f <= 2 (default 2, exact): offsets up to f/2
+                            of the side stay exact, longer ones wrap; the beam's largest value past
+                            them is logged. Major cycles stay exact; not with -stop-rule certified
+                            or -audit (#130)
   -floor-iterations <n>     estimate Q_inf by n conjugate-gradient iterations (default 0: off)
   -audit                    recompute every exact peak by brute force and report the largest error
   -simd <level>             cap the kernels at scalar | avx2 | avx512

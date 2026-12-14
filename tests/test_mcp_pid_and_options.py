@@ -86,6 +86,7 @@ REFUSED = {
     "-name": "the tool's `name` argument gives the prefix",
     "-apply-diagonal-gains": "a pipeline sidecar file, not checked against the roots",
     "-gram-operator": "prototype",
+    "-beam-grid": "experimental (#130): folded resyncs fail the stage 0 rule in late cycles",
     "-floor-iterations": "audit",
     "-audit": "audit",
     "-simd": "diagnostic",
