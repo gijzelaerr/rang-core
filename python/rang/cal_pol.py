@@ -46,7 +46,14 @@ the zenith.
 `rang.applycal.applycal(parang=True)` (task C6w, research/c6w-polwire.md);
 the polarised calibrator models are C7a's `rang.calmodels.NRAO_XCAL`.
 
-Not here: strategies 2 and 3 (`Dflls`, `Xfparang+QU`; C1 O3), several windows, and
+Issue #97 (research/polcal-strategies-97.md): `df(poltype='Dflls')` writes
+CASA's `DfLLS Jones` (the same least-squares solve; applied as a general
+Jones by its full inverse), with `refant=None` for no reference on a
+polarised calibrator, and `xfparang_qu(...)` is `polcal(poltype=
+'Xfparang+QU')`: the cross-hand phase per channel and the calibrator's
+fractional Q, U from its parallactic-angle coverage.
+
+Not here: `polfromgain`, several windows, and
 `preavg` (rang solves the cells; for a model constant over the interval
 the least-squares answer is the same, see the note).
 """
@@ -1464,7 +1471,141 @@ def xf(
     return table, sol, ld
 
 
+# -- Xfparang+QU (issue #97) --------------------------------------------------
+
+
+@dataclass
+class XfQUSolution:
+    """`Xfparang+QU`: the cross-hand phase `x` `(interval, chan)` (unit
+    complex), `ok`, and per interval the calibrator's fractional `q`, `u`."""
+
+    x: np.ndarray
+    ok: np.ndarray
+    q: np.ndarray
+    u: np.ndarray
+    settings: dict = field(default_factory=dict)
+
+
+def _per_time(index, n, values):
+    out = np.zeros((n,) + values.shape[1:], values.dtype)
+    np.add.at(out, index, values)
+    return out
+
+
+@core_profile.timed("solve")
+def xfparang_qu_solve(ld):
+    """rang's `Xfparang+QU` on loaded arrays (research/polcal-strategies-97.md):
+    per interval and time, the cross hands `(XY + conj(YX)) / 2` averaged over
+    baselines with the cells' weights trace a line through the complex plane
+    as the parallactic angle turns the calibrator's Q, U; per channel the
+    least-squares slope of that line (imaginary part on real part, with an
+    intercept, which takes the leakage offset) gives `x = exp(i arctan
+    slope)`. The cross hands turned by `-x`, over the model's Stokes I, are
+    then fitted over every channel at once as `-Q sin 2psi + U cos 2psi`
+    plus one offset per channel (`psi` the baselines' mean angle of P at
+    that time). A channel with fewer than three times is not solved."""
+    ntime = len(ld.keys)
+    nchan = ld.data.shape[1]
+    flag = ld.flag | ld.flag_row[:, None, None]
+    w = np.where(flag, 0.0, ld.weights)
+    d, m = ld.data, ld.model
+    a_p = np.asarray(ld.angles[0], float)
+    x = np.ones((ntime, nchan), np.complex128)
+    ok = np.zeros((ntime, nchan), bool)
+    q = np.full(ntime, np.nan)
+    u = np.full(ntime, np.nan)
+    tb = np.asarray(ld.time_bin)
+    time = np.asarray(ld.cols["TIME"], float)
+    for k in range(ntime):
+        rows = np.flatnonzero(tb == k)
+        if not len(rows):
+            continue
+        ut, ti = np.unique(time[rows], return_inverse=True)
+        nt = len(ut)
+        wxy, wyx = w[rows, :, 1], w[rows, :, 2]
+        num = _per_time(ti, nt, wxy * d[rows, :, 1] + wyx * np.conj(d[rows, :, 2]))
+        den = _per_time(ti, nt, wxy + wyx)
+        live = den > 0
+        z = num / np.where(live, den, 1.0)
+        wi = w[rows, :, 0] + w[rows, :, 3]
+        mi = _per_time(ti, nt, wi * (m[rows, :, 0] + m[rows, :, 3]).real / 2)
+        wsum = _per_time(ti, nt, wi)
+        model_i = mi / np.where(wsum > 0, wsum, 1.0)
+        live &= np.abs(model_i) > 0
+        c2 = _per_time(ti, nt, np.cos(2 * a_p[rows]))
+        s2 = _per_time(ti, nt, np.sin(2 * a_p[rows]))
+        psi = 0.5 * np.arctan2(s2, c2)
+        for c in range(nchan):
+            use = live[:, c]
+            if use.sum() < 3:
+                continue
+            re, im = z[use, c].real, z[use, c].imag
+            re0, im0 = re - re.mean(), im - im.mean()
+            sxx = float(np.sum(re0 * re0))
+            if sxx <= 0:
+                continue
+            x[k, c] = np.exp(1j * np.arctan(float(np.sum(re0 * im0)) / sxx))
+            ok[k, c] = True
+        if not ok[k].any():
+            continue
+        good = live & ok[k][None, :]
+        r = (z * np.conj(x[k])[None, :]).real / np.where(good, model_i, 1.0)
+        ti_g, ch_g = np.nonzero(good)
+        cols = np.unique(ch_g)
+        a = np.zeros((len(ti_g), 2 + len(cols)))
+        a[:, 0] = -np.sin(2 * psi[ti_g])
+        a[:, 1] = np.cos(2 * psi[ti_g])
+        a[np.arange(len(ti_g)), 2 + np.searchsorted(cols, ch_g)] = 1.0
+        sol = np.linalg.lstsq(a, r[ti_g, ch_g], rcond=None)[0]
+        q[k], u[k] = sol[0], sol[1]
+    return XfQUSolution(x=x, ok=ok, q=q, u=u, settings=dict(ld.settings))
+
+
+def xfparang_qu(
+    ms, *, field_id, solint="inf", combine="scan", average_time=False,
+    **load_options,
+):  # fmt: skip
+    """CARACal's `polcal(poltype='Xfparang+QU')` on the polarised calibrator
+    (issue #97; CASA ignores the refant for X). Returns `(CalTable,
+    XfQUSolution, Loaded)`; the table is CASA's `Xfparang Jones` (`CPARAM
+    (nchan, 1)`, the array value on every antenna, `ANTENNA2 = -1`, SNR and
+    PARAMERR 0 as CASA writes them) with the table keyword `QU = {"QU":
+    [[Q], [U]]}` per window. The parallactic angle must turn over the
+    interval: without coverage the line has no direction and Q, U are not
+    determined."""
+    ld, _ = _chunked(
+        ms, None, per_channel=True, what=f"Xfparang+QU field {field_id}",
+        field_id=field_id, solved="Xf", solint=solint, combine=combine,
+        average_time=average_time, **load_options,
+    )  # fmt: skip
+    if ld.angles is None:
+        raise ValueError("Xfparang+QU needs parang (the angles of P)")
+    sol = xfparang_qu_solve(ld)
+    if not sol.ok.any():
+        raise cal_gain.NoSolutions(
+            f"Xfparang+QU wrote no solutions for field {field_id}: it needs at "
+            "least three times with parallactic-angle coverage"
+        )
+    ntime, nant, nchan = len(ld.keys), ld.nant, len(ld.freq)
+    values = np.broadcast_to(sol.x[:, None, :, None], (ntime, nant, nchan, 1))
+    flags = np.broadcast_to(~sol.ok[:, None, :, None], (ntime, nant, nchan, 1))
+    zero = np.zeros((ntime, nant, nchan, 1))
+    table = _table("Xfparang", ld, values, flags, zero, zero, -1, ntime, False)
+    good = np.isfinite(sol.q)
+    q, u = float(np.mean(sol.q[good])), float(np.mean(sol.u[good]))
+    table.keywords["QU"] = {"QU": np.array([[q], [u]])}
+    sol.settings.update({
+        "q": q, "u": u, "p": float(np.hypot(q, u)),
+        "chi_deg": float(np.degrees(0.5 * np.arctan2(u, q))),
+        "x_mean_deg": float(np.degrees(np.angle(np.mean(sol.x[sol.ok])))),
+    })  # fmt: skip
+    return table, sol, ld
+
+
 # -- Df ---------------------------------------------------------------------
+
+
+DF_POLTYPES = ("Df", "Dflls")
 
 
 @dataclass
@@ -1508,17 +1649,40 @@ def unpolarised_gauge(model, flag, tol=1e-6):
     return degenerate, complex(r0)
 
 
+def _no_reference(refant):
+    return refant is None or (isinstance(refant, str) and refant.strip() == "")
+
+
+def _refant_order(names, positions, refant):
+    """`(refants, order)`: the refant(s) and CASA's flex list; with no
+    refant (issue #97, `Dflls` with `refant=''`) none and every antenna in
+    index order (used only by a degenerate gauge, which is then refused)."""
+    if _no_reference(refant):
+        return [], list(range(len(names)))
+    refants = _refant_index(names, refant)
+    return refants, _flex_order(refants, positions)
+
+
+def _check_reference(degenerate, refants):
+    if degenerate and not refants:
+        raise ValueError(
+            "Df with no refant: the calibrator is unpolarised, so the leakages "
+            "have a free complex number and need a refant"
+        )
+
+
 def df_solve(ld, refant=0, minsnr=3.0, minblperant=4, gauge=None):
     """The Df solve on loaded arrays (`leakage.rs`), then CASA's
     subtractive reference and `minsnr` (SNR = 1/err). `gauge` (task W3b):
     `unpolarised_gauge`'s result over the whole field, when `ld` is a
-    chunk of it."""
-    refants = _refant_index(ld.names, refant)
-    order = _flex_order(refants, ld.positions)
+    chunk of it. `refant=None` (issue #97): no reference, for a polarised
+    calibrator only."""
+    refants, order = _refant_order(ld.names, ld.positions, refant)
     if gauge is None:
         gauge = unpolarised_gauge(ld.model, ld.flag | ld.flag_row[:, None, None])
     degenerate, rho = gauge
     _check_gauge(degenerate, rho)
+    _check_reference(degenerate, refants)
     raw = _df_kernel(ld, order, minblperant, degenerate)
     return _df_finish(raw, ld.settings, refants, order, degenerate, minsnr, minblperant)
 
@@ -1585,7 +1749,9 @@ def _df_finish(raw, settings, refants, order, degenerate, minsnr, minblperant):
     chi2, neq, npar, gauge = raw["chi2"], raw["neq"], raw["npar"], raw["gauge"]
     ntime, nchan = chi2.shape
     used = gauge.copy()
-    if not degenerate:
+    if not degenerate and not refants:
+        used[:] = -1  # issue #97: no reference (CASA's refant='')
+    elif not degenerate:
         # CASA's case D: d_x,p -= d_x,r; d_y,p += conj(d_x,r), per channel, with
         # the first refant of the flex list unflagged in the channel.
         for t in range(ntime):
@@ -1667,6 +1833,7 @@ def _df_chunks(
 
     degenerate, rho = cal_chunks.gauge(cells)
     _check_gauge(degenerate, rho)
+    _check_reference(degenerate, refants)
     ntime, nchan, nant = len(fld.keys), len(fld.freq), len(fld.names)
     raw = {
         "d": np.empty((ntime, nchan, nant, 2), np.complex128),
@@ -1704,6 +1871,7 @@ def df(
     min_data_fraction=None,
     budget=None,
     average_time=False,
+    poltype="Df",
     **load_options,
 ):
     """CARACal's Df: `polcal(poltype='Df')` on the (unpolarised) leakage
@@ -1719,7 +1887,16 @@ def df(
     the whole field first (`rang.cal_chunks.gauge`). `average_time` (task
     E2) as `kcross`; the gauge test and `min_data_fraction` then see the
     averaged cells, the gauge test the model averaged with one weight
-    shared by the correlations (research/df-gauge.md)."""
+    shared by the correlations (research/df-gauge.md). `poltype='Dflls'`
+    (issue #97, research/polcal-strategies-97.md): CASA's `Dflls`, the same
+    solve (rang's solve is the linear least squares CASA's `Dflls` does)
+    written as `DfLLS Jones`, which `rang.cal_apply` applies as a general
+    Jones by its full inverse; `refant=None` there gives no reference
+    (CARACal's `refant=''`), for a polarised calibrator only."""
+    if poltype not in DF_POLTYPES:
+        raise ValueError(f"Df poltype {poltype!r}: one of {DF_POLTYPES}")
+    if _no_reference(refant) and poltype != "Dflls":
+        raise ValueError("Df needs a refant; only poltype Dflls takes none")
     ld, parts = _chunked(
         ms, budget, per_channel=True, what=f"Df field {field_id}",
         field_id=field_id, solved="Df", solint=solint, combine=combine,
@@ -1732,8 +1909,7 @@ def df(
         from . import cal_chunks
 
         fld, (chunks, get) = ld, parts
-        refants = _refant_index(fld.names, refant)
-        order = _flex_order(refants, fld.positions)
+        refants, order = _refant_order(fld.names, fld.positions, refant)
         # Issue #478: Df reads its chunks four times (the gauge test's three
         # passes, then the solve). Averaged chunks are compact, so the first
         # pass keeps each one's arrays in scratch files beside the MS and the
@@ -1764,7 +1940,9 @@ def df(
     snr = sol.snr.transpose(0, 2, 1, 3)
     used = sol.refant_used
     ref = np.array([int(u[u >= 0][0]) if (u >= 0).any() else -1 for u in used])
-    table = _table("Df", ld, values, flags, snr, err, ref, len(ld.keys), False)
+    kind = "DfLLS" if poltype == "Dflls" else "Df"
+    sol.settings["poltype"] = poltype
+    table = _table(kind, ld, values, flags, snr, err, ref, len(ld.keys), False)
     return table, sol, ld
 
 

@@ -268,6 +268,13 @@ def _solve_pol(ms, term, field_id, tables, common):
     if term["model"] == "unit":
         nrow, nchan = _rows_of(ms, field_id, sel)
         kwargs["model"] = cal_fluxscale.smodel_view(nrow, nchan)
+    elif term["model"] == "qu":
+        # Issue #97: CARACal's smodel [1, Q, U, 0] from an Xfparang+QU table.
+        q, u = np.asarray(
+            tables[term["qu_from"]]["table"].keywords["QU"]["QU"], float
+        ).reshape(2, -1)[:, 0]
+        nrow, nchan = _rows_of(ms, field_id, sel)
+        kwargs["model"] = cal_fluxscale.smodel_view(nrow, nchan, (1.0, q, u, 0.0))
     record = {"field_id": int(field_id)}
     if kind == "Gpol":
         table, sol, info = cal_pol.gpol(
@@ -299,6 +306,18 @@ def _solve_pol(ms, term, field_id, tables, common):
             estimator=sol.settings["estimator"],
         )
         return table, record
+    if kind == "Xf" and term.get("poltype") == "Xfparang+QU":
+        kwargs.pop("budget", None)  # issue #97: one load (Q, U span channels)
+        table, sol, ld = cal_pol.xfparang_qu(ms, **kwargs)
+        _note_pol(record, sol)
+        record.update(
+            rows=len(ld.rows),
+            intervals=len(ld.keys),
+            poltype="Xfparang+QU",
+            flagged_fraction=float((~sol.ok).mean()),
+            **{k: sol.settings[k] for k in ("q", "u", "p", "chi_deg")},
+        )
+        return table, record
     if kind == "Xf":
         if term.get("branch") is not None:
             kwargs["branch"] = term["branch"]  # issue #527
@@ -314,9 +333,12 @@ def _solve_pol(ms, term, field_id, tables, common):
                 record[key] = sol.settings[key]
         return table, record
     if kind == "Df":
+        if term.get("poltype") is not None:
+            kwargs["poltype"] = term["poltype"]  # issue #97
+            record["poltype"] = term["poltype"]
         table, sol, ld = cal_pol.df(
             ms,
-            refant=term["refant"],
+            refant=None if term.get("reference") == "none" else term["refant"],
             minsnr=term["minsnr"],
             minblperant=term["minblperant"],
             min_data_fraction=term.get("min_data_fraction"),

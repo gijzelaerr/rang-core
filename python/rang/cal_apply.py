@@ -30,7 +30,12 @@ from .formats import caltable
 
 # The kernel's codes (`apply::Kind`); KCROSS, Xf and P are refused by the
 # kernel with the C1 step that adds them.
-KINDS = {"B": 0, "K": 1, "Kcross": 2, "G": 3, "T": 4, "Df": 5, "Xf": 6, "P": 7}
+KINDS = {
+    "B": 0, "K": 1, "Kcross": 2, "G": 3, "T": 4, "Df": 5, "Xf": 6, "P": 7,
+    # Issue #97: CASA's `Dflls` (a general Jones, full inverse) and
+    # `Xfparang+QU`'s table (applied as Xf).
+    "DfLLS": 8, "Xfparang": 6,
+}  # fmt: skip
 INTERP = {"linear": 0, "nearest": 1, "linearvalid": 2, "nearestvalid": 3}
 FREQ_INTERP = ("linear", "nearest")
 DIRECTIONS = {"correct": 0, "corrupt": 1}
@@ -45,6 +50,8 @@ CARACAL_INTERP = {
     "Kcross": "nearest",
     "Xf": "nearest",
     "Df": "nearest",
+    "DfLLS": "nearest",
+    "Xfparang": "nearest",
 }
 
 

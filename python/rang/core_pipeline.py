@@ -3112,7 +3112,11 @@ def polcal_terms(config, info, types, primary_model):
             "receptor_angle": receptor,
         }
         _add_selection(spec, term)
-        if kind == "Df":
+        for key in ("poltype", "reference", "branch"):
+            if term.get(key) is not None:
+                spec[key] = term[key]  # issues #97, #527: only when given
+        dflls = kind == "Df" and term.get("poltype") == "Dflls"
+        if kind == "Df" and not dflls:
             written = cal["model"]["source"] in core_config.MODEL_SOURCES
             if written and not set(fields) <= primary_fields:
                 raise Refused(
@@ -3127,6 +3131,22 @@ def polcal_terms(config, info, types, primary_model):
         else:
             spec["model"] = "column"
             spec["model_column"] = pol_column
+        if dflls:
+            # Issue #97: Dflls solves on the polarised calibrator, against
+            # the polcal model (or `qu_from`'s), and is clipped as Df.
+            clip = term["clip"]
+            spec["clip"] = 0.6 if clip is None else (float(clip[1]) if clip else None)
+            spec["min_data_fraction"] = term["min_data_fraction"]
+        if term.get("qu_from") is not None:
+            src = term["qu_from"]
+            earlier = {t["name"]: t for t in block["terms"][:i]}
+            if src not in earlier or earlier[src].get("poltype") != "Xfparang+QU":
+                raise Refused(
+                    f"calibrate.polcal.terms[{i}] ({name}): qu_from {src!r} must "
+                    "name an earlier Xf term with poltype Xfparang+QU"
+                )
+            spec["model"] = "qu"
+            spec["qu_from"] = src
         if kind == "KCROSS":
             spec["estimator"] = term["estimator"] or "casa"
         if term.get("skip_filled_b"):

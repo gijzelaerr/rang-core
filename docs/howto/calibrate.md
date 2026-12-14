@@ -316,6 +316,34 @@ follow their nearest such channels. It assumes the instrument's X–Y phase is
 smooth, so a jump is put down to the calibrator and not to the instrument.
 Off by default and not yet read on real data (issue #527).
 
+## A polarisation calibrator with an unknown model
+
+CASA's polcal strategies 2 and 3, as CARACal runs them, solve on the polarised calibrator itself when its
+polarisation model is not known (issue #97):
+
+```yaml
+calibrate:
+  polcal:
+    terms:
+      - {type: Gpol, solint: 60s, preapply: [K, G]}
+      - {type: KCROSS, name: Kc, preapply: [K, G, Gpol]}
+      - {type: Xf, name: Xfp, poltype: Xfparang+QU, combine: scan, preapply: [K, G, Gpol, Kc]}
+      - {type: Df, name: Dl, poltype: Dflls, reference: none, qu_from: Xfp, combine: scan,
+         preapply: [K, G, Gpol, Kc, Xfp]}
+```
+
+- **`poltype: Xfparang+QU` (Xf)** fits the X–Y phase per channel and the calibrator's fractional Q and U. It uses
+  the way the parallactic angle turns the calibrator's polarisation through the cross hands, so the calibrator
+  needs coverage in parallactic angle. The calibrate summary records `q`, `u`, `p` and `chi_deg`, and the table
+  keeps Q and U in its `QU` keyword, as CASA's does.
+- **`poltype: Dflls` (Df)** writes CASA's `DfLLS Jones`, which is applied by its full inverse.
+- **`reference: none`** solves the absolute leakages, with no reference antenna. This only works on a polarised
+  calibrator with parallactic coverage. An unpolarised one is refused.
+- **`qu_from`** makes a Gpol or Df term solve against the point model `[1, Q, U, 0]`, using the Q and U fitted by
+  the named Xfparang+QU term.
+
+Measured against CASA 6.7.6 on a simulation (`research/polcal-strategies-97.md`). `polfromgain` is not ported.
+
 ## Self-calibration
 
 `rang-core selfcal` runs CARACal's rounds: image, predict the model, solve one
