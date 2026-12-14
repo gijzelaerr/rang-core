@@ -44,7 +44,10 @@ from ._aipsio import table_info, table_keywords
 
 SUBTABLES = core_ms_write.CAL_SUBTABLES
 TYPES = ("B", "K", "G", "D", "X", "T")  # VisCal::Type order of the supported terms
-NPAR = {"G": 2, "B": 2, "K": 2, "T": 1, "Df": 2, "Kcross": 2, "Xf": 1}
+NPAR = {
+    "G": 2, "B": 2, "K": 2, "T": 1, "Df": 2, "Kcross": 2, "Xf": 1, "DfLLS": 2,
+    "Xfparang": 1,
+}  # fmt: skip
 FLOAT_KINDS = ("K", "Kcross")
 
 
@@ -80,7 +83,7 @@ class CalTable:
         `Kcross` a K term and `Xf` an X term; task C6)."""
         if self.kind.startswith("D"):
             return "D"
-        return {"Kcross": "K", "Xf": "X"}.get(self.kind, self.kind)
+        return {"Kcross": "K", "Xf": "X", "Xfparang": "X"}.get(self.kind, self.kind)
 
     @property
     def float_param(self):
@@ -169,6 +172,12 @@ def write(table, path):
         kw.get("CASA_Version", "6.7.6-14"),
         float_param=table.float_param,
     )
+    if "QU" in kw:
+        # Issue #97: `Xfparang+QU` keeps the fitted fractional Q, U per
+        # window as CASA does, the table keyword QU = {"QU": (2, nspw)}.
+        qu = kw["QU"]["QU"] if isinstance(kw["QU"], dict) else kw["QU"]
+        with core_ms_write.table(str(path), readonly=False) as t:
+            t.putkeyword("QU", {"QU": np.asarray(qu, np.float64).reshape(2, -1)})
     return Path(path)
 
 
@@ -469,7 +478,7 @@ def jones_terms(
         return values, pf
     if kind == "T":
         return np.repeat(p[..., :1], 2, -1), np.repeat(pf[..., :1], 2, -1)
-    if kind == "Xf":
+    if kind in ("Xf", "Xfparang"):
         values = np.concatenate([p[..., :1], np.ones_like(p[..., :1])], -1)
         return values, np.repeat(pf[..., :1], 2, -1)
     if kind.startswith("D"):
@@ -497,7 +506,8 @@ def correct(
     terms divide V_pq,ab by g_p,a conj(g_q,b) and flag the correlations of
     a flagged receptor; Df is CASA's linear approximation (`JonesGenLin`):
     XY -= d0_p YY + conj(d1_q) XX, YX -= d1_p XX + conj(d0_q) YY, parallel
-    hands unchanged, a flagged term flags all four correlations."""
+    hands unchanged, a flagged term flags all four correlations. DfLLS
+    (issue #97) is the full inverse of [[1, d0], [d1, 1]] on each side."""
     data = np.asarray(data)
     nrow, nchan, _ = data.shape
     v = data.astype(np.complex128).copy()
@@ -519,6 +529,22 @@ def correct(
             for sel, gg, ff in ((antenna1 == a, gp, fp), (antenna2 == a, gq, fq)):
                 gg[sel] = g[tindex[sel]]
                 ff[sel] = f[tindex[sel]]
+        if table.kind == "DfLLS":
+            # Issue #97: a general Jones [[1, d0], [d1, 1]], its full
+            # inverse on each side; a bad leakage or flagged correlation
+            # flags all four, and a bad side is the identity.
+            bad = fp[..., 0] | fq[..., 0] | out_flag.any(-1)
+            one = np.ones_like(gp[..., 0])
+            jp = np.stack([one, gp[..., 0], gp[..., 1], one], -1)
+            jq = np.stack([one, gq[..., 0], gq[..., 1], one], -1)
+            eye = np.array([1, 0, 0, 1], complex)
+            jp = np.where(fp[..., :1], eye, jp).reshape(nrow, nchan, 2, 2)
+            jq = np.where(fq[..., :1], eye, jq).reshape(nrow, nchan, 2, 2)
+            vv = v.reshape(nrow, nchan, 2, 2)
+            ip, iq = np.linalg.inv(jp), np.linalg.inv(jq)
+            v = (ip @ vv @ np.conj(np.swapaxes(iq, -1, -2))).reshape(nrow, nchan, 4)
+            out_flag |= bad[..., None]
+            continue
         if table.term == "D":
             xx, yy = v[..., 0].copy(), v[..., 3].copy()
             v[..., 1] -= gp[..., 0] * yy + np.conj(gq[..., 1]) * xx

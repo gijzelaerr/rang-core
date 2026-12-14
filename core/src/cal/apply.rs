@@ -41,6 +41,13 @@
 //!   unflagged cross hand of that antenna is corrected with that value, as
 //!   CASA writes it. `caltable.correct` flags all four correlations instead.
 //!   Flags are computed in correct order for both directions.
+//! - DfLLS (issue #97, `research/polcal-strategies-97.md`): CASA's `Dflls`
+//!   table is a general Jones `[[1, d_x], [d_y, 1]]` applied by its full
+//!   inverse, `V <- J_p^-1 V J_q^-H` (`J_p V J_q^H` to corrupt), measured
+//!   against CASA 6.7.6 `applycal` to float32 rounding; the general rule
+//!   flags all four correlations when a leakage of either antenna is bad or
+//!   any correlation of the cell is flagged, and a bad antenna is the
+//!   identity (`Jones::flagRight`, `flagLeft`, `setMatByOk`).
 //!
 //! KCROSS and Xf (task C6, `research/c6-polterms.md`): KCROSS is K's form
 //! with the table's pivot (`KcrossJones : KJones`; CASA writes the delay in
@@ -75,6 +82,9 @@ pub enum Kind {
     Df = 5,
     Xf = 6,
     P = 7,
+    /// CASA's `DfLLS Jones` (issue #97): `[[1, d_x], [d_y, 1]]` as a
+    /// general Jones, applied by its full inverse.
+    DfLls = 8,
 }
 
 impl Kind {
@@ -88,6 +98,7 @@ impl Kind {
             5 => Kind::Df,
             6 => Kind::Xf,
             7 => Kind::P,
+            8 => Kind::DfLls,
             _ => return None,
         })
     }
@@ -99,7 +110,7 @@ impl Kind {
             Kind::B => 0,
             Kind::K | Kind::KCross => 1,
             Kind::G => 2,
-            Kind::Df => 4,
+            Kind::Df | Kind::DfLls => 4,
             Kind::Xf => 5,
             Kind::P => 7,
             Kind::T => 9,
@@ -944,6 +955,8 @@ fn run(
                     let recs = &tables[k].recs[..];
                     if kinds[k] == Kind::Df {
                         flag_df(f, recs, bp + c0 * step, bq + c0 * step, step);
+                    } else if kinds[k] == Kind::DfLls {
+                        flag_general(f, recs, bp + c0 * step, bq + c0 * step, step);
                     } else {
                         flag_diag(f, recs, bp + c0 * step, bq + c0 * step, step);
                     }
@@ -952,6 +965,13 @@ fn run(
                     let (bp, bq, step) = at[k];
                     let recs = &tables[k].recs[..];
                     let (bp, bq) = (bp + c0 * step, bq + c0 * step);
+                    if kind == Kind::DfLls {
+                        match direction {
+                            Direction::Correct => apply_dflls::<true>(v, recs, bp, bq, step),
+                            Direction::Corrupt => apply_dflls::<false>(v, recs, bp, bq, step),
+                        }
+                        continue;
+                    }
                     match (kind == Kind::Df, direction) {
                         (true, Direction::Correct) => apply_df::<true>(v, recs, bp, bq, step),
                         (true, Direction::Corrupt) => apply_df::<false>(v, recs, bp, bq, step),
@@ -1146,6 +1166,72 @@ fn apply_df<const CORRECT: bool>(
             vj[1] = vj[1].add(dxy);
             vj[2] = vj[2].add(dyx);
         }
+    }
+}
+
+/// A general term's flags over a tile (DfLLS, issue #97): `Jones::flagRight`
+/// then `flagLeft` for a general Jones: all four correlations when either
+/// leakage of either antenna is bad or any correlation is flagged.
+fn flag_general(f: &mut [[bool; 4]], recs: &[Rec], bp: usize, bq: usize, step: usize) {
+    for (j, fj) in f.iter_mut().enumerate() {
+        let (gp, gq) = (&recs[bp + j * step], &recs[bq + j * step]);
+        if gp.f[0] || gp.f[1] || gq.f[0] || gq.f[1] || fj.iter().any(|&x| x) {
+            *fj = [true; 4];
+        }
+    }
+}
+
+/// DfLLS's Jones of one antenna, `[[1, d_x], [d_y, 1]]` row-major, or its
+/// inverse to correct; the identity when either leakage is bad
+/// (`Jones::setMatByOk` for a general Jones).
+#[inline(always)]
+fn dflls_jones<const CORRECT: bool>(r: &Rec) -> [C; 4] {
+    let zero = C::default();
+    if r.f[0] || r.f[1] {
+        return [C::ONE, zero, zero, C::ONE];
+    }
+    let (dx, dy) = (r.v[0], r.v[1]);
+    if !CORRECT {
+        return [C::ONE, dx, dy, C::ONE];
+    }
+    let det = Divisor::new(C::ONE.sub(dx.mul(dy)));
+    [
+        det.div(C::ONE),
+        det.div(zero.sub(dx)),
+        det.div(zero.sub(dy)),
+        det.div(C::ONE),
+    ]
+}
+
+/// `a V b^H` for 2x2 matrices stored row-major (XX, XY, YX, YY).
+#[inline(always)]
+fn sandwich(a: &[C; 4], v: &[C; 4], b: &[C; 4]) -> [C; 4] {
+    let av = [
+        a[0].mul(v[0]).add(a[1].mul(v[2])),
+        a[0].mul(v[1]).add(a[1].mul(v[3])),
+        a[2].mul(v[0]).add(a[3].mul(v[2])),
+        a[2].mul(v[1]).add(a[3].mul(v[3])),
+    ];
+    [
+        av[0].mul(b[0].conj()).add(av[1].mul(b[1].conj())),
+        av[0].mul(b[2].conj()).add(av[1].mul(b[3].conj())),
+        av[2].mul(b[0].conj()).add(av[3].mul(b[1].conj())),
+        av[2].mul(b[2].conj()).add(av[3].mul(b[3].conj())),
+    ]
+}
+
+/// DfLLS over a tile: `J_p^-1 V J_q^-H` (correct) or `J_p V J_q^H`.
+fn apply_dflls<const CORRECT: bool>(
+    v: &mut [[C; 4]],
+    recs: &[Rec],
+    bp: usize,
+    bq: usize,
+    step: usize,
+) {
+    for (j, vj) in v.iter_mut().enumerate() {
+        let jp = dflls_jones::<CORRECT>(&recs[bp + j * step]);
+        let jq = dflls_jones::<CORRECT>(&recs[bq + j * step]);
+        *vj = sandwich(&jp, vj, &jq);
     }
 }
 
@@ -1558,7 +1644,7 @@ mod tests {
                     for p in 0..npar {
                         match kind {
                             Kind::K => params.push((5.0 * rng.next()) as f32),
-                            Kind::Df => {
+                            Kind::Df | Kind::DfLls => {
                                 params.push((0.05 * rng.next()) as f32);
                                 params.push((0.05 * rng.next()) as f32);
                             }
@@ -1571,7 +1657,7 @@ mod tests {
                         }
                         let flagged = (kind == Kind::G && s == 1 && p == 1)
                             || (kind == Kind::B && (4..7).contains(&c))
-                            || (kind == Kind::Df && c == 9);
+                            || (matches!(kind, Kind::Df | Kind::DfLls) && c == 9);
                         flags.push(u8::from(flagged));
                     }
                 }
@@ -1646,6 +1732,7 @@ mod tests {
             make_term(rng, Kind::Df, 1, NCHAN),
             make_term(rng, Kind::K, 1, 1),
             make_term(rng, Kind::B, 1, 16),
+            make_term(rng, Kind::DfLls, 1, NCHAN),
         ]
     }
 
@@ -2700,6 +2787,10 @@ mod tests {
                             // input flags included; Df never flags XX or YY.
                             f[1] |= gp.f[0] || f[3] || gq.f[1] || f[0];
                             f[2] |= gp.f[1] || f[0] || gq.f[0] || f[3];
+                        } else if kind == Kind::DfLls {
+                            if gp.f[0] || gp.f[1] || gq.f[0] || gq.f[1] || f.iter().any(|&x| x) {
+                                f = [true; 4];
+                            }
                         } else {
                             for (k, &(a, b)) in POLS.iter().enumerate() {
                                 f[k] |= gp.f[a] || gq.f[b];
@@ -2718,6 +2809,21 @@ mod tests {
                     for (table, &kind) in tables.iter().zip(&kinds) {
                         let gp = table[p1 * nband + first + c];
                         let gq = table[p2 * nband + first + c];
+                        if kind == Kind::DfLls {
+                            v = match direction {
+                                Direction::Correct => sandwich(
+                                    &dflls_jones::<true>(&gp),
+                                    &v,
+                                    &dflls_jones::<true>(&gq),
+                                ),
+                                Direction::Corrupt => sandwich(
+                                    &dflls_jones::<false>(&gp),
+                                    &v,
+                                    &dflls_jones::<false>(&gq),
+                                ),
+                            };
+                            continue;
+                        }
                         if kind == Kind::Df {
                             // `JonesGenLin::setMatByOk` after `invert`: when either
                             // leakage of an antenna is bad, both inverted elements
@@ -3250,6 +3356,59 @@ mod tests {
                 Direction::Corrupt => v[k].mul(g),
             };
         }
+    }
+
+    /// Issue #97: DfLLS corrects by the full inverse of `[[1, d_x], [d_y,
+    /// 1]]` on each side, and corrupting undoes it; a bad leakage flags all
+    /// four correlations and leaves that side unapplied.
+    #[test]
+    fn dflls_is_the_full_inverse() {
+        let dp = Rec {
+            v: [C::new(0.05, -0.02), C::new(-0.03, 0.04)],
+            f: [false; 2],
+        };
+        let dq = Rec {
+            v: [C::new(-0.01, 0.06), C::new(0.02, 0.01)],
+            f: [false; 2],
+        };
+        let v0 = [
+            C::new(10.0, 1.0),
+            C::new(0.4, -0.3),
+            C::new(-0.2, 0.5),
+            C::new(9.0, -2.0),
+        ];
+        let recs = [dp, dq];
+        let mut v = [v0];
+        apply_dflls::<true>(&mut v, &recs, 0, 1, 0);
+        // J_p (corrected) J_q^H gives the data back.
+        let back = sandwich(
+            &dflls_jones::<false>(&dp),
+            &v[0],
+            &dflls_jones::<false>(&dq),
+        );
+        for k in 0..4 {
+            assert!((back[k].re - v0[k].re).abs() < 1e-12 && (back[k].im - v0[k].im).abs() < 1e-12);
+        }
+        apply_dflls::<false>(&mut v, &recs, 0, 1, 0);
+        for k in 0..4 {
+            assert!((v[0][k].re - v0[k].re).abs() < 1e-12 && (v[0][k].im - v0[k].im).abs() < 1e-12);
+        }
+        let bad = Rec {
+            v: dp.v,
+            f: [false, true],
+        };
+        let mut f = [[false; 4]];
+        flag_general(&mut f, &[bad, dq], 0, 1, 0);
+        assert_eq!(f[0], [true; 4]);
+        let mut f = [[false, false, true, false]];
+        flag_general(&mut f, &recs, 0, 1, 0);
+        assert_eq!(f[0], [true; 4]);
+        assert_eq!(
+            dflls_jones::<true>(&bad),
+            [C::ONE, C::default(), C::default(), C::ONE]
+        );
+        assert_eq!(Kind::from_code(8), Some(Kind::DfLls));
+        assert_eq!(Kind::DfLls.type_key(), Kind::Df.type_key());
     }
 
     /// Issue #516: the passes over a tile against the per-cell code, in f64

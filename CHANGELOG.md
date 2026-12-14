@@ -140,6 +140,18 @@ the release notes are the section of this file for that version.
   aviation transponders, DME) on every baseline of MeerKAT UHF data, the `staticall` arm of
   `research/gsec-scan3.md` as a preset. Off by default; the flag stage hash changes only when it is
   chosen. The stage refuses non-MeerKAT and non-UHF data.
+- Polcal strategies for a calibrator of unknown polarisation (issue #97, `research/polcal-strategies-97.md`):
+  - Xf `poltype: Xfparang+QU` fits the cross-hand phase per channel and the calibrator's fractional Q, U from its
+    parallactic-angle coverage (table `Xfparang Jones`, keyword `QU`).
+  - Df `poltype: Dflls` writes `DfLLS Jones`. Apply uses its full inverse, as CASA's `applycal` does.
+    `reference: none` solves with no refant (CARACal's `refant=''`) on a polarised calibrator.
+  - Gpol and Df `qu_from: <Xf term>` solve against the point model `[1, Q, U, 0]`.
+  - Results match CASA 6.7.6 on the `poldx` simulation within C6's tolerances: X to 0.2° at most, Q and U to
+    6e-5, Dflls to 4e-5, the apply to 4e-7.
+  - All keys are absent by default, so existing configurations hash and run as before. Not done yet:
+    `polfromgain`, a CARACal mapping, and a run of the whole chain.
+  - Fixed on the way: Xf's `branch` key (issue #527) now reaches the solve. Before, `calibrate.polcal` dropped
+    it.
 - Xf 180° branch (issue #527): an Xf solve warns (`XfBranchJump`) and records `branch_jumps` where channels with
   SNR of 3 or more sit on the other 180° branch from their neighbours, which flips U and V on a target (reported on
   UHF 3C 286 between 680 and 750 MHz). The Xf term key `branch: continuous` (default `casa`, absent from the hash

@@ -656,6 +656,9 @@ run:
 #   clip: null  # Df: amplitude range kept, [-a, a] (default CARACal's [-0.6, 0.6]; [] for none)
 #   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias); K: casa, CASA's FFT and parabola on the refant's baselines for CASA's K table (issue #100; unset: rang's delay and offset fit)
 #   branch: null  # Xf: casa (each channel's closed-form 180-degree branch, the default; channels on the other branch from their neighbours are warned) or continuous (those channels moved to the branch that continues their neighbours, for a smooth instrumental cross-hand phase; issue #527)
+#   poltype: null  # Xf: Xfparang+QU (CASA's: the cross-hand phase and the calibrator's fractional Q, U from its parallactic-angle coverage, for a calibrator of unknown polarisation); Df: Dflls (CASA's, written as DfLLS and applied by its full inverse). Unset: Xf, Df (issue #97)
+#   reference: null  # Df with poltype Dflls: none solves the leakages with no reference antenna (CARACal's refant=''; a polarised calibrator only). Unset: the refant (issue #97)
+#   qu_from: null  # Gpol, Df: the name of an earlier Xf term with poltype Xfparang+QU; the solve's model is then the point model [1, Q, U, 0] with that term's fitted Q, U (CARACal's smodel S2; issue #97)
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data

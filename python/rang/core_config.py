@@ -1303,6 +1303,30 @@ TERM_KEYS = {
         "neighbours, for a smooth instrumental cross-hand phase; issue #527)",
         ("casa", "continuous"),
     ),
+    "poltype": _k(
+        None,
+        "choice?",
+        "Xf: Xfparang+QU (CASA's: the cross-hand phase and the calibrator's "
+        "fractional Q, U from its parallactic-angle coverage, for a calibrator "
+        "of unknown polarisation); Df: Dflls (CASA's, written as DfLLS and "
+        "applied by its full inverse). Unset: Xf, Df (issue #97)",
+        ("Xf", "Xfparang+QU", "Df", "Dflls"),
+    ),
+    "reference": _k(
+        None,
+        "choice?",
+        "Df with poltype Dflls: none solves the leakages with no reference "
+        "antenna (CARACal's refant=''; a polarised calibrator only). Unset: the "
+        "refant (issue #97)",
+        ("refant", "none"),
+    ),
+    "qu_from": _k(
+        None,
+        "str?",
+        "Gpol, Df: the name of an earlier Xf term with poltype Xfparang+QU; the "
+        "solve's model is then the point model [1, Q, U, 0] with that term's "
+        "fitted Q, U (CARACal's smodel S2; issue #97)",
+    ),
     "min_data_fraction": _k(
         None,
         "float?",
@@ -1352,8 +1376,11 @@ _CASA = {
 # Term keys left out of the resolved term when not given (issue #74), so a
 # configuration without them hashes as before (`stage_hash`).
 ABSENT_TERM_KEYS = frozenset(
-    {"scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch"}
-)
+    {
+        "scan", "timerange", "skip_filled_b", "minuvw_m", "gain_clip", "branch",
+        "poltype", "reference", "qu_from",
+    }
+)  # fmt: skip
 # Issue #75 (research/cal-select.md): Xf at solint inf combines scans unless
 # `combine` is given (CASA polcal, CARACal). KCROSS stays per scan (CASA
 # gaincal, CARACal; c6w-polwire decision 4).
@@ -1366,10 +1393,20 @@ ALLOWED_TERM_KEYS = {
     "B": _CASA | {"fillgaps", "solnorm"},
     "A": {"type", "name", "field", "strategy", "interp"},
     "F": _CASA | {"calmode", "smodel"},
-    "Gpol": _CASA | {"calmode", "parang"},
+    "Gpol": _CASA | {"calmode", "parang", "qu_from"},
     "KCROSS": _CASA | {"parang", "estimator", "skip_filled_b"},
-    "Xf": _CASA | {"parang", "preavg", "skip_filled_b", "branch"},
-    "Df": _CASA | {"parang", "preavg", "clip", "min_data_fraction", "skip_filled_b"},
+    "Xf": _CASA | {"parang", "preavg", "skip_filled_b", "branch", "poltype"},
+    "Df": _CASA
+    | {
+        "parang",
+        "preavg",
+        "clip",
+        "min_data_fraction",
+        "skip_filled_b",
+        "poltype",
+        "reference",
+        "qu_from",
+    },
     "Sd": {
         "type",
         "name",
@@ -3060,6 +3097,18 @@ def _pol_term_errors(where, term, bad):
             "polcal always applies the parallactic angle (CASA's polcal has no "
             "parang argument)",
         )
+    poltype = term.get("poltype")
+    allowed = {"Xf": ("Xf", "Xfparang+QU"), "Df": ("Df", "Dflls")}.get(kind, ())
+    if poltype is not None and poltype not in allowed:
+        bad(f"{where}.poltype", f"{kind} takes poltype {' or '.join(allowed)}")
+    if term.get("reference") == "none" and poltype != "Dflls":
+        bad(
+            f"{where}.reference",
+            "only Df with poltype Dflls solves with no reference antenna; an "
+            "unpolarised calibrator's leakages need one",
+        )
+    if poltype == "Xfparang+QU" and term.get("branch") is not None:
+        bad(f"{where}.branch", "Xfparang+QU fits its phase per channel; no branch")
     if term.get("preavg") is not None:
         bad(
             f"{where}.preavg",
