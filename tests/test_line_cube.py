@@ -104,3 +104,27 @@ def test_command_line_stacks_every_kind(tmp_path):
         with fits.open(f"{name}-{kind}-cube.fits") as hdul:
             assert hdul[0].header["SPECSYS"] == "LSRK"
             assert hdul[0].data.shape == (1, NCHAN, N, N)
+
+
+def test_an_empty_plane_without_a_beam(tmp_path):
+    """`line image` writes a channel without weighted visibilities as an
+    empty plane with no beam (#208): the beam check skips it, and per-plane
+    beams give it zeros."""
+    beams = [(10 / 3600 + c * 1e-4, 8 / 3600, 30.0 + c) for c in range(NCHAN)]
+    name, _ = write_channels(tmp_path, beams=beams, zero=(2,))
+    path = tmp_path / "cube-0002-image.fits"
+    with fits.open(path, mode="update") as hdul:
+        for key in ("BMAJ", "BMIN", "BPA"):
+            del hdul[0].header[key]
+    files = line_cube.channel_files(name)
+    done = line_cube.assemble(files, tmp_path / "x.fits")
+    assert done["beams"] == "per-plane" and done["blanked"] == [2]
+    with fits.open(tmp_path / "x.fits") as hdul:
+        table = hdul["BEAMS"].data
+        assert table["BMAJ"][2] == 0 and table["BMAJ"][1] > 0
+    # A beamless plane that is not empty is still refused.
+    name, _ = write_channels(tmp_path, beams=beams, name="b")
+    with fits.open(tmp_path / "b-0002-image.fits", mode="update") as hdul:
+        del hdul[0].header["BMAJ"]
+    with pytest.raises(line_cube.CubeError, match="some channel files"):
+        line_cube.assemble(line_cube.channel_files(tmp_path / "b"), tmp_path / "y.fits")
