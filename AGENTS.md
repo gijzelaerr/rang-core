@@ -32,8 +32,8 @@ instruction; contributors can skip it. Task procedures for agents are in
   branch or fork; `CONTRIBUTING.md` gives the route.
 - CI: `tests` (ruff, ruff format, cargo fmt, clippy with warnings as errors,
   cargo test for the root crate and `core/`, pytest and the output-hash gate
-  on Linux and Windows against the branch's extension) runs on every pull request and on every push
-  to a branch other than `main`; `docs` (notebooks on the public fixture, the
+  on Linux and Windows against the branch's extension) runs on every pull request and on every push,
+  to `main` too; `docs` (notebooks on the public fixture, the
   CLI page check, `sphinx-build -W`) on pull requests, and `wheels` when the
   pull request touches `core/`, `src/`, `Cargo.*`, `.cargo/`, `pyproject.toml`
   or `tools/wheel/`. A session runs `python tools/check_all.py --quick`, pushes

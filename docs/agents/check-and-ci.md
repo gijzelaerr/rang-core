@@ -102,8 +102,8 @@ refuses a ruff whose version is not the one CI pins (`RUFF_VERSION` in
 This includes the first push of a frozen proposal: add the note's index line
 in the same commit.
 
-Never force-push. `tests.yml` runs on every push to a branch other than `main`
-(and on pull requests): lint, clippy, the Rust tests, and pytest and the
+Never force-push. `tests.yml` runs on every push, to `main` too since issue
+#526 (and on pull requests): lint, clippy, the Rust tests, and pytest and the
 output-hash gate on Linux and Windows against the branch's extension.
 GitHub's `ubuntu-24.04` and `windows-2025` runners reproduce the references
 recorded on nash and glacier bit for bit, whatever their CPU (issue #433,
