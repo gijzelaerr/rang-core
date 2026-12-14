@@ -843,3 +843,4 @@ python/rang/line_cube.py,192,c,-,-,FITS spectral-axis standard and CASA's BEAMS 
 python/rang/line_imcontsub.py,218,b-permissive,contsub,MIT,contsub 1.0.5 fitfuncs.py and image_plane.py (knot rule and jitter),15,contsub knot spacing and jitter,-
 python/rang/line_qa.py,164,a,-,-,-,0,-,-
 python/rang/line_image.py,158,a,-,-,-,0,-,-
+python/rang/line_flag.py,88,c,-,-,casadocs flagdata extend (growfreq) behaviour,0,-,-

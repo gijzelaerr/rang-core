@@ -110,6 +110,13 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `flag.line_safe` (issue #196, spectral-line steps L1 and L2; off by default, every stage hash unchanged at the
+  default; unmeasured at full size): `protect` takes CASA-style channel ranges (`1419.8~1421.3MHz`, `100~200`) where
+  the strategy may not change a flag; after it, a row and correlation with more than `growfreq` per cent (default 50,
+  CASA `extend`) of the other channels flagged is flagged across them. `galactic_hi: calibrators` flags the channels
+  overlapping 1419.8-1421.3 MHz on the calibrator fields before the strategy. The stage summary records the counts
+  under `line_safe`. MSv4 stores refuse it. CASA `flagdata` parity on a cut is left to a local session
+  (`research/l1-line-gate.md`).
 - `rang-core line image MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS` (issues #208, #210, spectral-line step
   L8): a line cube by gemclean in channel batches, each batch in its own process so memory follows the batch; planes
   named `NAME-NNNN-<kind>.fits` for `line cube`. gemclean's `-channel-range s e -channels-out (e - s)` gives every

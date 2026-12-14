@@ -338,6 +338,32 @@ SCHEMA = {
                 "narrower than half of it stay out of the model",
             ),
         },
+        "line_safe": {
+            "protect": _k(
+                [],
+                "strs",
+                "spectral line (#196, research/l1-line-gate.md): channel ranges, "
+                "CASA-style (`1419.8~1421.3MHz`, `100~200`), where the strategy may "
+                "not change a flag; after it, a row and correlation with more than "
+                "growfreq % of the other channels flagged is flagged across them",
+            ),
+            "growfreq": _k(
+                50.0,
+                "float",
+                "protect: the per cent of unprotected channels flagged above which "
+                "the protected channels of that row and correlation are flagged "
+                "(CASA flagdata extend's growfreq)",
+            ),
+            "galactic_hi": _k(
+                "none",
+                "choice",
+                "none; calibrators: flag the channels overlapping 1419.8-1421.3 MHz "
+                "on the calibrator fields (fcal, bpcal, gcal, xcal) before the "
+                "strategy, so that the bandpass does not see Galactic HI "
+                "(unmeasured at full size)",
+                ("none", "calibrators"),
+            ),
+        },
         "residual": {
             "mode": _k(
                 "off",
@@ -2727,6 +2753,8 @@ HASH_DEFAULTS = {
     "flag": {
         "known_rfi": "none",
         "calibrator_model": {"mode": "none", "width_mhz": 16.0},
+        # Issue #196: line-safe flagging at its default leaves flag's hash.
+        "line_safe": {"protect": [], "growfreq": 50.0, "galactic_hi": "none"},
     },
     "calibrate": {
         # Issue #58: flags at the solve, at their default (off), leave calibrate's hash.

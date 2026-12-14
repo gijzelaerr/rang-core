@@ -1766,6 +1766,9 @@ def stage_flag_store(ctx):
         raise StageFailed(
             "flag.calibrator_model: Measurement Sets only, not an MSv4 store"
         )
+    safe = cfg.get("line_safe") or {}
+    if safe.get("protect") or safe.get("galactic_hi", "none") != "none":
+        raise StageFailed("flag.line_safe: Measurement Sets only, not an MSv4 store")
     restored = restore_before_store(store, ctx["entry"])
     try:
         plan = msv4.prepare_flag(store, config, ctx["config_path"])
@@ -1882,6 +1885,7 @@ def stage_flag(ctx):
     totals = [[0, 0, 0.0] for _ in by_group]
     known = known_rfi_masks(ms, cfg["known_rfi"])  # issue #59
     known_record = None
+    safe = line_safe_plan(ms, cfg, config, info, rows)  # issue #196
     with (
         core_tasks.executor(config) as ex,
         writeback_session(ctx, "flag") as (w, written),
@@ -1890,7 +1894,24 @@ def stage_flag(ctx):
             # Before the strategy (its SumThreshold then sees the bands as
             # flagged), and again after it (write: replace).
             known_record = known_rfi_pass(w, rows, known, plan.rows("rows"))
+        if safe is not None and safe["hi_rows"] is not None:
+            from . import line_flag
+
+            safe["record"]["galactic_hi"]["added"] = line_flag.flag_channels_pass(
+                w, safe["hi_rows"], safe["hi_channels"], plan.rows("rows")
+            )
         for spec, part in zip(specs, ex.map(specs, w)):
+            if safe is not None and safe["protect"].any():
+                from . import line_flag
+
+                before = core_chunks.read_rows(w, "FLAG", part["rows"])
+                part["flag"], counts = line_flag.protect_and_extend(
+                    part["flag"], before, safe["protect"], safe["growfreq"]
+                )
+                part["after"] = int(part["flag"].sum())
+                for k, v in counts.items():
+                    safe["record"][k] += v
+                del before
             core_chunks.write_rows(w, "FLAG", part["rows"], part["flag"])
             total = totals[spec.key["group"]]
             total[0] += part["before"]
@@ -1950,6 +1971,8 @@ def stage_flag(ctx):
     }
     if known_record is not None:
         summary["known_rfi"] = known_record
+    if safe is not None:
+        summary["line_safe"] = safe["record"]
     if model_fields:
         summary["calibrator_model"] = {
             **model,
@@ -1957,6 +1980,70 @@ def stage_flag(ctx):
         }
     _write_json(ctx["run"].stage_dir("flag") / "summary.json", summary)
     return summary
+
+
+def line_safe_plan(ms, cfg, config, info, rows):
+    """Issue #196 (rang.line_flag): the protected channel mask and the
+    Galactic HI rows and channels of `flag.line_safe`, with the summary
+    record to fill, or None at the default (nothing changes)."""
+    safe = cfg.get("line_safe") or {}
+    protect_ranges = list(safe.get("protect") or [])
+    hi = safe.get("galactic_hi", "none")
+    if not protect_ranges and hi == "none":
+        return None
+    from . import line_flag
+
+    with core_ms.open_table(ms / "SPECTRAL_WINDOW") as t:
+        freqs = np.asarray(t.getcol("CHAN_FREQ"), np.float64)
+        widths = np.asarray(t.getcol("CHAN_WIDTH"), np.float64)
+    if len(freqs) != 1:
+        raise StageFailed("flag.line_safe: one spectral window only")
+    freq, width = freqs[0], widths[0]
+    try:
+        protect = line_flag.protected_channels(protect_ranges, freq)
+    except ValueError as exc:
+        raise StageFailed(f"flag.line_safe.protect: {exc}") from exc
+    if protect_ranges and not protect.any():
+        raise StageFailed(
+            "flag.line_safe.protect: the ranges select no channel of this MS"
+        )
+    growfreq = float(safe.get("growfreq", 50.0))
+    if not 0.0 <= growfreq <= 100.0:
+        raise StageFailed("flag.line_safe.growfreq: a per cent from 0 to 100")
+    record = {
+        "protect": protect_ranges,
+        "protected_channels": int(protect.sum()),
+        "growfreq": growfreq,
+        "restored": 0,
+        "extended": 0,
+    }
+    hi_rows = hi_channels = None
+    if hi == "calibrators":
+        roles = [r for r in CALIBRATOR_ROLES if config["fields"].get(r)]
+        if not roles:
+            raise StageFailed(
+                "flag.line_safe.galactic_hi: calibrators, but no calibrator "
+                "field (fcal, bpcal, gcal, xcal) is set"
+            )
+        ids = resolve_fields(roles, config, info, "flag.line_safe.galactic_hi")
+        hi_rows = np.asarray(rows)[
+            np.isin(np.asarray(info["rows"]["FIELD_ID"])[rows], ids)
+        ]
+        hi_channels = line_flag.overlap_channels(freq, width, *line_flag.GALACTIC_HI_HZ)
+        record["galactic_hi"] = {
+            "band_mhz": [f / 1e6 for f in line_flag.GALACTIC_HI_HZ],
+            "channels": int(hi_channels.sum()),
+            "rows": len(hi_rows),
+            "field_ids": sorted(int(f) for f in ids),
+            "added": 0,
+        }
+    return {
+        "protect": protect,
+        "growfreq": growfreq,
+        "hi_rows": hi_rows,
+        "hi_channels": hi_channels,
+        "record": record,
+    }
 
 
 def known_rfi_masks(ms, preset):

@@ -373,6 +373,10 @@ flag:
   calibrator_model:
     mode: none  # none; smooth: on the calibrator fields (fcal, bpcal, gcal, xcal), the strategy flags the visibilities minus a per-baseline smooth model a(t) S(f) (research/cal-avg-flag.md), so that the uncalibrated band shape does not exceed noise-relative thresholds; experimental: measured no pass (loses antenna-local RFI; with a strategy whose windows are not scaled for averaging it flags more than native)
     width_mhz: 16.0  # smooth: the running-median width of S(f) in MHz; features narrower than half of it stay out of the model
+  line_safe:
+    protect: []  # spectral line (#196, research/l1-line-gate.md): channel ranges, CASA-style (`1419.8~1421.3MHz`, `100~200`), where the strategy may not change a flag; after it, a row and correlation with more than growfreq % of the other channels flagged is flagged across them
+    growfreq: 50.0  # protect: the per cent of unprotected channels flagged above which the protected channels of that row and correlation are flagged (CASA flagdata extend's growfreq)
+    galactic_hi: none  # none; calibrators: flag the channels overlapping 1419.8-1421.3 MHz on the calibrator fields (fcal, bpcal, gcal, xcal) before the strategy, so that the bandpass does not see Galactic HI (unmeasured at full size)
   residual:
     mode: "off"  # residual flagging inside calibrate, then a re-solve (issue #51, research/flag-residual.md): off; calibrators: the calibrator fields against their per-scan median
     method: rang  # rang: antenna-factorised noise, persistence and guard; quartical: QuartiCal 0.2.7's mad_flags on the same residual
