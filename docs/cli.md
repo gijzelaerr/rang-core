@@ -70,7 +70,10 @@ residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
 the cube with gemclean in channel batches (each channel as a one-channel
 run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
 smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
-line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue.
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
+line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
+the continuum model of the averaged selfcal copy into MODEL_DATA at the line
+MS's native channels.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -769,6 +772,7 @@ spectral-line steps:
   qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
   mask       CUBE [-o MASK]: a 3-D clean mask by smooth+clip and a linker (L9, SoFiA-2's algorithm, CARACal's kernels)
   sofia      CUBE --outdir DIR [--set KEY=VALUE]: run an installed SoFiA-2 for the source catalogue (L14; GPL-3.0+, a separate program)
+  transfer-model MS --name NAME [--channels-out N] [--spectral-pol K]: predict the continuum model images into MODEL_DATA at the native channels (L4)
   image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 ```
 
@@ -984,6 +988,33 @@ options:
   --threshold THRESHOLD
   --set KEY=VALUE       any other SoFiA-2 parameter, repeated
   --sofia SOFIA         the SoFiA-2 executable (default sofia on PATH)
+```
+
+```text
+$ rang-core line transfer-model -h
+usage: rang-core line transfer-model [-h] --name NAME [--field FIELD]
+                                     [--channels-out CHANNELS_OUT]
+                                     [--spectral-pol SPECTRAL_POL]
+                                     [--column COLUMN]
+                                     ms
+
+predict the continuum model images into MODEL_DATA at the native channels (L4)
+
+positional arguments:
+  ms                    the line Measurement Set (native channels)
+
+options:
+  -h, --help            show this help message and exit
+  --name NAME           the model images: NAME-model.fits or
+                        NAME-000k-model.fits
+  --field FIELD         FIELD name or id (0)
+  --channels-out CHANNELS_OUT
+                        model images (1)
+  --spectral-pol SPECTRAL_POL
+                        fit a per-pixel polynomial of this degree in frequency
+                        and evaluate it at every channel (default: each
+                        channel takes its group's image, as WSClean -predict)
+  --column COLUMN
 ```
 
 ```text

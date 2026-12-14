@@ -847,3 +847,4 @@ python/rang/line_flag.py,88,c,-,-,casadocs flagdata extend (growfreq) behaviour,
 python/rang/line_mask.py,194,c,-,-,SoFiA-2 user documentation (scfind and linker parameters); Serra et al. 2012,0,-,-
 core/src/smooth_clip.rs,539,c,-,-,Serra et al. 2012 (PASA 29 296); SoFiA-2 user documentation,0,-,-
 core/py/src/smooth_clip.rs,110,a,-,-,-,0,-,-
+python/rang/line_transfer.py,228,a,-,-,-,0,-,-
