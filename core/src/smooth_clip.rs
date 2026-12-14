@@ -1,0 +1,539 @@
+// SPDX-License-Identifier: MIT
+//! Smooth+clip 3-D source masks (issue #212, spectral-line step L9;
+//! `research/l1-line-gate.md`), a clean-room implementation of the
+//! algorithm of Serra et al. (2012, PASA 29, 296) as SoFiA-2's `scfind`
+//! and `linker` describe it in their user documentation, for clean masks of
+//! line cubes (owner decision D2: MIT, every platform; SoFiA-2 2.7.1 stays
+//! the oracle and the catalogue tool).
+//!
+//! Copyright (C) 2026 Gijs Molenaar. Licensed under the MIT License;
+//! see `LICENSES/MIT.txt`.
+//!
+//! The cube is C-ordered `(z, y, x)` float32; NaN is blank. For every
+//! spatial kernel (a Gaussian of FWHM in pixels, 0 = none) and, inside it,
+//! every spectral kernel (a boxcar of odd width in channels, 0 = none):
+//!
+//! 1. copy the cube; voxels already in the mask become `±replacement ×
+//!    rms0` (their sign kept; `rms0` the noise of the unsmoothed cube), so
+//!    bright sources do not spread through the smoothing (skipped when the
+//!    replacement is negative and for the unsmoothed kernel);
+//! 2. smooth: the Gaussian as `n` passes of a boxcar along x then along y
+//!    (radius and `n` from 3 to 6 chosen so that the boxcars' variance is
+//!    nearest σ²), the boxcar along z; blanks count as 0 and stay blank,
+//!    outside the cube is 0;
+//! 3. measure the noise of the smoothed cube (`std`: √(Σx²/n) about 0;
+//!    `mad`: 1.4826 × the median of |x|) over the finite voxels of the flux
+//!    range (negative, positive or full), sampling every `cadence`-th voxel;
+//! 4. add to the mask every finite voxel with |value| > threshold × noise.
+//!
+//! `link` then joins mask voxels closer than a box of radius `(rx, ry, rz)`
+//! into sources and keeps those whose bounding box spans at least
+//! `min_xy` pixels in x and in y and `min_z` channels, and, unless
+//! `keep_negative`, whose summed flux in the unsmoothed cube is positive.
+
+use rayon::prelude::*;
+
+/// 1.4826: the MAD of a normal distribution's standard deviation.
+pub const MAD_TO_STD: f64 = 1.482_602_218_505_602;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Statistic {
+    Std,
+    Mad,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FluxRange {
+    Negative,
+    Positive,
+    Full,
+}
+
+#[derive(Clone, Debug)]
+pub struct Settings {
+    pub kernels_xy: Vec<f64>,
+    pub kernels_z: Vec<usize>,
+    pub threshold: f64,
+    pub replacement: f64,
+    pub statistic: Statistic,
+    pub flux_range: FluxRange,
+    /// Voxels sampled for the noise (SoFiA-2: 1e6); 0 samples them all.
+    pub sample: usize,
+}
+
+/// What one kernel did: its noise and the voxels it added to the mask.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KernelRecord {
+    pub fwhm_xy: f64,
+    pub width_z: usize,
+    pub rms: f64,
+    pub added: u64,
+}
+
+/// The boxcar radius and pass count whose variance is nearest `sigma`²
+/// for 3 to 6 passes: radius r and n passes give n r (r + 1) / 3.
+pub fn boxcar_for_gaussian(sigma: f64) -> (usize, usize) {
+    let mut best = f64::INFINITY;
+    let (mut radius, mut passes) = (0usize, 0usize);
+    for n in 3..=6usize {
+        let r = (3.0 * sigma * sigma / n as f64 + 0.25).sqrt() - 0.5;
+        let diff = (r - (r + 0.5).floor()).abs();
+        if diff < best {
+            best = diff;
+            passes = n;
+            radius = (r + 0.5).floor() as usize;
+        }
+    }
+    (radius, passes)
+}
+
+/// One boxcar of radius `r` over `line` in place (blanks as 0, zeros
+/// outside), by the running sum from the end, in float32.
+pub fn boxcar_1d(line: &mut [f32], r: usize, work: &mut Vec<f32>) {
+    let n = line.len();
+    if r == 0 || n == 0 {
+        return;
+    }
+    let width = 2 * r + 1;
+    let inv = 1.0f32 / width as f32;
+    work.clear();
+    work.resize(n + 2 * r, 0.0);
+    for (i, v) in line.iter().enumerate() {
+        work[r + i] = if v.is_nan() { 0.0 } else { *v };
+    }
+    let mut acc = 0.0f32;
+    for k in 0..width {
+        acc += work[n - 1 + k];
+    }
+    line[n - 1] = acc * inv;
+    for i in (0..n - 1).rev() {
+        line[i] = line[i + 1] + (work[i] - work[width + i]) * inv;
+    }
+}
+
+fn fwhm_to_sigma(fwhm: f64) -> f64 {
+    fwhm / (8.0 * std::f64::consts::LN_2).sqrt()
+}
+
+/// The Gaussian of `fwhm` pixels on every plane of `cube` (z, y, x).
+fn smooth_xy(cube: &mut [f32], ny: usize, nx: usize, fwhm: f64) {
+    let (r, passes) = boxcar_for_gaussian(fwhm_to_sigma(fwhm));
+    if r == 0 {
+        return;
+    }
+    cube.par_chunks_mut(nx * ny).for_each(|plane| {
+        let mut work = Vec::new();
+        for row in plane.chunks_mut(nx) {
+            for _ in 0..passes {
+                boxcar_1d(row, r, &mut work);
+            }
+        }
+        let mut col = vec![0.0f32; ny];
+        for x in 0..nx {
+            for y in 0..ny {
+                col[y] = plane[y * nx + x];
+            }
+            for _ in 0..passes {
+                boxcar_1d(&mut col, r, &mut work);
+            }
+            for y in 0..ny {
+                plane[y * nx + x] = col[y];
+            }
+        }
+    });
+}
+
+/// The boxcar of `width` channels (odd) along z, through a pixel-major copy.
+fn smooth_z(cube: &mut [f32], nz: usize, npix: usize, width: usize) {
+    let r = width / 2;
+    if r == 0 {
+        return;
+    }
+    let mut spectra = vec![0.0f32; cube.len()];
+    {
+        let src: &[f32] = cube;
+        spectra
+            .par_chunks_mut(nz)
+            .enumerate()
+            .for_each(|(p, spec)| {
+                let mut work = Vec::new();
+                for z in 0..nz {
+                    spec[z] = src[z * npix + p];
+                }
+                boxcar_1d(spec, r, &mut work);
+            });
+    }
+    cube.par_chunks_mut(npix)
+        .enumerate()
+        .for_each(|(z, plane)| {
+            for (p, v) in plane.iter_mut().enumerate() {
+                *v = spectra[p * nz + z];
+            }
+        });
+}
+
+/// Every `cadence`-th voxel for about `sample` voxels (all when `sample`
+/// is 0 or the cube is smaller); not a multiple of `nx`, so that the
+/// samples do not fall in one column.
+pub fn cadence(len: usize, nx: usize, sample: usize) -> usize {
+    if sample == 0 {
+        return 1;
+    }
+    let mut c = len / sample;
+    if c <= 1 {
+        return 1;
+    }
+    if nx > 1 && c % nx == 0 {
+        c -= 1;
+    }
+    c
+}
+
+/// The noise of `data` about 0 by `statistic` over `range`, every
+/// `step`-th voxel; NaN when no voxel qualifies.
+pub fn noise(data: &[f32], step: usize, statistic: Statistic, range: FluxRange) -> f64 {
+    let keep = |v: f32| {
+        v.is_finite()
+            && match range {
+                FluxRange::Negative => v < 0.0,
+                FluxRange::Positive => v > 0.0,
+                FluxRange::Full => true,
+            }
+    };
+    let picked = data
+        .iter()
+        .step_by(step.max(1))
+        .copied()
+        .filter(|v| keep(*v));
+    match statistic {
+        Statistic::Std => {
+            let (mut sum, mut n) = (0.0f64, 0u64);
+            for v in picked {
+                sum += f64::from(v) * f64::from(v);
+                n += 1;
+            }
+            if n == 0 {
+                f64::NAN
+            } else {
+                (sum / n as f64).sqrt()
+            }
+        }
+        Statistic::Mad => {
+            let mut a: Vec<f32> = picked.map(f32::abs).collect();
+            if a.is_empty() {
+                return f64::NAN;
+            }
+            let n = a.len();
+            let mid = n / 2;
+            let (_, upper, _) = a.select_nth_unstable_by(mid, f32::total_cmp);
+            let upper = f64::from(*upper);
+            let median = if n % 2 == 1 {
+                upper
+            } else {
+                let lower = a[..mid].iter().copied().fold(f32::MIN, f32::max);
+                0.5 * (f64::from(lower) + upper)
+            };
+            MAD_TO_STD * median
+        }
+    }
+}
+
+/// Smooth+clip over every kernel pair, OR-ing into `mask` (0 or 1, the
+/// cube's shape; may hold a prior mask). Returns one record per kernel.
+pub fn smooth_clip(
+    cube: &[f32],
+    nz: usize,
+    ny: usize,
+    nx: usize,
+    s: &Settings,
+    mask: &mut [u8],
+) -> Result<Vec<KernelRecord>, String> {
+    let len = nz
+        .checked_mul(ny)
+        .and_then(|v| v.checked_mul(nx))
+        .ok_or("the cube's size overflows")?;
+    if cube.len() != len || mask.len() != len {
+        return Err(format!(
+            "cube and mask must hold {len} voxels, not {} and {}",
+            cube.len(),
+            mask.len()
+        ));
+    }
+    if s.kernels_xy.is_empty() || s.kernels_z.is_empty() {
+        return Err("at least one spatial and one spectral kernel".into());
+    }
+    if s.kernels_xy.iter().any(|k| !k.is_finite() || *k < 0.0) {
+        return Err("spatial kernels are FWHM in pixels, 0 or more".into());
+    }
+    if s.kernels_z.iter().any(|k| *k != 0 && k % 2 == 0) {
+        return Err("spectral kernels are odd widths in channels, or 0".into());
+    }
+    if !(s.threshold.is_finite() && s.threshold > 0.0) {
+        return Err("the threshold must be positive".into());
+    }
+    let step = cadence(len, nx, s.sample);
+    let rms0 = noise(cube, step, s.statistic, s.flux_range);
+    if !rms0.is_finite() || rms0 <= 0.0 {
+        return Err("the cube has no noise to measure (blank or constant)".into());
+    }
+    let npix = ny * nx;
+    let mut out = Vec::new();
+    for &fwhm in &s.kernels_xy {
+        for &width in &s.kernels_z {
+            let smoothed = fwhm > 0.0 || width > 1;
+            let mut work: Vec<f32>;
+            let data: &[f32] = if smoothed {
+                work = cube.to_vec();
+                if s.replacement >= 0.0 {
+                    let value = (s.replacement * rms0) as f32;
+                    work.par_iter_mut().zip(mask.par_iter()).for_each(|(v, m)| {
+                        if *m != 0 && v.is_finite() {
+                            *v = value.copysign(*v);
+                        }
+                    });
+                }
+                if fwhm > 0.0 {
+                    smooth_xy(&mut work, ny, nx, fwhm);
+                }
+                if width > 1 {
+                    smooth_z(&mut work, nz, npix, width);
+                }
+                work.par_iter_mut().zip(cube.par_iter()).for_each(|(v, c)| {
+                    if c.is_nan() {
+                        *v = f32::NAN;
+                    }
+                });
+                &work
+            } else {
+                cube
+            };
+            let rms = noise(data, step, s.statistic, s.flux_range);
+            let mut added = 0u64;
+            if rms.is_finite() && rms > 0.0 {
+                let limit = s.threshold * rms;
+                added = mask
+                    .par_iter_mut()
+                    .zip(data.par_iter())
+                    .map(|(m, v)| {
+                        if *m == 0 && v.is_finite() && f64::from(v.abs()) > limit {
+                            *m = 1;
+                            1u64
+                        } else {
+                            0
+                        }
+                    })
+                    .sum();
+            }
+            out.push(KernelRecord {
+                fwhm_xy: fwhm,
+                width_z: width,
+                rms,
+                added,
+            });
+        }
+    }
+    Ok(out)
+}
+
+fn find(parent: &mut [u32], mut i: u32) -> u32 {
+    while parent[i as usize] != i {
+        let p = parent[i as usize];
+        parent[i as usize] = parent[p as usize];
+        i = p;
+    }
+    i
+}
+
+/// Join the voxels of `mask` closer than the box `(rz, ry, rx)` into
+/// sources, number them 1, 2, ... in the order of their first voxel and
+/// drop (set to 0) those smaller than `min_xy` × `min_xy` × `min_z` in
+/// bounding box or, unless `keep_negative`, with a summed flux in `cube`
+/// that is not positive. Returns the labels (u32, 0 outside) and the
+/// number of sources kept.
+#[allow(clippy::too_many_arguments)]
+pub fn link(
+    cube: &[f32],
+    mask: &[u8],
+    nz: usize,
+    ny: usize,
+    nx: usize,
+    radius: (usize, usize, usize),
+    min_xy: usize,
+    min_z: usize,
+    keep_negative: bool,
+) -> Result<(Vec<u32>, u32), String> {
+    let len = nz * ny * nx;
+    if cube.len() != len || mask.len() != len {
+        return Err("cube and mask must have the same shape".into());
+    }
+    let (rz, ry, rx) = radius;
+    let mut index = vec![u32::MAX; len];
+    let mut voxels: Vec<usize> = Vec::new();
+    for (i, m) in mask.iter().enumerate() {
+        if *m != 0 {
+            if voxels.len() >= u32::MAX as usize - 1 {
+                return Err("too many mask voxels".into());
+            }
+            index[i] = voxels.len() as u32;
+            voxels.push(i);
+        }
+    }
+    let mut parent: Vec<u32> = (0..voxels.len() as u32).collect();
+    for (k, &i) in voxels.iter().enumerate() {
+        let z = i / (ny * nx);
+        let y = (i / nx) % ny;
+        let x = i % nx;
+        // Neighbours earlier in C order are enough: each pair is met once.
+        for dz in 0..=rz.min(z) {
+            let zz = z - dz;
+            let ylo = y.saturating_sub(ry);
+            let yhi = if dz == 0 { y } else { (y + ry).min(ny - 1) };
+            for yy in ylo..=yhi {
+                let xlo = x.saturating_sub(rx);
+                let xhi = if dz == 0 && yy == y {
+                    if x == 0 {
+                        continue;
+                    }
+                    x - 1
+                } else {
+                    (x + rx).min(nx - 1)
+                };
+                for xx in xlo..=xhi {
+                    let j = index[(zz * ny + yy) * nx + xx];
+                    if j != u32::MAX {
+                        let a = find(&mut parent, k as u32);
+                        let b = find(&mut parent, j);
+                        if a != b {
+                            let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+                            parent[hi as usize] = lo;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Per root: bounding box and flux.
+    struct Src {
+        lo: [usize; 3],
+        hi: [usize; 3],
+        flux: f64,
+    }
+    let mut stats: std::collections::BTreeMap<u32, Src> = Default::default();
+    for (k, &i) in voxels.iter().enumerate() {
+        let root = find(&mut parent, k as u32);
+        let p = [i / (ny * nx), (i / nx) % ny, i % nx];
+        let v = cube[i];
+        let e = stats.entry(root).or_insert(Src {
+            lo: p,
+            hi: p,
+            flux: 0.0,
+        });
+        for d in 0..3 {
+            e.lo[d] = e.lo[d].min(p[d]);
+            e.hi[d] = e.hi[d].max(p[d]);
+        }
+        if v.is_finite() {
+            e.flux += f64::from(v);
+        }
+    }
+    let mut label = std::collections::BTreeMap::new();
+    let mut next = 0u32;
+    for (k, _) in voxels.iter().enumerate() {
+        let root = find(&mut parent, k as u32);
+        if label.contains_key(&root) {
+            continue;
+        }
+        let s = &stats[&root];
+        let ok = s.hi[0] - s.lo[0] + 1 >= min_z
+            && s.hi[1] - s.lo[1] + 1 >= min_xy
+            && s.hi[2] - s.lo[2] + 1 >= min_xy
+            && (keep_negative || s.flux > 0.0);
+        let id = if ok {
+            next += 1;
+            next
+        } else {
+            0
+        };
+        label.insert(root, id);
+    }
+    let mut out = vec![0u32; len];
+    for (k, &i) in voxels.iter().enumerate() {
+        let root = find(&mut parent, k as u32);
+        out[i] = label[&root];
+    }
+    Ok((out, next))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boxcar_variance_is_nearest() {
+        for sigma in [1.5, 2.5, 4.0, 10.0] {
+            let (r, n) = boxcar_for_gaussian(sigma);
+            let var = n as f64 * (r * (r + 1)) as f64 / 3.0;
+            assert!((var.sqrt() - sigma).abs() / sigma < 0.25, "{sigma} {r} {n}");
+            assert!((3..=6).contains(&n));
+        }
+    }
+
+    #[test]
+    fn boxcar_matches_a_direct_sum() {
+        let mut line: Vec<f32> = (0..20).map(|i| ((i * 7) % 5) as f32 - 1.5).collect();
+        line[4] = f32::NAN;
+        let src = line.clone();
+        let mut work = Vec::new();
+        boxcar_1d(&mut line, 2, &mut work);
+        for i in 0..20 {
+            let mut s = 0.0f64;
+            for k in -2i64..=2 {
+                let j = i as i64 + k;
+                if (0..20).contains(&j) && !src[j as usize].is_nan() {
+                    s += f64::from(src[j as usize]);
+                }
+            }
+            assert!((f64::from(line[i]) - s / 5.0).abs() < 1e-5, "{i}");
+        }
+    }
+
+    #[test]
+    fn noise_statistics() {
+        let data = [-3.0f32, -1.0, 2.0, f32::NAN, -2.0, 5.0];
+        let std = noise(&data, 1, Statistic::Std, FluxRange::Negative);
+        assert!((std - ((9.0 + 1.0 + 4.0) / 3.0f64).sqrt()).abs() < 1e-12);
+        let mad = noise(&data, 1, Statistic::Mad, FluxRange::Full);
+        // |x| = 3, 1, 2, 2, 5: median 2.
+        assert!((mad - 2.0 * MAD_TO_STD).abs() < 1e-12);
+        let even = noise(
+            &[1.0f32, -2.0, 3.0, -4.0],
+            1,
+            Statistic::Mad,
+            FluxRange::Full,
+        );
+        assert!((even - 2.5 * MAD_TO_STD).abs() < 1e-12);
+    }
+
+    #[test]
+    fn link_joins_and_filters() {
+        let (nz, ny, nx) = (3, 4, 5);
+        let mut mask = vec![0u8; nz * ny * nx];
+        let cube = vec![1.0f32; nz * ny * nx];
+        // Two voxels diagonal in (z, y, x): one source at radius 1.
+        mask[0] = 1;
+        mask[(ny + 1) * nx + 1] = 1;
+        // A voxel two pixels away in x from the first: a second source.
+        mask[3] = 1;
+        let (lab, n) = link(&cube, &mask, nz, ny, nx, (1, 1, 1), 1, 1, false).unwrap();
+        assert_eq!(n, 2);
+        assert_eq!(lab[0], lab[(ny + 1) * nx + 1]);
+        assert_ne!(lab[0], lab[3]);
+        let (_, n) = link(&cube, &mask, nz, ny, nx, (1, 1, 1), 2, 2, false).unwrap();
+        assert_eq!(n, 1);
+        let neg = vec![-1.0f32; nz * ny * nx];
+        let (_, n) = link(&neg, &mask, nz, ny, nx, (1, 1, 1), 1, 1, false).unwrap();
+        assert_eq!(n, 0);
+        let (_, n) = link(&neg, &mask, nz, ny, nx, (1, 1, 1), 1, 1, true).unwrap();
+        assert_eq!(n, 2);
+    }
+}

@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line mask CUBE` (issue #212, spectral-line step L9): a 3-D clean mask by smooth+clip, a clean-room Rust
+  implementation of the algorithm of Serra et al. (2012) as SoFiA-2 documents `scfind` and `linker` (owner decision
+  D2): Gaussian kernels of 0, 3 and 6 pixels FWHM (as boxcar passes), boxcars of 0, 3, 7 and 15 channels, 4σ by the
+  MAD of the negative voxels, masked voxels replaced by ±2σ before smoothing, then sources linked at radius 1 and kept
+  from 5 pixels and 5 channels with positive flux. The mask has the cube's header, for `line image --mask`.
+  `rang-core line sofia CUBE --outdir DIR` runs an installed SoFiA-2 (GPL-3.0+, never imported) with a parameter file
+  for the catalogue. Equal to a NumPy reference of the same algorithm in CI; parity with SoFiA-2 2.7.1 on the L-1
+  cube is a local run (`research/l1-line-gate.md`).
 - `flag.line_safe` (issue #196, spectral-line steps L1 and L2; off by default, every stage hash unchanged at the
   default; unmeasured at full size): `protect` takes CASA-style channel ranges (`1419.8~1421.3MHz`, `100~200`) where
   the strategy may not change a flag; after it, a row and correlation with more than `growfreq` per cent (default 50,
