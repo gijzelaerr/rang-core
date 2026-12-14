@@ -71,3 +71,24 @@ stays within 20 MiB of a limit 130 MiB over its base (1-3 trims), where
 glibc's defaults peak 20 MiB lower. **To re-measure on nash**: dev-cal at the
 default limit and at `memory_limit_gb: 3`, tree peak RSS and calibrate wall
 against main, as in the table above.
+
+## Re-measure of the budget (2026-12-14, nash, dd225d4e against main 42439a86)
+
+Run root `nash:~/rang-data/outputs/20261214-malloc-523b`, driver [drive2.sh](drive2.sh), log
+[drive2.log](drive2.log); same `nash.sh` and `treerss.py` as above (main's wheel, the branch's
+Python overlaid), dev-cal calibrate at 8 threads, each run its own shared heavy-lock hold (10 slots),
+arms interleaved. Shared host: the L-1 rerun and #434 jobs ran beside part of it.
+
+| Limit | Arm | Calibrate wall (s) | CPU (s) | Tree peak RSS (GB) | Hashes vs main-1 |
+| --- | --- | --- | --- | --- | --- |
+| default (8 GiB) | main | 371.5, 360.5, 358.4 | 1609, 1573, 1572 | 5.18, 5.07, 5.26 | – , 0, 0 differences |
+| default (8 GiB) | branch | 314.4, 313.1, 315.9 | 1444, 1432, 1428 | 7.12, 7.19, 7.06 | 0, 0, 0 |
+| 3 GiB | main | 406.3, 404.7 | 2102, 2094 | 2.22, 2.21 | – , 0 |
+| 3 GiB | branch | 353.9, 343.9 | 1902, 1907 | 2.78, 2.70 | 0, 0 |
+
+Medians: default limit 360.5 → 314.4 s (−12.8 %), CPU −9.2 %; 3 GiB 405.5 → 348.9 s (−14.0 %),
+CPU −9.1 %. Byte-identical in every run. Memory: the tree stays under the limit in both settings
+(at 3 GiB: 2.70-2.78 GB, the watchdog's 0.9 target; at the default: 7.06-7.19 GB against 8 GiB),
+but above main's peak (+1.9 GB at the default, +0.5 GB at 3 GiB): freed pages are kept up to the
+target, by design. Both conditions of the hand-back hold (speed-up kept, limit respected), so the
+branch merges. Timing on a shared host, labelled as such.
