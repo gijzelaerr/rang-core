@@ -213,7 +213,7 @@ pub fn cal_delay_offset_errors_sandwich(
         freq_bin: exact(&freq_bin, "freq_bin", nchan)?,
     };
     let freq = exact(&chan_freq, "chan_freq", nchan)?;
-    let pairs = |a: &[f64]| -> Vec<[f64; 2]> { a.chunks_exact(2).map(|x| [x[0], x[1]]).collect() };
+    let pairs = |a: &[f64]| -> Vec<[f64; 2]> { a.as_chunks::<2>().0.to_vec() };
     let delays = pairs(exact(&delays, "delays", 2 * nparam)?);
     let offsets = pairs(exact(&offsets, "offsets", 2 * nparam)?);
     let flags = exact(&flags, "flags", nparam)?;
