@@ -337,6 +337,64 @@ def scope_warnings(info):
     return out
 
 
+def image_warnings(config, info, stages):
+    """[message] for an image whose pixels undersample the synthesised beam
+    (pixel scale coarser than a third of lambda/B at the top frequency, B the
+    longest baseline between the antennas in use) or whose field of view is
+    wider than twice the primary beam FWHM (1.13 lambda/D at the bottom
+    frequency) (issue #328). Warnings, not refusals; both use the antenna
+    positions, so the beam is the finest any projection gives."""
+    if not ({"image", "selfcal"} & set(stages)):
+        return []
+    img = config["image"]
+    if img["scale"] is None or img["size"] is None:
+        return []
+    try:
+        scale = core_config.parse_angle(img["scale"])
+    except ValueError:
+        return []
+    if info.get("antenna_position") is None or info.get("chan_freq") is None:
+        return []
+    pos = np.asarray(info["antenna_position"], np.float64)
+    rows = info.get("rows") or {}
+    used = np.arange(len(pos))
+    if "ANTENNA1" in rows:
+        used = np.unique(np.concatenate([rows["ANTENNA1"], rows["ANTENNA2"]]))
+    pos = pos[used]
+    freq = np.asarray(info["chan_freq"], np.float64)
+    if len(pos) < 2 or not len(freq) or freq.min() <= 0:
+        return []
+    out = []
+    diff = pos[:, None, :] - pos[None, :, :]
+    longest = float(np.sqrt((diff**2).sum(axis=-1)).max())
+    asec = np.degrees(1.0) * 3600.0
+    if longest > 0:
+        beam = 299_792_458.0 / freq.max() / longest
+        if scale > beam / 3:
+            out.append(
+                f"image.scale {img['scale']} is coarser than a third of the "
+                f"synthesised beam ({beam * asec:.3g} asec at {freq.max() / 1e6:.0f} MHz "
+                f"on the {longest / 1000:.3g} km longest baseline): the image "
+                f"undersamples the beam; use {beam * asec / 4:.2g}asec or finer"
+            )
+    try:
+        with core_ms.open_table(Path(info["ms"]) / "ANTENNA") as t:
+            dish = float(np.median(np.asarray(t.getcol("DISH_DIAMETER"))[used]))
+    except (OSError, KeyError, IndexError, ValueError):
+        dish = 0.0
+    if dish > 0:
+        fwhm = 1.13 * 299_792_458.0 / freq.min() / dish
+        size = img["size"]
+        width = max(size) * scale if isinstance(size, list) else size * scale
+        if width > 2 * fwhm:
+            out.append(
+                f"image.size x image.scale is {np.degrees(width):.3g} deg, more than "
+                f"twice the primary beam FWHM ({np.degrees(fwhm):.3g} deg at "
+                f"{freq.min() / 1e6:.0f} MHz for {dish:g} m dishes)"
+            )
+    return out
+
+
 # MeerKAT L band, the only band rang is validated on (research/uhf-scope.md,
 # decision D6; research/meerkat-scope.md). Channel centres outside it (UHF
 # 544-1088 MHz, S band) are warned about, not refused; the band is named
@@ -1297,6 +1355,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
             else:
                 info = inspect_ms(ms)
                 warnings = list(scope_warnings(info))
+                warnings += image_warnings(config, info, stages)
                 preflight(config, info, stages)
         except Refused as exc:
             problems.append(str(exc))
@@ -4488,6 +4547,7 @@ def execute(
         state["telescope"] = info["telescope"]
         for text in [
             *([] if store else scope_warnings(info)),
+            *([] if store else image_warnings(config, info, stages)),
             *booking_warnings(config),
         ]:
             log(f"rang-core: warning: {text}")

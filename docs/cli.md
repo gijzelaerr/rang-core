@@ -454,7 +454,7 @@ image:
   column: auto  # auto: CORRECTED_DATA once this run's apply has finished, else DATA
   name: image  # the file prefix in <run>/image/<field>/
   size: null  # required: width and height in pixels, even
-  scale: null  # required: pixel size, such as 2asec
+  scale: null  # required: pixel size with a unit (mas, asec, amin, deg), such as 2asec
   weight: briggs  # natural, uniform or briggs
   robust: 0.0  # Briggs robustness
   niter: 1000000  # maximum number of components

@@ -35,7 +35,7 @@ flag:
   strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # relative to config.yaml
 image:
   size: [4096, 4096]          # required, even
-  scale: 1.5asec              # required
+  scale: 1.5asec              # required, with a unit (a third of the beam or finer)
 ```
 
 The default `run.stages` is the whole chain, `[flag, calibrate, apply, image,

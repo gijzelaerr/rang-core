@@ -110,6 +110,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `image.scale` and `image.taper_gaussian` are read as gemclean reads them (issue #328): `3furlongs` is refused by
+  `config check`, and a bare scale (`1.5` or `"1.5"`) is refused with "must have a unit, such as 1.5asec" since
+  gemclean would read it as degrees; a taper's plain number stays arcseconds. With an MS, `config check` and `run`
+  warn when the pixel scale is coarser than a third of the synthesised beam (lambda/B, longest baseline, top
+  frequency) or the image is wider than twice the primary beam FWHM. Valid configurations are unchanged.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
