@@ -56,7 +56,10 @@ snapshot dirty image and its robust rms. It reads the MS only.
 **Spectral line** ({gh}`research/spectral-line-scope.md`,
 {gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
 MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
-subtraction; `--add` puts the model back).
+subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
+--exclude SEL` subtracts a polynomial continuum fitted per row and
+correlation over the line-free channels, before the regrid as CARACal runs
+it.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -744,6 +747,7 @@ usage: rang-core line VERB ...
 
 spectral-line steps:
   subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
+  uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
 ```
 
 ```text
@@ -762,6 +766,29 @@ options:
   --add            add the model back (undo a recorded subtraction)
   --column COLUMN  the data column (CORRECTED_DATA)
   --model MODEL    the model column (MODEL_DATA)
+```
+
+```text
+$ rang-core line uvcontsub -h
+usage: rang-core line uvcontsub [-h] [--fitspw FITSPW] [--exclude EXCLUDE]
+                                [--fitorder FITORDER] [--column COLUMN]
+                                ms
+
+subtract a polynomial continuum per row and correlation fitted over line-free
+channels (L7, CASA uvcontsub)
+
+positional arguments:
+  ms                   the Measurement Set, written in place
+
+options:
+  -h, --help           show this help message and exit
+  --fitspw FITSPW      the line-free channels to fit, CASA style:
+                       '0:100~400;600~900', '1400~1410MHz' (default: every
+                       channel, as CARACal)
+  --exclude EXCLUDE    channels to leave out of the fit (the line), same
+                       syntax
+  --fitorder FITORDER  polynomial order (1)
+  --column COLUMN      the data column (CORRECTED_DATA)
 ```
 
 ## `mcp`

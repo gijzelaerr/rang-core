@@ -29,10 +29,12 @@ from pathlib import Path
 
 import numpy as np
 
+from . import core_ms, line_fit
 from . import core_writeback as wb
 from .formats import flagversions
 
 KEYWORD = "RANG_MODEL_SUBTRACTED"
+CONTSUB_KEYWORD = "RANG_UV_CONTSUB"
 
 
 class LineError(Exception):
@@ -217,6 +219,154 @@ def subtract_model(
     return {"direction": direction, "rows": int(nrows), "resumed_from": start_row}
 
 
+def spectral_window(ms):
+    """(spw id, CHAN_FREQ in Hz, MEAS_FREQ_REF) of the one spectral window
+    the rows of `ms` use; `LineError` when they use more than one."""
+    with core_ms.open_table(ms) as t:
+        ddids = set()
+        for start, n in flagversions.spans(t.nrows, 1 << 20):
+            ddids.update(np.unique(t.getcol("DATA_DESC_ID", start, n)).tolist())
+    with core_ms.open_table(Path(ms) / "DATA_DESCRIPTION") as dd:
+        spw_of = dd.getcol("SPECTRAL_WINDOW_ID")
+    spws = sorted({int(spw_of[d]) for d in ddids})
+    if len(spws) != 1:
+        raise LineError(
+            f"{ms} has rows in spectral windows {spws}; the line steps take one. "
+            "Split one out first (CASA split or mstransform spw=...)"
+        )
+    with core_ms.open_table(Path(ms) / "SPECTRAL_WINDOW") as sw:
+        freq = np.asarray(sw.getcol("CHAN_FREQ", spws[0], 1)[0], float)
+        ref = int(sw.getcol("MEAS_FREQ_REF", spws[0], 1)[0])
+    return spws[0], freq, ref
+
+
+def uv_contsub(
+    ms,
+    fitspw=None,
+    exclude=None,
+    order=1,
+    column="CORRECTED_DATA",
+    chunk_rows=None,
+    log=None,
+    on_chunk=None,
+):
+    """Step L7 (#206): subtract from `column`, per row (integration and
+    baseline) and correlation, a polynomial continuum of `order` fitted by
+    weighted least squares to the real and imaginary parts over the
+    unflagged line-free channels: `fitspw` selects them, `exclude` takes
+    channels out (both CASA-style selections, `rang.line_fit
+    .channel_selection`; neither: every channel, CARACal's default).
+    Weights are WEIGHT_SPECTRUM when the MS has it, else WEIGHT. A row and
+    correlation with fewer than `order + 1` usable channels is flagged on
+    every channel and left as it was. Written in place, guarded as `line
+    subtract` is (keyword `RANG_UV_CONTSUB`): a second fit is refused and an
+    interrupted one resumes. Run it on the topocentric channels before the
+    regrid (`line regrid`), as CARACal's mstransform does."""
+
+    def say(text):
+        if log is not None:
+            log(f"line uvcontsub: {text}")
+
+    if column == "DATA":
+        raise LineError("line uvcontsub never writes DATA; use CORRECTED_DATA")
+    if int(order) < 0:
+        raise LineError(f"fit order {order}: give 0 or more")
+    order = int(order)
+    _, freq, _ = spectral_window(ms)
+    try:
+        fit = line_fit.channel_selection(fitspw, freq)
+        if exclude:
+            fit &= ~line_fit.channel_selection(exclude, freq)
+    except ValueError as exc:
+        raise LineError(str(exc)) from None
+    if int(fit.sum()) < order + 1:
+        raise LineError(
+            f"{int(fit.sum())} line-free channels selected; a fit of order {order} "
+            f"needs at least {order + 1}"
+        )
+    record = {
+        "order": order,
+        "fitspw": str(fitspw or ""),
+        "exclude": str(exclude or ""),
+    }
+    # A uvcontsub that stopped left FLAG part-written: this step's own
+    # resume puts the stopped chunk back, so write-back may continue.
+    prior = wb.read_journal(ms) or {}
+    again = "continue" if prior.get("stage") == "line-uvcontsub" else "refuse"
+    with wb.WriteBack(
+        ms, stage="line-uvcontsub", chunk_rows=chunk_rows, on_interrupted=again
+    ) as w:
+        if column == "CORRECTED_DATA":
+            w.ensure_column(column)
+        elif column not in w.colnames():
+            raise LineError(f"{ms} has no {column} column")
+        state = _state(w, column, CONTSUB_KEYWORD)
+        start_row, resuming = 0, False
+        if state is not None and state.get("state") == "subtracted":
+            raise LineError(
+                f"{column} already has a uv continuum fit subtracted (keyword "
+                f"{CONTSUB_KEYWORD}: order {state.get('order')}, fitspw "
+                f"{state.get('fitspw')!r}); a second fit is refused. Regenerate "
+                f"{column} (rang-core apply) to fit again"
+            )
+        if state is not None:
+            same = {k: state.get(k) for k in record} == record
+            if not same:
+                raise LineError(
+                    f"an interrupted fit with other settings ({state}) stopped at "
+                    f"row {state.get('rows_done')}; resume it with those settings "
+                    f"or regenerate {column}"
+                )
+            start_row, resuming = int(state.get("rows_done", 0)), True
+            say(f"resuming at row {start_row}")
+        spectrum = "WEIGHT_SPECTRUM" in w.colnames()
+
+        def step(lo, m):
+            data = w.read(column, lo, m)
+            flag = w.read("FLAG", lo, m)
+            flag_row = w.read("FLAG_ROW", lo, m)
+            weight = w.read("WEIGHT_SPECTRUM" if spectrum else "WEIGHT", lo, m)
+            usable = flag | np.asarray(flag_row, bool)[:, None, None]
+            residual, new_flag = line_fit.subtract_continuum(
+                data, weight, usable, fit, freq, order
+            )
+            new_flag = (new_flag & ~usable) | flag
+            values = {column: residual, "FLAG": new_flag}
+            originals = {column: data, "FLAG": flag}
+            new_row = np.asarray(flag_row, bool) | wb.flag_row_all(new_flag)
+            if not np.array_equal(new_row, flag_row):
+                values["FLAG_ROW"] = new_row
+                originals["FLAG_ROW"] = flag_row
+            return values, originals
+
+        _rewrite(
+            w,
+            ms,
+            column,
+            CONTSUB_KEYWORD,
+            {**record, "state": "fitting"},
+            start_row,
+            resuming,
+            step,
+            say,
+            on_chunk,
+        )
+        nrows = w.nrows
+        _put_state(
+            w,
+            column,
+            CONTSUB_KEYWORD,
+            {**record, "state": "subtracted", "rows_done": int(nrows)},
+        )
+    say(f"order {order} continuum over {int(fit.sum())} channels subtracted from "
+        f"{column} on {nrows} rows")  # fmt: skip
+    return {
+        "rows": int(nrows),
+        "fit_channels": int(fit.sum()),
+        "resumed_from": start_row,
+    }
+
+
 def subtraction_state(ms, column="CORRECTED_DATA", keyword=KEYWORD):
     """The recorded state (`keyword`, default `RANG_MODEL_SUBTRACTED`) of
     `column`, or None."""
@@ -249,6 +399,25 @@ def _configure_subtract(p):
     )
 
 
+def _configure_uvcontsub(p):
+    p.add_argument("ms", help="the Measurement Set, written in place")
+    p.add_argument(
+        "--fitspw",
+        default="",
+        help="the line-free channels to fit, CASA style: '0:100~400;600~900', "
+        "'1400~1410MHz' (default: every channel, as CARACal)",
+    )
+    p.add_argument(
+        "--exclude",
+        default="",
+        help="channels to leave out of the fit (the line), same syntax",
+    )
+    p.add_argument("--fitorder", type=int, default=1, help="polynomial order (1)")
+    p.add_argument(
+        "--column", default="CORRECTED_DATA", help="the data column (CORRECTED_DATA)"
+    )
+
+
 VERBS = {
     "subtract": (
         (
@@ -256,6 +425,14 @@ VERBS = {
             "subtraction (L5, CARACal subtractmodelcol)"
         ),
         _configure_subtract,
+    ),
+    "uvcontsub": (
+        (
+            "MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial "
+            "continuum per row and correlation fitted over line-free channels (L7, "
+            "CASA uvcontsub)"
+        ),
+        _configure_uvcontsub,
     ),
 }
 
@@ -288,6 +465,15 @@ def main(argv):
         if verb == "subtract":
             return subtract_model(
                 args.ms, column=args.column, model=args.model, add=args.add, log=log
+            )
+        if verb == "uvcontsub":
+            return uv_contsub(
+                args.ms,
+                fitspw=args.fitspw,
+                exclude=args.exclude,
+                order=args.fitorder,
+                column=args.column,
+                log=log,
             )
     except LineError as exc:
         print(f"rang-core line {verb}: refused\n{exc}", file=sys.stderr)

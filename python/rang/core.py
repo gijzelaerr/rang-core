@@ -547,6 +547,7 @@ ENVIRONMENT = (
 NOT_ENVIRONMENT = {
     "RANG_E3": "a Measurement Set keyword written by a Rust test",
     "RANG_MODEL_SUBTRACTED": "a column keyword of `rang-core line subtract`",
+    "RANG_UV_CONTSUB": "a column keyword of `rang-core line uvcontsub`",
 }
 
 
