@@ -82,6 +82,42 @@ def test_the_reference_records_provenance_for_each_platform():
         # issue #459: the Sd case ran the solver_flags pass at its default
         flags = entry["hashes"][gate.SD_CASE]["summary:solver_flags"]
         assert flags != gate.text_digest("absent"), key
+        # issue #515: the lightcurve case wrote every output it hashes
+        lightcurve = entry["hashes"][gate.LC_CASE]
+        absent = gate.text_digest("absent")
+        assert len(lightcurve) == 11 and absent not in lightcurve.values(), key
+
+
+def test_lightcurve_items_leave_out_wall_times_and_the_scratch_path(tmp_path):
+    """Issue #515: `lightcurve.json` is hashed without `seconds` and `ms`,
+    the CSVs as text, and a file that is not there shows as `absent`."""
+
+    def write(root, seconds, flux):
+        out = root / "lightcurve"
+        out.mkdir(parents=True)
+        record = {"ms": str(root / "a.ms"), "seconds": {"total": seconds}}
+        record["flux_jy"] = [[flux]]
+        (out / "lightcurve.json").write_text(json.dumps(record), encoding="utf-8")
+        (out / "lightcurve.csv").write_bytes(f"flux_jy\n{flux!r}\n".encode())
+        return out
+
+    def hashed(out):
+        return {n: gate.digest(v) for n, v in gate.lightcurve_items(out)}
+
+    one = hashed(write(tmp_path / "one", 1.0, 0.5))
+    assert one == hashed(write(tmp_path / "two", 2.0, 0.5))
+    assert set(one) == {
+        "csv:lightcurve/lightcurve.csv",
+        "csv:lightcurve/dynspec.csv",
+        "json:lightcurve/lightcurve.json",
+    }
+    assert one["csv:lightcurve/dynspec.csv"] == gate.text_digest("absent")
+    other = hashed(write(tmp_path / "three", 1.0, float(np.nextafter(0.5, 1.0))))
+    changed = {n for n in one if one[n] != other[n]}
+    assert changed == {
+        "csv:lightcurve/lightcurve.csv",
+        "json:lightcurve/lightcurve.json",
+    }
 
 
 def test_the_checks_run_the_gate():

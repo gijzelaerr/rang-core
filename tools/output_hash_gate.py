@@ -15,8 +15,13 @@ round (Sp) added: generate, flag, calibrate, apply, image, selfcal. A second
 case, `selfcal-sd` (issue #459), runs one Sd round with the selfcal defaults,
 so `selfcal.solver_flags.mode: auto` runs QuartiCal's mad_flags pass (#436),
 on the MS and run directory as image left them (restored to the same path, as
-a run directory refuses another MS). After each stage it hashes canonical
-content, not file bytes:
+a run directory refuses another MS). A third case, `lightcurve` (issue #515),
+runs `rang-core lightcurve` on the MS as image left it (CORRECTED_DATA minus
+MODEL_DATA of the target; the command only reads the MS): `LIGHTCURVE_ARGS`,
+four positions (one outside the snapshots), four intervals of 14
+integrations, a dynamic spectrum in four channel groups and the four dirty
+snapshots as FITS. After each stage it hashes canonical content, not file
+bytes:
 
 - the Measurement Set columns the stage writes (`MS_COLUMNS`);
 - every column of every CASA table in the stage's run directory (the
@@ -28,7 +33,10 @@ The stage's JSON reports, logs, `state.json` and receipts are not hashed:
 they hold wall times, hosts and paths (tools/dev_bench.py hashes them
 stabilised on the dev fixtures). The exception is the Sd case's
 `summary.json` `solver_flags` record (the pass as run and the configured
-mode), so the case fails when the pass does not run. Arrays are hashed as little-endian bytes
+mode), so the case fails when the pass does not run. Of the lightcurve case
+the gate hashes `lightcurve.csv` and `dynspec.csv` as text, the snapshot FITS
+as every FITS file, and `lightcurve.json` without its `seconds` block (wall
+times) and its `ms` (the scratch path), as sorted JSON. Arrays are hashed as little-endian bytes
 with their dtype and shape, so a byte-identical change keeps every hash.
 
 Thread pools are pinned (`THREADS`, through `RAYON_NUM_THREADS` and the
@@ -76,7 +84,9 @@ MS_NAME = "a1-small.ms"
 STAGES = ("generate", "flag", "calibrate", "apply", "image", "selfcal")
 # Issue #459: one Sd round on image's outputs, solver_flags at its default.
 SD_CASE = "selfcal-sd"
-CASES = STAGES + (SD_CASE,)
+# Issue #515: `rang-core lightcurve` on image's outputs.
+LC_CASE = "lightcurve"
+CASES = STAGES + (SD_CASE, LC_CASE)
 THREADS = 4
 GENERATE_WORKERS = 2
 # The Measurement Set columns each stage writes (those present are hashed).
@@ -125,6 +135,36 @@ SELFCAL_SD = {
     "rounds": 1,
     "terms": [{"type": "Sd"}],
 }
+
+
+# The lightcurve case's arguments after the MS (`--out` is added): residual
+# light curves of the target at its phase centre, two positions inside the
+# 256 x 256 snapshots and one outside them (no pixel), 4 intervals of 14 of
+# the 56 integrations, 4 groups of 16 channels, snapshots as FITS. At 3
+# arcsec some samples lie beyond the grid's edge, so `outside_grid` counts.
+LIGHTCURVE_ARGS = (
+    "--field",
+    "SIM-TARGET",
+    "--position",
+    "centre=300.0,-36.0",
+    "--position",
+    "east=300.05,-36.0",
+    "--position",
+    "south=300.0,-36.04",
+    "--position",
+    "far=300.0,-35.6",
+    "--interval-steps",
+    "14",
+    "--size",
+    "256",
+    "--scale",
+    "3asec",
+    "--channels-out",
+    "4",
+    "--fits",
+)
+# `lightcurve.json` keys left out of the hash: wall times, the scratch path.
+LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms")
 
 
 def platform_key() -> str:
@@ -241,6 +281,9 @@ def run_dir_items(stage_dir: Path):
 def stage_items(stage: str, ms: Path, run_dir: Path):
     """(name, array-or-text) of everything the gate hashes after `stage`
     (a stage, or the Sd case, whose outputs are selfcal's)."""
+    if stage == LC_CASE:  # reads the MS only; its outputs are beside it
+        yield from lightcurve_items(ms.with_name(LC_CASE))
+        return
     yield from ms_arrays(ms, stage)
     if stage == SD_CASE:
         yield from run_dir_items(run_dir / "selfcal")
@@ -255,6 +298,28 @@ def solver_flags_record(stage_dir: Path) -> str:
     summary = json.loads((stage_dir / "summary.json").read_text(encoding="utf-8"))
     record = summary.get("solver_flags")
     return "absent" if record is None else json.dumps(record, sort_keys=True)
+
+
+def lightcurve_items(out: Path):
+    """(name, array-or-text) of `rang-core lightcurve`'s directory `out`
+    (issue #515): the two CSVs as text, `lightcurve.json` without
+    `LIGHTCURVE_JSON_VOLATILE` as sorted JSON, the snapshot FITS. A file that
+    is not there is `absent`, so it shows as a difference."""
+    for name in ("lightcurve.csv", "dynspec.csv"):
+        path = out / name
+        yield (
+            f"csv:{out.name}/{name}",
+            path.read_bytes().decode("utf-8") if path.is_file() else "absent",
+        )
+    path = out / "lightcurve.json"
+    if path.is_file():
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for key in LIGHTCURVE_JSON_VOLATILE:
+            record.pop(key, None)
+        yield f"json:{out.name}/{path.name}", json.dumps(record, sort_keys=True)
+    else:
+        yield f"json:{out.name}/{path.name}", "absent"
+    yield from run_dir_items(out)
 
 
 def digest(value) -> str:
@@ -326,6 +391,16 @@ def run_stage(stage: str, config: Path, ms: Path, threads: int, log=None) -> Non
     _call(cmd, log or ms.parent / f"{stage}.log", stage_env(threads))
 
 
+def run_lightcurve(ms: Path, threads: int, log=None) -> Path:
+    """`rang-core lightcurve` with `LIGHTCURVE_ARGS` on `ms`, into the new
+    directory `lightcurve` beside it; no receipt (it holds times and paths)."""
+    out = ms.with_name(LC_CASE)
+    cmd = [sys.executable, "-m", "rang.core_cli", "--no-receipt", "lightcurve"]
+    cmd += [str(ms), *LIGHTCURVE_ARGS, "--out", str(out)]
+    _call(cmd, log or ms.parent / f"{LC_CASE}.log", stage_env(threads))
+    return out
+
+
 def _call(cmd, log: Path, env) -> None:
     with open(log, "w", encoding="utf-8") as out:
         rc = subprocess.call(
@@ -354,13 +429,19 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
     )
     config = write_config(work, threads, processes)
     snap = work / "after-image"
+    lightcurve_seconds = 0.0
     for stage in STAGES[1:]:
         started = time.perf_counter()
         run_stage(stage, config, ms, threads)
         seconds = time.perf_counter() - started
-        if stage == "image":  # the Sd case starts from here
+        if stage == "image":  # the Sd and lightcurve cases start from here
             shutil.copytree(ms, snap / ms.name)
             shutil.copytree(run_dir, snap / run_dir.name)
+            # Issue #515: the light curves of image's outputs, run here (the
+            # command only reads the MS) and reported last, as CASES has it.
+            started = time.perf_counter()
+            run_lightcurve(ms, threads)
+            lightcurve_seconds = time.perf_counter() - started
         yield stage, seconds, stage_items(stage, ms, run_dir)
     # Issue #459: one Sd round on image's outputs at the same path (its
     # seconds include the restore, not the copy after image).
@@ -374,6 +455,7 @@ def run_chain(work: Path, threads: int = THREADS, processes: int = 1, ms=None):
     run_stage("selfcal", sd_config, ms, threads, log=work / f"{SD_CASE}.log")
     seconds = time.perf_counter() - started
     yield SD_CASE, seconds, stage_items(SD_CASE, ms, run_dir)
+    yield LC_CASE, lightcurve_seconds, stage_items(LC_CASE, ms, run_dir)
 
 
 def hashes(work: Path, threads: int = THREADS, processes: int = 1):
@@ -424,6 +506,7 @@ def provenance(seconds: dict) -> dict:
         "generate_workers": GENERATE_WORKERS,
         "selfcal": SELFCAL,
         "selfcal_sd": SELFCAL_SD,
+        "lightcurve": list(LIGHTCURVE_ARGS),
         "seconds": seconds,
         "command": "python tools/output_hash_gate.py --update",
     }
@@ -484,6 +567,9 @@ def add_cases(reference: dict, key: str, got: dict, seconds: dict, total) -> int
     added = provenance({s: seconds[s] for s in new})
     for name in ("threads", "simd", "generate_workers", "selfcal"):
         added.pop(name)
+    for case, name in ((SD_CASE, "selfcal_sd"), (LC_CASE, "lightcurve")):
+        if case not in new:  # each added case keeps its own settings only
+            added.pop(name)
     added["command"] = "python tools/output_hash_gate.py --add"
     added["total_seconds"] = total
     for stage in new:
