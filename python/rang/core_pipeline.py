@@ -92,6 +92,7 @@ from . import (
     core_chunks,
     core_config,
     core_flag,
+    core_malloc,
     core_model,
     core_ms,
     core_tasks,
@@ -4598,7 +4599,9 @@ def execute(
             flag_writes = core_writeback.flag_writes()
             try:
                 _learned_hook(ctx, stage)
-                summary = functions[stage](ctx)
+                # Issue #523: glibc keeps large blocks on the heap (calibrate).
+                with core_malloc.stage(stage):
+                    summary = functions[stage](ctx)
             except Exception as exc:
                 attempt.update(
                     status="failed",

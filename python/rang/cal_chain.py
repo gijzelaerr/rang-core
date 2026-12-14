@@ -55,6 +55,7 @@ from . import (
     cal_pol,
     cal_select,
     core_flag,
+    core_malloc,
     core_ms,
     core_profile,
     core_writeback,
@@ -1228,7 +1229,7 @@ class _Block:
         self._queue = ctx.Queue()
         self._proc = ctx.Process(
             target=_block_main,
-            args=(str(ms), terms, given, args, self._queue),
+            args=(str(ms), terms, given, args, self._queue, core_malloc.applied()),
             name="rang-calibrate-block",
         )
         with _bare_main():  # issue #455: the caller's script is not run again
@@ -1277,11 +1278,14 @@ class _Block:
         return None
 
 
-def _block_main(ms, terms, given, args, queue):
+def _block_main(ms, terms, given, args, queue, malloc=False):
     """The child process of `_Block`: `run` on `terms` with the earlier
     tables `given`; puts `("log", text)` lines, then `("done", result, FLAG
-    writes)` (the block's own tables) or `("error", exception)`."""
+    writes)` (the block's own tables) or `("error", exception)`. With
+    `malloc`, glibc's malloc settings of the parent first (issue #523)."""
     try:
+        if malloc:
+            core_malloc.tune()
         before = core_writeback.flag_writes()
         out = run(
             ms, terms, log=lambda text: queue.put(("log", text)), _given=given, **args

@@ -102,6 +102,17 @@ ENVIRONMENT = (
         "python/rang/cal_chain.py",
     ),
     _v(
+        "RANG_MALLOC",
+        "1 (on; Linux with glibc only)",
+        "speed",
+        "`0` keeps glibc's malloc defaults in the calibrate stage instead of "
+        "serving large blocks from the heap and never trimming it (no mmap, "
+        "no trim: fewer page faults, a higher resident peak; issue #523); "
+        "results are equal either way",
+        "results/malloc-523/README",
+        "python/rang/core_malloc.py",
+    ),
+    _v(
         "RANG_SOLVE_OPTIONS",
         "unset (the archived solver)",
         "result",
