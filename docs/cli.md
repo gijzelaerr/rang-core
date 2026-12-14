@@ -117,8 +117,9 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
   run             CONFIG MS: the stages of run.stages in order, resuming
 
 other commands:
-  config          defaults | check CONFIG [MS]: the configuration schema
+  config          defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema
   example         ms-to-image DIR: write a worked example (data and configuration)
+  ingest          SOURCE OUT.ms: a MeerKAT MVF archive into an MS, as mvftoms.py (needs [meerkat])
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
@@ -325,15 +326,17 @@ options:
 
 ```text
 $ rang-core config -h
-usage: rang-core config [-h] {defaults,check} ...
+usage: rang-core config [-h] {defaults,from-caracal,check} ...
 
 positional arguments:
-  {defaults,check}
-    defaults        print every key with its default and comment
-    check           validate a configuration
+  {defaults,from-caracal,check}
+    defaults            print every key with its default and comment
+    from-caracal        a configuration from a CARACal one (rang-core config
+                        from-caracal -h)
+    check               validate a configuration
 
 options:
-  -h, --help        show this help message and exit
+  -h, --help            show this help message and exit
 ```
 
 The configuration, every key at its default:
@@ -616,7 +619,7 @@ line:
     fit_tol: 0.0  # per cent of masked channels allowed
   qa: true  # per-channel noise and flags as JSON (L13)
 run:
-  stages: ["flag", "calibrate", "apply", "image", "selfcal"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (line only when listed)
+  stages: ["flag", "calibrate", "apply", "image"]  # stages of rang-core run, executed in the order flag, calibrate, apply, image, selfcal, line (default without selfcal: add it to self-calibrate; line only when listed)
 # A calibration term (calibrate.*.terms, selfcal.terms):
 #   type: null  # the term
 #   name: null  # the table name (default: the type)
