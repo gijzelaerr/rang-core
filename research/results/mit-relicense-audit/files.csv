@@ -184,6 +184,7 @@ python/rang/core_imaging.py,821,a,-,-,-,0,-,-
 python/rang/core_influence.py,265,a,-,-,-,0,-,-
 python/rang/core_injection_model.py,165,a,-,-,-,0,-,-
 python/rang/core_injections.py,302,a,-,-,-,0,-,-
+python/rang/core_malloc.py,119,a,-,-,-,0,-,-
 python/rang/core_model.py,222,c-src,WSClean,GPL-3.0,WSClean 3.6 msprovider.cpp row and cell rules,15,model row and cell rules,-
 python/rang/core_ms.py,135,a,-,-,-,0,-,-
 python/rang/core_ms_write.py,892,a,-,-,-,0,-,-
