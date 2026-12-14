@@ -247,7 +247,7 @@ impl<T: Real + Send + Sync> GramOperator<T> {
         let fw = if opts.flip_w { -1.0 } else { 1.0 };
         let mut folded = uvw.to_vec();
         let mut abs_w = vec![0.0; nrow];
-        for (row, c) in folded.chunks_exact_mut(3).enumerate() {
+        for (row, c) in folded.as_chunks_mut::<3>().0.iter_mut().enumerate() {
             let w = fw * c[2];
             if w < 0.0 {
                 c[0] = -c[0];

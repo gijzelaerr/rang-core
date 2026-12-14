@@ -513,21 +513,17 @@ const LANES: usize = 8;
 fn lanes_add(acc: &mut [f64], row: &[f32]) {
     let n = acc.len().min(row.len());
     let (acc, row) = (&mut acc[..n], &row[..n]);
-    let mut a_blocks = acc.chunks_exact_mut(LANES);
-    let mut r_blocks = row.chunks_exact(LANES);
-    for (a, r) in (&mut a_blocks).zip(&mut r_blocks) {
-        let mut av: [f64; LANES] = a.try_into().expect("block");
-        let rv: [f32; LANES] = r.try_into().expect("block");
+    let (a_blocks, a_rest) = acc.as_chunks_mut::<LANES>();
+    let (r_blocks, r_rest) = row.as_chunks::<LANES>();
+    for (a, r) in a_blocks.iter_mut().zip(r_blocks) {
+        let mut av: [f64; LANES] = *a;
+        let rv: [f32; LANES] = *r;
         for k in 0..LANES {
             av[k] += rv[k] as f64;
         }
         a.copy_from_slice(&av);
     }
-    for (a, &v) in a_blocks
-        .into_remainder()
-        .iter_mut()
-        .zip(r_blocks.remainder())
-    {
+    for (a, &v) in a_rest.iter_mut().zip(r_rest) {
         *a += v as f64;
     }
 }
@@ -538,13 +534,13 @@ fn lanes_add(acc: &mut [f64], row: &[f32]) {
 fn lanes_slide(acc: &mut [f64], current: &mut [f32], incoming: &[f32]) {
     let n = acc.len().min(current.len()).min(incoming.len());
     let (acc, current, incoming) = (&mut acc[..n], &mut current[..n], &incoming[..n]);
-    let mut a_blocks = acc.chunks_exact_mut(LANES);
-    let mut c_blocks = current.chunks_exact_mut(LANES);
-    let mut x_blocks = incoming.chunks_exact(LANES);
-    for ((a, c), x) in (&mut a_blocks).zip(&mut c_blocks).zip(&mut x_blocks) {
-        let mut av: [f64; LANES] = (&*a).try_into().expect("block");
-        let mut cv: [f32; LANES] = (&*c).try_into().expect("block");
-        let xv: [f32; LANES] = x.try_into().expect("block");
+    let (a_blocks, a_rest) = acc.as_chunks_mut::<LANES>();
+    let (c_blocks, c_rest) = current.as_chunks_mut::<LANES>();
+    let (x_blocks, x_rest) = incoming.as_chunks::<LANES>();
+    for ((a, c), x) in a_blocks.iter_mut().zip(c_blocks).zip(x_blocks) {
+        let mut av: [f64; LANES] = *a;
+        let mut cv: [f32; LANES] = *c;
+        let xv: [f32; LANES] = *x;
         for k in 0..LANES {
             av[k] += xv[k] as f64;
             let prev = cv[k];
@@ -554,12 +550,7 @@ fn lanes_slide(acc: &mut [f64], current: &mut [f32], incoming: &[f32]) {
         a.copy_from_slice(&av);
         c.copy_from_slice(&cv);
     }
-    for ((a, value), &x) in a_blocks
-        .into_remainder()
-        .iter_mut()
-        .zip(c_blocks.into_remainder())
-        .zip(x_blocks.remainder())
-    {
+    for ((a, value), &x) in a_rest.iter_mut().zip(c_rest).zip(x_rest) {
         *a += x as f64;
         let prev = *value;
         *value = *a as f32;
@@ -572,11 +563,11 @@ fn lanes_slide(acc: &mut [f64], current: &mut [f32], incoming: &[f32]) {
 fn lanes_drain(acc: &mut [f64], current: &mut [f32]) {
     let n = acc.len().min(current.len());
     let (acc, current) = (&mut acc[..n], &mut current[..n]);
-    let mut a_blocks = acc.chunks_exact_mut(LANES);
-    let mut c_blocks = current.chunks_exact_mut(LANES);
-    for (a, c) in (&mut a_blocks).zip(&mut c_blocks) {
-        let mut av: [f64; LANES] = (&*a).try_into().expect("block");
-        let mut cv: [f32; LANES] = (&*c).try_into().expect("block");
+    let (a_blocks, a_rest) = acc.as_chunks_mut::<LANES>();
+    let (c_blocks, c_rest) = current.as_chunks_mut::<LANES>();
+    for (a, c) in a_blocks.iter_mut().zip(c_blocks) {
+        let mut av: [f64; LANES] = *a;
+        let mut cv: [f32; LANES] = *c;
         for k in 0..LANES {
             let prev = cv[k];
             cv[k] = av[k] as f32;
@@ -585,11 +576,7 @@ fn lanes_drain(acc: &mut [f64], current: &mut [f32]) {
         a.copy_from_slice(&av);
         c.copy_from_slice(&cv);
     }
-    for (a, value) in a_blocks
-        .into_remainder()
-        .iter_mut()
-        .zip(c_blocks.into_remainder())
-    {
+    for (a, value) in a_rest.iter_mut().zip(c_rest) {
         let prev = *value;
         *value = *a as f32;
         *a -= prev as f64;

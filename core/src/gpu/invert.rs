@@ -627,12 +627,16 @@ pub fn invert_with(
             .map_err(|e| format!("reading the result: {e}"))?;
         let values: Vec<f64> = match precision {
             Precision::F64 => view
-                .chunks_exact(8)
-                .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|c| f64::from_le_bytes(*c))
                 .collect(),
             Precision::F32 => view
-                .chunks_exact(4)
-                .map(|c| f32::from_le_bytes(c.try_into().unwrap()) as f64)
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c) as f64)
                 .collect(),
         };
         let psf = values[cells..].to_vec();

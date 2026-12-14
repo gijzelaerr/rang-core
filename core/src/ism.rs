@@ -216,16 +216,22 @@ fn values_equal(col: &IsmCol, a: &[u8], b: &[u8], big: bool) -> bool {
         IsmKind::Strings(_) => a == b,
         IsmKind::Values(n) => match col.dtype {
             DataType::Bool => get_bits(a, 0, *n) == get_bits(b, 0, *n),
-            DataType::Float | DataType::Complex => {
-                a.chunks_exact(4).zip(b.chunks_exact(4)).all(|(x, y)| {
+            DataType::Float | DataType::Complex => a
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .all(|(x, y)| {
                     f32::from_bits(read_order_u32(x, big)) == f32::from_bits(read_order_u32(y, big))
-                })
-            }
-            DataType::Double | DataType::DComplex => {
-                a.chunks_exact(8).zip(b.chunks_exact(8)).all(|(x, y)| {
+                }),
+            DataType::Double | DataType::DComplex => a
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<8>().0)
+                .all(|(x, y)| {
                     f64::from_bits(read_order_u64(x, big)) == f64::from_bits(read_order_u64(y, big))
-                })
-            }
+                }),
             _ => a == b,
         },
     }

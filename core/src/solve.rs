@@ -996,7 +996,7 @@ impl Anderson {
             self.reset();
             return;
         }
-        let mut values = x.chunks_exact(8);
+        let mut values = x.as_chunks::<8>().0.iter();
         for (state, &live) in states.iter_mut().zip(&mask) {
             if live {
                 let v = values.next().expect("one chunk per live gain");
@@ -2237,7 +2237,7 @@ mod tests {
     #[test]
     fn transposed_weights_are_a_no_op_when_xy_and_yx_weights_agree() {
         let mut synthetic = Synthetic::new(4);
-        for cell in synthetic.weights.chunks_exact_mut(4) {
+        for cell in synthetic.weights.as_chunks_mut::<4>().0 {
             cell[2] = cell[1];
         }
         let problem = synthetic.problem();

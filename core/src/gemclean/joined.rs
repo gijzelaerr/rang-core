@@ -385,8 +385,10 @@ pub(crate) fn spill_read(
             .map_err(|e| format!("{}: {e}", path.display()))?;
         images.push(Image::from_vec(
             bytes
-                .chunks_exact(8)
-                .map(|b| f64::from_le_bytes(b.try_into().expect("8 bytes")))
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|b| f64::from_le_bytes(*b))
                 .collect(),
         ));
     }

@@ -56,7 +56,7 @@ pub struct WMoments {
 pub fn w_moments(uvw: &[f64], freq: &[f64], wgt: &[f64]) -> WMoments {
     let nchan = freq.len();
     let mut out = WMoments::default();
-    for (row, w_row) in uvw.chunks_exact(3).map(|r| r[2]).enumerate() {
+    for (row, w_row) in uvw.as_chunks::<3>().0.iter().map(|r| r[2]).enumerate() {
         for (chan, f) in freq.iter().enumerate() {
             let weight = wgt[row * nchan + chan];
             if weight != 0.0 {

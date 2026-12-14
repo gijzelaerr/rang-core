@@ -130,15 +130,24 @@ fn fft_on_gpu(
     let view = slice.get_mapped_range().unwrap();
     let values: Vec<f64> = match precision {
         Precision::F64 => view
-            .chunks_exact(8)
-            .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| f64::from_le_bytes(*c))
             .collect(),
         Precision::F32 => view
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()) as f64)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c) as f64)
             .collect(),
     };
-    values.chunks_exact(2).map(|c| [c[0], c[1]]).collect()
+    values
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| [c[0], c[1]])
+        .collect()
 }
 
 /// rustfft's unnormalised inverse transform of rows then columns.

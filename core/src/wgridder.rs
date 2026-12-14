@@ -5110,7 +5110,7 @@ mod tests {
         // An accuracy that both precisions have a kernel for.
         c.opts.epsilon = 1e-5;
         // Short baselines: the visibilities crowd a few central tiles.
-        for r in c.uvw.chunks_exact_mut(3) {
+        for r in c.uvw.as_chunks_mut::<3>().0 {
             r[0] *= 0.05;
             r[1] *= 0.05;
         }
@@ -5196,7 +5196,7 @@ mod tests {
         let _lock = GROUP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut c = case(64, 64, 0.3, 2000.0, 20000, 31);
         c.opts.epsilon = 1e-5;
-        for r in c.uvw.chunks_exact_mut(3) {
+        for r in c.uvw.as_chunks_mut::<3>().0 {
             r[0] *= 0.05;
             r[1] *= 0.05;
         }

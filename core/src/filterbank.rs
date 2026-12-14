@@ -188,11 +188,15 @@ pub fn unpack(data: &[u8], nbits: u32, signed: bool) -> Result<Vec<f32>, String>
         (8, false) => data.iter().map(|&b| f32::from(b)).collect(),
         (8, true) => data.iter().map(|&b| f32::from(b as i8)).collect(),
         (16, false) => data
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|b| f32::from(u16::from_le_bytes([b[0], b[1]])))
             .collect(),
         (32, false) => data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
             .collect(),
         _ => return Err(format!("cannot unpack nbits {nbits} signed {signed}")),

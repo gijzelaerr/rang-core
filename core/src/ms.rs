@@ -2283,7 +2283,12 @@ fn unpack_bits(out: &mut [u8], src: &[u8], bit0: usize) -> Result<()> {
     }
     let whole = (count - k) / 8;
     let from = &src[bit / 8..bit / 8 + whole];
-    for (to, &byte) in out[k..k + 8 * whole].chunks_exact_mut(8).zip(from) {
+    for (to, &byte) in out[k..k + 8 * whole]
+        .as_chunks_mut::<8>()
+        .0
+        .iter_mut()
+        .zip(from)
+    {
         to.copy_from_slice(&BIT_BYTES[byte as usize].to_le_bytes());
     }
     k += 8 * whole;
