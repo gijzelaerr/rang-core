@@ -353,27 +353,47 @@ RELOCATED = (".json", ".yaml", ".yml", ".txt")
 def relocate(roots, old, new):
     """Write the folder `old` as `new` in the text files under `roots`, so a
     state copied from a checkpoint names the folder it is in, as a state
-    made there does (the run directory is bound to its MS by path). Returns
-    the files changed."""
+    made there does (the run directory is bound to its MS by path, and
+    selfcal reuses the image stage's images only when their recorded
+    command names this MS). A report that records the SHA-256 of a file
+    rewritten here (image's summary, of each image report) gets the file's
+    new digest, and so on for the reports that record that one: rang checks
+    those digests before it reuses a product. Returns the files changed."""
     old, new = Path(old), Path(new)
     pairs = {
         str(old).encode(): str(new).encode(),
         old.as_posix().encode(): new.as_posix().encode(),
         json.dumps(str(old))[1:-1].encode(): json.dumps(str(new))[1:-1].encode(),
     }
-    changed = []
-    for root in roots:
-        for path in sorted(Path(root).rglob("*")):
-            if not path.is_file() or path.suffix not in RELOCATED:
-                continue
+    files = [
+        path
+        for root in roots
+        for path in sorted(Path(root).rglob("*"))
+        if path.is_file() and path.suffix in RELOCATED
+    ]
+    digest = {}  # of each changed file as the others last knew it
+    for _ in range(16):
+        written = {}
+        for path in files:
             data = path.read_bytes()
             fresh = data
             for a, b in pairs.items():
                 fresh = fresh.replace(a, b)
             if fresh != data:
+                digest.setdefault(path, hashlib.sha256(data).hexdigest())
                 path.write_bytes(fresh)
-                changed.append(str(path))
-    return changed
+                written[path] = hashlib.sha256(fresh).hexdigest()
+        pairs = {
+            digest[path].encode(): now.encode()
+            for path, now in written.items()
+            if digest[path] != now
+        }
+        digest.update(written)
+        if not pairs:
+            break
+    else:
+        raise RuntimeError(f"{new}: recorded digests did not settle")
+    return [str(path) for path in digest]
 
 
 def flagged_fraction(ms, chunk=FLAG_CHUNK_BYTES):

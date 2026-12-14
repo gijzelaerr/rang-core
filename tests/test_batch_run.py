@@ -128,6 +128,14 @@ def test_the_committed_list_loads():
     assert isinstance(batch_run.load_options(batch_run.LIST), list)
 
 
+def test_the_proposed_nash_set_loads_and_says_it_is_proposed():
+    path = batch_run.REPO / "research" / "batch-set-nash.yaml"
+    entries = batch_run.load_set(path)
+    assert [e["name"] for e in entries] == ["eso137-l", "uhf-1752418159"]
+    assert all(set(e["stages"]) <= set(batch_run.STAGES) for e in entries)
+    assert "PROPOSED, OWNER TO CONFIRM" in path.read_text(encoding="utf-8")
+
+
 class FakeRun(batch_run.Run):
     """A run whose arms are not executed: an arm is worse when it holds
     every id of one of `bad`."""
@@ -556,8 +564,28 @@ def test_relocate_rewrites_text_and_leaves_tables(tmp_path):
     (run / "flag").mkdir(parents=True)
     (run / "state.json").write_text(json.dumps({"ms": (old / "x.ms").as_posix()}))
     (run / "flag" / "table.dat").write_bytes(str(old).encode())
+    # a report with the folder in it, a summary that records the report's
+    # digest, and a receipt that records the summary's
+    import hashlib
+
+    def sha(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    report, summary = run / "flag" / "report.json", run / "flag" / "summary.json"
+    receipt, other = run / "receipt.json", run / "flag" / "other.json"
+    report.write_text(json.dumps({"argv": [str(old / "x.ms")]}))
+    summary.write_text(json.dumps({"files": {"report.json": sha(report)}}))
+    receipt.write_text(json.dumps({"summary": sha(summary), "n": 1}))
+    other.write_text(json.dumps({"n": 1}))
+    untouched = sha(other)
     changed = batch_run.relocate([run, new / "absent"], old, new)
-    assert changed == [str(run / "state.json")]
+    assert sorted(changed) == sorted(
+        str(p) for p in (run / "state.json", report, summary, receipt)
+    )
+    assert json.loads(report.read_text())["argv"] == [str(new / "x.ms")]
+    assert json.loads(summary.read_text())["files"]["report.json"] == sha(report)
+    assert json.loads(receipt.read_text()) == {"summary": sha(summary), "n": 1}
+    assert sha(other) == untouched
     assert (new / "x.ms").as_posix() in (run / "state.json").read_text()
     assert (run / "flag" / "table.dat").read_bytes() == str(old).encode()
 
