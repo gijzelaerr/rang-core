@@ -71,9 +71,11 @@ def bits(v):
 
 def spw(ms):
     with table(str(Path(ms) / "SPECTRAL_WINDOW"), ack=False) as t:
-        return (np.asarray(t.getcol("CHAN_FREQ")[0], float),
-                np.asarray(t.getcol("CHAN_WIDTH")[0], float),
-                int(t.getcol("MEAS_FREQ_REF")[0]))
+        return (
+            np.asarray(t.getcol("CHAN_FREQ")[0], float),
+            np.asarray(t.getcol("CHAN_WIDTH")[0], float),
+            int(t.getcol("MEAS_FREQ_REF")[0]),
+        )
 
 
 # -- L5 -----------------------------------------------------------------------------------
@@ -87,11 +89,22 @@ def l5(cut, l5ms, out):
     assert truth.dtype == np.complex64 and got.dtype == np.complex64
     diff = int((bits(truth) != bits(got)).sum())
     with table(l5ms, ack=False) as t:
-        kw = {k: t.getcolkeywords("CORRECTED_DATA").get(k) for k in t.getcolkeywords("CORRECTED_DATA")}
-    write(out, {"row": "L5", "rule": "bit-identical to NumPy CORRECTED - MODEL (complex64)",
-                "cells": int(truth.size), "differing_cells": diff, "pass": diff == 0,
-                "column_keywords": {k: str(v) for k, v in kw.items()},
-                "seconds": round(time.perf_counter() - t0, 1)})
+        kw = {
+            k: t.getcolkeywords("CORRECTED_DATA").get(k)
+            for k in t.getcolkeywords("CORRECTED_DATA")
+        }
+    write(
+        out,
+        {
+            "row": "L5",
+            "rule": "bit-identical to NumPy CORRECTED - MODEL (complex64)",
+            "cells": int(truth.size),
+            "differing_cells": diff,
+            "pass": diff == 0,
+            "column_keywords": {k: str(v) for k, v in kw.items()},
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L7 -----------------------------------------------------------------------------------
@@ -121,13 +134,25 @@ def l7(rang_ms, casa_ms, out):
         ratio = d / rms if rms > 0 else float("inf")
         worst = max(worst, ratio)
         passed &= ratio <= 1e-4
-        rows.append({"channel": ch, "cells": n, "rms": rms, "max_abs_diff": d, "ratio": ratio})
-    write(out, {"row": "L7", "rule": "max |rang - uvcontsub| <= 1e-4 x per-channel rms "
-                "(rms of uvcontsub's DATA; cells unflagged in both)",
-                "flag_differences": int((fr != fc).sum()), "flag_cells": int(fr.size),
-                "rang_flagged": int(fr.sum()), "casa_flagged": int(fc.sum()),
-                "worst_ratio": worst, "pass": bool(passed), "channels": rows,
-                "seconds": round(time.perf_counter() - t0, 1)})
+        rows.append(
+            {"channel": ch, "cells": n, "rms": rms, "max_abs_diff": d, "ratio": ratio}
+        )
+    write(
+        out,
+        {
+            "row": "L7",
+            "rule": "max |rang - uvcontsub| <= 1e-4 x per-channel rms "
+            "(rms of uvcontsub's DATA; cells unflagged in both)",
+            "flag_differences": int((fr != fc).sum()),
+            "flag_cells": int(fr.size),
+            "rang_flagged": int(fr.sum()),
+            "casa_flagged": int(fc.sum()),
+            "worst_ratio": worst,
+            "pass": bool(passed),
+            "channels": rows,
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L6 -----------------------------------------------------------------------------------
@@ -140,13 +165,13 @@ def picks(out_data, in_data, chunk=4000):
     n, nout, _ = ob.shape
     res = np.full((n, nout), -1, np.int32)
     for s in range(0, n, chunk):
-        o = ob[s:s + chunk]
-        i = ib[s:s + chunk]
+        o = ob[s : s + chunk]
+        i = ib[s : s + chunk]
         eq = (o[:, :, None, :] == i[:, None, :, :]).all(axis=3)  # (n, out, in)
         cnt = eq.sum(axis=2)
         k = eq.argmax(axis=2)
         r = np.where(cnt == 1, k, np.where(cnt == 0, -1, -2))
-        res[s:s + chunk] = r
+        res[s : s + chunk] = r
     return res
 
 
@@ -154,22 +179,34 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
     t0 = time.perf_counter()
     fr_r, _, ref_r = spw(rang_ms)
     fr_c, _, ref_c = spw(casa_ms)
-    rec = {"row": f"L6 {interp}", "chan_freq": {
-        "rang_nchan": len(fr_r), "casa_nchan": len(fr_c), "rang_ref": ref_r, "casa_ref": ref_c}}
+    rec = {
+        "row": f"L6 {interp}",
+        "chan_freq": {
+            "rang_nchan": len(fr_r),
+            "casa_nchan": len(fr_c),
+            "rang_ref": ref_r,
+            "casa_ref": ref_c,
+        },
+    }
     if len(fr_r) != len(fr_c):
         rec.update({"pass": False, "reason": "channel counts differ"})
         write(out, rec)
         return
     dfreq = float(np.abs(fr_r - fr_c).max())
-    rec["chan_freq"].update({"max_abs_diff_hz": dfreq, "pass": dfreq <= 1.0,
-                             "first_hz": [fr_r[0], fr_c[0]], "last_hz": [fr_r[-1], fr_c[-1]]})
+    rec["chan_freq"].update(
+        {
+            "max_abs_diff_hz": dfreq,
+            "pass": dfreq <= 1.0,
+            "first_hz": [fr_r[0], fr_c[0]],
+            "last_hz": [fr_r[-1], fr_c[-1]],
+        }
+    )
     pa, pb = matched(rang_ms, casa_ms)
     dr, dc = col(rang_ms, "DATA", pa), col(casa_ms, "DATA", pb)
     fr, fc = col(rang_ms, "FLAG", pa), col(casa_ms, "FLAG", pb)
     wr, wc = col(rang_ms, "WEIGHT_SPECTRUM", pa), col(casa_ms, "WEIGHT_SPECTRUM", pb)
     cells = fr.shape[0] * fr.shape[1]
     if interp == "nearest":
-        pi, _ = order(in_ms)
         # the input rows in the same (sorted) order as rang's rows
         pin, prr = matched(in_ms, rang_ms)
         assert np.array_equal(prr, pa)
@@ -186,22 +223,37 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
         flag_bad = int((fr != fc)[s3].sum())
         w_bad = int((bits(wr) != bits(wc))[s3].sum())
         frac = (int(differ.sum()) + int(one.sum())) / max(1, int(anyp.sum()))
-        rec.update({
-            "rule": "CHAN_FREQ within 1 Hz; DATA, FLAG, WEIGHT_SPECTRUM exact where both pick "
-                    "the same input channel; differing picks (incl. one arm without a pick) "
-                    "<= 5 % of cells where either picks",
-            "cells": cells, "same_pick": int(same.sum()), "differing_pick": int(differ.sum()),
-            "one_arm_no_pick": int(one.sum()), "neither_pick": int(((kr < 0) & (kc < 0)).sum()),
-            "rang_ambiguous": int((kr == -2).sum()), "casa_ambiguous": int((kc == -2).sum()),
-            "rang_none": int((kr == -1).sum()), "casa_none": int((kc == -1).sum()),
-            "differing_fraction": frac,
-            "same_pick_data_bad_values": data_bad, "same_pick_flag_bad": flag_bad,
-            "same_pick_weight_bad": w_bad,
-            "pick_offset_histogram": {str(int(v)): int(n) for v, n in zip(
-                *np.unique((kr - kc)[both], return_counts=True))},
-        })
-        ok = (dfreq <= 1.0 and data_bad == 0 and flag_bad == 0 and w_bad == 0
-              and frac <= 0.05)
+        rec.update(
+            {
+                "rule": "CHAN_FREQ within 1 Hz; DATA, FLAG, WEIGHT_SPECTRUM exact where both pick "
+                "the same input channel; differing picks (incl. one arm without a pick) "
+                "<= 5 % of cells where either picks",
+                "cells": cells,
+                "same_pick": int(same.sum()),
+                "differing_pick": int(differ.sum()),
+                "one_arm_no_pick": int(one.sum()),
+                "neither_pick": int(((kr < 0) & (kc < 0)).sum()),
+                "rang_ambiguous": int((kr == -2).sum()),
+                "casa_ambiguous": int((kc == -2).sum()),
+                "rang_none": int((kr == -1).sum()),
+                "casa_none": int((kc == -1).sum()),
+                "differing_fraction": frac,
+                "same_pick_data_bad_values": data_bad,
+                "same_pick_flag_bad": flag_bad,
+                "same_pick_weight_bad": w_bad,
+                "pick_offset_histogram": {
+                    str(int(v)): int(n)
+                    for v, n in zip(*np.unique((kr - kc)[both], return_counts=True))
+                },
+            }
+        )
+        ok = (
+            dfreq <= 1.0
+            and data_bad == 0
+            and flag_bad == 0
+            and w_bad == 0
+            and frac <= 0.05
+        )
     else:
         okc = ~fr & ~fc
         worst, rows, passed = 0.0, [], True
@@ -216,24 +268,40 @@ def l6(in_ms, rang_ms, casa_ms, interp, out):
             ratio = d / rms if rms > 0 else float("inf")
             worst = max(worst, ratio)
             passed &= ratio <= 0.05
-            rows.append({"channel": ch, "cells": int(m.sum()), "rms": rms,
-                         "max_abs_diff": d, "ratio": ratio})
+            rows.append(
+                {
+                    "channel": ch,
+                    "cells": int(m.sum()),
+                    "rms": rms,
+                    "max_abs_diff": d,
+                    "ratio": ratio,
+                }
+            )
         flag_bad = int((fr != fc).sum())
         both = okc
         wratio = wr[both].astype(float) / np.where(wc[both] == 0, np.nan, wc[both])
-        rec.update({
-            "rule": "CHAN_FREQ within 1 Hz; DATA within 0.05 x channel rms (rms of CASA's "
-                    "DATA, cells unflagged in both); FLAG exact",
-            "cells": cells, "worst_ratio": worst, "flag_differences": int(flag_bad),
-            "flag_cells": int(fr.size), "rang_flagged": int(fr.sum()),
-            "casa_flagged": int(fc.sum()), "channels": rows,
-            "weight_spectrum_not_gated": {
-                "rang_over_casa_median": float(np.nanmedian(wratio)),
-                "rang_over_casa_p01_p99": [float(np.nanpercentile(wratio, 1)),
-                                           float(np.nanpercentile(wratio, 99))],
-                "casa_median": float(np.median(wc[both])), "rang_median": float(np.median(wr[both])),
-            },
-        })
+        rec.update(
+            {
+                "rule": "CHAN_FREQ within 1 Hz; DATA within 0.05 x channel rms (rms of CASA's "
+                "DATA, cells unflagged in both); FLAG exact",
+                "cells": cells,
+                "worst_ratio": worst,
+                "flag_differences": int(flag_bad),
+                "flag_cells": int(fr.size),
+                "rang_flagged": int(fr.sum()),
+                "casa_flagged": int(fc.sum()),
+                "channels": rows,
+                "weight_spectrum_not_gated": {
+                    "rang_over_casa_median": float(np.nanmedian(wratio)),
+                    "rang_over_casa_p01_p99": [
+                        float(np.nanpercentile(wratio, 1)),
+                        float(np.nanpercentile(wratio, 99)),
+                    ],
+                    "casa_median": float(np.median(wc[both])),
+                    "rang_median": float(np.median(wr[both])),
+                },
+            }
+        )
         ok = dfreq <= 1.0 and passed and flag_bad == 0
     rec["pass"] = bool(ok)
     rec["seconds"] = round(time.perf_counter() - t0, 1)
@@ -253,7 +321,9 @@ def frame(ms, out):
         tm, fid = t.getcol("TIME"), t.getcol("FIELD_ID")
     dirs = line_regrid._field_dirs(ms)
     centre = np.asarray(line_regrid._array_centre(ms), float)
-    pairs, idx = np.unique(np.stack([tm, fid.astype(float)], 1), axis=0, return_index=True)
+    pairs, idx = np.unique(
+        np.stack([tm, fid.astype(float)], 1), axis=0, return_index=True
+    )
     dm = measures()
     pos = dm.position("itrf", *[f"{x}m" for x in centre])
     obs = dm.observatory("MeerKAT")
@@ -273,15 +343,32 @@ def frame(ms, out):
         dvo = C * abs(fac[i] - res[1])
         worst, worst_obs = max(worst, dv), max(worst_obs, dvo)
         out_rows.append([float(t_s), int(f), float(fac[i]), res[0], res[1], dv, dvo])
-    write(out, {"row": "L6 frame", "rule": "per-row TOPO->BARY factor, rang (astropy) against "
-                "casacore measures, within 100 m/s; position: rang's array centre in both "
-                "(gated); casacore's MeerKAT observatory position (recorded)",
-                "unique_time_field": len(out_rows), "rows": int(len(tm)),
-                "max_dv_ms": worst, "max_dv_ms_observatory": worst_obs,
-                "array_centre_itrf_m": centre.tolist(), "pass": bool(worst <= 100.0),
-                "table_columns": ["time_s", "field", "rang", "casacore_centre",
-                                  "casacore_observatory", "dv_ms", "dv_ms_observatory"],
-                "table": out_rows, "seconds": round(time.perf_counter() - t0, 1)})
+    write(
+        out,
+        {
+            "row": "L6 frame",
+            "rule": "per-row TOPO->BARY factor, rang (astropy) against "
+            "casacore measures, within 100 m/s; position: rang's array centre in both "
+            "(gated); casacore's MeerKAT observatory position (recorded)",
+            "unique_time_field": len(out_rows),
+            "rows": len(tm),
+            "max_dv_ms": worst,
+            "max_dv_ms_observatory": worst_obs,
+            "array_centre_itrf_m": centre.tolist(),
+            "pass": bool(worst <= 100.0),
+            "table_columns": [
+                "time_s",
+                "field",
+                "rang",
+                "casacore_centre",
+                "casacore_observatory",
+                "dv_ms",
+                "dv_ms_observatory",
+            ],
+            "table": out_rows,
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L4 -----------------------------------------------------------------------------------
@@ -293,16 +380,25 @@ def l4(ms, field, out):
         rows = np.flatnonzero(t.getcol("FIELD_ID") == int(field))
         g = t.getcol("MODEL_DATA")[rows]
         w = t.getcol("MODEL_WSCLEAN")[rows]
-    d = (g.astype(np.complex128) - w)
+    d = g.astype(np.complex128) - w
     rel = float(np.linalg.norm(d) / np.linalg.norm(w))
     mx = float(np.abs(d).max() / np.abs(w).max())
-    write(out, {"row": "L4", "rule": "rel L2 <= 1e-5 and max |dV| <= 1e-4 max |V| (G6)",
-                "rows": int(len(rows)), "cells": int(g.size), "rel_l2": rel, "max_rel": mx,
-                "max_abs_wsclean": float(np.abs(w).max()),
-                "rows_nonzero_rang": int((np.abs(g).max(axis=(1, 2)) > 0).sum()),
-                "rows_nonzero_wsclean": int((np.abs(w).max(axis=(1, 2)) > 0).sum()),
-                "pass": bool(rel <= 1e-5 and mx <= 1e-4),
-                "seconds": round(time.perf_counter() - t0, 1)})
+    write(
+        out,
+        {
+            "row": "L4",
+            "rule": "rel L2 <= 1e-5 and max |dV| <= 1e-4 max |V| (G6)",
+            "rows": len(rows),
+            "cells": int(g.size),
+            "rel_l2": rel,
+            "max_rel": mx,
+            "max_abs_wsclean": float(np.abs(w).max()),
+            "rows_nonzero_rang": int((np.abs(g).max(axis=(1, 2)) > 0).sum()),
+            "rows_nonzero_wsclean": int((np.abs(w).max(axis=(1, 2)) > 0).sum()),
+            "pass": bool(rel <= 1e-5 and mx <= 1e-4),
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L8 -----------------------------------------------------------------------------------
@@ -326,19 +422,34 @@ def l8(gprefix, wprefix, nchan, out):
             scale = float(np.nanmax(np.abs(b))) if np.isfinite(b).any() else 0.0
             if scale == 0.0 or not np.isfinite(scale):
                 row[kind] = None
-                row[f"{kind}_rang_max"] = float(np.nanmax(np.abs(a))) if np.isfinite(a).any() else None
+                row[f"{kind}_rang_max"] = (
+                    float(np.nanmax(np.abs(a))) if np.isfinite(a).any() else None
+                )
                 skipped += kind == "dirty"
                 continue
             dd = float(np.nanmax(np.abs(a - b))) / scale
             row[kind] = dd
             worst[kind] = max(worst[kind], dd)
             passed &= dd <= 3e-7
-        row["crval3"] = [float(ha.get("CRVAL3", np.nan)), float(hb.get("CRVAL3", np.nan))]
+        row["crval3"] = [
+            float(ha.get("CRVAL3", np.nan)),
+            float(hb.get("CRVAL3", np.nan)),
+        ]
         rows.append(row)
-    write(out, {"row": "L8 dirty, PSF", "rule": "per channel max |rang - WSClean| / max |WSClean| "
-                "<= 3e-7 (G3 class B), dirty and PSF", "channels": int(nchan),
-                "empty_channels_skipped": skipped, "worst": worst, "pass": bool(passed),
-                "per_channel": rows, "seconds": round(time.perf_counter() - t0, 1)})
+    write(
+        out,
+        {
+            "row": "L8 dirty, PSF",
+            "rule": "per channel max |rang - WSClean| / max |WSClean| "
+            "<= 3e-7 (G3 class B), dirty and PSF",
+            "channels": int(nchan),
+            "empty_channels_skipped": skipped,
+            "worst": worst,
+            "pass": bool(passed),
+            "per_channel": rows,
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L12 ----------------------------------------------------------------------------------
@@ -351,12 +462,22 @@ def l12(rline, cline, out):
     fin = np.isfinite(a) & np.isfinite(b)
     rms = float(np.sqrt(np.mean(b[fin] ** 2)))
     d = float(np.abs(a[fin] - b[fin]).max())
-    write(out, {"row": "L12", "rule": "max |rang - contsub| <= 1e-3 x rms (rms of contsub's line "
-                "cube over voxels finite in both)", "shape": list(a.shape),
-                "finite_voxels": int(fin.sum()),
-                "nan_mismatch": int((np.isfinite(a) != np.isfinite(b)).sum()),
-                "rms": rms, "max_abs_diff": d, "ratio": d / rms,
-                "pass": bool(d <= 1e-3 * rms), "seconds": round(time.perf_counter() - t0, 1)})
+    write(
+        out,
+        {
+            "row": "L12",
+            "rule": "max |rang - contsub| <= 1e-3 x rms (rms of contsub's line "
+            "cube over voxels finite in both)",
+            "shape": list(a.shape),
+            "finite_voxels": int(fin.sum()),
+            "nan_mismatch": int((np.isfinite(a) != np.isfinite(b)).sum()),
+            "rms": rms,
+            "max_abs_diff": d,
+            "ratio": d / rms,
+            "pass": bool(d <= 1e-3 * rms),
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 # -- L1 -----------------------------------------------------------------------------------
@@ -375,9 +496,16 @@ def l1apply(ms, field):
         sub[:, chans] = True
         flag[rows] = sub
         t.putcol("FLAG", flag)
-    print(json.dumps({"l1apply": ms, "field": int(field),
-                      "channels": np.flatnonzero(chans).tolist(),
-                      "added": int(sub.sum()) - before}))
+    print(
+        json.dumps(
+            {
+                "l1apply": ms,
+                "field": int(field),
+                "channels": np.flatnonzero(chans).tolist(),
+                "added": int(sub.sum()) - before,
+            }
+        )
+    )
 
 
 def l1(cut, rang_ms, casa_ms, out):
@@ -390,19 +518,41 @@ def l1(cut, rang_ms, casa_ms, out):
     added_r = (fr & ~f0).any(axis=(0, 2))
     added_c = (fc & ~f0).any(axis=(0, 2))
     diff = int((fr != fc).sum())
-    write(out, {"row": "L1 (CASA flagdata)", "rule": "FLAG exact (section 3's L-0 tolerance, "
-                "applied to the CASA oracle; no section-4 row)",
-                "cells": int(fr.size), "flag_differences": diff,
-                "rang_added_cells": int((fr & ~f0).sum()), "casa_added_cells": int((fc & ~f0).sum()),
-                "rang_channels": np.flatnonzero(added_r).tolist(),
-                "casa_channels": np.flatnonzero(added_c).tolist(),
-                "channel_edges_mhz": {str(int(c)): [(freq[c] - abs(width[c]) / 2) / 1e6,
-                                                    (freq[c] + abs(width[c]) / 2) / 1e6]
-                                      for c in np.flatnonzero(added_r | added_c)},
-                "pass": diff == 0, "seconds": round(time.perf_counter() - t0, 1)})
+    write(
+        out,
+        {
+            "row": "L1 (CASA flagdata)",
+            "rule": "FLAG exact (section 3's L-0 tolerance, "
+            "applied to the CASA oracle; no section-4 row)",
+            "cells": int(fr.size),
+            "flag_differences": diff,
+            "rang_added_cells": int((fr & ~f0).sum()),
+            "casa_added_cells": int((fc & ~f0).sum()),
+            "rang_channels": np.flatnonzero(added_r).tolist(),
+            "casa_channels": np.flatnonzero(added_c).tolist(),
+            "channel_edges_mhz": {
+                str(int(c)): [
+                    (freq[c] - abs(width[c]) / 2) / 1e6,
+                    (freq[c] + abs(width[c]) / 2) / 1e6,
+                ]
+                for c in np.flatnonzero(added_r | added_c)
+            },
+            "pass": diff == 0,
+            "seconds": round(time.perf_counter() - t0, 1),
+        },
+    )
 
 
 if __name__ == "__main__":
     verb, args = sys.argv[1], sys.argv[2:]
-    {"l5": l5, "l7": l7, "l6": l6, "frame": frame, "l4": l4, "l8": l8, "l12": l12,
-     "l1apply": l1apply, "l1": l1}[verb](*args)
+    {
+        "l5": l5,
+        "l7": l7,
+        "l6": l6,
+        "frame": frame,
+        "l4": l4,
+        "l8": l8,
+        "l12": l12,
+        "l1apply": l1apply,
+        "l1": l1,
+    }[verb](*args)

@@ -18,8 +18,16 @@ from casatasks import flagdata, mstransform, uvcontsub, version_string
 
 
 def say(step, started, **kw):
-    print(json.dumps({"step": step, "casatasks": version_string(),
-                      "seconds": round(time.perf_counter() - started, 2), **kw}))
+    print(
+        json.dumps(
+            {
+                "step": step,
+                "casatasks": version_string(),
+                "seconds": round(time.perf_counter() - started, 2),
+                **kw,
+            }
+        )
+    )
 
 
 def main(argv):
@@ -27,21 +35,41 @@ def main(argv):
     t0 = time.perf_counter()
     if verb == "cut":
         src, out, chans = args
-        mstransform(vis=src, outputvis=out, spw=f"0:{chans}", datacolumn="all",
-                    keepflags=True)
+        mstransform(
+            vis=src, outputvis=out, spw=f"0:{chans}", datacolumn="all", keepflags=True
+        )
         say("cut", t0, src=src, out=out, spw=f"0:{chans}")
     elif verb == "uvcontsub":
         vis, out, fitspec = args
-        uvcontsub(vis=vis, outputvis=out, datacolumn="corrected", fitspec=fitspec,
-                  fitorder=1)
+        uvcontsub(
+            vis=vis, outputvis=out, datacolumn="corrected", fitspec=fitspec, fitorder=1
+        )
         say("uvcontsub", t0, vis=vis, out=out, fitspec=fitspec, fitorder=1)
     elif verb == "regrid":
         vis, out, interp, nchan, start, width = args
-        mstransform(vis=vis, outputvis=out, datacolumn="corrected", regridms=True,
-                    mode="frequency", nchan=int(nchan), start=start, width=width,
-                    outframe="BARY", interpolation=interp)
-        say("regrid", t0, vis=vis, out=out, interpolation=interp, nchan=int(nchan),
-            start=start, width=width, outframe="BARY")
+        mstransform(
+            vis=vis,
+            outputvis=out,
+            datacolumn="corrected",
+            regridms=True,
+            mode="frequency",
+            nchan=int(nchan),
+            start=start,
+            width=width,
+            outframe="BARY",
+            interpolation=interp,
+        )
+        say(
+            "regrid",
+            t0,
+            vis=vis,
+            out=out,
+            interpolation=interp,
+            nchan=int(nchan),
+            start=start,
+            width=width,
+            outframe="BARY",
+        )
     elif verb == "flaghi":
         vis, field, spw = args
         flagdata(vis=vis, mode="manual", field=field, spw=spw, flagbackup=False)

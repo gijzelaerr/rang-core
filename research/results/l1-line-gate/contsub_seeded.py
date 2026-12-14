@@ -27,7 +27,9 @@ def main(cube, prefix, order, segments, seed):
     with fits.open(cube, memmap=False) as h:
         header = h[0].header
         nra = h[0].data.shape[-1]
-    zds = zds_from_fits(cube, chunks=dict(ra=nra, dec=None, spectral=None), add_freqs=True)
+    zds = zds_from_fits(
+        cube, chunks={"ra": nra, "dec": None, "spectral": None}, add_freqs=True
+    )
     data = zds.DATA
     if "stokes" in data.dims:
         data = data[..., 0]
@@ -44,12 +46,24 @@ def main(cube, prefix, order, segments, seed):
         cont_fits = cont_fits[None]
     cont_fits = cont_fits.astype(d.dtype)
     fits.PrimaryHDU(cont_fits, header).writeto(f"{prefix}-cont.fits")
-    fits.PrimaryHDU((d - cont_fits).astype(d.dtype), header).writeto(f"{prefix}-line.fits")
-    print(json.dumps({"contsub_seeded": cube, "prefix": prefix, "order": int(order),
-                      "segments": float(segments), "seed": int(seed),
-                      "imax": int(fitfunc.imax), "dv_kms": float(fitfunc.dv),
-                      "xspec_first_last": [float(xspec[0]), float(xspec[-1])],
-                      "seconds": round(time.perf_counter() - t0, 1)}))
+    fits.PrimaryHDU((d - cont_fits).astype(d.dtype), header).writeto(
+        f"{prefix}-line.fits"
+    )
+    print(
+        json.dumps(
+            {
+                "contsub_seeded": cube,
+                "prefix": prefix,
+                "order": int(order),
+                "segments": float(segments),
+                "seed": int(seed),
+                "imax": int(fitfunc.imax),
+                "dv_kms": float(fitfunc.dv),
+                "xspec_first_last": [float(xspec[0]), float(xspec[-1])],
+                "seconds": round(time.perf_counter() - t0, 1),
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
