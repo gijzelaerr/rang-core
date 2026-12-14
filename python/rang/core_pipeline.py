@@ -93,6 +93,7 @@ from . import (
     core_chunks,
     core_config,
     core_flag,
+    core_malloc,
     core_model,
     core_ms,
     core_stage_profile,
@@ -5050,6 +5051,17 @@ def _alive(entry):
     return True
 
 
+def _malloc_limit(config, info):
+    """The bytes `core_malloc.stage` keeps the process tree under (issue
+    #523): `data.memory_limit_gb` as `core_chunks.budget` reads it (`auto`
+    resolved), the default limit where it cannot be read."""
+    try:
+        gb = float(core_chunks.budget(config, info).limit_gb)
+    except (KeyError, TypeError, ValueError, core_chunks.MemoryLimitError):
+        gb = core_chunks.DEFAULT_LIMIT_GB
+    return int(gb * core_chunks.GIB)
+
+
 def execute(
     config,
     config_path,
@@ -5226,7 +5238,12 @@ def execute(
             try:
                 with profiler:
                     _learned_hook(ctx, stage)
-                    summary = functions[stage](ctx)
+                    # Issue #523: glibc keeps large blocks on the heap
+                    # (calibrate), within the stage's memory limit.
+                    with core_malloc.stage(
+                        stage, limit_bytes=_malloc_limit(config, info)
+                    ):
+                        summary = functions[stage](ctx)
             except Exception as exc:
                 if profiling:
                     attempt["profile"] = f"profile/{stage}.json"

@@ -1,0 +1,43 @@
+2026-12-14T15:13:01+02:00 start dev-smoke main-1 load 7.16 6.65 6.52
+2026-12-14T15:25:11+02:00 end dev-smoke main-1 dev-smoke selfcal: rc 0, 61.8 s, CPU 282.3 s, I/O wait 0.5 s
+2026-12-14T15:25:11+02:00 start dev-smoke env-1 load 7.94 8.80 7.77
+2026-12-14T15:32:44+02:00 end dev-smoke env-1 selfcal: wall 61.8 -> 58.5 s, CPU 282.3 -> 271.4 s, I/O wait 0.5 -> 1.6 s
+2026-12-14T15:32:44+02:00 start dev-smoke branch-1 load 5.95 9.14 8.75
+2026-12-14T15:40:24+02:00 end dev-smoke branch-1 selfcal: wall 61.8 -> 61.5 s, CPU 282.3 -> 277.4 s, I/O wait 0.5 -> 1.9 s
+2026-12-14T15:40:24+02:00 start dev-smoke branch-2 load 7.76 8.25 8.52
+2026-12-14T15:54:57+02:00 end dev-smoke branch-2 selfcal: wall 61.8 -> 59.0 s, CPU 282.3 -> 272.7 s, I/O wait 0.5 -> 0.9 s
+2026-12-14T15:54:57+02:00 start dev-smoke env-2 load 7.22 7.78 7.85
+2026-12-14T16:02:50+02:00 end dev-smoke env-2 selfcal: wall 61.8 -> 59.0 s, CPU 282.3 -> 277.0 s, I/O wait 0.5 -> 1.8 s
+2026-12-14T16:02:50+02:00 start dev-smoke main-2 load 7.62 8.52 8.27
+2026-12-14T16:11:05+02:00 end dev-smoke main-2 selfcal: wall 61.8 -> 62.6 s, CPU 282.3 -> 279.6 s, I/O wait 0.5 -> 2.4 s
+2026-12-14T16:11:05+02:00 start dev-smoke main-3 load 11.75 10.01 8.98
+2026-12-14T16:26:20+02:00 end dev-smoke main-3 selfcal: wall 61.8 -> 60.0 s, CPU 282.3 -> 269.8 s, I/O wait 0.5 -> 2.4 s
+2026-12-14T16:26:20+02:00 start dev-smoke branch-3 load 6.17 7.47 7.99
+2026-12-14T16:51:58+02:00 end dev-smoke branch-3 selfcal: wall 61.8 -> 69.3 s, CPU 282.3 -> 279.4 s, I/O wait 0.5 -> 8.2 s
+2026-12-14T16:51:58+02:00 start dev-smoke env-3 load 9.05 8.91 8.50
+2026-12-14T16:59:41+02:00 end dev-smoke env-3 selfcal: wall 61.8 -> 61.5 s, CPU 282.3 -> 277.4 s, I/O wait 0.5 -> 3.9 s
+2026-12-14T16:59:41+02:00 start dev-cal main-1 load 8.35 10.14 9.45
+2026-12-14T17:28:04+02:00 end dev-cal main-1 dev-cal calibrate: rc 0, 413.1 s, CPU 1650.0 s, I/O wait 39.8 s
+2026-12-14T17:28:04+02:00 start dev-cal branch-1 load 7.06 9.16 10.33
+2026-12-14T17:52:34+02:00 end dev-cal branch-1 calibrate: wall 413.1 -> 373.6 s, CPU 1650.0 -> 1478.9 s, I/O wait 39.8 -> 34.5 s
+2026-12-14T17:52:34+02:00 start dev-cal env-1 load 11.49 14.33 14.35
+2026-12-14T18:14:11+02:00 end dev-cal env-1 calibrate: wall 413.1 -> 511.8 s, CPU 1650.0 -> 1483.6 s, I/O wait 39.8 -> 168.7 s
+2026-12-14T18:14:11+02:00 start dev-cal env-2 load 7.53 7.69 9.83
+2026-12-14T18:31:26+02:00 end dev-cal env-2 calibrate: wall 413.1 -> 409.7 s, CPU 1650.0 -> 1493.2 s, I/O wait 39.8 -> 90.4 s
+2026-12-14T18:31:26+02:00 start dev-cal branch-2 load 2.98 5.41 7.80
+2026-12-14T18:45:11+02:00 end dev-cal branch-2 calibrate: wall 413.1 -> 328.9 s, CPU 1650.0 -> 1458.5 s, I/O wait 39.8 -> 23.4 s
+2026-12-14T18:45:11+02:00 start dev-cal main-2 load 3.24 5.42 6.92
+2026-12-14T18:58:46+02:00 end dev-cal main-2 calibrate: wall 413.1 -> 419.3 s, CPU 1650.0 -> 1636.4 s, I/O wait 39.8 -> 41.1 s
+2026-12-14T18:58:46+02:00 start dev-cal main-3 load 5.49 7.54 7.12
+2026-12-14T19:11:18+02:00 end dev-cal main-3 calibrate: wall 413.1 -> 440.1 s, CPU 1650.0 -> 1636.9 s, I/O wait 39.8 -> 70.3 s
+2026-12-14T19:11:18+02:00 start dev-cal branch-3 load 3.89 7.41 7.43
+2026-12-14T19:22:38+02:00 end dev-cal branch-3 calibrate: wall 413.1 -> 392.5 s, CPU 1650.0 -> 1459.6 s, I/O wait 39.8 -> 72.2 s
+2026-12-14T19:22:39+02:00 start dev-cal main-1 load 15.40 9.92 8.26
+2026-12-14T19:34:45+02:00 end dev-cal-lim3 main-1 dev-cal calibrate: rc 0, 425.7 s, CPU 2217.5 s, I/O wait 11.2 s
+2026-12-14T19:34:45+02:00 start dev-cal branch-1 load 7.85 11.91 11.02
+2026-12-14T19:45:39+02:00 end dev-cal-lim3 branch-1 calibrate: wall 425.7 -> 364.0 s, CPU 2217.5 -> 1987.2 s, I/O wait 11.2 -> 15.9 s
+2026-12-14T19:45:39+02:00 start dev-smoke main-1 load 1.60 5.05 7.86
+2026-12-14T19:51:49+02:00 end dev-smoke-run main-1 warning: run wrote no file in /home/gijs/rang-data/outputs/20261214-malloc-523/bench/dev-smoke-run/main-1/run/run
+2026-12-14T19:51:49+02:00 start dev-smoke branch-1 load 4.62 5.81 7.37
+2026-12-14T19:57:35+02:00 end dev-smoke-run branch-1 run: wall 317.7 -> 302.7 s, CPU 1775.2 -> 1747.1 s, I/O wait 11.1 -> 4.0 s
+DRIVE DONE 2026-12-14T19:57:35+02:00
