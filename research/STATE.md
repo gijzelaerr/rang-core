@@ -4,15 +4,17 @@
 
 Update this block when a merge changes it. The log below is the record.
 
-- **What `main` is:** rang-core 0.5.0 (tag `v0.5.0` at `a65d03d0`, 2026-12-02; [release notes](release-050-notes.md)) plus the speed and memory work under Unreleased in CHANGELOG.md: faster pipeline, MSv4 stores, self-calibration in 8 GB, UHF end to end but **not validated** (#11). No learned stage has passed its gates.
-- **Merged:** the port and simplification (P1–P12, W1, X1, X2), the table writer (E3–E6), the exact gridder (DF1, DF2a–c), the deconvolution oracles (DF5-O), the file formats (DF-IO), CLEAN theory and its major cycles, B1-0 to B1-3, the docs (D1–D3), the [final review](w4-review.md) and its fixes W4-1 to W4-8, the reference imager [gemclean](gemclean.md) with its [benchmark](gemclean-benchmark.md) and the flagged [Gram operator](gridder-theory.md) (their times provisional); see the [research index](README.md).
-- **Closed as null, as tested:** a gain-TV-guided threshold flagging policy ([verdict](flagging-verdict.md)); beam and pointing at [B1-3](b1-3-pointing-selfcal.md).
-- **Flagger, closed as frozen:** a flagger trained on gain TV, NO-GO at its [go/no-go test](f1-tv-flagger.md) on LUNO 1934−638 alone; and a supervised fast flagger ([F2](f2-flagger.md), outcome F: fast, but does not generalise to real data).
+- **What `main` is:** rang-core 0.6.0 (tag `v0.6.0` at `bba1b14d`, 2026-12-09; [release notes](release-060-notes.md)) plus the work under Unreleased in CHANGELOG.md: GeMClean and calibrate speed and memory work, calibrate fixes from the Antigravity audit and #427, non-finite input handling (#381, #507), CARACal's madmax on by default for Sd selfcal (#436), the output-hash gate in CI (#433). S band and UHF run end to end, both **not validated** (#18, #11); gate 3c on native data is a known limitation (#7). No learned stage has passed its gates (F8: outcome F).
+- **History:** `main` was re-rooted on 2026-12-07 (oldest commit `9a22ede5`). Earlier history is reachable through the tags `v0.1.0`-`v0.5.0`, the `archive/*` tags and the parked branches `e3-caracal`, `e2a-kzero` and `gpu-grid` (branch triage 2026-12-14).
+- **Merged:** the port and simplification (P1–P12, W1, X1, X2), the table writer (E3–E6), the exact gridder (DF1, DF2a–c), the deconvolution oracles (DF5-O), the file formats (DF-IO), CLEAN theory and its major cycles, B1-0 to B1-3, the docs (D1–D3), the [final review](w4-review.md) and its fixes W4-1 to W4-8, the reference imager [gemclean](gemclean.md), S band (S0, S1), DD facet calibration (DD16), light curves and Stokes V light curves, the Dask executor, MSv2 ↔ MSv4; see the [research index](README.md).
+- **Claims rule (2026-12-12, [eval-ladder.md](eval-ladder.md)):** scientific work merges behind an option, off by default, on its frozen rule read on a cut, and joins [batch-list.md](batch-list.md); its claim is read at a batch run on `main` (`tools/batch_run.py`, merged 2026-12-12).
+- **Closed as null or failed, as tested:** a gain-TV-guided threshold flagging policy ([verdict](flagging-verdict.md)); beam and pointing at [B1-3](b1-3-pointing-selfcal.md); P12 GPU convolutions ([p12](p12-gpu-conv.md)); self-calibration strategies P3, P4, P6 ([selfcal-strategy](selfcal-strategy.md)); the provenance checker ([provenance-check](provenance-check.md)); the ESO 137 image cut candidate 1 (dev-img-eso).
+- **Flaggers, closed as frozen:** F1 (gain TV), F2, F7 and F8; none ships, the classical flagger stays the default.
 - **To reopen beam and pointing:** first a deeper ESO137 field model (an external catalogue, an owner decision).
-- **Running (2026-12-02):** UHF H's remaining rows (#11, nash), the self-calibration strategy arms (nash), e2n-3c (nash), P10's D-size run (glacier).
+- **In progress (2026-12-14, branches):** `apply-rows-511`, `asec-521`, `parang-483`, `cal-concurrent-budget` (#456, stopped before timing), `two-gcal-1684345924` (blocked on an archive link).
 - **Direction:** [vision.md](vision.md) (2026-11-11).
-- **Next:** v0.6.0 ([roadmap.md](roadmap.md)).
-- **User items** ([big plan](big-plan.md#user-items-not-blocking)): decide whether to test the flagger's non-TV arms; put the result to Landman; forward the observer's native data when it arrives.
+- **Next:** v0.7.0, "can I use rang instead of CARACal on my MeerKAT data" ([roadmap.md](roadmap.md)); open owner decision: the weekly batch-run set and cadence ([batch-run.md](batch-run.md) section 5).
+- **User items** ([big plan](big-plan.md#user-items-not-blocking)): put the flagger result to Landman; forward the observer's native data when it arrives.
 - **Open items:** the [todo at close](big-plan.md#todo-at-close-2026-11-03).
 - **Older history:** everything before 2026-10-29 is in [STATE-history.md](STATE-history.md), unedited.
 
