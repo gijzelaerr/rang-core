@@ -1322,6 +1322,55 @@ def write_flags(run, ms, stage, flag, chunk_rows=None):
 # -- the stages ------------------------------------------------------------------
 
 
+def per_scan_warnings(config, info, stages):
+    """[message] per B or K term solved per scan on a field with several
+    scans (issue #109): `solint: inf` with no `combine` scan and no
+    `scan` or `timerange` of its own gives one table per scan, interpolated
+    in time into the target, where CASA's bandpass oracle (and most
+    scripts) combine the scans into one solution (research/uhf-3b-diag.md:
+    the source of a composite miss on UHF D). A warning: per-scan tables
+    may be what was meant."""
+    if "calibrate" not in stages or "rows" not in info:
+        return []
+    cal = config["calibrate"]
+    rows = info["rows"]
+    scans_wanted = config["data"]["scans"]
+    out = []
+    for section in core_config.CALIBRATE_SECTIONS:
+        block = cal[section]
+        for i, term in enumerate(block["terms"]):
+            if term["type"] not in ("B", "K") or term["solint"] != "inf":
+                continue
+            combine = {c.strip() for c in str(term.get("combine") or "").split(",")}
+            if "scan" in combine or term.get("scan") or term.get("timerange"):
+                continue
+            try:
+                fields = resolve_fields(
+                    term["field"] or block["field"], config, info, ""
+                )
+            except Refused:
+                continue  # preflight reports it
+            for field in fields:
+                keep = rows["FIELD_ID"] == field
+                if scans_wanted:
+                    keep &= np.isin(rows["SCAN_NUMBER"], scans_wanted)
+                scans = sorted({int(s) for s in rows["SCAN_NUMBER"][keep]})
+                if len(scans) < 2:
+                    continue
+                shown = ", ".join(map(str, scans[:6])) + (
+                    ", ..." if len(scans) > 6 else ""
+                )
+                out.append(
+                    f"calibrate.{section}.terms[{i}] ({term['name'] or term['type']}, "
+                    f"solint inf, no combine): field {info['fields'][field]} has "
+                    f"{len(scans)} scans ({shown}), so it is solved per scan, one "
+                    "solution each, interpolated in time into the target; "
+                    "combine: scan gives one solution over them, as CASA's "
+                    "bandpass oracle does (docs/howto/calibrate.md)"
+                )
+    return out
+
+
 def reweight_warnings(config, info, stages):
     """[message] per apply target field whose `apply.reweight` blocks cannot
     reach `minsamp` even unflagged (issue #475): the stage would give its
@@ -1427,6 +1476,7 @@ def check_config(config_path, ms=None, stages=None, all_stages=False):
                 warnings += image_warnings(config, info, stages)
                 preflight(config, info, stages)
                 warnings += reweight_warnings(config, info, stages)
+                warnings += per_scan_warnings(config, info, stages)  # issue #109
         except Refused as exc:
             problems.append(str(exc))
         except (KeyError, TypeError, ValueError, IndexError):
