@@ -30,7 +30,7 @@ There are two ways in:
 | `tclean` | `rang-core image`, `gemclean` (WSClean-style options, checked against WSClean) | exists |
 | `ft` | `image.write_model` | exists |
 | `exportfits` | not needed: images are written as FITS | exists |
-| `split`, `mstransform` | – | planned |
+| `split`, `mstransform` (field and scan selection, `chanaverage`, `timeaverage`, `datacolumn`) | `rang-core split MS OUT [--field F] [--scan S] [--chanbin N] [--timebin S] [--datacolumn data]` | exists; the CASA oracle row (issue #363) is not read yet. Not yet: apply on the fly, `concat`, `phaseshift`, `reindex` |
 
 Out of scope for now (owner decision, 2026-11-12): spectral line
 (`uvcontsub`, Doppler regridding, cubes) and CASA image tables.

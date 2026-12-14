@@ -95,6 +95,7 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
 other commands:
   config          defaults | check CONFIG [MS]: the configuration schema
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
+  split           MS OUT [--field F] [--chanbin N] [--timebin S]: select and average into a new MS
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
