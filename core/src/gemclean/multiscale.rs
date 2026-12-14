@@ -1405,7 +1405,10 @@ impl Run<'_> {
         if self.shape2n.reserve(s) {
             let t = Instant::now();
             let sc = &self.scales[s];
-            let (spectrum, _) = Convolver::real_spectrum(self.n, sc.kernel_side, &sc.kernel)?;
+            // On the beams' grid: 2n, or -beam-grid's (#130).
+            let grid = self.beams.first().map_or(2 * self.n, |b| b.grid());
+            let (spectrum, _) =
+                Convolver::real_spectrum_on(self.n, grid, sc.kernel_side, &sc.kernel)?;
             self.shape2n.items[s] = Some(spectrum);
             self.shape2n.built += 1;
             self.split.convolver_builds += t.elapsed().as_secs_f64();

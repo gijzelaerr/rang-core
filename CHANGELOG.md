@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- GeMClean `-beam-grid f` (issue #130; experimental, off by default): the minor cycle's beam convolutions (resyncs)
+  on a cyclic grid of `f` times the image side, 1 < f <= 2, instead of 2n; offsets past `f/2` of the side fold. Major
+  cycles stay exact. The default is the old path, byte-identical (38 of 38 FITS against main on a simulated MS).
+  Stage 0 on two simulated 1024^2 multiscale replays: resync -15 % at 1.5 and -36 % at 1.25 (container timings),
+  but the last major cycle's `stale_linf` exceeds `(1 - mgain)/2` of its peak on both skies, so the option is not on
+  the batch list; an early-cycles-only variant is the proposed next step. Unmeasured at full size.
+  `research/beam-grid-130.md`.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

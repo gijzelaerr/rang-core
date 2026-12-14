@@ -154,6 +154,32 @@ impl Convolver {
         )
     }
 
+    /// [`Convolver::with_band`] on a cyclic `m × m` grid, `n < m ≤ 2n`
+    /// (`-beam-grid`, #130): the kernel's offsets up to `±m/2` in each axis
+    /// sit at their own cells and the rest are left out, so a result is
+    /// exact where every offset it sums is that short, and elsewhere takes
+    /// the kernel at the offset `m` away (`d − m` for `d > m/2`). `columns`
+    /// counts this grid's half-spectrum columns (at most `m/2 + 1`). `m = 2n`
+    /// is [`Convolver::with_band`], with its bits.
+    pub fn wrapped(n: usize, kernel: &[f64], m: usize, columns: usize) -> Result<Convolver, String> {
+        if m == 2 * n {
+            return Convolver::with_band(n, kernel, columns);
+        }
+        let side = 2 * n;
+        if n == 0 || kernel.len() != side * side {
+            return Err("the kernel must be 2n × 2n".into());
+        }
+        if m <= n || m > side {
+            return Err(format!("the beam grid {m} must lie in ({n}, {side}]"));
+        }
+        // Grid index to the kernel's index: offsets 0..m/2 (m odd: 0..=m/2),
+        // then −(m − i); the kernel is centred on index n.
+        let at = move |i: usize| -> usize {
+            if i < m - i { n + i } else { n + i - m }
+        };
+        Convolver::on_grid(n, m, move |r, x| kernel[at(r) * side + at(x)], m, columns)
+    }
+
     /// The linear convolution with a `side × side` kernel `values` (odd
     /// side, centred) on the smallest grid of 2, 3, 5 and 7 factors from
     /// `n + side / 2 + 1` up to `2n` (research/run-speed.md P2, as WSClean
@@ -298,7 +324,7 @@ impl Convolver {
 
     /// Half-spectrum columns kept and their number without the band limit.
     pub fn columns(&self) -> (usize, usize) {
-        (self.keep, self.n + 1)
+        (self.keep, self.m / 2 + 1)
     }
 
     /// Move the spectrum to `file` (research/iquv-mem2.md): it is written
@@ -484,6 +510,17 @@ impl Convolver {
     /// and the largest magnitude of the imaginary part left out. An even
     /// kernel (radler's shapes) has a real spectrum, so that part is rounding.
     pub fn real_spectrum(n: usize, side: usize, values: &[f64]) -> Result<(Vec<f64>, f64), String> {
+        Convolver::real_spectrum_on(n, 2 * n, side, values)
+    }
+
+    /// [`Convolver::real_spectrum`] on an `m × m` grid (`m/2 + 1` columns),
+    /// for a [`Convolver::wrapped`] beam on that grid.
+    pub fn real_spectrum_on(
+        n: usize,
+        m: usize,
+        side: usize,
+        values: &[f64],
+    ) -> Result<(Vec<f64>, f64), String> {
         if n == 0 || side == 0 || side.is_multiple_of(2) || values.len() != side * side {
             return Err("the kernel must be side × side with an odd side".into());
         }
@@ -491,7 +528,9 @@ impl Convolver {
         if h >= n {
             return Err("the kernel must be narrower than the image".into());
         }
-        let m = 2 * n;
+        if m <= n || m > 2 * n || h >= m - n {
+            return Err(format!("the grid {m} cannot hold the {side}-pixel kernel"));
+        }
         let value = move |r: usize, x: usize| -> f64 {
             // Grid index to offset, as in `compact`.
             let off = |i: usize| -> Option<usize> {
@@ -509,7 +548,7 @@ impl Convolver {
             }
         };
         let c = Convolver::planned(n, m)?;
-        let mut spectrum = vec![0.0; (n + 1) * m];
+        let mut spectrum = vec![0.0; (m / 2 + 1) * m];
         let im = std::sync::Mutex::new(0.0_f64);
         c.kernel_columns(value, h, &mut spectrum, |o, col| {
             let mut top = 0.0_f64;

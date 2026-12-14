@@ -135,6 +135,11 @@ const USAGE: &str = "usage: gemclean [options] <ms>
   -beam-no-w                the 2n beam without the w-term (the major cycle keeps it)
   -beam-band                resyncs use the beam's spectrum only as far as the longest baseline and
                             the w-term reach; what is left out is logged
+  -beam-grid <f>            the minor cycle's beam convolutions (resyncs) on a cyclic grid of f
+                            times the image side, 1 < f <= 2 (default 2, exact): offsets up to f/2
+                            of the side stay exact, longer ones wrap; the beam's largest value past
+                            them is logged. Major cycles stay exact; not with -stop-rule certified
+                            or -audit (#130)
   -floor-iterations <n>     estimate Q_inf by n conjugate-gradient iterations (default 0: off)
   -audit                    recompute every exact peak by brute force and report the largest error
   -simd <level>             cap the kernels at scalar | avx2 | avx512
@@ -316,6 +321,9 @@ struct Args {
     temp_dir: Option<PathBuf>,
     beam_no_w: bool,
     beam_band: bool,
+    /// `-beam-grid`: the resyncs' grid over the image side (#130); 2 is the
+    /// exact `2n` grid.
+    beam_grid: f64,
     lazy_bounds: bool,
     stop_tolerance: f64,
     memory_report: bool,
@@ -454,6 +462,7 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
         temp_dir: None,
         beam_no_w: false,
         beam_band: false,
+        beam_grid: 2.0,
         lazy_bounds: true,
         stop_tolerance: 0.0,
         memory_report: false,
@@ -631,6 +640,13 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             "-temp-dir" => a.temp_dir = Some(PathBuf::from(value(&mut i)?)),
             "-beam-no-w" => a.beam_no_w = true,
             "-beam-band" => a.beam_band = true,
+            "-beam-grid" => {
+                let f: f64 = number(flag, value(&mut i)?)?;
+                if !(f > 1.0 && f <= 2.0) {
+                    return Err(format!("-beam-grid {f}: the factor lies in (1, 2]"));
+                }
+                a.beam_grid = f;
+            }
             "-channels-out" => a.channels_out = number(flag, value(&mut i)?)?,
             "-join-channels" => a.join_channels = true,
             "-fit-spectral-pol" => a.fit_spectral_pol = Some(number(flag, value(&mut i)?)?),
@@ -885,6 +901,13 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
                 .into(),
         );
     }
+    if a.beam_grid < 2.0 && (matches!(a.cycle_stop, CycleStop::Certified { .. }) || a.audit) {
+        return Err(
+            "-beam-grid below 2 takes neither -stop-rule certified nor -audit: both assume \
+             exact resyncs (#130)"
+                .into(),
+        );
+    }
     if a.pols != [Pol::I] && (a.predict || a.update_model) {
         return Err(
             "MODEL_DATA (-predict, and the model update after imaging) is written for Stokes I \
@@ -1133,7 +1156,8 @@ struct Cleaned {
 }
 
 /// The run's beam from its `2n` PSF: the multiscale loop only convolves with
-/// it ([`Beam::convolving`]), the others need it whole.
+/// it ([`Beam::convolving`]), the others need it whole. `columns` counts the
+/// `2n` grid's spectrum columns; on a `-beam-grid` grid they scale with it.
 fn make_beam(
     args: &Args,
     n: usize,
@@ -1141,10 +1165,51 @@ fn make_beam(
     patch: usize,
     columns: usize,
 ) -> Result<Beam, String> {
+    let grid = beam_grid_side(args.beam_grid, n);
+    if grid != 2 * n {
+        let beam = Beam::on_grid(
+            n,
+            psf2n,
+            patch,
+            grid_columns(n, grid, columns),
+            args.multiscale.is_none(),
+            args.multiscale.as_ref().is_some_and(|ms| ms.single),
+            grid,
+        )?;
+        println!(
+            "beam grid: resyncs on {grid}² (-beam-grid {}, {:.3} of the side), exact to ±{} pixels; \
+             largest |b|/b(0) past that {:.3e}",
+            args.beam_grid,
+            grid as f64 / n as f64,
+            grid / 2,
+            Beam::wrap_fraction(n, psf2n, grid)
+        );
+        return Ok(beam);
+    }
     if let Some(ms) = &args.multiscale {
         Beam::convolving_in(n, psf2n, patch, columns, ms.single)
     } else {
         Beam::from_double_band(n, psf2n, patch, columns)
+    }
+}
+
+/// The side of `-beam-grid f`'s grid for an `n`-pixel image: the smallest
+/// FFT-friendly side (factors 2, 3, 5, 7) from `f n`, at most `2n`; exactly
+/// `2n` for `f = 2`.
+fn beam_grid_side(f: f64, n: usize) -> usize {
+    if f >= 2.0 {
+        return 2 * n;
+    }
+    gemclean::smooth_at_least(((f * n as f64).ceil() as usize).max(n + 1)).min(2 * n)
+}
+
+/// `columns` of the `2n` grid's half spectrum as columns of a `grid` grid of
+/// the same cell (the same band; rounded up).
+fn grid_columns(n: usize, grid: usize, columns: usize) -> usize {
+    if columns > n {
+        grid / 2 + 1
+    } else {
+        (columns * grid).div_ceil(2 * n).min(grid / 2 + 1)
     }
 }
 
@@ -3211,6 +3276,16 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
         .iter()
         .map(|c| make_beam(args, n, &c.psf2n, c.patch, c.columns))
         .collect::<Result<Vec<_>, _>>()?;
+    // The replay's major cycle convolves with the beam: with -beam-grid it
+    // keeps an exact 2n beam of its own, so only the resyncs wrap (#130).
+    let exact: Vec<Beam> = if beam_grid_side(args.beam_grid, n) != 2 * n {
+        chans
+            .iter()
+            .map(|c| Beam::convolving(n, &c.psf2n, c.patch, c.columns))
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        Vec::new()
+    };
     let psfs: Vec<Vec<f64>> = chans
         .iter()
         .map(|c| {
@@ -3226,9 +3301,10 @@ fn run_replay(args: &Args, wall: Instant) -> Result<(), String> {
     let weights: Vec<f64> = chans.iter().map(|c| c.weight).collect();
     let central: Vec<f64> = chans.iter().map(|c| c.central).collect();
     let beam_pixels = chans[0].beam_pixels;
+    let major = if exact.is_empty() { &beams } else { &exact };
     let measurements: Vec<replay::ImageMeasurement> = chans
         .into_iter()
-        .zip(&beams)
+        .zip(major)
         .map(|(c, beam)| replay::ImageMeasurement {
             dirty: c.dirty,
             beam,
@@ -3950,7 +4026,7 @@ impl<T: Real + Send + Sync> PolBuild<T> {
                 } else {
                     n + 1
                 };
-                let mut beam = Beam::from_double_band(n, &psf2n, args.patch, columns)?;
+                let mut beam = make_beam(args, n, &psf2n, args.patch, columns)?;
                 // -reorder: the resyncs read the beam's spectrum from the
                 // file (research/iquv-mem2.md).
                 if let Some(f) = &self.vis_file {
@@ -6002,6 +6078,41 @@ mod tests {
         // The column chosen at run time (CORRECTED_DATA when present).
         assert!(model_column_error("CORRECTED_DATA", Some("CORRECTED_DATA")).is_some());
         assert!(model_column_error("MODEL_DATA", Some("CORRECTED_DATA")).is_none());
+    }
+
+    #[test]
+    fn beam_grid_option() {
+        // #130: 2 (exact) by default; a factor in (1, 2]; not with the rules
+        // that assume exact resyncs.
+        let parse = |line: &str| {
+            let raw: Vec<String> = line.split(' ').map(String::from).collect();
+            parse_args(&raw)
+        };
+        assert_eq!(
+            parse("-size 64 64 -scale 2asec x.ms").unwrap().beam_grid,
+            2.0
+        );
+        assert_eq!(
+            parse("-size 64 64 -scale 2asec -beam-grid 1.5 x.ms")
+                .unwrap()
+                .beam_grid,
+            1.5
+        );
+        for bad in ["1", "2.5", "x"] {
+            assert!(parse(&format!("-size 64 64 -scale 2asec -beam-grid {bad} x.ms")).is_err());
+        }
+        assert!(parse("-size 64 64 -scale 2asec -beam-grid 1.5 -audit x.ms").is_err());
+        assert!(
+            parse("-size 64 64 -scale 2asec -beam-grid 1.5 -stop-rule certified x.ms").is_err()
+        );
+        assert_eq!(beam_grid_side(2.0, 1024), 2048);
+        assert_eq!(beam_grid_side(1.5, 1024), 1536);
+        assert_eq!(beam_grid_side(1.5, 4800), 7200);
+        // 1.5 × 6144 = 9216 = 2^10 · 3^2.
+        assert_eq!(beam_grid_side(1.5, 6144), 9216);
+        assert_eq!(beam_grid_side(1.01, 10), 12);
+        assert_eq!(grid_columns(1024, 1536, 1025), 769);
+        assert_eq!(grid_columns(1024, 1536, 100), 75);
     }
 
     #[test]

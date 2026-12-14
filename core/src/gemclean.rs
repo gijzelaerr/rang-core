@@ -202,6 +202,22 @@ impl Convolver {
         }))
     }
 
+    /// [`Convolver::with_band_in`] on a cyclic `m × m` grid, `n < m ≤ 2n`
+    /// (`-beam-grid`, #130; the body's `wrapped`).
+    pub fn wrapped_in(
+        n: usize,
+        kernel: &[f64],
+        m: usize,
+        columns: usize,
+        single: bool,
+    ) -> Result<Convolver, String> {
+        Ok(Convolver(if single {
+            Precise::Single(conv32::Convolver::wrapped(n, kernel, m, columns)?)
+        } else {
+            Precise::Double(conv64::Convolver::wrapped(n, kernel, m, columns)?)
+        }))
+    }
+
     /// The linear convolution with a `side × side` kernel on its compact grid.
     pub fn compact(n: usize, side: usize, values: &[f64]) -> Result<Convolver, String> {
         Convolver::compact_in(n, side, values, false)
@@ -322,6 +338,17 @@ impl Convolver {
         conv64::Convolver::real_spectrum(n, side, values)
     }
 
+    /// [`Convolver::real_spectrum`] on an `m × m` grid, for a beam on that
+    /// grid ([`Convolver::wrapped_in`]).
+    pub fn real_spectrum_on(
+        n: usize,
+        m: usize,
+        side: usize,
+        values: &[f64],
+    ) -> Result<(Vec<f64>, f64), String> {
+        conv64::Convolver::real_spectrum_on(n, m, side, values)
+    }
+
     /// A convolution combined into `out` by `mode`
     /// (research/conv-channel-parallel.md).
     pub(crate) fn apply_combine_with(
@@ -375,7 +402,7 @@ impl Convolver {
 }
 
 /// The smallest `m >= at` with no prime factor above 7 (a fast FFT size).
-fn smooth_at_least(at: usize) -> usize {
+pub(crate) fn smooth_at_least(at: usize) -> usize {
     let mut m = at.max(1);
     loop {
         let mut r = m;
@@ -553,7 +580,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, true, false)
+        Beam::build(n, psf2n, patch, columns, true, false, 2 * n)
     }
 
     /// [`Beam::from_double_band`] without the exterior, four `n × n` images:
@@ -566,7 +593,7 @@ impl Beam {
         patch: usize,
         columns: usize,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false, false)
+        Beam::build(n, psf2n, patch, columns, false, false, 2 * n)
     }
 
     /// [`Beam::convolving`] whose convolutions use `f32` transforms when
@@ -578,7 +605,24 @@ impl Beam {
         columns: usize,
         single: bool,
     ) -> Result<Beam, String> {
-        Beam::build(n, psf2n, patch, columns, false, single)
+        Beam::build(n, psf2n, patch, columns, false, single, 2 * n)
+    }
+
+    /// [`Beam::from_double_band`] (`exterior`) or [`Beam::convolving_in`]
+    /// whose convolutions run on the cyclic `grid × grid` grid
+    /// ([`Convolver::wrapped_in`], `-beam-grid`, #130), `columns` counting
+    /// that grid's columns; the patch, exterior and `f` are the whole beam's.
+    /// `grid = 2n` is those constructors, with their bits.
+    pub fn on_grid(
+        n: usize,
+        psf2n: &[f64],
+        patch: usize,
+        columns: usize,
+        exterior: bool,
+        single: bool,
+        grid: usize,
+    ) -> Result<Beam, String> {
+        Beam::build(n, psf2n, patch, columns, exterior, single, grid)
     }
 
     fn build(
@@ -588,6 +632,7 @@ impl Beam {
         columns: usize,
         keep_exterior: bool,
         single: bool,
+        grid: usize,
     ) -> Result<Beam, String> {
         let m = 2 * n;
         if n < 2 || psf2n.len() != m * m {
@@ -644,7 +689,11 @@ impl Beam {
             })
             .reduce(|| 0.0, f64::max);
         let f = outside / peak;
-        let convolver = Convolver::with_band_in(n, psf2n, columns, single)?;
+        let convolver = if grid == m {
+            Convolver::with_band_in(n, psf2n, columns, single)?
+        } else {
+            Convolver::wrapped_in(n, psf2n, grid, columns, single)?
+        };
         Ok(Beam {
             n,
             peak,
@@ -655,6 +704,33 @@ impl Beam {
             f,
             convolver,
         })
+    }
+
+    /// The side of the grid the convolutions run on: `2n`, or `-beam-grid`'s.
+    pub fn grid(&self) -> usize {
+        self.convolver.grid()
+    }
+
+    /// `max |b(Δ)| / b(0)` over the offsets a convolution on a `grid` grid
+    /// leaves out (some `|Δ|` component past `grid / 2`): with `Σ |x|`, a
+    /// bound on half the error of [`Beam::convolve`] there. Zero at `2n`.
+    pub fn wrap_fraction(n: usize, psf2n: &[f64], grid: usize) -> f64 {
+        let m = 2 * n;
+        if grid >= m || psf2n.len() != m * m {
+            return 0.0;
+        }
+        let reach = (grid / 2) as isize;
+        let peak = psf2n[n * m + n];
+        let worst = (0..m)
+            .into_par_iter()
+            .map(|r| {
+                let dy = r as isize - n as isize;
+                (0..m)
+                    .filter(|&c| dy.abs() > reach || (c as isize - n as isize).abs() > reach)
+                    .fold(0.0_f64, |a, c| a.max(psf2n[r * m + c].abs()))
+            })
+            .reduce(|| 0.0, f64::max);
+        worst / peak
     }
 
     /// Spectrum columns the resyncs transform, and their number without the band limit.
@@ -2490,6 +2566,120 @@ mod tests {
             "{}",
             cut.dropped_rms()
         );
+    }
+
+    /// `-beam-grid` (#130): a convolver on a cyclic `m` grid is the cyclic
+    /// sum with the kernel's offsets folded into `(−m/2, m/2]`, exact where
+    /// the kernel is shorter than `m − n`, and the `2n` one at `m = 2n`.
+    #[test]
+    fn wrapped_convolver_is_the_cyclic_sum() {
+        let n = 12;
+        let side = 2 * n;
+        let mut rng = Rng(130);
+        let kernel: Vec<f64> = (0..side * side).map(|_| rng.next() - 0.5).collect();
+        let x: Vec<f64> = (0..n * n).map(|_| rng.next() - 0.5).collect();
+        // m = 2n keeps the bits of with_band.
+        let a = Convolver::with_band(n, &kernel, n + 1).unwrap().apply(&x);
+        let b = Convolver::wrapped_in(n, &kernel, side, n + 1, false)
+            .unwrap()
+            .apply(&x);
+        assert_eq!(a, b);
+        for m in [15, 18, 21] {
+            let w = Convolver::wrapped_in(n, &kernel, m, m / 2 + 1, false).unwrap();
+            assert_eq!(w.grid(), m);
+            let got = w.apply(&x);
+            // The fold: grid offset d mod m, as the kernel's offset in (−m/2, m/2].
+            let fold = |d: isize| -> usize {
+                let i = d.rem_euclid(m as isize) as usize;
+                if i < m - i { n + i } else { n + i - m }
+            };
+            for y in 0..n {
+                for xo in 0..n {
+                    let mut want = 0.0;
+                    for yy in 0..n {
+                        for xx in 0..n {
+                            let ky = fold(y as isize - yy as isize);
+                            let kx = fold(xo as isize - xx as isize);
+                            want += x[yy * n + xx] * kernel[ky * side + kx];
+                        }
+                    }
+                    assert!(
+                        (got[y * n + xo] - want).abs() < 1e-11,
+                        "m {m} at ({y}, {xo})"
+                    );
+                }
+            }
+        }
+        // A kernel shorter than m − n: the wrapped result is the linear one.
+        let m = 18;
+        let reach = (m - n - 1) as isize;
+        let short: Vec<f64> = (0..side * side)
+            .map(|i| {
+                let (dy, dx) = (
+                    (i / side) as isize - n as isize,
+                    (i % side) as isize - n as isize,
+                );
+                if dy.abs() <= reach && dx.abs() <= reach {
+                    kernel[i]
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let lin = Convolver::new(n, &short).unwrap().apply(&x);
+        let cyc = Convolver::wrapped_in(n, &short, m, m / 2 + 1, false)
+            .unwrap()
+            .apply(&x);
+        for (a, b) in lin.iter().zip(&cyc) {
+            assert!((a - b).abs() < 1e-12);
+        }
+        // A shape's spectrum on the same grid: B (S x) as two convolutions.
+        // An even shape (radler's are): its spectrum is real.
+        let shape: Vec<f64> = (0..25)
+            .map(|i| {
+                let (dy, dx) = ((i / 5) as f64 - 2.0, (i % 5) as f64 - 2.0);
+                (-(dx * dx + 0.5 * dy * dy) / 3.0).exp()
+            })
+            .collect();
+        let (spec, _) = Convolver::real_spectrum_on(n, m, 5, &shape).unwrap();
+        let both = {
+            let mut out = vec![0.0; n * n];
+            Convolver::wrapped_in(n, &short, m, m / 2 + 1, false)
+                .unwrap()
+                .apply_scaled_into(&x, &spec, &mut out);
+            out
+        };
+        let mut sx_full = vec![0.0; (n + 4) * (n + 4)];
+        for y in 0..n {
+            for xo in 0..n {
+                for dy in 0..5 {
+                    for dx in 0..5 {
+                        sx_full[(y + dy) * (n + 4) + xo + dx] += x[y * n + xo] * shape[dy * 5 + dx];
+                    }
+                }
+            }
+        }
+        // B applied to S x (in the frame shifted by 2) on the inner pixels.
+        for y in 4..n - 4 {
+            for xo in 4..n - 4 {
+                let mut want = 0.0;
+                for yy in 0..n + 4 {
+                    for xx in 0..n + 4 {
+                        let (dy, dx) =
+                            (y as isize + 2 - yy as isize, xo as isize + 2 - xx as isize);
+                        if dy.abs() <= reach && dx.abs() <= reach {
+                            want += sx_full[yy * (n + 4) + xx]
+                                * short[(n as isize + dy) as usize * side
+                                    + (n as isize + dx) as usize];
+                        }
+                    }
+                }
+                assert!(
+                    (both[y * n + xo] - want).abs() < 1e-10,
+                    "shape at ({y}, {xo})"
+                );
+            }
+        }
     }
 
     fn data(s: &Sampling, seed: u64) -> Vec<Vis> {
