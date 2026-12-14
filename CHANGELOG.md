@@ -281,6 +281,17 @@ the release notes are the section of this file for that version.
   1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
   dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
   (`research/results/df-solve-485/README.md`).
+- Calibrate, Df (issue #518, after #509): the solve's Cholesky factorisation and the diagonal of `N^-1` have AVX2
+  and AVX-512F bodies (`std::arch`, chosen at run time; the scalar bodies stay for every other CPU, aarch64
+  included), with columns in blocks of 8 and the vector's lanes across rows, and the accumulation reads up to 4
+  adjacent channels in one pass over the rows before adding each channel's equations. The operations of each number
+  and their order are unchanged: **every output bit-identical** at every level and tile width (unit tests against
+  #509's reference solve on both hosts; the bench's hashes equal #485's on glacier, and main's on nash). On #485's
+  synthetic 64-antenna cut (4 threads, shared hosts, 3 interleaved runs per arm, cut timings) the Df solve takes
+  2.60 -> 1.50 s for 1 dump x 4,096 channels, 0.96 -> 0.61 s for 4 x 1,024 and 0.54 -> 0.48 s for 16 x 256 on nash
+  (Broadwell, AVX2), and 0.60 -> 0.34 s, 0.21 -> 0.15 s and 0.14 -> 0.13 s on glacier (Zen 4, AVX-512F, the vector
+  bodies alone on a quiet host). A two-lane SSE2 body was slower than the scalar code and is not built
+  (`research/results/df-simd-518/README.md`).
 - Calibrate, Df (issue #509, after #485): the solve's factorisation and accumulation with the same operations per
   number in other loops. Cholesky row by row in axpy form, four steps to a pass, with `L^T` kept in the upper triangle
   for the substitutions and the diagonal of `N^-1` (no transposed copy); only the lower triangle of the normal matrix

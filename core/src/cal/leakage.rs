@@ -75,6 +75,7 @@ mod simd;
 /// The instruction set of the factorisation and of the diagonal of the
 /// inverse. Every level gives the same bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
 enum Level {
     Scalar,
     Avx2,
@@ -699,10 +700,14 @@ fn solve_with(
             rows[p.time_bin[r] as usize].push(r);
         }
     }
-    // Channels in tiles, per interval; a tile is one job.
+    // Channels in tiles, per interval; a tile is one job. With few
+    // channels the tiles narrow until every thread has several jobs.
+    let fair = (nt * nc / (4 * rayon::current_num_threads().max(1))).max(1);
     let jobs: Vec<(usize, usize, usize, bool)> = (0..nt)
         .flat_map(|t| {
-            let width = tile.unwrap_or_else(|| tile_width(rows[t].len())).max(1);
+            let width = tile
+                .unwrap_or_else(|| tile_width(rows[t].len()).min(fair))
+                .max(1);
             (0..nc)
                 .step_by(width)
                 .map(move |c| (t, c, (c + width).min(nc), width > 1))

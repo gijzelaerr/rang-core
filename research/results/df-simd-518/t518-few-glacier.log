@@ -1,0 +1,115 @@
+Mon Dec 14 08:34:03 NST 2026
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=1 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=1 NCH=8 npar=254 times=0.002 0.002 0.002 median=0.002 hash=6be6d54aa7d2533e var=8278bc34268da943
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=1 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=1 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=1 NCH=8 npar=254 times=0.002 0.002 0.001 median=0.002 hash=6be6d54aa7d2533e var=8278bc34268da943
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=1 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=1 NCH=8 npar=254 times=0.001 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=1 NCH=8 npar=254 times=0.002 0.002 0.002 median=0.002 hash=6be6d54aa7d2533e var=8278bc34268da943
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=1 NCH=8 npar=254 times=0.001 0.001 0.001 median=0.001 hash=6be6d54aa7d2533e var=8278bc34268da943
+== nocap against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS
+== branch against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=4 NCH=8 npar=254 times=0.003 0.003 0.003 median=0.003 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=4 NCH=8 npar=254 times=0.003 0.003 0.003 median=0.003 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=4 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=4 NCH=8 npar=254 times=0.002 0.001 0.001 median=0.001 hash=48db8ec0c01e8929 var=3015a98c03ae0a1c
+== nocap against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS
+== branch against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=16 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=70b917893fb0d498 var=9f3a903447f4cdac
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=16 NCH=8 npar=254 times=0.006 0.005 0.005 median=0.005 hash=70b917893fb0d498 var=9f3a903447f4cdac
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=16 NCH=8 npar=254 times=0.004 0.004 0.004 median=0.004 hash=70b917893fb0d498 var=9f3a903447f4cdac
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=16 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=70b917893fb0d498 var=9f3a903447f4cdac
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=16 NCH=8 npar=254 times=0.006 0.004 0.004 median=0.004 hash=70b917893fb0d498 var=9f3a903447f4cdac
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=16 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=70b917893fb0d498 var=9f3a903447f4cdac
+simd    ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/branch2_core.pyd mtime=Mon Dec 14 07:38:29 2026
+NT=16 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=70b917893fb0d498 var=9f3a903447f4cdac
+nocap   ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final_core.pyd mtime=Mon Dec 14 08:04:17 2026
+NT=16 NCH=8 npar=254 times=0.007 0.004 0.004 median=0.004 hash=70b917893fb0d498 var=9f3a903447f4cdac
+branch  ext=C:/Users/gijsm/Build/tmp/20261214-df-simd-518/final2_core.pyd mtime=Mon Dec 14 08:31:49 2026
+NT=16 NCH=8 npar=254 times=0.004 0.003 0.003 median=0.003 hash=70b917893fb0d498 var=9f3a903447f4cdac
+== nocap against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS
+== branch against simd
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 1016 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 1024)
+PASS

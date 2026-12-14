@@ -1,0 +1,32 @@
+heavy_lock: waiting for head 01797226848687187700-windows-27320.json, which fits
+   Compiling rang-core v0.6.0 (C:\Users\gijsm\Worktrees\rang\df-simd-518\core)
+    Finished `release` profile [optimized] target(s) in 5m 16s
+     Running unittests src\lib.rs (target\release\deps\rang_core-079ab96b92b73ca8.exe)
+
+running 1 test
+cholesky: 2193 -> 349 us (copy 10)
+inverse diagonal: 602 -> 300 us
+Scalar: cholesky 310 us (with the copy), inverse diagonal 257 us
+Avx2: cholesky 163 us (with the copy), inverse diagonal 132 us
+Avx512: cholesky 136 us (with the copy), inverse diagonal 92 us
+solve: 39.2 -> 25.1 us
+  Scalar: 0.669 ms per channel
+  Avx2: 0.428 ms per channel
+  Avx512: 0.317 ms per channel
+solve, 1 dumps x 64 channels, 1 thread: 2.779 -> 0.329 ms per channel
+  Scalar: 1.056 ms per channel
+  Avx2: 0.884 ms per channel
+  Avx512: 0.746 ms per channel
+solve, 4 dumps x 16 channels, 1 thread: 3.589 -> 0.752 ms per channel
+  Scalar: 2.631 ms per channel
+  Avx2: 1.962 ms per channel
+  Avx512: 1.357 ms per channel
+solve, 16 dumps x 4 channels, 1 thread: 5.777 -> 2.230 ms per channel
+  Scalar: 2.587 ms per channel
+  Avx2: 2.361 ms per channel
+  Avx512: 2.442 ms per channel
+solve, 16 dumps x 64 channels, 1 thread: 9.352 -> 2.342 ms per channel
+test cal::leakage::tests::timings_of_the_kernels ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 460 filtered out; finished in 7.30s
+
