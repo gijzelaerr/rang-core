@@ -10,6 +10,9 @@ position:
 
 - `flux_jy`: the exact DFT of the Stokes I residual at the position
   (`rang._core.lightcurve_dft`, `core/src/lightcurve.rs`), natural weights;
+  its phase factor by a recurrence over segments of 64 channels (issue
+  #482), within 1e-9 of the weighted mean visibility amplitude of
+  `RANG_LIGHTCURVE_METHOD=direct`, the sin and cos at every sample;
 - `flux_snapshot_jy`: the pixel nearest to the position in the interval's
   dirty image (the exact wgridder, WSClean's FITS orientation and
   normalisation), with the pixel's offset from the position;
