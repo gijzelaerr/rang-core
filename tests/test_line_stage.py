@@ -33,7 +33,9 @@ def _config(**line):
 
 def test_defaults_leave_run_stages_and_other_hashes():
     config = _config()
-    assert config["run"]["stages"] == list(core_config.CHAIN_STAGES)
+    assert config["run"]["stages"] == [
+        s for s in core_config.CHAIN_STAGES if s != "selfcal"
+    ]
     assert "line" not in config["run"]["stages"]
     other = _config(cube={"npix": [64, 64]})
     for stage in core_config.CHAIN_STAGES:
