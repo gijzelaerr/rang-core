@@ -654,6 +654,7 @@ run:
 #   preavg: null  # Xf, Df: pre-averaging in seconds (not ported)
 #   clip: null  # Df: amplitude range kept, [-a, a] (default CARACal's [-0.6, 0.6]; [] for none)
 #   estimator: null  # KCROSS: casa (CASA's FFT and parabola, the default) or refined (then Newton steps, which remove the parabola's bias); K: casa, CASA's FFT and parabola on the refant's baselines for CASA's K table (issue #100; unset: rang's delay and offset fit)
+#   branch: null  # Xf: casa (each channel's closed-form 180-degree branch, the default; channels on the other branch from their neighbours are warned) or continuous (those channels moved to the branch that continues their neighbours, for a smooth instrumental cross-hand phase; issue #527)
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
