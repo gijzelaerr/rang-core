@@ -4567,7 +4567,12 @@ def execute(
     if store:
         info = inspect_store(config, config_path, ms, stages)
     else:
-        info = inspect_ms(ms)
+        try:
+            info = inspect_ms(ms)
+        except OSError as exc:
+            # Issue #340: a missing subtable or column, or a damaged table, is
+            # a refusal before anything is written, not a traceback.
+            raise Refused(f"{ms} cannot be read as a Measurement Set: {exc}") from exc
         preflight(config, info, stages)
     missing = _missing_model_files(config, config_path, stages)
     if missing:
@@ -4718,6 +4723,14 @@ def execute(
                 run.save()
                 if isinstance(exc, (StageFailed, Refused)):
                     raise StageFailed(f"{stage}: {exc}") from exc
+                if isinstance(exc, OSError):
+                    # Issue #340: a read or write that fails during the stage
+                    # (a missing or damaged file, a full disk) names the path,
+                    # exit 1, no traceback; the state records it as failed.
+                    where = exc.filename or ms
+                    raise StageFailed(
+                        f"{stage}: reading or writing {where} failed: {exc}"
+                    ) from exc
                 if isinstance(exc, cal_gain.NoSolutions):
                     # R-02 (research/v030-review.md): a solve whose every
                     # solution is flagged is the stage's failure, with a hint.

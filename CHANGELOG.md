@@ -219,6 +219,12 @@ the release notes are the section of this file for that version.
   option appears twice in the help and that each listed option is refused with its listed reason. The garbled
   `-reorder`/`-temp-dir` block and the broken `-fit-spectral-log-pol` message the issue names were already fixed.
   `docs/cli.md` regenerated. No output changes.
+- Stage commands, unreadable data (issue #340, audit row 12): `rang-core flag | calibrate | apply | image | selfcal |
+  run` on an MS with a missing subtable (or any table that cannot be opened) printed a Python traceback; the read
+  before anything runs now refuses with exit 2 ("... cannot be read as a Measurement Set: <table>: <reason>") and
+  writes nothing. An OSError during a stage (a column's data file missing, a damaged table, a full disk) fails the
+  stage with exit 1, naming the path, and the state records it as failed. Tests on an MS without ANTENNA and on one
+  whose FLAG data file is gone. No output changes.
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
