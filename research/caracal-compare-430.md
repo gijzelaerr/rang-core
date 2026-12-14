@@ -203,3 +203,21 @@ Verbatim: "Do what you think is best". Every recommendation of section 8 is adop
 
 Next: step 2 of section 6 (the flag copy tool, the CARACal translation, the three arm drivers
 and the scorer wiring) on cuts, then step 3's smoke.
+
+## Amendment 1 (2026-12-14, step 2 written; not run, nothing read)
+
+The harness is in [results/caracal-compare-430/](results/caracal-compare-430/README.md).
+Three details of sections 3-5 are fixed by it, before any data is read:
+
+- **Q1's mask** is the cells whose gain is invalid in K or Q (the comparators), fixed with
+  the bounds before R runs; on the full-chain rows each arm is scored on its own selfcal
+  input (K and Q on K's flagged target, R on its own), since R's corrected data are its own.
+- **Flux sources** come from PyBDSF on K's final image alone (`sources.py`: within 0.95°,
+  total flux at least 10 × K's residual robust rms), before R exists.
+- **R's 1GC** is a hand translation of the shipped crosscal section
+  ([caracal-map.md](results/caracal-compare-430/caracal-map.md)): K1 G1 B1 K2 G2 B2 on the
+  primary, K G K F on the secondary, each pre-applying the latest table of every other
+  type, as CARACal's `solve()`. CARACal's two tfcrop (`A`) steps have no rang term: their
+  flags arrive with K's calibrator flags (D2).
+
+Open, for step 3's smoke: the items listed in the harness README.

@@ -1,0 +1,240 @@
+{
+ "_note": "caracal-compare-430 rows (research/caracal-compare-430.md 3.1, 3.3). Paths are on nash. 'deviations' are the CARACal keys kconfig.py changes from the shipped meerkat-continuum-defaults.yml, each with its reason; they apply to every arm.",
+ "R0": {
+  "kind": "selfcal",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/outputs/20261209-cubical/base.ms",
+  "source_check": "base.verified.json of cubical-oracle (SHA-256 of DATA, FLAG, WEIGHT_SPECTRUM against #65's base-manifest.json)",
+  "fields": {
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "rang_field_id": 3,
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "the split-shaped cut has only the target (native-oracles.md 8)"
+   ],
+   "obsconf.fcal": [
+    [
+     "ILTJ153010"
+    ],
+    "obsconf refuses an MS without calibrator roles; only target workers run (native-oracles.md 8)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "transform.enable": [
+    false,
+    "R0 starts from the 1GC-corrected cut"
+   ],
+   "prep.enable": [
+    false,
+    "as transform"
+   ],
+   "flag.enable": [
+    false,
+    "as transform"
+   ],
+   "crosscal.enable": [
+    false,
+    "as transform"
+   ],
+   "inspect.enable": [
+    false,
+    "as transform"
+   ],
+   "transform__2.enable": [
+    false,
+    "the cut is already the split target (label corr)"
+   ],
+   "prep__2.enable": [
+    false,
+    "#65's cut keeps its WEIGHT_SPECTRUM (#65 deviation 3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "selfcal.img_cell": [
+    2.0,
+    "UHF beam (cubical-oracle.md 9.1)"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    120,
+    "CubiCal memory on nash's lock: chunk 120 equals the solution interval (cubical-oracle.md 3, deviation of 2026-12-09)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  }
+ },
+ "R1": {
+  "kind": "full",
+  "band": "UHF",
+  "source_ms": "/home/gijs/rang-data/uhf-s/ms/1752418159.ms",
+  "source_check": "the UHF gate's conversion receipt (uhf-gate.md, D)",
+  "fields": {
+   "fcal": [
+    "J1939-6342"
+   ],
+   "bpcal": [
+    "J1939-6342"
+   ],
+   "gcal": [
+    "J1609+2641"
+   ],
+   "target": [
+    "ILTJ153010"
+   ]
+  },
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.fcal": [
+    [
+     "J1939-6342"
+    ],
+    "roles named, as the UHF gate (amendment 1)"
+   ],
+   "obsconf.bpcal": [
+    [
+     "J1939-6342"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "J1609+2641"
+    ],
+    "as fcal; 3C 286 is also tagged gaincal on this block"
+   ],
+   "obsconf.target": [
+    [
+     "ILTJ153010"
+    ],
+    "as fcal"
+   ],
+   "flag.flag_spw.enable": [
+    false,
+    "D4: the shipped L-band ranges are not flagged on UHF"
+   ],
+   "flag.flag_mask.enable": [
+    false,
+    "meerkat.rfimask.npy is CARACal's L-band mask"
+   ],
+   "crosscal.set_model.meerkat_skymodel": [
+    false,
+    "the L-band 1934-638 model on UHF data (uhf-gate.md 6)"
+   ],
+   "crosscal.set_model.meerkat_crystalball_skymodel": [
+    true,
+    "CARACal's UHF 1934-638 model, as the UHF gate's CARACal arm"
+   ],
+   "crosscal.set_model.meerkat_crystalball_memory_fraction": [
+    0.3,
+    "nash's lock cap (UHF gate H edit)"
+   ],
+   "transform__2.split_field.chan_avg": [
+    4,
+    "CubiCal memory: 4,096 channels need about 530 GB (caracal-compare-430.md 3.3)"
+   ],
+   "flag__2.flag_spw.enable": [
+    false,
+    "D4"
+   ],
+   "selfcal.img_cell": [
+    2.0,
+    "UHF beam"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    120,
+    "CubiCal memory on nash's lock: chunk 120 equals the solution interval (cubical-oracle.md 3, deviation of 2026-12-09)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  }
+ },
+ "R2": {
+  "kind": "full",
+  "band": "L",
+  "source_ms": "TBD (decision D6: E2-N's converted MS, path and hash recorded by a dated amendment)",
+  "source_check": "E2-N's conversion receipt (e2n-native.md)",
+  "fields": {
+   "fcal": [
+    "J1939-6342"
+   ],
+   "bpcal": [
+    "J1939-6342"
+   ],
+   "gcal": [
+    "J1744-5144"
+   ],
+   "target": [
+    "ASKAPJ1745"
+   ]
+  },
+  "img_npix": 4096,
+  "deviations": {
+   "obsconf.fcal": [
+    [
+     "J1939-6342"
+    ],
+    "roles named, as E2-N's configuration"
+   ],
+   "obsconf.bpcal": [
+    [
+     "J1939-6342"
+    ],
+    "as fcal"
+   ],
+   "obsconf.gcal": [
+    [
+     "J1744-5144"
+    ],
+    "as fcal"
+   ],
+   "obsconf.target": [
+    [
+     "ASKAPJ1745"
+    ],
+    "as fcal"
+   ],
+   "selfcal.ncpu": [
+    16,
+    "threads"
+   ],
+   "selfcal.cal_timeslots_chunk": [
+    120,
+    "CubiCal memory on nash's lock: chunk 120 equals the solution interval (cubical-oracle.md 3, deviation of 2026-12-09)"
+   ],
+   "selfcal.cal_cubical.dist_max_chunks": [
+    1,
+    "as cal_timeslots_chunk"
+   ]
+  }
+ }
+}

@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: MIT
+"""caracal-compare-430: per-row tolerances and the reading (research/caracal-compare-430.md 5, 9 D3).
+
+    python bounds.py freeze KQ_POST_DIR OUT.json [--floor FLOOR.json]
+    python bounds.py read BOUNDS.json R_POST_DIR COMPARATOR OUT.json
+
+`freeze` runs after K and Q, before anything of R exists: it reads the K-Q pair's
+scorer outputs (measures()), and each bound is that row's K-Q difference, never less
+than the floor (R0's re-measured floor; the defaults below are cubical-oracle.md 3.3's,
+to be replaced by R0's own K-Q reading). `read` takes R against one comparator (K or Q)
+and says, per measure, whether |R/comparator - 1| (or, for the image difference, the
+rms over the comparator's residual rms) is within the bound. Comparable means every
+measure within. Measures:
+
+- q1_f: Q1 F ratio (held-out rms, score.py rms on the F image)
+- q2: Q2 ratio (score.py final, q2_ratio)
+- flux_m1: flux.py pair, M1_median_ratio
+- flux_bdsf: flux.py bdsf-ratio, median_ratio
+- imgdiff: imgdiff.py, diff_rms_over_resid_b (a level, not a ratio)
+"""
+
+import json
+import sys
+from pathlib import Path
+
+FLOOR = {
+    "q1_f": 0.001,
+    "q2": 0.015,
+    "flux_m1": 0.002,
+    "flux_bdsf": 0.002,
+    "imgdiff": 0.10,
+}
+LEVELS = ("imgdiff",)
+
+
+def _dev(name, v):
+    return abs(v) if name in LEVELS else abs(v - 1.0)
+
+
+def freeze_from(kq, floor):
+    return {m: max(_dev(m, kq[m]), floor[m]) for m in floor}
+
+
+def read_against(r, bounds):
+    rows = {m: {"value": r[m], "deviation": _dev(m, r[m]), "bound": b,
+                "within": _dev(m, r[m]) <= b} for m, b in bounds.items()}  # fmt: skip
+    missed = [m for m, v in rows.items() if not v["within"]]
+    return {"measures": rows, "missed": missed, "comparable": not missed}
+
+
+def measures(post, a, b):
+    """The five measures of the pair a-b from post.sh's files in POST."""
+    p = Path(post)
+    j = lambda name: json.loads((p / name).read_text())
+    q1a, q1b = j(f"F-{a}.json"), j(f"F-{b}.json")
+    return {
+        "q1_f": q1a["robust"] / q1b["robust"],
+        "q2": j(f"final-{a}-{b}.json")["q2_ratio"],
+        "flux_m1": j(f"flux-{a}-{b}.json")["M1_median_ratio"],
+        "flux_bdsf": j(f"bdsf-{a}-{b}.json")["median_ratio"],
+        "imgdiff": j(f"diff-{a}-{b}.json")["diff_rms_over_resid_b"],
+    }
+
+
+def freeze(post, out, *opts):
+    floor = FLOOR
+    if "--floor" in opts:  # R0's frozen bounds.json, or a plain {measure: value}
+        f = json.loads(Path(opts[opts.index("--floor") + 1]).read_text())
+        floor = f.get("bounds", f)
+    kq = measures(post, "Q", "K")
+    res = {"kq": kq, "floor": floor, "bounds": freeze_from(kq, floor)}
+    Path(out).write_text(json.dumps(res, indent=1))
+    print(json.dumps(res))
+
+
+def read(bounds, post, comp, out):
+    b = json.loads(Path(bounds).read_text())["bounds"]
+    res = read_against(measures(post, "R", comp), b)
+    res["comparator"] = comp
+    Path(out).write_text(json.dumps(res, indent=1))
+    print(json.dumps(res))
+
+
+if __name__ == "__main__":
+    verb, *args = sys.argv[1:]
+    {"freeze": freeze, "read": read}[verb](*args)
