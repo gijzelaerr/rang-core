@@ -110,6 +110,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `flag.strategy` takes a map by role, `calibrators`, `all` or FIELD (issue #199), such as
+  `{calibrators: cal.yaml, target: tgt.yaml}`: each field is flagged with its own strategy in one run,
+  byte-identical to one run per strategy; the summary records each group's strategy. A path, as before,
+  is unchanged. Measurement Sets only; an `A` term then needs its own `strategy`.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

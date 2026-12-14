@@ -24,6 +24,25 @@ use CARACal's shipped first pass,
 {gh}`examples/ms-to-image/strategy.yaml` is written for A1 small's 64 wide
 channels and is not a recommendation for real data.
 
+To flag calibrators and target with different strategies in one run, as
+CARACal does, give `flag.strategy` a map (issue #199):
+
+```yaml
+flag:
+  strategy:
+    calibrators: mk_rfi_flagging_calibrator_fields_firstpass.yaml
+    target: mk_rfi_flagging_target_fields_firstpass.yaml
+```
+
+A key is a role (`fcal`, `bpcal`, `gcal`, `xcal`, `target`), `calibrators`
+(every calibrator role), `all`, or a FIELD name or id. A FIELD key wins over a
+role, a role over `calibrators`, and that over `all`; a flagged field no key
+covers, or one that two keys of the same rank give different strategies, is
+refused before anything is written. Each field is flagged exactly as a run
+with its strategy alone would flag it, and the stage summary records the
+strategy of every group. Measurement Sets only: an MSv4 store takes one
+strategy. An `A` term then needs its own `strategy`.
+
 A strategy is also what calibrate's `A` term runs on the corrected
 calibrators (`strategy` on the term; {doc}`calibrate`).
 

@@ -346,7 +346,7 @@ data:
   threads: null  # the rayon threads the processes share when processes > 1 (null: RAYON_NUM_THREADS, which tools/heavy_lock.py run sets to the hold's slots, else the CPU count)
 flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
-  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file)
+  strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a map from roles, calibrators or FIELD names to one each, such as {calibrators: cal.yaml, target: tgt.yaml} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
   column: DATA  # the visibilities flagged
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none

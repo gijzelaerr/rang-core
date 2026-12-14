@@ -599,6 +599,15 @@ def preflight(config, info, stages):
             problems.append(str(exc))
         else:
             resolved.append(item)
+    strategy = config["flag"]["strategy"]
+    if any(item[0] == "flag.fields" for item in resolved) and isinstance(
+        strategy, dict
+    ):  # issue #199: every flagged field has one strategy
+        try:
+            fields = resolve_fields(config["flag"]["fields"], config, info, "")
+            strategy_by_field(strategy, config, info, fields)
+        except Refused as exc:
+            problems.append(str(exc))
     problems += _selection_problems(config, info, resolved)
     # Every check that needs only the configuration and the MS's tables runs
     # whatever else failed; the ones below `ready` need supported data and
@@ -1466,15 +1475,18 @@ def _strategy_keys(config, stages):
     `flag.strategy` for flag, and for calibrate each A term's `strategy`
     (else `flag.strategy`, as `_calibrate_plan` falls back)."""
     out = []
-    if "flag" in stages and config["flag"]["strategy"]:
-        out.append(("flag.strategy", config["flag"]["strategy"]))
+    value = config["flag"]["strategy"]
+    if "flag" in stages and isinstance(value, dict):  # issue #199
+        out += [(f"flag.strategy.{k}", v) for k, v in value.items()]
+    elif "flag" in stages and value:
+        out.append(("flag.strategy", value))
     if "calibrate" in stages:
         for section in ("primary", "secondary"):
             for i, term in enumerate(config["calibrate"][section]["terms"]):
                 if term["type"] != "A":
                     continue
                 value = term["strategy"] or config["flag"]["strategy"]
-                if value:
+                if value and not isinstance(value, dict):
                     out.append((f"calibrate.{section}.terms[{i}].strategy", value))
     return out
 
@@ -1829,14 +1841,61 @@ def stage_flag_store(ctx):
 CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
 
 
+def strategy_by_field(value, config, info, fields, where="flag.strategy"):
+    """{FIELD id: strategy path as written} for each of `fields` from a
+    `flag.strategy` map (issue #199). A FIELD name or id key wins over a role
+    key, a role over `calibrators` (the calibrator roles), and that over
+    `all`; two keys of the same rank that give one field different
+    strategies, and a field no key covers, are refused."""
+    ranks = []  # (rank, key, field ids)
+    for key, path in value.items():
+        if key == "all":
+            rank, ids = 3, list(range(len(info["fields"])))
+        elif key == "calibrators":
+            roles = [r for r in CALIBRATOR_ROLES if config["fields"].get(r)]
+            if not roles:
+                raise Refused(f"{where}.calibrators: no calibrator role has fields")
+            rank, ids = 2, resolve_fields(roles, config, info, f"{where}.{key}")
+        elif key in core_config.ROLES:
+            rank, ids = 1, resolve_fields([key], config, info, f"{where}.{key}")
+        else:
+            # A key `0` reads as an integer, as a field list's would; a
+            # stored configuration (JSON) has it as "0".
+            token = key
+            if isinstance(key, str) and key.isdigit() and key not in info["fields"]:
+                token = int(key)
+            rank, ids = 0, resolve_fields([token], config, info, f"{where}.{key}")
+        ranks.append((rank, key, path, ids))
+    out, problems = {}, []
+    for field in fields:
+        hits = [(r, k, p) for r, k, p, ids in ranks if field in ids]
+        if not hits:
+            problems.append(f"no strategy for field {info['fields'][field]!r}")
+            continue
+        best = min(r for r, _, _ in hits)
+        paths = {p for r, _, p in hits if r == best}
+        if len(paths) > 1:
+            keys = ", ".join(str(k) for r, k, _ in hits if r == best)
+            problems.append(
+                f"field {info['fields'][field]!r} has different strategies under {keys}"
+            )
+            continue
+        out[field] = paths.pop()
+    if problems:
+        raise Refused(f"{where}: " + "; ".join(problems))
+    return out
+
+
 def stage_flag(ctx):
     config, info, ms = ctx["config"], ctx["info"], ctx["ms"]
     cfg = config["flag"]
-    strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
-    if not strategy_path.is_file():
-        raise StageFailed(f"flag.strategy: {strategy_path} not found")
-    text = strategy_path.read_text(encoding="utf-8")
-    strategies = core_flag.parse_strategy(text)
+    by_map = isinstance(cfg["strategy"], dict)  # issue #199
+    if not by_map:
+        strategy_path = _resolve_path(cfg["strategy"], ctx["config_path"])
+        if not strategy_path.is_file():
+            raise StageFailed(f"flag.strategy: {strategy_path} not found")
+        text = strategy_path.read_text(encoding="utf-8")
+        strategies = core_flag.parse_strategy(text)
     if cfg["static_masks"] == "tricolour":
         mask_files = core_flag.static_mask_files()
         masks = [core_flag.load_static_mask(p) for p in mask_files]
@@ -1845,6 +1904,21 @@ def stage_flag(ctx):
     restored = restore_before(ms, ctx["entry"])
     fields = resolve_fields(cfg["fields"], config, info, "flag.fields")
     columns = info["rows"]
+    if by_map:
+        # Each field's own strategy, read once per file (issue #199).
+        chosen = strategy_by_field(cfg["strategy"], config, info, fields)
+        texts, used = {}, {}
+        for value in sorted(set(chosen.values())):
+            path = _resolve_path(value, ctx["config_path"])
+            if not path.is_file():
+                raise StageFailed(f"flag.strategy: {path} not found")
+            texts[value] = path.read_text(encoding="utf-8")
+            used[value] = {
+                "path": str(path),
+                "sha256": hashlib.sha256(texts[value].encode("utf-8")).hexdigest(),
+                "steps": len(core_flag.parse_strategy(texts[value])),
+            }
+        text = {field: texts[value] for field, value in chosen.items()}
     rows = _selected_rows(columns, fields, config["data"]["scans"])
     plan = core_chunks.budget(config, info)
     max_rows = plan.rows("flag")
@@ -1918,6 +1992,8 @@ def stage_flag(ctx):
                 "core_seconds": seconds,
             }
         )
+        if by_map:
+            groups[-1]["strategy"] = used[chosen[field]]["path"]
     # The whole FLAG in row order, read back: its hash and the fractions.
     selected = np.zeros(info["nrows"], bool)
     selected[rows] = True
@@ -1932,10 +2008,22 @@ def stage_flag(ctx):
             del part
     total_before = unselected + flagged_before
     total_cells = info["nrows"] * cells
+    if by_map:
+        record = {
+            "strategy": {
+                str(k): used[v]["path"] for k, v in cfg["strategy"].items() if v in used
+            },
+            "strategy_sha256": {u["path"]: u["sha256"] for u in used.values()},
+            "steps": {u["path"]: u["steps"] for u in used.values()},
+        }
+    else:
+        record = {
+            "strategy": str(strategy_path),
+            "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "steps": len(strategies),
+        }
     summary = {
-        "strategy": str(strategy_path),
-        "strategy_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        "steps": len(strategies),
+        **record,
         "static_masks": {p.name: _sha256_file(p) for p in mask_files},
         "write": cfg["write"],
         "column": cfg["column"],
