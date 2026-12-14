@@ -85,7 +85,7 @@ time)
   mkdir -p "$d"
   src=$R/in/dev-cal/dev-cal.ms
   yaml=$R/cfg/dev-cal.yaml
-  cp -a "$src" "$d/dev-cal.ms"; chmod -R u+w "$d/dev-cal.ms"
+  "${NICE[@]}" cp -a "$src" "$d/dev-cal.ms"; chmod -R u+w "$d/dev-cal.ms"
   extra=()
   # prof521/sitecustomize.py installs the timers in the parent and in the
   # spawned child (Gsec, Asec, F).
@@ -102,10 +102,11 @@ time)
   python3 "$HOME/Github/rang/tools/heavy_lock.py" status > "$d/lock-after.txt" 2>&1 || true
   [ -f "$R/times.tsv" ] || printf 'arm\ttag\twall_with_lock_wait_s\trc\tload_before\tdate\n' > "$R/times.tsv"
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$arm" "$tag" "$wall" "$rc" "$load" "$(date -Is)" >> "$R/times.tsv"
-  (cd "$d/run/calibrate" && find . -type f ! -name '*.json' ! -name '*.log' ! -name table.lock -exec sha256sum {} + | sort -k2 > "$d/tables.sha")
+  (cd "$d/run/calibrate" && "${NICE[@]}" find . -type f ! -name '*.json' ! -name '*.log' ! -name table.lock -exec sha256sum {} + | sort -k2 > "$d/tables.sha")
   # FLAG as cal-hot-517 hashed it, then every column of the main table
   # (name, type, shape, sha256 of its cells in row order) and the MS's files.
-  "$R/venv-main/bin/python" "$R/mscols.py" "$d/dev-cal.ms" "$d/flag.sha" > "$d/ms.sha" 2>&1
+  "${LOCK[@]}" --slots 2 --mem 8 -- "${NICE[@]}" \
+    "$R/venv-main/bin/python" "$R/mscols.py" "$d/dev-cal.ms" "$d/flag.sha" > "$d/ms.sha" 2>&1
   (cd "$d/dev-cal.ms" && find . -type f | sort > "$d/ms.files")
   echo "TIME $arm $tag wall(with lock wait) $wall rc $rc" ;;
 bench)

@@ -473,7 +473,15 @@ def test_the_chain_is_the_same_with_and_without_flag_ahead(src, tmp_path, monkey
         {"RANG_FLAG_AHEAD": "0"}
     )
     assert "RANG_FLAG_AHEAD" in {v.name for v in core.ENVIRONMENT}
-    out = {}
+    out, took = {}, []
+    take = cal_chain.FlagAhead.take
+
+    def counted(self, index, block, flag):
+        found = take(self, index, block, flag)
+        took.append(found is not None)
+        return found
+
+    monkeypatch.setattr(cal_chain.FlagAhead, "take", counted)
     for arm in ("off-serial", "on-serial", "off-child", "on-child"):
         monkeypatch.setenv("RANG_FLAG_AHEAD", "1" if arm.startswith("on") else "0")
         monkeypatch.setenv("RANG_CAL_CONCURRENT", "1" if arm.endswith("child") else "0")
@@ -501,6 +509,9 @@ def test_the_chain_is_the_same_with_and_without_flag_ahead(src, tmp_path, monkey
             any("in a child process" in line for line in lines),
         )
     assert out["on-child"][4] and not out["on-serial"][4]
+    # in this process (on-serial): the secondary's four scans came from the
+    # apply's chunks, the field cache holding the step's FLAG writes
+    assert took == [True] * 4
     for arm in ("on-serial", "off-child", "on-child"):
         assert out[arm][1] == out["off-serial"][1], arm
         assert out[arm][2] == out["off-serial"][2] and out[arm][2], arm
