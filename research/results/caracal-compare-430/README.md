@@ -80,10 +80,20 @@ The list to check, as it stands:
 - [x] `flagcopy.py` on real data: K's flagged split (field 0) into a raw copy of the cut
   (target field 3): 74,214 rows, `verified: true`, 45.35 % flagged in both (25.66 % before K's
   flag__2 with `flag_spw` off, D4), 7.7 s.
-- [ ] CARACal crosscal on UHF D without `CLEARCAL`, `-cal.ms` naming, the UHF 1934-638 model,
-  F's reference G2: not exercised (S0 is selfcal only). Needs a crosscal smoke on a cut of
-  D before R1.
-- [ ] To look at before R0 (engineering, not a reading): the model-flux measure (M1) of K
-  against both Q and R is about 0.80 while PyBDSF fluxes agree to 0.1 %, so the frozen
-  `flux_m1` bound came out near 0.20. Likely K's model images (CARACal's WSClean 3.6 in
-  stimela, its `image_3` model) are not what `flux.py pair` assumes; check before R0's freeze.
+- [ ] CARACal crosscal on UHF D without `CLEARCAL`, `-cal.ms` naming, F's reference G2: not
+  exercised; the `kind=full` branches of `k.sh` and `r.sh` have never run. A crosscal smoke on a
+  cut of D is needed before R1 (not before R0).
+- [x] (partly) The UHF 1934-638 model: `1934-collapsed-uhf-cat.txt` is in nash's CARACal venv
+  (`caracal/data/meerkat_files/`), and `rang-core config check` of `rang-r1.yaml` on R1's MS
+  (read only, 9 s) raised no model error. **It refuses the configuration instead (blocks R1):**
+  `data.memory_limit_gb` is the default 8, and the primary's K1/G1 at `solint inf` over 4,096
+  channels need 218 GiB for one interval (K2/G2 24 GiB, the secondary's terms 44 GiB each).
+  `rang-r1.yaml` needs a memory limit and a decision on the solution interval or channel
+  grouping before R1. `kconfig.py`/`row.py` give R1 and R2 as expected (R1 `chan_avg` 4).
+- [ ] Before R0's freeze (engineering, not a reading): model flux (M1) of K against Q and R is
+  about 0.80, while PyBDSF fluxes agree to 0.1 %, so the frozen `flux_m1` bound came out near
+  0.20. Not a harness path error: K's WSClean argv (CARACal's, WSClean 3.6 in stimela) equals
+  `q.sh`'s apart from `-mem 100`, and K's final MFS model holds 2.74 Jy in 668 components
+  against Q's 2.40 Jy in 642 (WSClean 3.7), with restored images agreeing. M1 against K
+  therefore measures WSClean 3.6 against 3.7 model bookkeeping; whether M1 stays a gated
+  measure against K is a protocol question for the coordinator (a dated amendment).
