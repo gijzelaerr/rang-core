@@ -31,8 +31,8 @@ of it maps onto `rang-core`:
 | 3. 1GC | CASA: K, G, B on PKS B1934−638, gains on PKS B1827−360 | `rang-core calibrate`, `apply` | implemented; measured on E2-N (17 of 25 rows met) |
 | 4. Image | WSClean, multiscale, Briggs −1.5 | `gemclean` through `rang-core image` | implemented; 6,144² untested on this field |
 | 5. Self-cal | phase 64 s, then amplitude and phase per scan | `rang-core selfcal` | implemented; does not meet its limits on simulated truth ({gh}`research/c5-selfcal.md`) |
-| 6. Beam correction | eidos, azimuthal average, cut at B = 0.5 | {gh}`examples/gc-mosaic/gc_mosaic.py` `pbcor` (katbeam) | not rang; tested on synthetic images |
-| 7. Mosaic | Montage, weights B² | `gc_mosaic.py mosaic` | not rang; tested on synthetic images |
+| 6. Beam correction | eidos, azimuthal average, cut at B = 0.5 | `rang-core pbcor` (katbeam) | tested on synthetic images |
+| 7. Mosaic | Montage, weights B² | `rang-core mosaic` | tested on synthetic images |
 | 8. Picture | linear grey for faint, square-root heat map for bright | `gc_mosaic.py render` | not rang |
 
 ## What you need
@@ -232,7 +232,7 @@ analytic beam instead. At 1,284 MHz the two put half power at 0.555° and
 0.560° from the centre.
 
 ```sh
-python examples/gc-mosaic/gc_mosaic.py pbcor \
+rang-core pbcor \
     gc-1525645867.ms.rang-run/selfcal/TARGET/final/image-image.fits TARGET-pbcor.fits
 ```
 
@@ -243,7 +243,7 @@ centre.
 ## 5. Mosaic the pointings
 
 ```sh
-python examples/gc-mosaic/gc_mosaic.py mosaic gc-mosaic.fits \
+rang-core mosaic gc-mosaic.fits --frame galactic \
     TARGET-image.fits GC23-image.fits GC31-image.fits GC16-image.fits
 ```
 
@@ -305,7 +305,7 @@ no self-calibration.
 mvftoms.py -f -a --chanbin 8 -o rcw41.ms '<archive link>'
 rang-core config check examples/gc-mosaic/rcw41.yaml rcw41.ms
 rang-core run examples/gc-mosaic/rcw41.yaml rcw41.ms
-python examples/gc-mosaic/gc_mosaic.py mosaic rcw41-mosaic.fits \
+rang-core mosaic rcw41-mosaic.fits \
     rcw41.ms.rang-run/image/MSGPS_L_0[34]*/image-MFS-image.fits --frame galactic
 python examples/gc-mosaic/gc_mosaic.py render rcw41-mosaic.fits rcw41-mosaic.png
 ```

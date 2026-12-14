@@ -123,6 +123,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core pbcor IMAGE OUT` and `rang-core mosaic OUT IMAGE...` (issue #168): primary-beam correction (katbeam,
+  azimuthally averaged, or Mauch et al. 2020's analytic beam; blanked below `--cutoff`, 0.5) and the
+  beam-squared-weighted linear mosaic, sum(B I) / sum(B^2), moved from `examples/gc-mosaic/gc_mosaic.py` into
+  `rang.mosaic` (the same functions and pixels; the example keeps its rendering and runs these). `mosaic`
+  defaults to `--frame icrs`. Not yet: noise weighting, a common restoring beam (#140), cubes, and the comparison
+  with MosaicQueen and linmos.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.

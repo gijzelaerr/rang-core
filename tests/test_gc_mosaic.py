@@ -99,7 +99,7 @@ def test_katbeam_band_from_the_image_frequency():
         np.testing.assert_allclose(expected, direct / 4, rtol=0, atol=1e-15)
     assert gc.katbeam_name(1000.0) == "MKAT-AA-L-JIM-2020"  # the overlap is L's
     assert gc.katbeam_name(1000.0, "UHF") == "MKAT-AA-UHF-JIM-2020"
-    with pytest.raises(SystemExit, match="no katbeam model covers MeerKAT S band"):
+    with pytest.raises(gc.MosaicError, match="no katbeam model covers MeerKAT S band"):
         gc.katbeam_name(2400.0)
 
 

@@ -125,6 +125,8 @@ other commands:
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   flagversions    MS list | save NAME | restore NAME | delete NAME: as CASA's flagmanager
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
+  pbcor           IMAGE OUT [--beam katbeam|mauch]: divide a restored image by the primary beam
+  mosaic          OUT IMAGE... [--beam katbeam|mauch]: a beam-squared-weighted linear mosaic
   line            VERB MS ...: spectral-line steps (rang-core line -h)
   lightcurve      MS --position RA,DEC --out DIR: residual snapshot light curves
   research        STAGE VERB ARGS...: the research chains (rang-core research -h)
@@ -1979,24 +1981,6 @@ Selection and masks (research/g4-masks.md; WSClean's options):
                             refused): the masked phase cleans inside the earlier masks and
                             what this run adds. One polarisation; channels joined or one
   -major-iteration-mode dual  radler's default (the only mode implemented)
-
-WSClean options not implemented (refused, with this reason;
--major-iteration-mode takes only dual):
-  -link-polarizations
-                            not implemented (research/g9-stokes.md)
-  -fit-spectral-log-pol
-                            not implemented (WSClean's non-linear power-law fitter is not
-                            ported; research/g3-spectral.md): use -fit-spectral-pol
-  -local-rms, -local-rms-strength, -local-rms-window, -local-rms-image, -local-rms-method,
-  -casa-mask, -horizon-mask, -clean-border
-                            not implemented (research/g4-masks.md; CARACal's selfcal leaves
-                            -local-rms off by default)
-  -multiscale-convolution-padding, -no-multiscale-fast-subminor
-                            not implemented: gemclean's shape convolutions are linear and its
-                            multiscale loop is the sub-minor one (research/g5-multiscale.md)
-  -deconvolution-channels, -squared-channel-joining, -channel-division-frequencies,
-  -divide-channels-by-gaps
-                            not implemented (research/g3-spectral.md, owner decision 4)
 ```
 
 ## Environment variables
