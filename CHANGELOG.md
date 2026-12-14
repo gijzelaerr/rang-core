@@ -96,11 +96,11 @@ the release notes are the section of this file for that version.
 
 - MS reader and table writer (issue #514): a table whose StandardStMan had columns removed by casacore
   (`removecols`) is read. Before, every command stopped with "StandardStMan column count mismatches the table":
-  casacore's `SSMBase::removeColumn` moves the remaining columns' entries forward in the manager's two blocks (column
-  offsets, column index numbers) and leaves the blocks at their old length, and the reader wanted the length to equal
+  casacore (3.8.1, read from the bytes of its tables) moves the remaining columns' entries forward in the manager's two
+  blocks (column offsets, column index numbers) and leaves the blocks at their old length, and the reader wanted the length to equal
   the number of columns bound to the manager. The first entries are now taken, as casacore does, and the stale tail
   is not read; shorter blocks are still refused. The table writer opens such a table too: a put leaves the manager's
-  record as it is, and an added column drops the tail as casacore's `addColumn` does (`table.f0` and `table.f0i`
+  record as it is, and an added column drops the tail as casacore does (`table.f0` and `table.f0i`
   equal casacore's bytes on the test's case). Eleven small tables written by python-casacore 3.8.1, with its cells
   as oracle, are in `tests/data/msv2-removed-cols` (`tests/test_core_ms_removed_cols.py`); an A1 small MS rebuilt in
   the order of the fixture builder that met the fault (deep copy without rows, 6 columns removed, rows and columns

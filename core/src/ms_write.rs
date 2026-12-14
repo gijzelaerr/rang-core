@@ -2549,8 +2549,9 @@ impl SsmW {
             }
         }
         let rows_bytes = bits.div_ceil(8);
-        // `SSMBase::addColumn` resizes both blocks to the new column count,
-        // which drops what a `removeColumn` left behind (issue #514).
+        // casacore's blocks have the new column count after an added column,
+        // whatever a `removecols` left behind (issue #514; `r5-readd` of
+        // tests/data/msv2-removed-cols).
         self.blob.col_offset.truncate(self.cols.len());
         self.blob.col_index.truncate(self.cols.len());
         match best {

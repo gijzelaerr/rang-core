@@ -13,9 +13,9 @@ Ubuntu). An engineering fix on ordinary checks: no frozen note, no full-size run
 ```
 
 A StandardStMan keeps two blocks in `table.dat`, one entry per column: the column's offset in a bucket
-and the number of its bucket index. casacore's `SSMBase::removeColumn` moves the later columns' entries
-forward and leaves both blocks at their old length; only a later `addColumn` resizes them. Read from the
-bytes (big-endian `Block` records in `table.dat`), 10 columns at the start, the fixture's cases:
+and the number of its bucket index. On `removecols` casacore moves the later columns' entries forward and
+leaves both blocks at their old length; only a later added column resizes them. This is read from the
+bytes of python-casacore 3.8.1's tables, not from casacore's source (big-endian `Block` records in `table.dat`), 10 columns at the start, the fixture's cases:
 
 | Case | Columns left | Offsets block | Index block |
 | --- | --- | --- | --- |
@@ -37,8 +37,8 @@ columns.
 - Reader: the first `n` entries are taken for the manager's `n` columns; blocks shorter than `n` are refused
   ("StandardStMan lists fewer columns than the table binds to it"). The tail is not read or checked.
 - Table writer: opens the table by the same rule. A put or `addrows` leaves the manager's record with its
-  tail, as casacore does. `add_column` first cuts both blocks to the column count, as `SSMBase::addColumn`
-  does, then takes free space in a bucket index or makes a new one as before.
+  tail, as casacore does. `add_column` first cuts both blocks to the column count, which is what casacore's
+  table has after an added column, then takes free space in a bucket index or makes a new one as before.
 - `tools/dev_fixtures.py` is unchanged (it copies only the columns it keeps).
 
 ## Checks
@@ -52,8 +52,8 @@ columns.
 2. Writer, same test file: a put on `r2-many` keeps the blocks at 10 entries and every other column;
    adding the column `N` to `r5a-removed` gives blocks of 9 entries and `table.f0` and `table.f0i` equal
    to casacore's `r5-readd` byte for byte (casacore added it to the closed table, opened again; added in the
-   session that removed the columns, casacore's `table.f0` header differs in one field, so that form is not
-   the reference); `addrows` and puts on `r7-index2` (two bucket indices) read back. By hand, once:
+   session that removed the columns, casacore's `table.f0` differs from byte 58 of its header on and in where
+   the index is kept, so that form is not the reference); `addrows` and puts on `r7-index2` (two bucket indices) read back. By hand, once:
    `r2-many` with `N` added, 3 rows added and two columns put by rang's writer is read by casacore with the
    values put (43 rows).
 3. The builder's order on an MS written by rang: `builder_order.py` (this directory) repeats

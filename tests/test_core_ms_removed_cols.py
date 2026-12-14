@@ -125,6 +125,19 @@ def test_put_keeps_the_blocks_and_the_other_columns(tmp_path):
 
 
 @pytest.mark.skipif(not w.has_writer(), reason="core library built without the writer")
+@pytest.mark.parametrize("case", ["r2-many", "r8-index-gone", "r9-strings"])
+def test_writer_cell_reads(case):
+    """`read_cells` opens the manager through the table writer, read-only."""
+    for name, rec in ORACLE[case]["columns"].items():
+        cells = (
+            [_array(c) for c in rec["cells"]] if "cells" in rec else list(_array(rec))
+        )
+        got = w.read_cells(DATA / case, name, 30, 10)
+        for g, want in zip(got, cells[30:], strict=True):
+            assert np.asarray(g).tolist() == np.asarray(want).tolist(), name
+
+
+@pytest.mark.skipif(not w.has_writer(), reason="core library built without the writer")
 def test_add_column_equals_casacore(tmp_path):
     """`r5-readd` is `r5a-removed` with a column added by casacore: the blocks
     shrink to the column count and the column takes freed space."""
