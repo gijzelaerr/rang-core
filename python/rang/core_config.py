@@ -609,6 +609,18 @@ SCHEMA = {
             "(|G|^2 times |B|^2's channel mean); false: unscaled "
             "(research/calwt-terms.md)",
         ),
+        "k_error": _k(
+            "diagonal",
+            "str",
+            "the delay error of delay_and_offset K solves (PARAMERR): diagonal, "
+            "each antenna's own block of the Hessian with the noise the weights "
+            "give (low by 1.2-2x, more where a pre-applied bandpass left the "
+            "weights wrong); sandwich, the whole interval's Hessian with every "
+            "antenna's covariance and the residuals' sandwich, referenced to the "
+            "interval's refant, which matches the delays' scatter over noise draws "
+            "(issue #101, docs/limits.md)",
+            ("diagonal", "sandwich"),
+        ),
         "k_zero_start": _k(
             False,
             "bool",
@@ -3101,6 +3113,7 @@ HASH_DEFAULTS = {
         "casa_phase_weights": False,
         "bandpass_model_divided": False,
         "k_zero_start": False,
+        "k_error": "diagonal",
         "xf_calwt": False,
         "k_calwt": False,
         "g_calwt": False,

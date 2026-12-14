@@ -47,6 +47,7 @@ from . import cal_gain, core_ms, core_profile
 from .formats import caltable
 
 KINDS = ("delay_and_offset", "delay")
+K_ERRORS = ("diagonal", "sandwich")  # issue #101
 
 
 @dataclass
@@ -192,6 +193,7 @@ def solve(
     zero_start=False,
     refantmode="flex",
     keep=None,
+    k_error="diagonal",
 ):
     """Solve one delay term on arrays (rows, chans, 4 correlations).
 
@@ -234,9 +236,22 @@ def solve(
     other chunks' counts (an `(k, 2)` array, `k >= max_iterations`) and
     gains into the stop test, and the solution's fraction is that test's;
     `("resume", states)` finishes this chunk from its recorded `states`
-    after `max_iterations` iterations without iterating again."""
+    after `max_iterations` iterations without iterating again.
+
+    `k_error` (issue #101, `calibrate.k_error`): `"diagonal"`, the delay
+    error from each antenna's own block of the Hessian with the noise the
+    weights give (the default, as before); `"sandwich"` (`delay_and_offset`
+    only), from the whole interval's Hessian, every antenna's covariance
+    kept, and the sandwich of the residuals, referenced to the interval's
+    refant (error 0): matches the scatter of the delays over noise draws,
+    also where a pre-applied bandpass left the weights wrong
+    (research/c2b-delay.md section 7)."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
+    if k_error not in K_ERRORS:
+        raise ValueError(f"k_error must be one of {K_ERRORS}")
+    if k_error == "sandwich" and kind != "delay_and_offset":
+        raise ValueError("k_error sandwich applies to delay_and_offset only")
     if keep is not None and (kind != "delay_and_offset" or zero_start):
         raise ValueError("keep applies to delay_and_offset without zero_start")
     if keep is not None and (keep == "record") != bool(trace):
@@ -439,6 +454,18 @@ def solve(
         phi[it, :, ref, :] = 0.0
         tau[flags] = 0.0
         phi[flags] = 0.0
+    if k_error == "sandwich":
+        # issue #101: per interval (time-major, then delay bin) referenced
+        # to the reference antenna used
+        refs = np.repeat(refant_used, nfreq).astype(np.int32)
+        err_s = np.zeros(2 * nparam, np.float64)
+        ext.cal_delay_offset_errors_sandwich(
+            nrow, nchan, ntime, nfreq, int(nant), cal_gain._floats(data), weights,
+            cal_gain._floats(model), flag, flag_row.astype(np.uint8), a1, a2,
+            tb.astype(np.uint32), fb, freq, delays, offsets, pflags, refs, err_s,
+        )  # fmt: skip
+        err = err_s.reshape(*shape, 2) * 1e9
+    if casa_rules:
         err[flags] = 0.0
     out_gains = None
     if return_gains:
@@ -465,6 +492,7 @@ def solve(
             "stop_criterion": float(stop_criterion),
             "stop_fraction": float(stop_fraction),
             "zero_start": zero_start,
+            **({"k_error": k_error} if k_error != "diagonal" else {}),
             **extra,
             **({cal_gain.NONFINITE: nonfinite} if nonfinite else {}),
         },
@@ -500,6 +528,7 @@ def gaincal(
     average_time=False,
     zero_start=False,
     solve_calwt=False,
+    k_error="diagonal",
 ):
     """`gaincal(gaintype='K')` on one field of a single-window MS: returns
     `(CalTable, DelaySolution, info)`; `kind` and `offset_start` as `solve`, recorded in
@@ -517,7 +546,8 @@ def gaincal(
     and `budget` (task W3b): chunks of whole intervals, the same result.
     `average_time` (task E2) as `rang.cal_gain.gaincal`. `zero_start` as
     `solve` (research/calchain-floor.md section 12). `solve_calwt` (task
-    calwt-terms, `calibrate.k_calwt`) as `rang.cal_gain.gaincal`'s."""
+    calwt-terms, `calibrate.k_calwt`) as `rang.cal_gain.gaincal`'s.
+    `k_error` (issue #101, `calibrate.k_error`) as `solve`."""
     ms = Path(ms)
     with core_ms.open_table(ms / "ANTENNA") as t:
         names = [str(n) for n in t.getcol("NAME")]
@@ -559,6 +589,7 @@ def gaincal(
         stop_criterion=stop_criterion, stop_fraction=stop_fraction, kind=kind,
         offset_start=offset_start, zero_start=zero_start,
         **({"average": True} if average_time else {}),
+        **({"k_error": k_error} if k_error != "diagonal" else {}),
     )  # fmt: skip
     sol.settings.update(
         {

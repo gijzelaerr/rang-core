@@ -3103,6 +3103,11 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
         cal_delay_offset::cal_delay_offset_solve,
         m
     )?)?;
+    // Issue #101: K delay errors from the interval's Hessian and sandwich.
+    m.add_function(wrap_pyfunction!(
+        cal_delay_offset::cal_delay_offset_errors_sandwich,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(
         cal_delay_offset::cal_bandpass_fill_gaps,
         m
