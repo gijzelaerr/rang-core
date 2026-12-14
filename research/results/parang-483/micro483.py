@@ -8,7 +8,6 @@ import statistics
 import time
 
 import numpy as np
-
 from rang import cal_pol
 
 rng = np.random.default_rng(483)
@@ -26,4 +25,6 @@ for _ in range(15):
     t.append(time.perf_counter() - s)
 back = cal_pol.rotate(out, ap, aq, inverse=True)
 h = hashlib.sha256(out.tobytes() + back.tobytes()).hexdigest()[:16]
-print(f"rotate {nrow}x{nchan}: median {statistics.median(t):.4f} s min {min(t):.4f} s hash {h}")
+print(
+    f"rotate {nrow}x{nchan}: median {statistics.median(t):.4f} s min {min(t):.4f} s hash {h}"
+)
