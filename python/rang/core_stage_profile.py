@@ -78,7 +78,7 @@ def _threads():
     out = {}
     for entry in task.iterdir():
         try:
-            stat = (entry / "stat").read_text()
+            stat = (entry / "stat").read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue  # the thread ended while we looked
         # The name is in parentheses and may hold spaces; fields follow ")".
@@ -92,7 +92,7 @@ def _threads():
 def _io():
     """`/proc/self/io` as integers, {} where it cannot be read."""
     try:
-        text = Path("/proc/self/io").read_text()
+        text = Path("/proc/self/io").read_text(encoding="ascii")
     except OSError:
         return {}
     out = {}
@@ -106,7 +106,7 @@ def _io():
 def _rss_bytes():
     """The resident set now, from `/proc/self/statm`; None off Linux."""
     try:
-        pages = int(Path("/proc/self/statm").read_text().split()[1])
+        pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
     except (OSError, IndexError, ValueError):
         return None
     return pages * os.sysconf("SC_PAGE_SIZE")
@@ -250,9 +250,8 @@ class StageProfile:
                 "note": self._spy_note,
             }
         tmp = self.path.with_suffix(".json.tmp")
-        tmp.write_text(
-            json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8"
-        )
+        with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(record, indent=1, sort_keys=True) + "\n")
         os.replace(tmp, self.path)
         self.record = record
         return False
