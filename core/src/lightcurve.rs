@@ -22,7 +22,8 @@
 //! The phase factor is evaluated by `Method`: `Direct` takes `sin` and `cos`
 //! at every sample; `Recurrence` (the default, issue #482) takes them at the
 //! first channel of every `SEGMENT` channels and steps across the segment,
-//! as `crate::predict` does, within `RECURRENCE_TOLERANCE` of `Direct`
+//! as `crate::predict` does (here with the step's factor taken once per row
+//! and position on an evenly spaced band), within `RECURRENCE_TOLERANCE` of `Direct`
 //! (`research/results/lc-phasor-482/README.md`).
 
 use rayon::prelude::*;
@@ -60,15 +61,17 @@ impl Method {
     }
 }
 
-/// Channels per recurrence segment (`crate::predict::SEGMENT`'s value). Each
-/// segment starts from a direct `sin_cos`, so rounding grows over at most
-/// `SEGMENT - 1` complex products: the re-seeding interval. Segments start
-/// at fixed channel indices, so the result does not depend on blocks or
-/// threads.
+/// Channels per recurrence segment (`crate::predict::SEGMENT`'s value): the
+/// re-seeding interval. Each segment starts from a direct `sin_cos`, and a
+/// channel's factor is then at most `LANES - 1 + SEGMENT / LANES - 1`
+/// complex products from it. Segments start at fixed channel indices, so
+/// the result does not depend on blocks or threads.
 pub const SEGMENT: usize = 64;
 
-/// Interleaved recurrence chains per segment.
-const LANES: usize = 4;
+/// Interleaved recurrence chains per segment (`SEGMENT` is a multiple):
+/// each steps `LANES` channels at a time, so the products pipeline and a
+/// chain holds at most `SEGMENT / LANES` products after the seeds.
+const LANES: usize = 8;
 
 /// The tolerance of `Recurrence` against `Direct`, for every sum:
 /// `|S_rec - S_dir| <= RECURRENCE_TOLERANCE * Σ w |V| / Σ w`, the weighted
@@ -84,8 +87,12 @@ pub const RECURRENCE_TOLERANCE: f64 = 1e-9;
 pub const PHASE_SLACK: f64 = 1e-11;
 
 /// One fixed channel segment of the phase scale `-2π ν / c`: its channels,
-/// the even step between its first and last channel, and the largest
-/// departure from that grid.
+/// the even step it is walked with, and the largest departure of its
+/// channels from that grid. The step is the band's (first to last channel
+/// over the channel count) where the segment follows it to within the
+/// rounding of the scale values (4 ulp), so an evenly spaced band has one
+/// step and the step's phase factor is taken once per row and position;
+/// otherwise the segment's own (its first to its last channel).
 struct Segment {
     start: usize,
     end: usize,
@@ -94,18 +101,32 @@ struct Segment {
 }
 
 fn segments(scale: &[f64], length: usize) -> Vec<Segment> {
-    (0..scale.len())
+    let nchan = scale.len();
+    let band = if nchan > 1 {
+        (scale[nchan - 1] - scale[0]) / (nchan - 1) as f64
+    } else {
+        0.0
+    };
+    (0..nchan)
         .step_by(length)
         .map(|start| {
-            let end = (start + length).min(scale.len());
-            let step = if end - start > 1 {
-                (scale[end - 1] - scale[start]) / (end - 1 - start) as f64
-            } else {
-                0.0
+            let end = (start + length).min(nchan);
+            let departure = |step: f64| {
+                (start..end)
+                    .map(|j| (scale[j] - (scale[start] + (j - start) as f64 * step)).abs())
+                    .fold(0.0, f64::max)
             };
-            let departure = (start..end)
-                .map(|j| (scale[j] - (scale[start] + (j - start) as f64 * step)).abs())
-                .fold(0.0, f64::max);
+            let rounding = 4.0 * f64::EPSILON * scale[start].abs().max(scale[end - 1].abs());
+            let (step, departure) = if departure(band) <= rounding {
+                (band, departure(band))
+            } else {
+                let own = if end - start > 1 {
+                    (scale[end - 1] - scale[start]) / (end - 1 - start) as f64
+                } else {
+                    0.0
+                };
+                (own, departure(own))
+            };
             Segment {
                 start,
                 end,
@@ -127,53 +148,89 @@ struct Inputs<'a> {
     nm1: &'a [f64],
 }
 
+/// The phase factor of one step and of `LANES` steps for one row and
+/// position, kept from segment to segment while the step is the same.
+#[derive(Clone, Copy)]
+struct Step {
+    /// The bits of the step it was taken for (`None`: not taken yet).
+    of: Option<u64>,
+    one: (f64, f64),
+    lanes: (f64, f64),
+}
+
+impl Step {
+    const NONE: Step = Step {
+        of: None,
+        one: (1.0, 0.0),
+        lanes: (1.0, 0.0),
+    };
+
+    /// (re, im) of `exp(i base step)` and of its `LANES`-th power (by three
+    /// squarings).
+    #[inline]
+    fn get(&mut self, base: f64, step: f64) -> ((f64, f64), (f64, f64)) {
+        if self.of != Some(step.to_bits()) {
+            let (si, sr) = (base * step).sin_cos();
+            let square = |(r, i): (f64, f64)| (r * r - i * i, 2.0 * r * i);
+            self.of = Some(step.to_bits());
+            self.one = (sr, si);
+            self.lanes = square(square(square((sr, si))));
+        }
+        (self.one, self.lanes)
+    }
+}
+
 /// `cos` and `sin` of `scale[c] * base` for the channels of `seg`, into
 /// `cos[..n]` and `sin[..n]`: by recurrence from the first channel's direct
 /// value, or directly when the segment's channels are not evenly spaced
 /// within `PHASE_SLACK` for this `base` (or anything is not finite).
-fn segment_phasors(scale: &[f64], seg: &Segment, base: f64, cos: &mut [f64], sin: &mut [f64]) {
+#[inline]
+fn segment_phasors(
+    scale: &[f64],
+    seg: &Segment,
+    base: f64,
+    step: &mut Step,
+    cos: &mut [f64],
+    sin: &mut [f64],
+) {
     let nu = &scale[seg.start..seg.end];
     let n = nu.len();
+    let (cos, sin) = (&mut cos[..n], &mut sin[..n]);
     // False for a NaN product (a non-finite coordinate or frequency), which
     // goes the direct way, as `Direct` would treat it.
     let even = base.abs() * seg.departure <= PHASE_SLACK;
     if !even {
-        for ((c, s), sc) in cos[..n].iter_mut().zip(&mut sin[..n]).zip(nu) {
+        for ((c, s), sc) in cos.iter_mut().zip(sin.iter_mut()).zip(nu) {
             (*s, *c) = (sc * base).sin_cos();
         }
         return;
     }
     // LANES independent chains (channels j, j + 1, ...), each stepping LANES
     // channels, so the products pipeline (`predict_block_recurrence`).
-    let (si, sr) = (base * seg.step).sin_cos();
-    let (s4i, s4r) = (base * seg.step * LANES as f64).sin_cos();
+    let ((sr, si), (snr, sni)) = step.get(base, seg.step);
     let (mut zr, mut zi) = ([0.0; LANES], [0.0; LANES]);
     (zi[0], zr[0]) = (nu[0] * base).sin_cos();
     for k in 1..LANES {
         zr[k] = zr[k - 1] * sr - zi[k - 1] * si;
         zi[k] = zr[k - 1] * si + zi[k - 1] * sr;
     }
-    let full = n / LANES * LANES;
-    for (c, s) in cos[..full]
-        .as_chunks_mut::<LANES>()
-        .0
-        .iter_mut()
-        .zip(sin[..full].as_chunks_mut::<LANES>().0)
-    {
+    let (cos_full, cos_tail) = cos.as_chunks_mut::<LANES>();
+    let (sin_full, sin_tail) = sin.as_chunks_mut::<LANES>();
+    for (c, s) in cos_full.iter_mut().zip(sin_full) {
+        *c = zr;
+        *s = zi;
         for k in 0..LANES {
-            c[k] = zr[k];
-            s[k] = zi[k];
-            let r = zr[k] * s4r - zi[k] * s4i;
-            zi[k] = zr[k] * s4i + zi[k] * s4r;
+            let r = zr[k] * snr - zi[k] * sni;
+            zi[k] = zr[k] * sni + zi[k] * snr;
             zr[k] = r;
         }
     }
-    // The last `n - full` (< LANES) channels, by constant lane indices.
-    for k in 0..LANES {
-        if full + k < n {
-            cos[full + k] = zr[k];
-            sin[full + k] = zi[k];
-        }
+    // The last `n mod LANES` channels, from copies: an index that varies at
+    // run time into `zr` and `zi` themselves would keep both in memory in
+    // the loop above (issue #445).
+    let (tr, ti) = (zr, zi);
+    for (k, (c, s)) in cos_tail.iter_mut().zip(sin_tail).enumerate() {
+        (*c, *s) = (tr[k], ti[k]);
     }
 }
 
@@ -193,7 +250,9 @@ fn recurrence_sums(
     let nrow = inp.uvw.len() / 3;
     let nsrc = inp.nm1.len();
     let segs = segments(inp.scale, length);
-    // Empty without groups (`groups` = 0).
+    // Channels per group and each channel's group; without groups
+    // (`groups` = 0) neither is used.
+    let per = nchan.checked_div(groups).unwrap_or(0);
     let group_of: Vec<usize> = match nchan.checked_div(groups) {
         Some(per) => (0..nchan).map(|c| c / per).collect(),
         None => Vec::new(),
@@ -221,11 +280,13 @@ fn recurrence_sums(
             let (mut wt, mut re, mut im) =
                 (vec![0.0; length], vec![0.0; length], vec![0.0; length]);
             let (mut cos, mut sin) = (vec![0.0; length], vec![0.0; length]);
+            let mut steps = vec![Step::NONE; nsrc];
             for r in b * BLOCK_ROWS..((b + 1) * BLOCK_ROWS).min(nrow) {
                 let (u, v, w) = (inp.uvw[3 * r], inp.uvw[3 * r + 1], inp.uvw[3 * r + 2]);
                 for (s, x) in base.iter_mut().enumerate() {
                     *x = u * inp.lm[2 * s] + v * inp.lm[2 * s + 1] + w * inp.nm1[s];
                 }
+                steps.fill(Step::NONE);
                 for seg in &segs {
                     let n = seg.end - seg.start;
                     let mut any = false;
@@ -254,14 +315,27 @@ fn recurrence_sums(
                         continue;
                     }
                     for (s, &phase) in base.iter().enumerate() {
-                        segment_phasors(inp.scale, seg, phase, &mut cos, &mut sin);
+                        segment_phasors(inp.scale, seg, phase, &mut steps[s], &mut cos, &mut sin);
+                        let (cos, sin) = (&cos[..n], &sin[..n]);
+                        let (wt, re, im) = (&wt[..n], &re[..n], &im[..n]);
                         let mut acc = full.numerator[s];
                         if groups > 0 {
                             let gsum = &mut grouped.numerator[s * groups..(s + 1) * groups];
-                            for j in 0..n {
-                                let term = wt[j] * (re[j] * cos[j] - im[j] * sin[j]);
-                                acc += term;
-                                gsum[group_of[seg.start + j]] += term;
+                            // One run of channels per group, its sum in a
+                            // register: the same additions in the same
+                            // order, without a store per sample.
+                            let mut j = 0;
+                            while j < n {
+                                let g = group_of[seg.start + j];
+                                let end = n.min((g + 1) * per - seg.start);
+                                let mut group = gsum[g];
+                                for j in j..end {
+                                    let term = wt[j] * (re[j] * cos[j] - im[j] * sin[j]);
+                                    acc += term;
+                                    group += term;
+                                }
+                                gsum[g] = group;
+                                j = end;
                             }
                         } else {
                             for j in 0..n {
@@ -960,7 +1034,8 @@ mod tests {
             for seg in segments(&scale, length) {
                 for k in 0..200 {
                     let base = 0.307 * k as f64 - 1.0;
-                    segment_phasors(&scale, &seg, base, &mut cos, &mut sin);
+                    let mut step = Step::NONE;
+                    segment_phasors(&scale, &seg, base, &mut step, &mut cos, &mut sin);
                     for j in 0..seg.end - seg.start {
                         let (s, c) = (scale[seg.start + j] * base).sin_cos();
                         worst = worst.max((cos[j] - c).hypot(sin[j] - s));
@@ -997,6 +1072,22 @@ mod tests {
         freq[70] += 1.0;
         let (direct, rec) = both(&uvw, &freq);
         assert!(worst(&rec, &direct, &amp) <= RECURRENCE_TOLERANCE);
+        // Two even halves with different steps (the band's step fits no
+        // segment, each takes its own).
+        let mut two: Vec<f64> = (0..nchan).map(|k| 544e6 + 0.5e6 * k as f64).collect();
+        for (k, f) in two.iter_mut().enumerate().skip(64) {
+            *f += 0.25e6 * (k - 63) as f64;
+        }
+        let scale: Vec<f64> = two
+            .iter()
+            .map(|f| -2.0 * std::f64::consts::PI * f / SPEED_OF_LIGHT)
+            .collect();
+        let segs = segments(&scale, SEGMENT);
+        assert!(segs[0].step != segs[1].step);
+        assert!(segs.iter().all(|s| s.departure < 1e-13));
+        let (direct, rec) = both(&uvw, &two);
+        assert!(worst(&rec, &direct, &amp) <= RECURRENCE_TOLERANCE);
+        assert_ne!(bits(&rec), bits(&direct));
         // Every segment uneven: `Direct` for every position but the phase
         // centre, whose phase is zero either way.
         for (k, f) in freq.iter_mut().enumerate() {
