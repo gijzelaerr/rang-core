@@ -258,7 +258,7 @@ use 2.
   (167 passed); gain-hash gate PASS, output-hash gate PASS, no reference
   changed. The row was added and that test file rerun: 4 passed. The
   whole quick check was not run again after the row.
-- CI on the pushed branch: CIRESULT.
+- CI on the pushed branch at 313d2155: `tests` (Linux and Windows) and `docs` green; a later push only edits this line.
 - Not run: the full `check_all.py` (CASA, QuartiCal and WSClean gates).
   Neither gate holds a Df solve; left to the coordinator's merge check.
 - aarch64 was neither built nor tested here (no target installed, no
