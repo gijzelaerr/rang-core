@@ -140,6 +140,11 @@ the release notes are the section of this file for that version.
   own reference with `--update`, instead of failing with no change; `--update` on a runtime whose hashes equal
   another runtime's entry adds it to that entry's `also`. CI runs the gate with the new `--require`, so a runner
   image that moves to another runtime fails rather than skips. Outputs unchanged.
+- Determinism matrix (issue #434): `tools/determinism_matrix.py base --config OVERLAY.yaml` runs the matrix on the
+  gate's configuration with an overlay (`tools/determinism/`: the polarisation chain, Sp then Sa, Sd, multiscale
+  with two joined channels), and the chain ends with `lightcurve`. All four are bit-identical at 1/4/8/16 threads,
+  2 processes with chunking and run to run on Linux (research/determinism-matrix.md section 11). No change to
+  rang's outputs.
 
 - GeMClean's SPECSYS follows the imaged spectral window's MEAS_FREQ_REF (issue #525): BARYCENT, LSRK, LSRD,
   GEOCENTR, GALACTOC, LOCALGRP or CMBDIPOL in place of TOPOCENT, so a cube from a regridded MS (`rang-core line

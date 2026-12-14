@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Determinism matrix overlay (issue #434): multiscale clean of two joined
+# channel images (WSClean's -multiscale -channels-out 2 -join-channels).
+image:
+  multiscale: true
+  channels_out: 2
+  join_channels: true
