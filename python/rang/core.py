@@ -232,18 +232,6 @@ ENVIRONMENT = (
         "core/src/gemclean/memory.rs",
     ),
     _v(
-        "RANG_PROFILE",
-        "unset (off)",
-        "output",
-        "`1` writes `profile/<stage>.json` in the run directory for every stage a "
-        "run executes (wall, CPU of the process, its threads and its children, "
-        "peak memory, bytes read and written, page faults; issue #443); `spy` "
-        "also records the stage with py-spy when it is installed; results are "
-        "equal either way",
-        "profile-flag-image",
-        "python/rang/core_stage_profile.py",
-    ),
-    _v(
         "RANG_WGRIDDER_TIMING",
         "unset",
         "output",
