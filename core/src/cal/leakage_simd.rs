@@ -14,10 +14,11 @@
 //! divided by `l_jj`, and the squares are summed in row order. Only the
 //! loops differ:
 //!
-//! - **Cholesky.** Columns go in blocks of up to 12. A vector holds one
-//!   column's entries of `W` consecutive rows (4 with AVX2, 8 with
-//!   AVX-512F), a register per column of the block. The steps `k` left of
-//!   the block are one loop over `k` for those `W x 12` entries, reading
+//! - **Cholesky.** Columns go in blocks of 8 (4, 2 and 1 at the end). A
+//!   vector holds one column's entries of `W` consecutive rows (4 with
+//!   AVX2, 8 with AVX-512F), a register per column of the block. The
+//!   steps `k` left of
+//!   the block are one loop over `k` for those `W x 8` entries, reading
 //!   the rows' `l_ik` as one vector from row `k` of the upper triangle
 //!   (`L^T`) and broadcasting `l_jk`. The steps inside the block follow in
 //!   the registers, the division by the pivot being one vector division
@@ -68,10 +69,8 @@ fn finish_row(a: &mut [f64], n: usize, i: usize, k0: usize) -> bool {
 
 /// The widths a block of columns can have: the largest that fits.
 #[inline(always)]
-fn width(rem: usize, max: usize) -> usize {
-    if rem >= max {
-        max
-    } else if rem >= 8 {
+fn width(rem: usize) -> usize {
+    if rem >= 8 {
         8
     } else if rem >= 4 {
         4
@@ -83,7 +82,7 @@ fn width(rem: usize, max: usize) -> usize {
 }
 
 macro_rules! level {
-    ($m:ident, $feat:literal, $v:ident, $w:literal, $bmax:literal, $load:ident, $store:ident, $set1:ident, $mul:ident, $sub:ident, $add:ident, $div:ident) => {
+    ($m:ident, $feat:literal, $v:ident, $w:literal, $column:expr, $load:ident, $store:ident, $set1:ident, $mul:ident, $sub:ident, $add:ident, $div:ident) => {
         pub mod $m {
             use super::{finish_row, width};
             use std::arch::x86_64::*;
@@ -121,16 +120,24 @@ macro_rules! level {
                 // SAFETY: the caller's bounds.
                 unsafe {
                     let mut t = [[0f64; W]; B];
-                    for r in 0..valid {
-                        for j in 0..B {
-                            if !diag || j0 + j <= i + r {
-                                t[j][r] = *a.add((i + r) * n + j0 + j);
+                    let mut x = [$set1(0.0); B];
+                    if !diag && valid == W {
+                        // Straight from the W rows: a vector assembled
+                        // in a buffer would wait for its stores.
+                        for (j, x) in x.iter_mut().enumerate() {
+                            *x = ($column)(a.add(i * n + j0 + j) as *const f64, n);
+                        }
+                    } else {
+                        for r in 0..valid {
+                            for (j, t) in t.iter_mut().enumerate() {
+                                if !diag || j0 + j <= i + r {
+                                    t[r] = *a.add((i + r) * n + j0 + j);
+                                }
                             }
                         }
-                    }
-                    let mut x = [$set1(0.0); B];
-                    for j in 0..B {
-                        x[j] = $load(t[j].as_ptr());
+                        for (x, t) in x.iter_mut().zip(&t) {
+                            *x = $load(t.as_ptr());
+                        }
                     }
                     for k in 0..j0 {
                         let u = a.add(k * n);
@@ -211,9 +218,8 @@ macro_rules! level {
                 let a = &mut a[..n * n];
                 let mut j0 = 0;
                 while j0 < n {
-                    let b = width(n - j0, $bmax);
+                    let b = width(n - j0);
                     let ok = match b {
-                        $bmax => block::<$bmax>(a, n, j0),
                         8 => block::<8>(a, n, j0),
                         4 => block::<4>(a, n, j0),
                         2 => block::<2>(a, n, j0),
@@ -283,12 +289,11 @@ macro_rules! level {
                     let mut sum = $set1(0.0);
                     let mut j0 = i0;
                     while j0 < n {
-                        let b = width(n - j0, $bmax);
+                        let b = width(n - j0);
                         // SAFETY: `l` holds n * n values, `acc` n * W,
                         // and `i0 <= j0`, `j0 + b <= n`.
                         sum = unsafe {
                             match b {
-                                $bmax => zblock::<$bmax>(lp, n, z, i0, j0, sum),
                                 8 => zblock::<8>(lp, n, z, i0, j0, sum),
                                 4 => zblock::<4>(lp, n, z, i0, j0, sum),
                                 2 => zblock::<2>(lp, n, z, i0, j0, sum),
@@ -315,7 +320,7 @@ level!(
     "avx2",
     __m256d,
     4,
-    12,
+    |p: *const f64, n: usize| _mm256_set_pd(*p.add(3 * n), *p.add(2 * n), *p.add(n), *p),
     _mm256_loadu_pd,
     _mm256_storeu_pd,
     _mm256_set1_pd,
@@ -329,7 +334,16 @@ level!(
     "avx512f",
     __m512d,
     8,
-    12,
+    |p: *const f64, n: usize| _mm512_set_pd(
+        *p.add(7 * n),
+        *p.add(6 * n),
+        *p.add(5 * n),
+        *p.add(4 * n),
+        *p.add(3 * n),
+        *p.add(2 * n),
+        *p.add(n),
+        *p
+    ),
     _mm512_loadu_pd,
     _mm512_storeu_pd,
     _mm512_set1_pd,

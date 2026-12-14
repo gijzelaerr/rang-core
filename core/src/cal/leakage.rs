@@ -1007,7 +1007,7 @@ mod tests {
     /// forms, bit for bit: `L^T` in the upper triangle (the input's upper
     /// triangle poisoned), the solve from it and the diagonal of the
     /// inverse, at every size up to 41 (all remainders of the blocks of
-    /// 12, 8, 4, 2 and 1 columns and of the vectors of 4 and 8 rows) and
+    /// 8, 4, 2 and 1 columns and of the vectors of 4 and 8 rows) and
     /// at the sizes in use; and the same verdict on matrices that are not
     /// positive definite, with the bad pivot in a first, a middle and a
     /// last block.
