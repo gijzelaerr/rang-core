@@ -253,7 +253,9 @@ fn tensor(buf: &[u8]) -> Result<Tensor, Error> {
                         return err("float_data not a multiple of 4 bytes");
                     }
                     floats.extend(
-                        b.chunks_exact(4)
+                        b.as_chunks::<4>()
+                            .0
+                            .iter()
                             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])),
                     );
                 }
@@ -282,7 +284,9 @@ fn tensor(buf: &[u8]) -> Result<Tensor, Error> {
             if b.len() % 4 != 0 {
                 return err(format!("tensor {name}: raw_data not a multiple of 4 bytes"));
             }
-            b.chunks_exact(4)
+            b.as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect()
         }

@@ -38,8 +38,10 @@ const ERC_MAX_K: usize = 4000;
 fn read_f64(path: &Path) -> Vec<f64> {
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     bytes
-        .chunks_exact(8)
-        .map(|b| f64::from_le_bytes(b.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|b| f64::from_le_bytes(*b))
         .collect()
 }
 
@@ -181,7 +183,9 @@ fn main() {
     let freq = read_f64(&inputs.join("freq.f64"));
     let raw = read_f64(&inputs.join("vis.c128"));
     let vis: Vec<Complex<f64>> = raw
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| Complex::new(c[0], c[1]))
         .collect();
     let wgt = read_f64(&inputs.join("wgt.f64"));

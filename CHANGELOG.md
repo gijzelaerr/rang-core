@@ -94,6 +94,10 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
+  (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
+  passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged
+  (`research/results/clippy-519/README.md`, which lists what a pin bump needs).
 - `tools/dev_bench.py` gains `dev-smoke-sd` (issue #492): dev-smoke with its one selfcal round an Sd solve
   (`solint` 120, `selfcal.average_time: false`) instead of Sp, so the stock bench runs the `delay_and_offset` kernel
   and, at the `selfcal.solver_flags` default, the mad_flags pass and its FLAG write without `--set` overrides. Tool

@@ -89,7 +89,7 @@ unsafe fn slice_mut<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
 /// 6 `unflag`.
 pub fn decode_steps(table: &[f64]) -> Option<Vec<Step>> {
     let mut steps = Vec::new();
-    for row in table.chunks_exact(STEP_WIDTH) {
+    for row in table.as_chunks::<STEP_WIDTH>().0 {
         let step = match row[0] as i64 {
             0 => Step::FlagNansZeros,
             1 => Step::StaticMask {
@@ -207,7 +207,9 @@ pub unsafe extern "C" fn rang_core_flag_rows(
             return 1;
         };
         let pairs: Vec<(usize, usize)> = baselines
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|b| (b[0] as usize, b[1] as usize))
             .collect();
         if pairs.iter().any(|&(a1, a2)| a1 >= i.nant || a2 >= i.nant)
@@ -318,7 +320,7 @@ mod tests {
     fn decode_steps_reads_known_codes_and_refuses_the_rest() {
         // Correctness audit 2026-11-13: the step table had no direct test.
         let mut table = vec![0.0; 7 * STEP_WIDTH];
-        for (k, row) in table.chunks_exact_mut(STEP_WIDTH).enumerate() {
+        for (k, row) in table.as_chunks_mut::<STEP_WIDTH>().0.iter_mut().enumerate() {
             row[0] = k as f64;
         }
         // Code 2 (sum_threshold) with two time and three frequency windows.

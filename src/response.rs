@@ -288,12 +288,16 @@ pub fn anchored_step(
         return Err("underidentified full curvature");
     }
     let full: Matrix = full_h
-        .chunks_exact(PARAMETERS)
+        .as_chunks::<PARAMETERS>()
+        .0
+        .iter()
         .map(|r| r.to_vec())
         .collect();
     let kept: Matrix = full_h
-        .chunks_exact(PARAMETERS)
-        .zip(drop_h.chunks_exact(PARAMETERS))
+        .as_chunks::<PARAMETERS>()
+        .0
+        .iter()
+        .zip(drop_h.as_chunks::<PARAMETERS>().0)
         .map(|(a, b)| a.iter().zip(b).map(|(a, b)| a - b).collect())
         .collect();
     let scale = full_h
@@ -689,7 +693,12 @@ mod tests {
         for stations in 2..=4 {
             for samples in [1, 2, 5] {
                 let (h, gains, active) = survey_block(&mut rng, stations, samples);
-                let full: Matrix = h.chunks_exact(PARAMETERS).map(|r| r.to_vec()).collect();
+                let full: Matrix = h
+                    .as_chunks::<PARAMETERS>()
+                    .0
+                    .iter()
+                    .map(|r| r.to_vec())
+                    .collect();
                 let basis = gauge_basis(&gains, &active).unwrap();
                 let (projected, _) = project(&full, &[0.; PARAMETERS], &basis);
                 let (dq, _) = checked_eigen(&projected).unwrap();
@@ -732,8 +741,10 @@ mod tests {
         };
         let bytes = std::fs::read(dump).unwrap();
         let values: Vec<f64> = bytes
-            .chunks_exact(8)
-            .map(|b| f64::from_le_bytes(b.try_into().unwrap()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|b| f64::from_le_bytes(*b))
             .collect();
         let mut rows = vec![
             [
@@ -751,18 +762,22 @@ mod tests {
             .join("\t"),
         ];
         let empty = "\t".repeat(8);
-        for (index, record) in values.chunks_exact(2084).enumerate() {
+        for (index, record) in values.as_chunks::<2084>().0.iter().enumerate() {
             let (full_h, rest) = record.split_at(1024);
             let (drop_h, rest) = rest.split_at(1024);
             let (gains, active) = rest.split_at(32);
             let active: Vec<u8> = active.iter().map(|x| *x as u8).collect();
             let full: Matrix = full_h
-                .chunks_exact(PARAMETERS)
+                .as_chunks::<PARAMETERS>()
+                .0
+                .iter()
                 .map(|r| r.to_vec())
                 .collect();
             let kept: Matrix = full_h
-                .chunks_exact(PARAMETERS)
-                .zip(drop_h.chunks_exact(PARAMETERS))
+                .as_chunks::<PARAMETERS>()
+                .0
+                .iter()
+                .zip(drop_h.as_chunks::<PARAMETERS>().0)
                 .map(|(a, b)| a.iter().zip(b).map(|(a, b)| a - b).collect())
                 .collect();
             let n_active = active.iter().filter(|x| **x != 0).count();

@@ -9,19 +9,14 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
     // Independent accumulators allow vectorization without fast-math flags.
     // This changes summation order, not the Householder/rank convention.
     let mut sums = [0.0; 4];
-    let mut ac = a.chunks_exact(4);
-    let mut bc = b.chunks_exact(4);
-    for (x, y) in ac.by_ref().zip(bc.by_ref()) {
+    let (ac, a_rest) = a.as_chunks::<4>();
+    let (bc, b_rest) = b.as_chunks::<4>();
+    for (x, y) in ac.iter().zip(bc) {
         for i in 0..4 {
             sums[i] += x[i] * y[i];
         }
     }
-    sums.iter().sum::<f64>()
-        + ac.remainder()
-            .iter()
-            .zip(bc.remainder())
-            .map(|(x, y)| x * y)
-            .sum::<f64>()
+    sums.iter().sum::<f64>() + a_rest.iter().zip(b_rest).map(|(x, y)| x * y).sum::<f64>()
 }
 
 pub fn project_out(

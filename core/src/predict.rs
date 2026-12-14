@@ -267,7 +267,7 @@ fn predict_block_recurrence(
                 let (nu, sp, sf) = (&frequency[a..b], &spec[a..b], &scaled_freq[a..b]);
                 if real_phase.abs() * seg.departure > PHASE_SLACK {
                     // Uneven channels: this segment as `Direct`.
-                    for (j, out) in row.chunks_exact_mut(2).enumerate() {
+                    for (j, out) in row.as_chunks_mut::<2>().0.iter_mut().enumerate() {
                         let p = real_phase * nu[j];
                         let mut amp = sp[j];
                         if src.kind == Kind::Gaussian {
@@ -302,11 +302,11 @@ fn predict_block_recurrence(
                 };
                 let full = (b - a) / LANES * LANES;
                 for (out, x) in row[..2 * full]
-                    .chunks_exact_mut(2 * LANES)
-                    .zip(amp[..full].chunks_exact(LANES))
+                    .as_chunks_mut::<{ 2 * LANES }>()
+                    .0
+                    .iter_mut()
+                    .zip(amp[..full].as_chunks::<LANES>().0)
                 {
-                    let out: &mut [f64; 2 * LANES] = out.try_into().unwrap();
-                    let x: &[f64; LANES] = x.try_into().unwrap();
                     for k in 0..LANES {
                         out[2 * k] += zr[k] * x[k];
                         out[2 * k + 1] += zi[k] * x[k];
@@ -352,7 +352,13 @@ fn predict_block(
             let real_phase = TWO_PI_OVER_C * (u * src.l + v * src.m + w * src.n);
             match src.kind {
                 Kind::Point => {
-                    for ((out, &nu), &sp) in row.chunks_exact_mut(2).zip(frequency).zip(spec) {
+                    for ((out, &nu), &sp) in row
+                        .as_chunks_mut::<2>()
+                        .0
+                        .iter_mut()
+                        .zip(frequency)
+                        .zip(spec)
+                    {
                         let p = real_phase * nu;
                         let re = p.cos() * sp;
                         let im = p.sin() * sp;
@@ -364,7 +370,9 @@ fn predict_block(
                     let u1 = (u * src.em - v * src.el) * src.er;
                     let v1 = u * src.el + v * src.em;
                     for (((out, &nu), &sp), &sf) in row
-                        .chunks_exact_mut(2)
+                        .as_chunks_mut::<2>()
+                        .0
+                        .iter_mut()
                         .zip(frequency)
                         .zip(spec)
                         .zip(scaled_freq)
@@ -486,7 +494,12 @@ pub fn predict(uvw: &[f64], frequency: &[f64], c: &Components) -> Result<Vec<C64
     }
     let mut vis = vec![0.0; 2 * (uvw.len() / 3) * frequency.len()];
     predict_into(uvw, frequency, c, 0, &mut vis)?;
-    Ok(vis.chunks_exact(2).map(|z| C64::new(z[0], z[1])).collect())
+    Ok(vis
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|z| C64::new(z[0], z[1]))
+        .collect())
 }
 
 #[cfg(test)]
@@ -654,8 +667,10 @@ mod tests {
             .map(|s| s.iter().fold(0.0_f64, |m, x| m.max(x.abs())))
             .sum();
         let diff = a
-            .chunks_exact(2)
-            .zip(b.chunks_exact(2))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .zip(b.as_chunks::<2>().0)
             .map(|(x, y)| (x[0] - y[0]).hypot(x[1] - y[1]))
             .fold(0.0, f64::max);
         if scale == 0.0 { diff } else { diff / scale }

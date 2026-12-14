@@ -123,7 +123,9 @@ pub fn clean_certified(
     }
     let result = detach(py, || -> Result<(), String> {
         let visibilities: Vec<Complex<f64>> = vis
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| Complex::new(c[0], c[1]))
             .collect();
         let measurement = WgridMeasurement::new(
@@ -179,7 +181,12 @@ pub fn clean_certified(
         let erc = erc_certificate(&exact, &out.support(), erc_max_k);
         model.copy_from_slice(&out.model);
         residual.copy_from_slice(&out.residual);
-        for (row, c) in cycles.chunks_exact_mut(CYCLE_COLUMNS).zip(&out.cycles) {
+        for (row, c) in cycles
+            .as_chunks_mut::<CYCLE_COLUMNS>()
+            .0
+            .iter_mut()
+            .zip(&out.cycles)
+        {
             row.copy_from_slice(&[
                 c.index as f64,
                 c.components as f64,

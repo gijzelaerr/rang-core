@@ -27,8 +27,10 @@ use std::time::Instant;
 fn read_f64(path: &Path) -> Result<Vec<f64>, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(bytes
-        .chunks_exact(8)
-        .map(|b| f64::from_le_bytes(b.try_into().expect("eight bytes")))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|b| f64::from_le_bytes(*b))
         .collect())
 }
 
@@ -171,7 +173,9 @@ fn counter(args: &[String]) -> Result<(), String> {
     let wgt = read_f64(&prep.join("wgt.f64"))?;
     let raw = read_f64(&prep.join("vis.c128"))?;
     let vis: Vec<Complex<f64>> = raw
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| Complex::new(c[0] + centre, c[1]))
         .collect();
     drop(raw);
@@ -331,7 +335,9 @@ fn main() -> Result<(), String> {
     let wgt = read_f64(&prep.join("wgt.f64"))?;
     let raw = read_f64(&prep.join("vis.c128"))?;
     let vis: Vec<Complex<f64>> = raw
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| Complex::new(c[0], c[1]))
         .collect();
     drop(raw);
