@@ -61,7 +61,8 @@ subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
 correlation over the line-free channels, before the regrid as CARACal runs
 it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
 W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
-linear), as CASA `mstransform` regridms.
+linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
+gemclean's per-channel files into one FITS cube with per-plane beams.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -751,6 +752,7 @@ spectral-line steps:
   subtract   MS [--add]: CORRECTED_DATA -= MODEL_DATA, guarded against a second subtraction (L5, CARACal subtractmodelcol)
   uvcontsub  MS [--fitspw SEL] [--exclude SEL] [--fitorder N]: subtract a polynomial continuum per row and correlation fitted over line-free channels (L7, CASA uvcontsub)
   regrid     MS OUT [--outframe BARY] [--nchan N --start F --width W]: Doppler-regrid to BARY or LSRK on one grid, into a new MS (L6, CASA mstransform regridms)
+  cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
 ```
 
 ```text
@@ -824,6 +826,38 @@ options:
                         corrected: CORRECTED_DATA into DATA (CARACal); all:
                         every data column
   --overwrite           replace OUT if it exists
+```
+
+```text
+$ rang-core line cube -h
+usage: rang-core line cube [-h] [-o OUT]
+                           [--kind {image,residual,model,psf,dirty}] [--ms MS]
+                           [--specsys {BARYCENT,LSRK,TOPOCENT}]
+                           [--restfreq RESTFREQ] [--velocity] [--drop-stokes]
+                           [--keep-empty] [--overwrite]
+                           name
+
+one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS
+table (L10)
+
+positional arguments:
+  name                  gemclean's -name: reads <name>-NNNN-<kind>.fits
+
+options:
+  -h, --help            show this help message and exit
+  -o, --out OUT         the cube (default <name>-<kind>-cube.fits)
+  --kind {image,residual,model,psf,dirty}
+                        which products to stack (repeatable; default every one
+                        found)
+  --ms MS               take SPECSYS from this MS's MEAS_FREQ_REF
+  --specsys {BARYCENT,LSRK,TOPOCENT}
+                        SPECSYS to write
+  --restfreq RESTFREQ   RESTFRQ (HI: 1.420405752GHz)
+  --velocity            a radio velocity axis (VRAD)
+  --drop-stokes         write NAXIS = 3
+  --keep-empty          keep all-zero channels as zeros (default: blanked to
+                        NaN)
+  --overwrite           replace existing cubes
 ```
 
 ## `mcp`

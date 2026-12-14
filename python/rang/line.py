@@ -446,6 +446,34 @@ def _configure_regrid(p):
     p.add_argument("--overwrite", action="store_true", help="replace OUT if it exists")
 
 
+def _configure_cube(p):
+    p.add_argument("name", help="gemclean's -name: reads <name>-NNNN-<kind>.fits")
+    p.add_argument("-o", "--out", help="the cube (default <name>-<kind>-cube.fits)")
+    p.add_argument(
+        "--kind",
+        action="append",
+        choices=["image", "residual", "model", "psf", "dirty"],
+        help="which products to stack (repeatable; default every one found)",
+    )
+    p.add_argument("--ms", help="take SPECSYS from this MS's MEAS_FREQ_REF")
+    p.add_argument(
+        "--specsys", choices=["BARYCENT", "LSRK", "TOPOCENT"], help="SPECSYS to write"
+    )
+    p.add_argument(
+        "--restfreq", default="1.420405752GHz", help="RESTFRQ (HI: 1.420405752GHz)"
+    )
+    p.add_argument(
+        "--velocity", action="store_true", help="a radio velocity axis (VRAD)"
+    )
+    p.add_argument("--drop-stokes", action="store_true", help="write NAXIS = 3")
+    p.add_argument(
+        "--keep-empty",
+        action="store_true",
+        help="keep all-zero channels as zeros (default: blanked to NaN)",
+    )
+    p.add_argument("--overwrite", action="store_true", help="replace existing cubes")
+
+
 VERBS = {
     "subtract": (
         (
@@ -469,7 +497,55 @@ VERBS = {
         ),
         _configure_regrid,
     ),
+    "cube": (
+        (
+            "NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS "
+            "cube from gemclean's per-channel files, per-plane beams in a BEAMS "
+            "table (L10)"
+        ),
+        _configure_cube,
+    ),
 }
+
+
+def _cube_command(args, log):
+    from . import line_cube, line_regrid
+
+    try:
+        rest, _ = line_regrid._quantity(args.restfreq)
+        specsys = args.specsys
+        if args.ms:
+            from_ms = line_cube.specsys_of_ms(args.ms)
+            if specsys and specsys != from_ms:
+                raise LineError(f"--specsys {specsys}, but {args.ms} is {from_ms}")
+            specsys = from_ms
+        kinds = args.kind or [
+            k for k in line_cube.KINDS if line_cube.channel_files(args.name, k)
+        ]
+        if not kinds:
+            raise LineError(f"no {args.name}-NNNN-<kind>.fits files found")
+        if args.out and len(kinds) > 1:
+            raise LineError("-o names one cube: give one --kind with it")
+        done = {}
+        for kind in kinds:
+            files = line_cube.channel_files(args.name, kind)
+            if not files:
+                raise LineError(f"no {args.name}-NNNN-{kind}.fits files found")
+            out = args.out or f"{args.name}-{kind}-cube.fits"
+            done[kind] = line_cube.assemble(
+                files,
+                out,
+                specsys=specsys,
+                restfreq_hz=rest,
+                velocity=args.velocity,
+                drop_stokes=args.drop_stokes,
+                blank_empty=not args.keep_empty,
+                overwrite=args.overwrite,
+            )
+            log(f"line cube: {out}: {done[kind]['planes']} planes")
+        return done
+    except (line_cube.CubeError, line_regrid.RegridError) as exc:
+        raise LineError(str(exc)) from None
 
 
 def usage():
@@ -530,6 +606,8 @@ def main(argv):
                 )
             except line_regrid.RegridError as exc:
                 raise LineError(str(exc)) from None
+        if verb == "cube":
+            return _cube_command(args, log)
     except LineError as exc:
         print(f"rang-core line {verb}: refused\n{exc}", file=sys.stderr)
         raise SystemExit(2) from None
