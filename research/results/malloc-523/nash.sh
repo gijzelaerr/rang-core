@@ -16,7 +16,10 @@
 #                          tools/dev_bench.py (main's copy), hashes against
 #                          <fixture>/main-1. Arms: main, branch, env (main's
 #                          build with glibc's malloc variables in the
-#                          environment of every stage process)
+#                          environment of every stage process). SETS="k=v .."
+#                          adds dev_bench --set options and SUB a suffix to
+#                          the fixture's result directory (dev-cal-lim3);
+#                          STAGES="run" runs `rang-core run` (one process)
 # Each build and run takes the heavy lock (shared) at nice 19, ionice -c3.
 # Fresh directories only: a phase fails if its output exists. The script
 # deletes nothing (dev_bench removes its own MS copies).
@@ -83,20 +86,26 @@ bins)
     b=$R/bin-$arm
     [ ! -e "$b" ] || { echo "$b exists"; exit 1; }
     mkdir -p "$b"
-    ln -s "$R/venv-$arm/bin/python" "$b/python"
+    # a script, not a symlink: a symlinked venv python finds no pyvenv.cfg
+    printf '#!/bin/bash\nexec %s "$@"\n' "$R/venv-$arm/bin/python" > "$b/python"
+    chmod +x "$b/python"
     printf '#!/bin/bash\nexec %s %s %s "$@"\n' "$R/venv-$arm/bin/python" \
       "$R/treerss.py" "$R/venv-$arm/bin/rang-core" > "$b/rang-core"
     chmod +x "$b/rang-core"
   done ;;
 bench)
   fixture=$2; shift 2
-  mkdir -p "$R/bench/$fixture"
+  res=$fixture${SUB:-}
+  mkdir -p "$R/bench/$res"
+  sets=()
+  for kv in ${SETS:-}; do sets+=(--set "$kv"); done
+  [ -z "${STAGES:-}" ] || sets+=(--stages $STAGES)
   for run in "$@"; do
     arm=${run%-*}
-    out=$R/bench/$fixture/$run
+    out=$R/bench/$res/$run
     [ ! -e "$out" ] || { echo "$out exists"; exit 1; }
     expect=()
-    [ "$run" != main-1 ] && expect=(--expect "$R/bench/$fixture/main-1/bench.json")
+    [ "$run" != main-1 ] && expect=(--expect "$R/bench/$res/main-1/bench.json")
     bin=$R/bin-$arm; extra=()
     if [ "$arm" = env ]; then bin=$R/bin-main; extra=("${MALLOC_ENV[@]}"); fi
     mkdir -p "$out.rss"
@@ -106,8 +115,11 @@ bench)
       "$R/venv-main/bin/python" "$R/src-main/tools/dev_bench.py" "$fixture" \
       --fixtures "$R/in" --d-cfg "$R/in/cfg" \
       --rang-core "$bin/rang-core" --threads 8 --out "$out" \
-      "${expect[@]}" > "$out.out" 2>&1 || true
-    echo "$(date -Is) end $fixture $run $(tail -1 "$out.out")"
+      "${sets[@]}" "${expect[@]}" > "$out.out" 2>&1 || true
+    # the stage directories' files (`rang-core run` leaves them unhashed)
+    (cd "$out/run" && find . -type f ! -name '*.json' ! -name '*.log' ! -name table.lock \
+       ! -path './receipts/*' -exec sha256sum {} + | sort -k2 > "$out.run.sha") || true
+    echo "$(date -Is) end $res $run $(tail -1 "$out.out")"
   done ;;
 *) echo "unknown $1"; exit 2 ;;
 esac
