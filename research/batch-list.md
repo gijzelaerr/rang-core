@@ -7,8 +7,10 @@ gets a row in [batch-list.yaml](batch-list.yaml). The batch run (`tools/batch_ru
 full size; its reading moves the row to the log below.
 
 **Status:** the runner is built and validated on a simulated observation with stand-in options
-(batch-run.md section 7). The set of full-size runs and the schedule are proposed, not fixed
-(owner decisions); no batch run has been made.
+(batch-run.md section 7); since 2026-12-14 arms share the stages they agree on and the table
+holds the flagged fraction (sections 8 and 10, checked on a dev fixture on nash). The set of
+full-size runs is proposed as [batch-set-nash.yaml](batch-set-nash.yaml), owner to confirm, and
+the schedule is proposed, not fixed (owner decisions); no batch run has been made.
 
 ## Waiting
 

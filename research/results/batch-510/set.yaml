@@ -1,0 +1,11 @@
+# Issue #510, the shared-stage check: dev-smoke-sky (tools/dev_bench.py CONFIGS)
+# on the dev-smoke fixture, host nash. A cut, not a batch run.
+entries:
+  - name: dev-smoke-sky
+    ms: ~/rang-data/dev-fixtures/dev-smoke/dev-smoke.ms
+    config: dev-smoke-sky.yaml
+    stages: [flag, calibrate, apply, image, selfcal]
+    image: selfcal/ILTJ153010/final/image
+    score: none
+    slots: 10
+    mem: 32

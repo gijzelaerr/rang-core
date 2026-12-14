@@ -19,13 +19,17 @@ note's frozen rule, by the session that owns the note.
   cannot rebuild it.
 - The set file of the host: the entries the options are read on (fields in
   the docstring of `tools/batch_run.py`). The fixed set is an owner decision
-  (`research/batch-run.md` section 5).
+  (`research/batch-run.md` section 5). For nash,
+  `research/batch-set-nash.yaml` is **proposed, owner to confirm**: do not
+  call a run on it the weekly batch run before the owner has fixed it, and
+  read its open points first (both MS are another task's working copies).
 - `python tools/batch_run.py plan --set <set.yaml>` lists the options, names
   two that cannot both be on, and checks that every MS is there.
 - A run root on the data disk (`~/rang-data/outputs/<date>-batch` on nash,
-  `D:\rang\outputs\<date>-batch` on glacier): each arm copies the MS. The
-  runner refuses a root without room for `--jobs` copies; on nash it reads
-  `quota`, since `df` misleads there.
+  `D:\rang\outputs\<date>-batch` on glacier): each arm copies the MS, and
+  so does each checkpoint of shared stages (below). The runner refuses a
+  root without room for `--jobs` copies and makes no checkpoint without
+  room for one more; on nash it reads `quota`, since `df` misleads there.
 
 ## 2. Run
 
@@ -35,9 +39,30 @@ note's frozen rule, by the session that owns the note.
   [--previous <last run>/batch.json]
 ```
 
-Do not wrap it in the heavy lock: each arm takes its own hold with the
-entry's slots and memory (and `nice -n 19 ionice -c3` on Linux). An arm that
-finished is not run again, so a stopped run is started with the same command.
+Do not wrap it in the heavy lock: each arm, and each checkpoint, takes its
+own hold with the entry's slots and memory (and `nice -n 19 ionice -c3` on
+Linux). An arm that finished is not run again, and neither is a checkpoint
+whose MS is still there, so a stopped run is started with the same command.
+
+Stages that arms agree on run once (`research/batch-run.md` section 8). The
+runner takes `rang.core_config.stage_hash` of every stage of each arm's
+configuration; where the list holds an option that first changes stage k,
+the state before stage k (MS, flag versions, run directory) is kept in
+`<root>/<entry>/shared/<stage>-<key>/`, and every arm whose hashes agree up
+to there copies it and runs the rest. An image option then reruns image and
+selfcal only. The checkpoints are deleted when the entry is done
+(`--keep-ms` keeps them). `--no-share` runs every arm alone: use it when the
+root has no room for the extra copies, and with `--hash-ms` in a second root
+to check that sharing changes no byte:
+
+```sh
+python tools/batch_run.py same <root A>/hashes.json <root B>/hashes.json
+```
+
+Each line of the table ends with the flagged fraction of the arm's final MS
+and its difference from `defaults` in percentage points (per field in
+`batch.json`), and with the stages the arm took from a checkpoint. The
+flagged fraction is reported, not read.
 
 | `all` reads | The runner then | You then |
 | --- | --- | --- |
@@ -65,6 +90,6 @@ explained, not bisected.
 
 ## 4. After
 
-Archive `batch.json` under `research/results/batch/<date>/`, add the log rows
+Archive `batch.json` and `hashes.json` under `research/results/batch/<date>/`, add the log rows
 and the timing row, delete the run root (exact paths), and post the reading on
 each option's issue.

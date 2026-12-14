@@ -187,6 +187,22 @@ the release notes are the section of this file for that version.
   437.6 / 438.9 / 479.1 s, 3 + 3 interleaved, the last beside 16 busy cores), user + sys CPU -4.6 %, peak RSS equal
   (4.40 GB); 99.4 of 124.5 GB of cache reads served as views (cut timings, nash). FLAG stays a copy in a one-process
   run. `research/results/fieldcache-views-454/`.
+- Batch run, shared stages, flagged fraction and a proposed nash set (issue #510; `research/batch-run.md` sections 8
+  to 10, `research/results/batch-510/`): the arms of `tools/batch_run.py` share the stages they agree on. Per arm the
+  runner takes `rang.core_config.stage_hash` of every stage; before each stage that an option of the list is the first
+  to change, the chain's state (MS, flag versions, run directory) is kept once as a checkpoint, and every arm whose
+  hashes agree up to there copies it and runs the rest, so an image option reruns image and selfcal only. On the
+  `dev-smoke-sky` cut on nash, four arms with two stand-in options: 1,560 s alone, 956 s shared (39 % less; cut
+  timings, shared host), and each arm's 402 hashes (stage outputs, final MS, flag versions) equal to the arm run
+  alone. A first try differed in 2 of 402 files per arm (selfcal imaged its round 1 again: a copied report no longer
+  had its recorded digest) and was fixed. `--no-share` runs every arm alone, `--hash-ms` and the new `same` command
+  compare two roots; checkpoints cost one MS copy each and are deleted when the entry is done. Each line of the
+  runner's table now ends with the flagged fraction of the arm's final MS (FLAG with FLAG_ROW, read in chunks; equal
+  to python-casacore's count on the fixture) and its difference from `defaults`; reported, not read. An arm's copy
+  of a read-only MS is made writable, and its flag versions are deleted with it. `research/batch-set-nash.yaml`
+  writes out the set proposed for the weekly run on nash (ESO 137-006 L band and UHF block 1752418159): **proposed,
+  owner to confirm**, with three open points (the inputs are other tasks' working copies; the UHF chain does not fit a
+  week; bookings not measured). Not validated at full size; no batch run has been made.
 - Batch run (`tools/batch_run.py`, `research/batch-run.md`, `docs/agents/batch-run.md`): `main`'s defaults against the
   options waiting in `research/batch-list.yaml` on a host's set of entries; the combined arm is read for harm, a
   worse one is bisected by halves, otherwise each option gets its own arm for its note's rule; `main`'s drift since the

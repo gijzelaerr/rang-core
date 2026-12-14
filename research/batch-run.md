@@ -1,6 +1,6 @@
 # The batch run: `tools/batch_run.py`
 
-2026-12-12. **Status: built; validated on a simulated observation with stand-in options (section 7). No full-size run, no run on nash, set and schedule not fixed.** The rule (sections 1 to 6) was written before the code. The
+2026-12-12. **Status: built; validated on a simulated observation with stand-in options (section 7). 2026-12-14 (issue #510): arms share the stages they agree on, checked on a dev fixture on nash (section 8); a set file for nash is proposed, owner to confirm (section 9); the table holds the flagged fraction (section 10). No full-size run, set and schedule not fixed.** The rule (sections 1 to 6) was written before the code. The
 tool that reads the second step of `AGENTS.md`'s Claims rule (owner, 2026-12-12;
 [eval-ladder.md](eval-ladder.md) section 3): options merged on a cut wait in
 [batch-list.yaml](batch-list.yaml); a full-size run on `main` compares the defaults with the
@@ -46,7 +46,7 @@ Per entry of the set, at one commit of `main`:
 - Every arm is the whole chain of the entry on its own copy of the MS, in its own directory,
   under one hold of the heavy lock with the entry's slots and memory, `nice -n 19 ionice -c3`
   on Linux. An arm that finished is not run again (`arm.json`). No stage is shared between
-  arms in this version.
+  arms in this version. (Changed 2026-12-14: section 8.)
 - A stage that exits non-zero makes the arm **worse**.
 
 ## 3. Terms
@@ -85,6 +85,8 @@ Each batch run archives `batch.json`: per entry the commit, the SHA-256 of every
 - The set is a YAML file on the host (`--set`): per entry the MS, the configuration, the stages,
   the scorer, slots and memory. Proposed for nash: the ESO 137-006 L band chain through selfcal
   (the showcase) and one UHF block; not fixed here, and no run is scheduled by this branch.
+  (2026-12-14: written out as [batch-set-nash.yaml](batch-set-nash.yaml), still proposed;
+  section 9.)
 - Proposed cadence: weekly, started by the coordinator when the list is not empty or `main`
   holds a behaviour change since the last run.
 
@@ -160,6 +162,122 @@ main checkout's.
 stages are the scorecard's, run there one by one); the drift bisect over real commits (the
 search is unit-tested, the builds are the session's); arms side by side beyond `--jobs 2`.
 
+## 8. Shared stages (2026-12-14, issue #510)
+
+The rule, written with the code and before the run on nash. Engineering: it merges on tests
+and on byte-identity on a cut.
+
+- **When two arms agree.** For each arm the runner takes `rang.core_config.stage_hash` of every
+  stage of the arm's configuration: the hash rang itself uses to decide that a finished stage
+  need not run again (the sections the stage depends on, resource keys left out). The key of
+  the state after stage k is the SHA-256 of the entry, the build and the hashes of stages 1 to
+  k. `image`'s own hash does not hold `calibrate`'s settings; its place in the chain does. Two
+  arms agree up to stage k when those keys are equal. An option's listed `stage` is not
+  trusted: the runner prints a line when the first hash an option changes is of another stage.
+- **Where checkpoints go.** Only before a stage that is the first one some option of the list
+  changes (never before the first stage). Every arm passes those cuts: at each it takes the
+  checkpoint with its key, or makes it. A checkpoint is the chain's whole state (the MS, its
+  flag versions, its run directory) in `<root>/<entry>/shared/<stage>-<key>/`, made once
+  however many arms ask, under its own hold of the heavy lock.
+- **Branching.** The arm copies the three trees and runs its remaining stages. A run directory
+  is bound to its MS by path (`state.json`), so the checkpoint's folder is rewritten as the
+  arm's in the JSON, YAML and text files of the run directory and the flag versions; tables
+  and images are copied as they are.
+- **Disk.** One more copy of the MS per checkpoint (real copies: nash's `/home` is ext4, no
+  reflink). No checkpoint is made without room for `--jobs` + 1 copies; the arm then runs the
+  rest alone. Checkpoints are deleted when the entry is done. `--no-share` runs every arm alone.
+- **Decision rule.** On a dev fixture, the same arms in a `--no-share` root and a sharing root:
+  every arm's hashes equal, 0 files differing, over the stage outputs (as section 4) and every
+  file of the arm's final MS and flag versions (as `tools/dev_bench.py` hashes them;
+  `--hash-ms`). Any differing file: sharing does not merge as the default.
+
+**Result (2026-12-14, host nash; cut timings).** Fixture `dev-smoke` with the configuration
+`dev-smoke-sky` of `tools/dev_bench.py` (298,809 rows, 256 channels, 3.8 GB; flag, calibrate,
+apply, image, selfcal), `score: none`, two stand-in options (not waiting options:
+`batch-list.yaml` is empty): `mask4` (`image.auto_mask: 4.0`) and `sp60` (`selfcal.terms`
+Sp at `solint` 60). Four arms: `defaults`, `all`, `on-mask4`, `on-sp60`. `--jobs 1 --hash-ms`,
+every arm and checkpoint in its own shared hold of 10 slots and 32 GB, nice 19, ionice -c3,
+10 threads; rang built from `main` 0be3a328 in the run root (the branch changes no code of
+`python/rang` or the core). Archive: [results/batch-510](results/batch-510/README.md).
+
+| Run | Wall | Stage seconds run | Copies | Files differing from the arms run alone |
+| --- | ---: | ---: | ---: | --- |
+| alone (`--no-share`) | 1,560 s | 1,379 s | 14 s | - |
+| shared, first try | 1,235 s | 1,012 s | 53 s | **2 of 402 in every arm** |
+| shared, after the fix | **956 s** | 730 s | 54 s | **0 of 402 in every arm** |
+
+- **The first try failed the rule, and the failure was a real one.** In every arm
+  `selfcal/summary.json` and `selfcal/<field>/round-1/image-report.json` differed: selfcal did
+  not reuse the image stage's images for its round 1 and imaged again (selfcal 170-176 s
+  against 99-102 s alone). rang reuses them only when the files still have the SHA-256 that
+  image's summary recorded, and the copy had rewritten the path inside `image-report.json`
+  without updating that record. The other 400 files, the MS and the images among them, were
+  equal.
+- **Fix (after that reading):** a report that records the digest of a rewritten file gets the
+  file's new digest, and so on for the reports that record that one (a unit test holds it).
+  Second run: 0 of 402 files differ in each of the four arms (307 stage outputs, 68 files of
+  the final MS, 27 of its flag versions); the two `hashes.json` are the same bytes.
+- **The hashes do tell arms apart:** against `defaults`, `all` differs in 64 files, `on-mask4`
+  in 55, `on-sp60` in 29 (MS and selfcal files only), in both roots.
+- **Time.** 604 s of 1,560 s saved (39 %; 1.63x) on four arms: three checkpoints (after apply;
+  after image at each of the two image settings), flag, calibrate and apply run once
+  (175 s) instead of four times, image twice instead of four times, selfcal in every arm;
+  676 s of stages not run again, against 40 s more copying (20 s for the checkpoints, and 8 to
+  9 s per arm from a checkpoint against 3.4 s from the fixture). Both walls hold about 40 s
+  per arm of `--hash-ms` hashing. One run per arm on a shared host; the alone root ran first.
+- **What the saving depends on.** It is all of flag, calibrate and apply here because both
+  options act at image or later. An option at flag or calibrate shares nothing after its
+  stage, and a list with only such options makes no checkpoint.
+
+**Not validated:** a full-size MS (the copies are then the cost: 289 GB per checkpoint for the
+UHF block); arms side by side (`--jobs 2`) waiting on one checkpoint outside the unit test; a
+checkpoint refused for room, outside the unit test; Windows (the rewrite of paths is
+unit-tested there, the stages were not run from a checkpoint). The check is on one build:
+when rang changes what its reports record about their own paths or files, run the two roots
+and `same` again before trusting a shared run.
+
+## 9. The nash set file (2026-12-14, proposed, owner to confirm)
+
+[batch-set-nash.yaml](batch-set-nash.yaml) writes out section 5's proposal: `eso137-l` (ESO
+137-006, L band, flag to selfcal) and `uhf-1752418159` (the block of UHF gate run D, flag to
+selfcal), both scored on `image-terms`. **It is a proposal: the owner has not chosen the
+entries or the cadence, and no batch run has been made with it.** `plan --set` on nash
+(2026-12-14) finds both MS (77.7 GB and 288.8 GB). Open, for the owner:
+
+1. **The inputs are another task's working copies.** `eso137-lband-B.ms` is the MS after the
+   regenerated arm B run of `dev-img-eso.md` (A1); `1752418159.ms` is gate run D's MS after
+   its selfcal. Flags, CORRECTED_DATA and MODEL_DATA are as those runs left them, so the
+   chain would start from flagged, calibrated data, and either directory can be cleaned by
+   its task. A fixed set needs copies of its own (proposed `~/rang-data/batch-set/`) with the
+   received flags back: the UHF block has `rang_original` in its flag versions; the ESO copy
+   has no flag versions, so it needs the rebuild from the archive (the averaging build took
+   3,370 s on nash, `dev-img-eso.md` section 6).
+2. **The UHF entry does not fit a week as it stands.** The gate's chain is a 50 h run
+   (`docs/agents/dev-fixtures.md`); `defaults` and `all` are then four days before any
+   bisect, on 289 GB per copy. With section 8 an image or selfcal option shares flag,
+   calibrate and apply, which helps only those options. Choices: fewer arms on that entry
+   (`--singletons 0`), a cut of the block, or a slower cadence than the ESO entry (2 h 12 min
+   to 2 h 47 min per chain).
+3. **Slots and memory** are the bookings of the runs the configurations come from, not measured
+   through the runner. **Cadence** stays as proposed in section 5.
+
+## 10. Flagged fraction in the table (2026-12-14, issue #510)
+
+Section 3 lists the flagged fraction as reported, not read, "where the run reports it"; no
+stage reports one for the MS. The runner now reads it itself from each arm's final MS before
+the copy is deleted: FLAG, with FLAG_ROW's rows counted whole, in row chunks of 1 GiB of
+cells, in all and per field. `batch.json` holds both and the seconds the read took; each line
+of the table ends with the total and its difference from `defaults` in percentage points. It
+is not part of any reading. A `rang-core` report of the same number would save the read; that
+is `python/rang/`'s to add, not this tool's.
+
+**Result (2026-12-14, nash, the run of section 8).** 40.416 % in each of the four arms
+(J1939-6342 35.67 %, J1331+3030 88.50 %, J1609+2641 66.08 %, the target ILTJ153010 22.10 %),
+so +0.000 pt for both stand-in options, which flag nothing; the read took 0.95 s per arm on
+the 3.8 GB cut. On the fixture itself (received flags, 15.130 %) the total and the four
+per-field fractions equal python-casacore's count of `FLAG | FLAG_ROW` to every printed
+digit. Not timed at full size.
+
 ## For the coordinator
 
 - Branch `batch-runner`, stacked on eval-ladder's de15d5ee. New: `tools/batch_run.py`,
@@ -178,3 +296,19 @@ search is unit-tested, the builds are the session's); arms side by side beyond `
 - Issues to file: sharing stages between arms (an image option reruns the whole chain here);
   the nash set file once the set is fixed; a `rang-core` report of flagged fraction for the
   runner's table.
+
+**2026-12-14, branch `batch-510` (issue #510), for the coordinator.**
+
+- Changed: `tools/batch_run.py` (shared stages, `--no-share`, `--hash-ms`, `same`, the flagged
+  fraction, `hashes.json`; an arm's MS copy is made writable, since a fixture's is read-only,
+  and its flag versions are deleted with it), `tests/test_batch_run.py`,
+  `docs/agents/batch-run.md`, `research/batch-list.md`, this note. New:
+  `research/batch-set-nash.yaml` (proposed), `research/results/batch-510/`.
+- Checks: `tools/check_all.py --quick` on glacier, and CI on the branch; the oracle and archive
+  gates are left to the merge check (no code of `python/rang`, `core/` or `src/` changed).
+- Owner decisions, still open: the set (section 9, with its three points), the cadence, and the
+  Claims wording of section 1.
+- Left of issue #510: the `dev-img-eso` build and hindcast were done on 2026-12-13
+  (`dev-img-eso.md` section 6, not accepted); nothing else.
+- Could be filed: a `rang-core` report of the MS's flagged fraction (section 10); reflink or
+  hard-link checkpoints where the file system has them (section 8, disk).
