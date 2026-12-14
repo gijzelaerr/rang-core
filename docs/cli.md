@@ -531,7 +531,7 @@ image:
     force: false  # run a mode whose gates the weights file has not passed, or outside its envelope (experiments only; recorded in the receipt)
 selfcal:
   rounds: 2  # calibration rounds (CARACal's cal_niter): each images, predicts the model, solves and applies; a final image follows
-  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope
+  terms: [{type: Sp}, {type: Sa}]  # one term per round, the last repeating (CARACal's gain_matrix_type): phase then amplitude (owner decision 1 of C1); Sd is CARACal's Fslope; a term's own minuvw_m and gain_clip replace the stage's for its rounds
   input_column: CORRECTED_1GC  # the 1GC-corrected data solved; CORRECTED_1GC is copied from apply.column after this run's apply
   model_column: MODEL_DATA  # the model of each round's image, solved against when write_model is true
   write_model: false  # predict each round's model into model_column and solve against the column; false: predicted in memory inside the solve, the same solutions, model_column not written (P9, research/p9-selfcal-io.md)
@@ -644,6 +644,8 @@ run:
 #   min_data_fraction: null  # Df: flag channels whose unflagged cross-hand fraction is below this (rang's rule, CASA has none; default off)
 #   skip_filled_b: null  # Xf, Df: flag the solutions in channels where a pre-applied B is interpolated, not solved (gap-filled); KCROSS: leave those channels out of the delay fit (issue #92; default off)
 #   strategy: null  # A: a Tricolour strategy for the corrected data
+#   minuvw_m: null  # Sd, Sp, Sa: overrides selfcal.minuvw_m for this term (issue #126)
+#   gain_clip: null  # Sd, Sp, Sa: overrides selfcal.gain_clip for this term, [low, high] or [] (issue #126)
 #   max_iterations: 50  # complex, Sp, Sa: solver iterations
 #   stop_criterion: 1.0e-07  # complex, Sp, Sa: convergence criterion
 #   stop_fraction: 0.99  # complex, Sp, Sa: fraction converged to stop
