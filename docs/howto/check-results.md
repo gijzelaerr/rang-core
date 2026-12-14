@@ -101,6 +101,25 @@ The FITS files carry WSClean's names, axes and beam cards (`BMAJ`, `BMIN`,
   pilot the residual floor is 40–60 × thermal in every imager tried,
   WSClean included, for a reason not found ({gh}`research/clean-overview.md`).
 - **Flux of known sources** against a catalogue or a calibrator model.
+- **Astrometry and flux scale against the surveys** (issue #394):
+
+  ```console
+  $ rang-core qa run-image.fits --residual run-residual.fits \
+      --racs racs.csv --nvss nvss.tsv --sumss sumss.tsv
+  RACS-low: 412 of 530 matched; offset RA +0.31" Dec -0.12"; flux ratio 0.982
+  ```
+
+  - **Sources.** rang finds them itself: islands above 3 rms that peak above 5 rms, PyBDSF's defaults. The
+    position is the flux-weighted centroid, and the flux is the island's sum over the beam area. Alternatively,
+    `--sources` reads a PyBDSF source list.
+  - **Catalogue files.** Give each survey's catalogue as a file: a VizieR export (TSV, CSV, FITS or VOTable;
+    NVSS VIII/65, SUMSS VIII/81B) or a CASDA one (RACS). rang-core does not fetch them.
+  - **Matching.** Each catalogue source in the image is matched to its nearest image source within `--radius`
+    (10″), one to one.
+  - **Output.** The command writes `<image>.qa.json`. For each survey it holds the offsets (image minus
+    catalogue) and the flux ratios, with the catalogue's flux scaled to the image frequency by `--alpha` (−0.7).
+    It also holds the rms and the dynamic range.
+  - **Not compared yet.** The comparison with aimfast and PyBDSF on real fields is still to come.
 - **Against WSClean.** Image the same MS and column with WSClean 3.7 and the
   same options (`gemclean` takes WSClean's spelling). Dirty images and PSFs
   agree within 4e-7 of the peak on the gating sets

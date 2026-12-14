@@ -144,6 +144,16 @@ the release notes are the section of this file for that version.
   SNR of 3 or more sit on the other 180° branch from their neighbours, which flips U and V on a target (reported on
   UHF 3C 286 between 680 and 750 MHz). The Xf term key `branch: continuous` (default `casa`, absent from the hash
   when not given) moves them to the branch that continues their neighbours. The table is unchanged by default.
+- `rang-core qa IMAGE` (issue #394): checks an image's astrometry and flux scale against RACS, NVSS and SUMSS
+  catalogue files.
+  - Catalogues: VizieR TSV, CSV, FITS or VOTable exports, or CASDA ones.
+  - Sources: rang's island finder, which uses PyBDSF's 3/5-sigma thresholds, or a PyBDSF source list
+    (`--sources`).
+  - Matching: one-to-one nearest matches within a radius.
+  - Output: JSON with the median and MAD offsets, the flux ratios scaled with a spectral index, the rms and the
+    dynamic range.
+  - Not yet compared with aimfast and PyBDSF on real fields (a host run). There is no MCP tool and no receipt
+    field yet.
 - `rang-core report RUN` (issue #342): `report.json` and a static `report.html` of a run: stage times and peak
   memory, flag fractions per stage and (from the MS, in row chunks) per field, antenna, channel and baseline length,
   per-antenna calibration amplitudes, phases and delays with amplitude-against-time and bandpass plots, image rms,
