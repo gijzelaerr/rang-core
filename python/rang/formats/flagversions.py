@@ -49,7 +49,7 @@ def versions(ms):
     if not path.exists():
         return []
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.strip():
             name, _, comment = line.partition(" : ")
             out.append((name.strip(), comment))

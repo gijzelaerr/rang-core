@@ -249,7 +249,7 @@ def loads(text, default_freq0=None):
 
 
 def load(path, default_freq0=None):
-    return loads(Path(path).read_text(encoding="utf-8"), default_freq0)
+    return loads(Path(path).read_text(encoding="utf-8-sig"), default_freq0)
 
 
 def direction_cosines(ra, dec, ra0, dec0):
@@ -465,7 +465,7 @@ def loads_html(text):
 
 
 def load_html(path):
-    return loads_html(Path(path).read_text(encoding="utf-8"))
+    return loads_html(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def _resolve(tags):
@@ -871,7 +871,7 @@ def loads_wsclean(text):
 
 
 def load_wsclean(path):
-    return loads_wsclean(Path(path).read_text(encoding="utf-8"))
+    return loads_wsclean(Path(path).read_text(encoding="utf-8-sig"))
 
 
 # -- BBS (read) -------------------------------------------------------------------
@@ -971,7 +971,7 @@ def loads_bbs(text):
 
 
 def load_bbs(path):
-    return loads_bbs(Path(path).read_text(encoding="utf-8"))
+    return loads_bbs(Path(path).read_text(encoding="utf-8-sig"))
 
 
 # -- DDFacet DicoModel (read only) and ClusterCat ------------------------------------
@@ -1091,7 +1091,7 @@ def kind_of(path):
         return "tigger-ascii"
     if name.endswith(".txt"):
         head = (
-            Path(path).read_text(encoding="utf-8").lstrip()[:80].lower()
+            Path(path).read_text(encoding="utf-8-sig").lstrip()[:80].lower()
             if Path(path).exists()
             else ""
         )

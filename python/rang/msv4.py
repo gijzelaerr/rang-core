@@ -915,7 +915,7 @@ def _strategy(config, config_path):
             path = Path(config_path).resolve().parent / path
     if not path.is_file():
         raise ValueError(f"flag.strategy: {path} not found")
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     core_flag.parse_strategy(text)  # refused here, not in a worker
     return path, text
 
