@@ -296,6 +296,10 @@ a written tolerance: ordinary checks, no full-size run).
   passed): pytest 2,726 passed / 174 skipped / 1 xfailed, clippy clean on
   Windows and Linux, gain-hash gate PASS, output-hash gate PASS, no
   reference changed (neither gate holds a Df solve).
+- The same on f008d764 (main of 2026-12-14 merged in; one conflict, the
+  appended rows of `research/tool-timings.md`, both kept), 2026-12-14:
+  **PASS in 1,484 s** (Linux leg 102 s): Rust 455 core tests, pytest 2,729
+  passed / 174 skipped / 1 xfailed, both gates PASS, no reference changed.
 - CI on 7fa29efb (the code of c36f3468 plus the note, CHANGELOG and
   timings): `tests` (Linux and Windows) and `docs` green.
 - Full local check (oracles: CASA, QuartiCal, WSClean): not run by this
