@@ -237,6 +237,15 @@ the release notes are the section of this file for that version.
   `tests/test_example_316.py`; the command refuses (exit 2, nothing written) when a file it would write exists.
   The wheels workflow's e2e job now writes its MS and configuration this way from the installed wheel and checks
   the configuration equals the checkout's. No result changes.
+- `rang-core split MS OUT [--field F] [--scan S] [--datacolumn data|corrected|model] [--chanbin N] [--timebin S]`
+  (issue #363): selects and averages a Measurement Set into a new one on rang's table writer, no CASA. Subtables are
+  copied and ids kept (CASA's `reindex=False`); SPECTRAL_WINDOW gets the averaged channels. One averaging rule for
+  channels and time (within scans, fields and baselines): the weighted mean of the unflagged samples, their weight
+  sum as WEIGHT_SPECTRUM, flagged with the weighted mean of all samples where none is unflagged; WEIGHT is the mean
+  of WEIGHT_SPECTRUM over unflagged channels. Without averaging the selected rows keep their bytes. Checked against
+  a loop-by-loop reference of the rule and by `rang-core run` on a split A1 small; **not yet read against CASA
+  mstransform** (the oracle row of #363, local). A1 small, 64 to 16 channels and 8 to 16 s: 1.8 s (cloud container,
+  4 cores; cut timing).
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its
