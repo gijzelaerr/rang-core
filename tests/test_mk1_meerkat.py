@@ -261,6 +261,12 @@ def test_band_warning_names_the_band():
     assert pipe.band_warning(np.linspace(856e6, 1711.79e6, 8)) is None
     text = pipe.band_warning(np.linspace(544e6, 1087.87e6, 8))
     assert "MeerKAT UHF band" in text and "only L band is validated" in text
+    # Issue #341: the band's gate note is named.
+    assert "UHF band runs but is not validated" in text
+    assert "research/uhf-gate.md" in text
+    text = pipe.band_warning(np.linspace(1750e6, 2844e6, 8))
+    assert "MeerKAT S band" in text and "research/sband-gate.md" in text
+    assert "research/" not in pipe.band_warning([544e6, 1500e6])
     assert "no single MeerKAT band" in pipe.band_warning([544e6, 1500e6])
 
 

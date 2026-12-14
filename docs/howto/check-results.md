@@ -14,7 +14,11 @@ already trust.
 - `<run>/receipts/*.rang-receipt.json` (schema `rang.receipt`, version 5): the
   command, inputs, environment with every `RANG_*` variable, the commit
   (null outside a source checkout), and the MS identified by its file sizes
-  and mtimes.
+  and mtimes. A pipeline command's receipt also names the stage `attempts`
+  it ran and the receipt each one `supersedes`; `<run>/receipts/index.json`
+  names the one receipt that counts for each stage, so a resumed run reads
+  as an uninterrupted one (issue #280). `rang-core watch` and the MCP
+  `run_status` show it.
 - `<run>/image/<field>/image-report.json` and `gemclean.log`: GeMClean's own
   record: its argv, the column and field imaged, and per channel and
   polarisation the weight sum, visibilities and rows gridded, components and
@@ -25,16 +29,30 @@ are what makes the run reproducible.
 
 ## Flags
 
+```sh
+rang-core flagdata my.ms mode=summary
+```
+
+prints CASA's flagdata summary as JSON (`total` and `flagged` cells, and the
+same per antenna, field, scan, spectral window and correlation) and writes
+nothing. It reads FLAG in chunks of rows, so it fits in memory on a
+4k-channel MeerKAT MS. The same in Python, a chunk at a time (FLAG of a whole
+MeerKAT MS is tens of GB):
+
 ```python
 from rang import core_ms
 
+flagged = total = 0
 with core_ms.open_table("my.ms") as t:
-    flag = t.getcol("FLAG")          # (row, channel, correlation), as python-casacore
-print(f"flagged {flag.mean():.3f}")
+    for start in range(0, t.nrows, 10_000):
+        flag = t.getcol("FLAG", start, min(10_000, t.nrows - start))
+        flagged += int(flag.sum())
+        total += flag.size
+print(f"flagged {flagged / total:.3f}")
 ```
 
-Compare with `rang_original` through `rang.formats.flagversions.load(ms, name)`
-to see what each stage added ({doc}`flag`).
+Compare with `rang_original` through `rang.formats.flagversions.load(ms, name,
+startrow, nrow)` to see what each stage added ({doc}`flag`).
 
 ## Calibration tables
 
@@ -68,9 +86,21 @@ The FITS files carry WSClean's names, axes and beam cards (`BMAJ`, `BMIN`,
 
 ## Against CARACal
 
-The v0.2.0 comparison is one run of CARACal's shipped MeerKAT strategy on the
-same data, reporting image quality, flux, wall time and memory (task E3,
-{gh}`research/finish-plan.md`). It has not reported. Until it has, run your
-usual pipeline beside rang and compare the products above; report a
-difference with the command, configuration, receipt and the numbers
-({doc}`../contributing`, "Reporting an issue").
+Two comparisons with CARACal on the same data have reported:
+
+- **The whole chain (task E3).** CARACal's shipped MeerKAT strategy on E2-B
+  (LUNO, full polarisation): CARACal 6,926 s against rang 6,195 s (branch
+  `e3-caracal`; {doc}`../limits`). E2-A (ESO 137-006) has no recorded result.
+- **Self-calibration (issue #65).** rang's selfcal against CARACal's sequence
+  (WSClean 3.7 and QuartiCal 0.2.7) on a cut of one MeerKAT block. With #65's
+  first settings rang's image read low on source flux (Q3 1.0375, a loss);
+  with CARACal's madmax flags (`selfcal.solver_flags: quartical`) and
+  WSClean's `-padding 1.3` it gave CARACal's final image: Q3 1.0001, Q2
+  0.9997, Q1 1.0002 over 23 sources ({gh}`research/flux-gap-65-repeat.md`).
+  Selfcal took 2,196 s against CARACal's 2,712 s on that cut (a cut timing on
+  a shared host; {gh}`research/STATE.md`).
+
+The comparison of the whole chain on more blocks is in progress (issue #430).
+For your own data, run your usual pipeline beside rang and compare the
+products above; report a difference with the command, configuration, receipt
+and the numbers ({doc}`../contributing`, "Reporting an issue").

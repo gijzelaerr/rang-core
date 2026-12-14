@@ -546,7 +546,15 @@ def test_run_resumes_at_the_failed_stage(tmp_path):
     # The three stages this test was written for (the default is the whole
     # chain since E5-28).
     stages = "run: {stages: [flag, calibrate, image]}\n"
-    bad = write_config(tmp_path, stages, name="bad.yaml", gemclean=tmp_path / "missing")
+    # A gemclean that fails (a missing one is refused before flag, #388).
+    if os.name == "nt":
+        failing = tmp_path / "failing-gemclean.cmd"
+        failing.write_text("@exit /b 3\r\n", encoding="utf-8")
+    else:
+        failing = tmp_path / "failing-gemclean"
+        failing.write_text("#!/bin/sh\nexit 3\n", encoding="utf-8")
+        failing.chmod(0o755)
+    bad = write_config(tmp_path, stages, name="bad.yaml", gemclean=failing)
     with pytest.raises(SystemExit) as exc:
         cli("run", bad, ms)
     assert exc.value.code == 1
@@ -904,8 +912,10 @@ def test_config_check_and_defaults(tmp_path, capsys):
     ms = make_ms(tmp_path / "x.ms")
     config = write_config(tmp_path)
     cli("config", "check", config, ms)
-    # Owner decision E5-28: the default run.stages is the whole chain.
-    assert "valid for flag, calibrate, apply, image, selfcal" in capsys.readouterr().out
+    # Owner decision E5-28: the default run.stages is the chain; without
+    # selfcal since issue #362.
+    out = capsys.readouterr().out
+    assert out.rstrip().endswith("valid for flag, calibrate, apply, image")
     with pytest.raises(SystemExit):
         cli("config", "check", DATA / "e2a.yaml")
     err = capsys.readouterr().err

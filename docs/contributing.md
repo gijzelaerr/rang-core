@@ -57,7 +57,7 @@ check before committing:
 bash tools/check-all.sh          # or: rang-core check, python -m rang.check
 ```
 
-It runs, with Rust 1.93: build, test, clippy (`-D warnings`) and `fmt
+It runs, with the pinned Rust (1.100.1, `rang.check.TOOLCHAIN`): build, test, clippy (`-D warnings`) and `fmt
 --check` for the root crate and the core crate; `maturin develop --release`
 and clippy and fmt for the extension crate; ruff and `ruff format --check`;
 `git diff --check`; and pytest. It prints PASS or FAIL per step and

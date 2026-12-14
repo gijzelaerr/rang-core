@@ -199,6 +199,9 @@ def test_selfcal_takes_breizorro_from_image_two():
 
     got = refused(base + "selfcal: {cleanmask_method: [breizorro]}\n")
     assert "no image before" in got["selfcal.cleanmask_method[0]"]
+    # Issue #127: image 1 takes the image stage's image of the same run.
+    config, _ = _resolved(base + "selfcal: {cleanmask_method: [breizorro]}\n")
+    assert core_config.refusals(config, ["image", "selfcal"]) == []
     ok = "selfcal: {rounds: 2, cleanmask_method: [none, breizorro], cleanmask_thr: [5]}\n"
     assert refused(base + ok) == {}
     config, _ = _resolved(base + ok)
@@ -206,8 +209,8 @@ def test_selfcal_takes_breizorro_from_image_two():
     assert config["selfcal"]["cleanmask_boxsize"] == 50
 
 
-def test_the_stage_masks_each_image_from_the_one_before(tmp_path):
-    ms, _, _ = c5b.c5.make_ms(tmp_path / "x.ms", "pa")
+def _real_image_gemclean(tmp_path):
+    """The stand-in gemclean, its restored image a real FITS image."""
     gem = c5b.fake_gemclean(tmp_path)
     # The stand-in's restored image: a real FITS image this time.
     restored = tmp_path / "restored.fits"
@@ -219,6 +222,12 @@ def test_the_stage_masks_each_image_from_the_one_before(tmp_path):
     )
     assert "restored.fits" in text
     script.write_text(text, encoding="utf-8")
+    return gem
+
+
+def test_the_stage_masks_each_image_from_the_one_before(tmp_path):
+    ms, _, _ = c5b.c5.make_ms(tmp_path / "x.ms", "pa")
+    gem = _real_image_gemclean(tmp_path)
     config = tmp_path / "config.yaml"
     config.write_text(
         textwrap.dedent(
@@ -258,3 +267,49 @@ def test_the_stage_masks_each_image_from_the_one_before(tmp_path):
     assert Path(final["breizorro"]["source"]).parent.name == "round-2"
     want = mask.make_mask(_image(32) * 1e-3, 5.0, 8, dilate_radius=1)
     assert np.array_equal(fits.getdata(two["fits_mask"]).squeeze() != 0, want)
+
+
+def test_image_one_masks_from_the_image_stage_image(tmp_path, capsys):
+    """Issue #127: `cleanmask_method: [breizorro]` in a run whose image
+    stage runs first masks image 1 from that stage's image; without it the
+    stage refuses before writing (exit 2)."""
+    ms, _, _ = c5b.c5.make_ms(tmp_path / "x.ms", "pa")
+    gem = _real_image_gemclean(tmp_path)
+    text = textwrap.dedent(
+        f"""\
+        version: 1
+        fields: {{target: [TGT]}}
+        image: {{gemclean: '{gem.as_posix()}', size: 32, scale: 2asec, mgain: 0.9}}
+        selfcal:
+          rounds: 1
+          terms: [{{type: Sp, solint: 3}}]
+          refant: m001
+          input_column: DATA
+          cleanmask_method: [breizorro]
+          cleanmask_thr: [5]
+          cleanmask_boxsize: 8
+        """
+    )
+    config = tmp_path / "config.yaml"
+    config.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        core_cli.dispatch(["selfcal", str(config), str(ms)])
+    assert exc.value.code == 2
+    assert "add image to run.stages" in capsys.readouterr().err
+    run = Path(str(ms) + ".rang-run")
+    assert not (run / "selfcal").exists()
+    config.write_text(text + "run: {stages: [image, selfcal]}\n", encoding="utf-8")
+    core_cli.dispatch(["run", str(config), str(ms)])
+    image = json.loads((run / "image" / "summary.json").read_text())
+    (record,) = image["images"]
+    imaged = Path(record["argv"][record["argv"].index("-name") + 1])
+    summary = json.loads((run / "selfcal" / "summary.json").read_text())
+    (field,) = summary["fields"]
+    (one,) = (r["image"] for r in field["rounds"])
+    made = Path(one["fits_mask"])
+    assert made.name == "breizorro-mask.fits" and made.parent.name == "round-1"
+    assert one["argv"][one["argv"].index("-fits-mask") + 1] == str(made)
+    assert Path(one["breizorro"]["source"]).parent == imaged.parent
+    assert "reused_from" not in one  # a masked image is made, not copied
+    want = mask.make_mask(_image(32) * 1e-3, 5.0, 8)
+    assert np.array_equal(fits.getdata(made).squeeze() != 0, want)

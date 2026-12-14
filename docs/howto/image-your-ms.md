@@ -9,10 +9,13 @@ Every key is listed by `rang-core config defaults` and on {doc}`../cli`.
   first write rang-core saves FLAG as the CASA flag version `rang_original`,
   but no visibility column is backed up. CORRECTED_DATA and MODEL_DATA are
   overwritten.
-- **Supported data:** MeerKAT L band, linear feeds (XX, XY, YX, YY). Circular
-  feeds are refused with exit 2 before anything is written; UHF and S band
-  are not supported; other telescopes run with a warning, untested
-  ({gh}`research/meerkat-scope.md`, {gh}`research/w4-unsupported.md`).
+- **Supported data:** MeerKAT linear feeds (XX, XY, YX, YY); L band is
+  validated. UHF and S band run with one warning that names the band and its
+  gate note, and are not validated: the gate rows they miss are on
+  {doc}`../limits` ({gh}`research/uhf-gate.md`, {gh}`research/sband-gate.md`).
+  Circular feeds are refused with exit 2 before anything is written; other
+  telescopes run with a warning, untested ({gh}`research/meerkat-scope.md`,
+  {gh}`research/w4-unsupported.md`).
 - **MVFv4 archives** are read by `rang.meerkat` (the `meerkat` extra) into
   arrays, not into an MS; the chain itself takes a Measurement Set
   ({gh}`research/mk1-katdal.md`).
@@ -32,14 +35,14 @@ fields:                       # FIELD names or ids by role
   xcal: [J1331+3030]          # polarisation-angle calibrator (full polarisation only)
   target: [MY-TARGET]
 flag:
-  strategy: mk_rfi_flagging_calibrator_fields_firstpass.yaml   # relative to config.yaml
+  strategy: caracal:calibrator_firstpass   # or a path relative to config.yaml
 image:
   size: [4096, 4096]          # required, even
-  scale: 1.5asec              # required
+  scale: 1.5asec              # required, with a unit (a third of the beam or finer)
 ```
 
-The default `run.stages` is the whole chain, `[flag, calibrate, apply, image,
-selfcal]`. Drop `selfcal` for a 1GC image; use `[image]` for data that are
+The default `run.stages` is `[flag, calibrate, apply, image]`, a 1GC image
+(issue #362). Add `selfcal` to self-calibrate; use `[image]` for data that are
 already calibrated (then `image.column: auto` takes CORRECTED_DATA only after
 this run's `apply`, otherwise DATA, so set `image.column: CORRECTED_DATA`).
 
@@ -101,7 +104,11 @@ keeps it instead. The single stages (`rang-core flag`, `calibrate`, `apply`,
 `image`, `selfcal`) take the same arguments.
 
 **Threads and memory.** `data.memory_limit_gb` (8 GiB by default) bounds what
-flag, calibrate and apply hold; they read in chunks within it.
+flag, calibrate and apply hold; they read in chunks within it. `auto` takes
+the smallest of the heavy-lock booking, the cgroup limit, the Slurm job's
+memory and 80 % of the memory available, and the run logs which; results do
+not depend on it. `data.processes: auto` runs the chunk tasks of flag, the complex
+solve and apply in one process per 4 booked cores (and per 2 GiB).
 `RAYON_NUM_THREADS` sets the core's threads, `image.threads` GeMClean's;
 `image.threads` and `data.threads` left null follow `RAYON_NUM_THREADS`, and
 with it unset every core is used. On a host shared with other heavy jobs, run
@@ -125,7 +132,7 @@ only with `image.write_model: true` or in selfcal). Beside it,
 | `<stage>/summary.json` | what the stage did and the SHA-256 of what it wrote |
 | `calibrate/<name>/` | one CASA calibration table per term, named by `name` |
 | `image/<field>/` | `image-image.fits` (restored), `-model`, `-residual`, `-dirty`, `-psf`, `image-report.json`, `gemclean.log` |
-| `receipts/` | one `rang.receipt` per command |
+| `receipts/` | one `rang.receipt` per command, and `index.json`: the receipt that counts per stage |
 
 The image stage's `summary.json` records the exact `gemclean` command line.
 

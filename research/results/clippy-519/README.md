@@ -35,6 +35,7 @@ itself need `unknown_lints` allowed on 1.93, which does not know it.
   to an array became `*x`, and `core/src/predict.rs` lost two `try_into`
   lines that only restated the type.
 - `slice::as_chunks` is stable since Rust 1.88, so the pinned 1.93 compiles it.
+  (The repository's floor is higher: 1.89, see "The pin bump" below.)
 
 The other `chunks_exact` calls in the three crates (on 26 lines, rayon's
 `par_chunks_exact` included) have a size known only at run time; the lint does
@@ -66,9 +67,9 @@ Quick check runs (PowerShell, inside `heavy_lock.py run --slots 6 --mem 16`):
   1 xfailed, gain-hash gate PASS, output-hash gate PASS (reference 079b840a),
   Linux leg 167 passed / 2 skipped.
 
-## What a pin bump needs (not done here)
+## What a pin bump needs (written before the bump)
 
-The pin stays 1.93 (1.93.1 where a patch version is named). A bump would touch:
+Before the bump below the pin was 1.93 (1.93.1 where a patch version is named). A bump touches:
 
 - `python/rang/check.py` `TOOLCHAIN`, and the same constant in
   `tools/check_all.py`, `tools/cold_build_bench.py`, `tools/gpu_parity.py`;
@@ -82,8 +83,8 @@ The pin stays 1.93 (1.93.1 where a patch version is named). A bump would touch:
   fresh wheel audit: glibc floor, the x86-64 baseline, abi3).
 - MSRV: no `Cargo.toml` declares `rust-version` and there is no
   `rust-toolchain.toml`. Either add `rust-version` to the three manifests at
-  the bump, or keep stating the version in prose only. The code now needs
-  1.88 (`as_chunks`), edition 2024 needs 1.85.
+  the bump, or keep stating the version in prose only. The code needs
+  1.89, not 1.88 as first written here (see below).
 - Hash references: a new compiler (and its LLVM) can change floating-point
   code generation. The gain-hash and output-hash references
   (`tests/data/output-hashes/`) have to be compared on glacier, nash and the
@@ -98,10 +99,57 @@ The pin stays 1.93 (1.93.1 where a patch version is named). A bump would touch:
 - The lints between the bump's version and the newest stable at that time:
   rerun this note's first command without `-D warnings`.
 
+## The pin bump to 1.100.1 (2026-12-14, branch `rust-pin-519`)
+
+Host glacier; latest stable 1.100.1 (20ddd0171, 2026-11-25), installed with
+`--profile minimal -c clippy,rustfmt` on Windows and in WSL Ubuntu.
+
+- Lints: `cargo +1.100.1 clippy --locked --all-targets` without `-D warnings`
+  raised one new lint, `clippy::needless_range_loop`, at two sites:
+  `src/lib.rs` (`Operator`'s sky loop, now
+  `self.cache[i].iter().take(self.sky.len())`, the same elements in the same
+  order) and a test in `core/src/cal/diag.rs`. No `allow` needed.
+  With `-D warnings`: root, `core/`, `core/ --features gpu`, `core/py` pass on
+  Windows; root and `core/` pass on Linux (WSL, a copy of cbcd94c6).
+  `cargo fmt --check` on 1.100.1: no change in any crate.
+- References changed: `TOOLCHAIN = "1.100.1"` in `python/rang/check.py`,
+  `tools/check_all.py`, `tools/cold_build_bench.py`, `tools/gpu_parity.py`;
+  `tools/output_hash_gate.py` reads `rang.check.TOOLCHAIN` for its provenance;
+  `RUST_VERSION` in `tests.yml`, `docs.yml`, `output-hashes.yml`,
+  `wheels.yml`; the defaults in `tools/wheel/build.py` and `build.sh`;
+  `tests/test_check_all.py`, `tests/test_core_cli.py` (which now takes the
+  toolchain from `rang.check`); prose in `README.md`, `CONTRIBUTING.md`,
+  `docs/contributing.md`, `docs/developer/index.md`, `docs/installation.md`,
+  `docs/quickstart.md`, `tools/check-all.sh`. `history/`, `research/`
+  receipts and `examples/` keep 1.93; `CONTRIBUTING.md` says the frozen
+  campaigns keep it. `docs/cli.md` regenerates unchanged. No `rust-version`
+  added to the manifests; the prose names the floor.
+- Floor, measured with `cargo +<v> check --locked --all-targets` on Windows
+  (toolchains removed afterwards): 1.88 fails on the AVX-512 intrinsics
+  (`stdarch_x86_avx512`, stable in 1.89); 1.89 passes for root, `core/` and
+  `core/py`; `--features gpu` needs 1.90 (`ordered-float` declares
+  `rust-version = 1.90`), and 1.90 passes it. Not run: Linux, macOS, aarch64
+  at the floor.
+- Hashes: the full check on cbcd94c6 built the extension with 1.100.1
+  (`core/py/target/.rang-rustc-vV`) and passed the gain-hash gate (archive in
+  WSL) and the output-hash gate (win32-amd64, reference 079b840a); nothing
+  under `tests/data/` changed. The reference JSON's provenance still names
+  rustc 1.93.1, the compiler it was recorded with.
+- Full check: `python tools/check_all.py` PASS in 2,059 s (cold worktree and
+  target directories); Rust 23 root, 466 core, 473 core gpu tests; pytest
+  2,891 passed / 174 skipped / 1 xfailed. Log
+  `outputs/check/20261214T142303Z-full.log` in the worktree.
+- Not verified locally: the manylinux wheel build and audit on 1.100.1 and
+  `sphinx-build -W` (the `wheels` and `docs` workflows run on pull requests
+  only); nash's toolchain (needs `rustup toolchain install 1.100.1`).
+
 ## For the coordinator
 
-- Branch `clippy-519`, two code commits and one for the notes; not merged.
-- Issue #519 asks for the fix and the bump in one change; the bump is left
+- Branch `clippy-519`, two code commits and one for the notes; merged.
+- Branch `rust-pin-519` (the bump): not merged. After the merge every local
+  target directory, the WSL quick-leg mirror and the CI caches rebuild once;
+  nash needs 1.100.1 installed. The CI results are in the hand-back.
+- clippy-519 only: issue #519 asks for the fix and the bump in one change; the bump was left
   out on instruction, so the issue stays open for it (or is split).
-- No full local check was run; the oracle and archive gates are left to the
+- clippy-519 only: no full local check was run; the oracle and archive gates were left to the
   merge check.

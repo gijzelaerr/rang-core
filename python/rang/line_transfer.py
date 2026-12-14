@@ -1,0 +1,228 @@
+# SPDX-License-Identifier: MIT
+"""Step L4 (#200): the continuum model at the line MS's native channels
+(research/spectral-line-scope.md section 3, research/l1-line-gate.md).
+
+Selfcal runs on an averaged copy; its model images (gemclean's
+`<name>-model.fits`, or `<name>-000k-model.fits` per output channel) must
+then be predicted into MODEL_DATA of the line MS, at its own thousands of
+channels, before `rang-core line subtract`. Two modes:
+
+- `groups` (default): as WSClean 3.7 `-predict` does, each channel of the
+  line MS takes the model image of its output-channel group
+  (`rang.core_model.write_model_data`, the gemclean binary's predictor and
+  rows, so the bits equal `rang-core image`'s write).
+- `polynomial` (`spectral_pol` K, K + 1 ≤ the number of model images): a
+  per-pixel polynomial of degree K in x = ν/ν0 − 1 is fitted to the model
+  images at their frequencies (CRVAL3 of each image) and evaluated at
+  every native channel, so the model has no steps at the group edges. The
+  predictor is linear in the image, so MODEL = Σₖ xᵏ Vₖ with Vₖ the
+  prediction of coefficient image k at every channel: K + 1 predicts, no
+  image per channel.
+
+Cells: XX = YY = I, XY = YX = 0 on the field's cross-correlation rows, as
+gemclean writes them; other rows keep their values, and a column added here
+starts at zero.
+"""
+
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+from . import core_model, core_writeback
+
+BLOCK_BYTES = 256 << 20
+
+
+class TransferError(Exception):
+    pass
+
+
+def model_frequencies(paths):
+    """CRVAL3 of each model image, in Hz; TransferError when an image has
+    no FREQ third axis."""
+    from astropy.io import fits
+
+    out = []
+    for p in paths:
+        if not Path(p).is_file():
+            raise TransferError(f"{p}: no such model image")
+        h = fits.getheader(p)
+        if not str(h.get("CTYPE3", "")).upper().startswith("FREQ"):
+            raise TransferError(
+                f"{p}: no FREQ axis (CTYPE3), cannot place it in frequency"
+            )
+        out.append(float(h["CRVAL3"]))
+    return np.asarray(out, float)
+
+
+def fit_terms(images, freq_hz, order, ref_hz=None):
+    """Per-pixel least-squares polynomial coefficients (order + 1, ...) in
+    x = ν/ν0 − 1 of `images` (N, ...) at `freq_hz` (N), ν0 their mean by
+    default. Returns (terms, ν0)."""
+    images = np.asarray(images, float)
+    freq = np.asarray(freq_hz, float)
+    n = len(freq)
+    if order < 0 or order + 1 > n:
+        raise TransferError(
+            f"spectral_pol {order}: needs 0 ≤ order and order + 1 ≤ {n} model images"
+        )
+    if len(np.unique(freq)) < order + 1:
+        raise TransferError("the model images need distinct frequencies")
+    ref = float(np.mean(freq)) if ref_hz is None else float(ref_hz)
+    x = freq / ref - 1.0
+    basis = np.vander(x, order + 1, increasing=True)  # (N, K+1)
+    flat = images.reshape(n, -1)
+    terms, *_ = np.linalg.lstsq(basis, flat, rcond=None)
+    return terms.reshape((order + 1, *images.shape[1:])), ref
+
+
+def _write_terms(paths, terms, outdir):
+    """Coefficient images with the first model image's header, as
+    `<outdir>/term<k>-model.fits`; returns their names (without -model.fits)."""
+    from astropy.io import fits
+
+    with fits.open(paths[0], memmap=False) as h:
+        header = h[0].header.copy()
+        shape = h[0].data.shape
+    names = []
+    for k, term in enumerate(terms):
+        name = Path(outdir) / f"term{k}"
+        fits.PrimaryHDU(np.asarray(term, np.float64).reshape(shape), header).writeto(
+            f"{name}-model.fits"
+        )
+        names.append(name)
+    return names
+
+
+def transfer(
+    ms,
+    name,
+    field,
+    *,
+    channels_out=1,
+    spectral_pol=None,
+    ref_hz=None,
+    column="MODEL_DATA",
+    epsilon=1e-6,
+    wgridding=True,
+    stage="line-transfer-model",
+    log=None,
+):
+    """Predict `name`'s model images into `column` of `ms` at its native
+    channels; `spectral_pol` None is the `groups` mode. Returns a summary."""
+    ms = Path(ms)
+    paths = core_model.model_paths(name, channels_out)
+    if spectral_pol is None:
+        try:
+            s = core_model.write_model_data(
+                ms, name, int(field), column=column, channels_out=channels_out,
+                epsilon=epsilon, wgridding=wgridding, stage=stage,
+            )  # fmt: skip
+        except ValueError as exc:
+            raise TransferError(str(exc)) from None
+        return {"mode": "groups", "channels_out": int(channels_out), **s}
+
+    from astropy.io import fits
+
+    freqs = model_frequencies(paths)
+    images = []
+    for p in paths:
+        with fits.open(p, memmap=False) as h:
+            images.append(np.asarray(h[0].data, np.float64))
+    terms, ref = fit_terms(np.stack(images), freqs, int(spectral_pol), ref_hz)
+    try:
+        freq, corr, _ = core_model.band(ms, int(field))
+        a, b = core_model._hands(corr)
+    except ValueError as exc:
+        raise TransferError(str(exc)) from None
+    x = freq / ref - 1.0
+    powers = np.vander(x, int(spectral_pol) + 1, increasing=True).T  # (K+1, nchan)
+    nchan, ncorr = len(freq), len(corr)
+    with tempfile.TemporaryDirectory(prefix="rang-terms-") as tmp:
+        names = _write_terms(paths, terms, tmp)
+        predictors = []
+        for n in names:
+            try:
+                predictors.append(
+                    core_model._predictor(
+                        ms,
+                        n,
+                        int(field),
+                        data_desc=0,
+                        scans=None,
+                        channels_out=1,
+                        channel_range=None,
+                        average_channels=1,
+                        epsilon=epsilon,
+                        wgridding=wgridding,
+                        single=False,
+                    )
+                )
+                predictors[-1]["predict"](np.zeros((0, 3), np.float64))
+            except ValueError as exc:
+                raise TransferError(str(exc)) from None
+        rows = predictors[0]["rows"]
+        step = max(1, BLOCK_BYTES // max(1, nchan * 8 * (len(names) + 1)))
+
+        def model_of(uvw):
+            out = np.zeros((uvw.shape[0], nchan), np.complex128)
+            for k, p in enumerate(predictors):
+                out += p["predict"](uvw) * powers[k][None, :]
+            return out.astype(np.complex64)
+
+        def fill(w, values, start, n):
+            lo = np.searchsorted(rows, start)
+            hi = np.searchsorted(rows, start + n)
+            done = 0
+            for s0 in range(lo, hi, step):
+                sel = rows[s0 : min(hi, s0 + step)]
+                uvw = np.ascontiguousarray(
+                    w.read("UVW", int(sel[0]), int(sel[-1] - sel[0] + 1))[sel - sel[0]],
+                    np.float64,
+                )
+                vis = model_of(uvw)
+                r = sel - start
+                values[r] = 0
+                values[r, :, a] = vis
+                values[r, :, b] = vis
+                done += len(sel)
+            return done
+
+        written = 0
+        with core_writeback.WriteBack(ms, stage=stage) as w:
+            added = column not in w.colnames()
+            if added:
+
+                def init(start, n):
+                    nonlocal written
+                    values = np.zeros((n, nchan, ncorr), np.complex64)
+                    written += fill(w, values, start, n)
+                    return values
+
+                w.ensure_column(column, init=init)
+            else:
+                w.ensure_column(column, init=None)
+                for start, n in w.chunks():
+                    lo = np.searchsorted(rows, start)
+                    hi = np.searchsorted(rows, start + n)
+                    if lo == hi:
+                        continue
+                    values = np.array(w.read(column, start, n), np.complex64)
+                    written += fill(w, values, start, n)
+                    w.write(column, start, values)
+    if log:
+        log(f"line transfer-model: {written} rows, {nchan} channels, "
+            f"polynomial order {spectral_pol} about {ref / 1e6:.6f} MHz")  # fmt: skip
+    return {
+        "mode": "polynomial",
+        "column": column,
+        "added": bool(added),
+        "channels_out": int(channels_out),
+        "spectral_pol": int(spectral_pol),
+        "ref_hz": ref,
+        "model_freqs_hz": freqs.tolist(),
+        "rows_selected": len(rows),
+        "rows_written": int(written),
+        "channels": nchan,
+    }

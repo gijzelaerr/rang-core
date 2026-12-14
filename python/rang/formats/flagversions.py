@@ -49,7 +49,7 @@ def versions(ms):
     if not path.exists():
         return []
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.strip():
             name, _, comment = line.partition(" : ")
             out.append((name.strip(), comment))
@@ -160,6 +160,16 @@ def save(
     ms = Path(ms)
     if exists(ms, name):
         raise ValueError(f"flag version {name!r} exists")
+    # Issue #386: on Windows and macOS (case-insensitive file systems by
+    # default) flags.<name> and flags.<NAME> are one directory, so a name that
+    # differs from a listed one only in case would overwrite that backup.
+    # Refused on every platform, so a version list also works on the others.
+    for other, _ in versions(ms):
+        if other.casefold() == name.casefold():
+            raise ValueError(
+                f"flag version {name!r} differs from the existing version "
+                f"{other!r} only in case; choose another name"
+            )
     # A version is the directory flags.<name>: characters that nest it or that
     # Windows refuses in a file name are refused on every platform, so a name
     # saved on Linux also works on Windows.
@@ -448,4 +458,25 @@ def restore(ms, name, chunk_rows=1024, table=None, on_chunk=None):
     return nrow
 
 
-__all__ = ["exists", "load", "restore", "root", "save", "spans", "versions"]
+def delete(ms, name):
+    """Remove flag version `name` of `ms` (`flagmanager(mode='delete')`):
+    its line from the list first (rewritten to a temporary file, fsynced,
+    then renamed over it), then its directory, so a killed delete leaves at
+    worst an unlisted directory, which `save` reports. Returns its path."""
+    if not exists(ms, name):
+        raise ValueError(f"flag version {name!r} of {ms} does not exist")
+    top = root(ms)
+    keep = [(n, c) for n, c in versions(ms) if n != name]
+    tmp = top / f"{LIST}{PARTIAL}"
+    with tmp.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.writelines(f"{n} : {c}\n" for n, c in keep)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, top / LIST)
+    _fsync_dir(top)
+    path = top / f"flags.{name}"
+    shutil.rmtree(path, ignore_errors=True)
+    return path
+
+
+__all__ = ["delete", "exists", "load", "restore", "root", "save", "spans", "versions"]

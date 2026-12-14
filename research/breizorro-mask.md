@@ -24,6 +24,10 @@ before you do selfcal. Try breizorro").
   image's directory and recorded in the stage summary. Image 1 has no image
   before it: `breizorro` there is refused, and takes `wsclean`, `none` or a
   FITS mask (one made by `rang-core mask` from an earlier image, for example).
+  Since issue #127, image 1 takes it from the `image` stage's image when that
+  stage runs before selfcal in the same run (and no other stage wrote the MS
+  after it); a configuration convenience with no quality claim (a 6.5 sigma
+  mask before selfcal read worse on ESO 137-006, `eso137-masked-rerun.md`).
 
 ## Measured
 

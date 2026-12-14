@@ -71,6 +71,7 @@ pub mod prox_solver;
 pub mod reweight;
 pub mod robust;
 pub mod sara;
+pub mod smooth_clip;
 pub mod solve;
 pub mod sumthreshold;
 pub mod tiled;

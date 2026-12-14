@@ -9,7 +9,7 @@ build.sh stays the way to build the distributable manylinux_2_28 wheels on
 Linux; this script builds the wheel of the host platform (win_amd64,
 macosx_*_arm64/x86_64, or a Linux wheel tagged for the host glibc) with
 `maturin build --release --locked`, the pinned toolchain (rustup's
-RUSTUP_TOOLCHAIN, default 1.93.1) and maturin (`uv tool run`, default
+RUSTUP_TOOLCHAIN, default 1.100.1) and maturin (`uv tool run`, default
 1.16.0, public PyPI), and RUSTFLAGS set to the target's baseline CPU, which
 overrides the x86-64-v3 of .cargo/config.toml as the CI wheels do.
 
@@ -61,7 +61,7 @@ def main():
     if out.exists():
         sys.exit(f"{out} exists")
     (out / "dist").mkdir(parents=True)
-    toolchain = os.environ.get("RUST_VERSION", "1.93.1")
+    toolchain = os.environ.get("RUST_VERSION", "1.100.1")
     maturin_version = os.environ.get("MATURIN_VERSION", "1.16.0")
     env = dict(os.environ)
     env["RUSTUP_TOOLCHAIN"] = toolchain

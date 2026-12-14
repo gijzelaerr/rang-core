@@ -163,8 +163,9 @@ LIGHTCURVE_ARGS = (
     "4",
     "--fits",
 )
-# `lightcurve.json` keys left out of the hash: wall times, the scratch path.
-LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms")
+# `lightcurve.json` keys left out of the hash: wall times, the scratch path,
+# and the model's provenance (issue #213), which names the scratch run state.
+LIGHTCURVE_JSON_VOLATILE = ("seconds", "ms", "model_provenance")
 
 
 def platform_key() -> str:
@@ -513,12 +514,17 @@ def provenance(seconds: dict) -> dict:
 
 
 def _rustc() -> str:
-    """The toolchain the checks build with (rang.check's `+1.93`)."""
+    """The toolchain the checks build with (rang.check's TOOLCHAIN)."""
     try:
+        from rang.check import TOOLCHAIN
+
         return subprocess.run(
-            ["rustc", "+1.93", "--version"], capture_output=True, text=True, check=True
+            ["rustc", f"+{TOOLCHAIN}", "--version"],
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
+    except (ImportError, OSError, subprocess.CalledProcessError):
         return ""
 
 

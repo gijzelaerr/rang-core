@@ -127,6 +127,44 @@ def store(tmp_path_factory):
     return path
 
 
+def test_flag_row_is_read_from_msv2_flag_row_where_the_store_has_it(tmp_path):
+    # Issue #193: one partition keeps the MSv2 FLAG_ROW (as rang's converter
+    # writes it), the other has none: GeMClean's reader gives the first's
+    # row flags and false for the second, as StoreSource does.
+    import xarray as xr
+
+    p0, a0, f0 = _partition(1, "CAL", ["1", "1", "1", "2", "2", "2"], 1.6e9)
+    p1, a1, f1 = _partition(2, "TGT", ["3"] * 6, 1.6e9 + 100.0)
+    row = np.zeros(p0["UVW"].shape[:2], bool)
+    row[1, 3] = row[4, 0] = row[5, 7] = True
+    p0["MSV2_FLAG_ROW"] = (("time", "baseline_id"), row)
+    tree = xr.DataTree.from_dict(
+        {
+            "/p0": p0,
+            "/p0/antenna_xds": a0,
+            "/p0/field_and_source_base_xds": f0,
+            "/p1": p1,
+            "/p1/antenna_xds": a1,
+            "/p1/field_and_source_base_xds": f1,
+        }
+    )
+    path = tmp_path / "r.ps.zarr"
+    tree.to_zarr(str(path))
+    ps = msv4.open_processing_set(path)
+    assert ps.partition("p0").flag_row_variable == "MSV2_FLAG_ROW"
+    assert ps.partition("p1").flag_row_variable is None
+    want = np.concatenate([ps.partition(n).rows()["FLAG_ROW"] for n in ps.names])
+    assert want.sum() == 3
+    source = msv4.StoreSource(path)
+    got = source.getcol_rows("FLAG_ROW", np.arange(source.nrows))
+    assert got.tobytes() == want.tobytes()
+    image = msv4.ImageSource(path)
+    _, raw = image.read("FLAG_ROW", 0, image.nrows())
+    assert np.frombuffer(raw, bool).tobytes() == want.tobytes()
+    _, raw = image.read("FLAG_ROW", 5, 20)
+    assert np.frombuffer(raw, bool).tobytes() == want[5:25].tobytes()
+
+
 def _copy(store, tmp_path):
     import shutil
 

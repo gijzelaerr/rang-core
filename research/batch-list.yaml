@@ -10,4 +10,10 @@
 #   note: research/<note>.md  # holds the frozen rule its claim is read on
 #   cut: "<cut>: <reading>"   # the rule's reading at the merge
 #   merged: <commit>
-options: []
+options:
+  - id: galactic-hi-cal
+    stage: flag
+    set: {flag.line_safe.galactic_hi: calibrators}
+    note: research/l1-line-gate.md
+    cut: "fixtures only (#196 tests): calibrator channels overlapping 1419.8-1421.3 MHz flagged before the strategy, none on the target, FLAG exact; no cut run, unmeasured at full size"
+    merged: aa037222

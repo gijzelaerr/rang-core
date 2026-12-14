@@ -48,3 +48,26 @@ Peak RSS is the process tree's (`treerss.py`). Log: [drive.log](drive.log).
   dev-cal at 3 GB re-read.
 
 Cut timings on a shared host, not exclusive.
+## The budget (2026-12-14, cloud thread, after the nash reading)
+
+`core_malloc.stage(name, limit_bytes=...)`: `core_pipeline.execute` passes
+`data.memory_limit_gb` as `core_chunks.budget` reads it (`auto` resolved; the
+default limit where it cannot be read). With it, `tune` starts a watchdog
+thread that every 0.1 s sums the resident sets of the process tree (the
+stage's process and its descendants, `/proc/<pid>/task/*/children`) and calls
+`malloc_trim(0)` when the sum passes 0.9 of the limit; a trim that leaves the
+tree above (live data, not free pages) backs off 2 s. The calibrate block
+child gets the parent's limit and tree root through `core_malloc.inherit()`
+and runs its own watchdog on the same tree. `restore` stops the watchdog.
+
+Below the target the freed pages stay for reuse, so the gain should hold
+where the limit leaves room; near it the process pays page faults again, as
+with glibc's defaults. The tree can pass the target between two samples by
+what it allocates in 0.1 s.
+
+Checked in the cloud container only (tests/test_malloc_523.py): a process
+that frees blocks under small pinned arrays, so that freed pages pile up,
+stays within 20 MiB of a limit 130 MiB over its base (1-3 trims), where
+glibc's defaults peak 20 MiB lower. **To re-measure on nash**: dev-cal at the
+default limit and at `memory_limit_gb: 3`, tree peak RSS and calibrate wall
+against main, as in the table above.

@@ -100,7 +100,8 @@ def test_execute_runs_each_stage_inside_its_malloc_context(harness, monkeypatch)
     seen = []
 
     @contextlib.contextmanager
-    def stage(name, env=None):
+    def stage(name, env=None, limit_bytes=None):
+        assert limit_bytes > 0  # the stage's data.memory_limit_gb
         seen.append(("enter", name))
         yield False
         seen.append(("exit", name))
@@ -122,12 +123,56 @@ def test_the_block_child_follows_the_parent(monkeypatch):
     class Queue:
         put = out.append
 
-    monkeypatch.setattr(cal_chain.core_malloc, "tune", lambda: seen.append(1))
+    monkeypatch.setattr(cal_chain.core_malloc, "tune", lambda **k: seen.append(k))
     monkeypatch.setattr(cal_chain, "run", lambda *a, **k: {"tables": {}})
-    cal_chain._block_main("x.ms", [], {}, {}, Queue(), False)
+    cal_chain._block_main("x.ms", [], {}, {}, Queue(), None)
     assert seen == [] and out[-1][0] == "done"
-    cal_chain._block_main("x.ms", [], {}, {}, Queue(), True)
-    assert seen == [1] and out[-1][0] == "done"
+    given = {"limit_bytes": 3 << 30, "root": 1234}
+    cal_chain._block_main("x.ms", [], {}, {}, Queue(), given)
+    assert seen == [given] and out[-1][0] == "done"
+
+
+def test_the_child_inherits_the_limit_and_the_tree(fresh, monkeypatch):
+    libc = _Libc()
+    monkeypatch.setattr(core_malloc, "_glibc", lambda: libc)
+    monkeypatch.setattr(core_malloc, "tree_rss", lambda root: 0)
+    assert core_malloc.inherit() is None
+    with core_malloc.stage("calibrate", env={}, limit_bytes=3 << 30):
+        got = core_malloc.inherit()
+        assert got["root"] == os.getpid()
+        assert abs(got["limit_bytes"] - (3 << 30)) < 1
+    assert core_malloc.watchdog() is None  # stopped with the stage
+
+
+def test_the_watchdog_trims_above_the_target_only(monkeypatch):
+    import time
+
+    libc = _Libc()
+    level = [100]
+    monkeypatch.setattr(core_malloc, "tree_rss", lambda root: level[0])
+    w = core_malloc._Watchdog(libc, 1, 150, interval=0.01, backoff=0.01)
+    w.start()
+    time.sleep(0.1)
+    assert w.trims == 0
+    level[0] = 200
+    time.sleep(0.1)
+    w.stop()
+    assert w.trims > 0 and w.peak == 200
+    assert all(c == ("trim", 0) for c in libc.calls)
+
+
+def test_tree_rss_counts_children():
+    if not os.path.exists(f"/proc/{os.getpid()}/task/{os.getpid()}/children"):
+        pytest.skip("the kernel does not list children")
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])
+    try:
+        import time
+
+        time.sleep(0.3)
+        assert core_malloc.tree_rss(os.getpid()) > core_malloc._rss(os.getpid())
+    finally:
+        child.kill()
+        child.wait()
 
 
 GLIBC = sys.platform.startswith("linux") and core_malloc._glibc() is not None
@@ -169,3 +214,59 @@ def test_glibc_keeps_a_freed_block_resident(switch):
     else:
         assert not tuned and released_mb > 400
     assert after_mb > 400
+
+
+BUDGET = r"""
+import os, sys, time
+import numpy as np
+from rang import core_malloc
+
+def rss():
+    with open("/proc/self/statm") as f:
+        return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+
+limit = int(sys.argv[1]) << 20
+with core_malloc.stage("calibrate", limit_bytes=limit) as tuned:
+    peak, pins = 0, []
+    # Each block is freed with a small array left above it, so the next,
+    # larger one cannot reuse it: freed pages pile up, as in the calibrate
+    # chain's chunk loop (live data stays at one block and the pins).
+    for size in (60, 70, 80, 90, 100, 110):  # MiB
+        a = np.ones(size << 17)
+        pins.append(np.ones(1 << 14))
+        peak = max(peak, rss())
+        del a
+        time.sleep(0.25)
+        peak = max(peak, rss())
+    w = core_malloc.watchdog()
+    trims = w.trims if w else -1
+print(tuned, round(peak / 2**20), trims)
+"""
+
+
+@pytest.mark.skipif(not GLIBC, reason="glibc on Linux only")
+def test_the_watchdog_keeps_the_process_near_its_limit():
+    """Issue #523, first hand-back: freed blocks stayed resident past
+    `data.memory_limit_gb`. With a limit just above the live data the
+    watchdog trims and the process stays near it."""
+    base = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import numpy, rang.core_malloc; print(open('/proc/self/statm').read().split()[1])",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    base_mb = int(base.stdout) * os.sysconf("SC_PAGE_SIZE") / 2**20
+    limit_mb = int(base_mb + 130)  # live peak is base + 110 MiB
+    out = subprocess.run(
+        [sys.executable, "-c", BUDGET, str(limit_mb)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    tuned, peak_mb, trims = out[0] == "True", int(out[1]), int(out[2])
+    assert tuned and trims >= 1
+    assert peak_mb <= limit_mb + 20, (peak_mb, limit_mb, trims)

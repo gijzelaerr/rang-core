@@ -42,6 +42,21 @@ def test_cli_page_covers_every_stage():
         assert f"$ rang-core research {stage} -h\n" in page
 
 
+def test_docs_never_read_a_whole_cell_column():
+    # Issue #344: `getcol("FLAG")` of a whole 4k-channel MeerKAT MS is tens of
+    # GB; the pages read cell columns a chunk of rows at a time.
+    whole = re.compile(
+        r"getcol\(\s*[\"'](FLAG|DATA|CORRECTED_DATA|MODEL_DATA)[\"']\s*\)"
+    )
+    found = [
+        f"{page.relative_to(ROOT)}: {m.group(0)}"
+        for page in DOCS.rglob("*.md")
+        if "_build" not in page.parts
+        for m in whole.finditer(page.read_text(encoding="utf-8"))
+    ]
+    assert not found, found
+
+
 def test_repository_links_exist():
     """`{gh}` and `{ghdir}` links are external URLs, which a strict build
     cannot check; every target must exist in the checkout."""

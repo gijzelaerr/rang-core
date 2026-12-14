@@ -64,13 +64,37 @@ they replay frozen campaigns and are not recipes for your own MS.
 summarises a Measurement Set as CASA's `listobs` does, read-only, as text or
 `--json` ({gh}`research/v8a-listobs.md`); `rang.tasks.listobs(vis=...)` is
 the same in Python under CASA's keyword names. {doc}`casa-users` maps CASA's
-tasks to rang's.
+tasks to rang's. `rang-core flagversions MS list | save | restore | delete`
+is CASA's `flagmanager` on an MS or an MSv4 store.
 
 **Time series** ({gh}`research/ts-p1.md`): `rang-core lightcurve MS
 --position NAME=RA,DEC --out DIR` gives light curves at given positions from
 the residual (data column minus MODEL_DATA) after `rang-core run`, one point
 per integration by default: the exact DFT flux, the nearest pixel of the
 snapshot dirty image and its robust rms. It reads the MS only.
+
+**Spectral line** ({gh}`research/spectral-line-scope.md`,
+{gh}`research/l1-line-gate.md`): `rang-core line subtract MS` subtracts
+MODEL_DATA from CORRECTED_DATA once (a column keyword refuses a second
+subtraction; `--add` puts the model back); `rang-core line uvcontsub MS
+--exclude SEL` subtracts a polynomial continuum fitted per row and
+correlation over the line-free channels, before the regrid as CARACal runs
+it; `rang-core line regrid MS OUT --outframe BARY --nchan N --start F --width
+W` writes a new MS Doppler-regridded per row to BARY or LSRK (nearest or
+linear), as CASA `mstransform` regridms; `rang-core line cube NAME` stacks
+gemclean's per-channel files into one FITS cube with per-plane beams, and
+`rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
+B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
+rms against the predicted natural noise, flag fraction and continuum
+residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
+the cube with gemclean in channel batches (each channel as a one-channel
+run, `--mask` a mask cube); `rang-core line mask CUBE` makes that mask by
+smooth+clip (SoFiA-2's algorithm in Rust, CARACal's kernels) and `rang-core
+line sofia CUBE --outdir DIR` runs an installed SoFiA-2 for the catalogue; `rang-core
+line transfer-model MS --name NAME --channels-out N [--spectral-pol K]` predicts
+the continuum model of the averaged selfcal copy into MODEL_DATA at the line
+MS's native channels; `rang-core line caracal FILE` maps a CARACal line
+section onto the `line` stage of `rang-core run`.
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -164,7 +188,17 @@ def page():
         )
     parts.append(_block("`listobs`", "rang-core listobs -h", _help("listobs")))
     parts.append(_block("`flagdata`", "rang-core flagdata -h", _help("flagdata")))
+    parts.append(
+        _block("`flagversions`", "rang-core flagversions -h", _help("flagversions"))
+    )
     parts.append(_block("`lightcurve`", "rang-core lightcurve -h", _help("lightcurve")))
+    from rang.line import VERBS as LINE_VERBS
+
+    parts.append(_block("`line`", "rang-core line -h", _help("line")))
+    for verb in LINE_VERBS:
+        parts.append(
+            f"```text\n$ rang-core line {verb} -h\n{_help('line', verb)}\n```\n"
+        )
     parts.append(_block("`mcp`", "rang-core mcp -h", _help("mcp")))
     parts.append(_block("`watch`", "rang-core watch -h", _help("watch")))
     parts.append(_block("`spool`", "rang-core spool -h", _help("spool")))
