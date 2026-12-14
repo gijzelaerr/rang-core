@@ -227,3 +227,58 @@ Signed median of dXf (arm against stored CASA) by band, kept channels:
   gate, not a code fix.
 - nash: `h3c286.ms` and the table copies were deleted after the run; the
   small results (arm Xf tables, receipts) remain in the run root.
+
+## 4. Rang-side arms (cloud, 2026-12-15; host run not done)
+
+### 4a. Edge interpolation of the applier: ruled out (simulation)
+
+The first follow-up above asked whether rang's applier extrapolates G and B
+differently from CASA's when every solution slot lies after the data (K, G, B
+from scans 13 and 22, 3C 286 before both). Measured in the cloud on the
+`o97/clean` simulation (`research/results/polcal-97`), field 1:
+`edge_casa.py WORK OUT` writes G and B tables with two slots, both 600 s and
+more after the last row, and applies them with CASA 6.7.6 `applycal`
+(`interp='linear'`); `edge_rang.py WORK OUT` applies the same tables with
+`cal_apply.apply` and compares.
+
+| quantity | value |
+|---|---|
+| FLAG rows that differ | 0 |
+| median abs(rang - CASA) of CORRECTED_DATA | 9.8e-9 |
+| max abs(rang - CASA) | 3.7e-7 |
+
+Both take the nearest slot outside the time range. rang's pooled-field
+fallback (`caltable._series`) matches CASA `gainfield=''`. So the edge is not
+where the 873-877 MHz step comes from; the step must arise inside rang's Xf
+solve, which is what 4b splits.
+
+### 4b. Toggle arms (for glacier or nash)
+
+`rang458.py` runs rang's own Xf solve (`cal_chain._solve_pol`, the code H
+ran) on the same `h3c286.ms` copy with one setting changed per arm:
+`gate` (as H), `noavg` (`average_time` off), `calwt` (`xf_calwt` on),
+`noavg_calwt`, and either table set pre-applied. Smoke-tested in the cloud on
+a simulated MS only (all arms solve, score writes JSON); no real-data number
+exists yet. The copy and tables were deleted after section 3's run, so redo
+them. On nash, from the run root with this directory's scripts copied in and
+`CONFIG` pointing at H's configuration as the gate ran it:
+
+```
+nash.sh copy && nash.sh caltables && nash.sh setjy
+nash.sh arm rang casa                 # CASA's Xf on each table set, if not kept
+nash.sh rsolve rang gate noavg calwt noavg_calwt
+nash.sh rsolve casa gate noavg calwt noavg_calwt
+nash.sh rmodel                        # rang's 3C 286 model replaces setjy's
+nash.sh rsolve rang gate_rangmodel
+nash.sh rscore                        # -> rscore.json, rsigned.json
+```
+
+Reading, frozen before any real-data arm: `rang/gate_rangmodel` must
+reproduce the stored rang Xf (the step at 872-878 MHz present); if it does
+not, the copy is not H's input and nothing else is read. Then the arm that
+brings rang's Xf within 2° of CASA's Xf on the same tables at 873-877 MHz
+(`step_873_877_kept` in `rscore.json`) names the cause: averaging (`noavg`),
+weighting (`calwt`), both, or the model (`gate` under setjy vs
+`gate_rangmodel`). If none does, the remaining suspect is the solver itself
+at flagged or RFI-hit cells (876-880 MHz is the R-GSM uplink), read by the
+solve's per-channel counts in each arm's receipt. Code fix only after this.
