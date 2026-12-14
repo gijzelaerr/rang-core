@@ -403,6 +403,11 @@ def image_warnings(config, info, stages):
 # (`meerkat.band`, issue #11).
 L_BAND_HZ = meerkat.BANDS_HZ["L"]
 _BAND_SLACK_HZ = meerkat.BAND_SLACK_HZ
+# The note of each band's gate, which lists the rows it misses (issue #341).
+BAND_GATE_NOTES = {
+    "UHF": "research/uhf-gate.md",
+    "S": "research/sband-gate.md",
+}
 
 
 def band_warning(chan_freq):
@@ -418,10 +423,17 @@ def band_warning(chan_freq):
         return None
     name = meerkat.band(freq)
     which = f"MeerKAT {name} band" if name else "no single MeerKAT band"
+    gate = BAND_GATE_NOTES.get(name)
+    runs = (
+        f"{name} band runs but is not validated; the gate rows it misses are in "
+        f"{gate} and docs/limits.md"
+        if gate
+        else "see docs/limits.md"
+    )
     return (
         f"channels at {lo / 1e6:.1f}-{hi / 1e6:.1f} MHz ({which}) reach outside MeerKAT "
         f"L band ({L_BAND_HZ[0] / 1e6:.0f}-{L_BAND_HZ[1] / 1e6:.0f} MHz): only L band "
-        "is validated; see docs/limits.md"
+        f"is validated; {runs}"
     )
 
 
