@@ -113,6 +113,17 @@ ENVIRONMENT = (
         "python/rang/core_malloc.py",
     ),
     _v(
+        "RANG_READ_SCATTER",
+        "unset (off)",
+        "speed",
+        "`1` makes the MS reader, off Unix, read each run of a tile's wanted "
+        "bytes straight into the output with positioned reads instead of "
+        "reading the tile's span and copying them out (issue #462; Unix always "
+        "scatters with one vectored read); results are equal either way",
+        "results/read-scatter-462/README",
+        "core/src/ms.rs",
+    ),
+    _v(
         "RANG_SOLVE_OPTIONS",
         "unset (the archived solver)",
         "result",
