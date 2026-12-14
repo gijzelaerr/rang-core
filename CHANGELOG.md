@@ -243,6 +243,13 @@ the release notes are the section of this file for that version.
   43.7 s, `model_divided` 38.6 -> 19.2 s, `sigma_weights` 28.1 -> 17.5 s, all `prepare` 207.4 -> 112.7 s. Not changed: the apply kernel's
   arithmetic (a faster form changes the rounding) and Asec, 163 s (flagger core 100 s in four scans, CORRECTED_DATA
   write 26 s), which now sets the stage's wall time by 79 s (`research/results/cal-hot-517/`).
+- Rust pin 1.93 -> 1.100.1 (issue #519, the bump): `TOOLCHAIN` in `rang.check`, `tools/check_all.py`,
+  `tools/cold_build_bench.py` and `tools/gpu_parity.py`, `RUST_VERSION` in the four workflows and the wheel builders
+  (`tools/wheel/build.py`, `build.sh`); the output-hash gate reads `rang.check.TOOLCHAIN`. Clippy 1.100.1 adds one
+  lint, `needless_range_loop`, at two sites (`src/lib.rs`, a test in `core/src/cal/diag.rs`), now slice iterators.
+  Gain-hash and output-hash gates byte-identical on 1.100.1 (glacier, Windows); references unchanged. Building needs
+  Rust 1.89 or newer (AVX-512 intrinsics), 1.90 with the `gpu` feature (`ordered-float`); `history/` keeps 1.93.
+  CI caches and every local target directory rebuild once (`research/results/clippy-519/README.md`).
 - Clippy on newer Rust (issue #519): `chunks_exact(N)` with a constant `N` is written as `as_chunks::<N>()` at 77 sites
   (root crate, `core/`, the extension, examples), the one lint stable 1.99.1 raised. Clippy with warnings as errors
   passes on 1.93 and on 1.99.1; the pin stays 1.93. Gain-hash and output-hash references unchanged
