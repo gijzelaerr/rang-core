@@ -123,6 +123,12 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core line image`, channels without weighted visibilities (issue #208, gate L-1 row L8): gemclean refuses a
+  batch whose output channel has no weighted visibilities, so a line cube with one fully flagged channel failed.
+  `line image` now images the batch again around that channel and writes its planes empty (zero pixels, the
+  header of the nearest imaged channel at its own frequency, no restoring beam, visibility counts 0), as WSClean
+  writes them; the result lists them under `empty`. `line cube` takes an empty plane without a beam beside
+  planes with one (zeros in the BEAMS table). Every other channel's planes are unchanged.
 - `selfcal.cleanmask_method: breizorro` for image 1 (issue #127): when the `image` stage runs before selfcal in
   the same run, image 1's mask is made from that stage's image; without it the refusal stays (exit 2, now naming
   `run.stages`). Configurations that do not ask for it are unchanged.
