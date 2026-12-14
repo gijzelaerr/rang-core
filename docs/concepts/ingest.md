@@ -11,10 +11,10 @@ the LUNO exports. The reader was gated on column-exact reads of both
 ({gh}`research/core-e-ms-reader.md`).
 
 `rang.core_ms_write` writes into existing tables (`putcol`, `putcell`,
-keywords, `addcols`), holding casacore's lock on Linux and a `LockFileEx`
+keywords, `addcols`), holding casacore's `fcntl` lock on Linux and macOS and a `LockFileEx`
 lock on Windows that keeps a second rang writer out
-({gh}`research/ms-lock-windows.md`; on macOS nothing stops a second
-writer, and on Windows a WSL casacore process's lock is not seen; `rang-core`
+({gh}`research/ms-lock-windows.md`; on Windows a WSL casacore process's
+lock is not seen; `rang-core`
 refuses a second command on the same run directory), and its
 files are
 byte-identical to casacore 3.8.1's apart from uninitialised padding

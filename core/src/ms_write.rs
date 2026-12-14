@@ -54,10 +54,15 @@ fn be_i32(bytes: &[u8], at: usize) -> i32 {
 /// Bytes of the lock request list before the sync record (`LockFile.cc`).
 pub const LOCK_REQUESTS: usize = (1 + 2 * 32) * 4;
 
-#[cfg(target_os = "linux")]
+/// Linux and macOS: casacore's `fcntl` byte-range locks (`LockFile.cc` uses
+/// fcntl on every POSIX system). The two differ only in the layout of
+/// `struct flock` and the values of the constants (issue #402).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod fcntl {
     use std::os::fd::AsRawFd;
 
+    /// `struct flock` on x86-64 and aarch64 Linux.
+    #[cfg(target_os = "linux")]
     #[repr(C)]
     struct Flock {
         l_type: i16,
@@ -67,14 +72,44 @@ mod fcntl {
         l_pid: i32,
     }
 
+    /// `struct flock` on macOS (`<sys/fcntl.h>`; off_t is 64-bit on both
+    /// x86-64 and arm64).
+    #[cfg(target_os = "macos")]
+    #[repr(C)]
+    struct Flock {
+        l_start: i64,
+        l_len: i64,
+        l_pid: i32,
+        l_type: i16,
+        l_whence: i16,
+    }
+
+    // The sizes of the C structs (with Linux's padding after l_whence and
+    // l_pid), so a wrong layout fails the build rather than the lock.
+    #[cfg(target_os = "linux")]
+    const _: () = assert!(std::mem::size_of::<Flock>() == 32);
+    #[cfg(target_os = "macos")]
+    const _: () = assert!(std::mem::size_of::<Flock>() == 24);
+
     unsafe extern "C" {
         fn fcntl(fd: i32, cmd: i32, ...) -> i32;
     }
 
-    const F_SETLK: i32 = 6;
-    const F_RDLCK: i16 = 0;
-    const F_WRLCK: i16 = 1;
-    const F_UNLCK: i16 = 2;
+    #[cfg(target_os = "linux")]
+    mod values {
+        pub const F_SETLK: i32 = 6;
+        pub const F_RDLCK: i16 = 0;
+        pub const F_WRLCK: i16 = 1;
+        pub const F_UNLCK: i16 = 2;
+    }
+    #[cfg(target_os = "macos")]
+    mod values {
+        pub const F_SETLK: i32 = 8;
+        pub const F_RDLCK: i16 = 1;
+        pub const F_UNLCK: i16 = 2;
+        pub const F_WRLCK: i16 = 3;
+    }
+    use values::{F_RDLCK, F_SETLK, F_UNLCK, F_WRLCK};
 
     fn set(file: &std::fs::File, kind: i16, start: i64) -> bool {
         let lock = Flock {
@@ -84,8 +119,8 @@ mod fcntl {
             l_len: 1,
             l_pid: 0,
         };
-        // SAFETY: a valid descriptor and a valid `struct flock` (x86-64 and
-        // aarch64 Linux layout) for F_SETLK, which does not block.
+        // SAFETY: a valid descriptor and a valid `struct flock` (the layout of
+        // this platform, above) for F_SETLK, which does not block.
         unsafe { fcntl(file.as_raw_fd(), F_SETLK, &lock as *const Flock) != -1 }
     }
 
@@ -210,7 +245,7 @@ mod fcntl {
     pub const REASSERT: bool = false;
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod fcntl {
     // No inter-process lock on this platform (research/ms-lock-windows.md).
     pub fn write_lock(_: &std::fs::File, _: i64) -> std::io::Result<bool> {

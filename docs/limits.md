@@ -330,11 +330,12 @@ learned stage that you can turn on:
 
 ## Data safety and platforms
 
-- **Table lock on Linux and Windows only.** Linux takes casacore's `fcntl`
-  lock, Windows a `LockFileEx` lock; on macOS nothing stops a second writer to
-  the same MS, and on Windows a casacore process inside WSL does not see rang's
-  lock ({gh}`research/ms-lock-windows.md`). `rang-core` refuses a second command
-  on the same run directory on every platform ({doc}`concepts/ingest`).
+- **Table lock.** Linux and macOS take casacore's `fcntl` lock, Windows a
+  `LockFileEx` lock; on Windows a casacore process inside WSL does not see
+  rang's lock ({gh}`research/ms-lock-windows.md`). The macOS lock has passed
+  the build and the Linux tests but has not yet run in a two-process test on
+  macOS (issue #370). `rang-core` refuses a second command on the same run
+  directory on every platform ({doc}`concepts/ingest`).
 - **Memory limit.** `data.memory_limit_gb` is 8 GiB by default; flag,
   calibrate and apply read in chunks within it. GeMClean refuses an image
   whose peak estimate is above it, naming the figure, with one
