@@ -48,6 +48,9 @@ instruction; contributors can skip it. Task procedures for agents are in
   fix a red run before moving on: each failure mails the owner. Frequent
   causes: a stale `docs/cli.md` (`python docs/gen_cli.py`), a new `RANG_*`
   variable missing from `rang.core.ENVIRONMENT`.
+- Hand back (or merge) only a head whose `tests` run is green on Linux and
+  Windows: `python tools/ci_gate.py --wait <branch>` exits 0 only then; quote
+  its run URL in the hand-back (`docs/agents/check-and-ci.md`, issue #526).
 - Never force-push a shared branch; never rewrite `main`.
 - Commit under your own name and address. An agent commits as the person it
   works for, never under an agent or bot identity of its own.

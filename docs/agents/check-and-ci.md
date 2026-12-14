@@ -120,6 +120,27 @@ change, and after merging main into the branch), a new `RANG_*` variable
 without an entry in `rang.core.ENVIRONMENT`, and new ruff rules (ruff is not
 pinned).
 
+**Hand back only a green head** (issue #526). A branch is handed back, or
+put in a merge batch, only when the `tests` run on its head commit has passed
+on Linux and Windows. Check it with
+
+```sh
+python tools/ci_gate.py --wait <branch>
+```
+
+which prints `green`, `red` (with the failed jobs), `pending` or `none` for
+the head and exits 0 only when it is green; quote the run URL it prints in
+the hand-back. `pending` is not green: the Windows job usually finishes last,
+10-15 min after the push. On 2026-12-14 `profile-443` was handed back at
+14:15 UTC; its `pytest windows-2025` job failed at 14:25 on `import resource`
+at module load, and the glacier full check found the break an hour later.
+
+The coordinator does the same for a merge batch before its full check:
+`python tools/ci_gate.py <branch> <branch> ...` over the batch, and red,
+pending, `none` or `missing` heads stay out of the batch and go back to their
+threads. Merging a green head into main can still conflict or interact, which
+is what the full check is for; the gate only keeps known-red heads out of it.
+
 ## 3. The gates CI lacks
 
 CI has no archives and no oracles (CASA, QuartiCal, WSClean), so the gain-hash
