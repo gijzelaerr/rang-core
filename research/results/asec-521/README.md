@@ -210,8 +210,11 @@ exit code is 0.
   skipped / 1 xfailed, gain-hash gate PASS from the archive, output-hash
   gate PASS, `win32-amd64`, reference 079b840a) and PASS in 585 s at
   d8ad0156 (origin/main 1f95292b merged in; pytest 2,797 passed; both
-  gates PASS). No reference changed. CI `tests` and `docs` green on
-  d05b5db1.
+  gates PASS), and PASS in 2,094 s at a9e13fd8 (the final code with `pass_rows`,
+  origin/main 879c179c merged in; Rust 457 core tests, pytest 2,815
+  passed / 174 skipped / 1 xfailed; both gates PASS). No reference
+  changed. CI `tests` and `docs` green on d05b5db1 and on f99d31db (the
+  final code).
 
 ### After the timing runs (post hoc, 2026-12-14)
 
