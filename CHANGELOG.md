@@ -294,6 +294,14 @@ the release notes are the section of this file for that version.
   (the stage attempts it ran) and `supersedes` (the receipt each one replaces), and `<run>/receipts/index.json` lists
   the receipts in order and names, per stage, the receipt that counts. `rang-core watch` and the MCP `run_status`
   show it (`current_receipts`). Two commands in one second no longer write the same receipt name. Outputs unchanged.
+- `flag.strategy` takes a map by role, `calibrators`, `all` or FIELD (issue #199), such as
+  `{calibrators: cal.yaml, target: tgt.yaml}`: each field is flagged with its own strategy in one run,
+  byte-identical to one run per strategy; the summary records each group's strategy. A path, as before,
+  is unchanged. Measurement Sets only; an `A` term then needs its own `strategy`.
+- `flag.pre` (issue #201): a list of `rang-core flagdata` calls (`{mode: shadow}`, `{mode: quack, quackinterval:
+  8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
+  session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
+  so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
 - Strategy names (issue #197): `flag.strategy` and an `A` term's `strategy` take `tricolour:default` (Tricolour
   0.2.1's BSD-3-Clause `conf/default.yaml`, now shipped in `rang/data/`) or `caracal:calibrator_firstpass`,
   `caracal:calibrator_secondpass`, `caracal:target_firstpass` (CARACal's GPL-2.0 files, not shipped: fetched once

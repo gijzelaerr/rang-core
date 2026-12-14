@@ -516,8 +516,9 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
     baselines in Tricolour's order when the group has more than `max_rows`
     rows, each on the group's whole time grid. Groups of `model_fields` are
     flagged with the smooth calibrator model of `model_mhz` removed first
-    (`flag.calibrator_model`, research/cal-avg-flag.md). Returns (specs,
-    blocks per group)."""
+    (`flag.calibrator_model`, research/cal-avg-flag.md). `strategy_text` is
+    one strategy, or {FIELD id: strategy} (`flag.strategy` as a map, issue
+    #199). Returns (specs, blocks per group)."""
     from . import core_chunks, core_flag
 
     rows_meta = info["rows"]
@@ -556,7 +557,11 @@ def plan_flag(ms, info, groups, max_rows, column, write, strategy_text, masks,
         params = {
             "column": column,
             "write": write,
-            "strategy": strategy_text,
+            "strategy": (
+                strategy_text[int(field_id)]
+                if isinstance(strategy_text, dict)
+                else strategy_text
+            ),
             "masks": len(masks),
         }
         if int(field_id) in model_fields:

@@ -905,6 +905,11 @@ def _strategy(config, config_path):
     value = config["flag"]["strategy"]
     if value is None:
         raise ValueError("flag.strategy is required")
+    if isinstance(value, dict):
+        raise ValueError(  # noqa: TRY004 (prepare_flag reports ValueError)
+            "flag.strategy as a map (issue #199): Measurement Sets only, not an "
+            "MSv4 store; flag each field set with its own run"
+        )
     from . import strategies
 
     if strategies.is_name(value):  # issue #197

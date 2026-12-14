@@ -296,12 +296,14 @@ SCHEMA = {
         ),
         "strategy": _k(
             None,
-            "path",
+            "strategy",
             "required: a Tricolour strategy YAML, such as CARACal's "
             "mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), "
             "or a name: tricolour:default (shipped), caracal:calibrator_firstpass, "
             "caracal:calibrator_secondpass, caracal:target_firstpass (fetched once, "
-            "SHA-256 checked; issue #197)",
+            "SHA-256 checked; issue #197), or a map from roles, calibrators or FIELD "
+            "names to one of those each, such as {calibrators: cal.yaml, target: "
+            "tricolour:default} (issue #199)",
         ),
         "fields": _k(["all"], "fields", f"fields to flag: all, roles or {FIELD_DOC}"),
         "pre": _k(
@@ -1593,6 +1595,21 @@ def _check_value(path, key, value, errors):
         if value == "auto":
             return value
         return float(value) if _is_num(value) else bad("a number of GiB, or auto")
+    if base == "strategy":
+        if isinstance(value, str):
+            return value
+        if (
+            isinstance(value, dict)
+            and value
+            and all(isinstance(k, str) or _is_int(k) for k in value)
+            and all(isinstance(v, str) for v in value.values())
+        ):
+            # Keys as strings: a FIELD id key `0` is "0", as JSON stores it.
+            return {str(k): v for k, v in value.items()}
+        return bad(
+            "a strategy file, or a map from roles, calibrators or FIELD names "
+            "to strategy files"
+        )
     if base == "flagdata_steps":
         if isinstance(value, list) and all(
             isinstance(v, dict)
@@ -2882,6 +2899,14 @@ def _chain_refusals(config, out):
                         f"{where}.strategy",
                         "required (a Tricolour strategy; flag.strategy is used "
                         "when set)",
+                    )
+                elif term["strategy"] is None and isinstance(
+                    config["flag"]["strategy"], dict
+                ):
+                    bad(
+                        f"{where}.strategy",
+                        "required when flag.strategy is a map (issue #199): "
+                        "the A term takes one strategy",
                     )
                 seen[term["name"]] = (section, kind)
                 continue
