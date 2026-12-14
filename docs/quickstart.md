@@ -38,7 +38,7 @@ gemclean -h
 ```
 
 To work on rang itself, install from a clone instead ({doc}`installation`,
-"From source"); that needs Rust 1.93 and `cargo`, because maturin builds the
+"From source"); that needs Rust 1.89 or newer and `cargo`, because maturin builds the
 extension `rang._core` during the install.
 
 ## 2. Write A1 small
