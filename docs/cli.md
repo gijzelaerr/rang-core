@@ -756,6 +756,7 @@ $ rang-core lightcurve -h
 usage: rang-core lightcurve [-h] [--position [NAME=]RA,DEC] [--positions CSV]
                             --out OUT [--field FIELD] [--column COLUMN]
                             [--model-column MODEL_COLUMN] [--no-model]
+                            [--allow-stale-model]
                             [--interval-steps INTERVAL_STEPS] [--size SIZE]
                             [--scale SCALE] [--no-images] [--fits]
                             [--candidates SIGMA] [--gridder {wgrid,wstack}]
@@ -789,6 +790,9 @@ options:
   --model-column MODEL_COLUMN
                         subtracted (default MODEL_DATA)
   --no-model            use the data column as it is
+  --allow-stale-model   subtract MODEL_DATA although the run directory shows
+                        it was not written by the last image (recorded in
+                        lightcurve.json)
   --interval-steps INTERVAL_STEPS
                         integrations per interval (default 1)
   --size SIZE           snapshot width and height (1024)

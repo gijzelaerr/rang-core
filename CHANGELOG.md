@@ -110,6 +110,14 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- `rang-core lightcurve` checks the model it subtracts (issue #213): with a `rang-core run` directory next to the
+  MS it refuses (exit 2) a MODEL_DATA that the last image did not write: after the selfcal stage (its final image
+  writes no model), after an image stage with `image.write_model: false`, or when calibrate, apply or selfcal
+  changed the data after it. `--allow-stale-model` subtracts it anyway (for a model written outside the run,
+  such as gemclean or WSClean `-predict`), `--no-model` subtracts none; `lightcurve.json` records the model's
+  provenance (`model_provenance`: run state, status, image prefix, model file digests). Without a run directory
+  nothing changes but the new record. The in-memory predict from the final model images (the issue's item 2) is
+  not done.
 - `run.stages: [..., line]` (issue #218): a `line` stage after selfcal, off unless listed (`run.stages` keeps its
   default and every other stage hash is unchanged). In order: the model transfer (#200), model subtraction (#202),
   the uv continuum (#206), the Doppler regrid to a new MS on CARACal's common grid (#204), the cube in channel
