@@ -141,6 +141,11 @@ the release notes are the section of this file for that version.
   the band (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE) and the imaged field's PHASE_DIR; the model column is written to each MS.
   `-apply-diagonal-gains` and `-replay` take one input. `rang-core image` still takes one MS.
 
+- Release timings (issue #407): `tools/release_timing.py` times a release against the previous one on the same
+  full-size input (UHF gate run D, or the dev-img-3k and dev-cal cuts) in one exclusive hold: per stage wall, CPU,
+  peak RSS, the `RANG_PROFILE` record, calibrate's per-term timers and GeMClean's phase seconds, written to
+  `research/results/release-timing/<version>.json`; `table` prints the CHANGELOG table. A step of the release
+  checklist (`research/results/release-timing/README.md`); harness only, no code path changes, not yet run.
 - `flag.known_rfi: meerkat_uhf` (issue #182): the site lines of the shipped static masks (GSM-900,
   aviation transponders, DME) on every baseline of MeerKAT UHF data, the `staticall` arm of
   `research/gsec-scan3.md` as a preset. Off by default; the flag stage hash changes only when it is
