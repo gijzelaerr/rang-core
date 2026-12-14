@@ -3,7 +3,7 @@
 Engineering attribution, not a science claim. Branch `xf-h-458` from main
 caa8ee3a. No code is changed.
 
-**Status (2026-12-15): plan frozen before any swap run; table-only reads
+**Status (2026-12-15): plan frozen before any swap run; the validity arm missed the frozen 0.01° rule (max 0.0185°, two channels at 876 MHz; post hoc amendment below); table-only reads
 done (section 2).** Results go under "Measured result"; nothing above it
 changes except by dated, labelled amendment.
 
@@ -79,3 +79,22 @@ heavy lock 1 slot 4 GB).
 - **Not in this protocol:** a rang-side solve on CASA's tables (no CLI path
   re-solves one term; left as a follow-up if the CASA-side arms leave a
   remainder).
+
+### Amendment 2026-12-15 (post hoc, after the validity arm, before any swap arm)
+
+- **The frozen validity rule was not met.** Arm casa against the stored CASA
+  Xf: the same unflagged channels (3,605; 3,106 kept), median 5.1e-5°, p95
+  8.9e-4°, max **0.0185°** against the frozen 0.01°. `score.json` keeps
+  `met: false`; the tolerance in `score458.py` is unchanged.
+- Two channels exceed 0.01°: 875.90 MHz (-0.0185°) and 876.30 MHz
+  (+0.0146°), both inside the 874-876 MHz step of section 2. Every other
+  channel is within 0.01°.
+- Decision (post hoc): the swap arms are run and read against a floor of
+  about 0.02°, two orders below the 2° effect asked about. A reader who holds
+  to the frozen rule should treat the arms as void.
+- Added reads (post hoc): **closure**, the sum of the signed per-channel
+  shifts of arms B, Kcross and par from arm casa against arm rang's shift;
+  and **arm rang against the stored rang Xf** by band, the remainder that is
+  not these tables (solver, model, data handling).
+- "178" is counted with 853 ≤ ν < 913 MHz (section 2's 853-912 MHz bin holds
+  177; the 178th is just above 912 MHz).
