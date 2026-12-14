@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Issue #353: `rang-core config from-caracal`."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -128,10 +130,24 @@ selfcal:
 
 @pytest.fixture(scope="module")
 def a1_small(tmp_path_factory):
-    from rang import simtruth_ms
-
+    # A fresh process, as tests/test_a1_simtruth.py: the generator forks a
+    # pool, and a fork from a threaded pytest-xdist worker can hang on Linux.
     out = tmp_path_factory.mktemp("a1")
-    simtruth_ms.main(["generate", "small", str(out), "--workers", "1"])
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "rang.simtruth_ms",
+            "generate",
+            "small",
+            str(out),
+            "--workers",
+            "1",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=600,
+    )
     return out / "a1-small.ms"
 
 
