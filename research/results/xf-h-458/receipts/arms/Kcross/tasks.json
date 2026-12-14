@@ -1,0 +1,35 @@
+[
+ {
+  "task": "polcal",
+  "call": {
+   "vis": "/home/gijs/rang-data/outputs/20261215-xf-458/h3c286.ms",
+   "refant": "m022,m023,m024",
+   "minsnr": 3.0,
+   "minblperant": 4,
+   "caltable": "/home/gijs/rang-data/outputs/20261215-xf-458/arms/Kcross/Xf",
+   "field": "J1331+3030",
+   "poltype": "Xf",
+   "solint": "inf",
+   "combine": "scan",
+   "uvrange": ">150",
+   "gaintable": [
+    "/home/gijs/rang-data/outputs/20261215-xf-458/tables/casa/K",
+    "/home/gijs/rang-data/outputs/20261215-xf-458/tables/casa/G",
+    "/home/gijs/rang-data/outputs/20261215-xf-458/tables/casa/B",
+    "/home/gijs/rang-data/outputs/20261215-xf-458/tables/casa/Gpol",
+    "/home/gijs/rang-data/outputs/20261215-xf-458/tables/rang/Kcross"
+   ],
+   "interp": [
+    "linear",
+    "linear",
+    "linear",
+    "linear",
+    "nearest"
+   ]
+  },
+  "seconds": 408.0847111130133,
+  "error": null,
+  "written": true,
+  "return": null
+ }
+]

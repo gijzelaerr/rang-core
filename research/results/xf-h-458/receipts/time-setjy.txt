@@ -1,0 +1,23 @@
+	Command being timed: "python3 /home/gijs/Github/rang/tools/heavy_lock.py run --slots 1 --mem 8 -- nice -n 19 ionice -c3 /home/gijs/rang-data/outputs/20261214-l1-oracle/venv-casa/bin/python -I /home/gijs/rang-data/outputs/20261214-l1-oracle/src3/examples/oracle_pol.py tasks /home/gijs/rang-data/outputs/20261215-xf-458/setjy-spec.json /home/gijs/rang-data/outputs/20261215-xf-458/setjy-tasks.json"
+	User time (seconds): 123.49
+	System time (seconds): 70.89
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:15.13
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1568892
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 41
+	Minor (reclaiming a frame) page faults: 19019686
+	Voluntary context switches: 334
+	Involuntary context switches: 827
+	Swaps: 0
+	File system inputs: 7824
+	File system outputs: 100602784
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

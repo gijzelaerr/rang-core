@@ -83,7 +83,8 @@ def main(gate_r, ms, run):
     xr, xc = first_unflagged(xr_t), first_unflagged(xc_t)
     out = {"kept_channels": int(kept.sum())}
     out["stored_rang_vs_casa"], d_ref = compare(xr, xc, nu, kept)
-    signed = {"nu_mhz": (nu / 1e6).round(4).tolist(), "stored": d_ref.tolist()}
+    signed = {"nu_mhz": (nu / 1e6).round(4).tolist(), "kept": np.flatnonzero(kept).tolist(),
+              "stored": d_ref.tolist()}  # fmt: skip
     arms = {}
     for arm in ARMS:
         p = run / "arms" / arm / "Xf"
@@ -106,7 +107,7 @@ def main(gate_r, ms, run):
             "tolerance_deg": TOL_VALID_MAX_DEG,
             "met": bool(same_set and mx <= TOL_VALID_MAX_DEG),
         }
-    (run / "signed.json").write_text(json.dumps(signed) + "\n")
+    (run / "signed.json").write_text(json.dumps(signed).replace("NaN", "null") + "\n")
     print(json.dumps(out, indent=1))
     return 0
 

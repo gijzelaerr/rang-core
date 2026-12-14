@@ -219,6 +219,9 @@ heavy lock (1 slot, 4 GB), nice 19, ionice -c3. It reads tables only: 15 s
 - Df met in every arm on H too (on 2.23e-4 / 7.38e-4).
 - Added 2026-12-10: H's remainder (the 853-912 MHz miss and the raised
   median) is filed as issue #458.
+- Added 2026-12-15: #458's swap arms ([results/xf-h-458/](results/xf-h-458/README.md))
+  put the 853-912 MHz miss in rang's Xf solve, not in B, Kcross or K, G,
+  Gpol; the raised median comes from the tables, mostly Kcross.
 
 ### Reading
 

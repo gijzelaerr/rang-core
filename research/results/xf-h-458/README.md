@@ -3,7 +3,7 @@
 Engineering attribution, not a science claim. Branch `xf-h-458` from main
 caa8ee3a. No code is changed.
 
-**Status (2026-12-15): plan frozen before any swap run; the validity arm missed the frozen 0.01° rule (max 0.0185°, two channels at 876 MHz; post hoc amendment below); table-only reads
+**Status (2026-12-15): measured. None of the swapped tables carries the 853-913 MHz miss: CASA's polcal on all five of rang's tables leaves 0 kept channels over 2° there (rang's stored Xf: 178), so that miss is in rang's Xf solve, not its inputs. The raised median is the tables, additively (Kcross and B against K, G and Gpol). The validity arm missed the frozen 0.01° rule (max 0.0185°, two channels at 876 MHz; post hoc amendment below). Table-only reads
 done (section 2).** Results go under "Measured result"; nothing above it
 changes except by dated, labelled amendment.
 
@@ -98,3 +98,113 @@ heavy lock 1 slot 4 GB).
   not these tables (solver, model, data handling).
 - "178" is counted with 853 ≤ ν < 913 MHz (section 2's 853-912 MHz bin holds
   177; the 178th is just above 912 MHz).
+
+## Measured result
+
+2026-12-15, **host nash** (shared, idle at the start), run root
+`~/rang-data/outputs/20261215-xf-458`, driver [nash.sh](nash.sh) (phases
+`copy caltables setjy arm score`; `receipts/chain1.sh`, `receipts/chain2.sh`
+ran them). Every phase under the heavy lock (`~/Github/rang/tools/heavy_lock.py`,
+1 slot, 4-8 GB), nice 19, ionice -c3, `OMP_NUM_THREADS=1`.
+
+- **Versions.** CASA 6.7.6.14 (`20261214-l1-oracle/venv-casa`, measures from
+  casacore-data, no auto-update), the gate's `examples/oracle_pol.py tasks`
+  runner from main 8b1ec134 (`src3`). Scoring with rang main 8b1ec134
+  (`venv-rang3`): `rang.formats.caltable` and `cal_chain._skip_filled_b`.
+- **Inputs.** H's MS `uhf-gate-20261126/H/1726220298.ms` and tables
+  `H/R/rang-run/calibrate` (rang) and `H/R/casa/tables` (CASA), read only.
+  The copy `h3c286.ms`: 130,980 rows (two runs, rows 134,520 and 1,177,050,
+  65,490 each), field 1, scans 2 and 12; FLAG from
+  `flags.rang_apply_20261130T125423Z`, sha256 `28a47e08…89fb` equal in the
+  version and the copy, 62.4 % flagged (`receipts/copy.json`). 41 GB with
+  MODEL_DATA. setjy returned the gate's flux (21.184, 0.844, 1.897, 0 Jy).
+- **Commands.** `bash nash.sh copy`, `caltables`, `setjy`, `arm casa`,
+  `score`, then `arm B Kcross par rang`, `score` (`receipts/arms/*/spec.json`:
+  each arm's exact polcal call). `closure.py signed.json` on glacier.
+- **Receipts.** `score.json` (all arms), `receipts/score-casa-only.json`
+  (after the validity arm alone), `signed.json` (signed dXf per channel, every
+  arm, and the kept mask), `closure.json`, `tables.json`, `receipts/`
+  (copy, setjy, per-arm spec and tasks, `time -v` per phase, `timings.log`).
+- **Timings.** copy 184.4 s (323 MB RSS); setjy 195.1 s (1.57 GB); polcal
+  Xf 404.0-410.5 s per arm (4.2 GB); scoring under 1 s.
+
+### Per-swap table (kept set, n 3,106 in every arm)
+
+Each arm's Xf is CASA's polcal on H's J1331+3030 rows with the named tables
+taken from rang. "over 2°" counts kept channels with 853 ≤ ν < 913 MHz.
+
+| Arm (rang's tables) | vs CASA: median | p95 | max | over 2° | vs rang: median | p95 | over 2° |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| stored rang Xf (the issue) | 0.587° | 2.10° | 22.9° | **178** | – | – | – |
+| casa (none; validity) | 0.00005° | 0.0009° | 0.018° | 0 | 0.587° | 2.10° | 178 |
+| B | 0.398° | 0.778° | 2.44° | 1 | 0.348° | 1.98° | 148 |
+| Kcross | 0.510° | 1.07° | 1.59° | 0 | 0.281° | 2.09° | 176 |
+| par (K, G, Gpol) | 0.398° | 0.846° | 3.66° | 1 | 0.971° | 2.55° | 224 |
+| **rang (all five)** | **0.523°** | **0.976°** | **1.96°** | **0** | 0.275° | 1.99° | 153 |
+
+Signed median of dXf (arm against stored CASA) by band, kept channels:
+
+| Arm | 571-580 | 580-853 | 853-913 | 913-925 | 962-1050 | 1050-1088 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| stored rang | +0.29° | -0.38° | +1.27° | +1.65° | +1.10° | +1.59° |
+| B | -0.40° | -0.21° | +0.40° | +0.66° | +0.58° | +0.89° |
+| Kcross | -1.09° | -0.46° | +0.29° | +0.39° | +0.86° | +1.12° |
+| par | +0.49° | +0.25° | -0.36° | -0.63° | -0.64° | -1.01° |
+| rang (all five) | -0.99° | -0.43° | +0.34° | +0.42° | +0.80° | +1.00° |
+
+### Closure and remainder (post hoc reads, `closure.json`)
+
+- **Closure.** shift(B) + shift(Kcross) + shift(par) − shift(rang), each a
+  signed per-channel shift from arm casa: |residual| p95 0.003° on the kept
+  set (0.13° in 873-877 MHz). The three swaps are additive.
+- **Remainder**, the stored rang Xf minus CASA's solve on all of rang's
+  tables (signed median; |.| p95): 580-853 MHz +0.07°, 1.14°; 853-873 MHz
+  -1.90°, 3.37°; **873-877 MHz -2.06°, 13.7°**; 877-913 MHz +1.46°, 2.65°;
+  962-1050 MHz +0.30°, 0.61°; 1050-1088 MHz +0.60°, 0.77°.
+- Per channel, the stored rang Xf runs at -2° to -5° from 872.0 to
+  875.1 MHz (channels 2470-2493), then jumps to +2° to +25° over 875.2-877.9 MHz
+  (2494-2514; 22.9° at 876.30 MHz). CASA's solve on rang's tables stays
+  within ±2° over the same channels (-1.96° at 876.30 MHz).
+
+### Reading
+
+- **The 853-913 MHz miss is not in B, Kcross or the parallel-hand tables.**
+  With all five of rang's tables, CASA's solve leaves no kept channel over 2°
+  there (stored rang: 178) and a p95 of 0.98° (stored: 2.10°). No single
+  swap produces more than one such channel. The miss, including the step at
+  875 MHz, is in rang's own Xf solve on the same inputs: the solver, its
+  3C 286 model, or its data handling (time and frequency averaging, weights,
+  flags as rang reads them).
+- **The raised median is the tables.** All five of rang's tables give a
+  median of 0.523° against CASA (stored: 0.587°). The shifts add (closure
+  0.003°). Kcross alone gives 0.510°: its 0.0128 ns difference is a ramp,
+  -1.1° at 575 MHz to +1.1° at 1070 MHz, which Xf absorbs (section 2). B
+  (per scan against `combine='scan'`) adds +0.4° to +0.9° above 853 MHz;
+  K, G and Gpol take off 0.4° to 1.0° there. The remainder adds +0.3° to
+  +0.6° above 962 MHz.
+- Kcross+Xf is the quantity the apply uses, so a Kcross-only difference
+  moved into Xf does not change the corrected data. Scoring Xf alone counts
+  it against rang.
+- The K, G and Gpol follow-up arms were not run: par moves the 853-913 MHz
+  count by one channel (frozen condition not met).
+
+### For the coordinator
+
+- **Verdict:** none of the swapped inputs carries the 178 channels; rang's
+  Xf solve does. The median above 0.5° is input-driven (mostly Kcross), and
+  additive.
+- **Validity caveat:** the frozen 0.01° rule was missed (max 0.0185° at
+  875.90 MHz); the arms are read under the post hoc 0.02° floor of the
+  amendment.
+- **Next step (not run here, and no code is changed):** a rang-side Xf solve
+  on this copy with CASA's tables and with rang's tables pre-applied (the
+  harness of `research/results/xf-gap/xf_gap.py`, `cal_chain._solve_pol`)
+  with the stored configuration, then with `average_time`, `average_freq`,
+  `casa_phase_weights` and the model toggled in turn. That would separate
+  solver, averaging, weighting and model at 872-878 MHz. Candidate code fix
+  only once that names a cause.
+- **Scoring note:** the 3b Xf row could score Kcross+Xf as one phase, so a
+  Kcross difference is not counted twice. That is a protocol change for the
+  gate, not a code fix.
+- nash: `h3c286.ms` and the table copies were deleted after the run; the
+  small results (arm Xf tables, receipts) remain in the run root.
