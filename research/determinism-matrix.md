@@ -65,6 +65,10 @@ With the Sd case (2026-12-10, issue #459, section 7): glacier 39.3-42.6 s (3 run
 17.9-21.6 s), nash 44.4-50.3 s (2 runs, `selfcal-sd` 13.6-20.8 s); shared 4-slot holds. Still under
 60 s.
 
+With the lightcurve case (2026-12-14, issue #515, section 10; after #466 made the Sd case 6-12 s):
+glacier 28.1-28.8 s (2 runs, `lightcurve` 1.1 s), nash 40.5-40.6 s (2 runs, `lightcurve` 0.8 s);
+shared 4-slot holds.
+
 ## 3. Stability of the gate
 
 Five gate runs on glacier and three on nash (215 items), each in a new temporary directory, gave the same 215
@@ -291,3 +295,71 @@ times and whether its recorded hashes equal the reference, plus the WSL recordin
   the gate in the quick check although nothing changed; the gate does not key Linux references by
   glibc.
 
+## 10. The lightcurve case (issue #515, 2026-12-14)
+
+Engineering (gate coverage); no scientific claim. Branch `lightcurve-gate-515`.
+
+- **Why**: the gate ran nothing of `rang-core lightcurve`, so #482's one-pass DFT and grid-edge count
+  merged on tests and nash files only (`research/results/lightcurve-482/README.md` section 3).
+- **What**: an eighth case, `lightcurve`. After image (the command only reads the MS, so selfcal and
+  the Sd case start from the same bytes as before) the gate runs `rang-core --no-receipt lightcurve
+  a1-small.ms --field SIM-TARGET --position centre=300.0,-36.0 --position east=300.05,-36.0
+  --position south=300.0,-36.04 --position far=300.0,-35.6 --interval-steps 14 --size 256 --scale
+  3asec --channels-out 4 --fits` with the gate's thread and SIMD pins: the residual CORRECTED_DATA
+  minus MODEL_DATA, unit weights (the default), 4 intervals of 14 of the target's 56 integrations
+  (1,680 rows each), 4 groups of 16 channels, 4 dirty snapshots. `far` lies outside the snapshots
+  (no pixel); 277 weighted samples lie beyond the grid's edge at 3 arcsec, so `outside_grid` is not
+  zero (156, 104, 17, 0). It is reported last. 11 items, 335 in all:
+  - `lightcurve.csv` and `dynspec.csv` as text;
+  - `lightcurve.json` as sorted JSON without `seconds` (wall times) and `ms` (the scratch path);
+  - each snapshot FITS as every other FITS (pixels; header without the volatile cards).
+
+  A file that is not written is hashed as `absent`. The receipt is not written (times, paths).
+- **Reference**: recorded with `--add` after every recorded case matched. `win32-amd64` on glacier and
+  `linux-x86_64` on nash (glibc 2.39-0ubuntu8.13, Python 3.14.10, a worktree venv in the run root),
+  both at d8ea125f. Windows and Linux agree on the 4 FITS headers and on none of the other 7 items,
+  as for image (0 of 11): the residual differs from generate on (section 3).
+- **CI runners**: `gh workflow run output-hashes.yml --ref lightcurve-gate-515`, run 49185870297 at
+  18f7852b, three jobs per image. Each passed against the committed references with 0 differences
+  and recorded 335 hashes equal to them, the lightcurve case's 11 included:
+
+  | Job | CPU | Against reference | Recorded = reference | Gate | `lightcurve` |
+  | --- | --- | --- | --- | ---: | ---: |
+  | ubuntu-24.04 1 | Intel Xeon 6975P-C | PASS | identical | 21.2 s | 0.44 s |
+  | ubuntu-24.04 2 | Intel Xeon 6975P-C | PASS | identical | 21.4 s | 0.45 s |
+  | ubuntu-24.04 3 | Intel Xeon 6975P-C | PASS | identical | 21.9 s | 0.46 s |
+  | windows-2025 1 | AMD EPYC 7763 | PASS | identical | 37.0 s | 0.77 s |
+  | windows-2025 2 | AMD EPYC 9V74 | PASS | identical | 30.9 s | 0.68 s |
+  | windows-2025 3 | AMD EPYC 7763 | PASS | identical | 36.4 s | 1.34 s |
+
+  ubuntu-24.04 carries glibc 2.39-0ubuntu8.12; Python 3.14.10 on every runner. All three Linux jobs
+  drew the same CPU model this time (four models in section 9), so the lightcurve case is shown on
+  one Intel model on Linux and two AMD models on Windows, not on every model of section 9.
+- **Stability**: two compare runs after `--add` on each host, each in a new temporary directory:
+  glacier PASS, PASS (28.1, 28.8 s; `lightcurve` 1.1 s); nash PASS, PASS (40.5, 40.6 s; 0.8 s).
+  Before the reference existed, two runs on glacier gave the same 11 hashes. Quick check on 18f7852b
+  (glacier): PASS, pytest 2,730 passed / 174 skipped / 1 xfailed, gain-hash gate PASS.
+- **It catches a change** (commit df6fedac, deliberate, reverted by dbe244ba; no force-push): while
+  the lightcurve case reads the MS, the real part of the target's first unflagged XX CORRECTED_DATA
+  value (row 1440, channel 0) is four ulps up; the row is put back before selfcal.
+
+  | Where | Gate | Differences |
+  | --- | --- | --- |
+  | glacier (local, 32.4 s) | FAIL, exit 1 | `lightcurve` only: `lightcurve.csv`, `dynspec.csv`, `lightcurve.json`, snapshot `t0000` pixels |
+  | nash (local, 40.6 s) | FAIL, exit 1 | the same four |
+  | CI `tests` run 49187379788, ubuntu-24.04 (16.6 s) | FAIL | the same four |
+  | CI `tests` run 49187379788, windows-2025 (36.2 s) | FAIL | the same four |
+
+  The red CI run's pytest passed on both images and lint and rust were green.
+
+  Every other case kept every hash on all four, so the case alone made the gate red. The other three
+  snapshots' pixels and all headers did not move (the value is in the first interval).
+- **One ulp is not enough, and that is arithmetic, not the gate** (null, kept): with the same value
+  one ulp up the gate passed on glacier. CORRECTED_DATA minus MODEL_DATA is a single-precision
+  subtraction; for this cell (0.464545 minus 0.13812958) the exact difference lies halfway between
+  two single-precision numbers both before and after the change, and both round to the same one
+  (ties to even), so the residual, and every output, is the same number. An earlier trial on the MS
+  as the Sd case leaves it did see one ulp (both CSVs, the JSON and the first snapshot).
+- **Cost**: 0.8-1.3 s on glacier and nash, 0.4-1.3 s on the runners; the gate stays at 28-41 s.
+- Not covered: `--weights ms`, `--stokes V`, `--candidates`, `--gridder wstack`, `--no-model`, the
+  receipt, and the DFT without `--channels-out` (the two-kernel path; pytest compares the two).
