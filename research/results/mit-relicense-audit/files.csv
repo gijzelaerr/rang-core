@@ -201,6 +201,7 @@ python/rang/core_sensitivity.py,377,a,-,-,-,0,-,-
 python/rang/core_signal.py,652,a,-,-,-,0,-,-
 python/rang/core_solver_study.py,388,a,-,-,-,0,-,-
 python/rang/core_spool.py,411,a,-,-,-,0,-,-
+python/rang/core_stage_profile.py,311,a,-,-,-,0,-,-
 python/rang/core_state.py,41,a,-,-,-,0,-,-
 python/rang/core_structured.py,43,a,-,-,-,0,-,-
 python/rang/core_tasks.py,849,a,-,-,-,0,-,-
