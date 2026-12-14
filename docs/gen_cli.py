@@ -85,7 +85,9 @@ gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
 B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
 rms against the predicted natural noise, flag fraction and continuum
-residual.
+residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
+the cube with gemclean in channel batches (each channel as a one-channel
+run, `--mask` a mask cube).
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context

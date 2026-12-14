@@ -66,7 +66,9 @@ gemclean's per-channel files into one FITS cube with per-plane beams, and
 `rang-core line imcontsub CUBE --mask MASK` subtracts contsub's per-pixel
 B-spline continuum; `rang-core line qa CUBE --ms MS` writes the per-channel
 rms against the predicted natural noise, flag fraction and continuum
-residual.
+residual; `rang-core line image MS --name NAME --batch K -- OPTIONS` makes
+the cube with gemclean in channel batches (each channel as a one-channel
+run, `--mask` a mask cube).
 
 **Agents** ({doc}`mcp`): `rang-core mcp` serves `listobs`, `config check`,
 run status, receipts and FITS statistics to an agent over the Model Context
@@ -759,6 +761,7 @@ spectral-line steps:
   cube       NAME [--kind image] [--ms MS] [--velocity] [--drop-stokes]: one FITS cube from gemclean's per-channel files, per-plane beams in a BEAMS table (L10)
   imcontsub  CUBE [--mask MASK] [--segments KMS]: image-plane continuum subtraction, contsub's per-pixel B-spline (L12, CARACal imcontsub)
   qa         CUBE [--ms MS]: per-channel rms against the predicted natural noise, flag fraction and continuum residual, as JSON (L13)
+  image      MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean in channel batches, each channel as a one-channel run (L8)
 ```
 
 ```text
@@ -908,6 +911,28 @@ options:
   -h, --help     show this help message and exit
   --ms MS        the MS it was made from: predicted noise, flags
   -o, --out OUT  the JSON record (default <cube>-qa.json)
+```
+
+```text
+$ rang-core line image -h
+usage: rang-core line image [-h] --name NAME [--channels CHANNELS]
+                            [--batch BATCH] [--mask MASK]
+                            ms
+
+a cube by gemclean in channel batches, each channel as a one-channel run (L8)
+
+positional arguments:
+  ms                   the Measurement Set (line MS, one spectral window)
+
+options:
+  -h, --help           show this help message and exit
+  --name NAME          writes NAME-NNNN-<kind>.fits
+  --channels CHANNELS  first~last channel (default every channel)
+  --batch BATCH        channels per gemclean process (16)
+  --mask MASK          mask cube, one plane per channel (each channel then
+                       alone)
+
+gemclean's own options (-size, -scale, -weight, -niter, ...) follow --
 ```
 
 ## `mcp`

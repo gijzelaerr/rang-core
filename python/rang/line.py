@@ -503,6 +503,19 @@ def _configure_qa(p):
     p.add_argument("-o", "--out", help="the JSON record (default <cube>-qa.json)")
 
 
+def _configure_image(p):
+    p.add_argument("ms", help="the Measurement Set (line MS, one spectral window)")
+    p.add_argument("--name", required=True, help="writes NAME-NNNN-<kind>.fits")
+    p.add_argument("--channels", help="first~last channel (default every channel)")
+    p.add_argument(
+        "--batch", type=int, default=16, help="channels per gemclean process (16)"
+    )
+    p.add_argument(
+        "--mask", help="mask cube, one plane per channel (each channel then alone)"
+    )
+    p.epilog = "gemclean's own options (-size, -scale, -weight, -niter, ...) follow --"
+
+
 VERBS = {
     "subtract": (
         (
@@ -547,6 +560,13 @@ VERBS = {
             "flag fraction and continuum residual, as JSON (L13)"
         ),
         _configure_qa,
+    ),
+    "image": (
+        (
+            "MS --name NAME [--batch K] [--mask CUBE] -- OPTIONS: a cube by gemclean "
+            "in channel batches, each channel as a one-channel run (L8)"
+        ),
+        _configure_image,
     ),
 }
 
@@ -606,6 +626,10 @@ def main(argv):
         print(f"rang-core line: unknown verb {verb!r}\n\n{usage()}", file=sys.stderr)
         raise SystemExit(2)
     text, configure = VERBS[verb]
+    gemclean_args = []
+    if verb == "image" and "--" in argv:
+        cut = argv.index("--")
+        argv, gemclean_args = argv[:cut], argv[cut + 1 :]
     parser = argparse.ArgumentParser(
         prog=f"rang-core line {verb}", description=text.split(": ", 1)[1]
     )
@@ -651,6 +675,26 @@ def main(argv):
                 raise LineError(str(exc)) from None
         if verb == "cube":
             return _cube_command(args, log)
+        if verb == "image":
+            from . import line_image
+
+            extra = gemclean_args
+            channels = None
+            if args.channels:
+                first, _, last = args.channels.partition("~")
+                channels = (int(first), int(last or first) + 1)
+            try:
+                return line_image.run(
+                    args.ms,
+                    args.name,
+                    extra,
+                    channels=channels,
+                    batch=args.batch,
+                    mask=args.mask,
+                    log=log,
+                )
+            except line_image.LineImageError as exc:
+                raise LineError(str(exc)) from None
         if verb == "qa":
             from . import line_qa
 
