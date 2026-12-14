@@ -31,8 +31,10 @@ at the versions CI pins), the whole pytest suite (as CI's `tests` job; since
 issue #429: on 2026-12-09 a selection by the diff left out the whole-FITS
 comparisons a branch then failed on CI), the gain-hash gate and
 the output-hash gate (`tools/output_hash_gate.py`, about 40-50 s: every stage of
-A1 small, flag to one selfcal round (Sp), and one Sd round at the
-`selfcal.solver_flags` default (issue #459), hashed against this platform's reference
+A1 small, flag to one selfcal round (Sp), one Sd round at the
+`selfcal.solver_flags` default (issue #459) and `rang-core lightcurve` on
+image's outputs (issue #515: the CSVs, the snapshot FITS and `lightcurve.json`
+without its wall times and path; about 1 s), hashed against this platform's reference
 in `tests/data/output-hashes/a1-small.json`; `research/determinism-matrix.md`).
 A change that should keep results must keep every hash; an intended change of
 outputs records the new reference with `python tools/output_hash_gate.py

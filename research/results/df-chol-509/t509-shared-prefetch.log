@@ -1,0 +1,115 @@
+heavy_lock: waiting for windows pid 47264 since 2026-12-12T21:18:13+00:00: bash all511.sh
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.196 2.511 2.524 median=2.511 hash=0f866ee863241a59 var=560924d774760b9d
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=1 NCH=4096 npar=254 times=0.649 0.629 0.730 median=0.649 hash=0f866ee863241a59 var=560924d774760b9d
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=1 NCH=4096 npar=254 times=0.691 0.665 0.722 median=0.691 hash=0f866ee863241a59 var=560924d774760b9d
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.240 2.482 2.473 median=2.473 hash=0f866ee863241a59 var=560924d774760b9d
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=1 NCH=4096 npar=254 times=0.788 0.656 0.804 median=0.788 hash=0f866ee863241a59 var=560924d774760b9d
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=1 NCH=4096 npar=254 times=0.664 0.640 0.666 median=0.664 hash=0f866ee863241a59 var=560924d774760b9d
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=1 NCH=4096 npar=254 times=2.186 2.484 2.536 median=2.484 hash=0f866ee863241a59 var=560924d774760b9d
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=1 NCH=4096 npar=254 times=0.638 0.726 0.821 median=0.726 hash=0f866ee863241a59 var=560924d774760b9d
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=1 NCH=4096 npar=254 times=0.610 0.603 0.627 median=0.610 hash=0f866ee863241a59 var=560924d774760b9d
+== nopf against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+== pf8 against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 520192 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 524288)
+PASS
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.724 0.692 0.786 median=0.724 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=4 NCH=1024 npar=254 times=0.264 0.280 0.291 median=0.280 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=4 NCH=1024 npar=254 times=0.214 0.212 0.348 median=0.214 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.735 0.690 0.774 median=0.735 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=4 NCH=1024 npar=254 times=0.315 0.268 0.268 median=0.268 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=4 NCH=1024 npar=254 times=0.216 0.205 0.206 median=0.206 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=4 NCH=1024 npar=254 times=0.687 0.706 0.752 median=0.706 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=4 NCH=1024 npar=254 times=0.266 0.288 0.272 median=0.272 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=4 NCH=1024 npar=254 times=0.206 0.224 0.218 median=0.218 hash=734516f3c3ea7c29 var=d4f17732876d7f19
+== nopf against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+== pf8 against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 130048 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 131072)
+PASS
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.377 0.395 0.386 median=0.386 hash=570d78c90f45787d var=bc9e2a31611dc23e
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=16 NCH=256 npar=254 times=0.260 0.240 0.243 median=0.243 hash=570d78c90f45787d var=bc9e2a31611dc23e
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=16 NCH=256 npar=254 times=0.153 0.173 0.149 median=0.153 hash=570d78c90f45787d var=bc9e2a31611dc23e
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.403 0.398 0.385 median=0.398 hash=570d78c90f45787d var=bc9e2a31611dc23e
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=16 NCH=256 npar=254 times=0.232 0.236 0.249 median=0.236 hash=570d78c90f45787d var=bc9e2a31611dc23e
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=16 NCH=256 npar=254 times=0.144 0.141 0.150 median=0.144 hash=570d78c90f45787d var=bc9e2a31611dc23e
+base    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/base/_core.pyd mtime=Sat Dec 12 22:45:29 2026
+NT=16 NCH=256 npar=254 times=0.399 0.385 0.394 median=0.394 hash=570d78c90f45787d var=bc9e2a31611dc23e
+nopf    ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/nopf/_core.pyd mtime=Sat Dec 12 23:13:16 2026
+NT=16 NCH=256 npar=254 times=0.226 0.246 0.245 median=0.245 hash=570d78c90f45787d var=bc9e2a31611dc23e
+pf8     ext=C:/Users/gijsm/Build/tmp/20261212-df-chol-509/pf8/_core.pyd mtime=Sat Dec 12 23:18:06 2026
+NT=16 NCH=256 npar=254 times=0.137 0.139 0.151 median=0.139 hash=570d78c90f45787d var=bc9e2a31611dc23e
+== nopf against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS
+== pf8 against base
+chi2: bit-identical True
+neq: bit-identical True
+npar: bit-identical True
+flags: bit-identical True
+var_re: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+var_im: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+err: 32512 nonzero, max rel 0.000e+00, bit-equal 1.0000, within 1e-12: True
+SNR flags equal: True (0 flagged of 32768)
+PASS

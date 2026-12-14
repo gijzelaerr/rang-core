@@ -128,7 +128,7 @@ the release notes are the section of this file for that version.
   96.2 -> 61.9 s without snapshots (DFT 70.8 -> 36.4 s) and 152.4 -> 114.7 s with 15 snapshots of 15 integrations
   (the count 9.0 -> 0.3 s); peak RSS unchanged. Without `--channels-out` the DFT is the old path; the count is faster in every snapshot run. Tests: the one-pass kernel against the two
   kernels bit for bit at 1, 2 and 8 threads (Rust and Python), the count against the full product. The output-hash
-  gate does not run `lightcurve`; its references are unchanged. The phasor recurrence of the same issue (not
+  gate did not run `lightcurve` then (a case since issue #515); its references are unchanged. The phasor recurrence of the same issue (not
   byte-identical) is not done. `research/results/lightcurve-482/README.md`.
 - Calibrate (issue #477, found by Antigravity's audit): a solve with pre-applied tables takes its weights from SIGMA,
   so its field no longer asks for the weight column (`cal_gain._Field` for K, G, B and F; the polarisation terms
@@ -147,6 +147,16 @@ the release notes are the section of this file for that version.
   70.89 -> 69.93 s (medians; the stage figure is borderline), peak RSS 3.35 GB both. The audit's header rewrite per flush was already gone (#491) and the
   flush per chunk is kept; the `gemclean` binary's own `write_model_column` is not changed
   (`research/results/model-write-481/`).
+- GeMClean, model column write (issue #481, the Rust half): `gemclean`'s own write (`-predict`, and the model update
+  after imaging unless `-no-update-model-required`) no longer reads the model column before overwriting it, by the rule
+  of the entry above: a chunk whose selected rows are consecutive, with a model image for every channel, is written
+  as that run of rows and not read; other chunks are read and written as before, and the flush per chunk is kept. The
+  MS is byte-identical, `table.lock` included (Rust test against the read-first path with runs inside tiles, gaps, a
+  partial channel map and an added column; stop28 `h5.ms`: one hash per file in 16 runs of both binaries, and in a pair that predicts a second model); gain-hash
+  and output-hash references unchanged. Cut timing on glacier (stop28 `h5.ms` 2048², `-j 8`, exclusive, 3 interleaved
+  runs, MS in the page cache): `-predict` 2.12 -> 2.01 s (medians, 3 of 3 pairs); the imaging run with the model
+  update 9.93 -> 9.97 s, a null (the write is 2.5 of 10 s and the gain is below the scatter); peak working set
+  unchanged (`research/results/gemclean-model-481/`).
 - Calibrate (issue #454): the solves' chunk loads read the field cache's columns as read-only views of its
   scratch file instead of copies, when the rows are one ascending run of cached slots, every channel is read and the
   column is neither deferred nor written in the block; a write after a view moves the column to a new file, so a view
@@ -202,6 +212,13 @@ the release notes are the section of this file for that version.
   4,096-channel band takes 2.27 -> 0.21 s for K, B, G, T, Df (tables 3.4 GB -> 0.8 MB) and 0.54 -> 0.10 s for G, T;
   a whole-band chunk (4 dumps x 4,096 channels) is unchanged in time within the scatter (0.93 -> 0.87 s; tables
   210 -> 31.5 MB), measured null (cut timings, glacier; `research/results/cal-apply-476/README.md`).
+- Checks (issue #515): the output-hash gate runs an eighth case, `lightcurve`: `rang-core lightcurve` on image's
+  outputs of A1 small (4 positions, one outside the snapshots; 4 intervals of 14 integrations; `--channels-out 4`;
+  4 dirty snapshots as FITS). It hashes `lightcurve.csv`, `dynspec.csv`, the snapshot FITS and `lightcurve.json`
+  without its `seconds` block and its `ms` path: 11 items, about 1 s. References added with `--add` on glacier and
+  nash; GitHub's `ubuntu-24.04` and `windows-2025` runners reproduce them (six jobs); the recorded cases are
+  unchanged. A four-ulp change in one target visibility fails this case alone on both hosts and both CI images
+  (`research/determinism-matrix.md` section 10).
 - CI (issue #433): the `tests` workflow runs the output-hash gate (`tools/output_hash_gate.py`) after pytest on
   `ubuntu-24.04` and `windows-2025`, reusing the extension the job built (about 25-40 s). GitHub's runners (AMD EPYC
   7763 and 9V45, Intel Xeon 8370C and 6975P-C, NumPy's AVX-512 dispatch on and off) reproduce the references
@@ -248,6 +265,16 @@ the release notes are the section of this file for that version.
   1.35 -> 0.74 s for 16 x 256 (cut timings, glacier); with many dumps per interval the accumulation, unchanged,
   dominates. Tiling the accumulation over 16 channels kept the bits but was 17-95 % slower and was dropped
   (`research/results/df-solve-485/README.md`).
+- Calibrate, Df (issue #509, after #485): the solve's factorisation and accumulation with the same operations per
+  number in other loops. Cholesky row by row in axpy form, four steps to a pass, with `L^T` kept in the upper triangle
+  for the substitutions and the diagonal of `N^-1` (no transposed copy); only the lower triangle of the normal matrix
+  accumulated; a cell's real and imaginary equations added in one visit per entry; a channel's flags and weights read
+  once; the strided cells prefetched; buffers kept per thread. **Every output bit-identical**, the variances, errors
+  and SNRs included (unit tests against the earlier solve, and the bench's hashes equal #485's). On #485's synthetic
+  64-antenna cut (4 threads, exclusive, 3 interleaved runs per arm) the Df solve takes 2.55 -> 0.62 s for 1 dump x
+  4,096 channels, 0.72 -> 0.21 s for 4 x 1,024 and 0.38 -> 0.14 s for 16 x 256 (cut timings, glacier). Per-baseline
+  sums over the dumps of an interval reorder the additions and are not built: a proposal with a tolerance and a CASA
+  comparison is in the note (`research/results/df-chol-509/README.md`).
 - Convolver, `inverse_scaled` (issue #480; the idea is from Antigravity's audit): the rows between its two passes are
   the convolver's own work space, kept between calls, instead of `n × keep` complex values allocated and zero-filled
   per call (268 MB at 4096²), and a task inverts 8 columns and writes each row's values as one run, as the column pass
