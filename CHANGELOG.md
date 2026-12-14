@@ -110,6 +110,11 @@ the release notes are the section of this file for that version.
 
 ### Changes
 
+- One current receipt per stage across a resumed run (issue #280): a pipeline command's receipt gains `attempts`
+  (the stage attempts it ran) and `supersedes` (the receipt each one replaces), and `<run>/receipts/index.json` lists
+  the receipts in order and names, per stage, the receipt that counts. `rang-core watch` and the MCP `run_status`
+  show it (`current_receipts`). Two commands in one second no longer write the same receipt name. Outputs unchanged.
+
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a
   moment while the pipeline replaces it from `state.json.tmp` (and on any system a new run has the .tmp before its

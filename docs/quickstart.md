@@ -79,7 +79,7 @@ goes into `a1-small.ms.rang-run/`:
 | `state.json` | each stage's status, wall time and configuration hash |
 | `calibrate/` | the CASA tables `K`, `G`, `B`, `Gsec`, `F` |
 | `image/SIM-TARGET/` | `image-image.fits`, `-model`, `-residual`, `-dirty`, `-psf` |
-| `receipts/` | one `rang.receipt` (version 5) per command |
+| `receipts/` | one `rang.receipt` (version 5) per command, and `index.json`: the receipt that counts per stage |
 
 Beside the MS, `a1-small.ms.flagversions/` holds the CASA flag versions:
 `rang_original`, saved before the first write, and one per writing stage.

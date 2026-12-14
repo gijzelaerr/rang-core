@@ -125,7 +125,7 @@ only with `image.write_model: true` or in selfcal). Beside it,
 | `<stage>/summary.json` | what the stage did and the SHA-256 of what it wrote |
 | `calibrate/<name>/` | one CASA calibration table per term, named by `name` |
 | `image/<field>/` | `image-image.fits` (restored), `-model`, `-residual`, `-dirty`, `-psf`, `image-report.json`, `gemclean.log` |
-| `receipts/` | one `rang.receipt` per command |
+| `receipts/` | one `rang.receipt` per command, and `index.json`: the receipt that counts per stage |
 
 The image stage's `summary.json` records the exact `gemclean` command line.
 
