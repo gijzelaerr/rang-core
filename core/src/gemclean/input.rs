@@ -449,6 +449,174 @@ pub trait RowSource: Send + Sync {
     fn nfields(&self) -> Result<u64, String>;
     /// The first two values of `PHASE_DIR` of `field`, radians.
     fn phase_dir(&self, field: i32) -> Result<(f64, f64), String>;
+    /// An MS whose subtables give the FITS header's observation cards
+    /// ([`observation_info`]); None for a source without one.
+    fn info_path(&self) -> Option<PathBuf> {
+        None
+    }
+}
+
+/// Issue #135: several Measurement Sets read as one, their main tables
+/// concatenated in the order given (WSClean's list of MSs). Their bands
+/// (CHAN_FREQ, CHAN_WIDTH, CORR_TYPE of the data description) and the
+/// imaged field's PHASE_DIR must be equal; the images are then those of the
+/// same rows concatenated into one MS.
+pub struct ConcatSource {
+    paths: Vec<PathBuf>,
+    tables: Vec<Table>,
+    /// First row of each MS in the concatenation, and the total at the end.
+    starts: Vec<u64>,
+}
+
+impl ConcatSource {
+    pub fn open(paths: &[PathBuf]) -> Result<ConcatSource, String> {
+        let mut tables = Vec::with_capacity(paths.len());
+        let mut starts = vec![0u64];
+        for p in paths {
+            let t = Table::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            starts.push(starts.last().unwrap() + t.nrows);
+            tables.push(t);
+        }
+        if tables.is_empty() {
+            return err("no Measurement Set given");
+        }
+        Ok(ConcatSource {
+            paths: paths.to_vec(),
+            tables,
+            starts,
+        })
+    }
+
+    /// `CHAN_FREQ`, `CHAN_WIDTH` and `CORR_TYPE` of one MS's data description.
+    fn ms_band(path: &Path, ddid: i32) -> Result<SourceBand, String> {
+        let (spw, pol) = match Table::open(path.join("DATA_DESCRIPTION")) {
+            Ok(dd) if dd.nrows > ddid as u64 => {
+                let row = ddid as u64;
+                (
+                    ints(
+                        &read(&dd, "SPECTRAL_WINDOW_ID", row, 1)?,
+                        "SPECTRAL_WINDOW_ID",
+                    )?[0],
+                    ints(&read(&dd, "POLARIZATION_ID", row, 1)?, "POLARIZATION_ID")?[0],
+                )
+            }
+            _ => (ddid, 0),
+        };
+        let spw_table = Table::open(path.join("SPECTRAL_WINDOW"))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let freq = doubles(&read(&spw_table, "CHAN_FREQ", spw as u64, 1)?, "CHAN_FREQ")?;
+        let width = doubles(
+            &read(&spw_table, "CHAN_WIDTH", spw as u64, 1)?,
+            "CHAN_WIDTH",
+        )?;
+        let pol_table = Table::open(path.join("POLARIZATION"))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let corr = ints(&read(&pol_table, "CORR_TYPE", pol as u64, 1)?, "CORR_TYPE")?;
+        Ok((freq, width, corr))
+    }
+
+    fn ms_phase_dir(path: &Path, field: i32) -> Result<(f64, f64), String> {
+        let t = Table::open(path.join("FIELD")).map_err(|e| format!("{}: {e}", path.display()))?;
+        if field < 0 || field as u64 >= t.nrows {
+            return err(format!(
+                "{}: field {field} does not exist ({} fields)",
+                path.display(),
+                t.nrows
+            ));
+        }
+        let dir = doubles(&read(&t, "PHASE_DIR", field as u64, 1)?, "PHASE_DIR")?;
+        if dir.len() < 2 {
+            return err("PHASE_DIR has fewer than two values");
+        }
+        Ok((dir[0], dir[1]))
+    }
+}
+
+impl RowSource for ConcatSource {
+    fn nrows(&self) -> Result<u64, String> {
+        Ok(*self.starts.last().unwrap())
+    }
+
+    fn has_column(&self, name: &str) -> bool {
+        self.tables.iter().all(|t| t.column(name).is_ok())
+    }
+
+    fn read(&self, name: &str, start: u64, count: u64) -> Result<ColumnData, String> {
+        let end = start + count;
+        let mut out: Option<ColumnData> = None;
+        for (k, t) in self.tables.iter().enumerate() {
+            let (s0, s1) = (self.starts[k], self.starts[k + 1]);
+            let (a, b) = (start.max(s0), end.min(s1));
+            if a >= b {
+                continue;
+            }
+            let part = read(t, name, a - s0, b - a)?;
+            match &mut out {
+                None => out = Some(part),
+                Some(o) => {
+                    if o.dtype != part.dtype || o.shape != part.shape {
+                        return err(format!(
+                            "{name}: {} differs from the first MS in type or cell shape",
+                            self.paths[k].display()
+                        ));
+                    }
+                    o.nrows += part.nrows;
+                    o.bytes.extend_from_slice(&part.bytes);
+                    o.strings.extend(part.strings);
+                }
+            }
+        }
+        match out {
+            Some(o) if o.nrows == count => Ok(o),
+            _ => err(format!(
+                "{name}: rows {start}..{end} are outside the {} concatenated rows",
+                self.starts.last().unwrap()
+            )),
+        }
+    }
+
+    fn band(&self, ddid: i32) -> Result<SourceBand, String> {
+        let first = Self::ms_band(&self.paths[0], ddid)?;
+        for p in &self.paths[1..] {
+            if Self::ms_band(p, ddid)? != first {
+                return err(format!(
+                    "{} and {}: data description {ddid} differs in CHAN_FREQ, CHAN_WIDTH or \
+                     CORR_TYPE; several Measurement Sets must share the band (issue #135)",
+                    self.paths[0].display(),
+                    p.display()
+                ));
+            }
+        }
+        Ok(first)
+    }
+
+    fn nfields(&self) -> Result<u64, String> {
+        let mut n = u64::MAX;
+        for p in &self.paths {
+            let t = Table::open(p.join("FIELD")).map_err(|e| format!("{}: {e}", p.display()))?;
+            n = n.min(t.nrows);
+        }
+        Ok(n)
+    }
+
+    fn phase_dir(&self, field: i32) -> Result<(f64, f64), String> {
+        let first = Self::ms_phase_dir(&self.paths[0], field)?;
+        for p in &self.paths[1..] {
+            if Self::ms_phase_dir(p, field)? != first {
+                return err(format!(
+                    "{} and {}: field {field} has another PHASE_DIR; several Measurement Sets \
+                     must share the phase centre (issue #135)",
+                    self.paths[0].display(),
+                    p.display()
+                ));
+            }
+        }
+        Ok(first)
+    }
+
+    fn info_path(&self) -> Option<PathBuf> {
+        Some(self.paths[0].clone())
+    }
 }
 
 type Registered = Vec<(PathBuf, Arc<dyn RowSource>)>;
@@ -610,6 +778,9 @@ pub fn observation_info(path: &Path, field: i32, data_desc: i32) -> ObservationI
             .filter(|t| t.is_finite() && *t > 0.0)
     };
     if let Some(s) = source_for(path) {
+        if let Some(first) = s.info_path() {
+            return observation_info(&first, field, data_desc);
+        }
         return ObservationInfo {
             start_time: first_time(s.read("TIME", 0, 1)),
             ..ObservationInfo::default()

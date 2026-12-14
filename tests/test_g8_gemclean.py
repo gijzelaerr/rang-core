@@ -94,7 +94,7 @@ def test_exit_codes_and_streams(tmp_path):
     assert out.returncode == 0 and out.stdout.startswith("gemclean ")
     out = run([script()])
     assert out.returncode == 2 and out.stdout == ""
-    assert "exactly one Measurement Set is needed" in out.stderr
+    assert "a Measurement Set is needed" in out.stderr
     assert "usage: gemclean" in out.stderr
     out = run([script(), "-h"])
     assert out.returncode == 2 and "usage: gemclean" in out.stderr
