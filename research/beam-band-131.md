@@ -1,6 +1,6 @@
 # `-beam-band` re-timed on the float32 default (issue #131)
 
-Status: **proposed, frozen 2026-12-14 before any run of this task.** Nothing below this line's
+Status: **measured 2026-12-14: null on speed** (section 8). Frozen 2026-12-14 before any run of this task. Nothing below this line's
 sections 1 to 6 changes after the first run; a later change is a dated amendment, labelled post hoc.
 
 `gemclean -beam-band` (G1, 2026-11-05, [gemclean-speed.md](gemclean-speed.md)) lets a resync
@@ -100,3 +100,45 @@ them. These are cut timings on nash, a shared host, at 10 threads.
   exclusive pair on an idle host. The bar here is therefore not blind to those numbers.
 - Departures from the issue's proposal: shared holds, not an exclusive pair (the coordinator's
   word: shared holds only), three pairs run one arm at a time instead; dev-img-3k only, no S3.
+
+## 8. Result (2026-12-14): null on speed
+
+Runs: `nash:~/rang-data/outputs/20261214-beam-band-131/`, binary `origin/main` 879c179c, all eight
+arms `rc=0`, in the frozen order, each alone in a 10-slot shared hold, `nice -n 19 ionice -c3`
+(host load averages 1.6-5.1 at the starts; [load.txt](results/beam-band-131/load.txt)). The first
+start failed before any stage ran (the driver fix in this branch); nothing from it is read.
+
+**Validity.** `off-1`, `off-4` and `off-5` give the same SHA-256 for every output file, as do
+`on-2`, `on-3` and `on-6`. The arms' argv differ by `-beam-band` only. No run carries dev_bench's
+I/O-wait note, so no repeats.
+
+**Images (section 4, `-nmiter 2` pair): pass.** Every dirty image and PSF byte-identical; restored
+images max |on − off| 1.4e-4 σ on source and 3.1e-5 σ off source; model sums within 6.5e-8;
+2 and 2 major cycles, 7,373 components each
+([off-n2--on-n2.json](results/beam-band-131/off-n2--on-n2.json)).
+
+**Speed (section 5): image stage wall, peak RSS, CPU seconds.**
+
+| Pair | off | on | Saving |
+| --- | ---: | ---: | ---: |
+| 1-2 | 824.4 s | 794.1 s | 3.7 % |
+| 4-3 | 827.9 s | 790.6 s | 4.5 % |
+| 5-6 | 830.0 s | 790.2 s | 4.8 % |
+
+Median saving **4.5 %**, under the 5 % bar; every pair saves. Peak RSS 17.96 GB off, 17.29 GB on
+(−3.7 %); CPU 6,649-6,672 s off, 6,259-6,277 s on (−5.9 %). Every timed run stopped at the
+threshold after 4 major cycles. GeMClean's `psf_and_beams` seconds are 121-122 s in both arms; the
+saving is in the major cycles' resyncs. `-nmiter 2` pair: 476.1 -> 453.6 s (4.7 %).
+
+**Reported, not judged (runs 1 and 2, to threshold).** The arms end on different models
+(73,782 against 73,383 components, model flux 4.401 against 4.383 Jy, sums 0.43 % apart), so
+restored images differ by up to 3.6 σ on source and 2.4 σ off source, and the final dirty and PSF
+files differ too ([off-1--on-2.json](results/beam-band-131/off-1--on-2.json)). This is the clean
+following a slightly different path to the same threshold (residual MAD σ 7.084e-5 against
+7.097e-5), which is why section 4 judges the `-nmiter 2` pair only.
+
+**Decision (section 6): null on speed.** Section 4 holds; the median saving is 4.5 %, under 5 %.
+`-beam-band` stays off and opt-in, gets no batch-list row, and #131's "if it pays" is answered no on
+this cut. This agrees with N6c (−4.0 % mean, −5.7 % at `-nmiter 2`) and is cleaner: one arm at a
+time, and the three pairs within 1.1 points of each other. The run root on nash is removed; the
+comparison JSONs and load log are kept in [results/beam-band-131](results/beam-band-131/).
