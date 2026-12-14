@@ -7,6 +7,23 @@ writes CORRECTED_DATA from them. The ports follow CASA's `gaincal`,
 `bandpass`, `fluxscale`, `polcal` and `applycal` and are gated on CASA's
 tables ({gh}`research/c2e-calibrate.md`, {gh}`research/c6w-polwire.md`).
 
+## From a CARACal configuration
+
+```sh
+rang-core config from-caracal caracal.yml -o config.yaml --ms my.ms
+rang-core config check config.yaml my.ms
+```
+
+writes a configuration from a CARACal one: `obsconf` into `fields` (CARACal's
+`all`, `longest` and `nearest` are read from the MS's scan intents, so pass
+`--ms` when the roles are not named), `prep.specweights` into `data.weights`,
+Tricolour's strategy into `flag`, `crosscal` and `polcal` into the terms
+below and `apply.targets`, and `selfcal` into `image` and `selfcal`. The file
+starts with comments naming the choices it made and every CARACal key it did
+not map, with the reason (the same list goes to stderr). On the three gates'
+paired configurations it gives the hand-written calibration apart from listed
+keys ({gh}`tests/test_caracal_config_353.py`).
+
 ## Terms
 
 | Type | Solves | Where | Notes |

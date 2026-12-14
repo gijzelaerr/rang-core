@@ -93,7 +93,7 @@ commands for a Measurement Set (each takes a config.yaml and an MS):
   run             CONFIG MS: the stages of run.stages in order, resuming
 
 other commands:
-  config          defaults | check CONFIG [MS]: the configuration schema
+  config          defaults | check CONFIG [MS] | from-caracal CARACAL.yml: the configuration schema
   listobs         MS [--json] [--listfile PATH]: summarise an MS as CASA's listobs
   flagdata        MS [key=value ...]: CASA's flagdata modes, CASA's keywords
   mask            IMAGE [-o MASK] [-t SIGMA ...]: a clean mask from a restored image (breizorro)
@@ -297,15 +297,17 @@ options:
 
 ```text
 $ rang-core config -h
-usage: rang-core config [-h] {defaults,check} ...
+usage: rang-core config [-h] {defaults,from-caracal,check} ...
 
 positional arguments:
-  {defaults,check}
-    defaults        print every key with its default and comment
-    check           validate a configuration
+  {defaults,from-caracal,check}
+    defaults            print every key with its default and comment
+    from-caracal        a configuration from a CARACal one (rang-core config
+                        from-caracal -h)
+    check               validate a configuration
 
 options:
-  -h, --help        show this help message and exit
+  -h, --help            show this help message and exit
 ```
 
 The configuration, every key at its default:
