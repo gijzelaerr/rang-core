@@ -4025,6 +4025,38 @@ def _reweighted_to_zero(run, column):
     return set((summary.get("reweight") or {}).get("fields_all_weight_0") or ())
 
 
+def _primary_beam_images(img, prefix, info):
+    """Issue #166: `rang.mosaic.pb_images` for the images at `prefix`, the
+    katbeam model from the MS's band: {beam, limit, files: {name: sha256},
+    wall_seconds}."""
+    from . import mosaic
+
+    started = time.perf_counter()
+    band = None
+    if img["primary_beam"] == "katbeam":
+        from .meerkat import katbeam_model
+
+        try:
+            katbeam_model(None, chan_freq=info.get("chan_freq"))
+        except ValueError as exc:
+            raise StageFailed(f"image.primary_beam: {exc}; use mauch") from None
+    try:
+        written = mosaic.pb_images(
+            prefix, img["primary_beam"], img["primary_beam_limit"], band=band
+        )
+    except (mosaic.MosaicError, ImportError) as exc:
+        raise StageFailed(f"image.primary_beam: {exc}") from None
+    return {
+        "beam": img["primary_beam"],
+        "limit": img["primary_beam_limit"],
+        "files": {
+            name: _sha256_file(prefix.with_name(name)) for name in sorted(written)
+        },
+        "sources": written,
+        "wall_seconds": time.perf_counter() - started,
+    }
+
+
 def stage_image(ctx):
     config, info, ms, run = ctx["config"], ctx["info"], ctx["ms"], ctx["run"]
     img = _with_mask(config["image"], ctx.get("config_path"), ctx.get("log"))
@@ -4086,16 +4118,19 @@ def stage_image(ctx):
             started = time.perf_counter()
             model = write_model(img, ms, field, prefix, scans)
             model["wall_seconds"] = time.perf_counter() - started
-        images.append(
-            {
-                "field_id": field,
-                "field": name,
-                "argv": argv,
-                "wall_seconds": seconds,
-                "files": {p.name: _sha256_file(p) for p in files},
-                "model": model,
-            }
-        )
+        record = {
+            "field_id": field,
+            "field": name,
+            "argv": argv,
+            "wall_seconds": seconds,
+            "files": {p.name: _sha256_file(p) for p in files},
+            "model": model,
+        }
+        if img["primary_beam"] != "none":
+            # Issue #166: kept apart from gemclean's files, which selfcal
+            # round 1 may reuse.
+            record["primary_beam"] = _primary_beam_images(img, prefix, info)
+        images.append(record)
     summary = {
         "gemclean": str(binary),
         "gemclean_sha256": _sha256_file(binary.path),
