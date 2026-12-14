@@ -348,6 +348,7 @@ flag:
   flagger: tricolour  # the Tricolour 0.2.1 port (research/core-d-tricolour.md)
   strategy: null  # required: a Tricolour strategy YAML, such as CARACal's mk_rfi_flagging_calibrator_fields_firstpass.yaml (relative to this file), or a map from roles, calibrators or FIELD names to one each, such as {calibrators: cal.yaml, target: tgt.yaml} (issue #199)
   fields: ["all"]  # fields to flag: all, roles or FIELD names or ids
+  pre: []  # flagdata calls run in order before the strategy, in the stage's write-back session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on their own selection (not flag.fields)
   column: DATA  # the visibilities flagged
   static_masks: tricolour  # tricolour: the two masks shipped with Tricolour 0.2.1; none
   write: replace  # replace: FLAG becomes the strategy's flags, as Tricolour writes them; or: OR with the flags already there

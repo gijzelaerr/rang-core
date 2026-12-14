@@ -297,6 +297,14 @@ SCHEMA = {
             "{calibrators: cal.yaml, target: tgt.yaml} (issue #199)",
         ),
         "fields": _k(["all"], "fields", f"fields to flag: all, roles or {FIELD_DOC}"),
+        "pre": _k(
+            [],
+            "flagdata_steps",
+            "flagdata calls run in order before the strategy, in the stage's write-back "
+            "session and flag version (issue #201), such as [{mode: shadow}, {mode: quack, "
+            "quackinterval: 8}]: CASA's keywords, as rang-core flagdata takes them, on "
+            "their own selection (not flag.fields)",
+        ),
         "column": _k("DATA", "column", "the visibilities flagged"),
         "static_masks": _k(
             "tricolour",
@@ -1342,6 +1350,15 @@ def _check_value(path, key, value, errors):
             "a strategy file, or a map from roles, calibrators or FIELD names "
             "to strategy files"
         )
+    if base == "flagdata_steps":
+        if isinstance(value, list) and all(
+            isinstance(v, dict)
+            and isinstance(v.get("mode"), str)
+            and all(isinstance(k, str) for k in v)
+            for v in value
+        ):
+            return [dict(v) for v in value]
+        return bad("a list of flagdata calls, each a map with a mode")
     if base == "fields":
         if isinstance(value, (str, int)) and not isinstance(value, bool):
             value = [value]

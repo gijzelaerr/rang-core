@@ -114,6 +114,10 @@ the release notes are the section of this file for that version.
   `{calibrators: cal.yaml, target: tgt.yaml}`: each field is flagged with its own strategy in one run,
   byte-identical to one run per strategy; the summary records each group's strategy. A path, as before,
   is unchanged. Measurement Sets only; an `A` term then needs its own `strategy`.
+- `flag.pre` (issue #201): a list of `rang-core flagdata` calls (`{mode: shadow}`, `{mode: quack, quackinterval:
+  8}`, ...) run in order in the flag stage before the known-RFI preset and the strategy, in its one write-back
+  session and flag version; byte-identical to the same flagdata commands then `rang-core flag`. Empty by default,
+  so nothing changes unless set. `rang.flagdata.run` is now `prepare` then `apply` (same writes).
 
 - `rang-core watch` and the MCP server's `run_status`, a run read during its own state write (issue #522): the
   reader decided "run or plain directory" with one look for `state.json`. On Windows that name is missing for a

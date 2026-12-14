@@ -608,6 +608,11 @@ def preflight(config, info, stages):
             strategy_by_field(strategy, config, info, fields)
         except Refused as exc:
             problems.append(str(exc))
+    if "flag" in stages and config["flag"]["pre"]:  # issue #201
+        if info.get("kind") == "msv4":
+            problems.append("flag.pre: Measurement Sets only, not an MSv4 store")
+        else:
+            problems += flag_pre_plans(config, info["ms"])[1]
     problems += _selection_problems(config, info, resolved)
     # Every check that needs only the configuration and the MS's tables runs
     # whatever else failed; the ones below `ready` need supported data and
@@ -1837,6 +1842,27 @@ def stage_flag_store(ctx):
     return summary
 
 
+def flag_pre_plans(config, ms):
+    """([rang.flagdata.Prepared], [problem]) of `flag.pre` on `ms` (issue
+    #201): each call checked as `rang-core flagdata` checks it, its selection
+    made, before anything is written."""
+    from . import flagdata, tasks
+
+    steps = config["flag"]["pre"]
+    if not steps:
+        return [], []
+    meta = flagdata.read_meta(ms)
+    meta.nchan, meta.ncorr = core_writeback.layout(ms)["cell"]
+    plans, problems = [], []
+    for i, step in enumerate(steps):
+        try:
+            mode, sel_kw, params = tasks.flagdata_step(ms, **step)
+            plans.append(flagdata.prepare(ms, mode, sel_kw, params, meta=meta))
+        except (TypeError, ValueError, tasks.Unsupported) as exc:
+            problems.append(f"flag.pre[{i}] (mode {step.get('mode')}): {exc}")
+    return plans, problems
+
+
 # The roles `flag.calibrator_model` acts on (research/cal-avg-flag.md).
 CALIBRATOR_ROLES = ("fcal", "bpcal", "gcal", "xcal")
 
@@ -1901,6 +1927,9 @@ def stage_flag(ctx):
         masks = [core_flag.load_static_mask(p) for p in mask_files]
     else:
         mask_files, masks = [], []
+    pre, problems = flag_pre_plans(config, ms)
+    if problems:
+        raise Refused("; ".join(problems))
     restored = restore_before(ms, ctx["entry"])
     fields = resolve_fields(cfg["fields"], config, info, "flag.fields")
     columns = info["rows"]
@@ -1960,6 +1989,11 @@ def stage_flag(ctx):
         core_tasks.executor(config) as ex,
         writeback_session(ctx, "flag") as (w, written),
     ):
+        # flag.pre first, in order, as the same flagdata calls would write
+        # (issue #201); then the known-RFI preset and the strategy.
+        from . import flagdata
+
+        pre_records = [flagdata.apply(w, p).as_dict() for p in pre]
         if known is not None:
             # Before the strategy (its SumThreshold then sees the bands as
             # flagged), and again after it (write: replace).
@@ -2036,6 +2070,8 @@ def stage_flag(ctx):
         **written,
         "chunking": {**plan.describe(), "blocks": blocks, **executor_record},
     }
+    if pre_records:
+        summary["pre"] = pre_records
     if known_record is not None:
         summary["known_rfi"] = known_record
     if model_fields:

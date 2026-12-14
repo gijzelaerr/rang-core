@@ -13,6 +13,7 @@ Tasks so far: `listobs` (research/v8a-listobs.md), `flagdata`
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 __all__ = ["Unsupported", "flagdata", "listobs"]
 
@@ -201,81 +202,17 @@ def flagdata(
     as `rang_original` (rang never writes FLAG without a backup);
     `verbose`, `formats` and `overwrite` have no effect.
     """
-    import inspect
-
+    kw = {k: v for k, v in locals().items() if k != "vis"}
     from .. import flagdata as _fd
 
-    defaults = {k: p.default for k, p in inspect.signature(flagdata).parameters.items()}
-    given_all = {k: v for k, v in locals().items()
-                 if k in defaults and k != "vis" and v != defaults[k]}  # fmt: skip
-    given = {k: given_all.get(k, defaults[k]) for k in _FLAGDATA_REFUSED}
-    _refuse("flagdata", given, _FLAGDATA_REFUSED)
-    if mode not in _FLAGDATA_MODES:
-        raise Unsupported(f"flagdata: mode={mode!r} not supported yet "
-                          f"(rang supports {', '.join(_FLAGDATA_MODES)})")  # fmt: skip
-    if mode == "manual" and autocorr not in (True, False):
-        raise Unsupported(f"flagdata: autocorr={autocorr!r}")
-    dc = str(datacolumn).upper()
-    if mode in ("clip", "tfcrop") and dc not in _fd.DATACOLUMNS and dc != "CPARAM":
-        raise Unsupported(f"flagdata: datacolumn={datacolumn!r} not supported yet "
-                          f"(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)")  # fmt: skip
-    if mode == "tfcrop":
-        from .. import tfcrop as _tfcrop
-
-        if not _tfcrop.ENABLED:
-            raise Unsupported(
-                "flagdata: mode='tfcrop' is not at parity with CASA yet "
-                "(research/v8b-flagdata.md section 9.3); use rang-core flag "
-                "(the Tricolour port) or CASA"
-            )
-        for key, val, ok in (("timefit", timefit, ("line", "poly")),
-                             ("freqfit", freqfit, ("line", "poly")),
-                             ("flagdimension", flagdimension, ("freq", "time", "freqtime", "timefreq")),
-                             ("usewindowstats", usewindowstats, ("none", "sum", "std", "both"))):  # fmt: skip
-            if val not in ok:
-                raise Unsupported(f"flagdata: {key}={val!r} (one of {ok})")
-        if not 1 <= int(maxnpieces) <= 9 or not 1 <= int(halfwin) <= 3:
-            raise Unsupported("flagdata: maxnpieces in 1-9 and halfwin in 1-3")
-    if mode == "quack" and quackmode not in ("beg", "endb", "tail", "end"):
-        raise Unsupported(f"flagdata: quackmode={quackmode!r}")
-    sel_kw = {"field": field, "spw": spw, "antenna": antenna, "timerange": timerange,
-              "correlation": correlation, "scan": scan, "uvrange": uvrange,
-              "observation": observation, "array": array}  # fmt: skip
-    if mode == "manual":
-        sel_kw["autocorr"] = bool(autocorr)
-    vis = Path(vis)
-    if dc == "CPARAM" or _fd.is_caltable(vis):
-        if mode != "clip" or dc != "CPARAM":
-            raise Unsupported("flagdata: on a calibration table only mode='clip' with "
-                              "datacolumn='CPARAM' is supported yet")  # fmt: skip
-        if flagbackup:
-            raise Unsupported("flagdata: flagbackup=True on a calibration table is not "
-                              "supported yet (pass flagbackup=False)")  # fmt: skip
-        if any(
-            v for k, v in sel_kw.items() if k != "correlation"
-        ) or correlation not in ("", "ABS_ALL"):
-            raise Unsupported("flagdata: selections on a calibration table are not "
-                              "supported yet")  # fmt: skip
+    given_all, kind, sel_kw, params = _flagdata_checked(vis, kw)
+    if kind == "caltable":
         return _fd.clip_caltable(
             vis, list(clipminmax), clipoutside, clipzeros
         ).as_dict()
     if mode == "summary":
         return _fd.summary(vis, sel_kw, spwchan=spwchan, spwcorr=spwcorr, basecnt=basecnt,
                            name=name)  # fmt: skip
-    if mode == "manual" and dc != "DATA":
-        pass  # datacolumn has no effect on manual flags, as in CASA
-    params = {
-        "clipminmax": list(clipminmax), "clipoutside": clipoutside, "clipzeros": clipzeros,
-        "datacolumn": dc, "quackinterval": quackinterval, "quackmode": quackmode,
-        "quackincrement": quackincrement, "tolerance": tolerance,
-        "lowerlimit": lowerlimit, "upperlimit": upperlimit, "ntime": ntime,
-        "combinescans": combinescans, "timecutoff": timecutoff, "freqcutoff": freqcutoff,
-        "timefit": timefit, "freqfit": freqfit, "maxnpieces": maxnpieces,
-        "flagdimension": flagdimension, "usewindowstats": usewindowstats,
-        "halfwin": halfwin, "extendflags": extendflags, "extendpols": extendpols,
-        "growtime": growtime, "growfreq": growfreq, "growaround": growaround,
-        "flagneartime": flagneartime, "flagnearfreq": flagnearfreq,
-    }  # fmt: skip
     # flagbackup=True saves CASA's numbered version before this call; with
     # False rang still keeps the flags it first found (`rang_original`).
     backup = (
@@ -287,6 +224,111 @@ def flagdata(
         given_all,
         lambda: _fd.run(vis, mode, sel_kw, params, flag_backup=backup),
     )
+
+
+def _flagdata_defaults():
+    import inspect
+
+    return {k: p.default for k, p in inspect.signature(flagdata).parameters.items()
+            if k != "vis"}  # fmt: skip
+
+
+def flagdata_step(vis, **keywords):
+    """(mode, selection keywords, mode parameters) of one writing `flagdata`
+    call on the Measurement Set `vis`, checked as `flagdata` checks it
+    (TypeError for an unknown keyword, Unsupported for a value rang does not
+    implement): the flag stage's `flag.pre` (issue #201) runs them in its own
+    write-back session (`rang.flagdata.prepare`, `apply`). Refuses
+    `summary`, calibration tables and `flagbackup` (the stage saves its own
+    flag version)."""
+    defaults = _flagdata_defaults()
+    unknown = sorted(set(keywords) - set(defaults))
+    if unknown:
+        raise TypeError(f"flagdata: unknown keyword {', '.join(unknown)}")
+    if keywords.get("flagbackup"):
+        raise Unsupported("flagdata: flagbackup in flag.pre (the flag stage saves "
+                          "its own flag version)")  # fmt: skip
+    kw = {**defaults, "flagbackup": False, **keywords}
+    _, kind, sel_kw, params = _flagdata_checked(vis, kw)
+    if kind == "caltable" or kw["mode"] == "summary":
+        raise Unsupported(f"flagdata: mode={kw['mode']!r} on {vis} in flag.pre "
+                          "(writing modes on the Measurement Set only)")  # fmt: skip
+    return kw["mode"], sel_kw, params
+
+
+def _flagdata_checked(vis, kw):
+    """`flagdata`'s checks on its keywords `kw` (every one, defaults
+    included): (keywords given, "caltable" or "ms", selection, parameters)."""
+    from .. import flagdata as _fd
+
+    defaults = _flagdata_defaults()
+    k = SimpleNamespace(**kw)
+    mode = k.mode
+    given_all = {n: v for n, v in kw.items() if n in defaults and v != defaults[n]}
+    given = {n: given_all.get(n, defaults[n]) for n in _FLAGDATA_REFUSED}
+    _refuse("flagdata", given, _FLAGDATA_REFUSED)
+    if mode not in _FLAGDATA_MODES:
+        raise Unsupported(f"flagdata: mode={mode!r} not supported yet "
+                          f"(rang supports {', '.join(_FLAGDATA_MODES)})")  # fmt: skip
+    if mode == "manual" and k.autocorr not in (True, False):
+        raise Unsupported(f"flagdata: autocorr={k.autocorr!r}")
+    dc = str(k.datacolumn).upper()
+    if mode in ("clip", "tfcrop") and dc not in _fd.DATACOLUMNS and dc != "CPARAM":
+        raise Unsupported(f"flagdata: datacolumn={k.datacolumn!r} not supported yet "
+                          f"(DATA, CORRECTED, MODEL, RESIDUAL, RESIDUAL_DATA; CPARAM for clip)")  # fmt: skip
+    if mode == "tfcrop":
+        from .. import tfcrop as _tfcrop
+
+        if not _tfcrop.ENABLED:
+            raise Unsupported(
+                "flagdata: mode='tfcrop' is not at parity with CASA yet "
+                "(research/v8b-flagdata.md section 9.3); use rang-core flag "
+                "(the Tricolour port) or CASA"
+            )
+        for key, val, ok in (("timefit", k.timefit, ("line", "poly")),
+                             ("freqfit", k.freqfit, ("line", "poly")),
+                             ("flagdimension", k.flagdimension, ("freq", "time", "freqtime", "timefreq")),
+                             ("usewindowstats", k.usewindowstats, ("none", "sum", "std", "both"))):  # fmt: skip
+            if val not in ok:
+                raise Unsupported(f"flagdata: {key}={val!r} (one of {ok})")
+        if not 1 <= int(k.maxnpieces) <= 9 or not 1 <= int(k.halfwin) <= 3:
+            raise Unsupported("flagdata: maxnpieces in 1-9 and halfwin in 1-3")
+    if mode == "quack" and k.quackmode not in ("beg", "endb", "tail", "end"):
+        raise Unsupported(f"flagdata: quackmode={k.quackmode!r}")
+    sel_kw = {"field": k.field, "spw": k.spw, "antenna": k.antenna,
+              "timerange": k.timerange, "correlation": k.correlation, "scan": k.scan,
+              "uvrange": k.uvrange, "observation": k.observation, "array": k.array}  # fmt: skip
+    if mode == "manual":
+        sel_kw["autocorr"] = bool(k.autocorr)
+    vis = Path(vis)
+    if dc == "CPARAM" or _fd.is_caltable(vis):
+        if mode != "clip" or dc != "CPARAM":
+            raise Unsupported("flagdata: on a calibration table only mode='clip' with "
+                              "datacolumn='CPARAM' is supported yet")  # fmt: skip
+        if k.flagbackup:
+            raise Unsupported("flagdata: flagbackup=True on a calibration table is not "
+                              "supported yet (pass flagbackup=False)")  # fmt: skip
+        if any(
+            v for n, v in sel_kw.items() if n != "correlation"
+        ) or k.correlation not in ("", "ABS_ALL"):
+            raise Unsupported("flagdata: selections on a calibration table are not "
+                              "supported yet")  # fmt: skip
+        return given_all, "caltable", sel_kw, None
+    # datacolumn has no effect on manual flags, as in CASA
+    params = {
+        "clipminmax": list(k.clipminmax), "clipoutside": k.clipoutside,
+        "clipzeros": k.clipzeros, "datacolumn": dc, "quackinterval": k.quackinterval,
+        "quackmode": k.quackmode, "quackincrement": k.quackincrement,
+        "tolerance": k.tolerance, "lowerlimit": k.lowerlimit,
+        "upperlimit": k.upperlimit, "ntime": k.ntime, "combinescans": k.combinescans,
+        "timecutoff": k.timecutoff, "freqcutoff": k.freqcutoff, "timefit": k.timefit,
+        "freqfit": k.freqfit, "maxnpieces": k.maxnpieces,
+        "flagdimension": k.flagdimension, "usewindowstats": k.usewindowstats,
+        "halfwin": k.halfwin, "extendflags": k.extendflags, "extendpols": k.extendpols,
+        "growtime": k.growtime, "growfreq": k.growfreq, "growaround": k.growaround,
+        "flagneartime": k.flagneartime, "flagnearfreq": k.flagnearfreq,
+    }  # fmt: skip
+    return given_all, "ms", sel_kw, params
 
 
 def _write_with_receipt(vis, mode, keywords, call):
